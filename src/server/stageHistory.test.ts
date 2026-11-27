@@ -11,14 +11,16 @@ import type { MyGhPr } from './git'
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-stage-history-'))
 process.env.DATA_DIR = tmp
 
-// gh answers from a fixture: the PR queue finds whatever `found` holds.
+// gh answers from a fixture: the PR queue finds whatever `found` holds, and `gone` is GitHub's state of a PR
+// that left the queue.
 let found: MyGhPr[] = []
+let gone: { state: 'OPEN' | 'CLOSED' | 'MERGED'; mergedAt: string | null } | null = null
 vi.mock('./git', async (original) => ({
   ...(await original<typeof import('./git')>()),
   listMyPrs: async () => found,
   currentGithubLogin: async () => 'enrique',
   prMerged: async () => false,
-  prStateOf: async () => null,
+  prStateOf: async () => gone,
 }))
 
 const HUMAN = 'enrique'
@@ -532,6 +534,26 @@ describe('the merge time', () => {
     expect(row(t.id).mergedAt).toBe(mergedAt)
     found = []
   })
+
+  it('is stored on a ticket naming a PR that left the queue merged, from GitHub’s merge time', async () => {
+    const pid = newProject()
+    const t = features.createTicket(
+      pid,
+      { title: 'merged after it left the queue', status: 'review', prNumber: 41 },
+      HUMAN,
+    )
+    const prs = await import('./prs')
+    found = [ghPr(41, 'feat/left', null)]
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBeNull()
+    // The PR leaves every list (merged, so the open list no longer has it) and GitHub says it merged.
+    const mergedAt = '2026-10-07T12:00:00Z'
+    found = []
+    gone = { state: 'MERGED', mergedAt }
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    gone = null
+  })
 })
 
 describe('a ticket with no history', () => {
@@ -590,6 +612,12 @@ describe('the texts agents read', () => {
       expect(text('get_ticket')).toContain(word)
     expect(text('get_ticket')).toMatch(/set whenever the ticket reaches an approved stage/)
     expect(text('get_ticket')).toMatch(/cleared when the approval is taken back/)
+    // A human's move is stored, and named to agents, as drag: never as human.
+    expect(text('get_ticket')).toMatch(/how: drag \(the human's move\)/)
+    expect(text('get_ticket')).not.toMatch(/how: human/)
+    expect(fs.readFileSync(path.join(import.meta.dirname, 'kindText.ts'), 'utf8')).toMatch(
+      /how: drag, verdict, agent or board/,
+    )
     expect(text('list_tickets')).toContain('mergedAt')
     expect(text('update_ticket')).toContain('stageHistory')
     const agentsMd = fs.readFileSync(path.join(import.meta.dirname, '..', '..', 'AGENTS.md'), 'utf8')

@@ -471,7 +471,9 @@ async function syncPrTickets(projectId: number, changes: RowChange[]) {
   }
   const asked = left.filter((c) => hasOwnTicket(c.after))
   const states = await Promise.all(
-    asked.map((c) => c.after.leftAs ?? prStateOf(c.repo.repoPath, c.after.number)),
+    asked.map(
+      async (c) => c.after.leftAs ?? (await prStateOf(c.repo.repoPath, c.after.number))?.state ?? null,
+    ),
   )
   asked.forEach((c, i) => {
     if (states[i] === 'CLOSED') movePrTicket(c.after, 'cancelled')
@@ -684,17 +686,20 @@ async function refreshRepoPrs(repo: schema.Repo): Promise<RowChange[]> {
     .where(and(eq(schema.prs.repoId, repo.id), eq(schema.prs.open, true)))
     .all()
     .filter((row) => !seen.has(row.number))
-  const states = await Promise.all(goneOpen.map((row) => prStateOf(repo.repoPath, row.number)))
+  const statuses = await Promise.all(goneOpen.map((row) => prStateOf(repo.repoPath, row.number)))
   const gone = goneOpen.map((row, i) => {
-    const state = states[i]
+    const status = statuses[i]
+    const state = status?.state
     const set = {
       open: false,
       closedAt: fetchedAt,
       fetchedAt,
       leftAs: state === 'MERGED' || state === 'CLOSED' ? state : null,
+      ...(state === 'MERGED' && status?.mergedAt ? { mergedAt: status.mergedAt } : {}),
     }
     db.update(schema.prs).set(set).where(eq(schema.prs.id, row.id)).run()
     const after = { ...row, ...set }
+    if (after.mergedAt) stampMergeTime(repo, after)
     changes.push({ repo, before: row, after })
     return after
   })
