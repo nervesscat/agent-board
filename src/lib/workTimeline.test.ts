@@ -314,10 +314,10 @@ describe('buildTimeline', () => {
     const span = event('span_start', '10:01', { phase: 'build', agent: 'builder' })
     const beat = event('heartbeat', '10:25', { agent: 'builder' })
     const t = build([wait, event('handoff', '10:00', { toAgent: 'builder' }), span, beat], '10:31')
-    // The wait closes at the orchestrator's own last signal (its wait start): the builder's heartbeat does not keep it open.
-    expect(t.totals).toEqual({ workingMs: 30 * MIN, waitingMs: 0, blockedOnHumanMs: 0 })
+    expect(t.totals).toEqual({ workingMs: 30 * MIN, waitingMs: MIN, blockedOnHumanMs: 0 })
+    // Once the builder hands back and nothing runs, the open wait is waiting time again.
     const ended = build([wait, span, beat, event('span_end', '10:31', { refId: span.id })], '10:41')
-    expect(ended.totals).toEqual({ workingMs: 30 * MIN, waitingMs: 0, blockedOnHumanMs: 0 })
+    expect(ended.totals).toEqual({ workingMs: 30 * MIN, waitingMs: 11 * MIN, blockedOnHumanMs: 0 })
   })
 
   it('reads a ticket with only an open wait as waiting', () => {
@@ -875,6 +875,26 @@ describe('closing at the last signal', () => {
     expect(lapsed.totals.workingMs).toBe(30 * MIN)
   })
 
+  it('reopens an auto-closed span when another agent signals, by a heartbeat or a post', () => {
+    const s = span()
+    const beat = event('heartbeat', '10:05')
+    const lapsed = build([s, beat], '10:30')
+    expect(lapsed.spans[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:05') })
+    const codex = event('heartbeat', '10:28', { agent: 'codex', by: 'codex' })
+    const byHeartbeat = build([s, beat, codex], '10:30')
+    expect(byHeartbeat.spans[0]).toMatchObject({ open: true, autoClosed: false, end: at('10:30') })
+    expect(byHeartbeat.totals.workingMs).toBe(30 * MIN)
+    const byPost = buildTimeline([s, beat], {
+      now: ms('10:30'),
+      stages,
+      ticket: ticket(),
+      stallMinutes: 30,
+      posts: [{ at: at('10:28'), agent: 'codex', human: false }],
+    })
+    expect(byPost.spans[0]).toMatchObject({ open: true, autoClosed: false, end: at('10:30') })
+    expect(byPost.totals.workingMs).toBe(30 * MIN)
+  })
+
   it('closes an open wait at its last signal, and reopens it on a later signal', () => {
     const wait = event('wait_start', '10:00', { reason: 'lock' })
     const beat = event('heartbeat', '10:02')
@@ -920,26 +940,6 @@ describe('closing at the last signal', () => {
     expect(t.totals.workingMs).toBe(5 * MIN)
     expect(t.lastSignalAt).toBe(at('10:05'))
     expect(t.liveness?.state).toBe('lost')
-  })
-
-  it("closes a span at its own agent's last signal while another agent keeps signalling", () => {
-    const s = span()
-    const codex = (time: string) => event('heartbeat', time, { agent: 'codex', by: 'codex' })
-    const t = build([s, event('heartbeat', '10:05'), codex('10:30')], '10:36')
-    expect(t.spans[0]).toMatchObject({ agent: 'claude', open: false, autoClosed: true, end: at('10:05') })
-    expect(t.totals.workingMs).toBe(5 * MIN)
-    expect(t.lastSignalAt).toBe(at('10:30'))
-  })
-
-  it("reopens a span only on its own agent's later signal", () => {
-    const s = span()
-    const codex = (time: string) => event('heartbeat', time, { agent: 'codex', by: 'codex' })
-    const reopened = build(
-      [s, event('heartbeat', '10:05'), codex('10:30'), event('heartbeat', '10:34')],
-      '10:36',
-    )
-    expect(reopened.spans[0]).toMatchObject({ open: true, autoClosed: false, end: at('10:36') })
-    expect(reopened.totals.workingMs).toBe(36 * MIN)
   })
 
   it('counts a wait under an open span as working, clipped to the same close', () => {
