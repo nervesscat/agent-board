@@ -64,8 +64,9 @@ The `e2e-quarantine` job in `.github/workflows/ci.yml` runs on the same events a
 install and build. It runs `pnpm test:e2e --project=quarantine` with `continue-on-error: true`, and nothing
 needs it: `check`, `desktop` and `desktop-linux` do not change.
 
-- Its step summary lists each quarantined test and what this run saw of it: passed, flaky, failed, or not
-  known when the run did not finish. With an empty list it says "No quarantined tests."
+- Its step summary lists each quarantined test and what this run saw of it: passed, flaky, failed, not run
+  in this run (no test in the run matches the entry: a deleted or renamed test), or not known when the run
+  did not finish. With an empty list it says "No quarantined tests."
 - A red `e2e-quarantine` job means a quarantined test failed (or the job itself broke). It is a signal to
   look at the test, not a block: the pull request can still merge on `check`.
 - Its flakes are in the `e2e-quarantine-flakes` artifact, which the ledger reads too.
