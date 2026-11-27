@@ -234,17 +234,18 @@ jobs:
             const fs = require("node:fs")
             const list = JSON.parse(fs.readFileSync("e2e/quarantine.json", "utf8"))
             const file = process.env.RUNNER_TEMP + "/e2e-quarantine-flakes/flakes.json"
-            const flakes = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : { complete: false, flaky: [], failed: [] }
+            const flakes = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : { complete: false, flaky: [], failed: [], ran: [] }
             const lines = ["## Quarantined end-to-end tests", ""]
             if (list.length === 0) lines.push("No quarantined tests.")
             else {
-              const seen = (tests, e) => tests.some((t) => t.file === e.file && t.title === e.title)
+              const seen = (tests, e) => (tests ?? []).some((t) => t.file === e.file && t.title === e.title)
               lines.push("| Test | Outcome in this run |", "| --- | --- |")
               for (const e of list) {
                 const outcome = !flakes.complete ? "not known: the run did not finish"
                   : seen(flakes.failed, e) ? "failed"
                   : seen(flakes.flaky, e) ? "flaky (passed on retry)"
-                  : "passed"
+                  : seen(flakes.ran, e) ? "passed"
+                  : "not run in this run"
                 lines.push(`| ${e.file}: ${e.title} | ${outcome} |`)
               }
             }

@@ -56,7 +56,41 @@ describe('extract', () => {
         { file: 'e2e/alpha.spec.ts', title: 'flaky one' },
       ],
       failed: [{ file: 'e2e/alpha.spec.ts', title: 'unexpected one' }],
+      ran: [
+        { file: 'e2e/alpha.spec.ts', title: 'Settings › nested flaky' },
+        { file: 'e2e/alpha.spec.ts', title: 'expected one' },
+        { file: 'e2e/alpha.spec.ts', title: 'flaky one' },
+        { file: 'e2e/alpha.spec.ts', title: 'unexpected one' },
+      ],
     })
+  })
+
+  it('lists in ran every test with a result in the run, and leaves out a skipped test', () => {
+    const dir = scratch('ran')
+    const results = path.join(dir, 'results.json')
+    const passing = (title, status) => ({
+      title,
+      file: 'beta.spec.ts',
+      tests: [{ projectName: 'e2e', status }],
+    })
+    fs.writeFileSync(
+      results,
+      JSON.stringify({
+        suites: [
+          {
+            title: 'beta.spec.ts',
+            file: 'beta.spec.ts',
+            specs: [passing('passes', 'expected'), passing('is skipped', 'skipped')],
+          },
+        ],
+      }),
+    )
+    const out = path.join(dir, 'out')
+    expect(extract(results, out).problem).toBeNull()
+    const written = JSON.parse(fs.readFileSync(path.join(out, 'flakes.json'), 'utf8'))
+    expect(written.ran).toEqual([{ file: 'e2e/beta.spec.ts', title: 'passes' }])
+    expect(written.flaky).toEqual([])
+    expect(written.failed).toEqual([])
   })
 
   it('gives complete: false, empty lists and a problem when the report is missing', () => {
@@ -68,6 +102,7 @@ describe('extract', () => {
       complete: false,
       flaky: [],
       failed: [],
+      ran: [],
     })
   })
 

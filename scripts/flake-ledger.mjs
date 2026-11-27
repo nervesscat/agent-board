@@ -8,9 +8,10 @@
 //   node scripts/flake-ledger.mjs quarantine [--runs M] [--flakes N] [--write] [--repo owner/name] [--from <dir>]
 //
 // - extract reads one run's Playwright JSON report and writes <out-dir>/flakes.json:
-//   { complete, flaky: [{ file, title }], failed: [{ file, title }] }. A report that is missing or cut
-//   short (the run ended before the report was written) gives complete: false and empty lists, with a
-//   warning; the command exits 0 either way.
+//   { complete, flaky: [{ file, title }], failed: [{ file, title }], ran: [{ file, title }] }. ran lists
+//   every test that has a result in the run (all but the skipped ones), so a test in none of the three
+//   lists did not run. A report that is missing or cut short (the run ended before the report was written)
+//   gives complete: false and empty lists, with a warning; the command exits 0 either way.
 // - ledger and quarantine read the last M completed `ci.yml` runs (default 20): each run's e2e-flakes
 //   artifact (the check job) and e2e-quarantine-flakes artifact (the quarantine job), through `gh`, which
 //   is only read here: `gh repo view`, `gh run list` and `gh run download`. --from <dir> reads a folder of
@@ -52,15 +53,20 @@ const byFileThenTitle = (a, b) =>
   a.file < b.file ? -1 : a.file > b.file ? 1 : a.title < b.title ? -1 : a.title > b.title ? 1 : 0
 const keyOf = (file, title) => `${file}\n${title}`
 
-/** The flaky and the outright failed tests of a Playwright JSON report, one entry per file and title. */
+/**
+ * The flaky, the outright failed and the ran tests of a Playwright JSON report, one entry per file and title.
+ * A skipped test has no result of its own in the run, so it is not in ran.
+ */
 export function flakesFromReport(report) {
   const flaky = new Map()
   const failed = new Map()
+  const ran = new Map()
   const visit = (suite, titles) => {
     for (const spec of suite.specs ?? []) {
       const file = path.posix.join(TEST_DIR, spec.file ?? suite.file ?? '')
       const title = [...titles, spec.title].join(' › ')
       for (const test of spec.tests ?? []) {
+        if (test.status !== 'skipped') ran.set(keyOf(file, title), { file, title })
         if (test.status === 'flaky') flaky.set(keyOf(file, title), { file, title })
         else if (test.status === 'unexpected') failed.set(keyOf(file, title), { file, title })
       }
@@ -70,7 +76,7 @@ export function flakesFromReport(report) {
   // A root suite is a file: its title is the file, which is not part of the test's title.
   for (const root of report.suites ?? []) visit(root, [])
   const sorted = (map) => [...map.values()].sort(byFileThenTitle)
-  return { flaky: sorted(flaky), failed: sorted(failed) }
+  return { flaky: sorted(flaky), failed: sorted(failed), ran: sorted(ran) }
 }
 
 /** Writes <out-dir>/flakes.json for one results file. Returns the result and a problem, if the file was unusable. */
@@ -88,7 +94,7 @@ export function extract(resultsPath, outDir) {
       problem = `the test report at ${resultsPath} cannot be read (${err instanceof Error ? err.message : err}): its flakes are unknown`
     }
   }
-  if (!result) result = { complete: false, flaky: [], failed: [] }
+  if (!result) result = { complete: false, flaky: [], failed: [], ran: [] }
   fs.mkdirSync(outDir, { recursive: true })
   fs.writeFileSync(path.join(outDir, FLAKES_FILE), `${JSON.stringify(result, null, 2)}\n`)
   return { ...result, problem }

@@ -16,18 +16,22 @@ const build = process.env.E2E_SKIP_BUILD ? '' : 'pnpm build --logLevel error && 
 const tailscaleEnv = { TAILSCALE_BIN: env.tailscaleBin, FAKE_TAILSCALE_STATE: env.tailscaleState }
 
 /**
- * The quarantined tests (e2e/quarantine.json, see docs/flaky-tests.md): one regex matching each title
- * as Playwright's grep sees it (the describe titles and the test title joined by spaces, then any tags).
- * With an empty list it matches nothing, so the projects below are unchanged.
+ * The quarantined tests (e2e/quarantine.json, see docs/flaky-tests.md). Playwright matches grep against
+ * a test's grep string: the project, the file (its suite title, the path from the test folder, e2e/),
+ * the describe titles and the test title, each separated by a space, then the tags. An entry names one
+ * test by its file and its whole title, so its regex starts at the file and ends at the end of the title
+ * (or of the tags after it), and allows the tags a describe or the test carries between those parts. With
+ * an empty list it matches nothing, so the projects below are unchanged.
  */
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-const quarantined: { title: string }[] = JSON.parse(
+const TAGS = '(?: @\\S+)*'
+const quarantined: { file: string; title: string }[] = JSON.parse(
   fs.readFileSync(path.resolve('e2e/quarantine.json'), 'utf8'),
 )
+const grepOf = (e: { file: string; title: string }) =>
+  [path.posix.relative('e2e', e.file), ...e.title.split(' › ')].map(escapeRegExp).join(`${TAGS} `)
 const quarantineGrep = quarantined.length
-  ? new RegExp(
-      `(^|\\s)(${quarantined.map((e) => escapeRegExp(e.title.split(' › ').join(' '))).join('|')})(\\s|$)`,
-    )
+  ? new RegExp(`(^|\\s)(?:${quarantined.map(grepOf).join('|')})${TAGS}$`)
   : /(?!)/
 
 /** What a test-mode board runs with: its port, its data, the fake claude; never the shell's own settings. */
