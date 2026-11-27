@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 
+import { inDatabase } from './db'
 import { expect, expectTooltip, test } from './fixtures'
 import { writeReport } from './runReports'
 import { errorsOn, scrollsSideways } from './workTimeline'
@@ -26,11 +27,28 @@ async function pick(page: Page, label: string, option: string) {
   await expect(page.getByRole('listbox')).toHaveCount(0)
 }
 
+/**
+ * Writes a report and dates it to its run's end. The board dates a report written from the agent's own
+ * times by when it was written (its run is not on the board), so the seed moves that moment back.
+ */
+async function written(
+  agent: Parameters<typeof writeReport>[0],
+  projectId: number,
+  ticketId: number,
+  fields: Record<string, unknown>,
+) {
+  const report = await writeReport(agent, projectId, ticketId, fields)
+  inDatabase((db) =>
+    db.prepare('update run_reports set "createdAt" = ? where id = ?').run(String(fields.endedAt), report.id),
+  )
+  return report
+}
+
 /** Four reports on one ticket: they differ in agent, round, ratings, duration and when they ran. */
 async function seed(agent: Parameters<typeof writeReport>[0], projectId: number, ticketId: number) {
   const sections = { brief: 'The brief.' }
   // hunt round 1: ran ten minutes ago, 40 min, difficulty 4.
-  await writeReport(agent, projectId, ticketId, {
+  await written(agent, projectId, ticketId, {
     agent: 'hunt',
     round: 1,
     endedAt: ago(10 * MIN),
@@ -39,7 +57,7 @@ async function seed(agent: Parameters<typeof writeReport>[0], projectId: number,
     sections,
   })
   // hunt round 2: three days ago, 5 min, difficulty 2.
-  await writeReport(agent, projectId, ticketId, {
+  await written(agent, projectId, ticketId, {
     agent: 'hunt',
     round: 2,
     endedAt: ago(3 * DAY),
@@ -48,7 +66,7 @@ async function seed(agent: Parameters<typeof writeReport>[0], projectId: number,
     sections,
   })
   // verify round 2: two days ago, 20 min, no difficulty.
-  await writeReport(agent, projectId, ticketId, {
+  await written(agent, projectId, ticketId, {
     agent: 'verify',
     round: 2,
     endedAt: ago(2 * DAY),
@@ -56,7 +74,7 @@ async function seed(agent: Parameters<typeof writeReport>[0], projectId: number,
     sections,
   })
   // builder, outside a review: thirty days ago, no duration, difficulty 5.
-  await writeReport(agent, projectId, ticketId, {
+  await written(agent, projectId, ticketId, {
     agent: 'builder',
     endedAt: ago(30 * DAY),
     difficulty: 5,
