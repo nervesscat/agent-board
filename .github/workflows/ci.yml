@@ -238,7 +238,9 @@ jobs:
             const lines = ["## Quarantined end-to-end tests", ""]
             if (list.length === 0) lines.push("No quarantined tests.")
             else {
-              const seen = (tests, e) => (tests ?? []).some((t) => t.file === e.file && t.title === e.title)
+              // Both sides on the config match: the file and the title with each space-separator-space read as one space (as flake-ledger.mjs does).
+              const key = (t) => t.file + "\n" + t.title.replaceAll(" › ", " ")
+              const seen = (tests, e) => (tests ?? []).some((t) => key(t) === key(e))
               const cell = (s) => String(s).replace(/\|/g, "\\|")
               lines.push("| Test | Outcome in this run |", "| --- | --- |")
               for (const e of list) {

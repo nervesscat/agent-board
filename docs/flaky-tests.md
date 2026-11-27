@@ -54,7 +54,7 @@ An entry matches its test by the file and by its title with each `›` read as a
 Playwright's grep matches, so the entry "Outer › X" also covers a top-level test "Outer X" in the same file, and
 the ledger shows both as quarantined. A test whose space-joined text is the same as another test's in its file
 cannot be quarantined on its own: an entry for one also covers the other, so rename one of them. A describe or
-test title that contains `›` cannot be quarantined either: rename it.
+test title that contains " › " (with spaces) cannot be quarantined either: rename it.
 
 An entry's title also matches a test whose literal title is the entry's title followed by a tag (such as
 "H @tag"), because Playwright's grep text puts tags after the title; rename one of them before quarantining it.
@@ -68,7 +68,7 @@ A test is added when it was flaky in 3 of the last 20 runs (`--flakes N` and `--
 test that failed outright never counts, and a test already in the list is not added twice. A candidate
 is added only when its file is still there and it names exactly one test in the current suite (as `playwright test --list`
 lists it); otherwise it is skipped, with a line saying why: its file is gone, it is not in the current suite, it is
-ambiguous with another test in its file, or a title contains `›`.
+ambiguous with another test in its file, or a title contains " › " (with spaces).
 If the suite cannot be listed, the command exits 1 and writes nothing. Adding is a
 change to the repository: commit it in a pull request like any other. `quarantine --write` reads every completed
 `ci.yml` run on any branch, so a branch that changes the workflow can upload its own `e2e-flakes` artifacts; read
@@ -93,7 +93,7 @@ needs it: `check`, `desktop` and `desktop-linux` do not change.
 To run the quarantined tests on your own machine, as the job does, after a build:
 
 ```
-pnpm build
+BOARD_BUILD_DIR=.output-e2e pnpm build
 E2E_QUARANTINE=1 E2E_SKIP_BUILD=1 pnpm test:e2e --project=quarantine --pass-with-no-tests
 ```
 
