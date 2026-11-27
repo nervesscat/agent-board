@@ -198,8 +198,8 @@ the workflow lists (two in the Standard workflow, a third with the security chec
 reviewer alone in Light, with no env or verify), from the start, in every round and at every depth (\`light\` included): a hunt is
 never skipped because another found nothing.
 
-**Give it:** the spec, the environment, the diff and context, the checklists, the browser flag and
-its file prefix. Never the other hunt's notes.
+**Give it:** the spec, the environment, the diff and context, the checklists, the browser flag, its file
+prefix and the patch folder \`WORKDIR/patches/\`. Never the other hunt's notes.
 
 **Returns:** candidate findings, each with a concrete scenario and its patch (one per candidate, in the
 review folder, or \`none\` with its reason), and its notes.

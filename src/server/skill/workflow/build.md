@@ -31,7 +31,7 @@ release any slot it left behind if `holder.txt` still names your ticket. Post it
 fix worked out again. Apply the patches in finding order: `git -C <worktree> apply --check` first, then
 `git -C <worktree> apply`, then run the finding's test. For each finding record one outcome, with its
 why, in the run report's `fixPass`:
-- `applied as proposed`: the patch applied unchanged and its test passes.
+- `applied as proposed`: the patch applied unchanged, its changes are only the ones the finding needs (a hunk in code the finding did not touch is dropped first, and the finding is then `adapted`), and its test passes.
 - `adapted`: the patch needed edits to apply, or to fit a fix an earlier finding in this pass made; say what changed.
 - `written anew`: there was no patch (`none`), or it did not apply or did not fix the scenario; say why.
 - `discarded`: the finding is not fixed in this pass, and its patch is dropped; say why.

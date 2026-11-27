@@ -1574,6 +1574,12 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
     expect(huntReport()).toContain('`patchNone`')
   })
 
+  it('gives the built-in hunt step the patch folder in its Give it list, as the served text has it', async () => {
+    const served = await defaultText('hunt', 'delegation')
+    const giveIt = served.slice(served.indexOf('**Give it:**'), served.indexOf('**Returns:**'))
+    expect(giveIt).toContain('the patch folder `WORKDIR/patches/`')
+  })
+
   it('has the round’s verdict file link each finding to its patch, and record what the builder did with it', () => {
     expect(template().split('- Patch: `patches/<file>.patch` | none: <reason>').length - 1).toBe(2)
     expect(template()).toContain(
@@ -1592,6 +1598,7 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
         '`written anew`',
         '`discarded`',
         'discards the rest',
+        'a hunk in code the finding did not touch is dropped first',
       ])
         expect(text, `${preset}: ${phrase}`).toContain(phrase)
     }
