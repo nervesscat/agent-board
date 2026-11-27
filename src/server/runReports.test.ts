@@ -2242,6 +2242,25 @@ describe('review cycles', () => {
     movesAgo300(t.id)
     expect(await handoffCycle(pid, t.id)).toBe(2)
   })
+
+  it('starts cycle 2 when review is sent back to an open stage (to do) and review is re-entered, with round 1 reset', async () => {
+    const pid = newProject()
+    const t = ticketOf(pid)
+    closedSpan(pid, t.id, 'hunt', 1, 600)
+    await toReview(t.id)
+    await needs.changeTicket(t.id, { status: 'todo' }, HUMAN, { agent: false })
+    await toReview(t.id)
+    movesAgo300(t.id)
+    const handed = handoffAt(pid, t.id, 'hunt', ago(200))
+    const r = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: handed.id,
+      agent: 'hunt',
+      round: 1,
+    })
+    expect(r).toMatchObject({ reviewCycle: 2, round: 1 })
+  })
 })
 
 describe('counts, unverified and the reports written before this change', () => {

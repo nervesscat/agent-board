@@ -65,7 +65,7 @@ const byTime = (a: { at: string; id: number }, b: { at: string; id: number }) =>
 
 /**
  * The review cycle a moment of a ticket falls in, as a function of its time. A cycle starts when the ticket
- * re-enters review work after a send-back: a move out of a review or approved stage to an active work stage,
+ * re-enters review work after a send-back: a move out of a review or approved stage to an open or active stage,
  * then a later move into a review stage or the start of a review phase's span. A move to a blocked stage is a
  * pause, not a send-back, so it keeps the cycle. The first cycle is 1; each re-entry adds one.
  */
@@ -80,7 +80,7 @@ function reviewCycleOf(ticket: schema.Ticket, events: schema.TicketEvent[]): (at
   for (const e of [...events].sort(byTime)) {
     if (e.kind === 'stage') {
       // A pause (a move to blocked) is not a send-back: it keeps the cycle, and a send-back still pending.
-      if (inReview(e.fromStage) && kindOfStage(e.toStage) === 'active') sentBack = true
+      if (inReview(e.fromStage) && ['open', 'active'].includes(kindOfStage(e.toStage) ?? '')) sentBack = true
       else if (kindOfStage(e.toStage) === 'review' && sentBack) {
         reentries.push(e.at)
         sentBack = false
