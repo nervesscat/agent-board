@@ -1489,12 +1489,36 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
   })
 
   it('takes the worktree baseline after the env phase, at the start of Phase 2, and checks against it', () => {
-    expect(skill()).toContain('git -C WORKTREE status --porcelain > WORKDIR/00-status-base.txt')
+    const statusBase = 'git -C WORKTREE status --porcelain --untracked-files=all > WORKDIR/00-status-base.txt'
+    const diffBase = 'git -C WORKTREE diff HEAD --no-ext-diff > WORKDIR/00-diff-base.patch'
+    expect(skill()).toContain(statusBase)
+    expect(skill()).toContain(diffBase)
     expect(skill()).toContain('after Phase 1b (the env phase) has finished')
     expect(skill()).toContain(
       'against the baseline `WORKDIR/00-status-base.txt` taken at the start of this phase',
     )
+    expect(skill()).toContain('against `WORKDIR/00-diff-base.patch`')
     expect(skill()).not.toContain('00-status-setup.txt')
+    // Position, not just presence: the baseline must sit between Phase 1b and Phase 2 (C2).
+    const text = flat(skill())
+    const phase2 = text.indexOf('## Phase 2:')
+    const at = text.indexOf(statusBase, text.indexOf('## Phase 1b'))
+    expect(phase2).toBeGreaterThan(text.indexOf('## Phase 1b'))
+    expect(at).toBeGreaterThan(phase2)
+    expect(at).toBeLessThan(text.indexOf('Spawn in a single message', phase2))
+  })
+
+  it('has the single-reviewer plan take the same baseline and check the worktree after its reviewer (C4)', () => {
+    const text = flat(skill())
+    const start = text.indexOf('**The single-reviewer plan (`phases=reviewer`).**')
+    const end = text.indexOf('## Setup')
+    const section = text.slice(start, end)
+    expect(start).toBeGreaterThan(-1)
+    expect(section).toContain(
+      'git -C WORKTREE status --porcelain --untracked-files=all > WORKDIR/00-status-base.txt',
+    )
+    expect(section).toContain('git -C WORKTREE diff HEAD --no-ext-diff > WORKDIR/00-diff-base.patch')
+    expect(section).toContain('a reviewer that leaves the worktree dirty fails its phase')
   })
 
   it('renders the fix-pass brief with the patch clause and the round end only for a ticket that has a review', async () => {

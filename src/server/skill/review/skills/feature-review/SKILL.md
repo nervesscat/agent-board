@@ -174,7 +174,11 @@ project's workflow, `agents=`: by default the project's agent named `hunt`, else
 among them), the context pack, the focus, the diff, the checklists and
 `00-env.md`, and tell it the test slots' rule (a heavy run, such as an end-to-end spec, takes the first
 free slot and releases it right after; a targeted unit test or probe takes none). It runs only targeted
-tests and probes from the worktree. Starting a server is the reviewer's own call, only when reproducing
+tests and probes from the worktree. Before it is spawned, the run takes the same two baseline files as Phase 2
+(`git -C WORKTREE status --porcelain --untracked-files=all > WORKDIR/00-status-base.txt` and
+`git -C WORKTREE diff HEAD --no-ext-diff > WORKDIR/00-diff-base.patch`, after the preparation above), and when it
+returns the run checks the worktree against them as Phase 2 does: a reviewer that leaves the worktree dirty fails
+its phase, its probe or patch files are named under *Unverified*, and the report says so. Starting a server is the reviewer's own call, only when reproducing
 a finding needs one: it starts it itself on a free port, from the worktree, calls only that port, and
 stops it by the PID it recorded before it returns (this replaces the hunt agent's rule that it never
 starts a server, for this plan only). Its candidates (`03-candidates.md`) are the findings: `confirmed`
@@ -382,7 +386,9 @@ and never reuse anything that was already running.
 ## Phase 2: Verify and the hunts (in parallel; tokens `verify`, `hunt`, `hunt-security`)
 
 Before anything is spawned here, take the worktree's baseline, after Phase 1b (the env phase) has
-finished: `git -C WORKTREE status --porcelain > WORKDIR/00-status-base.txt`. The env phase's own
+finished: `git -C WORKTREE status --porcelain --untracked-files=all > WORKDIR/00-status-base.txt` and
+`git -C WORKTREE diff HEAD --no-ext-diff > WORKDIR/00-diff-base.patch` (the status names every untracked
+file, the diff holds the content of every tracked edit, staged or not). The env phase's own
 untracked files (a `.venv`, a `__pycache__`) are therefore in the baseline and are not blamed on a
 hunt; a delta round, which has no env phase, takes it at the same point.
 
@@ -437,10 +443,12 @@ line from `03-all-candidates.md`. Refute is not given the patches: it judges eac
 its fix, and the patches are attached only after its verdicts (Phase 4).
 
 Each hunt writes one patch per candidate to `WORKDIR/patches/`, and never modifies the worktree. Once
-the hunts and verify have returned, check `git -C WORKTREE status --porcelain` against the baseline
-`WORKDIR/00-status-base.txt` taken at the start of this phase: a `diff`, `staged` or path target's working
-changes, and the env phase's files, are in the baseline and are not a hunt's. Only what a hunt or verify adds
-fails the hunt phase: a hunt that leaves the worktree dirty fails its phase, with its probe
+the hunts and verify have returned, check `git -C WORKTREE status --porcelain --untracked-files=all` against the baseline
+`WORKDIR/00-status-base.txt` taken at the start of this phase, and `git -C WORKTREE diff HEAD --no-ext-diff`
+against `WORKDIR/00-diff-base.patch`: a `diff`, `staged` or path target's working
+changes, and the env phase's files, are in the baseline and are not a hunt's. An edit to a file that was
+already dirty leaves the status line as it was, so the diff is the part of the check that sees it. Only what a
+hunt or verify adds fails the hunt phase: a hunt that leaves the worktree dirty fails its phase, with its probe
 or patch files named under *Unverified*; its candidates are not sent to refute, and the report says so.
 
 **Every hunt the plan lists runs.** Each `hunt` token is its own hunt, in parallel with verify and
