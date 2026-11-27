@@ -2965,7 +2965,7 @@
     "moved": "{{from}} → {{to}}",
     "created": "Dibuat di {{to}}",
     "how": {
-      "human": "dipindahkan oleh {{by}}",
+      "drag": "dipindahkan oleh {{by}}",
       "verdict": "oleh putusan {{by}}",
       "agent": "dipindahkan oleh agen {{by}}",
       "board": "dipindahkan oleh papan",

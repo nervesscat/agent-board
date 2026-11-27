@@ -2965,7 +2965,7 @@
     "moved": "{{from}} → {{to}}",
     "created": "{{to}} で作成",
     "how": {
-      "human": "{{by}} が移動",
+      "drag": "{{by}} が移動",
       "verdict": "{{by}} の判定による",
       "agent": "エージェント {{by}} が移動",
       "board": "ボードが移動",

@@ -3049,7 +3049,7 @@
     "moved": "{{from}} → {{to}}",
     "created": "Creato in {{to}}",
     "how": {
-      "human": "spostato da {{by}}",
+      "drag": "spostato da {{by}}",
       "verdict": "per il verdetto di {{by}}",
       "agent": "spostato dall'agente {{by}}",
       "board": "spostato dalla bacheca",

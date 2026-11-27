@@ -133,13 +133,13 @@ describe('every stage change is an event with who and how', () => {
   it('creation, the human’s and an agent’s moves and claims, the verdict and decision cards', async () => {
     const pid = newProject()
     const t = features.createTicket(pid, { title: 'moves' }, HUMAN)
-    expect(last(t.id)).toEqual([null, 'todo', HUMAN, 'human'])
+    expect(last(t.id)).toEqual([null, 'todo', HUMAN, 'drag'])
     expect((await tool('claim_ticket', { ticketId: t.id })).status).toBe('in_progress')
     expect(last(t.id)).toEqual(['todo', 'in_progress', AGENT, 'agent'])
     expect((await tool('update_ticket', { ticketId: t.id, status: 'review' })).status).toBe('review')
     expect(last(t.id)).toEqual(['in_progress', 'review', AGENT, 'agent'])
     expect((await call('PATCH', `/api/tickets/${t.id}`, { status: 'blocked' })).status).toBe(200)
-    expect(last(t.id)).toEqual(['review', 'blocked', HUMAN, 'human'])
+    expect(last(t.id)).toEqual(['review', 'blocked', HUMAN, 'drag'])
     await call('PATCH', `/api/tickets/${t.id}`, { status: 'review' })
     expect((await call('PUT', `/api/tickets/${t.id}/approval`, { verdict: 'approved' })).status).toBe(200)
     expect(last(t.id)).toEqual(['review', 'approved', HUMAN, 'verdict'])
@@ -174,6 +174,19 @@ describe('every stage change is an event with who and how', () => {
     for (const e of stageRows(t.id)) expect([e.agent, e.by]).toEqual(['board', 'board'])
     const { STAGE_HOWS } = await import('#/lib/constants')
     expect(new Set(STAGE_HOWS).size).toBe(4)
+  })
+
+  it('stores drag for a human’s move, verdict for an approval verdict, agent for an agent’s move and board for a board move', async () => {
+    const pid = newProject()
+    const t = features.createTicket(pid, { title: 'four ways' }, HUMAN)
+    await call('PATCH', `/api/tickets/${t.id}`, { status: 'in_progress' })
+    expect(last(t.id)?.[3]).toBe('drag')
+    await tool('update_ticket', { ticketId: t.id, status: 'review' })
+    expect(last(t.id)?.[3]).toBe('agent')
+    await call('PUT', `/api/tickets/${t.id}/approval`, { verdict: 'approved' })
+    expect(last(t.id)?.[3]).toBe('verdict')
+    features.askDecision(t.id, { body: 'Which?', options: [{ label: 'A' }, { label: 'B' }] }, AGENT)
+    expect(last(t.id)?.[3]).toBe('board')
   })
 
   it('the board’s own moves: a PR’s own ticket, a superseded one, and a deleted stage’s tickets', async () => {
@@ -220,7 +233,7 @@ describe('the approval fields follow the stage', () => {
     expect(res.status).toBe(200)
     expect(res.body).toMatchObject({ status: 'approved', approvedBy: HUMAN, closedByApproval: false })
     expect(Date.parse(res.body.approvedAt)).not.toBeNaN()
-    expect(last(t.id)).toEqual(['review', 'approved', HUMAN, 'human'])
+    expect(last(t.id)).toEqual(['review', 'approved', HUMAN, 'drag'])
   })
 
   it('clears a disapproval when the human moves the ticket into Approved', async () => {
@@ -400,10 +413,10 @@ describe('the human’s send-backs', () => {
       ['review', 'todo', HUMAN, null],
     ])
     expect(view.stageHistory.map((e: any) => [e.from, e.to, e.by, e.how])).toEqual([
-      [null, 'review', HUMAN, 'human'],
-      ['review', 'in_progress', HUMAN, 'human'],
-      ['in_progress', 'review', HUMAN, 'human'],
-      ['review', 'todo', HUMAN, 'human'],
+      [null, 'review', HUMAN, 'drag'],
+      ['review', 'in_progress', HUMAN, 'drag'],
+      ['in_progress', 'review', HUMAN, 'drag'],
+      ['review', 'todo', HUMAN, 'drag'],
     ])
     for (const e of view.stageHistory) expect(Date.parse(e.at)).not.toBeNaN()
   })

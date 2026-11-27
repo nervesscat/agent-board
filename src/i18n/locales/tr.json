@@ -3049,7 +3049,7 @@
     "moved": "{{from}} → {{to}}",
     "created": "{{to}} içinde oluşturuldu",
     "how": {
-      "human": "taşıyan: {{by}}",
+      "drag": "taşıyan: {{by}}",
       "verdict": "{{by}} kararıyla",
       "agent": "{{by}} ajanı taşıdı",
       "board": "pano taşıdı",

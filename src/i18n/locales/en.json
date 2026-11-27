@@ -3049,7 +3049,7 @@
     "moved": "{{from}} → {{to}}",
     "created": "Created in {{to}}",
     "how": {
-      "human": "moved by {{by}}",
+      "drag": "moved by {{by}}",
       "verdict": "by the verdict of {{by}}",
       "agent": "moved by the agent {{by}}",
       "board": "moved by the board",

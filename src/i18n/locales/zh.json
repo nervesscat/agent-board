@@ -2965,7 +2965,7 @@
     "moved": "{{from}} → {{to}}",
     "created": "创建于 {{to}}",
     "how": {
-      "human": "由 {{by}} 移动",
+      "drag": "由 {{by}} 移动",
       "verdict": "依据 {{by}} 的裁定",
       "agent": "由代理 {{by}} 移动",
       "board": "由看板移动",

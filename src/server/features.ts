@@ -681,7 +681,7 @@ export function createTicket(
         syncPrimaryRow(row)
         if (input.repos) writeOtherRepos(row.id, resolveTicketRepos(row, input.repos))
         if (row.prNumber || row.branch || input.repos) stampLinkedMerges(row)
-        noteStageMove(row.id, null, row.status, { by: actor, how: opts.agent ? 'agent' : 'human' })
+        noteStageMove(row.id, null, row.status, { by: actor, how: opts.agent ? 'agent' : 'drag' })
         if (row.prNumber) noteBoardEvent(row.id, 'pr', { note: `PR #${row.prNumber}` })
         if (input.tasks?.length) addTasks(row.id, input.tasks, actor, { quiet: true })
         if (attachmentIds.length) attachTo(attachmentIds, { ticketId: row.id })
@@ -879,7 +879,7 @@ export function updateTicket(
     .get()!
   const moved = noteStageMove(id, before.status, row.status, {
     by: actor,
-    how: opts.agent ? 'agent' : 'human',
+    how: opts.agent ? 'agent' : 'drag',
   })
   if (sendBack)
     recordSendBack(row, {
@@ -1107,7 +1107,7 @@ export function claimTicket(
   if (opts.branch !== undefined || others.length) stampLinkedMerges(row)
   noteStageMove(id, before.status, row.status, {
     by: assignee,
-    how: opts.agent === false ? 'human' : 'agent',
+    how: opts.agent === false ? 'drag' : 'agent',
   })
   if (row.parentId) touch(row.parentId)
   const tookOver = before.assignee && before.assignee !== assignee ? ` from ${before.assignee}` : ''

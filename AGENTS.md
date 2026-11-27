@@ -438,7 +438,7 @@ auto}`. Merged is left out: merging is the human's, except on a ticket in Approv
    `approvedBy` are set whenever a ticket reaches an approved stage (the verdict, the human's move, or
    the board moving it there for the human) and cleared when the approval is taken back (the verdict
    withdrawn, or any move from Approved to a stage that is neither approved nor done). `get_ticket`
-   also returns `stageHistory` (every move, oldest first: `from`, `to`, `at`, `by`, `how`: `human`,
+   also returns `stageHistory` (every move, oldest first: `from`, `to`, `at`, `by`, `how`: `drag`,
    `verdict`, `agent` or `board`; `by` and `how` are null on moves recorded before they were kept),
    `sendBacks` with `sendBackCount` (the human's moves from review back to work, each with a `reason`:
    `defect`, `changed-mind`, `new-ask` or null) and `mergedAt` (GitHub's merge time, once the board

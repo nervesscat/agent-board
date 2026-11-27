@@ -111,7 +111,7 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
               <span className="min-w-0 break-words">
                 {tr('stageHistory.moved', { from: stageName(b.from), to: stageName(b.to) })}
               </span>
-              <span className="text-muted-foreground">{tr('stageHistory.how.human', { by: b.by })}</span>
+              <span className="text-muted-foreground">{tr('stageHistory.how.drag', { by: b.by })}</span>
               <Badge variant="outline">{tr('stageHistory.sentBack')}</Badge>
               {reasonPicker(b)}
             </li>

@@ -2965,7 +2965,7 @@
     "moved": "{{from}} → {{to}}",
     "created": "Tạo trong {{to}}",
     "how": {
-      "human": "do {{by}} chuyển",
+      "drag": "do {{by}} chuyển",
       "verdict": "theo phán quyết của {{by}}",
       "agent": "do tác tử {{by}} chuyển",
       "board": "do bảng chuyển",

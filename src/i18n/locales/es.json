@@ -3051,7 +3051,7 @@
     "moved": "{{from}} → {{to}}",
     "created": "Creado en {{to}}",
     "how": {
-      "human": "movido por {{by}}",
+      "drag": "movido por {{by}}",
       "verdict": "por el veredicto de {{by}}",
       "agent": "movido por el agente {{by}}",
       "board": "movido por el tablero",

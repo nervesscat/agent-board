@@ -3220,7 +3220,7 @@
     "moved": "{{from}} → {{to}}",
     "created": "Utworzono w {{to}}",
     "how": {
-      "human": "przeniesione przez {{by}}",
+      "drag": "przeniesione przez {{by}}",
       "verdict": "werdyktem {{by}}",
       "agent": "przeniesione przez agenta {{by}}",
       "board": "przeniesione przez tablicę",
