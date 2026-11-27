@@ -451,8 +451,11 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   // than the lease, from its first signal (its start, for the first run) to its last, and the last one runs to
   // now only while running. A run that starts after the ticket left an active stage and before it returned does
   // not count, and the silence between runs is not work. A human's wait is the human's turn, not a lease's.
+  // What counts is then cut by the away stretches, whether closed or open: a span or run that reaches into a
+  // review stretch counts only up to the move out.
   const countedOf = (x: TimelineSpan | TimelineWait, leased: boolean, isSpan: boolean): Interval[] => {
-    if (!leased || !unended(x)) return [interval(x)]
+    if (!leased) return [interval(x)]
+    if (!unended(x)) return subtract([interval(x)], awayFromActive)
     const from = Date.parse(x.start)
     const to = Date.parse(x.end)
     const runs: Interval[] = []
@@ -475,7 +478,7 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
       runEnd = t
     }
     runs.push([runStart, running ? to : runEnd])
-    return runs.filter(([a, b]) => b > a && !awayFromActive.some(([c, d]) => a >= c && a < d))
+    return subtract(runs, awayFromActive)
   }
   // A delegated wait (`on` named) is work handed to another agent: it counts as working, like a span.
   const sums = totals(

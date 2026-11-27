@@ -1009,6 +1009,40 @@ describe('closing at the last signal', () => {
     expect(t.spans[0]).toMatchObject({ open: true, autoClosed: false, end: at('12:01') })
     expect(t.totals.workingMs).toBe(20 * MIN)
   })
+
+  it('leaves the review stretch out of an open run that starts before the move and ends after it', () => {
+    // The builder's run runs 10:00 to 10:30 (its heartbeat at 10:20, another agent's at 10:30) and the ticket
+    // moved to review at 10:25: 10:00-10:25 is working, the review stretch 10:25-10:30 is not.
+    const t = build(
+      [
+        span(),
+        event('heartbeat', '10:20'),
+        stageMove('10:25', 'review'),
+        event('heartbeat', '10:30', { agent: 'codex', by: 'codex' }),
+      ],
+      '10:30',
+      { status: 'review' },
+    )
+    expect(t.spans[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:30') })
+    expect(t.totals.workingMs).toBe(25 * MIN)
+  })
+
+  it('leaves the review stretch out of a closed span that its agent ends after the move', () => {
+    // The span ran 10:00 to 10:40 as closed by its agent, but the ticket was in review from 10:25: 25 minutes.
+    const s = span()
+    const t = build(
+      [
+        s,
+        event('heartbeat', '10:20'),
+        stageMove('10:25', 'review'),
+        event('span_end', '10:40', { refId: s.id }),
+      ],
+      '11:00',
+      { status: 'review' },
+    )
+    expect(t.spans[0]).toMatchObject({ open: false, autoClosed: false, end: at('10:40') })
+    expect(t.totals.workingMs).toBe(25 * MIN)
+  })
 })
 
 describe('formatDuration', () => {
