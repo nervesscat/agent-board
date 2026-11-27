@@ -424,6 +424,54 @@ describe('the merge time', () => {
     expect((await tool('get_ticket', { ticketId: t.id })).mergedAt).toBe(mergedAt)
     found = []
   })
+
+  it('is stored when the board first sees the PR already merged', async () => {
+    const pid = newProject()
+    const t = features.createTicket(
+      pid,
+      { title: 'merged before the board looked', status: 'review', branch: 'feat/early' },
+      HUMAN,
+    )
+    const prs = await import('./prs')
+    const mergedAt = '2026-10-03T09:15:00Z'
+    found = [ghPr(8, 'feat/early', mergedAt)]
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    found = []
+  })
+
+  it('is stored on a ticket whose PR is in its second repo', async () => {
+    const pid = newProject()
+    const app = dbm.db.select().from(dbm.schema.repos).where(eq(dbm.schema.repos.projectId, pid)).get()!
+    const api = dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: `/r/${pid}-api`, githubRepo: 'acme/api' })
+      .returning()
+      .get()
+    const t = features.createTicket(
+      pid,
+      {
+        title: 'spans two repos',
+        status: 'review',
+        repoId: app.id,
+        branch: 'feat/app',
+        repos: [
+          { repoId: app.id, branch: 'feat/app' },
+          { repoId: api.id, branch: 'feat/api', prNumber: 12 },
+        ],
+      },
+      HUMAN,
+    )
+    const prs = await import('./prs')
+    found = [ghPr(12, 'feat/api', null)]
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBeNull()
+    const mergedAt = '2026-10-04T10:00:00Z'
+    found = [ghPr(12, 'feat/api', mergedAt)]
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    found = []
+  })
 })
 
 describe('a ticket with no history', () => {

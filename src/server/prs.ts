@@ -667,10 +667,14 @@ async function refreshRepoPrs(repo: schema.Repo): Promise<RowChange[]> {
       changes.push({ repo, before: existing, after: row })
       if (existing.open && !open) left.push(row)
       if (!existing.mergedAt && row.mergedAt) noteMerge(repo, row)
-    } else
-      db.insert(schema.prs)
+    } else {
+      const row = db
+        .insert(schema.prs)
         .values({ ...values, projectId, repoId: repo.id, number: pr.number })
-        .run()
+        .returning()
+        .get()!
+      if (row.mergedAt) stampMergeTime(repo, row)
+    }
   }
   // A PR that left every list was closed, merged, or beyond the open list's 100 most recent (and no
   // longer one of mine): keep the row, mark it closed, and keep what GitHub says it became (null when it cannot say).
@@ -707,11 +711,30 @@ function noteMerge(repo: schema.Repo, pr: schema.Pr) {
   const tickets = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, repo.projectId)).all()
   const named = featureTicketsOf(tickets, listRepos(repo.projectId), pr)
   const own = prTicketOf(tickets, pr.id)
-  for (const t of own ? [...named, own] : named) {
+  for (const t of own ? [...named, own] : named)
     noteBoardEvent(t.id, 'merge', { note: `PR #${pr.number} merged` })
-    if (pr.mergedAt && (!t.mergedAt || Date.parse(pr.mergedAt) > Date.parse(t.mergedAt)))
+  stampMergeTime(repo, pr)
+}
+
+/**
+ * GitHub's merge time on the tickets that name the PR: its feature tickets, its own ticket, and the
+ * tickets that name it in one of their other repos. Kept: the latest of the stored and the new time.
+ */
+function stampMergeTime(repo: schema.Repo, pr: schema.Pr) {
+  if (!pr.mergedAt) return
+  const tickets = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, repo.projectId)).all()
+  const rows = ticketRepoRows(tickets.map((t) => t.id)).filter((r) => r.repoId === repo.id && r.position > 0)
+  const named = new Set(featureTicketsOf(tickets, listRepos(repo.projectId), pr).map((t) => t.id))
+  for (const r of rows)
+    if (r.prNumber === pr.number || (r.prNumber === null && !!r.branch && r.branch === pr.headRef))
+      named.add(r.ticketId)
+  const own = prTicketOf(tickets, pr.id)
+  for (const t of tickets)
+    if (
+      (named.has(t.id) || t.id === own?.id) &&
+      (!t.mergedAt || Date.parse(pr.mergedAt) > Date.parse(t.mergedAt))
+    )
       db.update(schema.tickets).set({ mergedAt: pr.mergedAt }).where(eq(schema.tickets.id, t.id)).run()
-  }
 }
 
 /**
