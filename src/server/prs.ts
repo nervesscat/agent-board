@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, gte, inArray, or } from 'drizzle-orm'
+import { and, desc, eq, gt, gte, inArray, isNotNull, or } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import type { PrCheck } from '#/lib/constants'
@@ -710,6 +710,17 @@ async function refreshRepoPrs(repo: schema.Repo): Promise<RowChange[]> {
   })
   left.push(...gone)
   for (const row of [...merged, ...gone.filter((row) => row.mergedAt)]) stampMergeTime(repo, row)
+  // A branch whose open PR left the queue unmerged no longer holds its tickets: the merged PRs on it stamp
+  // them now, since no refresh would stamp a merged PR the board stored before.
+  for (const branch of new Set(left.map((row) => row.headRef)))
+    for (const row of db
+      .select()
+      .from(schema.prs)
+      .where(
+        and(eq(schema.prs.repoId, repo.id), eq(schema.prs.headRef, branch), isNotNull(schema.prs.mergedAt)),
+      )
+      .all())
+      stampMergeTime(repo, row)
   if (left.length) await stopMergedPreviews(repo, left)
   return changes
 }

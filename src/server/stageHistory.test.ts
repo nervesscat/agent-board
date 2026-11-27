@@ -520,6 +520,25 @@ describe('the merge time', () => {
     found = []
   })
 
+  it('is stored once the open PR on its branch leaves the queue unmerged, from the merged PR that it held', async () => {
+    const pid = newProject()
+    const t = features.createTicket(
+      pid,
+      { title: 'held, then released unmerged', status: 'review', branch: 'feat/released' },
+      HUMAN,
+    )
+    const prs = await import('./prs')
+    found = [ghPr(3, 'feat/released', '2026-10-05T10:00:00Z'), ghPr(12, 'feat/released', null)]
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBeNull()
+    found = [ghPr(3, 'feat/released', '2026-10-05T10:00:00Z')]
+    goneBy = { 12: { state: 'CLOSED', mergedAt: null } }
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBe('2026-10-05T10:00:00Z')
+    found = []
+    goneBy = {}
+  })
+
   it.each([
     [5, 6],
     [6, 5],
