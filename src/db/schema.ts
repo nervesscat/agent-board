@@ -355,6 +355,10 @@ export const ticketEvents = sqliteTable(
     // On stage events: the stage keys it moved from ('' when the ticket was created) and to.
     fromStage: text('from_stage').notNull().default(''),
     toStage: text('to_stage').notNull().default(''),
+    // On span_start and handoff: the model and the effort the run is set to (the run's own, see
+    // src/server/runReports.ts); '' when none was given.
+    model: text().notNull().default(''),
+    effort: text().notNull().default(''),
     at: now(),
   },
   (t) => [
@@ -606,13 +610,19 @@ export const runReports = sqliteTable(
     durationSource: text('duration_source').$type<RunReportDurationSource>().notNull().default('self'),
     // The agent's own estimate, kept beside a measured duration so its account stands.
     reportedDurationMs: integer('reported_duration_ms'),
+    // The run it reports on: the id of its span_start or hand-off event (ticket_events), null for a report
+    // written without one and for the reports written before it.
+    runRef: integer('run_ref'),
+    // The review cycle it belongs to: 1 until the ticket is sent back and re-enters review, then 2, and so on.
+    reviewCycle: integer('review_cycle'),
     // Where the time went: readingMs, runningMs, waitingMs, writingMs, otherMs.
     time: text({ mode: 'json' })
       .$type<RunReportTime>()
       .notNull()
       .default(sql`'{}'`),
-    // The agent's own ratings, 1 (easy, no confidence) to 5 (hard, full confidence); null when unrated.
+    // The agent's own rating, 1 (easy) to 5 (hard); null when unrated.
     difficulty: integer(),
+    // Replaced by `unverified`: kept for the reports written before, null on new ones.
     confidence: integer(),
     // One entry per step of its instructions: {name, done, note}.
     steps: text({ mode: 'json' })
@@ -620,6 +630,8 @@ export const runReports = sqliteTable(
       .notNull()
       .default(sql`'[]'`),
     counts: text({ mode: 'json' }).$type<Record<string, number>>().notNull().default({}),
+    // What the run could not check, one string each; null for the reports written before.
+    unverified: text({ mode: 'json' }).$type<string[]>(),
     // The prose, one named field per section (RUN_REPORT_SECTIONS, then the agent's own).
     sections: text({ mode: 'json' }).$type<Record<string, string>>().notNull().default({}),
     author: text().notNull(),

@@ -66,6 +66,16 @@ function ticketsAsTheyWere(rows: Record<string, unknown>[]) {
 }
 
 /**
+ * Ticket events gained the run's model and effort in 0068: no event that existed was a run's hand-off or span
+ * start with one, so both are '' on every one, and the other columns are compared as they were.
+ */
+function eventsAsTheyWere(rows: Record<string, unknown>[]) {
+  if (!rows.length) return rows
+  if ('model' in rows[0]!) expect(rows.map((r) => [r.model, r.effort])).toEqual(rows.map(() => ['', '']))
+  return rows.map(({ model: _m, effort: _e, ...rest }) => rest)
+}
+
+/**
  * Projects gained kinds in 0055 and workflow_preset and workflow_tweaks in 0065: every project that existed
  * is software, follows the Standard workflow and has no tweaks; the other columns are compared as they were.
  */
@@ -1588,6 +1598,7 @@ describe('0050_widen_ticket_complexity', () => {
     expect({
       ...after,
       tickets: ticketsAsTheyWere(after.tickets as Record<string, unknown>[]),
+      ticket_events: eventsAsTheyWere(after.ticket_events as Record<string, unknown>[]),
       ticket_needs: needsWithAutoColumns(after.ticket_needs as Record<string, unknown>[]),
     }).toEqual(before)
     expect(
@@ -2019,6 +2030,54 @@ describe('0065_project_workflow', () => {
       complexity: 'high',
     })
     sqlite.close()
+  })
+})
+
+describe('0068_run_report_identity', () => {
+  it('keeps every report as it was, with null for its run, cycle and unverified, and gives events an empty model and effort', () => {
+    const sqlite = databaseAt('0066_drop_workflow_instruction_edits')
+    const project = Number(
+      sqlite.prepare('INSERT INTO projects (name) VALUES (?)').run('reports').lastInsertRowid,
+    )
+    const ticket = Number(
+      sqlite
+        .prepare("INSERT INTO tickets (project_id, title, created_by) VALUES (?, 'work', 'claude')")
+        .run(project).lastInsertRowid,
+    )
+    sqlite
+      .prepare(
+        "INSERT INTO ticket_events (ticket_id, project_id, kind, agent, \"by\") VALUES (?, ?, 'span_start', 'hunt', 'claude')",
+      )
+      .run(ticket, project)
+    const report = Number(
+      sqlite
+        .prepare(
+          "INSERT INTO run_reports (project_id, ticket_id, agent, round, confidence, counts, author) VALUES (?, ?, 'hunt', 1, 4, '{\"candidates\":3}', 'claude')",
+        )
+        .run(project, ticket).lastInsertRowid,
+    )
+    const before = sqlite.prepare('SELECT * FROM run_reports WHERE id = ?').get(report) as Record<
+      string,
+      unknown
+    >
+
+    migrate(drizzle(sqlite), { migrationsFolder: folder })
+
+    const after = sqlite.prepare('SELECT * FROM run_reports WHERE id = ?').get(report) as Record<
+      string,
+      unknown
+    >
+    expect(after).toMatchObject({
+      confidence: 4,
+      counts: '{"candidates":3}',
+      run_ref: null,
+      review_cycle: null,
+      unverified: null,
+    })
+    expect({ ...after, run_ref: undefined, review_cycle: undefined, unverified: undefined }).toEqual(before)
+    expect(sqlite.prepare('SELECT model, effort FROM ticket_events').all()).toEqual([
+      { model: '', effort: '' },
+    ])
   })
 })
 
