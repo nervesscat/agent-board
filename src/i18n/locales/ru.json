@@ -1554,7 +1554,6 @@
     "durationSelf": "Длительность (по словам агента)",
     "ownEstimate": "Его оценка",
     "difficulty": "Сложность",
-    "confidence": "Уверенность",
     "started": "Начало",
     "ended": "Конец",
     "time": {
@@ -1569,7 +1568,8 @@
     "dialogTitleEmpty": "Отчёт о запуске",
     "round": "раунд {{round}}",
     "difficultyShort": "сложность {{n}}/5",
-    "confidenceShort": "уверенность {{n}}/5"
+    "cycle": "цикл {{cycle}}",
+    "unverified": "Не проверено"
   },
   "projectAgents": {
     "title": "Команда",
@@ -3178,7 +3178,6 @@
       "round": "Раунд",
       "time": "Время",
       "difficulty": "Сложность",
-      "confidence": "Уверенность",
       "duration": "Длительность",
       "sortBy": "Сортировка"
     },
@@ -3207,8 +3206,7 @@
       "newest": "Сначала новые",
       "oldest": "Сначала старые",
       "longest": "Сначала длинные",
-      "difficulty": "Наибольшая сложность",
-      "confidence": "Наибольшая уверенность"
+      "difficulty": "Наибольшая сложность"
     }
   }
 }

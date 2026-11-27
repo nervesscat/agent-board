@@ -42,6 +42,11 @@ export function RunReportView({ r }: { r: RunReport }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <Badge variant="secondary">{runReportLabel(r, t)}</Badge>
+        {r.reviewCycle !== null && (
+          <span className="text-xs text-muted-foreground">
+            {t('runReport.cycle', { cycle: r.reviewCycle })}
+          </span>
+        )}
         {r.branch && (
           <span className="font-mono text-xs text-muted-foreground">
             {r.branch}
@@ -87,12 +92,6 @@ export function RunReportView({ r }: { r: RunReport }) {
             <dd>{r.difficulty} / 5</dd>
           </div>
         )}
-        {r.confidence !== null && (
-          <div>
-            <dt className="text-xs text-muted-foreground">{t('runReport.confidence')}</dt>
-            <dd>{r.confidence} / 5</dd>
-          </div>
-        )}
         {r.startedAt && (
           <div>
             <dt className="text-xs text-muted-foreground">{t('runReport.started')}</dt>
@@ -124,6 +123,17 @@ export function RunReportView({ r }: { r: RunReport }) {
               {k}: {n}
             </span>
           ))}
+        </div>
+      )}
+
+      {r.unverified && r.unverified.length > 0 && (
+        <div className="space-y-1">
+          <h4 className="text-xs font-medium text-muted-foreground">{t('runReport.unverified')}</h4>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {r.unverified.map((item, i) => (
+              <li key={i}>{item}</li>
+            ))}
+          </ul>
         </div>
       )}
 
@@ -175,11 +185,6 @@ export function RunReportRowButton({ r, onOpen }: { r: RunReport; onOpen: () => 
         {r.difficulty !== null && (
           <span className="text-xs text-muted-foreground">
             {t('runReport.difficultyShort', { n: r.difficulty })}
-          </span>
-        )}
-        {r.confidence !== null && (
-          <span className="text-xs text-muted-foreground">
-            {t('runReport.confidenceShort', { n: r.confidence })}
           </span>
         )}
         <span className="ml-auto text-xs text-muted-foreground">{ago(r.createdAt)}</span>

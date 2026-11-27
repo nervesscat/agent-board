@@ -1554,7 +1554,6 @@
     "durationSelf": "Czas trwania (podany przez agenta)",
     "ownEstimate": "Jego własne oszacowanie",
     "difficulty": "Trudność",
-    "confidence": "Pewność",
     "started": "Początek",
     "ended": "Koniec",
     "time": {
@@ -1569,7 +1568,8 @@
     "dialogTitleEmpty": "Raport uruchomienia",
     "round": "runda {{round}}",
     "difficultyShort": "trudność {{n}}/5",
-    "confidenceShort": "pewność {{n}}/5"
+    "cycle": "cykl {{cycle}}",
+    "unverified": "Niesprawdzone"
   },
   "projectAgents": {
     "title": "Zespół",
@@ -3178,7 +3178,6 @@
       "round": "Runda",
       "time": "Czas",
       "difficulty": "Trudność",
-      "confidence": "Pewność",
       "duration": "Czas trwania",
       "sortBy": "Sortuj według"
     },
@@ -3207,8 +3206,7 @@
       "newest": "Najnowsze",
       "oldest": "Najstarsze",
       "longest": "Najdłuższe",
-      "difficulty": "Najwyższa trudność",
-      "confidence": "Najwyższa pewność"
+      "difficulty": "Najwyższa trudność"
     }
   }
 }

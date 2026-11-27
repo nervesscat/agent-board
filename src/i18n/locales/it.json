@@ -1466,7 +1466,6 @@
     "durationSelf": "Durata (dichiarata)",
     "ownEstimate": "La sua stima",
     "difficulty": "Difficoltà",
-    "confidence": "Fiducia",
     "started": "Avviata",
     "ended": "Terminata",
     "time": {
@@ -1481,7 +1480,8 @@
     "dialogTitleEmpty": "Report dell'esecuzione",
     "round": "round {{round}}",
     "difficultyShort": "difficoltà {{n}}/5",
-    "confidenceShort": "fiducia {{n}}/5"
+    "cycle": "ciclo {{cycle}}",
+    "unverified": "Non verificato"
   },
   "projectAgents": {
     "title": "Team",
@@ -3007,7 +3007,6 @@
       "round": "Round",
       "time": "Periodo",
       "difficulty": "Difficoltà",
-      "confidence": "Fiducia",
       "duration": "Durata",
       "sortBy": "Ordina per"
     },
@@ -3036,8 +3035,7 @@
       "newest": "Più recenti",
       "oldest": "Più vecchi",
       "longest": "Più lunghi",
-      "difficulty": "Difficoltà più alta",
-      "confidence": "Fiducia più alta"
+      "difficulty": "Difficoltà più alta"
     }
   }
 }

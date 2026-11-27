@@ -1422,7 +1422,6 @@
     "durationSelf": "Thời lượng (tự báo cáo)",
     "ownEstimate": "Ước tính của chính nó",
     "difficulty": "Độ khó",
-    "confidence": "Độ tin cậy",
     "started": "Bắt đầu",
     "ended": "Kết thúc",
     "time": {
@@ -1437,7 +1436,8 @@
     "dialogTitleEmpty": "Báo cáo lượt chạy",
     "round": "vòng {{round}}",
     "difficultyShort": "độ khó {{n}}/5",
-    "confidenceShort": "độ tin cậy {{n}}/5"
+    "cycle": "chu kỳ {{cycle}}",
+    "unverified": "Chưa được kiểm chứng"
   },
   "projectAgents": {
     "title": "Nhóm",
@@ -2923,7 +2923,6 @@
       "round": "Vòng",
       "time": "Thời gian",
       "difficulty": "Độ khó",
-      "confidence": "Độ tin cậy",
       "duration": "Thời lượng",
       "sortBy": "Sắp xếp theo"
     },
@@ -2952,8 +2951,7 @@
       "newest": "Mới nhất",
       "oldest": "Cũ nhất",
       "longest": "Lâu nhất",
-      "difficulty": "Độ khó cao nhất",
-      "confidence": "Độ tin cậy cao nhất"
+      "difficulty": "Độ khó cao nhất"
     }
   }
 }

@@ -1422,7 +1422,6 @@
     "durationSelf": "소요 시간(자체 보고)",
     "ownEstimate": "자체 추정",
     "difficulty": "난이도",
-    "confidence": "확신도",
     "started": "시작",
     "ended": "종료",
     "time": {
@@ -1437,7 +1436,8 @@
     "dialogTitleEmpty": "실행 보고서",
     "round": "{{round}}라운드",
     "difficultyShort": "난이도 {{n}}/5",
-    "confidenceShort": "확신도 {{n}}/5"
+    "cycle": "사이클 {{cycle}}",
+    "unverified": "미검증"
   },
   "projectAgents": {
     "title": "팀",
@@ -2923,7 +2923,6 @@
       "round": "라운드",
       "time": "시간",
       "difficulty": "난이도",
-      "confidence": "확신도",
       "duration": "소요 시간",
       "sortBy": "정렬 기준"
     },
@@ -2952,8 +2951,7 @@
       "newest": "최신순",
       "oldest": "오래된순",
       "longest": "오래 걸린 순",
-      "difficulty": "난이도 높은 순",
-      "confidence": "확신도 높은 순"
+      "difficulty": "난이도 높은 순"
     }
   }
 }

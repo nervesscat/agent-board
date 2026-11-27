@@ -29,36 +29,33 @@ async function pick(page: Page, label: string, option: string) {
 /** Four reports on one ticket: they differ in agent, round, ratings, duration and when they ran. */
 async function seed(agent: Parameters<typeof writeReport>[0], projectId: number, ticketId: number) {
   const sections = { brief: 'The brief.' }
-  // hunt round 1: ran ten minutes ago, 40 min, difficulty 4, confidence 3.
+  // hunt round 1: ran ten minutes ago, 40 min, difficulty 4.
   await writeReport(agent, projectId, ticketId, {
     agent: 'hunt',
     round: 1,
     endedAt: ago(10 * MIN),
     startedAt: ago(50 * MIN),
     difficulty: 4,
-    confidence: 3,
     sections,
   })
-  // hunt round 2: three days ago, 5 min, difficulty 2, confidence 5.
+  // hunt round 2: three days ago, 5 min, difficulty 2.
   await writeReport(agent, projectId, ticketId, {
     agent: 'hunt',
     round: 2,
     endedAt: ago(3 * DAY),
     startedAt: ago(3 * DAY + 5 * MIN),
     difficulty: 2,
-    confidence: 5,
     sections,
   })
-  // verify round 2: two days ago, 20 min, no difficulty, confidence 3.
+  // verify round 2: two days ago, 20 min, no difficulty.
   await writeReport(agent, projectId, ticketId, {
     agent: 'verify',
     round: 2,
     endedAt: ago(2 * DAY),
     startedAt: ago(2 * DAY + 20 * MIN),
-    confidence: 3,
     sections,
   })
-  // builder, outside a review: thirty days ago, no duration, difficulty 5, no confidence.
+  // builder, outside a review: thirty days ago, no duration, difficulty 5.
   await writeReport(agent, projectId, ticketId, {
     agent: 'builder',
     endedAt: ago(30 * DAY),
@@ -160,14 +157,8 @@ test('the window lists every report, newest first, and each filter narrows the l
   await order(page, [/verify/])
   await pick(page, 'Difficulty', 'Any')
 
-  await pick(page, 'Confidence', '3')
-  await order(page, [/hunt.*round 1/, /verify/])
   await pick(page, 'Difficulty', '4')
   await order(page, [/hunt.*round 1/])
-  await dialog(page).getByRole('button', { name: 'Clear filters' }).click()
-
-  await pick(page, 'Confidence', 'Unrated')
-  await order(page, [/builder/])
   await dialog(page).getByRole('button', { name: 'Clear filters' }).click()
 
   await pick(page, 'Duration', 'Not reported')
@@ -195,8 +186,6 @@ test('the sort reorders the list and keeps ties newest first', async ({ page, ap
   await order(page, [/hunt.*round 1/, /verify/, /hunt.*round 2/, /builder/])
   await pick(page, 'Sort by', 'Highest difficulty')
   await order(page, [/builder/, /hunt.*round 1/, /hunt.*round 2/, /verify/])
-  await pick(page, 'Sort by', 'Highest confidence')
-  await order(page, [/hunt.*round 2/, /hunt.*round 1/, /verify/, /builder/])
   await pick(page, 'Sort by', 'Newest')
   await order(page, [/hunt.*round 1/, /verify/, /hunt.*round 2/, /builder/])
 })

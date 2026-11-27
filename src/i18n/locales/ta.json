@@ -1466,7 +1466,6 @@
     "durationSelf": "கால அளவு (தானே தெரிவித்தது)",
     "ownEstimate": "அதன் சொந்த மதிப்பீடு",
     "difficulty": "கடினம்",
-    "confidence": "நம்பிக்கை",
     "started": "தொடக்கம்",
     "ended": "முடிவு",
     "time": {
@@ -1481,7 +1480,8 @@
     "dialogTitleEmpty": "இயக்க அறிக்கை",
     "round": "சுற்று {{round}}",
     "difficultyShort": "கடினம் {{n}}/5",
-    "confidenceShort": "நம்பிக்கை {{n}}/5"
+    "cycle": "சுழற்சி {{cycle}}",
+    "unverified": "சரிபார்க்கப்படவில்லை"
   },
   "projectAgents": {
     "title": "குழு",
@@ -3007,7 +3007,6 @@
       "round": "சுற்று",
       "time": "நேரம்",
       "difficulty": "கடினம்",
-      "confidence": "நம்பிக்கை",
       "duration": "கால அளவு",
       "sortBy": "வரிசைப்படுத்து"
     },
@@ -3036,8 +3035,7 @@
       "newest": "புதியவை முதலில்",
       "oldest": "பழையவை முதலில்",
       "longest": "நீளமானவை முதலில்",
-      "difficulty": "அதிகக் கடினம்",
-      "confidence": "அதிக நம்பிக்கை"
+      "difficulty": "அதிகக் கடினம்"
     }
   }
 }

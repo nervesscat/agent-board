@@ -29,17 +29,20 @@ const report = (more: Partial<RunReport> = {}): RunReport => ({
   headSha: '',
   model: '',
   effort: '',
+  runRef: null,
   briefedBy: '',
   startedAt: null,
   endedAt: null,
   durationMs: 0,
   durationSource: 'unknown',
   reportedDurationMs: null,
+  reviewCycle: null,
   time: { readingMs: 0, runningMs: 0, waitingMs: 0, writingMs: 0, otherMs: 0 },
   difficulty: null,
   confidence: null,
   steps: [],
   counts: {},
+  unverified: null,
   sections: {},
   author: 'orch',
   createdAt: iso(now - HOUR),
@@ -70,15 +73,9 @@ describe('filterReports', () => {
   })
 
   it('matches a rating exactly, or the unrated', () => {
-    const rs = [
-      report({ difficulty: 1, confidence: 5 }),
-      report({ difficulty: 4, confidence: null }),
-      report({ difficulty: null, confidence: 4 }),
-    ]
+    const rs = [report({ difficulty: 1 }), report({ difficulty: 4 }), report({ difficulty: null })]
     expect(ids(filterReports(rs, filters({ difficulty: 4 }), now))).toEqual([rs[1]!.id])
     expect(ids(filterReports(rs, filters({ difficulty: 'unrated' }), now))).toEqual([rs[2]!.id])
-    expect(ids(filterReports(rs, filters({ confidence: 4 }), now))).toEqual([rs[2]!.id])
-    expect(ids(filterReports(rs, filters({ confidence: 'unrated' }), now))).toEqual([rs[1]!.id])
     expect(filterReports(rs, filters({ difficulty: 3 }), now)).toEqual([])
   })
 
@@ -126,17 +123,16 @@ describe('filterReports', () => {
   })
 
   it('needs every filter to match', () => {
-    const hit = report({ agent: 'hunt', round: 2, difficulty: 4, confidence: 3, durationSource: 'self' })
+    const hit = report({ agent: 'hunt', round: 2, difficulty: 4, durationSource: 'self' })
     const rs = [
       hit,
-      report({ agent: 'hunt', round: 1, difficulty: 4, confidence: 3, durationSource: 'self' }),
-      report({ agent: 'verify', round: 2, difficulty: 4, confidence: 3, durationSource: 'self' }),
-      report({ agent: 'hunt', round: 2, difficulty: 4, confidence: 3 }),
+      report({ agent: 'hunt', round: 1, difficulty: 4, durationSource: 'self' }),
+      report({ agent: 'verify', round: 2, difficulty: 4, durationSource: 'self' }),
+      report({ agent: 'hunt', round: 2, difficulty: 4 }),
       report({
         agent: 'hunt',
         round: 2,
         difficulty: 4,
-        confidence: 3,
         durationSource: 'self',
         createdAt: iso(now - 30 * HOUR),
       }),
@@ -145,7 +141,6 @@ describe('filterReports', () => {
       agent: 'hunt',
       round: 2,
       difficulty: 4,
-      confidence: 3,
       duration: 'reported',
       time: 'today',
     })
@@ -160,16 +155,15 @@ describe('hasFilters', () => {
     expect(hasFilters(filters({ round: 'none' }))).toBe(true)
     expect(hasFilters(filters({ time: 'hour' }))).toBe(true)
     expect(hasFilters(filters({ difficulty: 'unrated' }))).toBe(true)
-    expect(hasFilters(filters({ confidence: 1 }))).toBe(true)
     expect(hasFilters(filters({ duration: 'unreported' }))).toBe(true)
   })
 })
 
 describe('sortReports', () => {
-  const a = report({ createdAt: iso(now - 3 * HOUR), durationMs: 10, difficulty: 2, confidence: 5 })
-  const b = report({ createdAt: iso(now - 1 * HOUR), durationMs: 30, difficulty: 5, confidence: null })
-  const c = report({ createdAt: iso(now - 2 * HOUR), durationMs: 30, difficulty: null, confidence: 5 })
-  const d = report({ createdAt: iso(now - 4 * HOUR), durationMs: 20, difficulty: 5, confidence: 1 })
+  const a = report({ createdAt: iso(now - 3 * HOUR), durationMs: 10, difficulty: 2 })
+  const b = report({ createdAt: iso(now - 1 * HOUR), durationMs: 30, difficulty: 5 })
+  const c = report({ createdAt: iso(now - 2 * HOUR), durationMs: 30, difficulty: null })
+  const d = report({ createdAt: iso(now - 4 * HOUR), durationMs: 20, difficulty: 5 })
   const rs = [a, b, c, d]
 
   it('puts the newest first, and the oldest first', () => {
@@ -183,10 +177,6 @@ describe('sortReports', () => {
 
   it('puts the highest difficulty first, the unrated last, ties newest first', () => {
     expect(ids(sortReports(rs, 'difficulty'))).toEqual([b.id, d.id, a.id, c.id])
-  })
-
-  it('puts the highest confidence first, the unrated last, ties newest first', () => {
-    expect(ids(sortReports(rs, 'confidence'))).toEqual([c.id, a.id, d.id, b.id])
   })
 
   it('orders by the run, not the report time, and leaves its input alone', () => {
