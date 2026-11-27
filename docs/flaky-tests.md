@@ -46,6 +46,11 @@ reads a folder of downloaded run folders instead, and `--repo owner/name` names 
 `title` is the describe titles and the test title, each separated from the next by a space, a `›` and a
 space. An empty list (`[]`) is valid.
 
+An entry matches its test by the file and by that title, as Playwright's grep sees it. Two cases cannot be
+told apart that way: a test whose own title contains the separator `›` cannot be quarantined on its own, and two tests
+in one file whose titles read the same when joined (a describe "Outer" with a test "X", and a top-level
+test "Outer X") share one entry. In either case, rename one of the tests before quarantining it.
+
 ```
 node scripts/flake-ledger.mjs quarantine            # dry run: names the tests it would add
 node scripts/flake-ledger.mjs quarantine --write    # adds them to e2e/quarantine.json

@@ -239,6 +239,7 @@ jobs:
             if (list.length === 0) lines.push("No quarantined tests.")
             else {
               const seen = (tests, e) => (tests ?? []).some((t) => t.file === e.file && t.title === e.title)
+              const cell = (s) => String(s).replace(/\|/g, "\\|")
               lines.push("| Test | Outcome in this run |", "| --- | --- |")
               for (const e of list) {
                 const outcome = !flakes.complete ? "not known: the run did not finish"
@@ -246,7 +247,7 @@ jobs:
                   : seen(flakes.flaky, e) ? "flaky (passed on retry)"
                   : seen(flakes.ran, e) ? "passed"
                   : "not run in this run"
-                lines.push(`| ${e.file}: ${e.title} | ${outcome} |`)
+                lines.push(`| ${cell(e.file)}: ${cell(e.title)} | ${outcome} |`)
               }
             }
             fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n")
