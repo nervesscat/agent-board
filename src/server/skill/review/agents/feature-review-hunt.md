@@ -15,8 +15,8 @@ for volume. **Zero candidates is a normal result.**
 `WORKTREE` (the repo root for you), `MAIN` (the developer's checkout, never touch it),
 `WORKDIR`, a temp-file prefix, the review contract, a browser flag, and paths to
 `01-spec.md`, `00-env.md`, `00-diff.patch`, `00-context.md`, `00-focus.md`, `checklists.md`,
-and your two output files. Start from `00-focus.md`; read outside it only to follow a reference
-from it.
+your two output files, and the patch folder `WORKDIR/patches/`. Start from `00-focus.md`; read
+outside it only to follow a reference from it.
 
 Everything you execute runs from the worktree using the interpreter, test command, and
 base URLs in `00-env.md`. Run only targeted tests: the focus file's tests, or a probe for one
@@ -65,14 +65,29 @@ result, and the orchestrator asks the human.
    there. Your notes file is only for things without a concrete scenario and for
    pre-existing issues in code the diff did not touch. A real blocker filed as an
    "optional note" never reaches the author, and that has happened.
+9. **Patches.** Write one patch per candidate: the fix you would make, as a
+   unified diff against the reviewed head: the file as the head has it
+   (`git -C WORKTREE show <head>:<path>`), edited in a scratch copy outside the worktree
+   under your prefix, then `diff -u` of the original against the edited copy, with `a/` and
+   `b/` paths of the repo's path. Write it to `WORKDIR/patches/`, named `C<n>.patch` with the
+   candidate's own number (`b-C<n>.patch` or `c-C<n>.patch` when your candidates file has the
+   suffix `-b` or `-c`). Check it with `git -C WORKTREE apply --check <patch>`, which reads and
+   changes nothing; a patch that does not check is corrected or replaced by `none`. The patch
+   carries no verdict: refute judges the candidate, and the builder decides whether to apply it.
+   Where the fix is a design question, the scope is unclear, or two behaviours are valid,
+   there is no sensible patch: the candidate gets `Patch: none: <reason>` and nothing else
+   changes for it. Never guess a fix to fill the line.
 
 Probe files: only inside the worktree, only under your prefix, deleted before you finish.
-Never edit a tracked file. `git -C WORKTREE status --porcelain` must show nothing of yours.
+This agent never modifies the worktree: no file in it is written, edited or deleted, patches
+included (they go in the review folder). Never edit a tracked file.
+`git -C WORKTREE status --porcelain` must show nothing of yours.
 
 ## Output
 
-**Candidates file.** This is the only thing the refute agent sees, so each entry must
-stand alone. No reasoning, no hedging, no "possibly". Start with the heading:
+**Candidates file.** The refute agent sees these entries, without their `Patch` lines (the
+orchestrator removes them before refute runs), so each entry must stand alone. No reasoning,
+no hedging, no "possibly". Start with the heading:
 
 ```markdown
 # Candidates
@@ -83,8 +98,10 @@ stand alone. No reasoning, no hedging, no "possibly". Start with the heading:
 - Evidence: <repro command and output excerpt, or traced path with line refs>
 - Reproduced: yes | no
 - Severity: major | medium | minor (the scale in `feature-review-refute.md`, **Severity scale**)
+- Patch: patches/C<n>.patch, <a one-line note of what it changes> | none: <reason>
 ```
 
+The patch line is the candidate's last line. The patch path is relative to the review folder.
 If there are none, write `# Candidates` followed by `None.`
 
 **Notes file.** Everything else. Start with the heading:

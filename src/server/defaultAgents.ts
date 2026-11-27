@@ -41,7 +41,8 @@ built. Build so it survives that.
   your habits.
 - The worktree path and branch. Work only there; never touch the main checkout.
 - On a later round: the review's confirmed and plausible findings and failed criteria, each with
-  its scenario. Those are your work list.
+  its scenario, and each finding's patch (a patch file in the review folder, or \`none\` with its
+  reason). Those are your work list.
 
 ## Rules
 
@@ -50,8 +51,12 @@ built. Build so it survives that.
   layer, else the exact steps. Before you finish, run the project's checks on what the change
   touches: the typecheck of the whole project, lint and the formatter on the changed files, and
   only the tests related to them (the full suites run in CI).
-- On a fix round, fix each finding at its cause and add the test that reproduces its scenario; do
-  not change what the finding did not touch. A finding you believe is wrong: say why, with
+- On a fix round, start each finding from its patch, not from a fix worked out again: apply the
+  patches in finding order (\`git apply --check\` first), then fix each finding at its cause and add
+  the test that reproduces its scenario; do not change what the finding did not touch. The builder
+  applies the patches of the findings it fixes and discards the rest. Record one outcome per finding
+  in the run report's \`fixPass\`: \`applied as proposed\`, \`adapted\` or \`written anew\`, each with
+  its why, and \`discarded\` with its reason. A finding you believe is wrong: say why, with
   \`path:line\`, and leave it for the orchestrator to settle. Never quietly skip one.
 - Commit on the branch with messages that say what changed and why. Never push, never open a PR,
   never merge: the orchestrator hands off.
@@ -117,10 +122,10 @@ is not SHIP, while the ticket has a round left. Never two builders on one branch
 **Give it:** the ticket's context (its instructions, the human's posts and replies, the decisions and
 their answers, the attachments), the spec's acceptance criteria, the project's instructions, the
 worktree and branch, and on a fix round the confirmed and plausible findings and the failed criteria,
-each with its scenario.
+each with its scenario and its patch.
 
-**Returns:** its commits, what changed per criterion or finding, the tests and checks it ran, and
-anything left open.
+**Returns:** its commits, what changed per criterion or finding (on a fix round, the outcome of each
+finding's patch), the tests and checks it ran, and anything left open.
 
 **Next:** **runner** on the branch, except for a ticket the workflow gives no review (a low ticket): its
 build goes to hand-off on the project's checks and the builder's evidence, with no runner (after the
@@ -196,7 +201,8 @@ never skipped because another found nothing.
 **Give it:** the spec, the environment, the diff and context, the checklists, the browser flag and
 its file prefix. Never the other hunt's notes.
 
-**Returns:** candidate findings, each with a concrete scenario, and its notes.
+**Returns:** candidate findings, each with a concrete scenario and its patch (one per candidate, in the
+review folder, or \`none\` with its reason), and its notes.
 
 **Next:** **refute**, with the candidates only (never the notes).`,
   },

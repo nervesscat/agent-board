@@ -1460,3 +1460,91 @@ describe('a step runs the Team agent the workflow names (B9, B11, B14)', () => {
     )
   })
 })
+
+describe('hunts propose a patch per candidate, and the builder applies the surviving ones', () => {
+  const hunt = () => flat(review('agents/feature-review-hunt.md'))
+  const skill = () => flat(review('skills/feature-review/SKILL.md'))
+  const template = () => flat(review('skills/feature-review/report-template.md'))
+  const builderReport = () => flat(review('run-reports/builder.md'))
+  const huntReport = () => flat(review('run-reports/hunt.md'))
+  const defaultText = async (name: string, field: 'instructions' | 'delegation') => {
+    const { DEFAULT_AGENTS } = await import('./defaultAgents')
+    return flat(DEFAULT_AGENTS.find((a) => a.name === name)![field])
+  }
+
+  it('asks the hunt for one patch per candidate: a unified diff against the reviewed head, in the review folder, with a one-line note', async () => {
+    for (const text of [hunt(), await defaultText('hunt', 'instructions')])
+      for (const phrase of [
+        'one patch per candidate',
+        'unified diff against the reviewed head',
+        'in the review folder',
+        'one-line note',
+      ])
+        expect(text, phrase).toContain(phrase)
+  })
+
+  it('has the hunt never modify the worktree, and a hunt that leaves it dirty fail its phase', () => {
+    expect(hunt()).toContain('never modifies the worktree')
+    expect(skill()).toContain('a hunt that leaves the worktree dirty fails its phase')
+  })
+
+  it('lets a candidate with no sensible patch say so with its reason, and nothing else changes for it', () => {
+    expect(hunt()).toContain('- Patch: patches/C<n>.patch')
+    expect(hunt()).toContain('Patch: none: <reason>')
+    expect(huntReport()).toContain('`patchesWritten`')
+    expect(huntReport()).toContain('`patchNone`')
+  })
+
+  it('has the round’s verdict file link each finding to its patch, and record what the builder did with it', () => {
+    expect(template().split('- Patch: `patches/<file>.patch` | none: <reason>').length - 1).toBe(2)
+    expect(template()).toContain(
+      '- Fix pass: pending (applied as proposed | adapted | written anew | discarded',
+    )
+    expect(skill()).toContain("Each finding's `Patch:` line is the path of its patch")
+  })
+
+  it('has the fix pass start from the patches, record one outcome per finding with its why, and discard the rest', async () => {
+    for (const preset of WORKFLOW_PRESETS) {
+      const text = flat(await workflowText(preset, 'mid'))
+      for (const phrase of [
+        'Applying the patches (a fix pass)',
+        '`applied as proposed`',
+        '`adapted`',
+        '`written anew`',
+        '`discarded`',
+        'discards the rest',
+      ])
+        expect(text, `${preset}: ${phrase}`).toContain(phrase)
+    }
+    expect(await defaultText('builder', 'instructions')).toContain('start each finding from its patch')
+    expect(builderReport()).toContain('`appliedAsProposed`, `adapted`, `writtenAnew` and `discarded`')
+  })
+
+  it('has the builder report time the first fix commit against the round end (fixPass.roundEndAt, firstFixCommitAt, latencyMs)', () => {
+    for (const field of ['fixPass.roundEndAt', 'fixPass.firstFixCommitAt', 'fixPass.latencyMs'])
+      expect(builderReport(), field).toContain(field)
+  })
+
+  it('has the served texts, the skill, the agent files and the ticket agent say the same', async () => {
+    const builders: Record<string, string> = {
+      'DEFAULT builder': await defaultText('builder', 'instructions'),
+      'todo-review-ticket.md': flat(review('agents/todo-review-ticket.md')),
+    }
+    const reviewers: Record<string, string> = {
+      'feature-review SKILL.md': skill(),
+      'feature-review-hunt.md': hunt(),
+      'DEFAULT hunt': await defaultText('hunt', 'instructions'),
+    }
+    for (const preset of WORKFLOW_PRESETS) {
+      const text = flat(await workflowText(preset, 'mid'))
+      builders[`build step (${preset})`] = text
+      reviewers[`review step (${preset})`] = text
+    }
+    const builderPhrases = ['applied as proposed', 'adapted', 'written anew', 'discards the rest']
+    const reviewerPhrases = ['one patch per candidate', 'never modifies the worktree']
+    for (const [name, text] of Object.entries(builders))
+      for (const phrase of builderPhrases) expect(text, `${name}: ${phrase}`).toContain(phrase)
+    for (const [name, text] of Object.entries(reviewers))
+      for (const phrase of reviewerPhrases) expect(text, `${name}: ${phrase}`).toContain(phrase)
+  })
+})

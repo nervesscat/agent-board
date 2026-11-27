@@ -260,6 +260,8 @@ checks each read `not run: single-reviewer plan`.
      above: its instructions, the human's posts and replies (each thread with `list_comments`),
      the decisions and their answers, and its attachments (their local `path`s). Every phase
      agent reads it there; one may also read the ticket itself.
+   - `patches/`, an empty folder in `WORKDIR`: the hunts write one patch per candidate there (the
+     hunt's own patches, never the worktree).
    - `00-focus.md`, one path per line with a few words on why: the changed files
      (`git -C WORKTREE diff --name-only <merge-base> <commit>`, the same range as
      `00-diff.patch`, plus the working patch's files and the untracked files copied in step 3;
@@ -389,7 +391,7 @@ Spawn in a single message one agent per token of the plan (the standard plan: th
 | `feature-review-hunt` (a third instance, for each `hunt-security` token: checklist sections the Security one only) | `_frh3_` | `03-candidates-c.md`, `03-hunt-notes-c.md` |
 
 Each prompt includes paths to `01-spec.md`, `00-env.md`, `00-diff.patch`, `00-context.md`,
-`00-focus.md`, `checklists.md`, its output paths, the `SLOTS` directory when `slots=` was given,
+`00-focus.md`, `checklists.md`, its output paths, the patch folder `WORKDIR/patches/` (for each hunt), the `SLOTS` directory when `slots=` was given,
 the repo id (`repoId`) the slot folders are named with,
 and the browser flag; the hunt's also names its
 checklist sections from the strategy table. Agents use the test command, interpreter, and base
@@ -422,8 +424,17 @@ Wait for all. Then build the refutation input, `03-all-candidates.md`:
   the refute agent must not see it);
 - every `FAIL` row from `02-verification.md`, rewritten as a candidate in the same format;
 - **nothing from the hunt notes files.** The refute agent never sees hunt reasoning.
+- **no `Patch:` line and no patch.** The refute agent judges the candidate as written, blind to its fix.
 
-Renumber candidates C1..Cn.
+Renumber candidates C1..Cn. Each hunt's `Patch:` line names its patch in `WORKDIR/patches/`: keep
+a private map from every patch to its candidate's renumbered ID, and drop each candidate's `Patch:`
+line from `03-all-candidates.md`. Refute is not given the patches: it judges each candidate without
+its fix, and the patches are attached only after its verdicts (Phase 4).
+
+Each hunt writes one patch per candidate to `WORKDIR/patches/`, and never modifies the worktree. Once
+the hunts and verify have returned, check `git -C WORKTREE status --porcelain` before refute starts: a
+hunt that leaves the worktree dirty fails its phase, with its probe or patch files named under
+*Unverified*; its candidates are not sent to refute, and the report says so.
 
 **Every hunt the plan lists runs.** Each `hunt` token is its own hunt, in parallel with verify and
 never sharing notes with another, whatever the depth: a clean hunt is no reason to run one hunt fewer,
@@ -502,7 +513,13 @@ without spawning the agent.
    - The Freshness block's `Hunts` line says how many hunts the plan ran (`two` for the standard plan, `three` with a security hunt, `one` for the single reviewer), and a `Plan` line says which phases ran and where the plan came from: the `phases=` argument, the ticket's workflow, or "no workflow: the six standard phases".
    - Findings are the candidates with verdict `CONFIRMED` or `PLAUSIBLE` in
      `04-verdicts.md`, using the refute agent's final severity (`major`, `medium` or `minor`). In deep mode add
-     `Stability: both hunts` or `one hunt` to each (of the hunts that ran).
+     `Stability: both hunts` or `one hunt` to each (of the hunts that ran). Each finding's `Patch:` line
+     is the path of its patch in `WORKDIR/patches/` (from the map, Phase 3) or `none: <reason>` as the
+     hunt wrote it; its `Fix pass:` line stays `pending` (the builder's outcome is recorded in its run
+     report, and the next round's report carries it).
+   - The Freshness block's `Round ended` line is the ISO time the round's last review phase span ended
+     (refute, merge, or the reviewer in Light), or the mtime of `review.md` when no span gives one. The
+     fix pass's brief carries it, with the patch path of each surviving finding.
    - Verdict line: `DO NOT SHIP` if any confirmed `major`. `SHIP AFTER FIXES` if any
      confirmed `medium` or `minor`, or any plausible `major`. `COULD NOT VERIFY` if there are
      no findings and more than half the criteria are `UNVERIFIED`. Otherwise `SHIP` (a plausible

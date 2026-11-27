@@ -60,8 +60,14 @@ or counted has its own field; only what needs a sentence goes in a section.
 - **alternatives** (`alternatives`): each alternative and the reason it lost.
 - **selfTests** (`selfTests`): what you tested yourself and how — a unit test, a manual step, the check
   you ran — and what passed.
-- **fixPass** (`fixPass`): on a fix round, what the pass changed and why the first pass missed it.
-- **counts**: `counts` with `criteria`, `findingsFixed` and `tests`.
+- **fixPass** (`fixPass`): on a fix round, what the pass changed and why the first pass missed it. Its
+  outcome per finding is one of `applied as proposed`, `adapted`, `written anew` or `discarded`, each with
+  its why. Its timing: `fixPass.roundEndAt` (the review's `Round ended`, from the brief), `fixPass.firstFixCommitAt`
+  (the committer time of the first commit after the round's head, `git log --reverse --format=%cI
+  <head>..HEAD`, first line) and `fixPass.latencyMs` (`firstFixCommitAt` minus `roundEndAt`, in
+  milliseconds).
+- **counts**: `counts` with `criteria`, `findingsFixed` and `tests`, and on a fix round the four outcome
+  counts `appliedAsProposed`, `adapted`, `writtenAnew` and `discarded`.
 
 ## Where it goes
 

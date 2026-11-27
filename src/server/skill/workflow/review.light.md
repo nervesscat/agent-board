@@ -14,6 +14,11 @@ it is not shown a spec file (its only environment file is the small one below).
   suspected problem (a probe test, a request, the changed page), and reports each finding in the hunt's
   format with a concrete failure scenario; a finding it could not reproduce is reported as unconfirmed,
   never as a defect. It writes its run report like every subagent.
+- The reviewer writes one patch per candidate, as the hunt does: the fix it would make, in the review
+  folder's `patches/`, and it never modifies the worktree; the candidate's `Patch:` line names it (or `none: <reason>`
+  when there is no sensible fix). The round's `review.md` links each reproduced finding to its patch, and
+  the builder applies only the patches of findings the reviewer reproduced; a finding it could not
+  reproduce is never applied, and its patch is dropped.
 - **The round survives** when the reviewer reproduced no finding and the builder's evidence covers every
   acceptance criterion (each shows execution of the real code, or is `UNVERIFIED` only for a reason in
   **Escalation**). This replaces the survival rule above: there is no verdict, works check or base check
