@@ -1551,7 +1551,6 @@
     "briefedBy": "zlecił <actor />",
     "duration": "Czas trwania",
     "durationMeasured": "Czas trwania (zmierzony)",
-    "durationSelf": "Czas trwania (podany przez agenta)",
     "ownEstimate": "Jego własne oszacowanie",
     "difficulty": "Trudność",
     "started": "Początek",

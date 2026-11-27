@@ -305,7 +305,7 @@ describe('storing a run report', () => {
     expect(rest.status).toBe(400)
     expect(rest.body.error).toMatch(/endedAt is before startedAt/)
     expect(reportCount()).toBe(before)
-    // A zero-length window is a real 0-minute self-report.
+    // A zero-length window is a real 0-minute run, but without a runId the duration stays unknown.
     const at = hoursAgo(1)
     const zero = await tool('write_run_report', {
       projectId: pid,
@@ -314,8 +314,9 @@ describe('storing a run report', () => {
       startedAt: at,
       endedAt: at,
     })
-    expect(zero.durationSource).toBe('self')
+    expect(zero.durationSource).toBe('unknown')
     expect(zero.durationMs).toBe(0)
+    expect(zero.reportedDurationMs).toBe(0)
   })
 
   it('keeps the numbers structured: times, duration, ratings, a boolean per step, counts', async () => {
@@ -345,8 +346,9 @@ describe('storing a run report', () => {
       waitingMs: 5 * MIN,
       otherMs: 0,
     })
-    expect(row.durationMs).toBe(90 * MIN)
-    expect(row.durationSource).toBe('self')
+    expect(row.durationMs).toBe(0)
+    expect(row.durationSource).toBe('unknown')
+    expect(row.reportedDurationMs).toBe(90 * MIN)
     expect(row.difficulty).toBe(5)
     expect(row.confidence).toBeNull()
     expect(row.unverified).toEqual(['the e2e spec was not run'])
@@ -494,7 +496,7 @@ describe('how a run duration is read back', () => {
     expect(r.durationMs).toBeGreaterThanOrEqual(300_000 - 2_000)
   })
 
-  it('keeps the agent’s own duration, with no start or end, when the report names no run', async () => {
+  it('keeps the agent’s own duration only as reportedDurationMs, with no start or end, when the report names no run', async () => {
     const pid = newProject()
     const t = newTicket(pid)
     closedSpan(pid, t.id, 'hunt', 2, 90)
@@ -508,8 +510,8 @@ describe('how a run duration is read back', () => {
       durationMs: 40 * MIN,
     })
     // The span is not the run: the agent's own times are not the run's, and nothing is measured.
-    expect(own.durationSource).toBe('self')
-    expect(own.durationMs).toBe(40 * MIN)
+    expect(own.durationSource).toBe('unknown')
+    expect(own.durationMs).toBe(0)
     expect(own.reportedDurationMs).toBe(40 * MIN)
     expect(own.startedAt).toBeNull()
     expect(own.endedAt).toBeNull()
@@ -522,13 +524,37 @@ describe('how a run duration is read back', () => {
       startedAt: hoursAgo(2),
       endedAt: hoursAgo(1),
     })
-    expect(timed.durationSource).toBe('self')
-    expect(timed.durationMs).toBe(60 * MIN)
+    expect(timed.durationSource).toBe('unknown')
+    expect(timed.durationMs).toBe(0)
     expect(timed.reportedDurationMs).toBe(60 * MIN)
     expect(timed.startedAt).toBeNull()
   })
 
-  it('says the duration is unknown, not a self-reported zero, when a report gives no timing', async () => {
+  it('stores no duration for a report without a runId, and keeps the agent’s figure only as reportedDurationMs', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const estimated = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'builder',
+      durationMs: 25 * MIN,
+    })
+    expect(estimated.durationSource).toBe('unknown')
+    expect(estimated.durationMs).toBe(0)
+    expect(estimated.reportedDurationMs).toBe(25 * MIN)
+    const fromTimes = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'builder',
+      startedAt: hoursAgo(2),
+      endedAt: hoursAgo(1),
+    })
+    expect(fromTimes.durationSource).toBe('unknown')
+    expect(fromTimes.durationMs).toBe(0)
+    expect(fromTimes.reportedDurationMs).toBe(60 * MIN)
+  })
+
+  it('says the duration is unknown, not a zero, when a report gives no timing', async () => {
     const pid = newProject()
     const t = newTicket(pid)
     const untimed = await tool('write_run_report', { projectId: pid, ticketId: t.id, agent: 'hunt' })
@@ -1636,7 +1662,7 @@ describe('counts, unverified and the reports written before this change', () => 
         round: 1,
         confidence: 4,
         counts: { candidates: 3 },
-        durationSource: 'self',
+        durationSource: 'measured',
         durationMs: 60_000,
         reportedDurationMs: 60_000,
         author: AGENT,

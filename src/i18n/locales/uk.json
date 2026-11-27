@@ -1551,7 +1551,6 @@
     "briefedBy": "завдання поставив <actor />",
     "duration": "Тривалість",
     "durationMeasured": "Тривалість (виміряна)",
-    "durationSelf": "Тривалість (за словами агента)",
     "ownEstimate": "Його власна оцінка",
     "difficulty": "Складність",
     "started": "Початок",

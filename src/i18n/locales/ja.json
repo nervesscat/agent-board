@@ -1419,7 +1419,6 @@
     "briefedBy": "<actor /> からの指示",
     "duration": "所要時間",
     "durationMeasured": "所要時間(計測)",
-    "durationSelf": "所要時間(自己申告)",
     "ownEstimate": "自己見積もり",
     "difficulty": "難易度",
     "started": "開始",

@@ -72,15 +72,11 @@ export function RunReportView({ r }: { r: RunReport }) {
       <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
         <div>
           <dt className="text-xs text-muted-foreground">
-            {r.durationSource === 'measured'
-              ? t('runReport.durationMeasured')
-              : r.durationSource === 'self'
-                ? t('runReport.durationSelf')
-                : t('runReport.duration')}
+            {r.durationSource === 'measured' ? t('runReport.durationMeasured') : t('runReport.duration')}
           </dt>
           <dd className="font-medium">{runReportDuration(r, t)}</dd>
         </div>
-        {r.reportedDurationMs !== null && r.durationSource === 'measured' && (
+        {r.reportedDurationMs !== null && (
           <div>
             <dt className="text-xs text-muted-foreground">{t('runReport.ownEstimate')}</dt>
             <dd>{formatDuration(r.reportedDurationMs)}</dd>

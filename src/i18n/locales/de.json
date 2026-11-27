@@ -1463,7 +1463,6 @@
     "briefedBy": "gebrieft von <actor />",
     "duration": "Dauer",
     "durationMeasured": "Dauer (gemessen)",
-    "durationSelf": "Dauer (selbst angegeben)",
     "ownEstimate": "Eigene Schätzung",
     "difficulty": "Schwierigkeit",
     "started": "Gestartet",

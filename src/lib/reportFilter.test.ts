@@ -81,11 +81,14 @@ describe('filterReports', () => {
 
   it('splits the reported durations from the unreported', () => {
     const measured = report({ durationSource: 'measured', durationMs: 5 })
-    const self = report({ durationSource: 'self', durationMs: 5 })
+    const estimated = report({ durationSource: 'unknown', durationMs: 0, reportedDurationMs: 5 })
     const unknown = report()
-    const rs = [measured, self, unknown]
-    expect(ids(filterReports(rs, filters({ duration: 'reported' }), now))).toEqual([measured.id, self.id])
-    expect(ids(filterReports(rs, filters({ duration: 'unreported' }), now))).toEqual([unknown.id])
+    const rs = [measured, estimated, unknown]
+    expect(ids(filterReports(rs, filters({ duration: 'reported' }), now))).toEqual([measured.id])
+    expect(ids(filterReports(rs, filters({ duration: 'unreported' }), now))).toEqual([
+      estimated.id,
+      unknown.id,
+    ])
   })
 
   describe('time', () => {
@@ -123,17 +126,17 @@ describe('filterReports', () => {
   })
 
   it('needs every filter to match', () => {
-    const hit = report({ agent: 'hunt', round: 2, difficulty: 4, durationSource: 'self' })
+    const hit = report({ agent: 'hunt', round: 2, difficulty: 4, durationSource: 'measured' })
     const rs = [
       hit,
-      report({ agent: 'hunt', round: 1, difficulty: 4, durationSource: 'self' }),
-      report({ agent: 'verify', round: 2, difficulty: 4, durationSource: 'self' }),
+      report({ agent: 'hunt', round: 1, difficulty: 4, durationSource: 'measured' }),
+      report({ agent: 'verify', round: 2, difficulty: 4, durationSource: 'measured' }),
       report({ agent: 'hunt', round: 2, difficulty: 4 }),
       report({
         agent: 'hunt',
         round: 2,
         difficulty: 4,
-        durationSource: 'self',
+        durationSource: 'measured',
         createdAt: iso(now - 30 * HOUR),
       }),
     ]

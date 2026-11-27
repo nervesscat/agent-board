@@ -32,8 +32,8 @@ import { ticketTimeline } from './workTimeline'
  * A run is the span start or the hand-off the board recorded for it (its `runId`, answered when the
  * event is recorded, with the time the board measured). The report takes its agent, round, model and
  * effort from that run, and its start and end from the run's span when one covers it (else the hand-off's
- * own time, to the write). Without a `runId` a report keeps only its own estimate, as `reportedDurationMs`
- * and `durationMs` with source `self`, and no start or end. Each report carries the review cycle its run
+ * own time, to the write). Without a `runId` the duration is unknown (`durationMs` 0): the report keeps its
+ * own estimate only as `reportedDurationMs`, and no start or end. Each report carries the review cycle its run
  * started in: a send-back and a later re-entry into review start the next cycle, and the round count
  * restarts with it. Counts are checked against the agent's schema; the prose goes in named sections.
  * Writes are quiet: no activity row, as for the timeline itself.
@@ -199,7 +199,7 @@ export const runReportFields = {
     'your own account of when the run ended: kept only when a runId is given to replace it, else dropped',
   ),
   durationMs: Millis.optional().describe(
-    "your own estimate of the run's duration, kept as reportedDurationMs; without a runId it is the duration",
+    "your own estimate of the run's duration, kept as reportedDurationMs; without a runId the duration stays unknown",
   ),
   time: RunReportTimeInput.optional().describe('where the time went, in milliseconds'),
   difficulty: Rating.nullable().optional().describe('how hard the run was for you, 1 (easy) to 5 (hard)'),
@@ -242,7 +242,7 @@ export const RunReportBody = z.object({
   ...runReportFields,
 })
 
-/** The run report's measured or self-reported duration and where each part went, filled to every key. */
+/** Where each part of the run's time went, filled to every key. */
 function fullTime(time: z.infer<typeof RunReportTimeInput> | undefined): RunReportTime {
   return Object.fromEntries(RUN_REPORT_TIME_KEYS.map((k) => [k, time?.[k] ?? 0])) as RunReportTime
 }
@@ -411,8 +411,8 @@ export function writeReport(
       briefedBy: clean(input.briefedBy),
       startedAt: run?.startedAt ?? null,
       endedAt: run?.endedAt ?? null,
-      durationMs: run?.durationMs ?? own ?? 0,
-      durationSource: run ? 'measured' : own !== null ? 'self' : 'unknown',
+      durationMs: run?.durationMs ?? 0,
+      durationSource: run ? 'measured' : 'unknown',
       reportedDurationMs: own,
       time: fullTime(input.time),
       difficulty: input.difficulty ?? null,

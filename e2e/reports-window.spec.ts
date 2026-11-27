@@ -47,7 +47,7 @@ async function written(
 /** Four reports on one ticket: they differ in agent, round, ratings, duration and when they ran. */
 async function seed(agent: Parameters<typeof writeReport>[0], projectId: number, ticketId: number) {
   const sections = { brief: 'The brief.' }
-  // hunt round 1: ran ten minutes ago, 40 min, difficulty 4.
+  // hunt round 1: ran ten minutes ago, difficulty 4.
   await written(agent, projectId, ticketId, {
     agent: 'hunt',
     round: 1,
@@ -56,7 +56,7 @@ async function seed(agent: Parameters<typeof writeReport>[0], projectId: number,
     difficulty: 4,
     sections,
   })
-  // hunt round 2: three days ago, 5 min, difficulty 2.
+  // hunt round 2: three days ago, difficulty 2.
   await written(agent, projectId, ticketId, {
     agent: 'hunt',
     round: 2,
@@ -65,7 +65,7 @@ async function seed(agent: Parameters<typeof writeReport>[0], projectId: number,
     difficulty: 2,
     sections,
   })
-  // verify round 2: two days ago, 20 min, no difficulty.
+  // verify round 2: two days ago, no difficulty.
   await written(agent, projectId, ticketId, {
     agent: 'verify',
     round: 2,
@@ -73,7 +73,7 @@ async function seed(agent: Parameters<typeof writeReport>[0], projectId: number,
     startedAt: ago(2 * DAY + 20 * MIN),
     sections,
   })
-  // builder, outside a review: thirty days ago, no duration, difficulty 5.
+  // builder, outside a review: thirty days ago, difficulty 5.
   await written(agent, projectId, ticketId, {
     agent: 'builder',
     endedAt: ago(30 * DAY),
@@ -179,10 +179,11 @@ test('the window lists every report, newest first, and each filter narrows the l
   await order(page, [/hunt.*round 1/])
   await dialog(page).getByRole('button', { name: 'Clear filters' }).click()
 
+  // None of these reports names a run, so none has a measured duration: the agent's own figures are not kept as one.
   await pick(page, 'Duration', 'Not reported')
-  await order(page, [/builder/])
+  await expect(rows(page)).toHaveCount(4)
   await pick(page, 'Duration', 'Reported')
-  await expect(rows(page)).toHaveCount(3)
+  await expect(rows(page)).toHaveCount(0)
   await dialog(page).getByRole('button', { name: 'Clear filters' }).click()
 
   await pick(page, 'Time', 'Last hour')

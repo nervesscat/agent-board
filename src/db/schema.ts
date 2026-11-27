@@ -579,8 +579,7 @@ export const reviewResults = sqliteTable(
   (t) => [index('review_results_pr').on(t.projectId, t.prNumber)],
 )
 
-// One run report: how one execution of a subagent went — its identity, its measured or self-reported
-// time, the steps of its instructions it did and skipped, its ratings, and named prose sections
+// One run report: how one execution of a subagent went — its identity, its measured time, the steps of its instructions it did and skipped, its ratings, and named prose sections
 // (src/server/runReports.ts). One row per run: a ticket with three rounds has three hunt reports, each
 // with its round. Numbers are columns (json where they come in groups) instead of prose, so a run's
 // agent, round, duration and counts can be listed and added up without parsing text.
@@ -605,9 +604,14 @@ export const runReports = sqliteTable(
     // When the run started and ended (the measured span's when one covers it), or null when unknown.
     startedAt: text('started_at'),
     endedAt: text('ended_at'),
-    // The duration read back: the work timeline's span when one covers the run, else the agent's estimate.
+    // The duration read back: the work timeline's span when one covers the run, else 0 (unknown).
     durationMs: integer('duration_ms').notNull().default(0),
-    durationSource: text('duration_source').$type<RunReportDurationSource>().notNull().default('self'),
+    // The SQL default from migration 0054 is 'self', kept because changing it would rebuild the table; every
+    // write sets this column, so the default is never used.
+    durationSource: text('duration_source')
+      .$type<RunReportDurationSource>()
+      .notNull()
+      .default('self' as RunReportDurationSource),
     // The agent's own estimate, kept beside a measured duration so its account stands.
     reportedDurationMs: integer('reported_duration_ms'),
     // The run it reports on: the id of its span_start or hand-off event (ticket_events), null for a report

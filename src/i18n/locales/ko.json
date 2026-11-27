@@ -1419,7 +1419,6 @@
     "briefedBy": "브리핑: <actor />",
     "duration": "소요 시간",
     "durationMeasured": "소요 시간(측정)",
-    "durationSelf": "소요 시간(자체 보고)",
     "ownEstimate": "자체 추정",
     "difficulty": "난이도",
     "started": "시작",

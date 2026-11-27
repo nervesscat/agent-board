@@ -1419,7 +1419,6 @@
     "briefedBy": "由 <actor /> 下达任务",
     "duration": "时长",
     "durationMeasured": "时长（实测）",
-    "durationSelf": "时长（自报）",
     "ownEstimate": "它自己的估计",
     "difficulty": "难度",
     "started": "开始",

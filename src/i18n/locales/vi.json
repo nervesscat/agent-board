@@ -1419,7 +1419,6 @@
     "briefedBy": "được giao việc bởi <actor />",
     "duration": "Thời lượng",
     "durationMeasured": "Thời lượng (đo được)",
-    "durationSelf": "Thời lượng (tự báo cáo)",
     "ownEstimate": "Ước tính của chính nó",
     "difficulty": "Độ khó",
     "started": "Bắt đầu",

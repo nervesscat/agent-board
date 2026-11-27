@@ -25,9 +25,9 @@ or counted has its own field; only what needs a sentence goes in a section.
 - **run**: `runId`, the id the board answered when your run was recorded: the span start you began,
   or the hand-off that briefed you (your brief gives it). With it the board takes your agent, round,
   model, effort, start, end and duration from that run (`durationSource: measured`), and your
-  `durationMs` is kept as `reportedDurationMs`. Without it, `durationMs` is your own estimate
-  (`durationSource: self`) and no start or end is kept. Say in `brief` where a measured span would
-  not be the whole story.
+  `durationMs` is kept as `reportedDurationMs`. Without it the duration is unknown
+  (`durationSource: unknown`): your `durationMs` is kept only as `reportedDurationMs`, and no start or
+  end is kept. Say in `brief` where a measured span would not be the whole story.
 - **where the time went**: `time`, with `readingMs`, `runningMs`, `waitingMs` (locks, builds, another
   agent), `writingMs` and `otherMs`. They should add up to the duration; where the largest part went
   is worth a line.

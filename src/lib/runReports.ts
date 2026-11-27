@@ -60,10 +60,10 @@ export type RunReportTime = {
 export const RUN_REPORT_TIME_KEYS = ['readingMs', 'runningMs', 'waitingMs', 'writingMs', 'otherMs'] as const
 
 /**
- * How a run's duration was obtained: measured on the work timeline, the agent's own estimate, or
- * neither (a report with no timing says nothing about how long the run took).
+ * How a run's duration was obtained: measured on the work timeline, or unknown (a report without a run
+ * keeps the agent's own figure only as reportedDurationMs, never as the duration).
  */
-export type RunReportDurationSource = 'measured' | 'self' | 'unknown'
+export type RunReportDurationSource = 'measured' | 'unknown'
 
 /** What every template's report carries as prose, whatever the agent. */
 export const RUN_REPORT_SECTIONS = [

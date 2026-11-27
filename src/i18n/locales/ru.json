@@ -1551,7 +1551,6 @@
     "briefedBy": "задание от <actor />",
     "duration": "Длительность",
     "durationMeasured": "Длительность (измерена)",
-    "durationSelf": "Длительность (по словам агента)",
     "ownEstimate": "Его оценка",
     "difficulty": "Сложность",
     "started": "Начало",
