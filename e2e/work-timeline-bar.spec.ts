@@ -281,6 +281,7 @@ test('a live ticket draws its open segment growing to a now line at the right ed
   const t = await create(human, project, { title: 'Still going', status: 'in_progress' })
   await record(agent, project, t.id, { kind: 'span_start', phase: 'build', agent: 'builder-sub-1' })
   age(t.id, 15)
+  await record(agent, project, t.id, { kind: 'heartbeat', agent: 'builder-sub-1' })
 
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const bar = page.getByRole('region', { name: 'Timeline' }).getByTestId('work-timeline')
