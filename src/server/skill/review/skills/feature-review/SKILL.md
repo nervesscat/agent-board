@@ -381,6 +381,11 @@ and never reuse anything that was already running.
 
 ## Phase 2: Verify and the hunts (in parallel; tokens `verify`, `hunt`, `hunt-security`)
 
+Before anything is spawned here, take the worktree's baseline, after Phase 1b (the env phase) has
+finished: `git -C WORKTREE status --porcelain > WORKDIR/00-status-base.txt`. The env phase's own
+untracked files (a `.venv`, a `__pycache__`) are therefore in the baseline and are not blamed on a
+hunt; a delta round, which has no env phase, takes it at the same point.
+
 Spawn in a single message one agent per token of the plan (the standard plan: three):
 
 | Agent | Temp-file prefix | Output |
@@ -432,10 +437,10 @@ line from `03-all-candidates.md`. Refute is not given the patches: it judges eac
 its fix, and the patches are attached only after its verdicts (Phase 4).
 
 Each hunt writes one patch per candidate to `WORKDIR/patches/`, and never modifies the worktree. Once
-the hunts and verify have returned, check `git -C WORKTREE status --porcelain` against the status saved
-right after Setup step 3 (take `git -C WORKTREE status --porcelain > WORKDIR/00-status-setup.txt` at that
-point): a `diff`, `staged` or path target's working changes are in the worktree from the start and are not
-a hunt's. Only what a hunt adds fails: a hunt that leaves the worktree dirty fails its phase, with its probe
+the hunts and verify have returned, check `git -C WORKTREE status --porcelain` against the baseline
+`WORKDIR/00-status-base.txt` taken at the start of this phase: a `diff`, `staged` or path target's working
+changes, and the env phase's files, are in the baseline and are not a hunt's. Only what a hunt or verify adds
+fails the hunt phase: a hunt that leaves the worktree dirty fails its phase, with its probe
 or patch files named under *Unverified*; its candidates are not sent to refute, and the report says so.
 
 **Every hunt the plan lists runs.** Each `hunt` token is its own hunt, in parallel with verify and

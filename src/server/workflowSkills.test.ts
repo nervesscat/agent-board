@@ -1488,6 +1488,34 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
     expect(skill()).toContain('a hunt that leaves the worktree dirty fails its phase')
   })
 
+  it('takes the worktree baseline after the env phase, at the start of Phase 2, and checks against it', () => {
+    expect(skill()).toContain('git -C WORKTREE status --porcelain > WORKDIR/00-status-base.txt')
+    expect(skill()).toContain('after Phase 1b (the env phase) has finished')
+    expect(skill()).toContain(
+      'against the baseline `WORKDIR/00-status-base.txt` taken at the start of this phase',
+    )
+    expect(skill()).not.toContain('00-status-setup.txt')
+  })
+
+  it('renders the fix-pass brief with the patch clause and the round end only for a ticket that has a review', async () => {
+    const { renderWorkflowText } = await import('./workflow')
+    const ctx = { source: 'project', projectPreset: 'standard', ticketId: null } as const
+    const patchClause = 'the patch each'
+    const roundEnd = '`Round ended`'
+    const briefOf = (text: string) => {
+      const from = text.indexOf('On a later round')
+      return text.slice(from, text.indexOf(' ## ', from))
+    }
+    const withReview = flat(renderWorkflowText(resolveWorkflow('standard', undefined, 'mid'), ctx))
+    const noReview = flat(
+      renderWorkflowText(resolveWorkflow('standard', { steps: { review: { enabled: false } } }, 'mid'), ctx),
+    )
+    expect(briefOf(withReview)).toContain(patchClause)
+    expect(briefOf(withReview)).toContain(roundEnd)
+    expect(briefOf(noReview)).not.toContain(patchClause)
+    expect(briefOf(noReview)).not.toContain(roundEnd)
+  })
+
   it('lets a candidate with no sensible patch say so with its reason, and nothing else changes for it', () => {
     expect(hunt()).toContain('- Patch: patches/<suffix>C<n>.patch')
     expect(hunt()).toContain('Patch: none: <reason>')
