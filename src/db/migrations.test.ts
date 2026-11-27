@@ -66,7 +66,7 @@ function ticketsAsTheyWere(rows: Record<string, unknown>[]) {
 }
 
 /**
- * Ticket events gained the run's model and effort in 0068: no event that existed was a run's hand-off or span
+ * Ticket events gained the run's model and effort in 0067: no event that existed was a run's hand-off or span
  * start with one, so both are '' on every one, and the other columns are compared as they were.
  */
 function eventsAsTheyWere(rows: Record<string, unknown>[]) {
@@ -2033,7 +2033,7 @@ describe('0065_project_workflow', () => {
   })
 })
 
-describe('0068_run_report_identity', () => {
+describe('0067_run_report_identity', () => {
   it('keeps every report as it was, with null for its run, cycle and unverified, and gives events an empty model and effort', () => {
     const sqlite = databaseAt('0066_drop_workflow_instruction_edits')
     const project = Number(
