@@ -739,6 +739,147 @@ describe('the merge time', () => {
   })
 })
 
+describe('the branch link: every case of the rule', () => {
+  // A branch-only ticket (no PR number) takes a merged PR's time unless an open PR on its branch holds it.
+  // A ticket with a PR number takes that PR's time whatever else is on its branch.
+
+  it('an open PR alone holds its branch-only ticket until it merges, then the merge time is stored', async () => {
+    const pid = newProject()
+    const t = features.createTicket(pid, { title: 'alone', status: 'review', branch: 'feat/alone' }, HUMAN)
+    const prs = await import('./prs')
+    found = [ghPr(60, 'feat/alone', null)]
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBeNull()
+    const mergedAt = '2026-10-11T10:00:00Z'
+    found = [ghPr(60, 'feat/alone', mergedAt)]
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    found = []
+  })
+
+  it.each([
+    ['merged first', 'merged', 'open'],
+    ['open first', 'open', 'merged'],
+  ])(
+    'an open and a merged PR on its branch, in one refresh, hold the ticket (%s), and the later merge then stamps it',
+    async (_label, first, second) => {
+      const pid = newProject()
+      const t = features.createTicket(
+        pid,
+        { title: 'open and merged in one refresh', status: 'review', branch: 'feat/both' },
+        HUMAN,
+      )
+      const prs = await import('./prs')
+      const pr = (kind: string) =>
+        kind === 'merged' ? ghPr(3, 'feat/both', '2026-10-05T10:00:00Z') : ghPr(12, 'feat/both', null)
+      found = [pr(first), pr(second)]
+      await prs.refreshPrs(pid)
+      expect(row(t.id).mergedAt).toBeNull()
+      // The open PR merges later: both are merged now, and the ticket takes the later of the two.
+      found = [ghPr(3, 'feat/both', '2026-10-05T10:00:00Z'), ghPr(12, 'feat/both', '2026-10-12T10:00:00Z')]
+      await prs.refreshPrs(pid)
+      expect(row(t.id).mergedAt).toBe('2026-10-12T10:00:00Z')
+      found = []
+    },
+  )
+
+  it('a merged PR that leaves the queue while another PR on its branch is still listed open does not stamp', async () => {
+    const pid = newProject()
+    const t = features.createTicket(
+      pid,
+      { title: 'left while held', status: 'review', branch: 'feat/held' },
+      HUMAN,
+    )
+    const prs = await import('./prs')
+    found = [ghPr(3, 'feat/held', null), ghPr(12, 'feat/held', null)]
+    await prs.refreshPrs(pid)
+    found = [ghPr(12, 'feat/held', null)]
+    goneBy = { 3: { state: 'MERGED', mergedAt: '2026-10-05T10:00:00Z' } }
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBeNull()
+    found = []
+    goneBy = {}
+  })
+
+  it.each([
+    ['the listed one is the later', '2026-10-06T10:00:00Z', '2026-10-05T10:00:00Z'],
+    ['the one that left the queue is the later', '2026-10-05T10:00:00Z', '2026-10-06T10:00:00Z'],
+  ])(
+    'one PR on its branch merged and listed, one that left the queue merged, in one refresh: %s',
+    async (_label, listedAt, goneAt) => {
+      const pid = newProject()
+      const t = features.createTicket(
+        pid,
+        { title: 'listed and gone in one refresh', status: 'review', branch: 'feat/split' },
+        HUMAN,
+      )
+      const prs = await import('./prs')
+      found = [ghPr(5, 'feat/split', null), ghPr(6, 'feat/split', null)]
+      await prs.refreshPrs(pid)
+      found = [ghPr(5, 'feat/split', listedAt)]
+      goneBy = { 6: { state: 'MERGED', mergedAt: goneAt } }
+      await prs.refreshPrs(pid)
+      expect(row(t.id).mergedAt).toBe(Date.parse(listedAt) > Date.parse(goneAt) ? listedAt : goneAt)
+      found = []
+      goneBy = {}
+    },
+  )
+
+  it('a PR number linked later takes the merge time of its merged PR, while an open PR holds the branch', async () => {
+    const pid = newProject()
+    const prs = await import('./prs')
+    const mergedAt = '2026-10-05T10:00:00Z'
+    found = [ghPr(3, 'feat/later', mergedAt), ghPr(12, 'feat/later', null)]
+    await prs.refreshPrs(pid)
+    const t = features.createTicket(
+      pid,
+      { title: 'linked by number later', status: 'review', branch: 'feat/later' },
+      HUMAN,
+    )
+    expect(row(t.id).mergedAt).toBeNull()
+    features.updateTicket(t.id, { prNumber: 3 }, HUMAN)
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    found = []
+  })
+
+  it('a PR number linked later to the open PR on its branch takes its merge time when it merges', async () => {
+    const pid = newProject()
+    const prs = await import('./prs')
+    found = [ghPr(12, 'feat/open-link', null)]
+    await prs.refreshPrs(pid)
+    const t = features.createTicket(
+      pid,
+      { title: 'linked to the open PR', status: 'review', branch: 'feat/open-link' },
+      HUMAN,
+    )
+    features.updateTicket(t.id, { prNumber: 12 }, HUMAN)
+    expect(row(t.id).mergedAt).toBeNull()
+    const mergedAt = '2026-10-12T10:00:00Z'
+    found = [ghPr(12, 'feat/open-link', mergedAt)]
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    found = []
+  })
+
+  it('a PR GitHub cannot read, left the queue while open, keeps its branch held: no merge time for the sibling', async () => {
+    const pid = newProject()
+    const t = features.createTicket(
+      pid,
+      { title: 'unreadable open PR', status: 'review', branch: 'feat/unread' },
+      HUMAN,
+    )
+    const prs = await import('./prs')
+    found = [ghPr(3, 'feat/unread', '2026-10-05T10:00:00Z'), ghPr(12, 'feat/unread', null)]
+    await prs.refreshPrs(pid)
+    found = [ghPr(3, 'feat/unread', '2026-10-05T10:00:00Z')]
+    goneBy = {}
+    gone = null
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBeNull()
+    found = []
+  })
+})
+
 describe('a ticket with no history', () => {
   it('reads everywhere: no events at all, or only stage rows from before who and how were kept', async () => {
     const pid = newProject()
