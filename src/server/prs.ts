@@ -729,9 +729,18 @@ function stampMergeTime(repo: schema.Repo, pr: schema.Pr) {
   if (!pr.mergedAt) return
   const tickets = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, repo.projectId)).all()
   const rows = ticketRepoRows(tickets.map((t) => t.id)).filter((r) => r.repoId === repo.id && r.position > 0)
-  const named = new Set(featureTicketsOf(tickets, listRepos(repo.projectId), pr).map((t) => t.id))
+  // A branch with an open PR belongs to that PR: this merge does not stamp the tickets that name it by branch.
+  const branchOpen = openOnBranch(repo.id, pr.headRef)
+  const named = new Set(
+    featureTicketsOf(tickets, listRepos(repo.projectId), pr)
+      .filter((t) => t.prNumber !== null || !branchOpen)
+      .map((t) => t.id),
+  )
   for (const r of rows)
-    if (r.prNumber === pr.number || (r.prNumber === null && !!r.branch && r.branch === pr.headRef))
+    if (
+      r.prNumber === pr.number ||
+      (r.prNumber === null && !!r.branch && r.branch === pr.headRef && !branchOpen)
+    )
       named.add(r.ticketId)
   const own = prTicketOf(tickets, pr.id)
   for (const t of tickets)

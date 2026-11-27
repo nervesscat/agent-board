@@ -468,6 +468,26 @@ describe('the merge time', () => {
     found = []
   })
 
+  it('is not stored on a branch-only ticket while an open PR is on its branch, and is stored when that PR merges', async () => {
+    const pid = newProject()
+    const t = features.createTicket(
+      pid,
+      { title: 'reused branch', status: 'review', branch: 'feat/reused' },
+      HUMAN,
+    )
+    const prs = await import('./prs')
+    found = [ghPr(12, 'feat/reused', null)]
+    await prs.refreshPrs(pid)
+    found = [ghPr(3, 'feat/reused', '2026-10-05T10:00:00Z'), ghPr(12, 'feat/reused', null)]
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBeNull()
+    const mergedAt = '2026-10-06T11:00:00Z'
+    found = [ghPr(12, 'feat/reused', mergedAt)]
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    found = []
+  })
+
   it('is stored on a ticket whose PR is in its second repo', async () => {
     const pid = newProject()
     const app = dbm.db.select().from(dbm.schema.repos).where(eq(dbm.schema.repos.projectId, pid)).get()!
