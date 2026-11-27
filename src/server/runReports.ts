@@ -116,13 +116,13 @@ function reviewCycleOf(ticket: schema.Ticket, events: schema.TicketEvent[]): (at
 type Briefing = { handoff: TimelineHandoff; span: TimelineSpan }
 
 /**
- * Each hand-off paired with the span it briefed, in time order, one to one per agent kind and review cycle
- * (a span of another cycle is never chosen, and no span is taken twice). A hand-off pairs with the first
- * unpaired span of its kind that starts at or after it; when there is none, with the first unpaired span of its
- * kind that started before it and after the previous hand-off to that kind (so a span started first and then
- * handed off is paired too). A hand-off with no span left is not paired: it records a run of its own. The
- * hand-off carries no round, so the span's round is the run's. Both the run a report names and the hand-off
- * flag read this pairing, so they agree.
+ * Each hand-off paired with the span it briefed, in time order, one to one per agent and review cycle (a span
+ * of another cycle is never chosen, and no span is taken twice). A hand-off names its agent (`to`, required),
+ * so it pairs only with a span of that agent: the first unpaired one that starts at or after it; when there is
+ * none, the first unpaired one that started before it and after the previous hand-off to that agent (so a span
+ * started first and then handed off is paired too). A hand-off with no span left is not paired: it records a
+ * run of its own. The hand-off carries no round, so the span's round is the run's. Both the run a report names
+ * and the hand-off flag read this pairing, so they agree.
  */
 function briefings(
   timeline: { spans: TimelineSpan[]; handoffs: TimelineHandoff[] },
@@ -134,13 +134,13 @@ function briefings(
   const previousHandoff = new Map<string, string>()
   const pairs: Briefing[] = []
   for (const handoff of [...timeline.handoffs].sort((a, b) => a.at.localeCompare(b.at) || a.id - b.id)) {
-    const kind = runKindOf(handoff.to, known)
-    if (!kind) continue
+    if (!runKindOf(handoff.to, known)) continue
+    const agent = segment(handoff.to)
     const cycle = cycleOf(handoff.at)
-    const after = previousHandoff.get(kind) ?? ''
-    previousHandoff.set(kind, handoff.at)
+    const after = previousHandoff.get(agent) ?? ''
+    previousHandoff.set(agent, handoff.at)
     const candidates = spans.filter(
-      (s) => !taken.has(s.id) && runKindOf(s.agent, known) === kind && cycleOf(s.start) === cycle,
+      (s) => !taken.has(s.id) && segment(s.agent) === agent && cycleOf(s.start) === cycle,
     )
     const span =
       candidates.find((s) => s.start >= handoff.at) ??
@@ -447,13 +447,15 @@ export function writeReport(
   const agent = clean(input.agent)
   const ownStart = input.startedAt ? Date.parse(input.startedAt) : null
   const ownEnd = input.endedAt ? Date.parse(input.endedAt) : null
-  // A run cannot end before it starts: storing that would read as a measured-looking 0-minute run.
-  if (ownStart !== null && ownEnd !== null && ownEnd < ownStart)
+  // Without a runId the agent's own start and end are dropped, so they are not checked: they only give the
+  // reported duration when they are in order. With a runId they replace the run's times, and a run cannot end
+  // before it starts: storing that would read as a measured-looking 0-minute run.
+  const inOrder = ownStart === null || ownEnd === null || ownEnd >= ownStart
+  if (input.runId !== undefined && !inOrder)
     throw new HttpError(400, "endedAt is before startedAt: give the run's start and end in order")
   const counts = checkedCounts(agent, known, input.counts ?? {})
   const headSha = resolvedHeadSha(t, input.headSha)
-  const own =
-    input.durationMs ?? (ownStart !== null && ownEnd !== null ? Math.max(0, ownEnd - ownStart) : null)
+  const own = input.durationMs ?? (ownStart !== null && ownEnd !== null && inOrder ? ownEnd - ownStart : null)
   const now = new Date().toISOString()
   const { events, timeline } = ticketTimeline(t.id)
   const cycleOf = reviewCycleOf(t, events)
