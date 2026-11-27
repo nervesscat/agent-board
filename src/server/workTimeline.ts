@@ -10,7 +10,13 @@ import {
   WAIT_REASONS,
   type WaitReason,
 } from '#/lib/constants'
-import { RUN_REPORT_EFFORTS, RUN_REPORT_MODELS } from '#/lib/runReports'
+import {
+  RUN_REPORT_AGENTS,
+  RUN_REPORT_EFFORTS,
+  RUN_REPORT_MODELS,
+  runKindOf,
+  runNameSegment,
+} from '#/lib/runReports'
 import { nextTask } from '#/lib/tasks'
 import {
   buildTimeline,
@@ -21,6 +27,7 @@ import {
   type WorkTotals,
 } from '#/lib/workTimeline'
 import { listActors } from './actors'
+import { listAgents } from './projectAgents'
 import { HttpError, notFound } from './http'
 import { kindOf, listStages, type Stage } from './stages'
 
@@ -91,10 +98,11 @@ export function startSpan(
   const t = scopedTicket(projectId, ticketId)
   const phase = phaseName(input.phase)
   if (!phase) throw new HttpError(400, 'phase is required')
+  let agent = clean(input.agent)
   // A span started with a hand-off's runId is that hand-off's run: one span per hand-off, the hand-off's id as its key.
   if (input.runId !== undefined) {
     const briefing = db
-      .select({ id: schema.ticketEvents.id })
+      .select({ id: schema.ticketEvents.id, toAgent: schema.ticketEvents.toAgent })
       .from(schema.ticketEvents)
       .where(
         and(
@@ -109,6 +117,18 @@ export function startSpan(
         400,
         `runId ${input.runId} is not a hand-off of #${ticketId}: give the runId a hand-off answered`,
       )
+    // The run is the hand-off's agent: a span with no agent takes it, and one of another agent is refused.
+    const known = new Set<string>([
+      ...RUN_REPORT_AGENTS,
+      ...listAgents(projectId).map((a) => a.name.toLowerCase()),
+    ])
+    const subject = briefing.toAgent
+    if (!agent) agent = subject
+    else if (
+      (runKindOf(agent, known) ?? runNameSegment(agent)) !==
+      (runKindOf(subject, known) ?? runNameSegment(subject))
+    )
+      throw new HttpError(400, `runId ${input.runId} is a run of ${subject}, not of ${agent}`)
     const taken = db
       .select({ id: schema.ticketEvents.id })
       .from(schema.ticketEvents)
@@ -119,7 +139,7 @@ export function startSpan(
   }
   const event = insert(t, actor, {
     kind: 'span_start',
-    agent: input.agent,
+    agent,
     phase,
     round: input.round ?? null,
     note: clean(input.note),

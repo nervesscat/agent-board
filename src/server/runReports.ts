@@ -15,6 +15,8 @@ import {
   type RunReportRow,
   type RunReportStep,
   type RunReportTime,
+  runKindOf,
+  runNameSegment,
 } from '#/lib/runReports'
 import type { TimelineSpan } from '#/lib/workTimeline'
 import { HttpError, notFound } from './http'
@@ -50,29 +52,6 @@ function scopedTicket(projectId: number, ticketId: number) {
   if (!t) throw notFound('ticket')
   if (t.projectId !== projectId) throw new HttpError(403, `#${ticketId} is not a ticket of this project`)
   return t
-}
-
-/** A name as it is compared: the last segment of a sub-identity (`orch/hunt-1` is `hunt-1`), lowercased. */
-const segment = (name: string) => name.trim().toLowerCase().split('/').at(-1) ?? ''
-
-/**
- * The kind of run a name stands for: a known agent (`hunt`) or that agent's numbered worker (`hunt-1`).
- * A known name wins before the number is stripped, so a project agent actually named `hunt-1` is not
- * folded into `hunt`. A hunt may also carry a word (`hunt-security`, `hunt-security-2`), and Light's one
- * reviewer (`reviewer`) is a hunt; `huntress` or a bare `hunt-` is neither. The one exception to the
- * known-name rule is `reviewer` itself: even where the project has an agent of that name it counts as
- * `hunt`, for the review phases and for its run report alike, so one span or report named `reviewer` and
- * one named `hunt` (the hunt template's name) each clear both flags of Light's one review run.
- */
-function runKindOf(name: string, known: Set<string>) {
-  const seg = segment(name)
-  if (!seg) return null
-  if (seg === 'reviewer' && known.has('hunt')) return 'hunt'
-  if (known.has(seg)) return seg
-  const base = seg.replace(/-\d+$/, '')
-  if (base !== seg && known.has(base)) return base
-  if (known.has('hunt') && (seg === 'reviewer' || /^hunt-[a-z][a-z0-9_]*(-\d+)?$/.test(seg))) return 'hunt'
-  return null
 }
 
 /** The run kinds a ticket's timeline can name: the default subagents and the project's own agents. */
@@ -369,10 +348,6 @@ function runOf(
   if (ev.ticketId !== ticket.id) throw new HttpError(403, `run ${runId} is not a run of #${ticket.id}`)
   if (ev.kind !== 'span_start' && ev.kind !== 'handoff')
     throw new HttpError(400, `run ${runId} is not a run: a span start or a hand-off is one`)
-  const subject = ev.kind === 'span_start' ? ev.agent : ev.toAgent
-  const kind = runKindOf(subject, known) ?? segment(subject)
-  if (kind !== (runKindOf(agent, known) ?? segment(agent)))
-    throw new HttpError(400, `run ${runId} is a run of ${subject}, not of ${agent}`)
   // A run's span and hand-off: the span start itself, or the hand-off it was started with, and the span
   // started with a hand-off. The run's key is the hand-off's id when there is one.
   const spanEv =
@@ -383,6 +358,12 @@ function runOf(
       : ev.refId === null
         ? undefined
         : events.find((e) => e.kind === 'handoff' && e.id === ev.refId)
+  // The run's subject is the agent its hand-off named, else its span's agent (a span started with a hand-off is
+  // that hand-off's run, whichever agent the span names).
+  const subject = handEv ? handEv.toAgent : ev.agent
+  const kind = runKindOf(subject, known) ?? runNameSegment(subject)
+  if (kind !== (runKindOf(agent, known) ?? runNameSegment(agent)))
+    throw new HttpError(400, `run ${runId} is a run of ${subject}, not of ${agent}`)
   const keyOf = runKeyOf(events)
   const span = spanEv ? timeline.spans.find((s) => s.id === spanEv.id) : undefined
   const start = span?.start ?? handEv?.at ?? ev.at
@@ -602,7 +583,7 @@ export function missingReports(ticketId: number): MissingRunReport[] {
   // A report that names a run covers it; one that names none is kept for the runs left uncovered.
   const unnamed: { kind: string; round: number | null; cycle: number; at: string }[] = []
   for (const r of countedReports(rows, keyOf)) {
-    const kind = runKindOf(r.agent, known) ?? segment(r.agent)
+    const kind = runKindOf(r.agent, known) ?? runNameSegment(r.agent)
     const cycle = r.cycle ?? cycleOf(r.createdAt)
     if (r.runRef === null) {
       unnamed.push({ kind, round: r.round ?? null, cycle, at: r.createdAt })
@@ -723,10 +704,13 @@ export function missingReviewPhases(ticketId: number): MissingReviewPhase[] {
   // the cycle the ticket is in count (a report written before cycles is placed by its write time). One run per
   // key: a span and the report that names it are one run, whose round is the span's, else the report's.
   type PhaseRun = { kind: string | null; cycle: number; round: number | null }
+  // A run's kind is its subject's, as runOf reads it: the agent its hand-off named, else the agent of its span.
+  const briefed = new Map(events.filter((e) => e.kind === 'handoff').map((e) => [e.id, e.toAgent]))
+  const kindOfRun = (key: number, agent: string) => runKindOf(briefed.get(key) ?? agent, known)
   const runs = new Map<number, PhaseRun>()
   for (const s of timeline.spans)
     runs.set(keyOf(s.id), {
-      kind: runKindOf(s.agent, known),
+      kind: kindOfRun(keyOf(s.id), s.agent),
       cycle: cycleOf(s.start),
       round: s.round ?? null,
     })
@@ -747,7 +731,7 @@ export function missingReviewPhases(ticketId: number): MissingReviewPhase[] {
     named.add(key)
     const span = runs.get(key)
     if (span) span.round = span.round ?? run.round
-    else runs.set(key, run)
+    else runs.set(key, { ...run, kind: kindOfRun(key, r.agent) })
   }
   // A report that names no run is the run of a span of its agent, round and cycle that no report names, else a run
   // of its own.

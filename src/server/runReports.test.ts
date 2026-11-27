@@ -989,6 +989,61 @@ describe('a span started with a hand-off’s runId, read as one run', () => {
     expect(missingReviewPhases(t.id)).toEqual([])
   })
 
+  it('refuses a span of another agent started with a hand-off’s runId, and a span with no agent takes the hand-off’s agent', async () => {
+    const pid = newProject()
+    const t = features.createTicket(pid, { title: 'work', status: 'in_progress', complexity: 'mid' }, HUMAN)
+    closedSpan(pid, t.id, 'spec', 1, 700)
+    closedSpan(pid, t.id, 'env', 1, 690)
+    closedSpan(pid, t.id, 'verify', 1, 680)
+    closedSpan(pid, t.id, 'refute', 1, 670)
+    closedSpan(pid, t.id, 'merge', 1, 660)
+    const briefed = handoffAt(pid, t.id, 'hunt', ago(600))
+    const linkedSpans = () =>
+      dbm.db
+        .select({ n: count() })
+        .from(dbm.schema.ticketEvents)
+        .where(
+          and(
+            eq(dbm.schema.ticketEvents.ticketId, t.id),
+            eq(dbm.schema.ticketEvents.kind, 'span_start'),
+            eq(dbm.schema.ticketEvents.refId, briefed.id),
+          ),
+        )
+        .get()!.n
+    expect(() =>
+      work.startSpan(pid, t.id, { phase: 'review', round: 1, agent: 'builder', runId: briefed.id }, AGENT),
+    ).toThrow(`runId ${briefed.id} is a run of hunt, not of builder`)
+    expect(linkedSpans()).toBe(0)
+    // No agent given: the span is the hunt the hand-off briefed, and its report counts that one hunt.
+    work.startSpan(pid, t.id, { phase: 'review', round: 1, runId: briefed.id }, AGENT)
+    expect(linkedSpans()).toBe(1)
+    const r = await call(
+      'POST',
+      `/api/projects/${pid}/run-reports`,
+      { ticketId: t.id, runId: briefed.id, agent: 'hunt', round: 1, counts: countsFor('hunt') },
+      'agent',
+    )
+    expect(r.body).toMatchObject({ runRef: briefed.id, agent: 'hunt', round: 1 })
+    expect(missingReviewPhases(t.id)).toEqual([{ round: 1, phase: 'hunt', expected: 2, found: 1 }])
+  })
+
+  it('refuses a report whose agent is not the run’s subject, naming the run’s agent, and writes nothing', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const briefed = handoffAt(pid, t.id, 'hunt', ago(600))
+    spanBetween(pid, t.id, 'hunt', 1, ago(590), ago(580), briefed.id)
+    const before = reportCount()
+    const refused = await call(
+      'POST',
+      `/api/projects/${pid}/run-reports`,
+      { ticketId: t.id, runId: briefed.id, agent: 'builder', round: 1, counts: countsFor('builder') },
+      'agent',
+    )
+    expect(refused.status).toBe(400)
+    expect(refused.body.error).toContain(`run ${briefed.id} is a run of hunt, not of builder`)
+    expect(reportCount()).toBe(before)
+  })
+
   it('refuses a runId that is not a hand-off of the ticket, naming it, and writes no span', async () => {
     const pid = newProject()
     const t = newTicket(pid, 'bad runId')
