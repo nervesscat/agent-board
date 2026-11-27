@@ -326,7 +326,13 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   const lastAgentEvent = [...sorted].reverse().find(isSignalEvent)
   const lastSignalAt = latest(o.ticket.createdAt, o.ticket.startedAt, lastAgentEvent?.at, lastPostAt)
   const signalMs = Date.parse(lastSignalAt)
-  const leaseLive = now - signalMs <= LEASE_TTL_MINUTES * 60_000
+  const ttlMs = LEASE_TTL_MINUTES * 60_000
+  const leaseLive = now - signalMs <= ttlMs
+  // The signals that keep a lease alive, as times: the agent events and the agent posts, as the clock above reads them.
+  const signalTimes = [
+    ...sorted.filter(isSignalEvent).map((e) => Date.parse(e.at)),
+    ...agentPosts.map((p) => Date.parse(p.at)),
+  ].sort((a, b) => a - b)
   // Open work runs to now only in an active stage, unarchived, with the lease live and a signal since the
   // ticket last left one. Otherwise it closes at the last signal, not at the move that took it out.
   const leftActive = sorted.filter((e) => e.kind === 'stage' && kindOfKey(e.toStage) !== 'active').at(-1)
@@ -428,11 +434,51 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
     Math.max(Date.parse(s.start), startMs ?? 0),
     Date.parse(s.end),
   ]
+  // The stretches the ticket spent out of an active stage: from each move out to the next move back in.
+  const awayFromActive: Interval[] = []
+  let leftAt: number | null = null
+  for (const e of stageMoves) {
+    const active = kindOfKey(e.toStage) === 'active'
+    if (!active && leftAt === null) leftAt = Date.parse(e.at)
+    else if (active && leftAt !== null) {
+      awayFromActive.push([leftAt, Date.parse(e.at)])
+      leftAt = null
+    }
+  }
+  if (leftAt !== null) awayFromActive.push([leftAt, Infinity])
+  // The stretch an agent's span or wait counts for. A closed one counts from its start to its end, as its agent
+  // ended it. An open or auto-closed one counts its live runs: a run is a stretch of signals with no gap longer
+  // than the lease, from its first signal (its start, for the first run) to its last, and the last one runs to
+  // now only while running. A run that starts after the ticket left an active stage and before it returned does
+  // not count, and the silence between runs is not work. A human's wait is the human's turn, not a lease's.
+  const countedOf = (x: TimelineSpan | TimelineWait, leased: boolean, isSpan: boolean): Interval[] => {
+    if (!leased || !unended(x)) return [interval(x)]
+    const from = Date.parse(x.start)
+    const to = Date.parse(x.end)
+    const runs: Interval[] = []
+    let runStart = from
+    let runEnd = from
+    for (const t of signalTimes) {
+      if (t <= from || t > to) continue
+      // A span's first run takes its start to the first signal after it, however late: the span's own claim.
+      if ((runEnd > from || !isSpan) && t - runEnd > ttlMs) {
+        runs.push([runStart, runEnd])
+        runStart = t
+      }
+      runEnd = t
+    }
+    runs.push([runStart, running ? to : runEnd])
+    return runs.filter(([a, b]) => b > a && !awayFromActive.some(([c, d]) => a >= c && a < d))
+  }
   // A delegated wait (`on` named) is work handed to another agent: it counts as working, like a span.
-  const delegated = waits.filter((w) => w.on).map(interval)
   const sums = totals(
-    [...spans.map(interval), ...delegated],
-    waits.map((w) => ({ interval: interval(w), reason: w.reason })),
+    [
+      ...spans.flatMap((s) => countedOf(s, true, true)),
+      ...waits.filter((w) => w.on).flatMap((w) => countedOf(w, w.reason !== 'human', false)),
+    ],
+    waits.flatMap((w) =>
+      countedOf(w, w.reason !== 'human', false).map((iv) => ({ interval: iv, reason: w.reason })),
+    ),
     blockedStretches.map(interval),
   )
 
@@ -464,7 +510,6 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   const stateful = ticketKind === 'active' && !o.ticket.archivedAt && o.ticket.prId === null
   // The spans the agent has not ended: open ones, and those closed at the last signal. A lost run is one of these.
   const openSpans = spans.filter(unended)
-  const ttlMs = LEASE_TTL_MINUTES * 60_000
   const spanYounger = openSpans.some((s) => now - Date.parse(s.start) <= ttlMs)
   // With nothing open the silence rule decides first: a stall threshold under the lease is the human's
   // dial, and the lease must not hide it. An open span keeps reading working (a live lease or a young

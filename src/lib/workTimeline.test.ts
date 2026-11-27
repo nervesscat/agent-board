@@ -322,8 +322,9 @@ describe('buildTimeline', () => {
 
   it('reads a ticket with only an open wait as waiting', () => {
     const lock = event('wait_start', '10:00', { reason: 'lock' })
+    // The lease from the wait's start ran out at 10:10: only 10:20 to 10:25 is live.
     const t = build([lock, event('heartbeat', '10:20')], '10:25')
-    expect(t.totals).toEqual({ workingMs: 0, waitingMs: 25 * MIN, blockedOnHumanMs: 0 })
+    expect(t.totals).toEqual({ workingMs: 0, waitingMs: 5 * MIN, blockedOnHumanMs: 0 })
   })
 
   it('lists hand-offs and the board marks apart from stage moves', () => {
@@ -352,14 +353,15 @@ describe('delegated waits', () => {
       [event('wait_start', '10:00', { reason: 'builder', on: 'builder' }), event('heartbeat', '10:20')],
       '10:30',
     )
-    expect(delegated.totals).toEqual({ workingMs: 30 * MIN, waitingMs: 0, blockedOnHumanMs: 0 })
+    // Heard from at 10:20 and not again: 10:00 to 10:20 is past the lease, so only 10:20 to 10:30 is working.
+    expect(delegated.totals).toEqual({ workingMs: 10 * MIN, waitingMs: 0, blockedOnHumanMs: 0 })
     expect(delegated.waits[0]).toMatchObject({ on: 'builder', reason: 'builder' })
 
     const plain = build(
       [event('wait_start', '10:00', { reason: 'builder' }), event('heartbeat', '10:20')],
       '10:30',
     )
-    expect(plain.totals).toEqual({ workingMs: 0, waitingMs: 30 * MIN, blockedOnHumanMs: 0 })
+    expect(plain.totals).toEqual({ workingMs: 0, waitingMs: 10 * MIN, blockedOnHumanMs: 0 })
     expect(plain.waits[0]).toMatchObject({ on: null })
   })
 
@@ -869,10 +871,11 @@ describe('closing at the last signal', () => {
     const events = [s, event('heartbeat', '10:05'), event('heartbeat', '10:30')]
     const reopened = build(events, '10:36')
     expect(reopened.spans[0]).toMatchObject({ open: true, autoClosed: false, end: at('10:36') })
-    expect(reopened.totals.workingMs).toBe(36 * MIN)
+    // The lease ran out at 10:15, so 10:05 to 10:30 is silence: 10:00-10:05 and 10:30-10:36 are the live runs.
+    expect(reopened.totals.workingMs).toBe(11 * MIN)
     const lapsed = build(events, '10:45')
     expect(lapsed.spans[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:30') })
-    expect(lapsed.totals.workingMs).toBe(30 * MIN)
+    expect(lapsed.totals.workingMs).toBe(5 * MIN)
   })
 
   it('reopens an auto-closed span when another agent signals, by a heartbeat or a post', () => {
@@ -883,7 +886,7 @@ describe('closing at the last signal', () => {
     const codex = event('heartbeat', '10:28', { agent: 'codex', by: 'codex' })
     const byHeartbeat = build([s, beat, codex], '10:30')
     expect(byHeartbeat.spans[0]).toMatchObject({ open: true, autoClosed: false, end: at('10:30') })
-    expect(byHeartbeat.totals.workingMs).toBe(30 * MIN)
+    expect(byHeartbeat.totals.workingMs).toBe(7 * MIN)
     const byPost = buildTimeline([s, beat], {
       now: ms('10:30'),
       stages,
@@ -892,7 +895,7 @@ describe('closing at the last signal', () => {
       posts: [{ at: at('10:28'), agent: 'codex', human: false }],
     })
     expect(byPost.spans[0]).toMatchObject({ open: true, autoClosed: false, end: at('10:30') })
-    expect(byPost.totals.workingMs).toBe(30 * MIN)
+    expect(byPost.totals.workingMs).toBe(7 * MIN)
   })
 
   it('closes an open wait at its last signal, and reopens it on a later signal', () => {
@@ -903,7 +906,7 @@ describe('closing at the last signal', () => {
     expect(lapsed.totals).toEqual({ workingMs: 0, waitingMs: 2 * MIN, blockedOnHumanMs: 0 })
     const reopened = build([wait, beat, event('heartbeat', '10:25')], '10:30')
     expect(reopened.waits[0]).toMatchObject({ open: true, autoClosed: false })
-    expect(reopened.totals.waitingMs).toBe(30 * MIN)
+    expect(reopened.totals.waitingMs).toBe(7 * MIN)
   })
 
   it('closes an open human wait at its last signal as well, and it stays the human turn', () => {
@@ -947,13 +950,39 @@ describe('closing at the last signal', () => {
     const t = build([span(), lock, event('heartbeat', '10:20')], '10:31')
     expect(t.spans[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:20') })
     expect(t.waits[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:20') })
-    expect(t.totals).toEqual({ workingMs: 20 * MIN, waitingMs: 0, blockedOnHumanMs: 0 })
+    // Silence from 10:05 to 10:20 is not work: the live runs are 10:00-10:05 and the 10:20 signal alone.
+    expect(t.totals).toEqual({ workingMs: 5 * MIN, waitingMs: 0, blockedOnHumanMs: 0 })
   })
 
   it('keeps the three totals disjoint over the closed intervals', () => {
     const human = event('wait_start', '10:02', { reason: 'human' })
     const t = build([span(), human, event('heartbeat', '10:08')], '10:30')
     expect(t.totals).toEqual({ workingMs: 2 * MIN, waitingMs: 0, blockedOnHumanMs: 6 * MIN })
+  })
+
+  it('counts a reopened span only in its live runs, so the silent gap between two heartbeats is left out', () => {
+    const events = [span(), event('heartbeat', '10:05'), event('heartbeat', '10:30')]
+    // The lease ran out at 10:15: 10:00-10:05 and 10:30-10:31 are the live runs, 31 minutes of span are not.
+    const reopened = build(events, '10:31')
+    expect(reopened.spans[0]).toMatchObject({ open: true, autoClosed: false, end: at('10:31') })
+    expect(reopened.totals.workingMs).toBe(6 * MIN)
+    // Read at 13:01 after a heartbeat at 13:00: the same 5 minutes, and 13:00-13:01 for the new run.
+    const later = build([...events, event('heartbeat', '13:00')], '13:01')
+    expect(later.totals.workingMs).toBe(6 * MIN)
+  })
+
+  it('counts no work in a review stretch, and counts from the return to active, not from the move', () => {
+    const events = [
+      span(),
+      event('heartbeat', '10:20'),
+      stageMove('10:40', 'review'),
+      stageMove('12:00', 'in_progress'),
+      event('heartbeat', '12:01'),
+    ]
+    // 10:00-10:20 is working; the review stretch 10:40-12:00 is not; the run from 12:01 has no length yet.
+    const t = build(events, '12:01')
+    expect(t.spans[0]).toMatchObject({ open: true, autoClosed: false, end: at('12:01') })
+    expect(t.totals.workingMs).toBe(20 * MIN)
   })
 })
 

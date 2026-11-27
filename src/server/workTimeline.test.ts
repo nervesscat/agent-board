@@ -321,9 +321,10 @@ describe('delegated waits, lastHeard and activity', () => {
     await tool('heartbeat', { projectId: pid, ticketId: plain.id })
     const d = work.ticketTimeline(delegated.id).timeline.totals
     const p = work.ticketTimeline(plain.id).timeline.totals
-    expect(d.workingMs).toBeGreaterThanOrEqual(30 * MIN - 1000)
+    // Both waits were started 30 minutes ago and heard from only now: the lease ran out, so neither counts that silence.
+    expect(d.workingMs).toBeLessThan(MIN)
     expect(d.waitingMs).toBe(0)
-    expect(p.waitingMs).toBeGreaterThanOrEqual(30 * MIN - 1000)
+    expect(p.waitingMs).toBeLessThan(MIN)
     expect(p.workingMs).toBe(0)
     const rest = await call('GET', `/api/tickets/${delegated.id}/events`)
     expect(rest.body.timeline.waits[0]).toMatchObject({ reason: 'builder', on: 'builder' })
@@ -511,9 +512,11 @@ describe('REST', () => {
       waits: [expect.objectContaining({ reason: 'lock', open: false })],
       stalled: null,
     })
-    // The lock wait ran under the open build span: work went on, so it counts as working.
-    expect(read.body.timeline.totals.workingMs).toBeGreaterThanOrEqual(20 * MIN - 1000)
-    expect(read.body.timeline.totals.waitingMs).toBe(0)
+    // The span and the lock wait started together, and the next signal (the wait's end) came 20 minutes later,
+    // past the lease: the span's silence is not work, and the wait the agent ended is its own claim of waiting.
+    expect(read.body.timeline.totals.workingMs).toBeLessThan(MIN)
+    expect(read.body.timeline.totals.waitingMs).toBeGreaterThanOrEqual(20 * MIN - 1000)
+    expect(read.body.timeline.totals.waitingMs).toBeLessThan(20 * MIN + 1000)
 
     const project = await call('GET', `/api/projects/${pid}/work`)
     expect(project.body.stallMinutes).toBe(30)
@@ -966,7 +969,9 @@ describe('closing at the last signal', () => {
     expect(reopened.spans).toEqual([
       expect.objectContaining({ id: span.spanId, open: true, autoClosed: false }),
     ])
-    expect(reopened.totals.workingMs).toBeGreaterThanOrEqual(31 * MIN - 1000)
+    // Live runs: 5 minutes from the start to the heartbeat before the lapse; the 26 silent minutes are left out.
+    expect(reopened.totals.workingMs).toBeGreaterThanOrEqual(5 * MIN - 1000)
+    expect(reopened.totals.workingMs).toBeLessThan(5 * MIN + 1000)
   })
 
   it('closes an open wait at its last signal too, and reopens it on the same agent’s heartbeat', async () => {
@@ -995,7 +1000,8 @@ describe('closing at the last signal', () => {
     expect(reopened.waits).toEqual([
       expect.objectContaining({ id: wait.waitId, open: true, autoClosed: false }),
     ])
-    expect(reopened.totals.waitingMs).toBeGreaterThanOrEqual(31 * MIN - 1000)
+    expect(reopened.totals.waitingMs).toBeGreaterThanOrEqual(5 * MIN - 1000)
+    expect(reopened.totals.waitingMs).toBeLessThan(5 * MIN + 1000)
   })
 
   it('closes a span and the wait under it at the last signal when the ticket leaves an active stage', async () => {
@@ -1016,8 +1022,8 @@ describe('closing at the last signal', () => {
     expect(read.waits).toEqual([expect.objectContaining({ open: false, autoClosed: true, end: beatAt })])
     // The stage move is a board record: it is no signal and does not extend the close.
     expect(read.lastSignalAt).toBe(beatAt)
-    expect(read.totals.workingMs).toBeGreaterThanOrEqual(10 * MIN - 1000)
-    expect(read.totals.workingMs).toBeLessThan(10 * MIN + 1000)
+    // Started 40 minutes ago and heard from 30 minutes ago: 10 minutes of silence after the first signal, past the lease.
+    expect(read.totals.workingMs).toBeLessThan(MIN)
     expect(read.totals.waitingMs).toBe(0)
   })
 
