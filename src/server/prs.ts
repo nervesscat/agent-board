@@ -710,9 +710,11 @@ async function refreshRepoPrs(repo: schema.Repo): Promise<RowChange[]> {
   })
   left.push(...gone)
   for (const row of [...merged, ...gone.filter((row) => row.mergedAt)]) stampMergeTime(repo, row)
-  // A branch whose open PR left the queue unmerged no longer holds its tickets: the merged PRs on it stamp
-  // them now, since no refresh would stamp a merged PR the board stored before.
-  for (const branch of new Set(left.map((row) => row.headRef)))
+  // A branch whose open PR ended (merged, or closed without a merge) no longer holds its tickets: the merged
+  // PRs on it stamp them now, since no refresh would stamp a merged PR the board stored before. A PR GitHub
+  // still reports open, though it left the lists, holds its branch.
+  const ended = left.filter((row) => row.mergedAt || row.leftAs === 'CLOSED')
+  for (const branch of new Set(ended.map((row) => row.headRef)))
     for (const row of db
       .select()
       .from(schema.prs)
