@@ -66,7 +66,9 @@ node scripts/flake-ledger.mjs quarantine --write    # adds them to e2e/quarantin
 
 A test is added when it was flaky in 3 of the last 20 runs (`--flakes N` and `--runs M` change that). A
 test that failed outright never counts, and a test already in the list is not added twice. A candidate
-whose file is no longer under `e2e/` is skipped, with a line saying its file is gone; the others are added. Adding is a
+is added only when its file is still there and its title is in the current suite (as `playwright test --list`
+lists it); one that is not is skipped, with a line saying its file is gone or that it is not in the current suite.
+If the suite cannot be listed, the command exits 1 and writes nothing. Adding is a
 change to the repository: commit it in a pull request like any other.
 
 The tests in the list are excluded from the `e2e` and `board-runs` projects of `playwright.config.ts`, and

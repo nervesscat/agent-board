@@ -243,7 +243,23 @@ function fakeRepo(list = []) {
   return root
 }
 
-/** Runs the command with output captured. */
+/** A Playwright JSON listing of one file with these tests at its top level (listed, so status skipped). */
+function listingOf(titles, file = 'alpha.spec.ts') {
+  const spec = (title) => ({ title, file, tests: [{ projectName: 'e2e', status: 'skipped' }] })
+  return { config: {}, suites: [{ title: file, file, specs: titles.map(spec) }], errors: [], stats: {} }
+}
+
+/** The tests of the fixture suite: every title the windows above and the file checks name, in alpha.spec.ts. */
+const CURRENT_TITLES = [
+  'alpha flakes three',
+  'alpha flakes two',
+  'alpha fails',
+  'alpha old flake',
+  'alpha flake',
+  'sparse flake',
+]
+
+/** Runs the command with output captured. listTests defaults to the fixture suite: no test here starts Playwright. */
 function run(argv, io = {}) {
   const out = []
   const err = []
@@ -251,6 +267,7 @@ function run(argv, io = {}) {
     out: (line) => out.push(line),
     err: (line) => err.push(line),
     now: () => new Date('2026-11-27T12:00:00Z'),
+    listTests: () => listingOf(CURRENT_TITLES),
     ...io,
   })
   return { code, out: out.join('\n'), err: err.join('\n') }
@@ -354,6 +371,74 @@ describe('quarantine threshold', () => {
         note: 'flaked in 3 of the 3 CI runs with a report among the last 20',
       },
     ])
+  })
+
+  it('adds a candidate whose title is in the current suite, and reads that suite through the listing', () => {
+    const dir = windowFixture()
+    const repo = fakeRepo([])
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const listed = []
+    const { code, out } = run(['quarantine', '--from', dir, '--write'], {
+      repoRoot: repo,
+      quarantinePath,
+      listTests: () => {
+        listed.push(true)
+        return listingOf(['alpha flakes three'])
+      },
+    })
+    expect(code).toBe(0)
+    expect(listed).toHaveLength(1)
+    expect(out).toMatch(/added: e2e\/alpha\.spec\.ts: alpha flakes three/)
+    expect(JSON.parse(fs.readFileSync(quarantinePath, 'utf8')).map((e) => e.title)).toEqual([
+      'alpha flakes three',
+    ])
+  })
+
+  it('skips a renamed candidate (its file is there, its title is not in the suite) with a line, in the dry run and in --write', () => {
+    const dir = windowFixture()
+    const repo = fakeRepo([])
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const renamed = { listTests: () => listingOf(['alpha flakes two', 'alpha fails']) }
+    const dry = run(['quarantine', '--from', dir], { repoRoot: repo, quarantinePath, ...renamed })
+    expect(dry.code).toBe(0)
+    expect(dry.out).toMatch(
+      /not added: e2e\/alpha\.spec\.ts: alpha flakes three \(not in the current suite\)/,
+    )
+    expect(dry.out).not.toMatch(/would add/)
+    expect(dry.out).toMatch(/no test flaked in 3 or more/)
+    const { code, out } = run(['quarantine', '--from', dir, '--write'], {
+      repoRoot: repo,
+      quarantinePath,
+      ...renamed,
+    })
+    expect(code).toBe(0)
+    expect(out).toMatch(/not added: e2e\/alpha\.spec\.ts: alpha flakes three \(not in the current suite\)/)
+    expect(fs.readFileSync(quarantinePath, 'utf8')).toBe('[]\n')
+  })
+
+  it('a failing listing exits 1 and writes nothing, and a listing with errors does the same', () => {
+    const dir = windowFixture()
+    const repo = fakeRepo([])
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const failing = run(['quarantine', '--from', dir, '--write'], {
+      repoRoot: repo,
+      quarantinePath,
+      listTests: () => {
+        throw new Error('Command failed: node cli.js test --list\nboom')
+      },
+    })
+    expect(failing.code).toBe(1)
+    expect(failing.err).toMatch(/cannot list the current suite .*nothing added or written/)
+    expect(fs.readFileSync(quarantinePath, 'utf8')).toBe('[]\n')
+
+    const erroring = run(['quarantine', '--from', dir, '--write'], {
+      repoRoot: repo,
+      quarantinePath,
+      listTests: () => ({ suites: [], errors: [{ message: 'config is broken' }] }),
+    })
+    expect(erroring.code).toBe(1)
+    expect(erroring.err).toMatch(/config is broken/)
+    expect(fs.readFileSync(quarantinePath, 'utf8')).toBe('[]\n')
   })
 
   it('does not add a test that is already quarantined', () => {

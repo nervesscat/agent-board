@@ -19,7 +19,9 @@
 //   is only read here: `gh repo view`, `gh run list` and `gh run download`. --from <dir> reads a folder of
 //   downloaded runs instead: <dir>/<run-id>/flakes.json and <dir>/<run-id>/quarantine/flakes.json.
 // - quarantine adds a test to e2e/quarantine.json when it was flaky in N runs of the window (default 3).
-//   Only a flaky run counts: a test that failed outright never does. It is a dry run unless --write.
+//   Only a flaky run counts: a test that failed outright never does. It is a dry run unless --write. A
+//   candidate is added only when its file is under e2e/ and its title is in the current suite, as
+//   `playwright test --list` lists it (no server starts and no test runs); a renamed test is skipped.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -56,6 +58,25 @@ const byFileThenTitle = (a, b) =>
 const keyOf = (file, title) => `${file}\n${title}`
 
 /**
+ * Calls back once per spec of a Playwright JSON report, with the spec's file and title as the quarantine
+ * list names them (the file from e2e/, the describe titles and the spec title joined with ' › ') and the spec.
+ */
+function forEachSpec(report, callback) {
+  const visit = (suite, titles) => {
+    for (const spec of suite.specs ?? []) {
+      callback(
+        path.posix.join(TEST_DIR, spec.file ?? suite.file ?? ''),
+        [...titles, spec.title].join(' › '),
+        spec,
+      )
+    }
+    for (const child of suite.suites ?? []) visit(child, [...titles, child.title])
+  }
+  // A root suite is a file: its title is the file, which is not part of the test's title.
+  for (const root of report.suites ?? []) visit(root, [])
+}
+
+/**
  * The flaky, the outright failed and the ran tests of a Playwright JSON report, one entry per file and title.
  * A skipped test has no result of its own in the run, so it is not in ran.
  */
@@ -63,22 +84,40 @@ export function flakesFromReport(report) {
   const flaky = new Map()
   const failed = new Map()
   const ran = new Map()
-  const visit = (suite, titles) => {
-    for (const spec of suite.specs ?? []) {
-      const file = path.posix.join(TEST_DIR, spec.file ?? suite.file ?? '')
-      const title = [...titles, spec.title].join(' › ')
-      for (const test of spec.tests ?? []) {
-        if (test.status !== 'skipped') ran.set(keyOf(file, title), { file, title })
-        if (test.status === 'flaky') flaky.set(keyOf(file, title), { file, title })
-        else if (test.status === 'unexpected') failed.set(keyOf(file, title), { file, title })
-      }
+  forEachSpec(report, (file, title, spec) => {
+    for (const test of spec.tests ?? []) {
+      if (test.status !== 'skipped') ran.set(keyOf(file, title), { file, title })
+      if (test.status === 'flaky') flaky.set(keyOf(file, title), { file, title })
+      else if (test.status === 'unexpected') failed.set(keyOf(file, title), { file, title })
     }
-    for (const child of suite.suites ?? []) visit(child, [...titles, child.title])
-  }
-  // A root suite is a file: its title is the file, which is not part of the test's title.
-  for (const root of report.suites ?? []) visit(root, [])
+  })
   const sorted = (map) => [...map.values()].sort(byFileThenTitle)
   return { flaky: sorted(flaky), failed: sorted(failed), ran: sorted(ran) }
+}
+
+/** The keys (keyOf) of every test in a Playwright JSON listing, skipped or not: the current suite. */
+export function currentSuiteKeys(listing) {
+  const keys = new Set()
+  forEachSpec(listing, (file, title) => keys.add(keyOf(file, title)))
+  return keys
+}
+
+/**
+ * The current suite as `playwright test --list --reporter=json` lists it, from the repo root. The listing
+ * starts no server and runs no test. Throws when it cannot run.
+ */
+export function realListTests(repoRoot) {
+  const stdout = execFileSync(
+    process.execPath,
+    [
+      path.join(repoRoot, 'node_modules', '@playwright', 'test', 'cli.js'),
+      'test',
+      '--list',
+      '--reporter=json',
+    ],
+    { cwd: repoRoot, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] },
+  )
+  return JSON.parse(stdout)
 }
 
 /** Writes <out-dir>/flakes.json for one results file. Returns the result and a problem, if the file was unusable. */
@@ -314,20 +353,45 @@ function cmdLedger(values, io, quarantineList) {
   return 0
 }
 
+/** The current suite's keys, from the listing. Throws, so nothing is checked against a suite it could not read. */
+function readCurrentSuite(io) {
+  let listing
+  try {
+    listing = io.listTests()
+  } catch (err) {
+    throw new Error(
+      `cannot list the current suite (${err instanceof Error ? err.message.split('\n')[0] : err}), nothing added or written`,
+    )
+  }
+  if (!Array.isArray(listing?.suites))
+    throw new Error('cannot list the current suite (no suites), nothing added or written')
+  if (Array.isArray(listing.errors) && listing.errors.length > 0) {
+    const first = String(listing.errors[0]?.message ?? 'no message').split('\n')[0]
+    throw new Error(
+      `cannot list the current suite (${listing.errors.length} error(s), first: ${first}), nothing added or written`,
+    )
+  }
+  return currentSuiteKeys(listing)
+}
+
 function cmdQuarantine(values, io, quarantineList, quarantinePath) {
   const M = positiveInt(values.runs, '--runs', DEFAULT_RUNS)
   const N = positiveInt(values.flakes, '--flakes', DEFAULT_FLAKES)
+  const suite = readCurrentSuite(io)
   const runs = loadRuns(values, M, io)
   const candidates = quarantineCandidates(tally(runs, quarantineList), N)
   const gone = candidates.filter((row) => !fs.existsSync(path.join(io.repoRoot, row.file)))
   for (const row of gone) io.out(`not added: ${row.file}: ${row.title} (its file is gone)`)
   const present = candidates.filter((row) => !gone.includes(row))
-  if (present.length === 0) {
+  const renamed = present.filter((row) => !suite.has(keyOf(row.file, row.title)))
+  for (const row of renamed) io.out(`not added: ${row.file}: ${row.title} (not in the current suite)`)
+  const current = present.filter((row) => !renamed.includes(row))
+  if (current.length === 0) {
     io.out(`no test flaked in ${N} or more of the last ${runs.length} runs that is not quarantined yet`)
     return 0
   }
   const withReport = runs.filter(withData).length
-  const added = present.map((row) => ({
+  const added = current.map((row) => ({
     file: row.file,
     title: row.title,
     added: io.now().toISOString().slice(0, 10),
@@ -360,6 +424,7 @@ export function main(argv, io = {}) {
     now: io.now ?? (() => new Date()),
     repoRoot,
     quarantinePath: io.quarantinePath ?? path.join(repoRoot, TEST_DIR, 'quarantine.json'),
+    listTests: io.listTests ?? (() => realListTests(repoRoot)),
     out: io.out ?? ((line) => console.log(line)),
     err: io.err ?? ((line) => console.error(line)),
     usage: () => {
