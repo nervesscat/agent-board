@@ -117,6 +117,27 @@ describe('extract', () => {
     expect(extract(noSuites, path.join(dir, 'b')).complete).toBe(false)
   })
 
+  it('gives complete: false when the report parses but holds no test results (the run failed before any test ran)', () => {
+    const dir = scratch('noresults')
+    const results = path.join(dir, 'results.json')
+    const empty = {
+      config: {},
+      suites: [{ title: 'gamma.spec.ts', file: 'gamma.spec.ts', specs: [] }],
+      errors: [],
+    }
+    fs.writeFileSync(results, JSON.stringify(empty))
+    const out = path.join(dir, 'out')
+    const result = extract(results, out)
+    expect(result.complete).toBe(false)
+    expect(result.problem).toMatch(/holds no test results/)
+    expect(JSON.parse(fs.readFileSync(path.join(out, 'flakes.json'), 'utf8'))).toEqual({
+      complete: false,
+      flaky: [],
+      failed: [],
+      ran: [],
+    })
+  })
+
   it('exits 0 from the command line when the report is missing, and warns', () => {
     const dir = scratch('cli')
     const err = []
@@ -156,6 +177,22 @@ function windowFixture() {
       .filter(([, runs]) => runs.includes(id))
       .map(([title]) => alpha(title))
     fs.writeFileSync(path.join(folder, 'flakes.json'), JSON.stringify({ complete: true, flaky, failed }))
+  }
+  return dir
+}
+
+/**
+ * A window of 20 runs (ids 1 to 20) of which only 18, 19 and 20 have a report. "sparse flake" is flaky in all three
+ * of those; the other 17 runs have no artifact.
+ */
+function sparseFixture() {
+  const dir = scratch('sparse')
+  for (let id = 1; id <= 20; id += 1) {
+    const folder = path.join(dir, String(id))
+    fs.mkdirSync(folder)
+    if (id < 18) continue
+    const flaky = [{ file: 'e2e/alpha.spec.ts', title: 'sparse flake' }]
+    fs.writeFileSync(path.join(folder, 'flakes.json'), JSON.stringify({ complete: true, flaky, failed: [] }))
   }
   return dir
 }
@@ -241,7 +278,7 @@ describe('quarantine threshold', () => {
     expect(fs.readFileSync(quarantinePath, 'utf8')).toBe(before)
   })
 
-  it('--write adds only that test, with its flake count, the window size and the date', () => {
+  it('--write adds only that test, with its flake count, the runs with data, and the date', () => {
     const dir = windowFixture()
     const repo = fakeRepo([])
     const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
@@ -253,8 +290,31 @@ describe('quarantine threshold', () => {
         title: 'alpha flakes three',
         added: '2026-11-27',
         flakes: 3,
-        runs: 20,
-        note: 'flaked in 3 of the last 20 CI runs',
+        runs: 19,
+        note: 'flaked in 3 of the 19 CI runs with a report among the last 20',
+      },
+    ])
+  })
+
+  it('counts the runs with a report in the record and the text, not the whole window', () => {
+    const dir = sparseFixture()
+    const repo = fakeRepo([])
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const dry = run(['quarantine', '--from', dir], { repoRoot: repo, quarantinePath })
+    expect(dry.out).toMatch(
+      /would add: e2e\/alpha\.spec\.ts: sparse flake \(flaked in 3 of the 3 CI runs with a report among the last 20\)/,
+    )
+    expect(dry.out).not.toMatch(/of the last 20 CI runs/)
+    const { code } = run(['quarantine', '--from', dir, '--write'], { repoRoot: repo, quarantinePath })
+    expect(code).toBe(0)
+    expect(JSON.parse(fs.readFileSync(quarantinePath, 'utf8'))).toEqual([
+      {
+        file: 'e2e/alpha.spec.ts',
+        title: 'sparse flake',
+        added: '2026-11-27',
+        flakes: 3,
+        runs: 3,
+        note: 'flaked in 3 of the 3 CI runs with a report among the last 20',
       },
     ])
   })

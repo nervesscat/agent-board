@@ -79,6 +79,13 @@ export function flakesFromReport(report) {
   return { flaky: sorted(flaky), failed: sorted(failed), ran: sorted(ran) }
 }
 
+/** Whether a report has a test result in its suite tree: a spec with at least one test. */
+function hasTestResults(report) {
+  const inSuite = (suite) =>
+    (suite.specs ?? []).some((spec) => (spec.tests ?? []).length > 0) || (suite.suites ?? []).some(inSuite)
+  return (report.suites ?? []).some(inSuite)
+}
+
 /** Writes <out-dir>/flakes.json for one results file. Returns the result and a problem, if the file was unusable. */
 export function extract(resultsPath, outDir) {
   let result
@@ -89,7 +96,11 @@ export function extract(resultsPath, outDir) {
     try {
       const report = JSON.parse(fs.readFileSync(resultsPath, 'utf8'))
       if (!Array.isArray(report?.suites)) throw new Error('it has no suites list')
-      result = { complete: true, ...flakesFromReport(report) }
+      if (hasTestResults(report)) {
+        result = { complete: true, ...flakesFromReport(report) }
+      } else {
+        problem = `the test report at ${resultsPath} holds no test results (the run may have ended before any test ran): its flakes are unknown`
+      }
     } catch (err) {
       problem = `the test report at ${resultsPath} cannot be read (${err instanceof Error ? err.message : err}): its flakes are unknown`
     }
@@ -309,13 +320,14 @@ function cmdQuarantine(values, io, quarantineList, quarantinePath) {
     io.out(`no test flaked in ${N} or more of the last ${runs.length} runs that is not quarantined yet`)
     return 0
   }
+  const withReport = runs.filter(withData).length
   const added = candidates.map((row) => ({
     file: row.file,
     title: row.title,
     added: io.now().toISOString().slice(0, 10),
     flakes: row.flaky,
-    runs: runs.length,
-    note: `flaked in ${row.flaky} of the last ${runs.length} CI runs`,
+    runs: withReport,
+    note: `flaked in ${row.flaky} of the ${withReport} CI runs with a report among the last ${runs.length}`,
   }))
   for (const entry of added)
     io.out(`${values.write ? 'added' : 'would add'}: ${entry.file}: ${entry.title} (${entry.note})`)

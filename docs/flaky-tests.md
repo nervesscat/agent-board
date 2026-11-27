@@ -23,7 +23,8 @@ node scripts/flake-ledger.mjs ledger --runs 50  # a longer window
 ```
 
 Each line shows a test with how many runs it was flaky in, how many it failed in outright, how many runs
-it appeared in, and whether it is quarantined. The window line says how many runs had an artifact: a run
+it was flaky or failed in (its `runs` column: a run counts once, if the test was flaky or failed in it, and
+only runs with data count), and whether it is quarantined. The window line says how many runs had an artifact: a run
 from before this change has none, and a run whose report was cut short (its time limit) counts as no data.
 The command only reads GitHub, through `gh` (`gh repo view`, `gh run list`, `gh run download`). `--from <dir>`
 reads a folder of downloaded run folders instead, and `--repo owner/name` names the repository.
@@ -38,18 +39,25 @@ reads a folder of downloaded run folders instead, and `--repo owner/name` names 
   "title": "describe title › test title",
   "added": "2026-11-27",
   "flakes": 3,
-  "runs": 20,
-  "note": "flaked in 3 of the last 20 CI runs"
+  "runs": 3,
+  "note": "flaked in 3 of the 3 CI runs with a report among the last 20"
 }
 ```
+
+`flakes` is the runs the test was flaky in, `runs` the runs with a report that were read, and `note` says
+both in words.
 
 `title` is the describe titles and the test title, each separated from the next by a space, a `›` and a
 space. An empty list (`[]`) is valid.
 
 An entry matches its test by the file and by that title, as Playwright's grep sees it. Two cases cannot be
-told apart that way: a test whose own title contains the separator `›` cannot be quarantined on its own, and two tests
-in one file whose titles read the same when joined (a describe "Outer" with a test "X", and a top-level
-test "Outer X") share one entry. In either case, rename one of the tests before quarantining it.
+told apart that way: a test whose own title, or the describe title it sits in, contains the separator `›`
+cannot be quarantined on its own (a describe such as "A › B" never matches, and its entry does not move the
+test), and two tests in one file whose titles read the same when joined (a describe "Outer" with a test "X",
+and a top-level test "Outer X") share one entry. In either case, rename one of the tests before quarantining it.
+
+An entry's title also matches a test whose literal title is the entry's title followed by a tag (such as
+"H @tag"), because Playwright's grep text puts tags after the title; rename one of them before quarantining it.
 
 ```
 node scripts/flake-ledger.mjs quarantine            # dry run: names the tests it would add
