@@ -98,7 +98,7 @@ export function startSpan(
   const t = scopedTicket(projectId, ticketId)
   const phase = phaseName(input.phase)
   if (!phase) throw new HttpError(400, 'phase is required')
-  let agent = clean(input.agent)
+  const agent = clean(input.agent)
   // A span started with a hand-off's runId is that hand-off's run: one span per hand-off, the hand-off's id as its key.
   if (input.runId !== undefined) {
     const briefing = db
@@ -117,18 +117,18 @@ export function startSpan(
         400,
         `runId ${input.runId} is not a hand-off of #${ticketId}: give the runId a hand-off answered`,
       )
-    // The run is the hand-off's agent: a span with no agent takes it, and one of another agent is refused.
+    // The run is the hand-off's agent: a span whose agent (the caller when none is given) is of another kind is refused.
     const known = new Set<string>([
       ...RUN_REPORT_AGENTS,
       ...listAgents(projectId).map((a) => a.name.toLowerCase()),
     ])
     const subject = briefing.toAgent
-    if (!agent) agent = subject
-    else if (
-      (runKindOf(agent, known) ?? runNameSegment(agent)) !==
+    const spanAgent = agent || actor
+    if (
+      (runKindOf(spanAgent, known) ?? runNameSegment(spanAgent)) !==
       (runKindOf(subject, known) ?? runNameSegment(subject))
     )
-      throw new HttpError(400, `runId ${input.runId} is a run of ${subject}, not of ${agent}`)
+      throw new HttpError(400, `runId ${input.runId} is a run of ${subject}, not of ${spanAgent}`)
     const taken = db
       .select({ id: schema.ticketEvents.id })
       .from(schema.ticketEvents)

@@ -989,7 +989,7 @@ describe('a span started with a hand-off’s runId, read as one run', () => {
     expect(missingReviewPhases(t.id)).toEqual([])
   })
 
-  it('refuses a span of another agent started with a hand-off’s runId, and a span with no agent takes the hand-off’s agent', async () => {
+  it('refuses a span of another agent started with a hand-off’s runId, and takes a span with no agent as its caller’s', async () => {
     const pid = newProject()
     const t = features.createTicket(pid, { title: 'work', status: 'in_progress', complexity: 'mid' }, HUMAN)
     closedSpan(pid, t.id, 'spec', 1, 700)
@@ -1014,8 +1014,13 @@ describe('a span started with a hand-off’s runId, read as one run', () => {
       work.startSpan(pid, t.id, { phase: 'review', round: 1, agent: 'builder', runId: briefed.id }, AGENT),
     ).toThrow(`runId ${briefed.id} is a run of hunt, not of builder`)
     expect(linkedSpans()).toBe(0)
-    // No agent given: the span is the hunt the hand-off briefed, and its report counts that one hunt.
-    work.startSpan(pid, t.id, { phase: 'review', round: 1, runId: briefed.id }, AGENT)
+    // No agent given, the caller is the agent: a span by the caller (not of the hunt's kind) is refused.
+    expect(() => work.startSpan(pid, t.id, { phase: 'review', round: 1, runId: briefed.id }, AGENT)).toThrow(
+      `runId ${briefed.id} is a run of hunt, not of ${AGENT}`,
+    )
+    expect(linkedSpans()).toBe(0)
+    // No agent given by a sub-agent of the hunt's kind: the span is that sub-agent's, and its report counts one hunt.
+    work.startSpan(pid, t.id, { phase: 'review', round: 1, runId: briefed.id }, 'orch/hunt')
     expect(linkedSpans()).toBe(1)
     const r = await call(
       'POST',
@@ -1024,6 +1029,43 @@ describe('a span started with a hand-off’s runId, read as one run', () => {
       'agent',
     )
     expect(r.body).toMatchObject({ runRef: briefed.id, agent: 'hunt', round: 1 })
+    expect(missingReviewPhases(t.id)).toEqual([{ round: 1, phase: 'hunt', expected: 2, found: 1 }])
+  })
+
+  it('a sub-agent’s linked span is its own: its bare end closes it, another kind’s span is refused, and its report counts one hunt', async () => {
+    const pid = newProject()
+    const t = features.createTicket(pid, { title: 'work', status: 'in_progress', complexity: 'mid' }, HUMAN)
+    closedSpan(pid, t.id, 'spec', 1, 700)
+    closedSpan(pid, t.id, 'env', 1, 690)
+    closedSpan(pid, t.id, 'verify', 1, 680)
+    closedSpan(pid, t.id, 'refute', 1, 670)
+    closedSpan(pid, t.id, 'merge', 1, 660)
+    const briefed = handoffAt(pid, t.id, 'hunt', ago(600))
+    expect(() =>
+      work.startSpan(
+        pid,
+        t.id,
+        { phase: 'review', round: 1, agent: 'orch/builder', runId: briefed.id },
+        AGENT,
+      ),
+    ).toThrow(`runId ${briefed.id} is a run of hunt, not of orch/builder`)
+    const started = work.startSpan(pid, t.id, { phase: 'review', round: 1, runId: briefed.id }, 'orch/hunt')
+    expect(started.runId).toBe(briefed.id)
+    const span = dbm.db
+      .select()
+      .from(dbm.schema.ticketEvents)
+      .where(eq(dbm.schema.ticketEvents.id, started.spanId))
+      .get()!
+    expect(span).toMatchObject({ agent: 'orch/hunt', kind: 'span_start', refId: briefed.id })
+    const ended = work.endSpan(pid, t.id, {}, 'orch/hunt')
+    expect(ended.event).toMatchObject({ kind: 'span_end', agent: 'orch/hunt' })
+    await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: started.spanId,
+      agent: 'hunt',
+      round: 1,
+    })
     expect(missingReviewPhases(t.id)).toEqual([{ round: 1, phase: 'hunt', expected: 2, found: 1 }])
   })
 
