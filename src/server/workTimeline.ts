@@ -10,6 +10,7 @@ import {
   WAIT_REASONS,
   type WaitReason,
 } from '#/lib/constants'
+import { RUN_REPORT_EFFORTS, RUN_REPORT_MODELS } from '#/lib/runReports'
 import { nextTask } from '#/lib/tasks'
 import {
   buildTimeline,
@@ -78,10 +79,13 @@ function phaseName(phase: string) {
   return (KNOWN_PHASES as readonly string[]).includes(p.toLowerCase()) ? p.toLowerCase() : p
 }
 
+/** The model and effort a run is set to on its span start or hand-off ('' when none); the run keeps them. */
+type RunSettings = { model?: string; effort?: string }
+
 export function startSpan(
   projectId: number,
   ticketId: number,
-  input: EventBase & { phase: string; round?: number | null },
+  input: EventBase & { phase: string; round?: number | null } & RunSettings,
   actor: string,
 ) {
   const t = scopedTicket(projectId, ticketId)
@@ -93,8 +97,11 @@ export function startSpan(
     phase,
     round: input.round ?? null,
     note: clean(input.note),
+    model: clean(input.model),
+    effort: clean(input.effort),
   })
-  return { spanId: event.id, event }
+  // The run's id is the span start's: a run report names it, and the board measured its start at `at`.
+  return { spanId: event.id, runId: event.id, at: event.at, event }
 }
 
 /**
@@ -188,7 +195,7 @@ export function endSpan(
 export function handoff(
   projectId: number,
   ticketId: number,
-  input: EventBase & { from?: string; to: string },
+  input: EventBase & { from?: string; to: string } & RunSettings,
   actor: string,
 ) {
   const t = scopedTicket(projectId, ticketId)
@@ -201,8 +208,11 @@ export function handoff(
     fromAgent: clean(input.from) || agent,
     toAgent: to,
     note: clean(input.note),
+    model: clean(input.model),
+    effort: clean(input.effort),
   })
-  return { event }
+  // The run a report of `to` names: the board measured its start at `at`.
+  return { event, runId: event.id, at: event.at }
 }
 
 /**
@@ -568,11 +578,17 @@ export const eventBase = {
   agent: Name.optional(),
   note: z.string().max(500).optional(),
 }
+/** The model and effort of a run: fixed on its hand-off or span start, the refusal names the allowed values. */
+const RunModel = z.enum(RUN_REPORT_MODELS, { error: `model must be one of: ${RUN_REPORT_MODELS.join(', ')}` })
+const RunEffort = z.enum(RUN_REPORT_EFFORTS, {
+  error: `effort must be one of: ${RUN_REPORT_EFFORTS.join(', ')}`,
+})
+const runSettings = { model: RunModel.optional(), effort: RunEffort.optional() }
 /** Each agent kind's fields, as the tool of that name and the REST body of that kind take them. */
 export const eventFields = {
-  span_start: { phase: Phase, round: z.number().int().min(1).max(20).optional() },
+  span_start: { phase: Phase, round: z.number().int().min(1).max(20).optional(), ...runSettings },
   span_end: { spanId: z.number().int().optional(), phase: Phase.optional() },
-  handoff: { from: Name.optional(), to: Name },
+  handoff: { from: Name.optional(), to: Name, ...runSettings },
   wait_start: { reason: z.enum(WAIT_REASONS), on: On.optional() },
   wait_end: { waitId: z.number().int().optional() },
   heartbeat: {},

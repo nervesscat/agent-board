@@ -25,6 +25,27 @@ export const RUN_REPORT_AGENTS = [
 ] as const
 export type RunReportAgent = (typeof RUN_REPORT_AGENTS)[number]
 
+/**
+ * The counts each default agent reports, by key: the same keys are required and allowed, and a report
+ * with another key, or without one of these, is refused. A project agent's report keeps counts of its own.
+ */
+export const RUN_REPORT_COUNTS: Record<RunReportAgent, readonly string[]> = {
+  spec: ['criteria', 'questions'],
+  builder: ['criteria', 'findingsFixed', 'tests'],
+  env: ['services', 'failures'],
+  verify: ['criteria', 'passed', 'failed', 'unverified'],
+  hunt: ['candidates', 'dropped', 'kept'],
+  refute: ['candidates', 'confirmed', 'plausible', 'refuted'],
+  merge: ['conflicts', 'testsRun', 'newFailures'],
+  intent: ['asks', 'doneAsAsked', 'doneDifferently', 'notDone'],
+  runner: ['phases', 'findings', 'rounds'],
+}
+
+/** The model a run can be set to on its hand-off or span start: the names the review skills pass for `model=`. */
+export const RUN_REPORT_MODELS = ['opus', 'sonnet', 'haiku'] as const
+/** The thinking effort a run can be set to: a hand-off records the level it resolved to, never `auto`. */
+export const RUN_REPORT_EFFORTS = ['low', 'medium', 'high'] as const
+
 /** A step of the agent's prescribed procedure: whether it was done, and what happened ('' when none). */
 export type RunReportStep = { name: string; done: boolean; note: string }
 
@@ -125,8 +146,11 @@ export interface RunReport {
   round: number | null
   branch: string
   headSha: string
+  /** The model and the effort of the run, as its hand-off or span start set them ('' when none did). */
   model: string
   effort: string
+  /** The run it reports on: the id of its span start or hand-off, null when it was written without one. */
+  runRef: number | null
   /** The agent that briefed it ('' when unknown). */
   briefedBy: string
   startedAt: string | null
@@ -136,12 +160,17 @@ export interface RunReport {
   durationSource: RunReportDurationSource
   /** The agent's own estimate, kept beside the measured duration (null when it gave none). */
   reportedDurationMs: number | null
+  /** The review cycle the run belongs to: 1 until the ticket is sent back, then 2, and so on (null before cycles). */
+  reviewCycle: number | null
   time: RunReportTime
-  /** The agent's own rating 1–5 of the run's difficulty and of its confidence in the result. */
+  /** The agent's own rating 1–5 of the run's difficulty. */
   difficulty: number | null
+  /** Written before `unverified` replaced it: null on a report written since. */
   confidence: number | null
   steps: RunReportStep[]
   counts: Record<string, number>
+  /** What the run could not check, one string each (null on a report written before this field). */
+  unverified: string[] | null
   sections: Record<string, string>
   author: string
   createdAt: string
