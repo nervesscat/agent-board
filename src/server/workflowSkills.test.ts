@@ -1491,15 +1491,19 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
   it('takes the worktree baseline after the env phase, at the start of Phase 2, and checks against it', () => {
     const statusBase = 'git -C WORKTREE status --porcelain --untracked-files=all > WORKDIR/00-status-base.txt'
     const diffBase = 'git -C WORKTREE diff HEAD --no-ext-diff > WORKDIR/00-diff-base.patch'
+    const headBase = 'git -C WORKTREE rev-parse HEAD > WORKDIR/00-head-base.txt'
+    const untrackedBase =
+      'git -C WORKTREE ls-files --others --exclude-standard -z | xargs -0 -r sha256sum > WORKDIR/00-untracked-base.sha256'
     expect(skill()).toContain(statusBase)
     expect(skill()).toContain(diffBase)
+    expect(skill()).toContain(headBase)
+    expect(skill()).toContain(untrackedBase)
     expect(skill()).toContain('after Phase 1b (the env phase) has finished')
     expect(skill()).toContain(
-      'against the baseline `WORKDIR/00-status-base.txt` taken at the start of this phase',
+      'check the worktree against the four baseline files taken at the start of this phase',
     )
-    expect(skill()).toContain('against `WORKDIR/00-diff-base.patch`')
     expect(skill()).not.toContain('00-status-setup.txt')
-    // Position, not just presence: the baseline must sit between Phase 1b and Phase 2 (C2).
+    // Position, not just presence: the baseline must sit in Phase 2, before the hunts are spawned (C2).
     const text = flat(skill())
     const phase2 = text.indexOf('## Phase 2:')
     const at = text.indexOf(statusBase, text.indexOf('## Phase 1b'))
@@ -1514,11 +1518,18 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
     const end = text.indexOf('## Setup')
     const section = text.slice(start, end)
     expect(start).toBeGreaterThan(-1)
-    expect(section).toContain(
-      'git -C WORKTREE status --porcelain --untracked-files=all > WORKDIR/00-status-base.txt',
-    )
-    expect(section).toContain('git -C WORKTREE diff HEAD --no-ext-diff > WORKDIR/00-diff-base.patch')
+    expect(section).toContain('the same four baseline files as Phase 2')
     expect(section).toContain('a reviewer that leaves the worktree dirty fails its phase')
+    // A server's own rewrite of a tracked file is restored before the check (C1).
+    expect(section).toContain('git -C WORKTREE checkout -- <file>')
+  })
+
+  it('has a verify FAIL row carry the no-hunt-patch Patch line, and light texts match build.md (C3, C4)', () => {
+    expect(skill()).toContain('none: verify FAIL row, no hunt patch')
+    const light = read(skillDir, 'workflow', 'review.light.md')
+    expect(light).toContain('reported as plausible (unconfirmed), not as a confirmed defect')
+    expect(light).not.toContain('never as a defect')
+    expect(light).not.toContain('its patch is dropped')
   })
 
   it('renders the fix-pass brief with the patch clause and the round end only for a ticket that has a review', async () => {
