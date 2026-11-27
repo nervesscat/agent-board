@@ -1489,7 +1489,7 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
   })
 
   it('lets a candidate with no sensible patch say so with its reason, and nothing else changes for it', () => {
-    expect(hunt()).toContain('- Patch: patches/C<n>.patch')
+    expect(hunt()).toContain('- Patch: patches/<suffix>C<n>.patch')
     expect(hunt()).toContain('Patch: none: <reason>')
     expect(huntReport()).toContain('`patchesWritten`')
     expect(huntReport()).toContain('`patchNone`')

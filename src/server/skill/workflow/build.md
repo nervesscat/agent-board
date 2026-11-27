@@ -19,9 +19,9 @@ is committed on the branch, never pushed. Return: the commits, what changed per 
 checks run with their results.
 
 On a later round{{if review}} (the fix pass, after a review round or after an intent return: run by the agent the review's
-`Between rounds` line names for it, which may be another Team agent than this step's){{end}} the brief carries the findings and failed criteria to fix, each with its scenario, the patch each
+`Between rounds` line names for it, which may be another Team agent than this step's){{end}} the brief carries the findings and failed criteria to fix, each with its scenario,{{if review}} the patch each
 confirmed or plausible finding has (the path the review gives in its `review.md`, or `none: <reason>`),
-the round's end time (`Round ended` in that `review.md`), and the Focus is only their `path:line` and
+the round's end time (`Round ended` in that `review.md`),{{end}} and the Focus is only their `path:line` and
 their tests: the builder does not re-read or rework the rest of the change. A fix pass reruns only what its findings touch: the failed end-to-end spec file(s) and the
 unit files related to the changed files (`vitest related <changed files>`, or the project's equivalent),
 not the whole gate; the full unit and end-to-end suites stay in CI, where CI runs them. When it returns,

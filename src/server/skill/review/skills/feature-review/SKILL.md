@@ -432,9 +432,11 @@ line from `03-all-candidates.md`. Refute is not given the patches: it judges eac
 its fix, and the patches are attached only after its verdicts (Phase 4).
 
 Each hunt writes one patch per candidate to `WORKDIR/patches/`, and never modifies the worktree. Once
-the hunts and verify have returned, check `git -C WORKTREE status --porcelain` before refute starts: a
-hunt that leaves the worktree dirty fails its phase, with its probe or patch files named under
-*Unverified*; its candidates are not sent to refute, and the report says so.
+the hunts and verify have returned, check `git -C WORKTREE status --porcelain` against the status saved
+right after Setup step 3 (take `git -C WORKTREE status --porcelain > WORKDIR/00-status-setup.txt` at that
+point): a `diff`, `staged` or path target's working changes are in the worktree from the start and are not
+a hunt's. Only what a hunt adds fails: a hunt that leaves the worktree dirty fails its phase, with its probe
+or patch files named under *Unverified*; its candidates are not sent to refute, and the report says so.
 
 **Every hunt the plan lists runs.** Each `hunt` token is its own hunt, in parallel with verify and
 never sharing notes with another, whatever the depth: a clean hunt is no reason to run one hunt fewer,

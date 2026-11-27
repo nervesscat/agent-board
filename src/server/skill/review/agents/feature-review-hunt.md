@@ -78,10 +78,10 @@ result, and the orchestrator asks the human.
    there is no sensible patch: the candidate gets `Patch: none: <reason>` and nothing else
    changes for it. Never guess a fix to fill the line.
 
-Probe files: only inside the worktree, only under your prefix, deleted before you finish.
-This agent never modifies the worktree: no file in it is written, edited or deleted, patches
-included (they go in the review folder). Never edit a tracked file.
-`git -C WORKTREE status --porcelain` must show nothing of yours.
+Probe files: only inside the worktree, only under your prefix, and deleted before you return; they are
+the one exception to the rule after them. Apart from them this agent never modifies the worktree: no file
+in it is written, edited or deleted, and no tracked file is edited; patches go in the review folder.
+`git -C WORKTREE status --porcelain` must show nothing of yours when you return.
 
 ## Output
 
@@ -98,10 +98,12 @@ no hedging, no "possibly". Start with the heading:
 - Evidence: <repro command and output excerpt, or traced path with line refs>
 - Reproduced: yes | no
 - Severity: major | medium | minor (the scale in `feature-review-refute.md`, **Severity scale**)
-- Patch: patches/C<n>.patch, <a one-line note of what it changes> | none: <reason>
+- Patch: patches/<suffix>C<n>.patch, <a one-line note of what it changes> | none: <reason>
 ```
 
 The patch line is the candidate's last line. The patch path is relative to the review folder.
+`<suffix>` is your candidates file's suffix with its dash (`b-` for `03-candidates-b.md`, `c-` for
+`03-candidates-c.md`, nothing for `03-candidates.md`), so the hunts' patch names stay apart.
 If there are none, write `# Candidates` followed by `None.`
 
 **Notes file.** Everything else. Start with the heading:
