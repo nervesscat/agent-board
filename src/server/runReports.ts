@@ -16,7 +16,7 @@ import {
   type RunReportStep,
   type RunReportTime,
 } from '#/lib/runReports'
-import type { TimelineSpan } from '#/lib/workTimeline'
+import type { TimelineHandoff, TimelineSpan } from '#/lib/workTimeline'
 import { HttpError, notFound } from './http'
 import { listAgents } from './projectAgents'
 import { getProject } from './projects'
@@ -112,24 +112,40 @@ function reviewCycleOf(ticket: schema.Ticket, events: schema.TicketEvent[]): (at
   return (at) => 1 + reentries.filter((r) => r <= at).length
 }
 
+/** A hand-off with the span it briefed: the run that started next of its kind. */
+type Briefing = { handoff: TimelineHandoff; span: TimelineSpan }
+
 /**
- * The span a hand-off briefed: the first span of its kind that starts at or after the hand-off, in the
- * hand-off's own review cycle (a span of another cycle is never chosen), else none. The hand-off carries
- * no round, so the span's round is the run's.
+ * Each hand-off paired with the span it briefed, in time order: the first span of its kind that starts at or
+ * after the hand-off, in the hand-off's own review cycle (a span of another cycle is never chosen), that no
+ * earlier hand-off has taken. A hand-off with no span left is not paired: it records a run of its own. The
+ * hand-off carries no round, so the span's round is the run's. Both the run a report names and the hand-off
+ * flag read this pairing, so they agree.
  */
-function briefedSpan(
-  spans: TimelineSpan[],
-  kind: string,
-  at: string,
+function briefings(
+  timeline: { spans: TimelineSpan[]; handoffs: TimelineHandoff[] },
   known: Set<string>,
   cycleOf: (at: string) => number,
-): TimelineSpan | null {
-  const cycle = cycleOf(at)
-  return (
-    spans
-      .filter((s) => s.start >= at && runKindOf(s.agent, known) === kind && cycleOf(s.start) === cycle)
-      .sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id)[0] ?? null
-  )
+): Briefing[] {
+  const spans = [...timeline.spans].sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id)
+  const taken = new Set<number>()
+  const pairs: Briefing[] = []
+  for (const handoff of [...timeline.handoffs].sort((a, b) => a.at.localeCompare(b.at) || a.id - b.id)) {
+    const kind = runKindOf(handoff.to, known)
+    if (!kind) continue
+    const cycle = cycleOf(handoff.at)
+    const span = spans.find(
+      (s) =>
+        !taken.has(s.id) &&
+        s.start >= handoff.at &&
+        runKindOf(s.agent, known) === kind &&
+        cycleOf(s.start) === cycle,
+    )
+    if (!span) continue
+    taken.add(span.id)
+    pairs.push({ handoff, span })
+  }
+  return pairs
 }
 
 // --- what the MCP tools and the REST body take ---
@@ -331,6 +347,10 @@ function checkedCounts(agent: string, known: Set<string>, counts: Record<string,
   return counts
 }
 
+/** One event of a ticket's timeline by its id. */
+const eventOf = (id: number) =>
+  db.select().from(schema.ticketEvents).where(eq(schema.ticketEvents.id, id)).get()
+
 /** The run a report names, checked against the ticket and the agent: its times, round, model and effort. */
 function runOf(
   ticket: schema.Ticket,
@@ -338,11 +358,12 @@ function runOf(
   agent: string,
   known: Set<string>,
   timeline: { spans: TimelineSpan[] },
+  briefed: Briefing[],
   cycleOf: (at: string) => number,
   now: string,
   inputRound: number | null,
 ) {
-  const ev = db.select().from(schema.ticketEvents).where(eq(schema.ticketEvents.id, runId)).get()
+  const ev = eventOf(runId)
   if (!ev) throw notFound('run')
   if (ev.ticketId !== ticket.id) throw new HttpError(403, `run ${runId} is not a run of #${ticket.id}`)
   if (ev.kind !== 'span_start' && ev.kind !== 'handoff')
@@ -351,10 +372,13 @@ function runOf(
   const kind = runKindOf(subject, known) ?? segment(subject)
   if (kind !== (runKindOf(agent, known) ?? segment(agent)))
     throw new HttpError(400, `run ${runId} is a run of ${subject}, not of ${agent}`)
+  // A sub-agent's run has two ids: its hand-off and the span start that briefed it. Each one's own model and
+  // effort are read from the pair, the span's own winning when it gives one.
+  const pair = briefed.find((b) => (ev.kind === 'span_start' ? b.span.id === ev.id : b.handoff.id === ev.id))
   const span =
-    ev.kind === 'span_start'
-      ? (timeline.spans.find((s) => s.id === ev.id) ?? null)
-      : briefedSpan(timeline.spans, kind, ev.at, known, cycleOf)
+    ev.kind === 'span_start' ? (timeline.spans.find((s) => s.id === ev.id) ?? null) : (pair?.span ?? null)
+  const spanStart = ev.kind === 'span_start' ? ev : span ? eventOf(span.id) : undefined
+  const handoff = ev.kind === 'handoff' ? ev : pair ? eventOf(pair.handoff.id) : undefined
   const start = span?.start ?? ev.at
   const end = span && !span.open ? span.end : now
   return {
@@ -364,8 +388,8 @@ function runOf(
     startedAt: start,
     endedAt: end,
     durationMs: Math.max(0, Date.parse(end) - Date.parse(start)),
-    model: ev.model,
-    effort: ev.effort,
+    model: spanStart?.model || handoff?.model || '',
+    effort: spanStart?.effort || handoff?.effort || '',
     cycle: cycleOf(ev.at),
   }
 }
@@ -394,7 +418,27 @@ export function writeReport(
   const run =
     input.runId === undefined
       ? null
-      : runOf(t, input.runId, agent, known, timeline, cycleOf, now, input.round ?? null)
+      : runOf(
+          t,
+          input.runId,
+          agent,
+          known,
+          timeline,
+          briefings(timeline, known, cycleOf),
+          cycleOf,
+          now,
+          input.round ?? null,
+        )
+  // A run has one report: a second one for the same run is refused, and the run stays flagged until its own report lands.
+  const prior = run
+    ? db
+        .select({ id: schema.runReports.id })
+        .from(schema.runReports)
+        .where(eq(schema.runReports.runRef, run.id))
+        .get()
+    : undefined
+  if (run && prior)
+    throw new HttpError(400, `run ${run.id} already has a report (report ${prior.id}): a run has one report`)
   const row = db
     .insert(schema.runReports)
     .values({
@@ -511,41 +555,46 @@ export function missingReports(ticketId: number): MissingRunReport[] {
   const t = db.select().from(schema.tickets).where(eq(schema.tickets.id, ticketId)).get()
   if (!t) return []
   const known = knownKinds(t.projectId)
-  type Group = { agent: string; round: number | null; spans: number; handoffs: number; since: string }
-  type Span = { id: number; round: number | null; start: string }
+  // A span group is one kind and round of one review cycle: a cycle's runs are never another cycle's reports.
+  type Group = {
+    agent: string
+    round: number | null
+    cycle: number
+    spans: number
+    handoffs: number
+    since: string
+  }
+  const reportKey = (kind: string, round: number | null, cycle: number) => `${kind}|${round ?? ''}|${cycle}`
   const groups = new Map<string, Group>()
-  const spansByKind = new Map<string, Span[]>()
-  const { timeline } = ticketTimeline(ticketId)
+  const { timeline, events } = ticketTimeline(ticketId)
+  const cycleOf = reviewCycleOf(t, events)
   for (const span of timeline.spans) {
     const kind = runKindOf(span.agent, known)
     if (!kind) continue
-    const key = `span|${kind}|${span.round ?? ''}`
+    const cycle = cycleOf(span.start)
+    const key = `span|${reportKey(kind, span.round ?? null, cycle)}`
     const found = groups.get(key)
     if (found) {
       found.spans += 1
       if (span.start < found.since) found.since = span.start
     } else {
-      groups.set(key, { agent: kind, round: span.round ?? null, spans: 1, handoffs: 0, since: span.start })
+      groups.set(key, {
+        agent: kind,
+        round: span.round ?? null,
+        cycle,
+        spans: 1,
+        handoffs: 0,
+        since: span.start,
+      })
     }
-    spansByKind.set(kind, [
-      ...(spansByKind.get(kind) ?? []),
-      { id: span.id, round: span.round ?? null, start: span.start },
-    ])
   }
-  for (const spans of spansByKind.values())
-    spans.sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id)
-  // A hand-off briefs the run that starts next of its kind, each span briefed once, in time order; one
+  // A hand-off briefs the run that starts next of its kind (paired one to one, as runOf reads them); one
   // with no span left to brief records a run of its own. A briefed hand-off does not add a run.
-  const briefed = new Set<number>()
-  const unanswered: { agent: string; at: string }[] = []
-  const handoffs = [...timeline.handoffs].sort((a, b) => a.at.localeCompare(b.at) || a.id - b.id)
-  for (const handoff of handoffs) {
-    const kind = runKindOf(handoff.to, known)
-    if (!kind) continue
-    const span = (spansByKind.get(kind) ?? []).find((s) => !briefed.has(s.id) && s.start >= handoff.at)
-    if (span) briefed.add(span.id)
-    else unanswered.push({ agent: kind, at: handoff.at })
-  }
+  const briefed = new Set(briefings(timeline, known, cycleOf).map((b) => b.handoff.id))
+  const unanswered = timeline.handoffs.flatMap((h) => {
+    const kind = runKindOf(h.to, known)
+    return kind && !briefed.has(h.id) ? [{ agent: kind, at: h.at }] : []
+  })
   for (const { agent, at } of unanswered) {
     const key = `handoff|${agent}`
     const found = groups.get(key)
@@ -553,34 +602,39 @@ export function missingReports(ticketId: number): MissingRunReport[] {
       found.handoffs += 1
       if (at < found.since) found.since = at
     } else {
-      groups.set(key, { agent, round: null, spans: 0, handoffs: 1, since: at })
+      groups.set(key, { agent, round: null, cycle: cycleOf(at), spans: 0, handoffs: 1, since: at })
     }
   }
   if (!groups.size) return []
   const reported = new Map<string, number>()
-  const reportsByKind = new Map<string, { at: string; round: number | null }[]>()
+  const reportsByKind = new Map<string, { at: string; round: number | null; cycle: number }[]>()
   for (const r of db
     .select({
       agent: schema.runReports.agent,
       round: schema.runReports.round,
+      cycle: schema.runReports.reviewCycle,
       createdAt: schema.runReports.createdAt,
     })
     .from(schema.runReports)
     .where(eq(schema.runReports.ticketId, ticketId))
     .all()) {
     const kind = runKindOf(r.agent, known) ?? segment(r.agent)
-    const key = `${kind}|${r.round ?? ''}`
+    const cycle = r.cycle ?? cycleOf(r.createdAt)
+    const key = reportKey(kind, r.round ?? null, cycle)
     reported.set(key, (reported.get(key) ?? 0) + 1)
-    reportsByKind.set(kind, [...(reportsByKind.get(kind) ?? []), { at: r.createdAt, round: r.round ?? null }])
+    reportsByKind.set(kind, [
+      ...(reportsByKind.get(kind) ?? []),
+      { at: r.createdAt, round: r.round ?? null, cycle },
+    ])
   }
-  // One report covers one run: a span group takes the reports of its own round first (earliest written
-  // first), so a hand-off-only run can only be cleared by a report that no span group has counted.
+  // One report covers one run: a span group takes the reports of its own round and cycle first (earliest
+  // written first), so a hand-off-only run can only be cleared by a report that no span group has counted.
   for (const g of groups.values()) {
     if (g.spans === 0) continue
-    const take = Math.min(reported.get(`${g.agent}|${g.round ?? ''}`) ?? 0, g.spans)
+    const take = Math.min(reported.get(reportKey(g.agent, g.round, g.cycle)) ?? 0, g.spans)
     const pool = reportsByKind.get(g.agent) ?? []
     const taken = pool
-      .filter((r) => r.round === g.round)
+      .filter((r) => r.round === g.round && r.cycle === g.cycle)
       .sort((a, b) => a.at.localeCompare(b.at))
       .slice(0, take)
     reportsByKind.set(
@@ -589,13 +643,13 @@ export function missingReports(ticketId: number): MissingRunReport[] {
     )
   }
   /**
-   * How many of the runs a report covers: a group with spans counts its own round's reports; a run only
-   * a hand-off recorded needs a report of that agent written after it, one apiece, taken in time order
-   * so two such runs need two reports. A report in the hand-off's own millisecond counts: the two cannot
-   * be put in order, and refusing it would leave a flag no later report clears.
+   * How many of the runs a report covers: a group with spans counts its own round's and cycle's reports; a
+   * run only a hand-off recorded needs a report of that agent written after it, one apiece, taken in time
+   * order so two such runs need two reports. A report in the hand-off's own millisecond counts: the two
+   * cannot be put in order, and refusing it would leave a flag no later report clears.
    */
   const covered = (g: Group) => {
-    if (g.spans > 0) return reported.get(`${g.agent}|${g.round ?? ''}`) ?? 0
+    if (g.spans > 0) return reported.get(reportKey(g.agent, g.round, g.cycle)) ?? 0
     const written = (reportsByKind.get(g.agent) ?? []).map((r) => r.at).sort()
     const times = unanswered
       .filter((h) => h.agent === g.agent)
@@ -676,7 +730,8 @@ export function missingReviewPhases(ticketId: number): MissingReviewPhase[] {
   const usable = (r: { kind: string | null; round: number | null }) =>
     !!r.kind && phases.has(r.kind) && r.round != null
   const all = [...spanRuns, ...reportRuns].filter(usable)
-  const current = Math.max(0, ...all.map((r) => r.cycle))
+  // The ticket's current cycle is the one it is in now, so a re-entry with no runs yet counts every phase missing.
+  const current = cycleOf(new Date().toISOString())
   // The last round is the highest one of the current cycle; a run with no round is not counted.
   const last = Math.max(0, ...all.filter((r) => r.cycle === current).map((r) => r.round!))
   const tally = (runs: typeof spanRuns) => {
