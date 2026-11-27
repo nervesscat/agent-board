@@ -69,7 +69,9 @@ test that failed outright never counts, and a test already in the list is not ad
 is added only when its file is still there and its title is in the current suite (as `playwright test --list`
 lists it); one that is not is skipped, with a line saying its file is gone or that it is not in the current suite.
 If the suite cannot be listed, the command exits 1 and writes nothing. Adding is a
-change to the repository: commit it in a pull request like any other.
+change to the repository: commit it in a pull request like any other. `quarantine --write` reads every completed
+`ci.yml` run on any branch, so a branch that changes the workflow can upload its own `e2e-flakes` artifacts; read
+the dry run before `--write`.
 
 The tests in the list are excluded from the `e2e` and `board-runs` projects of `playwright.config.ts`, and
 run only in the `quarantine` project, which exists only when `E2E_QUARANTINE` is set.
@@ -87,7 +89,15 @@ needs it: `check`, `desktop` and `desktop-linux` do not change.
   look at the test, not a block: the pull request can still merge on `check`.
 - Its flakes are in the `e2e-quarantine-flakes` artifact, which the ledger reads too.
 
-To run the quarantined tests on your own machine: `E2E_QUARANTINE=1 pnpm test:e2e --project=quarantine`.
+To run the quarantined tests on your own machine, as the job does, after a build:
+
+```
+pnpm build
+E2E_QUARANTINE=1 E2E_SKIP_BUILD=1 pnpm test:e2e --project=quarantine --pass-with-no-tests
+```
+
+Without `E2E_QUARANTINE=1` the project does not exist. With it set, a quarantined test tagged `@board-runs`
+runs locally beside the other projects, so run the quarantine project on its own, as the command does.
 
 ## Removing a test from quarantine once it is fixed
 

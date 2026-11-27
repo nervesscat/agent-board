@@ -21,7 +21,9 @@
 // - quarantine adds a test to e2e/quarantine.json when it was flaky in N runs of the window (default 3).
 //   Only a flaky run counts: a test that failed outright never does. It is a dry run unless --write. A
 //   candidate is added only when its file is under e2e/ and its title is in the current suite, as
-//   `playwright test --list` lists it (no server starts and no test runs); a renamed test is skipped.
+//   `playwright test --list` lists it (no server starts and no test runs); a renamed test is skipped, and so
+//   is one whose title contains ' › ' (the grep cannot tell that separator from the describe join). A run
+//   whose flakes.json has a malformed flaky or failed list is skipped with a warning.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -146,34 +148,65 @@ export function extract(resultsPath, outDir) {
   return { ...result, problem }
 }
 
-/** One artifact's flakes.json, or null when the folder has none or it cannot be read. */
-function readFlakesFile(file) {
-  if (!fs.existsSync(file)) return null
+const isTestEntry = (t) =>
+  Boolean(t) && typeof t === 'object' && typeof t.file === 'string' && typeof t.title === 'string'
+
+/**
+ * One artifact's flakes.json: { data } (null when the folder has none or it cannot be parsed), or { problem }
+ * when it is not an object or its flaky or failed list is not an array of { file, title } strings.
+ */
+function readFlakes(file, artifact) {
+  const none = { data: null, problem: null }
+  if (!fs.existsSync(file)) return none
+  let parsed
   try {
-    const data = JSON.parse(fs.readFileSync(file, 'utf8'))
-    return { complete: data.complete === true, flaky: data.flaky ?? [], failed: data.failed ?? [] }
+    parsed = JSON.parse(fs.readFileSync(file, 'utf8'))
   } catch {
-    return null
+    return none
+  }
+  if (!parsed || typeof parsed !== 'object')
+    return { data: null, problem: `the ${artifact} artifact is not an object` }
+  for (const list of ['flaky', 'failed']) {
+    if (!Array.isArray(parsed[list]) || !parsed[list].every(isTestEntry))
+      return {
+        data: null,
+        problem: `the ${artifact} artifact's ${list} is not a list of { file, title } strings`,
+      }
+  }
+  return {
+    data: { complete: parsed.complete === true, flaky: parsed.flaky, failed: parsed.failed },
+    problem: null,
   }
 }
 
+/** A run's data from its two artifacts. A run with a malformed artifact is skipped whole, with a warning per problem. */
+function runWithData(id, check, quarantine, warn) {
+  const problems = [check.problem, quarantine.problem].filter(Boolean)
+  if (problems.length === 0) return { id, check: check.data, quarantine: quarantine.data }
+  for (const problem of problems) warn(`run ${id} is skipped, its flakes are not read: ${problem}`)
+  return { id, check: null, quarantine: null }
+}
+
 /** The last `M` runs of a folder of downloaded runs (folders named by run id, newest first). */
-export function runsFromDir(dir, M) {
+export function runsFromDir(dir, M, warn = () => {}) {
   return fs
     .readdirSync(dir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && /^\d+$/.test(entry.name))
     .map((entry) => entry.name)
     .sort((a, b) => Number(b) - Number(a))
     .slice(0, M)
-    .map((id) => ({
-      id,
-      check: readFlakesFile(path.join(dir, id, FLAKES_FILE)),
-      quarantine: readFlakesFile(path.join(dir, id, QUARANTINE_FOLDER, FLAKES_FILE)),
-    }))
+    .map((id) =>
+      runWithData(
+        id,
+        readFlakes(path.join(dir, id, FLAKES_FILE), CHECK_ARTIFACT),
+        readFlakes(path.join(dir, id, QUARANTINE_FOLDER, FLAKES_FILE), QUARANTINE_ARTIFACT),
+        warn,
+      ),
+    )
 }
 
 /** The last `M` completed runs of ci.yml, with their artifacts downloaded by `gh` into a scratch folder. */
-export function runsFromGh(M, repo, gh, onMissing) {
+export function runsFromGh(M, repo, gh, onMissing, warn = () => {}) {
   const listed = JSON.parse(
     gh([
       'run',
@@ -208,13 +241,9 @@ export function runsFromGh(M, repo, gh, onMissing) {
               .split('\n')[0],
           )
         }
-        return readFlakesFile(path.join(dir, FLAKES_FILE))
+        return readFlakes(path.join(dir, FLAKES_FILE), artifact)
       }
-      return {
-        id,
-        check: fetch(CHECK_ARTIFACT, '.'),
-        quarantine: fetch(QUARANTINE_ARTIFACT, QUARANTINE_FOLDER),
-      }
+      return runWithData(id, fetch(CHECK_ARTIFACT, '.'), fetch(QUARANTINE_ARTIFACT, QUARANTINE_FOLDER), warn)
     })
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true })
@@ -308,17 +337,24 @@ function positiveInt(value, flag, fallback) {
 
 /** The window's runs: from --from, or from GitHub through `gh`. */
 function loadRuns(values, M, io) {
+  const warn = (message) => io.err(`::warning::flake-ledger: ${message}`)
   if (values.from) {
     if (!fs.existsSync(values.from)) throw new Error(`no folder at ${values.from}`)
-    return runsFromDir(values.from, M)
+    return runsFromDir(values.from, M, warn)
   }
   const repo =
     values.repo ?? io.gh(['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner']).trim()
   const missing = new Map()
-  const runs = runsFromGh(M, repo, io.gh, (artifact, reason) => {
-    const seen = missing.get(artifact) ?? { count: 0, reason }
-    missing.set(artifact, { count: seen.count + 1, reason: seen.reason })
-  })
+  const runs = runsFromGh(
+    M,
+    repo,
+    io.gh,
+    (artifact, reason) => {
+      const seen = missing.get(artifact) ?? { count: 0, reason }
+      missing.set(artifact, { count: seen.count + 1, reason: seen.reason })
+    },
+    warn,
+  )
   for (const [artifact, { count, reason }] of missing) {
     io.err(`${count} of ${runs.length} runs have no ${artifact} artifact (first reason: ${reason})`)
   }
@@ -383,9 +419,15 @@ function cmdQuarantine(values, io, quarantineList, quarantinePath) {
   const gone = candidates.filter((row) => !fs.existsSync(path.join(io.repoRoot, row.file)))
   for (const row of gone) io.out(`not added: ${row.file}: ${row.title} (its file is gone)`)
   const present = candidates.filter((row) => !gone.includes(row))
-  const renamed = present.filter((row) => !suite.has(keyOf(row.file, row.title)))
+  const split = present.filter((row) => row.title.includes(' › '))
+  for (const row of split)
+    io.out(
+      `not added: ${row.file}: ${row.title} (its title contains ' › ' and cannot be quarantined: rename the test)`,
+    )
+  const checkable = present.filter((row) => !split.includes(row))
+  const renamed = checkable.filter((row) => !suite.has(keyOf(row.file, row.title)))
   for (const row of renamed) io.out(`not added: ${row.file}: ${row.title} (not in the current suite)`)
-  const current = present.filter((row) => !renamed.includes(row))
+  const current = checkable.filter((row) => !renamed.includes(row))
   if (current.length === 0) {
     io.out(`no test flaked in ${N} or more of the last ${runs.length} runs that is not quarantined yet`)
     return 0

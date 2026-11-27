@@ -489,6 +489,63 @@ describe('quarantine threshold', () => {
     expect(JSON.parse(fs.readFileSync(quarantinePath, 'utf8')).map((e) => e.title)).toEqual(['alpha flake'])
   })
 
+  it('skips a candidate whose title contains the separator, with a line, in the dry run and in --write', () => {
+    const dir = scratch('separator')
+    const flakes = [{ file: 'e2e/alpha.spec.ts', title: 'Settings › nested flake' }]
+    for (let id = 1; id <= 3; id += 1) {
+      const folder = path.join(dir, String(id))
+      fs.mkdirSync(folder)
+      fs.writeFileSync(
+        path.join(folder, 'flakes.json'),
+        JSON.stringify({ complete: true, flaky: flakes, failed: [] }),
+      )
+    }
+    const repo = fakeRepo([])
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const listTests = () => listingOf(['Settings › nested flake'])
+    const dry = run(['quarantine', '--from', dir], { repoRoot: repo, quarantinePath, listTests })
+    expect(dry.code).toBe(0)
+    expect(dry.out).toMatch(
+      /not added: e2e\/alpha\.spec\.ts: Settings › nested flake \(its title contains ' › ' and cannot be quarantined: rename the test\)/,
+    )
+    expect(dry.out).not.toMatch(/would add/)
+    const { code, out } = run(['quarantine', '--from', dir, '--write'], {
+      repoRoot: repo,
+      quarantinePath,
+      listTests,
+    })
+    expect(code).toBe(0)
+    expect(out).toMatch(/cannot be quarantined: rename the test/)
+    expect(fs.readFileSync(quarantinePath, 'utf8')).toBe('[]\n')
+  })
+
+  it('skips a run whose artifact is malformed with a warning, and counts the good run', () => {
+    const dir = scratch('malformed')
+    const good = { complete: true, flaky: [{ file: 'e2e/alpha.spec.ts', title: 'alpha flake' }], failed: [] }
+    const malformed = { complete: true, flaky: 'alpha flake', failed: [{ file: 'e2e/alpha.spec.ts' }] }
+    for (const [id, data] of [
+      [1, good],
+      [2, good],
+      [3, good],
+      [4, malformed],
+    ]) {
+      const folder = path.join(dir, String(id))
+      fs.mkdirSync(folder)
+      fs.writeFileSync(path.join(folder, 'flakes.json'), JSON.stringify(data))
+    }
+    const repo = fakeRepo([])
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const { code, out, err } = run(['quarantine', '--from', dir], { repoRoot: repo, quarantinePath })
+    expect(code).toBe(0)
+    expect(err).toMatch(/::warning::flake-ledger: run 4 is skipped, its flakes are not read: .*flaky/)
+    expect(out).toMatch(
+      /would add: e2e\/alpha\.spec\.ts: alpha flake \(flaked in 3 of the 3 CI runs with a report among the last 4\)/,
+    )
+    const ledger = run(['ledger', '--from', dir], { repoRoot: repo, quarantinePath })
+    expect(ledger.code).toBe(0)
+    expect(ledger.out).toMatch(/window: 4 runs, 3 with data/)
+  })
+
   it('refuses to write a list that would be invalid, and leaves the file as it was', () => {
     const dir = windowFixture()
     const stale = {
