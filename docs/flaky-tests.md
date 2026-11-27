@@ -50,11 +50,11 @@ both in words.
 `title` is the describe titles and the test title, each separated from the next by a space, a `›` and a
 space. An empty list (`[]`) is valid.
 
-An entry matches its test by the file and by that title, as Playwright's grep sees it. Two cases cannot be
-told apart that way: a test whose own title, or the describe title it sits in, contains the separator `›`
-cannot be quarantined on its own (a describe such as "A › B" never matches, and its entry does not move the
-test), and two tests in one file whose titles read the same when joined (a describe "Outer" with a test "X",
-and a top-level test "Outer X") share one entry. In either case, rename one of the tests before quarantining it.
+An entry matches its test by the file and by its title with each `›` read as a space: the space-joined text
+Playwright's grep matches, so the entry "Outer › X" also covers a top-level test "Outer X" in the same file, and
+the ledger shows both as quarantined. A test whose space-joined text is the same as another test's in its file
+cannot be quarantined on its own: an entry for one also covers the other, so rename one of them. A describe or
+test title that contains `›` cannot be quarantined either: rename it.
 
 An entry's title also matches a test whose literal title is the entry's title followed by a tag (such as
 "H @tag"), because Playwright's grep text puts tags after the title; rename one of them before quarantining it.
@@ -66,8 +66,9 @@ node scripts/flake-ledger.mjs quarantine --write    # adds them to e2e/quarantin
 
 A test is added when it was flaky in 3 of the last 20 runs (`--flakes N` and `--runs M` change that). A
 test that failed outright never counts, and a test already in the list is not added twice. A candidate
-is added only when its file is still there and its title is in the current suite (as `playwright test --list`
-lists it); one that is not is skipped, with a line saying its file is gone or that it is not in the current suite.
+is added only when its file is still there and it names exactly one test in the current suite (as `playwright test --list`
+lists it); otherwise it is skipped, with a line saying why: its file is gone, it is not in the current suite, it is
+ambiguous with another test in its file, or a title contains `›`.
 If the suite cannot be listed, the command exits 1 and writes nothing. Adding is a
 change to the repository: commit it in a pull request like any other. `quarantine --write` reads every completed
 `ci.yml` run on any branch, so a branch that changes the workflow can upload its own `e2e-flakes` artifacts; read

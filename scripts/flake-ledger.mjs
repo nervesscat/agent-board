@@ -20,10 +20,11 @@
 //   downloaded runs instead: <dir>/<run-id>/flakes.json and <dir>/<run-id>/quarantine/flakes.json.
 // - quarantine adds a test to e2e/quarantine.json when it was flaky in N runs of the window (default 3).
 //   Only a flaky run counts: a test that failed outright never does. It is a dry run unless --write. A
-//   candidate is added only when its file is under e2e/ and its title is in the current suite, as
-//   `playwright test --list` lists it (no server starts and no test runs); a renamed test is skipped, and so
-//   is one whose title contains ' › ' (the grep cannot tell that separator from the describe join). A run
-//   whose flakes.json has a malformed flaky or failed list is skipped with a warning.
+//   candidate is added only when its file is under e2e/ and it names exactly one test in the current suite,
+//   as `playwright test --list` lists it (no server starts and no test runs); a candidate that names none
+//   (renamed), several (ambiguous), or a test with a title segment containing ' › ' is skipped with a line.
+//   An entry matches a test by its space-joined grep text, so ' › ' counts as a space. A run whose
+//   flakes.json is unreadable or has a malformed flaky or failed list is skipped with a warning.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -38,6 +39,8 @@ const TEST_DIR = 'e2e'
 const CHECK_ARTIFACT = 'e2e-flakes'
 const QUARANTINE_ARTIFACT = 'e2e-quarantine-flakes'
 const FLAKES_FILE = 'flakes.json'
+/** Between the describe titles and the test title of a test in a list (the quarantine list's title and the ledger's). */
+const SEPARATOR = ' › '
 const QUARANTINE_FOLDER = 'quarantine'
 const RUN_FIELDS = 'databaseId,headBranch,headSha,conclusion,createdAt'
 const QUARANTINE_FIELDS = ['file', 'title', 'added', 'flakes', 'runs', 'note']
@@ -58,19 +61,17 @@ export function realGh(args) {
 const byFileThenTitle = (a, b) =>
   a.file < b.file ? -1 : a.file > b.file ? 1 : a.title < b.title ? -1 : a.title > b.title ? 1 : 0
 const keyOf = (file, title) => `${file}\n${title}`
+/** The key an entry is matched by: the file and the title with each ' › ' read as a space, the config's grep text. */
+const grepKeyOf = (file, title) => keyOf(file, title.replaceAll(SEPARATOR, ' '))
 
 /**
- * Calls back once per spec of a Playwright JSON report, with the spec's file and title as the quarantine
- * list names them (the file from e2e/, the describe titles and the spec title joined with ' › ') and the spec.
+ * Calls back once per spec of a Playwright JSON report with the spec's file as the quarantine list names it
+ * (from e2e/), its segments (the describe titles, then the spec title) and the spec.
  */
 function forEachSpec(report, callback) {
   const visit = (suite, titles) => {
     for (const spec of suite.specs ?? []) {
-      callback(
-        path.posix.join(TEST_DIR, spec.file ?? suite.file ?? ''),
-        [...titles, spec.title].join(' › '),
-        spec,
-      )
+      callback(path.posix.join(TEST_DIR, spec.file ?? suite.file ?? ''), [...titles, spec.title], spec)
     }
     for (const child of suite.suites ?? []) visit(child, [...titles, child.title])
   }
@@ -86,7 +87,8 @@ export function flakesFromReport(report) {
   const flaky = new Map()
   const failed = new Map()
   const ran = new Map()
-  forEachSpec(report, (file, title, spec) => {
+  forEachSpec(report, (file, segments, spec) => {
+    const title = segments.join(SEPARATOR)
     for (const test of spec.tests ?? []) {
       if (test.status !== 'skipped') ran.set(keyOf(file, title), { file, title })
       if (test.status === 'flaky') flaky.set(keyOf(file, title), { file, title })
@@ -97,11 +99,30 @@ export function flakesFromReport(report) {
   return { flaky: sorted(flaky), failed: sorted(failed), ran: sorted(ran) }
 }
 
-/** The keys (keyOf) of every test in a Playwright JSON listing, skipped or not: the current suite. */
-export function currentSuiteKeys(listing) {
-  const keys = new Set()
-  forEachSpec(listing, (file, title) => keys.add(keyOf(file, title)))
-  return keys
+/** Every test of a Playwright JSON listing, skipped or not, as { file, segments }: the current suite. */
+export function listedTests(listing) {
+  const tests = []
+  forEachSpec(listing, (file, segments) => tests.push({ file, segments }))
+  return tests
+}
+
+/**
+ * Why a candidate cannot be quarantined, or null when it can. It must name exactly one listed test of its file
+ * (its segments joined with ' › ' give its title), no segment of that test may contain ' › ', and no other test
+ * of the file may have the same grep text (the segments joined with spaces).
+ */
+export function skipReason(row, tests) {
+  const inFile = tests.filter((t) => t.file === row.file)
+  const named = inFile.filter((t) => t.segments.join(SEPARATOR) === row.title)
+  if (named.length === 0) return 'not in the current suite'
+  if (named.length > 1) return 'ambiguous with another test in the file'
+  const [test] = named
+  if (test.segments.some((s) => s.includes(SEPARATOR)))
+    return "a title segment contains ' › ' and cannot be quarantined: rename the test"
+  const text = test.segments.join(' ')
+  if (inFile.some((t) => t !== test && t.segments.join(' ') === text))
+    return 'ambiguous with another test in the file'
+  return null
 }
 
 /**
@@ -152,17 +173,16 @@ const isTestEntry = (t) =>
   Boolean(t) && typeof t === 'object' && typeof t.file === 'string' && typeof t.title === 'string'
 
 /**
- * One artifact's flakes.json: { data } (null when the folder has none or it cannot be parsed), or { problem }
- * when it is not an object or its flaky or failed list is not an array of { file, title } strings.
+ * One artifact's flakes.json: { data } (null when the folder has none), or { problem } when it is not valid JSON, not
+ * an object, or its flaky or failed list is not an array of { file, title } strings.
  */
 function readFlakes(file, artifact) {
-  const none = { data: null, problem: null }
-  if (!fs.existsSync(file)) return none
+  if (!fs.existsSync(file)) return { data: null, problem: null }
   let parsed
   try {
     parsed = JSON.parse(fs.readFileSync(file, 'utf8'))
   } catch {
-    return none
+    return { data: null, problem: `the ${artifact} artifact's flakes.json is not valid JSON` }
   }
   if (!parsed || typeof parsed !== 'object')
     return { data: null, problem: `the ${artifact} artifact is not an object` }
@@ -274,9 +294,9 @@ export function tally(runs, quarantineList = []) {
       row.seen += 1
     }
   }
-  const listed = new Set(quarantineList.map((e) => keyOf(e.file, e.title)))
+  const listed = new Set(quarantineList.map((e) => grepKeyOf(e.file, e.title)))
   return [...rows.values()]
-    .map((row) => ({ ...row, quarantined: listed.has(keyOf(row.file, row.title)) }))
+    .map((row) => ({ ...row, quarantined: listed.has(grepKeyOf(row.file, row.title)) }))
     .sort((a, b) => b.flaky - a.flaky || b.failed - a.failed || byFileThenTitle(a, b))
 }
 
@@ -389,7 +409,7 @@ function cmdLedger(values, io, quarantineList) {
   return 0
 }
 
-/** The current suite's keys, from the listing. Throws, so nothing is checked against a suite it could not read. */
+/** The current suite's tests, from the listing. Throws, so nothing is checked against a suite it could not read. */
 function readCurrentSuite(io) {
   let listing
   try {
@@ -407,7 +427,7 @@ function readCurrentSuite(io) {
       `cannot list the current suite (${listing.errors.length} error(s), first: ${first}), nothing added or written`,
     )
   }
-  return currentSuiteKeys(listing)
+  return listedTests(listing)
 }
 
 function cmdQuarantine(values, io, quarantineList, quarantinePath) {
@@ -419,15 +439,12 @@ function cmdQuarantine(values, io, quarantineList, quarantinePath) {
   const gone = candidates.filter((row) => !fs.existsSync(path.join(io.repoRoot, row.file)))
   for (const row of gone) io.out(`not added: ${row.file}: ${row.title} (its file is gone)`)
   const present = candidates.filter((row) => !gone.includes(row))
-  const split = present.filter((row) => row.title.includes(' › '))
-  for (const row of split)
-    io.out(
-      `not added: ${row.file}: ${row.title} (its title contains ' › ' and cannot be quarantined: rename the test)`,
-    )
-  const checkable = present.filter((row) => !split.includes(row))
-  const renamed = checkable.filter((row) => !suite.has(keyOf(row.file, row.title)))
-  for (const row of renamed) io.out(`not added: ${row.file}: ${row.title} (not in the current suite)`)
-  const current = checkable.filter((row) => !renamed.includes(row))
+  const current = []
+  for (const row of present) {
+    const reason = skipReason(row, suite)
+    if (reason) io.out(`not added: ${row.file}: ${row.title} (${reason})`)
+    else current.push(row)
+  }
   if (current.length === 0) {
     io.out(`no test flaked in ${N} or more of the last ${runs.length} runs that is not quarantined yet`)
     return 0

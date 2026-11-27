@@ -249,6 +249,33 @@ function listingOf(titles, file = 'alpha.spec.ts') {
   return { config: {}, suites: [{ title: file, file, specs: titles.map(spec) }], errors: [], stats: {} }
 }
 
+/** A Playwright JSON listing of one file: `specs` at its top level, and `describes` (describe title → spec titles). */
+function treeOf({ specs = [], describes = {} }, file = 'alpha.spec.ts') {
+  const spec = (title) => ({ title, file, tests: [{ projectName: 'e2e', status: 'skipped' }] })
+  const suites = Object.entries(describes).map(([title, titles]) => ({
+    title,
+    file,
+    specs: titles.map(spec),
+  }))
+  return {
+    config: {},
+    suites: [{ title: file, file, specs: specs.map(spec), suites }],
+    errors: [],
+    stats: {},
+  }
+}
+
+/** A folder of three complete runs (ids 1 to 3), each with these flaky tests. */
+function threeRunsOf(flaky) {
+  const dir = scratch('three')
+  for (let id = 1; id <= 3; id += 1) {
+    const folder = path.join(dir, String(id))
+    fs.mkdirSync(folder)
+    fs.writeFileSync(path.join(folder, 'flakes.json'), JSON.stringify({ complete: true, flaky, failed: [] }))
+  }
+  return dir
+}
+
 /** The tests of the fixture suite: every title the windows above and the file checks name, in alpha.spec.ts. */
 const CURRENT_TITLES = [
   'alpha flakes three',
@@ -506,7 +533,7 @@ describe('quarantine threshold', () => {
     const dry = run(['quarantine', '--from', dir], { repoRoot: repo, quarantinePath, listTests })
     expect(dry.code).toBe(0)
     expect(dry.out).toMatch(
-      /not added: e2e\/alpha\.spec\.ts: Settings › nested flake \(its title contains ' › ' and cannot be quarantined: rename the test\)/,
+      /not added: e2e\/alpha\.spec\.ts: Settings › nested flake \(a title segment contains ' › ' and cannot be quarantined: rename the test\)/,
     )
     expect(dry.out).not.toMatch(/would add/)
     const { code, out } = run(['quarantine', '--from', dir, '--write'], {
@@ -517,6 +544,107 @@ describe('quarantine threshold', () => {
     expect(code).toBe(0)
     expect(out).toMatch(/cannot be quarantined: rename the test/)
     expect(fs.readFileSync(quarantinePath, 'utf8')).toBe('[]\n')
+  })
+
+  it('writes a test nested in a describe under its own title, joined with the describe by the separator', () => {
+    const dir = threeRunsOf([{ file: 'e2e/alpha.spec.ts', title: 'Outer › X' }])
+    const repo = fakeRepo([])
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const listTests = () => treeOf({ describes: { Outer: ['X'] } })
+    const { code, out } = run(['quarantine', '--from', dir, '--write'], {
+      repoRoot: repo,
+      quarantinePath,
+      listTests,
+    })
+    expect(code).toBe(0)
+    expect(out).toMatch(/added: e2e\/alpha\.spec\.ts: Outer › X/)
+    expect(JSON.parse(fs.readFileSync(quarantinePath, 'utf8')).map((e) => e.title)).toEqual(['Outer › X'])
+  })
+
+  it('skips a test whose grep text another test in its file has, with a line, and writes nothing', () => {
+    const dir = threeRunsOf([
+      { file: 'e2e/alpha.spec.ts', title: 'Outer › X' },
+      { file: 'e2e/alpha.spec.ts', title: 'Outer X' },
+    ])
+    const repo = fakeRepo([])
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const listTests = () => treeOf({ specs: ['Outer X'], describes: { Outer: ['X'] } })
+    const dry = run(['quarantine', '--from', dir], { repoRoot: repo, quarantinePath, listTests })
+    expect(dry.code).toBe(0)
+    expect(dry.out).toMatch(
+      /not added: e2e\/alpha\.spec\.ts: Outer › X \(ambiguous with another test in the file\)/,
+    )
+    expect(dry.out).toMatch(
+      /not added: e2e\/alpha\.spec\.ts: Outer X \(ambiguous with another test in the file\)/,
+    )
+    expect(dry.out).not.toMatch(/would add/)
+    const { code } = run(['quarantine', '--from', dir, '--write'], {
+      repoRoot: repo,
+      quarantinePath,
+      listTests,
+    })
+    expect(code).toBe(0)
+    expect(fs.readFileSync(quarantinePath, 'utf8')).toBe('[]\n')
+  })
+
+  it('skips a candidate with a describe title that contains the separator, with a line', () => {
+    const dir = threeRunsOf([{ file: 'e2e/alpha.spec.ts', title: 'A › B › X' }])
+    const repo = fakeRepo([])
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const listTests = () => treeOf({ describes: { 'A › B': ['X'] } })
+    const { code, out } = run(['quarantine', '--from', dir, '--write'], {
+      repoRoot: repo,
+      quarantinePath,
+      listTests,
+    })
+    expect(code).toBe(0)
+    expect(out).toMatch(/not added: e2e\/alpha\.spec\.ts: A › B › X \(a title segment contains ' › '/)
+    expect(fs.readFileSync(quarantinePath, 'utf8')).toBe('[]\n')
+  })
+
+  it('skips a run whose flakes.json cannot be parsed, with a warning, and counts the good run', () => {
+    const dir = scratch('corrupt')
+    fs.mkdirSync(path.join(dir, '1'))
+    fs.writeFileSync(
+      path.join(dir, '1', 'flakes.json'),
+      JSON.stringify({
+        complete: true,
+        flaky: [{ file: 'e2e/alpha.spec.ts', title: 'alpha flake' }],
+        failed: [],
+      }),
+    )
+    fs.mkdirSync(path.join(dir, '2'))
+    fs.writeFileSync(path.join(dir, '2', 'flakes.json'), '{"complete": tru')
+    const repo = fakeRepo([])
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const { code, out, err } = run(['ledger', '--from', dir], { repoRoot: repo, quarantinePath })
+    expect(code).toBe(0)
+    expect(err).toMatch(
+      /::warning::flake-ledger: run 2 is skipped, its flakes are not read: .*not valid JSON/,
+    )
+    expect(out).toMatch(/window: 2 runs, 1 with data/)
+    expect(out).toMatch(/1 flaky\s+0 failed\s+1 runs\s+-.*alpha flake/)
+  })
+
+  it('an entry with the separator marks the test with a space in its place as quarantined, and --write adds nothing for it', () => {
+    const dir = threeRunsOf([{ file: 'e2e/alpha.spec.ts', title: 'Outer X' }])
+    const existing = [
+      { file: 'e2e/alpha.spec.ts', title: 'Outer › X', added: '2026-11-01', flakes: 3, runs: 20, note: 'x' },
+    ]
+    const repo = fakeRepo(existing)
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const before = fs.readFileSync(quarantinePath, 'utf8')
+    const listTests = () => treeOf({ specs: ['Outer X'] })
+    const ledger = run(['ledger', '--from', dir], { repoRoot: repo, quarantinePath })
+    expect(ledger.out.split('\n').find((l) => l.endsWith('Outer X'))).toMatch(/quarantined/)
+    const { code, out } = run(['quarantine', '--from', dir, '--write'], {
+      repoRoot: repo,
+      quarantinePath,
+      listTests,
+    })
+    expect(code).toBe(0)
+    expect(out).not.toMatch(/added|would add/)
+    expect(fs.readFileSync(quarantinePath, 'utf8')).toBe(before)
   })
 
   it('skips a run whose artifact is malformed with a warning, and counts the good run', () => {
