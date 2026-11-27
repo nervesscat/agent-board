@@ -2261,6 +2261,31 @@ describe('review cycles', () => {
     })
     expect(r).toMatchObject({ reviewCycle: 2, round: 1 })
   })
+
+  it('starts cycle 2 when review is paused in blocked, sent back from the pause to an open stage, and re-entered, with round 1 reset', async () => {
+    const pid = newProject()
+    const t = ticketOf(pid)
+    closedSpan(pid, t.id, 'hunt', 1, 600)
+    await toReview(t.id)
+    await needs.changeTicket(t.id, { status: 'blocked' }, HUMAN, { agent: false })
+    await needs.changeTicket(t.id, { status: 'todo' }, HUMAN, { agent: false })
+    await needs.changeTicket(t.id, { status: 'in_progress' }, HUMAN, { agent: false })
+    await toReview(t.id)
+    movesAgo300(t.id)
+    expect(await handoffCycle(pid, t.id)).toBe(2)
+    expect(missingReviewPhases(t.id)).toContainEqual({ round: 1, phase: 'spec', expected: 1, found: 0 })
+  })
+
+  it('starts cycle 2 when review is sent back to cancelled and re-entered through in progress', async () => {
+    const pid = newProject()
+    const t = ticketOf(pid)
+    await toReview(t.id)
+    await needs.changeTicket(t.id, { status: 'cancelled' }, HUMAN, { agent: false })
+    await needs.changeTicket(t.id, { status: 'in_progress' }, HUMAN, { agent: false })
+    await toReview(t.id)
+    movesAgo300(t.id)
+    expect(await handoffCycle(pid, t.id)).toBe(2)
+  })
 })
 
 describe('counts, unverified and the reports written before this change', () => {
