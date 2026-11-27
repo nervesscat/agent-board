@@ -274,6 +274,19 @@ describe('the approval fields follow the stage', () => {
     features.setVerdict(withdrawn.id, 'approved', HUMAN)
     expect(features.setVerdict(withdrawn.id, null, HUMAN)).toMatchObject({ approvedAt: null, approvedBy: '' })
 
+    // A disapproved ticket reopened into Approved by the take-back is approved by the human, as a move into Approved is.
+    const reopened = features.createTicket(pid, { title: 'reopened', status: 'review' }, AGENT)
+    features.setVerdict(reopened.id, 'approved', HUMAN)
+    features.setVerdict(reopened.id, 'disapproved', HUMAN)
+    const back = features.setVerdict(reopened.id, null, HUMAN, { reopenTo: 'approved' })
+    expect(back).toMatchObject({
+      status: 'approved',
+      approvedBy: HUMAN,
+      disapprovedAt: null,
+      disapprovedBy: '',
+    })
+    expect(Date.parse(back.approvedAt!)).not.toBeNaN()
+
     for (const to of ['review', 'in_progress', 'todo', 'blocked']) {
       const t = features.createTicket(pid, { title: `back to ${to}`, status: 'review' }, AGENT)
       await call('PATCH', `/api/tickets/${t.id}`, { status: 'approved' })
@@ -553,6 +566,25 @@ describe('the merge time', () => {
     await prs.refreshPrs(pid)
     expect(row(t.id).mergedAt).toBe(mergedAt)
     gone = null
+  })
+
+  it('is not stored from an older merged PR on a branch that has an open PR: the open one merges later', async () => {
+    const pid = newProject()
+    const prs = await import('./prs')
+    const oldMerged = '2026-10-08T08:00:00Z'
+    const newMerged = '2026-10-09T08:00:00Z'
+    found = [ghPr(51, 'feat/reused', oldMerged), ghPr(52, 'feat/reused', null)]
+    await prs.refreshPrs(pid)
+    const t = features.createTicket(
+      pid,
+      { title: 'branch with an open PR', status: 'review', branch: 'feat/reused' },
+      HUMAN,
+    )
+    expect(row(t.id).mergedAt).toBeNull()
+    found = [ghPr(51, 'feat/reused', oldMerged), ghPr(52, 'feat/reused', newMerged)]
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBe(newMerged)
+    found = []
   })
 })
 

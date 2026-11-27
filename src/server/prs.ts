@@ -742,10 +742,19 @@ function stampMergeTime(repo: schema.Repo, pr: schema.Pr) {
       db.update(schema.tickets).set({ mergedAt: pr.mergedAt }).where(eq(schema.tickets.id, t.id)).run()
 }
 
+function openOnBranch(repoId: number, branch: string) {
+  return !!db
+    .select({ id: schema.prs.id })
+    .from(schema.prs)
+    .where(and(eq(schema.prs.repoId, repoId), eq(schema.prs.headRef, branch), eq(schema.prs.open, true)))
+    .get()
+}
+
 /**
  * A ticket that gains a PR link (its own prNumber, or one of its repos', or the branch it names when it
  * names no PR) takes that PR's merge time when the board has already seen the PR merged: the merge came
- * before the link, so no refresh stamps it.
+ * before the link, so no refresh stamps it. A branch with an open PR is the ticket's current PR, whose merge
+ * time comes when it merges: an older merged PR on the same branch does not stand in for it.
  */
 export function stampLinkedMerges(ticket: schema.Ticket) {
   for (const entry of ticketRepoList(ticket)) {
@@ -755,6 +764,7 @@ export function stampLinkedMerges(ticket: schema.Ticket) {
         ? eq(schema.prs.headRef, entry.branch)
         : null
     if (!link) continue
+    if (!entry.prNumber && entry.branch && openOnBranch(entry.repoId, entry.branch)) continue
     const prs = db
       .select()
       .from(schema.prs)

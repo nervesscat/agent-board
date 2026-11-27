@@ -1222,6 +1222,8 @@ export function setVerdict(id: number, verdict: Verdict, actor: string, opts: { 
           : reopen
             ? reopenTo.key
             : t.status
+  // A move into an approved-kind stage (a take-back reopening into Approved included) writes the approval the move gives.
+  const granted = status !== t.status ? approvalPatch(stages, t.status, status, actor) : {}
   const row = db
     .update(schema.tickets)
     .set({
@@ -1232,6 +1234,7 @@ export function setVerdict(id: number, verdict: Verdict, actor: string, opts: { 
       disapprovedBy: verdict === 'disapproved' ? actor : '',
       status,
       ...movePatch(stages, t.status, status, t.startedAt),
+      ...granted,
       updatedAt: now,
     })
     .where(eq(schema.tickets.id, id))
