@@ -328,11 +328,11 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   const signalMs = Date.parse(lastSignalAt)
   const ttlMs = LEASE_TTL_MINUTES * 60_000
   const leaseLive = now - signalMs <= ttlMs
-  // The signals that keep a lease alive, as times: the agent events and the agent posts, as the clock above reads them.
-  const signalTimes = [
-    ...sorted.filter(isSignalEvent).map((e) => Date.parse(e.at)),
-    ...agentPosts.map((p) => Date.parse(p.at)),
-  ].sort((a, b) => a - b)
+  // The signals that keep a lease alive, as times and by whom: the agent events and the agent posts, as the clock above reads them.
+  const signals = [
+    ...sorted.filter(isSignalEvent).map((e) => ({ t: Date.parse(e.at), agent: e.agent })),
+    ...agentPosts.map((p) => ({ t: Date.parse(p.at), agent: p.agent })),
+  ].sort((a, b) => a.t - b.t)
   // Open work runs to now only in an active stage, unarchived, with the lease live and a signal since the
   // ticket last left one. Otherwise it closes at the last signal, not at the move that took it out.
   const leftActive = sorted.filter((e) => e.kind === 'stage' && kindOfKey(e.toStage) !== 'active').at(-1)
@@ -458,9 +458,16 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
     const runs: Interval[] = []
     let runStart = from
     let runEnd = from
-    for (const t of signalTimes) {
+    // A span's first run ends at its own agent's first signal, however late, when that agent signals in the span:
+    // another agent's signal before it (a wait the orchestrator opened on the builder, say) does not end it.
+    const ownFirst = isSpan
+      ? signals.find((s) => s.t > from && s.t <= to && s.agent === x.agent)?.t
+      : undefined
+    for (const { t } of signals) {
       if (t <= from || t > to) continue
-      // A span's first run takes its start to the first signal after it, however late: the span's own claim.
+      if (ownFirst !== undefined && runEnd === from && t < ownFirst) continue
+      // A span's first run takes its start to the first signal after it, however late: the span's own claim,
+      // or, with its agent silent, the first signal of any agent.
       if ((runEnd > from || !isSpan) && t - runEnd > ttlMs) {
         runs.push([runStart, runEnd])
         runStart = t

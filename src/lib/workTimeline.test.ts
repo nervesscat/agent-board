@@ -971,6 +971,31 @@ describe('closing at the last signal', () => {
     expect(later.totals.workingMs).toBe(6 * MIN)
   })
 
+  it("counts a span's first run to its own agent's first signal, not to another agent's signal just after its start", () => {
+    // A delegated build: the builder's span starts, the orchestrator opens a wait on the builder a millisecond
+    // later, and the builder's first signal comes 30 minutes after its start, with the orchestrator's heartbeat.
+    const builder = event('span_start', '10:00', { phase: 'build', agent: 'builder-sub-1' })
+    const delegation = event('wait_start', '10:00', {
+      agent: 'orchestrator',
+      by: 'orchestrator',
+      reason: 'builder',
+      on: 'builder-sub-1',
+      at: `${day}T10:00:00.001Z`,
+    })
+    const t = build(
+      [
+        builder,
+        delegation,
+        event('heartbeat', '10:30', { agent: 'builder-sub-1' }),
+        event('heartbeat', '10:30', { agent: 'orchestrator' }),
+      ],
+      '10:30',
+    )
+    expect(t.spans[0]).toMatchObject({ open: true, autoClosed: false, end: at('10:30') })
+    expect(t.totals.workingMs).toBe(30 * MIN)
+    expect(t.totals.waitingMs).toBe(0)
+  })
+
   it('counts no work in a review stretch, and counts from the return to active, not from the move', () => {
     const events = [
       span(),
