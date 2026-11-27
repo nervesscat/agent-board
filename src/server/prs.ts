@@ -623,6 +623,9 @@ async function refreshRepoPrs(repo: schema.Repo): Promise<RowChange[]> {
   // The rows that leave the open queue now.
   const left: schema.Pr[] = []
   const changes: RowChange[] = []
+  // The merged rows whose merge time is stamped once every row of this refresh is stored: the open-PR hold
+  // (openOnBranch) must see the refresh's own open PRs, listed before or after the merged one.
+  const merged: schema.Pr[] = []
   for (const pr of ghPrs) {
     seen.add(pr.number)
     const existing = db
@@ -668,14 +671,17 @@ async function refreshRepoPrs(repo: schema.Repo): Promise<RowChange[]> {
         .get()!
       changes.push({ repo, before: existing, after: row })
       if (existing.open && !open) left.push(row)
-      if (!existing.mergedAt && row.mergedAt) noteMerge(repo, row)
+      if (!existing.mergedAt && row.mergedAt) {
+        noteMergeEvent(repo, row)
+        merged.push(row)
+      }
     } else {
       const row = db
         .insert(schema.prs)
         .values({ ...values, projectId, repoId: repo.id, number: pr.number })
         .returning()
         .get()!
-      if (row.mergedAt) stampMergeTime(repo, row)
+      if (row.mergedAt) merged.push(row)
     }
   }
   // A PR that left every list was closed, merged, or beyond the open list's 100 most recent (and no
@@ -699,26 +705,22 @@ async function refreshRepoPrs(repo: schema.Repo): Promise<RowChange[]> {
     }
     db.update(schema.prs).set(set).where(eq(schema.prs.id, row.id)).run()
     const after = { ...row, ...set }
-    if (after.mergedAt) stampMergeTime(repo, after)
     changes.push({ repo, before: row, after })
     return after
   })
   left.push(...gone)
+  for (const row of [...merged, ...gone.filter((row) => row.mergedAt)]) stampMergeTime(repo, row)
   if (left.length) await stopMergedPreviews(repo, left)
   return changes
 }
 
-/**
- * A merge the board saw first now, on the work timeline of the PR's tickets and of its own ticket, and
- * GitHub's merge time on each of them (the latest of their PRs' when they have several).
- */
-function noteMerge(repo: schema.Repo, pr: schema.Pr) {
+/** A merge the board saw first now, on the work timeline of the PR's tickets and of its own ticket. */
+function noteMergeEvent(repo: schema.Repo, pr: schema.Pr) {
   const tickets = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, repo.projectId)).all()
   const named = featureTicketsOf(tickets, listRepos(repo.projectId), pr)
   const own = prTicketOf(tickets, pr.id)
   for (const t of own ? [...named, own] : named)
     noteBoardEvent(t.id, 'merge', { note: `PR #${pr.number} merged` })
-  stampMergeTime(repo, pr)
 }
 
 /**

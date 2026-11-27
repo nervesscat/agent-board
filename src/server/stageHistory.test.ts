@@ -15,12 +15,14 @@ process.env.DATA_DIR = tmp
 // that left the queue.
 let found: MyGhPr[] = []
 let gone: { state: 'OPEN' | 'CLOSED' | 'MERGED'; mergedAt: string | null } | null = null
+// A PR's own state when it differs from `gone`, by number.
+let goneBy: Record<number, { state: 'OPEN' | 'CLOSED' | 'MERGED'; mergedAt: string | null }> = {}
 vi.mock('./git', async (original) => ({
   ...(await original<typeof import('./git')>()),
   listMyPrs: async () => found,
   currentGithubLogin: async () => 'enrique',
   prMerged: async () => false,
-  prStateOf: async () => gone,
+  prStateOf: async (_repo: string, number: number) => goneBy[number] ?? gone,
 }))
 
 const HUMAN = 'enrique'
@@ -486,6 +488,79 @@ describe('the merge time', () => {
     await prs.refreshPrs(pid)
     expect(row(t.id).mergedAt).toBe(mergedAt)
     found = []
+  })
+
+  it('is not stored when a merged PR is listed before the open PR on its branch, in the same refresh', async () => {
+    const pid = newProject()
+    const t = features.createTicket(
+      pid,
+      { title: 'reused branch, listed in order', status: 'review', branch: 'feat/listed' },
+      HUMAN,
+    )
+    const prs = await import('./prs')
+    found = [ghPr(3, 'feat/listed', '2026-10-05T10:00:00Z'), ghPr(12, 'feat/listed', null)]
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBeNull()
+    found = []
+  })
+
+  it('is not stored when the open PR on its branch is new in the refresh that merges the older PR', async () => {
+    const pid = newProject()
+    const t = features.createTicket(
+      pid,
+      { title: 'reused branch, new PR in the same refresh', status: 'review', branch: 'feat/update' },
+      HUMAN,
+    )
+    const prs = await import('./prs')
+    found = [ghPr(51, 'feat/update', null)]
+    await prs.refreshPrs(pid)
+    found = [ghPr(51, 'feat/update', '2026-10-08T08:00:00Z'), ghPr(52, 'feat/update', null)]
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBeNull()
+    found = []
+  })
+
+  it.each([
+    [5, 6],
+    [6, 5],
+  ])(
+    'is the latest merge time when two PRs on its branch merge in one refresh (listed %i then %i)',
+    async (first, second) => {
+      const pid = newProject()
+      const t = features.createTicket(
+        pid,
+        { title: 'two PRs on one branch', status: 'review', branch: 'feat/twice' },
+        HUMAN,
+      )
+      const prs = await import('./prs')
+      found = [ghPr(5, 'feat/twice', null), ghPr(6, 'feat/twice', null)]
+      await prs.refreshPrs(pid)
+      const mergedAt: Record<number, string> = { 5: '2026-10-06T10:00:00Z', 6: '2026-10-05T10:00:00Z' }
+      found = [first, second].map((number) => ghPr(number, 'feat/twice', mergedAt[number]))
+      await prs.refreshPrs(pid)
+      expect(row(t.id).mergedAt).toBe('2026-10-06T10:00:00Z')
+      found = []
+    },
+  )
+
+  it('is the latest merge time when two PRs on its branch leave the queue merged in one refresh', async () => {
+    const pid = newProject()
+    const t = features.createTicket(
+      pid,
+      { title: 'two PRs on one branch, both gone', status: 'review', branch: 'feat/gone-twice' },
+      HUMAN,
+    )
+    const prs = await import('./prs')
+    found = [ghPr(5, 'feat/gone-twice', null), ghPr(6, 'feat/gone-twice', null)]
+    await prs.refreshPrs(pid)
+    found = []
+    goneBy = {
+      5: { state: 'MERGED', mergedAt: '2026-10-06T10:00:00Z' },
+      6: { state: 'MERGED', mergedAt: '2026-10-05T10:00:00Z' },
+    }
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBe('2026-10-06T10:00:00Z')
+    goneBy = {}
   })
 
   it('is stored on a ticket whose PR is in its second repo', async () => {
