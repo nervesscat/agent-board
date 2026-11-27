@@ -738,18 +738,24 @@ function stampMergeTime(repo: schema.Repo, pr: schema.Pr) {
 }
 
 /**
- * A ticket that gains a PR link (its own prNumber, or one of its repos') takes that PR's merge time when
- * the board has already seen the PR merged: the merge came before the link, so no refresh stamps it.
+ * A ticket that gains a PR link (its own prNumber, or one of its repos', or the branch it names when it
+ * names no PR) takes that PR's merge time when the board has already seen the PR merged: the merge came
+ * before the link, so no refresh stamps it.
  */
 export function stampLinkedMerges(ticket: schema.Ticket) {
   for (const entry of ticketRepoList(ticket)) {
-    if (!entry.prNumber) continue
-    const pr = db
+    const link = entry.prNumber
+      ? eq(schema.prs.number, entry.prNumber)
+      : entry.branch
+        ? eq(schema.prs.headRef, entry.branch)
+        : null
+    if (!link) continue
+    const prs = db
       .select()
       .from(schema.prs)
-      .where(and(eq(schema.prs.repoId, entry.repoId), eq(schema.prs.number, entry.prNumber)))
-      .get()
-    if (pr?.mergedAt) stampMergeTime(getRepo(entry.repoId), pr)
+      .where(and(eq(schema.prs.repoId, entry.repoId), link))
+      .all()
+    for (const pr of prs) if (pr.mergedAt) stampMergeTime(getRepo(entry.repoId), pr)
   }
 }
 

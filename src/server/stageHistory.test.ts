@@ -489,6 +489,36 @@ describe('the merge time', () => {
     expect(row(t.id).mergedAt).toBe(mergedAt)
     found = []
   })
+
+  it('is stored on a ticket given, by branch alone, a branch that names a PR the board saw merged', async () => {
+    const pid = newProject()
+    const prs = await import('./prs')
+    const mergedAt = '2026-10-05T00:00:00Z'
+    found = [ghPr(31, 'feat/p1', mergedAt)]
+    await prs.refreshPrs(pid)
+    const created = features.createTicket(
+      pid,
+      { title: 'named by branch at creation', status: 'review', branch: 'feat/p1' },
+      HUMAN,
+    )
+    expect(row(created.id).mergedAt).toBe(mergedAt)
+    const t = features.createTicket(pid, { title: 'named by branch later', status: 'review' }, HUMAN)
+    features.updateTicket(t.id, { branch: 'feat/p1' }, HUMAN)
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    found = []
+  })
+
+  it('is stored on a ticket claimed with a branch that names a PR the board saw merged', async () => {
+    const pid = newProject()
+    const prs = await import('./prs')
+    const mergedAt = '2026-10-06T00:00:00Z'
+    found = [ghPr(32, 'feat/p2', mergedAt)]
+    await prs.refreshPrs(pid)
+    const t = features.createTicket(pid, { title: 'claimed with a branch' }, HUMAN)
+    features.claimTicket(t.id, HUMAN, { branch: 'feat/p2', agent: false })
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    found = []
+  })
 })
 
 describe('a ticket with no history', () => {

@@ -680,7 +680,7 @@ export function createTicket(
           .get()
         syncPrimaryRow(row)
         if (input.repos) writeOtherRepos(row.id, resolveTicketRepos(row, input.repos))
-        if (row.prNumber || input.repos) stampLinkedMerges(row)
+        if (row.prNumber || row.branch || input.repos) stampLinkedMerges(row)
         noteStageMove(row.id, null, row.status, { by: actor, how: opts.agent ? 'agent' : 'human' })
         if (row.prNumber) noteBoardEvent(row.id, 'pr', { note: `PR #${row.prNumber}` })
         if (input.tasks?.length) addTasks(row.id, input.tasks, actor, { quiet: true })
@@ -920,7 +920,8 @@ export function updateTicket(
   )
     syncPrimaryRow(row)
   if (repos) writeOtherRepos(id, repos)
-  if (repos || patch.prNumber !== undefined || patch.repoId !== undefined) stampLinkedMerges(row)
+  if (repos || patch.prNumber !== undefined || patch.repoId !== undefined || patch.branch !== undefined)
+    stampLinkedMerges(row)
   const reposAfter = ticketRepoList(row)
   const names = (list: typeof reposAfter) => list.map((r) => r.name).join(', ')
   if (names(reposAfter) !== names(reposBefore)) changes.push(`repos → ${names(reposAfter)}`)
@@ -1103,6 +1104,7 @@ export function claimTicket(
         next.push({ ...r, name: '', baseBranch: '', prNumber: null, primary: false })
     writeOtherRepos(id, resolveTicketRepos(row, next))
   }
+  if (opts.branch !== undefined || others.length) stampLinkedMerges(row)
   noteStageMove(id, before.status, row.status, {
     by: assignee,
     how: opts.agent === false ? 'human' : 'agent',
