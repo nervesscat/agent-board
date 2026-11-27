@@ -116,6 +116,22 @@ jobs:
         env:
           E2E_SKIP_BUILD: '1'
 
+      # The flake ledger (docs/flaky-tests.md): the tests that failed then passed on retry, and those that
+      # failed outright, in this run. A run cut short by its time limit has no report: the step warns and
+      # the artifact says so, and the run is not failed for it.
+      - name: Extract the flaky tests
+        if: always()
+        run: node scripts/flake-ledger.mjs extract test-results/results.json "$RUNNER_TEMP/e2e-flakes"
+
+      - name: Upload the flaky tests
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: e2e-flakes
+          path: ${{ runner.temp }}/e2e-flakes
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -124,6 +140,124 @@ jobs:
           path: |
             playwright-report/
             test-results/
+          retention-days: 14
+
+  # The quarantined end-to-end tests (e2e/quarantine.json, docs/flaky-tests.md) run here, not in check. Nothing
+  # needs this job, and it is continue-on-error, so a quarantined test that fails turns this job red and
+  # shows in the run's summary, but cannot fail `check` or block a merge.
+  e2e-quarantine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # The same install and build as check, copied rather than shared: see the comments there.
+      - name: Read the cached download versions
+        id: versions
+        shell: bash
+        run: |
+          version() {
+            found=$(grep -E "^  $1@[0-9]" pnpm-lock.yaml | head -n 1 | sed -E "s/^  $1@//; s/[(:].*$//" || true)
+            if [ -z "$found" ]; then
+              echo "::error::pnpm-lock.yaml lists no $1: the cache keys read its version from there"
+              exit 1
+            fi
+            printf '%s\n' "$found"
+          }
+          {
+            echo "electron=$(version electron)"
+            echo "better-sqlite3=$(version better-sqlite3)"
+            echo "electron-builder=$(version electron-builder)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Cache the better-sqlite3 prebuild
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.os == 'Windows' && '%APPDATA%\npm-cache\_prebuilds' || '~/.npm/_prebuilds' }}
+          key: prebuild-${{ runner.os }}-better-sqlite3-${{ steps.versions.outputs.better-sqlite3 }}
+          restore-keys: prebuild-${{ runner.os }}-better-sqlite3-
+
+      - name: Install
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/pnpm-install.log"
+          for attempt in 1 2 3 4; do
+            if pnpm install --frozen-lockfile 2>&1 | tee "$log"; then exit 0; fi
+            if ! grep -Eqi 'ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|socket hang up|getaddrinfo|Gateway Time|status code (429|5[0-9][0-9])|net::ERR_' "$log"; then
+              echo "::error::pnpm install failed (attempt $attempt of 4) for a reason other than a download; see above."
+              exit 1
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              echo "::warning::pnpm install failed (attempt $attempt of 4) on a download; retrying in $((attempt * 30))s."
+              sleep $((attempt * 30))
+            fi
+          done
+          echo "::error::pnpm install failed 4 times: better-sqlite3's prebuilt binary (its GitHub release) could not be downloaded."
+          exit 1
+
+      - name: Build
+        run: pnpm build
+        env:
+          BOARD_BUILD_DIR: .output-e2e
+
+      - name: Install Playwright's Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      # Only the quarantine project: E2E_QUARANTINE selects it (playwright.config.ts). With no quarantined
+      # tests the project has none, and --pass-with-no-tests keeps that a pass.
+      - name: Quarantined end-to-end tests
+        timeout-minutes: 45
+        run: pnpm test:e2e --project=quarantine --pass-with-no-tests
+        env:
+          E2E_QUARANTINE: '1'
+          E2E_SKIP_BUILD: '1'
+
+      - name: Extract the flaky quarantined tests
+        if: always()
+        run: node scripts/flake-ledger.mjs extract test-results/results.json "$RUNNER_TEMP/e2e-quarantine-flakes"
+
+      # The job summary: each quarantined test and what this run saw of it. Reads the list and the extract's
+      # output, and writes only the summary.
+      - name: Write the quarantine summary
+        if: always()
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("node:fs")
+            const list = JSON.parse(fs.readFileSync("e2e/quarantine.json", "utf8"))
+            const file = process.env.RUNNER_TEMP + "/e2e-quarantine-flakes/flakes.json"
+            const flakes = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : { complete: false, flaky: [], failed: [] }
+            const lines = ["## Quarantined end-to-end tests", ""]
+            if (list.length === 0) lines.push("No quarantined tests.")
+            else {
+              const seen = (tests, e) => tests.some((t) => t.file === e.file && t.title === e.title)
+              lines.push("| Test | Outcome in this run |", "| --- | --- |")
+              for (const e of list) {
+                const outcome = !flakes.complete ? "not known: the run did not finish"
+                  : seen(flakes.failed, e) ? "failed"
+                  : seen(flakes.flaky, e) ? "flaky (passed on retry)"
+                  : "passed"
+                lines.push(`| ${e.file}: ${e.title} | ${outcome} |`)
+              }
+            }
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n")
+          '
+
+      - name: Upload the quarantined tests' flaky report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: e2e-quarantine-flakes
+          path: ${{ runner.temp }}/e2e-quarantine-flakes
+          if-no-files-found: warn
           retention-days: 14
 
   # The desktop app (README: "The desktop app"): the Windows installer, a smoke test of the unpacked app and of

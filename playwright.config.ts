@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import path from 'node:path'
 
 import { defineConfig, devices } from '@playwright/test'
@@ -13,6 +14,21 @@ import { HUMAN, e2eEnv } from './e2e/env'
 const env = e2eEnv()
 const build = process.env.E2E_SKIP_BUILD ? '' : 'pnpm build --logLevel error && '
 const tailscaleEnv = { TAILSCALE_BIN: env.tailscaleBin, FAKE_TAILSCALE_STATE: env.tailscaleState }
+
+/**
+ * The quarantined tests (e2e/quarantine.json, see docs/flaky-tests.md): one regex matching each title
+ * as Playwright's grep sees it (the describe titles and the test title joined by spaces, then any tags).
+ * With an empty list it matches nothing, so the projects below are unchanged.
+ */
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const quarantined: { title: string }[] = JSON.parse(
+  fs.readFileSync(path.resolve('e2e/quarantine.json'), 'utf8'),
+)
+const quarantineGrep = quarantined.length
+  ? new RegExp(
+      `(^|\\s)(${quarantined.map((e) => escapeRegExp(e.title.split(' › ').join(' '))).join('|')})(\\s|$)`,
+    )
+  : /(?!)/
 
 /** What a test-mode board runs with: its port, its data, the fake claude; never the shell's own settings. */
 const boardEnv = (port: number, baseURL: string, dataDir: string) => ({
@@ -43,21 +59,26 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
-  retries: 0,
+  // CI retries a failing test once: a test that fails, then passes, is reported as flaky in
+  // test-results/results.json, and scripts/flake-ledger.mjs reads that (docs/flaky-tests.md).
+  retries: process.env.CI ? 1 : 0,
   // On CI, 2 workers, not one per core: with 4 on the hosted runner the boards answered slowly under
   // load, and UI steps that wait 10 s or 30 s missed their budgets on some runs. Locally the suite keeps
   // 4 workers.
   workers: process.env.CI ? 2 : 4,
   timeout: 30_000,
   expect: { timeout: 10_000 },
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [['list'], ['html', { open: 'never' }], ['json', { outputFile: 'test-results/results.json' }]],
   globalSetup: './e2e/global-setup.ts',
   globalTeardown: './e2e/global-teardown.ts',
   // Every run the board runs counts against one board-wide preview limit, which some tests change: the
   // tests that start runs or change it (tagged BOARD_RUNS) run one at a time, beside the rest.
+  // Quarantined tests (e2e/quarantine.json) run only in the quarantine project, which exists only when
+  // E2E_QUARANTINE is set: CI's e2e-quarantine job sets it, so a quarantined test cannot fail `check`.
   projects: [
-    { name: 'e2e', grepInvert: /@board-runs/ },
-    { name: 'board-runs', grep: /@board-runs/, workers: 1 },
+    { name: 'e2e', grepInvert: [/@board-runs/, quarantineGrep] },
+    { name: 'board-runs', grep: /@board-runs/, grepInvert: quarantineGrep, workers: 1 },
+    ...(process.env.E2E_QUARANTINE ? [{ name: 'quarantine', grep: quarantineGrep, workers: 1 }] : []),
   ],
   use: {
     ...devices['Desktop Chrome'],
