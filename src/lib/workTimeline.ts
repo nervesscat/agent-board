@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next'
 
 import { shared } from '#/i18n'
 
-import { LEASE_TTL_MINUTES, type EventKind, type StageKind } from './constants'
+import { BOARD_EVENT_KINDS, LEASE_TTL_MINUTES, type EventKind, type StageKind } from './constants'
 import { isBoardRecord } from './roles'
 
 /**
@@ -41,6 +41,8 @@ export type TimelineSpan = {
   start: string
   end: string
   open: boolean
+  /** Not ended by its agent, but closed at the ticket's last signal: its lease ran out or it left an active stage. */
+  autoClosed?: boolean
 }
 export type TimelineWait = {
   id: number
@@ -52,6 +54,8 @@ export type TimelineWait = {
   start: string
   end: string
   open: boolean
+  /** Not ended by its agent, but closed at the ticket's last signal: its lease ran out or it left an active stage. */
+  autoClosed?: boolean
 }
 export type TimelineHandoff = { id: number; at: string; from: string; to: string; note: string }
 export type TimelineMark = { id: number; kind: EventKind; at: string; note: string }
@@ -293,6 +297,8 @@ export function isStalled(p: {
 const iso = (ms: number) => new Date(ms).toISOString()
 const latest = (...times: (string | null | undefined)[]) =>
   times.filter((t): t is string => !!t).reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a))
+/** A span or wait its agent has not ended: still open, or closed at the last signal (`autoClosed`). */
+const unended = (x: { open: boolean; autoClosed?: boolean }) => x.open || x.autoClosed === true
 
 /** The ticket's timeline from its events, in any order. */
 export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): WorkTimeline {
@@ -309,13 +315,36 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   const endMs = last ? (live ? Math.max(now, Date.parse(last.at)) : Date.parse(last.at)) : null
   const clip = (a: number, b: number): Interval => [Math.max(a, startMs ?? a), Math.min(b, endMs ?? b)]
 
+  // The lease's clock: the latest agent event or post, else the ticket's start or creation. A board record
+  // (a stage move, push, PR, preview or merge) is no signal, and a human's post proves a person spoke, not
+  // that the run is alive.
+  const posts = o.posts ?? []
+  const agentPosts = posts.filter((p) => !p.human)
+  const lastPostAt = agentPosts.length ? latest(...agentPosts.map((p) => p.at)) : null
+  const lastAgentEvent = [...sorted]
+    .reverse()
+    .find((e) => !(BOARD_EVENT_KINDS as readonly string[]).includes(e.kind))
+  const lastSignalAt = latest(o.ticket.createdAt, o.ticket.startedAt, lastAgentEvent?.at, lastPostAt)
+  const signalMs = Date.parse(lastSignalAt)
+  const leaseLive = now - signalMs <= LEASE_TTL_MINUTES * 60_000
+  // Open work runs to now only in an active stage, unarchived, with the lease live and a signal since the
+  // ticket last left one. Otherwise it closes at the last signal, not at the move that took it out.
+  const leftActive = sorted.filter((e) => e.kind === 'stage' && kindOfKey(e.toStage) !== 'active').at(-1)
+  const running =
+    ticketKind === 'active' &&
+    !o.ticket.archivedAt &&
+    leaseLive &&
+    signalMs >= (leftActive ? Date.parse(leftActive.at) : -Infinity)
+
   const ends = new Map<number, TimelineEvent>()
   for (const e of sorted)
     if ((e.kind === 'span_end' || e.kind === 'wait_end') && e.refId !== null && !ends.has(e.refId))
       ends.set(e.refId, e)
   const endOf = (e: TimelineEvent) => {
     const closed = ends.get(e.id)
-    return { end: closed ? closed.at : iso(endMs ?? Date.parse(e.at)), open: !closed }
+    if (closed) return { end: closed.at, open: false, autoClosed: false }
+    if (running) return { end: iso(endMs ?? Date.parse(e.at)), open: true, autoClosed: false }
+    return { end: iso(Math.max(signalMs, Date.parse(e.at))), open: false, autoClosed: true }
   }
 
   const spans: TimelineSpan[] = []
@@ -393,7 +422,12 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   // The last progress post on the ticket or its lanes, else the work's start: what `Quiet` counts from.
   const progressAt = o.progressAt ?? o.ticket.startedAt ?? first?.at ?? o.ticket.createdAt
 
-  const interval = (s: { start: string; end: string }) => clip(Date.parse(s.start), Date.parse(s.end))
+  // A span or wait from its start to its end; an auto-closed one ends at the last signal, which can be past
+  // the last event (a post), so its end is not clipped to the last event.
+  const interval = (s: { start: string; end: string }): Interval => [
+    Math.max(Date.parse(s.start), startMs ?? 0),
+    Date.parse(s.end),
+  ]
   // A delegated wait (`on` named) is work handed to another agent: it counts as working, like a span.
   const delegated = waits.filter((w) => w.on).map(interval)
   const sums = totals(
@@ -420,22 +454,17 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
       }
     : null
 
-  // The lease's clock: the latest event of any kind, an agent's post, the ticket's start or creation.
-  // A human's post is not a signal: it proves a person spoke, not that the run is alive.
-  const posts = o.posts ?? []
-  const agentPosts = posts.filter((p) => !p.human)
-  const lastPostAt = agentPosts.length ? latest(...agentPosts.map((p) => p.at)) : null
-  const lastSignalAt = latest(o.ticket.createdAt, o.ticket.startedAt, last?.at, lastPostAt)
   const lastWordAt = lastEvent || lastPostAt ? latest(lastEvent?.at, lastPostAt) : null
   const silence = (signal: string | null) =>
     signal ? Math.max(0, Math.floor((now - Date.parse(signal)) / 60_000)) : 0
 
-  const waitingOnHuman = waits.some((w) => w.open && w.reason === 'human')
+  // A human's wait is the human's turn until its agent ends it, whatever the lease says.
+  const waitingOnHuman = waits.some((w) => unended(w) && w.reason === 'human')
   const waitingByFacts = waitingOnHuman || !!o.waiting?.decision || !!o.waiting?.blockedTask
   const stateful = ticketKind === 'active' && !o.ticket.archivedAt && o.ticket.prId === null
-  const openSpans = spans.filter((s) => s.open)
+  // The spans the agent has not ended: open ones, and those closed at the last signal. A lost run is one of these.
+  const openSpans = spans.filter(unended)
   const ttlMs = LEASE_TTL_MINUTES * 60_000
-  const leaseLive = now - Date.parse(lastSignalAt) <= ttlMs
   const spanYounger = openSpans.some((s) => now - Date.parse(s.start) <= ttlMs)
   // With nothing open the silence rule decides first: a stall threshold under the lease is the human's
   // dial, and the lease must not hide it. An open span keeps reading working (a live lease or a young
@@ -472,7 +501,7 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
         phase: latestSpan?.phase ?? lastEvent?.phase ?? '',
         since:
           state === 'waiting'
-            ? (waits.find((w) => w.open && w.reason === 'human')?.start ?? lastSignalAt)
+            ? (waits.find((w) => unended(w) && w.reason === 'human')?.start ?? lastSignalAt)
             : (latestSpan?.start ?? lastSignalAt),
         lastSignalAt,
         lastWordAt: livenessWord,

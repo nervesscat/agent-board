@@ -192,11 +192,14 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
   const holding = (t: Row, timeline: ReturnType<typeof timelineOf>) => {
     const spans = timeline.spans.filter((s) => s.open)
     const waits = timeline.waits.filter((w) => w.open)
-    const span = [...spans].sort((a, b) => Date.parse(b.start) - Date.parse(a.start))[0]
+    // Who was on it: the open ones, and those the lease closed at the last signal (a lost run still names them).
+    const namedSpans = timeline.spans.filter((s) => s.open || s.autoClosed)
+    const namedWaits = timeline.waits.filter((w) => w.open || w.autoClosed)
+    const span = [...namedSpans].sort((a, b) => Date.parse(b.start) - Date.parse(a.start))[0]
     const wait = [...waits].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0]
     const agents = new Set<string>()
-    for (const s of spans) if (s.agent) agents.add(s.agent)
-    for (const w of waits) {
+    for (const s of namedSpans) if (s.agent) agents.add(s.agent)
+    for (const w of namedWaits) {
       if (w.agent) agents.add(w.agent)
       if (w.on) agents.add(w.on)
     }

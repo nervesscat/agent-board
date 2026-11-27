@@ -213,15 +213,20 @@ describe('buildTimeline', () => {
     expect(t.live).toBe(false)
   })
 
-  it('runs open spans and waits to now while live, and to the last event otherwise', () => {
+  it('runs open spans and waits to now while the lease is live, and to the last signal otherwise', () => {
     const span = event('span_start', '10:00', { phase: 'build' })
     const hb = event('heartbeat', '10:20')
-    const live = build([span, hb], '10:40')
+    const live = build([span, hb], '10:30')
     expect(live.live).toBe(true)
-    expect(live.end).toBe(at('10:40'))
-    expect(live.spans[0]).toMatchObject({ open: true, end: at('10:40') })
-    expect(live.totals.workingMs).toBe(40 * MIN)
-    expect(build([span, hb], '10:50').totals.workingMs).toBe(50 * MIN)
+    expect(live.end).toBe(at('10:30'))
+    expect(live.spans[0]).toMatchObject({ open: true, autoClosed: false, end: at('10:30') })
+    expect(live.totals.workingMs).toBe(30 * MIN)
+    // The lease ran out at 10:30: the span closes at the heartbeat, not at now.
+    const lapsed = build([span, hb], '10:40')
+    expect(lapsed.live).toBe(true)
+    expect(lapsed.spans[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:20') })
+    expect(lapsed.totals.workingMs).toBe(20 * MIN)
+    expect(build([span, hb], '10:50').totals.workingMs).toBe(20 * MIN)
 
     for (const status of ['done', 'todo', 'cancelled']) {
       const closed = build([span, hb], '12:00', { status })
@@ -232,9 +237,9 @@ describe('buildTimeline', () => {
     const archived = build([span, hb], '12:00', { archivedAt: at('11:00') })
     expect(archived.live).toBe(false)
     expect(archived.totals.workingMs).toBe(20 * MIN)
-    // Blocked and review stages are live too.
-    expect(build([span, hb], '11:00', { status: 'review' }).totals.workingMs).toBe(60 * MIN)
-    expect(build([span, hb], '11:00', { status: 'approved' }).totals.workingMs).toBe(60 * MIN)
+    // Review and approved stages are not active: open work closes at the last signal there too.
+    expect(build([span, hb], '11:00', { status: 'review' }).totals.workingMs).toBe(20 * MIN)
+    expect(build([span, hb], '11:00', { status: 'approved' }).totals.workingMs).toBe(20 * MIN)
   })
 
   it("lists each stay in a review or approved stage with the stage's own name", () => {
@@ -260,6 +265,7 @@ describe('buildTimeline', () => {
       event('wait_start', '09:40', { reason: 'human' }),
       event('wait_end', '09:50', { refId: next - 1 }),
       event('wait_start', '10:10', { reason: 'human' }),
+      event('heartbeat', '10:50'),
     ]
     const t = buildTimeline(events, {
       now: ms('11:00'),
@@ -283,6 +289,7 @@ describe('buildTimeline', () => {
       event('span_start', '09:30', { phase: 'build' }),
       event('stage', '10:00', { agent: 'board', by: 'board', fromStage: 'in_progress', toStage: 'blocked' }),
       event('stage', '10:30', { agent: 'board', by: 'board', fromStage: 'blocked', toStage: 'in_progress' }),
+      event('heartbeat', '10:50'),
     ]
     const t = build(events, '11:00')
     expect(t.blockedStretches).toEqual([{ start: at('10:00'), end: at('10:30') }])
@@ -305,15 +312,17 @@ describe('buildTimeline', () => {
   it("reads a delegated build as working: the builder's span under the orchestrator's open wait", () => {
     const wait = event('wait_start', '10:00', { reason: 'builder', agent: 'orchestrator' })
     const span = event('span_start', '10:01', { phase: 'build', agent: 'builder' })
-    const t = build([wait, event('handoff', '10:00', { toAgent: 'builder' }), span], '10:31')
+    const beat = event('heartbeat', '10:25', { agent: 'builder' })
+    const t = build([wait, event('handoff', '10:00', { toAgent: 'builder' }), span, beat], '10:31')
     expect(t.totals).toEqual({ workingMs: 30 * MIN, waitingMs: MIN, blockedOnHumanMs: 0 })
     // Once the builder hands back and nothing runs, the open wait is waiting time again.
-    const ended = build([wait, span, event('span_end', '10:31', { refId: span.id })], '10:41')
+    const ended = build([wait, span, beat, event('span_end', '10:31', { refId: span.id })], '10:41')
     expect(ended.totals).toEqual({ workingMs: 30 * MIN, waitingMs: 11 * MIN, blockedOnHumanMs: 0 })
   })
 
   it('reads a ticket with only an open wait as waiting', () => {
-    const t = build([event('wait_start', '10:00', { reason: 'lock' })], '10:25')
+    const lock = event('wait_start', '10:00', { reason: 'lock' })
+    const t = build([lock, event('heartbeat', '10:20')], '10:25')
     expect(t.totals).toEqual({ workingMs: 0, waitingMs: 25 * MIN, blockedOnHumanMs: 0 })
   })
 
@@ -339,17 +348,26 @@ describe('buildTimeline', () => {
 
 describe('delegated waits', () => {
   it('counts a wait with on as working, a wait without it as waiting, as before', () => {
-    const delegated = build([event('wait_start', '10:00', { reason: 'builder', on: 'builder' })], '10:30')
+    const delegated = build(
+      [event('wait_start', '10:00', { reason: 'builder', on: 'builder' }), event('heartbeat', '10:20')],
+      '10:30',
+    )
     expect(delegated.totals).toEqual({ workingMs: 30 * MIN, waitingMs: 0, blockedOnHumanMs: 0 })
     expect(delegated.waits[0]).toMatchObject({ on: 'builder', reason: 'builder' })
 
-    const plain = build([event('wait_start', '10:00', { reason: 'builder' })], '10:30')
+    const plain = build(
+      [event('wait_start', '10:00', { reason: 'builder' }), event('heartbeat', '10:20')],
+      '10:30',
+    )
     expect(plain.totals).toEqual({ workingMs: 0, waitingMs: 30 * MIN, blockedOnHumanMs: 0 })
     expect(plain.waits[0]).toMatchObject({ on: null })
   })
 
   it('still counts a delegated wait on the human as blocked on human', () => {
-    const t = build([event('wait_start', '10:00', { reason: 'human', on: 'builder' })], '10:30')
+    const t = build(
+      [event('wait_start', '10:00', { reason: 'human', on: 'builder' }), event('heartbeat', '10:20')],
+      '10:30',
+    )
     expect(t.totals).toEqual({ workingMs: 0, waitingMs: 0, blockedOnHumanMs: 30 * MIN })
   })
 })
@@ -510,7 +528,11 @@ describe('the stalled rule', () => {
 
   it('takes the latest of any event, startedAt and createdAt as the last signal', () => {
     expect(build([hb(), event('heartbeat', '10:40')], '11:00').stalled).toBeNull()
-    expect(build([event('push', '10:40', { agent: 'board', by: 'board' })], '11:00').stalled).toBeNull()
+    // A board record is no signal: the push leaves the last signal at the creation.
+    expect(build([event('push', '10:40', { agent: 'board', by: 'board' })], '11:00').stalled).toMatchObject({
+      since: at('09:00'),
+      minutes: 120,
+    })
     expect(build([hb()], '11:00', { startedAt: at('10:45') }).stalled).toBeNull()
     expect(build([], '09:31', { createdAt: at('09:00') }).stalled).toMatchObject({ minutes: 31 })
     expect(build([hb()], '10:31', {}, 60).stalled).toBeNull()
@@ -519,7 +541,7 @@ describe('the stalled rule', () => {
 
   it('names the last agent heard from, not the board', () => {
     const t = build([hb(), event('push', '10:05', { agent: 'board', by: 'board' })], '11:00')
-    expect(t.stalled).toMatchObject({ since: at('10:05'), lastAgent: 'builder', lastBy: 'claude' })
+    expect(t.stalled).toMatchObject({ since: at('10:00'), lastAgent: 'builder', lastBy: 'claude' })
   })
 
   it("counts a worker's event under the name 'board' as the worker's, not the board's", () => {
@@ -824,6 +846,94 @@ describe('liveness: the lease, the open spans and waiting on the human', () => {
       waiting: { decision: true },
     })
     expect(waiting.waitingOnHuman).toBe(true)
+  })
+})
+
+describe('closing at the last signal', () => {
+  const span = () => event('span_start', '10:00', { phase: 'build' })
+  const stageMove = (time: string, toStage: string) =>
+    event('stage', time, { agent: 'board', by: 'board', fromStage: 'in_progress', toStage })
+
+  it('closes an open span at its last signal when the lease runs out, marked autoClosed', () => {
+    const s = span()
+    const t = build([s, event('heartbeat', '10:05')], '10:36')
+    expect(t.spans).toEqual([
+      expect.objectContaining({ id: s.id, open: false, autoClosed: true, end: at('10:05') }),
+    ])
+    expect(t.totals.workingMs).toBe(5 * MIN)
+    expect(t.liveness).toMatchObject({ state: 'lost', spans: [expect.objectContaining({ phase: 'build' })] })
+  })
+
+  it('reopens an auto-closed span when the same agent signals again, and closes at the newest signal', () => {
+    const s = span()
+    const events = [s, event('heartbeat', '10:05'), event('heartbeat', '10:30')]
+    const reopened = build(events, '10:36')
+    expect(reopened.spans[0]).toMatchObject({ open: true, autoClosed: false, end: at('10:36') })
+    expect(reopened.totals.workingMs).toBe(36 * MIN)
+    const lapsed = build(events, '10:45')
+    expect(lapsed.spans[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:30') })
+    expect(lapsed.totals.workingMs).toBe(30 * MIN)
+  })
+
+  it('closes an open wait at its last signal, and reopens it on a later signal', () => {
+    const wait = event('wait_start', '10:00', { reason: 'lock' })
+    const beat = event('heartbeat', '10:02')
+    const lapsed = build([wait, beat], '10:30')
+    expect(lapsed.waits[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:02') })
+    expect(lapsed.totals).toEqual({ workingMs: 0, waitingMs: 2 * MIN, blockedOnHumanMs: 0 })
+    const reopened = build([wait, beat, event('heartbeat', '10:25')], '10:30')
+    expect(reopened.waits[0]).toMatchObject({ open: true, autoClosed: false })
+    expect(reopened.totals.waitingMs).toBe(30 * MIN)
+  })
+
+  it('closes an open human wait at its last signal as well, and it stays the human turn', () => {
+    const wait = event('wait_start', '10:00', { reason: 'human' })
+    const t = build([wait, event('heartbeat', '10:02')], '10:30')
+    expect(t.waits[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:02') })
+    expect(t.totals).toEqual({ workingMs: 0, waitingMs: 0, blockedOnHumanMs: 2 * MIN })
+    expect(t.waitingOnHuman).toBe(true)
+  })
+
+  it('closes open work at the last signal when the ticket leaves an active stage, not at the move', () => {
+    const s = span()
+    const events = [s, event('heartbeat', '10:20'), stageMove('11:00', 'done')]
+    const done = build(events, '12:00', { status: 'done' })
+    expect(done.spans[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:20') })
+    expect(done.totals.workingMs).toBe(20 * MIN)
+    expect(done.lastSignalAt).toBe(at('10:20'))
+
+    const review = build([s, event('heartbeat', '10:20'), stageMove('10:40', 'review')], '11:00', {
+      status: 'review',
+    })
+    expect(review.spans[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:20') })
+    expect(review.totals.workingMs).toBe(20 * MIN)
+  })
+
+  it('does not let a board record extend the close or move the lease clock', () => {
+    const board = (kind: TimelineEvent['kind'], time: string) =>
+      event(kind, time, { agent: 'board', by: 'board' })
+    const t = build(
+      [span(), event('heartbeat', '10:05'), board('push', '10:20'), board('pr', '10:25')],
+      '10:31',
+    )
+    expect(t.spans[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:05') })
+    expect(t.totals.workingMs).toBe(5 * MIN)
+    expect(t.lastSignalAt).toBe(at('10:05'))
+    expect(t.liveness?.state).toBe('lost')
+  })
+
+  it('counts a wait under an open span as working, clipped to the same close', () => {
+    const lock = event('wait_start', '10:05', { reason: 'lock' })
+    const t = build([span(), lock, event('heartbeat', '10:20')], '10:31')
+    expect(t.spans[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:20') })
+    expect(t.waits[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:20') })
+    expect(t.totals).toEqual({ workingMs: 20 * MIN, waitingMs: 0, blockedOnHumanMs: 0 })
+  })
+
+  it('keeps the three totals disjoint over the closed intervals', () => {
+    const human = event('wait_start', '10:02', { reason: 'human' })
+    const t = build([span(), human, event('heartbeat', '10:08')], '10:30')
+    expect(t.totals).toEqual({ workingMs: 2 * MIN, waitingMs: 0, blockedOnHumanMs: 6 * MIN })
   })
 })
 
