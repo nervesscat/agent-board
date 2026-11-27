@@ -1,0 +1,383 @@
+#!/usr/bin/env node
+// The flake ledger: which end-to-end tests flaked (failed, then passed on retry) or failed outright in
+// each CI run, and the quarantine list (e2e/quarantine.json, docs/flaky-tests.md) that holds the tests
+// which flake too often.
+//
+//   node scripts/flake-ledger.mjs extract <results.json> <out-dir>
+//   node scripts/flake-ledger.mjs ledger [--runs M] [--repo owner/name] [--from <dir>]
+//   node scripts/flake-ledger.mjs quarantine [--runs M] [--flakes N] [--write] [--repo owner/name] [--from <dir>]
+//
+// - extract reads one run's Playwright JSON report and writes <out-dir>/flakes.json:
+//   { complete, flaky: [{ file, title }], failed: [{ file, title }] }. A report that is missing or cut
+//   short (the run ended before the report was written) gives complete: false and empty lists, with a
+//   warning; the command exits 0 either way.
+// - ledger and quarantine read the last M completed `ci.yml` runs (default 20): each run's e2e-flakes
+//   artifact (the check job) and e2e-quarantine-flakes artifact (the quarantine job), through `gh`, which
+//   is only read here: `gh repo view`, `gh run list` and `gh run download`. --from <dir> reads a folder of
+//   downloaded runs instead: <dir>/<run-id>/flakes.json and <dir>/<run-id>/quarantine/flakes.json.
+// - quarantine adds a test to e2e/quarantine.json when it was flaky in N runs of the window (default 3).
+//   Only a flaky run counts: a test that failed outright never does. It is a dry run unless --write.
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
+
+export const DEFAULT_RUNS = 20
+export const DEFAULT_FLAKES = 3
+/** The folder the Playwright suite lives in, relative to the repo root: report files are relative to it. */
+const TEST_DIR = 'e2e'
+const CHECK_ARTIFACT = 'e2e-flakes'
+const QUARANTINE_ARTIFACT = 'e2e-quarantine-flakes'
+const FLAKES_FILE = 'flakes.json'
+const QUARANTINE_FOLDER = 'quarantine'
+const RUN_FIELDS = 'databaseId,headBranch,headSha,conclusion,createdAt'
+const QUARANTINE_FIELDS = ['file', 'title', 'added', 'flakes', 'runs', 'note']
+const USAGE = `usage:
+  flake-ledger.mjs extract <results.json> <out-dir>
+  flake-ledger.mjs ledger [--runs M] [--repo owner/name] [--from <dir>]
+  flake-ledger.mjs quarantine [--runs M] [--flakes N] [--write] [--repo owner/name] [--from <dir>]`
+
+/** Runs `gh` with the given arguments and returns its stdout; throws (with .stderr) when gh fails. */
+export function realGh(args) {
+  return execFileSync('gh', args, {
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+}
+
+const byFileThenTitle = (a, b) =>
+  a.file < b.file ? -1 : a.file > b.file ? 1 : a.title < b.title ? -1 : a.title > b.title ? 1 : 0
+const keyOf = (file, title) => `${file}\n${title}`
+
+/** The flaky and the outright failed tests of a Playwright JSON report, one entry per file and title. */
+export function flakesFromReport(report) {
+  const flaky = new Map()
+  const failed = new Map()
+  const visit = (suite, titles) => {
+    for (const spec of suite.specs ?? []) {
+      const file = path.posix.join(TEST_DIR, spec.file ?? suite.file ?? '')
+      const title = [...titles, spec.title].join(' › ')
+      for (const test of spec.tests ?? []) {
+        if (test.status === 'flaky') flaky.set(keyOf(file, title), { file, title })
+        else if (test.status === 'unexpected') failed.set(keyOf(file, title), { file, title })
+      }
+    }
+    for (const child of suite.suites ?? []) visit(child, [...titles, child.title])
+  }
+  // A root suite is a file: its title is the file, which is not part of the test's title.
+  for (const root of report.suites ?? []) visit(root, [])
+  const sorted = (map) => [...map.values()].sort(byFileThenTitle)
+  return { flaky: sorted(flaky), failed: sorted(failed) }
+}
+
+/** Writes <out-dir>/flakes.json for one results file. Returns the result and a problem, if the file was unusable. */
+export function extract(resultsPath, outDir) {
+  let result
+  let problem = null
+  if (!fs.existsSync(resultsPath)) {
+    problem = `no test report at ${resultsPath}: the run ended before it was written, so its flakes are unknown`
+  } else {
+    try {
+      const report = JSON.parse(fs.readFileSync(resultsPath, 'utf8'))
+      if (!Array.isArray(report?.suites)) throw new Error('it has no suites list')
+      result = { complete: true, ...flakesFromReport(report) }
+    } catch (err) {
+      problem = `the test report at ${resultsPath} cannot be read (${err instanceof Error ? err.message : err}): its flakes are unknown`
+    }
+  }
+  if (!result) result = { complete: false, flaky: [], failed: [] }
+  fs.mkdirSync(outDir, { recursive: true })
+  fs.writeFileSync(path.join(outDir, FLAKES_FILE), `${JSON.stringify(result, null, 2)}\n`)
+  return { ...result, problem }
+}
+
+/** One artifact's flakes.json, or null when the folder has none or it cannot be read. */
+function readFlakesFile(file) {
+  if (!fs.existsSync(file)) return null
+  try {
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'))
+    return { complete: data.complete === true, flaky: data.flaky ?? [], failed: data.failed ?? [] }
+  } catch {
+    return null
+  }
+}
+
+/** The last `M` runs of a folder of downloaded runs (folders named by run id, newest first). */
+export function runsFromDir(dir, M) {
+  return fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && /^\d+$/.test(entry.name))
+    .map((entry) => entry.name)
+    .sort((a, b) => Number(b) - Number(a))
+    .slice(0, M)
+    .map((id) => ({
+      id,
+      check: readFlakesFile(path.join(dir, id, FLAKES_FILE)),
+      quarantine: readFlakesFile(path.join(dir, id, QUARANTINE_FOLDER, FLAKES_FILE)),
+    }))
+}
+
+/** The last `M` completed runs of ci.yml, with their artifacts downloaded by `gh` into a scratch folder. */
+export function runsFromGh(M, repo, gh, onMissing) {
+  const listed = JSON.parse(
+    gh([
+      'run',
+      'list',
+      '--workflow',
+      'ci.yml',
+      '--status',
+      'completed',
+      '--limit',
+      String(M),
+      '--json',
+      RUN_FIELDS,
+      '--repo',
+      repo,
+    ]),
+  )
+  const runs = listed.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, M)
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'flake-ledger-'))
+  try {
+    return runs.map(({ databaseId }) => {
+      const id = String(databaseId)
+      const fetch = (artifact, folder) => {
+        const dir = path.join(scratch, id, folder)
+        fs.mkdirSync(dir, { recursive: true })
+        try {
+          gh(['run', 'download', id, '--name', artifact, '--dir', dir, '--repo', repo])
+        } catch (err) {
+          onMissing(
+            artifact,
+            String(err?.stderr ?? err?.message ?? err)
+              .trim()
+              .split('\n')[0],
+          )
+        }
+        return readFlakesFile(path.join(dir, FLAKES_FILE))
+      }
+      return {
+        id,
+        check: fetch(CHECK_ARTIFACT, '.'),
+        quarantine: fetch(QUARANTINE_ARTIFACT, QUARANTINE_FOLDER),
+      }
+    })
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true })
+  }
+}
+
+/**
+ * One row per test seen in the window: in how many runs it was flaky, failed outright, or either. Only
+ * runs with a complete artifact count; the runs list counts every run in the window.
+ */
+export function tally(runs, quarantineList = []) {
+  const rows = new Map()
+  for (const run of runs) {
+    const flakyKeys = new Map()
+    const failedKeys = new Map()
+    for (const data of [run.check, run.quarantine]) {
+      if (!data?.complete) continue
+      for (const t of data.flaky) flakyKeys.set(keyOf(t.file, t.title), t)
+      for (const t of data.failed) failedKeys.set(keyOf(t.file, t.title), t)
+    }
+    const keys = new Set([...flakyKeys.keys(), ...failedKeys.keys()])
+    for (const key of keys) {
+      const t = flakyKeys.get(key) ?? failedKeys.get(key)
+      if (!rows.has(key)) rows.set(key, { file: t.file, title: t.title, flaky: 0, failed: 0, seen: 0 })
+      const row = rows.get(key)
+      if (flakyKeys.has(key)) row.flaky += 1
+      if (failedKeys.has(key)) row.failed += 1
+      row.seen += 1
+    }
+  }
+  const listed = new Set(quarantineList.map((e) => keyOf(e.file, e.title)))
+  return [...rows.values()]
+    .map((row) => ({ ...row, quarantined: listed.has(keyOf(row.file, row.title)) }))
+    .sort((a, b) => b.flaky - a.flaky || b.failed - a.failed || byFileThenTitle(a, b))
+}
+
+/** Tests that flaked in at least `N` runs of the window and are not quarantined yet. Outright failures do not count. */
+export function quarantineCandidates(rows, flakesMin) {
+  return rows.filter((row) => row.flaky >= flakesMin && !row.quarantined)
+}
+
+/** The problems with a quarantine list: its shape, every file under e2e/, and no test listed twice. */
+export function quarantineProblems(list, repoRoot) {
+  if (!Array.isArray(list)) return ['the list is not an array']
+  const problems = []
+  const seen = new Set()
+  list.forEach((entry, i) => {
+    const name = `entry ${i}`
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      problems.push(`${name}: not an object`)
+      return
+    }
+    for (const field of QUARANTINE_FIELDS) if (!(field in entry)) problems.push(`${name}: no ${field}`)
+    const { file, title, added, flakes, runs, note } = entry
+    if (
+      typeof file !== 'string' ||
+      !file.startsWith(`${TEST_DIR}/`) ||
+      !fs.existsSync(path.join(repoRoot, file))
+    )
+      problems.push(`${name}: file ${JSON.stringify(file)} is not a file under ${TEST_DIR}/`)
+    if (typeof title !== 'string' || title === '') problems.push(`${name}: title is not a non-empty string`)
+    if (typeof added !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(added))
+      problems.push(`${name}: added is not YYYY-MM-DD`)
+    if (!Number.isInteger(flakes) || flakes < 0) problems.push(`${name}: flakes is not a count`)
+    if (!Number.isInteger(runs) || runs < 0) problems.push(`${name}: runs is not a count`)
+    if (typeof note !== 'string') problems.push(`${name}: note is not a string`)
+    const key = keyOf(file, title)
+    if (seen.has(key)) problems.push(`${name}: ${JSON.stringify(title)} in ${file} is listed twice`)
+    seen.add(key)
+  })
+  return problems
+}
+
+function readQuarantine(file) {
+  if (!fs.existsSync(file)) return []
+  return JSON.parse(fs.readFileSync(file, 'utf8'))
+}
+
+function positiveInt(value, flag, fallback) {
+  if (value === undefined) return fallback
+  if (!/^[1-9]\d*$/.test(value)) throw new Error(`${flag} must be a positive whole number, not ${value}`)
+  return Number(value)
+}
+
+/** The window's runs: from --from, or from GitHub through `gh`. */
+function loadRuns(values, M, io) {
+  if (values.from) {
+    if (!fs.existsSync(values.from)) throw new Error(`no folder at ${values.from}`)
+    return runsFromDir(values.from, M)
+  }
+  const repo =
+    values.repo ?? io.gh(['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner']).trim()
+  const missing = new Map()
+  const runs = runsFromGh(M, repo, io.gh, (artifact, reason) => {
+    const seen = missing.get(artifact) ?? { count: 0, reason }
+    missing.set(artifact, { count: seen.count + 1, reason: seen.reason })
+  })
+  for (const [artifact, { count, reason }] of missing) {
+    io.err(`${count} of ${runs.length} runs have no ${artifact} artifact (first reason: ${reason})`)
+  }
+  return runs
+}
+
+const withData = (run) => Boolean(run.check?.complete || run.quarantine?.complete)
+
+function cmdExtract(args, io) {
+  const [resultsPath, outDir] = args
+  if (!resultsPath || !outDir) return io.usage()
+  const result = extract(resultsPath, outDir)
+  if (result.problem) io.err(`::warning::flake-ledger: ${result.problem}`)
+  io.out(
+    `flake-ledger: ${result.flaky.length} flaky, ${result.failed.length} failed (complete: ${result.complete})`,
+  )
+  return 0
+}
+
+function cmdLedger(values, io, quarantineList) {
+  const M = positiveInt(values.runs, '--runs', DEFAULT_RUNS)
+  const runs = loadRuns(values, M, io)
+  const rows = tally(runs, quarantineList)
+  io.out(`window: ${runs.length} runs, ${runs.filter(withData).length} with data`)
+  if (rows.length === 0) io.out('no flaky or failed tests in the window')
+  for (const row of rows) {
+    io.out(
+      `${String(row.flaky).padStart(5)} flaky ${String(row.failed).padStart(4)} failed ` +
+        `${String(row.seen).padStart(3)} runs  ${row.quarantined ? 'quarantined' : '-          '}  ${row.file}: ${row.title}`,
+    )
+  }
+  return 0
+}
+
+function cmdQuarantine(values, io, quarantineList, quarantinePath) {
+  const M = positiveInt(values.runs, '--runs', DEFAULT_RUNS)
+  const N = positiveInt(values.flakes, '--flakes', DEFAULT_FLAKES)
+  const runs = loadRuns(values, M, io)
+  const candidates = quarantineCandidates(tally(runs, quarantineList), N)
+  if (candidates.length === 0) {
+    io.out(`no test flaked in ${N} or more of the last ${runs.length} runs that is not quarantined yet`)
+    return 0
+  }
+  const added = candidates.map((row) => ({
+    file: row.file,
+    title: row.title,
+    added: io.now().toISOString().slice(0, 10),
+    flakes: row.flaky,
+    runs: runs.length,
+    note: `flaked in ${row.flaky} of the last ${runs.length} CI runs`,
+  }))
+  for (const entry of added)
+    io.out(`${values.write ? 'added' : 'would add'}: ${entry.file}: ${entry.title} (${entry.note})`)
+  if (!values.write) {
+    io.out('dry run: nothing written; pass --write to add these to e2e/quarantine.json')
+    return 0
+  }
+  const next = [...quarantineList, ...added]
+  const problems = quarantineProblems(next, io.repoRoot)
+  if (problems.length > 0)
+    throw new Error(`the quarantine list would be invalid, nothing written:\n  ${problems.join('\n  ')}`)
+  fs.writeFileSync(io.quarantinePath, `${JSON.stringify(next, null, 2)}\n`)
+  return 0
+}
+
+/**
+ * Runs the command line. io: gh (a runner of gh's arguments), now, repoRoot, quarantinePath, out and err
+ * (line writers). Returns the exit code.
+ */
+export function main(argv, io = {}) {
+  const repoRoot = io.repoRoot ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+  const env = {
+    gh: io.gh ?? realGh,
+    now: io.now ?? (() => new Date()),
+    repoRoot,
+    quarantinePath: io.quarantinePath ?? path.join(repoRoot, TEST_DIR, 'quarantine.json'),
+    out: io.out ?? ((line) => console.log(line)),
+    err: io.err ?? ((line) => console.error(line)),
+    usage: () => {
+      ;(io.err ?? console.error)(USAGE)
+      return 2
+    },
+  }
+  let parsed
+  try {
+    parsed = parseArgs({
+      args: argv,
+      allowPositionals: true,
+      strict: true,
+      options: {
+        runs: { type: 'string' },
+        flakes: { type: 'string' },
+        write: { type: 'boolean' },
+        repo: { type: 'string' },
+        from: { type: 'string' },
+      },
+    })
+  } catch (err) {
+    env.err(err instanceof Error ? err.message : String(err))
+    return env.usage()
+  }
+  const [command, ...rest] = parsed.positionals
+  try {
+    if (command === 'extract') return cmdExtract(rest, env)
+    if (command === 'ledger' || command === 'quarantine') {
+      if (rest.length > 0) return env.usage()
+      const quarantineList = readQuarantine(env.quarantinePath)
+      return command === 'ledger'
+        ? cmdLedger(parsed.values, env, quarantineList)
+        : cmdQuarantine(parsed.values, env, quarantineList, env.quarantinePath)
+    }
+    return env.usage()
+  } catch (err) {
+    env.err(`flake-ledger: ${err instanceof Error ? err.message : String(err)}`)
+    return 1
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = main(process.argv.slice(2))
+}

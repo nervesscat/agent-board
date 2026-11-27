@@ -1,0 +1,365 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { afterAll, describe, expect, it } from 'vitest'
+
+import { extract, main, quarantineProblems, runsFromDir, tally } from './flake-ledger.mjs'
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const made = []
+afterAll(() => made.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })))
+
+const scratch = (prefix) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `flake-ledger-test-${prefix}-`))
+  made.push(dir)
+  return dir
+}
+
+/** A Playwright JSON report: one file with a flaky test, a nested flaky test, an outright failure, a passing and a skipped test. */
+function report() {
+  const spec = (title, status) => ({ title, file: 'alpha.spec.ts', tests: [{ projectName: 'e2e', status }] })
+  return {
+    config: {},
+    suites: [
+      {
+        title: 'alpha.spec.ts',
+        file: 'alpha.spec.ts',
+        specs: [
+          spec('flaky one', 'flaky'),
+          spec('expected one', 'expected'),
+          spec('skipped one', 'skipped'),
+          spec('unexpected one', 'unexpected'),
+        ],
+        suites: [{ title: 'Settings', file: 'alpha.spec.ts', specs: [spec('nested flaky', 'flaky')] }],
+      },
+    ],
+    errors: [],
+    stats: {},
+  }
+}
+
+describe('extract', () => {
+  it('lists the flaky and the outright failed tests, and leaves out the passed and skipped ones', () => {
+    const dir = scratch('extract')
+    const results = path.join(dir, 'results.json')
+    fs.writeFileSync(results, JSON.stringify(report()))
+    const out = path.join(dir, 'out')
+    const result = extract(results, out)
+    expect(result.problem).toBeNull()
+    const written = JSON.parse(fs.readFileSync(path.join(out, 'flakes.json'), 'utf8'))
+    expect(written).toEqual({
+      complete: true,
+      flaky: [
+        { file: 'e2e/alpha.spec.ts', title: 'Settings › nested flaky' },
+        { file: 'e2e/alpha.spec.ts', title: 'flaky one' },
+      ],
+      failed: [{ file: 'e2e/alpha.spec.ts', title: 'unexpected one' }],
+    })
+  })
+
+  it('gives complete: false, empty lists and a problem when the report is missing', () => {
+    const dir = scratch('missing')
+    const out = path.join(dir, 'out')
+    const result = extract(path.join(dir, 'nope.json'), out)
+    expect(result.problem).toMatch(/no test report/)
+    expect(JSON.parse(fs.readFileSync(path.join(out, 'flakes.json'), 'utf8'))).toEqual({
+      complete: false,
+      flaky: [],
+      failed: [],
+    })
+  })
+
+  it('gives complete: false when the report is truncated or has no suites', () => {
+    const dir = scratch('truncated')
+    const truncated = path.join(dir, 'truncated.json')
+    fs.writeFileSync(truncated, JSON.stringify(report()).slice(0, 120))
+    expect(extract(truncated, path.join(dir, 'a')).complete).toBe(false)
+    expect(extract(truncated, path.join(dir, 'a')).problem).toMatch(/cannot be read/)
+    const noSuites = path.join(dir, 'nosuites.json')
+    fs.writeFileSync(noSuites, '{"stats":{}}')
+    expect(extract(noSuites, path.join(dir, 'b')).complete).toBe(false)
+  })
+
+  it('exits 0 from the command line when the report is missing, and warns', () => {
+    const dir = scratch('cli')
+    const err = []
+    const code = main(['extract', path.join(dir, 'nope.json'), path.join(dir, 'out')], {
+      err: (line) => err.push(line),
+      out: () => {},
+    })
+    expect(code).toBe(0)
+    expect(err.join('\n')).toMatch(/::warning::flake-ledger: no test report/)
+  })
+})
+
+/**
+ * A folder of 25 downloaded runs (ids 1 to 25; 25 is the newest). In the window of 20 (ids 6 to 25):
+ * "alpha flakes three" is flaky in 23, 24, 25; "alpha flakes two" in 24 and 25; "alpha fails" fails
+ * outright in five runs and is never flaky. "alpha old flake" is flaky in runs 3, 4 and 5, outside the
+ * window. Run 22 has no artifact (no data).
+ */
+function windowFixture() {
+  const dir = scratch('window')
+  const test = (file, title) => ({ file, title })
+  const alpha = (title) => test('e2e/alpha.spec.ts', title)
+  const flakyIn = {
+    'alpha flakes three': [23, 24, 25],
+    'alpha flakes two': [24, 25],
+    'alpha old flake': [3, 4, 5],
+  }
+  const failedIn = { 'alpha fails': [21, 20, 23, 24, 25] }
+  for (let id = 1; id <= 25; id += 1) {
+    const folder = path.join(dir, String(id))
+    fs.mkdirSync(folder)
+    if (id === 22) continue
+    const flaky = Object.entries(flakyIn)
+      .filter(([, runs]) => runs.includes(id))
+      .map(([title]) => alpha(title))
+    const failed = Object.entries(failedIn)
+      .filter(([, runs]) => runs.includes(id))
+      .map(([title]) => alpha(title))
+    fs.writeFileSync(path.join(folder, 'flakes.json'), JSON.stringify({ complete: true, flaky, failed }))
+  }
+  return dir
+}
+
+/** A repo root for the quarantine file's checks: the spec files the fixture names, and an empty list. */
+function fakeRepo(list = []) {
+  const root = scratch('repo')
+  fs.mkdirSync(path.join(root, 'e2e'))
+  fs.writeFileSync(path.join(root, 'e2e', 'alpha.spec.ts'), '')
+  fs.writeFileSync(path.join(root, 'e2e', 'quarantine.json'), `${JSON.stringify(list, null, 2)}\n`)
+  return root
+}
+
+/** Runs the command with output captured. */
+function run(argv, io = {}) {
+  const out = []
+  const err = []
+  const code = main(argv, {
+    out: (line) => out.push(line),
+    err: (line) => err.push(line),
+    now: () => new Date('2026-11-27T12:00:00Z'),
+    ...io,
+  })
+  return { code, out: out.join('\n'), err: err.join('\n') }
+}
+
+describe('ledger and quarantine windows', () => {
+  it('reads the newest 20 runs only', () => {
+    const runs = runsFromDir(windowFixture(), 20)
+    expect(runs).toHaveLength(20)
+    expect(runs[0].id).toBe('25')
+    expect(runs.at(-1).id).toBe('6')
+  })
+
+  it('counts flaky runs in the window only, and failed runs apart from flaky ones', () => {
+    const rows = tally(runsFromDir(windowFixture(), 20))
+    const row = (title) => rows.find((r) => r.title === title)
+    expect(row('alpha flakes three')).toMatchObject({ flaky: 3, failed: 0, seen: 3 })
+    expect(row('alpha flakes two')).toMatchObject({ flaky: 2, failed: 0 })
+    expect(row('alpha fails')).toMatchObject({ flaky: 0, failed: 5 })
+    expect(row('alpha old flake')).toBeUndefined()
+  })
+
+  it('ledger prints one line per test with its counts, and the window with its runs without data', () => {
+    const dir = windowFixture()
+    const repo = fakeRepo([
+      {
+        file: 'e2e/alpha.spec.ts',
+        title: 'alpha flakes two',
+        added: '2026-11-01',
+        flakes: 3,
+        runs: 20,
+        note: 'x',
+      },
+    ])
+    const { code, out } = run(['ledger', '--from', dir], {
+      repoRoot: repo,
+      quarantinePath: path.join(repo, 'e2e', 'quarantine.json'),
+    })
+    expect(code).toBe(0)
+    const lines = out.split('\n')
+    expect(lines[0]).toBe('window: 20 runs, 19 with data')
+    expect(lines.filter((l) => l.includes('e2e/alpha.spec.ts:'))).toHaveLength(3)
+    expect(lines.find((l) => l.includes('alpha flakes three'))).toMatch(/3 flaky\s+0 failed\s+3 runs\s+-/)
+    expect(lines.find((l) => l.includes('alpha flakes two'))).toMatch(
+      /2 flaky\s+0 failed\s+2 runs\s+quarantined/,
+    )
+    expect(lines.find((l) => l.includes('alpha fails'))).toMatch(/0 flaky\s+5 failed\s+5 runs/)
+  })
+})
+
+describe('quarantine threshold', () => {
+  it('a dry run names only the test that flaked 3 times in the window, and writes nothing', () => {
+    const dir = windowFixture()
+    const repo = fakeRepo([])
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const before = fs.readFileSync(quarantinePath, 'utf8')
+    const { code, out } = run(['quarantine', '--from', dir], { repoRoot: repo, quarantinePath })
+    expect(code).toBe(0)
+    expect(out).toMatch(/would add: e2e\/alpha\.spec\.ts: alpha flakes three/)
+    expect(out).not.toMatch(/flakes two|alpha fails|old flake/)
+    expect(out).toMatch(/dry run: nothing written/)
+    expect(fs.readFileSync(quarantinePath, 'utf8')).toBe(before)
+  })
+
+  it('--write adds only that test, with its flake count, the window size and the date', () => {
+    const dir = windowFixture()
+    const repo = fakeRepo([])
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const { code } = run(['quarantine', '--from', dir, '--write'], { repoRoot: repo, quarantinePath })
+    expect(code).toBe(0)
+    expect(JSON.parse(fs.readFileSync(quarantinePath, 'utf8'))).toEqual([
+      {
+        file: 'e2e/alpha.spec.ts',
+        title: 'alpha flakes three',
+        added: '2026-11-27',
+        flakes: 3,
+        runs: 20,
+        note: 'flaked in 3 of the last 20 CI runs',
+      },
+    ])
+  })
+
+  it('does not add a test that is already quarantined', () => {
+    const dir = windowFixture()
+    const existing = [
+      {
+        file: 'e2e/alpha.spec.ts',
+        title: 'alpha flakes three',
+        added: '2026-11-01',
+        flakes: 3,
+        runs: 20,
+        note: 'x',
+      },
+    ]
+    const repo = fakeRepo(existing)
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const { out } = run(['quarantine', '--from', dir, '--write'], { repoRoot: repo, quarantinePath })
+    expect(out).toMatch(/no test flaked in 3 or more/)
+    expect(JSON.parse(fs.readFileSync(quarantinePath, 'utf8'))).toEqual(existing)
+  })
+
+  it('refuses to write a list that would be invalid, and leaves the file as it was', () => {
+    const dir = windowFixture()
+    const repo = fakeRepo([])
+    fs.rmSync(path.join(repo, 'e2e', 'alpha.spec.ts'))
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const { code, err } = run(['quarantine', '--from', dir, '--write'], { repoRoot: repo, quarantinePath })
+    expect(code).toBe(1)
+    expect(err).toMatch(/nothing written/)
+    expect(fs.readFileSync(quarantinePath, 'utf8')).toBe('[]\n')
+  })
+})
+
+describe('quarantine file', () => {
+  const entry = (over = {}) => ({
+    file: 'e2e/alpha.spec.ts',
+    title: 'alpha flakes three',
+    added: '2026-11-27',
+    flakes: 3,
+    runs: 20,
+    note: 'flaked in 3 of the last 20 CI runs',
+    ...over,
+  })
+
+  it('the checked-in list is valid, and the empty list is valid', () => {
+    const list = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'e2e', 'quarantine.json'), 'utf8'))
+    expect(quarantineProblems(list, REPO_ROOT)).toEqual([])
+    expect(quarantineProblems([], REPO_ROOT)).toEqual([])
+  })
+
+  it('flags a duplicate, a file that is not there, and a missing field', () => {
+    const repo = fakeRepo([])
+    expect(quarantineProblems([entry(), entry()], repo).join('\n')).toMatch(/listed twice/)
+    expect(quarantineProblems([entry({ file: 'e2e/gone.spec.ts' })], repo).join('\n')).toMatch(
+      /not a file under e2e/,
+    )
+    const noNote = entry()
+    delete noNote.note
+    expect(quarantineProblems([noNote], repo).join('\n')).toMatch(/no note/)
+    expect(quarantineProblems([entry()], repo)).toEqual([])
+  })
+})
+
+describe('the gh calls', () => {
+  it('ledger and quarantine call gh only as repo view, run list and run download, and each run folder gets both artifacts', () => {
+    const calls = []
+    const gh = (args) => {
+      calls.push(args)
+      if (args[0] === 'repo') return 'owner/name\n'
+      if (args[0] === 'run' && args[1] === 'list') {
+        return JSON.stringify(
+          Array.from({ length: 21 }, (_, i) => ({
+            databaseId: 100 + i,
+            headBranch: 'b',
+            headSha: 's',
+            conclusion: 'success',
+            createdAt: new Date(Date.UTC(2026, 10, 1) + i * 60000).toISOString(),
+          })),
+        )
+      }
+      if (args[0] === 'run' && args[1] === 'download') {
+        const artifact = args[args.indexOf('--name') + 1]
+        const dir = args[args.indexOf('--dir') + 1]
+        if (artifact === 'e2e-quarantine-flakes') {
+          const error = new Error('gh failed')
+          error.stderr = 'no valid artifacts found to download'
+          throw error
+        }
+        fs.mkdirSync(dir, { recursive: true })
+        fs.writeFileSync(
+          path.join(dir, 'flakes.json'),
+          JSON.stringify({ complete: true, flaky: [], failed: [] }),
+        )
+        return ''
+      }
+      throw new Error(`unexpected gh call: ${args.join(' ')}`)
+    }
+    const repo = fakeRepo([])
+    const { code, err } = run(['quarantine'], {
+      gh,
+      repoRoot: repo,
+      quarantinePath: path.join(repo, 'e2e', 'quarantine.json'),
+    })
+    expect(code).toBe(0)
+    expect(err).toMatch(/20 of 20 runs have no e2e-quarantine-flakes artifact/)
+
+    const allowed = [
+      ['repo', 'view'],
+      ['run', 'list'],
+      ['run', 'download'],
+    ]
+    for (const args of calls) {
+      expect(allowed.some(([a, b]) => args[0] === a && args[1] === b)).toBe(true)
+      // Nothing that writes: no re-run, cancel, dispatch or API call, and no HTTP method flag.
+      for (const word of ['rerun', 'cancel', 'api', 'dispatch']) expect(args).not.toContain(word)
+      expect(args.some((a) => /^--method/i.test(a))).toBe(false)
+    }
+    expect(calls[1]).toEqual([
+      'run',
+      'list',
+      '--workflow',
+      'ci.yml',
+      '--status',
+      'completed',
+      '--limit',
+      '20',
+      '--json',
+      'databaseId,headBranch,headSha,conclusion,createdAt',
+      '--repo',
+      'owner/name',
+    ])
+    const downloads = calls.filter((c) => c[1] === 'download')
+    expect(downloads).toHaveLength(40)
+    expect(downloads.filter((c) => c[c.indexOf('--name') + 1] === 'e2e-flakes')).toHaveLength(20)
+  })
+
+  it('an unknown command, or a bad --runs, is a usage error', () => {
+    expect(run(['bogus']).code).toBe(2)
+    expect(run(['ledger', '--runs', '0', '--from', windowFixture()]).code).toBe(1)
+  })
+})
