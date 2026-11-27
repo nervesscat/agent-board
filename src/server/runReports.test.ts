@@ -533,6 +533,34 @@ describe('how a run duration is read back', () => {
     expect(r.durationMs).toBeGreaterThanOrEqual(300_000 - 2_000)
   })
 
+  it('stores an open span’s run with its start and no end: an open span is never measured', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    // The span started 600 s ago and is still open at the write.
+    const started = work.startSpan(pid, t.id, { phase: 'review', round: 2, agent: 'hunt' }, AGENT)
+    dbm.db
+      .update(dbm.schema.ticketEvents)
+      .set({ at: ago(600) })
+      .where(eq(dbm.schema.ticketEvents.id, started.spanId))
+      .run()
+    const r = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: started.spanId,
+      agent: 'hunt',
+      round: 2,
+      durationMs: 5 * MIN,
+    })
+    expect(r).toMatchObject({
+      runRef: started.spanId,
+      endedAt: null,
+      durationMs: 0,
+      durationSource: 'unknown',
+      reportedDurationMs: 5 * MIN,
+    })
+    expect(Math.abs(Date.parse(r.startedAt) - Date.parse(ago(600)))).toBeLessThan(2_000)
+  })
+
   it('keeps the agent’s own duration only as reportedDurationMs, with no start or end, when the report names no run', async () => {
     const pid = newProject()
     const t = newTicket(pid)
@@ -2165,6 +2193,54 @@ describe('review cycles', () => {
     const t = ticketOf(pid)
     const r = await tool('write_run_report', { projectId: pid, ticketId: t.id, agent: 'hunt', round: 1 })
     expect(r.reviewCycle).toBe(1)
+  })
+
+  // The stage moves happened 300 seconds ago, so a hand-off written 200 seconds ago is after any re-entry.
+  const movesAgo300 = (id: number) =>
+    dbm.db
+      .update(dbm.schema.ticketEvents)
+      .set({ at: ago(300) })
+      .where(and(eq(dbm.schema.ticketEvents.ticketId, id), eq(dbm.schema.ticketEvents.kind, 'stage')))
+      .run()
+  const handoffCycle = async (pid: number, id: number) => {
+    const handed = handoffAt(pid, id, 'hunt', ago(200))
+    return (await tool('write_run_report', { projectId: pid, ticketId: id, runId: handed.id, agent: 'hunt' }))
+      .reviewCycle
+  }
+
+  it('keeps the cycle across a pause in blocked: review, blocked, review is still cycle 1, with no phase reset', async () => {
+    const pid = newProject()
+    const t = ticketOf(pid)
+    for (const [i, phase] of ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge'].entries())
+      closedSpan(pid, t.id, phase, 1, 600 - i * 5)
+    await toReview(t.id)
+    await needs.changeTicket(t.id, { status: 'blocked' }, HUMAN, { agent: false })
+    await toReview(t.id)
+    movesAgo300(t.id)
+    expect(await handoffCycle(pid, t.id)).toBe(1)
+    expect(missingReviewPhases(t.id)).toEqual([])
+  })
+
+  it('keeps the cycle across a pause in blocked from approved: approved, blocked, review is still cycle 1', async () => {
+    const pid = newProject()
+    const t = ticketOf(pid)
+    await toReview(t.id)
+    await needs.changeTicket(t.id, { status: 'approved' }, HUMAN, { agent: false })
+    await needs.changeTicket(t.id, { status: 'blocked' }, HUMAN, { agent: false })
+    await toReview(t.id)
+    movesAgo300(t.id)
+    expect(await handoffCycle(pid, t.id)).toBe(1)
+  })
+
+  it('starts cycle 2 when approved is sent back to in_progress and review is re-entered', async () => {
+    const pid = newProject()
+    const t = ticketOf(pid)
+    await toReview(t.id)
+    await needs.changeTicket(t.id, { status: 'approved' }, HUMAN, { agent: false })
+    await needs.changeTicket(t.id, { status: 'in_progress' }, HUMAN, { agent: false })
+    await toReview(t.id)
+    movesAgo300(t.id)
+    expect(await handoffCycle(pid, t.id)).toBe(2)
   })
 })
 

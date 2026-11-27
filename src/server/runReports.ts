@@ -65,9 +65,9 @@ const byTime = (a: { at: string; id: number }, b: { at: string; id: number }) =>
 
 /**
  * The review cycle a moment of a ticket falls in, as a function of its time. A cycle starts when the ticket
- * re-enters review work after a send-back: a move out of a review stage (Approved is still waiting for the
- * merge, so no send-back) to a stage that is not in review, then a later move into a review stage or the
- * start of a review phase's span. The first cycle is 1; each re-entry adds one.
+ * re-enters review work after a send-back: a move out of a review or approved stage to an active work stage,
+ * then a later move into a review stage or the start of a review phase's span. A move to a blocked stage is a
+ * pause, not a send-back, so it keeps the cycle. The first cycle is 1; each re-entry adds one.
  */
 function reviewCycleOf(ticket: schema.Ticket, events: schema.TicketEvent[]): (at: string) => number {
   const stages = listStages(ticket.projectId)
@@ -79,7 +79,8 @@ function reviewCycleOf(ticket: schema.Ticket, events: schema.TicketEvent[]): (at
   let sentBack = false
   for (const e of [...events].sort(byTime)) {
     if (e.kind === 'stage') {
-      if (inReview(e.fromStage) && !inReview(e.toStage)) sentBack = true
+      // A pause (a move to blocked) is not a send-back: it keeps the cycle, and a send-back still pending.
+      if (inReview(e.fromStage) && kindOfStage(e.toStage) === 'active') sentBack = true
       else if (kindOfStage(e.toStage) === 'review' && sentBack) {
         reentries.push(e.at)
         sentBack = false
@@ -367,7 +368,9 @@ function runOf(
   const keyOf = runKeyOf(events)
   const span = spanEv ? timeline.spans.find((s) => s.id === spanEv.id) : undefined
   const start = span?.start ?? handEv?.at ?? ev.at
-  const end = span && !span.open ? span.end : now
+  // A span still open at the write has no end yet: the run keeps its start, with no end and no measured duration.
+  const open = span?.open === true
+  const end = open ? null : span ? span.end : now
   const ids = [...new Set([keyOf(ev.id), spanEv?.id, handEv?.id].filter((x): x is number => x !== undefined))]
   return {
     id: keyOf(ev.id),
@@ -376,7 +379,8 @@ function runOf(
     round: span?.round ?? inputRound,
     startedAt: start,
     endedAt: end,
-    durationMs: Math.max(0, Date.parse(end) - Date.parse(start)),
+    durationMs: end === null ? 0 : Math.max(0, Date.parse(end) - Date.parse(start)),
+    measured: end !== null,
     model: spanEv?.model || handEv?.model || '',
     effort: spanEv?.effort || handEv?.effort || '',
     cycle: cycleOf(start),
@@ -438,7 +442,7 @@ export function writeReport(
       startedAt: run?.startedAt ?? null,
       endedAt: run?.endedAt ?? null,
       durationMs: run?.durationMs ?? 0,
-      durationSource: run ? 'measured' : 'unknown',
+      durationSource: run?.measured ? 'measured' : 'unknown',
       reportedDurationMs: own,
       time: fullTime(input.time),
       difficulty: input.difficulty ?? null,
