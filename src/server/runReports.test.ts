@@ -148,7 +148,10 @@ function timedSpan(
   return spanBetween(projectId, ticketId, agent, round, ago(startAgo), ago(endAgo))
 }
 
-/** A closed span between two exact moments, so two runs can share one interval to the millisecond. */
+/**
+ * A closed span between two exact moments, so two runs can share one interval to the millisecond. With `briefedBy`,
+ * the span is started with that hand-off's runId: the span of that run.
+ */
 function spanBetween(
   projectId: number,
   ticketId: number,
@@ -156,8 +159,14 @@ function spanBetween(
   round: number | null,
   start: string,
   end: string,
+  briefedBy?: number,
 ) {
-  const started = work.startSpan(projectId, ticketId, { phase: 'review', round, agent }, AGENT)
+  const started = work.startSpan(
+    projectId,
+    ticketId,
+    { phase: 'review', round, agent, runId: briefedBy },
+    AGENT,
+  )
   dbm.db
     .update(dbm.schema.ticketEvents)
     .set({ at: start })
@@ -544,13 +553,14 @@ describe('how a run duration is read back', () => {
     expect(own.startedAt).toBeNull()
     expect(own.endedAt).toBeNull()
     expect(own.runRef).toBeNull()
-    // Times alone give the difference between them.
+    // Times alone give the difference between them, both taken from one instant.
+    const base = Date.now()
     const timed = await tool('write_run_report', {
       projectId: pid,
       ticketId: t.id,
       agent: 'hunt',
-      startedAt: hoursAgo(2),
-      endedAt: hoursAgo(1),
+      startedAt: new Date(base - 2 * 60 * MIN).toISOString(),
+      endedAt: new Date(base - 60 * MIN).toISOString(),
     })
     expect(timed.durationSource).toBe('unknown')
     expect(timed.durationMs).toBe(0)
@@ -570,12 +580,14 @@ describe('how a run duration is read back', () => {
     expect(estimated.durationSource).toBe('unknown')
     expect(estimated.durationMs).toBe(0)
     expect(estimated.reportedDurationMs).toBe(25 * MIN)
+    // Both times from one instant, so the difference is exact.
+    const base = Date.now()
     const fromTimes = await tool('write_run_report', {
       projectId: pid,
       ticketId: t.id,
       agent: 'builder',
-      startedAt: hoursAgo(2),
-      endedAt: hoursAgo(1),
+      startedAt: new Date(base - 2 * 60 * MIN).toISOString(),
+      endedAt: new Date(base - 60 * MIN).toISOString(),
     })
     expect(fromTimes.durationSource).toBe('unknown')
     expect(fromTimes.durationMs).toBe(0)
@@ -650,8 +662,8 @@ describe('the hand-off flag', () => {
     expect(cleared.missingRunReports).toEqual([])
     // A normal run has the span and the hand-off that briefed it: one run, one report, nothing flagged.
     const normal = newTicket(pid, 'briefed and worked')
-    handoffAt(pid, normal.id, 'hunt', ago(120))
-    closedSpan(pid, normal.id, 'hunt', 1, 60)
+    const briefed = handoffAt(pid, normal.id, 'hunt', ago(120))
+    spanBetween(pid, normal.id, 'hunt', 1, ago(100), ago(60), briefed.id)
     await tool('write_run_report', { projectId: pid, ticketId: normal.id, agent: 'hunt', round: 1 })
     const clean = await needs.changeTicket(normal.id, { status: 'review' }, HUMAN, { agent: false })
     expect(clean.missingRunReports).toEqual([])
@@ -684,8 +696,8 @@ describe('the hand-off flag', () => {
     const pid = newProject()
     const t = newTicket(pid, 'one report, two runs')
     // A round-1 hunt run: its hand-off, the span that briefed it, and no report for it yet.
-    handoffAt(pid, t.id, 'hunt', ago(1000))
-    spanBetween(pid, t.id, 'hunt', 1, ago(900), ago(600))
+    const briefed = handoffAt(pid, t.id, 'hunt', ago(1000))
+    spanBetween(pid, t.id, 'hunt', 1, ago(900), ago(600), briefed.id)
     // A later hunt hand-off with no span after it: a run of its own.
     handoffAt(pid, t.id, 'hunt', ago(300))
     // One round-1 report, written after that later hand-off: it is the round-1 run's evidence only.
@@ -702,33 +714,38 @@ describe('the hand-off flag', () => {
     expect(cleared.missingRunReports).toEqual([])
   })
 
-  it('briefs the run that starts after a hand-off, not the nearest round that came before', async () => {
+  it('covers each run by the report that names it: a span started with its hand-off, then a later hand-off with no span', async () => {
     const pid = newProject()
     const t = newTicket(pid, 'a round, then a run that left no span')
-    // A round-1 run: its hand-off, the span that started after it, and the report it wrote.
-    handoffAt(pid, t.id, 'hunt', ago(600))
-    spanBetween(pid, t.id, 'hunt', 1, ago(580), ago(500))
-    const first = await tool('write_run_report', {
+    // A round-1 run: its hand-off, and the span started with it.
+    const first = handoffAt(pid, t.id, 'hunt', ago(600))
+    const span = spanBetween(pid, t.id, 'hunt', 1, ago(580), ago(500), first.id)
+    await tool('write_run_report', { projectId: pid, ticketId: t.id, runId: span, agent: 'hunt', round: 1 })
+    // A later hand-off that records a run of its own, and that run's own report.
+    const later = handoffAt(pid, t.id, 'hunt', ago(120))
+    const flagged = await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
+    expect(flagged.missingRunReports).toEqual([
+      expect.objectContaining({ agent: 'hunt', round: null, runs: 1, spans: 0, reports: 0 }),
+    ])
+    await tool('write_run_report', {
       projectId: pid,
       ticketId: t.id,
+      runId: later.id,
       agent: 'hunt',
-      round: 1,
+      round: 2,
     })
-    reportWrittenAt(first.id, ago(400))
-    // A later hand-off that records a run of its own, and that run's own report, written after it.
-    handoffAt(pid, t.id, 'hunt', ago(120))
-    await tool('write_run_report', { projectId: pid, ticketId: t.id, agent: 'hunt', round: 2 })
-    const moved = await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
-    expect(moved.missingRunReports).toEqual([])
+    await needs.changeTicket(t.id, { status: 'in_progress' }, HUMAN, { agent: false })
+    const cleared = await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
+    expect(cleared.missingRunReports).toEqual([])
   })
 })
 
-describe('one key per run, and a span started before its hand-off', () => {
+describe('one key per run, and a span that names no hand-off', () => {
   it('refuses a second report for a run whichever of its two ids it names: hand-off then span, the flag names only the other run', async () => {
     const pid = newProject()
     const t = newTicket(pid, 'two ids, one run')
     const handoff = handoffAt(pid, t.id, 'hunt', ago(400))
-    const span = spanBetween(pid, t.id, 'hunt', 1, ago(300), ago(200))
+    const span = spanBetween(pid, t.id, 'hunt', 1, ago(300), ago(200), handoff.id)
     // A second span of the same agent and round, with no hand-off of its own, is a run of its own.
     const second = spanBetween(pid, t.id, 'hunt', 1, ago(150), ago(60))
     const byHandoff = await tool('write_run_report', {
@@ -738,7 +755,7 @@ describe('one key per run, and a span started before its hand-off', () => {
       agent: 'hunt',
       round: 1,
     })
-    expect(byHandoff.runRef).toBe(span)
+    expect(byHandoff.runRef).toBe(handoff.id)
     const bySpan = await tool('write_run_report', {
       projectId: pid,
       ticketId: t.id,
@@ -746,7 +763,7 @@ describe('one key per run, and a span started before its hand-off', () => {
       agent: 'hunt',
       round: 1,
     })
-    expect(bySpan).toEqual({ error: expect.stringContaining(`run ${span} already has a report`) })
+    expect(bySpan).toEqual({ error: expect.stringContaining(`run ${handoff.id} already has a report`) })
     const moved = await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
     expect(moved.missingRunReports).toEqual([
       expect.objectContaining({ agent: 'hunt', round: 1, runs: 2, spans: 2, reports: 1 }),
@@ -757,25 +774,37 @@ describe('one key per run, and a span started before its hand-off', () => {
     expect(cleared.missingRunReports).toEqual([])
   })
 
-  it('pairs a hand-off recorded after its span started with that span, so the run is not flagged twice', async () => {
+  it('counts a span and a hand-off that name no link as two runs: each needs its own report', async () => {
     const pid = newProject()
-    const t = newTicket(pid, 'span first, hand-off after')
+    const t = newTicket(pid, 'span first, hand-off after, no link')
     const span = spanBetween(pid, t.id, 'hunt', 1, ago(300), ago(200))
-    handoffAt(pid, t.id, 'hunt', ago(250))
+    const hand = handoffAt(pid, t.id, 'hunt', ago(250))
     await tool('write_run_report', { projectId: pid, ticketId: t.id, runId: span, agent: 'hunt', round: 1 })
-    const moved = await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
-    expect(moved.missingRunReports).toEqual([])
+    const flagged = await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
+    expect(flagged.missingRunReports).toEqual([
+      expect.objectContaining({ agent: 'hunt', round: null, runs: 1, spans: 0, reports: 0 }),
+    ])
+    await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: hand.id,
+      agent: 'hunt',
+      round: 1,
+    })
+    await needs.changeTicket(t.id, { status: 'in_progress' }, HUMAN, { agent: false })
+    const cleared = await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
+    expect(cleared.missingRunReports).toEqual([])
   })
 })
 
-describe('a hand-off pairs with the span of the agent it names', () => {
-  it('pairs each hand-off with its own hunt when a span started before its hand-off: each report takes its own span', async () => {
+describe('a span started with its hand-off’s runId is that run’s span', () => {
+  it('takes each run’s start from its own linked span: each report takes its own span', async () => {
     const pid = newProject()
-    const t = newTicket(pid, 'two hunts, span before hand-off')
-    const span1 = spanBetween(pid, t.id, 'hunt-1', 1, ago(1000), ago(950))
-    const hand1 = handoffAt(pid, t.id, 'hunt-1', ago(900))
-    const span2 = spanBetween(pid, t.id, 'hunt-2', 1, ago(800), ago(750))
-    const hand2 = handoffAt(pid, t.id, 'hunt-2', ago(700))
+    const t = newTicket(pid, 'two hunts, hand-off first')
+    const hand1 = handoffAt(pid, t.id, 'hunt-1', ago(1100))
+    spanBetween(pid, t.id, 'hunt-1', 1, ago(1000), ago(950), hand1.id)
+    const hand2 = handoffAt(pid, t.id, 'hunt-2', ago(900))
+    spanBetween(pid, t.id, 'hunt-2', 1, ago(800), ago(750), hand2.id)
     const r1 = await tool('write_run_report', {
       projectId: pid,
       ticketId: t.id,
@@ -790,21 +819,21 @@ describe('a hand-off pairs with the span of the agent it names', () => {
       agent: 'hunt-2',
       round: 1,
     })
-    expect(r1).toMatchObject({ runRef: span1, round: 1, durationSource: 'measured' })
+    expect(r1).toMatchObject({ runRef: hand1.id, round: 1, durationSource: 'measured' })
     expect(Math.abs(Date.parse(r1.startedAt) - Date.parse(ago(1000)))).toBeLessThan(2_000)
-    expect(r2).toMatchObject({ runRef: span2, round: 1, durationSource: 'measured' })
+    expect(r2).toMatchObject({ runRef: hand2.id, round: 1, durationSource: 'measured' })
     expect(Math.abs(Date.parse(r2.startedAt) - Date.parse(ago(800)))).toBeLessThan(2_000)
     const moved = await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
     expect(moved.missingRunReports).toEqual([])
   })
 
-  it('pairs each hand-off with its own hunt when both hand-offs come before their spans: the report takes its own span', async () => {
+  it('links each of two spans to its own hand-off, started in the reverse order: each report takes its own span', async () => {
     const pid = newProject()
-    const t = newTicket(pid, 'two hunts, hand-offs first')
+    const t = newTicket(pid, 'two hunts, hand-offs first, spans reversed')
     const hand1 = handoffAt(pid, t.id, 'hunt-1', ago(1000))
     const hand2 = handoffAt(pid, t.id, 'hunt-2', ago(990))
-    const span2 = spanBetween(pid, t.id, 'hunt-2', 1, ago(900), ago(850))
-    const span1 = spanBetween(pid, t.id, 'hunt-1', 1, ago(700), ago(650))
+    spanBetween(pid, t.id, 'hunt-2', 1, ago(900), ago(850), hand2.id)
+    spanBetween(pid, t.id, 'hunt-1', 1, ago(700), ago(650), hand1.id)
     const r1 = await tool('write_run_report', {
       projectId: pid,
       ticketId: t.id,
@@ -812,7 +841,7 @@ describe('a hand-off pairs with the span of the agent it names', () => {
       agent: 'hunt-1',
       round: 1,
     })
-    expect(r1).toMatchObject({ runRef: span1, durationSource: 'measured' })
+    expect(r1).toMatchObject({ runRef: hand1.id, durationSource: 'measured' })
     expect(Math.abs(Date.parse(r1.startedAt) - Date.parse(ago(700)))).toBeLessThan(2_000)
     const r2 = await tool('write_run_report', {
       projectId: pid,
@@ -821,19 +850,19 @@ describe('a hand-off pairs with the span of the agent it names', () => {
       agent: 'hunt-2',
       round: 1,
     })
-    expect(r2).toMatchObject({ runRef: span2, durationSource: 'measured' })
+    expect(r2).toMatchObject({ runRef: hand2.id, durationSource: 'measured' })
     expect(Math.abs(Date.parse(r2.startedAt) - Date.parse(ago(900)))).toBeLessThan(2_000)
     const moved = await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
     expect(moved.missingRunReports).toEqual([])
   })
 
-  it('pairs two hand-offs to one agent with its two spans one to one: each report takes its own span', async () => {
+  it('links two hand-offs to one agent to two spans one to one: each report takes its own span', async () => {
     const pid = newProject()
     const t = newTicket(pid, 'two hand-offs, one agent')
     const hand1 = handoffAt(pid, t.id, 'hunt-1', ago(1000))
-    const span1 = spanBetween(pid, t.id, 'hunt-1', 1, ago(900), ago(850))
+    spanBetween(pid, t.id, 'hunt-1', 1, ago(900), ago(850), hand1.id)
     const hand2 = handoffAt(pid, t.id, 'hunt-1', ago(800))
-    const span2 = spanBetween(pid, t.id, 'hunt-1', 2, ago(700), ago(650))
+    spanBetween(pid, t.id, 'hunt-1', 2, ago(700), ago(650), hand2.id)
     const r1 = await tool('write_run_report', {
       projectId: pid,
       ticketId: t.id,
@@ -848,19 +877,19 @@ describe('a hand-off pairs with the span of the agent it names', () => {
       agent: 'hunt-1',
       round: 2,
     })
-    expect(r1).toMatchObject({ runRef: span1, round: 1 })
+    expect(r1).toMatchObject({ runRef: hand1.id, round: 1 })
     expect(Math.abs(Date.parse(r1.startedAt) - Date.parse(ago(900)))).toBeLessThan(2_000)
-    expect(r2).toMatchObject({ runRef: span2, round: 2 })
+    expect(r2).toMatchObject({ runRef: hand2.id, round: 2 })
     expect(Math.abs(Date.parse(r2.startedAt) - Date.parse(ago(700)))).toBeLessThan(2_000)
   })
 
-  it('counts two hunts each reported by its span as two runs, with no missing report', async () => {
+  it('counts two hunts each reported by its linked span as two runs, with no missing report', async () => {
     const pid = newProject()
-    const t = newTicket(pid, 'two hunts, span then hand-off')
-    const span1 = spanBetween(pid, t.id, 'hunt-1', 1, ago(1000), ago(950))
-    handoffAt(pid, t.id, 'hunt-1', ago(900))
-    const span2 = spanBetween(pid, t.id, 'hunt-2', 1, ago(800), ago(750))
-    handoffAt(pid, t.id, 'hunt-2', ago(700))
+    const t = newTicket(pid, 'two hunts, hand-off then span')
+    const hand1 = handoffAt(pid, t.id, 'hunt-1', ago(1000))
+    const span1 = spanBetween(pid, t.id, 'hunt-1', 1, ago(900), ago(850), hand1.id)
+    const hand2 = handoffAt(pid, t.id, 'hunt-2', ago(800))
+    const span2 = spanBetween(pid, t.id, 'hunt-2', 1, ago(700), ago(650), hand2.id)
     await tool('write_run_report', {
       projectId: pid,
       ticketId: t.id,
@@ -877,6 +906,136 @@ describe('a hand-off pairs with the span of the agent it names', () => {
     })
     const moved = await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
     expect(moved.missingRunReports).toEqual([])
+  })
+})
+
+describe('a span started with a hand-off’s runId, read as one run', () => {
+  it('takes each report’s start from its own span when two spans each name their hand-off: the spans are in order', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'two spans, each named by its hand-off')
+    const hand1 = handoffAt(pid, t.id, 'hunt', ago(1000))
+    const hand2 = handoffAt(pid, t.id, 'hunt', ago(990))
+    const span1 = spanBetween(pid, t.id, 'hunt', 1, ago(900), ago(850), hand1.id)
+    const span2 = spanBetween(pid, t.id, 'hunt', 1, ago(800), ago(750), hand2.id)
+    const r1 = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: span1,
+      agent: 'hunt',
+      round: 1,
+    })
+    const r2 = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: span2,
+      agent: 'hunt',
+      round: 1,
+    })
+    expect(r1).toMatchObject({ runRef: hand1.id, durationSource: 'measured' })
+    expect(Math.abs(Date.parse(r1.startedAt) - Date.parse(ago(900)))).toBeLessThan(2_000)
+    expect(r2).toMatchObject({ runRef: hand2.id, durationSource: 'measured' })
+    expect(Math.abs(Date.parse(r2.startedAt) - Date.parse(ago(800)))).toBeLessThan(2_000)
+    const moved = await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
+    expect(moved.missingRunReports).toEqual([])
+  })
+
+  it('keeps a hand-off with no span as its own run, at its own time, and reads the linked one from its span', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'one unspanned hand-off, one linked')
+    const unspanned = handoffAt(pid, t.id, 'hunt-1', ago(1000))
+    const linked = handoffAt(pid, t.id, 'hunt-2', ago(900))
+    spanBetween(pid, t.id, 'hunt-2', 1, ago(800), ago(750), linked.id)
+    const r1 = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: unspanned.id,
+      agent: 'hunt-1',
+    })
+    expect(r1).toMatchObject({ runRef: unspanned.id, durationSource: 'measured', round: null })
+    expect(Math.abs(Date.parse(r1.startedAt) - Date.parse(ago(1000)))).toBeLessThan(2_000)
+    const r2 = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: linked.id,
+      agent: 'hunt-2',
+      round: 1,
+    })
+    expect(r2).toMatchObject({ runRef: linked.id, round: 1 })
+    expect(Math.abs(Date.parse(r2.startedAt) - Date.parse(ago(800)))).toBeLessThan(2_000)
+    const moved = await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
+    expect(moved.missingRunReports).toEqual([])
+  })
+
+  it('stores the round of a span with none as the report’s round, and counts the hunt in the review phases', async () => {
+    const pid = newProject()
+    const t = features.createTicket(pid, { title: 'work', status: 'in_progress', complexity: 'mid' }, HUMAN)
+    closedSpan(pid, t.id, 'spec', 1, 700)
+    closedSpan(pid, t.id, 'env', 1, 690)
+    closedSpan(pid, t.id, 'verify', 1, 680)
+    closedSpan(pid, t.id, 'refute', 1, 670)
+    closedSpan(pid, t.id, 'merge', 1, 660)
+    const briefed = handoffAt(pid, t.id, 'hunt', ago(600))
+    const linked = spanBetween(pid, t.id, 'hunt', null, ago(590), ago(580), briefed.id)
+    const r = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: linked,
+      agent: 'hunt',
+      round: 1,
+    })
+    expect(r).toMatchObject({ runRef: briefed.id, round: 1 })
+    closedSpan(pid, t.id, 'hunt', 1, 570)
+    // Two hunts in round 1 (the linked one, and one of its own): the phase is complete.
+    expect(missingReviewPhases(t.id)).toEqual([])
+  })
+
+  it('refuses a runId that is not a hand-off of the ticket, naming it, and writes no span', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'bad runId')
+    const span = work.startSpan(pid, t.id, { phase: 'review', round: 1, agent: 'hunt' }, AGENT).spanId
+    const before = reportCount()
+    const notHandoff = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'review',
+      agent: 'hunt',
+      runId: span,
+    })
+    expect(notHandoff).toEqual({
+      error: expect.stringContaining(`runId ${span} is not a hand-off of #${t.id}`),
+    })
+    const unknown = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'review',
+      agent: 'hunt',
+      runId: 999_999,
+    })
+    expect(unknown).toEqual({ error: expect.stringContaining('runId 999999 is not a hand-off') })
+    const spanCount = dbm.db
+      .select({ n: count() })
+      .from(dbm.schema.ticketEvents)
+      .where(and(eq(dbm.schema.ticketEvents.ticketId, t.id), eq(dbm.schema.ticketEvents.kind, 'span_start')))
+      .get()!.n
+    expect(spanCount).toBe(1)
+    expect(reportCount()).toBe(before)
+  })
+
+  it('refuses a second span for a hand-off that already has one, naming the span', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'two spans, one hand-off')
+    const briefed = handoffAt(pid, t.id, 'hunt', ago(600))
+    const first = spanBetween(pid, t.id, 'hunt', 1, ago(500), ago(400), briefed.id)
+    const again = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'review',
+      agent: 'hunt',
+      runId: briefed.id,
+    })
+    expect(again).toEqual({
+      error: expect.stringContaining(`hand-off ${briefed.id} on #${t.id} already has span ${first}`),
+    })
   })
 })
 
@@ -909,7 +1068,7 @@ describe('the review phases flag', () => {
     const t = ticketOf(pid)
     spans(pid, t.id, 1, ['spec', 'env', 'verify', 'refute', 'merge'])
     const handoff = handoffAt(pid, t.id, 'hunt', ago(1000))
-    const span = spanBetween(pid, t.id, 'hunt', 1, ago(900), ago(800))
+    const span = spanBetween(pid, t.id, 'hunt', 1, ago(900), ago(800), handoff.id)
     await tool('write_run_report', {
       projectId: pid,
       ticketId: t.id,
@@ -1650,20 +1809,20 @@ describe('a run and the board’s record of it', () => {
     }
   })
 
-  it('pairs two hand-offs to one kind with two spans one to one: the second hand-off takes the second span', async () => {
+  it('a span started with a hand-off is that hand-off’s run: the second hand-off’s report takes the second span', async () => {
     const pid = newProject()
     const t = newTicket(pid, 'two briefings')
-    handoffAt(pid, t.id, 'hunt', ago(1000))
+    const first = handoffAt(pid, t.id, 'hunt', ago(1000))
     const second = handoffAt(pid, t.id, 'hunt', ago(950))
-    spanBetween(pid, t.id, 'hunt', 1, ago(900), ago(850))
-    spanBetween(pid, t.id, 'hunt', 2, ago(700), ago(650))
+    spanBetween(pid, t.id, 'hunt', 1, ago(900), ago(850), first.id)
+    spanBetween(pid, t.id, 'hunt', 2, ago(700), ago(650), second.id)
     const r = await tool('write_run_report', {
       projectId: pid,
       ticketId: t.id,
       runId: second.id,
       agent: 'hunt',
     })
-    expect(r).toMatchObject({ round: 2, durationSource: 'measured' })
+    expect(r).toMatchObject({ runRef: second.id, round: 2, durationSource: 'measured' })
     expect(Math.abs(Date.parse(r.startedAt) - Date.parse(ago(700)))).toBeLessThan(2_000)
   })
 
@@ -1671,7 +1830,12 @@ describe('a run and the board’s record of it', () => {
     const pid = newProject()
     const t = newTicket(pid, 'settings on the hand-off')
     const { event } = work.handoff(pid, t.id, { to: 'hunt', model: 'opus', effort: 'high' }, AGENT)
-    const started = work.startSpan(pid, t.id, { phase: 'review', round: 1, agent: 'hunt' }, AGENT)
+    const started = work.startSpan(
+      pid,
+      t.id,
+      { phase: 'review', round: 1, agent: 'hunt', runId: event.id },
+      AGENT,
+    )
     dbm.db
       .update(dbm.schema.ticketEvents)
       .set({ at: ago(600) })
@@ -1686,11 +1850,11 @@ describe('a run and the board’s record of it', () => {
     expect(byRun).toMatchObject({ model: 'opus', effort: 'high' })
     // A second hand-off briefs the second span, which gives a model of its own: the span's model wins, and the
     // effort it leaves out is the hand-off's.
-    work.handoff(pid, t.id, { to: 'hunt', model: 'haiku', effort: 'low' }, AGENT)
+    const second = work.handoff(pid, t.id, { to: 'hunt', model: 'haiku', effort: 'low' }, AGENT)
     const own = work.startSpan(
       pid,
       t.id,
-      { phase: 'review', round: 2, agent: 'hunt', model: 'sonnet' },
+      { phase: 'review', round: 2, agent: 'hunt', model: 'sonnet', runId: second.event.id },
       AGENT,
     )
     const ownRun = await tool('write_run_report', {

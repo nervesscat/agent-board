@@ -85,12 +85,38 @@ type RunSettings = { model?: string; effort?: string }
 export function startSpan(
   projectId: number,
   ticketId: number,
-  input: EventBase & { phase: string; round?: number | null } & RunSettings,
+  input: EventBase & { phase: string; round?: number | null; runId?: number } & RunSettings,
   actor: string,
 ) {
   const t = scopedTicket(projectId, ticketId)
   const phase = phaseName(input.phase)
   if (!phase) throw new HttpError(400, 'phase is required')
+  // A span started with a hand-off's runId is that hand-off's run: one span per hand-off, the hand-off's id as its key.
+  if (input.runId !== undefined) {
+    const briefing = db
+      .select({ id: schema.ticketEvents.id })
+      .from(schema.ticketEvents)
+      .where(
+        and(
+          eq(schema.ticketEvents.id, input.runId),
+          eq(schema.ticketEvents.ticketId, t.id),
+          eq(schema.ticketEvents.kind, 'handoff'),
+        ),
+      )
+      .get()
+    if (!briefing)
+      throw new HttpError(
+        400,
+        `runId ${input.runId} is not a hand-off of #${ticketId}: give the runId a hand-off answered`,
+      )
+    const taken = db
+      .select({ id: schema.ticketEvents.id })
+      .from(schema.ticketEvents)
+      .where(and(eq(schema.ticketEvents.kind, 'span_start'), eq(schema.ticketEvents.refId, briefing.id)))
+      .get()
+    if (taken)
+      throw new HttpError(409, `hand-off ${input.runId} on #${ticketId} already has span ${taken.id}`)
+  }
   const event = insert(t, actor, {
     kind: 'span_start',
     agent: input.agent,
@@ -99,9 +125,10 @@ export function startSpan(
     note: clean(input.note),
     model: clean(input.model),
     effort: clean(input.effort),
+    refId: input.runId ?? null,
   })
-  // The run's id is the span start's: a run report names it, and the board measured its start at `at`.
-  return { spanId: event.id, runId: event.id, at: event.at, event }
+  // The run's id is the span start's, or the hand-off's it was started with: a run report names it.
+  return { spanId: event.id, runId: input.runId ?? event.id, at: event.at, event }
 }
 
 /**
@@ -586,7 +613,16 @@ const RunEffort = z.enum(RUN_REPORT_EFFORTS, {
 const runSettings = { model: RunModel.optional(), effort: RunEffort.optional() }
 /** Each agent kind's fields, as the tool of that name and the REST body of that kind take them. */
 export const eventFields = {
-  span_start: { phase: Phase, round: z.number().int().min(1).max(20).optional(), ...runSettings },
+  span_start: {
+    phase: Phase,
+    round: z.number().int().min(1).max(20).optional(),
+    runId: z
+      .number()
+      .int()
+      .optional()
+      .describe("the runId of the hand-off that briefed this sub-agent: this span is that run's span"),
+    ...runSettings,
+  },
   span_end: { spanId: z.number().int().optional(), phase: Phase.optional() },
   handoff: { from: Name.optional(), to: Name, ...runSettings },
   wait_start: { reason: z.enum(WAIT_REASONS), on: On.optional() },
