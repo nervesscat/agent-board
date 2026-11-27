@@ -89,7 +89,7 @@ function measuredRun(
   const kind = runKindOf(agent, known) ?? segment(agent)
   const spans = ticketTimeline(ticketId)
     .timeline.spans.filter(
-      (s) => !s.open && (s.round ?? null) === round && runKindOf(s.agent, known) === kind,
+      (s) => !s.open && !s.autoClosed && (s.round ?? null) === round && runKindOf(s.agent, known) === kind,
     )
     .sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id)
   if (!spans.length) return null

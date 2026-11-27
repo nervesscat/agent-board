@@ -17,6 +17,8 @@ test('the chart has a row per agent, its work and waits on its own row', async (
   await record(agent, project, t.id, { kind: 'wait_start', reason: 'lock', agent: 'orchestrator' })
   age(t.id, 30)
   await record(agent, project, t.id, { kind: 'heartbeat', agent: 'builder-sub-1' })
+  // The orchestrator's wait closes at its own last signal, so it keeps a live heartbeat of its own.
+  await record(agent, project, t.id, { kind: 'heartbeat', agent: 'orchestrator' })
 
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const card = page.getByRole('region', { name: 'Timeline' })
@@ -181,6 +183,8 @@ test('a delegated build: the builder on its own row, the orchestrator’s wait d
   )
   age(t.id, 30)
   await record(agent, project, t.id, { kind: 'heartbeat', agent: 'builder-sub-1' })
+  // The orchestrator's wait closes at its own last signal, so it keeps a live heartbeat of its own.
+  await record(agent, project, t.id, { kind: 'heartbeat', agent: 'orchestrator' })
 
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const card = page.getByRole('region', { name: 'Timeline' })
