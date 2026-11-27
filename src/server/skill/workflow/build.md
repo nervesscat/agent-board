@@ -21,7 +21,7 @@ checks run with their results.
 On a later round{{if review}} (the fix pass, after a review round or after an intent return: run by the agent the review's
 `Between rounds` line names for it, which may be another Team agent than this step's){{end}} the brief carries the findings and failed criteria to fix, each with its scenario,{{if review}} the patch each
 confirmed or plausible finding has (the path the review gives in its `review.md`, or `none: <reason>`),
-the round's end time (`Round ended` in that `review.md`),{{end}} and the Focus is only their `path:line` and
+the round's end time (`Round ended` in that `review.md`), and the reviewed commit (`Commit reviewed` in that `review.md`),{{end}} and the Focus is only their `path:line` and
 their tests: the builder does not re-read or rework the rest of the change. A fix pass reruns only what its findings touch: the failed end-to-end spec file(s) and the
 unit files related to the changed files (`vitest related <changed files>`, or the project's equivalent),
 not the whole gate; the full unit and end-to-end suites stay in CI, where CI runs them. When it returns,
@@ -36,7 +36,9 @@ why, in the run report's `fixPass`:
 - `written anew`: there was no patch (`none`), or it did not apply or did not fix the scenario; say why.
 - `discarded`: the finding is not fixed in this pass, and its patch is dropped; say why.
 
-The builder applies the patches of the findings it fixes and discards the rest. A plausible finding's
+The builder applies the patches of the findings it fixes and discards the rest. A finding with two patches (two
+hunts proposed different fixes for it): apply the first that passes its check, and record the other as `discarded`
+with that why. A plausible finding's
 patch is applied only when you decide to fix that finding, and it is recorded the same way. A patch is
 never applied to the worktree without its check and the finding's test.
 

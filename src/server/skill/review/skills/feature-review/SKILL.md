@@ -390,11 +390,15 @@ Before anything is spawned here, take the worktree's baseline, after Phase 1b (t
 finished, four files: `git -C WORKTREE status --porcelain --untracked-files=all > WORKDIR/00-status-base.txt`
 (every untracked file by name), `git -C WORKTREE diff HEAD --no-ext-diff > WORKDIR/00-diff-base.patch` (the
 content of every tracked edit, staged or not), `git -C WORKTREE rev-parse HEAD > WORKDIR/00-head-base.txt`
-(the commit: a commit a hunt makes moves it), and `git -C WORKTREE ls-files --others --exclude-standard -z |
-xargs -0 -r sha256sum > WORKDIR/00-untracked-base.sha256` (the content of every untracked file: an edit to one
-that was already there shows here, not in the status). The env phase's own
+(the commit: a commit a hunt makes moves it), and `(cd WORKTREE && git ls-files --others --exclude-standard -z | xargs -0 -r git hash-object --no-filters) >
+WORKDIR/00-untracked-base.txt` (the content hash of every untracked file, in the listing's order: an edit to one
+that was already there shows here, not in the status; no separate checksum tool, which not every host has). The env phase's own
 untracked files (a `.venv`, a `__pycache__`) are therefore in the baseline and are not blamed on a
-hunt; a delta round, which has no env phase, takes it at the same point.
+hunt; a delta round, which has no env phase, takes it at the same point. A tracked file that the env phase's
+dev server rewrites (the `Server-rewritten:` line of `00-env.md`, e.g. `src/routeTree.gen.ts`) is left out of the
+first two commands and the check by a pathspec `':(exclude)<path>'` after `--` (`git -C WORKTREE status --porcelain
+--untracked-files=all -- . ':(exclude)<path>'`); the env phase restores it after it stops the server. With no such
+line the commands are as written.
 
 Spawn in a single message one agent per token of the plan (the standard plan: three):
 
@@ -448,7 +452,8 @@ line from `03-all-candidates.md`. Refute is not given the patches: it judges eac
 its fix, and the patches are attached only after its verdicts (Phase 4).
 
 Each hunt writes one patch per candidate to `WORKDIR/patches/`, and never modifies the worktree. Once
-the hunts and verify have returned, check the worktree against the four baseline files taken at the start of this phase: the same four commands
+the hunts and verify have returned, check the worktree against the four baseline files taken at the start of this phase (with the env's excluded
+paths, as above): the same four commands
 must print what each baseline file holds (the status, the diff, the commit, and the untracked files' hashes; a
 `diff` of each output against its file). A `diff`, `staged` or path target's working
 changes, and the env phase's files, are in the baseline and are not a hunt's. Only what a

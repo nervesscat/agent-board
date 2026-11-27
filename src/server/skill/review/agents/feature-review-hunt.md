@@ -78,7 +78,8 @@ result, and the orchestrator asks the human.
    there is no sensible patch: the candidate gets `Patch: none: <reason>` and nothing else
    changes for it. Never guess a fix to fill the line.
 
-Probe files: only inside the worktree, only under your prefix, and deleted before you return; they are
+Probe files: only inside the worktree, only under your prefix, at a path git does not ignore (the review's check
+cannot see an ignored one), and deleted before you return; they are
 the one exception to the rule after them. Apart from them this agent never modifies the worktree: no file
 in it is written, edited or deleted, and no tracked file is edited; patches go in the review folder.
 `git -C WORKTREE status --porcelain` must show nothing of yours when you return.

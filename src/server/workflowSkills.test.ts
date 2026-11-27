@@ -1483,6 +1483,12 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
         expect(text, phrase).toContain(phrase)
   })
 
+  it('keeps the no-sensible-patch rules and the probe path rule in the hunt file (C8, C9)', () => {
+    expect(hunt()).toContain('nothing else changes for it')
+    expect(hunt()).toContain('Never guess a fix to fill the line')
+    expect(hunt()).toContain('at a path git does not ignore')
+  })
+
   it('has the hunt never modify the worktree, and a hunt that leaves it dirty fail its phase', () => {
     expect(hunt()).toContain('never modifies the worktree')
     expect(skill()).toContain('a hunt that leaves the worktree dirty fails its phase')
@@ -1493,7 +1499,7 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
     const diffBase = 'git -C WORKTREE diff HEAD --no-ext-diff > WORKDIR/00-diff-base.patch'
     const headBase = 'git -C WORKTREE rev-parse HEAD > WORKDIR/00-head-base.txt'
     const untrackedBase =
-      'git -C WORKTREE ls-files --others --exclude-standard -z | xargs -0 -r sha256sum > WORKDIR/00-untracked-base.sha256'
+      '(cd WORKTREE && git ls-files --others --exclude-standard -z | xargs -0 -r git hash-object --no-filters) > WORKDIR/00-untracked-base.txt'
     expect(skill()).toContain(statusBase)
     expect(skill()).toContain(diffBase)
     expect(skill()).toContain(headBase)
@@ -1502,6 +1508,8 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
     expect(skill()).toContain(
       'check the worktree against the four baseline files taken at the start of this phase',
     )
+    expect(skill()).toContain("pathspec `':(exclude)<path>'`")
+    expect(skill()).not.toContain('sha256sum')
     expect(skill()).not.toContain('00-status-setup.txt')
     // Position, not just presence: the baseline must sit in Phase 2, before the hunts are spawned (C2).
     const text = flat(skill())
@@ -1530,6 +1538,14 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
     expect(light).toContain('reported as plausible (unconfirmed), not as a confirmed defect')
     expect(light).not.toContain('never as a defect')
     expect(light).not.toContain('its patch is dropped')
+  })
+
+  it('names the reviewed commit in the fix-pass brief and gives two-patch findings a rule (C4, C6)', () => {
+    expect(read(skillDir, 'workflow', 'build.md')).toContain(
+      'the reviewed commit (`Commit reviewed` in that `review.md`)',
+    )
+    expect(read(skillDir, 'workflow', 'build.md')).toContain('record the other as `discarded`')
+    expect(read(skillDir, 'review', 'run-reports', 'builder.md')).toContain('reviewed commit from the brief')
   })
 
   it('renders the fix-pass brief with the patch clause and the round end only for a ticket that has a review', async () => {
