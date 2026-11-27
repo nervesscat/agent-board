@@ -472,6 +472,23 @@ describe('the merge time', () => {
     expect(row(t.id).mergedAt).toBe(mergedAt)
     found = []
   })
+
+  it('is stored on a ticket linked to a PR the board saw merged before the link', async () => {
+    const pid = newProject()
+    const prs = await import('./prs')
+    const mergedAt = '2026-10-03T09:15:00Z'
+    found = [ghPr(21, 'feat/other', mergedAt)]
+    await prs.refreshPrs(pid)
+    const t = features.createTicket(
+      pid,
+      { title: 'linked late', status: 'review', branch: 'feat/late' },
+      HUMAN,
+    )
+    expect(row(t.id).mergedAt).toBeNull()
+    features.updateTicket(t.id, { prNumber: 21 }, HUMAN)
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    found = []
+  })
 })
 
 describe('a ticket with no history', () => {

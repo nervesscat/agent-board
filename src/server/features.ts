@@ -33,7 +33,7 @@ import {
 } from './managedPreview'
 import { previewState, previewUrl, type PreviewState } from './preview'
 import { cancelSupersededPrTickets, prTicketStage } from './prTickets'
-import { prForTicket, prStatus, refreshPrsInBackground, withMergeCheck } from './prs'
+import { prForTicket, prStatus, refreshPrsInBackground, stampLinkedMerges, withMergeCheck } from './prs'
 import { NO_PUSH, pushStates } from './push'
 import {
   addRepoDirect,
@@ -680,6 +680,7 @@ export function createTicket(
           .get()
         syncPrimaryRow(row)
         if (input.repos) writeOtherRepos(row.id, resolveTicketRepos(row, input.repos))
+        if (row.prNumber || input.repos) stampLinkedMerges(row)
         noteStageMove(row.id, null, row.status, { by: actor, how: opts.agent ? 'agent' : 'human' })
         if (row.prNumber) noteBoardEvent(row.id, 'pr', { note: `PR #${row.prNumber}` })
         if (input.tasks?.length) addTasks(row.id, input.tasks, actor, { quiet: true })
@@ -919,6 +920,7 @@ export function updateTicket(
   )
     syncPrimaryRow(row)
   if (repos) writeOtherRepos(id, repos)
+  if (repos || patch.prNumber !== undefined || patch.repoId !== undefined) stampLinkedMerges(row)
   const reposAfter = ticketRepoList(row)
   const names = (list: typeof reposAfter) => list.map((r) => r.name).join(', ')
   if (names(reposAfter) !== names(reposBefore)) changes.push(`repos → ${names(reposAfter)}`)

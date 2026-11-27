@@ -27,7 +27,7 @@ import {
   prTicketOf,
   type PrTicketStatus,
 } from './prTickets'
-import { listRepos, ticketRepo } from './repos'
+import { getRepo, listRepos, ticketRepo } from './repos'
 import { ticketRepoList, ticketRepoRows } from './ticketRepos'
 import { kindOf, listStages } from './stages'
 import { noteBoardEvent } from './workTimeline'
@@ -735,6 +735,22 @@ function stampMergeTime(repo: schema.Repo, pr: schema.Pr) {
       (!t.mergedAt || Date.parse(pr.mergedAt) > Date.parse(t.mergedAt))
     )
       db.update(schema.tickets).set({ mergedAt: pr.mergedAt }).where(eq(schema.tickets.id, t.id)).run()
+}
+
+/**
+ * A ticket that gains a PR link (its own prNumber, or one of its repos') takes that PR's merge time when
+ * the board has already seen the PR merged: the merge came before the link, so no refresh stamps it.
+ */
+export function stampLinkedMerges(ticket: schema.Ticket) {
+  for (const entry of ticketRepoList(ticket)) {
+    if (!entry.prNumber) continue
+    const pr = db
+      .select()
+      .from(schema.prs)
+      .where(and(eq(schema.prs.repoId, entry.repoId), eq(schema.prs.number, entry.prNumber)))
+      .get()
+    if (pr?.mergedAt) stampMergeTime(getRepo(entry.repoId), pr)
+  }
 }
 
 /**
