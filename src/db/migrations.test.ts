@@ -66,13 +66,16 @@ function ticketsAsTheyWere(rows: Record<string, unknown>[]) {
 }
 
 /**
- * Ticket events gained the run's model and effort in 0067: no event that existed was a run's hand-off or span
- * start with one, so both are '' on every one, and the other columns are compared as they were.
+ * Ticket events gained the run's model and effort, and the kinds of a stage move's stages, in 0067: no event
+ * that existed was a run's hand-off or span start with one, nor a move with kinds, so these are '' on every one,
+ * and the other columns are compared as they were.
  */
 function eventsAsTheyWere(rows: Record<string, unknown>[]) {
   if (!rows.length) return rows
   if ('model' in rows[0]!) expect(rows.map((r) => [r.model, r.effort])).toEqual(rows.map(() => ['', '']))
-  return rows.map(({ model: _m, effort: _e, ...rest }) => rest)
+  if ('from_kind' in rows[0]!)
+    expect(rows.map((r) => [r.from_kind, r.to_kind])).toEqual(rows.map(() => ['', '']))
+  return rows.map(({ model: _m, effort: _e, from_kind: _fk, to_kind: _tk, ...rest }) => rest)
 }
 
 /**

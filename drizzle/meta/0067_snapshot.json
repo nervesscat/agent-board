@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "93e474db-b47a-4a84-b90a-f951663640a8",
-  "prevId": "e3eb1cff-ec61-4da2-8411-eb8bd927b86b",
+  "id": "5a1b802c-b4f8-477a-934f-53618da5bc7a",
+  "prevId": "93e474db-b47a-4a84-b90a-f951663640a8",
   "tables": {
     "account": {
       "name": "account",
@@ -3124,6 +3124,22 @@
         },
         "to_stage": {
           "name": "to_stage",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "from_kind": {
+          "name": "from_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "to_kind": {
+          "name": "to_kind",
           "type": "text",
           "primaryKey": false,
           "notNull": true,

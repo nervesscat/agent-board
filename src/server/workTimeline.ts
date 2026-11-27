@@ -321,7 +321,7 @@ export function heartbeat(projectId: number, ticketId: number, input: EventBase,
 export function noteBoardEvent(
   ticketId: number,
   kind: BoardEventKind,
-  fields: { note?: string; fromStage?: string; toStage?: string } = {},
+  fields: { note?: string; fromStage?: string; toStage?: string; fromKind?: string; toKind?: string } = {},
 ) {
   try {
     const t = db
@@ -335,16 +335,33 @@ export function noteBoardEvent(
       note: (fields.note ?? '').slice(0, 500),
       fromStage: fields.fromStage ?? '',
       toStage: fields.toStage ?? '',
+      fromKind: fields.fromKind ?? '',
+      toKind: fields.toKind ?? '',
     })
   } catch (err) {
     console.error(`could not record the ${kind} event of ticket ${ticketId}:`, err)
   }
 }
 
-/** A ticket's move between stages (`from` null: it was created), when it moved at all. */
+/**
+ * A ticket's move between stages (`from` null: it was created), when it moved at all. The stages' kinds are
+ * kept with the move, so the move still says what it was after its stage is renamed or deleted.
+ */
 export function noteStageMove(ticketId: number, from: string | null, to: string) {
   if (from === to) return
-  noteBoardEvent(ticketId, 'stage', { fromStage: from ?? '', toStage: to })
+  const t = db
+    .select({ projectId: schema.tickets.projectId })
+    .from(schema.tickets)
+    .where(eq(schema.tickets.id, ticketId))
+    .get()
+  const stages = t ? listStages(t.projectId) : []
+  const kindAt = (key: string | null) => (key ? (stages.find((s) => s.key === key)?.kind ?? '') : '')
+  noteBoardEvent(ticketId, 'stage', {
+    fromStage: from ?? '',
+    toStage: to,
+    fromKind: kindAt(from),
+    toKind: kindAt(to),
+  })
 }
 
 // --- reads ---

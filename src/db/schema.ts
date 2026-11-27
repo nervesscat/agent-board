@@ -355,6 +355,10 @@ export const ticketEvents = sqliteTable(
     // On stage events: the stage keys it moved from ('' when the ticket was created) and to.
     fromStage: text('from_stage').notNull().default(''),
     toStage: text('to_stage').notNull().default(''),
+    // The kinds of those stages, taken at the move, so a stage deleted later still says what it was ('' on
+    // the events written before this was kept, and when there was no stage to move from).
+    fromKind: text('from_kind').notNull().default(''),
+    toKind: text('to_kind').notNull().default(''),
     // On span_start and handoff: the model and the effort the run is set to (the run's own, see
     // src/server/runReports.ts); '' when none was given.
     model: text().notNull().default(''),

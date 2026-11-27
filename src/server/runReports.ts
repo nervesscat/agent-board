@@ -72,25 +72,26 @@ const byTime = (a: { at: string; id: number }, b: { at: string; id: number }) =>
  */
 function reviewCycleOf(ticket: schema.Ticket, events: schema.TicketEvent[]): (at: string) => number {
   const stages = listStages(ticket.projectId)
-  const kindOfStage = (key: string) => stages.find((s) => s.key === key)?.kind
-  const inReview = (key: string) => ['review', 'approved'].includes(kindOfStage(key) ?? '')
+  // A move keeps the kinds its stages had when it was made; a stage deleted since has no kind now. A move
+  // written before the kinds were kept ('') falls back to the stage's kind in the project's stages.
+  const kindOfMove = (key: string, kind: string) => kind || (stages.find((s) => s.key === key)?.kind ?? '')
   const phases = new Set<string>(reviewPhaseRuns(ticketWorkflow(ticket)).map((p) => p.phase))
   const known = knownKinds(ticket.projectId)
   const reentries: string[] = []
   let sentBack = false
-  // The stage a ticket was in before its current blocked pause, so a move out of the pause can be judged by it.
-  let pausedFrom = ''
+  // The kind of the stage a ticket was in before its current blocked pause, so a move out of the pause is judged by it.
+  let pausedFromKind = ''
   for (const e of [...events].sort(byTime)) {
     if (e.kind === 'stage') {
-      const fromKind = kindOfStage(e.fromStage)
-      const toKind = kindOfStage(e.toStage)
+      const fromKind = kindOfMove(e.fromStage, e.fromKind)
+      const toKind = kindOfMove(e.toStage, e.toKind)
       if (toKind === 'blocked') {
-        if (fromKind !== 'blocked') pausedFrom = e.fromStage
+        if (fromKind !== 'blocked') pausedFromKind = fromKind
         // A pause (a move to blocked) is not a send-back: it keeps the cycle, and a send-back still pending.
         continue
       }
       // Leaving review, directly or from a pause that began in review, sends the ticket back to work.
-      const leftReview = fromKind === 'blocked' ? inReview(pausedFrom) : inReview(e.fromStage)
+      const leftReview = ['review', 'approved'].includes(fromKind === 'blocked' ? pausedFromKind : fromKind)
       if (leftReview && ['open', 'active', 'done', 'cancelled'].includes(toKind ?? '')) sentBack = true
       else if (toKind === 'review' && sentBack) {
         reentries.push(e.at)
@@ -766,15 +767,17 @@ export function missingReviewPhases(ticketId: number): MissingReviewPhase[] {
     else named.add(match)
   }
   const all = [...runs.values(), ...extra]
-  const usable = (r: PhaseRun) => !!r.kind && phases.has(r.kind) && r.round != null
+  const usable = (r: PhaseRun) => !!r.kind && phases.has(r.kind)
+  // A run with no round is round 1, as activity that names no round is.
+  const roundOf = (r: PhaseRun) => r.round ?? 1
   // The ticket's current cycle is the one it is in now, so a re-entry with no runs yet counts every phase missing.
   const current = cycleOf(new Date().toISOString())
-  // The last round is the highest one of the current cycle; a run with no round is not counted.
-  const last = Math.max(0, ...all.filter((r) => usable(r) && r.cycle === current).map((r) => r.round!))
+  // The last round is the highest one of the current cycle.
+  const last = Math.max(0, ...all.filter((r) => usable(r) && r.cycle === current).map(roundOf))
   const round = last || 1
   const counts = new Map<string, number>()
   for (const r of all)
-    if (usable(r) && r.cycle === current && r.round === round)
+    if (usable(r) && r.cycle === current && roundOf(r) === round)
       counts.set(r.kind!, (counts.get(r.kind!) ?? 0) + 1)
   return required.flatMap(({ phase, expected }) => {
     const found = counts.get(phase) ?? 0

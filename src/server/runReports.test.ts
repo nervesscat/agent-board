@@ -21,6 +21,7 @@ let dbm: typeof import('#/db')
 let features: typeof import('./features')
 let needs: typeof import('./needs')
 let missingReviewPhases: typeof import('./runReports').missingReviewPhases
+let stages: typeof import('./stages')
 let work: typeof import('./workTimeline')
 let agentsModule: typeof import('./agents')
 let projectAgents: typeof import('./projectAgents')
@@ -31,6 +32,7 @@ beforeAll(async () => {
   features = await import('./features')
   needs = await import('./needs')
   missingReviewPhases = (await import('./runReports')).missingReviewPhases
+  stages = await import('./stages')
   work = await import('./workTimeline')
   agentsModule = await import('./agents')
   projectAgents = await import('./projectAgents')
@@ -1317,6 +1319,30 @@ describe('the review phases flag', () => {
         { round: 1, phase: 'merge', expected: 1, found: 0 },
       ])
     })
+
+    it('reads a move out of a review stage since deleted as a send-back: the re-entry starts cycle 2', async () => {
+      const pid = newProject()
+      const t = ticketOf(pid)
+      const peer = stages.createStage(pid, { name: 'Peer check', kind: 'review' }, HUMAN)
+      await needs.changeTicket(t.id, { status: peer.key }, HUMAN, { agent: false })
+      await needs.changeTicket(t.id, { status: 'todo' }, HUMAN, { agent: false })
+      stages.deleteStage(pid, peer.id, {}, HUMAN)
+      await needs.changeTicket(t.id, { status: 'in_progress' }, HUMAN, { agent: false })
+      await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
+      // The moves happened 300 seconds ago, so the run written now is after the re-entry.
+      dbm.db
+        .update(dbm.schema.ticketEvents)
+        .set({ at: ago(300) })
+        .where(and(eq(dbm.schema.ticketEvents.ticketId, t.id), eq(dbm.schema.ticketEvents.kind, 'stage')))
+        .run()
+      const written = await tool('write_run_report', {
+        projectId: pid,
+        ticketId: t.id,
+        agent: 'hunt',
+        round: 1,
+      })
+      expect(written).toMatchObject({ round: 1, reviewCycle: 2 })
+    })
   })
 
   it('is empty for a low ticket, a ticket with no timeline activity and a project with no software kind', async () => {
@@ -1348,6 +1374,15 @@ describe('the review phases flag', () => {
       'refute',
       'merge',
     ])
+  })
+
+  it('counts runs with no round as round 1: seven review phase spans with no round are a complete round', async () => {
+    const pid = newProject()
+    const t = ticketOf(pid)
+    ;['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge'].forEach((phase, i) =>
+      closedSpan(pid, t.id, phase, null, 600 - i * 10),
+    )
+    expect((await toReview(t.id)).missingReviewPhases).toEqual([])
   })
 
   it('checks only the last round: an earlier gap is not flagged once the last one is complete', async () => {
