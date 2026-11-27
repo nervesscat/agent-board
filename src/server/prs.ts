@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, gte, inArray, isNotNull, or } from 'drizzle-orm'
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import type { PrCheck } from '#/lib/constants'
@@ -766,11 +766,21 @@ function stampMergeTime(repo: schema.Repo, pr: schema.Pr) {
       db.update(schema.tickets).set({ mergedAt: pr.mergedAt }).where(eq(schema.tickets.id, t.id)).run()
 }
 
+/**
+ * Whether a PR on the branch is still open. A row the queue no longer lists is closed here, but it is still
+ * open on GitHub unless GitHub said it merged or closed (`leftAs`, or a stored merge time): it keeps the branch.
+ */
 function openOnBranch(repoId: number, branch: string) {
   return !!db
     .select({ id: schema.prs.id })
     .from(schema.prs)
-    .where(and(eq(schema.prs.repoId, repoId), eq(schema.prs.headRef, branch), eq(schema.prs.open, true)))
+    .where(
+      and(
+        eq(schema.prs.repoId, repoId),
+        eq(schema.prs.headRef, branch),
+        or(eq(schema.prs.open, true), and(isNull(schema.prs.mergedAt), isNull(schema.prs.leftAs))),
+      ),
+    )
     .get()
 }
 

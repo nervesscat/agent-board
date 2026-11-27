@@ -558,6 +558,24 @@ describe('the merge time', () => {
     goneBy = {}
   })
 
+  it('is not stored when a merged PR is seen in the refresh where the open PR on its branch left the queue, still open', async () => {
+    const pid = newProject()
+    const t = features.createTicket(
+      pid,
+      { title: 'merged while the held PR is outside the lists', status: 'review', branch: 'feat/beside' },
+      HUMAN,
+    )
+    const prs = await import('./prs')
+    found = [ghPr(3, 'feat/beside', null), ghPr(12, 'feat/beside', null)]
+    await prs.refreshPrs(pid)
+    found = [ghPr(3, 'feat/beside', '2026-11-20T10:00:00Z')]
+    goneBy = { 12: { state: 'OPEN', mergedAt: null } }
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBeNull()
+    found = []
+    goneBy = {}
+  })
+
   it.each([
     [5, 6],
     [6, 5],
