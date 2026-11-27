@@ -72,9 +72,7 @@ export function RunReportView({ r }: { r: RunReport }) {
 
       <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
         <div>
-          <dt className="text-xs text-muted-foreground">
-            {runReportDurationLabel(r.durationSource, t)}
-          </dt>
+          <dt className="text-xs text-muted-foreground">{runReportDurationLabel(r.durationSource, t)}</dt>
           <dd className="font-medium">{runReportDuration(r, t)}</dd>
         </div>
         {r.reportedDurationMs !== null && (

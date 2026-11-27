@@ -698,6 +698,51 @@ describe('the hand-off flag', () => {
   })
 })
 
+describe('one key per run, and a span started before its hand-off', () => {
+  it('refuses a second report for a run whichever of its two ids it names: hand-off then span, the flag names only the other run', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'two ids, one run')
+    const handoff = handoffAt(pid, t.id, 'hunt', ago(400))
+    const span = spanBetween(pid, t.id, 'hunt', 1, ago(300), ago(200))
+    // A second span of the same agent and round, with no hand-off of its own, is a run of its own.
+    const second = spanBetween(pid, t.id, 'hunt', 1, ago(150), ago(60))
+    const byHandoff = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: handoff.id,
+      agent: 'hunt',
+      round: 1,
+    })
+    expect(byHandoff.runRef).toBe(span)
+    const bySpan = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: span,
+      agent: 'hunt',
+      round: 1,
+    })
+    expect(bySpan).toEqual({ error: expect.stringContaining(`run ${span} already has a report`) })
+    const moved = await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
+    expect(moved.missingRunReports).toEqual([
+      expect.objectContaining({ agent: 'hunt', round: 1, runs: 2, spans: 2, reports: 1 }),
+    ])
+    await tool('write_run_report', { projectId: pid, ticketId: t.id, runId: second, agent: 'hunt', round: 1 })
+    await needs.changeTicket(t.id, { status: 'in_progress' }, HUMAN, { agent: false })
+    const cleared = await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
+    expect(cleared.missingRunReports).toEqual([])
+  })
+
+  it('pairs a hand-off recorded after its span started with that span, so the run is not flagged twice', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'span first, hand-off after')
+    const span = spanBetween(pid, t.id, 'hunt', 1, ago(300), ago(200))
+    handoffAt(pid, t.id, 'hunt', ago(250))
+    await tool('write_run_report', { projectId: pid, ticketId: t.id, runId: span, agent: 'hunt', round: 1 })
+    const moved = await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
+    expect(moved.missingRunReports).toEqual([])
+  })
+})
+
 describe('the review phases flag', () => {
   const ticketOf = (pid: number, complexity: 'low' | 'mid' | 'high' | 'max' = 'mid') =>
     features.createTicket(pid, { title: 'work', status: 'in_progress', complexity }, HUMAN)
@@ -720,6 +765,32 @@ describe('the review phases flag', () => {
     expect((await call('GET', `/api/tickets/${t.id}`)).body.missingReviewPhases).toEqual(
       moved.missingReviewPhases,
     )
+  })
+
+  it('counts a hunt run with a hand-off and a span once, though it is reported under both ids', async () => {
+    const pid = newProject()
+    const t = ticketOf(pid)
+    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'refute', 'merge'])
+    const handoff = handoffAt(pid, t.id, 'hunt', ago(1000))
+    const span = spanBetween(pid, t.id, 'hunt', 1, ago(900), ago(800))
+    await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: handoff.id,
+      agent: 'hunt',
+      round: 1,
+    })
+    const refused = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: span,
+      agent: 'hunt',
+      round: 1,
+    })
+    expect(refused).toEqual({ error: expect.stringContaining('already has a report') })
+    expect((await toReview(t.id)).missingReviewPhases).toEqual([
+      { round: 1, phase: 'hunt', expected: 2, found: 1 },
+    ])
   })
 
   it('is empty when every phase ran in the last round, a numbered hunt worker counting as a hunt', async () => {
@@ -1725,6 +1796,31 @@ describe('counts, unverified and the reports written before this change', () => 
       })
     },
   )
+
+  it('keeps the counts of a project agent named like a built-in hunt, and checks a hunt-security report without one against the hunt schema', async () => {
+    const pid = newProject()
+    const created = await call('POST', `/api/projects/${pid}/agents`, { name: 'hunt-security' })
+    expect(created.status).toBe(201)
+    const t = newTicket(pid)
+    const own = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'hunt-security',
+      counts: { securityFindings: 2 },
+    })
+    expect(own.counts).toEqual({ securityFindings: 2 })
+    // A project without that agent: the name folds into hunt, whose counts are the hunt schema's only.
+    const plain = newProject()
+    const plainTicket = newTicket(plain)
+    expect(
+      await tool('write_run_report', {
+        projectId: plain,
+        ticketId: plainTicket.id,
+        agent: 'hunt-security',
+        counts: { securityFindings: 2 },
+      }),
+    ).toEqual({ error: expect.stringContaining('counts of hunt have no securityFindings') })
+  })
 
   it('leaves a project agent’s own counts as they are', async () => {
     const pid = newProject()
