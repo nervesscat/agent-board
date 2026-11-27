@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { defineConfig, devices } from '@playwright/test'
 
@@ -26,7 +27,7 @@ const tailscaleEnv = { TAILSCALE_BIN: env.tailscaleBin, FAKE_TAILSCALE_STATE: en
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const TAGS = '(?: @\\S+)*'
 const quarantined: { file: string; title: string }[] = JSON.parse(
-  fs.readFileSync(path.resolve('e2e/quarantine.json'), 'utf8'),
+  fs.readFileSync(fileURLToPath(new URL('e2e/quarantine.json', import.meta.url)), 'utf8'),
 )
 const grepOf = (e: { file: string; title: string }) =>
   [path.posix.relative('e2e', e.file), ...e.title.split(' › ')].map(escapeRegExp).join(`${TAGS} `)

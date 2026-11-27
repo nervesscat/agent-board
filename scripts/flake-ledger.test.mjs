@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -8,6 +9,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { extract, main, quarantineProblems, runsFromDir, tally } from './flake-ledger.mjs'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const SCRIPT = path.join(REPO_ROOT, 'scripts', 'flake-ledger.mjs')
 const made = []
 afterAll(() => made.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })))
 
@@ -117,8 +119,29 @@ describe('extract', () => {
     expect(extract(noSuites, path.join(dir, 'b')).complete).toBe(false)
   })
 
-  it('gives complete: false when the report parses but holds no test results (the run failed before any test ran)', () => {
+  it('gives complete: false when the report parses but records errors (the run failed before any test ran)', () => {
     const dir = scratch('noresults')
+    const results = path.join(dir, 'results.json')
+    const failed = {
+      config: {},
+      suites: [{ title: 'gamma.spec.ts', file: 'gamma.spec.ts', specs: [] }],
+      errors: [{ message: 'global setup failed' }],
+    }
+    fs.writeFileSync(results, JSON.stringify(failed))
+    const out = path.join(dir, 'out')
+    const result = extract(results, out)
+    expect(result.complete).toBe(false)
+    expect(result.problem).toMatch(/global setup failed/)
+    expect(JSON.parse(fs.readFileSync(path.join(out, 'flakes.json'), 'utf8'))).toEqual({
+      complete: false,
+      flaky: [],
+      failed: [],
+      ran: [],
+    })
+  })
+
+  it('gives complete: true with empty lists and no warning when the report has no results and no errors (a run with no tests)', () => {
+    const dir = scratch('notests')
     const results = path.join(dir, 'results.json')
     const empty = {
       config: {},
@@ -128,10 +151,9 @@ describe('extract', () => {
     fs.writeFileSync(results, JSON.stringify(empty))
     const out = path.join(dir, 'out')
     const result = extract(results, out)
-    expect(result.complete).toBe(false)
-    expect(result.problem).toMatch(/holds no test results/)
+    expect(result.problem).toBeNull()
     expect(JSON.parse(fs.readFileSync(path.join(out, 'flakes.json'), 'utf8'))).toEqual({
-      complete: false,
+      complete: true,
       flaky: [],
       failed: [],
       ran: [],
@@ -147,6 +169,21 @@ describe('extract', () => {
     })
     expect(code).toBe(0)
     expect(err.join('\n')).toMatch(/::warning::flake-ledger: no test report/)
+  })
+})
+
+describe('the command line entry', () => {
+  it('runs the script through a symlink in a scratch folder, and writes its output', () => {
+    const dir = scratch('symlink')
+    const link = path.join(dir, 'flake-ledger-link.mjs')
+    fs.symlinkSync(SCRIPT, link)
+    const out = path.join(dir, 'out')
+    const result = spawnSync(process.execPath, [link, 'extract', path.join(dir, 'nope.json'), out], {
+      encoding: 'utf8',
+    })
+    expect(result.status).toBe(0)
+    expect(result.stderr).toMatch(/::warning::flake-ledger: no test report/)
+    expect(JSON.parse(fs.readFileSync(path.join(out, 'flakes.json'), 'utf8')).complete).toBe(false)
   })
 })
 
@@ -338,15 +375,52 @@ describe('quarantine threshold', () => {
     expect(JSON.parse(fs.readFileSync(quarantinePath, 'utf8'))).toEqual(existing)
   })
 
+  it('skips a candidate whose file is gone and writes the others, with exit 0; the dry run says the same', () => {
+    const dir = scratch('gone')
+    const flakes = [
+      { file: 'e2e/gone.spec.ts', title: 'gone flake' },
+      { file: 'e2e/alpha.spec.ts', title: 'alpha flake' },
+    ]
+    for (let id = 1; id <= 3; id += 1) {
+      const folder = path.join(dir, String(id))
+      fs.mkdirSync(folder)
+      fs.writeFileSync(
+        path.join(folder, 'flakes.json'),
+        JSON.stringify({ complete: true, flaky: flakes, failed: [] }),
+      )
+    }
+    const repo = fakeRepo([])
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const dry = run(['quarantine', '--from', dir], { repoRoot: repo, quarantinePath })
+    expect(dry.code).toBe(0)
+    expect(dry.out).toMatch(/not added: e2e\/gone\.spec\.ts: gone flake \(its file is gone\)/)
+    expect(dry.out).toMatch(/would add: e2e\/alpha\.spec\.ts: alpha flake/)
+    expect(dry.out).not.toMatch(/would add: e2e\/gone/)
+    expect(fs.readFileSync(quarantinePath, 'utf8')).toBe('[]\n')
+
+    const { code, out } = run(['quarantine', '--from', dir, '--write'], { repoRoot: repo, quarantinePath })
+    expect(code).toBe(0)
+    expect(out).toMatch(/not added: e2e\/gone\.spec\.ts/)
+    expect(JSON.parse(fs.readFileSync(quarantinePath, 'utf8')).map((e) => e.title)).toEqual(['alpha flake'])
+  })
+
   it('refuses to write a list that would be invalid, and leaves the file as it was', () => {
     const dir = windowFixture()
-    const repo = fakeRepo([])
-    fs.rmSync(path.join(repo, 'e2e', 'alpha.spec.ts'))
+    const stale = {
+      file: 'e2e/gone.spec.ts',
+      title: 'an old entry',
+      added: '2026-11-01',
+      flakes: 3,
+      runs: 20,
+      note: 'x',
+    }
+    const repo = fakeRepo([stale])
     const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const before = fs.readFileSync(quarantinePath, 'utf8')
     const { code, err } = run(['quarantine', '--from', dir, '--write'], { repoRoot: repo, quarantinePath })
     expect(code).toBe(1)
     expect(err).toMatch(/nothing written/)
-    expect(fs.readFileSync(quarantinePath, 'utf8')).toBe('[]\n')
+    expect(fs.readFileSync(quarantinePath, 'utf8')).toBe(before)
   })
 })
 
@@ -376,6 +450,18 @@ describe('quarantine file', () => {
     const noNote = entry()
     delete noNote.note
     expect(quarantineProblems([noNote], repo).join('\n')).toMatch(/no note/)
+    expect(quarantineProblems([entry()], repo)).toEqual([])
+  })
+
+  it('flags a file outside e2e/: a ".." segment, even when it exists, or an absolute path', () => {
+    const repo = fakeRepo([])
+    fs.writeFileSync(path.join(repo, 'package.json'), '{}')
+    expect(quarantineProblems([entry({ file: 'e2e/../package.json' })], repo).join('\n')).toMatch(
+      /not a file under e2e\//,
+    )
+    expect(
+      quarantineProblems([entry({ file: path.join(repo, 'e2e', 'alpha.spec.ts') })], repo).join('\n'),
+    ).toMatch(/not a file under e2e\//)
     expect(quarantineProblems([entry()], repo)).toEqual([])
   })
 })

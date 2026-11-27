@@ -10,8 +10,10 @@
 // - extract reads one run's Playwright JSON report and writes <out-dir>/flakes.json:
 //   { complete, flaky: [{ file, title }], failed: [{ file, title }], ran: [{ file, title }] }. ran lists
 //   every test that has a result in the run (all but the skipped ones), so a test in none of the three
-//   lists did not run. A report that is missing or cut short (the run ended before the report was written)
-//   gives complete: false and empty lists, with a warning; the command exits 0 either way.
+//   lists did not run. A report that is missing, cut short (the run ended before the report was written)
+//   or records errors (Playwright's errors: global setup or config failures, a run that ended before any
+//   test ran) gives complete: false and empty lists, with a warning; the command exits 0 either way.
+//   A report with no errors is complete even when it holds no test results (a run with no tests).
 // - ledger and quarantine read the last M completed `ci.yml` runs (default 20): each run's e2e-flakes
 //   artifact (the check job) and e2e-quarantine-flakes artifact (the quarantine job), through `gh`, which
 //   is only read here: `gh repo view`, `gh run list` and `gh run download`. --from <dir> reads a folder of
@@ -79,13 +81,6 @@ export function flakesFromReport(report) {
   return { flaky: sorted(flaky), failed: sorted(failed), ran: sorted(ran) }
 }
 
-/** Whether a report has a test result in its suite tree: a spec with at least one test. */
-function hasTestResults(report) {
-  const inSuite = (suite) =>
-    (suite.specs ?? []).some((spec) => (spec.tests ?? []).length > 0) || (suite.suites ?? []).some(inSuite)
-  return (report.suites ?? []).some(inSuite)
-}
-
 /** Writes <out-dir>/flakes.json for one results file. Returns the result and a problem, if the file was unusable. */
 export function extract(resultsPath, outDir) {
   let result
@@ -96,10 +91,11 @@ export function extract(resultsPath, outDir) {
     try {
       const report = JSON.parse(fs.readFileSync(resultsPath, 'utf8'))
       if (!Array.isArray(report?.suites)) throw new Error('it has no suites list')
-      if (hasTestResults(report)) {
-        result = { complete: true, ...flakesFromReport(report) }
+      if (Array.isArray(report.errors) && report.errors.length > 0) {
+        const first = report.errors[0]?.message ?? 'no message'
+        problem = `the test report at ${resultsPath} records ${report.errors.length} error(s) (first: ${String(first).split('\n')[0]}): the run did not finish, so its flakes are unknown`
       } else {
-        problem = `the test report at ${resultsPath} holds no test results (the run may have ended before any test ran): its flakes are unknown`
+        result = { complete: true, ...flakesFromReport(report) }
       }
     } catch (err) {
       problem = `the test report at ${resultsPath} cannot be read (${err instanceof Error ? err.message : err}): its flakes are unknown`
@@ -221,6 +217,17 @@ export function quarantineCandidates(rows, flakesMin) {
   return rows.filter((row) => row.flaky >= flakesMin && !row.quarantined)
 }
 
+/** Whether a file is an existing file under e2e/, named as a normalized relative path (no `..`, not absolute). */
+function isTestFile(file, repoRoot) {
+  return (
+    typeof file === 'string' &&
+    file.startsWith(`${TEST_DIR}/`) &&
+    path.posix.normalize(file) === file &&
+    !file.split('/').includes('..') &&
+    fs.existsSync(path.join(repoRoot, file))
+  )
+}
+
 /** The problems with a quarantine list: its shape, every file under e2e/, and no test listed twice. */
 export function quarantineProblems(list, repoRoot) {
   if (!Array.isArray(list)) return ['the list is not an array']
@@ -234,11 +241,7 @@ export function quarantineProblems(list, repoRoot) {
     }
     for (const field of QUARANTINE_FIELDS) if (!(field in entry)) problems.push(`${name}: no ${field}`)
     const { file, title, added, flakes, runs, note } = entry
-    if (
-      typeof file !== 'string' ||
-      !file.startsWith(`${TEST_DIR}/`) ||
-      !fs.existsSync(path.join(repoRoot, file))
-    )
+    if (!isTestFile(file, repoRoot))
       problems.push(`${name}: file ${JSON.stringify(file)} is not a file under ${TEST_DIR}/`)
     if (typeof title !== 'string' || title === '') problems.push(`${name}: title is not a non-empty string`)
     if (typeof added !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(added))
@@ -316,12 +319,15 @@ function cmdQuarantine(values, io, quarantineList, quarantinePath) {
   const N = positiveInt(values.flakes, '--flakes', DEFAULT_FLAKES)
   const runs = loadRuns(values, M, io)
   const candidates = quarantineCandidates(tally(runs, quarantineList), N)
-  if (candidates.length === 0) {
+  const gone = candidates.filter((row) => !fs.existsSync(path.join(io.repoRoot, row.file)))
+  for (const row of gone) io.out(`not added: ${row.file}: ${row.title} (its file is gone)`)
+  const present = candidates.filter((row) => !gone.includes(row))
+  if (present.length === 0) {
     io.out(`no test flaked in ${N} or more of the last ${runs.length} runs that is not quarantined yet`)
     return 0
   }
   const withReport = runs.filter(withData).length
-  const added = candidates.map((row) => ({
+  const added = present.map((row) => ({
     file: row.file,
     title: row.title,
     added: io.now().toISOString().slice(0, 10),
@@ -396,6 +402,16 @@ export function main(argv, io = {}) {
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+/** Whether this file is the script node was started with, by its real path (a symlink to it counts). */
+function isEntryPoint() {
+  if (!process.argv[1]) return false
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
+
+if (isEntryPoint()) {
   process.exitCode = main(process.argv.slice(2))
 }

@@ -25,7 +25,7 @@ node scripts/flake-ledger.mjs ledger --runs 50  # a longer window
 Each line shows a test with how many runs it was flaky in, how many it failed in outright, how many runs
 it was flaky or failed in (its `runs` column: a run counts once, if the test was flaky or failed in it, and
 only runs with data count), and whether it is quarantined. The window line says how many runs had an artifact: a run
-from before this change has none, and a run whose report was cut short (its time limit) counts as no data.
+from before this change has none, and a run whose report was cut short or records errors (it did not finish) counts as no data.
 The command only reads GitHub, through `gh` (`gh repo view`, `gh run list`, `gh run download`). `--from <dir>`
 reads a folder of downloaded run folders instead, and `--repo owner/name` names the repository.
 
@@ -65,7 +65,8 @@ node scripts/flake-ledger.mjs quarantine --write    # adds them to e2e/quarantin
 ```
 
 A test is added when it was flaky in 3 of the last 20 runs (`--flakes N` and `--runs M` change that). A
-test that failed outright never counts, and a test already in the list is not added twice. Adding is a
+test that failed outright never counts, and a test already in the list is not added twice. A candidate
+whose file is no longer under `e2e/` is skipped, with a line saying its file is gone; the others are added. Adding is a
 change to the repository: commit it in a pull request like any other.
 
 The tests in the list are excluded from the `e2e` and `board-runs` projects of `playwright.config.ts`, and
@@ -79,7 +80,7 @@ needs it: `check`, `desktop` and `desktop-linux` do not change.
 
 - Its step summary lists each quarantined test and what this run saw of it: passed, flaky, failed, not run
   in this run (no test in the run matches the entry: a deleted or renamed test), or not known when the run
-  did not finish. With an empty list it says "No quarantined tests."
+  did not finish (its report is missing, cut short or records errors). With an empty list it says "No quarantined tests."
 - A red `e2e-quarantine` job means a quarantined test failed (or the job itself broke). It is a signal to
   look at the test, not a block: the pull request can still merge on `check`.
 - Its flakes are in the `e2e-quarantine-flakes` artifact, which the ledger reads too.
