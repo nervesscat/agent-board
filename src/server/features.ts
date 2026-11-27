@@ -33,7 +33,14 @@ import {
 } from './managedPreview'
 import { previewState, previewUrl, type PreviewState } from './preview'
 import { cancelSupersededPrTickets, prTicketStage } from './prTickets'
-import { prForTicket, prStatus, refreshPrsInBackground, stampLinkedMerges, withMergeCheck } from './prs'
+import {
+  prForTicket,
+  prStatus,
+  refreshPrsInBackground,
+  relinkMergeTime,
+  stampLinkedMerges,
+  withMergeCheck,
+} from './prs'
 import { NO_PUSH, pushStates } from './push'
 import {
   addRepoDirect,
@@ -921,7 +928,7 @@ export function updateTicket(
     syncPrimaryRow(row)
   if (repos) writeOtherRepos(id, repos)
   if (repos || patch.prNumber !== undefined || patch.repoId !== undefined || patch.branch !== undefined)
-    stampLinkedMerges(row)
+    relinkMergeTime(row)
   const reposAfter = ticketRepoList(row)
   const names = (list: typeof reposAfter) => list.map((r) => r.name).join(', ')
   if (names(reposAfter) !== names(reposBefore)) changes.push(`repos → ${names(reposAfter)}`)
@@ -1240,7 +1247,11 @@ export function setVerdict(id: number, verdict: Verdict, actor: string, opts: { 
     .where(eq(schema.tickets.id, id))
     .returning()
     .get()!
-  noteStageMove(id, t.status, row.status, { by: actor, how: 'verdict' })
+  const moved = noteStageMove(id, t.status, row.status, { by: actor, how: 'verdict' })
+  // The human's take-back into work is a send-back, as the same move by PATCH is (updateTicket). Only the
+  // human's approval route reaches here, so the actor is the human.
+  if (verdict === null && row.status !== t.status && isSendBack(stages, t.status, row.status))
+    recordSendBack(row, { eventId: moved?.id ?? null, from: t.status, to: row.status, by: actor })
   if (row.status !== t.status) stopIfClosed(row, stages, actor)
   const what = `ticket #${id} ${t.title}`
   logActivity({

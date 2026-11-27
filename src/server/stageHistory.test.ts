@@ -347,6 +347,28 @@ describe('the human’s send-backs', () => {
     expect(history.sendBacksOf(boards.id)).toEqual([])
   })
 
+  it('a human’s take-back of an approval into work is a send-back, as the same move by PATCH is', async () => {
+    const pid = newProject()
+    const viaPut = features.createTicket(pid, { title: 'taken back by PUT', status: 'review' }, AGENT)
+    features.setVerdict(viaPut.id, 'approved', HUMAN)
+    const put = await call('PUT', `/api/tickets/${viaPut.id}/approval`, { verdict: null, reopenTo: 'todo' })
+    expect(put.status).toBe(200)
+    expect(put.body).toMatchObject({ status: 'todo' })
+    const viaPatch = features.createTicket(pid, { title: 'taken back by PATCH', status: 'review' }, AGENT)
+    await call('PATCH', `/api/tickets/${viaPatch.id}`, { status: 'approved' })
+    await call('PATCH', `/api/tickets/${viaPatch.id}`, { status: 'todo' })
+
+    for (const [t, how] of [
+      [viaPut, 'verdict'],
+      [viaPatch, 'drag'],
+    ] as const) {
+      const view = await tool('get_ticket', { ticketId: t.id })
+      expect(view.sendBackCount).toBe(1)
+      expect(view.sendBacks.map((b: any) => [b.from, b.to, b.by])).toEqual([['approved', 'todo', HUMAN]])
+      expect(last(t.id)).toEqual(['approved', 'todo', HUMAN, how])
+    }
+  })
+
   it('carries an optional reason, given with the move or set afterwards; any other value is a 400', async () => {
     const pid = newProject()
     const t = features.createTicket(pid, { title: 'reasons', status: 'review' }, AGENT)
@@ -737,6 +759,40 @@ describe('the merge time', () => {
     expect(row(t.id).mergedAt).toBe(newMerged)
     found = []
   })
+
+  it('is cleared when a PR number relinks from a merged PR to an open one', async () => {
+    const pid = newProject()
+    const prs = await import('./prs')
+    const mergedAt = '2026-10-05T10:00:00Z'
+    found = [ghPr(3, 'feat/swap', mergedAt), ghPr(12, 'feat/swap', null)]
+    await prs.refreshPrs(pid)
+    const t = features.createTicket(
+      pid,
+      { title: 'relinked to an open PR', status: 'review', prNumber: 3 },
+      HUMAN,
+    )
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    features.updateTicket(t.id, { prNumber: 12 }, HUMAN)
+    expect(row(t.id).mergedAt).toBeNull()
+    found = []
+  })
+
+  it('is cleared when a branch relinks from a merged branch to one with an open PR', async () => {
+    const pid = newProject()
+    const prs = await import('./prs')
+    const mergedAt = '2026-10-05T10:00:00Z'
+    found = [ghPr(3, 'feat/merged-b', mergedAt), ghPr(12, 'feat/open-b', null)]
+    await prs.refreshPrs(pid)
+    const t = features.createTicket(
+      pid,
+      { title: 'relinked by branch', status: 'review', branch: 'feat/merged-b' },
+      HUMAN,
+    )
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    features.updateTicket(t.id, { branch: 'feat/open-b' }, HUMAN)
+    expect(row(t.id).mergedAt).toBeNull()
+    found = []
+  })
 })
 
 describe('the branch link: every case of the rule', () => {
@@ -877,6 +933,32 @@ describe('the branch link: every case of the rule', () => {
     await prs.refreshPrs(pid)
     expect(row(t.id).mergedAt).toBeNull()
     found = []
+  })
+
+  it('a held PR that GitHub later reports closed releases its branch, so a merge on it stamps the ticket', async () => {
+    const pid = newProject()
+    const t = features.createTicket(
+      pid,
+      { title: 'held, then closed, then the branch merges', status: 'review', branch: 'feat/c3' },
+      HUMAN,
+    )
+    const prs = await import('./prs')
+    found = [ghPr(12, 'feat/c3', null)]
+    await prs.refreshPrs(pid)
+    // Dropped from the lists while GitHub still reports it open: it holds the branch.
+    found = []
+    goneBy = { 12: { state: 'OPEN', mergedAt: null } }
+    await prs.refreshPrs(pid)
+    // Later GitHub says it was closed unmerged: the held row is asked again, so the branch is released.
+    goneBy = { 12: { state: 'CLOSED', mergedAt: null } }
+    await prs.refreshPrs(pid)
+    // Another PR on the branch merges: the ticket takes its merge time.
+    goneBy = {}
+    found = [ghPr(3, 'feat/c3', '2026-10-05T10:00:00Z')]
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBe('2026-10-05T10:00:00Z')
+    found = []
+    goneBy = {}
   })
 })
 
