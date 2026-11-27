@@ -1463,6 +1463,7 @@
     "briefedBy": "encargado por <actor />",
     "duration": "Duración",
     "durationMeasured": "Duración (medida)",
+    "durationSelf": "Duración (informada por el agente)",
     "ownEstimate": "Su propia estimación",
     "difficulty": "Dificultad",
     "started": "Inicio",

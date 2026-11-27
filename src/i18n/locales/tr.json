@@ -1463,6 +1463,7 @@
     "briefedBy": "görevi veren: <actor />",
     "duration": "Süre",
     "durationMeasured": "Süre (ölçülen)",
+    "durationSelf": "Süre (kendi bildirdiği)",
     "ownEstimate": "Kendi tahmini",
     "difficulty": "Zorluk",
     "started": "Başladı",

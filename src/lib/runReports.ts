@@ -61,9 +61,10 @@ export const RUN_REPORT_TIME_KEYS = ['readingMs', 'runningMs', 'waitingMs', 'wri
 
 /**
  * How a run's duration was obtained: measured on the work timeline, or unknown (a report without a run
- * keeps the agent's own figure only as reportedDurationMs, never as the duration).
+ * keeps the agent's own figure only as reportedDurationMs, never as the duration). `self` is the source
+ * rows written before `unknown` carry: the agent's own figure, which new reports never store.
  */
-export type RunReportDurationSource = 'measured' | 'unknown'
+export type RunReportDurationSource = 'measured' | 'self' | 'unknown'
 
 /** What every template's report carries as prose, whatever the agent. */
 export const RUN_REPORT_SECTIONS = [
@@ -127,6 +128,14 @@ export const runReportSectionLabel = (key: string, t: TFunction = shared.t): str
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/[-_]/g, ' ')
     .replace(/^./, (c) => c.toUpperCase())
+
+/** The label of a run's duration: measured, self-reported (legacy rows only), or plain. */
+export const runReportDurationLabel = (source: RunReportDurationSource, t: TFunction = shared.t): string =>
+  source === 'measured'
+    ? t('runReport.durationMeasured')
+    : source === 'self'
+      ? t('runReport.durationSelf')
+      : t('runReport.duration')
 
 /** The sections a report of this agent should carry: the common ones, then its own. */
 export function sectionsForAgent(agent: string): string[] {

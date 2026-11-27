@@ -1463,6 +1463,7 @@
     "briefedBy": "<actor /> कडून ब्रीफ",
     "duration": "कालावधी",
     "durationMeasured": "कालावधी (मोजलेला)",
+    "durationSelf": "कालावधी (स्वतः कळवलेला)",
     "ownEstimate": "त्याचा स्वतःचा अंदाज",
     "difficulty": "अवघडपणा",
     "started": "सुरू",

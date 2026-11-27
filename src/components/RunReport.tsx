@@ -11,6 +11,7 @@ import {
   RUN_REPORT_SECTIONS,
   RUN_REPORT_TIME_KEYS,
   type RunReport,
+  runReportDurationLabel,
   runReportSectionLabel,
   sectionsForAgent,
 } from '#/lib/runReports'
@@ -72,7 +73,7 @@ export function RunReportView({ r }: { r: RunReport }) {
       <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
         <div>
           <dt className="text-xs text-muted-foreground">
-            {r.durationSource === 'measured' ? t('runReport.durationMeasured') : t('runReport.duration')}
+            {runReportDurationLabel(r.durationSource, t)}
           </dt>
           <dd className="font-medium">{runReportDuration(r, t)}</dd>
         </div>

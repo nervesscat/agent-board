@@ -1463,6 +1463,7 @@
     "briefedBy": "briefing de <actor />",
     "duration": "Duração",
     "durationMeasured": "Duração (medida)",
+    "durationSelf": "Duração (informada)",
     "ownEstimate": "Estimativa própria",
     "difficulty": "Dificuldade",
     "started": "Início",
