@@ -14,6 +14,7 @@
 - Refutation: blinded (separate agent) | inline (no blinding)
 - Plan: <the phases that ran> (from the phases= argument | the ticket's workflow | no workflow: the six standard phases)
 - Hunts: <how many ran: two for the standard plan> (independent)
+- Round ended: <ISO time of the round's last review phase span, or review.md's mtime>
 
 ## Confirmed findings
 
@@ -24,12 +25,16 @@
 - Repro: <command or steps>
 - Suggested fix: <one line, optional>
 - Stability: both hunts | one hunt (deep mode)
+- Patch: `patches/<file>.patch` | none: <reason>
+- Fix pass: pending (applied as proposed | adapted | written anew | discarded, with why: the builder's run report)
 
 ## Plausible findings (traced, not reproduced)
 
 ### P1: <claim> (<severity>)
 - Location, Scenario, Evidence as above
 - Uncertain step: <which step in the trace could not be executed>
+- Patch: `patches/<file>.patch` | none: <reason>
+- Fix pass: pending (applied as proposed | adapted | written anew | discarded, with why: the builder's run report)
 
 ## Verification of acceptance criteria
 

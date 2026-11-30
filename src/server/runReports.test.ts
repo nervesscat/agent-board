@@ -217,7 +217,7 @@ describe('storing a run report', () => {
       difficulty: 4,
       unverified: ['the flaky test was not rerun'],
       steps: [{ name: 'read the diff', done: true, note: '' }],
-      counts: { candidates: 3, dropped: 0, kept: 3 },
+      counts: { candidates: 3, dropped: 0, kept: 3, patchesWritten: 3, patchNone: 0 },
       sections: { brief: 'The brief had the spec but no runbook.', problems: 'one flaky test' },
     })
     expect(written.id).toEqual(expect.any(Number))
@@ -231,7 +231,7 @@ describe('storing a run report', () => {
       difficulty: 4,
       confidence: null,
       unverified: ['the flaky test was not rerun'],
-      counts: { candidates: 3, dropped: 0, kept: 3 },
+      counts: { candidates: 3, dropped: 0, kept: 3, patchesWritten: 3, patchNone: 0 },
       model: '',
       effort: '',
       reviewCycle: 1,
@@ -373,7 +373,15 @@ describe('storing a run report', () => {
         { name: 'read the code around the change', done: true, note: '' },
         { name: 'write the e2e spec', done: false, note: 'no page to drive' },
       ],
-      counts: { criteria: 14, findingsFixed: 0, tests: 6 },
+      counts: {
+        criteria: 14,
+        findingsFixed: 0,
+        tests: 6,
+        appliedAsProposed: 0,
+        adapted: 0,
+        writtenAnew: 0,
+        discarded: 0,
+      },
       sections: { brief: 'Enough.', problems: 'none' },
     })
     expect(row.time).toEqual({
