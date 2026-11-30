@@ -837,6 +837,8 @@ export const ticketResumes = sqliteTable(
     model: text().notNull().default(''),
     effort: text().notNull().default(''),
     choice: text().notNull().default(''),
+    // The agent session this run resumed (the CLI's own id), '' when it started fresh.
+    session: text().notNull().default(''),
     exitCode: integer('exit_code'),
     // Why it was skipped or failed, or what is unknown about how it ended.
     reason: text().notNull().default(''),
