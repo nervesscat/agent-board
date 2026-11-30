@@ -79,16 +79,45 @@ function claudeRecordDirs(folder: string, env: NodeJS.ProcessEnv, home: string):
     .map((e) => path.join(root, e.name))
 }
 
-/** The largest record whose text is searched for the question: a longer one is not a card's conversation here. */
-const QUESTION_SCAN_MAX = 64 * 1024 * 1024
+/** The question scan reads each record's first bytes only, at most this many (a longer record is searched in its head). */
+const QUESTION_READ_MAX = 4 * 1024 * 1024
 
-/** Whether a record's text contains the needle (false when it is too large or cannot be read). */
-function holds(file: string, needle: string): boolean {
+/** The question scan reads at most this many bytes in all for one lookup; the records after that are not searched. */
+const QUESTION_READ_TOTAL = 16 * 1024 * 1024
+
+/**
+ * Whether a record's head contains the needle. The read counts against the lookup's budget (`left`, in bytes); with
+ * no budget left the record is not read and does not match. An unreadable record does not match.
+ */
+function holdsInHead(file: string, needle: string, budget: { left: number }): boolean {
+  if (budget.left <= 0) return false
+  let fd: number | undefined
   try {
-    if (fs.statSync(file).size > QUESTION_SCAN_MAX) return false
-    return fs.readFileSync(file, 'utf8').includes(needle)
+    fd = fs.openSync(file, 'r')
+    const want = Math.min(QUESTION_READ_MAX, fs.fstatSync(fd).size, budget.left)
+    const buf = Buffer.alloc(want)
+    const n = fs.readSync(fd, buf, 0, want, 0)
+    budget.left -= want
+    return buf.subarray(0, n).toString('utf8').includes(needle)
   } catch {
     return false
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd)
+  }
+}
+
+/** The first `bytes` of a file as text, or null when it cannot be read. */
+function headText(file: string, bytes: number): string | null {
+  let fd: number | undefined
+  try {
+    fd = fs.openSync(file, 'r')
+    const buf = Buffer.alloc(bytes)
+    const n = fs.readSync(fd, buf, 0, bytes, 0)
+    return buf.subarray(0, n).toString('utf8')
+  } catch {
+    return null
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd)
   }
 }
 
@@ -200,15 +229,25 @@ export function lookupSession(template: TemplateId, opts: LookupOptions): Sessio
   if (template === 'claude-code') {
     const uuid = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/i
     const files = claudeRecordDirs(opts.folder, env, home).flatMap((dir) => filesIn(dir, uuid))
+    let pool = files.filter((f) => f.mtimeMs >= opts.since)
+    // A folder name longer than the CLI's limit shares its record folder's prefix with other folders: a record
+    // is this folder's only when its head names the folder's own path (as the CLI writes it, a JSON string).
+    if (claudeFolderName(opts.folder).length > CLAUDE_NAME_MAX) {
+      const own = JSON.stringify(path.resolve(opts.folder))
+      pool = pool.filter((f) => headText(f.file, FIRST_LINE_MAX)?.includes(own) === true)
+    }
     // Reading (the card's own agent): several records written since the card can be one worktree's conversations,
     // and the one the asking agent wrote holds its ask_decision call, so the record that contains the card's
     // question is the one resumed, even when another record is newer. Only when none contains it is the newest
-    // record taken, as before. The question is searched as the JSON string the record holds it in.
-    let pool = files.filter((f) => f.mtimeMs >= opts.since)
+    // record taken, as before. The question is searched as the JSON string the record holds it in. One record
+    // alone is the answer: nothing is read for it. Several are searched newest first, and the first that holds
+    // the question wins.
     if (opts.question && pool.length > 1) {
       const needle = JSON.stringify(opts.question).slice(1, -1)
-      const asked = pool.filter((f) => holds(f.file, needle))
-      if (asked.length > 0) pool = asked
+      const budget = { left: QUESTION_READ_TOTAL }
+      const newestFirst = [...pool].sort((a, b) => b.mtimeMs - a.mtimeMs)
+      const asked = newestFirst.find((f) => holdsInHead(f.file, needle, budget))
+      if (asked) pool = [asked]
     }
     const found = newest(pool, opts.since)
     if (!found) return { ok: false, why: NO_RECORD }

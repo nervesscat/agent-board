@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { claudeProjectDir, lookupSession } from './resumeSession'
 
@@ -120,7 +120,7 @@ describe('resume session: the Claude Code record', () => {
     const name = claudeProjectDir(long, env, root).split(path.sep).pop()!
     const dir = path.join(env.CLAUDE_CONFIG_DIR!, 'projects', `${name.slice(0, 200)}-abc123`)
     fs.mkdirSync(dir, { recursive: true })
-    fs.writeFileSync(path.join(dir, `${ID}.jsonl`), `${JSON.stringify({ sessionId: ID })}\n`)
+    fs.writeFileSync(path.join(dir, `${ID}.jsonl`), `${JSON.stringify({ sessionId: ID, cwd: long })}\n`)
     fs.utimesSync(path.join(dir, `${ID}.jsonl`), new Date(now - 60_000), new Date(now - 60_000))
     expect(lookupSession('claude-code', { ...opts(now - 120_000, now), folder: long })).toEqual({
       ok: true,
@@ -140,6 +140,113 @@ describe('resume session: the Claude Code record', () => {
       ok: false,
       why: 'no record',
     })
+  })
+
+  it('for a folder name over 200 characters, refuses a record of a sibling folder with the same 200-character prefix', () => {
+    const now = Date.now()
+    const mine = `/${'q'.repeat(219)}/ticket-a` // 230 characters: its name is cut to 200 and a hash is added
+    const sibling = `/${'q'.repeat(219)}/ticket-b`
+    const name = claudeProjectDir(mine, env, root).split(path.sep).pop()!
+    const dir = path.join(env.CLAUDE_CONFIG_DIR!, 'projects', `${name.slice(0, 200)}-0badc0de`)
+    fs.mkdirSync(dir, { recursive: true })
+    const file = path.join(dir, `${ID}.jsonl`)
+    fs.writeFileSync(file, `${JSON.stringify({ sessionId: ID, cwd: sibling })}\n`)
+    fs.utimesSync(file, new Date(now - 1000), new Date(now - 1000))
+    expect(lookupSession('claude-code', { ...opts(now - 120_000, now), folder: mine })).toEqual({
+      ok: false,
+      why: 'no record',
+    })
+  })
+
+  it('for a folder name over 200 characters, takes its own record (naming its path) and not a newer sibling record', () => {
+    const now = Date.now()
+    const mine = `/${'q'.repeat(219)}/ticket-a`
+    const sibling = `/${'q'.repeat(219)}/ticket-b`
+    const name = claudeProjectDir(mine, env, root).split(path.sep).pop()!
+    const base = path.join(env.CLAUDE_CONFIG_DIR!, 'projects')
+    const mineDir = path.join(base, `${name.slice(0, 200)}-0badc0de`)
+    const siblingDir = path.join(base, `${name.slice(0, 200)}-facefeed`)
+    fs.mkdirSync(mineDir, { recursive: true })
+    fs.mkdirSync(siblingDir, { recursive: true })
+    const mineFile = path.join(mineDir, `${ID}.jsonl`)
+    const siblingFile = path.join(siblingDir, `${OTHER}.jsonl`)
+    fs.writeFileSync(mineFile, `${JSON.stringify({ sessionId: ID, cwd: mine })}\n`)
+    fs.writeFileSync(siblingFile, `${JSON.stringify({ sessionId: OTHER, cwd: sibling })}\n`)
+    fs.utimesSync(mineFile, new Date(now - 60_000), new Date(now - 60_000))
+    fs.utimesSync(siblingFile, new Date(now - 1000), new Date(now - 1000))
+    expect(lookupSession('claude-code', { ...opts(now - 120_000, now), folder: mine })).toEqual({
+      ok: true,
+      id: ID,
+      mtimeMs: expect.any(Number),
+    })
+  })
+
+  it("with one record since the card, the question is not searched: only that record's first line is read", () => {
+    const now = Date.now()
+    writeClaudeRecord(ID, ID, new Date(now - 60_000))
+    const spy = vi.spyOn(fs, 'readSync')
+    try {
+      expect(
+        lookupSession('claude-code', { ...opts(now - 120_000, now), question: 'Not searched for' }),
+      ).toEqual({ ok: true, id: ID, mtimeMs: expect.any(Number) })
+      expect(spy).toHaveBeenCalledTimes(1)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('with several records, the newest one that contains the question wins', () => {
+    const now = Date.now()
+    const question = 'Which repo?'
+    const body = `${JSON.stringify({ type: 'assistant', text: question })}\n`
+    const oldest = path.join(projectDir, `${ID}.jsonl`)
+    const middle = path.join(projectDir, `${OTHER}.jsonl`)
+    fs.mkdirSync(projectDir, { recursive: true })
+    fs.writeFileSync(oldest, `${JSON.stringify({ sessionId: ID })}\n${body}`)
+    fs.writeFileSync(middle, `${JSON.stringify({ sessionId: OTHER })}\n${body}`)
+    fs.utimesSync(oldest, new Date(now - 90_000), new Date(now - 90_000))
+    fs.utimesSync(middle, new Date(now - 60_000), new Date(now - 60_000))
+    writeClaudeRecord(
+      '4c5d6e7f-8a9b-4c0d-8e1f-2a3b4c5d6e7f',
+      '4c5d6e7f-8a9b-4c0d-8e1f-2a3b4c5d6e7f',
+      new Date(now - 10_000),
+    )
+    expect(lookupSession('claude-code', { ...opts(now - 120_000, now), question })).toEqual({
+      ok: true,
+      id: OTHER,
+      mtimeMs: expect.any(Number),
+    })
+  })
+
+  it('reads at most 4 MB of a record and 16 MB in all for one lookup, so the oldest of five large records is not reached', () => {
+    const MB = 1024 * 1024
+    const now = Date.now()
+    const question = 'The question in the oldest'
+    const ids = [
+      ID,
+      OTHER,
+      '4c5d6e7f-8a9b-4c0d-8e1f-2a3b4c5d6e7f',
+      '5d6e7f8a-9b0c-4d1e-8f2a-3b4c5d6e7f80',
+      '6e7f8a9b-0c1d-4e2f-8a3b-4c5d6e7f8091',
+    ]
+    fs.mkdirSync(projectDir, { recursive: true })
+    ids.forEach((id, i) => {
+      const head = `${JSON.stringify({ sessionId: id })}\n${i === 0 ? `${JSON.stringify({ text: question })}\n` : ''}`
+      const file = path.join(projectDir, `${id}.jsonl`)
+      fs.writeFileSync(file, head + 'x'.repeat(5 * MB))
+      fs.utimesSync(file, new Date(now - (60 - i) * 1000), new Date(now - (60 - i) * 1000))
+    })
+    const spy = vi.spyOn(fs, 'readSync')
+    try {
+      const r = lookupSession('claude-code', { ...opts(now - 120_000, now), question })
+      // The newest record is taken: the budget ends the search before the oldest (where the question is) is read.
+      expect(r).toEqual({ ok: true, id: ids[4], mtimeMs: expect.any(Number) })
+      const lengths = spy.mock.calls.map((c) => (c as unknown[])[3] as number)
+      expect(Math.max(...lengths)).toBeLessThanOrEqual(4 * MB)
+      expect(lengths.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(16 * MB + 65_536)
+    } finally {
+      spy.mockRestore()
+    }
   })
 
   it('takes the record that contains the card question when a newer record does not', () => {
