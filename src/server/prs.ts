@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, gte, inArray, or } from 'drizzle-orm'
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import type { PrCheck } from '#/lib/constants'
@@ -27,7 +27,7 @@ import {
   prTicketOf,
   type PrTicketStatus,
 } from './prTickets'
-import { listRepos, ticketRepo } from './repos'
+import { getRepo, listRepos, ticketRepo } from './repos'
 import { ticketRepoList, ticketRepoRows } from './ticketRepos'
 import { kindOf, listStages } from './stages'
 import { noteBoardEvent } from './workTimeline'
@@ -471,7 +471,9 @@ async function syncPrTickets(projectId: number, changes: RowChange[]) {
   }
   const asked = left.filter((c) => hasOwnTicket(c.after))
   const states = await Promise.all(
-    asked.map((c) => c.after.leftAs ?? prStateOf(c.repo.repoPath, c.after.number)),
+    asked.map(
+      async (c) => c.after.leftAs ?? (await prStateOf(c.repo.repoPath, c.after.number))?.state ?? null,
+    ),
   )
   asked.forEach((c, i) => {
     if (states[i] === 'CLOSED') movePrTicket(c.after, 'cancelled')
@@ -621,6 +623,9 @@ async function refreshRepoPrs(repo: schema.Repo): Promise<RowChange[]> {
   // The rows that leave the open queue now.
   const left: schema.Pr[] = []
   const changes: RowChange[] = []
+  // The merged rows whose merge time is stamped once every row of this refresh is stored: the open-PR hold
+  // (openOnBranch) must see the refresh's own open PRs, listed before or after the merged one.
+  const merged: schema.Pr[] = []
   for (const pr of ghPrs) {
     seen.add(pr.number)
     const existing = db
@@ -666,46 +671,168 @@ async function refreshRepoPrs(repo: schema.Repo): Promise<RowChange[]> {
         .get()!
       changes.push({ repo, before: existing, after: row })
       if (existing.open && !open) left.push(row)
-      if (!existing.mergedAt && row.mergedAt) noteMerge(repo, row)
-    } else
-      db.insert(schema.prs)
+      if (!existing.mergedAt && row.mergedAt) {
+        noteMergeEvent(repo, row)
+        merged.push(row)
+      }
+    } else {
+      const row = db
+        .insert(schema.prs)
         .values({ ...values, projectId, repoId: repo.id, number: pr.number })
-        .run()
+        .returning()
+        .get()!
+      if (row.mergedAt) merged.push(row)
+    }
   }
   // A PR that left every list was closed, merged, or beyond the open list's 100 most recent (and no
   // longer one of mine): keep the row, mark it closed, and keep what GitHub says it became (null when it cannot say).
+  // A row that left while GitHub reported it open, or could not say, holds its branch (openOnBranch): it is asked
+  // again on each refresh, so a later CLOSED or MERGED answer releases the branch. One gh call per held row.
   const goneOpen = db
     .select()
     .from(schema.prs)
-    .where(and(eq(schema.prs.repoId, repo.id), eq(schema.prs.open, true)))
+    .where(
+      and(
+        eq(schema.prs.repoId, repo.id),
+        or(eq(schema.prs.open, true), and(isNull(schema.prs.mergedAt), isNull(schema.prs.leftAs))),
+      ),
+    )
     .all()
     .filter((row) => !seen.has(row.number))
-  const states = await Promise.all(goneOpen.map((row) => prStateOf(repo.repoPath, row.number)))
-  const gone = goneOpen.map((row, i) => {
-    const state = states[i]
+  const statuses = await Promise.all(goneOpen.map((row) => prStateOf(repo.repoPath, row.number)))
+  const goneNow = goneOpen.map((row, i) => {
+    const status = statuses[i]
+    const state = status?.state
+    const wasOpen = row.open
     const set = {
       open: false,
-      closedAt: fetchedAt,
+      closedAt: wasOpen ? fetchedAt : row.closedAt,
       fetchedAt,
       leftAs: state === 'MERGED' || state === 'CLOSED' ? state : null,
+      ...(state === 'MERGED' && status?.mergedAt ? { mergedAt: status.mergedAt } : {}),
     }
-    db.update(schema.prs).set(set).where(eq(schema.prs.id, row.id)).run()
     const after = { ...row, ...set }
-    changes.push({ repo, before: row, after })
-    return after
+    // A held row still reported open (or unreadable) is unchanged: only what GitHub newly says counts.
+    const changed = wasOpen || after.leftAs !== row.leftAs || after.mergedAt !== row.mergedAt
+    if (changed) {
+      db.update(schema.prs).set(set).where(eq(schema.prs.id, row.id)).run()
+      changes.push({ repo, before: row, after })
+    } else db.update(schema.prs).set({ fetchedAt }).where(eq(schema.prs.id, row.id)).run()
+    return { after, changed }
   })
+  const gone = goneNow.filter((g) => g.changed).map((g) => g.after)
   left.push(...gone)
+  for (const row of [...merged, ...gone.filter((row) => row.mergedAt)]) stampMergeTime(repo, row)
+  // A branch whose open PR ended (merged, or closed without a merge) no longer holds its tickets: the merged
+  // PRs on it stamp them now, since no refresh would stamp a merged PR the board stored before. A PR GitHub
+  // still reports open, though it left the lists, holds its branch.
+  const ended = left.filter((row) => row.mergedAt || row.leftAs === 'CLOSED')
+  for (const branch of new Set(ended.map((row) => row.headRef)))
+    for (const row of db
+      .select()
+      .from(schema.prs)
+      .where(
+        and(eq(schema.prs.repoId, repo.id), eq(schema.prs.headRef, branch), isNotNull(schema.prs.mergedAt)),
+      )
+      .all())
+      stampMergeTime(repo, row)
   if (left.length) await stopMergedPreviews(repo, left)
   return changes
 }
 
 /** A merge the board saw first now, on the work timeline of the PR's tickets and of its own ticket. */
-function noteMerge(repo: schema.Repo, pr: schema.Pr) {
+function noteMergeEvent(repo: schema.Repo, pr: schema.Pr) {
   const tickets = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, repo.projectId)).all()
-  const ids = featureTicketsOf(tickets, listRepos(repo.projectId), pr).map((t) => t.id)
+  const named = featureTicketsOf(tickets, listRepos(repo.projectId), pr)
   const own = prTicketOf(tickets, pr.id)
-  for (const id of own ? [...ids, own.id] : ids)
-    noteBoardEvent(id, 'merge', { note: `PR #${pr.number} merged` })
+  for (const t of own ? [...named, own] : named)
+    noteBoardEvent(t.id, 'merge', { note: `PR #${pr.number} merged` })
+}
+
+/**
+ * GitHub's merge time on the tickets that name the PR: its feature tickets, its own ticket, and the
+ * tickets that name it in one of their other repos. Kept: the latest of the stored and the new time.
+ */
+function stampMergeTime(repo: schema.Repo, pr: schema.Pr) {
+  if (!pr.mergedAt) return
+  const tickets = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, repo.projectId)).all()
+  const rows = ticketRepoRows(tickets.map((t) => t.id)).filter((r) => r.repoId === repo.id && r.position > 0)
+  // A branch with an open PR belongs to that PR: this merge does not stamp the tickets that name it by branch.
+  const branchOpen = openOnBranch(repo.id, pr.headRef)
+  const named = new Set(
+    featureTicketsOf(tickets, listRepos(repo.projectId), pr)
+      .filter((t) => t.prNumber !== null || !branchOpen)
+      .map((t) => t.id),
+  )
+  for (const r of rows)
+    if (
+      r.prNumber === pr.number ||
+      (r.prNumber === null && !!r.branch && r.branch === pr.headRef && !branchOpen)
+    )
+      named.add(r.ticketId)
+  const own = prTicketOf(tickets, pr.id)
+  for (const t of tickets)
+    if (
+      (named.has(t.id) || t.id === own?.id) &&
+      (!t.mergedAt || Date.parse(pr.mergedAt) > Date.parse(t.mergedAt))
+    )
+      db.update(schema.tickets).set({ mergedAt: pr.mergedAt }).where(eq(schema.tickets.id, t.id)).run()
+}
+
+/**
+ * Whether a PR on the branch is still open. A row the queue no longer lists is closed here, but it is still
+ * open on GitHub unless GitHub said it merged or closed (`leftAs`, or a stored merge time): it keeps the branch.
+ */
+function openOnBranch(repoId: number, branch: string) {
+  return !!db
+    .select({ id: schema.prs.id })
+    .from(schema.prs)
+    .where(
+      and(
+        eq(schema.prs.repoId, repoId),
+        eq(schema.prs.headRef, branch),
+        or(eq(schema.prs.open, true), and(isNull(schema.prs.mergedAt), isNull(schema.prs.leftAs))),
+      ),
+    )
+    .get()
+}
+
+/**
+ * A ticket that gains a PR link (its own prNumber, or one of its repos', or the branch it names when it
+ * names no PR) takes that PR's merge time when the board has already seen the PR merged: the merge came
+ * before the link, so no refresh stamps it. A branch with an open PR is the ticket's current PR, whose merge
+ * time comes when it merges: an older merged PR on the same branch does not stand in for it.
+ */
+export function stampLinkedMerges(ticket: schema.Ticket) {
+  for (const entry of ticketRepoList(ticket)) {
+    const link = entry.prNumber
+      ? eq(schema.prs.number, entry.prNumber)
+      : entry.branch
+        ? eq(schema.prs.headRef, entry.branch)
+        : null
+    if (!link) continue
+    if (!entry.prNumber && entry.branch && openOnBranch(entry.repoId, entry.branch)) continue
+    const prs = db
+      .select()
+      .from(schema.prs)
+      .where(and(eq(schema.prs.repoId, entry.repoId), link))
+      .all()
+    for (const pr of prs) if (pr.mergedAt) stampMergeTime(getRepo(entry.repoId), pr)
+  }
+}
+
+/**
+ * A ticket whose PR or branch link moved takes the merge time of its current links only: the latest merged PR
+ * among them, else none. The stored time is cleared first, so a relink away from a merged PR does not keep it.
+ */
+export function relinkMergeTime(ticket: schema.Ticket) {
+  db.update(schema.tickets).set({ mergedAt: null }).where(eq(schema.tickets.id, ticket.id)).run()
+  stampLinkedMerges(ticket)
+  // A PR's own ticket takes its PR's time, whatever its links say.
+  const own = ticket.prId
+    ? db.select().from(schema.prs).where(eq(schema.prs.id, ticket.prId)).get()
+    : undefined
+  if (own?.mergedAt && own.repoId) stampMergeTime(getRepo(own.repoId), own)
 }
 
 /**
