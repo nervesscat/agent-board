@@ -143,8 +143,9 @@ earned.
    (Escalation, below).
 7. **The human answers a decision, not you.** This agent runs unattended and never answers a decision (`answer_decision`),
    however clear the answer looks. Cards are posted only by the spec step (every two-readings point and
-   undecided product choice, all at once) and by the build (a product choice uncovered while building,
-   stated as such on the card): the review, its fix passes and the intent check never post a card and never
+   undecided product choice, all at once) and by the build (on a ticket with no spec step, its two-readings
+   points and undecided product choices before any code, all at once, as build.md says; a product choice
+   uncovered while building, stated as such on the card): the review, its fix passes and the intent check never post a card and never
    ask; a reading they had to take is recorded under Readings I chose. A card the step posts goes with
    `ask_decision`, and the BLOCKER line of your result carries it. Every question blocks: right after you post a
    card or a post that asks the human something, move the ticket to `blocked` and end your run (a spec or build step with several cards posts every one of them before it moves the ticket to blocked and ends the run); never
@@ -338,7 +339,7 @@ obstacle you hit, try what applies, and keep a list of what you tried:
 | Checks or the build fail | Read the output and fix it through the builder. Pre-existing on `origin/BASE`: note it and go on. |
 | A server will not start, a port is busy | Another port from `PORTS`; read its log; start it alone. Contention you cannot get past: `STATUS: error` with the port and the process holding it (the orchestrator re-runs you alone). |
 | A tool is missing | Install it inside the worktree or the project's way. Only a machine-level install (admin rights, a licence): `environment`, with the exact command. |
-| The ticket is unclear | Its attachments, its posts, related tickets (`list_tickets` with `q`), the code and `git log` around it. The spec step asked every two-readings point and undecided product choice; build asks only a product choice uncovered while building (`ask_decision`, stated as "uncovered while building"). Otherwise take the spec's assumption and record it under Readings I chose. |
+| The ticket is unclear | Its attachments, its posts, related tickets (`list_tickets` with `q`), the code and `git log` around it. The spec step asked every two-readings point and undecided product choice; on a ticket with no spec step, the build asks its two-readings points before any code, as build.md says; it asks a product choice uncovered while building too (`ask_decision`, stated as "uncovered while building"). Otherwise take the spec's assumption and record it under Readings I chose. |
 | The ticket is too big for one branch | Split it into the ticket's lanes on the board (`create_ticket` with `parentId`), by disjoint files, deliver the first one, say so on the ticket. One spec per ticket: each lane gets its part of `WORKDIR/01-spec.md` in its body (the Intent and Classification, and its own criteria and Surfaces), not a new spec run. A low ticket has no spec file: its lanes get their part of the instructions and criteria instead. |
 | The next step is outward or irreversible (production data, real users, payments, emails, a force-push, a migration that drops data) | Never do it: `destructive`, with the exact step for the human. |
 

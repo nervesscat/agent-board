@@ -1541,6 +1541,8 @@ describe('questions are asked at the spec step only', () => {
     expect(build).toContain('uncovered while building')
     expect(build).toContain('Readings I chose')
     expect(build).toContain('two readings with visibly different results')
+    expect(flat(review('agents/todo-review-ticket.md'))).toContain('no spec step')
+    expect(flat(read(skillDir, 'board.md'))).toContain('no spec step')
     expect(flat(await workflowText('standard', 'low'))).toContain('before it writes any code')
     expect(flat(await workflowText('standard', 'low'))).toContain(
       'On a fix pass after a review round or an intent return it never asks',

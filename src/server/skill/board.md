@@ -725,7 +725,7 @@ Without those skills, or for one ticket, orchestrate by hand:
    the human (a review round's verdict, the PR, the preview), rewrite the summary; tick the tasks
    it finished; go where its notes say next.
 3. A call that is the human's (at the spec step, a two-readings point with visibly different results or an
-   undecided product choice; at the build, a product choice uncovered while building) → `ask_decision`.
+   undecided product choice; at the build, a product choice uncovered while building, and on a ticket with no spec step its two-readings points before any code) → `ask_decision`.
    Review, its fix passes and the intent check never post one. In a session with the human, ask them in the chat as well, with the
    card's options (AskUserQuestion in Claude Code, or the client's equivalent); once they answer
    there, `answer_decision` records it on the card with their words, and work on something else
