@@ -189,7 +189,8 @@ test('a delegated build: the builder on its own row, the orchestrator’s wait d
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const card = page.getByRole('region', { name: 'Timeline' })
   const bar = card.getByTestId('work-timeline')
-  await expect(card.getByTestId('work-summary')).toContainText('Worked 30 min')
+  // The builder's first signal came 30 minutes after its start, past the lease: none of that silence counts.
+  await expect(card.getByTestId('work-summary')).toContainText('Worked 0')
   await expect(card.getByTestId('work-summary')).toContainText('Waited 0')
   await expect(card.getByTestId('work-summary')).toContainText('On you 0')
   const span = bar.locator('[data-kind="span"][data-phase="build"]')

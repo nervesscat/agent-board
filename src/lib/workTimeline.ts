@@ -456,27 +456,21 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   // run) to its last, and the last one runs to now only while running. A closed one's end is its agent's own
   // signal, so it ends the last run: a closed span whose agent never lapsed counts start to end. A run that
   // starts after the ticket left an active stage and before it returned does not count, and the silence between
-  // runs is not work. A human's wait is the human's turn, not a lease's.
+  // runs is not work. The lease clock is the ticket's, not the span's own agent's: a span's first run also ends
+  // at the first signal of any agent, so a silence longer than the lease after its start is not work, as for a
+  // wait. A human's wait is the human's turn, not a lease's.
   // What counts is then cut by the away stretches, whether closed or open: a span or run that reaches into a
   // review stretch counts only up to the move out.
-  const countedOf = (x: TimelineSpan | TimelineWait, leased: boolean, isSpan: boolean): Interval[] => {
+  const countedOf = (x: TimelineSpan | TimelineWait, leased: boolean): Interval[] => {
     if (!leased) return [interval(x)]
     const from = Date.parse(x.start)
     const to = Date.parse(x.end)
     const runs: Interval[] = []
     let runStart = from
     let runEnd = from
-    // A span's first run ends at its own agent's first signal, however late, when that agent signals in the span:
-    // another agent's signal before it (a wait the orchestrator opened on the builder, say) does not end it.
-    const ownFirst = isSpan
-      ? signals.find((s) => s.t > from && s.t <= to && s.agent === x.agent)?.t
-      : undefined
     for (const { t } of signals) {
       if (t <= from || t > to) continue
-      if (ownFirst !== undefined && runEnd === from && t < ownFirst) continue
-      // A span's first run takes its start to the first signal after it, however late: the span's own claim,
-      // or, with its agent silent, the first signal of any agent.
-      if ((runEnd > from || !isSpan) && t - runEnd > ttlMs) {
+      if (t - runEnd > ttlMs) {
         runs.push([runStart, runEnd])
         runStart = t
       }
@@ -488,11 +482,11 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   // A delegated wait (`on` named) is work handed to another agent: it counts as working, like a span.
   const sums = totals(
     [
-      ...spans.flatMap((s) => countedOf(s, true, true)),
-      ...waits.filter((w) => w.on).flatMap((w) => countedOf(w, w.reason !== 'human', false)),
+      ...spans.flatMap((s) => countedOf(s, true)),
+      ...waits.filter((w) => w.on).flatMap((w) => countedOf(w, w.reason !== 'human')),
     ],
     waits.flatMap((w) =>
-      countedOf(w, w.reason !== 'human', false).map((iv) => ({ interval: iv, reason: w.reason })),
+      countedOf(w, w.reason !== 'human').map((iv) => ({ interval: iv, reason: w.reason })),
     ),
     blockedStretches.map(interval),
   )

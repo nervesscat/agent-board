@@ -198,8 +198,10 @@ describe('buildTimeline', () => {
       event('span_end', '11:30', { refId: b.id, agent: 'reviewer' }),
     ]
     const t = build(events, '11:30', { status: 'done' })
-    // The lock wait falls under the spans: work went on, so it is not waiting time.
-    expect(t.totals).toEqual({ workingMs: 80 * MIN, waitingMs: 0, blockedOnHumanMs: 10 * MIN })
+    // The lock wait falls under the spans: work went on, so it is not waiting time. The build span's first run
+    // ends at the review's signal at 10:30, 30 minutes after its start: 10:00-10:30 is not work, so the build
+    // counts 10:30-11:00 and the review 10:30-11:30, less the 10 minutes on the human.
+    expect(t.totals).toEqual({ workingMs: 50 * MIN, waitingMs: 0, blockedOnHumanMs: 10 * MIN })
     expect(t.spans.map((s) => [s.phase, s.round, s.agent, s.open])).toEqual([
       ['build', null, 'claude', false],
       ['review', 2, 'reviewer', false],
@@ -220,26 +222,27 @@ describe('buildTimeline', () => {
     expect(live.live).toBe(true)
     expect(live.end).toBe(at('10:30'))
     expect(live.spans[0]).toMatchObject({ open: true, autoClosed: false, end: at('10:30') })
-    expect(live.totals.workingMs).toBe(30 * MIN)
+    // The first signal came 20 minutes after the start, past the lease: only 10:20-10:30 is working.
+    expect(live.totals.workingMs).toBe(10 * MIN)
     // The lease ran out at 10:30: the span closes at the heartbeat, not at now.
     const lapsed = build([span, hb], '10:40')
     expect(lapsed.live).toBe(true)
     expect(lapsed.spans[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:20') })
-    expect(lapsed.totals.workingMs).toBe(20 * MIN)
-    expect(build([span, hb], '10:50').totals.workingMs).toBe(20 * MIN)
+    expect(lapsed.totals.workingMs).toBe(0)
+    expect(build([span, hb], '10:50').totals.workingMs).toBe(0)
 
     for (const status of ['done', 'todo', 'cancelled']) {
       const closed = build([span, hb], '12:00', { status })
       expect(closed.live).toBe(false)
       expect(closed.end).toBe(at('10:20'))
-      expect(closed.totals.workingMs).toBe(20 * MIN)
+      expect(closed.totals.workingMs).toBe(0)
     }
     const archived = build([span, hb], '12:00', { archivedAt: at('11:00') })
     expect(archived.live).toBe(false)
-    expect(archived.totals.workingMs).toBe(20 * MIN)
+    expect(archived.totals.workingMs).toBe(0)
     // Review and approved stages are not active: open work closes at the last signal there too.
-    expect(build([span, hb], '11:00', { status: 'review' }).totals.workingMs).toBe(20 * MIN)
-    expect(build([span, hb], '11:00', { status: 'approved' }).totals.workingMs).toBe(20 * MIN)
+    expect(build([span, hb], '11:00', { status: 'review' }).totals.workingMs).toBe(0)
+    expect(build([span, hb], '11:00', { status: 'approved' }).totals.workingMs).toBe(0)
   })
 
   it("lists each stay in a review or approved stage with the stage's own name", () => {
@@ -293,7 +296,8 @@ describe('buildTimeline', () => {
     ]
     const t = build(events, '11:00')
     expect(t.blockedStretches).toEqual([{ start: at('10:00'), end: at('10:30') }])
-    expect(t.totals).toEqual({ workingMs: 60 * MIN, waitingMs: 0, blockedOnHumanMs: 30 * MIN })
+    // The span's first signal is at 10:50, 80 minutes after its start: only 10:50-11:00 is working.
+    expect(t.totals).toEqual({ workingMs: 10 * MIN, waitingMs: 0, blockedOnHumanMs: 30 * MIN })
 
     // Still blocked: it runs to the end.
     const still = build(events.slice(0, 2), '10:45', { status: 'blocked' })
@@ -314,10 +318,11 @@ describe('buildTimeline', () => {
     const span = event('span_start', '10:01', { phase: 'build', agent: 'builder' })
     const beat = event('heartbeat', '10:25', { agent: 'builder' })
     const t = build([wait, event('handoff', '10:00', { toAgent: 'builder' }), span, beat], '10:31')
-    expect(t.totals).toEqual({ workingMs: 30 * MIN, waitingMs: MIN, blockedOnHumanMs: 0 })
+    // The builder's first signal came 24 minutes after its start, past the lease: 10:01-10:25 counts for neither.
+    expect(t.totals).toEqual({ workingMs: 6 * MIN, waitingMs: MIN, blockedOnHumanMs: 0 })
     // Once the builder hands back and nothing runs, the open wait is waiting time again.
     const ended = build([wait, span, beat, event('span_end', '10:31', { refId: span.id })], '10:41')
-    expect(ended.totals).toEqual({ workingMs: 30 * MIN, waitingMs: 11 * MIN, blockedOnHumanMs: 0 })
+    expect(ended.totals).toEqual({ workingMs: 6 * MIN, waitingMs: 11 * MIN, blockedOnHumanMs: 0 })
   })
 
   it('reads a ticket with only an open wait as waiting', () => {
@@ -941,14 +946,15 @@ describe('closing at the last signal', () => {
     const events = [s, event('heartbeat', '10:20'), stageMove('11:00', 'done')]
     const done = build(events, '12:00', { status: 'done' })
     expect(done.spans[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:20') })
-    expect(done.totals.workingMs).toBe(20 * MIN)
+    // The only signal came 20 minutes after the start, past the lease: nothing before it counts, and it has no length.
+    expect(done.totals.workingMs).toBe(0)
     expect(done.lastSignalAt).toBe(at('10:20'))
 
     const review = build([s, event('heartbeat', '10:20'), stageMove('10:40', 'review')], '11:00', {
       status: 'review',
     })
     expect(review.spans[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:20') })
-    expect(review.totals.workingMs).toBe(20 * MIN)
+    expect(review.totals.workingMs).toBe(0)
   })
 
   it('lets a board push or PR extend the close and the lease clock', () => {
@@ -1043,9 +1049,11 @@ describe('closing at the last signal', () => {
     expect(later.totals.workingMs).toBe(6 * MIN)
   })
 
-  it("counts a span's first run to its own agent's first signal, not to another agent's signal just after its start", () => {
+  it("does not count a span's first run through a silence longer than the lease, even when another agent signals just after its start", () => {
     // A delegated build: the builder's span starts, the orchestrator opens a wait on the builder a millisecond
     // later, and the builder's first signal comes 30 minutes after its start, with the orchestrator's heartbeat.
+    // The orchestrator's signal a millisecond after the start is the ticket's lease signal, so that millisecond
+    // counts; the next signal is 30 minutes later, past the lease, so the first run is cut there, as a wait's is.
     const builder = event('span_start', '10:00', { phase: 'build', agent: 'builder-sub-1' })
     const delegation = event('wait_start', '10:00', {
       agent: 'orchestrator',
@@ -1064,8 +1072,37 @@ describe('closing at the last signal', () => {
       '10:30',
     )
     expect(t.spans[0]).toMatchObject({ open: true, autoClosed: false, end: at('10:30') })
-    expect(t.totals.workingMs).toBe(30 * MIN)
+    expect(t.totals.workingMs).toBe(1)
     expect(t.totals.waitingMs).toBe(0)
+  })
+
+  it("counts a span's first run only up to the lease, when its own agent's first signal comes after a silence", () => {
+    // Scenario A: the builder starts at 10:00, the orchestrator signals at 10:05, the builder at 10:30, and it
+    // reads at 10:31. 10:00-10:05 and 10:30-10:31 are working; the 25-minute silence 10:05-10:30 is not.
+    const t = build(
+      [
+        event('span_start', '10:00', { phase: 'build', agent: 'builder' }),
+        event('heartbeat', '10:05', { agent: 'orchestrator', by: 'orchestrator' }),
+        event('heartbeat', '10:30', { agent: 'builder' }),
+      ],
+      '10:31',
+    )
+    expect(t.spans[0]).toMatchObject({ open: true, autoClosed: false, end: at('10:31') })
+    expect(t.totals.workingMs).toBe(6 * MIN)
+  })
+
+  it("counts a span's first run only from the first signal when that comes after a silence longer than the lease", () => {
+    // Scenario B: the builder starts at 10:00 and nothing else signals until codex at 10:28. The 28-minute gap is
+    // longer than the lease, so the first run counts nothing before 10:28: 10:28-10:30 is the only working time.
+    const t = build(
+      [
+        event('span_start', '10:00', { phase: 'build', agent: 'builder' }),
+        event('heartbeat', '10:28', { agent: 'codex', by: 'codex' }),
+      ],
+      '10:30',
+    )
+    expect(t.spans[0]).toMatchObject({ open: true, autoClosed: false, end: at('10:30') })
+    expect(t.totals.workingMs).toBe(2 * MIN)
   })
 
   it('leaves the silence longer than the lease out of a closed span, the agent end reopening its last run', () => {
@@ -1109,15 +1146,17 @@ describe('closing at the last signal', () => {
       stageMove('12:00', 'in_progress'),
       event('heartbeat', '12:01'),
     ]
-    // 10:00-10:20 is working; the review stretch 10:40-12:00 is not; the run from 12:01 has no length yet.
+    // The first signal came 20 minutes after the start, past the lease, so 10:00-10:20 is not working; the review
+    // stretch 10:40-12:00 is not; the run from 12:01 has no length yet.
     const t = build(events, '12:01')
     expect(t.spans[0]).toMatchObject({ open: true, autoClosed: false, end: at('12:01') })
-    expect(t.totals.workingMs).toBe(20 * MIN)
+    expect(t.totals.workingMs).toBe(0)
   })
 
   it('leaves the review stretch out of an open run that starts before the move and ends after it', () => {
-    // The builder's run runs 10:00 to 10:30 (its heartbeat at 10:20, another agent's at 10:30) and the ticket
-    // moved to review at 10:25: 10:00-10:25 is working, the review stretch 10:25-10:30 is not.
+    // The builder's run runs from its heartbeat at 10:20 to 10:30 (another agent's at 10:30; the 20 minutes
+    // before the heartbeat are past the lease) and the ticket moved to review at 10:25: 10:20-10:25 is working,
+    // the review stretch 10:25-10:30 is not.
     const t = build(
       [
         span(),
@@ -1129,12 +1168,12 @@ describe('closing at the last signal', () => {
       { status: 'review' },
     )
     expect(t.spans[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:30') })
-    expect(t.totals.workingMs).toBe(25 * MIN)
+    expect(t.totals.workingMs).toBe(5 * MIN)
   })
 
   it('leaves the review stretch out of a closed span that its agent ends after the move', () => {
-    // The span ran 10:00 to 10:40 as closed by its agent. Its last heartbeat was at 10:20, so 10:20-10:40 is a
-    // silence longer than the lease, left out: the live run is 10:00-10:20, and the review from 10:25 leaves nothing more.
+    // The span ran 10:00 to 10:40 as closed by its agent. Its first signal was at 10:20, 20 minutes after the start,
+    // past the lease: nothing before 10:20 counts, and 10:20-10:40 is a silence longer than the lease, left out.
     const s = span()
     const t = build(
       [
@@ -1147,7 +1186,7 @@ describe('closing at the last signal', () => {
       { status: 'review' },
     )
     expect(t.spans[0]).toMatchObject({ open: false, autoClosed: false, end: at('10:40') })
-    expect(t.totals.workingMs).toBe(20 * MIN)
+    expect(t.totals.workingMs).toBe(0)
   })
 })
 
