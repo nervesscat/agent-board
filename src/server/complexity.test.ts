@@ -990,7 +990,7 @@ describe('the review texts the board ships', () => {
     )
     expect(byName.builder).toContain('until the checks pass and every criterion has evidence.')
     expect(byName.builder).toContain(
-      'after every review (**runner**) whose verdict is not SHIP, whatever the round count.',
+      'after every review (**runner**) whose round goes back to the builder (it neither survives nor ends clean), whatever the round count.',
     )
     expect(byName.spec).toContain('Not on a low ticket')
   })

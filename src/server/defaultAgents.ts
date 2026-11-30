@@ -115,8 +115,7 @@ human's words, recorded under Readings I chose.`,
     name: 'builder',
     instructions: BUILDER,
     delegation: `**When:** after **spec** on a new build (a low ticket has none; the builder then
-takes its instructions as the spec), and after every review (**runner**) whose verdict
-is not SHIP, whatever the round count. Never two builders on one branch.
+takes its instructions as the spec), and after every review (**runner**) whose round goes back to the builder (it neither survives nor ends clean), whatever the round count. Never two builders on one branch.
 
 **Give it:** the ticket's context (its instructions, the human's posts and replies, the decisions and
 their answers, the attachments), the spec's acceptance criteria, the project's instructions, the

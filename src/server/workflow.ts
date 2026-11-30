@@ -491,7 +491,7 @@ export function renderWorkflowText(
       ? 'Review: none for this ticket.'
       : review.review!.rounds === null
         ? "Review: the rounds depend on the ticket's complexity (below)."
-        : `Review: up to ${plural(review.review!.rounds, 'round')}. A round that confirms bugs is still fixed and re-reviewed once the count is used up.`
+        : `Review: up to ${plural(review.review!.rounds, 'round')}. A round that goes back to the builder is still fixed and re-reviewed once the count is used up.`
   const out: string[] = [
     `# Workflow: ${workflow.label} (${where})`,
     '',
