@@ -66,7 +66,10 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <h2 className="shrink-0 text-sm font-medium">{tr('stageHistory.title')}</h2>
         {t.mergedAt && (
-          <p className="min-w-0 flex-1 truncate text-sm" data-testid="merged-at">
+          <p
+            className="min-w-0 basis-full break-words text-sm sm:flex-1 sm:basis-auto sm:truncate"
+            data-testid="merged-at"
+          >
             {tr('stageHistory.merged', { at: stamp(t.mergedAt) })}
           </p>
         )}
