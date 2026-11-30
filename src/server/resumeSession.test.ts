@@ -37,8 +37,8 @@ const opts = (since: number, now = Date.now()) => ({ folder: FOLDER, since, now,
 
 describe('resume session: the Claude Code record', () => {
   it('maps the folder with every non-alphanumeric character to a dash, under CLAUDE_CONFIG_DIR', () => {
-    expect(claudeProjectDir('/home/saramad/Documents/programming/WebDev/agent-board', env, root)).toBe(
-      path.join(env.CLAUDE_CONFIG_DIR!, 'projects', '-home-saramad-Documents-programming-WebDev-agent-board'),
+    expect(claudeProjectDir('/home/someone/Projects/agent-board', env, root)).toBe(
+      path.join(env.CLAUDE_CONFIG_DIR!, 'projects', '-home-someone-Projects-agent-board'),
     )
     expect(claudeProjectDir(FOLDER, { CLAUDE_CONFIG_DIR: '' }, '/h')).toBe(
       path.join('/h', '.claude', 'projects', '-home-someone-Projects-my-repo'),

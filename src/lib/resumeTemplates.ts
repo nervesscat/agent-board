@@ -2,8 +2,9 @@
  * The resume templates: the fixed command lines the board can run to continue a ticket's work, which an
  * agent may pick by id (src/server/resume.ts). A template is code, not text: a binary, its constant
  * arguments, and a model and an effort each mapped to constant tokens. The only values that vary per
- * run are the model and the effort, and both come from the enums below; nothing an agent wrote (a title,
- * a card, the instructions, a token) reaches the argument list or the command line. The prompt goes on
+ * run are the model and the effort, both from the enums below, and a resume's session id, which must match its
+ * CLI's id form; nothing an agent wrote (a title, a card, the instructions, a token) reaches the argument list
+ * or the command line. The prompt goes on
  * standard input and in its file, never here.
  *
  * The complexity table, the model and effort vocabulary (the run-report enums) and every map from them to
