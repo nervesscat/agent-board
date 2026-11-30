@@ -543,7 +543,11 @@ describe('the stalled rule', () => {
         '11:00',
       ).stalled,
     ).toMatchObject({ since: at('10:00'), minutes: 60 })
-    expect(build([hb()], '11:00', { startedAt: at('10:45') }).stalled).toBeNull()
+    // With a heartbeat, the start the board writes is no signal: the heartbeat at 10:00 is the clock.
+    expect(build([hb()], '11:00', { startedAt: at('10:45') }).stalled).toMatchObject({
+      since: at('10:00'),
+      minutes: 60,
+    })
     expect(build([], '09:31', { createdAt: at('09:00') }).stalled).toMatchObject({ minutes: 31 })
     expect(build([hb()], '10:31', {}, 60).stalled).toBeNull()
     expect(build([hb()], '10:11', {}, 10).stalled).not.toBeNull()
@@ -975,6 +979,42 @@ describe('closing at the last signal', () => {
     expect(t.totals.workingMs).toBe(5 * MIN)
     expect(t.lastSignalAt).toBe(at('10:05'))
     expect(t.liveness?.state).toBe('lost')
+  })
+
+  it('a stage move back into an active stage does not refresh the lease: the span closed at the last signal stays lost', () => {
+    // The board writes startedAt = 11:00 on the move back in; the agent last signalled at 10:01 (the lease ends 10:11).
+    const beat = event('heartbeat', '10:01')
+    const events = [span(), beat, stageMove('10:02', 'done'), stageMove('11:00', 'in_progress')]
+    const t = build(events, '11:05', { startedAt: at('11:00') })
+    expect(t.spans[0]).toMatchObject({ open: false, autoClosed: true, start: at('10:00'), end: at('10:01') })
+    expect(t.totals.workingMs).toBe(1 * MIN)
+    expect(t.lastSignalAt).toBe(at('10:01'))
+    expect(t.liveness).toMatchObject({ state: 'lost' })
+    // With no span open, the same ticket reads stalled from the heartbeat, not from the move back in.
+    const quiet = build([beat, stageMove('10:02', 'done'), stageMove('11:00', 'in_progress')], '11:05', {
+      startedAt: at('11:00'),
+    })
+    expect(quiet.stalled).toMatchObject({ since: at('10:01'), minutes: 64 })
+    expect(quiet.liveness?.state).toBe('stalled')
+  })
+
+  it('a just-claimed ticket with no agent signal yet starts its clock at its start, not stalled at once', () => {
+    const claimed = ticket({ startedAt: at('10:00') })
+    const early = buildTimeline([], { now: ms('10:20'), stages, ticket: claimed, stallMinutes: 30 })
+    expect(early.lastSignalAt).toBe(at('10:00'))
+    expect(early.stalled).toBeNull()
+    const late = buildTimeline([], { now: ms('10:31'), stages, ticket: claimed, stallMinutes: 30 })
+    expect(late.stalled).toMatchObject({ since: at('10:00'), minutes: 31 })
+  })
+
+  it('a stage move back in does not reopen an auto-closed span while no agent has signalled since', () => {
+    const t = build(
+      [span(), event('heartbeat', '10:01'), stageMove('10:02', 'done'), stageMove('10:20', 'in_progress')],
+      '10:21',
+      { startedAt: at('10:20') },
+    )
+    expect(t.spans[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:01') })
+    expect(t.totals.workingMs).toBe(1 * MIN)
   })
 
   it('counts a wait under an open span as working, clipped to the same close', () => {

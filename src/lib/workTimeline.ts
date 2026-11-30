@@ -319,14 +319,18 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   const endMs = last ? (live ? Math.max(now, Date.parse(last.at)) : Date.parse(last.at)) : null
   const clip = (a: number, b: number): Interval => [Math.max(a, startMs ?? a), Math.min(b, endMs ?? b)]
 
-  // The lease's clock: the latest signal (an agent event, the board's push, PR or preview, or an agent post),
-  // else the ticket's start or creation. A stage move or merge is a board record, no signal, and a human's
-  // post proves a person spoke, not that the run is alive.
+  // The lease's clock: the latest signal (an agent event, the board's push, PR or preview, or an agent post).
+  // Until one exists, the ticket's creation or start floors it, so a fresh claim is not stalled at once.
+  // The start the board writes on a stage move is no signal once one exists, and a stage move or merge
+  // never is: a human's post proves a person spoke, not that the run is alive.
   const posts = o.posts ?? []
   const agentPosts = posts.filter((p) => !p.human)
   const lastPostAt = agentPosts.length ? latest(...agentPosts.map((p) => p.at)) : null
   const lastAgentEvent = [...sorted].reverse().find(isSignalEvent)
-  const lastSignalAt = latest(o.ticket.createdAt, o.ticket.startedAt, lastAgentEvent?.at, lastPostAt)
+  const lastSignalAt =
+    lastAgentEvent || lastPostAt
+      ? latest(lastAgentEvent?.at, lastPostAt)
+      : latest(o.ticket.createdAt, o.ticket.startedAt)
   const signalMs = Date.parse(lastSignalAt)
   const ttlMs = LEASE_TTL_MINUTES * 60_000
   const leaseLive = now - signalMs <= ttlMs
