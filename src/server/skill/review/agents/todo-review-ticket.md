@@ -113,7 +113,7 @@ Every step in the text has the same parts:
   the result (the preview, its screenshots or recordings, and the diff at the current head). Never give it the builder's plan, the
   spec, the review's findings or the options an agent put on a card: it must not inherit their
   reading. It returns `done as asked`, `done differently (how)` or `not done` per thing asked, and a
-  verdict, `matches` or `does not match`; it never asks the human and never answers a decision
+  verdict, `matches` or `does not match`; on `does not match` the fix pass's brief carries those lines and, when the ticket has a review, the round's `Round ended` time and the reviewed commit (`Commit reviewed` in that `review.md`); it never asks the human and never answers a decision
   (`answer_decision`). Any commit after a `matches` changes the head, so the check runs again on the
   new head before a hand-off stands. When the workflow lists the intent step as skipped for the ticket (a low
   ticket with the check turned off on the Workflow page), you run no intent check and none is required before

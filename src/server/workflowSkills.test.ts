@@ -1612,6 +1612,7 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
   it('has the builder report time the first fix commit against the round end (fixPass.roundEndAt, firstFixCommitAt, latencyMs)', () => {
     for (const field of ['fixPass.roundEndAt', 'fixPass.firstFixCommitAt', 'fixPass.latencyMs'])
       expect(builderReport(), field).toContain(field)
+    expect(builderReport()).toContain('--first-parent --no-merges --format=%cI <reviewed commit>..HEAD')
   })
 
   it('has the served texts, the skill, the agent files and the ticket agent say the same', async () => {
@@ -1637,5 +1638,8 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
       for (const phrase of reviewerPhrases) expect(text, `${name}: ${phrase}`).toContain(phrase)
     expect(builders['todo-review-ticket.md']).toContain('`Round ended`')
     expect(builders['todo-review-ticket.md']).toContain('(`Commit reviewed` in that `review.md`)')
+    expect(builders['todo-review-ticket.md']).toContain(
+      "on `does not match` the fix pass's brief carries those lines and, when the ticket has a review, the round's `Round ended` time and the reviewed commit (`Commit reviewed` in that `review.md`)",
+    )
   })
 })

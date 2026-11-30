@@ -64,8 +64,8 @@ or counted has its own field; only what needs a sentence goes in a section.
   outcome per finding is one of `applied as proposed`, `adapted`, `written anew` or `discarded`, each with
   its why. Its timing: `fixPass.roundEndAt` (the review's `Round ended`, from the brief), `fixPass.firstFixCommitAt`
   (the committer time of the first commit after the round's reviewed commit from the brief, `git log --reverse
-  --format=%cI <reviewed commit>..HEAD`, first line) and `fixPass.latencyMs` (`firstFixCommitAt` minus `roundEndAt`, in
-  milliseconds).
+  --first-parent --no-merges --format=%cI <reviewed commit>..HEAD`, first line: a commit a merge brought in is not the
+  fix) and `fixPass.latencyMs` (`firstFixCommitAt` minus `roundEndAt`, in milliseconds).
 - **counts**: `counts` with `criteria`, `findingsFixed` and `tests`, and the four outcome counts
   `appliedAsProposed`, `adapted`, `writtenAnew` and `discarded`: how many of the fix pass's findings got each
   outcome, all four 0 on a run with no fix pass (every key is required).
