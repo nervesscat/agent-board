@@ -1170,6 +1170,41 @@ describe('the merge time of a repo-less ticket when its first repo leaves', () =
     expect(row(t.id).prNumber).toBe(5)
     expect(row(t.id).mergedAt).toBe('2026-10-07T12:00:00Z')
   })
+
+  it('is cleared with its PR number when a repo moved in from another project sorts first there, and the PR 5 it brings does not stamp it', async () => {
+    const source = newProject()
+    const prs = await import('./prs')
+    const repos = await import('./repos')
+    // The destination holds only `zz`: its repo-less ticket is on it, with PR 5 merged on its branch.
+    const dest = dbm.db
+      .insert(dbm.schema.projects)
+      .values({ name: `history-${++projects}` })
+      .returning()
+      .get().id
+    const zz = dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId: dest, name: 'zz', repoPath: `/r/${dest}-zz`, githubRepo: 'acme/zz' })
+      .returning()
+      .get()
+    const t = repoLess(dest, 'repo-less, a repo moves in and sorts first', 'feat/x')
+    dbm.db.update(dbm.schema.tickets).set({ prNumber: 5 }).where(eq(dbm.schema.tickets.id, t.id)).run()
+    mergedPr(zz.id, dest, 5, 'feat/x', '2026-10-07T12:00:00Z')
+    prs.relinkMergeTime(
+      dbm.db.select().from(dbm.schema.tickets).where(eq(dbm.schema.tickets.id, t.id)).get()!,
+    )
+    expect(row(t.id).mergedAt).toBe('2026-10-07T12:00:00Z')
+    // `aa` sorts before `zz`: its PR 5 is merged on another branch, later.
+    const aa = dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId: source, name: 'aa', repoPath: `/r/${source}-aa`, githubRepo: 'acme/aa' })
+      .returning()
+      .get()
+    mergedPr(aa.id, source, 5, 'feat/aa', '2026-10-20T12:00:00Z')
+    await repos.updateRepo(aa.id, { projectId: dest }, HUMAN)
+    expect(row(t.id).repoId).toBeNull()
+    expect(row(t.id).prNumber).toBeNull()
+    expect(row(t.id).mergedAt).toBeNull()
+  })
 })
 
 describe('the branch link: every case of the rule', () => {

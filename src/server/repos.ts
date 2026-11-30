@@ -403,6 +403,8 @@ export async function updateRepo(
   // The project's first repo is the one a ticket with no repo of its own is on, so its leaving unlinks those too.
   const implicitPrimary = moved && listRepos(before.projectId)[0]?.id === id
   const firstBefore = listRepos(before.projectId)[0]?.id
+  // A move in: a repo that sorts first in the destination takes its repo-less tickets.
+  const firstIntoBefore = moved ? listRepos(patch.projectId!)[0]?.id : undefined
   // A ticket's repos are all of its project: what the move splits apart leaves the ticket, and its
   // runs for that ticket stop once the rows are gone.
   const left: { ticketId: number; repoId: number }[] = []
@@ -461,6 +463,7 @@ export async function updateRepo(
   })
   // A rename that makes another repo the first: its repo-less tickets follow it.
   if (!moved) followFirstRepo(row.projectId, firstBefore)
+  else followFirstRepo(row.projectId, firstIntoBefore)
   const relink = new Set(left.map((e) => e.ticketId))
   if (implicitPrimary)
     for (const t of db
