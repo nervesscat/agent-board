@@ -468,6 +468,57 @@ describe('quarantine threshold', () => {
     expect(fs.readFileSync(quarantinePath, 'utf8')).toBe('[]\n')
   })
 
+  it('marks a tagged title as quarantined by an entry its grep text matches, and --write adds nothing for it', () => {
+    const dir = threeRunsOf([{ file: 'e2e/alpha.spec.ts', title: 'Outer @tag › X' }])
+    const existing = [
+      { file: 'e2e/alpha.spec.ts', title: 'Outer › X', added: '2026-11-01', flakes: 3, runs: 20, note: 'x' },
+    ]
+    const repo = fakeRepo(existing)
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const before = fs.readFileSync(quarantinePath, 'utf8')
+    const listTests = () => treeOf({ describes: { 'Outer @tag': ['X'] } })
+    const ledger = run(['ledger', '--from', dir], { repoRoot: repo, quarantinePath })
+    expect(ledger.out.split('\n').find((l) => l.includes('Outer @tag'))).toMatch(/quarantined/)
+    const { code, out } = run(['quarantine', '--from', dir, '--write'], {
+      repoRoot: repo,
+      quarantinePath,
+      listTests,
+    })
+    expect(code).toBe(0)
+    expect(out).toMatch(/no test flaked in 3 or more/)
+    expect(fs.readFileSync(quarantinePath, 'utf8')).toBe(before)
+  })
+
+  it('refuses a candidate whose grep text an already quarantined tagged sibling also matches', () => {
+    const dir = threeRunsOf([{ file: 'e2e/alpha.spec.ts', title: 'Outer › X' }])
+    const existing = [
+      {
+        file: 'e2e/alpha.spec.ts',
+        title: 'Outer @tag › X',
+        added: '2026-11-01',
+        flakes: 3,
+        runs: 20,
+        note: 'x',
+      },
+    ]
+    const repo = fakeRepo(existing)
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const before = fs.readFileSync(quarantinePath, 'utf8')
+    const listTests = () => treeOf({ describes: { Outer: ['X'], 'Outer @tag': ['X'] } })
+    const dry = run(['quarantine', '--from', dir], { repoRoot: repo, quarantinePath, listTests })
+    expect(dry.out).toMatch(
+      /not added: e2e\/alpha\.spec\.ts: Outer › X \(ambiguous with another test in the file\)/,
+    )
+    expect(dry.out).not.toMatch(/would add/)
+    const { code } = run(['quarantine', '--from', dir, '--write'], {
+      repoRoot: repo,
+      quarantinePath,
+      listTests,
+    })
+    expect(code).toBe(0)
+    expect(fs.readFileSync(quarantinePath, 'utf8')).toBe(before)
+  })
+
   it('does not add a test that is already quarantined', () => {
     const dir = windowFixture()
     const existing = [

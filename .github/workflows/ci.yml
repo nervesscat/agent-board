@@ -130,6 +130,7 @@ jobs:
           name: e2e-flakes
           path: ${{ runner.temp }}/e2e-flakes
           if-no-files-found: warn
+          overwrite: true
           retention-days: 14
 
       - name: Upload the Playwright report
@@ -262,6 +263,7 @@ jobs:
           name: e2e-quarantine-flakes
           path: ${{ runner.temp }}/e2e-quarantine-flakes
           if-no-files-found: warn
+          overwrite: true
           retention-days: 14
 
   # The desktop app (README: "The desktop app"): the Windows installer, a smoke test of the unpacked app and of

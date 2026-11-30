@@ -63,6 +63,16 @@ const byFileThenTitle = (a, b) =>
 const keyOf = (file, title) => `${file}\n${title}`
 /** The key an entry is matched by: the file and the title with each ' › ' read as a space, the config's grep text. */
 const grepKeyOf = (file, title) => keyOf(file, title.replaceAll(SEPARATOR, ' '))
+/** The config's quarantine grep for one entry (grepOf in playwright.config.ts): a tag may follow any segment. */
+const TAGS = '(?: @\\S+)*'
+const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const grepOfEntry = (entry) =>
+  new RegExp(
+    `(^|\\s)${[path.posix.relative(TEST_DIR, entry.file), ...entry.title.split(SEPARATOR)].map(escapeRe).join(`${TAGS} `)}${TAGS}$`,
+  )
+/** Whether an entry's grep matches a row's test, the way Playwright's grep text does (the file, then the titles). */
+const grepMatches = (entry, row) =>
+  grepOfEntry(entry).test([path.posix.relative(TEST_DIR, row.file), ...row.title.split(SEPARATOR)].join(' '))
 
 /**
  * Calls back once per spec of a Playwright JSON report with the spec's file as the quarantine list names it
@@ -142,7 +152,14 @@ export function realListTests(repoRoot) {
       '--list',
       '--reporter=json',
     ],
-    { cwd: repoRoot, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] },
+    {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      maxBuffer: 256 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      // The quarantine project lists the quarantined tests too, so the ambiguity check sees every test of the file.
+      env: { ...process.env, E2E_QUARANTINE: '1' },
+    },
   )
   return JSON.parse(stdout)
 }
@@ -298,9 +315,8 @@ export function tally(runs, quarantineList = []) {
       row.seen += 1
     }
   }
-  const listed = new Set(quarantineList.map((e) => grepKeyOf(e.file, e.title)))
   return [...rows.values()]
-    .map((row) => ({ ...row, quarantined: listed.has(grepKeyOf(row.file, row.title)) }))
+    .map((row) => ({ ...row, quarantined: quarantineList.some((entry) => grepMatches(entry, row)) }))
     .sort((a, b) => b.flaky - a.flaky || b.failed - a.failed || byFileThenTitle(a, b))
 }
 
