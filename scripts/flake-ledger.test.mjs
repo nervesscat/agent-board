@@ -553,6 +553,17 @@ describe('quarantine threshold', () => {
     expect(dry.out).not.toMatch(/ › X/)
   })
 
+  it('does not mark a test whose title carries another file name and the entry title as quarantined', () => {
+    const dir = threeRunsOf([{ file: 'e2e/b.spec.ts', title: 'a.spec.ts X' }])
+    const existing = [
+      { file: 'e2e/a.spec.ts', title: 'X', added: '2026-11-01', flakes: 3, runs: 20, note: 'x' },
+    ]
+    const repo = fakeRepo(existing)
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const ledger = run(['ledger', '--from', dir], { repoRoot: repo, quarantinePath })
+    expect(ledger.out.split('\n').find((l) => l.endsWith('a.spec.ts X'))).not.toMatch(/quarantined/)
+  })
+
   it('does not add a test that is already quarantined', () => {
     const dir = windowFixture()
     const existing = [

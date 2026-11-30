@@ -31,8 +31,10 @@ const quarantined: { file: string; title: string }[] = JSON.parse(
 )
 const grepOf = (e: { file: string; title: string }) =>
   [path.posix.relative('e2e', e.file), ...e.title.split(' › ')].map(escapeRegExp).join(`${TAGS} `)
+// The grep string starts with the project's name, so the alternation is anchored after it: an entry's file must be
+// the file of the test, never a title that another test happens to carry.
 const quarantineGrep = quarantined.length
-  ? new RegExp(`(^|\\s)(?:${quarantined.map(grepOf).join('|')})${TAGS}$`)
+  ? new RegExp(`^\\S+ (?:${quarantined.map(grepOf).join('|')})${TAGS}$`)
   : /(?!)/
 
 /** What a test-mode board runs with: its port, its data, the fake claude; never the shell's own settings. */

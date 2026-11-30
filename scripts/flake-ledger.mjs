@@ -68,11 +68,14 @@ const TAGS = '(?: @\\S+)*'
 const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const grepOfEntry = (entry) =>
   new RegExp(
-    `(^|\\s)${[path.posix.relative(TEST_DIR, entry.file), ...entry.title.split(SEPARATOR)].map(escapeRe).join(`${TAGS} `)}${TAGS}$`,
+    `^\\S+ ${[path.posix.relative(TEST_DIR, entry.file), ...entry.title.split(SEPARATOR)].map(escapeRe).join(`${TAGS} `)}${TAGS}$`,
   )
+
 /** Whether an entry's grep matches a row's test, the way Playwright's grep text does (the file, then the titles). */
 const grepMatches = (entry, row) =>
-  grepOfEntry(entry).test([path.posix.relative(TEST_DIR, row.file), ...row.title.split(SEPARATOR)].join(' '))
+  grepOfEntry(entry).test(
+    ['e2e', path.posix.relative(TEST_DIR, row.file), ...row.title.split(SEPARATOR)].join(' '),
+  )
 
 /**
  * Calls back once per spec of a Playwright JSON report with the spec's file as the quarantine list names it
