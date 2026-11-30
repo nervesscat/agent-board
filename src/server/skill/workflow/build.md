@@ -37,8 +37,9 @@ why, in the run report's `fixPass`:
 - `discarded`: the finding is not fixed in this pass, and its patch is dropped; say why.
 
 The builder applies the patches of the findings it fixes and discards the rest. A finding with two patches (two
-hunts proposed different fixes for it): apply the first that passes its check, and record the other as `discarded`
-with that why. A plausible finding's
+hunts proposed different fixes for it): apply the first that passes its check, and drop the other, with its why, in
+that finding's entry in `fixPass`. The finding has one outcome, not one per patch: the outcome of the patch applied, or
+`written anew` or `discarded` as it ends if neither passes. A plausible finding's
 patch is applied only when you decide to fix that finding, and it is recorded the same way. A patch is
 never applied to the worktree without its check and the finding's test.
 

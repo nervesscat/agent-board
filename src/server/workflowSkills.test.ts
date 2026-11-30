@@ -1544,7 +1544,9 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
     expect(read(skillDir, 'workflow', 'build.md')).toContain(
       'the reviewed commit (`Commit reviewed` in that `review.md`)',
     )
-    expect(read(skillDir, 'workflow', 'build.md')).toContain('record the other as `discarded`')
+    expect(read(skillDir, 'workflow', 'build.md')).toContain('drop the other, with its why, in')
+    expect(read(skillDir, 'workflow', 'build.md')).toContain('The finding has one outcome, not one per patch')
+    expect(read(skillDir, 'workflow', 'build.md')).not.toContain('record the other as `discarded`')
     expect(read(skillDir, 'review', 'run-reports', 'builder.md')).toContain('reviewed commit from the brief')
   })
 

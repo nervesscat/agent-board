@@ -27,7 +27,8 @@ export async function writeReport(
 ) {
   const kind = String(fields.agent ?? '')
   const keys = COUNTS[kind]
-  const counts = fields.counts ?? (keys && Object.fromEntries(keys.map((k) => [k, 0])))
+  const zeros = keys && Object.fromEntries(keys.map((k) => [k, 0]))
+  const counts = keys ? { ...zeros, ...(fields.counts as Record<string, number> | undefined) } : fields.counts
   const res = await agent.post('/api/mcp', {
     headers: { accept: 'application/json, text/event-stream' },
     data: {
