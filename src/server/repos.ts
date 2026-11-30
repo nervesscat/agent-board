@@ -422,6 +422,12 @@ export async function updateRepo(
         .where(eq(schema.tickets.repoId, id))
         .run()
       tx.update(schema.reviewResults).set(to).where(eq(schema.reviewResults.repoId, id)).run()
+      // A repo-less ticket is on the project's first repo: a PR number it had was in this one, and goes with it.
+      if (implicitPrimary)
+        tx.update(schema.tickets)
+          .set({ prNumber: null })
+          .where(and(eq(schema.tickets.projectId, before.projectId), isNull(schema.tickets.repoId)))
+          .run()
     }
     // Another checkout: what origin's branches were in the old one says nothing about it, so the
     // board's next look at it is a first look (pushed today).
@@ -530,13 +536,13 @@ export function deleteRepo(id: number, actor: string) {
         .all()) {
         unlinked.add(t.id)
       }
-      if (implicitPrimary)
-        for (const t of tx
-          .select({ id: schema.tickets.id })
-          .from(schema.tickets)
-          .where(and(eq(schema.tickets.projectId, r.projectId), isNull(schema.tickets.repoId)))
-          .all())
+      if (implicitPrimary) {
+        const repoLess = and(eq(schema.tickets.projectId, r.projectId), isNull(schema.tickets.repoId))
+        // Their PR numbers were in the removed repo, and go with it (as a ticket's own primary's do below).
+        tx.update(schema.tickets).set({ prNumber: null }).where(repoLess).run()
+        for (const t of tx.select({ id: schema.tickets.id }).from(schema.tickets).where(repoLess).all())
           unlinked.add(t.id)
+      }
       // A ticket whose primary it was gets its next repo as the primary, with that repo's own branch,
       // base and PR. One with no other repo falls back to the project's, as a ticket without a repo does.
       const primaryOf = tx
