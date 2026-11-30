@@ -157,8 +157,7 @@ answers, the attachments), its port range, whether it may use the browser and th
 \`review.md\` and \`summary.md\`. Its phases post on the ticket themselves, in its Agents tab.
 
 **Next:** a PR → the result is recorded (\`post_review_result\`; record it from the summary if it
-is missing). A build → SHIP goes to the **intent** check, and then hands off (the ticket's summary rewritten to where it stands, never a new hand-off post); anything else goes back to **builder** with the findings, and a
-round that confirms bugs is fixed and re-run whatever the count: the review never asks.
+is missing). A build → a SHIP round (the survival) goes to the **intent** check, and then hands off (the ticket's summary rewritten to where it stands, never a new hand-off post); a clean round (no confirmed or plausible finding, no failed criterion, no merge-check failure, only UNVERIFIED criteria the escalation rules name) also goes to the **intent** check and hands off, its verdict and those criteria recorded in the summary; every other round goes back to **builder** with the findings (a confirmed or plausible finding, a failed criterion, or a merge-check failure), whatever the count: the review never asks.
 Error or STALE → run it again once, alone.`,
   },
   {

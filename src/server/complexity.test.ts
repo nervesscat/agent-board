@@ -1005,9 +1005,9 @@ describe('the review texts the board ships', () => {
       "except a low ticket's build, which goes to hand-off on the project's checks and the builder's evidence, with no runner",
     )
     // A review that does not survive the last round goes to a human decision, not to another builder.
-    expect(byName.runner).toContain(
-      'with the findings, and a round that confirms bugs is fixed and re-run whatever the count',
-    )
+    expect(byName.runner).toContain('every other round goes back to **builder** with the findings')
+    expect(byName.runner).toContain('a clean round (no confirmed or plausible finding')
+    expect(byName.runner).toContain('whatever the count: the review never asks.')
     for (const [name, text] of Object.entries(byName)) expect(text, name).not.toContain('three fix rounds')
   })
 
