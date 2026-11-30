@@ -291,17 +291,21 @@ function resolvedHeadSha(ticket: schema.Ticket, raw: string | undefined): string
       `headSha ${sha} is short, and the ticket does not have one repo to look it up in: give the full 40-character SHA`,
     )
   const [repo] = repos
+  // `rev-parse <name>` reads a ref of that name first, so a branch named like the prefix would stand for its own
+  // tip. The objects with the prefix are listed instead (`--disambiguate` reads no refs), and only a commit among
+  // them counts; several commits, or none, refuse the prefix.
+  const git = (...args: string[]) =>
+    execFileSync('git', ['-C', repo!.repoPath, ...args], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 10_000,
+    }).trim()
   let full = ''
   try {
-    full = execFileSync(
-      'git',
-      ['-C', repo!.repoPath, 'rev-parse', '--verify', '--quiet', `${sha}^{commit}`],
-      {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-        timeout: 10_000,
-      },
-    ).trim()
+    const commits = git('rev-parse', `--disambiguate=${sha}`)
+      .split('\n')
+      .filter((o) => SHA.test(o) && git('cat-file', '-t', o) === 'commit')
+    full = commits.length === 1 ? commits[0]! : ''
   } catch {
     full = ''
   }

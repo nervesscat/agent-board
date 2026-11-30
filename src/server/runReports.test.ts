@@ -2339,6 +2339,19 @@ describe('a run and the board’s record of it', () => {
         (await tool('write_run_report', { projectId: pid, ticketId: t.id, agent: 'verify', headSha: full }))
           .headSha,
       ).toBe(full)
+      // A branch named like the prefix, at a later commit, does not stand for the commit the prefix names.
+      git('commit', '-q', '--allow-empty', '-m', 'a later commit')
+      git('branch', full.slice(0, 10), 'HEAD')
+      expect(
+        (
+          await tool('write_run_report', {
+            projectId: pid,
+            ticketId: t.id,
+            agent: 'verify',
+            headSha: full.slice(0, 10),
+          })
+        ).headSha,
+      ).toBe(full)
       const before = reportCount()
       expect(
         await tool('write_run_report', {
