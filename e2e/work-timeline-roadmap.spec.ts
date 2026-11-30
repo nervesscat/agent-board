@@ -41,12 +41,13 @@ test('the Roadmap draws each ticket’s work timeline, its totals and a stalled 
   )
   await expect(bar.locator('[data-kind="handoff"]')).toHaveCount(1)
 
-  // Silent for 40 minutes in progress: No word. Its totals and the project's show as text.
+  // Silent for 40 minutes in progress: No word. Its totals and the project's show as text. The builder's first
+  // signal came 40 minutes after its start, past the lease, so the build counts no work.
   const line = ticket.getByTestId('work-line').first()
   await expect(line).toHaveAttribute('data-state', 'no-word')
   await expect(line).toHaveAccessibleName(/No word \d+m/)
   await expect(ticket.getByTestId('work-summary').first()).toContainText(
-    /Worked 40 min\s*·\s*Waited 20 min\s*·\s*On you 0/,
+    /Worked 0( min)?\s*·\s*Waited 20 min\s*·\s*On you 0/,
   )
   await expect(page.getByText('Project work, every ticket and lane:')).toBeVisible()
   await expect(page.getByText(/^1 no word$/)).toBeVisible()

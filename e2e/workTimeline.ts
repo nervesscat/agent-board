@@ -45,12 +45,21 @@ export function age(ticketId: number, minutes: number) {
  * started. The span is still open, so its lease has expired and it reads as Lost contact, not Stalled.
  * The lane has nothing.
  */
+/** A 20-minute lock wait whose agent heartbeats every 5 minutes while it waits: the lease stays live, so all
+ * 20 minutes count as waited. A silent wait longer than the lease counts nothing of its silence. */
+async function lockWait(agent: APIRequestContext, project: Project, ticketId: number) {
+  await record(agent, project, ticketId, { kind: 'wait_start', reason: 'lock', note: 'test lock' })
+  for (let i = 0; i < 4; i++) {
+    await record(agent, project, ticketId, { kind: 'heartbeat', note: 'waiting for the lock' })
+    age(ticketId, 5)
+  }
+  await record(agent, project, ticketId, { kind: 'wait_end' })
+}
+
 export async function workedTicket(human: APIRequestContext, agent: APIRequestContext, project: Project) {
   const t = await create(human, project, { title: 'Ship the importer', status: 'in_progress' })
   const lane = await create(human, project, { title: 'Importer docs', status: 'in_progress', parentId: t.id })
-  await record(agent, project, t.id, { kind: 'wait_start', reason: 'lock', note: 'test lock' })
-  age(t.id, 20)
-  await record(agent, project, t.id, { kind: 'wait_end' })
+  await lockWait(agent, project, t.id)
   await record(agent, project, t.id, {
     kind: 'handoff',
     agent: 'orchestrator',
@@ -68,9 +77,7 @@ export async function workedTicket(human: APIRequestContext, agent: APIRequestCo
 export async function stalledTicket(human: APIRequestContext, agent: APIRequestContext, project: Project) {
   const t = await create(human, project, { title: 'Ship the importer', status: 'in_progress' })
   const lane = await create(human, project, { title: 'Importer docs', status: 'in_progress', parentId: t.id })
-  await record(agent, project, t.id, { kind: 'wait_start', reason: 'lock', note: 'test lock' })
-  age(t.id, 20)
-  await record(agent, project, t.id, { kind: 'wait_end' })
+  await lockWait(agent, project, t.id)
   await record(agent, project, t.id, {
     kind: 'handoff',
     agent: 'orchestrator',

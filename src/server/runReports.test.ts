@@ -732,6 +732,37 @@ describe('how a run duration is read back', () => {
     expect(fromTimes.reportedDurationMs).toBe(60 * MIN)
   })
 
+  it('keeps a lost run’s self-reported duration when the lease closed its span: the close is not measured', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    // The run started 40 min ago and its last heartbeat was 35 min ago: the lease closed the span there.
+    const started = work.startSpan(pid, t.id, { phase: 'review', round: 2, agent: 'hunt' }, AGENT)
+    dbm.db
+      .update(dbm.schema.ticketEvents)
+      .set({ at: ago(40 * 60) })
+      .where(eq(dbm.schema.ticketEvents.id, started.spanId))
+      .run()
+    work.heartbeat(pid, t.id, { agent: 'hunt' }, AGENT)
+    dbm.db
+      .update(dbm.schema.ticketEvents)
+      .set({ at: ago(35 * 60) })
+      .where(and(eq(dbm.schema.ticketEvents.ticketId, t.id), eq(dbm.schema.ticketEvents.kind, 'heartbeat')))
+      .run()
+    const lost = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: started.spanId,
+      agent: 'hunt',
+      round: 2,
+      durationMs: 40 * MIN,
+    })
+    // The lease's close is not the agent's end: no measured duration, the agent's own figure kept.
+    expect(lost.durationSource).toBe('unknown')
+    expect(lost.endedAt).toBeNull()
+    expect(lost.durationMs).toBe(0)
+    expect(lost.reportedDurationMs).toBe(40 * MIN)
+  })
+
   it('says the duration is unknown, not a zero, when a report gives no timing', async () => {
     const pid = newProject()
     const t = newTicket(pid)

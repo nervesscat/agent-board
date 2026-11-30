@@ -17,6 +17,8 @@ test('the chart has a row per agent, its work and waits on its own row', async (
   await record(agent, project, t.id, { kind: 'wait_start', reason: 'lock', agent: 'orchestrator' })
   age(t.id, 30)
   await record(agent, project, t.id, { kind: 'heartbeat', agent: 'builder-sub-1' })
+  // The orchestrator's wait closes at its own last signal, so it keeps a live heartbeat of its own.
+  await record(agent, project, t.id, { kind: 'heartbeat', agent: 'orchestrator' })
 
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const card = page.getByRole('region', { name: 'Timeline' })
@@ -181,11 +183,15 @@ test('a delegated build: the builder on its own row, the orchestrator’s wait d
   )
   age(t.id, 30)
   await record(agent, project, t.id, { kind: 'heartbeat', agent: 'builder-sub-1' })
+  // The orchestrator's wait closes at its own last signal, so it keeps a live heartbeat of its own.
+  await record(agent, project, t.id, { kind: 'heartbeat', agent: 'orchestrator' })
 
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const card = page.getByRole('region', { name: 'Timeline' })
   const bar = card.getByTestId('work-timeline')
-  await expect(card.getByTestId('work-summary')).toContainText('Worked 30 min')
+  // The builder's first signal came 30 minutes after its start, past the lease: none of that silence counts, only
+  // the seconds since that signal, which read as under a minute.
+  await expect(card.getByTestId('work-summary')).toContainText('Worked under a minute')
   await expect(card.getByTestId('work-summary')).toContainText('Waited 0')
   await expect(card.getByTestId('work-summary')).toContainText('On you 0')
   const span = bar.locator('[data-kind="span"][data-phase="build"]')
@@ -281,6 +287,7 @@ test('a live ticket draws its open segment growing to a now line at the right ed
   const t = await create(human, project, { title: 'Still going', status: 'in_progress' })
   await record(agent, project, t.id, { kind: 'span_start', phase: 'build', agent: 'builder-sub-1' })
   age(t.id, 15)
+  await record(agent, project, t.id, { kind: 'heartbeat', agent: 'builder-sub-1' })
 
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const bar = page.getByRole('region', { name: 'Timeline' }).getByTestId('work-timeline')
