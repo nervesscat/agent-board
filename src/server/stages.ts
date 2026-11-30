@@ -303,7 +303,7 @@ export function deleteStage(projectId: number, id: number, opts: { moveTo?: stri
         .run()
     tx.delete(schema.stages).where(eq(schema.stages.id, id)).run()
   })
-  for (const t of moved) noteStageMove(t.id, stage.key, target!.key)
+  for (const t of moved) noteStageMove(t.id, stage.key, target!.key, { fromKind: stage.kind })
   log(
     projectId,
     actor,

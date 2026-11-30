@@ -722,6 +722,20 @@ describe('the hand-off flag', () => {
     expect(cleared.missingRunReports).toEqual([])
   })
 
+  it('treats a span with no round and a round-1 report with no runId as one run, both ways round', async () => {
+    const pid = newProject()
+    const noRound = newTicket(pid, 'span with no round')
+    closedSpan(pid, noRound.id, 'hunt', null, 300)
+    await tool('write_run_report', { projectId: pid, ticketId: noRound.id, agent: 'hunt', round: 1 })
+    const matched = await needs.changeTicket(noRound.id, { status: 'review' }, HUMAN, { agent: false })
+    expect(matched.missingRunReports.filter((m) => m.agent === 'hunt')).toEqual([])
+    const reverse = newTicket(pid, 'span in round 1')
+    closedSpan(pid, reverse.id, 'hunt', 1, 300)
+    await tool('write_run_report', { projectId: pid, ticketId: reverse.id, agent: 'hunt' })
+    const back = await needs.changeTicket(reverse.id, { status: 'review' }, HUMAN, { agent: false })
+    expect(back.missingRunReports.filter((m) => m.agent === 'hunt')).toEqual([])
+  })
+
   it('one report covers one run: a round-1 report the span already counts does not clear a later hand-off', async () => {
     const pid = newProject()
     const t = newTicket(pid, 'one report, two runs')
@@ -1320,6 +1334,28 @@ describe('the review phases flag', () => {
       ])
     })
 
+    it('keeps the kind of a review stage deleted under a ticket, so the move out of it is a send-back', async () => {
+      const pid = newProject()
+      const t = ticketOf(pid)
+      const peer = stages.createStage(pid, { name: 'Peer check', kind: 'review' }, HUMAN)
+      await needs.changeTicket(t.id, { status: peer.key }, HUMAN, { agent: false })
+      stages.deleteStage(pid, peer.id, { moveTo: 'todo' }, HUMAN)
+      await needs.changeTicket(t.id, { status: 'in_progress' }, HUMAN, { agent: false })
+      await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
+      dbm.db
+        .update(dbm.schema.ticketEvents)
+        .set({ at: ago(300) })
+        .where(and(eq(dbm.schema.ticketEvents.ticketId, t.id), eq(dbm.schema.ticketEvents.kind, 'stage')))
+        .run()
+      const written = await tool('write_run_report', {
+        projectId: pid,
+        ticketId: t.id,
+        agent: 'hunt',
+        round: 1,
+      })
+      expect(written).toMatchObject({ round: 1, reviewCycle: 2 })
+    })
+
     it('reads a move out of a review stage since deleted as a send-back: the re-entry starts cycle 2', async () => {
       const pid = newProject()
       const t = ticketOf(pid)
@@ -1383,6 +1419,22 @@ describe('the review phases flag', () => {
       closedSpan(pid, t.id, phase, null, 600 - i * 10),
     )
     expect((await toReview(t.id)).missingReviewPhases).toEqual([])
+  })
+
+  it('matches a report naming round 1 to a hunt span with no round: one hunt run, so the missing hunt is flagged', async () => {
+    const pid = newProject()
+    const noRound = ticketOf(pid)
+    const numbered = ticketOf(pid)
+    const others = ['spec', 'env', 'verify', 'refute', 'merge']
+    for (const t of [noRound, numbered])
+      others.forEach((phase, i) => closedSpan(pid, t.id, phase, 1, 600 - i * 10))
+    closedSpan(pid, noRound.id, 'hunt', null, 500)
+    closedSpan(pid, numbered.id, 'hunt', 1, 500)
+    for (const t of [noRound, numbered])
+      await tool('write_run_report', { projectId: pid, ticketId: t.id, agent: 'hunt', round: 1 })
+    const expected = [{ round: 1, phase: 'hunt', expected: 2, found: 1 }]
+    expect((await toReview(noRound.id)).missingReviewPhases).toEqual(expected)
+    expect((await toReview(numbered.id)).missingReviewPhases).toEqual(expected)
   })
 
   it('checks only the last round: an earlier gap is not flagged once the last one is complete', async () => {

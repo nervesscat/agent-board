@@ -199,10 +199,10 @@ export const runReportFields = {
     .describe("the commit the run worked at: a full SHA, or a short one that resolves in the ticket's repo"),
   briefedBy: z.string().max(80).optional().describe('the orchestrator or agent that briefed this run'),
   startedAt: Moment.optional().describe(
-    'your own account of when the run began: kept only when a runId is given to replace it, else dropped',
+    "your own account of when the run began: never stored as the run's start (the span's or the hand-off's); checked for order against endedAt, and used only for reportedDurationMs when durationMs is not given",
   ),
   endedAt: Moment.optional().describe(
-    'your own account of when the run ended: kept only when a runId is given to replace it, else dropped',
+    "your own account of when the run ended: never stored as the run's end (the span's or the hand-off's); checked for order against startedAt, and used only for reportedDurationMs when durationMs is not given",
   ),
   durationMs: Millis.optional().describe(
     "your own estimate of the run's duration, kept as reportedDurationMs; without a runId the duration stays unknown",
@@ -615,7 +615,8 @@ export function missingReports(ticketId: number): MissingRunReport[] {
   for (const run of runs.values()) {
     if (!run.span || run.covered) continue
     const match = unnamed.find(
-      (p) => !taken.has(p) && p.kind === run.kind && p.round === run.round && p.cycle === run.cycle,
+      (p) =>
+        !taken.has(p) && p.kind === run.kind && (p.round ?? 1) === (run.round ?? 1) && p.cycle === run.cycle,
     )
     if (match) {
       taken.add(match)
@@ -645,7 +646,7 @@ export function missingReports(ticketId: number): MissingRunReport[] {
   // Runs of one agent and round (and cycle) are a group; the runs only a hand-off recorded are one group per agent.
   const groups = new Map<string, MissingRunReport & { cycle: number }>()
   for (const run of runs.values()) {
-    const key = run.span ? `span|${run.kind}|${run.round ?? ''}|${run.cycle}` : `handoff|${run.kind}`
+    const key = run.span ? `span|${run.kind}|${run.round ?? 1}|${run.cycle}` : `handoff|${run.kind}`
     const group = groups.get(key) ?? {
       agent: run.kind,
       round: run.span ? run.round : null,
@@ -730,6 +731,8 @@ export function missingReviewPhases(ticketId: number): MissingReviewPhase[] {
       cycle: cycleOf(s.start),
       round: s.round ?? null,
     })
+  // A run with no round is round 1, as activity that names no round is.
+  const roundOf = (r: PhaseRun) => r.round ?? 1
   const spanKeys = [...runs.keys()]
   const named = new Set<number>()
   const unnamed: PhaseRun[] = []
@@ -759,7 +762,7 @@ export function missingReviewPhases(ticketId: number): MissingReviewPhase[] {
         !named.has(k) &&
         u.kind !== null &&
         run.kind === u.kind &&
-        run.round === u.round &&
+        roundOf(run) === roundOf(u) &&
         run.cycle === u.cycle
       )
     })
@@ -768,8 +771,6 @@ export function missingReviewPhases(ticketId: number): MissingReviewPhase[] {
   }
   const all = [...runs.values(), ...extra]
   const usable = (r: PhaseRun) => !!r.kind && phases.has(r.kind)
-  // A run with no round is round 1, as activity that names no round is.
-  const roundOf = (r: PhaseRun) => r.round ?? 1
   // The ticket's current cycle is the one it is in now, so a re-entry with no runs yet counts every phase missing.
   const current = cycleOf(new Date().toISOString())
   // The last round is the highest one of the current cycle.

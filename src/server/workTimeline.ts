@@ -345,9 +345,15 @@ export function noteBoardEvent(
 
 /**
  * A ticket's move between stages (`from` null: it was created), when it moved at all. The stages' kinds are
- * kept with the move, so the move still says what it was after its stage is renamed or deleted.
+ * kept with the move, so the move still says what it was after its stage is renamed or deleted. A caller that
+ * removes a stage passes the kind it had (`fromKind`), since the stage is gone before the move is noted.
  */
-export function noteStageMove(ticketId: number, from: string | null, to: string) {
+export function noteStageMove(
+  ticketId: number,
+  from: string | null,
+  to: string,
+  kinds: { fromKind?: string } = {},
+) {
   if (from === to) return
   const t = db
     .select({ projectId: schema.tickets.projectId })
@@ -359,7 +365,7 @@ export function noteStageMove(ticketId: number, from: string | null, to: string)
   noteBoardEvent(ticketId, 'stage', {
     fromStage: from ?? '',
     toStage: to,
-    fromKind: kindAt(from),
+    fromKind: kinds.fromKind ?? kindAt(from),
     toKind: kindAt(to),
   })
 }
