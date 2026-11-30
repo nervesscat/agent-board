@@ -35,7 +35,7 @@ export const RUN_REPORT_COUNTS: Record<RunReportAgent, readonly string[]> = {
   env: ['services', 'failures'],
   verify: ['criteria', 'passed', 'failed', 'unverified'],
   hunt: ['candidates', 'dropped', 'kept'],
-  refute: ['candidates', 'confirmed', 'plausible', 'refuted'],
+  refute: ['candidates', 'confirmed', 'plausible', 'refuted', 'major', 'medium', 'minor'],
   merge: ['conflicts', 'testsRun', 'newFailures'],
   intent: ['asks', 'doneAsAsked', 'doneDifferently', 'notDone'],
   runner: ['phases', 'findings', 'rounds'],

@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import { db, schema } from '#/db'
 import { hasGitSide } from '#/lib/kinds'
-import { reviewPhaseRuns } from '#/lib/workflow'
+import { REVIEW_ROUND_RECORDS, reviewPhaseRuns } from '#/lib/workflow'
 import {
   RUN_REPORT_AGENTS,
   RUN_REPORT_COUNTS,
@@ -547,8 +547,11 @@ export interface MissingRunReport {
  * one report each: a report from before it never does. A report covers the run its runId names; a report
  * with no runId covers a span's run of its agent and round, or a hand-off's run of its agent written after
  * it, one apiece. A group is flagged when it has fewer reports than runs. The orchestrator's own spans name
- * no such agent, so a ticket worked only by the orchestrator has an empty list. Enforcement is a flag: a
- * move to review goes through and answers with this.
+ * no such agent, so a ticket worked only by the orchestrator has an empty list. The records of a round's
+ * shape (`REVIEW_ROUND_RECORDS`, matched by phase and trimmed note as `missingReviewPhases` matches them) are
+ * no run, whatever the name they are written under: a review's orchestrator named like a run kind (a
+ * `runner`) owes no report for them. The one such span that stays a run is a phase agent's own, a
+ * `merge` agent's `merge` span. Enforcement is a flag: a move to review goes through and answers with this.
  */
 export function missingReports(ticketId: number): MissingRunReport[] {
   const t = db.select().from(schema.tickets).where(eq(schema.tickets.id, ticketId)).get()
@@ -557,6 +560,15 @@ export function missingReports(ticketId: number): MissingRunReport[] {
   const { timeline, events } = ticketTimeline(ticketId)
   const cycleOf = reviewCycleOf(t, events)
   const keyOf = runKeyOf(events)
+  const records = Object.values(REVIEW_ROUND_RECORDS)
+  const recordSpans = new Set(
+    events
+      .filter(
+        (e) =>
+          e.kind === 'span_start' && records.some((r) => e.phase === r.phase && e.note.trim() === r.note),
+      )
+      .map((e) => e.id),
+  )
   type Run = {
     kind: string
     span: TimelineSpan | null
@@ -570,6 +582,7 @@ export function missingReports(ticketId: number): MissingRunReport[] {
   for (const span of timeline.spans) {
     const kind = runKindOf(span.agent, known)
     if (!kind) continue
+    if (recordSpans.has(span.id) && kind !== span.phase) continue
     runs.set(keyOf(span.id), {
       kind,
       span,
@@ -680,21 +693,28 @@ export interface MissingReviewPhase {
 }
 
 /**
- * The review phases the ticket's last round lacks. Every round runs the phases of the ticket's effective
- * workflow (`ticketWorkflow`: its own preset, else the project's, with the project's tweaks, for its
- * complexity: Standard spec, env, verify, two hunts, refute and the merge check; Light one hunt; Thorough
- * three hunts; Maximum twice Thorough's); a phase counts as run when a span or a run report of its kind
- * (a numbered worker counts as its agent) carries the round, one run per key: a span and the report that names
- * it are one run, of the span's round, else the report's. The last round is the highest round on any span or report of a review
- * phase, or 1 when the timeline has activity but names no round. Empty when the workflow has no review
- * for the ticket (a low ticket, a review turned off or with no rounds), for a project with no software
- * kind, and for a ticket whose timeline has no activity at all. The intent check is no round phase. Only the runs of the ticket's current review cycle count: a send-back and a re-entry into review start the rounds at 1 again.
- * Enforcement is a flag, never a refusal: a move to review goes through and answers with this.
+ * The review phases the ticket's last round lacks. Every round of the current review cycle runs the phases of the
+ * ticket's effective workflow for its shape (`reviewPhaseRuns`): round 1 every phase (Standard spec, env, verify,
+ * two hunts, refute and the merge check; Light one hunt; Thorough three hunts; Maximum twice Thorough's); a later
+ * round the same without the spec, which round 1 wrote once; a later round the orchestrator recorded as a delta
+ * round (`REVIEW_ROUND_RECORDS.delta`: a `review` span of the round noted `delta round`) one verify and one hunt
+ * per run of the round. A delta record on round 1 counts for nothing. A phase counts as run when a span or a run
+ * report of its kind (a numbered worker counts as its agent) carries the round, one run per key: a span and the
+ * report that names it are one run, of the span's round, else the report's. A `merge` span of the round noted
+ * `base unchanged` (`REVIEW_ROUND_RECORDS.baseUnchanged`) counts as one merge check, skipped because the base was
+ * already in the head, unless the merge agent's own span is that run already. The last round is the highest round
+ * on any run of the current cycle or on either record, or 1 when the timeline has activity but names no round.
+ * Empty when the workflow has no review for the ticket (a low ticket, a review turned off or with no rounds), for
+ * a project with no software kind, and for a ticket whose timeline has no activity at all. The intent check is no
+ * round phase. Only the runs of the ticket's current review cycle count: a send-back and a re-entry into review
+ * start the rounds at 1 again. Enforcement is a flag, never a refusal: a move to review goes through and answers
+ * with this.
  */
 export function missingReviewPhases(ticketId: number): MissingReviewPhase[] {
   const t = db.select().from(schema.tickets).where(eq(schema.tickets.id, ticketId)).get()
   if (!t || !hasGitSide(getProject(t.projectId).kinds)) return []
-  const required = reviewPhaseRuns(ticketWorkflow(t))
+  const workflow = ticketWorkflow(t)
+  const required = reviewPhaseRuns(workflow)
   if (!required.length) return []
   const { timeline, events } = ticketTimeline(ticketId)
   if (!timeline.spans.length && !timeline.handoffs.length && !timeline.waits.length) return []
@@ -774,15 +794,39 @@ export function missingReviewPhases(ticketId: number): MissingReviewPhase[] {
   const usable = (r: PhaseRun) => !!r.kind && phases.has(r.kind)
   // The ticket's current cycle is the one it is in now, so a re-entry with no runs yet counts every phase missing.
   const current = cycleOf(new Date().toISOString())
-  // The last round is the highest one of the current cycle.
-  const last = Math.max(0, ...all.filter((r) => usable(r) && r.cycle === current).map(roundOf))
+  // The orchestrator's records of a round's shape, in the current cycle: the `start_span` note, on a span of the
+  // record's phase. A record span that is itself a run of that phase's agent is already counted as that run.
+  const recorded = (record: { phase: string; note: string }) => {
+    const rounds = new Map<number, number>()
+    for (const e of events)
+      if (
+        e.kind === 'span_start' &&
+        e.round != null &&
+        e.phase === record.phase &&
+        e.note.trim() === record.note &&
+        cycleOf(e.at) === current &&
+        runKindOf(e.agent, known) !== record.phase
+      )
+        rounds.set(e.round, (rounds.get(e.round) ?? 0) + 1)
+    return rounds
+  }
+  const delta = recorded(REVIEW_ROUND_RECORDS.delta)
+  const baseUnchanged = recorded(REVIEW_ROUND_RECORDS.baseUnchanged)
+  // The last round is the highest one of the current cycle, records included.
+  const last = Math.max(
+    0,
+    ...all.filter((r) => usable(r) && r.cycle === current).map(roundOf),
+    ...delta.keys(),
+    ...baseUnchanged.keys(),
+  )
   const round = last || 1
   const counts = new Map<string, number>()
   for (const r of all)
     if (usable(r) && r.cycle === current && roundOf(r) === round)
       counts.set(r.kind!, (counts.get(r.kind!) ?? 0) + 1)
-  return required.flatMap(({ phase, expected }) => {
-    const found = counts.get(phase) ?? 0
+  const shape = round === 1 ? 'first' : delta.has(round) ? 'delta' : 'later'
+  return reviewPhaseRuns(workflow, shape).flatMap(({ phase, expected }) => {
+    const found = (counts.get(phase) ?? 0) + (phase === 'merge' ? (baseUnchanged.get(round) ?? 0) : 0)
     return found < expected ? [{ round, phase, expected, found }] : []
   })
 }

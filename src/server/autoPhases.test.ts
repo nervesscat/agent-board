@@ -26,7 +26,8 @@ vi.mock('./git', async (original) => {
     listMyPrs: async () => found,
     currentGithubLogin: async () => 'enrique',
     prMerged: async () => false,
-    prStateOf: async (_repoPath: string, number: number) => states[number] ?? null,
+    prStateOf: async (_repoPath: string, number: number) =>
+      states[number] ? { state: states[number]!, mergedAt: null } : null,
   }
 })
 afterEach(() => {
