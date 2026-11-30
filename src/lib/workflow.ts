@@ -165,7 +165,7 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
     label: 'Spec',
     what: "The spec agent restates the ticket as a testable spec (the intent, the acceptance criteria, the surfaces the change touches, what is out of scope) and writes it to the run folder. The ticket agent turns the criteria into tasks, posts the spec and puts every point where the human's words allow two readings with visibly different results, and every undecided product choice, on a decision card, all at once.",
     handoff:
-      "The spec's path goes to the builder with the ticket's context. Every two-readings point and every undecided product choice is asked here, all at once, and the run blocks only if there are any; none means the build starts at once. Nothing is asked after this step: a point found late is built on the reading closest to the human's words and recorded under Readings I chose.",
+      "The spec's path goes to the builder with the ticket's context. Every two-readings point and every undecided product choice is asked here, all at once, and the run blocks only if there are any; none means the build starts at once. Nothing is asked after this step except a product choice uncovered while building, which the build puts on its own card; a point found late is built on the reading closest to the human's words and recorded under Readings I chose.",
     agent: 'spec',
     lock: null,
     lockReason: null,

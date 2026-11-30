@@ -1493,6 +1493,9 @@ describe('questions are asked at the spec step only', () => {
     expect(specNext).toContain('all at once')
     expect(specNext).toContain('None → **builder**')
     expect(await workflowText('standard', 'mid')).toContain('all at once')
+    expect(flat(await workflowText('standard', 'mid'))).toContain(
+      'except a product choice uncovered while building',
+    )
   })
 
   it('the build asks only a product choice uncovered while building, and records the other readings', async () => {
