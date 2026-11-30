@@ -587,6 +587,26 @@ describe('quarantine threshold', () => {
     expect(fs.readFileSync(quarantinePath, 'utf8')).toBe('[]\n')
   })
 
+  it('skips a candidate whose grep text a test with a tag between its segments also matches, and writes nothing', () => {
+    const dir = threeRunsOf([{ file: 'e2e/alpha.spec.ts', title: 'Outer › X' }])
+    const repo = fakeRepo([])
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const listTests = () => treeOf({ describes: { Outer: ['X'], 'Outer @slow': ['X'] } })
+    const dry = run(['quarantine', '--from', dir], { repoRoot: repo, quarantinePath, listTests })
+    expect(dry.code).toBe(0)
+    expect(dry.out).toMatch(
+      /not added: e2e\/alpha\.spec\.ts: Outer › X \(ambiguous with another test in the file\)/,
+    )
+    expect(dry.out).not.toMatch(/would add/)
+    const { code } = run(['quarantine', '--from', dir, '--write'], {
+      repoRoot: repo,
+      quarantinePath,
+      listTests,
+    })
+    expect(code).toBe(0)
+    expect(fs.readFileSync(quarantinePath, 'utf8')).toBe('[]\n')
+  })
+
   it('skips a candidate whose grep text a tagged test of its file also matches, and writes nothing', () => {
     const dir = threeRunsOf([{ file: 'e2e/alpha.spec.ts', title: 'Plain' }])
     const repo = fakeRepo([])

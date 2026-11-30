@@ -58,9 +58,10 @@ the ledger shows both as quarantined. A test whose space-joined text is the same
 cannot be quarantined on its own: an entry for one also covers the other, so rename one of them. A describe or
 test title that contains " › " (with spaces) cannot be quarantined either: rename it.
 
-An entry's title also matches a test whose literal title is the entry's title followed by a tag (such as
-"H @tag"), because Playwright's grep text puts tags after the title. `quarantine` skips such a candidate with a
-line and writes nothing for it; rename one of the two tests. A list edited by hand is not checked for this, so
+An entry's title also matches a test whose literal title carries a tag (such as "H @tag", or a describe
+"Outer @tag" beside a describe "Outer", each with a test "X"), because Playwright's grep text puts tags after any
+title segment. `quarantine` skips such a candidate with a line and writes nothing for it; rename one of the two
+tests. A list edited by hand is not checked for this, so
 rename one of them before adding such an entry by hand.
 
 ```

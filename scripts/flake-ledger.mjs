@@ -120,8 +120,10 @@ export function skipReason(row, tests) {
   const [test] = named
   if (test.segments.some((s) => s.includes(SEPARATOR)))
     return "a title segment contains ' › ' and cannot be quarantined: rename the test"
-  const text = test.segments.join(' ')
-  const grepOfText = new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?: @\\S+)*$`)
+  // The config's grep lets a tag follow any segment (grepOf in playwright.config.ts), so the match does too.
+  const tags = '(?: @\\S+)*'
+  const pattern = test.segments.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(`${tags} `)
+  const grepOfText = new RegExp(`^${pattern}${tags}$`)
   if (inFile.some((t) => t !== test && grepOfText.test(t.segments.join(' '))))
     return 'ambiguous with another test in the file'
   return null
