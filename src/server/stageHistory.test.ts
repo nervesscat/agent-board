@@ -848,6 +848,77 @@ describe('the merge time', () => {
     expect(row(t.id).mergedAt).toBeNull()
     found = []
   })
+
+  it('is cleared when a secondary repo whose PR is merged is removed', async () => {
+    const pid = newProject()
+    const prs = await import('./prs')
+    const repos = await import('./repos')
+    const app = dbm.db.select().from(dbm.schema.repos).where(eq(dbm.schema.repos.projectId, pid)).get()!
+    const api = dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: `/r/${pid}-api`, githubRepo: 'acme/api' })
+      .returning()
+      .get()
+    const mergedAt = '2026-10-07T12:00:00Z'
+    found = [ghPr(5, 'feat/api', mergedAt)]
+    await prs.refreshPrs(pid)
+    const t = features.createTicket(
+      pid,
+      {
+        title: 'secondary repo removed',
+        status: 'review',
+        repoId: app.id,
+        branch: 'feat/app',
+        repos: [
+          { repoId: app.id, branch: 'feat/app' },
+          { repoId: api.id, branch: 'feat/api', prNumber: 5 },
+        ],
+      },
+      HUMAN,
+    )
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    repos.deleteRepo(api.id, HUMAN)
+    expect(row(t.id).repoId).toBe(app.id)
+    expect(row(t.id).prNumber).toBeNull()
+    expect(row(t.id).mergedAt).toBeNull()
+    found = []
+  })
+
+  it('is cleared when a secondary repo whose PR is merged moves to another project', async () => {
+    const pid = newProject()
+    const other = newProject()
+    const prs = await import('./prs')
+    const repos = await import('./repos')
+    const app = dbm.db.select().from(dbm.schema.repos).where(eq(dbm.schema.repos.projectId, pid)).get()!
+    const api = dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: `/r/${pid}-api`, githubRepo: 'acme/api' })
+      .returning()
+      .get()
+    const mergedAt = '2026-10-07T12:00:00Z'
+    found = [ghPr(5, 'feat/api', mergedAt)]
+    await prs.refreshPrs(pid)
+    const t = features.createTicket(
+      pid,
+      {
+        title: 'secondary repo moved',
+        status: 'review',
+        repoId: app.id,
+        branch: 'feat/app',
+        repos: [
+          { repoId: app.id, branch: 'feat/app' },
+          { repoId: api.id, branch: 'feat/api', prNumber: 5 },
+        ],
+      },
+      HUMAN,
+    )
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    await repos.updateRepo(api.id, { projectId: other }, HUMAN)
+    expect(row(t.id).repoId).toBe(app.id)
+    expect(row(t.id).prNumber).toBeNull()
+    expect(row(t.id).mergedAt).toBeNull()
+    found = []
+  })
 })
 
 describe('the branch link: every case of the rule', () => {

@@ -430,6 +430,11 @@ export async function updateRepo(
     }
     return r
   })
+  // A ticket that lost a link to the repo takes the merge time of its remaining links, as a relink does.
+  for (const ticketId of new Set(left.map((e) => e.ticketId))) {
+    const t = db.select().from(schema.tickets).where(eq(schema.tickets.id, ticketId)).get()
+    if (t) relinkMergeTime(t)
+  }
   logActivity({
     projectId: row.projectId,
     actor,
@@ -488,7 +493,8 @@ export function deleteRepo(id: number, actor: string) {
   const r = getRepo(id)
   // What runs from its worktrees goes with it: its run configs and ticket rows go with the row.
   forgetRepoRuns(id, actor)
-  const movedPrimary: number[] = []
+  // The tickets that lose a link to the repo, primary or not: each takes the merge time of what is left.
+  const unlinked = new Set<number>()
   db.transaction(
     (tx) => {
       // The repo's PR rows go with it, and so do their tickets: a PR's own ticket is for its PR, and would read as a
@@ -505,6 +511,13 @@ export function deleteRepo(id: number, actor: string) {
         .all()
       for (const w of workspaces) forgetPreview(w.id, actor)
       tx.delete(schema.tickets).where(inArray(schema.tickets.prId, repoPrIds)).run()
+      for (const t of tx
+        .select({ id: schema.ticketRepos.ticketId })
+        .from(schema.ticketRepos)
+        .where(eq(schema.ticketRepos.repoId, id))
+        .all()) {
+        unlinked.add(t.id)
+      }
       // A ticket whose primary it was gets its next repo as the primary, with that repo's own branch,
       // base and PR. One with no other repo falls back to the project's, as a ticket without a repo does.
       const primaryOf = tx
@@ -524,6 +537,7 @@ export function deleteRepo(id: number, actor: string) {
         )
         .all()
       for (const t of primaryOf) {
+        unlinked.add(t.id)
         const next = tx
           .select()
           .from(schema.ticketRepos)
@@ -540,7 +554,6 @@ export function deleteRepo(id: number, actor: string) {
           })
           .where(eq(schema.tickets.id, t.id))
           .run()
-        movedPrimary.push(t.id)
         tx.update(schema.ticketRepos)
           .set({ position: 0 })
           .where(and(eq(schema.ticketRepos.ticketId, t.id), eq(schema.ticketRepos.repoId, next.repoId)))
@@ -550,8 +563,8 @@ export function deleteRepo(id: number, actor: string) {
     },
     { behavior: 'immediate' },
   )
-  // A ticket whose primary moved takes the merge time of its new links, as a relink does.
-  for (const ticketId of movedPrimary) {
+  // A ticket that lost a link takes the merge time of its remaining links, as a relink does.
+  for (const ticketId of unlinked) {
     const moved = db.select().from(schema.tickets).where(eq(schema.tickets.id, ticketId)).get()
     if (moved) relinkMergeTime(moved)
   }
