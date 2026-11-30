@@ -2510,6 +2510,8 @@ export function removeTicketFile(ticketId: number, attachmentId: number, actor: 
   })
 }
 
+const REVIEW_ROUND_PHASE = /^(spec|env|verify|hunt(-[\w-]+)?|refute|merge|reviewer|intent)$/
+
 /**
  * A decision only the human should make, as a post on the ticket: `body` is the question, `options` the
  * answers to pick from (one may be recommended). With `block` (the default) the ticket moves to the
@@ -2518,8 +2520,6 @@ export function removeTicketFile(ticketId: number, attachmentId: number, actor: 
  * never asks, so it is out of place. A review-round span is a span of phase `review`, or one with a
  * round whose phase is a review round's phase; a build span with a round is not one.
  */
-const REVIEW_ROUND_PHASE = /^(spec|env|verify|hunt(-[\w-]+)?|refute|merge|reviewer|intent)$/
-
 export function askDecision(ticketId: number, input: DecisionInput, actor: string) {
   const row = postDecision(ticketId, input, actor)
   const reviewOpen = ticketTimeline(ticketId).timeline.spans.some(
