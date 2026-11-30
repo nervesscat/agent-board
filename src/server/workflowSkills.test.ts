@@ -1557,6 +1557,7 @@ describe('questions are asked at the spec step only', () => {
     )
     expect(flat(builder.instructions)).toContain('On a fix pass')
     expect(flat(builder.instructions)).toContain('never asks')
+    expect(flat(builder.instructions)).toContain('before it writes any code')
     expect(reviewProcedures['review.md']).toContain('A fix pass never asks')
   })
 
@@ -1585,6 +1586,7 @@ describe('questions are asked at the spec step only', () => {
       for (const phrase of forbidden) expect(text, `${name}: ${phrase}`).not.toContain(phrase)
     }
     expect(reviewProcedures['review.md']).toContain('until a round confirms none')
+    expect(reviewProcedures['review.md']).toContain('also ends the cycle')
   })
 
   it('a late reading is recorded under Readings I chose: the summary and the intent check have the section', () => {

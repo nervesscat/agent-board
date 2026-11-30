@@ -56,7 +56,7 @@ built. Build so it survives that.
 - Commit on the branch with messages that say what changed and why. Never push, never open a PR,
   never merge: the orchestrator hands off.
 - A product choice the spec step did not settle and the build uncovers (stated on the card as
-  "uncovered while building") (on a ticket with no spec step, the orchestrator has already asked the two-readings points before the build, see the build step): stop and return the question with the options, rather than picking one.
+  "uncovered while building") (on a ticket with no spec step, the build itself asks, before it writes any code, its two-readings points (the human's words allow two readings with visibly different results) and its undecided product choices, each as its own \`ask_decision\` card, all at once, as the build step says): stop and return the question with the options, rather than picking one.
   On a fix pass (after a review round or an intent return) it never asks: it takes the reading and records it under Readings I chose.
   Any other unclear point: take the assumption and record it under Readings I chose in the hand-off. Never
   answer a decision (\`answer_decision\`): the orchestrator asks the human and records their answer.
