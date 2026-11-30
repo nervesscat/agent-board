@@ -1422,7 +1422,6 @@
     "durationSelf": "Durasi (dilaporkan sendiri)",
     "ownEstimate": "Estimasinya sendiri",
     "difficulty": "Kesulitan",
-    "confidence": "Keyakinan",
     "started": "Mulai",
     "ended": "Selesai",
     "time": {
@@ -1437,7 +1436,8 @@
     "dialogTitleEmpty": "Laporan eksekusi",
     "round": "putaran {{round}}",
     "difficultyShort": "kesulitan {{n}}/5",
-    "confidenceShort": "keyakinan {{n}}/5"
+    "cycle": "siklus {{cycle}}",
+    "unverified": "Belum diverifikasi"
   },
   "projectAgents": {
     "title": "Tim",
@@ -2923,7 +2923,6 @@
       "round": "Putaran",
       "time": "Waktu",
       "difficulty": "Kesulitan",
-      "confidence": "Keyakinan",
       "duration": "Durasi",
       "sortBy": "Urutkan menurut"
     },
@@ -2952,8 +2951,32 @@
       "newest": "Terbaru",
       "oldest": "Terlama",
       "longest": "Terpanjang",
-      "difficulty": "Kesulitan tertinggi",
-      "confidence": "Keyakinan tertinggi"
+      "difficulty": "Kesulitan tertinggi"
+    }
+  },
+  "stageHistory": {
+    "title": "Riwayat tahap",
+    "moves": "Perpindahan antar tahap",
+    "sendBacks": "Dikembalikan: {{count}}",
+    "merged": "Digabung {{at}}",
+    "empty": "Belum ada perpindahan tahap yang tercatat.",
+    "moved": "{{from}} → {{to}}",
+    "created": "Dibuat di {{to}}",
+    "how": {
+      "drag": "dipindahkan oleh {{by}}",
+      "verdict": "oleh putusan {{by}}",
+      "agent": "dipindahkan oleh agen {{by}}",
+      "board": "dipindahkan oleh papan",
+      "boardFor": "dipindahkan oleh papan untuk {{by}}",
+      "unrecorded": "siapa yang memindahkannya tidak tercatat"
+    },
+    "sentBack": "Dikembalikan",
+    "reasonLabel": "Alasan pengembalian",
+    "reason": {
+      "none": "Tanpa alasan",
+      "defect": "Cacat",
+      "changed-mind": "Berubah pikiran",
+      "new-ask": "Permintaan baru"
     }
   }
 }

@@ -2,9 +2,22 @@ import type { APIRequestContext } from '@playwright/test'
 
 import { expect, ok } from './fixtures'
 
+/** The counts each default agent's report must carry (the board refuses any other set). */
+const COUNTS: Record<string, string[]> = {
+  spec: ['criteria', 'questions'],
+  builder: ['criteria', 'findingsFixed', 'tests'],
+  env: ['services', 'failures'],
+  verify: ['criteria', 'passed', 'failed', 'unverified'],
+  hunt: ['candidates', 'dropped', 'kept'],
+  refute: ['candidates', 'confirmed', 'plausible', 'refuted'],
+  merge: ['conflicts', 'testsRun', 'newFailures'],
+  intent: ['asks', 'doneAsAsked', 'doneDifferently', 'notDone'],
+  runner: ['phases', 'findings', 'rounds'],
+}
+
 /**
  * One run report written through the board's MCP, as an agent, and answered by the stored row. This is
- * the path a subagent takes before it hands back.
+ * the path a subagent takes before it hands back. Counts the test does not name are 0 for a default agent.
  */
 export async function writeReport(
   agent: APIRequestContext,
@@ -12,6 +25,9 @@ export async function writeReport(
   ticketId: number,
   fields: Record<string, unknown>,
 ) {
+  const kind = String(fields.agent ?? '')
+  const keys = COUNTS[kind]
+  const counts = fields.counts ?? (keys && Object.fromEntries(keys.map((k) => [k, 0])))
   const res = await agent.post('/api/mcp', {
     headers: { accept: 'application/json, text/event-stream' },
     data: {
@@ -20,7 +36,7 @@ export async function writeReport(
       method: 'tools/call',
       params: {
         name: 'write_run_report',
-        arguments: { projectId, ticketId, ...fields },
+        arguments: { projectId, ticketId, ...fields, ...(counts ? { counts } : {}) },
       },
     },
   })

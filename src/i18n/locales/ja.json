@@ -1422,7 +1422,6 @@
     "durationSelf": "所要時間(自己申告)",
     "ownEstimate": "自己見積もり",
     "difficulty": "難易度",
-    "confidence": "確信度",
     "started": "開始",
     "ended": "終了",
     "time": {
@@ -1437,7 +1436,8 @@
     "dialogTitleEmpty": "実行レポート",
     "round": "第{{round}}回",
     "difficultyShort": "難易度 {{n}}/5",
-    "confidenceShort": "確信度 {{n}}/5"
+    "cycle": "サイクル {{cycle}}",
+    "unverified": "未検証"
   },
   "projectAgents": {
     "title": "チーム",
@@ -2923,7 +2923,6 @@
       "round": "ラウンド",
       "time": "期間",
       "difficulty": "難易度",
-      "confidence": "確信度",
       "duration": "所要時間",
       "sortBy": "並べ替え"
     },
@@ -2952,8 +2951,32 @@
       "newest": "新しい順",
       "oldest": "古い順",
       "longest": "長い順",
-      "difficulty": "難易度が高い順",
-      "confidence": "確信度が高い順"
+      "difficulty": "難易度が高い順"
+    }
+  },
+  "stageHistory": {
+    "title": "ステージ履歴",
+    "moves": "ステージ間の移動",
+    "sendBacks": "差し戻し: {{count}}",
+    "merged": "マージ {{at}}",
+    "empty": "記録されたステージ移動はありません。",
+    "moved": "{{from}} → {{to}}",
+    "created": "{{to}} で作成",
+    "how": {
+      "drag": "{{by}} が移動",
+      "verdict": "{{by}} の判定による",
+      "agent": "エージェント {{by}} が移動",
+      "board": "ボードが移動",
+      "boardFor": "{{by}} のためにボードが移動",
+      "unrecorded": "誰が移動したかは記録されていません"
+    },
+    "sentBack": "差し戻し",
+    "reasonLabel": "差し戻しの理由",
+    "reason": {
+      "none": "理由なし",
+      "defect": "不具合",
+      "changed-mind": "気が変わった",
+      "new-ask": "新しい依頼"
     }
   }
 }

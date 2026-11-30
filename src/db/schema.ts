@@ -24,6 +24,8 @@ import {
   type ReportFormat,
   type StageColor,
   type StageKind,
+  type StageHow,
+  type SendBackReason,
   type FeedTab,
 } from '#/lib/constants'
 import type { AnnotationDoc } from '#/lib/annotations'
@@ -304,6 +306,9 @@ export const tickets = sqliteTable(
     // The opposite call: the human rejected it, which also cancels it. At most one of the two is set.
     disapprovedAt: text('disapproved_at'),
     disapprovedBy: text('disapproved_by').notNull().default(''),
+    // When its PR was merged, as GitHub tells it (the latest of its PRs'), once the board has seen the
+    // merge; null until then, and on tickets merged before the board kept it.
+    mergedAt: text('merged_at'),
     // Put away by the human off the board and the default lists; a lane goes with its ticket. Null while on the board.
     archivedAt: text('archived_at'),
     archivedBy: text('archived_by').notNull().default(''),
@@ -355,6 +360,19 @@ export const ticketEvents = sqliteTable(
     // On stage events: the stage keys it moved from ('' when the ticket was created) and to.
     fromStage: text('from_stage').notNull().default(''),
     toStage: text('to_stage').notNull().default(''),
+    // The kinds of those stages, taken at the move, so a stage deleted later still says what it was ('' on
+    // the events written before this was kept, and when there was no stage to move from).
+    fromKind: text('from_kind').notNull().default(''),
+    toKind: text('to_kind').notNull().default(''),
+    // On span_start and handoff: the model and the effort the run is set to (the run's own, see
+    // src/server/runReports.ts); '' when none was given.
+    model: text().notNull().default(''),
+    effort: text().notNull().default(''),
+    // On stage events: who moved it (the human's or the agent's name, `board` for the board's own) and how
+    // (STAGE_HOWS). `agent` and `by` stay `board` on them: a move is never an agent's word on the timeline.
+    // Both '' on the rows written before the board kept them. Checked in code, not by a CHECK.
+    movedBy: text('moved_by').notNull().default(''),
+    how: text().$type<StageHow | ''>().notNull().default(''),
     at: now(),
   },
   (t) => [
@@ -363,6 +381,34 @@ export const ticketEvents = sqliteTable(
     check('ticket_events_kind', sql.raw(`kind IN (${EVENT_KINDS.map((k) => `'${k}'`).join(', ')})`)),
     check('ticket_events_reason', sql.raw(`reason IN ('', ${WAIT_REASONS.map((k) => `'${k}'`).join(', ')})`)),
   ],
+)
+
+// The human sending a ticket back from review (a review or approved stage) to an active or open one: one
+// row per such move, beside its stage event, with the reason when one was picked or named
+// (SEND_BACK_REASONS, '' for none; checked in code). Written by src/server/stageHistory.ts.
+export const ticketSendBacks = sqliteTable(
+  'ticket_send_backs',
+  {
+    id: id(),
+    ticketId: integer('ticket_id')
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    projectId: integer('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    // The stage event of the move; null when that event could not be written.
+    eventId: integer('event_id').references(() => ticketEvents.id, { onDelete: 'set null' }),
+    fromStage: text('from_stage').notNull(),
+    toStage: text('to_stage').notNull(),
+    // The human who moved it.
+    by: text().notNull(),
+    reason: text().$type<SendBackReason | ''>().notNull().default(''),
+    // Who gave the reason and when: '' and null while it has none.
+    reasonBy: text('reason_by').notNull().default(''),
+    reasonAt: text('reason_at'),
+    at: now(),
+  },
+  (t) => [index('ticket_send_backs_ticket').on(t.ticketId, t.at)],
 )
 
 // A ticket that cannot be done before another ticket's branch is merged into its base: a stacked
@@ -575,8 +621,7 @@ export const reviewResults = sqliteTable(
   (t) => [index('review_results_pr').on(t.projectId, t.prNumber)],
 )
 
-// One run report: how one execution of a subagent went — its identity, its measured or self-reported
-// time, the steps of its instructions it did and skipped, its ratings, and named prose sections
+// One run report: how one execution of a subagent went — its identity, its measured time, the steps of its instructions it did and skipped, its ratings, and named prose sections
 // (src/server/runReports.ts). One row per run: a ticket with three rounds has three hunt reports, each
 // with its round. Numbers are columns (json where they come in groups) instead of prose, so a run's
 // agent, round, duration and counts can be listed and added up without parsing text.
@@ -601,18 +646,29 @@ export const runReports = sqliteTable(
     // When the run started and ended (the measured span's when one covers it), or null when unknown.
     startedAt: text('started_at'),
     endedAt: text('ended_at'),
-    // The duration read back: the work timeline's span when one covers the run, else the agent's estimate.
+    // The duration read back: the work timeline's span when one covers the run, else 0 (unknown).
     durationMs: integer('duration_ms').notNull().default(0),
-    durationSource: text('duration_source').$type<RunReportDurationSource>().notNull().default('self'),
+    // The SQL default from migration 0054 is 'self', kept because changing it would rebuild the table; every
+    // write sets this column, so the default is never used.
+    durationSource: text('duration_source')
+      .$type<RunReportDurationSource>()
+      .notNull()
+      .default('self' as RunReportDurationSource),
     // The agent's own estimate, kept beside a measured duration so its account stands.
     reportedDurationMs: integer('reported_duration_ms'),
+    // The run it reports on: the id of its span_start or hand-off event (ticket_events), null for a report
+    // written without one and for the reports written before it.
+    runRef: integer('run_ref'),
+    // The review cycle it belongs to: 1 until the ticket is sent back and re-enters review, then 2, and so on.
+    reviewCycle: integer('review_cycle'),
     // Where the time went: readingMs, runningMs, waitingMs, writingMs, otherMs.
     time: text({ mode: 'json' })
       .$type<RunReportTime>()
       .notNull()
       .default(sql`'{}'`),
-    // The agent's own ratings, 1 (easy, no confidence) to 5 (hard, full confidence); null when unrated.
+    // The agent's own rating, 1 (easy) to 5 (hard); null when unrated.
     difficulty: integer(),
+    // Replaced by `unverified`: kept for the reports written before, null on new ones.
     confidence: integer(),
     // One entry per step of its instructions: {name, done, note}.
     steps: text({ mode: 'json' })
@@ -620,6 +676,8 @@ export const runReports = sqliteTable(
       .notNull()
       .default(sql`'[]'`),
     counts: text({ mode: 'json' }).$type<Record<string, number>>().notNull().default({}),
+    // What the run could not check, one string each; null for the reports written before.
+    unverified: text({ mode: 'json' }).$type<string[]>(),
     // The prose, one named field per section (RUN_REPORT_SECTIONS, then the agent's own).
     sections: text({ mode: 'json' }).$type<Record<string, string>>().notNull().default({}),
     author: text().notNull(),
@@ -1026,6 +1084,7 @@ export type TicketRepo = typeof ticketRepos.$inferSelect
 export type Pr = typeof prs.$inferSelect
 export type Ticket = typeof tickets.$inferSelect
 export type TicketEvent = typeof ticketEvents.$inferSelect
+export type TicketSendBack = typeof ticketSendBacks.$inferSelect
 export type Task = typeof tasks.$inferSelect
 export type Workspace = typeof workspaces.$inferSelect
 export type Update = typeof updates.$inferSelect

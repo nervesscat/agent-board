@@ -12,6 +12,7 @@ import { HttpError, notFound } from './http'
 import { forgetPreview } from './managedPreview'
 import { createProject, getProject } from './projects'
 import { seedRepo } from './runConfig'
+import { relinkMergeTime } from './prs'
 import { forgetRepoRuns, stopRunsFor } from './runs'
 
 /** A local git checkout the board reads with git and gh. Every repo belongs to one project. */
@@ -296,10 +297,36 @@ export function deleteRepoIn(projectId: number, repoId: number, actor: string) {
 }
 
 /**
+ * A repo-less ticket is on the project's first repo. When another repo became the first (a rename or an add),
+ * the ticket follows it, and its PR number, which was in the old first repo, no longer names a PR of its repo:
+ * it goes, and the merge time is relinked. Called after the write; a first repo that did not change does nothing.
+ */
+function followFirstRepo(projectId: number, firstBefore: number | undefined) {
+  if (listRepos(projectId)[0]?.id === firstBefore) return
+  unlinkRepoLessPrs(projectId)
+}
+
+/**
+ * The repo-less tickets of a project lose their PR numbers, which were in whatever repo they were on, and
+ * their merge times are relinked. Called after the write that moved them off that repo, or that changed
+ * the project's git side (`updateProject`).
+ */
+export function unlinkRepoLessPrs(projectId: number) {
+  const repoLess = and(eq(schema.tickets.projectId, projectId), isNull(schema.tickets.repoId))
+  const ids = db.select({ id: schema.tickets.id }).from(schema.tickets).where(repoLess).all()
+  db.update(schema.tickets).set({ prNumber: null }).where(repoLess).run()
+  for (const t of ids) {
+    const fresh = db.select().from(schema.tickets).where(eq(schema.tickets.id, t.id)).get()
+    if (fresh) relinkMergeTime(fresh)
+  }
+}
+
+/**
  * A repo's add: the repo is created as it was asked (its `githubRepo` as checked, not looked up
  * again with gh). The caller checked it just before (`repoRequestProblem`) and logs it.
  */
 export function insertRequestedRepo(req: schema.RepoRequest) {
+  const firstBefore = listRepos(req.projectId)[0]?.id
   const row = db
     .insert(schema.repos)
     .values({
@@ -311,6 +338,7 @@ export function insertRequestedRepo(req: schema.RepoRequest) {
     })
     .returning()
     .get()
+  followFirstRepo(req.projectId, firstBefore)
   // As createRepo: a checkout of the board gets the board's own preview run.
   seedRepo(row)
   return row
@@ -340,6 +368,7 @@ export async function createRepo(
       : null
   if (!projectId) throw new HttpError(400, 'give projectId or projectName')
   const githubRepo = await repoNameWithOwner(input.repoPath)
+  const firstBefore = listRepos(projectId)[0]?.id
   const row = db
     .insert(schema.repos)
     .values({
@@ -351,6 +380,7 @@ export async function createRepo(
     })
     .returning()
     .get()
+  followFirstRepo(projectId, firstBefore)
   logActivity({
     projectId,
     actor,
@@ -379,6 +409,11 @@ export async function updateRepo(
     set.githubRepo = patch.githubRepo ?? (await repoNameWithOwner(patch.repoPath))
   }
   const moved = patch.projectId !== undefined && patch.projectId !== before.projectId
+  // The project's first repo is the one a ticket with no repo of its own is on, so its leaving unlinks those too.
+  const implicitPrimary = moved && listRepos(before.projectId)[0]?.id === id
+  const firstBefore = listRepos(before.projectId)[0]?.id
+  // A move in: a repo that sorts first in the destination takes its repo-less tickets.
+  const firstIntoBefore = moved ? listRepos(patch.projectId!)[0]?.id : undefined
   // A ticket's repos are all of its project: what the move splits apart leaves the ticket, and its
   // runs for that ticket stop once the rows are gone.
   const left: { ticketId: number; repoId: number }[] = []
@@ -419,6 +454,12 @@ export async function updateRepo(
         .where(eq(schema.tickets.repoId, id))
         .run()
       tx.update(schema.reviewResults).set(to).where(eq(schema.reviewResults.repoId, id)).run()
+      // A repo-less ticket is on the project's first repo: a PR number it had was in this one, and goes with it.
+      if (implicitPrimary)
+        tx.update(schema.tickets)
+          .set({ prNumber: null })
+          .where(and(eq(schema.tickets.projectId, before.projectId), isNull(schema.tickets.repoId)))
+          .run()
     }
     // Another checkout: what origin's branches were in the old one says nothing about it, so the
     // board's next look at it is a first look (pushed today).
@@ -429,6 +470,22 @@ export async function updateRepo(
     }
     return r
   })
+  // A rename that makes another repo the first: its repo-less tickets follow it.
+  if (!moved) followFirstRepo(row.projectId, firstBefore)
+  else followFirstRepo(row.projectId, firstIntoBefore)
+  const relink = new Set(left.map((e) => e.ticketId))
+  if (implicitPrimary)
+    for (const t of db
+      .select({ id: schema.tickets.id })
+      .from(schema.tickets)
+      .where(and(eq(schema.tickets.projectId, before.projectId), isNull(schema.tickets.repoId)))
+      .all())
+      relink.add(t.id)
+  // A ticket that lost a link to the repo takes the merge time of its remaining links, as a relink does.
+  for (const ticketId of relink) {
+    const t = db.select().from(schema.tickets).where(eq(schema.tickets.id, ticketId)).get()
+    if (t) relinkMergeTime(t)
+  }
   logActivity({
     projectId: row.projectId,
     actor,
@@ -485,8 +542,12 @@ export async function updateRepo(
 
 export function deleteRepo(id: number, actor: string) {
   const r = getRepo(id)
+  // The project's first repo is the one a ticket with no repo of its own is on.
+  const implicitPrimary = listRepos(r.projectId)[0]?.id === id
   // What runs from its worktrees goes with it: its run configs and ticket rows go with the row.
   forgetRepoRuns(id, actor)
+  // The tickets that lose a link to the repo, primary or not: each takes the merge time of what is left.
+  const unlinked = new Set<number>()
   db.transaction(
     (tx) => {
       // The repo's PR rows go with it, and so do their tickets: a PR's own ticket is for its PR, and would read as a
@@ -503,6 +564,20 @@ export function deleteRepo(id: number, actor: string) {
         .all()
       for (const w of workspaces) forgetPreview(w.id, actor)
       tx.delete(schema.tickets).where(inArray(schema.tickets.prId, repoPrIds)).run()
+      for (const t of tx
+        .select({ id: schema.ticketRepos.ticketId })
+        .from(schema.ticketRepos)
+        .where(eq(schema.ticketRepos.repoId, id))
+        .all()) {
+        unlinked.add(t.id)
+      }
+      if (implicitPrimary) {
+        const repoLess = and(eq(schema.tickets.projectId, r.projectId), isNull(schema.tickets.repoId))
+        // Their PR numbers were in the removed repo, and go with it (as a ticket's own primary's do below).
+        tx.update(schema.tickets).set({ prNumber: null }).where(repoLess).run()
+        for (const t of tx.select({ id: schema.tickets.id }).from(schema.tickets).where(repoLess).all())
+          unlinked.add(t.id)
+      }
       // A ticket whose primary it was gets its next repo as the primary, with that repo's own branch,
       // base and PR. One with no other repo falls back to the project's, as a ticket without a repo does.
       const primaryOf = tx
@@ -522,13 +597,18 @@ export function deleteRepo(id: number, actor: string) {
         )
         .all()
       for (const t of primaryOf) {
+        unlinked.add(t.id)
         const next = tx
           .select()
           .from(schema.ticketRepos)
           .where(and(eq(schema.ticketRepos.ticketId, t.id), ne(schema.ticketRepos.repoId, id)))
           .orderBy(asc(schema.ticketRepos.position), asc(schema.ticketRepos.repoId))
           .get()
-        if (!next) continue
+        // Its PR was in the removed repo and goes with it: the number would name the fallback repo's PR.
+        if (!next) {
+          tx.update(schema.tickets).set({ prNumber: null }).where(eq(schema.tickets.id, t.id)).run()
+          continue
+        }
         tx.update(schema.tickets)
           .set({
             repoId: next.repoId,
@@ -547,5 +627,10 @@ export function deleteRepo(id: number, actor: string) {
     },
     { behavior: 'immediate' },
   )
+  // A ticket that lost a link takes the merge time of its remaining links, as a relink does.
+  for (const ticketId of unlinked) {
+    const moved = db.select().from(schema.tickets).where(eq(schema.tickets.id, ticketId)).get()
+    if (moved) relinkMergeTime(moved)
+  }
   logActivity({ projectId: r.projectId, actor, kind: 'project', text: `removed repo ${r.name}` })
 }

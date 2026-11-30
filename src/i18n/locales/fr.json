@@ -1466,7 +1466,6 @@
     "durationSelf": "Durée (déclarée)",
     "ownEstimate": "Sa propre estimation",
     "difficulty": "Difficulté",
-    "confidence": "Confiance",
     "started": "Début",
     "ended": "Fin",
     "time": {
@@ -1481,7 +1480,8 @@
     "dialogTitleEmpty": "Rapport d’exécution",
     "round": "tour {{round}}",
     "difficultyShort": "difficulté {{n}}/5",
-    "confidenceShort": "confiance {{n}}/5"
+    "cycle": "cycle {{cycle}}",
+    "unverified": "Non vérifié"
   },
   "projectAgents": {
     "title": "Équipe",
@@ -3009,7 +3009,6 @@
       "round": "Tour",
       "time": "Période",
       "difficulty": "Difficulté",
-      "confidence": "Confiance",
       "duration": "Durée",
       "sortBy": "Trier par"
     },
@@ -3038,8 +3037,32 @@
       "newest": "Plus récents d’abord",
       "oldest": "Plus anciens d’abord",
       "longest": "Plus longs d’abord",
-      "difficulty": "Difficulté décroissante",
-      "confidence": "Confiance décroissante"
+      "difficulty": "Difficulté décroissante"
+    }
+  },
+  "stageHistory": {
+    "title": "Historique des étapes",
+    "moves": "Passages entre étapes",
+    "sendBacks": "Renvois : {{count}}",
+    "merged": "Fusionné {{at}}",
+    "empty": "Aucun passage d'étape enregistré.",
+    "moved": "{{from}} → {{to}}",
+    "created": "Créé dans {{to}}",
+    "how": {
+      "drag": "déplacé par {{by}}",
+      "verdict": "par le verdict de {{by}}",
+      "agent": "déplacé par l'agent {{by}}",
+      "board": "déplacé par le tableau",
+      "boardFor": "déplacé par le tableau pour {{by}}",
+      "unrecorded": "l'auteur du déplacement n'a pas été enregistré"
+    },
+    "sentBack": "Renvoyé",
+    "reasonLabel": "Motif du renvoi",
+    "reason": {
+      "none": "Sans motif",
+      "defect": "Défaut",
+      "changed-mind": "Changement d'avis",
+      "new-ask": "Nouvelle demande"
     }
   }
 }

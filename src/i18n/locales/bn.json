@@ -1466,7 +1466,6 @@
     "durationSelf": "সময়কাল (নিজের জানানো)",
     "ownEstimate": "এর নিজের অনুমান",
     "difficulty": "কাঠিন্য",
-    "confidence": "আস্থা",
     "started": "শুরু",
     "ended": "শেষ",
     "time": {
@@ -1481,7 +1480,8 @@
     "dialogTitleEmpty": "রান রিপোর্ট",
     "round": "রাউন্ড {{round}}",
     "difficultyShort": "কাঠিন্য {{n}}/5",
-    "confidenceShort": "আস্থা {{n}}/5"
+    "cycle": "চক্র {{cycle}}",
+    "unverified": "যাচাই করা হয়নি"
   },
   "projectAgents": {
     "title": "টিম",
@@ -3007,7 +3007,6 @@
       "round": "রাউন্ড",
       "time": "সময়",
       "difficulty": "কাঠিন্য",
-      "confidence": "আস্থা",
       "duration": "সময়কাল",
       "sortBy": "সাজান"
     },
@@ -3036,8 +3035,32 @@
       "newest": "নতুন আগে",
       "oldest": "পুরনো আগে",
       "longest": "দীর্ঘতম আগে",
-      "difficulty": "সর্বোচ্চ কাঠিন্য",
-      "confidence": "সর্বোচ্চ আস্থা"
+      "difficulty": "সর্বোচ্চ কাঠিন্য"
+    }
+  },
+  "stageHistory": {
+    "title": "ধাপের ইতিহাস",
+    "moves": "ধাপগুলোর মধ্যে সরানো",
+    "sendBacks": "ফেরত পাঠানো: {{count}}",
+    "merged": "মার্জ হয়েছে {{at}}",
+    "empty": "কোনো ধাপ সরানো লেখা নেই।",
+    "moved": "{{from}} → {{to}}",
+    "created": "{{to}}-এ তৈরি",
+    "how": {
+      "drag": "{{by}} সরিয়েছেন",
+      "verdict": "{{by}}-এর রায়ে",
+      "agent": "এজেন্ট {{by}} সরিয়েছে",
+      "board": "বোর্ড সরিয়েছে",
+      "boardFor": "{{by}}-এর জন্য বোর্ড সরিয়েছে",
+      "unrecorded": "কে সরিয়েছে তা লেখা নেই"
+    },
+    "sentBack": "ফেরত পাঠানো",
+    "reasonLabel": "ফেরত পাঠানোর কারণ",
+    "reason": {
+      "none": "কোনো কারণ নেই",
+      "defect": "ত্রুটি",
+      "changed-mind": "মত বদল",
+      "new-ask": "নতুন চাওয়া"
     }
   }
 }
