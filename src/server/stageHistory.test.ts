@@ -1205,6 +1205,24 @@ describe('the merge time of a repo-less ticket when its first repo leaves', () =
     expect(row(t.id).prNumber).toBeNull()
     expect(row(t.id).mergedAt).toBeNull()
   })
+
+  it('keeps its PR number when a repo that sorts first is added to a project with no git side, where it is on no repo', async () => {
+    const pid = newProject()
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ kinds: ['research'] })
+      .where(eq(dbm.schema.projects.id, pid))
+      .run()
+    const repos = await import('./repos')
+    const t = repoLess(pid, 'repo-less, no git side', 'feat/x')
+    dbm.db.update(dbm.schema.tickets).set({ prNumber: 7 }).where(eq(dbm.schema.tickets.id, t.id)).run()
+    const checkout = fs.mkdtempSync(path.join(tmp, 'checkout-'))
+    fs.mkdirSync(path.join(checkout, '.git'))
+    // `aa` sorts before `app`, but the project has no software kind, so its repo-less ticket is on no repo.
+    await repos.createRepo({ projectId: pid, name: 'aa', repoPath: checkout }, HUMAN)
+    expect(row(t.id).repoId).toBeNull()
+    expect(row(t.id).prNumber).toBe(7)
+  })
 })
 
 describe('the branch link: every case of the rule', () => {
