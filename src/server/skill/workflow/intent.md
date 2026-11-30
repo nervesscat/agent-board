@@ -44,4 +44,4 @@ writes its run report like every subagent.
   complexity's round budget. Either way the loop repeats until the check says `matches`: each `does not
   match` goes back again, with no card and no cap. Nothing is asked here.
 - A two-readings point the build took (its reading is recorded under **Readings I chose** in the summary,
-  with the other reading) is a reading the human's words allow: this check accepts it and never asks.
+  with the other reading) is a reading the human's words allow: a result that matches any reading the human's words allow is `done as asked`, even when the other reading is the one the check would pick, so this check accepts it and never asks.

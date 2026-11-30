@@ -1519,6 +1519,10 @@ describe('questions are asked at the spec step only', () => {
     }
   })
 
+  it("the intent agent accepts a result that matches any reading the human's words allow", () => {
+    expect(flat(review('agents/feature-review-intent.md'))).toContain("any reading the human's words allow")
+  })
+
   it('review, its fix passes, the intent check and the gate never ask, never post a card, and never offer keep going, ship as is or drop', () => {
     const forbidden = [
       'ship as is',

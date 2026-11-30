@@ -66,7 +66,7 @@ was built, side by side>
 
 The verdict is `matches` only when every ask is `done as asked`; `done differently` that the human
 would plainly accept is still `done differently` and is `does not match` unless the human's words
-allow it. Never guess what the human would accept: say what they wrote and what was built.
+allow it. A result that matches any reading the human's words allow is `done as asked`, even when the other reading is the one you would pick: the build recorded its own reading under Readings I chose and you never see that record, so do not ask for it and do not treat a reading you cannot match as a failure. Never guess what the human would accept: say what they wrote and what was built.
 
 ## Run report
 
