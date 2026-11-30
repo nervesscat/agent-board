@@ -165,7 +165,7 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
     label: 'Spec',
     what: 'The spec agent restates the ticket as a testable spec (the intent, the acceptance criteria, the surfaces the change touches, what is out of scope) and writes it to the run folder. The ticket agent turns the criteria into tasks, posts the spec and puts a decisive open question on a decision card.',
     handoff:
-      "The spec's path and its open questions go to the builder with the ticket's context. A decisive open question stops the run on a decision card before anything is built on a guess. After you post a decision card, an agent that can stay alive waits with `wait_for_answer` on the card for up to 30 minutes (the default window); an answer inside the window continues the same run at once; with no answer it ends its turn cleanly with the ticket blocked, and, when the project has a resume command, the board resumes it when the human answers.",
+      "The spec's path and its open questions go to the builder with the ticket's context. A decisive open question stops the run on a decision card before anything is built on a guess. After you post a decision card, an agent that can stay alive waits with `wait_for_answer` on the card for up to 30 minutes (the default window); an answer inside the window continues the same run at once; with no answer it ends its turn cleanly with the ticket blocked, and, when the project has a resume command or a resume template, the board resumes it when the human answers.",
     agent: 'spec',
     lock: null,
     lockReason: null,
