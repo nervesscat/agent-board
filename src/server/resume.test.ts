@@ -463,6 +463,16 @@ describe('resume: failure', () => {
     expect(resume.ticketResume(ticket.id).current).toMatchObject({ state: 'failed' })
   })
 
+  it('records the board as the one that moved it when a failed resume blocks the ticket again', async () => {
+    const { ticket } = await failed(commandFor(outFile(), '3'))
+    const { stageHistoryOf } = await import('./stageHistory')
+    expect(stageHistoryOf(ticket.id).at(-1)).toMatchObject({
+      to: 'blocked',
+      by: 'board',
+      how: 'board',
+    })
+  })
+
   it('the words say the ticket is back in blocked only when it moved, and a ticket that stayed is not claimed blocked', async () => {
     const run = async (stay: boolean) => {
       resume.setResumeRunner({
@@ -1066,20 +1076,51 @@ describe('resume templates: the command the board runs', () => {
       args: ['-p', '--permission-mode', 'bypassPermissions', '--model', 'opus', '--effort', 'high'],
     })
     expect(call!.env).toMatchObject({ IS_SANDBOX: '1', CLAUDE_CODE_SUBAGENT_MODEL: 'opus' })
-    // The asking run records no model yet: the table decides, and the row says so.
+    // No run of the ticket records a model or effort: the table decides, and the row says so.
     expect(rowsOf(ticket.id)[0]).toMatchObject({
       state: 'running',
       template: 'claude-code',
       command: 'claude',
       model: 'opus',
       effort: 'high',
-      choice: 'unrecorded',
+      choice: 'complexity',
     })
     expect(resume.ticketResume(ticket.id)).toMatchObject({
       enabled: true,
-      current: { template: 'claude-code', model: 'opus', effort: 'high', choice: 'unrecorded' },
+      current: { template: 'claude-code', model: 'opus', effort: 'high', choice: 'complexity' },
     })
     expect(repliesOf(post.id).some((c) => c.body.includes('opus, high effort'))).toBe(true)
+    resume.stopWatching()
+  })
+
+  it('uses the model and effort the asking run recorded, over the table', async () => {
+    const calls = stubRunner()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Recorded run', status: 'in_progress', assignee: AGENT, complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    // The run that asks records its own model and effort on its span start.
+    const timeline = await import('./workTimeline')
+    timeline.startSpan(projectId, ticket.id, { phase: 'build', model: 'sonnet', effort: 'low' }, AGENT)
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(1)
+    const [call] = calls
+    expect(call!.argv).toEqual({
+      binary: 'claude',
+      args: ['-p', '--permission-mode', 'bypassPermissions', '--model', 'sonnet', '--effort', 'low'],
+    })
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'running',
+      template: 'claude-code',
+      model: 'sonnet',
+      effort: 'low',
+      choice: 'run',
+    })
+    expect(repliesOf(post.id).some((c) => c.body.includes('sonnet, low effort'))).toBe(true)
     resume.stopWatching()
   })
 
@@ -1096,7 +1137,33 @@ describe('resume templates: the command the board runs', () => {
     expect(calls[0]!.argv!.binary).toBe('codex')
     // Codex takes no effort flag here (its key is not confirmed); it reads the prompt from stdin with `-`.
     expect(calls[0]!.argv!.args).toEqual(['exec', '--approve-for-me', '-m', 'gpt-5-mini', '-'])
-    expect(rowsOf(ticket.id)[0]).toMatchObject({ model: 'haiku', effort: 'medium', choice: 'unrecorded' })
+    expect(rowsOf(ticket.id)[0]).toMatchObject({ model: 'haiku', effort: 'medium', choice: 'complexity' })
+    resume.stopWatching()
+  })
+
+  it('takes the table when the asking run records no model, and says so on the row', async () => {
+    const calls = stubRunner()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Unrecorded run', status: 'in_progress', assignee: AGENT, complexity: 'mid' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    const timeline = await import('./workTimeline')
+    timeline.startSpan(projectId, ticket.id, { phase: 'build' }, AGENT)
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls[0]!.argv!.args).toEqual([
+      '-p',
+      '--permission-mode',
+      'bypassPermissions',
+      '--model',
+      'haiku',
+      '--effort',
+      'high',
+    ])
+    expect(rowsOf(ticket.id)[0]).toMatchObject({ model: 'haiku', effort: 'high', choice: 'unrecorded' })
     resume.stopWatching()
   })
 

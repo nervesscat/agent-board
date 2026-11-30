@@ -25,8 +25,8 @@ import { resolveTool } from './hostTools'
 import { HttpError, notFound } from './http'
 import { ticketRepo } from './repos'
 import { worktreeEnv } from './runs'
-import { firstOfKind, kindOf, listStages, movePatch, projectWorkStage, reopenPatch } from './stages'
-import { noteStageMove } from './workTimeline'
+import { approvalPatch, firstOfKind, kindOf, listStages, movePatch, projectWorkStage } from './stages'
+import { BOARD_MOVE, noteStageMove } from './workTimeline'
 
 /**
  * Resume: the board continues a ticket's work itself. An agent that asked a question has ended its turn,
@@ -365,8 +365,8 @@ function folderOf(ticket: schema.Ticket): string | null {
 
 /**
  * The model and effort the asking run recorded, for a template to use: the newest span start or hand-off of
- * the ticket's agent. Null when there is no such run. While the run-report fields are not on the events
- * table, the run is there but records nothing: `unrecorded`, so the table decides and the row says so.
+ * the ticket's agent. Null when there is no such run. A run that records no model or no effort gives
+ * `unrecorded` (the chooser then takes the table), and the row says so.
  */
 function askingRunOf(ticket: schema.Ticket): { model: unknown; effort: unknown } | null {
   if (!ticket.assignee) return null
@@ -465,11 +465,11 @@ function moveTo(ticket: schema.Ticket, key: string) {
     .set({
       status: key,
       ...movePatch(stages, ticket.status, key, ticket.startedAt),
-      ...reopenPatch(stages, ticket.status, key),
+      ...approvalPatch(stages, ticket.status, key, BOARD),
     })
     .where(eq(schema.tickets.id, ticket.id))
     .run()
-  noteStageMove(ticket.id, ticket.status, key)
+  noteStageMove(ticket.id, ticket.status, key, BOARD_MOVE)
 }
 
 const WAITING = 'an agent is waiting for this answer'

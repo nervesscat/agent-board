@@ -1422,7 +1422,6 @@
     "durationSelf": "时长（自报）",
     "ownEstimate": "它自己的估计",
     "difficulty": "难度",
-    "confidence": "信心",
     "started": "开始",
     "ended": "结束",
     "time": {
@@ -1437,7 +1436,8 @@
     "dialogTitleEmpty": "运行报告",
     "round": "第{{round}}轮",
     "difficultyShort": "难度{{n}}/5",
-    "confidenceShort": "信心{{n}}/5"
+    "cycle": "周期 {{cycle}}",
+    "unverified": "未验证"
   },
   "projectAgents": {
     "title": "团队",
@@ -2935,7 +2935,6 @@
       "round": "轮次",
       "time": "时间",
       "difficulty": "难度",
-      "confidence": "信心",
       "duration": "时长",
       "sortBy": "排序"
     },
@@ -2964,8 +2963,32 @@
       "newest": "最新",
       "oldest": "最早",
       "longest": "最长",
-      "difficulty": "难度最高",
-      "confidence": "信心最高"
+      "difficulty": "难度最高"
+    }
+  },
+  "stageHistory": {
+    "title": "阶段历史",
+    "moves": "阶段之间的移动",
+    "sendBacks": "退回次数：{{count}}",
+    "merged": "已合并 {{at}}",
+    "empty": "没有记录的阶段移动。",
+    "moved": "{{from}} → {{to}}",
+    "created": "创建于 {{to}}",
+    "how": {
+      "drag": "由 {{by}} 移动",
+      "verdict": "依据 {{by}} 的裁定",
+      "agent": "由代理 {{by}} 移动",
+      "board": "由看板移动",
+      "boardFor": "由看板代 {{by}} 移动",
+      "unrecorded": "未记录是谁移动的"
+    },
+    "sentBack": "已退回",
+    "reasonLabel": "退回原因",
+    "reason": {
+      "none": "无原因",
+      "defect": "缺陷",
+      "changed-mind": "改变主意",
+      "new-ask": "新需求"
     }
   }
 }

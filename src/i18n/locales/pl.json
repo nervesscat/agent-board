@@ -1554,7 +1554,6 @@
     "durationSelf": "Czas trwania (podany przez agenta)",
     "ownEstimate": "Jego własne oszacowanie",
     "difficulty": "Trudność",
-    "confidence": "Pewność",
     "started": "Początek",
     "ended": "Koniec",
     "time": {
@@ -1569,7 +1568,8 @@
     "dialogTitleEmpty": "Raport uruchomienia",
     "round": "runda {{round}}",
     "difficultyShort": "trudność {{n}}/5",
-    "confidenceShort": "pewność {{n}}/5"
+    "cycle": "cykl {{cycle}}",
+    "unverified": "Niesprawdzone"
   },
   "projectAgents": {
     "title": "Zespół",
@@ -3190,7 +3190,6 @@
       "round": "Runda",
       "time": "Czas",
       "difficulty": "Trudność",
-      "confidence": "Pewność",
       "duration": "Czas trwania",
       "sortBy": "Sortuj według"
     },
@@ -3219,8 +3218,32 @@
       "newest": "Najnowsze",
       "oldest": "Najstarsze",
       "longest": "Najdłuższe",
-      "difficulty": "Najwyższa trudność",
-      "confidence": "Najwyższa pewność"
+      "difficulty": "Najwyższa trudność"
+    }
+  },
+  "stageHistory": {
+    "title": "Historia etapów",
+    "moves": "Przejścia między etapami",
+    "sendBacks": "Odesłania: {{count}}",
+    "merged": "Scalono {{at}}",
+    "empty": "Brak zapisanych przejść między etapami.",
+    "moved": "{{from}} → {{to}}",
+    "created": "Utworzono w {{to}}",
+    "how": {
+      "drag": "przeniesione przez {{by}}",
+      "verdict": "werdyktem {{by}}",
+      "agent": "przeniesione przez agenta {{by}}",
+      "board": "przeniesione przez tablicę",
+      "boardFor": "przeniesione przez tablicę dla {{by}}",
+      "unrecorded": "nie zapisano, kto je przeniósł"
+    },
+    "sentBack": "Odesłane",
+    "reasonLabel": "Powód odesłania",
+    "reason": {
+      "none": "Bez powodu",
+      "defect": "Błąd",
+      "changed-mind": "Zmiana zdania",
+      "new-ask": "Nowa prośba"
     }
   }
 }

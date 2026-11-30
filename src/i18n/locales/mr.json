@@ -1466,7 +1466,6 @@
     "durationSelf": "कालावधी (स्वतः कळवलेला)",
     "ownEstimate": "त्याचा स्वतःचा अंदाज",
     "difficulty": "अवघडपणा",
-    "confidence": "खात्री",
     "started": "सुरू",
     "ended": "समाप्त",
     "time": {
@@ -1481,7 +1480,8 @@
     "dialogTitleEmpty": "रन अहवाल",
     "round": "फेरी {{round}}",
     "difficultyShort": "अवघडपणा {{n}}/5",
-    "confidenceShort": "खात्री {{n}}/5"
+    "cycle": "चक्र {{cycle}}",
+    "unverified": "पडताळणी झालेली नाही"
   },
   "projectAgents": {
     "title": "टीम",
@@ -3019,7 +3019,6 @@
       "round": "फेरी",
       "time": "वेळ",
       "difficulty": "अवघडपणा",
-      "confidence": "खात्री",
       "duration": "कालावधी",
       "sortBy": "क्रमवारी"
     },
@@ -3048,8 +3047,32 @@
       "newest": "सर्वात नवीन",
       "oldest": "सर्वात जुने",
       "longest": "सर्वात लांब",
-      "difficulty": "सर्वाधिक अवघडपणा",
-      "confidence": "सर्वाधिक खात्री"
+      "difficulty": "सर्वाधिक अवघडपणा"
+    }
+  },
+  "stageHistory": {
+    "title": "टप्प्यांचा इतिहास",
+    "moves": "टप्प्यांमधील बदल",
+    "sendBacks": "परत पाठवले: {{count}}",
+    "merged": "मर्ज झाले {{at}}",
+    "empty": "कोणताही टप्पा बदल नोंदलेला नाही.",
+    "moved": "{{from}} → {{to}}",
+    "created": "{{to}} मध्ये तयार केले",
+    "how": {
+      "drag": "{{by}} यांनी हलवले",
+      "verdict": "{{by}} यांच्या निर्णयाने",
+      "agent": "एजंट {{by}} ने हलवले",
+      "board": "बोर्डाने हलवले",
+      "boardFor": "{{by}} साठी बोर्डाने हलवले",
+      "unrecorded": "कोणी हलवले याची नोंद नाही"
+    },
+    "sentBack": "परत पाठवले",
+    "reasonLabel": "परत पाठवण्याचे कारण",
+    "reason": {
+      "none": "कारण नाही",
+      "defect": "दोष",
+      "changed-mind": "मत बदलले",
+      "new-ask": "नवीन मागणी"
     }
   }
 }

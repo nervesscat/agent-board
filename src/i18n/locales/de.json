@@ -1466,7 +1466,6 @@
     "durationSelf": "Dauer (selbst angegeben)",
     "ownEstimate": "Eigene Schätzung",
     "difficulty": "Schwierigkeit",
-    "confidence": "Sicherheit",
     "started": "Gestartet",
     "ended": "Beendet",
     "time": {
@@ -1481,7 +1480,8 @@
     "dialogTitleEmpty": "Run-Bericht",
     "round": "Runde {{round}}",
     "difficultyShort": "Schwierigkeit {{n}}/5",
-    "confidenceShort": "Sicherheit {{n}}/5"
+    "cycle": "Zyklus {{cycle}}",
+    "unverified": "Nicht geprüft"
   },
   "projectAgents": {
     "title": "Team",
@@ -3019,7 +3019,6 @@
       "round": "Runde",
       "time": "Zeit",
       "difficulty": "Schwierigkeit",
-      "confidence": "Sicherheit",
       "duration": "Dauer",
       "sortBy": "Sortieren nach"
     },
@@ -3048,8 +3047,32 @@
       "newest": "Neueste",
       "oldest": "Älteste",
       "longest": "Längste",
-      "difficulty": "Höchste Schwierigkeit",
-      "confidence": "Höchste Sicherheit"
+      "difficulty": "Höchste Schwierigkeit"
+    }
+  },
+  "stageHistory": {
+    "title": "Phasenverlauf",
+    "moves": "Wechsel zwischen Phasen",
+    "sendBacks": "Zurückgeschickt: {{count}}",
+    "merged": "Gemergt {{at}}",
+    "empty": "Keine Phasenwechsel erfasst.",
+    "moved": "{{from}} → {{to}}",
+    "created": "Erstellt in {{to}}",
+    "how": {
+      "drag": "verschoben von {{by}}",
+      "verdict": "durch das Urteil von {{by}}",
+      "agent": "verschoben vom Agenten {{by}}",
+      "board": "vom Board verschoben",
+      "boardFor": "vom Board verschoben für {{by}}",
+      "unrecorded": "wer es verschoben hat, wurde nicht erfasst"
+    },
+    "sentBack": "Zurückgeschickt",
+    "reasonLabel": "Grund für das Zurückschicken",
+    "reason": {
+      "none": "Kein Grund",
+      "defect": "Fehler",
+      "changed-mind": "Meinung geändert",
+      "new-ask": "Neuer Wunsch"
     }
   }
 }

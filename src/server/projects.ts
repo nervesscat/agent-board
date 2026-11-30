@@ -20,7 +20,7 @@ import { assertMayChangeInstructions, type Changer, setInstructions } from './in
 import { HttpError, notFound } from './http'
 import { listNotes } from './notes'
 import { listAgents } from './projectAgents'
-import { listRepos } from './repos'
+import { listRepos, unlinkRepoLessPrs } from './repos'
 import { listStages } from './stages'
 import { ensureProjectWorkFolder } from './workFolder'
 
@@ -319,7 +319,7 @@ export function updateProject(
   actor: string,
   who: Changer = { name: actor, role: 'worker' },
 ) {
-  getProject(id)
+  const before = getProject(id)
   const { defaultPhases, tagSuggestions, instructions, layout, kinds, ...rest } = patch
   if (instructions !== undefined) assertMayChangeInstructions(who)
   if (rest.workStage != null) {
@@ -341,6 +341,9 @@ export function updateProject(
     if (instructions !== undefined) setInstructions(id, instructions, who)
     if (Object.keys(set).length === 0) return getProject(id)
     const row = db.update(schema.projects).set(set).where(eq(schema.projects.id, id)).returning().get()!
+    // A repo-less ticket is on the project's first repo only where the project has a git side, so a change
+    // of that side leaves the PR numbers those tickets hold naming no PR of their repo: they go.
+    if (kinds !== undefined && hasGitSide(before.kinds) !== hasGitSide(row.kinds)) unlinkRepoLessPrs(id)
     logActivity({
       projectId: id,
       actor,

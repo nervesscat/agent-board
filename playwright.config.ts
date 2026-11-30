@@ -1,4 +1,6 @@
+import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { defineConfig, devices } from '@playwright/test'
 
@@ -13,6 +15,27 @@ import { HUMAN, e2eEnv } from './e2e/env'
 const env = e2eEnv()
 const build = process.env.E2E_SKIP_BUILD ? '' : 'pnpm build --logLevel error && '
 const tailscaleEnv = { TAILSCALE_BIN: env.tailscaleBin, FAKE_TAILSCALE_STATE: env.tailscaleState }
+
+/**
+ * The quarantined tests (e2e/quarantine.json, see docs/flaky-tests.md). Playwright matches grep against
+ * a test's grep string: the project, the file (its suite title, the path from the test folder, e2e/),
+ * the describe titles and the test title, each separated by a space, then the tags. An entry names one
+ * test by its file and its whole title, so its regex starts at the file and ends at the end of the title
+ * (or of the tags after it), and allows the tags a describe or the test carries between those parts. With
+ * an empty list it matches nothing, so the projects below are unchanged.
+ */
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const TAGS = '(?: @\\S+)*'
+const quarantined: { file: string; title: string }[] = JSON.parse(
+  fs.readFileSync(fileURLToPath(new URL('e2e/quarantine.json', import.meta.url)), 'utf8'),
+)
+const grepOf = (e: { file: string; title: string }) =>
+  [path.posix.relative('e2e', e.file), ...e.title.split(' › ')].map(escapeRegExp).join(`${TAGS} `)
+// The grep string starts with the project's name, so the alternation is anchored after it: an entry's file must be
+// the file of the test, never a title that another test happens to carry.
+const quarantineGrep = quarantined.length
+  ? new RegExp(`^\\S+ (?:${quarantined.map(grepOf).join('|')})${TAGS}$`)
+  : /(?!)/
 
 /** What a test-mode board runs with: its port, its data, the fake claude; never the shell's own settings. */
 const boardEnv = (port: number, baseURL: string, dataDir: string) => ({
@@ -43,21 +66,26 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
-  retries: 0,
+  // CI retries a failing test once: a test that fails, then passes, is reported as flaky in
+  // test-results/results.json, and scripts/flake-ledger.mjs reads that (docs/flaky-tests.md).
+  retries: process.env.CI ? 1 : 0,
   // On CI, 2 workers, not one per core: with 4 on the hosted runner the boards answered slowly under
   // load, and UI steps that wait 10 s or 30 s missed their budgets on some runs. Locally the suite keeps
   // 4 workers.
   workers: process.env.CI ? 2 : 4,
   timeout: 30_000,
   expect: { timeout: 10_000 },
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [['list'], ['html', { open: 'never' }], ['json', { outputFile: 'test-results/results.json' }]],
   globalSetup: './e2e/global-setup.ts',
   globalTeardown: './e2e/global-teardown.ts',
   // Every run the board runs counts against one board-wide preview limit, which some tests change: the
   // tests that start runs or change it (tagged BOARD_RUNS) run one at a time, beside the rest.
+  // Quarantined tests (e2e/quarantine.json) run only in the quarantine project, which exists only when
+  // E2E_QUARANTINE is set: CI's e2e-quarantine job sets it, so a quarantined test cannot fail `check`.
   projects: [
-    { name: 'e2e', grepInvert: /@board-runs/ },
-    { name: 'board-runs', grep: /@board-runs/, workers: 1 },
+    { name: 'e2e', grepInvert: [/@board-runs/, quarantineGrep] },
+    { name: 'board-runs', grep: /@board-runs/, grepInvert: quarantineGrep, workers: 1 },
+    ...(process.env.E2E_QUARANTINE ? [{ name: 'quarantine', grep: quarantineGrep, workers: 1 }] : []),
   ],
   use: {
     ...devices['Desktop Chrome'],

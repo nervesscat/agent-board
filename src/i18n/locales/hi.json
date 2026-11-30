@@ -1466,7 +1466,6 @@
     "durationSelf": "अवधि (खुद बताई)",
     "ownEstimate": "इसका अपना अनुमान",
     "difficulty": "कठिनाई",
-    "confidence": "भरोसा",
     "started": "शुरू",
     "ended": "समाप्त",
     "time": {
@@ -1481,7 +1480,8 @@
     "dialogTitleEmpty": "रन रिपोर्ट",
     "round": "राउंड {{round}}",
     "difficultyShort": "कठिनाई {{n}}/5",
-    "confidenceShort": "भरोसा {{n}}/5"
+    "cycle": "चक्र {{cycle}}",
+    "unverified": "सत्यापित नहीं"
   },
   "projectAgents": {
     "title": "टीम",
@@ -3019,7 +3019,6 @@
       "round": "राउंड",
       "time": "समय",
       "difficulty": "कठिनाई",
-      "confidence": "भरोसा",
       "duration": "अवधि",
       "sortBy": "क्रम"
     },
@@ -3048,8 +3047,32 @@
       "newest": "सबसे नया",
       "oldest": "सबसे पुराना",
       "longest": "सबसे लंबा",
-      "difficulty": "सबसे अधिक कठिनाई",
-      "confidence": "सबसे अधिक भरोसा"
+      "difficulty": "सबसे अधिक कठिनाई"
+    }
+  },
+  "stageHistory": {
+    "title": "चरण इतिहास",
+    "moves": "चरणों के बीच बदलाव",
+    "sendBacks": "वापस भेजे गए: {{count}}",
+    "merged": "मर्ज हुआ {{at}}",
+    "empty": "कोई चरण बदलाव दर्ज नहीं है।",
+    "moved": "{{from}} → {{to}}",
+    "created": "{{to}} में बनाया गया",
+    "how": {
+      "drag": "{{by}} ने बदला",
+      "verdict": "{{by}} के निर्णय से",
+      "agent": "एजेंट {{by}} ने बदला",
+      "board": "बोर्ड ने बदला",
+      "boardFor": "{{by}} के लिए बोर्ड ने बदला",
+      "unrecorded": "किसने बदला यह दर्ज नहीं है"
+    },
+    "sentBack": "वापस भेजा गया",
+    "reasonLabel": "वापस भेजने का कारण",
+    "reason": {
+      "none": "कोई कारण नहीं",
+      "defect": "खराबी",
+      "changed-mind": "मन बदला",
+      "new-ask": "नई मांग"
     }
   }
 }

@@ -1466,7 +1466,6 @@
     "durationSelf": "Duração (informada)",
     "ownEstimate": "Estimativa própria",
     "difficulty": "Dificuldade",
-    "confidence": "Confiança",
     "started": "Início",
     "ended": "Fim",
     "time": {
@@ -1481,7 +1480,8 @@
     "dialogTitleEmpty": "Relatório de execução",
     "round": "rodada {{round}}",
     "difficultyShort": "dificuldade {{n}}/5",
-    "confidenceShort": "confiança {{n}}/5"
+    "cycle": "ciclo {{cycle}}",
+    "unverified": "Não verificado"
   },
   "projectAgents": {
     "title": "Equipe",
@@ -3019,7 +3019,6 @@
       "round": "Rodada",
       "time": "Período",
       "difficulty": "Dificuldade",
-      "confidence": "Confiança",
       "duration": "Duração",
       "sortBy": "Ordenar por"
     },
@@ -3048,8 +3047,32 @@
       "newest": "Mais recentes",
       "oldest": "Mais antigos",
       "longest": "Mais longos",
-      "difficulty": "Maior dificuldade",
-      "confidence": "Maior confiança"
+      "difficulty": "Maior dificuldade"
+    }
+  },
+  "stageHistory": {
+    "title": "Histórico de etapas",
+    "moves": "Movimentos entre etapas",
+    "sendBacks": "Devoluções: {{count}}",
+    "merged": "Mesclado {{at}}",
+    "empty": "Nenhum movimento de etapa registrado.",
+    "moved": "{{from}} → {{to}}",
+    "created": "Criado em {{to}}",
+    "how": {
+      "drag": "movido por {{by}}",
+      "verdict": "pelo veredito de {{by}}",
+      "agent": "movido pelo agente {{by}}",
+      "board": "movido pelo quadro",
+      "boardFor": "movido pelo quadro para {{by}}",
+      "unrecorded": "não foi registrado quem o moveu"
+    },
+    "sentBack": "Devolvido",
+    "reasonLabel": "Motivo da devolução",
+    "reason": {
+      "none": "Sem motivo",
+      "defect": "Defeito",
+      "changed-mind": "Mudança de ideia",
+      "new-ask": "Novo pedido"
     }
   }
 }

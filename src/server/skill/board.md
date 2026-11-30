@@ -391,8 +391,10 @@ name>"` (e.g. `orch/builder-1`) on every board tool call, so what it posts is fi
   review bundle as `run-reports/<agent>.md` for `spec`, `builder`, `runner`, `env`, `verify`, `hunt`,
   `refute`, `merge` and `intent`; a project agent's own is on the Team page (`get_project` →
   `agents[].reportTemplate`, the common part until the human writes one). The report is
-  `write_run_report` with structured fields (identity, start, end, duration, where the time went,
-  difficulty and confidence, steps as `{name, done, note}`, counts) and its prose in named sections
+  `write_run_report` with the `runId` the board answered when the run was recorded (the run gives its
+  agent, round, model, effort, start and end), structured fields (where the time went, difficulty,
+  steps as `{name, done, note}`, counts with the keys the template names, `unverified` for what the run
+  could not check) and its prose in named sections
   (`brief`, `readRan`, `problems`, `gaps`, `moreTime`, `improvements`, then the ones of that agent).
   One report per run: a ticket with three review rounds has three `hunt` reports, each with its
   round. The ticket's Agents side shows them, a work bar on the timeline opens the report written for

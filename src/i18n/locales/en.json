@@ -1466,7 +1466,6 @@
     "durationSelf": "Duration (self-reported)",
     "ownEstimate": "Its own estimate",
     "difficulty": "Difficulty",
-    "confidence": "Confidence",
     "started": "Started",
     "ended": "Ended",
     "time": {
@@ -1481,7 +1480,8 @@
     "dialogTitleEmpty": "Run report",
     "round": "round {{round}}",
     "difficultyShort": "difficulty {{n}}/5",
-    "confidenceShort": "confidence {{n}}/5"
+    "cycle": "cycle {{cycle}}",
+    "unverified": "Not verified"
   },
   "projectAgents": {
     "title": "Team",
@@ -3019,7 +3019,6 @@
       "round": "Round",
       "time": "Time",
       "difficulty": "Difficulty",
-      "confidence": "Confidence",
       "duration": "Duration",
       "sortBy": "Sort by"
     },
@@ -3048,8 +3047,32 @@
       "newest": "Newest",
       "oldest": "Oldest",
       "longest": "Longest",
-      "difficulty": "Highest difficulty",
-      "confidence": "Highest confidence"
+      "difficulty": "Highest difficulty"
+    }
+  },
+  "stageHistory": {
+    "title": "Stage history",
+    "moves": "Moves between stages",
+    "sendBacks": "Send-backs: {{count}}",
+    "merged": "Merged {{at}}",
+    "empty": "No stage moves recorded.",
+    "moved": "{{from}} → {{to}}",
+    "created": "Created in {{to}}",
+    "how": {
+      "drag": "moved by {{by}}",
+      "verdict": "by the verdict of {{by}}",
+      "agent": "moved by the agent {{by}}",
+      "board": "moved by the board",
+      "boardFor": "moved by the board for {{by}}",
+      "unrecorded": "who moved it was not recorded"
+    },
+    "sentBack": "Sent back",
+    "reasonLabel": "Send-back reason",
+    "reason": {
+      "none": "No reason",
+      "defect": "Defect",
+      "changed-mind": "Changed mind",
+      "new-ask": "New ask"
     }
   }
 }
