@@ -1585,12 +1585,17 @@ describe('questions are asked at the spec step only', () => {
     for (const [name, text] of Object.entries(reviewProcedures)) {
       for (const phrase of forbidden) expect(text, `${name}: ${phrase}`).not.toContain(phrase)
     }
-    expect(reviewProcedures['review.md']).toContain('until a round confirms none')
+    expect(reviewProcedures['review.md']).toContain('whatever the count')
+    expect(reviewProcedures['review.md']).toContain('the end rule above decides whether the cycle goes on')
     expect(reviewProcedures['review.md']).toContain('ends the cycle, and it is not a survival')
     expect(reviewProcedures['review.md']).toContain(
       'whose only open items are criteria UNVERIFIED for a reason the escalation rules name',
     )
     expect(reviewProcedures['review.md']).toContain('records its spans with round 20')
+  })
+
+  it('tells a round past 20 to pass 20 to its spans', () => {
+    expect(flat(review('skills/feature-review/SKILL.md'))).toContain('passes 20 to its spans')
   })
 
   it('a late reading is recorded under Readings I chose: the summary and the intent check have the section', () => {

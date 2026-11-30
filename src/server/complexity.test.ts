@@ -828,9 +828,7 @@ describe('the review texts the board ships', () => {
   it('mid runs one build-and-review round, with no fix pass after its review: a round that does not survive goes to a decision', async () => {
     const text = await workflowText('standard', 'mid')
     expect(text).toContain('Review: up to 1 round.')
-    expect(text).toContain(
-      'when no round is left and the round still confirms bugs, the fix pass and the next review go on anyway',
-    )
+    expect(text).toContain('the end rule above decides whether the cycle goes on')
     // No other sentence gives mid a second round.
     for (const phrase of [
       'mid two',
@@ -870,7 +868,7 @@ describe('the review texts the board ships', () => {
     expect(text).toContain('A surviving round ends the cycle at every level.')
     // Running out: the last round is the end, the decision the only human check-in, and no round after it.
     const budget = text.slice(text.indexOf('**The budget**'), text.indexOf('**The effort**'))
-    expect(budget).toContain('when no round is left and the round still confirms bugs')
+    expect(budget).toContain('the end rule above decides whether the cycle goes on')
     expect(budget).toContain('The review never asks and never posts a decision card, whatever the count')
     expect(budget).toContain('The count is the budget shown, not a stop')
     expect(budget).not.toContain('before round')

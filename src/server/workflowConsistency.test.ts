@@ -531,15 +531,15 @@ describe('the rule words are the same in every text that carries the rule', () =
     [`${WORKFLOW}/spec.md`]: ['two readings with visibly different results', 'Readings I chose'],
     [`${WORKFLOW}/spec2.md`]: ['two readings with visibly different results', 'Readings I chose'],
     [`${WORKFLOW}/build.md`]: ['uncovered while building', 'Readings I chose'],
-    [`${WORKFLOW}/review.md`]: ['until a round confirms none', 'Readings I chose'],
+    [`${WORKFLOW}/review.md`]: ['clean round', 'Readings I chose'],
     [`${WORKFLOW}/intent.md`]: ['Readings I chose'],
     [`${WORKFLOW}/summary.md`]: ['Readings I chose'],
-    [`${REVIEW}/skills/feature-review/SKILL.md`]: ['until a round confirms none', 'Readings I chose'],
+    [`${REVIEW}/skills/feature-review/SKILL.md`]: ['clean round', 'Readings I chose'],
     [`${REVIEW}/skills/todo-review/SKILL.md`]: ['uncovered while building'],
     [`${REVIEW}/agents/todo-review-ticket.md`]: [
       'uncovered while building',
       'Readings I chose',
-      'until a round confirms none',
+      'clean round',
     ],
     [`${REVIEW}/agents/feature-review-spec.md`]: [
       'two readings with visibly different results',

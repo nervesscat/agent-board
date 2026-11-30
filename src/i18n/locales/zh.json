@@ -2853,8 +2853,8 @@
     },
     "survival": {
       "light": "评审者没有复现出任何发现，且 builder 的证据覆盖了每条验收标准",
-      "standard": "结论是 SHIP，works 检查为 YES，base 检查为 NO，且每条验收标准都通过实际执行得到 PASS（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED）；一轮既不确认任何缺陷、也不让任何标准失败，其 merge 检查没有任何失败（无 conflict、无新的测试失败、无 UNVERIFIED 的 base），且唯一未结事项是因升级规则所列原因而为 UNVERIFIED 的标准，则结束该周期，但这不是存活：其结论与这些标准写入摘要",
-      "thoroughIntent": "结论是 SHIP，works 检查为 YES，base 检查为 NO，且每条验收标准都通过实际执行得到 PASS（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED）；一轮既不确认任何缺陷、也不让任何标准失败，其 merge 检查没有任何失败（无 conflict、无新的测试失败、无 UNVERIFIED 的 base），且唯一未结事项是因升级规则所列原因而为 UNVERIFIED 的标准，则结束该周期，但这不是存活：其结论与这些标准写入摘要，且该轮末尾的 intent 检查相符",
+      "standard": "结论是 SHIP，works 检查为 YES，base 检查为 NO，且每条验收标准都通过实际执行得到 PASS（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED）",
+      "thoroughIntent": "结论是 SHIP，works 检查为 YES，base 检查为 NO，每条验收标准都通过实际执行得到 PASS（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED），且该轮末尾的 intent 检查相符",
       "maximum": "两次评审都通过（{{standard}}），且核对后没有未解决的发现",
       "maximumIntent": "两次评审都通过（{{standard}}），核对后没有未解决的发现，且该轮末尾的 intent 检查相符"
     },

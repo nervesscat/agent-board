@@ -550,7 +550,7 @@ const INTENT_COUNTS_AS_ROUND =
   'Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the builder, the gate and the next review round, an ordinary round of the budget in this workflow; the loop repeats until it matches, with no card. A two-readings point the build took is recorded under Readings I chose and accepted here.'
 
 const STANDARD_SURVIVAL =
-  'the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution (UNVERIFIED only for a reason the escalation rules name that could not be got past); a round that confirms no bug, fails no criterion, has no failure of any kind in its merge check (no conflict, no new test failure, no UNVERIFIED base) and whose only open items are criteria UNVERIFIED for a reason the escalation rules name ends the cycle, and it is not a survival: its verdict and those criteria go into the summary'
+  'the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution (UNVERIFIED only for a reason the escalation rules name that could not be got past)'
 
 const standardTokens = ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge']
 const thoroughTokens = ['spec', 'env', 'verify', 'hunt', 'hunt', 'hunt-security', 'refute', 'merge']

@@ -89,11 +89,10 @@ Every step in the text has the same parts:
 ### Two rules the workflow's steps refer to
 
 - **Review never asks.** A gate return, an intent `does not match` and a review round that does not
-  survive go back to the builder, with no card and no cap, until they pass: a round that confirms bugs
-  is fixed and re-reviewed until a round confirms none, and only then does the ticket go on. The review's rounds are
+  survive go back to the builder, with no card and no cap, until they pass: a round that is neither a survival
+  nor a clean round (the review step's end rule) is fixed and re-reviewed, whatever the count, and only then does the ticket go on. The review's rounds are
   the workflow's count for this ticket's complexity, at every review depth: a `deep` review earns no
-  extra round and a `light` one loses none. Running out of the count does not stop a round that confirms
-  bugs.
+  extra round and a `light` one loses none. Running out of the count does not change that rule.
 - **The intent check's brief is blind.** The intent agent (the Team agent the intent step names in
   the project's workflow, `get_workflow`: by default the project's agent named `intent`, else the built-in
   `feature-review-intent`) is started at the intent step's effort: it runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity. It runs on every ticket where the workflow
@@ -318,8 +317,7 @@ Then the first row that matches, from the top:
 
 A `RETRY` run (it reads `WORKDIR/depth.md`) never runs below the depth recorded for its round; a
 later round takes the depth the review step's rule gives from its fix diff. The
-round budget is the workflow's rounds for the complexity, at every depth. Exhausting it does not stop a round that
-confirms bugs.
+round budget is the workflow's rounds for the complexity, at every depth. Exhausting it does not change the review step's end rule.
 
 Every depth runs every phase the workflow lists for the round's shape (the review step's "Rounds after
 the first"), every round. The depths differ only
