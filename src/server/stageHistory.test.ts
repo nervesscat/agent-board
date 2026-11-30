@@ -921,6 +921,128 @@ describe('the merge time', () => {
   })
 })
 
+describe('the merge time of a repo-less ticket when its first repo leaves', () => {
+  // A ticket with no repo of its own is on the project's first repo (by name), so that repo's PRs are its
+  // links, and it must be relinked when that repo is removed or moved.
+  const mergedPr = (repoId: number, projectId: number, number: number, headRef: string, mergedAt: string) =>
+    dbm.db
+      .insert(dbm.schema.prs)
+      .values({
+        projectId,
+        repoId,
+        number,
+        title: `pr ${number}`,
+        url: `https://github.com/acme/app/pull/${number}`,
+        author: HUMAN,
+        headRef,
+        baseRef: 'main',
+        headSha: 'a1b2c3',
+        updatedAt: mergedAt,
+        fetchedAt: mergedAt,
+        open: false,
+        mergedAt,
+      })
+      .run()
+
+  // A ticket with no repo: the state a removed repo leaves behind (its link goes with the repo, and so does
+  // the ticket's repo id).
+  const repoLess = (pid: number, title: string, branch: string) => {
+    const t = features.createTicket(pid, { title, status: 'review', branch }, HUMAN)
+    dbm.db.delete(dbm.schema.ticketRepos).where(eq(dbm.schema.ticketRepos.ticketId, t.id)).run()
+    dbm.db.update(dbm.schema.tickets).set({ repoId: null }).where(eq(dbm.schema.tickets.id, t.id)).run()
+    return t
+  }
+
+  it('is cleared when the removed repo is the first repo the ticket has no repo of its own on', async () => {
+    const pid = newProject()
+    const prs = await import('./prs')
+    const repos = await import('./repos')
+    const app = dbm.db.select().from(dbm.schema.repos).where(eq(dbm.schema.repos.projectId, pid)).get()!
+    const mergedAt = '2026-10-07T12:00:00Z'
+    const t = repoLess(pid, 'repo-less on the first repo', 'feat/x')
+    found = [ghPr(5, 'feat/x', mergedAt)]
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    repos.deleteRepo(app.id, HUMAN)
+    expect(row(t.id).mergedAt).toBeNull()
+    found = []
+  })
+
+  it('is cleared when the first repo the ticket has no repo of its own on moves to another project', async () => {
+    const pid = newProject()
+    const other = newProject()
+    const prs = await import('./prs')
+    const repos = await import('./repos')
+    const app = dbm.db.select().from(dbm.schema.repos).where(eq(dbm.schema.repos.projectId, pid)).get()!
+    const mergedAt = '2026-10-07T12:00:00Z'
+    const t = repoLess(pid, 'repo-less, its repo moved', 'feat/x')
+    found = [ghPr(5, 'feat/x', mergedAt)]
+    await prs.refreshPrs(pid)
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    await repos.updateRepo(app.id, { projectId: other }, HUMAN)
+    expect(row(t.id).repoId).toBeNull()
+    expect(row(t.id).mergedAt).toBeNull()
+    found = []
+  })
+
+  it('is cleared when the repo it fell back to is removed after the ticket lost its own repo', async () => {
+    const pid = newProject()
+    const prs = await import('./prs')
+    const repos = await import('./repos')
+    // `app` sorts first, so it is the project's first repo; `web` is the one it falls back to.
+    const app = dbm.db.select().from(dbm.schema.repos).where(eq(dbm.schema.repos.projectId, pid)).get()!
+    const web = dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId: pid, name: 'web', repoPath: `/r/${pid}-web`, githubRepo: 'acme/web' })
+      .returning()
+      .get()
+    const mergedAt = '2026-10-08T12:00:00Z'
+    found = [ghPr(9, 'feat/z', mergedAt)]
+    await prs.refreshPrs(pid)
+    const t = features.createTicket(
+      pid,
+      { title: 'chained removals', status: 'review', repoId: app.id, branch: 'feat/z' },
+      HUMAN,
+    )
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    repos.deleteRepo(app.id, HUMAN)
+    expect(row(t.id).repoId).toBeNull()
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    repos.deleteRepo(web.id, HUMAN)
+    expect(row(t.id).mergedAt).toBeNull()
+    found = []
+  })
+
+  it('is cleared with its PR number when its only repo is removed and a same-numbered PR is merged on the fallback repo', async () => {
+    const pid = newProject()
+    const prs = await import('./prs')
+    const repos = await import('./repos')
+    const app = dbm.db.select().from(dbm.schema.repos).where(eq(dbm.schema.repos.projectId, pid)).get()!
+    const api = dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: `/r/${pid}-api`, githubRepo: 'acme/api' })
+      .returning()
+      .get()
+    const mergedAt = '2026-10-07T12:00:00Z'
+    const t = features.createTicket(
+      pid,
+      { title: 'only repo removed', status: 'review', repoId: app.id, branch: 'feat/app', prNumber: 5 },
+      HUMAN,
+    )
+    mergedPr(app.id, pid, 5, 'feat/app', mergedAt)
+    prs.relinkMergeTime(
+      dbm.db.select().from(dbm.schema.tickets).where(eq(dbm.schema.tickets.id, t.id)).get()!,
+    )
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    // The fallback repo's own PR 5 was merged later: it would stamp the ticket if the number were kept.
+    mergedPr(api.id, pid, 5, 'feat/api', '2026-10-20T12:00:00Z')
+    repos.deleteRepo(app.id, HUMAN)
+    expect(row(t.id).repoId).toBeNull()
+    expect(row(t.id).prNumber).toBeNull()
+    expect(row(t.id).mergedAt).toBeNull()
+  })
+})
+
 describe('the branch link: every case of the rule', () => {
   // A branch-only ticket (no PR number) takes a merged PR's time unless an open PR on its branch holds it.
   // A ticket with a PR number takes that PR's time whatever else is on its branch.
