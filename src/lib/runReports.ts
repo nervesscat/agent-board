@@ -31,10 +31,10 @@ export type RunReportAgent = (typeof RUN_REPORT_AGENTS)[number]
  */
 export const RUN_REPORT_COUNTS: Record<RunReportAgent, readonly string[]> = {
   spec: ['criteria', 'questions'],
-  builder: ['criteria', 'findingsFixed', 'tests'],
+  builder: ['criteria', 'findingsFixed', 'tests', 'appliedAsProposed', 'adapted', 'writtenAnew', 'discarded'],
   env: ['services', 'failures'],
   verify: ['criteria', 'passed', 'failed', 'unverified'],
-  hunt: ['candidates', 'dropped', 'kept'],
+  hunt: ['candidates', 'dropped', 'kept', 'patchesWritten', 'patchNone'],
   refute: ['candidates', 'confirmed', 'plausible', 'refuted', 'major', 'medium', 'minor'],
   merge: ['conflicts', 'testsRun', 'newFailures'],
   intent: ['asks', 'doneAsAsked', 'doneDifferently', 'notDone'],

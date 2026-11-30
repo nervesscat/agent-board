@@ -66,8 +66,9 @@ or counted has its own field; only what needs a sentence goes in a section.
   (the committer time of the first commit after the round's reviewed commit from the brief, `git log --reverse
   --format=%cI <reviewed commit>..HEAD`, first line) and `fixPass.latencyMs` (`firstFixCommitAt` minus `roundEndAt`, in
   milliseconds).
-- **counts**: `counts` with `criteria`, `findingsFixed` and `tests`, and on a fix round the four outcome
-  counts `appliedAsProposed`, `adapted`, `writtenAnew` and `discarded`.
+- **counts**: `counts` with `criteria`, `findingsFixed` and `tests`, and the four outcome counts
+  `appliedAsProposed`, `adapted`, `writtenAnew` and `discarded`: how many of the fix pass's findings got each
+  outcome, all four 0 on a run with no fix pass (every key is required).
 
 ## Where it goes
 
