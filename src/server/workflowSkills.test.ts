@@ -1464,7 +1464,7 @@ describe('a step runs the Team agent the workflow names (B9, B11, B14)', () => {
 it('the live wait after a decision card is said in the board skill, the workflow and the spec agent, in the same words', async () => {
   const { DEFAULT_AGENTS } = await import('./defaultAgents')
   const live =
-    'After you post a decision card, an agent that can stay alive waits with `wait_for_answer` on the card for up to 30 minutes (the default window); an answer inside the window continues the same run at once; with no answer it ends its turn cleanly with the ticket blocked, and the board resumes it when the human answers.'
+    'After you post a decision card, an agent that can stay alive waits with `wait_for_answer` on the card for up to 30 minutes (the default window); an answer inside the window continues the same run at once; with no answer it ends its turn cleanly with the ticket blocked, and, when the project has a resume command, the board resumes it when the human answers.'
   expect(flat(read(skillDir, 'board.md'))).toContain(live)
   expect(WORKFLOW_STEPS.spec.handoff).toContain(live)
   expect(DEFAULT_AGENTS.find((a) => a.name === 'spec')!.delegation).toContain(live)

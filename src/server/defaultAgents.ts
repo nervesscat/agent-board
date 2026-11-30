@@ -107,7 +107,7 @@ with \`parentTaskId\` = its id). A ticket with no tasks gets the project's defau
 (\`defaultPhases\` from \`get_project\`). An open question that changes what counts as correct →
 \`ask_decision\` and wait. Otherwise **builder**.
 
-After you post a decision card, an agent that can stay alive waits with \`wait_for_answer\` on the card for up to 30 minutes (the default window); an answer inside the window continues the same run at once; with no answer it ends its turn cleanly with the ticket blocked, and the board resumes it when the human answers.`,
+After you post a decision card, an agent that can stay alive waits with \`wait_for_answer\` on the card for up to 30 minutes (the default window); an answer inside the window continues the same run at once; with no answer it ends its turn cleanly with the ticket blocked, and, when the project has a resume command, the board resumes it when the human answers.`,
   },
   {
     name: 'builder',
