@@ -337,7 +337,7 @@ Lanes of a ticket you are working are yours to create (next section).
   gave them. Only that session does it, never a subagent, never with `as`, never unattended. A
   relay is refused on a card already decided, by the human or an earlier relay: the human changes
   it on the card. **Every question blocks:** right after you post one, a card or a post that asks
-  the human something, move the ticket with `update_ticket` → `status: blocked` and end your work;
+  the human something (a step with several cards posts them all first), move the ticket with `update_ticket` → `status: blocked` and end your work;
   never keep working past an open question on your own guess. Review, its fix passes and the intent check
   never post a question or a card: a call one of them has to make late is recorded under Readings I chose. An `ask_decision` card moves the ticket
   to blocked by default, but a plain asking post does not: move it yourself. The requests that say they do not block (a `request_archive` card, or an `ask_decision` posted with `block: false`) are not questions you wait on: they keep the ticket where it is and work goes on, because nothing in the ticket's own work depends on the answer. Back to `in_progress`

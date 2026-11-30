@@ -611,7 +611,7 @@ step's effort, `auto` unless the human set one: `low` for a low ticket, `medium`
 `high` for max; the orchestrator passes it as the Agent tool's `effort` on every agent it starts for the ticket (the ticket agent, the
 spec agent, the builder and the review's phase agents; the intent agent too, at the effort its own step gives, `low` by default in every preset). The `/review-queue`
 skill is that orchestrator and `/feature-review` its review; the same page installs both. Ask with
-`ask_decision` instead of guessing; never two builders on one branch. The board skill has the full
+`ask_decision` instead of guessing, in the spec step or the build only: review, its fix passes and the intent check never ask; never two builders on one branch. The board skill has the full
 routine.
 
 ## PR queue and reviews

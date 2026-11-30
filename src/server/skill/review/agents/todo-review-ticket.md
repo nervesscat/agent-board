@@ -147,7 +147,7 @@ earned.
    stated as such on the card): the review, its fix passes and the intent check never post a card and never
    ask; a reading they had to take is recorded under Readings I chose. A card the step posts goes with
    `ask_decision`, and the BLOCKER line of your result carries it. Every question blocks: right after you post a
-   card or a post that asks the human something, move the ticket to `blocked` and end your run; never
+   card or a post that asks the human something, move the ticket to `blocked` and end your run (a spec or build step with several cards posts every one of them before it moves the ticket to blocked and ends the run); never
    go on past an open question on your own guess. (A `request_archive` card, or an
    `ask_decision` with `block: false`, is not a question you wait on: the ticket stays where it is.)
 

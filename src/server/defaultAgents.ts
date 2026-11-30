@@ -116,7 +116,7 @@ human's words, recorded under Readings I chose.`,
     instructions: BUILDER,
     delegation: `**When:** after **spec** on a new build (a low ticket has none; the builder then
 takes its instructions as the spec), and after every review (**runner**) whose verdict
-is not SHIP, while the ticket has a round left. Never two builders on one branch.
+is not SHIP, whatever the round count. Never two builders on one branch.
 
 **Give it:** the ticket's context (its instructions, the human's posts and replies, the decisions and
 their answers, the attachments), the spec's acceptance criteria, the project's instructions, the
@@ -214,8 +214,8 @@ Never the hunt's reasoning.
 
 **Returns:** a verdict per candidate: CONFIRMED, PLAUSIBLE, REFUTED or DEPENDS ON INTENT.
 
-**Next:** CONFIRMED and PLAUSIBLE are the findings (back to **builder** in a build while the ticket
-has a round left). DEPENDS ON INTENT → not raised: both readings go to the summary under Readings I chose (the build records the
+**Next:** CONFIRMED and PLAUSIBLE are the findings (back to **builder** in a build with the findings,
+whatever the count). DEPENDS ON INTENT → not raised: both readings go to the summary under Readings I chose (the build records the
 reading it took). Then **merge**.`,
   },
   {
@@ -239,7 +239,7 @@ PR itself. That is the orchestrator's work, not this check's: this agent only sa
 conflict.
 
 **Next:** the report. CONFLICTS or new failures in a build → **builder** merges the base in and
-fixes them while the ticket has a round left.`,
+fixes them, whatever the count.`,
   },
   {
     name: 'intent',

@@ -1477,6 +1477,40 @@ describe('questions are asked at the spec step only', () => {
     'todo-review-ticket.md': flat(review('agents/todo-review-ticket.md')),
   }
 
+  it('the MCP instructions say the build and the spec step are the only steps that ask', async () => {
+    const { handleMcp } = await import('./mcp')
+    const init = await handleMcp(
+      new Request('http://localhost/api/mcp', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          authorization: 'Bearer gate_test',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'initialize',
+          params: {
+            protocolVersion: '2025-03-26',
+            capabilities: {},
+            clientInfo: { name: 't', version: '1' },
+          },
+        }),
+      }),
+      'claude',
+    )
+    const instructions = ((await init.json()) as { result: { instructions: string } }).result.instructions
+    expect(instructions).toContain('in the spec step or the build only')
+    expect(instructions).toContain('review, its fix passes and the intent check never ask')
+  })
+
+  it('the ticket agent posts every card of a step before it blocks the ticket', () => {
+    expect(reviewProcedures['todo-review-ticket.md']).toContain(
+      'posts every one of them before it moves the ticket',
+    )
+  })
+
   it('the spec step lists every two-readings point and undecided product choice, asks them all at once, and blocks only if there are any', async () => {
     const spec = workflowFile('spec.md')
     expect(spec).toContain('Ask everything here, all at once, before any build')
@@ -1502,11 +1536,15 @@ describe('questions are asked at the spec step only', () => {
     )
   })
 
-  it('the build asks only a product choice uncovered while building, and records the other readings', async () => {
+  it('a ticket with no spec step asks its two-readings points and product choices before it writes any code, and a later product choice on a card', async () => {
     const build = workflowFile('build.md')
     expect(build).toContain('uncovered while building')
     expect(build).toContain('Readings I chose')
-    expect(build).not.toContain('two readings')
+    expect(build).toContain('two readings with visibly different results')
+    expect(flat(await workflowText('standard', 'low'))).toContain('before it writes any code')
+    expect(flat(await workflowText('standard', 'low'))).toContain(
+      'On a fix pass after a review round or an intent return it never asks',
+    )
     const { DEFAULT_AGENTS } = await import('./defaultAgents')
     const builder = DEFAULT_AGENTS.find((a) => a.name === 'builder')!
     expect(flat(builder.instructions)).toContain('uncovered while building')
