@@ -252,7 +252,7 @@ test("an answer resumes the stored Claude session: the stand-in claude gets --re
   project,
 }) => {
   test.skip(process.platform === 'win32', 'the stand-in claude is a POSIX script (playwright.config.ts)')
-  const { claudeConfigDir, claudeStubLog } = e2eEnv()
+  const { home, claudeStubLog } = e2eEnv()
   await ok(human.put(`/api/projects/${project.id}/resume-template`, { data: { template: 'claude-code' } }))
   const t = await askedTicket(api, human, agent)
   // The ticket's own worktree: the folder the run starts in, registered as the ticket's workspace.
@@ -261,7 +261,7 @@ test("an answer resumes the stored Claude session: the stand-in claude gets --re
   // The CLI's record of the agent's session for that folder, written after the question: its name is the id, and
   // its first line says the same.
   const sessionId = randomUUID()
-  const recordDir = path.join(claudeConfigDir, 'projects', worktree.replace(/[^A-Za-z0-9]/g, '-'))
+  const recordDir = path.join(home, '.claude', 'projects', worktree.replace(/[^A-Za-z0-9]/g, '-'))
   fs.mkdirSync(recordDir, { recursive: true })
   fs.writeFileSync(
     path.join(recordDir, `${sessionId}.jsonl`),
