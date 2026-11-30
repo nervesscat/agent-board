@@ -62,8 +62,8 @@ or counted has its own field; only what needs a sentence goes in a section.
 - **severity** (`severity`): the level each `CONFIRMED` or `PLAUSIBLE` finding got from the Severity
   scale in the refute agent's file (`major`, `medium` or `minor`) and why, in a line each: the
   orchestrator decides the next round from these levels.
-- **counts**: `counts` with `candidates`, `confirmed`, `plausible`, `refuted`, `major`, `medium` and `minor`
-  (the confirmed and plausible findings at each level).
+- **counts**: `counts` with `candidates`, `confirmed`, `plausible`, `refuted`, and `major`, `medium`,
+  `minor` (the confirmed and plausible findings at each level).
 
 ## Where it goes
 

@@ -1866,9 +1866,14 @@ describe('the templates', () => {
       const text = template(agent)
       expect(text, agent).not.toMatch(/confidence/i)
       expect(text, agent).toContain('unverified')
-      const line = text.split('\n').find((l) => l.startsWith('- **counts**: `counts` with '))
-      expect(line, agent).toBeDefined()
-      const keys = [...line!.matchAll(/`([A-Za-z]+)`/g)].map((m) => m[1]!).filter((k) => k !== 'counts')
+      // The counts item is one bullet, wrapped over its indented continuation lines.
+      const lines = text.split('\n')
+      const start = lines.findIndex((l) => l.startsWith('- **counts**: `counts` with '))
+      expect(start, agent).toBeGreaterThanOrEqual(0)
+      let end = start + 1
+      while (end < lines.length && lines[end]!.startsWith('  ')) end += 1
+      const line = lines.slice(start, end).join(' ')
+      const keys = [...line.matchAll(/`([A-Za-z]+)`/g)].map((m) => m[1]!).filter((k) => k !== 'counts')
       expect(keys.sort(), agent).toEqual([...RUN_REPORT_COUNTS[agent]].sort())
     }
   })
