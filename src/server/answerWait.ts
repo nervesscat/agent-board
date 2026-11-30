@@ -33,6 +33,8 @@ export type WaitResult =
   | ({ answered: true } & Answer)
   | { answered: false; timedOut: true; postId: number }
   | { answered: false; aborted: true; postId: number }
+  /** The board gave the answer to a resumed run (resume.ts): this wait has none to hand out. */
+  | { answered: false; resumed: true; postId: number }
 
 type Waiter = { settle: (answer: Answer) => void; until: number }
 
@@ -134,7 +136,10 @@ export function answerLanded(ticketId: number, postId: number): number {
   return all.length
 }
 
-/** The ticket's newest open decision card, or null. */
+/**
+ * The ticket's newest open decision card, or null. A request to the board (an archive or a repo request) is a
+ * card no agent waits on, so it is not one (resume.ts's pendingOf skips them too).
+ */
 function newestOpenCard(ticketId: number) {
   return db
     .select({ id: schema.updates.id })
@@ -144,6 +149,8 @@ function newestOpenCard(ticketId: number) {
         eq(schema.updates.ticketId, ticketId),
         isNotNull(schema.updates.decision),
         isNull(schema.updates.decidedAt),
+        isNull(schema.updates.archiveTickets),
+        isNull(schema.updates.repoRequest),
       ),
     )
     .orderBy(desc(schema.updates.id))
@@ -184,6 +191,8 @@ export function waitForAnswer(opts: WaitOptions): Promise<WaitResult> {
   const post = db.select().from(schema.updates).where(eq(schema.updates.id, postId)).get()
   if (!post || post.ticketId !== ticket.id || !post.decision)
     throw new HttpError(404, `post ${postId} is not a decision card of #${ticket.id}`)
+  // The answer went to a run the board started (resume.ts marks the card): it is that run's, not this wait's.
+  if (post.answerDelivered === 'resume') return Promise.resolve({ answered: false, resumed: true, postId })
   const done = readAnswer(postId)
   if (done) return Promise.resolve({ answered: true, ...done })
   if (opts.signal?.aborted) return Promise.resolve({ answered: false, aborted: true, postId })
@@ -225,6 +234,9 @@ export const WAIT_HEARTBEAT_MS = 20_000
 export const WAIT_DEFAULT_SECONDS = 1800
 export const WAIT_MAX_SECONDS = 1800
 
+/** What a wait that found its answer given to a resumed run tells the agent. */
+export const RESUMED_MESSAGE = 'the board continued this card in another run: end your turn'
+
 /**
  * What the MCP tool and its REST twin do: wait for the answer, keeping the ticket's lease alive as the
  * `heartbeat` tool does (attributed to `actor`), and say the result plainly to the agent. `onBeat` runs
@@ -257,5 +269,6 @@ export async function waitAndReport(opts: {
       message: `Answered: option ${answer.option} (${answer.label})${answer.text ? `: ${answer.text}` : ''}`,
     }
   }
+  if ('resumed' in result) return { ...result, message: RESUMED_MESSAGE }
   return { ...result, message: `No answer yet: call wait_for_answer again with postId ${result.postId}.` }
 }
