@@ -1466,7 +1466,6 @@
     "durationSelf": "వ్యవధి (స్వయంగా చెప్పింది)",
     "ownEstimate": "దాని సొంత అంచనా",
     "difficulty": "కష్టం",
-    "confidence": "నమ్మకం",
     "started": "మొదలు",
     "ended": "ముగింపు",
     "time": {
@@ -1481,7 +1480,8 @@
     "dialogTitleEmpty": "రన్ నివేదిక",
     "round": "రౌండ్ {{round}}",
     "difficultyShort": "కష్టం {{n}}/5",
-    "confidenceShort": "నమ్మకం {{n}}/5"
+    "cycle": "చక్రం {{cycle}}",
+    "unverified": "ధృవీకరించబడలేదు"
   },
   "projectAgents": {
     "title": "టీమ్",
@@ -3007,7 +3007,6 @@
       "round": "రౌండ్",
       "time": "సమయం",
       "difficulty": "కష్టం",
-      "confidence": "నమ్మకం",
       "duration": "వ్యవధి",
       "sortBy": "ఇలా క్రమపరచు"
     },
@@ -3036,8 +3035,7 @@
       "newest": "కొత్తవి ముందు",
       "oldest": "పాతవి ముందు",
       "longest": "ఎక్కువ నిడివి",
-      "difficulty": "ఎక్కువ కష్టం",
-      "confidence": "ఎక్కువ నమ్మకం"
+      "difficulty": "ఎక్కువ కష్టం"
     }
   },
   "stageHistory": {

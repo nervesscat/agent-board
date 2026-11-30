@@ -6,7 +6,7 @@ export type ReportTime = 'any' | 'hour' | 'today' | 'week'
 export type ReportDuration = 'any' | 'reported' | 'unreported'
 /** A 1..5 rating to match exactly, or `unrated` for a report that gave none; null for any. */
 export type RatingFilter = number | 'unrated' | null
-export type ReportSort = 'newest' | 'oldest' | 'longest' | 'difficulty' | 'confidence'
+export type ReportSort = 'newest' | 'oldest' | 'longest' | 'difficulty'
 
 /** What the reports window narrows by; every filter set must match (AND). */
 export interface ReportFilters {
@@ -16,7 +16,6 @@ export interface ReportFilters {
   round: number | 'none' | null
   time: ReportTime
   difficulty: RatingFilter
-  confidence: RatingFilter
   duration: ReportDuration
 }
 
@@ -25,18 +24,12 @@ export const NO_REPORT_FILTERS: ReportFilters = {
   round: null,
   time: 'any',
   difficulty: null,
-  confidence: null,
   duration: 'any',
 }
 
 /** Whether any filter narrows the list. */
 export const hasFilters = (f: ReportFilters) =>
-  f.agent !== null ||
-  f.round !== null ||
-  f.time !== 'any' ||
-  f.difficulty !== null ||
-  f.confidence !== null ||
-  f.duration !== 'any'
+  f.agent !== null || f.round !== null || f.time !== 'any' || f.difficulty !== null || f.duration !== 'any'
 
 /** When the run happened: its end, else its start, else when the report was written (ms; NaN when unreadable). */
 export const reportRanAt = (r: Pick<RunReport, 'endedAt' | 'startedAt' | 'createdAt'>) =>
@@ -64,7 +57,6 @@ export function filterReports(reports: RunReport[], f: ReportFilters, now: numbe
       (f.round === null || (f.round === 'none' ? r.round === null : r.round === f.round)) &&
       (from === null || reportRanAt(r) >= from) &&
       rated(f.difficulty, r.difficulty) &&
-      rated(f.confidence, r.confidence) &&
       (f.duration === 'any' || (f.duration === 'reported') === (r.durationSource !== 'unknown')),
   )
 }
@@ -82,8 +74,6 @@ export function sortReports(reports: RunReport[], sort: ReportSort): RunReport[]
         return b.durationMs - a.durationMs
       case 'difficulty':
         return (b.difficulty ?? 0) - (a.difficulty ?? 0)
-      case 'confidence':
-        return (b.confidence ?? 0) - (a.confidence ?? 0)
       default:
         return 0
     }

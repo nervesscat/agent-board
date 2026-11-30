@@ -24,14 +24,13 @@ test('a work bar opens its run report, by click and by Enter, and Escape returns
   await record(agent, project, t.id, { kind: 'span_end', agent: 'builder' })
   await writeReport(agent, project.id, t.id, {
     agent: 'builder',
-    model: 'claude-sonnet',
     difficulty: 4,
-    confidence: 3,
+    unverified: ['the lint run was not repeated'],
     steps: [
       { name: 'read the spec', done: true, note: '' },
       { name: 'run the checks', done: false, note: 'lint was slow' },
     ],
-    counts: { files: 5, tests: 12 },
+    counts: { criteria: 5, findingsFixed: 0, tests: 12 },
     sections: { brief: 'The brief was enough to start.', approach: 'A pure matcher, then the dialog.' },
   })
 
@@ -46,10 +45,10 @@ test('a work bar opens its run report, by click and by Enter, and Escape returns
   await expect(dialog).toContainText('A pure matcher, then the dialog.')
   await expect(dialog).toContainText('read the spec')
   await expect(dialog).toContainText('lint was slow')
-  await expect(dialog).toContainText('files: 5')
+  await expect(dialog).toContainText('criteria: 5')
   await expect(dialog).toContainText('Difficulty')
   await expect(dialog).toContainText('4 / 5')
-  await expect(dialog).toContainText('3 / 5')
+  await expect(dialog).toContainText('the lint run was not repeated')
   await expect(dialog).not.toContainText('No report for this run')
   await dialog.getByRole('button', { name: 'Close' }).click()
   await expect(dialog).toHaveCount(0)

@@ -67,6 +67,19 @@ function ticketsAsTheyWere(rows: Record<string, unknown>[]) {
 }
 
 /**
+ * Ticket events gained the run's model and effort, and the kinds of a stage move's stages, in 0068: no event
+ * that existed was a run's hand-off or span start with one, nor a move with kinds, so these are '' on every one,
+ * and the other columns are compared as they were.
+ */
+function eventsAsTheyWere(rows: Record<string, unknown>[]) {
+  if (!rows.length) return rows
+  if ('model' in rows[0]!) expect(rows.map((r) => [r.model, r.effort])).toEqual(rows.map(() => ['', '']))
+  if ('from_kind' in rows[0]!)
+    expect(rows.map((r) => [r.from_kind, r.to_kind])).toEqual(rows.map(() => ['', '']))
+  return rows.map(({ model: _m, effort: _e, from_kind: _fk, to_kind: _tk, ...rest }) => rest)
+}
+
+/**
  * Projects gained kinds in 0055 and workflow_preset and workflow_tweaks in 0065: every project that existed
  * is software, follows the Standard workflow and has no tweaks; the other columns are compared as they were.
  */
@@ -1586,15 +1599,16 @@ describe('0050_widen_ticket_complexity', () => {
 
     // Every ticket kept its id, its level and the rest of its columns, and so did each row that refers to one.
     const after = rows()
+    // 0067 adds who moved a ticket and how to the stage events: '' on every event that existed.
+    const events = (after.ticket_events as Record<string, unknown>[]).map(({ moved_by, how, ...rest }) => {
+      expect([moved_by, how]).toEqual(['', ''])
+      return rest
+    })
     expect({
       ...after,
       tickets: ticketsAsTheyWere(after.tickets as Record<string, unknown>[]),
+      ticket_events: eventsAsTheyWere(events),
       ticket_needs: needsWithAutoColumns(after.ticket_needs as Record<string, unknown>[]),
-      // 0067 adds who moved a ticket and how to the stage events: '' on every event that existed.
-      ticket_events: (after.ticket_events as Record<string, unknown>[]).map(({ moved_by, how, ...rest }) => {
-        expect([moved_by, how]).toEqual(['', ''])
-        return rest
-      }),
     }).toEqual(before)
     expect(
       Object.fromEntries(
@@ -2029,6 +2043,54 @@ describe('0065_project_workflow', () => {
   })
 })
 
+describe('0067_run_report_identity', () => {
+  it('keeps every report as it was, with null for its run, cycle and unverified, and gives events an empty model and effort', () => {
+    const sqlite = databaseAt('0066_drop_workflow_instruction_edits')
+    const project = Number(
+      sqlite.prepare('INSERT INTO projects (name) VALUES (?)').run('reports').lastInsertRowid,
+    )
+    const ticket = Number(
+      sqlite
+        .prepare("INSERT INTO tickets (project_id, title, created_by) VALUES (?, 'work', 'claude')")
+        .run(project).lastInsertRowid,
+    )
+    sqlite
+      .prepare(
+        "INSERT INTO ticket_events (ticket_id, project_id, kind, agent, \"by\") VALUES (?, ?, 'span_start', 'hunt', 'claude')",
+      )
+      .run(ticket, project)
+    const report = Number(
+      sqlite
+        .prepare(
+          "INSERT INTO run_reports (project_id, ticket_id, agent, round, confidence, counts, author) VALUES (?, ?, 'hunt', 1, 4, '{\"candidates\":3}', 'claude')",
+        )
+        .run(project, ticket).lastInsertRowid,
+    )
+    const before = sqlite.prepare('SELECT * FROM run_reports WHERE id = ?').get(report) as Record<
+      string,
+      unknown
+    >
+
+    migrate(drizzle(sqlite), { migrationsFolder: folder })
+
+    const after = sqlite.prepare('SELECT * FROM run_reports WHERE id = ?').get(report) as Record<
+      string,
+      unknown
+    >
+    expect(after).toMatchObject({
+      confidence: 4,
+      counts: '{"candidates":3}',
+      run_ref: null,
+      review_cycle: null,
+      unverified: null,
+    })
+    expect({ ...after, run_ref: undefined, review_cycle: undefined, unverified: undefined }).toEqual(before)
+    expect(sqlite.prepare('SELECT model, effort FROM ticket_events').all()).toEqual([
+      { model: '', effort: '' },
+    ])
+  })
+})
+
 describe('0066_drop_workflow_instruction_edits', () => {
   const tweaks = (sqlite: Database.Database, id: number) =>
     (
@@ -2446,7 +2508,8 @@ describe('0067_stage_history_send_backs_merged_at', () => {
       ['', ''],
       ['', ''],
     ])
-    expect(events.map(({ moved_by: _m, how: _h, ...rest }) => rest)).toEqual(before.events)
+    // The migrations after 0067 add the run's model and effort and the stage kinds: '' on these too.
+    expect(eventsAsTheyWere(events.map(({ moved_by: _m, how: _h, ...rest }) => rest))).toEqual(before.events)
     expect(sqlite.prepare('SELECT count(*) AS n FROM ticket_send_backs').get()).toEqual({ n: 0 })
   })
 })

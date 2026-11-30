@@ -13,18 +13,16 @@ test('a run report written through the MCP shows in the Timeline card’s report
     agent: 'hunt',
     round: 2,
     branch: 'feat/ledger',
-    headSha: 'a1b2c3d4e5f6a7b8',
-    model: 'claude-sonnet',
-    effort: 'high',
+    headSha: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0',
     briefedBy: 'orch',
     durationMs: 40 * 60_000,
     difficulty: 4,
-    confidence: 3,
+    unverified: ['the flaky test was not rerun'],
     steps: [
       { name: 'read the diff', done: true, note: '' },
       { name: 'apply the checklists', done: false, note: 'no classification in the spec' },
     ],
-    counts: { candidates: 2, dropped: 1 },
+    counts: { candidates: 2, dropped: 1, kept: 1 },
     sections: {
       brief: 'The brief missed the spec’s runbook; I found it in the ticket’s posts.',
       techniques: 'Reliability and injection checklists, picked from the API classification.',
@@ -52,8 +50,8 @@ test('a run report written through the MCP shows in the Timeline card’s report
   await expect(dialog).toContainText('40m')
   await expect(dialog).toContainText('Difficulty')
   await expect(dialog).toContainText('4 / 5')
-  await expect(dialog).toContainText('Confidence')
-  await expect(dialog).toContainText('3 / 5')
+  await expect(dialog).toContainText('Not verified')
+  await expect(dialog).toContainText('the flaky test was not rerun')
   await expect(dialog).toContainText('The brief missed the spec’s runbook')
   await expect(dialog).toContainText('Reliability and injection checklists')
   await expect(dialog).toContainText('apply the checklists')
