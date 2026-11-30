@@ -251,7 +251,11 @@ function listingOf(titles, file = 'alpha.spec.ts') {
 
 /** A Playwright JSON listing of one file: `specs` at its top level, and `describes` (describe title → spec titles). */
 function treeOf({ specs = [], describes = {} }, file = 'alpha.spec.ts') {
-  const spec = (title) => ({ title, file, tests: [{ projectName: 'e2e', status: 'skipped' }] })
+  // A spec is a title, or { title, tags } with the tags as Playwright's JSON lists them (without the '@').
+  const spec = (entry) => {
+    const { title, tags = [] } = typeof entry === 'string' ? { title: entry } : entry
+    return { title, file, tags, tests: [{ projectName: 'e2e', status: 'skipped' }] }
+  }
   const suites = Object.entries(describes).map(([title, titles]) => ({
     title,
     file,
@@ -508,6 +512,26 @@ describe('quarantine threshold', () => {
     const dry = run(['quarantine', '--from', dir], { repoRoot: repo, quarantinePath, listTests })
     expect(dry.out).toMatch(
       /not added: e2e\/alpha\.spec\.ts: Outer › X \(ambiguous with another test in the file\)/,
+    )
+    expect(dry.out).not.toMatch(/would add/)
+    const { code } = run(['quarantine', '--from', dir, '--write'], {
+      repoRoot: repo,
+      quarantinePath,
+      listTests,
+    })
+    expect(code).toBe(0)
+    expect(fs.readFileSync(quarantinePath, 'utf8')).toBe(before)
+  })
+
+  it('refuses a candidate whose title is the grep text of a sibling with a tag option, and writes nothing', () => {
+    const dir = threeRunsOf([{ file: 'e2e/alpha.spec.ts', title: 'Y @tt' }])
+    const repo = fakeRepo([])
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const before = fs.readFileSync(quarantinePath, 'utf8')
+    const listTests = () => treeOf({ specs: [{ title: 'Y', tags: ['tt'] }, 'Y @tt'] })
+    const dry = run(['quarantine', '--from', dir], { repoRoot: repo, quarantinePath, listTests })
+    expect(dry.out).toMatch(
+      /not added: e2e\/alpha\.spec\.ts: Y @tt \(ambiguous with another test in the file\)/,
     )
     expect(dry.out).not.toMatch(/would add/)
     const { code } = run(['quarantine', '--from', dir, '--write'], {

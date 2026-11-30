@@ -112,7 +112,10 @@ export function flakesFromReport(report) {
 /** Every test of a Playwright JSON listing, skipped or not, as { file, segments }: the current suite. */
 export function listedTests(listing) {
   const tests = []
-  forEachSpec(listing, (file, segments) => tests.push({ file, segments }))
+  // Playwright lists a test's tags without the '@'; its grep text has them after the titles, with it.
+  forEachSpec(listing, (file, segments, spec) =>
+    tests.push({ file, segments, tags: (spec.tags ?? []).map((tag) => `@${tag.replace(/^@/, '')}`) }),
+  )
   return tests
 }
 
@@ -134,7 +137,7 @@ export function skipReason(row, tests) {
   const tags = '(?: @\\S+)*'
   const pattern = test.segments.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(`${tags} `)
   const grepOfText = new RegExp(`^${pattern}${tags}$`)
-  if (inFile.some((t) => t !== test && grepOfText.test(t.segments.join(' '))))
+  if (inFile.some((t) => t !== test && grepOfText.test([...t.segments, ...t.tags].join(' '))))
     return 'ambiguous with another test in the file'
   return null
 }
