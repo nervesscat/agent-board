@@ -243,14 +243,24 @@ export async function listMyPrs(repoPath: string, opts: { mergedSince: string })
   return [...byNumber.values()]
 }
 
+/** A PR's state on GitHub, with its merge time when it is merged (null when it is not, or unknown). */
+export interface PrStatus {
+  state: 'OPEN' | 'CLOSED' | 'MERGED'
+  mergedAt: string | null
+}
+
 /** A PR's state on GitHub, or null when GitHub cannot say (the read failed). */
-export async function prStateOf(
-  repoPath: string,
-  number: number,
-): Promise<'OPEN' | 'CLOSED' | 'MERGED' | null> {
+export async function prStateOf(repoPath: string, number: number): Promise<PrStatus | null> {
   try {
-    const r = await gh<{ state: string }>(repoPath, ['pr', 'view', String(number), '--json', 'state'])
-    return r.state === 'OPEN' || r.state === 'CLOSED' || r.state === 'MERGED' ? r.state : null
+    const r = await gh<{ state: string; mergedAt: string | null }>(repoPath, [
+      'pr',
+      'view',
+      String(number),
+      '--json',
+      'state,mergedAt',
+    ])
+    if (r.state !== 'OPEN' && r.state !== 'CLOSED' && r.state !== 'MERGED') return null
+    return { state: r.state, mergedAt: r.mergedAt }
   } catch {
     return null
   }
@@ -258,7 +268,7 @@ export async function prStateOf(
 
 /** Whether a PR was merged: one that left the queue may also have been closed or unassigned. */
 export async function prMerged(repoPath: string, number: number): Promise<boolean> {
-  return (await prStateOf(repoPath, number)) === 'MERGED'
+  return (await prStateOf(repoPath, number))?.state === 'MERGED'
 }
 
 export interface BranchInfo {
