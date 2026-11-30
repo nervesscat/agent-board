@@ -131,7 +131,7 @@ build goes to hand-off on the project's checks and the builder's evidence, with 
 **intent** check, which every build gets). A product choice it returns as uncovered while building →
 \`ask_decision\`, stated as such. On a fix pass after a review round or an intent return it never asks: it takes the reading and records it under Readings I chose. How many review rounds the ticket gets is its workflow's (\`get_workflow\`;
 the rounds follow its complexity), round 1 being the first build and its review: a fix pass follows each
-round that does not survive, each with the checks and a new review, until a round confirms none; running
+round that does not survive, each with the checks and a new review, until a round is clean; running
 out of the count does not stop that loop. It stops at the first round that survives. Max is for work built
 from scratch (a whole site or app, a new product or service), never for a feature in an existing
 codebase, however difficult: that is at most high. With no review, its checks return the build,

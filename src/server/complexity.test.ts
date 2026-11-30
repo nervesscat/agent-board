@@ -818,7 +818,7 @@ describe('the review texts the board ships', () => {
   it('todo-review-ticket ends the cycle at a round that survives, and asks the human after the last round that does not', async () => {
     const wf = await workflowText('standard', 'mid')
     expect(wf).toContain('A surviving round ends the cycle')
-    expect(wf).toContain('until a round confirms none')
+    expect(wf).toContain('until a round is clean')
     // As a rule of every workflow, the ticket agent keeps the ask after the rounds are used up.
     expect(flat(ticketAgent)).toContain('Review never asks')
     expect(flat(ticketAgent)).toContain('`ask_decision`')
@@ -983,7 +983,7 @@ describe('the review texts the board ships', () => {
       "How many review rounds the ticket gets is its workflow's (`get_workflow`; the rounds follow its complexity), round 1 being the first build and its review",
     )
     expect(byName.builder).toContain(
-      'until a round confirms none; running out of the count does not stop that loop',
+      'until a round is clean; running out of the count does not stop that loop',
     )
     expect(byName.builder).toContain(
       'With no review, its checks return the build, again after each return with no card and no cap',
