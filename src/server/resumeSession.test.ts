@@ -12,6 +12,11 @@ const HOUR = 3_600_000
 
 let root: string
 let env: NodeJS.ProcessEnv
+
+/** A Codex rollout's first line: its session_meta names the working folder the session ran in. */
+const codexHead = (cwd: string) =>
+  `${JSON.stringify({ type: 'session_meta', payload: { cwd } })}\n{"more":true}\n`
+
 let projectDir: string
 
 /** A Claude Code record: `<config>/projects/<folder>/<id>.jsonl` whose first line names the id. */
@@ -106,14 +111,47 @@ describe('resume session: the Codex record (not verified: codex is not installed
     fs.mkdirSync(day, { recursive: true })
     const older = path.join(day, `rollout-2026-11-30T10-00-00-${ID}.jsonl`)
     const newer = path.join(day, `rollout-2026-11-30T11-00-00-${OTHER}.jsonl`)
-    fs.writeFileSync(older, '{}\n')
-    fs.writeFileSync(newer, '{}\n')
+    fs.writeFileSync(older, codexHead(FOLDER))
+    fs.writeFileSync(newer, codexHead(FOLDER))
     fs.utimesSync(older, new Date(now - 60_000), new Date(now - 60_000))
     fs.utimesSync(newer, new Date(now - 1000), new Date(now - 1000))
     expect(lookupSession('codex-exec', opts(now - 120_000, now))).toEqual({
       ok: true,
       id: OTHER,
       mtimeMs: expect.any(Number),
+    })
+  })
+
+  it('a rollout whose working folder is another folder is refused, and one of this folder is accepted', () => {
+    const now = Date.now()
+    const dir = path.join(env.CODEX_HOME!, 'sessions', '2026', '11', '30')
+    fs.mkdirSync(dir, { recursive: true })
+    const elsewhere = path.join(dir, `rollout-2026-11-30T11-00-00-${OTHER}.jsonl`)
+    fs.writeFileSync(elsewhere, codexHead('/elsewhere/other-project'))
+    fs.utimesSync(elsewhere, new Date(now - 1000), new Date(now - 1000))
+    expect(lookupSession('codex-exec', opts(now - 120_000, now))).toEqual({
+      ok: false,
+      why: 'not this folder',
+    })
+    // An older record of this folder is the one, past the other folder's newer record.
+    const mine = path.join(dir, `rollout-2026-11-30T10-00-00-${ID}.jsonl`)
+    fs.writeFileSync(mine, codexHead(`${FOLDER}/`))
+    fs.utimesSync(mine, new Date(now - 60_000), new Date(now - 60_000))
+    expect(lookupSession('codex-exec', opts(now - 120_000, now))).toEqual({
+      ok: true,
+      id: ID,
+      mtimeMs: expect.any(Number),
+    })
+  })
+
+  it('a record with no readable working folder is refused as not this folder', () => {
+    const now = Date.now()
+    const dir = path.join(env.CODEX_HOME!, 'sessions')
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, `rollout-x-${ID}.jsonl`), 'not json\n')
+    expect(lookupSession('codex-exec', opts(now - 60_000, now))).toEqual({
+      ok: false,
+      why: 'not this folder',
     })
   })
 
@@ -130,7 +168,7 @@ describe('resume session: the Codex record (not verified: codex is not installed
     const dir = path.join(env.CODEX_HOME!, 'sessions')
     fs.mkdirSync(dir, { recursive: true })
     const file = path.join(dir, `rollout-x-${ID}.jsonl`)
-    fs.writeFileSync(file, '{}\n')
+    fs.writeFileSync(file, codexHead(FOLDER))
     fs.utimesSync(file, new Date(now - 11 * HOUR), new Date(now - 11 * HOUR))
     expect(lookupSession('codex-exec', opts(now - 12 * HOUR, now))).toEqual({
       ok: false,

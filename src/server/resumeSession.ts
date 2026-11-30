@@ -28,6 +28,7 @@ const NO_RECORD = 'no record'
 const UNREADABLE = 'unreadable'
 const INVALID = 'invalid id'
 const MISMATCH = 'not the same id as its file'
+const NOT_THIS_FOLDER = 'not this folder'
 const TOO_OLD = `older than ${RESUME_SESSION_MAX_HOURS} hours`
 const NO_READER = "the board does not read OpenCode's session store yet"
 
@@ -108,6 +109,23 @@ function firstLine(file: string): string | null {
   }
 }
 
+/**
+ * The working folder a Codex record was written in: the `cwd` of its first line's `session_meta` payload, or null.
+ * UNVERIFIED: the Codex record format is taken from the CLI's public output, and codex is not installed on the
+ * board's machine, so a record of another shape is refused ("not this folder") rather than guessed at.
+ */
+function codexCwd(file: string): string | null {
+  const line = firstLine(file)
+  if (line === null) return null
+  try {
+    const head = JSON.parse(line) as { type?: unknown; payload?: { cwd?: unknown } }
+    const cwd = head.type === 'session_meta' ? head.payload?.cwd : undefined
+    return typeof cwd === 'string' && cwd ? path.resolve(cwd) : null
+  } catch {
+    return null
+  }
+}
+
 /** The one check every found id passes: its form, and that it is recent enough to resume. */
 function finish(template: TemplateId, id: string, mtimeMs: number, now: number): SessionLookup {
   if (!isSessionId(template, id)) return { ok: false, why: INVALID }
@@ -145,9 +163,15 @@ export function lookupSession(template: TemplateId, opts: LookupOptions): Sessio
     return finish(template, found.name, found.mtimeMs, now)
   }
 
-  // Codex (unverified, see above): the id is the 36 characters before `.jsonl`, after the `rollout-<time>-`.
+  // Codex (unverified, see above): the id is the 36 characters before `.jsonl`, after the `rollout-<time>-`. The
+  // newest record written since `since` whose first line names this folder as its working folder is the one.
   const dir = codexSessionsDir(env, home)
-  const found = newest(walk(dir, /^rollout-.*-([0-9a-fA-F-]{36})\.jsonl$/), opts.since)
-  if (!found) return { ok: false, why: NO_RECORD }
+  const recent = walk(dir, /^rollout-.*-([0-9a-fA-F-]{36})\.jsonl$/)
+    .filter((f) => f.mtimeMs >= opts.since)
+    .sort((a, b) => b.mtimeMs - a.mtimeMs)
+  if (recent.length === 0) return { ok: false, why: NO_RECORD }
+  const folder = path.resolve(opts.folder)
+  const found = recent.find((f) => codexCwd(f.file) === folder)
+  if (!found) return { ok: false, why: NOT_THIS_FOLDER }
   return finish(template, found.name, found.mtimeMs, now)
 }
