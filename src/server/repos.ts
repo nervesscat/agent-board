@@ -49,21 +49,16 @@ export function resolveRepo(projectId: number, repoId?: number | null) {
   )
 }
 
-/** Whether a project has a git side: only then is its repo-less ticket on its first repo (`ticketRepo`). */
-function projectHasGitSide(projectId: number) {
-  const kinds = db
-    .select({ kinds: schema.projects.kinds })
-    .from(schema.projects)
-    .where(eq(schema.projects.id, projectId))
-    .get()?.kinds
-  return hasGitSide(kinds)
-}
-
 /** The checkout a ticket's branch lives in: its own repo, else the project's first. */
 export function ticketRepo(ticket: Pick<schema.Ticket, 'projectId' | 'repoId'>) {
   if (ticket.repoId) return getRepo(ticket.repoId)
   // A project with no software kind keeps its repos out of a ticket that names none.
-  if (!projectHasGitSide(ticket.projectId)) return null
+  const kinds = db
+    .select({ kinds: schema.projects.kinds })
+    .from(schema.projects)
+    .where(eq(schema.projects.id, ticket.projectId))
+    .get()?.kinds
+  if (!hasGitSide(kinds)) return null
   return listRepos(ticket.projectId)[0] ?? null
 }
 
@@ -310,8 +305,7 @@ function followFirstRepo(projectId: number, firstBefore: number | undefined) {
   if (listRepos(projectId)[0]?.id === firstBefore) return
   const repoLess = and(eq(schema.tickets.projectId, projectId), isNull(schema.tickets.repoId))
   const ids = db.select({ id: schema.tickets.id }).from(schema.tickets).where(repoLess).all()
-  // Their PR numbers were in the old first repo, so they go only where a repo-less ticket is on the first repo.
-  if (projectHasGitSide(projectId)) db.update(schema.tickets).set({ prNumber: null }).where(repoLess).run()
+  db.update(schema.tickets).set({ prNumber: null }).where(repoLess).run()
   for (const t of ids) {
     const fresh = db.select().from(schema.tickets).where(eq(schema.tickets.id, t.id)).get()
     if (fresh) relinkMergeTime(fresh)
@@ -408,7 +402,6 @@ export async function updateRepo(
   const moved = patch.projectId !== undefined && patch.projectId !== before.projectId
   // The project's first repo is the one a ticket with no repo of its own is on, so its leaving unlinks those too.
   const implicitPrimary = moved && listRepos(before.projectId)[0]?.id === id
-  const primaryPrs = implicitPrimary && projectHasGitSide(before.projectId)
   const firstBefore = listRepos(before.projectId)[0]?.id
   // A move in: a repo that sorts first in the destination takes its repo-less tickets.
   const firstIntoBefore = moved ? listRepos(patch.projectId!)[0]?.id : undefined
@@ -453,7 +446,7 @@ export async function updateRepo(
         .run()
       tx.update(schema.reviewResults).set(to).where(eq(schema.reviewResults.repoId, id)).run()
       // A repo-less ticket is on the project's first repo: a PR number it had was in this one, and goes with it.
-      if (primaryPrs)
+      if (implicitPrimary)
         tx.update(schema.tickets)
           .set({ prNumber: null })
           .where(and(eq(schema.tickets.projectId, before.projectId), isNull(schema.tickets.repoId)))
@@ -542,7 +535,6 @@ export function deleteRepo(id: number, actor: string) {
   const r = getRepo(id)
   // The project's first repo is the one a ticket with no repo of its own is on.
   const implicitPrimary = listRepos(r.projectId)[0]?.id === id
-  const primaryPrs = implicitPrimary && projectHasGitSide(r.projectId)
   // What runs from its worktrees goes with it: its run configs and ticket rows go with the row.
   forgetRepoRuns(id, actor)
   // The tickets that lose a link to the repo, primary or not: each takes the merge time of what is left.
@@ -573,7 +565,7 @@ export function deleteRepo(id: number, actor: string) {
       if (implicitPrimary) {
         const repoLess = and(eq(schema.tickets.projectId, r.projectId), isNull(schema.tickets.repoId))
         // Their PR numbers were in the removed repo, and go with it (as a ticket's own primary's do below).
-        if (primaryPrs) tx.update(schema.tickets).set({ prNumber: null }).where(repoLess).run()
+        tx.update(schema.tickets).set({ prNumber: null }).where(repoLess).run()
         for (const t of tx.select({ id: schema.tickets.id }).from(schema.tickets).where(repoLess).all())
           unlinked.add(t.id)
       }
