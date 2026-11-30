@@ -1605,6 +1605,7 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
         expect(text, `${preset}: ${phrase}`).toContain(phrase)
     }
     expect(await defaultText('builder', 'instructions')).toContain('start each finding from its patch')
+    expect(await defaultText('builder', 'instructions')).toContain('apply the first that passes its check')
     expect(builderReport()).toContain('`appliedAsProposed`, `adapted`, `writtenAnew` and `discarded`')
   })
 
@@ -1634,5 +1635,7 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
       for (const phrase of builderPhrases) expect(text, `${name}: ${phrase}`).toContain(phrase)
     for (const [name, text] of Object.entries(reviewers))
       for (const phrase of reviewerPhrases) expect(text, `${name}: ${phrase}`).toContain(phrase)
+    expect(builders['todo-review-ticket.md']).toContain('`Round ended`')
+    expect(builders['todo-review-ticket.md']).toContain('(`Commit reviewed` in that `review.md`)')
   })
 })

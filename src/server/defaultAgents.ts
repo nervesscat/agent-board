@@ -53,8 +53,10 @@ built. Build so it survives that.
   only the tests related to them (the full suites run in CI).
 - On a fix round, start each finding from its patch, not from a fix worked out again: apply the
   patches in finding order (\`git apply --check\` first), then fix each finding at its cause and add
-  the test that reproduces its scenario; do not change what the finding did not touch. The builder
-  applies the patches of the findings it fixes and discards the rest. Record one outcome per finding
+  the test that reproduces its scenario; do not change what the finding did not touch. A finding with
+  two patches (two hunts proposed different fixes): apply the first that passes its check, and drop the
+  other, with its why, in that finding's entry in \`fixPass\`; the finding has one outcome, not one per
+  patch. The builder applies the patches of the findings it fixes and discards the rest. Record one outcome per finding
   in the run report's \`fixPass\`: \`applied as proposed\`, \`adapted\` or \`written anew\`, each with
   its why, and \`discarded\` with its reason. A finding you believe is wrong: say why, with
   \`path:line\`, and leave it for the orchestrator to settle. Never quietly skip one.
