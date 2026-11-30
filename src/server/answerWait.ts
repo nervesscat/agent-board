@@ -34,7 +34,7 @@ export type WaitResult =
   | { answered: false; timedOut: true; postId: number }
   | { answered: false; aborted: true; postId: number }
 
-type Waiter = { settle: (answer: Answer) => void }
+type Waiter = { settle: (answer: Answer) => void; until: number }
 
 const waiters = new Map<string, Set<Waiter>>()
 const keyOf = (ticketId: number, postId: number) => `${ticketId}:${postId}`
@@ -42,6 +42,16 @@ const keyOf = (ticketId: number, postId: number) => `${ticketId}:${postId}`
 /** Whether an agent is waiting for the answer to this decision card of the ticket. */
 export function hasWaiter(ticketId: number, postId: number): boolean {
   return (waiters.get(keyOf(ticketId, postId))?.size ?? 0) > 0
+}
+
+/**
+ * When the latest wait on this card ends (ISO), or null when no agent waits on it. The deadline is the wait's own
+ * timeout, so a caller that passed another one is shown its own.
+ */
+export function waitingUntil(ticketId: number, postId: number): string | null {
+  const set = waiters.get(keyOf(ticketId, postId))
+  if (!set || set.size === 0) return null
+  return new Date(Math.max(...[...set].map((w) => w.until))).toISOString()
 }
 
 /** Whether any wait of the ticket is registered, whatever card it waits on. */
@@ -199,7 +209,10 @@ export function waitForAnswer(opts: WaitOptions): Promise<WaitResult> {
         // A lease that could not be refreshed does not end the wait.
       }
     }
-    unregister = register(ticket.id, card, { settle: (a) => finish({ answered: true, ...a }) })
+    unregister = register(ticket.id, card, {
+      settle: (a) => finish({ answered: true, ...a }),
+      until: Date.now() + opts.timeoutMs,
+    })
     timeout = setTimeout(() => finish({ answered: false, timedOut: true, postId: card }), opts.timeoutMs)
     beat = setInterval(pulse, opts.heartbeatMs)
     opts.signal?.addEventListener('abort', onAbort, { once: true })
@@ -209,7 +222,7 @@ export function waitForAnswer(opts: WaitOptions): Promise<WaitResult> {
 
 /** How often a wait refreshes the ticket's lease and sends progress. */
 export const WAIT_HEARTBEAT_MS = 20_000
-export const WAIT_DEFAULT_SECONDS = 300
+export const WAIT_DEFAULT_SECONDS = 1800
 export const WAIT_MAX_SECONDS = 1800
 
 /**

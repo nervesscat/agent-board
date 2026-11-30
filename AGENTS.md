@@ -284,8 +284,9 @@ short message shape with the numbered list of what needs the human. Its line is
    answers a card on the board or moves the ticket from blocked or review to an active stage, so you
    may be started again with the answer. You can pick the template with `set_resume_template` (`claude-code`,
    `codex-exec` or `opencode-run`; `null` turns it off): it takes no command, and the run gets the project's
-   instructions and `get_workflow`. If you can stay alive, `wait_for_answer` on the card returns
-   the answer instead.
+   instructions and `get_workflow`. If you can stay alive, call `wait_for_answer` on the card after
+   posting it: it waits up to 30 minutes for the answer; with no answer, end your turn cleanly with the
+   ticket blocked, and the board resumes you when the card is answered.
    **Record your work on the ticket's timeline** as you go: the Roadmap and the ticket page draw it,
    so the human sees who worked when, who waited on what, and what is going on now. Each call takes
    `projectId` and `ticketId`, and only a ticket of that project (another project's is a 403 and

@@ -150,7 +150,8 @@ relaunch that ticket's agent at once, briefed with the answer or the comment. Th
 the post: its plan first, then the result. A comment with no stage move does not relaunch by itself.
 When the project has a resume command, the board starts that work itself on the human's answer or move
 (the ticket's Resume card says so): relaunch only when it says nothing started. An agent that can stay
-alive may call `wait_for_answer` on the card instead of ending its turn.
+alive calls `wait_for_answer` on the card after posting it (it waits up to 30 minutes); with no answer it
+ends its turn cleanly with the ticket blocked.
 
 A short UI comment is the exception: the human confirms the reading first ([Short UI comments:
 confirm first](#short-ui-comments-confirm-first)); once they have, relaunch at once, briefed with the

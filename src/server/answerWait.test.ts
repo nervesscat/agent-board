@@ -453,7 +453,7 @@ describe('wait_for_answer: the MCP tool', () => {
       'ticketId',
       'timeoutSeconds',
     ])
-    expect(tool.inputSchema.properties.timeoutSeconds).toMatchObject({ default: 300, maximum: 1800 })
+    expect(tool.inputSchema.properties.timeoutSeconds).toMatchObject({ default: 1800, maximum: 1800 })
     expect(tool.description).toContain('only when you can stay alive')
     expect(JSON.stringify(tool)).not.toMatch(/resumeCommand/)
   })
