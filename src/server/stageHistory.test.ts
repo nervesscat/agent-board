@@ -1205,6 +1205,48 @@ describe('the merge time of a repo-less ticket when its first repo leaves', () =
     expect(row(t.id).prNumber).toBeNull()
     expect(row(t.id).mergedAt).toBeNull()
   })
+
+  it('is cleared when a project with no git side gets a git side, where its repo-less ticket is on the first repo', async () => {
+    const pid = newProject()
+    const proj = await import('./projects')
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ kinds: ['research'] })
+      .where(eq(dbm.schema.projects.id, pid))
+      .run()
+    const t = repoLess(pid, 'repo-less, the project gains software', 'feat/x')
+    dbm.db.update(dbm.schema.tickets).set({ prNumber: 7 }).where(eq(dbm.schema.tickets.id, t.id)).run()
+    proj.updateProject(pid, { kinds: ['software'] }, HUMAN)
+    expect(row(t.id).repoId).toBeNull()
+    expect(row(t.id).prNumber).toBeNull()
+  })
+
+  it('keeps its PR number when a project keeps its git side through a kinds change', async () => {
+    const pid = newProject()
+    const proj = await import('./projects')
+    const t = repoLess(pid, 'repo-less, the project keeps software', 'feat/x')
+    dbm.db.update(dbm.schema.tickets).set({ prNumber: 7 }).where(eq(dbm.schema.tickets.id, t.id)).run()
+    proj.updateProject(pid, { kinds: ['software', 'music'] }, HUMAN)
+    expect(row(t.id).prNumber).toBe(7)
+  })
+
+  it('is cleared when a repo that sorts first is added to a project with no git side, where it is on no repo', async () => {
+    const pid = newProject()
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ kinds: ['research'] })
+      .where(eq(dbm.schema.projects.id, pid))
+      .run()
+    const repos = await import('./repos')
+    const t = repoLess(pid, 'repo-less, no git side', 'feat/x')
+    dbm.db.update(dbm.schema.tickets).set({ prNumber: 7 }).where(eq(dbm.schema.tickets.id, t.id)).run()
+    const checkout = fs.mkdtempSync(path.join(tmp, 'checkout-'))
+    fs.mkdirSync(path.join(checkout, '.git'))
+    // `aa` sorts before `app`: the ticket would follow it if the project had a git side.
+    await repos.createRepo({ projectId: pid, name: 'aa', repoPath: checkout }, HUMAN)
+    expect(row(t.id).repoId).toBeNull()
+    expect(row(t.id).prNumber).toBeNull()
+  })
 })
 
 describe('the branch link: every case of the rule', () => {

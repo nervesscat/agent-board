@@ -303,6 +303,15 @@ export function deleteRepoIn(projectId: number, repoId: number, actor: string) {
  */
 function followFirstRepo(projectId: number, firstBefore: number | undefined) {
   if (listRepos(projectId)[0]?.id === firstBefore) return
+  unlinkRepoLessPrs(projectId)
+}
+
+/**
+ * The repo-less tickets of a project lose their PR numbers, which were in whatever repo they were on, and
+ * their merge times are relinked. Called after the write that moved them off that repo, or that changed
+ * the project's git side (`updateProject`).
+ */
+export function unlinkRepoLessPrs(projectId: number) {
   const repoLess = and(eq(schema.tickets.projectId, projectId), isNull(schema.tickets.repoId))
   const ids = db.select({ id: schema.tickets.id }).from(schema.tickets).where(repoLess).all()
   db.update(schema.tickets).set({ prNumber: null }).where(repoLess).run()
