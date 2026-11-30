@@ -29,7 +29,7 @@ dev server or watcher you or your subagents started for the round (the preview i
 running): clean up after each round, not only at the hand-off.
 
 The change **survives** a round when the survival rule this workflow gives for the review holds. A
-surviving round ends the cycle: go on to the next step. A round that confirms no bug (no confirmed or plausible finding, no failed criterion, no merge conflict) also ends the cycle: its UNVERIFIED criteria, with the reason, and its verdict go into the summary; the loop goes on only while a round confirms a bug. Otherwise the confirmed and plausible findings,
+surviving round ends the cycle: go on to the next step. A round that confirms no bug and fails no criterion, with no merge conflict, also ends the cycle when its only open items are criteria UNVERIFIED for a reason the escalation rules name; its verdict and those criteria go into the summary; the loop goes on while a round confirms a bug, fails a criterion or has a merge conflict. Otherwise the confirmed and plausible findings,
 the failed criteria, and the merge check's conflicts or new failures go back to the builder, then your
 gate, then the review again, as the next round. A fix pass never asks: it is run as the builder with the findings, takes any reading it had to take, and records it under Readings I chose; it posts no decision card.
 

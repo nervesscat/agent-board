@@ -1587,6 +1587,9 @@ describe('questions are asked at the spec step only', () => {
     }
     expect(reviewProcedures['review.md']).toContain('until a round confirms none')
     expect(reviewProcedures['review.md']).toContain('also ends the cycle')
+    expect(reviewProcedures['review.md']).toContain(
+      'its only open items are criteria UNVERIFIED for a reason the escalation rules name',
+    )
   })
 
   it('a late reading is recorded under Readings I chose: the summary and the intent check have the section', () => {
