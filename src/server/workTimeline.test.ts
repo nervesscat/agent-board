@@ -513,10 +513,10 @@ describe('REST', () => {
       stalled: null,
     })
     // The span and the lock wait started together, and the next signal (the wait's end) came 20 minutes later,
-    // past the lease: the span's silence is not work, and the wait the agent ended is its own claim of waiting.
+    // past the lease: the silence is not work, and it is not waiting either. The wait the agent ended had no
+    // signal of its own in those 20 minutes, so its live time is its start alone (the span's is the read's own run).
     expect(read.body.timeline.totals.workingMs).toBeLessThan(MIN)
-    expect(read.body.timeline.totals.waitingMs).toBeGreaterThanOrEqual(20 * MIN - 1000)
-    expect(read.body.timeline.totals.waitingMs).toBeLessThan(20 * MIN + 1000)
+    expect(read.body.timeline.totals.waitingMs).toBe(0)
 
     const project = await call('GET', `/api/projects/${pid}/work`)
     expect(project.body.stallMinutes).toBe(30)

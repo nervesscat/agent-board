@@ -1068,6 +1068,39 @@ describe('closing at the last signal', () => {
     expect(t.totals.waitingMs).toBe(0)
   })
 
+  it('leaves the silence longer than the lease out of a closed span, the agent end reopening its last run', () => {
+    // The lease ran out after the heartbeat at 10:05; the agent ended the span at 12:00. 10:00-10:05 is working,
+    // the 115 minutes of silence before the end are not, and the run from the end has no length.
+    const s = span()
+    const t = build([s, event('heartbeat', '10:05'), event('span_end', '12:00', { refId: s.id })], '12:01')
+    expect(t.spans[0]).toMatchObject({ open: false, autoClosed: false, end: at('12:00') })
+    expect(t.totals).toEqual({ workingMs: 5 * MIN, waitingMs: 0, blockedOnHumanMs: 0 })
+  })
+
+  it('leaves the silence longer than the lease out of a closed wait the same way', () => {
+    const lock = event('wait_start', '10:00', { reason: 'lock' })
+    const t = build(
+      [lock, event('heartbeat', '10:02'), event('wait_end', '12:00', { refId: lock.id })],
+      '12:01',
+    )
+    expect(t.waits[0]).toMatchObject({ open: false, autoClosed: false, end: at('12:00') })
+    expect(t.totals).toEqual({ workingMs: 0, waitingMs: 2 * MIN, blockedOnHumanMs: 0 })
+  })
+
+  it('counts a closed span whose gaps are all within the lease from its start to its end', () => {
+    // Heartbeats 5 and 7 minutes apart and an end 8 minutes after the last one: every gap is within the lease.
+    const s = span()
+    const events = [
+      s,
+      event('heartbeat', '10:05'),
+      event('heartbeat', '10:12'),
+      event('span_end', '10:20', { refId: s.id }),
+    ]
+    const t = build(events, '10:21')
+    expect(t.spans[0]).toMatchObject({ open: false, autoClosed: false, end: at('10:20') })
+    expect(t.totals.workingMs).toBe(20 * MIN)
+  })
+
   it('counts no work in a review stretch, and counts from the return to active, not from the move', () => {
     const events = [
       span(),
@@ -1100,7 +1133,8 @@ describe('closing at the last signal', () => {
   })
 
   it('leaves the review stretch out of a closed span that its agent ends after the move', () => {
-    // The span ran 10:00 to 10:40 as closed by its agent, but the ticket was in review from 10:25: 25 minutes.
+    // The span ran 10:00 to 10:40 as closed by its agent. Its last heartbeat was at 10:20, so 10:20-10:40 is a
+    // silence longer than the lease, left out: the live run is 10:00-10:20, and the review from 10:25 leaves nothing more.
     const s = span()
     const t = build(
       [
@@ -1113,7 +1147,7 @@ describe('closing at the last signal', () => {
       { status: 'review' },
     )
     expect(t.spans[0]).toMatchObject({ open: false, autoClosed: false, end: at('10:40') })
-    expect(t.totals.workingMs).toBe(25 * MIN)
+    expect(t.totals.workingMs).toBe(20 * MIN)
   })
 })
 

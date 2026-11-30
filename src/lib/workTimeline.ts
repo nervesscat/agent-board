@@ -434,8 +434,7 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   // The last progress post on the ticket or its lanes, else the work's start: what `Quiet` counts from.
   const progressAt = o.progressAt ?? o.ticket.startedAt ?? first?.at ?? o.ticket.createdAt
 
-  // A span or wait from its start to its end; an auto-closed one ends at the last signal, which can be past
-  // the last event (a post), so its end is not clipped to the last event.
+  // A human's wait or a blocked stretch, from its start to its end: not split into live runs (a human's turn is not a lease's).
   const interval = (s: { start: string; end: string }): Interval => [
     Math.max(Date.parse(s.start), startMs ?? 0),
     Date.parse(s.end),
@@ -452,16 +451,16 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
     }
   }
   if (leftAt !== null) awayFromActive.push([leftAt, Infinity])
-  // The stretch an agent's span or wait counts for. A closed one counts from its start to its end, as its agent
-  // ended it. An open or auto-closed one counts its live runs: a run is a stretch of signals with no gap longer
-  // than the lease, from its first signal (its start, for the first run) to its last, and the last one runs to
-  // now only while running. A run that starts after the ticket left an active stage and before it returned does
-  // not count, and the silence between runs is not work. A human's wait is the human's turn, not a lease's.
+  // The stretch an agent's span or wait counts for: its live runs, whether it is closed, open or auto-closed. A run
+  // is a stretch of signals with no gap longer than the lease, from its first signal (its start, for the first
+  // run) to its last, and the last one runs to now only while running. A closed one's end is its agent's own
+  // signal, so it ends the last run: a closed span whose agent never lapsed counts start to end. A run that
+  // starts after the ticket left an active stage and before it returned does not count, and the silence between
+  // runs is not work. A human's wait is the human's turn, not a lease's.
   // What counts is then cut by the away stretches, whether closed or open: a span or run that reaches into a
   // review stretch counts only up to the move out.
   const countedOf = (x: TimelineSpan | TimelineWait, leased: boolean, isSpan: boolean): Interval[] => {
     if (!leased) return [interval(x)]
-    if (!unended(x)) return subtract([interval(x)], awayFromActive)
     const from = Date.parse(x.start)
     const to = Date.parse(x.end)
     const runs: Interval[] = []
