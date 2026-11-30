@@ -63,7 +63,7 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
   )
   return (
     <section className="mt-4 rounded-lg border p-4" aria-label={tr('stageHistory.title')}>
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <h2 className="shrink-0 text-sm font-medium">{tr('stageHistory.title')}</h2>
         {t.mergedAt && (
           <p className="min-w-0 flex-1 truncate text-sm" data-testid="merged-at">
