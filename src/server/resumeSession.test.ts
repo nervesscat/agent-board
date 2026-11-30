@@ -102,6 +102,72 @@ describe('resume session: the Claude Code record', () => {
     fs.writeFileSync(path.join(projectDir, 'notes.txt'), ID)
     expect(lookupSession('claude-code', opts(0, now))).toEqual({ ok: false, why: 'no record' })
   })
+
+  it('finds the same record for a folder with a trailing separator as for the folder without', () => {
+    const now = Date.now()
+    expect(claudeProjectDir(`${FOLDER}/`, env, root)).toBe(projectDir)
+    writeClaudeRecord(ID, ID, new Date(now - 60_000))
+    expect(lookupSession('claude-code', { ...opts(now - 120_000, now), folder: `${FOLDER}/` })).toEqual({
+      ok: true,
+      id: ID,
+      mtimeMs: expect.any(Number),
+    })
+  })
+
+  it('finds a record under the 200-character prefix plus a dash and any suffix, for a longer folder name', () => {
+    const now = Date.now()
+    const long = `/${'x'.repeat(206)}` // 207 characters once every non-alphanumeric character is a dash
+    const name = claudeProjectDir(long, env, root).split(path.sep).pop()!
+    const dir = path.join(env.CLAUDE_CONFIG_DIR!, 'projects', `${name.slice(0, 200)}-abc123`)
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, `${ID}.jsonl`), `${JSON.stringify({ sessionId: ID })}\n`)
+    fs.utimesSync(path.join(dir, `${ID}.jsonl`), new Date(now - 60_000), new Date(now - 60_000))
+    expect(lookupSession('claude-code', { ...opts(now - 120_000, now), folder: long })).toEqual({
+      ok: true,
+      id: ID,
+      mtimeMs: expect.any(Number),
+    })
+  })
+
+  it('does not take a folder whose name has another prefix, for a longer folder name', () => {
+    const now = Date.now()
+    const long = `/${'x'.repeat(206)}`
+    const other = `-${'x'.repeat(198)}y-abc123` // the 200-character prefix differs at its last character
+    const dir = path.join(env.CLAUDE_CONFIG_DIR!, 'projects', other)
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, `${ID}.jsonl`), `${JSON.stringify({ sessionId: ID })}\n`)
+    expect(lookupSession('claude-code', { ...opts(0, now), folder: long })).toEqual({
+      ok: false,
+      why: 'no record',
+    })
+  })
+
+  it('takes the record that contains the card question when a newer record does not', () => {
+    const now = Date.now()
+    const question = 'Which "repo" to use?'
+    const asked = path.join(projectDir, `${ID}.jsonl`)
+    fs.mkdirSync(projectDir, { recursive: true })
+    fs.writeFileSync(
+      asked,
+      `${JSON.stringify({ sessionId: ID })}\n${JSON.stringify({ type: 'assistant', text: question })}\n`,
+    )
+    fs.utimesSync(asked, new Date(now - 60_000), new Date(now - 60_000))
+    writeClaudeRecord(OTHER, OTHER, new Date(now - 10_000))
+    expect(lookupSession('claude-code', { ...opts(now - 120_000, now), question })).toEqual({
+      ok: true,
+      id: ID,
+      mtimeMs: expect.any(Number),
+    })
+  })
+
+  it('takes the newest record when no record written since the card contains the question', () => {
+    const now = Date.now()
+    writeClaudeRecord(ID, ID, new Date(now - 60_000))
+    writeClaudeRecord(OTHER, OTHER, new Date(now - 10_000))
+    expect(
+      lookupSession('claude-code', { ...opts(now - 120_000, now), question: 'Not in any record at all' }),
+    ).toEqual({ ok: true, id: OTHER, mtimeMs: expect.any(Number) })
+  })
 })
 
 describe('resume session: the Codex record (not verified: codex is not installed here)', () => {

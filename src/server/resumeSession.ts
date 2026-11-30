@@ -18,6 +18,11 @@ export interface LookupOptions {
   folder: string
   /** Only records written at or after this time (ms) count: the card's post time. */
   since: number
+  /**
+   * The card's question (its body), when the lookup is for an answer: among the records written since, the one
+   * that contains it is preferred (see lookupSession).
+   */
+  question?: string
   /** For tests: the clock and the environment (the CLI's config and the home folder). */
   now?: number
   env?: NodeJS.ProcessEnv
@@ -35,10 +40,56 @@ const NO_READER = "the board does not read OpenCode's session store yet"
 /** A first line is read up to this size: a session record's header is short, and the rest is not needed. */
 const FIRST_LINE_MAX = 65_536
 
-/** Claude Code's record folder: every character that is not a letter or a digit becomes `-`. */
+/** The CLI's name for a folder's records: the folder resolved (no trailing separator), each character that is not a letter or a digit as `-`. */
+function claudeFolderName(folder: string): string {
+  return path.resolve(folder).replace(/[^A-Za-z0-9]/g, '-')
+}
+
+/** Claude Code's folder of projects, which holds one folder of records per working folder. */
+function claudeProjectsDir(env: NodeJS.ProcessEnv, home: string): string {
+  return path.join(env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'), 'projects')
+}
+
+/** Claude Code's record folder for a working folder (the name the CLI gives it when the name is at most 200 characters). */
 export function claudeProjectDir(folder: string, env: NodeJS.ProcessEnv, home: string): string {
-  const base = env.CLAUDE_CONFIG_DIR || path.join(home, '.claude')
-  return path.join(base, 'projects', folder.replace(/[^A-Za-z0-9]/g, '-'))
+  return path.join(claudeProjectsDir(env, home), claudeFolderName(folder))
+}
+
+/** The CLI's longest folder name kept as it is; a longer one is cut to this many characters and `-<hash>` is added. */
+const CLAUDE_NAME_MAX = 200
+
+/**
+ * The record folders the CLI may have written a working folder's records under. A name of at most 200 characters
+ * is its own folder. A longer name is the CLI's first 200 characters and `-` and a hash: only the folders with that
+ * prefix form are taken, any suffix after it, and no other folder.
+ */
+function claudeRecordDirs(folder: string, env: NodeJS.ProcessEnv, home: string): string[] {
+  const name = claudeFolderName(folder)
+  if (name.length <= CLAUDE_NAME_MAX) return [claudeProjectDir(folder, env, home)]
+  const root = claudeProjectsDir(env, home)
+  const prefix = `${name.slice(0, CLAUDE_NAME_MAX)}-`
+  let entries: fs.Dirent[]
+  try {
+    entries = fs.readdirSync(root, { withFileTypes: true })
+  } catch {
+    return []
+  }
+  return entries
+    .filter((e) => e.isDirectory() && e.name.startsWith(prefix))
+    .map((e) => path.join(root, e.name))
+}
+
+/** The largest record whose text is searched for the question: a longer one is not a card's conversation here. */
+const QUESTION_SCAN_MAX = 64 * 1024 * 1024
+
+/** Whether a record's text contains the needle (false when it is too large or cannot be read). */
+function holds(file: string, needle: string): boolean {
+  try {
+    if (fs.statSync(file).size > QUESTION_SCAN_MAX) return false
+    return fs.readFileSync(file, 'utf8').includes(needle)
+  } catch {
+    return false
+  }
 }
 
 /** Codex's record folder. */
@@ -147,9 +198,19 @@ export function lookupSession(template: TemplateId, opts: LookupOptions): Sessio
   if (template === 'opencode-run') return { ok: false, why: NO_READER }
 
   if (template === 'claude-code') {
-    const dir = claudeProjectDir(opts.folder, env, home)
     const uuid = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/i
-    const found = newest(filesIn(dir, uuid), opts.since)
+    const files = claudeRecordDirs(opts.folder, env, home).flatMap((dir) => filesIn(dir, uuid))
+    // Reading (the card's own agent): several records written since the card can be one worktree's conversations,
+    // and the one the asking agent wrote holds its ask_decision call, so the record that contains the card's
+    // question is the one resumed, even when another record is newer. Only when none contains it is the newest
+    // record taken, as before. The question is searched as the JSON string the record holds it in.
+    let pool = files.filter((f) => f.mtimeMs >= opts.since)
+    if (opts.question && pool.length > 1) {
+      const needle = JSON.stringify(opts.question).slice(1, -1)
+      const asked = pool.filter((f) => holds(f.file, needle))
+      if (asked.length > 0) pool = asked
+    }
+    const found = newest(pool, opts.since)
     if (!found) return { ok: false, why: NO_RECORD }
     const line = firstLine(found.file)
     if (line === null) return { ok: false, why: UNREADABLE }

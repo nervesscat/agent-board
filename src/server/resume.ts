@@ -283,7 +283,7 @@ function pendingOf(ticket: schema.Ticket, project: schema.Project): Pending {
   // the answer resumes it, as the two runs of the same lookup always agree at the same time.
   const folder = worktreeOf(ticket)
   if (!folder) return null
-  const found = lookupSession(template, { folder, since: Date.parse(card.createdAt) })
+  const found = lookupSession(template, { folder, since: Date.parse(card.createdAt), question: card.body })
   return found.ok ? { state: 'stopped', session: found.id } : null
 }
 
@@ -623,7 +623,14 @@ export function startResume(s: Start): schema.TicketResume {
     const own = worktreeOf(ticket)
     if (!own) freshNote = 'started fresh: no worktree of its own'
     else {
-      const found = lookupSession(template, { folder: own, since: s.since ? Date.parse(s.since) : 0 })
+      const asked = s.postId
+        ? db.select().from(schema.updates).where(eq(schema.updates.id, s.postId)).get()
+        : undefined
+      const found = lookupSession(template, {
+        folder: own,
+        since: s.since ? Date.parse(s.since) : 0,
+        question: asked?.body,
+      })
       if (found.ok) session = found.id
       else freshNote = `started fresh: ${found.why}`
     }
