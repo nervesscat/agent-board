@@ -530,20 +530,35 @@ describe('the stalled rule', () => {
 
   it('takes the latest of any event, startedAt and createdAt as the last signal', () => {
     expect(build([hb(), event('heartbeat', '10:40')], '11:00').stalled).toBeNull()
-    // A board record is no signal: the push leaves the last signal at the creation.
-    expect(build([event('push', '10:40', { agent: 'board', by: 'board' })], '11:00').stalled).toMatchObject({
-      since: at('09:00'),
-      minutes: 120,
-    })
+    // A stage move and a merge are board records, no signal: they leave the last signal at the heartbeat.
+    const board = (kind: TimelineEvent['kind'], time: string, more: Partial<TimelineEvent> = {}) =>
+      event(kind, time, { agent: 'board', by: 'board', ...more })
+    expect(
+      build(
+        [
+          hb(),
+          board('stage', '10:40', { fromStage: 'todo', toStage: 'in_progress' }),
+          board('merge', '10:45'),
+        ],
+        '11:00',
+      ).stalled,
+    ).toMatchObject({ since: at('10:00'), minutes: 60 })
     expect(build([hb()], '11:00', { startedAt: at('10:45') }).stalled).toBeNull()
     expect(build([], '09:31', { createdAt: at('09:00') }).stalled).toMatchObject({ minutes: 31 })
     expect(build([hb()], '10:31', {}, 60).stalled).toBeNull()
     expect(build([hb()], '10:11', {}, 10).stalled).not.toBeNull()
   })
 
-  it('names the last agent heard from, not the board', () => {
+  it('a board push after the last heartbeat keeps the ticket from reading stalled', () => {
+    const beat = event('heartbeat', '09:00', { agent: 'builder' })
+    const push = event('push', '10:40', { agent: 'board', by: 'board' })
+    expect(build([beat, push], '11:00').stalled).toBeNull()
+    expect(build([beat], '11:00').stalled).toMatchObject({ since: at('09:00'), minutes: 120 })
+  })
+
+  it('names the last agent heard from, not the board, while the board push keeps the clock', () => {
     const t = build([hb(), event('push', '10:05', { agent: 'board', by: 'board' })], '11:00')
-    expect(t.stalled).toMatchObject({ since: at('10:00'), lastAgent: 'builder', lastBy: 'claude' })
+    expect(t.stalled).toMatchObject({ since: at('10:05'), lastAgent: 'builder', lastBy: 'claude' })
   })
 
   it("counts a worker's event under the name 'board' as the worker's, not the board's", () => {
@@ -932,11 +947,28 @@ describe('closing at the last signal', () => {
     expect(review.totals.workingMs).toBe(20 * MIN)
   })
 
-  it('does not let a board record extend the close or move the lease clock', () => {
+  it('lets a board push or PR extend the close and the lease clock', () => {
     const board = (kind: TimelineEvent['kind'], time: string) =>
       event(kind, time, { agent: 'board', by: 'board' })
     const t = build(
       [span(), event('heartbeat', '10:05'), board('push', '10:20'), board('pr', '10:25')],
+      '10:40',
+    )
+    expect(t.spans[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:25') })
+    expect(t.lastSignalAt).toBe(at('10:25'))
+    expect(t.liveness?.state).toBe('lost')
+  })
+
+  it('does not let a stage move or merge extend the close or move the lease clock', () => {
+    const board = (kind: TimelineEvent['kind'], time: string, more: Partial<TimelineEvent> = {}) =>
+      event(kind, time, { agent: 'board', by: 'board', ...more })
+    const t = build(
+      [
+        span(),
+        event('heartbeat', '10:05'),
+        board('stage', '10:20', { fromStage: 'in_progress', toStage: 'in_progress' }),
+        board('merge', '10:25'),
+      ],
       '10:31',
     )
     expect(t.spans[0]).toMatchObject({ open: false, autoClosed: true, end: at('10:05') })

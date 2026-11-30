@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next'
 
 import { shared } from '#/i18n'
 
-import { BOARD_EVENT_KINDS, LEASE_TTL_MINUTES, type EventKind, type StageKind } from './constants'
+import { LEASE_TTL_MINUTES, type EventKind, type StageKind } from './constants'
 import { isBoardRecord } from './roles'
 
 /**
@@ -299,8 +299,10 @@ const latest = (...times: (string | null | undefined)[]) =>
   times.filter((t): t is string => !!t).reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a))
 /** A span or wait its agent has not ended: still open, or closed at the last signal (`autoClosed`). */
 const unended = (x: { open: boolean; autoClosed?: boolean }) => x.open || x.autoClosed === true
-/** An event that says an agent is alive: anything but a board record (a stage move, push, PR, preview or merge). */
-const isSignalEvent = (e: TimelineEvent) => !(BOARD_EVENT_KINDS as readonly string[]).includes(e.kind)
+/** The board records that are no sign of life: a stage move and a merge. A push, PR or preview is a signal. */
+const BOARD_RECORD_KINDS: readonly string[] = ['stage', 'merge']
+/** An event that says something is alive: anything but a stage move or a merge (see BOARD_RECORD_KINDS). */
+const isSignalEvent = (e: TimelineEvent) => !BOARD_RECORD_KINDS.includes(e.kind)
 
 /** The ticket's timeline from its events, in any order. */
 export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): WorkTimeline {
@@ -317,9 +319,9 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   const endMs = last ? (live ? Math.max(now, Date.parse(last.at)) : Date.parse(last.at)) : null
   const clip = (a: number, b: number): Interval => [Math.max(a, startMs ?? a), Math.min(b, endMs ?? b)]
 
-  // The lease's clock: the latest agent event or post, else the ticket's start or creation. A board record
-  // (a stage move, push, PR, preview or merge) is no signal, and a human's post proves a person spoke, not
-  // that the run is alive.
+  // The lease's clock: the latest signal (an agent event, the board's push, PR or preview, or an agent post),
+  // else the ticket's start or creation. A stage move or merge is a board record, no signal, and a human's
+  // post proves a person spoke, not that the run is alive.
   const posts = o.posts ?? []
   const agentPosts = posts.filter((p) => !p.human)
   const lastPostAt = agentPosts.length ? latest(...agentPosts.map((p) => p.at)) : null
