@@ -277,8 +277,10 @@ function pendingOf(ticket: schema.Ticket, project: schema.Project): Pending {
   const template = project.resumeCommand.trim() ? null : templateOf(project)
   if (ticketHasWaiter(ticket.id) || !template) return null
   // Only the ticket's own worktree holds its session (see startResume). The lookup is the one an answer runs, with
-  // the same folder and the same `since`: the id shown is the id that answer resumes, unless a later record
-  // appears in the worktree first (then the next read shows that one, as the answer would).
+  // the same folder and the same `since`: the id shown is the id that answer resumes. The reading: one agent
+  // conversation per worktree (the repo's rule: never two builders on one branch), so a later record in that
+  // worktree is the same conversation's continuation or a stray run; when one appears, the next read shows it and
+  // the answer resumes it, as the two runs of the same lookup always agree at the same time.
   const folder = worktreeOf(ticket)
   if (!folder) return null
   const found = lookupSession(template, { folder, since: Date.parse(card.createdAt) })
