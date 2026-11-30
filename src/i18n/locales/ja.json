@@ -2918,6 +2918,9 @@
     "whyComplexity": "チケットの複雑度の表から",
     "whyUnrecorded": "実行のモデルが記録されていないため、チケットの複雑度の表から",
     "noEffort": "この CLI には努力の設定がありません",
+    "session": "セッション {{id}} を再開",
+    "pendingWaiting": "{{time}} まで待機中（ライブ）",
+    "pendingStopped": "停止、セッションを保存: {{id}}",
     "template": "テンプレート: {{name}}"
   },
   "runReportsWindow": {

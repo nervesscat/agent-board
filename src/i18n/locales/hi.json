@@ -3001,6 +3001,9 @@
     "whyComplexity": "टिकट की जटिलता की तालिका से",
     "whyUnrecorded": "रन का मॉडल दर्ज नहीं है: टिकट की जटिलता की तालिका से",
     "noEffort": "इस CLI में प्रयास सेटिंग नहीं है",
+    "session": "सत्र {{id}} फिर से शुरू हुआ",
+    "pendingWaiting": "{{time}} तक सीधे प्रतीक्षा में",
+    "pendingStopped": "रुका हुआ, सत्र सहेजा गया: {{id}}",
     "template": "टेम्पलेट: {{name}}"
   },
   "runReportsWindow": {

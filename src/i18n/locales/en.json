@@ -3001,6 +3001,9 @@
     "whyComplexity": "from the table for the ticket’s complexity",
     "whyUnrecorded": "the run’s model is not recorded: from the table for the ticket’s complexity",
     "noEffort": "this CLI takes no effort setting",
+    "session": "resumed session {{id}}",
+    "pendingWaiting": "waiting live until {{time}}",
+    "pendingStopped": "stopped with session saved: {{id}}",
     "template": "Template: {{name}}"
   },
   "runReportsWindow": {

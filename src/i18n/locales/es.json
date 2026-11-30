@@ -3003,6 +3003,9 @@
     "whyComplexity": "de la tabla para la complejidad del ticket",
     "whyUnrecorded": "el modelo de la ejecución no está registrado: de la tabla para la complejidad del ticket",
     "noEffort": "esta CLI no tiene ajuste de esfuerzo",
+    "session": "reanudó la sesión {{id}}",
+    "pendingWaiting": "esperando en vivo hasta {{time}}",
+    "pendingStopped": "detenido con la sesión guardada: {{id}}",
     "template": "Plantilla: {{name}}"
   },
   "runReportsWindow": {

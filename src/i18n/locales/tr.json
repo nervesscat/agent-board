@@ -3001,6 +3001,9 @@
     "whyComplexity": "görevin karmaşıklığı tablosundan",
     "whyUnrecorded": "çalıştırmanın modeli kaydedilmedi: görevin karmaşıklığı tablosundan",
     "noEffort": "bu CLI bir çaba ayarı almıyor",
+    "session": "{{id}} oturumu sürdürüldü",
+    "pendingWaiting": "{{time}} saatine kadar canlı bekliyor",
+    "pendingStopped": "durdu, oturum kaydedildi: {{id}}",
     "template": "Şablon: {{name}}"
   },
   "runReportsWindow": {

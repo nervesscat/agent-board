@@ -59,6 +59,8 @@ export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => voi
   const running = row?.state === 'running' || row?.state === 'queued'
   const state = row ? STATE[row.state] : null
   const template = row?.template ? templates?.find((x) => x.id === row.template) : undefined
+  // The resumed session is said on its own line; the reason then only adds what the run's end found.
+  const startNote = row?.reason && row.reason !== `resumed session ${row.session}` ? row.reason : ''
   return (
     <section className="rounded-lg border p-3" aria-label={tr('resumeCard.title')}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -76,6 +78,16 @@ export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => voi
           </Button>
         )}
       </div>
+      {data.pending?.state === 'waiting' && (
+        <p className="mb-2 text-xs text-muted-foreground">
+          {tr('resumeCard.pendingWaiting', { time: stamp(data.pending.until) })}
+        </p>
+      )}
+      {data.pending?.state === 'stopped' && (
+        <p className="mb-2 text-xs text-muted-foreground">
+          {tr('resumeCard.pendingStopped', { id: data.pending.session })}
+        </p>
+      )}
       {!row && <p className="text-xs text-muted-foreground">{tr('resumeCard.empty')}</p>}
       {row && state && (
         <div className="space-y-2 text-xs">
@@ -98,6 +110,9 @@ export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => voi
               {template && !template.effortPassed && ` · ${tr('resumeCard.noEffort')}`}
             </p>
           )}
+          {row.session && (
+            <p className="text-muted-foreground">{tr('resumeCard.session', { id: row.session })}</p>
+          )}
           {row.state === 'skipped' && (
             <p className="text-muted-foreground [overflow-wrap:anywhere]">
               {row.reason}
@@ -109,8 +124,8 @@ export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => voi
               {tr('resumeCard.failed', { reason: row.reason })}
             </p>
           )}
-          {row.state === 'succeeded' && row.reason && (
-            <p className="text-muted-foreground [overflow-wrap:anywhere]">{row.reason}</p>
+          {(row.state === 'running' || row.state === 'succeeded') && startNote && (
+            <p className="text-muted-foreground [overflow-wrap:anywhere]">{startNote}</p>
           )}
           {row.tail.length > 0 && (
             <pre

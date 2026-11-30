@@ -3170,6 +3170,9 @@
     "whyComplexity": "z tabeli dla złożoności zadania",
     "whyUnrecorded": "model przebiegu nie jest zapisany: z tabeli dla złożoności zadania",
     "noEffort": "ta CLI nie ma ustawienia wysiłku",
+    "session": "wznowiono sesję {{id}}",
+    "pendingWaiting": "czeka na żywo do {{time}}",
+    "pendingStopped": "zatrzymano, sesja zapisana: {{id}}",
     "template": "Szablon: {{name}}"
   },
   "runReportsWindow": {

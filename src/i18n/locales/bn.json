@@ -3001,6 +3001,9 @@
     "whyComplexity": "টিকিটের জটিলতার সারণি থেকে",
     "whyUnrecorded": "রানের মডেল রেকর্ড করা নেই: টিকিটের জটিলতার সারণি থেকে",
     "noEffort": "এই CLI-তে প্রচেষ্টার সেটিং নেই",
+    "session": "সেশন {{id}} থেকে চালু হয়েছে",
+    "pendingWaiting": "লাইভ অপেক্ষা করছে {{time}} পর্যন্ত",
+    "pendingStopped": "থেমেছে, সেশন সংরক্ষিত: {{id}}",
     "template": "টেমপ্লেট: {{name}}"
   },
   "runReportsWindow": {

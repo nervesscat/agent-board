@@ -2918,6 +2918,9 @@
     "whyComplexity": "来自任务复杂度对照表",
     "whyUnrecorded": "未记录该运行的模型：来自任务复杂度对照表",
     "noEffort": "该 CLI 没有投入程度设置",
+    "session": "已继续会话 {{id}}",
+    "pendingWaiting": "实时等待至 {{time}}",
+    "pendingStopped": "已停止，会话已保存：{{id}}",
     "template": "模板：{{name}}"
   },
   "runReportsWindow": {

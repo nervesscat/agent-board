@@ -3001,6 +3001,9 @@
     "whyComplexity": "dalla tabella per la complessità del ticket",
     "whyUnrecorded": "il modello dell’esecuzione non è registrato: dalla tabella per la complessità del ticket",
     "noEffort": "questa CLI non ha un’impostazione di impegno",
+    "session": "sessione {{id}} ripresa",
+    "pendingWaiting": "in attesa in diretta fino alle {{time}}",
+    "pendingStopped": "fermato, sessione salvata: {{id}}",
     "template": "Modello: {{name}}"
   },
   "runReportsWindow": {

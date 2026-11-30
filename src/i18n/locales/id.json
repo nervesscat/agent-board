@@ -2918,6 +2918,9 @@
     "whyComplexity": "dari tabel untuk kompleksitas tiket",
     "whyUnrecorded": "model run tidak tercatat: dari tabel untuk kompleksitas tiket",
     "noEffort": "CLI ini tidak punya pengaturan usaha",
+    "session": "melanjutkan sesi {{id}}",
+    "pendingWaiting": "menunggu langsung sampai {{time}}",
+    "pendingStopped": "berhenti, sesi disimpan: {{id}}",
     "template": "Templat: {{name}}"
   },
   "runReportsWindow": {

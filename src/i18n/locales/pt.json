@@ -3001,6 +3001,9 @@
     "whyComplexity": "a partir da tabela de complexidade do ticket",
     "whyUnrecorded": "o modelo da execução não foi registado: a partir da tabela de complexidade do ticket",
     "noEffort": "esta CLI não tem definição de esforço",
+    "session": "retomou a sessão {{id}}",
+    "pendingWaiting": "aguardando ao vivo até {{time}}",
+    "pendingStopped": "parado, sessão salva: {{id}}",
     "template": "Predefinição: {{name}}"
   },
   "runReportsWindow": {

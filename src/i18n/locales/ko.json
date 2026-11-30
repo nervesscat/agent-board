@@ -2918,6 +2918,9 @@
     "whyComplexity": "티켓 복잡도 표에서 정함",
     "whyUnrecorded": "실행의 모델이 기록되지 않아 티켓 복잡도 표에서 정함",
     "noEffort": "이 CLI에는 노력 설정이 없습니다",
+    "session": "세션 {{id}} 재개됨",
+    "pendingWaiting": "{{time}}까지 실시간 대기 중",
+    "pendingStopped": "중지됨, 세션 저장: {{id}}",
     "template": "템플릿: {{name}}"
   },
   "runReportsWindow": {
