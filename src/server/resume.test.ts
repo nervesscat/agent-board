@@ -6,6 +6,8 @@ import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { and, eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
+import { claudeProjectDir } from './resumeSession'
+
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-resume-')))
 process.env.DATA_DIR = path.join(tmp, 'data')
@@ -1373,5 +1375,177 @@ describe('resume templates: the command the board runs', () => {
     features.decide(post.id, 0, '', HUMAN)
     expect(rowsOf(ticket.id)[0]).toMatchObject({ state: 'skipped' })
     expect(resume.ticketResume(ticket.id)).toMatchObject({ enabled: false })
+  })
+})
+
+// --- resume templates: the agent session an answer continues (src/server/resumeSession.ts) ---
+
+const SESSION = '3f2b8c1e-9a4d-4e7b-8f10-2c5d6e7f8a9b'
+const HOUR_MS = 3_600_000
+const savedConfigDir = process.env.CLAUDE_CONFIG_DIR
+
+/** A fresh Claude Code config folder for one test, so no other test's record is found. */
+function claudeConfigForTest() {
+  const dir = fs.mkdtempSync(path.join(tmp, 'claude-config-'))
+  process.env.CLAUDE_CONFIG_DIR = dir
+  return dir
+}
+
+/** The CLI's session record for the ticket's folder (the test's temp folder): a file named for the id. */
+function recordSession(id: string, sessionId = id, mtime = new Date()) {
+  const dir = claudeProjectDir(tmp, process.env, os.homedir())
+  fs.mkdirSync(dir, { recursive: true })
+  const file = path.join(dir, `${id}.jsonl`)
+  fs.writeFileSync(file, `${JSON.stringify({ type: 'user', sessionId })}\n`)
+  fs.utimesSync(file, mtime, mtime)
+}
+
+describe('resume templates: the session an answer continues', () => {
+  afterEach(() => {
+    if (savedConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR
+    else process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+    resume.stopWatching()
+  })
+
+  /** A ticket of the agent in a template project's folder, which asked a question, and the human's answer. */
+  function answeredTicket(title: string) {
+    const ticket = features.createTicket(
+      projectId,
+      { title, status: 'in_progress', assignee: AGENT, complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    return ticket
+  }
+
+  it('an answer whose card has a readable record starts the resume form with that id, and the row says so', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Resumed')
+    const post = ask(ticket.id, 'Which?')
+    recordSession(SESSION)
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.argv).toEqual({
+      binary: 'claude',
+      args: [
+        '-p',
+        '--resume',
+        SESSION,
+        '--permission-mode',
+        'bypassPermissions',
+        '--model',
+        'opus',
+        '--effort',
+        'high',
+      ],
+    })
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'running',
+      session: SESSION,
+      reason: `resumed session ${SESSION}`,
+    })
+    expect(resume.ticketResume(ticket.id).current).toMatchObject({ session: SESSION })
+  })
+
+  it('no record: the run starts fresh and the row says why', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('No record')
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls[0]!.argv!.args).not.toContain('--resume')
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'running',
+      session: '',
+      reason: 'started fresh: no record',
+    })
+  })
+
+  it('a record older than the limit starts fresh with the age reason', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Too old')
+    const post = ask(ticket.id, 'Which?')
+    // The card was asked 12 hours ago and the session was last written 11 hours ago: found, but too old.
+    dbm.db
+      .update(dbm.schema.updates)
+      .set({ createdAt: new Date(Date.now() - 12 * HOUR_MS).toISOString() })
+      .where(eq(dbm.schema.updates.id, post.id))
+      .run()
+    recordSession(SESSION, SESSION, new Date(Date.now() - 11 * HOUR_MS))
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls[0]!.argv!.args).not.toContain('--resume')
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'running',
+      session: '',
+      reason: 'started fresh: older than 10 hours',
+    })
+  })
+
+  it('a session file whose name is not a session id never reaches argv', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Planted')
+    const post = ask(ticket.id, 'Which?')
+    const dir = claudeProjectDir(tmp, process.env, os.homedir())
+    fs.mkdirSync(dir, { recursive: true })
+    const evil = '$(touch pwned)'
+    fs.writeFileSync(path.join(dir, `${evil}.jsonl`), `${JSON.stringify({ sessionId: evil })}\n`)
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls[0]!.argv!.args.join(' ')).not.toContain('pwned')
+    expect(calls[0]!.argv!.args).not.toContain('--resume')
+    expect(rowsOf(ticket.id)[0]).toMatchObject({ session: '', reason: 'started fresh: no record' })
+  })
+
+  it('a retry starts fresh even when a record is there', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Retry')
+    const post = ask(ticket.id, 'Which?')
+    recordSession(SESSION)
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls[0]!.argv!.args).toContain('--resume')
+    // The first run is over (its row closed), so Retry may start the next one.
+    dbm.db
+      .update(dbm.schema.ticketResumes)
+      .set({ state: 'succeeded', endedAt: new Date().toISOString() })
+      .where(eq(dbm.schema.ticketResumes.ticketId, ticket.id))
+      .run()
+    resume.retryResume(ticket.id)
+    expect(calls).toHaveLength(2)
+    expect(calls[1]!.argv!.args).not.toContain('--resume')
+  })
+
+  it('the resume view shows a waiting agent until its deadline, and a stopped one with its saved session', async () => {
+    stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Pending')
+    const post = ask(ticket.id, 'Which?')
+    recordSession(SESSION)
+    expect(resume.ticketResume(ticket.id).pending).toEqual({ state: 'stopped', session: SESSION })
+
+    const answerWait = await import('./answerWait')
+    const controller = new AbortController()
+    const waiting = answerWait.waitForAnswer({
+      ticketId: ticket.id,
+      postId: post.id,
+      timeoutMs: 60_000,
+      heartbeatMs: 60_000,
+      signal: controller.signal,
+    })
+    const pending = resume.ticketResume(ticket.id).pending
+    expect(pending).toMatchObject({ state: 'waiting' })
+    const until = Date.parse((pending as { until: string }).until)
+    expect(Math.abs(until - (Date.now() + 60_000))).toBeLessThan(5_000)
+    controller.abort()
+    await waiting
+    expect(resume.ticketResume(ticket.id).pending).toEqual({ state: 'stopped', session: SESSION })
   })
 })

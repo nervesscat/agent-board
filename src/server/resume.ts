@@ -19,12 +19,13 @@ import { isBoardRecord } from '#/lib/roles'
 import { listActors } from './actors'
 import { postNotice } from './agentCards'
 import { logActivity } from './activity'
-import { WAIT_NOTE, hasWaiter, ticketHasWaiter } from './answerWait'
+import { WAIT_NOTE, hasWaiter, ticketHasWaiter, waitingUntil } from './answerWait'
 import { config, logsDir } from './config'
 import { resolveTool } from './hostTools'
 import { HttpError, notFound } from './http'
 import { ticketRepo } from './repos'
 import { worktreeEnv } from './runs'
+import { lookupSession } from './resumeSession'
 import { approvalPatch, firstOfKind, kindOf, listStages, movePatch, projectWorkStage } from './stages'
 import { BOARD_MOVE, noteStageMove } from './workTimeline'
 
@@ -244,7 +245,41 @@ export function ticketResume(ticketId: number) {
     enabled: !!project.resumeCommand.trim() || templateOf(project) !== null,
     current: current ? ({ ...current, tail: resumeLogTail(current) } satisfies ResumeView) : null,
     recent: rows.filter((r) => r.id !== current?.id),
+    pending: pendingOf(t, project),
   }
+}
+
+export type Pending = { state: 'waiting'; until: string } | { state: 'stopped'; session: string } | null
+
+/**
+ * What happens to the ticket's open question before the human answers it: an agent waits for it live (until
+ * when), or the agent has stopped and its session is saved (the id the answer would resume). Null otherwise.
+ */
+function pendingOf(ticket: schema.Ticket, project: schema.Project): Pending {
+  const card = db
+    .select()
+    .from(schema.updates)
+    .where(
+      and(
+        eq(schema.updates.ticketId, ticket.id),
+        isNotNull(schema.updates.decision),
+        isNull(schema.updates.decidedAt),
+        isNull(schema.updates.archiveTickets),
+        isNull(schema.updates.repoRequest),
+      ),
+    )
+    .orderBy(desc(schema.updates.id))
+    .get()
+  if (!card) return null
+  const until = waitingUntil(ticket.id, card.id)
+  if (until) return { state: 'waiting', until }
+  // A session is resumed only by a template run (a free-text command starts no session).
+  const template = project.resumeCommand.trim() ? null : templateOf(project)
+  if (ticketHasWaiter(ticket.id) || !template) return null
+  const folder = folderOf(ticket)
+  if (!folder) return null
+  const found = lookupSession(template, { folder, since: Date.parse(card.createdAt) })
+  return found.ok ? { state: 'stopped', session: found.id } : null
 }
 
 /** The CLIs the presets name, and whether each is on this machine's PATH (the board's, as it started). */
@@ -564,9 +599,18 @@ export function startResume(s: Start): schema.TicketResume {
   const cwd = folderOf(ticket)
   if (!cwd) return skipped(s, 'the ticket has no folder on this machine to run the command in')
 
+  // An answer continues the agent's session when the CLI's record of it is readable (src/server/resumeSession.ts);
+  // any other start is fresh. The reason says which, once the process has started.
+  let session: string | null = null
+  let freshNote = ''
+  if (template && s.trigger === 'answer') {
+    const found = lookupSession(template, { folder: cwd, since: s.since ? Date.parse(s.since) : 0 })
+    if (found.ok) session = found.id
+    else freshNote = `started fresh: ${found.why}`
+  }
   // A template: its model and effort are the asking run's, else the complexity's (src/lib/resumeTemplates.ts).
   const picked = template ? chooseModelEffort(ticket.complexity, askingRunOf(ticket)) : null
-  const launch = template && picked ? assemble(template, picked.model, picked.effort) : null
+  const launch = template && picked ? assemble(template, picked.model, picked.effort, session) : null
   const row = db
     .insert(schema.ticketResumes)
     .values({
@@ -579,6 +623,7 @@ export function startResume(s: Start): schema.TicketResume {
       model: picked?.model ?? '',
       effort: picked?.effort ?? '',
       choice: picked?.choice ?? '',
+      session: session ?? '',
     })
     .returning()
     .get()
@@ -616,6 +661,7 @@ export function startResume(s: Start): schema.TicketResume {
         pidIdentity: runner.identity(proc.pid),
         startedAt: new Date().toISOString(),
         logPath: logPathOf(row.id),
+        reason: session ? `resumed session ${session}` : freshNote,
       })
       .where(eq(schema.ticketResumes.id, row.id))
       .returning()
@@ -696,7 +742,8 @@ function end(rowId: number, code: number | null | undefined, why: string | null)
       .set({
         state: 'succeeded',
         exitCode: code ?? null,
-        reason: code === undefined ? UNKNOWN_EXIT : '',
+        // The start's note (resumed or fresh) stays; a run the board could not watch says what is unknown.
+        reason: code === undefined ? UNKNOWN_EXIT : row.reason,
         endedAt: new Date().toISOString(),
       })
       .where(and(eq(schema.ticketResumes.id, rowId), eq(schema.ticketResumes.state, 'running')))
