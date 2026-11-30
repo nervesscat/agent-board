@@ -62,6 +62,20 @@ const boardEnv = (port: number, baseURL: string, dataDir: string) => ({
   CLAUDE_ARGS: JSON.stringify([path.resolve('e2e/fake-claude.mjs')]),
 })
 
+/**
+ * The resume stand-in (e2e/resume.spec.ts), for the first board only: a `claude` of e2e/resume-bin first on its PATH,
+ * the folder its session records are read from, and the stand-in's log. Its resume template runs that `claude`.
+ * POSIX only (the stand-in is a shell script); the rest of the board's environment is the same as before.
+ */
+const resumeStubEnv: Record<string, string> =
+  process.platform === 'win32'
+    ? {}
+    : {
+        PATH: [env.resumeBin, process.env.PATH ?? ''].join(path.delimiter),
+        CLAUDE_CONFIG_DIR: env.claudeConfigDir,
+        CLAUDE_STUB_LOG: env.claudeStubLog,
+      }
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
@@ -106,6 +120,7 @@ export default defineConfig({
       env: {
         ...boardEnv(env.port, env.baseURL, env.dataDir),
         ...tailscaleEnv,
+        ...resumeStubEnv,
       },
     },
     {

@@ -40,6 +40,12 @@ export function e2eEnv() {
     envPort: Number(process.env.E2E_ENV_PORT),
     envBaseURL: `http://127.0.0.1:${process.env.E2E_ENV_PORT}`,
     envDataDir: path.join(root, 'env-data'),
+    /** The first board's Claude config folder: the session records a resume reads (CLAUDE_CONFIG_DIR). */
+    claudeConfigDir: path.join(root, 'claude-config'),
+    /** The resume stand-in's log of its arguments and prompt (CLAUDE_STUB_LOG), written by e2e/resume-bin/claude. */
+    claudeStubLog: path.join(root, 'claude-stub.log'),
+    /** The folder with the resume stand-in, first on the first board's PATH (POSIX only). */
+    resumeBin: path.resolve('e2e/resume-bin'),
     /** The Tailscale CLI the boards read: a link named tailscale.mjs to e2e/fake-tailscale.mjs (absent: not installed). */
     tailscaleBin: path.join(root, 'tailscale', 'tailscale.mjs'),
     /** The fake's answers, written by the tests (tailnet-entrance.spec.ts). */

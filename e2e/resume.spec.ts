@@ -1,10 +1,11 @@
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
 import type { APIRequestContext, Page } from '@playwright/test'
 
-import { AGENT } from './env'
+import { AGENT, e2eEnv } from './env'
 import { expect, ok, test } from './fixtures'
 import type { Api } from './fixtures'
 
@@ -241,4 +242,43 @@ test('with no resume command, the ticket says resuming is off and runs nothing',
   expect((await api.getTicket(t.id)).status).toBe('in_progress')
   // Silent: the board adds no words under the card.
   await expect(page.getByText(/The board did not resume the work/)).toHaveCount(0)
+})
+
+test("an answer resumes the stored Claude session: the stand-in claude gets --resume with the record's id", async ({
+  page,
+  api,
+  human,
+  agent,
+  project,
+}) => {
+  test.skip(process.platform === 'win32', 'the stand-in claude is a POSIX script (playwright.config.ts)')
+  const { claudeConfigDir, claudeStubLog } = e2eEnv()
+  await ok(human.put(`/api/projects/${project.id}/resume-template`, { data: { template: 'claude-code' } }))
+  const t = await askedTicket(api, human, agent)
+  // The ticket's own worktree: the folder the run starts in, registered as the ticket's workspace.
+  const worktree = tempDir()
+  await ok(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name: 'wt', path: worktree } }))
+  // The CLI's record of the agent's session for that folder, written after the question: its name is the id, and
+  // its first line says the same.
+  const sessionId = randomUUID()
+  const recordDir = path.join(claudeConfigDir, 'projects', worktree.replace(/[^A-Za-z0-9]/g, '-'))
+  fs.mkdirSync(recordDir, { recursive: true })
+  fs.writeFileSync(
+    path.join(recordDir, `${sessionId}.jsonl`),
+    `${JSON.stringify({ type: 'user', sessionId })}\n`,
+  )
+
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await decide(page)
+
+  const stubLog = () => (fs.existsSync(claudeStubLog) ? fs.readFileSync(claudeStubLog, 'utf8') : '')
+  // The resume form of the claude-code template, with the record's id, and the answer on its standard input.
+  await expect
+    .poll(stubLog)
+    .toContain(`ARGV [-p] [--resume] [${sessionId}] [--permission-mode] [bypassPermissions]`)
+  expect(stubLog()).toContain('MinIO')
+  const resumed = await ok<{ current: { session: string; reason: string } }>(
+    human.get(`/api/tickets/${t.id}/resume`),
+  )
+  expect(resumed.current).toMatchObject({ session: sessionId, reason: `resumed session ${sessionId}` })
 })
