@@ -1469,3 +1469,186 @@ it('the live wait after a decision card is said in the board skill, the workflow
   expect(WORKFLOW_STEPS.spec.handoff).toContain(live)
   expect(DEFAULT_AGENTS.find((a) => a.name === 'spec')!.delegation).toContain(live)
 })
+
+describe('hunts propose a patch per candidate, and the builder applies the surviving ones', () => {
+  const hunt = () => flat(review('agents/feature-review-hunt.md'))
+  const skill = () => flat(review('skills/feature-review/SKILL.md'))
+  const template = () => flat(review('skills/feature-review/report-template.md'))
+  const builderReport = () => flat(review('run-reports/builder.md'))
+  const huntReport = () => flat(review('run-reports/hunt.md'))
+  const defaultText = async (name: string, field: 'instructions' | 'delegation') => {
+    const { DEFAULT_AGENTS } = await import('./defaultAgents')
+    return flat(DEFAULT_AGENTS.find((a) => a.name === name)![field])
+  }
+
+  it('asks the hunt for one patch per candidate: a unified diff against the reviewed head, in the review folder, with a one-line note', async () => {
+    for (const text of [hunt(), await defaultText('hunt', 'instructions')])
+      for (const phrase of [
+        'one patch per candidate',
+        'unified diff against the reviewed head',
+        'in the review folder',
+        'one-line note',
+      ])
+        expect(text, phrase).toContain(phrase)
+  })
+
+  it('keeps the no-sensible-patch rules and the probe path rule in the hunt file (C8, C9)', () => {
+    expect(hunt()).toContain('nothing else changes for it')
+    expect(hunt()).toContain('Never guess a fix to fill the line')
+    expect(hunt()).toContain('at a path git does not ignore')
+  })
+
+  it('has the hunt never modify the worktree, and a hunt that leaves it dirty fail its phase', () => {
+    expect(hunt()).toContain('never modifies the worktree')
+    expect(skill()).toContain('a hunt that leaves the worktree dirty fails its phase')
+  })
+
+  it('takes the worktree baseline after the env phase, at the start of Phase 2, and checks against it', () => {
+    const statusBase = 'git -C WORKTREE status --porcelain --untracked-files=all > WORKDIR/00-status-base.txt'
+    const diffBase = 'git -C WORKTREE diff HEAD --no-ext-diff > WORKDIR/00-diff-base.patch'
+    const headBase = 'git -C WORKTREE rev-parse HEAD > WORKDIR/00-head-base.txt'
+    const untrackedBase =
+      '(cd WORKTREE && git ls-files --others --exclude-standard -z | xargs -0 -r git hash-object --no-filters) > WORKDIR/00-untracked-base.txt'
+    expect(skill()).toContain(statusBase)
+    expect(skill()).toContain(diffBase)
+    expect(skill()).toContain(headBase)
+    expect(skill()).toContain(untrackedBase)
+    expect(skill()).toContain('after Phase 1b (the env phase) has finished')
+    expect(skill()).toContain(
+      'check the worktree against the four baseline files taken at the start of this phase',
+    )
+    expect(skill()).toContain("pathspec `':(exclude)<path>'`")
+    expect(skill()).not.toContain('sha256sum')
+    expect(skill()).not.toContain('00-status-setup.txt')
+    // Position, not just presence: the baseline must sit in Phase 2, before the hunts are spawned (C2).
+    const text = flat(skill())
+    const phase2 = text.indexOf('## Phase 2:')
+    const at = text.indexOf(statusBase, text.indexOf('## Phase 1b'))
+    expect(phase2).toBeGreaterThan(text.indexOf('## Phase 1b'))
+    expect(at).toBeGreaterThan(phase2)
+    expect(at).toBeLessThan(text.indexOf('Spawn in a single message', phase2))
+  })
+
+  it('has the single-reviewer plan take the same baseline and check the worktree after its reviewer (C4)', () => {
+    const text = flat(skill())
+    const start = text.indexOf('**The single-reviewer plan (`phases=reviewer`).**')
+    const end = text.indexOf('## Setup')
+    const section = text.slice(start, end)
+    expect(start).toBeGreaterThan(-1)
+    expect(section).toContain('the same four baseline files as Phase 2')
+    expect(section).toContain('a reviewer that leaves the worktree dirty fails its phase')
+    // A server's own rewrite of a tracked file is restored before the check (C1).
+    expect(section).toContain('git -C WORKTREE checkout -- <file>')
+  })
+
+  it('has a verify FAIL row carry the no-hunt-patch Patch line, and light texts match build.md (C3, C4)', () => {
+    expect(skill()).toContain('none: verify FAIL row, no hunt patch')
+    const light = read(skillDir, 'workflow', 'review.light.md')
+    expect(light).toContain('reported as plausible (unconfirmed), not as a confirmed defect')
+    expect(light).not.toContain('never as a defect')
+    expect(light).not.toContain('its patch is dropped')
+  })
+
+  it('names the reviewed commit in the fix-pass brief and gives two-patch findings a rule (C4, C6)', () => {
+    expect(read(skillDir, 'workflow', 'build.md')).toContain(
+      'the reviewed commit (`Commit reviewed` in that `review.md`)',
+    )
+    expect(read(skillDir, 'workflow', 'build.md')).toContain('drop the other, with its why, in')
+    expect(read(skillDir, 'workflow', 'build.md')).toContain('The finding has one outcome, not one per patch')
+    expect(read(skillDir, 'workflow', 'build.md')).not.toContain('record the other as `discarded`')
+    expect(read(skillDir, 'review', 'run-reports', 'builder.md')).toContain('reviewed commit from the brief')
+  })
+
+  it('renders the fix-pass brief with the patch clause and the round end only for a ticket that has a review', async () => {
+    const { renderWorkflowText } = await import('./workflow')
+    const ctx = { source: 'project', projectPreset: 'standard', ticketId: null } as const
+    const patchClause = 'the patch each'
+    const roundEnd = '`Round ended`'
+    const briefOf = (text: string) => {
+      const from = text.indexOf('On a later round')
+      return text.slice(from, text.indexOf(' ## ', from))
+    }
+    const withReview = flat(renderWorkflowText(resolveWorkflow('standard', undefined, 'mid'), ctx))
+    const noReview = flat(
+      renderWorkflowText(resolveWorkflow('standard', { steps: { review: { enabled: false } } }, 'mid'), ctx),
+    )
+    expect(briefOf(withReview)).toContain(patchClause)
+    expect(briefOf(withReview)).toContain(roundEnd)
+    expect(briefOf(noReview)).not.toContain(patchClause)
+    expect(briefOf(noReview)).not.toContain(roundEnd)
+  })
+
+  it('lets a candidate with no sensible patch say so with its reason, and nothing else changes for it', () => {
+    expect(hunt()).toContain('- Patch: patches/<suffix>C<n>.patch')
+    expect(hunt()).toContain('Patch: none: <reason>')
+    expect(huntReport()).toContain('`patchesWritten`')
+    expect(huntReport()).toContain('`patchNone`')
+  })
+
+  it('gives the built-in hunt step the patch folder in its Give it list, as the served text has it', async () => {
+    const served = await defaultText('hunt', 'delegation')
+    const giveIt = served.slice(served.indexOf('**Give it:**'), served.indexOf('**Returns:**'))
+    expect(giveIt).toContain('the patch folder `WORKDIR/patches/`')
+  })
+
+  it('has the round’s verdict file link each finding to its patch, and record what the builder did with it', () => {
+    expect(template().split('- Patch: `patches/<file>.patch` | none: <reason>').length - 1).toBe(2)
+    expect(template()).toContain(
+      '- Fix pass: pending (applied as proposed | adapted | written anew | discarded',
+    )
+    expect(skill()).toContain("Each finding's `Patch:` line is the path of its patch")
+  })
+
+  it('has the fix pass start from the patches, record one outcome per finding with its why, and discard the rest', async () => {
+    for (const preset of WORKFLOW_PRESETS) {
+      const text = flat(await workflowText(preset, 'mid'))
+      for (const phrase of [
+        'Applying the patches (a fix pass)',
+        '`applied as proposed`',
+        '`adapted`',
+        '`written anew`',
+        '`discarded`',
+        'discards the rest',
+        'a hunk in code the finding did not touch is dropped first',
+      ])
+        expect(text, `${preset}: ${phrase}`).toContain(phrase)
+    }
+    expect(await defaultText('builder', 'instructions')).toContain('start each finding from its patch')
+    expect(await defaultText('builder', 'instructions')).toContain('apply the first that passes its check')
+    expect(builderReport()).toContain('`appliedAsProposed`, `adapted`, `writtenAnew` and `discarded`')
+  })
+
+  it('has the builder report time the first fix commit against the round end (fixPass.roundEndAt, firstFixCommitAt, latencyMs)', () => {
+    for (const field of ['fixPass.roundEndAt', 'fixPass.firstFixCommitAt', 'fixPass.latencyMs'])
+      expect(builderReport(), field).toContain(field)
+    expect(builderReport()).toContain('--first-parent --no-merges --format=%cI <reviewed commit>..HEAD')
+  })
+
+  it('has the served texts, the skill, the agent files and the ticket agent say the same', async () => {
+    const builders: Record<string, string> = {
+      'DEFAULT builder': await defaultText('builder', 'instructions'),
+      'todo-review-ticket.md': flat(review('agents/todo-review-ticket.md')),
+    }
+    const reviewers: Record<string, string> = {
+      'feature-review SKILL.md': skill(),
+      'feature-review-hunt.md': hunt(),
+      'DEFAULT hunt': await defaultText('hunt', 'instructions'),
+    }
+    for (const preset of WORKFLOW_PRESETS) {
+      const text = flat(await workflowText(preset, 'mid'))
+      builders[`build step (${preset})`] = text
+      reviewers[`review step (${preset})`] = text
+    }
+    const builderPhrases = ['applied as proposed', 'adapted', 'written anew', 'discards the rest']
+    const reviewerPhrases = ['one patch per candidate', 'never modifies the worktree']
+    for (const [name, text] of Object.entries(builders))
+      for (const phrase of builderPhrases) expect(text, `${name}: ${phrase}`).toContain(phrase)
+    for (const [name, text] of Object.entries(reviewers))
+      for (const phrase of reviewerPhrases) expect(text, `${name}: ${phrase}`).toContain(phrase)
+    expect(builders['todo-review-ticket.md']).toContain('`Round ended`')
+    expect(builders['todo-review-ticket.md']).toContain('(`Commit reviewed` in that `review.md`)')
+    expect(builders['todo-review-ticket.md']).toContain(
+      "on `does not match` the fix pass's brief carries those lines and, when the ticket has a review, the round's `Round ended` time and the reviewed commit (`Commit reviewed` in that `review.md`)",
+    )
+  })
+})
