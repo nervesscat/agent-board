@@ -965,41 +965,25 @@ describe('a ticket that spans two repos', () => {
     const runsOf = async (ticketId: number) =>
       (await (await call('GET', `/api/tickets/${ticketId}/runs`)).json()) as import('./ticketRuns').TicketRuns
 
-    /** The ticket still shows the runs it started, under no repo of its own; they cannot start again. */
-    async function stillListed(r: Awaited<ReturnType<typeof rowless>>, newFirst: string) {
+    /** A repo that sorts first does not move the ticket: it stays on pp, its runs are its own and none is orphaned. */
+    async function stillOnPp(r: Awaited<ReturnType<typeof rowless>>) {
       const listed = await runsOf(r.t.id)
-      expect(listed.repos.map((x) => x.name)).toEqual([newFirst])
-      expect(
-        listed.orphaned.map((o) => [o.repoId, o.repoName, o.name, o.workspace.id, o.state.status]),
-      ).toEqual([
-        [r.pp.id, r.pp.name, 'Worker', r.ws.id, 'running'],
-        [r.pp.id, r.pp.name, 'Web', r.ws.id, 'running'],
-      ])
-      expect(listed.orphaned[0]!.reason).toBe(`${r.pp.name} is no longer one of ticket ${r.t.id}'s repos`)
+      expect(listed.repos.map((x) => x.name)).toEqual([r.pp.name])
+      expect(listed.orphaned).toEqual([])
       expect(listed.inUse).toBe(2)
-      const restart = await call(
-        'POST',
-        `/api/workspaces/${r.ws.id}/runs/${r.worker.id}/restart`,
-        undefined,
-        'agent',
-      )
-      expect(restart.status).toBe(400)
-      expect(await tool('start_run', { ticketId: r.t.id, run: 'Worker', restart: true })).toMatchObject({
-        error: true,
-      })
-      expect(status(r.ws.id, r.worker.id)).toBe('running')
+      expect(features.getTicket(r.t.id).repoId).toBe(r.pp.id)
     }
 
-    it('a repo added that sorts first: the ticket lists them and Stop all stops them', async () => {
+    it('a repo added that sorts first: the ticket stays on its repo and Stop all stops its runs', async () => {
       useFake()
       const r = await rowless('c')
       const main = path.join(code, 'aa-c')
       fs.mkdirSync(path.join(main, '.git'), { recursive: true })
       const created = await call('POST', '/api/repos', { projectId: r.project, name: 'aa-c', repoPath: main })
       expect(created.status).toBe(201)
-      // Adding a repo stops nothing by itself.
+      // Adding a repo stops nothing by itself, and the ticket stays on pp.
       expect([status(r.ws.id, r.worker.id), status(r.ws.id, r.web.id)]).toEqual(['running', 'running'])
-      await stillListed(r, 'aa-c')
+      await stillOnPp(r)
 
       const stopped = await call('POST', `/api/tickets/${r.t.id}/runs/stop`, {}, 'agent')
       expect(stopped.status).toBe(200)
@@ -1016,18 +1000,14 @@ describe('a ticket that spans two repos', () => {
       expect([after.inUse, after.orphaned]).toEqual([0, []])
     })
 
-    it('a repo renamed to sort first: the ticket lists them, stops one by name and the rest with Stop all', async () => {
+    it('a repo renamed to sort first: the ticket stays on its repo, stops one by name and the rest with Stop all', async () => {
       useFake()
       const r = await rowless('r')
       const zz = addRepo('zz-r', r.project)
       const renamed = await call('PATCH', `/api/repos/${zz.id}`, { name: 'aa-r' })
       expect(renamed.status).toBe(200)
       expect([status(r.ws.id, r.worker.id), status(r.ws.id, r.web.id)]).toEqual(['running', 'running'])
-      await stillListed(r, 'aa-r')
-      const listed = JSON.parse((await tool('list_runs', { ticketId: r.t.id })).text) as {
-        orphaned: { name: string }[]
-      }
-      expect(listed.orphaned.map((o) => o.name)).toEqual(['Worker', 'Web'])
+      await stillOnPp(r)
 
       // stop_run by name, any casing, then Stop all over MCP for the rest.
       const one = await tool('stop_run', { ticketId: r.t.id, run: 'worker' })
@@ -1040,10 +1020,10 @@ describe('a ticket that spans two repos', () => {
       expect(fake.killed).toContain(r.webPid)
       expect(runs.activeRuns()).toEqual([])
       expect((await runsOf(r.t.id)).inUse).toBe(0)
-      // Nothing of it runs any more: a stop by name is refused again, naming the ticket's repos.
+      // Nothing of it runs any more: a stop by name is refused again, naming the workspace.
       expect(await tool('stop_run', { ticketId: r.t.id, run: 'Worker' })).toMatchObject({
         error: true,
-        text: expect.stringMatching(/no run Worker in aa-r/),
+        text: 'Worker does not run from workspace pp',
       })
     })
 

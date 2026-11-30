@@ -14,6 +14,7 @@ import { createProject, getProject } from './projects'
 import { seedRepo } from './runConfig'
 import { relinkMergeTime } from './prs'
 import { forgetRepoRuns, stopRunsFor } from './runs'
+import { syncPrimaryRow } from './ticketRepos'
 
 /** A local git checkout the board reads with git and gh. Every repo belongs to one project. */
 
@@ -22,6 +23,47 @@ export function listRepos(projectId?: number) {
   return (projectId ? q.where(eq(schema.repos.projectId, projectId)) : q)
     .orderBy(asc(schema.repos.name), asc(schema.repos.id))
     .all()
+}
+
+/** The order `listRepos` gives: by name (bytewise, as SQLite compares it), then by id. */
+const byName = (a: { id: number; name: string }, b: { id: number; name: string }) =>
+  Buffer.compare(Buffer.from(a.name), Buffer.from(b.name)) || a.id - b.id
+
+/**
+ * A ticket with no repo of its own is on the project's first repo, so a change that makes another repo first
+ * would move it. Before such a change (`repos` is the project's repos as they will be), those tickets are
+ * pinned to the repo they are on now, as their primary (`syncPrimaryRow`), and their ids are returned to
+ * relink after the change. Nothing is pinned when the first repo stays first, nor in a project with no git
+ * side, where a ticket with no repo is on no repo at all (`ticketRepo`).
+ */
+function pinRepoLessTickets(projectId: number, repos: { id: number; name: string }[]): number[] {
+  const first = listRepos(projectId)[0]
+  if (!first || [...repos].sort(byName)[0]!.id === first.id) return []
+  if (!hasGitSide(getProject(projectId).kinds)) return []
+  const ids = db
+    .select({ id: schema.tickets.id })
+    .from(schema.tickets)
+    .where(and(eq(schema.tickets.projectId, projectId), isNull(schema.tickets.repoId)))
+    .all()
+    .map((t) => t.id)
+  for (const id of ids) {
+    const ticket = db
+      .update(schema.tickets)
+      .set({ repoId: first.id })
+      .where(eq(schema.tickets.id, id))
+      .returning()
+      .get()!
+    syncPrimaryRow(ticket)
+  }
+  return ids
+}
+
+/** Relinks the merge time of these tickets to their links as they are now (after a change of repos). */
+function relinkTickets(ticketIds: Iterable<number>) {
+  for (const ticketId of ticketIds) {
+    const t = db.select().from(schema.tickets).where(eq(schema.tickets.id, ticketId)).get()
+    if (t) relinkMergeTime(t)
+  }
 }
 
 export function getRepo(id: number) {
@@ -301,6 +343,10 @@ export function deleteRepoIn(projectId: number, repoId: number, actor: string) {
  * again with gh). The caller checked it just before (`repoRequestProblem`) and logs it.
  */
 export function insertRequestedRepo(req: schema.RepoRequest) {
+  const pinned = pinRepoLessTickets(req.projectId, [
+    ...listRepos(req.projectId),
+    { id: Number.MAX_SAFE_INTEGER, name: req.name },
+  ])
   const row = db
     .insert(schema.repos)
     .values({
@@ -312,6 +358,7 @@ export function insertRequestedRepo(req: schema.RepoRequest) {
     })
     .returning()
     .get()
+  relinkTickets(pinned)
   // As createRepo: a checkout of the board gets the board's own preview run.
   seedRepo(row)
   return row
@@ -341,17 +388,24 @@ export async function createRepo(
       : null
   if (!projectId) throw new HttpError(400, 'give projectId or projectName')
   const githubRepo = await repoNameWithOwner(input.repoPath)
+  const name = input.name || githubRepo?.split('/').pop() || dirName(input.repoPath)
+  // A new repo that sorts first would take the repo-less tickets' place: they stay on the one they are on.
+  const pinned = pinRepoLessTickets(projectId, [
+    ...listRepos(projectId),
+    { id: Number.MAX_SAFE_INTEGER, name },
+  ])
   const row = db
     .insert(schema.repos)
     .values({
       projectId,
-      name: input.name || githubRepo?.split('/').pop() || dirName(input.repoPath),
+      name,
       repoPath: input.repoPath,
       githubRepo,
       baseBranch: input.baseBranch || 'main',
     })
     .returning()
     .get()
+  relinkTickets(pinned)
   logActivity({
     projectId,
     actor,
@@ -382,6 +436,14 @@ export async function updateRepo(
   const moved = patch.projectId !== undefined && patch.projectId !== before.projectId
   // The project's first repo is the one a ticket with no repo of its own is on, so its leaving unlinks those too.
   const implicitPrimary = moved && listRepos(before.projectId)[0]?.id === id
+  // A rename that makes another repo the first pins the repo-less tickets to the one they are on (not a move: that is above).
+  const pinned =
+    !moved && patch.name !== undefined
+      ? pinRepoLessTickets(
+          before.projectId,
+          listRepos(before.projectId).map((r) => (r.id === id ? { ...r, name: patch.name! } : r)),
+        )
+      : []
   // A ticket's repos are all of its project: what the move splits apart leaves the ticket, and its
   // runs for that ticket stop once the rows are gone.
   const left: { ticketId: number; repoId: number }[] = []
@@ -438,7 +500,7 @@ export async function updateRepo(
     }
     return r
   })
-  const relink = new Set(left.map((e) => e.ticketId))
+  const relink = new Set([...left.map((e) => e.ticketId), ...pinned])
   if (implicitPrimary)
     for (const t of db
       .select({ id: schema.tickets.id })
