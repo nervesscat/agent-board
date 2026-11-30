@@ -543,6 +543,16 @@ describe('quarantine threshold', () => {
     expect(fs.readFileSync(quarantinePath, 'utf8')).toBe(before)
   })
 
+  it('names a test in an untitled describe by its own title, so the entry matches its grep text', () => {
+    const dir = threeRunsOf([{ file: 'e2e/alpha.spec.ts', title: 'X' }])
+    const repo = fakeRepo([])
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const listTests = () => treeOf({ describes: { '': ['X'] } })
+    const dry = run(['quarantine', '--from', dir], { repoRoot: repo, quarantinePath, listTests })
+    expect(dry.out).toMatch(/would add: e2e\/alpha\.spec\.ts: X /)
+    expect(dry.out).not.toMatch(/ › X/)
+  })
+
   it('does not add a test that is already quarantined', () => {
     const dir = windowFixture()
     const existing = [

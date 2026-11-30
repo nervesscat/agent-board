@@ -83,7 +83,8 @@ function forEachSpec(report, callback) {
     for (const spec of suite.specs ?? []) {
       callback(path.posix.join(TEST_DIR, spec.file ?? suite.file ?? ''), [...titles, spec.title], spec)
     }
-    for (const child of suite.suites ?? []) visit(child, [...titles, child.title])
+    // An untitled describe adds no segment: Playwright's grep text has none for it, so neither does the entry's title.
+    for (const child of suite.suites ?? []) visit(child, child.title ? [...titles, child.title] : titles)
   }
   // A root suite is a file: its title is the file, which is not part of the test's title.
   for (const root of report.suites ?? []) visit(root, [])
