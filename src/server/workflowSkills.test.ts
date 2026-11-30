@@ -1605,4 +1605,26 @@ describe('questions are asked at the spec step only', () => {
     expect(intent).not.toContain('both readings on the card')
     expect(intent).not.toContain('ask_decision` with both readings')
   })
+
+  /** One step's section of the served workflow text, from its heading to the next step's. */
+  const stepText = (text: string, title: string) => {
+    const at = text.search(new RegExp(`^## \\d+\\. ${title}\\b`, 'm'))
+    expect(at, title).toBeGreaterThan(-1)
+    const next = text.indexOf('\n## ', at + 1)
+    return text.slice(at, next === -1 ? undefined : next)
+  }
+
+  it('the gate and the intent check go back with no card and no cap, as the served steps say', async () => {
+    const text = await workflowText('standard', 'mid')
+    expect(stepText(text, 'Gate')).toContain('with no card and no cap')
+    const intent = stepText(text, 'Intent check')
+    expect(intent).toContain('no card')
+    expect(intent).toContain('no cap')
+  })
+
+  it('the spec step is served as the last place a question is asked, bar a product choice found while building', async () => {
+    expect(stepText(await workflowText('standard', 'mid'), 'Spec')).toContain(
+      'Nothing is asked after this step except a product choice uncovered while building',
+    )
+  })
 })

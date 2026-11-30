@@ -323,6 +323,16 @@ describe('the project workflow routes (C1 to C5)', () => {
 })
 
 describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
+  it('the review header of a mid ticket says a round that goes back is still fixed and re-reviewed once the count is used up', async () => {
+    const pid = await newProject()
+    const t = ticket(pid, 'mid')
+    const w = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body
+    expect(w.text).toContain('Review: up to 1 round.')
+    expect(w.text).toContain(
+      'A round that goes back to the builder is still fixed and re-reviewed once the count is used up.',
+    )
+  })
+
   it('is the ticket’s own preset when it names one, else the project’s, for its complexity (C6)', async () => {
     const pid = await newProject()
     await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'thorough' })

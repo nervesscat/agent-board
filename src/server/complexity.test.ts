@@ -995,6 +995,20 @@ describe('the review texts the board ships', () => {
     expect(byName.spec).toContain('Not on a low ticket')
   })
 
+  it('the builder persona says a ticket with no spec step asks its two-readings points before it writes any code', async () => {
+    const { DEFAULT_AGENTS } = await import('./defaultAgents')
+    const builder = flat(DEFAULT_AGENTS.find((a) => a.name === 'builder')!.instructions)
+    expect(builder).toContain(
+      'on a ticket with no spec step, the build itself asks, before it writes any code, its two-readings points',
+    )
+  })
+
+  it("the builder's delegation names a round that goes back as one that neither survives nor ends clean", async () => {
+    const { DEFAULT_AGENTS } = await import('./defaultAgents')
+    const builder = flat(DEFAULT_AGENTS.find((a) => a.name === 'builder')!.delegation)
+    expect(builder).toContain('(it neither survives nor ends clean)')
+  })
+
   it("the builder and runner delegation notes send a low ticket's build to hand-off with no runner, and no note says three fix rounds", async () => {
     const { DEFAULT_AGENTS } = await import('./defaultAgents')
     const byName = Object.fromEntries(DEFAULT_AGENTS.map((a) => [a.name, flat(a.delegation)]))
