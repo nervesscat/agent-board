@@ -509,6 +509,18 @@ describe('a decision card posted while a review is open', () => {
     expect(res.body.warning).toContain('review')
   })
 
+  it('a phase name is matched case-insensitively: a Hunt span with a round is a review', async () => {
+    const t = newTicket()
+    const work = await import('./workTimeline')
+    work.startSpan(projectId, t.id, { phase: 'Hunt', round: 1 }, 'reviewer')
+    const res = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
+      body: 'Which way?',
+      options: [{ label: 'a' }, { label: 'b' }],
+    })
+    expect(res.status).toBe(201)
+    expect(res.body.warning).toContain('review')
+  })
+
   it('a build span with a round is not a review, so the card has no warning', async () => {
     const t = newTicket()
     const work = await import('./workTimeline')

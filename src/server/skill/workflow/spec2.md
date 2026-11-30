@@ -14,7 +14,7 @@ before anything is built.
 - Every point where the human's words allow two readings with visibly different results, and every undecided product choice, is asked
   in the same set of cards as the spec step asks them: one `ask_decision` per point, all at once, the more
   cautious reading recommended, and the run blocks on them together (`BLOCKER: decision`). Where they differ
-  only in detail, take the stricter one and record it under **Readings I chose** in the hand-off.
+  only in detail, take the reading closest to the human's words and record the other under **Readings I chose** in the hand-off.
 - `add_tasks` and the post `as` the agent this step names come once, from the reconciled spec, not from each. Post the
   reconciliation too (what each spec added), under the same agent.{{else}}The spec step is skipped for this ticket, so this is the only spec: there is no first spec to reconcile
 with, and the spec the builder gets is this one, written to `WORKDIR/01-spec.md`.

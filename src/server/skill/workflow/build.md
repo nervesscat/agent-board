@@ -4,7 +4,7 @@ with them as the subtasks of its Implementation phase (`parentTaskId` = its id),
 cover them (a ticket with no tasks gets the default phases first). The builder's brief then uses the
 ticket's instructions as its spec. An unclear point takes the assumption and is recorded under **Readings I chose**
 in the summary. `ask_decision` only for a product choice uncovered while building, stated on the card as
-"uncovered while building": the spec step asks everything it could know.
+"uncovered while building": the spec step asks everything it could know. On a fix pass after a review round or an intent return it never asks: it takes the reading and records it under Readings I chose.
 
 {{end}}
 Start a subagent briefed as this step's Agent line says (the Team agent it names, with that agent's

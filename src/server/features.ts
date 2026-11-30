@@ -2590,7 +2590,10 @@ const REVIEW_ROUND_PHASE = /^(spec|env|verify|hunt(-[\w-]+)?|refute|merge|review
 export function askDecision(ticketId: number, input: DecisionInput, actor: string) {
   const row = postDecision(ticketId, input, actor)
   const reviewOpen = ticketTimeline(ticketId).timeline.spans.some(
-    (s) => s.open && (s.phase === 'review' || (s.round != null && REVIEW_ROUND_PHASE.test(s.phase))),
+    (s) =>
+      s.open &&
+      (s.phase.toLowerCase() === 'review' ||
+        (s.round != null && REVIEW_ROUND_PHASE.test(s.phase.toLowerCase()))),
   )
   if (!reviewOpen) return row
   return {

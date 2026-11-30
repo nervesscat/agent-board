@@ -1484,6 +1484,7 @@ describe('questions are asked at the spec step only', () => {
     expect(spec).toContain('undecided product choice')
     expect(spec).toContain('No card, no block')
     expect(workflowFile('spec2.md')).toContain('two readings with visibly different results')
+    expect(workflowFile('spec2.md')).toContain("closest to the human's words")
     expect(flat(review('agents/feature-review-spec.md'))).toContain(
       'two readings with visibly different results',
     )
@@ -1495,6 +1496,9 @@ describe('questions are asked at the spec step only', () => {
     expect(await workflowText('standard', 'mid')).toContain('all at once')
     expect(flat(await workflowText('standard', 'mid'))).toContain(
       'except a product choice uncovered while building',
+    )
+    expect(flat(await workflowText('standard', 'low'))).toContain(
+      'On a fix pass after a review round or an intent return it never asks',
     )
   })
 
