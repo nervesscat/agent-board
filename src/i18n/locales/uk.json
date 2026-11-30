@@ -1554,7 +1554,6 @@
     "durationSelf": "Тривалість (за словами агента)",
     "ownEstimate": "Його власна оцінка",
     "difficulty": "Складність",
-    "confidence": "Впевненість",
     "started": "Початок",
     "ended": "Кінець",
     "time": {
@@ -1569,7 +1568,8 @@
     "dialogTitleEmpty": "Звіт запуску",
     "round": "раунд {{round}}",
     "difficultyShort": "складність {{n}}/5",
-    "confidenceShort": "впевненість {{n}}/5"
+    "cycle": "цикл {{cycle}}",
+    "unverified": "Не перевірено"
   },
   "projectAgents": {
     "title": "Команда",
@@ -3178,7 +3178,6 @@
       "round": "Раунд",
       "time": "Час",
       "difficulty": "Складність",
-      "confidence": "Впевненість",
       "duration": "Тривалість",
       "sortBy": "Сортувати за"
     },
@@ -3207,8 +3206,7 @@
       "newest": "Найновіші",
       "oldest": "Найстаріші",
       "longest": "Найдовші",
-      "difficulty": "Найвища складність",
-      "confidence": "Найвища впевненість"
+      "difficulty": "Найвища складність"
     }
   },
   "stageHistory": {

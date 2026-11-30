@@ -505,13 +505,13 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   // templates under run-reports/ in the review bundle)
   tool(
     'write_run_report',
-    "Record this run's report, before you hand back: how the run went, filled in from your agent's template (the review bundle's run-reports/<agent>.md; a project agent's template is on the board's Team page). One report per run: a ticket with three review rounds has three reports of an agent, each with its round. Structured wherever a value is compared or counted: startedAt/endedAt, time (readingMs, runningMs, waitingMs, writingMs, otherMs), difficulty and confidence (1-5), steps as [{name, done, note}] and counts as numbers; the prose goes in named sections. durationMs is your own estimate: the board replaces it with the work timeline's measured span when one covers this run (agent and round, matched by the times you send when you send them; without any, the duration reads unknown), and keeps yours as reportedDurationMs. Reports are quiet: they go nowhere in the feed or the Daily view. The ticket page's Agents side shows it, and list_run_reports reads one agent's across tickets. The orchestrator writes none; it checks for yours as it checks your result.",
+    "Record this run's report, before you hand back: how the run went, filled in from your agent's template (the review bundle's run-reports/<agent>.md; a project agent's template is on the board's Team page). One report per run: a ticket with three review rounds has three reports of an agent, each with its round. Pass runId, the id the board answered when the run was recorded (the span start you began, or the hand-off to you): the board then takes the run's agent, round, model, effort, start and end, and the duration is measured. A span still open at the write has no end yet: its report keeps no end and no measured duration until the span is ended (end_span), which fills them in. The run's round is its span's when the span has one, else round; without it the duration is unknown and durationMs is kept only as your own estimate (reportedDurationMs). Your startedAt/endedAt are never stored as the run's times: they are checked for order, and only give reportedDurationMs when durationMs is not given. counts must carry exactly the keys your template names for a default agent, and unverified lists what the run could not check (up to 20 short sentences). Structured wherever a value is compared or counted: time (readingMs, runningMs, waitingMs, writingMs, otherMs), difficulty (1-5), steps as [{name, done, note}] and counts as numbers; the prose goes in named sections. Reports are quiet: they go nowhere in the feed or the Daily view. The ticket page's Agents side shows it, and list_run_reports reads one agent's across tickets. The orchestrator writes none; it checks for yours as it checks your result.",
     { projectId: z.number().int(), ...runReports.RunReportBody.shape },
     ({ projectId, ...input }) => runReports.writeReport(projectId, input, actor),
   )
   tool(
     'get_run_report',
-    "One run report in full: identity (agent, ticket, round, branch, head SHA, model, effort, briefer), times and duration (and whether it was measured, self-reported or unknown), where the time went, ratings, steps, counts and every section. Scoped to the project: another project's report is not found.",
+    "One run report in full: identity (agent, ticket, round, branch, head SHA, model, effort, briefer), times and duration (and whether it was measured or is unknown), where the time went, ratings, steps, counts and every section. Scoped to the project: another project's report is not found.",
     {
       projectId: z.number().int(),
       reportId: z
@@ -912,19 +912,19 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   const scoped = { projectId: z.number().int(), ticketId: z.number().int(), ...work.eventBase }
   tool(
     'start_span',
-    `Start a span of work on a ticket: a phase (spec, build, review, verify, pr, preview, merge, or any other words; the known ones are stored lowercased), with round for a review round (1 to 20). Start one at the beginning of each phase and end it (end_span) when the phase is done; it shows as a segment of the ticket's work timeline on the Roadmap and the ticket page, and counts as working time. Returns spanId. ${SCOPE}`,
+    `Start a span of work on a ticket: a phase (spec, build, review, verify, pr, preview, merge, or any other words; the known ones are stored lowercased), with round for a review round (1 to 20), and model and effort (fixed on the run: model one of opus, sonnet, haiku; effort low, medium or high). Start one at the beginning of each phase and end it (end_span) when the phase is done; it shows as a segment of the ticket's work timeline on the Roadmap and the ticket page, and counts as working time. Pass runId, the runId of the hand-off that briefed you (the handoff answered it): this span is that run's span, starts at its own time, and the run is named by the hand-off's runId. One span per hand-off: a second span with the same runId is refused (409), and a runId that is not a hand-off of this ticket is refused (400). Returns spanId, runId (the id a run report names: the hand-off's when you passed one, else the span's own) and at (the start the board measured). ${SCOPE}`,
     { ...scoped, ...work.eventFields.span_start },
     ({ projectId, ticketId, ...input }) => work.startSpan(projectId, ticketId, input, actor),
   )
   tool(
     'end_span',
-    `End a span you started: by spanId, or else the latest open span on the ticket by agent (of phase, when given). Refused with 409 when there is no such open span, or it already ended. Returns the span's start, end and durationMs. get_ticket's work.open.spans lists the open ones. ${SCOPE}`,
+    `End a span you started: by spanId, or else the latest open span on the ticket by agent (of phase, when given). Refused with 409 when there is no such open span, or it already ended. Returns the span's start, end and durationMs. A run report written while the span was open gets its end and measured duration now. get_ticket's work.open.spans lists the open ones. ${SCOPE}`,
     { ...scoped, ...work.eventFields.span_end },
     ({ projectId, ticketId, ...input }) => work.endSpan(projectId, ticketId, input, actor),
   )
   tool(
     'handoff',
-    `Record that work on a ticket passes from one agent to another: when you brief a sub-agent (to: its name, which need not be one of the project's agents or a token), or hand back to the orchestrator. from defaults to agent. It shows as a marker on the timeline. ${SCOPE}`,
+    `Record that work on a ticket passes from one agent to another: when you brief a sub-agent (to: its name, which need not be one of the project's agents or a token), or hand back to the orchestrator. from defaults to agent. model and effort, when given, are the run's (model one of opus, sonnet, haiku; effort low, medium or high): fixed on the run, read by its report. Returns runId (the id the sub-agent's report names, and the runId to pass to start_span so that its span is this run's) and at (the time the board measured). It shows as a marker on the timeline. ${SCOPE}`,
     { ...scoped, ...work.eventFields.handoff },
     ({ projectId, ticketId, ...input }) => work.handoff(projectId, ticketId, input, actor),
   )

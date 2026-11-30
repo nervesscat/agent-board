@@ -1466,7 +1466,6 @@
     "durationSelf": "Dauer (selbst angegeben)",
     "ownEstimate": "Eigene Schätzung",
     "difficulty": "Schwierigkeit",
-    "confidence": "Sicherheit",
     "started": "Gestartet",
     "ended": "Beendet",
     "time": {
@@ -1481,7 +1480,8 @@
     "dialogTitleEmpty": "Run-Bericht",
     "round": "Runde {{round}}",
     "difficultyShort": "Schwierigkeit {{n}}/5",
-    "confidenceShort": "Sicherheit {{n}}/5"
+    "cycle": "Zyklus {{cycle}}",
+    "unverified": "Nicht geprüft"
   },
   "projectAgents": {
     "title": "Team",
@@ -3007,7 +3007,6 @@
       "round": "Runde",
       "time": "Zeit",
       "difficulty": "Schwierigkeit",
-      "confidence": "Sicherheit",
       "duration": "Dauer",
       "sortBy": "Sortieren nach"
     },
@@ -3036,8 +3035,7 @@
       "newest": "Neueste",
       "oldest": "Älteste",
       "longest": "Längste",
-      "difficulty": "Höchste Schwierigkeit",
-      "confidence": "Höchste Sicherheit"
+      "difficulty": "Höchste Schwierigkeit"
     }
   },
   "stageHistory": {

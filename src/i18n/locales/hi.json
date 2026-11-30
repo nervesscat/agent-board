@@ -1466,7 +1466,6 @@
     "durationSelf": "अवधि (खुद बताई)",
     "ownEstimate": "इसका अपना अनुमान",
     "difficulty": "कठिनाई",
-    "confidence": "भरोसा",
     "started": "शुरू",
     "ended": "समाप्त",
     "time": {
@@ -1481,7 +1480,8 @@
     "dialogTitleEmpty": "रन रिपोर्ट",
     "round": "राउंड {{round}}",
     "difficultyShort": "कठिनाई {{n}}/5",
-    "confidenceShort": "भरोसा {{n}}/5"
+    "cycle": "चक्र {{cycle}}",
+    "unverified": "सत्यापित नहीं"
   },
   "projectAgents": {
     "title": "टीम",
@@ -3007,7 +3007,6 @@
       "round": "राउंड",
       "time": "समय",
       "difficulty": "कठिनाई",
-      "confidence": "भरोसा",
       "duration": "अवधि",
       "sortBy": "क्रम"
     },
@@ -3036,8 +3035,7 @@
       "newest": "सबसे नया",
       "oldest": "सबसे पुराना",
       "longest": "सबसे लंबा",
-      "difficulty": "सबसे अधिक कठिनाई",
-      "confidence": "सबसे अधिक भरोसा"
+      "difficulty": "सबसे अधिक कठिनाई"
     }
   },
   "stageHistory": {

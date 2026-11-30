@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 
+import { inDatabase } from './db'
 import { expect, expectTooltip, test } from './fixtures'
 import { writeReport } from './runReports'
 import { errorsOn, scrollsSideways } from './workTimeline'
@@ -26,40 +27,54 @@ async function pick(page: Page, label: string, option: string) {
   await expect(page.getByRole('listbox')).toHaveCount(0)
 }
 
+/**
+ * Writes a report and dates it to its run's end. The board dates a report written from the agent's own
+ * times by when it was written (its run is not on the board), so the seed moves that moment back.
+ */
+async function written(
+  agent: Parameters<typeof writeReport>[0],
+  projectId: number,
+  ticketId: number,
+  fields: Record<string, unknown>,
+) {
+  const report = await writeReport(agent, projectId, ticketId, fields)
+  inDatabase((db) =>
+    db.prepare('update run_reports set "createdAt" = ? where id = ?').run(String(fields.endedAt), report.id),
+  )
+  return report
+}
+
 /** Four reports on one ticket: they differ in agent, round, ratings, duration and when they ran. */
 async function seed(agent: Parameters<typeof writeReport>[0], projectId: number, ticketId: number) {
   const sections = { brief: 'The brief.' }
-  // hunt round 1: ran ten minutes ago, 40 min, difficulty 4, confidence 3.
-  await writeReport(agent, projectId, ticketId, {
+  // hunt round 1: ran ten minutes ago, difficulty 4.
+  await written(agent, projectId, ticketId, {
     agent: 'hunt',
     round: 1,
     endedAt: ago(10 * MIN),
     startedAt: ago(50 * MIN),
     difficulty: 4,
-    confidence: 3,
     sections,
   })
-  // hunt round 2: three days ago, 5 min, difficulty 2, confidence 5.
-  await writeReport(agent, projectId, ticketId, {
+  // hunt round 2: three days ago, difficulty 2.
+  await written(agent, projectId, ticketId, {
     agent: 'hunt',
     round: 2,
     endedAt: ago(3 * DAY),
     startedAt: ago(3 * DAY + 5 * MIN),
     difficulty: 2,
-    confidence: 5,
     sections,
   })
-  // verify round 2: two days ago, 20 min, no difficulty, confidence 3.
-  await writeReport(agent, projectId, ticketId, {
+  // verify round 2: two days ago, no difficulty.
+  await written(agent, projectId, ticketId, {
     agent: 'verify',
     round: 2,
     endedAt: ago(2 * DAY),
     startedAt: ago(2 * DAY + 20 * MIN),
-    confidence: 3,
     sections,
   })
-  // builder, outside a review: thirty days ago, no duration, difficulty 5, no confidence.
-  await writeReport(agent, projectId, ticketId, {
+  // builder, outside a review: thirty days ago, difficulty 5.
+  await written(agent, projectId, ticketId, {
     agent: 'builder',
     endedAt: ago(30 * DAY),
     difficulty: 5,
@@ -160,20 +175,15 @@ test('the window lists every report, newest first, and each filter narrows the l
   await order(page, [/verify/])
   await pick(page, 'Difficulty', 'Any')
 
-  await pick(page, 'Confidence', '3')
-  await order(page, [/hunt.*round 1/, /verify/])
   await pick(page, 'Difficulty', '4')
   await order(page, [/hunt.*round 1/])
   await dialog(page).getByRole('button', { name: 'Clear filters' }).click()
 
-  await pick(page, 'Confidence', 'Unrated')
-  await order(page, [/builder/])
-  await dialog(page).getByRole('button', { name: 'Clear filters' }).click()
-
+  // None of these reports names a run, so none has a measured duration: the agent's own figures are not kept as one.
   await pick(page, 'Duration', 'Not reported')
-  await order(page, [/builder/])
+  await expect(rows(page)).toHaveCount(4)
   await pick(page, 'Duration', 'Reported')
-  await expect(rows(page)).toHaveCount(3)
+  await expect(rows(page)).toHaveCount(0)
   await dialog(page).getByRole('button', { name: 'Clear filters' }).click()
 
   await pick(page, 'Time', 'Last hour')
@@ -195,8 +205,6 @@ test('the sort reorders the list and keeps ties newest first', async ({ page, ap
   await order(page, [/hunt.*round 1/, /verify/, /hunt.*round 2/, /builder/])
   await pick(page, 'Sort by', 'Highest difficulty')
   await order(page, [/builder/, /hunt.*round 1/, /hunt.*round 2/, /verify/])
-  await pick(page, 'Sort by', 'Highest confidence')
-  await order(page, [/hunt.*round 2/, /hunt.*round 1/, /verify/, /builder/])
   await pick(page, 'Sort by', 'Newest')
   await order(page, [/hunt.*round 1/, /verify/, /hunt.*round 2/, /builder/])
 })

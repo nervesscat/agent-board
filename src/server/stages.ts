@@ -350,8 +350,9 @@ export function deleteStage(projectId: number, id: number, opts: { moveTo?: stri
         .run()
     tx.delete(schema.stages).where(eq(schema.stages.id, id)).run()
   })
-  // The board moved them, for the one who deleted their stage.
-  for (const t of moved) noteStageMove(t.id, stage.key, target!.key, { by: actor, how: 'board' })
+  // The board moved them, for the one who deleted their stage; the stage is gone, so its kind goes with the move.
+  for (const t of moved)
+    noteStageMove(t.id, stage.key, target!.key, { by: actor, how: 'board', fromKind: stage.kind })
   log(
     projectId,
     actor,

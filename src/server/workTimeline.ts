@@ -11,6 +11,13 @@ import {
   WAIT_REASONS,
   type WaitReason,
 } from '#/lib/constants'
+import {
+  RUN_REPORT_AGENTS,
+  RUN_REPORT_EFFORTS,
+  RUN_REPORT_MODELS,
+  runKindOf,
+  runNameSegment,
+} from '#/lib/runReports'
 import { nextTask } from '#/lib/tasks'
 import {
   buildTimeline,
@@ -21,6 +28,7 @@ import {
   type WorkTotals,
 } from '#/lib/workTimeline'
 import { listActors } from './actors'
+import { listAgents } from './projectAgents'
 import { HttpError, notFound } from './http'
 import { kindOf, listStages, type Stage } from './stages'
 
@@ -79,23 +87,69 @@ function phaseName(phase: string) {
   return (KNOWN_PHASES as readonly string[]).includes(p.toLowerCase()) ? p.toLowerCase() : p
 }
 
+/** The model and effort a run is set to on its span start or hand-off ('' when none); the run keeps them. */
+type RunSettings = { model?: string; effort?: string }
+
 export function startSpan(
   projectId: number,
   ticketId: number,
-  input: EventBase & { phase: string; round?: number | null },
+  input: EventBase & { phase: string; round?: number | null; runId?: number } & RunSettings,
   actor: string,
 ) {
   const t = scopedTicket(projectId, ticketId)
   const phase = phaseName(input.phase)
   if (!phase) throw new HttpError(400, 'phase is required')
+  const agent = clean(input.agent)
+  // A span started with a hand-off's runId is that hand-off's run: one span per hand-off, the hand-off's id as its key.
+  if (input.runId !== undefined) {
+    const briefing = db
+      .select({ id: schema.ticketEvents.id, toAgent: schema.ticketEvents.toAgent })
+      .from(schema.ticketEvents)
+      .where(
+        and(
+          eq(schema.ticketEvents.id, input.runId),
+          eq(schema.ticketEvents.ticketId, t.id),
+          eq(schema.ticketEvents.kind, 'handoff'),
+        ),
+      )
+      .get()
+    if (!briefing)
+      throw new HttpError(
+        400,
+        `runId ${input.runId} is not a hand-off of #${ticketId}: give the runId a hand-off answered`,
+      )
+    // The run is the hand-off's agent: a span whose agent (the caller when none is given) is of another kind is refused.
+    const known = new Set<string>([
+      ...RUN_REPORT_AGENTS,
+      ...listAgents(projectId).map((a) => a.name.toLowerCase()),
+    ])
+    const subject = briefing.toAgent
+    const spanAgent = agent || actor
+    if (
+      (runKindOf(spanAgent, known) ?? runNameSegment(spanAgent)) !==
+      (runKindOf(subject, known) ?? runNameSegment(subject))
+    )
+      throw new HttpError(400, `runId ${input.runId} is a run of ${subject}, not of ${spanAgent}`)
+    const taken = db
+      .select({ id: schema.ticketEvents.id })
+      .from(schema.ticketEvents)
+      .where(and(eq(schema.ticketEvents.kind, 'span_start'), eq(schema.ticketEvents.refId, briefing.id)))
+      .get()
+    if (taken)
+      throw new HttpError(409, `hand-off ${input.runId} on #${ticketId} already has span ${taken.id}`)
+  }
   const event = insert(t, actor, {
     kind: 'span_start',
-    agent: input.agent,
+    agent,
     phase,
     round: input.round ?? null,
     note: clean(input.note),
+    model: clean(input.model),
+    effort: clean(input.effort),
+    refId: input.runId ?? null,
   })
-  return { spanId: event.id, event }
+  // The run's id is the span start's, or the hand-off's it was started with: a run report names it.
+  return { spanId: event.id, runId: input.runId ?? event.id, at: event.at, event }
 }
 
 /**
@@ -166,6 +220,30 @@ const duration = (start: TicketEvent, end: TicketEvent) => ({
   durationMs: Math.max(0, Date.parse(end.at) - Date.parse(start.at)),
 })
 
+/**
+ * A run report written while its span was open stored no end. When the span ends, its run's reports that have no
+ * end take the span's end and measured duration, so the report reads the run as it ended. Reports that already
+ * have an end are left as they are.
+ */
+function endRunReports(start: TicketEvent, endAt: string) {
+  // The run's key: the hand-off's id when the span was started with one (its refId), else the span's own.
+  const runRef = start.refId ?? start.id
+  const open = db
+    .select({ id: schema.runReports.id, startedAt: schema.runReports.startedAt })
+    .from(schema.runReports)
+    .where(and(eq(schema.runReports.runRef, runRef), isNull(schema.runReports.endedAt)))
+    .all()
+  for (const r of open)
+    db.update(schema.runReports)
+      .set({
+        endedAt: endAt,
+        durationMs: Math.max(0, Date.parse(endAt) - Date.parse(r.startedAt ?? endAt)),
+        durationSource: 'measured',
+      })
+      .where(eq(schema.runReports.id, r.id))
+      .run()
+}
+
 export function endSpan(
   projectId: number,
   ticketId: number,
@@ -183,13 +261,14 @@ export function endSpan(
     refId: start.id,
     note: clean(input.note),
   })
+  endRunReports(start, event.at)
   return { event, span: { id: start.id, phase: start.phase, round: start.round, ...duration(start, event) } }
 }
 
 export function handoff(
   projectId: number,
   ticketId: number,
-  input: EventBase & { from?: string; to: string },
+  input: EventBase & { from?: string; to: string } & RunSettings,
   actor: string,
 ) {
   const t = scopedTicket(projectId, ticketId)
@@ -202,8 +281,11 @@ export function handoff(
     fromAgent: clean(input.from) || agent,
     toAgent: to,
     note: clean(input.note),
+    model: clean(input.model),
+    effort: clean(input.effort),
   })
-  return { event }
+  // The run a report of `to` names: the board measured its start at `at`.
+  return { event, runId: event.id, at: event.at }
 }
 
 /**
@@ -266,7 +348,15 @@ export function heartbeat(projectId: number, ticketId: number, input: EventBase,
 export function noteBoardEvent(
   ticketId: number,
   kind: BoardEventKind,
-  fields: { note?: string; fromStage?: string; toStage?: string; movedBy?: string; how?: StageHow } = {},
+  fields: {
+    note?: string
+    fromStage?: string
+    toStage?: string
+    fromKind?: string
+    toKind?: string
+    movedBy?: string
+    how?: StageHow
+  } = {},
 ): TicketEvent | undefined {
   try {
     const t = db
@@ -280,6 +370,8 @@ export function noteBoardEvent(
       note: (fields.note ?? '').slice(0, 500),
       fromStage: fields.fromStage ?? '',
       toStage: fields.toStage ?? '',
+      fromKind: fields.fromKind ?? '',
+      toKind: fields.toKind ?? '',
       movedBy: fields.movedBy ?? '',
       how: fields.how ?? '',
     })
@@ -290,7 +382,12 @@ export function noteBoardEvent(
 }
 
 /** Who moved a ticket between stages and how: the human's or an agent's name, or `board` for its own. */
-export type StageMover = { by: string; how: StageHow }
+export type StageMover = {
+  by: string
+  how: StageHow
+  /** The kind of the stage it left, for a caller that removes the stage before the move is noted. */
+  fromKind?: string
+}
 
 /** The board's own move: a decision card, a resume, a PR's own ticket, a superseded PR ticket. */
 export const BOARD_MOVE: StageMover = { by: 'board', how: 'board' }
@@ -298,13 +395,28 @@ export const BOARD_MOVE: StageMover = { by: 'board', how: 'board' }
 /**
  * A ticket's move between stages (`from` null: it was created), when it moved at all, with who moved it
  * and how. The row stays the board's (`agent` and `by` are `board`), so a move never reads as an agent's
- * word for the lease or the last heard; who moved it is `movedBy`. Answers the event, when written.
+ * word for the lease or the last heard; who moved it is `movedBy`. The stages' kinds are kept with the move
+ * too, so it still says what it was after its stage is renamed or deleted. Answers the event, when written.
  */
-export function noteStageMove(ticketId: number, from: string | null, to: string, mover: StageMover) {
+export function noteStageMove(
+  ticketId: number,
+  from: string | null,
+  to: string,
+  mover: StageMover,
+): TicketEvent | undefined {
   if (from === to) return undefined
+  const t = db
+    .select({ projectId: schema.tickets.projectId })
+    .from(schema.tickets)
+    .where(eq(schema.tickets.id, ticketId))
+    .get()
+  const stages = t ? listStages(t.projectId) : []
+  const kindAt = (key: string | null) => (key ? (stages.find((s) => s.key === key)?.kind ?? '') : '')
   return noteBoardEvent(ticketId, 'stage', {
     fromStage: from ?? '',
     toStage: to,
+    fromKind: mover.fromKind ?? kindAt(from),
+    toKind: kindAt(to),
     movedBy: mover.by.slice(0, 120),
     how: mover.how,
   })
@@ -588,11 +700,26 @@ export const eventBase = {
   agent: Name.optional(),
   note: z.string().max(500).optional(),
 }
+/** The model and effort of a run: fixed on its hand-off or span start, the refusal names the allowed values. */
+const RunModel = z.enum(RUN_REPORT_MODELS, { error: `model must be one of: ${RUN_REPORT_MODELS.join(', ')}` })
+const RunEffort = z.enum(RUN_REPORT_EFFORTS, {
+  error: `effort must be one of: ${RUN_REPORT_EFFORTS.join(', ')}`,
+})
+const runSettings = { model: RunModel.optional(), effort: RunEffort.optional() }
 /** Each agent kind's fields, as the tool of that name and the REST body of that kind take them. */
 export const eventFields = {
-  span_start: { phase: Phase, round: z.number().int().min(1).max(20).optional() },
+  span_start: {
+    phase: Phase,
+    round: z.number().int().min(1).max(20).optional(),
+    runId: z
+      .number()
+      .int()
+      .optional()
+      .describe("the runId of the hand-off that briefed this sub-agent: this span is that run's span"),
+    ...runSettings,
+  },
   span_end: { spanId: z.number().int().optional(), phase: Phase.optional() },
-  handoff: { from: Name.optional(), to: Name },
+  handoff: { from: Name.optional(), to: Name, ...runSettings },
   wait_start: { reason: z.enum(WAIT_REASONS), on: On.optional() },
   wait_end: { waitId: z.number().int().optional() },
   heartbeat: {},
