@@ -26,6 +26,12 @@ test('the ticket page lists the moves with who and how, the send-back with its r
   const card = page.getByRole('region', { name: 'Stage history' })
   await expect(card.getByRole('heading', { name: 'Stage history' })).toBeVisible()
   await expect(card.getByTestId('send-back-count')).toHaveText('Send-backs: 1')
+  // Folded by default: the moves are hidden until the card is opened.
+  const toggle = card.getByRole('button', { name: 'Show more' })
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(card.getByRole('list', { name: 'Moves between stages' })).toHaveCount(0)
+  await toggle.click()
+  await expect(card.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true')
   const rows = card.getByRole('list', { name: 'Moves between stages' }).getByRole('listitem')
   await expect(rows).toHaveCount(6)
   await expect(rows.nth(0)).toContainText('Created in To do')
@@ -54,6 +60,7 @@ test('the ticket page lists the moves with who and how, the send-back with its r
     db.prepare('update tickets set merged_at = ? where id = ?').run('2026-10-02T08:30:00.000Z', t.id),
   )
   await page.reload()
+  await card.getByRole('button', { name: 'Show more' }).click()
   await expect(card.getByTestId('merged-at')).toContainText(/^Merged .*2026/)
 })
 
@@ -64,6 +71,7 @@ test('a ticket with no recorded moves shows an empty history', async ({ page, pr
   inDatabase((db) => db.prepare('delete from ticket_events where ticket_id = ?').run(t.id))
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const card = page.getByRole('region', { name: 'Stage history' })
+  await card.getByRole('button', { name: 'Show more' }).click()
   await expect(card.getByText('No stage moves recorded.')).toBeVisible()
   await expect(card.getByTestId('send-back-count')).toHaveText('Send-backs: 0')
 })
