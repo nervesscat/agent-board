@@ -402,7 +402,29 @@ function worktreeOf(ticket: schema.Ticket): string | null {
     .where(eq(schema.workspaces.ticketId, ticket.id))
     .all()
     .sort((a, b) => Number(b.agent === ticket.assignee) - Number(a.agent === ticket.assignee) || b.id - a.id)
-  return workspaces.find((w) => path.isAbsolute(w.path) && isDirectory(w.path))?.path ?? null
+  // The repo's own checkout is shared by every ticket and is never a ticket's worktree, even when a workspace names it.
+  const repo = ticketRepo(ticket)
+  const checkouts = new Set<string>()
+  if (repo?.repoPath) {
+    checkouts.add(path.resolve(repo.repoPath))
+    try {
+      checkouts.add(fs.realpathSync(repo.repoPath))
+    } catch {
+      // A repo path that is gone has no resolved form to exclude.
+    }
+  }
+  const isCheckout = (p: string) => {
+    if (checkouts.has(path.resolve(p))) return true
+    try {
+      return checkouts.has(fs.realpathSync(p))
+    } catch {
+      return false
+    }
+  }
+  return (
+    workspaces.find((w) => path.isAbsolute(w.path) && isDirectory(w.path) && !isCheckout(w.path))?.path ??
+    null
+  )
 }
 
 /** The folder to run in: the ticket's own worktree that exists, else its repo's checkout. */

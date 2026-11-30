@@ -1589,6 +1589,31 @@ describe('resume templates: the session an answer continues', () => {
     })
   })
 
+  it("a workspace that points at the repo checkout is not the ticket's own worktree", async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Repo checkout workspace', status: 'in_progress', assignee: AGENT, complexity: 'high' },
+      AGENT,
+    )
+    const repoDir = path.join(tmp, 'repo')
+    dbm.db.insert(dbm.schema.workspaces).values({ ticketId: ticket.id, name: 'repo', path: repoDir }).run()
+    const post = ask(ticket.id, 'Which?')
+    const dir = claudeProjectDir(repoDir, process.env, os.homedir())
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, `${SESSION}.jsonl`), `${JSON.stringify({ sessionId: SESSION })}\n`)
+    expect(resume.ticketResume(ticket.id).pending).toBeNull()
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls[0]!.argv!.args).not.toContain('--resume')
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'running',
+      session: '',
+      reason: 'started fresh: no worktree of its own',
+    })
+  })
+
   it('a fallback start that then fails keeps its start note, with the failure after it', async () => {
     stubRunner()
     claudeConfigForTest()
