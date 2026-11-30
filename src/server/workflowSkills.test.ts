@@ -1586,10 +1586,11 @@ describe('questions are asked at the spec step only', () => {
       for (const phrase of forbidden) expect(text, `${name}: ${phrase}`).not.toContain(phrase)
     }
     expect(reviewProcedures['review.md']).toContain('until a round confirms none')
-    expect(reviewProcedures['review.md']).toContain('also ends the cycle')
+    expect(reviewProcedures['review.md']).toContain('ends the cycle, and it is not a survival')
     expect(reviewProcedures['review.md']).toContain(
-      'its only open items are criteria UNVERIFIED for a reason the escalation rules name',
+      'whose only open items are criteria UNVERIFIED for a reason the escalation rules name',
     )
+    expect(reviewProcedures['review.md']).toContain('records its spans with round 20')
   })
 
   it('a late reading is recorded under Readings I chose: the summary and the intent check have the section', () => {

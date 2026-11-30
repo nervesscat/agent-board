@@ -2936,8 +2936,8 @@
     },
     "survival": {
       "light": "inceleyen hiçbir bulguyu yeniden üretemedi ve builder'ın kanıtları her kabul ölçütünü kapsıyor",
-      "standard": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için)",
-      "thoroughIntent": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için) ve turun sonundaki niyet kontrolü örtüşüyor",
+      "standard": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için); hiçbir hatayı doğrulamayan, hiçbir kriteri başarısız kılmayan, merge denetiminde hiçbir türde hatası olmayan (conflict yok, yeni test hatası yok, UNVERIFIED base yok) ve tek açık maddeleri yükseltme kurallarında adı geçen bir nedenle UNVERIFIED olan kriterler olan bir tur, döngüyü bitirir ve bu bir hayatta kalma değildir: karar ve bu kriterler özete girer",
+      "thoroughIntent": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için); hiçbir hatayı doğrulamayan, hiçbir kriteri başarısız kılmayan, merge denetiminde hiçbir türde hatası olmayan (conflict yok, yeni test hatası yok, UNVERIFIED base yok) ve tek açık maddeleri yükseltme kurallarında adı geçen bir nedenle UNVERIFIED olan kriterler olan bir tur, döngüyü bitirir ve bu bir hayatta kalma değildir: karar ve bu kriterler özete girer ve turun sonundaki niyet kontrolü örtüşüyor",
       "maximum": "iki inceleme de geçiyor ({{standard}}) ve uzlaştırma hiçbir bulguyu açık bırakmıyor",
       "maximumIntent": "iki inceleme de geçiyor ({{standard}}), uzlaştırma hiçbir bulguyu açık bırakmıyor ve turun sonundaki niyet kontrolü örtüşüyor"
     },

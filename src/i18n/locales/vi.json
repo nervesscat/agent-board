@@ -2853,8 +2853,8 @@
     },
     "survival": {
       "light": "reviewer không tái hiện được phát hiện nào và bằng chứng của builder bao phủ mọi tiêu chí chấp nhận",
-      "standard": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua)",
-      "thoroughIntent": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua), và kiểm tra intent ở cuối vòng khớp",
+      "standard": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua); một vòng không xác nhận lỗi nào, không làm hỏng tiêu chí nào, không có lỗi nào trong kiểm tra merge (không xung đột, không test mới bị lỗi, không base UNVERIFIED) và các mục còn mở duy nhất là tiêu chí UNVERIFIED vì lý do mà các quy tắc leo thang nêu tên, thì kết thúc chu kỳ, và đây không phải là sống sót: kết luận và các tiêu chí đó được đưa vào bản tóm tắt",
+      "thoroughIntent": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua); một vòng không xác nhận lỗi nào, không làm hỏng tiêu chí nào, không có lỗi nào trong kiểm tra merge (không xung đột, không test mới bị lỗi, không base UNVERIFIED) và các mục còn mở duy nhất là tiêu chí UNVERIFIED vì lý do mà các quy tắc leo thang nêu tên, thì kết thúc chu kỳ, và đây không phải là sống sót: kết luận và các tiêu chí đó được đưa vào bản tóm tắt, và kiểm tra intent ở cuối vòng khớp",
       "maximum": "cả hai lượt review đều đạt ({{standard}}) và bước đối chiếu không để phát hiện nào còn mở",
       "maximumIntent": "cả hai lượt review đều đạt ({{standard}}), bước đối chiếu không để phát hiện nào còn mở và kiểm tra intent ở cuối vòng khớp"
     },
