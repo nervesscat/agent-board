@@ -1548,4 +1548,74 @@ describe('resume templates: the session an answer continues', () => {
     await waiting
     expect(resume.ticketResume(ticket.id).pending).toEqual({ state: 'stopped', session: SESSION })
   })
+
+  it('the pending line names the session the answer resumes, when no later record appears', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Same id')
+    const post = ask(ticket.id, 'Which?')
+    recordSession(SESSION)
+    const shown = resume.ticketResume(ticket.id).pending
+    expect(shown).toEqual({ state: 'stopped', session: SESSION })
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls[0]!.argv!.args).toContain(SESSION)
+    expect(rowsOf(ticket.id)[0]).toMatchObject({ session: (shown as { session: string }).session })
+  })
+
+  it('a ticket with no worktree of its own starts fresh, even with a record in its repo folder', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    // No workspace: the folder the run would use is the repo's checkout, which other sessions share.
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'No worktree', status: 'in_progress', assignee: AGENT, complexity: 'high' },
+      AGENT,
+    )
+    const post = ask(ticket.id, 'Which?')
+    const repoDir = path.join(tmp, 'repo')
+    const dir = claudeProjectDir(repoDir, process.env, os.homedir())
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, `${SESSION}.jsonl`), `${JSON.stringify({ sessionId: SESSION })}\n`)
+    expect(resume.ticketResume(ticket.id).pending).toBeNull()
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls[0]!.cwd).toBe(repoDir)
+    expect(calls[0]!.argv!.args).not.toContain('--resume')
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'running',
+      session: '',
+      reason: 'started fresh: no worktree of its own',
+    })
+  })
+
+  it('a fallback start that then fails keeps its start note, with the failure after it', async () => {
+    stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Fallback fails')
+    const post = ask(ticket.id, 'Which?')
+    dbm.db
+      .update(dbm.schema.updates)
+      .set({ createdAt: new Date(Date.now() - 12 * HOUR_MS).toISOString() })
+      .where(eq(dbm.schema.updates.id, post.id))
+      .run()
+    recordSession(SESSION, SESSION, new Date(Date.now() - 11 * HOUR_MS))
+    resume.setResumeRunner({
+      spawn: () => ({ pid: 4242, exited: Promise.resolve(1) }),
+      killTree: async () => {},
+      alive: () => true,
+      identity: () => null,
+    })
+    features.decide(post.id, 0, '', HUMAN)
+    const row = await until(() => {
+      const r = rowsOf(ticket.id)[0]
+      return r?.state === 'failed' ? r : null
+    })
+    expect(row).toMatchObject({
+      session: '',
+      exitCode: 1,
+      reason: 'started fresh: older than 10 hours; the command exited with code 1',
+    })
+  })
 })

@@ -276,7 +276,10 @@ function pendingOf(ticket: schema.Ticket, project: schema.Project): Pending {
   // A session is resumed only by a template run (a free-text command starts no session).
   const template = project.resumeCommand.trim() ? null : templateOf(project)
   if (ticketHasWaiter(ticket.id) || !template) return null
-  const folder = folderOf(ticket)
+  // Only the ticket's own worktree holds its session (see startResume). The lookup is the one an answer runs, with
+  // the same folder and the same `since`: the id shown is the id that answer resumes, unless a later record
+  // appears in the worktree first (then the next read shows that one, as the answer would).
+  const folder = worktreeOf(ticket)
   if (!folder) return null
   const found = lookupSession(template, { folder, since: Date.parse(card.createdAt) })
   return found.ok ? { state: 'stopped', session: found.id } : null
@@ -377,25 +380,35 @@ function liveAgent(ticketId: number, since: string | null): string | null {
   return post?.author ?? null
 }
 
-/** The folder to run in: the ticket's registered worktree that exists, else its repo's checkout. */
-function folderOf(ticket: schema.Ticket): string | null {
-  const exists = (p: string) => {
-    try {
-      return !!p && fs.statSync(p).isDirectory()
-    } catch {
-      return false
-    }
+const isDirectory = (p: string) => {
+  try {
+    return !!p && fs.statSync(p).isDirectory()
+  } catch {
+    return false
   }
+}
+
+/**
+ * The ticket's own worktree: a registered workspace folder of the ticket that exists on this machine, or null.
+ * The only folder a session is read from: a repo checkout is shared by every ticket and the human, so its newest
+ * record may be none of this ticket's.
+ */
+function worktreeOf(ticket: schema.Ticket): string | null {
   const workspaces = db
     .select()
     .from(schema.workspaces)
     .where(eq(schema.workspaces.ticketId, ticket.id))
     .all()
     .sort((a, b) => Number(b.agent === ticket.assignee) - Number(a.agent === ticket.assignee) || b.id - a.id)
-  const ws = workspaces.find((w) => path.isAbsolute(w.path) && exists(w.path))
-  if (ws) return ws.path
+  return workspaces.find((w) => path.isAbsolute(w.path) && isDirectory(w.path))?.path ?? null
+}
+
+/** The folder to run in: the ticket's own worktree that exists, else its repo's checkout. */
+function folderOf(ticket: schema.Ticket): string | null {
+  const own = worktreeOf(ticket)
+  if (own) return own
   const repo = ticketRepo(ticket)
-  return repo && path.isAbsolute(repo.repoPath) && exists(repo.repoPath) ? repo.repoPath : null
+  return repo && path.isAbsolute(repo.repoPath) && isDirectory(repo.repoPath) ? repo.repoPath : null
 }
 
 /**
@@ -599,14 +612,19 @@ export function startResume(s: Start): schema.TicketResume {
   const cwd = folderOf(ticket)
   if (!cwd) return skipped(s, 'the ticket has no folder on this machine to run the command in')
 
-  // An answer continues the agent's session when the CLI's record of it is readable (src/server/resumeSession.ts);
-  // any other start is fresh. The reason says which, once the process has started.
+  // An answer continues the agent's session when the CLI's record of it is readable (src/server/resumeSession.ts),
+  // and only from the ticket's own worktree; any other start is fresh. The reason says which, from the row's insert
+  // on, so a failure after it keeps it (fail).
   let session: string | null = null
   let freshNote = ''
   if (template && s.trigger === 'answer') {
-    const found = lookupSession(template, { folder: cwd, since: s.since ? Date.parse(s.since) : 0 })
-    if (found.ok) session = found.id
-    else freshNote = `started fresh: ${found.why}`
+    const own = worktreeOf(ticket)
+    if (!own) freshNote = 'started fresh: no worktree of its own'
+    else {
+      const found = lookupSession(template, { folder: own, since: s.since ? Date.parse(s.since) : 0 })
+      if (found.ok) session = found.id
+      else freshNote = `started fresh: ${found.why}`
+    }
   }
   // A template: its model and effort are the asking run's, else the complexity's (src/lib/resumeTemplates.ts).
   const picked = template ? chooseModelEffort(ticket.complexity, askingRunOf(ticket)) : null
@@ -624,6 +642,7 @@ export function startResume(s: Start): schema.TicketResume {
       effort: picked?.effort ?? '',
       choice: picked?.choice ?? '',
       session: session ?? '',
+      reason: session ? `resumed session ${session}` : freshNote,
     })
     .returning()
     .get()
@@ -661,7 +680,6 @@ export function startResume(s: Start): schema.TicketResume {
         pidIdentity: runner.identity(proc.pid),
         startedAt: new Date().toISOString(),
         logPath: logPathOf(row.id),
-        reason: session ? `resumed session ${session}` : freshNote,
       })
       .where(eq(schema.ticketResumes.id, row.id))
       .returning()
@@ -762,8 +780,21 @@ function end(rowId: number, code: number | null | undefined, why: string | null)
   )
 }
 
-/** A failed resume: the row, a reply under the card, the ticket back to blocked, a notice for the human. */
-function fail(rowId: number, reason: string, code: number | null): schema.TicketResume {
+/** The start notes a row keeps when it fails: the session it resumed, or why it started fresh. */
+const START_NOTE = /^(started fresh|resumed session)/
+
+/**
+ * A failed resume: the row, a reply under the card, the ticket back to blocked, a notice for the human. A row whose
+ * start note says what it resumed or why it started fresh keeps that note, with the failure after it.
+ */
+function fail(rowId: number, cause: string, code: number | null): schema.TicketResume {
+  const start =
+    db
+      .select({ reason: schema.ticketResumes.reason })
+      .from(schema.ticketResumes)
+      .where(eq(schema.ticketResumes.id, rowId))
+      .get()?.reason ?? ''
+  const reason = START_NOTE.test(start) ? `${start}; ${cause}` : cause
   const row = db
     .update(schema.ticketResumes)
     .set({ state: 'failed', exitCode: code, reason, endedAt: new Date().toISOString() })
