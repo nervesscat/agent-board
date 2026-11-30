@@ -587,6 +587,41 @@ describe('quarantine threshold', () => {
     expect(fs.readFileSync(quarantinePath, 'utf8')).toBe('[]\n')
   })
 
+  it('skips a candidate whose grep text a tagged test of its file also matches, and writes nothing', () => {
+    const dir = threeRunsOf([{ file: 'e2e/alpha.spec.ts', title: 'Plain' }])
+    const repo = fakeRepo([])
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const listTests = () => treeOf({ specs: ['Plain', 'Plain @slow'] })
+    const dry = run(['quarantine', '--from', dir], { repoRoot: repo, quarantinePath, listTests })
+    expect(dry.code).toBe(0)
+    expect(dry.out).toMatch(
+      /not added: e2e\/alpha\.spec\.ts: Plain \(ambiguous with another test in the file\)/,
+    )
+    expect(dry.out).not.toMatch(/would add/)
+    const { code } = run(['quarantine', '--from', dir, '--write'], {
+      repoRoot: repo,
+      quarantinePath,
+      listTests,
+    })
+    expect(code).toBe(0)
+    expect(fs.readFileSync(quarantinePath, 'utf8')).toBe('[]\n')
+  })
+
+  it('still writes a candidate whose title a tagged test does not share the prefix of', () => {
+    const dir = threeRunsOf([{ file: 'e2e/alpha.spec.ts', title: 'Plain' }])
+    const repo = fakeRepo([])
+    const quarantinePath = path.join(repo, 'e2e', 'quarantine.json')
+    const listTests = () => treeOf({ specs: ['Plain', 'Plainer @slow'] })
+    const { code, out } = run(['quarantine', '--from', dir, '--write'], {
+      repoRoot: repo,
+      quarantinePath,
+      listTests,
+    })
+    expect(code).toBe(0)
+    expect(out).toMatch(/added: e2e\/alpha\.spec\.ts: Plain/)
+    expect(JSON.parse(fs.readFileSync(quarantinePath, 'utf8')).map((e) => e.title)).toEqual(['Plain'])
+  })
+
   it('skips a candidate with a describe title that contains the separator, with a line', () => {
     const dir = threeRunsOf([{ file: 'e2e/alpha.spec.ts', title: 'A › B › X' }])
     const repo = fakeRepo([])

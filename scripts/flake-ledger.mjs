@@ -109,7 +109,8 @@ export function listedTests(listing) {
 /**
  * Why a candidate cannot be quarantined, or null when it can. It must name exactly one listed test of its file
  * (its segments joined with ' › ' give its title), no segment of that test may contain ' › ', and no other test
- * of the file may have the same grep text (the segments joined with spaces).
+ * of the file may match its grep text: the segments joined with spaces, then any number of tags (' @x'), the
+ * same match the config's quarantine grep makes.
  */
 export function skipReason(row, tests) {
   const inFile = tests.filter((t) => t.file === row.file)
@@ -120,7 +121,8 @@ export function skipReason(row, tests) {
   if (test.segments.some((s) => s.includes(SEPARATOR)))
     return "a title segment contains ' › ' and cannot be quarantined: rename the test"
   const text = test.segments.join(' ')
-  if (inFile.some((t) => t !== test && t.segments.join(' ') === text))
+  const grepOfText = new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?: @\\S+)*$`)
+  if (inFile.some((t) => t !== test && grepOfText.test(t.segments.join(' '))))
     return 'ambiguous with another test in the file'
   return null
 }

@@ -57,7 +57,9 @@ cannot be quarantined on its own: an entry for one also covers the other, so ren
 test title that contains " › " (with spaces) cannot be quarantined either: rename it.
 
 An entry's title also matches a test whose literal title is the entry's title followed by a tag (such as
-"H @tag"), because Playwright's grep text puts tags after the title; rename one of them before quarantining it.
+"H @tag"), because Playwright's grep text puts tags after the title. `quarantine` skips such a candidate with a
+line and writes nothing for it; rename one of the two tests. A list edited by hand is not checked for this, so
+rename one of them before adding such an entry by hand.
 
 ```
 node scripts/flake-ledger.mjs quarantine            # dry run: names the tests it would add
