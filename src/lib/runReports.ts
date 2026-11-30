@@ -25,6 +25,27 @@ export const RUN_REPORT_AGENTS = [
 ] as const
 export type RunReportAgent = (typeof RUN_REPORT_AGENTS)[number]
 
+/**
+ * The counts each default agent reports, by key: the same keys are required and allowed, and a report
+ * with another key, or without one of these, is refused. A project agent's report keeps counts of its own.
+ */
+export const RUN_REPORT_COUNTS: Record<RunReportAgent, readonly string[]> = {
+  spec: ['criteria', 'questions'],
+  builder: ['criteria', 'findingsFixed', 'tests'],
+  env: ['services', 'failures'],
+  verify: ['criteria', 'passed', 'failed', 'unverified'],
+  hunt: ['candidates', 'dropped', 'kept'],
+  refute: ['candidates', 'confirmed', 'plausible', 'refuted', 'major', 'medium', 'minor'],
+  merge: ['conflicts', 'testsRun', 'newFailures'],
+  intent: ['asks', 'doneAsAsked', 'doneDifferently', 'notDone'],
+  runner: ['phases', 'findings', 'rounds'],
+}
+
+/** The model a run can be set to on its hand-off or span start: the names the review skills pass for `model=`. */
+export const RUN_REPORT_MODELS = ['opus', 'sonnet', 'haiku'] as const
+/** The thinking effort a run can be set to: a hand-off records the level it resolved to, never `auto`. */
+export const RUN_REPORT_EFFORTS = ['low', 'medium', 'high'] as const
+
 /** A step of the agent's prescribed procedure: whether it was done, and what happened ('' when none). */
 export type RunReportStep = { name: string; done: boolean; note: string }
 
@@ -39,8 +60,9 @@ export type RunReportTime = {
 export const RUN_REPORT_TIME_KEYS = ['readingMs', 'runningMs', 'waitingMs', 'writingMs', 'otherMs'] as const
 
 /**
- * How a run's duration was obtained: measured on the work timeline, the agent's own estimate, or
- * neither (a report with no timing says nothing about how long the run took).
+ * How a run's duration was obtained: measured on the work timeline, or unknown (a report without a run
+ * keeps the agent's own figure only as reportedDurationMs, never as the duration). `self` is the source
+ * rows written before `unknown` carry: the agent's own figure, which new reports never store.
  */
 export type RunReportDurationSource = 'measured' | 'self' | 'unknown'
 
@@ -107,6 +129,14 @@ export const runReportSectionLabel = (key: string, t: TFunction = shared.t): str
     .replace(/[-_]/g, ' ')
     .replace(/^./, (c) => c.toUpperCase())
 
+/** The label of a run's duration: measured, self-reported (legacy rows only), or plain. */
+export const runReportDurationLabel = (source: RunReportDurationSource, t: TFunction = shared.t): string =>
+  source === 'measured'
+    ? t('runReport.durationMeasured')
+    : source === 'self'
+      ? t('runReport.durationSelf')
+      : t('runReport.duration')
+
 /** The sections a report of this agent should carry: the common ones, then its own. */
 export function sectionsForAgent(agent: string): string[] {
   const kind = agent.trim().toLowerCase().split('/').at(-1) ?? ''
@@ -125,8 +155,11 @@ export interface RunReport {
   round: number | null
   branch: string
   headSha: string
+  /** The model and the effort of the run, as its hand-off or span start set them ('' when none did). */
   model: string
   effort: string
+  /** The run it reports on: the id of its span start or hand-off, null when it was written without one. */
+  runRef: number | null
   /** The agent that briefed it ('' when unknown). */
   briefedBy: string
   startedAt: string | null
@@ -136,12 +169,17 @@ export interface RunReport {
   durationSource: RunReportDurationSource
   /** The agent's own estimate, kept beside the measured duration (null when it gave none). */
   reportedDurationMs: number | null
+  /** The review cycle the run belongs to: 1 until the ticket is sent back, then 2, and so on (null before cycles). */
+  reviewCycle: number | null
   time: RunReportTime
-  /** The agent's own rating 1–5 of the run's difficulty and of its confidence in the result. */
+  /** The agent's own rating 1–5 of the run's difficulty. */
   difficulty: number | null
+  /** Written before `unverified` replaced it: null on a report written since. */
   confidence: number | null
   steps: RunReportStep[]
   counts: Record<string, number>
+  /** What the run could not check, one string each (null on a report written before this field). */
+  unverified: string[] | null
   sections: Record<string, string>
   author: string
   createdAt: string
@@ -150,4 +188,27 @@ export interface RunReport {
 /** A report in a list, with the ticket it is on (the project's list reads across tickets). */
 export interface RunReportRow extends RunReport {
   ticketTitle: string
+}
+
+/** A name as it is compared: the last segment of a sub-identity (`orch/hunt-1` is `hunt-1`), lowercased. */
+export const runNameSegment = (name: string) => name.trim().toLowerCase().split('/').at(-1) ?? ''
+
+/**
+ * The kind of run a name stands for: a known agent (`hunt`) or that agent's numbered worker (`hunt-1`).
+ * A known name wins before the number is stripped, so a project agent actually named `hunt-1` is not
+ * folded into `hunt`. A hunt may also carry a word (`hunt-security`, `hunt-security-2`), and Light's one
+ * reviewer (`reviewer`) is a hunt; `huntress` or a bare `hunt-` is neither. The one exception to the
+ * known-name rule is `reviewer` itself: even where the project has an agent of that name it counts as
+ * `hunt`, for the review phases and for its run report alike, so one span or report named `reviewer` and
+ * one named `hunt` (the hunt template's name) each clear both flags of Light's one review run.
+ */
+export function runKindOf(name: string, known: Set<string>) {
+  const seg = runNameSegment(name)
+  if (!seg) return null
+  if (seg === 'reviewer' && known.has('hunt')) return 'hunt'
+  if (known.has(seg)) return seg
+  const base = seg.replace(/-\d+$/, '')
+  if (base !== seg && known.has(base)) return base
+  if (known.has('hunt') && (seg === 'reviewer' || /^hunt-[a-z][a-z0-9_]*(-\d+)?$/.test(seg))) return 'hunt'
+  return null
 }

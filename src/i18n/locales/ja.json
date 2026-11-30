@@ -1422,7 +1422,6 @@
     "durationSelf": "所要時間(自己申告)",
     "ownEstimate": "自己見積もり",
     "difficulty": "難易度",
-    "confidence": "確信度",
     "started": "開始",
     "ended": "終了",
     "time": {
@@ -1437,7 +1436,8 @@
     "dialogTitleEmpty": "実行レポート",
     "round": "第{{round}}回",
     "difficultyShort": "難易度 {{n}}/5",
-    "confidenceShort": "確信度 {{n}}/5"
+    "cycle": "サイクル {{cycle}}",
+    "unverified": "未検証"
   },
   "projectAgents": {
     "title": "チーム",
@@ -2923,7 +2923,6 @@
       "round": "ラウンド",
       "time": "期間",
       "difficulty": "難易度",
-      "confidence": "確信度",
       "duration": "所要時間",
       "sortBy": "並べ替え"
     },
@@ -2952,8 +2951,7 @@
       "newest": "新しい順",
       "oldest": "古い順",
       "longest": "長い順",
-      "difficulty": "難易度が高い順",
-      "confidence": "確信度が高い順"
+      "difficulty": "難易度が高い順"
     }
   },
   "stageHistory": {

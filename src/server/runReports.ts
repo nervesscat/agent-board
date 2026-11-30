@@ -1,4 +1,6 @@
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { execFileSync } from 'node:child_process'
+
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db, schema } from '#/db'
@@ -6,12 +8,17 @@ import { hasGitSide } from '#/lib/kinds'
 import { REVIEW_ROUND_RECORDS, reviewPhaseRuns } from '#/lib/workflow'
 import {
   RUN_REPORT_AGENTS,
+  RUN_REPORT_COUNTS,
   RUN_REPORT_TIME_KEYS,
   type RunReport,
+  type RunReportAgent,
   type RunReportRow,
   type RunReportStep,
   type RunReportTime,
+  runKindOf,
+  runNameSegment,
 } from '#/lib/runReports'
+import type { TimelineSpan } from '#/lib/workTimeline'
 import { HttpError, notFound } from './http'
 import { listAgents } from './projectAgents'
 import { getProject } from './projects'
@@ -24,10 +31,15 @@ import { ticketTimeline } from './workTimeline'
  * ship under src/server/skill/review/run-reports). One row per run, so a ticket with three rounds has
  * three hunt reports, each with its round.
  *
- * The duration is the work timeline's measured span when one covers the run (agent and round, matched
- * by the report's own times when it gives them), and the agent's own estimate kept beside it; without a
- * span the estimate stands and says so, and a report that gives no time at all says the duration is
- * unknown rather than claiming zero. Writes are quiet: no activity row, as for the timeline itself.
+ * A run is the span start or the hand-off the board recorded for it (its `runId`, answered when the
+ * event is recorded, with the time the board measured). A span started with its hand-off's runId is that
+ * hand-off's run, keyed by the hand-off's id; nothing else links a span to a hand-off. The report takes its
+ * agent, round, model and effort from that run, and its start and end from the run's span when one covers it
+ * (else the hand-off's own time, to the write). Without a `runId` the duration is unknown (`durationMs` 0): the report keeps its
+ * own estimate only as `reportedDurationMs`, and no start or end. Each report carries the review cycle its run
+ * started in: a send-back and a later re-entry into review start the next cycle, and the round count
+ * restarts with it. Counts are checked against the agent's schema; the prose goes in named sections.
+ * Writes are quiet: no activity row, as for the timeline itself.
  */
 
 const clean = (s: string | undefined) => s?.trim() ?? ''
@@ -42,89 +54,86 @@ function scopedTicket(projectId: number, ticketId: number) {
   return t
 }
 
-/** A name as it is compared: the last segment of a sub-identity (`orch/hunt-1` is `hunt-1`), lowercased. */
-const segment = (name: string) => name.trim().toLowerCase().split('/').at(-1) ?? ''
-
-/**
- * The kind of run a name stands for: a known agent (`hunt`) or that agent's numbered worker (`hunt-1`).
- * A known name wins before the number is stripped, so a project agent actually named `hunt-1` is not
- * folded into `hunt`. A hunt may also carry a word (`hunt-security`, `hunt-security-2`), and Light's one
- * reviewer (`reviewer`) is a hunt; `huntress` or a bare `hunt-` is neither. The one exception to the
- * known-name rule is `reviewer` itself: even where the project has an agent of that name it counts as
- * `hunt`, for the review phases and for its run report alike, so one span or report named `reviewer` and
- * one named `hunt` (the hunt template's name) each clear both flags of Light's one review run.
- */
-function runKindOf(name: string, known: Set<string>) {
-  const seg = segment(name)
-  if (!seg) return null
-  if (seg === 'reviewer' && known.has('hunt')) return 'hunt'
-  if (known.has(seg)) return seg
-  const base = seg.replace(/-\d+$/, '')
-  if (base !== seg && known.has(base)) return base
-  if (known.has('hunt') && (seg === 'reviewer' || /^hunt-[a-z][a-z0-9_]*(-\d+)?$/.test(seg))) return 'hunt'
-  return null
-}
-
 /** The run kinds a ticket's timeline can name: the default subagents and the project's own agents. */
 function knownKinds(projectId: number) {
   return new Set<string>([...RUN_REPORT_AGENTS, ...listAgents(projectId).map((a) => a.name.toLowerCase())])
 }
 
+/** The events of a ticket in time order, the same way the timeline reads them. */
+const byTime = (a: { at: string; id: number }, b: { at: string; id: number }) =>
+  a.at.localeCompare(b.at) || a.id - b.id
+
 /**
- * The closed span that measured a run of `agent` in `round`, if the work timeline has one: the one the
- * report's own times overlap most (two runs of one agent in one round each find their own), else the
- * latest. With no times from the report, the latest is all there is. With times that overlap no span,
- * or two spans at least as well, there is no telling which run they belong to, so nothing is measured
- * and the report's own estimate stands.
+ * The review cycle a moment of a ticket falls in, as a function of its time. A cycle starts when the ticket
+ * re-enters review work after a send-back: a move out of a review or approved stage to an open, active, done or
+ * cancelled stage, or out of a blocked pause that began in review or approved to one of those, then a later move
+ * into a review stage or the start of a review phase's span. A move to a blocked stage is a pause, not a send-back,
+ * so it keeps the cycle. The first cycle is 1; each re-entry adds one.
  */
-function measuredRun(
-  ticketId: number,
-  agent: string,
-  round: number | null,
-  own: { start: number | null; end: number | null } = { start: null, end: null },
-) {
-  const t = db.select().from(schema.tickets).where(eq(schema.tickets.id, ticketId)).get()
-  if (!t) return null
-  const known = knownKinds(t.projectId)
-  const kind = runKindOf(agent, known) ?? segment(agent)
-  const spans = ticketTimeline(ticketId)
-    .timeline.spans.filter(
-      (s) => !s.open && !s.autoClosed && (s.round ?? null) === round && runKindOf(s.agent, known) === kind,
-    )
-    .sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id)
-  if (!spans.length) return null
-  let chosen = spans.at(-1)!
-  if (own.start !== null || own.end !== null) {
-    const from = own.start ?? own.end!
-    const to = own.end ?? own.start!
-    let best: (typeof spans)[number] | null = null
-    let bestOverlap = 0
-    let tied = false
-    for (const span of spans) {
-      const spanStart = Date.parse(span.start)
-      const spanEnd = Date.parse(span.end)
-      // One known time is a moment: it overlaps the span it falls in.
-      const overlap =
-        from === to
-          ? from >= spanStart && from <= spanEnd
-            ? 1
-            : 0
-          : Math.min(to, spanEnd) - Math.max(from, spanStart)
-      if (overlap <= 0) continue
-      if (overlap > bestOverlap) {
-        best = span
-        bestOverlap = overlap
-        tied = false
-      } else if (overlap === bestOverlap) tied = true
+function reviewCycleOf(ticket: schema.Ticket, events: schema.TicketEvent[]): (at: string) => number {
+  const stages = listStages(ticket.projectId)
+  // A move keeps the kinds its stages had when it was made; a stage deleted since has no kind now. A move
+  // written before the kinds were kept ('') falls back to the stage's kind in the project's stages.
+  const kindOfMove = (key: string, kind: string) => kind || (stages.find((s) => s.key === key)?.kind ?? '')
+  const phases = new Set<string>(reviewPhaseRuns(ticketWorkflow(ticket)).map((p) => p.phase))
+  const known = knownKinds(ticket.projectId)
+  const reentries: string[] = []
+  let sentBack = false
+  // The kind of the stage a ticket was in before its current blocked pause, so a move out of the pause is judged by it.
+  let pausedFromKind = ''
+  for (const e of [...events].sort(byTime)) {
+    if (e.kind === 'stage') {
+      const fromKind = kindOfMove(e.fromStage, e.fromKind)
+      const toKind = kindOfMove(e.toStage, e.toKind)
+      if (toKind === 'blocked') {
+        if (fromKind !== 'blocked') pausedFromKind = fromKind
+        // A pause (a move to blocked) is not a send-back: it keeps the cycle, and a send-back still pending.
+        continue
+      }
+      // Leaving review, directly or from a pause that began in review, sends the ticket back to work.
+      const leftReview = ['review', 'approved'].includes(fromKind === 'blocked' ? pausedFromKind : fromKind)
+      if (leftReview && ['open', 'active', 'done', 'cancelled'].includes(toKind ?? '')) sentBack = true
+      else if (toKind === 'review' && sentBack) {
+        reentries.push(e.at)
+        sentBack = false
+      }
+    } else if (e.kind === 'span_start' && sentBack && phases.has(runKindOf(e.agent, known) ?? '')) {
+      reentries.push(e.at)
+      sentBack = false
     }
-    if (!best || tied) return null
-    chosen = best
   }
-  return {
-    start: chosen.start,
-    end: chosen.end,
-    durationMs: Math.max(0, Date.parse(chosen.end) - Date.parse(chosen.start)),
-  }
+  return (at) => 1 + reentries.filter((r) => r <= at).length
+}
+
+/**
+ * The run key of each span start and hand-off, by its id. A span started with a hand-off's runId (its `refId`)
+ * is that hand-off's run, so both carry the hand-off's id; every other span or hand-off is its own run. A run
+ * has one key, so one report.
+ */
+function runKeyOf(events: schema.TicketEvent[]): (id: number) => number {
+  const linked = new Map<number, number>()
+  for (const e of events) if (e.kind === 'span_start' && e.refId !== null) linked.set(e.id, e.refId)
+  return (id) => linked.get(id) ?? id
+}
+
+/**
+ * The reports that count, one per run: of the reports that name the same run (by its key), the first
+ * written. A report with no runRef names no run and counts on its own.
+ */
+function countedReports<T extends { id: number; runRef: number | null; createdAt: string }>(
+  rows: T[],
+  keyOf: (id: number) => number,
+): T[] {
+  const seen = new Set<number>()
+  return [...rows]
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id)
+    .filter((r) => {
+      if (r.runRef === null) return true
+      const key = keyOf(r.runRef)
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
 }
 
 // --- what the MCP tools and the REST body take ---
@@ -140,7 +149,6 @@ const Moment = z
   .max(40)
   .refine((v) => !Number.isNaN(Date.parse(v)), 'an ISO time, such as 2026-11-12T09:30:00Z')
 const Rating = z.number().int().min(1).max(5)
-
 /** Where the run's time went; the fields left out count as 0. */
 export const RunReportTimeInput = z.object({
   readingMs: Millis.optional().describe('reading the spec, the code, the diff'),
@@ -158,6 +166,13 @@ const StepInput = z.object({
 
 /** The fields of a report, apart from the project and ticket it is scoped to. */
 export const runReportFields = {
+  runId: z
+    .number()
+    .int()
+    .optional()
+    .describe(
+      'the runId the board answered when the run was recorded: the span start you began (its answer gives the hand-off’s runId when the span was started with one, else the span start’s own) or the hand-off that briefed you. The report takes its agent, round, model, effort and start and end from that run, and a run has one report',
+    ),
   agent: z
     .string()
     .trim()
@@ -173,20 +188,39 @@ export const runReportFields = {
     .max(20)
     .nullable()
     .optional()
-    .describe('the review round the run belongs to; null or left out outside a review'),
+    .describe(
+      "the review round the run belongs to; null or left out outside a review. A run's own round wins (its span's); with none, this one is the run's",
+    ),
   branch: z.string().max(300).optional().describe('the branch the run worked'),
-  headSha: z.string().max(64).optional().describe('the commit the run worked at'),
-  model: z.string().max(120).optional().describe('the model the run used'),
-  effort: z.string().max(40).optional().describe('the thinking effort the run used: low, medium or high'),
+  headSha: z
+    .string()
+    .max(64)
+    .optional()
+    .describe("the commit the run worked at: a full SHA, or a short one that resolves in the ticket's repo"),
   briefedBy: z.string().max(80).optional().describe('the orchestrator or agent that briefed this run'),
-  startedAt: Moment.optional().describe('when the run began'),
-  endedAt: Moment.optional().describe('when the run ended'),
+  startedAt: Moment.optional().describe(
+    "your own account of when the run began: never stored as the run's start (the span's or the hand-off's); checked for order against endedAt, and used only for reportedDurationMs when durationMs is not given",
+  ),
+  endedAt: Moment.optional().describe(
+    "your own account of when the run ended: never stored as the run's end (the span's or the hand-off's); checked for order against startedAt, and used only for reportedDurationMs when durationMs is not given",
+  ),
   durationMs: Millis.optional().describe(
-    "your own estimate of the run's duration; the work timeline's measured span replaces it when one covers the run, and yours is kept as reportedDurationMs",
+    "your own estimate of the run's duration, kept as reportedDurationMs; without a runId the duration stays unknown",
   ),
   time: RunReportTimeInput.optional().describe('where the time went, in milliseconds'),
   difficulty: Rating.nullable().optional().describe('how hard the run was for you, 1 (easy) to 5 (hard)'),
-  confidence: Rating.nullable().optional().describe('your confidence in your own result, 1 to 5'),
+  // Replaced by `unverified`: the key is refused rather than silently dropped.
+  confidence: z
+    .unknown()
+    .refine((v) => v === undefined, {
+      message: 'confidence is no longer stored: list what the run could not check in unverified instead',
+    })
+    .optional(),
+  unverified: z
+    .array(z.string().trim().min(1).max(300))
+    .max(20)
+    .optional()
+    .describe('what the run could not check, one short sentence each (up to 20)'),
   steps: z
     .array(StepInput)
     .max(60)
@@ -196,7 +230,9 @@ export const runReportFields = {
     .record(z.string().max(60), z.number().int())
     .refine((counts) => Object.keys(counts).length <= 40, 'at most 40 counts')
     .optional()
-    .describe('the numbers the run produced, so they can be added up'),
+    .describe(
+      'the numbers the run produced: the keys your agent template names, no others for a default agent',
+    ),
   sections: z
     .record(z.string().trim().min(1).max(60), z.string().max(20_000))
     .refine((sections) => Object.keys(sections).length <= 40, 'at most 40 sections')
@@ -212,9 +248,162 @@ export const RunReportBody = z.object({
   ...runReportFields,
 })
 
-/** The run report's measured or self-reported duration and where each part went, filled to every key. */
+/** Where each part of the run's time went, filled to every key. */
 function fullTime(time: z.infer<typeof RunReportTimeInput> | undefined): RunReportTime {
   return Object.fromEntries(RUN_REPORT_TIME_KEYS.map((k) => [k, time?.[k] ?? 0])) as RunReportTime
+}
+
+const SHA = /^[0-9a-f]{40}$/
+const SHORT_SHA = /^[0-9a-f]{4,39}$/
+
+/**
+ * The full SHA a report's headSha stands for. A short one resolves in the ticket's one repo (its repos
+ * entry; the project's, when the ticket has none); an unknown one, one that matches more than one commit,
+ * or a short one with no single repo to look in is refused and nothing is written.
+ */
+function resolvedHeadSha(ticket: schema.Ticket, raw: string | undefined): string {
+  const sha = clean(raw).toLowerCase()
+  if (!sha || SHA.test(sha)) return sha
+  if (!SHORT_SHA.test(sha))
+    throw new HttpError(
+      400,
+      'headSha is a commit: its full 40-character SHA, or 4 to 39 hex characters of it',
+    )
+  const onTicket = db
+    .select({ repoPath: schema.repos.repoPath, name: schema.repos.name })
+    .from(schema.ticketRepos)
+    .innerJoin(schema.repos, eq(schema.ticketRepos.repoId, schema.repos.id))
+    .where(eq(schema.ticketRepos.ticketId, ticket.id))
+    .all()
+  // A ticket with no repo entry is of the repo it names, else of the project's one repo.
+  const repos = onTicket.length
+    ? onTicket
+    : db
+        .select({ repoPath: schema.repos.repoPath, name: schema.repos.name })
+        .from(schema.repos)
+        .where(
+          ticket.repoId ? eq(schema.repos.id, ticket.repoId) : eq(schema.repos.projectId, ticket.projectId),
+        )
+        .all()
+  if (repos.length !== 1)
+    throw new HttpError(
+      400,
+      `headSha ${sha} is short, and the ticket does not have one repo to look it up in: give the full 40-character SHA`,
+    )
+  const [repo] = repos
+  // `rev-parse <name>` reads a ref of that name first, so a branch named like the prefix would stand for its own
+  // tip. The objects with the prefix are listed instead (`--disambiguate` reads no refs), and only a commit among
+  // them counts; several commits, or none, refuse the prefix.
+  const git = (...args: string[]) =>
+    execFileSync('git', ['-C', repo!.repoPath, ...args], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 10_000,
+    }).trim()
+  let full = ''
+  try {
+    const commits = git('rev-parse', `--disambiguate=${sha}`)
+      .split('\n')
+      .filter((o) => SHA.test(o) && git('cat-file', '-t', o) === 'commit')
+    full = commits.length === 1 ? commits[0]! : ''
+  } catch {
+    full = ''
+  }
+  if (!SHA.test(full))
+    throw new HttpError(
+      400,
+      `headSha ${sha} is not one commit of ${repo!.name}: it is unknown or matches several; give more of it`,
+    )
+  return full
+}
+
+/**
+ * The counts a report carries, checked against its agent's schema when the agent is a default one: every
+ * key must be one the schema names, and every one it names must be there (the schema's required and
+ * allowed keys are the same). A project agent's own counts pass as they are.
+ */
+function checkedCounts(agent: string, known: Set<string>, counts: Record<string, number>) {
+  const kind = runKindOf(agent, known)
+  if (!kind || !(RUN_REPORT_AGENTS as readonly string[]).includes(kind)) return counts
+  const keys = RUN_REPORT_COUNTS[kind as RunReportAgent]
+  const unknown = Object.keys(counts).filter((k) => !keys.includes(k))
+  if (unknown.length)
+    throw new HttpError(
+      400,
+      `counts of ${kind} have no ${unknown.join(', ')}: its counts are ${keys.join(', ')}`,
+    )
+  const missing = keys.filter((k) => !(k in counts))
+  if (missing.length)
+    throw new HttpError(
+      400,
+      `counts of ${kind} need ${missing.join(', ')}: its counts are ${keys.join(', ')}`,
+    )
+  return counts
+}
+
+/** One event of a ticket's timeline by its id. */
+const eventOf = (id: number) =>
+  db.select().from(schema.ticketEvents).where(eq(schema.ticketEvents.id, id)).get()
+
+/**
+ * The run a report names, checked against the ticket and the agent: its times, round, model and effort. Its
+ * `id` is the run's key, and `ids` every id that names it (the hand-off that briefed it and its span).
+ */
+function runOf(
+  ticket: schema.Ticket,
+  runId: number,
+  agent: string,
+  known: Set<string>,
+  events: schema.TicketEvent[],
+  timeline: { spans: TimelineSpan[] },
+  cycleOf: (at: string) => number,
+  now: string,
+  inputRound: number | null,
+) {
+  const ev = eventOf(runId)
+  if (!ev) throw notFound('run')
+  if (ev.ticketId !== ticket.id) throw new HttpError(403, `run ${runId} is not a run of #${ticket.id}`)
+  if (ev.kind !== 'span_start' && ev.kind !== 'handoff')
+    throw new HttpError(400, `run ${runId} is not a run: a span start or a hand-off is one`)
+  // A run's span and hand-off: the span start itself, or the hand-off it was started with, and the span
+  // started with a hand-off. The run's key is the hand-off's id when there is one.
+  const spanEv =
+    ev.kind === 'span_start' ? ev : events.find((e) => e.kind === 'span_start' && e.refId === ev.id)
+  const handEv =
+    ev.kind === 'handoff'
+      ? ev
+      : ev.refId === null
+        ? undefined
+        : events.find((e) => e.kind === 'handoff' && e.id === ev.refId)
+  // The run's subject is the agent its hand-off named, else its span's agent (a span started with a hand-off is
+  // that hand-off's run, whichever agent the span names).
+  const subject = handEv ? handEv.toAgent : ev.agent
+  const kind = runKindOf(subject, known) ?? runNameSegment(subject)
+  if (kind !== (runKindOf(agent, known) ?? runNameSegment(agent)))
+    throw new HttpError(400, `run ${runId} is a run of ${subject}, not of ${agent}`)
+  const keyOf = runKeyOf(events)
+  const span = spanEv ? timeline.spans.find((s) => s.id === spanEv.id) : undefined
+  const start = span?.start ?? handEv?.at ?? ev.at
+  // A span still open at the write has no end yet: the run keeps its start, with no end and no measured duration
+  // until the span ends, which fills in its reports' end (endRunReports in workTimeline.ts). A span the lease
+  // closed at the ticket's last signal (autoClosed) is not the agent's end either: its close is the last signal,
+  // so the run keeps its start and its own estimate (reportedDurationMs) with no measured end.
+  const open = span?.open === true || span?.autoClosed === true
+  const end = open ? null : span ? span.end : now
+  const ids = [...new Set([keyOf(ev.id), spanEv?.id, handEv?.id].filter((x): x is number => x !== undefined))]
+  return {
+    id: keyOf(ev.id),
+    ids,
+    agent: subject,
+    round: span?.round ?? inputRound,
+    startedAt: start,
+    endedAt: end,
+    durationMs: end === null ? 0 : Math.max(0, Date.parse(end) - Date.parse(start)),
+    measured: end !== null,
+    model: spanEv?.model || handEv?.model || '',
+    effort: spanEv?.effort || handEv?.effort || '',
+    cycle: cycleOf(start),
+  }
 }
 
 /** Store one run report and answer it as it reads back. */
@@ -224,38 +413,62 @@ export function writeReport(
   actor: string,
 ): RunReport {
   const t = scopedTicket(projectId, input.ticketId)
+  const known = knownKinds(projectId)
   const agent = clean(input.agent)
-  const round = input.round ?? null
   const ownStart = input.startedAt ? Date.parse(input.startedAt) : null
   const ownEnd = input.endedAt ? Date.parse(input.endedAt) : null
-  // A run cannot end before it starts: storing that would read as a measured-looking 0-minute run.
-  if (ownStart !== null && ownEnd !== null && ownEnd < ownStart)
+  // Without a runId the agent's own start and end are dropped, so they are not checked: they only give the
+  // reported duration when they are in order. With a runId they replace the run's times, and a run cannot end
+  // before it starts: storing that would read as a measured-looking 0-minute run.
+  const inOrder = ownStart === null || ownEnd === null || ownEnd >= ownStart
+  if (input.runId !== undefined && !inOrder)
     throw new HttpError(400, "endedAt is before startedAt: give the run's start and end in order")
-  const measured = measuredRun(t.id, agent, round, { start: ownStart, end: ownEnd })
-  const own =
-    input.durationMs ?? (ownStart !== null && ownEnd !== null ? Math.max(0, ownEnd - ownStart) : null)
+  const counts = checkedCounts(agent, known, input.counts ?? {})
+  const headSha = resolvedHeadSha(t, input.headSha)
+  const own = input.durationMs ?? (ownStart !== null && ownEnd !== null && inOrder ? ownEnd - ownStart : null)
+  const now = new Date().toISOString()
+  const { events, timeline } = ticketTimeline(t.id)
+  const cycleOf = reviewCycleOf(t, events)
+  const run =
+    input.runId === undefined
+      ? null
+      : runOf(t, input.runId, agent, known, events, timeline, cycleOf, now, input.round ?? null)
+  // A run has one report: a second one for the same run is refused, whichever of its ids it names, and the run
+  // stays flagged until its own report lands.
+  const prior = run
+    ? db
+        .select({ id: schema.runReports.id })
+        .from(schema.runReports)
+        .where(inArray(schema.runReports.runRef, run.ids))
+        .get()
+    : undefined
+  if (run && prior)
+    throw new HttpError(400, `run ${run.id} already has a report (report ${prior.id}): a run has one report`)
   const row = db
     .insert(schema.runReports)
     .values({
       projectId,
       ticketId: t.id,
-      agent,
-      round,
+      agent: run?.agent ?? agent,
+      round: run ? run.round : (input.round ?? null),
       branch: clean(input.branch),
-      headSha: clean(input.headSha),
-      model: clean(input.model),
-      effort: clean(input.effort),
+      headSha,
+      model: run?.model ?? '',
+      effort: run?.effort ?? '',
+      runRef: run?.id ?? null,
+      reviewCycle: run?.cycle ?? cycleOf(now),
       briefedBy: clean(input.briefedBy),
-      startedAt: measured?.start ?? (ownStart !== null ? new Date(ownStart).toISOString() : null),
-      endedAt: measured?.end ?? (ownEnd !== null ? new Date(ownEnd).toISOString() : null),
-      durationMs: measured?.durationMs ?? own ?? 0,
-      durationSource: measured ? 'measured' : own !== null ? 'self' : 'unknown',
+      startedAt: run?.startedAt ?? null,
+      endedAt: run?.endedAt ?? null,
+      durationMs: run?.durationMs ?? 0,
+      durationSource: run?.measured ? 'measured' : 'unknown',
       reportedDurationMs: own,
       time: fullTime(input.time),
       difficulty: input.difficulty ?? null,
-      confidence: input.confidence ?? null,
+      confidence: null,
+      unverified: input.unverified ?? [],
       steps: (input.steps ?? []) as RunReportStep[],
-      counts: input.counts ?? {},
+      counts,
       sections: input.sections ?? {},
       author: actor,
     })
@@ -317,14 +530,14 @@ export function ticketReports(ticketId: number): RunReport[] {
 export interface MissingRunReport {
   agent: string
   round: number | null
-  /** How many runs it recorded: its spans, plus a hand-off that no span answered. */
+  /** How many runs it recorded: its spans, plus a hand-off that no span was started with. */
   runs: number
   /** How many spans of them. */
   spans: number
   /**
-   * How many reports cover them: of that agent and round for the runs a span recorded; for the runs only
-   * a hand-off recorded, the reports of that agent written after those hand-offs, one apiece. Fewer than
-   * `runs` is what flags it.
+   * How many reports cover them: the reports naming one of the runs, and the reports with no runId that
+   * cover the others (of that agent and round for a span's run; of that agent after the hand-off for a
+   * hand-off's run). Fewer than `runs` is what flags it.
    */
   reports: number
   /** The earliest of them. */
@@ -332,30 +545,27 @@ export interface MissingRunReport {
 }
 
 /**
- * The subagent runs of a ticket's work timeline that no report covers, by agent and round: spans whose
- * agent is one of the default subagents or the project's own (a numbered worker counts as its agent),
- * and the hand-offs to one of them that no span answered, which record a run of their own. A hand-off
- * carries a time and an agent, never a round: it briefs the run of its agent that started next, so its
- * span is the one of that agent with the earliest start at or after it, each span briefed by one
- * hand-off, matched in time order. A hand-off that fits no span is its own run, with no round, and only
- * a report written after it covers it, one report each: a report from before it never does. A group is
- * flagged when it has fewer reports than runs. The orchestrator's own spans name no such agent, so a
- * ticket worked only by the orchestrator has an empty list. The records of a round's shape
- * (`REVIEW_ROUND_RECORDS`, matched by phase and trimmed note as `missingReviewPhases` matches them) are
+ * The subagent runs of a ticket's work timeline that no report covers, by agent and round: spans whose agent
+ * is one of the default subagents or the project's own (a numbered worker counts as its agent), and the
+ * hand-offs to one of them that no span was started with, which record a run of their own. A span started
+ * with a hand-off's runId is that hand-off's run, counted once, as the span (its start is the span's); a
+ * hand-off that no span names is its own run, with no round, and only a report written after it covers it,
+ * one report each: a report from before it never does. A report covers the run its runId names; a report
+ * with no runId covers a span's run of its agent and round, or a hand-off's run of its agent written after
+ * it, one apiece. A group is flagged when it has fewer reports than runs. The orchestrator's own spans name
+ * no such agent, so a ticket worked only by the orchestrator has an empty list. The records of a round's
+ * shape (`REVIEW_ROUND_RECORDS`, matched by phase and trimmed note as `missingReviewPhases` matches them) are
  * no run, whatever the name they are written under: a review's orchestrator named like a run kind (a
  * `runner`) owes no report for them. The one such span that stays a run is a phase agent's own, a
- * `merge` agent's `merge` span. Enforcement is a flag: a move to review goes through and answers with
- * this.
+ * `merge` agent's `merge` span. Enforcement is a flag: a move to review goes through and answers with this.
  */
 export function missingReports(ticketId: number): MissingRunReport[] {
   const t = db.select().from(schema.tickets).where(eq(schema.tickets.id, ticketId)).get()
   if (!t) return []
   const known = knownKinds(t.projectId)
-  type Group = { agent: string; round: number | null; spans: number; handoffs: number; since: string }
-  type Span = { id: number; round: number | null; start: string }
-  const groups = new Map<string, Group>()
-  const spansByKind = new Map<string, Span[]>()
-  const { events, timeline } = ticketTimeline(ticketId)
+  const { timeline, events } = ticketTimeline(ticketId)
+  const cycleOf = reviewCycleOf(t, events)
+  const keyOf = runKeyOf(events)
   const records = Object.values(REVIEW_ROUND_RECORDS)
   const recordSpans = new Set(
     events
@@ -365,107 +575,116 @@ export function missingReports(ticketId: number): MissingRunReport[] {
       )
       .map((e) => e.id),
   )
+  type Run = {
+    kind: string
+    span: TimelineSpan | null
+    start: string
+    cycle: number
+    round: number | null
+    covered: boolean
+  }
+  // One run per key: a span's run is its hand-off's when it was started with one.
+  const runs = new Map<number, Run>()
   for (const span of timeline.spans) {
     const kind = runKindOf(span.agent, known)
     if (!kind) continue
     if (recordSpans.has(span.id) && kind !== span.phase) continue
-    const key = `span|${kind}|${span.round ?? ''}`
-    const found = groups.get(key)
-    if (found) {
-      found.spans += 1
-      if (span.start < found.since) found.since = span.start
-    } else {
-      groups.set(key, { agent: kind, round: span.round ?? null, spans: 1, handoffs: 0, since: span.start })
-    }
-    spansByKind.set(kind, [
-      ...(spansByKind.get(kind) ?? []),
-      { id: span.id, round: span.round ?? null, start: span.start },
-    ])
+    runs.set(keyOf(span.id), {
+      kind,
+      span,
+      start: span.start,
+      cycle: cycleOf(span.start),
+      round: span.round ?? null,
+      covered: false,
+    })
   }
-  for (const spans of spansByKind.values())
-    spans.sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id)
-  // A hand-off briefs the run that starts next of its kind, each span briefed once, in time order; one
-  // with no span left to brief records a run of its own. A briefed hand-off does not add a run.
-  const briefed = new Set<number>()
-  const unanswered: { agent: string; at: string }[] = []
-  const handoffs = [...timeline.handoffs].sort((a, b) => a.at.localeCompare(b.at) || a.id - b.id)
-  for (const handoff of handoffs) {
-    const kind = runKindOf(handoff.to, known)
-    if (!kind) continue
-    const span = (spansByKind.get(kind) ?? []).find((s) => !briefed.has(s.id) && s.start >= handoff.at)
-    if (span) briefed.add(span.id)
-    else unanswered.push({ agent: kind, at: handoff.at })
+  for (const h of timeline.handoffs) {
+    const kind = runKindOf(h.to, known)
+    if (!kind || runs.has(h.id)) continue
+    runs.set(h.id, { kind, span: null, start: h.at, cycle: cycleOf(h.at), round: null, covered: false })
   }
-  for (const { agent, at } of unanswered) {
-    const key = `handoff|${agent}`
-    const found = groups.get(key)
-    if (found) {
-      found.handoffs += 1
-      if (at < found.since) found.since = at
-    } else {
-      groups.set(key, { agent, round: null, spans: 0, handoffs: 1, since: at })
-    }
-  }
-  if (!groups.size) return []
-  const reported = new Map<string, number>()
-  const reportsByKind = new Map<string, { at: string; round: number | null }[]>()
-  for (const r of db
+  if (!runs.size) return []
+  const rows = db
     .select({
+      id: schema.runReports.id,
+      runRef: schema.runReports.runRef,
       agent: schema.runReports.agent,
       round: schema.runReports.round,
+      cycle: schema.runReports.reviewCycle,
       createdAt: schema.runReports.createdAt,
     })
     .from(schema.runReports)
     .where(eq(schema.runReports.ticketId, ticketId))
-    .all()) {
-    const kind = runKindOf(r.agent, known) ?? segment(r.agent)
-    const key = `${kind}|${r.round ?? ''}`
-    reported.set(key, (reported.get(key) ?? 0) + 1)
-    reportsByKind.set(kind, [...(reportsByKind.get(kind) ?? []), { at: r.createdAt, round: r.round ?? null }])
+    .all()
+  // A report that names a run covers it; one that names none is kept for the runs left uncovered.
+  const unnamed: { kind: string; round: number | null; cycle: number; at: string }[] = []
+  for (const r of countedReports(rows, keyOf)) {
+    const kind = runKindOf(r.agent, known) ?? runNameSegment(r.agent)
+    const cycle = r.cycle ?? cycleOf(r.createdAt)
+    if (r.runRef === null) {
+      unnamed.push({ kind, round: r.round ?? null, cycle, at: r.createdAt })
+      continue
+    }
+    const run = runs.get(keyOf(r.runRef))
+    if (!run) continue
+    run.covered = true
+    run.round = run.span?.round ?? r.round ?? null
   }
-  // One report covers one run: a span group takes the reports of its own round first (earliest written
-  // first), so a hand-off-only run can only be cleared by a report that no span group has counted.
-  for (const g of groups.values()) {
-    if (g.spans === 0) continue
-    const take = Math.min(reported.get(`${g.agent}|${g.round ?? ''}`) ?? 0, g.spans)
-    const pool = reportsByKind.get(g.agent) ?? []
-    const taken = pool
-      .filter((r) => r.round === g.round)
-      .sort((a, b) => a.at.localeCompare(b.at))
-      .slice(0, take)
-    reportsByKind.set(
-      g.agent,
-      pool.filter((r) => !taken.includes(r)),
+  // A span's run is covered by a report with no runId of its agent, round and cycle, one apiece, earliest first.
+  const taken = new Set<(typeof unnamed)[number]>()
+  for (const run of runs.values()) {
+    if (!run.span || run.covered) continue
+    const match = unnamed.find(
+      (p) =>
+        !taken.has(p) && p.kind === run.kind && (p.round ?? 1) === (run.round ?? 1) && p.cycle === run.cycle,
     )
+    if (match) {
+      taken.add(match)
+      run.covered = true
+    }
   }
-  /**
-   * How many of the runs a report covers: a group with spans counts its own round's reports; a run only
-   * a hand-off recorded needs a report of that agent written after it, one apiece, taken in time order
-   * so two such runs need two reports. A report in the hand-off's own millisecond counts: the two cannot
-   * be put in order, and refusing it would leave a flag no later report clears.
-   */
-  const covered = (g: Group) => {
-    if (g.spans > 0) return reported.get(`${g.agent}|${g.round ?? ''}`) ?? 0
-    const written = (reportsByKind.get(g.agent) ?? []).map((r) => r.at).sort()
-    const times = unanswered
-      .filter((h) => h.agent === g.agent)
-      .map((h) => h.at)
-      .sort()
-    let taken = 0
-    for (const at of written) if (taken < times.length && at >= times[taken]!) taken += 1
-    return taken
+  // A hand-off's run is covered by a report with no runId of its agent written after it, one apiece, in time
+  // order, so two such runs need two reports. A report in the hand-off's own millisecond counts: the two cannot
+  // be put in order, and refusing it would leave a flag no later report clears.
+  const briefed = [...runs.values()].filter((r) => !r.span)
+  for (const kind of new Set(briefed.map((r) => r.kind))) {
+    const times = briefed
+      .filter((r) => r.kind === kind && !r.covered)
+      .sort((a, b) => a.start.localeCompare(b.start))
+    const written = unnamed
+      .filter((p) => p.kind === kind && !taken.has(p))
+      .sort((a, b) => a.at.localeCompare(b.at))
+    let next = 0
+    for (const p of written) {
+      if (next < times.length && p.at >= times[next]!.start) {
+        taken.add(p)
+        times[next]!.covered = true
+        next += 1
+      }
+    }
+  }
+  // Runs of one agent and round (and cycle) are a group; the runs only a hand-off recorded are one group per agent.
+  const groups = new Map<string, MissingRunReport & { cycle: number }>()
+  for (const run of runs.values()) {
+    const key = run.span ? `span|${run.kind}|${run.round ?? 1}|${run.cycle}` : `handoff|${run.kind}`
+    const group = groups.get(key) ?? {
+      agent: run.kind,
+      round: run.span ? run.round : null,
+      cycle: run.cycle,
+      runs: 0,
+      spans: 0,
+      reports: 0,
+      since: run.start,
+    }
+    group.runs += 1
+    if (run.span) group.spans += 1
+    if (run.covered) group.reports += 1
+    if (run.start < group.since) group.since = run.start
+    groups.set(key, group)
   }
   return [...groups.values()]
-    .map((g) => ({ ...g, reports: covered(g) }))
-    .filter((g) => g.reports < g.spans + g.handoffs)
-    .map(({ agent, round, spans, handoffs, reports, since }) => ({
-      agent,
-      round,
-      runs: spans + handoffs,
-      spans,
-      reports,
-      since,
-    }))
+    .filter((g) => g.reports < g.runs)
+    .map(({ agent, round, runs, spans, reports, since }) => ({ agent, round, runs, spans, reports, since }))
     .sort((a, b) => a.since.localeCompare(b.since) || a.agent.localeCompare(b.agent))
 }
 
@@ -475,27 +694,27 @@ export interface MissingReviewPhase {
   phase: string
   /** How many runs the phase needs in a round (two for the hunts, one for each other phase). */
   expected: number
-  /** How many the round has: the larger of its spans and its reports of that kind. */
+  /** How many the round has: the runs of that kind, a span and the report that names it counted once. */
   found: number
 }
 
 /**
- * The review phases the ticket's last round lacks. Each round runs the phases of the ticket's effective
- * workflow (`ticketWorkflow`: its own preset, else the project's, with the project's tweaks, for its
- * complexity) for the round's shape (`reviewPhaseRuns`): round 1 every phase (Standard spec, env, verify, two
- * hunts, refute and the merge check; Light one hunt; Thorough three hunts; Maximum twice Thorough's); a later
- * round the same without the spec, which round 1 wrote once; a later round the orchestrator recorded as a
- * delta round (`REVIEW_ROUND_RECORDS.delta`: a `review` span of the round noted `delta round`) one verify and
- * one hunt per run of the round. A delta record on round 1 counts for nothing, and without the record a later
- * round is a full one. A phase counts as run when a span or a run report of its kind (a numbered worker counts
- * as its agent) carries the round, the larger of the two so one run with a span and a report is one run; a
- * `merge` span of the round noted `base unchanged` (`REVIEW_ROUND_RECORDS.baseUnchanged`) counts as one merge
- * check, skipped because the base was already in the head. The last round is the highest round on any span
- * or report of a review phase or on either record, or 1 when the timeline has activity but names no round.
- * Empty when the workflow has no review for the ticket (a low ticket, a review turned off or with no rounds),
- * for a project with no software kind, and for a ticket whose timeline has no activity at all. The intent
- * check is no round phase. Only runs since the ticket last left a review stage count: a send-back restarts
- * the rounds at 1. Enforcement is a flag, never a refusal: a move to review goes through and answers with this.
+ * The review phases the ticket's last round lacks. Every round of the current review cycle runs the phases of the
+ * ticket's effective workflow for its shape (`reviewPhaseRuns`): round 1 every phase (Standard spec, env, verify,
+ * two hunts, refute and the merge check; Light one hunt; Thorough three hunts; Maximum twice Thorough's); a later
+ * round the same without the spec, which round 1 wrote once; a later round the orchestrator recorded as a delta
+ * round (`REVIEW_ROUND_RECORDS.delta`: a `review` span of the round noted `delta round`) one verify and one hunt
+ * per run of the round. A delta record on round 1 counts for nothing. A phase counts as run when a span or a run
+ * report of its kind (a numbered worker counts as its agent) carries the round, one run per key: a span and the
+ * report that names it are one run, of the span's round, else the report's. A `merge` span of the round noted
+ * `base unchanged` (`REVIEW_ROUND_RECORDS.baseUnchanged`) counts as one merge check, skipped because the base was
+ * already in the head, unless the merge agent's own span is that run already. The last round is the highest round
+ * on any run of the current cycle or on either record, or 1 when the timeline has activity but names no round.
+ * Empty when the workflow has no review for the ticket (a low ticket, a review turned off or with no rounds), for
+ * a project with no software kind, and for a ticket whose timeline has no activity at all. The intent check is no
+ * round phase. Only the runs of the ticket's current review cycle count: a send-back and a re-entry into review
+ * start the rounds at 1 again. Enforcement is a flag, never a refusal: a move to review goes through and answers
+ * with this.
  */
 export function missingReviewPhases(ticketId: number): MissingReviewPhase[] {
   const t = db.select().from(schema.tickets).where(eq(schema.tickets.id, ticketId)).get()
@@ -505,64 +724,115 @@ export function missingReviewPhases(ticketId: number): MissingReviewPhase[] {
   if (!required.length) return []
   const { timeline, events } = ticketTimeline(ticketId)
   if (!timeline.spans.length && !timeline.handoffs.length && !timeline.waits.length) return []
-  // A send-back (a move out of a review stage) starts the next round numbering over: older runs do not count.
-  const stages = listStages(t.projectId)
-  // Review to Approved is no send-back: the ticket is still waiting for the merge.
-  const isReview = (key: string) =>
-    stages.some((s) => s.key === key && (s.kind === 'review' || s.kind === 'approved'))
-  const cut =
-    events
-      .filter((e) => e.kind === 'stage' && isReview(e.fromStage) && !isReview(e.toStage))
-      .map((e) => e.at)
-      .sort()
-      .pop() ?? ''
+  const cycleOf = reviewCycleOf(t, events)
   const known = knownKinds(t.projectId)
   const phases = new Set<string>(required.map((p) => p.phase))
-  const spans = new Map<string, number>()
-  const reports = new Map<string, number>()
-  let last = 0
-  const count = (counts: Map<string, number>, kind: string | null, round: number | null) => {
-    if (!kind || !phases.has(kind) || round == null) return
-    const key = `${kind}|${round}`
-    counts.set(key, (counts.get(key) ?? 0) + 1)
-    if (round > last) last = round
-  }
-  for (const span of timeline.spans.filter((x) => x.start >= cut))
-    count(spans, runKindOf(span.agent, known), span.round ?? null)
-  for (const r of db
-    .select({
-      agent: schema.runReports.agent,
-      round: schema.runReports.round,
-      createdAt: schema.runReports.createdAt,
+  const keyOf = runKeyOf(events)
+  // A run with two reports (one under each of its ids, from before a run had one key) counts once.
+  const reports = countedReports(
+    db
+      .select({
+        id: schema.runReports.id,
+        runRef: schema.runReports.runRef,
+        agent: schema.runReports.agent,
+        round: schema.runReports.round,
+        cycle: schema.runReports.reviewCycle,
+        createdAt: schema.runReports.createdAt,
+      })
+      .from(schema.runReports)
+      .where(eq(schema.runReports.ticketId, ticketId))
+      .all(),
+    keyOf,
+  )
+  // A run counts with its kind, round and review cycle: a send-back starts the next cycle, and only the runs of
+  // the cycle the ticket is in count (a report written before cycles is placed by its write time). One run per
+  // key: a span and the report that names it are one run, whose round is the span's, else the report's.
+  type PhaseRun = { kind: string | null; cycle: number; round: number | null }
+  // A run's kind is its subject's, as runOf reads it: the agent its hand-off named, else the agent of its span.
+  const briefed = new Map(events.filter((e) => e.kind === 'handoff').map((e) => [e.id, e.toAgent]))
+  const kindOfRun = (key: number, agent: string) => runKindOf(briefed.get(key) ?? agent, known)
+  const runs = new Map<number, PhaseRun>()
+  for (const s of timeline.spans)
+    runs.set(keyOf(s.id), {
+      kind: kindOfRun(keyOf(s.id), s.agent),
+      cycle: cycleOf(s.start),
+      round: s.round ?? null,
     })
-    .from(schema.runReports)
-    .where(eq(schema.runReports.ticketId, ticketId))
-    .all()
-    .filter((x) => x.createdAt >= cut))
-    count(reports, runKindOf(r.agent, known), r.round ?? null)
-  // The orchestrator's records of a round's shape: the `start_span` note, on a span of the record's phase.
+  // A run with no round is round 1, as activity that names no round is.
+  const roundOf = (r: PhaseRun) => r.round ?? 1
+  const spanKeys = [...runs.keys()]
+  const named = new Set<number>()
+  const unnamed: PhaseRun[] = []
+  for (const r of reports) {
+    const run = {
+      kind: runKindOf(r.agent, known),
+      cycle: r.cycle ?? cycleOf(r.createdAt),
+      round: r.round ?? null,
+    }
+    if (r.runRef === null) {
+      unnamed.push(run)
+      continue
+    }
+    const key = keyOf(r.runRef)
+    named.add(key)
+    const span = runs.get(key)
+    if (span) span.round = span.round ?? run.round
+    else runs.set(key, { ...run, kind: kindOfRun(key, r.agent) })
+  }
+  // A report that names no run is the run of a span of its agent, round and cycle that no report names, else a run
+  // of its own.
+  const extra: PhaseRun[] = []
+  for (const u of unnamed) {
+    const match = spanKeys.find((k) => {
+      const run = runs.get(k)!
+      return (
+        !named.has(k) &&
+        u.kind !== null &&
+        run.kind === u.kind &&
+        roundOf(run) === roundOf(u) &&
+        run.cycle === u.cycle
+      )
+    })
+    if (match === undefined) extra.push(u)
+    else named.add(match)
+  }
+  const all = [...runs.values(), ...extra]
+  const usable = (r: PhaseRun) => !!r.kind && phases.has(r.kind)
+  // The ticket's current cycle is the one it is in now, so a re-entry with no runs yet counts every phase missing.
+  const current = cycleOf(new Date().toISOString())
+  // The orchestrator's records of a round's shape, in the current cycle: the `start_span` note, on a span of the
+  // record's phase. A record span that is itself a run of that phase's agent is already counted as that run.
   const recorded = (record: { phase: string; note: string }) => {
     const rounds = new Map<number, number>()
     for (const e of events)
       if (
         e.kind === 'span_start' &&
-        e.at >= cut &&
         e.round != null &&
         e.phase === record.phase &&
-        e.note.trim() === record.note
-      ) {
+        e.note.trim() === record.note &&
+        cycleOf(e.at) === current &&
+        runKindOf(e.agent, known) !== record.phase
+      )
         rounds.set(e.round, (rounds.get(e.round) ?? 0) + 1)
-        if (e.round > last) last = e.round
-      }
     return rounds
   }
   const delta = recorded(REVIEW_ROUND_RECORDS.delta)
   const baseUnchanged = recorded(REVIEW_ROUND_RECORDS.baseUnchanged)
+  // The last round is the highest one of the current cycle, records included.
+  const last = Math.max(
+    0,
+    ...all.filter((r) => usable(r) && r.cycle === current).map(roundOf),
+    ...delta.keys(),
+    ...baseUnchanged.keys(),
+  )
   const round = last || 1
+  const counts = new Map<string, number>()
+  for (const r of all)
+    if (usable(r) && r.cycle === current && roundOf(r) === round)
+      counts.set(r.kind!, (counts.get(r.kind!) ?? 0) + 1)
   const shape = round === 1 ? 'first' : delta.has(round) ? 'delta' : 'later'
   return reviewPhaseRuns(workflow, shape).flatMap(({ phase, expected }) => {
-    const ran = Math.max(spans.get(`${phase}|${round}`) ?? 0, reports.get(`${phase}|${round}`) ?? 0)
-    const found = ran + (phase === 'merge' ? (baseUnchanged.get(round) ?? 0) : 0)
+    const found = (counts.get(phase) ?? 0) + (phase === 'merge' ? (baseUnchanged.get(round) ?? 0) : 0)
     return found < expected ? [{ round, phase, expected, found }] : []
   })
 }

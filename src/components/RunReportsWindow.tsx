@@ -42,7 +42,6 @@ const SORT_KEYS = {
   oldest: 'runReportsWindow.sort.oldest',
   longest: 'runReportsWindow.sort.longest',
   difficulty: 'runReportsWindow.sort.difficulty',
-  confidence: 'runReportsWindow.sort.confidence',
 } as const satisfies Record<ReportSort, string>
 
 /** A rating filter as its select value, and back. */
@@ -127,7 +126,6 @@ function ReportList({
     oldest: t(SORT_KEYS.oldest),
     longest: t(SORT_KEYS.longest),
     difficulty: t(SORT_KEYS.difficulty),
-    confidence: t(SORT_KEYS.confidence),
   }
   const ratingItems = {
     [ANY]: t('runReportsWindow.rating.any'),
@@ -173,12 +171,6 @@ function ReportList({
           value={ratingValue(filters.difficulty)}
           items={ratingItems}
           onChange={(v) => set({ difficulty: ratingOf(v) })}
-        />
-        <FilterSelect
-          label={t('runReportsWindow.filter.confidence')}
-          value={ratingValue(filters.confidence)}
-          items={ratingItems}
-          onChange={(v) => set({ confidence: ratingOf(v) })}
         />
         <FilterSelect
           label={t('runReportsWindow.filter.duration')}
