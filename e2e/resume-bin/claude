@@ -1,7 +1,12 @@
 #!/bin/sh
-# The stand-in claude of e2e/resume.spec.ts, first on the first test board's PATH. It appends one line with its
-# arguments, each in brackets, then its standard input (the resume prompt), to the file CLAUDE_STUB_LOG names, and
-# exits 0.
+# The stand-in claude of e2e/resume.spec.ts, first on the first test board's PATH. Its version probe (--version,
+# which the board's host tools run) answers like the CLI does and logs nothing. Any other run appends one line
+# with its arguments, each in brackets, then its standard input (the resume prompt), to the file CLAUDE_STUB_LOG
+# names, and exits 0.
+if [ "$1" = "--version" ]; then
+  echo "0.0.0 (stand-in)"
+  exit 0
+fi
 {
   printf 'ARGV'
   for arg in "$@"; do printf ' [%s]' "$arg"; done
