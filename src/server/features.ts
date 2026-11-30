@@ -2515,12 +2515,15 @@ export function removeTicketFile(ticketId: number, attachmentId: number, actor: 
  * answers to pick from (one may be recommended). With `block` (the default) the ticket moves to the
  * project's blocked stage until it is decided; `block: false` leaves it where it is. A card posted while
  * a review-round span of the ticket is open is still created as asked, but carries a `warning`: review
- * never asks, so it is out of place.
+ * never asks, so it is out of place. A review-round span is a span of phase `review`, or one with a
+ * round whose phase is a review round's phase; a build span with a round is not one.
  */
+const REVIEW_ROUND_PHASE = /^(spec|env|verify|hunt(-[\w-]+)?|refute|merge|reviewer|intent)$/
+
 export function askDecision(ticketId: number, input: DecisionInput, actor: string) {
   const row = postDecision(ticketId, input, actor)
   const reviewOpen = ticketTimeline(ticketId).timeline.spans.some(
-    (s) => s.open && (s.phase === 'review' || s.round != null),
+    (s) => s.open && (s.phase === 'review' || (s.round != null && REVIEW_ROUND_PHASE.test(s.phase))),
   )
   if (!reviewOpen) return row
   return {

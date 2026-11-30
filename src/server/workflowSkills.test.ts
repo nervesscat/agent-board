@@ -1508,7 +1508,15 @@ describe('questions are asked at the spec step only', () => {
     expect(flat(builder.delegation)).toContain(
       'On a fix pass after a review round or an intent return it never asks',
     )
+    expect(flat(builder.instructions)).toContain('On a fix pass')
+    expect(flat(builder.instructions)).toContain('never asks')
     expect(reviewProcedures['review.md']).toContain('A fix pass never asks')
+  })
+
+  it('each review phase agent says it never asks the human', () => {
+    for (const phase of ['env', 'verify', 'hunt', 'merge', 'refute', 'runner', 'spec']) {
+      expect(flat(review(`agents/feature-review-${phase}.md`)), phase).toContain('never asks the human')
+    }
   })
 
   it('review, its fix passes, the intent check and the gate never ask, never post a card, and never offer keep going, ship as is or drop', () => {

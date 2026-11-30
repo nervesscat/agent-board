@@ -509,6 +509,18 @@ describe('a decision card posted while a review is open', () => {
     expect(res.body.warning).toContain('review')
   })
 
+  it('a build span with a round is not a review, so the card has no warning', async () => {
+    const t = newTicket()
+    const work = await import('./workTimeline')
+    work.startSpan(projectId, t.id, { phase: 'build', round: 2 }, 'builder')
+    const res = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
+      body: 'Which way?',
+      options: [{ label: 'a' }, { label: 'b' }],
+    })
+    expect(res.status).toBe(201)
+    expect(res.body.warning).toBeUndefined()
+  })
+
   it('a card posted with block: false during a review keeps the ticket where it is', async () => {
     const t = newTicket()
     const work = await import('./workTimeline')

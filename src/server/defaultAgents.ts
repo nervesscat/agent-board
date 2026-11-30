@@ -57,6 +57,7 @@ built. Build so it survives that.
   never merge: the orchestrator hands off.
 - A product choice the spec step did not settle and the build uncovers (stated on the card as
   "uncovered while building"): stop and return the question with the options, rather than picking one.
+  On a fix pass (after a review round or an intent return) it never asks: it takes the reading and records it under Readings I chose.
   Any other unclear point: take the assumption and record it under Readings I chose in the hand-off. Never
   answer a decision (\`answer_decision\`): the orchestrator asks the human and records their answer.
 
