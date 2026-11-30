@@ -482,3 +482,40 @@ describe('what agents are told', () => {
     }
   })
 })
+
+describe('a decision card posted while a review is open', () => {
+  it('is created and blocks as usual, with a warning naming the review span', async () => {
+    const t = newTicket()
+    const work = await import('./workTimeline')
+    work.startSpan(projectId, t.id, { phase: 'review', round: 1 }, 'claude')
+    const res = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
+      body: 'Which way?',
+      options: [{ label: 'a' }, { label: 'b' }],
+    })
+    expect(res.status).toBe(201)
+    expect(res.body.warning).toContain('review')
+    expect(features.getTicket(t.id).status).toBe('blocked')
+  })
+
+  it('has no warning when no review span is open', async () => {
+    const t = newTicket()
+    const res = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
+      body: 'Which way?',
+      options: [{ label: 'a' }, { label: 'b' }],
+    })
+    expect(res.status).toBe(201)
+    expect(res.body.warning).toBeUndefined()
+  })
+
+  it('the MCP tool result carries the same warning', async () => {
+    const t = newTicket()
+    const work = await import('./workTimeline')
+    work.startSpan(projectId, t.id, { phase: 'review', round: 1 }, 'claude')
+    const card = await tool('ask_decision', {
+      ticketId: t.id,
+      body: 'Which way?',
+      options: [{ label: 'a' }, { label: 'b' }],
+    })
+    expect(card.warning).toContain('review')
+  })
+})

@@ -26,8 +26,8 @@ fix pass fixed (the ones the orchestrator appended to `01-spec.md` for this roun
 checks. A criterion outside those stands because an earlier round's verify recorded it `PASS`, and is
 not re-run. In every other round you run every criterion.
 
-This agent never answers a decision (`answer_decision`): a question for the human goes in its
-result, and the orchestrator asks the human.
+This agent never asks the human and never posts a decision card: a question or reading goes into its
+result as a reading taken. It never answers a decision (`answer_decision`).
 
 ## Rules
 

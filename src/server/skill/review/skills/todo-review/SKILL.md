@@ -178,7 +178,7 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
    the ticket back;
    at its step's effort (`low` by default), from only the human's words (their answers on decision cards included) and attachments and the result, never the builder's
    plan, the spec, the review's findings or the options an agent put on a card; `does not match` goes back to the builder, then the gate, then one more review round of the
-   workflow's phases (outside the round budget; after the second one the ticket agent asks the human), then the intent check
+   workflow's phases (outside the round budget; the loop repeats until the check matches, with no card), then the intent check
    again; it runs on the preview started before it, and again on any new head), the preview was started
    before the move to review whenever the project has a preview setup and the change can be previewed
    (unless the ticket's workflow lists the preview step as skipped: then none is required and the
@@ -200,10 +200,11 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
    Anything missing or wrong: send it back once (below) with the list.
 2. **`blocked`**: the ticket is in a `blocked` stage with an open decision card or a post that
    says what is needed. Then judge the blocker. It stands only in these categories:
-   - `decision`: two valid behaviours, a product or scope call, the workflow's rounds used up, or
-     the gate's two returns used up (the agent asked the human what to do next: ship as is, keep going
-     or drop). The human answers that card: an unattended run never answers it (`answer_decision`),
-     and it stays blocked for them;
+   - `decision`: a card the spec step or the build posted (a two-readings point with visibly different
+     results, an undecided product choice, or a product choice uncovered while building). A card or a
+     block from review (its rounds, a fix pass, the intent check or the gate's returns) is not a decision:
+     those never ask, so the ticket goes back to the builder. The human answers that card: an unattended
+     run never answers it (`answer_decision`), and it stays blocked for them;
    - `credential`: a secret or account the work cannot be written without, that the project has
      no test mode, emulator, seed or fake for;
    - `external`: a service, device or permission outside this machine;

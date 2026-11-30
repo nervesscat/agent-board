@@ -20,9 +20,8 @@ and the full suite and its merge check around a heavy test run; its typecheck, l
 and the hunt's and refute's targeted unit and probe tests take none, so hold no slot while you wait for
 it. With `build=`, its env phase copies the gate's artifact at the same head instead of building it
 again. It reviews the branch's commits in a worktree of its own, posts its phases on the ticket, and
-writes `review.md` and `summary.md`. When it would ask a question, it finishes its read-only phases with
-the spec's assumption marked unconfirmed; once the card is open you block the ticket and end the run,
-never building on that guess. `round=<n>` is the review round this run is (1 for the first, then counting
+writes `review.md` and `summary.md`. It never asks a question: a reading it had to take goes into its
+result as a reading taken under Readings I chose, and the review goes on. `round=<n>` is the review round this run is (1 for the first, then counting
 on{{if intent}}, continuing after an intent return{{end}}): its phase agents put it on their spans and run reports, and the
 board counts a phase only when it is there. When it returns, however it ended, release any slot folder
 under `SLOTS` whose `holder.txt` names this ticket. Then stop, by process id, every server, test board,
@@ -32,7 +31,7 @@ running): clean up after each round, not only at the hand-off.
 The change **survives** a round when the survival rule this workflow gives for the review holds. A
 surviving round ends the cycle: go on to the next step. Otherwise the confirmed and plausible findings,
 the failed criteria, and the merge check's conflicts or new failures go back to the builder, then your
-gate, then the review again, as the next round, while the budget below allows one.
+gate, then the review again, as the next round.
 
 **Rounds after the first.** Each round's shape comes from this rule, never from your judgement or a
 phase agent's: you may not widen a round, narrow one or skip a phase on your own.
@@ -81,16 +80,16 @@ phase agent's: you may not widen a round, narrow one or skip a phase on your own
 
 **The budget** is the `rounds` this workflow lists for the ticket's complexity. A round is one build or
 fix pass, your gate and one review. Round 1 is the first build with its gate and its review; every later
-round is a fix pass, each followed by the gate and a review, and the rounds are a ceiling, not a quota. Max is
+round is a fix pass, each followed by the gate and a review, and the rounds are the count shown, not a quota. Max is
 for work built from scratch (a whole site or app, a new product or a standalone service), and a feature in
-an existing codebase is never max, however difficult. A surviving round ends the cycle at every level. When a round does not survive and no round is left: post
-what is still open, `ask_decision` (ship as is, keep going, drop) and stop: `BLOCKER: decision`. Never
-start one more round on your own. The complexity sets the budget at every review depth: a `deep` review
-earns no extra round, a `light` one loses none. {{if intent}}An intent return (`does not match`, see the intent step)
-is not a gate return and is outside this budget: it gets its own fix pass and one more review, so "never
-start one more round on your own" does not apply to it. Where this workflow's review text below says its
-round-end intent check counts as a round (Thorough and Maximum), that text replaces this sentence: there
-a `does not match` is an ordinary round of the budget.{{end}}
+an existing codebase is never max, however difficult. A surviving round ends the cycle at every level. The count is the budget shown, not a stop: when no round
+is left and the round still confirms bugs, the fix pass and the next review go on anyway, until a round
+confirms none. The review never asks and never posts a decision card, whatever the count. The complexity
+sets the budget at every review depth: a `deep` review earns no extra round, a `light` one loses none. {{if intent}}An intent return (`does not match`, see the intent step) is not a gate return and is outside
+this budget: it gets its own fix pass and one more review, and the loop repeats until the check matches,
+with no card. Where this workflow's review text below says its round-end intent check counts as a round
+(Thorough and Maximum), that text replaces this sentence: there a `does not match` is an ordinary round of
+the budget, and the loop still goes on until it matches.{{end}}
 
 **Who runs each phase.** Each phase of the round is run by the agent its line names: a Team agent of the
 project, briefed by `/feature-review` with that agent's `instructions` (`agents=` gives one name per

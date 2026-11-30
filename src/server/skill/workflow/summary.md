@@ -8,6 +8,10 @@ verdict in one line{{else}}one line saying the intent check was turned off on
 the Workflow page{{end}}, with {{if preview}}the screenshots in `files`{{else}}the screenshots of a UI change in `files`, which come from the review's own
 run (its `shots/` folder, the verify phase){{if !review}}, if it took any (this ticket has no review){{end}}, since the preview that would take them is turned off{{end}}.
 
+**Readings I chose** is a section of its own, listed last: each reading the cycle took where the human's words allow two
+readings with visibly different results (the spec's, the build's or a late one), the reading taken, the other
+reading and the spec line it touched; `none` when there was none. It is what the intent check accepts.
+
 "How it was tested" names the level (`low`, `mid`, `high` or `max`) and the workflow's preset. With a
 review it also says which review depth ran and why: the depth, and the measure that put the change there
 (lines and files, the classes that decided it), or that the human chose it (`DEPTH`). With no review it

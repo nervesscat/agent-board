@@ -404,8 +404,7 @@ short message shape with the numbered list of what needs the human. Its line is
    its screenshots or recordings, the diff at the current head), never the builder's plan, the spec, the review's findings or the options an agent put on a card. It
    returns one line per ask (`done as asked`, `done differently (how)` or `not done`, with its evidence)
    and a verdict, `matches` or `does not match`. `matches` hands off; `does not match` goes back to the
-   builder with its lines as the brief, then the gate, then one more review round of the project's workflow (the numbering continues), then the intent check again. A `does not match` is outside the workflow's round budget unless the workflow says it counts as a round; after the second one on a ticket the ticket agent stops and asks the human (`ask_decision`: keep going, ship as is, drop) with the intent check's lines and the human's words on the card. It never asks the human earlier: the human is asked (`ask_decision`, both readings on the card) only
-   when two readings of their words are both plausible and give visibly different results.
+   builder with its lines as the brief, then the gate, then one more review round of the project's workflow (the numbering continues), then the intent check again. A `does not match` is outside the workflow's round budget unless the workflow says it counts as a round; the loop repeats until the check matches, with no card and no cap. A two-readings point the build took is recorded under Readings I chose and accepted by this check; the check never asks and never posts a card.
    **When the workflow lists the intent step as skipped for the ticket** (a low ticket with the check turned off on the
    Workflow page; above low it is locked and always runs), no intent check is run and none is required before the
    hand-off or the push, and the summary says it was turned off on the Workflow page.
@@ -597,10 +596,9 @@ none), the project's instructions and the ticket, and name its span, run report 
 step's role, never by the Team agent's name. The review step names none: you run it through the
 /feature-review Skill in your own session, and its phases name their own Team agents. Rules that
 hold in every workflow: a fix pass by the **builder** takes the review's confirmed findings, each with
-the project's checks and a new review; a review that does not survive after the workflow's last round
-goes to a human decision; the checks return the build at most twice, and after the second return,
-when the checks still fail or a criterion still has no evidence, the human decides (keep going or
-drop); the build goes to hand-off only with evidence for every criterion; the **intent** agent runs at its workflow step's effort (`low` by default in every preset) before the hand-off. Max is for work built from scratch (a whole site or app, a new product or standalone service); a feature in an existing codebase is at most high, however difficult. The agents' thinking effort is each workflow
+the project's checks and a new review; a review round that does not survive goes back to the builder,
+and a round that confirms bugs is fixed and re-reviewed whatever the round count (the review never asks); the checks return the build after each return, with no card and no cap, until
+the checks pass and every criterion has evidence; the build goes to hand-off only with evidence for every criterion; the **intent** agent runs at its workflow step's effort (`low` by default in every preset) before the hand-off. Max is for work built from scratch (a whole site or app, a new product or standalone service); a feature in an existing codebase is at most high, however difficult. The agents' thinking effort is each workflow
 step's effort, `auto` unless the human set one: `low` for a low ticket, `medium` for mid and high,
 `high` for max; the orchestrator passes it as the Agent tool's `effort` on every agent it starts for the ticket (the ticket agent, the
 spec agent, the builder and the review's phase agents; the intent agent too, at the effort its own step gives, `low` by default in every preset). The `/review-queue`

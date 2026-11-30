@@ -361,7 +361,7 @@ describe('the review texts the board ships', () => {
       expect(t).toContain('The latest comment that sent the ticket back weighs most')
       expect(t).toContain('the preview (its link), the screenshots or recordings, and the diff')
       expect(t).toContain("You must NOT read the builder's plan, the spec, the review's findings")
-      expect(t).toContain('never asks the human, and never answers a decision (`answer_decision`)')
+      expect(t).toContain('never asks the human and never posts a decision card')
       expect(t).toContain('you build and edit nothing')
     })
 
@@ -397,7 +397,7 @@ describe('the review texts the board ships', () => {
         "`does not match` goes back to **builder** with the intent check's lines as the brief, then the gate, then one more review round of the workflow (numbering continues), then the intent check again",
       )
       expect(d).toContain(
-        "A `does not match` is outside the workflow's round budget unless the workflow counts it as a round; after the second one on a ticket the ticket agent stops and asks the human (`ask_decision`: keep going, ship as is, drop) with the intent check's lines and the human's words on the card",
+        "A `does not match` is outside the workflow's round budget unless the workflow counts it as a round. The loop repeats until the check matches, with no card and no cap",
       )
       expect(d).toContain(
         'the result (the preview link, its screenshots or recordings, the diff at the current head). The preview is started, and its screenshots taken, before this check',
@@ -405,8 +405,8 @@ describe('the review texts the board ships', () => {
       expect(d).toContain(
         'A commit after a `matches` (a CI fix, a rebase or a merge of the base) changes the head, so it runs again on the new head',
       )
-      expect(d).toContain('the human is asked only when two readings of their words are both plausible')
-      expect(d).toContain('with both readings on the card (`ask_decision`)')
+      expect(d).toContain('A two-readings point the build took is recorded under Readings I chose')
+      expect(d).toContain('the check never asks and never posts a card')
     })
 
     it('feature-review, todo-review and the ticket agent each place the intent phase, its low effort and its input rule', async () => {
@@ -460,7 +460,7 @@ describe('the review texts the board ships', () => {
         "`does not match`: back to the builder with the intent check's lines as the brief (that fix pass is run and posted by the agent the review's `Between rounds` line names), then your gate, then ONE more full review round (the review's phases all run again; a ticket with no review has only the gate), then the intent check again",
       )
       expect(intent).toContain(
-        "A `does not match` is not a gate return and is outside the complexity's round budget. After the SECOND `does not match` on one ticket, stop and ask the human with `ask_decision` (keep going, ship as is, drop), with the intent check's lines and the human's words on the card",
+        'Either way the loop repeats until the check says `matches`: each `does not match` goes back again, with no card and no cap',
       )
       expect(intent).toContain(
         'the result: the preview link (from the preview step), its screenshots or recordings, and the diff at the current head',
@@ -487,7 +487,7 @@ describe('the review texts the board ships', () => {
       expect(wf).toContain(
         'An intent return (`does not match`, see the intent step) is not a gate return and is outside this budget',
       )
-      expect(intent).toContain('both readings on the card (`ask_decision`), never otherwise')
+      expect(intent).toContain('this check accepts it and never asks.')
       expect(wf).toContain('Only after the intent check returned `matches`')
       expect(flat(featureReview)).toContain('again after any human comment that sent the ticket back')
       expect(flat(todoReview)).toContain(
@@ -512,7 +512,7 @@ describe('the review texts the board ships', () => {
         )
         expect(t, name).toContain('`matches` hands off; `does not match` goes back to the builder')
         expect(t, name).toContain(
-          "then the gate, then one more review round of the project's workflow (the numbering continues), then the intent check again. A `does not match` is outside the workflow's round budget unless the workflow says it counts as a round; after the second one on a ticket the ticket agent stops and asks the human (`ask_decision`: keep going, ship as is, drop) with the intent check's lines and the human's words on the card",
+          "then the gate, then one more review round of the project's workflow (the numbering continues), then the intent check again. A `does not match` is outside the workflow's round budget unless the workflow says it counts as a round; the loop repeats until the check matches, with no card and no cap",
         )
         expect(t, name).toContain(
           'the preview is started first, with its screenshots, and the check reads it at the current head; a commit after a `matches`, such as a CI fix, changes the head, so the check runs again on it',
@@ -768,8 +768,8 @@ describe('the review texts the board ships', () => {
       expect(item).toContain("ONE more review round of the ticket's workflow")
       expect(item).toContain('a ticket whose workflow lists no review has only the gate')
       expect(item).toContain("outside the complexity's round budget")
-      expect(item).toContain('After the SECOND `does not match` on one ticket')
-      expect(item).toContain('`ask_decision` (keep going, ship as is, drop)')
+      expect(item).toContain('The loop repeats until the check says `matches`')
+      expect(item).toContain('with no card and no cap')
       expect(item).not.toContain('It never asks the human')
     })
   })
@@ -818,20 +818,18 @@ describe('the review texts the board ships', () => {
   it('todo-review-ticket ends the cycle at a round that survives, and asks the human after the last round that does not', async () => {
     const wf = await workflowText('standard', 'mid')
     expect(wf).toContain('A surviving round ends the cycle')
-    expect(wf).toContain('(ship as is, keep going, drop) and stop: `BLOCKER: decision`')
+    expect(wf).toContain('until a round confirms none')
     // As a rule of every workflow, the ticket agent keeps the ask after the rounds are used up.
-    expect(flat(ticketAgent)).toContain(
-      "a review round that does not survive when the workflow's rounds are used up",
-    )
+    expect(flat(ticketAgent)).toContain('Review never asks')
     expect(flat(ticketAgent)).toContain('`ask_decision`')
-    expect(flat(ticketAgent)).toContain('`BLOCKER: decision`')
+    expect(flat(ticketAgent)).toContain('the BLOCKER line of your result carries it')
   })
 
   it('mid runs one build-and-review round, with no fix pass after its review: a round that does not survive goes to a decision', async () => {
     const text = await workflowText('standard', 'mid')
     expect(text).toContain('Review: up to 1 round.')
     expect(text).toContain(
-      'When a round does not survive and no round is left: post what is still open, `ask_decision` (ship as is, keep going, drop) and stop: `BLOCKER: decision`.',
+      'when no round is left and the round still confirms bugs, the fix pass and the next review go on anyway',
     )
     // No other sentence gives mid a second round.
     for (const phrase of [
@@ -845,9 +843,7 @@ describe('the review texts the board ships', () => {
       expect(text, phrase).not.toContain(phrase)
     }
     const { instructions } = await served()
-    expect(flat(instructions)).toContain(
-      "a review that does not survive after the workflow's last round goes to a human decision",
-    )
+    expect(flat(instructions)).toContain('a review round that does not survive goes back to the builder')
   })
 
   it('high runs up to three build-and-review rounds: a surviving round ends the cycle, and there is no fourth round', async () => {
@@ -858,7 +854,7 @@ describe('the review texts the board ships', () => {
       'Round 1 is the first build with its gate and its review; every later round is a fix pass, each followed by the gate and a review',
     )
     expect(text).toContain('A surviving round ends the cycle: go on to the next step.')
-    expect(text).toContain('Never start one more round on your own.')
+    expect(text).toContain('The count is the budget shown, not a stop')
     expect(text).toContain('a `deep` review earns no extra round')
     expect(text).not.toContain('fourth')
     expect(text).not.toContain('round 4')
@@ -870,13 +866,13 @@ describe('the review texts the board ships', () => {
     expect(ticketAgent).not.toMatch(/^description: .*max up to ten/m)
     expect(text).toContain('Review: up to 10 rounds.')
     expect(text).toContain('rounds: 10. Each round runs these phases')
-    expect(text).toContain('the rounds are a ceiling, not a quota')
+    expect(text).toContain('the rounds are the count shown, not a quota')
     expect(text).toContain('A surviving round ends the cycle at every level.')
     // Running out: the last round is the end, the decision the only human check-in, and no round after it.
     const budget = text.slice(text.indexOf('**The budget**'), text.indexOf('**The effort**'))
-    expect(budget).toContain('When a round does not survive and no round is left')
-    expect(budget).toContain('`ask_decision` (ship as is, keep going, drop) and stop: `BLOCKER: decision`')
-    expect(budget).toContain('Never start one more round on your own')
+    expect(budget).toContain('when no round is left and the round still confirms bugs')
+    expect(budget).toContain('The review never asks and never posts a decision card, whatever the count')
+    expect(budget).toContain('The count is the budget shown, not a stop')
     expect(budget).not.toContain('before round')
     expect(budget).not.toContain('check in with the human')
     // Max is for work built from scratch, and a feature is never max.
@@ -917,13 +913,13 @@ describe('the review texts the board ships', () => {
     expect(text).toContain(
       "the change survives when the gate passed and the builder's evidence covers every criterion",
     )
-    expect(text).toContain('A criterion without that evidence goes back to the builder as a gate return.')
-    // The no-review path reaches the preview only through a gate that passed with that evidence for every criterion.
     expect(text).toContain(
-      'After the second return, a criterion that still has no evidence is the decision above, never a hand-off.',
+      'A criterion without that evidence goes back to the builder as a gate return, again after each return',
     )
+    // The no-review path reaches the preview only through a gate that passed with that evidence for every criterion.
+    expect(text).toContain('until every criterion has evidence, below')
     expect(text).toContain('Only a gate that passed with that evidence for every criterion may go on.')
-    expect(text).toContain('or, for a ticket with no review, when a criterion still has no evidence (below)')
+    expect(text).toContain('for a ticket with no review, until every criterion has evidence, below')
     // The preview (evidence) and the hand-off come next, in order; the preview names the no-review case.
     expect(text).toContain(
       'A ticket with no review has no review folder, so its screenshots come from the preview.',
@@ -939,9 +935,9 @@ describe('the review texts the board ships', () => {
   it('todo-review-ticket sends a failed gate back at most twice, then asks the human, and a gate return uses no review round', async () => {
     const text = await workflowText('standard', 'mid')
     expect(text).toContain('A gate return uses up no review round')
-    expect(text).toContain('sends the change back at most twice, on every level')
-    expect(text).toContain('`ask_decision` (keep going or drop) and stop: `BLOCKER: decision`')
-    expect(flat(ticketAgent)).toContain('After the second gate return on one ticket')
+    expect(text).toContain('After the second return the change goes back again, with no card and no cap')
+    expect(text).toContain('the builder is sent back again, with no card and no cap, until the checks pass')
+    expect(flat(ticketAgent)).toContain('**Review never asks.**')
   })
 
   it('todo-review-ticket keeps the review depth rules for mid and high, and its Review depth section names no ROUNDS budget', () => {
@@ -989,12 +985,12 @@ describe('the review texts the board ships', () => {
       "How many review rounds the ticket gets is its workflow's (`get_workflow`; the rounds follow its complexity), round 1 being the first build and its review",
     )
     expect(byName.builder).toContain(
-      'a round that does not survive after the last one goes to the human (ship as is, keep going, or drop)',
+      'until a round confirms none; running out of the count does not stop that loop',
     )
-    expect(byName.builder).toContain('With no review, its checks return the build at most twice')
     expect(byName.builder).toContain(
-      'after the second return, when the checks still fail or a criterion still has no evidence, the human decides (keep going or drop).',
+      'With no review, its checks return the build, again after each return with no card and no cap',
     )
+    expect(byName.builder).toContain('until the checks pass and every criterion has evidence.')
     expect(byName.builder).toContain(
       'after every review (**runner**) whose verdict is not SHIP, while the ticket has a round left.',
     )
@@ -1012,7 +1008,7 @@ describe('the review texts the board ships', () => {
     )
     // A review that does not survive the last round goes to a human decision, not to another builder.
     expect(byName.runner).toContain(
-      'with the findings while the ticket has a round left, and with none left the human decides (ship as is, keep going, or drop).',
+      'with the findings, and a round that confirms bugs is fixed and re-run whatever the count',
     )
     for (const [name, text] of Object.entries(byName)) expect(text, name).not.toContain('three fix rounds')
   })
@@ -1040,9 +1036,7 @@ describe('the review texts the board ships', () => {
       'MCP instructions': instructions,
       'AGENTS.md': agentsDoc,
     })) {
-      expect(flat(text), name).toContain(
-        "a review that does not survive after the workflow's last round goes to a human decision",
-      )
+      expect(flat(text), name).toContain('a review round that does not survive goes back to the builder')
       expect(flat(text), name).not.toContain('a mid ticket stops after its review')
       expect(flat(text), name).toContain(
         'a feature in an existing codebase is at most high, however difficult',

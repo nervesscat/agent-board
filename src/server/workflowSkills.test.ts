@@ -671,7 +671,7 @@ describe('the board skill, AGENTS.md, the session skill and review-queue point a
       'Run exactly the steps it lists, in its order, each as its text says; a workflow change made while you work is read at your next relaunch.',
       'None is skipped because findings look obvious, the change looks small or a finding was already reproduced; each phase posts its result, so a skipped phase is visible.',
       "then one more review round of the project's workflow (the numbering continues), then the intent check again.",
-      "a review that does not survive after the workflow's last round goes to a human decision",
+      'a review round that does not survive goes back to the builder',
       'the build goes to hand-off only with evidence for every criterion',
       "the **intent** agent runs at its workflow step's effort (`low` by default in every preset) before the hand-off",
       'Max is for work built from scratch (a whole site or app, a new product or standalone service); a feature in an existing codebase is at most high, however difficult.',
@@ -747,7 +747,7 @@ describe('the step procedures are served only by get_workflow (E8, D3)', () => {
       // spec, and the no-spec path
       ['WORKDIR/01-spec.md', mid],
       ['Post its result on the ticket `as` the agent this step names', mid],
-      ['A **decisive** open question', mid],
+      ['Ask everything here, all at once, before any build', mid],
       ['write its acceptance criteria yourself', low],
       // build
       ['**With no spec: the builder codes and verifies itself.**', low],
@@ -756,7 +756,7 @@ describe('the step procedures are served only by get_workflow (E8, D3)', () => {
       ['`WORKDIR/02-build.md`', mid],
       ['`.skip(`', mid],
       ['`depth.md`', mid],
-      ['sends the change back at most twice', mid],
+      ['After the second return the change goes back again', mid],
       // review
       ['`~/.claude/feature-review/ledger.jsonl`', mid],
       ['`git merge-base --is-ancestor origin/BASE <sha>`', mid],
@@ -1458,5 +1458,77 @@ describe('a step runs the Team agent the workflow names (B9, B11, B14)', () => {
     expect(tools.find((t) => t.name === 'get_workflow')!.description).toContain(
       'teamAgent ({name, source, picked, missing}',
     )
+  })
+})
+
+describe('questions are asked at the spec step only', () => {
+  const workflowFile = (name: string) => flat(read(skillDir, 'workflow', name))
+  const reviewProcedures = {
+    'review.md': workflowFile('review.md'),
+    'review.thorough.md': workflowFile('review.thorough.md'),
+    'review.maximum.md': workflowFile('review.maximum.md'),
+    'review.light.md': workflowFile('review.light.md'),
+    'intent.md': workflowFile('intent.md'),
+    'gate.md': workflowFile('gate.md'),
+    'feature-review SKILL.md': flat(review('skills/feature-review/SKILL.md')),
+    'feature-review-intent.md': flat(review('agents/feature-review-intent.md')),
+    'feature-review-refute.md': flat(review('agents/feature-review-refute.md')),
+    'feature-review-spec.md': flat(review('agents/feature-review-spec.md')),
+    'todo-review-ticket.md': flat(review('agents/todo-review-ticket.md')),
+  }
+
+  it('the spec step lists every two-readings point and undecided product choice, asks them all at once, and blocks only if there are any', async () => {
+    const spec = workflowFile('spec.md')
+    expect(spec).toContain('Ask everything here, all at once, before any build')
+    expect(spec).toContain('two readings with visibly different results')
+    expect(spec).toContain('undecided product choice')
+    expect(spec).toContain('No card, no block')
+    expect(workflowFile('spec2.md')).toContain('two readings with visibly different results')
+    expect(flat(review('agents/feature-review-spec.md'))).toContain(
+      'two readings with visibly different results',
+    )
+    const { DEFAULT_AGENTS } = await import('./defaultAgents')
+    const specNext = flat(DEFAULT_AGENTS.find((a) => a.name === 'spec')!.delegation)
+    expect(specNext).toContain('two readings with visibly different results')
+    expect(specNext).toContain('all at once')
+    expect(specNext).toContain('None → **builder**')
+    expect(await workflowText('standard', 'mid')).toContain('all at once')
+  })
+
+  it('the build asks only a product choice uncovered while building, and records the other readings', async () => {
+    const build = workflowFile('build.md')
+    expect(build).toContain('uncovered while building')
+    expect(build).toContain('Readings I chose')
+    expect(build).not.toContain('two readings')
+    const { DEFAULT_AGENTS } = await import('./defaultAgents')
+    const builder = DEFAULT_AGENTS.find((a) => a.name === 'builder')!
+    expect(flat(builder.instructions)).toContain('uncovered while building')
+    expect(flat(builder.instructions)).toContain('Readings I chose')
+    expect(flat(builder.delegation)).toContain('uncovered while building')
+  })
+
+  it('review, its fix passes, the intent check and the gate never ask, never post a card, and never offer keep going, ship as is or drop', () => {
+    const forbidden = [
+      'ship as is',
+      'keep going or drop',
+      'ask_decision` (keep going',
+      'AskUserQuestion',
+      'and asks the human',
+      'asks the human with',
+      'the human is asked',
+      'the human decides',
+    ]
+    for (const [name, text] of Object.entries(reviewProcedures)) {
+      for (const phrase of forbidden) expect(text, `${name}: ${phrase}`).not.toContain(phrase)
+    }
+    expect(reviewProcedures['review.md']).toContain('until a round confirms none')
+  })
+
+  it('a late reading is recorded under Readings I chose: the summary and the intent check have the section', () => {
+    expect(workflowFile('summary.md')).toContain('Readings I chose')
+    const intent = workflowFile('intent.md')
+    expect(intent).toContain('Readings I chose')
+    expect(intent).not.toContain('both readings on the card')
+    expect(intent).not.toContain('ask_decision` with both readings')
   })
 })

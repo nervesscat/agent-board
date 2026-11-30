@@ -16,9 +16,9 @@ From the worktree:
    when it touches neither. Use the project's own commands where it has them. Never the full unit or
    end-to-end suite here: GitHub CI runs both on the PR, and CI green on the final head is required
    before hand-off, unless the workflow lists CI as skipped. A failure goes back to the builder with its output. A gate return uses up no review
-   round. A run sends the change back at most twice, on every level. After the second return, when the
-   checks still fail, or, for a ticket with no review, when a criterion still has no evidence (below),
-   post what fails or is unproven, `ask_decision` (keep going or drop) and stop: `BLOCKER: decision`. A
+   round. After the second return the change goes back again, with no card and no cap, until the checks
+   pass (and, for a ticket with no review, until every criterion has evidence, below): never a decision
+   card, never a stop. A
    failure that also happens on `origin/BASE` is pre-existing: confirm it there, note it, go on.
    The end-to-end run is the gate's one build: hold the slot for it (holder `#<TICKET> gate <ISO time>`),
    release it when the run ends, and when it passes write `WORKDIR/02-build.md` with the head SHA
@@ -44,6 +44,5 @@ From the worktree:
 survives when the gate passed and the builder's evidence covers every criterion: each one shows execution
 of the real code (the test or the run its evidence names), or is `UNVERIFIED` only for a reason in
 **Escalation** that you could not get past. Run no `/feature-review` and write no line to `depth.md`. A
-criterion without that evidence goes back to the builder as a gate return. After the second return, a
-criterion that still has no evidence is the decision above, never a hand-off. Only a gate that passed with
+criterion without that evidence goes back to the builder as a gate return, again after each return, with no card and no cap, until it has evidence. Only a gate that passed with
 that evidence for every criterion may go on.

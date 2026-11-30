@@ -2,8 +2,9 @@
 is no spec and no spec agent: write its acceptance criteria yourself from its instructions. `add_tasks`
 with them as the subtasks of its Implementation phase (`parentTaskId` = its id), unless its tasks already
 cover them (a ticket with no tasks gets the default phases first). The builder's brief then uses the
-ticket's instructions as its spec. An unclear point follows **Escalation**: take the assumption, note it
-in the hand-off, and `ask_decision` only when the readings lead to different products.
+ticket's instructions as its spec. An unclear point takes the assumption and is recorded under **Readings I chose**
+in the summary. `ask_decision` only for a product choice uncovered while building, stated on the card as
+"uncovered while building": the spec step asks everything it could know.
 
 {{end}}
 Start a subagent briefed as this step's Agent line says (the Team agent it names, with that agent's

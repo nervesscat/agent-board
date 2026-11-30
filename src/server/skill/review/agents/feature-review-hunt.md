@@ -32,8 +32,8 @@ container, and never
 call a port that `00-env.md` does not list. Use the browser only when the flag is `yes`. Data
 you create through the app carries your prefix in its name.
 
-This agent never answers a decision (`answer_decision`): a question for the human goes in its
-result, and the orchestrator asks the human.
+This agent never asks the human and never posts a decision card: a question or reading goes into its
+result as a reading taken. It never answers a decision (`answer_decision`).
 
 ## Procedure
 

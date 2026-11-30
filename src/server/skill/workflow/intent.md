@@ -40,11 +40,8 @@ writes its run report like every subagent.
   ONE more full review round (the review's phases all run again; a ticket with no review has only the
   gate), then the intent check again. Which budget rule applies depends on the review step's text of this
   workflow: where it says the round-end intent check counts as a round (Thorough and Maximum say so), a
-  `does not match` is an ordinary round of the budget, and the next sentence about the budget does not
-  apply to it (the rule about the SECOND `does not match` still does); in every other workflow the next
-  sentence applies. A `does not match` is not a gate return and is outside the
-  complexity's round budget. After the SECOND `does not match` on one ticket, stop and ask the human with
-  `ask_decision` (keep going, ship as is, drop), with the intent check's lines and the human's words on
-  the card.
-- Earlier than that the human is asked only when two readings of their words are both plausible and give
-  visibly different results: both readings on the card (`ask_decision`), never otherwise.
+  `does not match` is an ordinary round of the budget; in every other workflow it is outside the
+  complexity's round budget. Either way the loop repeats until the check says `matches`: each `does not
+  match` goes back again, with no card and no cap. Nothing is asked here.
+- A two-readings point the build took (its reading is recorded under **Readings I chose** in the summary,
+  with the other reading) is a reading the human's words allow: this check accepts it and never asks.

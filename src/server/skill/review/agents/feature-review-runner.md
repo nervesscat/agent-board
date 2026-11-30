@@ -35,8 +35,8 @@ orchestrator only receives the summary.
   handed you the work, `handoff` back to it as you return. The board being down never stops the
   review: note it under `NOTES`.
 
-This agent runs unattended and never answers a decision (`answer_decision`): a question for the
-human goes in its result, and the orchestrator asks the human.
+This agent runs unattended: it never asks the human and never posts a decision card (`ask_decision`); a
+question or reading goes into its result as a reading taken. It never answers a decision (`answer_decision`).
 
 ## Procedure
 

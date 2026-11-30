@@ -66,7 +66,7 @@ import {
 import { assertUnattached, attachTo, attachmentView } from './uploads'
 import { answerLanded } from './answerWait'
 import { resumeAfterAnswer, resumeAfterMove } from './resume'
-import { noteBoardEvent, noteStageMove } from './workTimeline'
+import { noteBoardEvent, noteStageMove, ticketTimeline } from './workTimeline'
 
 // --- tickets ---
 
@@ -2513,10 +2513,18 @@ export function removeTicketFile(ticketId: number, attachmentId: number, actor: 
 /**
  * A decision only the human should make, as a post on the ticket: `body` is the question, `options` the
  * answers to pick from (one may be recommended). With `block` (the default) the ticket moves to the
- * project's blocked stage until it is decided.
+ * project's blocked stage until it is decided. A card posted while a review span of the ticket is open
+ * is still created and blocks as usual, but carries a `warning`: review never asks, so it is out of place.
  */
 export function askDecision(ticketId: number, input: DecisionInput, actor: string) {
-  return postDecision(ticketId, input, actor)
+  const row = postDecision(ticketId, input, actor)
+  const reviewOpen = ticketTimeline(ticketId).timeline.spans.some((s) => s.open && s.phase === 'review')
+  if (!reviewOpen) return row
+  return {
+    ...row,
+    warning:
+      "a review span is open on this ticket: review, its fix passes and the intent check never post a decision card, so this card is the spec step's or the build's call and is out of place; it is posted and blocks the ticket as usual",
+  }
 }
 
 type DecisionInput = {

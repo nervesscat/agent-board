@@ -163,9 +163,9 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
   spec: {
     id: 'spec',
     label: 'Spec',
-    what: 'The spec agent restates the ticket as a testable spec (the intent, the acceptance criteria, the surfaces the change touches, what is out of scope) and writes it to the run folder. The ticket agent turns the criteria into tasks, posts the spec and puts a decisive open question on a decision card.',
+    what: "The spec agent restates the ticket as a testable spec (the intent, the acceptance criteria, the surfaces the change touches, what is out of scope) and writes it to the run folder. The ticket agent turns the criteria into tasks, posts the spec and puts every point where the human's words allow two readings with visibly different results, and every undecided product choice, on a decision card, all at once.",
     handoff:
-      "The spec's path and its open questions go to the builder with the ticket's context. A decisive open question stops the run on a decision card before anything is built on a guess.",
+      "The spec's path goes to the builder with the ticket's context. Every two-readings point and every undecided product choice is asked here, all at once, and the run blocks only if there are any; none means the build starts at once. Nothing is asked after this step: a point found late is built on the reading closest to the human's words and recorded under Readings I chose.",
     agent: 'spec',
     lock: null,
     lockReason: null,
@@ -180,7 +180,7 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
     label: 'Second spec (independent)',
     what: 'A second spec agent writes its own spec from the ticket alone, never shown the first one. The ticket agent reconciles the two into the spec the builder gets, so a reading one spec missed is caught before anything is built.',
     handoff:
-      "Brief it with the ticket's context only, never the first spec. Merge the two into one spec: the union of the criteria, the stricter reading where they differ; where the readings lead to different products, put both on a decision card.",
+      "Brief it with the ticket's context only, never the first spec. Merge the two into one spec: the union of the criteria, the stricter reading where they differ; every two-readings point and undecided product choice goes on one set of decision cards, all at once, and the run blocks on them together.",
     agent: 'spec',
     lock: null,
     lockReason: null,
@@ -225,7 +225,7 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
     label: 'Gate',
     what: "The ticket agent's own check before every review: the project's checks scoped to what changed, the whole diff read, and the added lines searched for what breaks the proof contract (skipped tests, lint or type ignores, branches on the test environment, mocks of the module under change).",
     handoff:
-      'A pass goes on with the head SHA and a note of what ran. A failure goes back to the builder with its output and uses up no review round; the second return asks the human.',
+      'A pass goes on with the head SHA and a note of what ran. A failure goes back to the builder with its output and uses up no review round; after a second return the builder is sent back again, with no card and no cap, until the checks pass.',
     agent: 'you',
     lock: 'always',
     lockReason: 'Locked: no change moves on unchecked.',
@@ -238,7 +238,7 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
   review: {
     id: 'review',
     label: 'Review',
-    what: "Review rounds: /feature-review tries to break the branch in a worktree of its own and posts what each phase found. A round that does not survive goes back to the builder, then the gate, then the next round, until the change survives or the rounds for the ticket's complexity are used up.",
+    what: "Review rounds: /feature-review tries to break the branch in a worktree of its own and posts what each phase found. A round that does not survive goes back to the builder, then the gate, then the next round, until a round confirms none. Running out of the rounds for the ticket's complexity does not stop a round that confirms bugs.",
     handoff:
       "Each round's verdict, confirmed and plausible findings and failed criteria go to the builder as a fix pass. A surviving round ends the cycle and the verdict goes into the summary.",
     agent: 'runner',
@@ -270,7 +270,7 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
     label: 'Intent check',
     what: 'The intent agent compares what the human asked, in their own words and attachments, with what was built (the preview, its screenshots and the diff), and says for each thing asked whether it was done as asked, done differently or not done.',
     handoff:
-      'Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the builder, the gate and one more review, outside the round budget; a second one asks the human.',
+      'Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the builder, the gate and one more review, outside the round budget, and the loop repeats until it matches, with no card. A two-readings point the build took is recorded under Readings I chose and accepted here.',
     agent: 'intent',
     lock: 'above-low',
     lockReason:
@@ -543,11 +543,11 @@ const INTENT_EACH_ROUND = sub(
 
 /** The intent step's hand-off for a ticket with no review: a `does not match` has only the builder and the gate to go back to. */
 const INTENT_WITHOUT_REVIEW =
-  'Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the builder and the gate, then the check again, outside the round budget; a second one asks the human.'
+  'Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the builder and the gate, then the check again, outside the round budget, until it matches; no card. A two-readings point the build took is recorded under Readings I chose and accepted here.'
 
 /** The intent step's hand-off in the presets whose reviews check intent at the end of every round: there a `does not match` is an ordinary round of the budget. */
 const INTENT_COUNTS_AS_ROUND =
-  'Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the builder, the gate and the next review round, an ordinary round of the budget in this workflow; a second one asks the human.'
+  'Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the builder, the gate and the next review round, an ordinary round of the budget in this workflow; the loop repeats until it matches, with no card. A two-readings point the build took is recorded under Readings I chose and accepted here.'
 
 const STANDARD_SURVIVAL =
   'the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution (UNVERIFIED only for a reason the escalation rules name that could not be got past)'
@@ -596,7 +596,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
     },
     text: {
       review: {
-        what: "One reviewer tries to break the branch: it reads the diff against the ticket's instructions and the gate's results and reports what it can reproduce. A round that does not survive goes back to the builder, then the gate, then the next round, until the change survives or the rounds for the ticket's complexity are used up.",
+        what: "One reviewer tries to break the branch: it reads the diff against the ticket's instructions and the gate's results and reports what it can reproduce. A round that does not survive goes back to the builder, then the gate, then the next round, until a round confirms none. Running out of the rounds for the ticket's complexity does not stop a round that confirms bugs.",
         handoff:
           "The reviewer's findings, each with its scenario, go to the builder as a fix pass. A surviving round ends the cycle and the reviewer's verdict goes into the summary.",
       },
@@ -718,7 +718,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
     text: {
       intent: { handoff: INTENT_COUNTS_AS_ROUND },
       review: {
-        what: "Two full reviews of every round: /feature-review runs twice as separate runners under their own agent names, the second never shown the first one's findings, and the ticket agent reconciles both before deciding the round. A round that does not survive goes back to the builder, then the gate, then the next round, until the change survives or the rounds for the ticket's complexity are used up.",
+        what: "Two full reviews of every round: /feature-review runs twice as separate runners under their own agent names, the second never shown the first one's findings, and the ticket agent reconciles both before deciding the round. A round that does not survive goes back to the builder, then the gate, then the next round, until a round confirms none. Running out of the rounds for the ticket's complexity does not stop a round that confirms bugs.",
         handoff:
           "Both reviews' verdicts and the reconciled findings, each with its scenario, go to the builder as a fix pass. A surviving round ends the cycle and both verdicts go into the summary.",
       },
@@ -910,7 +910,7 @@ function flowText(id: WorkflowStepId, flow: FlowState): { what?: string; handoff
         : {
             what: "A spec agent writes the ticket's only spec from the ticket alone, to `01-spec.md`: the Spec step is turned off, so the builder gets this spec as it is, with nothing to merge.",
             handoff:
-              "Brief it with the ticket's context. Its spec is the one the builder gets; where the readings lead to different products, put both on a decision card.",
+              "Brief it with the ticket's context. Its spec is the one the builder gets; every two-readings point and undecided product choice goes on one set of decision cards, all at once, and the run blocks on them together.",
           }
     case 'preview':
       return flow.intent
@@ -946,7 +946,7 @@ function flowText(id: WorkflowStepId, flow: FlowState): { what?: string; handoff
         : {
             what: "The ticket agent's own check before the change goes on: the project's checks scoped to what changed, the whole diff read, and the added lines searched for what breaks the proof contract (skipped tests, lint or type ignores, branches on the test environment, mocks of the module under change).",
             handoff:
-              'A pass goes on with the head SHA and a note of what ran. A failure goes back to the builder with its output; the second return asks the human.',
+              'A pass goes on with the head SHA and a note of what ran. A failure goes back to the builder with its output; after a second return the builder is sent back again, with no card and no cap, until the checks pass.',
           }
     case 'handoff':
       return flow.review && flow.preview

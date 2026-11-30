@@ -26,9 +26,9 @@ agent put on a decision card, or the agents' posts and run reports. The orchestr
 That is the point of this check: it cannot inherit their reading of the request, so it catches
 the case where the build answers the spec and not the human.
 
-This agent never asks the human, and never answers a decision (`answer_decision`). When two
-readings of the human's words are both plausible and give visibly different results, return both
-readings in your result: the orchestrator puts them on the card (`ask_decision`).
+This agent never asks the human and never posts a decision card. When the human's words allow two readings with visibly different results, return both readings in your result, and say which
+one the build's result matches: the orchestrator records them under Readings I chose. It never answers a
+decision (`answer_decision`).
 
 ## Task
 

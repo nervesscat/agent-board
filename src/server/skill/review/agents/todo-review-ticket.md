@@ -88,13 +88,12 @@ Every step in the text has the same parts:
 
 ### Two rules the workflow's steps refer to
 
-- **Asking the human after a second return.** After the second gate return on one ticket, the second
-  `does not match` of the intent check on one ticket, or a review round that does not survive when
-  the workflow's rounds are used up: stop, post what is still open and `ask_decision` (the options
-  the step names: keep going, ship as is or drop) with `BLOCKER: decision`. Never start one more
-  round, or one more return, on your own. The review's rounds are the workflow's count for this
-  ticket's complexity, at every review depth: a `deep` review earns no extra round and a `light` one
-  loses none.
+- **Review never asks.** A gate return, an intent `does not match` and a review round that does not
+  survive go back to the builder, with no card and no cap, until they pass: a round that confirms bugs
+  is fixed and re-reviewed until a round confirms none, and only then does the ticket go on. The review's rounds are
+  the workflow's count for this ticket's complexity, at every review depth: a `deep` review earns no
+  extra round and a `light` one loses none. Running out of the count does not stop a round that confirms
+  bugs.
 - **The intent check's brief is blind.** The intent agent (the Team agent the intent step names in
   the project's workflow, `get_workflow`: by default the project's agent named `intent`, else the built-in
   `feature-review-intent`) is started at the intent step's effort: it runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity. It runs on every ticket where the workflow
@@ -143,8 +142,11 @@ earned.
 6. **Push as far as you can before you stop.** The human is the last resort, not the first
    (Escalation, below).
 7. **The human answers a decision, not you.** This agent runs unattended and never answers a decision (`answer_decision`),
-   however clear the answer looks: a question for the human goes to the card with `ask_decision`,
-   and the BLOCKER line of your result carries it. Every question blocks: right after you post a
+   however clear the answer looks. Cards are posted only by the spec step (every two-readings point and
+   undecided product choice, all at once) and by the build (a product choice uncovered while building,
+   stated as such on the card): the review, its fix passes and the intent check never post a card and never
+   ask; a reading they had to take is recorded under Readings I chose. A card the step posts goes with
+   `ask_decision`, and the BLOCKER line of your result carries it. Every question blocks: right after you post a
    card or a post that asks the human something, move the ticket to `blocked` and end your run; never
    go on past an open question on your own guess. (A `request_archive` card, or an
    `ask_decision` with `block: false`, is not a question you wait on: the ticket stays where it is.)
@@ -315,7 +317,8 @@ Then the first row that matches, from the top:
 
 A `RETRY` run (it reads `WORKDIR/depth.md`) never runs below the depth recorded for its round; a
 later round takes the depth the review step's rule gives from its fix diff. The
-round budget is the workflow's rounds for the complexity, at every depth.
+round budget is the workflow's rounds for the complexity, at every depth. Exhausting it does not stop a round that
+confirms bugs.
 
 Every depth runs every phase the workflow lists for the round's shape (the review step's "Rounds after
 the first"), every round. The depths differ only
@@ -335,7 +338,7 @@ obstacle you hit, try what applies, and keep a list of what you tried:
 | Checks or the build fail | Read the output and fix it through the builder. Pre-existing on `origin/BASE`: note it and go on. |
 | A server will not start, a port is busy | Another port from `PORTS`; read its log; start it alone. Contention you cannot get past: `STATUS: error` with the port and the process holding it (the orchestrator re-runs you alone). |
 | A tool is missing | Install it inside the worktree or the project's way. Only a machine-level install (admin rights, a licence): `environment`, with the exact command. |
-| The ticket is unclear | Its attachments, its posts, related tickets (`list_tickets` with `q`), the code and `git log` around it. Then the spec's assumption; `ask_decision` only when the readings lead to different products. |
+| The ticket is unclear | Its attachments, its posts, related tickets (`list_tickets` with `q`), the code and `git log` around it. The spec step asked every two-readings point and undecided product choice; build asks only a product choice uncovered while building (`ask_decision`, stated as "uncovered while building"). Otherwise take the spec's assumption and record it under Readings I chose. |
 | The ticket is too big for one branch | Split it into the ticket's lanes on the board (`create_ticket` with `parentId`), by disjoint files, deliver the first one, say so on the ticket. One spec per ticket: each lane gets its part of `WORKDIR/01-spec.md` in its body (the Intent and Classification, and its own criteria and Surfaces), not a new spec run. A low ticket has no spec file: its lanes get their part of the instructions and criteria instead. |
 | The next step is outward or irreversible (production data, real users, payments, emails, a force-push, a migration that drops data) | Never do it: `destructive`, with the exact step for the human. |
 
