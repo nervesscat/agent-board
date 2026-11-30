@@ -219,6 +219,30 @@ const duration = (start: TicketEvent, end: TicketEvent) => ({
   durationMs: Math.max(0, Date.parse(end.at) - Date.parse(start.at)),
 })
 
+/**
+ * A run report written while its span was open stored no end. When the span ends, its run's reports that have no
+ * end take the span's end and measured duration, so the report reads the run as it ended. Reports that already
+ * have an end are left as they are.
+ */
+function endRunReports(start: TicketEvent, endAt: string) {
+  // The run's key: the hand-off's id when the span was started with one (its refId), else the span's own.
+  const runRef = start.refId ?? start.id
+  const open = db
+    .select({ id: schema.runReports.id, startedAt: schema.runReports.startedAt })
+    .from(schema.runReports)
+    .where(and(eq(schema.runReports.runRef, runRef), isNull(schema.runReports.endedAt)))
+    .all()
+  for (const r of open)
+    db.update(schema.runReports)
+      .set({
+        endedAt: endAt,
+        durationMs: Math.max(0, Date.parse(endAt) - Date.parse(r.startedAt ?? endAt)),
+        durationSource: 'measured',
+      })
+      .where(eq(schema.runReports.id, r.id))
+      .run()
+}
+
 export function endSpan(
   projectId: number,
   ticketId: number,
@@ -236,6 +260,7 @@ export function endSpan(
     refId: start.id,
     note: clean(input.note),
   })
+  endRunReports(start, event.at)
   return { event, span: { id: start.id, phase: start.phase, round: start.round, ...duration(start, event) } }
 }
 

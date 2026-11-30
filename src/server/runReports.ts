@@ -380,7 +380,8 @@ function runOf(
   const keyOf = runKeyOf(events)
   const span = spanEv ? timeline.spans.find((s) => s.id === spanEv.id) : undefined
   const start = span?.start ?? handEv?.at ?? ev.at
-  // A span still open at the write has no end yet: the run keeps its start, with no end and no measured duration.
+  // A span still open at the write has no end yet: the run keeps its start, with no end and no measured duration
+  // until the span ends, which fills in its reports' end (endRunReports in workTimeline.ts).
   const open = span?.open === true
   const end = open ? null : span ? span.end : now
   const ids = [...new Set([keyOf(ev.id), spanEv?.id, handEv?.id].filter((x): x is number => x !== undefined))]

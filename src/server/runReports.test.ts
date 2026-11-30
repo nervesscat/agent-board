@@ -563,6 +563,105 @@ describe('how a run duration is read back', () => {
     expect(Math.abs(Date.parse(r.startedAt) - Date.parse(ago(600)))).toBeLessThan(2_000)
   })
 
+  it('fills in an open span’s run report when the span ends: its end and measured duration, reportedDurationMs kept', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const started = work.startSpan(pid, t.id, { phase: 'review', round: 2, agent: 'hunt' }, AGENT)
+    dbm.db
+      .update(dbm.schema.ticketEvents)
+      .set({ at: ago(600) })
+      .where(eq(dbm.schema.ticketEvents.id, started.spanId))
+      .run()
+    const written = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: started.spanId,
+      agent: 'hunt',
+      round: 2,
+      durationMs: 5 * MIN,
+    })
+    expect(written).toMatchObject({ endedAt: null, durationSource: 'unknown' })
+    const ended = await tool('end_span', {
+      projectId: pid,
+      ticketId: t.id,
+      spanId: started.spanId,
+      agent: 'hunt',
+    })
+    const r = dbm.db
+      .select()
+      .from(dbm.schema.runReports)
+      .where(eq(dbm.schema.runReports.id, written.id))
+      .get()
+    expect(r).toMatchObject({
+      endedAt: ended.span.end,
+      durationMs: ended.span.durationMs,
+      durationSource: 'measured',
+      reportedDurationMs: 5 * MIN,
+      startedAt: written.startedAt,
+    })
+    expect(r!.durationMs).toBeGreaterThanOrEqual(600_000 - 2_000)
+  })
+
+  it('leaves an open span’s run report with no end while the span is still open', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const started = work.startSpan(pid, t.id, { phase: 'review', round: 2, agent: 'hunt' }, AGENT)
+    const written = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: started.spanId,
+      agent: 'hunt',
+      round: 2,
+    })
+    // Another run's span ending leaves this one open, and its report, as it is.
+    closedSpan(pid, t.id, 'spec', 1, 30)
+    const r = dbm.db
+      .select()
+      .from(dbm.schema.runReports)
+      .where(eq(dbm.schema.runReports.id, written.id))
+      .get()
+    expect(r).toMatchObject({ endedAt: null, durationMs: 0, durationSource: 'unknown' })
+  })
+
+  it('a later span end leaves a hand-off-only run and a report written after its span ended unchanged', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const handed = handoffAt(pid, t.id, 'hunt', ago(300))
+    const fromHandoff = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: handed.id,
+      agent: 'hunt',
+    })
+    const done = closedSpan(pid, t.id, 'verify', 1, 90)
+    const afterEnd = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: done.span.id,
+      agent: 'verify',
+      round: 1,
+    })
+    // A third run, whose span is ended after both reports were written.
+    const later = work.startSpan(pid, t.id, { phase: 'review', round: 2, agent: 'refute' }, AGENT)
+    work.endSpan(pid, t.id, { spanId: later.spanId, agent: 'refute' }, AGENT)
+    const rows = dbm.db
+      .select()
+      .from(dbm.schema.runReports)
+      .where(eq(dbm.schema.runReports.ticketId, t.id))
+      .all()
+    const byId = (id: number) => rows.find((row) => row.id === id)
+    expect(byId(fromHandoff.id)).toMatchObject({
+      endedAt: fromHandoff.endedAt,
+      durationMs: fromHandoff.durationMs,
+      durationSource: 'measured',
+    })
+    expect(byId(afterEnd.id)).toMatchObject({
+      endedAt: afterEnd.endedAt,
+      durationMs: afterEnd.durationMs,
+      durationSource: 'measured',
+    })
+  })
+
   it('keeps the agent’s own duration only as reportedDurationMs, with no start or end, when the report names no run', async () => {
     const pid = newProject()
     const t = newTicket(pid)
