@@ -385,8 +385,10 @@ function runOf(
   const span = spanEv ? timeline.spans.find((s) => s.id === spanEv.id) : undefined
   const start = span?.start ?? handEv?.at ?? ev.at
   // A span still open at the write has no end yet: the run keeps its start, with no end and no measured duration
-  // until the span ends, which fills in its reports' end (endRunReports in workTimeline.ts).
-  const open = span?.open === true
+  // until the span ends, which fills in its reports' end (endRunReports in workTimeline.ts). A span the lease
+  // closed at the ticket's last signal (autoClosed) is not the agent's end either: its close is the last signal,
+  // so the run keeps its start and its own estimate (reportedDurationMs) with no measured end.
+  const open = span?.open === true || span?.autoClosed === true
   const end = open ? null : span ? span.end : now
   const ids = [...new Set([keyOf(ev.id), spanEv?.id, handEv?.id].filter((x): x is number => x !== undefined))]
   return {

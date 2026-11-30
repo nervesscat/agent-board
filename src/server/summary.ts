@@ -317,7 +317,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     .flatMap((t) =>
       timelines
         .get(t.id)!
-        .timeline.waits.filter((w) => w.open && w.reason === 'human')
+        .timeline.waits.filter((w) => (w.open || w.autoClosed) && w.reason === 'human')
         .map((w) => ({
           waitId: w.id,
           ticketId: t.id,

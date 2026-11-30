@@ -41,6 +41,8 @@ export type TimelineSpan = {
   start: string
   end: string
   open: boolean
+  /** Not ended by its agent, but closed at the ticket's last signal: its lease ran out or it left an active stage. */
+  autoClosed?: boolean
 }
 export type TimelineWait = {
   id: number
@@ -52,6 +54,8 @@ export type TimelineWait = {
   start: string
   end: string
   open: boolean
+  /** Not ended by its agent, but closed at the ticket's last signal: its lease ran out or it left an active stage. */
+  autoClosed?: boolean
 }
 export type TimelineHandoff = { id: number; at: string; from: string; to: string; note: string }
 export type TimelineMark = { id: number; kind: EventKind; at: string; note: string }
@@ -293,6 +297,12 @@ export function isStalled(p: {
 const iso = (ms: number) => new Date(ms).toISOString()
 const latest = (...times: (string | null | undefined)[]) =>
   times.filter((t): t is string => !!t).reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a))
+/** A span or wait its agent has not ended: still open, or closed at the last signal (`autoClosed`). */
+const unended = (x: { open: boolean; autoClosed?: boolean }) => x.open || x.autoClosed === true
+/** The board records that are no sign of life: a stage move and a merge. A push, PR or preview is a signal. */
+const BOARD_RECORD_KINDS: readonly string[] = ['stage', 'merge']
+/** An event that says something is alive: anything but a stage move or a merge (see BOARD_RECORD_KINDS). */
+const isSignalEvent = (e: TimelineEvent) => !BOARD_RECORD_KINDS.includes(e.kind)
 
 /** The ticket's timeline from its events, in any order. */
 export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): WorkTimeline {
@@ -309,13 +319,44 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   const endMs = last ? (live ? Math.max(now, Date.parse(last.at)) : Date.parse(last.at)) : null
   const clip = (a: number, b: number): Interval => [Math.max(a, startMs ?? a), Math.min(b, endMs ?? b)]
 
+  // The lease's clock: the latest signal (an agent event, the board's push, PR or preview, or an agent post).
+  // Until one exists, the ticket's creation or start floors it, so a fresh claim is not stalled at once.
+  // The start the board writes on a stage move is no signal once one exists, and a stage move or merge
+  // never is: a human's post proves a person spoke, not that the run is alive.
+  const posts = o.posts ?? []
+  const agentPosts = posts.filter((p) => !p.human)
+  const lastPostAt = agentPosts.length ? latest(...agentPosts.map((p) => p.at)) : null
+  const lastAgentEvent = [...sorted].reverse().find(isSignalEvent)
+  const lastSignalAt =
+    lastAgentEvent || lastPostAt
+      ? latest(lastAgentEvent?.at, lastPostAt)
+      : latest(o.ticket.createdAt, o.ticket.startedAt)
+  const signalMs = Date.parse(lastSignalAt)
+  const ttlMs = LEASE_TTL_MINUTES * 60_000
+  const leaseLive = now - signalMs <= ttlMs
+  // The signals that keep a lease alive, as times and by whom: the agent events and the agent posts, as the clock above reads them.
+  const signals = [
+    ...sorted.filter(isSignalEvent).map((e) => ({ t: Date.parse(e.at), agent: e.agent })),
+    ...agentPosts.map((p) => ({ t: Date.parse(p.at), agent: p.agent })),
+  ].sort((a, b) => a.t - b.t)
+  // Open work runs to now only in an active stage, unarchived, with the lease live and a signal since the
+  // ticket last left one. Otherwise it closes at the last signal, not at the move that took it out.
+  const leftActive = sorted.filter((e) => e.kind === 'stage' && kindOfKey(e.toStage) !== 'active').at(-1)
+  const running =
+    ticketKind === 'active' &&
+    !o.ticket.archivedAt &&
+    leaseLive &&
+    signalMs >= (leftActive ? Date.parse(leftActive.at) : -Infinity)
+
   const ends = new Map<number, TimelineEvent>()
   for (const e of sorted)
     if ((e.kind === 'span_end' || e.kind === 'wait_end') && e.refId !== null && !ends.has(e.refId))
       ends.set(e.refId, e)
   const endOf = (e: TimelineEvent) => {
     const closed = ends.get(e.id)
-    return { end: closed ? closed.at : iso(endMs ?? Date.parse(e.at)), open: !closed }
+    if (closed) return { end: closed.at, open: false, autoClosed: false }
+    if (running) return { end: iso(endMs ?? Date.parse(e.at)), open: true, autoClosed: false }
+    return { end: iso(Math.max(signalMs, Date.parse(e.at))), open: false, autoClosed: true }
   }
 
   const spans: TimelineSpan[] = []
@@ -393,12 +434,60 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   // The last progress post on the ticket or its lanes, else the work's start: what `Quiet` counts from.
   const progressAt = o.progressAt ?? o.ticket.startedAt ?? first?.at ?? o.ticket.createdAt
 
-  const interval = (s: { start: string; end: string }) => clip(Date.parse(s.start), Date.parse(s.end))
+  // A human's wait or a blocked stretch, from its start to its end: not split into live runs (a human's turn is not a lease's).
+  const interval = (s: { start: string; end: string }): Interval => [
+    Math.max(Date.parse(s.start), startMs ?? 0),
+    Date.parse(s.end),
+  ]
+  // The stretches the ticket spent out of an active stage: from each move out to the next move back in.
+  const awayFromActive: Interval[] = []
+  let leftAt: number | null = null
+  for (const e of stageMoves) {
+    const active = kindOfKey(e.toStage) === 'active'
+    if (!active && leftAt === null) leftAt = Date.parse(e.at)
+    else if (active && leftAt !== null) {
+      awayFromActive.push([leftAt, Date.parse(e.at)])
+      leftAt = null
+    }
+  }
+  if (leftAt !== null) awayFromActive.push([leftAt, Infinity])
+  // The stretch an agent's span or wait counts for: its live runs, whether it is closed, open or auto-closed. A run
+  // is a stretch of signals with no gap longer than the lease, from its first signal (its start, for the first
+  // run) to its last, and the last one runs to now only while running. A closed one's end is its agent's own
+  // signal, so it ends the last run: a closed span whose agent never lapsed counts start to end. A run that
+  // starts after the ticket left an active stage and before it returned does not count, and the silence between
+  // runs is not work. The lease clock is the ticket's, not the span's own agent's: a span's first run also ends
+  // at the first signal of any agent, so a silence longer than the lease after its start is not work, as for a
+  // wait. A human's wait is the human's turn, not a lease's.
+  // What counts is then cut by the away stretches, whether closed or open: a span or run that reaches into a
+  // review stretch counts only up to the move out.
+  const countedOf = (x: TimelineSpan | TimelineWait, leased: boolean): Interval[] => {
+    if (!leased) return [interval(x)]
+    const from = Date.parse(x.start)
+    const to = Date.parse(x.end)
+    const runs: Interval[] = []
+    let runStart = from
+    let runEnd = from
+    for (const { t } of signals) {
+      if (t <= from || t > to) continue
+      if (t - runEnd > ttlMs) {
+        runs.push([runStart, runEnd])
+        runStart = t
+      }
+      runEnd = t
+    }
+    runs.push([runStart, running ? to : runEnd])
+    return subtract(runs, awayFromActive)
+  }
   // A delegated wait (`on` named) is work handed to another agent: it counts as working, like a span.
-  const delegated = waits.filter((w) => w.on).map(interval)
   const sums = totals(
-    [...spans.map(interval), ...delegated],
-    waits.map((w) => ({ interval: interval(w), reason: w.reason })),
+    [
+      ...spans.flatMap((s) => countedOf(s, true)),
+      ...waits.filter((w) => w.on).flatMap((w) => countedOf(w, w.reason !== 'human')),
+    ],
+    waits.flatMap((w) =>
+      countedOf(w, w.reason !== 'human').map((iv) => ({ interval: iv, reason: w.reason })),
+    ),
     blockedStretches.map(interval),
   )
 
@@ -420,22 +509,16 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
       }
     : null
 
-  // The lease's clock: the latest event of any kind, an agent's post, the ticket's start or creation.
-  // A human's post is not a signal: it proves a person spoke, not that the run is alive.
-  const posts = o.posts ?? []
-  const agentPosts = posts.filter((p) => !p.human)
-  const lastPostAt = agentPosts.length ? latest(...agentPosts.map((p) => p.at)) : null
-  const lastSignalAt = latest(o.ticket.createdAt, o.ticket.startedAt, last?.at, lastPostAt)
   const lastWordAt = lastEvent || lastPostAt ? latest(lastEvent?.at, lastPostAt) : null
   const silence = (signal: string | null) =>
     signal ? Math.max(0, Math.floor((now - Date.parse(signal)) / 60_000)) : 0
 
-  const waitingOnHuman = waits.some((w) => w.open && w.reason === 'human')
+  // A human's wait is the human's turn until its agent ends it, whatever the lease says.
+  const waitingOnHuman = waits.some((w) => unended(w) && w.reason === 'human')
   const waitingByFacts = waitingOnHuman || !!o.waiting?.decision || !!o.waiting?.blockedTask
   const stateful = ticketKind === 'active' && !o.ticket.archivedAt && o.ticket.prId === null
-  const openSpans = spans.filter((s) => s.open)
-  const ttlMs = LEASE_TTL_MINUTES * 60_000
-  const leaseLive = now - Date.parse(lastSignalAt) <= ttlMs
+  // The spans the agent has not ended: open ones, and those closed at the last signal. A lost run is one of these.
+  const openSpans = spans.filter(unended)
   const spanYounger = openSpans.some((s) => now - Date.parse(s.start) <= ttlMs)
   // With nothing open the silence rule decides first: a stall threshold under the lease is the human's
   // dial, and the lease must not hide it. An open span keeps reading working (a live lease or a young
@@ -472,7 +555,7 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
         phase: latestSpan?.phase ?? lastEvent?.phase ?? '',
         since:
           state === 'waiting'
-            ? (waits.find((w) => w.open && w.reason === 'human')?.start ?? lastSignalAt)
+            ? (waits.find((w) => unended(w) && w.reason === 'human')?.start ?? lastSignalAt)
             : (latestSpan?.start ?? lastSignalAt),
         lastSignalAt,
         lastWordAt: livenessWord,

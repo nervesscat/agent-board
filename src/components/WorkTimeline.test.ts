@@ -48,9 +48,9 @@ const events = () => [
 ]
 
 describe('segment labels', () => {
-  it('give an open segment its end time, not "now", once the ticket is no longer live', () => {
-    // Viewed days later: the bar and its footer end at the last event, 12:00.
-    const t = buildTimeline(events(), {
+  it('give a segment the close at its last signal, not "now", once the ticket is no longer live', () => {
+    // Viewed days later: the work the lease closed ends at its last signal, 11:20, not at the last event.
+    const t = buildTimeline([...events(), event('heartbeat', '11:20')], {
       now: Date.parse(at('12:00', '2026-10-24')),
       stages: DEFAULT_STAGES,
       ticket: ticket({ status: 'done' }),
@@ -59,18 +59,18 @@ describe('segment labels', () => {
     expect(t.live).toBe(false)
     const [span] = t.spans
     const [wait] = t.waits
-    expect(span!.open).toBe(true)
-    expect(span!.end).toBe(at('12:00'))
+    expect(span).toMatchObject({ open: false, autoClosed: true, end: at('11:20') })
     expect(spanLabel(span!, t.live)).toBe(
-      `build by claude, ${clock(at('10:00'))} to ${clock(at('12:00'))}, 2 h, open`,
+      `build by claude, ${clock(at('10:00'))} to ${clock(at('11:20'))}, 1 h 20 min`,
     )
     expect(waitLabel(wait!, t.live)).toBe(
-      `wait: lock (claude), ${clock(at('10:30'))} to ${clock(at('12:00'))}, 1 h 30 min, open`,
+      `wait: lock (claude), ${clock(at('10:30'))} to ${clock(at('11:20'))}, 50 min`,
     )
   })
 
   it('say "now" for an open segment while the ticket is live', () => {
-    const t = buildTimeline(events().slice(0, 2), {
+    // A heartbeat at 10:50 keeps the lease live at 11:00.
+    const t = buildTimeline([...events().slice(0, 2), event('heartbeat', '10:50')], {
       now: Date.parse(at('11:00')),
       stages: DEFAULT_STAGES,
       ticket: ticket(),
