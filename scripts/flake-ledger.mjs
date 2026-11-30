@@ -331,8 +331,17 @@ export function quarantineProblems(list, repoRoot) {
     }
     for (const field of QUARANTINE_FIELDS) if (!(field in entry)) problems.push(`${name}: no ${field}`)
     const { file, title, added, flakes, runs, note } = entry
-    if (!isTestFile(file, repoRoot))
-      problems.push(`${name}: file ${JSON.stringify(file)} is not a file under ${TEST_DIR}/`)
+    if (!isTestFile(file, repoRoot)) {
+      const gone =
+        typeof file === 'string' &&
+        file.startsWith(`${TEST_DIR}/`) &&
+        !fs.existsSync(path.join(repoRoot, file))
+      problems.push(
+        gone
+          ? `${name}: file ${file} is missing (renamed or deleted?): remove its entry or update the file`
+          : `${name}: file ${JSON.stringify(file)} is not a file under ${TEST_DIR}/`,
+      )
+    }
     if (typeof title !== 'string' || title === '') problems.push(`${name}: title is not a non-empty string`)
     if (typeof added !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(added))
       problems.push(`${name}: added is not YYYY-MM-DD`)

@@ -48,7 +48,9 @@ reads a folder of downloaded run folders instead, and `--repo owner/name` names 
 both in words.
 
 `title` is the describe titles and the test title, each separated from the next by a space, a `›` and a
-space. An empty list (`[]`) is valid.
+space. An empty list (`[]`) is valid. When a quarantined test file is renamed or deleted, its entry is stale:
+the unit tests name the file as missing, and `quarantine --write` refuses to write until the entry is removed
+or its file updated.
 
 An entry matches its test by the file and by its title with each `›` read as a space: the space-joined text
 Playwright's grep matches, so the entry "Outer › X" also covers a top-level test "Outer X" in the same file, and

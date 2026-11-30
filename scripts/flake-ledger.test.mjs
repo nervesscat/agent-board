@@ -750,7 +750,10 @@ describe('quarantine file', () => {
     const repo = fakeRepo([])
     expect(quarantineProblems([entry(), entry()], repo).join('\n')).toMatch(/listed twice/)
     expect(quarantineProblems([entry({ file: 'e2e/gone.spec.ts' })], repo).join('\n')).toMatch(
-      /not a file under e2e/,
+      /file e2e\/gone\.spec\.ts is missing \(renamed or deleted\?\): remove its entry/,
+    )
+    expect(quarantineProblems([entry({ file: 'gone.spec.ts' })], repo).join('\n')).toMatch(
+      /not a file under e2e\//,
     )
     const noNote = entry()
     delete noNote.note
