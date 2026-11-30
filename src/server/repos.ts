@@ -12,6 +12,7 @@ import { HttpError, notFound } from './http'
 import { forgetPreview } from './managedPreview'
 import { createProject, getProject } from './projects'
 import { seedRepo } from './runConfig'
+import { relinkMergeTime } from './prs'
 import { forgetRepoRuns, stopRunsFor } from './runs'
 
 /** A local git checkout the board reads with git and gh. Every repo belongs to one project. */
@@ -487,6 +488,7 @@ export function deleteRepo(id: number, actor: string) {
   const r = getRepo(id)
   // What runs from its worktrees goes with it: its run configs and ticket rows go with the row.
   forgetRepoRuns(id, actor)
+  const movedPrimary: number[] = []
   db.transaction(
     (tx) => {
       // The repo's PR rows go with it, and so do their tickets: a PR's own ticket is for its PR, and would read as a
@@ -538,6 +540,7 @@ export function deleteRepo(id: number, actor: string) {
           })
           .where(eq(schema.tickets.id, t.id))
           .run()
+        movedPrimary.push(t.id)
         tx.update(schema.ticketRepos)
           .set({ position: 0 })
           .where(and(eq(schema.ticketRepos.ticketId, t.id), eq(schema.ticketRepos.repoId, next.repoId)))
@@ -547,5 +550,10 @@ export function deleteRepo(id: number, actor: string) {
     },
     { behavior: 'immediate' },
   )
+  // A ticket whose primary moved takes the merge time of its new links, as a relink does.
+  for (const ticketId of movedPrimary) {
+    const moved = db.select().from(schema.tickets).where(eq(schema.tickets.id, ticketId)).get()
+    if (moved) relinkMergeTime(moved)
+  }
   logActivity({ projectId: r.projectId, actor, kind: 'project', text: `removed repo ${r.name}` })
 }

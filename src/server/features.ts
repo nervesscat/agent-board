@@ -1111,7 +1111,7 @@ export function claimTicket(
         next.push({ ...r, name: '', baseBranch: '', prNumber: null, primary: false })
     writeOtherRepos(id, resolveTicketRepos(row, next))
   }
-  if (opts.branch !== undefined || others.length) stampLinkedMerges(row)
+  if (opts.branch !== undefined || others.length) relinkMergeTime(row)
   noteStageMove(id, before.status, row.status, {
     by: assignee,
     how: opts.agent === false ? 'drag' : 'agent',

@@ -793,6 +793,61 @@ describe('the merge time', () => {
     expect(row(t.id).mergedAt).toBeNull()
     found = []
   })
+
+  it('is cleared when a claim moves the ticket from a merged branch to one with no PR', async () => {
+    const pid = newProject()
+    const prs = await import('./prs')
+    const mergedAt = '2026-10-07T12:00:00Z'
+    found = [ghPr(3, 'feat/merged-c', mergedAt)]
+    await prs.refreshPrs(pid)
+    const t = features.createTicket(
+      pid,
+      { title: 'claimed onto a new branch', status: 'review', branch: 'feat/merged-c' },
+      HUMAN,
+    )
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    features.updateTicket(t.id, { status: 'todo' }, HUMAN)
+    features.claimTicket(t.id, HUMAN, { branch: 'feat/new-c', agent: false })
+    expect(row(t.id).branch).toBe('feat/new-c')
+    expect(row(t.id).mergedAt).toBeNull()
+    found = []
+  })
+
+  it('is cleared when the primary repo is removed and the next repo’s open PR becomes the link', async () => {
+    const pid = newProject()
+    const prs = await import('./prs')
+    const repos = await import('./repos')
+    const app = dbm.db.select().from(dbm.schema.repos).where(eq(dbm.schema.repos.projectId, pid)).get()!
+    const api = dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: `/r/${pid}-api`, githubRepo: 'acme/api' })
+      .returning()
+      .get()
+    const mergedAt = '2026-10-07T12:00:00Z'
+    found = [ghPr(5, 'feat/app', mergedAt), ghPr(9, 'feat/api', null)]
+    await prs.refreshPrs(pid)
+    const t = features.createTicket(
+      pid,
+      {
+        title: 'primary repo removed',
+        status: 'review',
+        repoId: app.id,
+        branch: 'feat/app',
+        prNumber: 5,
+        repos: [
+          { repoId: app.id, branch: 'feat/app', prNumber: 5 },
+          { repoId: api.id, branch: 'feat/api', prNumber: 9 },
+        ],
+      },
+      HUMAN,
+    )
+    expect(row(t.id).mergedAt).toBe(mergedAt)
+    repos.deleteRepo(app.id, HUMAN)
+    expect(row(t.id).repoId).toBe(api.id)
+    expect(row(t.id).prNumber).toBe(9)
+    expect(row(t.id).mergedAt).toBeNull()
+    found = []
+  })
 })
 
 describe('the branch link: every case of the rule', () => {
