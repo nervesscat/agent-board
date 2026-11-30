@@ -31,7 +31,7 @@ running): clean up after each round, not only at the hand-off.
 The change **survives** a round when the survival rule this workflow gives for the review holds. A
 surviving round ends the cycle: go on to the next step. Otherwise the confirmed and plausible findings,
 the failed criteria, and the merge check's conflicts or new failures go back to the builder, then your
-gate, then the review again, as the next round.
+gate, then the review again, as the next round. A fix pass never asks: it is run as the builder with the findings, takes any reading it had to take, and records it under Readings I chose; it posts no decision card.
 
 **Rounds after the first.** Each round's shape comes from this rule, never from your judgement or a
 phase agent's: you may not widen a round, narrow one or skip a phase on your own.

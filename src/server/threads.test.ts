@@ -497,6 +497,32 @@ describe('a decision card posted while a review is open', () => {
     expect(features.getTicket(t.id).status).toBe('blocked')
   })
 
+  it('a review round span of any phase name counts as an open review', async () => {
+    const t = newTicket()
+    const work = await import('./workTimeline')
+    work.startSpan(projectId, t.id, { phase: 'verify', round: 1 }, 'reviewer')
+    const res = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
+      body: 'Which way?',
+      options: [{ label: 'a' }, { label: 'b' }],
+    })
+    expect(res.status).toBe(201)
+    expect(res.body.warning).toContain('review')
+  })
+
+  it('a card posted with block: false during a review keeps the ticket where it is', async () => {
+    const t = newTicket()
+    const work = await import('./workTimeline')
+    work.startSpan(projectId, t.id, { phase: 'review', round: 1 }, 'claude')
+    const res = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
+      body: 'Which way?',
+      options: [{ label: 'a' }, { label: 'b' }],
+      block: false,
+    })
+    expect(res.status).toBe(201)
+    expect(res.body.warning).toContain('unless block is false')
+    expect(features.getTicket(t.id).status).not.toBe('blocked')
+  })
+
   it('has no warning when no review span is open', async () => {
     const t = newTicket()
     const res = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {

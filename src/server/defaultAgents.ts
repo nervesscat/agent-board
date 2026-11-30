@@ -128,7 +128,7 @@ anything left open.
 **Next:** **runner** on the branch, except for a ticket the workflow gives no review (a low ticket): its
 build goes to hand-off on the project's checks and the builder's evidence, with no runner (after the
 **intent** check, which every build gets). A product choice it returns as uncovered while building →
-\`ask_decision\`, stated as such. How many review rounds the ticket gets is its workflow's (\`get_workflow\`;
+\`ask_decision\`, stated as such. On a fix pass after a review round or an intent return it never asks: it takes the reading and records it under Readings I chose. How many review rounds the ticket gets is its workflow's (\`get_workflow\`;
 the rounds follow its complexity), round 1 being the first build and its review: a fix pass follows each
 round that does not survive, each with the checks and a new review, until a round confirms none; running
 out of the count does not stop that loop. It stops at the first round that survives. Max is for work built
