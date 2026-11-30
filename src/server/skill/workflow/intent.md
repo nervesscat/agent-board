@@ -36,7 +36,7 @@ writes its run report like every subagent.
 - `matches`: go on. Any commit after a `matches` ({{if ci}}a CI fix, {{end}}a rebase or a merge of the base) changes the
   head, so the intent check runs again on the new head before the hand-off stands.
 - `does not match`: back to the builder with the intent check's lines as the brief{{if review}} (that fix pass is run and
-  posted by the agent the review's `Between rounds` line names){{end}}, then your gate, then
+  posted by the agent the review's `Between rounds` line names), with the round's end time (`Round ended` in that `review.md`), and the reviewed commit (`Commit reviewed` in that `review.md`){{end}}, then your gate, then
   ONE more full review round (the review's phases all run again; a ticket with no review has only the
   gate), then the intent check again. Which budget rule applies depends on the review step's text of this
   workflow: where it says the round-end intent check counts as a round (Thorough and Maximum say so), a

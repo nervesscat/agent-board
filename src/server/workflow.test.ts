@@ -879,7 +879,7 @@ describe('the served step texts of the Thorough and Maximum reviews, and of the 
     expect(text).toContain('on a free port it picks, and stops it by its PID before it returns')
     // Light's other rules stay.
     expect(text).toContain('it is not shown a spec file')
-    expect(text).toContain('never as a defect')
+    expect(text).toContain('reported as plausible (unconfirmed), not as a confirmed defect')
     expect(text).toContain('This replaces the survival rule above')
   })
 })

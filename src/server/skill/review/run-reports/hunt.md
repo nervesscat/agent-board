@@ -61,7 +61,8 @@ or counted has its own field; only what needs a sentence goes in a section.
 - **surfaces** (`surfaces`): what you covered (routes, files, layers) and what you did not, and why.
 - **candidates** (`candidates`): how each candidate was produced — a read, a probe, a test — and how
   many candidates you dropped and why each was dropped.
-- **counts**: `counts` with `candidates` produced, `dropped`, and `kept`.
+- **counts**: `counts` with `candidates` produced, `dropped`, and `kept`, and `patchesWritten` (the
+  candidates that got a patch file) and `patchNone` (the candidates with `Patch: none: <reason>`).
 
 ## Where it goes
 

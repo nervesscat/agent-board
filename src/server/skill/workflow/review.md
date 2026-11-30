@@ -31,8 +31,16 @@ running): clean up after each round, not only at the hand-off.
 
 The change **survives** a round when the survival rule this workflow gives for the review holds. A
 surviving round ends the cycle: go on to the next step. Otherwise the confirmed and plausible findings,
-the failed criteria, and the merge check's conflicts or new failures go back to the builder, then your
-gate, then the review again, as the next round, while the budget below allows one.
+the failed criteria, and the merge check's conflicts or new failures go back to the builder, with each
+finding's patch, then your gate, then the review again, as the next round, while the budget below allows one.
+
+**The patches.** Every hunt the plan lists writes one patch per candidate, in the review folder, and never
+modifies the worktree; a candidate with no sensible fix says so instead (`none`, with its reason). The round's
+`review.md` links each confirmed or plausible finding to its patch, and the fix pass's brief carries those
+paths, so the builder starts from them instead of working each fix out again. Refute's verdicts do not
+change for the patches: a candidate is judged without its fix, and a finding with a patch is still a
+finding the survival rule counts. Only the builder applies a patch, and it records what it did with each
+one (the fix pass's outcome).
 
 **Rounds after the first.** Each round's shape comes from this rule, never from your judgement or a
 phase agent's: you may not widen a round, narrow one or skip a phase on your own.

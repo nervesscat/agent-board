@@ -5,10 +5,10 @@ import { expect, ok } from './fixtures'
 /** The counts each default agent's report must carry (the board refuses any other set). */
 const COUNTS: Record<string, string[]> = {
   spec: ['criteria', 'questions'],
-  builder: ['criteria', 'findingsFixed', 'tests'],
+  builder: ['criteria', 'findingsFixed', 'tests', 'appliedAsProposed', 'adapted', 'writtenAnew', 'discarded'],
   env: ['services', 'failures'],
   verify: ['criteria', 'passed', 'failed', 'unverified'],
-  hunt: ['candidates', 'dropped', 'kept'],
+  hunt: ['candidates', 'dropped', 'kept', 'patchesWritten', 'patchNone'],
   refute: ['candidates', 'confirmed', 'plausible', 'refuted'],
   merge: ['conflicts', 'testsRun', 'newFailures'],
   intent: ['asks', 'doneAsAsked', 'doneDifferently', 'notDone'],
@@ -27,7 +27,8 @@ export async function writeReport(
 ) {
   const kind = String(fields.agent ?? '')
   const keys = COUNTS[kind]
-  const counts = fields.counts ?? (keys && Object.fromEntries(keys.map((k) => [k, 0])))
+  const zeros = keys && Object.fromEntries(keys.map((k) => [k, 0]))
+  const counts = keys ? { ...zeros, ...(fields.counts as Record<string, number> | undefined) } : fields.counts
   const res = await agent.post('/api/mcp', {
     headers: { accept: 'application/json, text/event-stream' },
     data: {
