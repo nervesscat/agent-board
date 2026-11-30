@@ -297,10 +297,27 @@ export function deleteRepoIn(projectId: number, repoId: number, actor: string) {
 }
 
 /**
+ * A repo-less ticket is on the project's first repo. When another repo became the first (a rename or an add),
+ * the ticket follows it, and its PR number, which was in the old first repo, no longer names a PR of its repo:
+ * it goes, and the merge time is relinked. Called after the write; a first repo that did not change does nothing.
+ */
+function followFirstRepo(projectId: number, firstBefore: number | undefined) {
+  if (listRepos(projectId)[0]?.id === firstBefore) return
+  const repoLess = and(eq(schema.tickets.projectId, projectId), isNull(schema.tickets.repoId))
+  const ids = db.select({ id: schema.tickets.id }).from(schema.tickets).where(repoLess).all()
+  db.update(schema.tickets).set({ prNumber: null }).where(repoLess).run()
+  for (const t of ids) {
+    const fresh = db.select().from(schema.tickets).where(eq(schema.tickets.id, t.id)).get()
+    if (fresh) relinkMergeTime(fresh)
+  }
+}
+
+/**
  * A repo's add: the repo is created as it was asked (its `githubRepo` as checked, not looked up
  * again with gh). The caller checked it just before (`repoRequestProblem`) and logs it.
  */
 export function insertRequestedRepo(req: schema.RepoRequest) {
+  const firstBefore = listRepos(req.projectId)[0]?.id
   const row = db
     .insert(schema.repos)
     .values({
@@ -312,6 +329,7 @@ export function insertRequestedRepo(req: schema.RepoRequest) {
     })
     .returning()
     .get()
+  followFirstRepo(req.projectId, firstBefore)
   // As createRepo: a checkout of the board gets the board's own preview run.
   seedRepo(row)
   return row
@@ -341,6 +359,7 @@ export async function createRepo(
       : null
   if (!projectId) throw new HttpError(400, 'give projectId or projectName')
   const githubRepo = await repoNameWithOwner(input.repoPath)
+  const firstBefore = listRepos(projectId)[0]?.id
   const row = db
     .insert(schema.repos)
     .values({
@@ -352,6 +371,7 @@ export async function createRepo(
     })
     .returning()
     .get()
+  followFirstRepo(projectId, firstBefore)
   logActivity({
     projectId,
     actor,
@@ -382,6 +402,7 @@ export async function updateRepo(
   const moved = patch.projectId !== undefined && patch.projectId !== before.projectId
   // The project's first repo is the one a ticket with no repo of its own is on, so its leaving unlinks those too.
   const implicitPrimary = moved && listRepos(before.projectId)[0]?.id === id
+  const firstBefore = listRepos(before.projectId)[0]?.id
   // A ticket's repos are all of its project: what the move splits apart leaves the ticket, and its
   // runs for that ticket stop once the rows are gone.
   const left: { ticketId: number; repoId: number }[] = []
@@ -438,6 +459,8 @@ export async function updateRepo(
     }
     return r
   })
+  // A rename that makes another repo the first: its repo-less tickets follow it.
+  if (!moved) followFirstRepo(row.projectId, firstBefore)
   const relink = new Set(left.map((e) => e.ticketId))
   if (implicitPrimary)
     for (const t of db

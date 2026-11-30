@@ -1094,6 +1094,82 @@ describe('the merge time of a repo-less ticket when its first repo leaves', () =
     expect(row(t.id).prNumber).toBeNull()
     expect(row(t.id).mergedAt).toBeNull()
   })
+
+  // A repo-less ticket on PR 5 of the project's first repo, `app`, merged on its branch.
+  const repoLessOnPr5 = (pid: number) => {
+    const app = dbm.db.select().from(dbm.schema.repos).where(eq(dbm.schema.repos.projectId, pid)).get()!
+    const t = repoLess(pid, 'repo-less, the first repo changes', 'feat/x')
+    dbm.db.update(dbm.schema.tickets).set({ prNumber: 5 }).where(eq(dbm.schema.tickets.id, t.id)).run()
+    mergedPr(app.id, pid, 5, 'feat/x', '2026-10-07T12:00:00Z')
+    return { app, t }
+  }
+
+  it('is cleared with its PR number when a rename makes another repo the first, whose PR 5 is merged on another branch', async () => {
+    const pid = newProject()
+    const prs = await import('./prs')
+    const repos = await import('./repos')
+    const { app, t } = repoLessOnPr5(pid)
+    prs.relinkMergeTime(
+      dbm.db.select().from(dbm.schema.tickets).where(eq(dbm.schema.tickets.id, t.id)).get()!,
+    )
+    expect(row(t.id).mergedAt).toBe('2026-10-07T12:00:00Z')
+    const web = dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId: pid, name: 'web', repoPath: `/r/${pid}-web`, githubRepo: 'acme/web' })
+      .returning()
+      .get()
+    mergedPr(web.id, pid, 5, 'feat/web', '2026-10-20T12:00:00Z')
+    // `web` sorts before `zz-app`: the ticket follows it.
+    await repos.updateRepo(app.id, { name: 'zz-app' }, HUMAN)
+    expect(row(t.id).repoId).toBeNull()
+    expect(row(t.id).prNumber).toBeNull()
+    expect(row(t.id).mergedAt).toBeNull()
+  })
+
+  it('is cleared with its PR number when an added repo sorts first, and a PR 5 merged there later does not stamp it', async () => {
+    const pid = newProject()
+    const prs = await import('./prs')
+    const repos = await import('./repos')
+    const { t } = repoLessOnPr5(pid)
+    prs.relinkMergeTime(
+      dbm.db.select().from(dbm.schema.tickets).where(eq(dbm.schema.tickets.id, t.id)).get()!,
+    )
+    expect(row(t.id).mergedAt).toBe('2026-10-07T12:00:00Z')
+    const checkout = fs.mkdtempSync(path.join(tmp, 'checkout-'))
+    fs.mkdirSync(path.join(checkout, '.git'))
+    // `aa` sorts before `app`: the ticket follows it.
+    const aa = await repos.createRepo({ projectId: pid, name: 'aa', repoPath: checkout }, HUMAN)
+    expect(row(t.id).prNumber).toBeNull()
+    expect(row(t.id).mergedAt).toBeNull()
+    mergedPr(aa.id, pid, 5, 'feat/aa', '2026-10-20T12:00:00Z')
+    prs.relinkMergeTime(
+      dbm.db.select().from(dbm.schema.tickets).where(eq(dbm.schema.tickets.id, t.id)).get()!,
+    )
+    expect(row(t.id).prNumber).toBeNull()
+    expect(row(t.id).mergedAt).toBeNull()
+  })
+
+  it('keeps its PR number when a rename keeps the order of the first repo', async () => {
+    const pid = newProject()
+    const prs = await import('./prs')
+    const repos = await import('./repos')
+    const { app, t } = repoLessOnPr5(pid)
+    prs.relinkMergeTime(
+      dbm.db.select().from(dbm.schema.tickets).where(eq(dbm.schema.tickets.id, t.id)).get()!,
+    )
+    expect(row(t.id).mergedAt).toBe('2026-10-07T12:00:00Z')
+    const web = dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId: pid, name: 'web', repoPath: `/r/${pid}-web`, githubRepo: 'acme/web' })
+      .returning()
+      .get()
+    mergedPr(web.id, pid, 5, 'feat/web', '2026-10-20T12:00:00Z')
+    // `apps` still sorts before `web`: the first repo is the same.
+    await repos.updateRepo(app.id, { name: 'apps' }, HUMAN)
+    expect(row(t.id).repoId).toBeNull()
+    expect(row(t.id).prNumber).toBe(5)
+    expect(row(t.id).mergedAt).toBe('2026-10-07T12:00:00Z')
+  })
 })
 
 describe('the branch link: every case of the rule', () => {
