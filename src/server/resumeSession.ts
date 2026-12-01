@@ -79,28 +79,39 @@ function claudeRecordDirs(folder: string, env: NodeJS.ProcessEnv, home: string):
     .map((e) => path.join(root, e.name))
 }
 
-/** The question scan reads each record's last bytes only, at most this many (a longer record is searched in its tail). */
+/** The question scan reads a record in chunks of at most this many bytes. */
 const QUESTION_READ_MAX = 4 * 1024 * 1024
 
 /** The question scan reads at most this many bytes in all for one lookup; the records after that are not searched. */
 const QUESTION_READ_TOTAL = 16 * 1024 * 1024
 
 /**
- * Whether a record's tail (all of it, when small) contains the needle. The card is written at the end of a record, so
- * the tail is what is searched. The read counts against the lookup's budget (`left`, in bytes); with no budget left
- * the record is not read and does not match. An unreadable record does not match.
+ * Whether a record contains the needle (its bytes, as the record holds them). The record is read backwards from its
+ * end in chunks of at most QUESTION_READ_MAX bytes, each chunk overlapping the one after it by the needle's length
+ * less one, so a needle across a chunk boundary is found. The scan stops at the record's start, at the needle, or when
+ * the lookup's budget (`left`, in bytes, the bytes read including the overlaps) is spent: a record larger than the
+ * budget is searched only as far as the budget reaches. With no budget left the record is not read and does not
+ * match. An unreadable record does not match.
  */
-function holdsInTail(file: string, needle: string, budget: { left: number }): boolean {
+function holdsInRecord(file: string, needle: Buffer, budget: { left: number }): boolean {
   if (budget.left <= 0) return false
   let fd: number | undefined
   try {
     fd = fs.openSync(file, 'r')
-    const size = fs.fstatSync(fd).size
-    const want = Math.min(QUESTION_READ_MAX, size, budget.left)
-    const buf = Buffer.alloc(want)
-    const n = fs.readSync(fd, buf, 0, want, Math.max(0, size - want))
-    budget.left -= want
-    return buf.subarray(0, n).toString('utf8').includes(needle)
+    let end = fs.fstatSync(fd).size
+    while (end > 0 && budget.left > 0) {
+      const want = Math.min(QUESTION_READ_MAX, end, budget.left)
+      const start = end - want
+      const buf = Buffer.alloc(want)
+      const n = fs.readSync(fd, buf, 0, want, start)
+      budget.left -= want
+      if (buf.subarray(0, n).includes(needle)) return true
+      if (start === 0) break
+      // The next chunk ends where this one's first needle-length-minus-one bytes end, so a needle that starts
+      // before this chunk and ends inside it is inside the next chunk.
+      end = Math.min(end, start + needle.length - 1)
+    }
+    return false
   } catch {
     return false
   } finally {
@@ -241,14 +252,14 @@ export function lookupSession(template: TemplateId, opts: LookupOptions): Sessio
     // Reading (the card's own agent): several records written since the card can be one worktree's conversations,
     // and the one the asking agent wrote holds its ask_decision call, so the record that contains the card's
     // question is the one resumed, even when another record is newer. Only when none contains it is the newest
-    // record taken, as before. The question is searched as the JSON string the record holds it in. One record
-    // alone is the answer: nothing is read for it. Several are searched newest first, and the first that holds
-    // the question wins.
+    // record taken, as before. The question is searched as the JSON string the record holds it in, in the whole
+    // record, within the lookup's read budget. One record alone is the answer: nothing is read for it. Several are
+    // searched newest first, and the first that holds the question wins.
     if (opts.question && pool.length > 1) {
-      const needle = JSON.stringify(opts.question).slice(1, -1)
+      const needle = Buffer.from(JSON.stringify(opts.question).slice(1, -1), 'utf8')
       const budget = { left: QUESTION_READ_TOTAL }
       const newestFirst = [...pool].sort((a, b) => b.mtimeMs - a.mtimeMs)
-      const asked = newestFirst.find((f) => holdsInTail(f.file, needle, budget))
+      const asked = newestFirst.find((f) => holdsInRecord(f.file, needle, budget))
       if (asked) pool = [asked]
     }
     const found = newest(pool, opts.since)

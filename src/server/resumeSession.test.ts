@@ -276,6 +276,44 @@ describe('resume session: the Claude Code record', () => {
     ).toEqual({ ok: true, id: OTHER, mtimeMs: expect.any(Number) })
   })
 
+  it('takes the asking record when its question is near the start of a 10 MB record, over a newer sibling record', () => {
+    const MB = 1024 * 1024
+    const now = Date.now()
+    const question = 'The card near the start of a long record'
+    const asking = path.join(projectDir, `${ID}.jsonl`)
+    fs.mkdirSync(projectDir, { recursive: true })
+    fs.writeFileSync(
+      asking,
+      `${JSON.stringify({ sessionId: ID })}\n${JSON.stringify({ type: 'assistant', text: question })}\n${'x'.repeat(10 * MB)}\n`,
+    )
+    fs.utimesSync(asking, new Date(now - 60_000), new Date(now - 60_000))
+    writeClaudeRecord(OTHER, OTHER, new Date(now - 10_000))
+    expect(lookupSession('claude-code', { ...opts(now - 120_000, now), question })).toEqual({
+      ok: true,
+      id: ID,
+      mtimeMs: expect.any(Number),
+    })
+  })
+
+  it('does not find a question beyond the 16 MB read budget: the newest record is taken', () => {
+    const MB = 1024 * 1024
+    const now = Date.now()
+    const question = 'The card beyond the read budget'
+    const asking = path.join(projectDir, `${ID}.jsonl`)
+    fs.mkdirSync(projectDir, { recursive: true })
+    fs.writeFileSync(
+      asking,
+      `${JSON.stringify({ sessionId: ID })}\n${JSON.stringify({ type: 'assistant', text: question })}\n${'x'.repeat(20 * MB)}\n`,
+    )
+    fs.utimesSync(asking, new Date(now - 60_000), new Date(now - 60_000))
+    writeClaudeRecord(OTHER, OTHER, new Date(now - 10_000))
+    expect(lookupSession('claude-code', { ...opts(now - 120_000, now), question })).toEqual({
+      ok: true,
+      id: OTHER,
+      mtimeMs: expect.any(Number),
+    })
+  })
+
   it('takes the asking record when its question is past 4 MB into it, over a newer sibling record', () => {
     const MB = 1024 * 1024
     const now = Date.now()
