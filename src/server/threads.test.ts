@@ -543,6 +543,25 @@ describe('a decision card posted while a review is open', () => {
     expect(res.body.warning).toBeUndefined()
   })
 
+  it('a second card in the same review still carries the warning after the first card blocked the ticket', async () => {
+    const t = await liveTicket()
+    const work = await import('./workTimeline')
+    work.startSpan(projectId, t.id, { phase: 'review', round: 1 }, 'claude')
+    const first = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
+      body: 'Which way?',
+      options: [{ label: 'a' }, { label: 'b' }],
+    })
+    expect(first.body.warning).toContain('review')
+    expect(features.getTicket(t.id).status).toBe('blocked')
+    const second = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
+      body: 'And this?',
+      options: [{ label: 'a' }, { label: 'b' }],
+      block: false,
+    })
+    expect(second.status).toBe(201)
+    expect(second.body.warning).toContain('review')
+  })
+
   it('a card posted with block: false during a review keeps the ticket where it is', async () => {
     const t = await liveTicket()
     const work = await import('./workTimeline')

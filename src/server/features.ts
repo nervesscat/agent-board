@@ -2583,16 +2583,17 @@ const REVIEW_ROUND_PHASE = /^(spec|env|verify|hunt(-[\w-]+)?|refute|merge|review
  * A decision only the human should make, as a post on the ticket: `body` is the question, `options` the
  * answers to pick from (one may be recommended). With `block` (the default) the ticket moves to the
  * project's blocked stage until it is decided; `block: false` leaves it where it is. A card posted while
- * a review-round span of the ticket is open is still created as asked, but carries a `warning`: review
+ * a review-round span of the ticket is unended is still created as asked, but carries a `warning`: review
  * never asks, so it is out of place. A review-round span is a span of phase `review`, or one with a
  * round whose phase is a review round's phase; a build span with a round is not one.
  */
 export function askDecision(ticketId: number, input: DecisionInput, actor: string) {
-  // Read before the card moves the ticket to blocked: an open span closes at the last signal once the
-  // ticket leaves its active stage, so after the move it would no longer read as open.
+  // Read before the card moves the ticket to blocked. A review span the agent has not ended still counts
+  // whether the timeline reads it as open or closed it at the last signal (its lease ran out, or the
+  // ticket left its active stage, as a blocking card does): an unended review is still a review.
   const reviewOpen = ticketTimeline(ticketId).timeline.spans.some(
     (s) =>
-      s.open &&
+      (s.open || s.autoClosed === true) &&
       (s.phase.toLowerCase() === 'review' ||
         (s.round != null && REVIEW_ROUND_PHASE.test(s.phase.toLowerCase()))),
   )
