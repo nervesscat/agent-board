@@ -140,34 +140,9 @@ function holdsInRecord(file: string, needle: Buffer, assistantOnly: boolean): bo
   }
 }
 
-/** The first `bytes` of a file as text, or null when it cannot be read. */
-function headText(file: string, bytes: number): string | null {
-  let fd: number | undefined
-  try {
-    fd = fs.openSync(file, 'r')
-    const buf = Buffer.alloc(bytes)
-    const n = fs.readSync(fd, buf, 0, bytes, 0)
-    return buf.subarray(0, n).toString('utf8')
-  } catch {
-    return null
-  } finally {
-    if (fd !== undefined) fs.closeSync(fd)
-  }
-}
-
 /** Codex's record folder. */
 export function codexSessionsDir(env: NodeJS.ProcessEnv, home: string): string {
   return path.join(env.CODEX_HOME || path.join(home, '.codex'), 'sessions')
-}
-
-/** The newest file of the candidates (name and mtime), or null. */
-function newest(
-  files: { name: string; file: string; mtimeMs: number }[],
-  since: number,
-): { name: string; file: string; mtimeMs: number } | null {
-  let best: { name: string; file: string; mtimeMs: number } | null = null
-  for (const f of files) if (f.mtimeMs >= since && (!best || f.mtimeMs > best.mtimeMs)) best = f
-  return best
 }
 
 /** The regular files in a folder (not recursive), with their mtimes; a missing folder has none. */
@@ -204,6 +179,23 @@ function walk(dir: string, match: RegExp): { name: string; file: string; mtimeMs
   }
   for (const e of entries) if (e.isDirectory()) out.push(...walk(path.join(dir, e.name), match))
   return out
+}
+
+/**
+ * Whether a Claude Code record belongs to a working folder. Its first line's `cwd` (the working folder the CLI wrote
+ * the record in) must be the folder. A record whose first line carries no cwd keeps the folder-name rule alone; for a
+ * name over the CLI's limit its head must also name the folder's path (as the CLI writes it, a JSON string).
+ */
+function belongsToFolder(line: string | null, folder: string, longName: boolean): boolean {
+  // An unreadable first line: a long name cannot be shown to belong, a short one is left to the first-line read.
+  if (line === null) return !longName
+  try {
+    const cwd = (JSON.parse(line) as { cwd?: unknown }).cwd
+    if (typeof cwd === 'string') return path.resolve(cwd) === path.resolve(folder)
+  } catch {
+    // not JSON: the folder-name rule decides, and the first-line read reports it
+  }
+  return !longName || line.includes(JSON.stringify(path.resolve(folder)))
 }
 
 /** The first line of a file, bounded: null when it cannot be read or has no line end within the bound. */
@@ -263,12 +255,24 @@ export function lookupSession(template: TemplateId, opts: LookupOptions): Sessio
   if (template === 'claude-code') {
     const uuid = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/i
     const files = claudeRecordDirs(opts.folder, env, home).flatMap((dir) => filesIn(dir, uuid))
-    let pool = files.filter((f) => f.mtimeMs >= opts.since)
-    // A folder name longer than the CLI's limit shares its record folder's prefix with other folders: a record
-    // is this folder's only when its head names the folder's own path (as the CLI writes it, a JSON string).
-    if (claudeFolderName(opts.folder).length > CLAUDE_NAME_MAX) {
-      const own = JSON.stringify(path.resolve(opts.folder))
-      pool = pool.filter((f) => headText(f.file, FIRST_LINE_MAX)?.includes(own) === true)
+    // Newest first, among the records written since the card. Folders whose names differ only in characters the CLI
+    // maps to a dash share a record folder, so a record is taken only when it belongs to this folder (belongsToFolder).
+    // Each first line is read once, and only as far down the list as the lookup needs: the ownership check and the
+    // session id check both use it.
+    const sorted = files.filter((f) => f.mtimeMs >= opts.since).sort((a, b) => b.mtimeMs - a.mtimeMs)
+    const lines = new Map<string, string | null>()
+    const lineOf = (file: string) => {
+      if (!lines.has(file)) lines.set(file, firstLine(file))
+      return lines.get(file) ?? null
+    }
+    const longName = claudeFolderName(opts.folder).length > CLAUDE_NAME_MAX
+    const takeOwned = (n: number) => {
+      const out: { name: string; file: string; mtimeMs: number }[] = []
+      for (const f of sorted) {
+        if (out.length >= n) break
+        if (belongsToFolder(lineOf(f.file), opts.folder, longName)) out.push(f)
+      }
+      return out
     }
     // Reading (the card's own agent): several records written since the card can be one worktree's conversations.
     // The record the asking agent wrote holds the card's question on an assistant line (its ask_decision call), so
@@ -276,17 +280,17 @@ export function lookupSession(template: TemplateId, opts: LookupOptions): Sessio
     // when none has it there, the newest of them that holds the question anywhere (a tool result that quoted the
     // card, say) is taken; when none holds it, the newest record is taken, as before. The question is searched as the
     // JSON string the record holds it in. One record alone is the answer: nothing is read for it.
-    if (opts.question && pool.length > 1) {
+    const searched = takeOwned(opts.question ? QUESTION_RECORDS : 1)
+    let found = searched[0]
+    if (opts.question && searched.length > 1) {
       const needle = Buffer.from(JSON.stringify(opts.question).slice(1, -1), 'utf8')
-      const searched = [...pool].sort((a, b) => b.mtimeMs - a.mtimeMs).slice(0, QUESTION_RECORDS)
-      const asked =
+      found =
         searched.find((f) => holdsInRecord(f.file, needle, true)) ??
-        searched.find((f) => holdsInRecord(f.file, needle, false))
-      if (asked) pool = [asked]
+        searched.find((f) => holdsInRecord(f.file, needle, false)) ??
+        searched[0]
     }
-    const found = newest(pool, opts.since)
     if (!found) return { ok: false, why: NO_RECORD }
-    const line = firstLine(found.file)
+    const line = lineOf(found.file)
     if (line === null) return { ok: false, why: UNREADABLE }
     let sessionId: unknown
     try {

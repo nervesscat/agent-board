@@ -212,6 +212,27 @@ describe('resume session: the Claude Code record', () => {
     })
   })
 
+  it('for two folders whose names differ only in characters the CLI maps to a dash, refuses the other folder record', () => {
+    const now = Date.now()
+    const dashed = path.join(root, 'w', 'feat-a')
+    const dotted = path.join(root, 'w', 'feat.a')
+    expect(claudeProjectDir(dashed, env, root)).toBe(claudeProjectDir(dotted, env, root))
+    const dir = claudeProjectDir(dotted, env, root)
+    fs.mkdirSync(dir, { recursive: true })
+    const file = path.join(dir, `${ID}.jsonl`)
+    fs.writeFileSync(file, `${JSON.stringify({ sessionId: ID, cwd: dotted })}\n`)
+    fs.utimesSync(file, new Date(now - 60_000), new Date(now - 60_000))
+    expect(lookupSession('claude-code', { ...opts(now - 120_000, now), folder: dashed })).toEqual({
+      ok: false,
+      why: 'no record',
+    })
+    expect(lookupSession('claude-code', { ...opts(now - 120_000, now), folder: dotted })).toEqual({
+      ok: true,
+      id: ID,
+      mtimeMs: expect.any(Number),
+    })
+  })
+
   it("with one record since the card, the question is not searched: only that record's first line is read", () => {
     const now = Date.now()
     writeClaudeRecord(ID, ID, new Date(now - 60_000))
