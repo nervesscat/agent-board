@@ -37,7 +37,7 @@ const NOT_THIS_FOLDER = 'not this folder'
 const TOO_OLD = `older than ${RESUME_SESSION_MAX_HOURS} hours`
 const NO_READER = "the board does not read OpenCode's session store yet"
 
-/** A first line is read up to this size: a session record's header is short, and the rest is not needed. */
+/** A record's head is read up to this size: its first line (the session id) and the first cwd below it are all the lookup needs. */
 const FIRST_LINE_MAX = 65_536
 
 /** The CLI's name for a folder's records: the folder resolved (no trailing separator), each character that is not a letter or a digit as `-`. */
@@ -197,38 +197,54 @@ function walk(dir: string, match: RegExp): { name: string; file: string; mtimeMs
 }
 
 /**
- * Whether a Claude Code record belongs to a working folder, given the folder's paths (folderPaths). Its first line's
- * `cwd` (the working folder the CLI wrote the record in) must be one of them. A record whose first line carries no cwd
- * keeps the folder-name rule alone; for a name over the CLI's limit its head must also name one of the paths (as the
- * CLI writes it, a JSON string).
+ * Whether a Claude Code record belongs to a working folder, given the folder's paths (folderPaths) and its head (headOf).
+ * The first line in the head that carries a string `cwd` (the working folder the CLI wrote the record in) must be one of
+ * the paths: real records keep a session-owner line first, with no cwd, so the cwd is on a later line. A head with no
+ * cwd keeps the folder-name rule alone; for a name over the CLI's limit the head must also name one of the paths (as
+ * the CLI writes it, a JSON string). Lines that are not JSON are skipped.
  */
-function belongsToFolder(line: string | null, paths: string[], longName: boolean): boolean {
-  // An unreadable first line: a long name cannot be shown to belong, a short one is left to the first-line read.
-  if (line === null) return !longName
-  try {
-    const cwd = (JSON.parse(line) as { cwd?: unknown }).cwd
+function belongsToFolder(head: Buffer | null, paths: string[], longName: boolean): boolean {
+  // An unreadable head: a long name cannot be shown to belong, a short one is left to the first-line read.
+  if (head === null) return !longName
+  const text = head.toString('utf8')
+  for (const line of text.split('\n')) {
+    let cwd: unknown
+    try {
+      cwd = (JSON.parse(line) as { cwd?: unknown }).cwd
+    } catch {
+      continue
+    }
     if (typeof cwd === 'string') return paths.includes(path.resolve(cwd))
-  } catch {
-    // not JSON: the folder-name rule decides, and the first-line read reports it
   }
-  return !longName || paths.some((p) => line.includes(JSON.stringify(p)))
+  return !longName || paths.some((p) => text.includes(JSON.stringify(p)))
 }
 
-/** The first line of a file, bounded: null when it cannot be read or has no line end within the bound. */
-function firstLine(file: string): string | null {
+/** The head of a file, bounded to FIRST_LINE_MAX bytes: null when it cannot be read. */
+function headOf(file: string): Buffer | null {
   let fd: number | undefined
   try {
     fd = fs.openSync(file, 'r')
     const buf = Buffer.alloc(FIRST_LINE_MAX)
     const n = fs.readSync(fd, buf, 0, FIRST_LINE_MAX, 0)
-    const end = buf.subarray(0, n).indexOf(10)
-    if (end < 0 && n === FIRST_LINE_MAX) return null
-    return buf.subarray(0, end < 0 ? n : end).toString('utf8')
+    return buf.subarray(0, n)
   } catch {
     return null
   } finally {
     if (fd !== undefined) fs.closeSync(fd)
   }
+}
+
+/** The first line of a head: null when the head is null or has no line end within the bound. */
+function firstLineOf(head: Buffer | null): string | null {
+  if (head === null) return null
+  const end = head.indexOf(10)
+  if (end < 0 && head.length === FIRST_LINE_MAX) return null
+  return head.subarray(0, end < 0 ? head.length : end).toString('utf8')
+}
+
+/** The first line of a file, bounded: null when it cannot be read or has no line end within the bound. */
+function firstLine(file: string): string | null {
+  return firstLineOf(headOf(file))
 }
 
 /**
@@ -273,13 +289,13 @@ export function lookupSession(template: TemplateId, opts: LookupOptions): Sessio
     const files = claudeRecordDirs(opts.folder, env, home).flatMap((dir) => filesIn(dir, uuid))
     // Newest first, among the records written since the card. Folders whose names differ only in characters the CLI
     // maps to a dash share a record folder, so a record is taken only when it belongs to this folder (belongsToFolder).
-    // Each first line is read once, and only as far down the list as the lookup needs: the ownership check and the
-    // session id check both use it.
+    // Each record's head is read once, and only as far down the list as the lookup needs: the ownership check (its
+    // cwd) and the session id check (the first line) both use it.
     const sorted = files.filter((f) => f.mtimeMs >= opts.since).sort((a, b) => b.mtimeMs - a.mtimeMs)
-    const lines = new Map<string, string | null>()
-    const lineOf = (file: string) => {
-      if (!lines.has(file)) lines.set(file, firstLine(file))
-      return lines.get(file) ?? null
+    const heads = new Map<string, Buffer | null>()
+    const headFor = (file: string) => {
+      if (!heads.has(file)) heads.set(file, headOf(file))
+      return heads.get(file) ?? null
     }
     const longName = claudeFolderName(opts.folder).length > CLAUDE_NAME_MAX
     const paths = folderPaths(opts.folder)
@@ -287,7 +303,7 @@ export function lookupSession(template: TemplateId, opts: LookupOptions): Sessio
       const out: { name: string; file: string; mtimeMs: number }[] = []
       for (const f of sorted) {
         if (out.length >= n) break
-        if (belongsToFolder(lineOf(f.file), paths, longName)) out.push(f)
+        if (belongsToFolder(headFor(f.file), paths, longName)) out.push(f)
       }
       return out
     }
@@ -307,7 +323,7 @@ export function lookupSession(template: TemplateId, opts: LookupOptions): Sessio
         searched[0]
     }
     if (!found) return { ok: false, why: NO_RECORD }
-    const line = lineOf(found.file)
+    const line = firstLineOf(headFor(found.file))
     if (line === null) return { ok: false, why: UNREADABLE }
     let sessionId: unknown
     try {

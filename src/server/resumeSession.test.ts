@@ -233,6 +233,67 @@ describe('resume session: the Claude Code record', () => {
     })
   })
 
+  it('for a folder name over 200 characters, takes a record whose cwd is on a later line than the session-owner line', () => {
+    const now = Date.now()
+    const mine = `/${'q'.repeat(219)}/ticket-a`
+    const name = claudeProjectDir(mine, env, root).split(path.sep).pop()!
+    const dir = path.join(env.CLAUDE_CONFIG_DIR!, 'projects', `${name.slice(0, 200)}-0badc0de`)
+    fs.mkdirSync(dir, { recursive: true })
+    const file = path.join(dir, `${ID}.jsonl`)
+    fs.writeFileSync(
+      file,
+      `${JSON.stringify({ sessionId: ID })}\n${JSON.stringify({ type: 'user', cwd: mine })}\n`,
+    )
+    fs.utimesSync(file, new Date(now - 1000), new Date(now - 1000))
+    expect(lookupSession('claude-code', { ...opts(now - 120_000, now), folder: mine })).toEqual({
+      ok: true,
+      id: ID,
+      mtimeMs: expect.any(Number),
+    })
+  })
+
+  it('for a folder name over 200 characters, refuses a record whose later-line cwd is another folder', () => {
+    const now = Date.now()
+    const mine = `/${'q'.repeat(219)}/ticket-a`
+    const sibling = `/${'q'.repeat(219)}/ticket-b`
+    const name = claudeProjectDir(mine, env, root).split(path.sep).pop()!
+    const dir = path.join(env.CLAUDE_CONFIG_DIR!, 'projects', `${name.slice(0, 200)}-0badc0de`)
+    fs.mkdirSync(dir, { recursive: true })
+    const file = path.join(dir, `${ID}.jsonl`)
+    fs.writeFileSync(
+      file,
+      `${JSON.stringify({ sessionId: ID })}\n${JSON.stringify({ type: 'user', cwd: sibling })}\n`,
+    )
+    fs.utimesSync(file, new Date(now - 1000), new Date(now - 1000))
+    expect(lookupSession('claude-code', { ...opts(now - 120_000, now), folder: mine })).toEqual({
+      ok: false,
+      why: 'no record',
+    })
+  })
+
+  it('for two folders whose names differ only in punctuation, refuses the other folder record whose cwd is on line 3', () => {
+    const now = Date.now()
+    const dashed = path.join(root, 'w', 'feat-a')
+    const dotted = path.join(root, 'w', 'feat.a')
+    const dir = claudeProjectDir(dotted, env, root)
+    fs.mkdirSync(dir, { recursive: true })
+    const file = path.join(dir, `${ID}.jsonl`)
+    fs.writeFileSync(
+      file,
+      `${JSON.stringify({ sessionId: ID })}\n${JSON.stringify({ type: 'summary' })}\n${JSON.stringify({ type: 'user', cwd: dotted })}\n`,
+    )
+    fs.utimesSync(file, new Date(now - 60_000), new Date(now - 60_000))
+    expect(lookupSession('claude-code', { ...opts(now - 120_000, now), folder: dashed })).toEqual({
+      ok: false,
+      why: 'no record',
+    })
+    expect(lookupSession('claude-code', { ...opts(now - 120_000, now), folder: dotted })).toEqual({
+      ok: true,
+      id: ID,
+      mtimeMs: expect.any(Number),
+    })
+  })
+
   it('finds the record of a symlinked folder under the real path folder, which the CLI keys its records by', () => {
     const now = Date.now()
     const base = path.join(fs.realpathSync(root), 'wt')
