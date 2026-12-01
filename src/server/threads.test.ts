@@ -552,6 +552,7 @@ describe('a decision card posted while a review is open', () => {
       options: [{ label: 'a' }, { label: 'b' }],
     })
     expect(first.body.warning).toContain('review')
+    expect(first.body.warning).toContain('has not ended')
     expect(features.getTicket(t.id).status).toBe('blocked')
     const second = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
       body: 'And this?',

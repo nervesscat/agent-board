@@ -2602,7 +2602,7 @@ export function askDecision(ticketId: number, input: DecisionInput, actor: strin
   return {
     ...row,
     warning:
-      "a review span is open on this ticket: review, its fix passes and the intent check never post a decision card, so this card is the spec step's or the build's call and is out of place; it was created as asked and blocks the ticket unless block is false",
+      "a review span has not ended on this ticket: review, its fix passes and the intent check never post a decision card, so this card is the spec step's or the build's call and is out of place; it was created as asked and blocks the ticket unless block is false",
   }
 }
 
