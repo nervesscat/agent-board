@@ -2580,7 +2580,7 @@ export function removeTicketFile(ticketId: number, attachmentId: number, actor: 
 const REVIEW_ROUND_PHASE = /^(spec|env|verify|hunt(-[\w-]+)?|refute|merge|reviewer|intent)$/
 
 const REVIEW_CARD_WARNING =
-  'A review span has not ended on this ticket. Review, its fix passes and the intent check never post a decision card, so a card posted now is out of place: only the spec step and the build ask. It was created as asked and blocks the ticket unless block is false.'
+  'A review span has not ended on this ticket. Review, its fix passes and the intent check never post a decision card: if this card came from one of them, it is out of place (only the spec step and the build ask). It was created as asked and blocks the ticket unless block is false.'
 
 /**
  * A decision only the human should make, as a post on the ticket: `body` is the question, `options` the
