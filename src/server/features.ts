@@ -2588,13 +2588,15 @@ const REVIEW_ROUND_PHASE = /^(spec|env|verify|hunt(-[\w-]+)?|refute|merge|review
  * round whose phase is a review round's phase; a build span with a round is not one.
  */
 export function askDecision(ticketId: number, input: DecisionInput, actor: string) {
-  const row = postDecision(ticketId, input, actor)
+  // Read before the card moves the ticket to blocked: an open span closes at the last signal once the
+  // ticket leaves its active stage, so after the move it would no longer read as open.
   const reviewOpen = ticketTimeline(ticketId).timeline.spans.some(
     (s) =>
       s.open &&
       (s.phase.toLowerCase() === 'review' ||
         (s.round != null && REVIEW_ROUND_PHASE.test(s.phase.toLowerCase()))),
   )
+  const row = postDecision(ticketId, input, actor)
   if (!reviewOpen) return row
   return {
     ...row,

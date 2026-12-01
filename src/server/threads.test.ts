@@ -483,9 +483,19 @@ describe('what agents are told', () => {
   })
 })
 
+// A span reads as open only on a live ticket: in an active stage with a live lease (the timeline closes
+// the open spans of any other at its last signal). So the ticket is claimed and heartbeats first.
+const liveTicket = async () => {
+  const t = newTicket()
+  features.updateTicket(t.id, { status: 'in_progress' }, 'enrique')
+  const work = await import('./workTimeline')
+  work.heartbeat(projectId, t.id, { agent: 'claude' }, 'claude')
+  return t
+}
+
 describe('a decision card posted while a review is open', () => {
   it('is created and blocks as usual, with a warning naming the review span', async () => {
-    const t = newTicket()
+    const t = await liveTicket()
     const work = await import('./workTimeline')
     work.startSpan(projectId, t.id, { phase: 'review', round: 1 }, 'claude')
     const res = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
@@ -498,7 +508,7 @@ describe('a decision card posted while a review is open', () => {
   })
 
   it('a review round span of any phase name counts as an open review', async () => {
-    const t = newTicket()
+    const t = await liveTicket()
     const work = await import('./workTimeline')
     work.startSpan(projectId, t.id, { phase: 'verify', round: 1 }, 'reviewer')
     const res = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
@@ -510,7 +520,7 @@ describe('a decision card posted while a review is open', () => {
   })
 
   it('a phase name is matched case-insensitively: a Hunt span with a round is a review', async () => {
-    const t = newTicket()
+    const t = await liveTicket()
     const work = await import('./workTimeline')
     work.startSpan(projectId, t.id, { phase: 'Hunt', round: 1 }, 'reviewer')
     const res = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
@@ -522,7 +532,7 @@ describe('a decision card posted while a review is open', () => {
   })
 
   it('a build span with a round is not a review, so the card has no warning', async () => {
-    const t = newTicket()
+    const t = await liveTicket()
     const work = await import('./workTimeline')
     work.startSpan(projectId, t.id, { phase: 'build', round: 2 }, 'builder')
     const res = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
@@ -534,7 +544,7 @@ describe('a decision card posted while a review is open', () => {
   })
 
   it('a card posted with block: false during a review keeps the ticket where it is', async () => {
-    const t = newTicket()
+    const t = await liveTicket()
     const work = await import('./workTimeline')
     work.startSpan(projectId, t.id, { phase: 'review', round: 1 }, 'claude')
     const res = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
@@ -558,7 +568,7 @@ describe('a decision card posted while a review is open', () => {
   })
 
   it('the MCP tool result carries the same warning', async () => {
-    const t = newTicket()
+    const t = await liveTicket()
     const work = await import('./workTimeline')
     work.startSpan(projectId, t.id, { phase: 'review', round: 1 }, 'claude')
     const card = await tool('ask_decision', {
