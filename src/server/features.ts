@@ -2579,6 +2579,9 @@ export function removeTicketFile(ticketId: number, attachmentId: number, actor: 
 
 const REVIEW_ROUND_PHASE = /^(spec|env|verify|hunt(-[\w-]+)?|refute|merge|reviewer|intent)$/
 
+const REVIEW_CARD_WARNING =
+  "A review span has not ended on this ticket: review, its fix passes and the intent check never post a decision card, so the card above is the spec step's or the build's call and is out of place. It was created as asked and blocks the ticket unless block is false."
+
 /**
  * A decision only the human should make, as a post on the ticket: `body` is the question, `options` the
  * answers to pick from (one may be recommended). With `block` (the default) the ticket moves to the
@@ -2599,11 +2602,9 @@ export function askDecision(ticketId: number, input: DecisionInput, actor: strin
   )
   const row = postDecision(ticketId, input, actor)
   if (!reviewOpen) return row
-  return {
-    ...row,
-    warning:
-      "a review span has not ended on this ticket: review, its fix passes and the intent check never post a decision card, so this card is the spec step's or the build's call and is out of place; it was created as asked and blocks the ticket unless block is false",
-  }
+  // The flag is also on the ticket's Main tab, where the human reads: a stray review card shows up there.
+  postUpdate(ticketId, REVIEW_CARD_WARNING, [], actor, { progress: false, tab: 'main' })
+  return { ...row, warning: REVIEW_CARD_WARNING }
 }
 
 type DecisionInput = {
