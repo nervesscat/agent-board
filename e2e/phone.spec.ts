@@ -281,7 +281,10 @@ test("a project's whole Daily page and the reports-due banner fit 390px and answ
       style: 'body header { position: static !important }',
     })
 
-    // A day picked on the calendar opens that day.
+    // A day picked on the calendar opens that day. On the first of a month yesterday is in the month
+    // before, which the calendar shows only after its previous-month arrow is pressed.
+    if (yesterday.slice(0, 7) !== today.slice(0, 7))
+      await calendar.getByRole('button', { name: 'Go to the Previous Month' }).tap()
     await calendar.getByRole('button', { name: `${named(yesterday)}: done` }).tap()
     await expect(card).toContainText('The parser')
     expect(await scrollsSideways(page)).toBe(false)
