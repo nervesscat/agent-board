@@ -233,6 +233,25 @@ describe('resume session: the Claude Code record', () => {
     })
   })
 
+  it('finds the record of a symlinked folder under the real path folder, which the CLI keys its records by', () => {
+    const now = Date.now()
+    const base = path.join(fs.realpathSync(root), 'wt')
+    const real = path.join(base, 'real')
+    const link = path.join(base, 'link')
+    fs.mkdirSync(real, { recursive: true })
+    fs.symlinkSync(real, link)
+    const dir = claudeProjectDir(real, env, root)
+    fs.mkdirSync(dir, { recursive: true })
+    const file = path.join(dir, `${ID}.jsonl`)
+    fs.writeFileSync(file, `${JSON.stringify({ sessionId: ID, cwd: real })}\n`)
+    fs.utimesSync(file, new Date(now - 60_000), new Date(now - 60_000))
+    expect(lookupSession('claude-code', { ...opts(now - 120_000, now), folder: link })).toEqual({
+      ok: true,
+      id: ID,
+      mtimeMs: expect.any(Number),
+    })
+  })
+
   it("with one record since the card, the question is not searched: only that record's first line is read", () => {
     const now = Date.now()
     writeClaudeRecord(ID, ID, new Date(now - 60_000))

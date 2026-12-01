@@ -59,13 +59,28 @@ export function claudeProjectDir(folder: string, env: NodeJS.ProcessEnv, home: s
 const CLAUDE_NAME_MAX = 200
 
 /**
+ * The paths a working folder is known by: its resolved path and, when it exists, its real path (a symlinked worktree
+ * path). The CLI names a folder by its resolved path, so its records and the `cwd` it writes may carry either.
+ */
+function folderPaths(folder: string): string[] {
+  const resolved = path.resolve(folder)
+  let real = resolved
+  try {
+    real = fs.realpathSync(resolved)
+  } catch {
+    // A folder that is gone has no real path: its own name is the only one.
+  }
+  return [...new Set([resolved, real])]
+}
+
+/**
  * The record folders the CLI may have written a working folder's records under. A name of at most 200 characters
  * is its own folder. A longer name is the CLI's first 200 characters and `-` and a hash: only the folders with that
  * prefix form are taken, any suffix after it, and no other folder.
  */
 function claudeRecordDirs(folder: string, env: NodeJS.ProcessEnv, home: string): string[] {
   const name = claudeFolderName(folder)
-  if (name.length <= CLAUDE_NAME_MAX) return [claudeProjectDir(folder, env, home)]
+  if (name.length <= CLAUDE_NAME_MAX) return folderPaths(folder).map((p) => claudeProjectDir(p, env, home))
   const root = claudeProjectsDir(env, home)
   const prefix = `${name.slice(0, CLAUDE_NAME_MAX)}-`
   let entries: fs.Dirent[]
@@ -182,20 +197,21 @@ function walk(dir: string, match: RegExp): { name: string; file: string; mtimeMs
 }
 
 /**
- * Whether a Claude Code record belongs to a working folder. Its first line's `cwd` (the working folder the CLI wrote
- * the record in) must be the folder. A record whose first line carries no cwd keeps the folder-name rule alone; for a
- * name over the CLI's limit its head must also name the folder's path (as the CLI writes it, a JSON string).
+ * Whether a Claude Code record belongs to a working folder, given the folder's paths (folderPaths). Its first line's
+ * `cwd` (the working folder the CLI wrote the record in) must be one of them. A record whose first line carries no cwd
+ * keeps the folder-name rule alone; for a name over the CLI's limit its head must also name one of the paths (as the
+ * CLI writes it, a JSON string).
  */
-function belongsToFolder(line: string | null, folder: string, longName: boolean): boolean {
+function belongsToFolder(line: string | null, paths: string[], longName: boolean): boolean {
   // An unreadable first line: a long name cannot be shown to belong, a short one is left to the first-line read.
   if (line === null) return !longName
   try {
     const cwd = (JSON.parse(line) as { cwd?: unknown }).cwd
-    if (typeof cwd === 'string') return path.resolve(cwd) === path.resolve(folder)
+    if (typeof cwd === 'string') return paths.includes(path.resolve(cwd))
   } catch {
     // not JSON: the folder-name rule decides, and the first-line read reports it
   }
-  return !longName || line.includes(JSON.stringify(path.resolve(folder)))
+  return !longName || paths.some((p) => line.includes(JSON.stringify(p)))
 }
 
 /** The first line of a file, bounded: null when it cannot be read or has no line end within the bound. */
@@ -266,11 +282,12 @@ export function lookupSession(template: TemplateId, opts: LookupOptions): Sessio
       return lines.get(file) ?? null
     }
     const longName = claudeFolderName(opts.folder).length > CLAUDE_NAME_MAX
+    const paths = folderPaths(opts.folder)
     const takeOwned = (n: number) => {
       const out: { name: string; file: string; mtimeMs: number }[] = []
       for (const f of sorted) {
         if (out.length >= n) break
-        if (belongsToFolder(lineOf(f.file), opts.folder, longName)) out.push(f)
+        if (belongsToFolder(lineOf(f.file), paths, longName)) out.push(f)
       }
       return out
     }
