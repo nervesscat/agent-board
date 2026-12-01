@@ -240,7 +240,7 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
     label: 'Review',
     what: "Review rounds: /feature-review tries to break the branch in a worktree of its own and posts what each phase found. A round that does not survive goes back to the builder, then the gate, then the next round, until a round is clean. Running out of the rounds for the ticket's complexity does not stop a round that goes back to the builder.",
     handoff:
-      "Each round's verdict, confirmed and plausible findings and failed criteria go to the builder as a fix pass. A surviving round ends the cycle and the verdict goes into the summary.",
+      "Each round's verdict, confirmed and plausible findings with their patches, and failed criteria go to the builder as a fix pass. A surviving round ends the cycle and the verdict goes into the summary.",
     agent: 'runner',
     lock: null,
     lockReason: null,
@@ -434,7 +434,7 @@ const FIX = sub(
   'review.fix',
   'Fix pass',
   'builder',
-  'A round that did not survive goes to the builder with its findings and failed criteria, each with its scenario; the builder fixes only those.',
+  'A round that did not survive goes to the builder with its findings and failed criteria, each with its scenario and its patch; the builder applies the patches of the findings it fixes, records what it did with each, and discards the rest.',
 )
 const BETWEEN_GATE = sub(
   'review.gate',
@@ -598,7 +598,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
       review: {
         what: "One reviewer tries to break the branch: it reads the diff against the ticket's instructions and the gate's results and reports what it can reproduce. A round that does not survive goes back to the builder, then the gate, then the next round, until a round is clean. Running out of the rounds for the ticket's complexity does not stop a round that goes back to the builder.",
         handoff:
-          "The reviewer's findings, each with its scenario, go to the builder as a fix pass. A surviving round ends the cycle and the reviewer's verdict goes into the summary.",
+          "The reviewer's findings, each with its scenario and its patch, go to the builder as a fix pass. A surviving round ends the cycle and the reviewer's verdict goes into the summary.",
       },
     },
   },
@@ -720,7 +720,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
       review: {
         what: "Two full reviews of every round: /feature-review runs twice as separate runners under their own agent names, the second never shown the first one's findings, and the ticket agent reconciles both before deciding the round. A round that does not survive goes back to the builder, then the gate, then the next round, until a round is clean. Running out of the rounds for the ticket's complexity does not stop a round that goes back to the builder.",
         handoff:
-          "Both reviews' verdicts and the reconciled findings, each with its scenario, go to the builder as a fix pass. A surviving round ends the cycle and both verdicts go into the summary.",
+          "Both reviews' verdicts and the reconciled findings, each with its scenario and its patch, go to the builder as a fix pass. A surviving round ends the cycle and both verdicts go into the summary.",
       },
     },
   },

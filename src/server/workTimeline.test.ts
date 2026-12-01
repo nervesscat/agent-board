@@ -316,11 +316,15 @@ describe('delegated waits, lastHeard and activity', () => {
     await tool('start_wait', { projectId: pid, ticketId: plain.id, reason: 'builder' })
     age(delegated.id, 30)
     age(plain.id, 30)
+    // Both runs are heard from now: the lease is live, so the waits run to now.
+    await tool('heartbeat', { projectId: pid, ticketId: delegated.id })
+    await tool('heartbeat', { projectId: pid, ticketId: plain.id })
     const d = work.ticketTimeline(delegated.id).timeline.totals
     const p = work.ticketTimeline(plain.id).timeline.totals
-    expect(d.workingMs).toBeGreaterThanOrEqual(30 * MIN - 1000)
+    // Both waits were started 30 minutes ago and heard from only now: the lease ran out, so neither counts that silence.
+    expect(d.workingMs).toBeLessThan(MIN)
     expect(d.waitingMs).toBe(0)
-    expect(p.waitingMs).toBeGreaterThanOrEqual(30 * MIN - 1000)
+    expect(p.waitingMs).toBeLessThan(MIN)
     expect(p.workingMs).toBe(0)
     const rest = await call('GET', `/api/tickets/${delegated.id}/events`)
     expect(rest.body.timeline.waits[0]).toMatchObject({ reason: 'builder', on: 'builder' })
@@ -508,8 +512,10 @@ describe('REST', () => {
       waits: [expect.objectContaining({ reason: 'lock', open: false })],
       stalled: null,
     })
-    // The lock wait ran under the open build span: work went on, so it counts as working.
-    expect(read.body.timeline.totals.workingMs).toBeGreaterThanOrEqual(20 * MIN - 1000)
+    // The span and the lock wait started together, and the next signal (the wait's end) came 20 minutes later,
+    // past the lease: the silence is not work, and it is not waiting either. The wait the agent ended had no
+    // signal of its own in those 20 minutes, so its live time is its start alone (the span's is the read's own run).
+    expect(read.body.timeline.totals.workingMs).toBeLessThan(MIN)
     expect(read.body.timeline.totals.waitingMs).toBe(0)
 
     const project = await call('GET', `/api/projects/${pid}/work`)
@@ -583,11 +589,17 @@ describe('the stalled flag', () => {
       },
       lastSignalAt: row.lastSignalAt,
       lastWordAt: expect.any(String),
-      open: { spans: [expect.objectContaining({ id: span.spanId, phase: 'build' })], waits: [] },
+      open: { spans: [], waits: [] },
     })
-    expect(full.work.totals.workingMs).toBeGreaterThanOrEqual(31 * MIN - 1000)
+    // Nothing was heard after the span started: it closed at its start (the lease clock), not at now.
+    expect(full.work.totals.workingMs).toBeLessThan(MIN)
+    expect(full.work.open.spans).toEqual([])
     const rest = await call('GET', `/api/tickets/${t.id}`)
-    expect(rest.body.work.open.spans).toHaveLength(1)
+    expect(rest.body.work.open.spans).toHaveLength(0)
+    const events = await call('GET', `/api/tickets/${t.id}/events`)
+    expect(events.body.timeline.spans).toEqual([
+      expect.objectContaining({ id: span.spanId, open: false, autoClosed: true }),
+    ])
 
     // Needs you is the human's turn: the lost run has its own block, outside it and its total.
     const summary = (await tool('get_summary', { projectId: pid })).projects[0]
@@ -910,6 +922,138 @@ describe('the stalled flag', () => {
       after.inProgress.map((p: { id: number; stalled: boolean }) => [p.id, p.stalled]),
     )
     expect(progress).toEqual({ [t.id]: true, [fresh.id]: false })
+  })
+})
+
+describe('closing at the last signal', () => {
+  /** Set one event's time to minutes ago, by its id. */
+  const setAt = (id: number, minutes: number) =>
+    dbm.db
+      .update(dbm.schema.ticketEvents)
+      .set({ at: ago(minutes) })
+      .where(eq(dbm.schema.ticketEvents.id, id))
+      .run()
+  const rowOf = (ticketId: number, kind: string) => events(ticketId).find((e) => e.kind === kind)!
+  const timelineOf = async (ticketId: number) =>
+    (await call('GET', `/api/tickets/${ticketId}/events`)).body.timeline
+
+  it('closes a span at its last signal when the lease runs out, and reopens it on the same agent’s heartbeat', async () => {
+    const pid = newProject()
+    const t = activeTicket(pid)
+    const span = await tool('start_span', { projectId: pid, ticketId: t.id, phase: 'build' })
+    await tool('heartbeat', { projectId: pid, ticketId: t.id })
+    // Started 31 minutes ago, heard from 5 minutes after the start (26 minutes ago), nothing since.
+    age(t.id, 31)
+    setAt(rowOf(t.id, 'heartbeat').id, 26)
+    const startAt = rowOf(t.id, 'span_start').at
+    const beatAt = rowOf(t.id, 'heartbeat').at
+
+    const lapsed = await timelineOf(t.id)
+    expect(lapsed.spans).toEqual([
+      expect.objectContaining({
+        id: span.spanId,
+        open: false,
+        autoClosed: true,
+        start: startAt,
+        end: beatAt,
+      }),
+    ])
+    expect(lapsed.totals.workingMs).toBeGreaterThanOrEqual(5 * MIN - 1000)
+    expect(lapsed.totals.workingMs).toBeLessThan(5 * MIN + 1000)
+    const full = await tool('get_ticket', { ticketId: t.id })
+    expect(full.work.open.spans).toEqual([])
+    expect(full.work.liveness).toMatchObject({ state: 'lost', spans: [{ phase: 'build', agent: AGENT }] })
+
+    await tool('heartbeat', { projectId: pid, ticketId: t.id })
+    const reopened = await timelineOf(t.id)
+    expect(reopened.spans).toEqual([
+      expect.objectContaining({ id: span.spanId, open: true, autoClosed: false }),
+    ])
+    // Live runs: 5 minutes from the start to the heartbeat before the lapse; the 26 silent minutes are left out.
+    expect(reopened.totals.workingMs).toBeGreaterThanOrEqual(5 * MIN - 1000)
+    expect(reopened.totals.workingMs).toBeLessThan(5 * MIN + 1000)
+  })
+
+  it('closes an open wait at its last signal too, and reopens it on the same agent’s heartbeat', async () => {
+    const pid = newProject()
+    const t = activeTicket(pid)
+    const wait = await tool('start_wait', { projectId: pid, ticketId: t.id, reason: 'lock' })
+    await tool('heartbeat', { projectId: pid, ticketId: t.id })
+    age(t.id, 31)
+    setAt(rowOf(t.id, 'heartbeat').id, 26)
+
+    const lapsed = await timelineOf(t.id)
+    expect(lapsed.waits).toEqual([
+      expect.objectContaining({
+        id: wait.waitId,
+        open: false,
+        autoClosed: true,
+        end: rowOf(t.id, 'heartbeat').at,
+      }),
+    ])
+    expect(lapsed.totals.waitingMs).toBeGreaterThanOrEqual(5 * MIN - 1000)
+    expect(lapsed.totals.waitingMs).toBeLessThan(5 * MIN + 1000)
+    expect((await tool('get_ticket', { ticketId: t.id })).work.open.waits).toEqual([])
+
+    await tool('heartbeat', { projectId: pid, ticketId: t.id })
+    const reopened = await timelineOf(t.id)
+    expect(reopened.waits).toEqual([
+      expect.objectContaining({ id: wait.waitId, open: true, autoClosed: false }),
+    ])
+    expect(reopened.totals.waitingMs).toBeGreaterThanOrEqual(5 * MIN - 1000)
+    expect(reopened.totals.waitingMs).toBeLessThan(5 * MIN + 1000)
+  })
+
+  it('closes a span and the wait under it at the last signal when the ticket leaves an active stage', async () => {
+    const pid = newProject()
+    const t = activeTicket(pid)
+    await tool('start_span', { projectId: pid, ticketId: t.id, phase: 'build' })
+    await tool('start_wait', { projectId: pid, ticketId: t.id, reason: 'lock' })
+    await tool('heartbeat', { projectId: pid, ticketId: t.id })
+    // Started 40 minutes ago, last heard from 30 minutes ago; the ticket is moved to done now.
+    age(t.id, 40)
+    setAt(rowOf(t.id, 'heartbeat').id, 30)
+    features.updateTicket(t.id, { status: 'done' }, HUMAN)
+    const beatAt = rowOf(t.id, 'heartbeat').at
+
+    const read = await timelineOf(t.id)
+    expect(read.live).toBe(false)
+    expect(read.spans).toEqual([expect.objectContaining({ open: false, autoClosed: true, end: beatAt })])
+    expect(read.waits).toEqual([expect.objectContaining({ open: false, autoClosed: true, end: beatAt })])
+    // The stage move is a board record: it is no signal and does not extend the close.
+    expect(read.lastSignalAt).toBe(beatAt)
+    // Started 40 minutes ago and heard from 30 minutes ago: 10 minutes of silence after the first signal, past the lease.
+    expect(read.totals.workingMs).toBeLessThan(MIN)
+    expect(read.totals.waitingMs).toBe(0)
+  })
+
+  it('corrects a ticket left open by an old lease on read, with no write', async () => {
+    const pid = newProject()
+    const t = activeTicket(pid)
+    const { db, schema } = dbm
+    db.update(schema.tickets)
+      .set({ createdAt: ago(180), startedAt: ago(180) })
+      .where(eq(schema.tickets.id, t.id))
+      .run()
+    // The rows an older run left: a span started 3 hours ago, heard from 5 minutes later, nothing since.
+    for (const [kind, minutes, more] of [
+      ['span_start', 180, { phase: 'build' }],
+      ['heartbeat', 175, {}],
+    ] as const)
+      db.insert(schema.ticketEvents)
+        .values({ ticketId: t.id, projectId: pid, kind, agent: AGENT, by: AGENT, at: ago(minutes), ...more })
+        .run()
+    const before = eventCount()
+
+    const read = await call('GET', `/api/tickets/${t.id}/events`)
+    expect(read.body.timeline.spans).toEqual([
+      expect.objectContaining({ phase: 'build', open: false, autoClosed: true }),
+    ])
+    expect(read.body.timeline.totals.workingMs).toBeGreaterThanOrEqual(5 * MIN - 1000)
+    expect(read.body.timeline.totals.workingMs).toBeLessThan(5 * MIN + 1000)
+    const project = await call('GET', `/api/projects/${pid}/work`)
+    expect(project.body.totals.workingMs).toBe(read.body.timeline.totals.workingMs)
+    expect(eventCount()).toBe(before)
   })
 })
 

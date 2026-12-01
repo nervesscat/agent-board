@@ -29,7 +29,15 @@ dev server or watcher you or your subagents started for the round (the preview i
 running): clean up after each round, not only at the hand-off.
 
 The change **survives** a round when the survival rule this workflow gives for the review holds. A
-surviving round ends the cycle: go on to the next step. A **clean round** also ends the cycle, and it is not a survival: a round that confirms no bug (no confirmed or plausible finding), fails no criterion, has no failure of any kind in its merge check (no conflict, no new test failure, no UNVERIFIED base) and whose only open items are criteria UNVERIFIED for a reason the escalation rules name; its verdict and those criteria go into the summary. Any other round (a confirmed or plausible finding, a failed criterion, a merge-check failure) goes back to the builder, then your gate, then the review again, as the next round, whatever the count: its confirmed and plausible findings, failed criteria and merge-check conflicts or new failures are the builder's fix pass. A fix pass never asks: it is run as the builder with the findings, takes any reading it had to take, and records it under Readings I chose; it posts no decision card.
+surviving round ends the cycle: go on to the next step. A **clean round** also ends the cycle, and it is not a survival: a round that confirms no bug (no confirmed or plausible finding), fails no criterion, has no failure of any kind in its merge check (no conflict, no new test failure, no UNVERIFIED base) and whose only open items are criteria UNVERIFIED for a reason the escalation rules name; its verdict and those criteria go into the summary. Any other round (a confirmed or plausible finding, a failed criterion, a merge-check failure) goes back to the builder, with each finding's patch, then your gate, then the review again, as the next round, whatever the count: its confirmed and plausible findings, failed criteria and merge-check conflicts or new failures are the builder's fix pass. A fix pass never asks: it is run as the builder with the findings, takes any reading it had to take, and records it under Readings I chose; it posts no decision card.
+
+**The patches.** Every hunt the plan lists writes one patch per candidate, in the review folder, and never
+modifies the worktree; a candidate with no sensible fix says so instead (`none`, with its reason). The round's
+`review.md` links each confirmed or plausible finding to its patch, and the fix pass's brief carries those
+paths, so the builder starts from them instead of working each fix out again. Refute's verdicts do not
+change for the patches: a candidate is judged without its fix, and a finding with a patch is still a
+finding the survival rule counts. Only the builder applies a patch, and it records what it did with each
+one (the fix pass's outcome).
 
 **Rounds after the first.** Each round's shape comes from this rule, never from your judgement or a
 phase agent's: you may not widen a round, narrow one or skip a phase on your own.

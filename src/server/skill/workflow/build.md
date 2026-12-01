@@ -23,14 +23,31 @@ is committed on the branch, never pushed. Return: the commits, what changed per 
 checks run with their results.
 
 On a later round{{if review}} (the fix pass, after a review round or after an intent return: run by the agent the review's
-`Between rounds` line names for it, which may be another Team agent than this step's){{end}} the brief carries the findings and failed criteria to fix, each with its scenario, and
-the Focus is only their `path:line` and their tests: the builder does not re-read or rework the rest of
-the change. A fix pass reruns only what its findings touch: the failed end-to-end spec file(s) and the
+`Between rounds` line names for it, which may be another Team agent than this step's){{end}} the brief carries the findings and failed criteria to fix, each with its scenario,{{if review}} the patch each
+confirmed or plausible finding has (the path the review gives in its `review.md`, or `none: <reason>`),
+the round's end time (`Round ended` in that `review.md`), and the reviewed commit (`Commit reviewed` in that `review.md`),{{end}} and the Focus is only their `path:line` and
+their tests: the builder does not re-read or rework the rest of the change. A fix pass reruns only what its findings touch: the failed end-to-end spec file(s) and the
 unit files related to the changed files (`vitest related <changed files>`, or the project's equivalent),
 not the whole gate; the full unit and end-to-end suites stay in CI, where CI runs them. When it returns,
 release any slot it left behind if `holder.txt` still names your ticket. Post its summary `as` the agent this step names (the Agent line){{if review}}, except a fix pass (after a review round or after an intent return): that summary goes `as` the agent the review's `Between rounds` line names for the fix pass, with no `as` when that line names a built-in agent (it is no Team agent), the same as the Agent line says for a built-in role{{end}}.
 
-{{if !spec}}**With no spec: the builder codes and verifies itself.** Its brief is the same, with the ticket's
+{{if review}}**Applying the patches (a fix pass).** Each finding that has a patch starts from that patch, not from a
+fix worked out again. Apply the patches in finding order: `git -C <worktree> apply --check` first, then
+`git -C <worktree> apply`, then run the finding's test. For each finding record one outcome, with its
+why, in the run report's `fixPass`:
+- `applied as proposed`: the patch applied unchanged, its changes are only the ones the finding needs (a hunk in code the finding did not touch is dropped first, and the finding is then `adapted`), and its test passes.
+- `adapted`: the patch needed edits to apply, or to fit a fix an earlier finding in this pass made; say what changed.
+- `written anew`: there was no patch (`none`), or it did not apply or did not fix the scenario; say why.
+- `discarded`: the finding is not fixed in this pass, and its patch is dropped; say why.
+
+The builder applies the patches of the findings it fixes and discards the rest. A finding with two patches (two
+hunts proposed different fixes for it): apply the first that passes its check, and drop the other, with its why, in
+that finding's entry in `fixPass`. The finding has one outcome, not one per patch: the outcome of the patch applied, or
+`written anew` or `discarded` as it ends if neither passes. A plausible finding's
+patch is applied only when you decide to fix that finding, and it is recorded the same way. A patch is
+never applied to the worktree without its check and the finding's test.
+
+{{end}}{{if !spec}}**With no spec: the builder codes and verifies itself.** Its brief is the same, with the ticket's
 instructions in place of `WORKDIR/01-spec.md` and its criteria in place of the spec's Surfaces. It is done
 when every criterion is checked by a test that runs the real code (not a mock) or by running the real
 code, and the scoped checks pass; the work is committed on the branch. Its return gives the evidence per

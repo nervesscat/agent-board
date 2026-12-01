@@ -174,7 +174,12 @@ project's workflow, `agents=`: by default the project's agent named `hunt`, else
 among them), the context pack, the focus, the diff, the checklists and
 `00-env.md`, and tell it the test slots' rule (a heavy run, such as an end-to-end spec, takes the first
 free slot and releases it right after; a targeted unit test or probe takes none). It runs only targeted
-tests and probes from the worktree. Starting a server is the reviewer's own call, only when reproducing
+tests and probes from the worktree. Before it is spawned, the run takes the same four baseline files as Phase 2 (after the preparation above), and
+when it returns the run checks the worktree against them as Phase 2 does: a reviewer that leaves the worktree
+dirty fails its phase, its probe or patch files are named under *Unverified*, and the report says so. A tracked
+file that a server the reviewer started rewrites (the dev server rewrites `src/routeTree.gen.ts` on start) is
+restored by the reviewer after it stops that server, with `git -C WORKTREE checkout -- <file>`, and the report
+names it; the check then sees only what the reviewer itself changed. Starting a server is the reviewer's own call, only when reproducing
 a finding needs one: it starts it itself on a free port, from the worktree, calls only that port, and
 stops it by the PID it recorded before it returns (this replaces the hunt agent's rule that it never
 starts a server, for this plan only). Its candidates (`03-candidates.md`) are the findings: `confirmed`
@@ -260,6 +265,8 @@ checks each read `not run: single-reviewer plan`.
      above: its instructions, the human's posts and replies (each thread with `list_comments`),
      the decisions and their answers, and its attachments (their local `path`s). Every phase
      agent reads it there; one may also read the ticket itself.
+   - `patches/`, an empty folder in `WORKDIR`: the hunts write one patch per candidate there (the
+     hunt's own patches, never the worktree).
    - `00-focus.md`, one path per line with a few words on why: the changed files
      (`git -C WORKTREE diff --name-only <merge-base> <commit>`, the same range as
      `00-diff.patch`, plus the working patch's files and the untracked files copied in step 3;
@@ -374,6 +381,20 @@ and never reuse anything that was already running.
 
 ## Phase 2: Verify and the hunts (in parallel; tokens `verify`, `hunt`, `hunt-security`)
 
+Before anything is spawned here, take the worktree's baseline, after Phase 1b (the env phase) has
+finished, four files: `git -C WORKTREE status --porcelain --untracked-files=all > WORKDIR/00-status-base.txt`
+(every untracked file by name), `git -C WORKTREE diff HEAD --no-ext-diff > WORKDIR/00-diff-base.patch` (the
+content of every tracked edit, staged or not), `git -C WORKTREE rev-parse HEAD > WORKDIR/00-head-base.txt`
+(the commit: a commit a hunt makes moves it), and `(cd WORKTREE && git ls-files --others --exclude-standard -z | xargs -0 -r git hash-object --no-filters) >
+WORKDIR/00-untracked-base.txt` (the content hash of every untracked file, in the listing's order: an edit to one
+that was already there shows here, not in the status; no separate checksum tool, which not every host has). The env phase's own
+untracked files (a `.venv`, a `__pycache__`) are therefore in the baseline and are not blamed on a
+hunt; a delta round, which has no env phase, takes it at the same point. A tracked file that the env phase's
+dev server rewrites (the `Server-rewritten:` line of `00-env.md`, e.g. `src/routeTree.gen.ts`) is left out of the
+first two commands and the check by a pathspec `':(exclude)<path>'` after `--` (`git -C WORKTREE status --porcelain
+--untracked-files=all -- . ':(exclude)<path>'`); the env phase restores it after it stops the server. With no such
+line the commands are as written.
+
 Spawn in a single message one agent per token of the plan (the standard plan: three):
 
 | Agent | Temp-file prefix | Output |
@@ -384,7 +405,7 @@ Spawn in a single message one agent per token of the plan (the standard plan: th
 | `feature-review-hunt` (a third instance, for each `hunt-security` token: checklist sections the Security one only) | `_frh3_` | `03-candidates-c.md`, `03-hunt-notes-c.md` |
 
 Each prompt includes paths to `01-spec.md`, `00-env.md`, `00-diff.patch`, `00-context.md`,
-`00-focus.md`, `checklists.md`, its output paths, the `SLOTS` directory when `slots=` was given,
+`00-focus.md`, `checklists.md`, its output paths, the patch folder `WORKDIR/patches/` (for each hunt), the `SLOTS` directory when `slots=` was given,
 the repo id (`repoId`) the slot folders are named with,
 and the browser flag; the hunt's also names its
 checklist sections from the strategy table. Agents use the test command, interpreter, and base
@@ -415,10 +436,25 @@ Wait for all. Then build the refutation input, `03-all-candidates.md`:
 - every candidate from `03-candidates.md` (and `03-candidates-b.md` and `03-candidates-c.md` when the
   plan ran those hunts, de-duplicated by location and claim; keep a private note of which hunt found which,
   the refute agent must not see it);
-- every `FAIL` row from `02-verification.md`, rewritten as a candidate in the same format;
+- every `FAIL` row from `02-verification.md`, rewritten as a candidate in the same format (no hunt wrote a patch
+  for it: its `Patch:` line is `none: verify FAIL row, no hunt patch`, see Phase 5);
 - **nothing from the hunt notes files.** The refute agent never sees hunt reasoning.
+- **no `Patch:` line and no patch.** The refute agent judges the candidate as written, blind to its fix.
 
-Renumber candidates C1..Cn.
+Renumber candidates C1..Cn. Each hunt's `Patch:` line names its patch in `WORKDIR/patches/`: keep
+a private map from every patch to its candidate's renumbered ID, and drop each candidate's `Patch:`
+line from `03-all-candidates.md`. Refute is not given the patches: it judges each candidate without
+its fix, and the patches are attached only after its verdicts (Phase 4).
+
+Each hunt writes one patch per candidate to `WORKDIR/patches/`, and never modifies the worktree. Once
+the hunts and verify have returned, check the worktree against the four baseline files taken at the start of this phase (with the env's excluded
+paths, as above): the same four commands
+must print what each baseline file holds (the status, the diff, the commit, and the untracked files' hashes; a
+`diff` of each output against its file). A `diff`, `staged` or path target's working
+changes, and the env phase's files, are in the baseline and are not a hunt's. Only what a
+hunt or verify adds fails the hunt phase. A probe under a path git ignores is outside this check, so a hunt
+writes its probes only under its own prefix at a path git does not ignore (its agent file's rule): a hunt that leaves the worktree dirty fails its phase, with its probe
+or patch files named under *Unverified*; its candidates are not sent to refute, and the report says so.
 
 **Every hunt the plan lists runs.** Each `hunt` token is its own hunt, in parallel with verify and
 never sharing notes with another, whatever the depth: a clean hunt is no reason to run one hunt fewer,
@@ -497,7 +533,14 @@ without spawning the agent.
    - The Freshness block's `Hunts` line says how many hunts the plan ran (`two` for the standard plan, `three` with a security hunt, `one` for the single reviewer), and a `Plan` line says which phases ran and where the plan came from: the `phases=` argument, the ticket's workflow, or "no workflow: the six standard phases".
    - Findings are the candidates with verdict `CONFIRMED` or `PLAUSIBLE` in
      `04-verdicts.md`, using the refute agent's final severity (`major`, `medium` or `minor`). In deep mode add
-     `Stability: both hunts` or `one hunt` to each (of the hunts that ran).
+     `Stability: both hunts` or `one hunt` to each (of the hunts that ran). Each finding's `Patch:` line
+     is the path of its patch in `WORKDIR/patches/` (from the map, Phase 3) or `none: <reason>` as the
+     hunt wrote it; a `FAIL` row from verify has no hunt patch, so its line is `none: verify FAIL row, no hunt patch`,
+     and a candidate with two patches lists both paths; its `Fix pass:` line stays `pending` (the builder's outcome is recorded in its run
+     report, and the next round's report carries it).
+   - The Freshness block's `Round ended` line is the ISO time the round's last review phase span ended
+     (refute, merge, or the reviewer in Light), or the mtime of `review.md` when no span gives one. The
+     fix pass's brief carries it, with the patch path of each surviving finding.
    - Verdict line: `DO NOT SHIP` if any confirmed `major`. `SHIP AFTER FIXES` if any
      confirmed `medium` or `minor`, or any plausible `major`. `COULD NOT VERIFY` if there are
      no findings and more than half the criteria are `UNVERIFIED`. Otherwise `SHIP` (a plausible
