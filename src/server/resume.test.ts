@@ -1614,6 +1614,50 @@ describe('resume templates: the session an answer continues', () => {
     })
   })
 
+  it("a workspace that names another repo's checkout of the project is not the ticket's own worktree", async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    const projects = await import('./projects')
+    const multi = dbm.db.insert(dbm.schema.projects).values({ name: 'two repos' }).returning().get().id
+    projects.setResumeTemplate(multi, 'claude-code', AGENT)
+    const repoA = path.join(tmp, 'two-repos-a')
+    const repoB = path.join(tmp, 'two-repos-b')
+    fs.mkdirSync(repoA)
+    fs.mkdirSync(repoB)
+    const idA = dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId: multi, name: 'a', repoPath: repoA })
+      .returning()
+      .get().id
+    dbm.db.insert(dbm.schema.repos).values({ projectId: multi, name: 'b', repoPath: repoB }).run()
+    // The ticket names repo A; its only workspace is repo B's shared checkout, which holds a record.
+    const ticket = features.createTicket(
+      multi,
+      {
+        title: 'Other repo checkout',
+        status: 'in_progress',
+        assignee: AGENT,
+        complexity: 'high',
+        repoId: idA,
+      },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'repo b', path: repoB, agent: AGENT }, AGENT)
+    const post = ask(ticket.id, 'Which?')
+    const dir = claudeProjectDir(repoB, process.env, os.homedir())
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, `${SESSION}.jsonl`), `${JSON.stringify({ sessionId: SESSION })}\n`)
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.cwd).toBe(repoA)
+    expect(calls[0]!.argv!.args).not.toContain('--resume')
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'running',
+      session: '',
+      reason: 'started fresh: no worktree of its own',
+    })
+  })
+
   it('a fallback start that then fails keeps its start note, with the failure after it', async () => {
     stubRunner()
     claudeConfigForTest()

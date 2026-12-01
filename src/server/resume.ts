@@ -23,7 +23,7 @@ import { WAIT_NOTE, hasWaiter, ticketHasWaiter, waitingUntil } from './answerWai
 import { config, logsDir } from './config'
 import { resolveTool } from './hostTools'
 import { HttpError, notFound } from './http'
-import { ticketRepo } from './repos'
+import { listRepos, ticketRepo } from './repos'
 import { worktreeEnv } from './runs'
 import { lookupSession } from './resumeSession'
 import { approvalPatch, firstOfKind, kindOf, listStages, movePatch, projectWorkStage } from './stages'
@@ -402,10 +402,9 @@ function worktreeOf(ticket: schema.Ticket): string | null {
     .where(eq(schema.workspaces.ticketId, ticket.id))
     .all()
     .sort((a, b) => Number(b.agent === ticket.assignee) - Number(a.agent === ticket.assignee) || b.id - a.id)
-  // The repo's own checkout is shared by every ticket and is never a ticket's worktree, even when a workspace names it.
-  const repo = ticketRepo(ticket)
+  // A repo checkout of the project is shared by every ticket and is never a ticket's worktree, even when a workspace names it.
   const checkouts = new Set<string>()
-  if (repo?.repoPath) {
+  for (const repo of listRepos(ticket.projectId)) {
     checkouts.add(path.resolve(repo.repoPath))
     try {
       checkouts.add(fs.realpathSync(repo.repoPath))
