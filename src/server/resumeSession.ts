@@ -79,24 +79,26 @@ function claudeRecordDirs(folder: string, env: NodeJS.ProcessEnv, home: string):
     .map((e) => path.join(root, e.name))
 }
 
-/** The question scan reads each record's first bytes only, at most this many (a longer record is searched in its head). */
+/** The question scan reads each record's last bytes only, at most this many (a longer record is searched in its tail). */
 const QUESTION_READ_MAX = 4 * 1024 * 1024
 
 /** The question scan reads at most this many bytes in all for one lookup; the records after that are not searched. */
 const QUESTION_READ_TOTAL = 16 * 1024 * 1024
 
 /**
- * Whether a record's head contains the needle. The read counts against the lookup's budget (`left`, in bytes); with
- * no budget left the record is not read and does not match. An unreadable record does not match.
+ * Whether a record's tail (all of it, when small) contains the needle. The card is written at the end of a record, so
+ * the tail is what is searched. The read counts against the lookup's budget (`left`, in bytes); with no budget left
+ * the record is not read and does not match. An unreadable record does not match.
  */
-function holdsInHead(file: string, needle: string, budget: { left: number }): boolean {
+function holdsInTail(file: string, needle: string, budget: { left: number }): boolean {
   if (budget.left <= 0) return false
   let fd: number | undefined
   try {
     fd = fs.openSync(file, 'r')
-    const want = Math.min(QUESTION_READ_MAX, fs.fstatSync(fd).size, budget.left)
+    const size = fs.fstatSync(fd).size
+    const want = Math.min(QUESTION_READ_MAX, size, budget.left)
     const buf = Buffer.alloc(want)
-    const n = fs.readSync(fd, buf, 0, want, 0)
+    const n = fs.readSync(fd, buf, 0, want, Math.max(0, size - want))
     budget.left -= want
     return buf.subarray(0, n).toString('utf8').includes(needle)
   } catch {
@@ -246,7 +248,7 @@ export function lookupSession(template: TemplateId, opts: LookupOptions): Sessio
       const needle = JSON.stringify(opts.question).slice(1, -1)
       const budget = { left: QUESTION_READ_TOTAL }
       const newestFirst = [...pool].sort((a, b) => b.mtimeMs - a.mtimeMs)
-      const asked = newestFirst.find((f) => holdsInHead(f.file, needle, budget))
+      const asked = newestFirst.find((f) => holdsInTail(f.file, needle, budget))
       if (asked) pool = [asked]
     }
     const found = newest(pool, opts.since)
