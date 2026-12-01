@@ -19,8 +19,8 @@ export interface LookupOptions {
   /** Only records written at or after this time (ms) count: the card's post time. */
   since: number
   /**
-   * The card's question (its body), when the lookup is for an answer: among the records written since, the one
-   * that contains it is preferred (see lookupSession).
+   * The card's question (its body), when the lookup is for an answer: among the newest records written since, the
+   * one that holds it on an assistant line is preferred, then one that holds it anywhere (see lookupSession).
    */
   question?: string
   /** For tests: the clock and the environment (the CLI's config and the home folder). */
@@ -82,30 +82,51 @@ function claudeRecordDirs(folder: string, env: NodeJS.ProcessEnv, home: string):
 /** The question scan reads a record in chunks of at most this many bytes. */
 const QUESTION_READ_MAX = 4 * 1024 * 1024
 
-/** The question scan reads at most this many bytes in all for one lookup; the records after that are not searched. */
+/** The question scan reads at most this many bytes of one record (its own budget, not shared): the bytes past it are not searched. */
 const QUESTION_READ_TOTAL = 16 * 1024 * 1024
+
+/** The question scan searches at most this many records, the newest ones after the `since` filter. */
+const QUESTION_RECORDS = 4
+
+const NEWLINE = 0x0a
+const ASSISTANT_LINE = Buffer.from('"type":"assistant"', 'utf8')
+
+/**
+ * Whether the line that holds the match at `at` in a chunk is an assistant line (its text has the JSON type
+ * "assistant"). The line's start must lie in the chunk: a chunk that starts inside the line, or a match whose
+ * line start is cut off by the chunk's start, is not an assistant line.
+ */
+function isAssistantLine(chunk: Buffer, chunkStart: number, at: number, needleLength: number): boolean {
+  const lineBreak = at === 0 ? -1 : chunk.lastIndexOf(NEWLINE, at - 1)
+  if (lineBreak < 0 && chunkStart !== 0) return false
+  const end = chunk.indexOf(NEWLINE, at + needleLength)
+  return chunk.subarray(lineBreak + 1, end < 0 ? chunk.length : end).includes(ASSISTANT_LINE)
+}
 
 /**
  * Whether a record contains the needle (its bytes, as the record holds them). The record is read backwards from its
  * end in chunks of at most QUESTION_READ_MAX bytes, each chunk overlapping the one after it by the needle's length
- * less one, so a needle across a chunk boundary is found. The scan stops at the record's start, at the needle, or when
- * the lookup's budget (`left`, in bytes, the bytes read including the overlaps) is spent: a record larger than the
- * budget is searched only as far as the budget reaches. With no budget left the record is not read and does not
- * match. An unreadable record does not match.
+ * less one, so a needle across a chunk boundary is found. The scan stops at the record's start, at the needle, or
+ * when the record's own budget (QUESTION_READ_TOTAL bytes read, the overlaps included) is spent: a record larger
+ * than the budget is searched only as far as the budget reaches. With `assistantOnly`, a match counts only when its
+ * line is an assistant line (see isAssistantLine). An unreadable record does not match.
  */
-function holdsInRecord(file: string, needle: Buffer, budget: { left: number }): boolean {
-  if (budget.left <= 0) return false
+function holdsInRecord(file: string, needle: Buffer, assistantOnly: boolean): boolean {
   let fd: number | undefined
   try {
     fd = fs.openSync(file, 'r')
     let end = fs.fstatSync(fd).size
-    while (end > 0 && budget.left > 0) {
-      const want = Math.min(QUESTION_READ_MAX, end, budget.left)
+    let left = QUESTION_READ_TOTAL
+    while (end > 0 && left > 0) {
+      const want = Math.min(QUESTION_READ_MAX, end, left)
       const start = end - want
       const buf = Buffer.alloc(want)
       const n = fs.readSync(fd, buf, 0, want, start)
-      budget.left -= want
-      if (buf.subarray(0, n).includes(needle)) return true
+      left -= want
+      const chunk = buf.subarray(0, n)
+      for (let at = chunk.indexOf(needle); at >= 0; at = chunk.indexOf(needle, at + 1)) {
+        if (!assistantOnly || isAssistantLine(chunk, start, at, needle.length)) return true
+      }
       if (start === 0) break
       // The next chunk ends where this one's first needle-length-minus-one bytes end, so a needle that starts
       // before this chunk and ends inside it is inside the next chunk.
@@ -249,17 +270,18 @@ export function lookupSession(template: TemplateId, opts: LookupOptions): Sessio
       const own = JSON.stringify(path.resolve(opts.folder))
       pool = pool.filter((f) => headText(f.file, FIRST_LINE_MAX)?.includes(own) === true)
     }
-    // Reading (the card's own agent): several records written since the card can be one worktree's conversations,
-    // and the one the asking agent wrote holds its ask_decision call, so the record that contains the card's
-    // question is the one resumed, even when another record is newer. Only when none contains it is the newest
-    // record taken, as before. The question is searched as the JSON string the record holds it in, in the whole
-    // record, within the lookup's read budget. One record alone is the answer: nothing is read for it. Several are
-    // searched newest first, and the first that holds the question wins.
+    // Reading (the card's own agent): several records written since the card can be one worktree's conversations.
+    // The record the asking agent wrote holds the card's question on an assistant line (its ask_decision call), so
+    // the newest of the newest QUESTION_RECORDS records that has the question on an assistant line is resumed. Only
+    // when none has it there, the newest of them that holds the question anywhere (a tool result that quoted the
+    // card, say) is taken; when none holds it, the newest record is taken, as before. The question is searched as the
+    // JSON string the record holds it in. One record alone is the answer: nothing is read for it.
     if (opts.question && pool.length > 1) {
       const needle = Buffer.from(JSON.stringify(opts.question).slice(1, -1), 'utf8')
-      const budget = { left: QUESTION_READ_TOTAL }
-      const newestFirst = [...pool].sort((a, b) => b.mtimeMs - a.mtimeMs)
-      const asked = newestFirst.find((f) => holdsInRecord(f.file, needle, budget))
+      const searched = [...pool].sort((a, b) => b.mtimeMs - a.mtimeMs).slice(0, QUESTION_RECORDS)
+      const asked =
+        searched.find((f) => holdsInRecord(f.file, needle, true)) ??
+        searched.find((f) => holdsInRecord(f.file, needle, false))
       if (asked) pool = [asked]
     }
     const found = newest(pool, opts.since)

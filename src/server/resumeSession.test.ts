@@ -40,6 +40,37 @@ afterEach(() => {
 
 const opts = (since: number, now = Date.now()) => ({ folder: FOLDER, since, now, env, homedir: root })
 
+/** Spies on the reads of the record files (not the first-line reads of the lookup's own): the files opened, the bytes read per file. */
+function trackReads() {
+  const realOpen = fs.openSync
+  const realRead = fs.readSync
+  const current = new Map<number, string>()
+  const perFile = new Map<string, number>()
+  let max = 0
+  vi.spyOn(fs, 'openSync').mockImplementation(((file: fs.PathLike, ...rest: unknown[]) => {
+    const fd = (realOpen as (...a: unknown[]) => number)(file, ...rest)
+    current.set(fd, String(file))
+    return fd
+  }) as typeof fs.openSync)
+  vi.spyOn(fs, 'readSync').mockImplementation(((
+    fd: number,
+    buf: Buffer,
+    off: number,
+    len: number,
+    pos: number,
+  ) => {
+    const file = current.get(fd) ?? ''
+    perFile.set(file, (perFile.get(file) ?? 0) + len)
+    max = Math.max(max, len)
+    return realRead(fd, buf, off, len, pos)
+  }) as typeof fs.readSync)
+  return {
+    files: () => [...perFile.keys()],
+    perFile: () => perFile,
+    max: () => max,
+  }
+}
+
 describe('resume session: the Claude Code record', () => {
   it('maps the folder with every non-alphanumeric character to a dash, under CLAUDE_CONFIG_DIR', () => {
     expect(claudeProjectDir('/home/someone/Projects/agent-board', env, root)).toBe(
@@ -236,17 +267,85 @@ describe('resume session: the Claude Code record', () => {
       fs.writeFileSync(file, head + 'x'.repeat(5 * MB))
       fs.utimesSync(file, new Date(now - (60 - i) * 1000), new Date(now - (60 - i) * 1000))
     })
-    const spy = vi.spyOn(fs, 'readSync')
+    const reads = trackReads()
     try {
       const r = lookupSession('claude-code', { ...opts(now - 120_000, now), question })
-      // The newest record is taken: the budget ends the search before the oldest (where the question is) is read.
+      // The newest record is taken: only the 4 newest records are searched, so the oldest (where the question is) is not read.
       expect(r).toEqual({ ok: true, id: ids[4], mtimeMs: expect.any(Number) })
-      const lengths = spy.mock.calls.map((c) => (c as unknown[])[3] as number)
-      expect(Math.max(...lengths)).toBeLessThanOrEqual(4 * MB)
-      expect(lengths.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(16 * MB + 65_536)
+      expect(reads.files()).not.toContain(path.join(projectDir, `${ids[0]}.jsonl`))
+      expect(reads.files().length).toBeLessThanOrEqual(4)
+      expect(reads.max()).toBeLessThanOrEqual(4 * MB)
+      for (const bytes of reads.perFile().values()) expect(bytes).toBeLessThanOrEqual(16 * MB + 65_536)
     } finally {
-      spy.mockRestore()
+      vi.restoreAllMocks()
     }
+  })
+
+  it('takes the asking record older than a newer 17 MB record that does not hold the question', () => {
+    const MB = 1024 * 1024
+    const now = Date.now()
+    const question = 'The card in a record older than a big sibling'
+    const asking = path.join(projectDir, `${ID}.jsonl`)
+    fs.mkdirSync(projectDir, { recursive: true })
+    fs.writeFileSync(
+      asking,
+      `${JSON.stringify({ sessionId: ID })}\n${JSON.stringify({ type: 'assistant', text: question })}\n`,
+    )
+    fs.utimesSync(asking, new Date(now - 60_000), new Date(now - 60_000))
+    const sibling = path.join(projectDir, `${OTHER}.jsonl`)
+    fs.writeFileSync(sibling, `${JSON.stringify({ sessionId: OTHER })}\n${'x'.repeat(17 * MB)}\n`)
+    fs.utimesSync(sibling, new Date(now - 10_000), new Date(now - 10_000))
+    expect(lookupSession('claude-code', { ...opts(now - 120_000, now), question })).toEqual({
+      ok: true,
+      id: ID,
+      mtimeMs: expect.any(Number),
+    })
+  })
+
+  it('takes the asking record whose assistant line holds the question, over a newer record whose user line quotes it', () => {
+    const now = Date.now()
+    const question = 'Which repo for the "fix"?'
+    const asking = path.join(projectDir, `${ID}.jsonl`)
+    const quoting = path.join(projectDir, `${OTHER}.jsonl`)
+    fs.mkdirSync(projectDir, { recursive: true })
+    fs.writeFileSync(
+      asking,
+      `${JSON.stringify({ sessionId: ID })}\n${JSON.stringify({ type: 'assistant', text: question })}\n`,
+    )
+    fs.writeFileSync(
+      quoting,
+      `${JSON.stringify({ sessionId: OTHER })}\n${JSON.stringify({ type: 'user', text: `tool result: ${question}` })}\n`,
+    )
+    fs.utimesSync(asking, new Date(now - 60_000), new Date(now - 60_000))
+    fs.utimesSync(quoting, new Date(now - 10_000), new Date(now - 10_000))
+    expect(lookupSession('claude-code', { ...opts(now - 120_000, now), question })).toEqual({
+      ok: true,
+      id: ID,
+      mtimeMs: expect.any(Number),
+    })
+  })
+
+  it('finds the question in an assistant line that a chunk boundary cuts, through the fallback scan', () => {
+    const MB = 1024 * 1024
+    const now = Date.now()
+    const question = 'The card whose line a chunk boundary cuts'
+    const head = `${JSON.stringify({ sessionId: ID })}\n`
+    const prefix = '{"type":"assistant","text":"'
+    // The question starts at byte 2000, 10 bytes into the last 4 MB chunk: its line starts before that chunk, so the
+    // line is cut by the chunk boundary and the question is in the file's last 4 MB only.
+    const lead = 2000 - head.length - prefix.length
+    const before = head + prefix + 'y'.repeat(lead) + question
+    const tail = `"}\n${'x'.repeat(4 * MB - 10 - question.length - 3)}`
+    const asking = path.join(projectDir, `${ID}.jsonl`)
+    fs.mkdirSync(projectDir, { recursive: true })
+    fs.writeFileSync(asking, before + tail)
+    fs.utimesSync(asking, new Date(now - 60_000), new Date(now - 60_000))
+    writeClaudeRecord(OTHER, OTHER, new Date(now - 10_000))
+    expect(lookupSession('claude-code', { ...opts(now - 120_000, now), question })).toEqual({
+      ok: true,
+      id: ID,
+      mtimeMs: expect.any(Number),
+    })
   })
 
   it('takes the record that contains the card question when a newer record does not', () => {
