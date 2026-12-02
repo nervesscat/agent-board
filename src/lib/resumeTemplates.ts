@@ -40,13 +40,14 @@ export const RESUME_SESSION_MAX_HOURS = 10
 
 /**
  * The session ids each template's CLI issues. Claude Code and Codex use UUIDs (checked against the session files
- * on the board's machine for Claude Code; Codex is not installed here). The OpenCode form is NOT verified against
- * a real install: it is the `ses_` prefix seen in its docs, and the shape is kept narrow on purpose.
+ * on the board's machine for Claude Code; Codex is not installed here). OpenCode's ids are `ses_` and then 26
+ * characters: 12 lowercase hex digits and 14 base62 characters, as OpenCode 2.2.7 writes them to its store
+ * (checked on a real session record, src/server/resumeSession.ts reads them from there).
  */
 const SESSION_ID: Record<TemplateId, RegExp> = {
   'claude-code': /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
   'codex-exec': /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
-  'opencode-run': /^ses_[A-Za-z0-9]{8,64}$/,
+  'opencode-run': /^ses_[0-9a-f]{12}[0-9A-Za-z]{14}$/,
 }
 
 /** Whether a value is a session id of the template's CLI: the only text that may reach a resume's argument list. */

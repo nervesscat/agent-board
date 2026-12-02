@@ -1,6 +1,8 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import Database from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { claudeProjectDir, lookupSession } from './resumeSession'
@@ -607,11 +609,246 @@ describe('resume session: the Codex record (not verified: codex is not installed
   })
 })
 
+const SCRATCH = '/work/scratch-folder'
+const OTHER_FOLDER = '/work/other-folder'
+const REAL_ID = 'ses_dca8d5e7affek29I2gkOA7kpEP'
+const OTHER_ID = 'ses_5e6f7a8b9c0dQ1w2E3r4T5y6U7'
+const REAL_UPDATED = 1796193093310
+const QUESTION = 'Which branch should the resume continue on?'
+/** A valid OpenCode id for test row n: 12 hex digits, then 14 base62 characters. */
+const sid = (n: number) => `ses_${n.toString(16).padStart(12, '0')}Qa1Bz9Xy8Wv7Ut`
+
+const FIXTURE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'opencode-2.2.7-session.fixture.sql')
+const storePath = () => path.join(root, 'xdg', 'opencode', 'opencode.db')
+const ocOpts = (folder: string, since: number, now = REAL_UPDATED + HOUR, question?: string) => ({
+  folder,
+  since,
+  now,
+  env: { XDG_DATA_HOME: path.join(root, 'xdg') },
+  homedir: root,
+  ...(question === undefined ? {} : { question }),
+})
+
+/** A store made from the fixture, open for the test to change (the caller closes it). */
+function openStore(): Database.Database {
+  fs.mkdirSync(path.dirname(storePath()), { recursive: true })
+  const db = new Database(storePath())
+  db.exec(fs.readFileSync(FIXTURE, 'utf8'))
+  return db
+}
+
+/** A top-level session row with its messages, as [type, text] pairs. */
+function addSession(
+  db: Database.Database,
+  id: string,
+  directory: string,
+  updated: number,
+  messages: [string, string][] = [],
+) {
+  db.prepare(
+    `INSERT INTO session_v2 (id, project_id, slug, directory, title, version, time_created, time_updated)
+     VALUES (?, 'global', 'test', ?, 'test', '2.2.7', ?, ?)`,
+  ).run(id, directory, updated, updated)
+  messages.forEach(([type, text], i) =>
+    db
+      .prepare(
+        `INSERT INTO session_message (id, session_id, type, seq, time_created, time_updated, data)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(`msg_${id}_${i}`, id, type, i + 1, updated, updated, JSON.stringify({ text })),
+  )
+}
+
 describe('resume session: OpenCode', () => {
-  it('has no reader yet, and says so', () => {
-    expect(lookupSession('opencode-run', opts(0))).toEqual({
-      ok: false,
-      why: "the board does not read OpenCode's session store yet",
+  it('reads the 2.2.7 session record: the real scratch session of the fixture', () => {
+    openStore().close()
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0))).toEqual({
+      ok: true,
+      id: REAL_ID,
+      mtimeMs: REAL_UPDATED,
     })
+    expect(lookupSession('opencode-run', ocOpts(OTHER_FOLDER, 0))).toMatchObject({ ok: true, id: OTHER_ID })
+  })
+
+  it('takes the newest top-level session of the folder updated at or after since', () => {
+    const db = openStore()
+    addSession(db, sid(1), SCRATCH, REAL_UPDATED + 1000)
+    db.close()
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0))).toMatchObject({ ok: true, id: sid(1) })
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, REAL_UPDATED + 1000))).toMatchObject({
+      ok: true,
+      id: sid(1),
+    })
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, REAL_UPDATED + 1001))).toEqual({
+      ok: false,
+      why: 'no record',
+    })
+  })
+
+  it('ignores a newer session in another folder, and takes that folder its own', () => {
+    const db = openStore()
+    addSession(db, sid(2), OTHER_FOLDER, REAL_UPDATED + 2000)
+    db.close()
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0))).toMatchObject({ ok: true, id: REAL_ID })
+    expect(lookupSession('opencode-run', ocOpts(OTHER_FOLDER, 0))).toMatchObject({ ok: true, id: sid(2) })
+  })
+
+  it('never takes a child session, even when it is the newest of the folder', () => {
+    // The fixture's child (parent_id set) is updated after the real session, in the same folder.
+    openStore().close()
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0))).toMatchObject({ ok: true, id: REAL_ID })
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, REAL_UPDATED + 5000))).toEqual({
+      ok: false,
+      why: 'no record',
+    })
+  })
+
+  it('refuses an archived session: the newest archived one is skipped, and an archived only one gives no record', () => {
+    const db = openStore()
+    addSession(db, sid(3), SCRATCH, REAL_UPDATED + 1000)
+    db.prepare('UPDATE session_v2 SET time_archived = ? WHERE id = ?').run(REAL_UPDATED + 1000, sid(3))
+    db.close()
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0))).toMatchObject({ ok: true, id: REAL_ID })
+    const again = new Database(storePath())
+    again.prepare('UPDATE session_v2 SET time_archived = ? WHERE id = ?').run(REAL_UPDATED, REAL_ID)
+    again.close()
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0))).toEqual({ ok: false, why: 'no record' })
+  })
+
+  it('the id is the session row own id, never a value found in a message', () => {
+    const db = openStore()
+    addSession(db, sid(4), SCRATCH, REAL_UPDATED + 1000, [['assistant', `resume it as ${sid(5)} please`]])
+    db.close()
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0))).toMatchObject({ ok: true, id: sid(4) })
+  })
+
+  it('finds the session of a symlinked folder under its real path, which OpenCode keys it by', () => {
+    const real = path.join(root, 'real-folder')
+    const link = path.join(root, 'link-folder')
+    fs.mkdirSync(real)
+    fs.symlinkSync(real, link)
+    const db = openStore()
+    addSession(db, sid(6), fs.realpathSync(real), REAL_UPDATED + 1000)
+    db.close()
+    expect(lookupSession('opencode-run', ocOpts(link, 0))).toMatchObject({ ok: true, id: sid(6) })
+  })
+
+  it('with the question, takes the session whose assistant message holds it over a newer one whose user message quotes it', () => {
+    const db = openStore()
+    addSession(db, sid(7), SCRATCH, REAL_UPDATED + 2000, [['user', `You asked: ${QUESTION}`]])
+    addSession(db, sid(8), SCRATCH, REAL_UPDATED + 1000, [['assistant', QUESTION]])
+    db.close()
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0, undefined, QUESTION))).toMatchObject({
+      ok: true,
+      id: sid(8),
+    })
+  })
+
+  it('with the question, then takes a session holding it in any message, else the newest', () => {
+    const db = openStore()
+    addSession(db, sid(9), SCRATCH, REAL_UPDATED + 2000, [['user', `You asked: ${QUESTION}`]])
+    addSession(db, sid(10), SCRATCH, REAL_UPDATED + 3000)
+    db.close()
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0, undefined, QUESTION))).toMatchObject({
+      ok: true,
+      id: sid(9),
+    })
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0, undefined, 'Nothing holds this?'))).toMatchObject(
+      {
+        ok: true,
+        id: sid(10),
+      },
+    )
+  })
+
+  it('with the question, searches only the newest 4 sessions', () => {
+    const db = openStore()
+    addSession(db, sid(24), SCRATCH, REAL_UPDATED + 1050, [['assistant', QUESTION]])
+    for (const n of [20, 21, 22, 23]) addSession(db, sid(n), SCRATCH, REAL_UPDATED + 1100 + (n - 20) * 10)
+    db.close()
+    // sid(23) is the newest; the fifth, sid(24), holds the question but is not searched.
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0, undefined, QUESTION))).toMatchObject({
+      ok: true,
+      id: sid(23),
+    })
+  })
+
+  it('no store file gives no record', () => {
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0))).toEqual({ ok: false, why: 'no record' })
+  })
+
+  it('no row updated since gives no record', () => {
+    openStore().close()
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, REAL_UPDATED + 1))).toEqual({
+      ok: false,
+      why: 'no record',
+    })
+  })
+
+  it('a store path that is a directory is unreadable', () => {
+    fs.mkdirSync(storePath(), { recursive: true })
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0))).toEqual({ ok: false, why: 'unreadable' })
+  })
+
+  it('a file that is not SQLite is unreadable', () => {
+    fs.mkdirSync(path.dirname(storePath()), { recursive: true })
+    fs.writeFileSync(storePath(), 'this is not a database\n'.repeat(64))
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0))).toEqual({ ok: false, why: 'unreadable' })
+  })
+
+  it('a row updated more than 10 hours before now gives the age reason', () => {
+    openStore().close()
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0, REAL_UPDATED + 11 * HOUR))).toEqual({
+      ok: false,
+      why: 'older than 10 hours',
+    })
+  })
+
+  it('a session of OpenCode 2.2.6 is refused, naming 2.2.7', () => {
+    const db = openStore()
+    db.prepare("UPDATE session_v2 SET version = '2.2.6' WHERE id = ?").run(REAL_ID)
+    db.close()
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0))).toEqual({
+      ok: false,
+      why: 'OpenCode storage not supported: supports OpenCode 2.2.7 (found 2.2.6)',
+    })
+  })
+
+  it('a store with only an older session table is refused, naming 2.2.7', () => {
+    fs.mkdirSync(path.dirname(storePath()), { recursive: true })
+    const db = new Database(storePath())
+    db.exec('CREATE TABLE session (id text PRIMARY KEY, directory text, time_updated integer);')
+    db.close()
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0))).toEqual({
+      ok: false,
+      why: 'OpenCode storage not supported: supports OpenCode 2.2.7 (found no session_v2 table)',
+    })
+  })
+
+  it('a session_v2 table without the 2.2.7 columns is refused, naming 2.2.7', () => {
+    fs.mkdirSync(path.dirname(storePath()), { recursive: true })
+    const db = new Database(storePath())
+    db.exec('CREATE TABLE session_v2 (id text PRIMARY KEY, directory text, time_updated integer);')
+    db.close()
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0))).toEqual({
+      ok: false,
+      why: 'OpenCode storage not supported: supports OpenCode 2.2.7 (found a session_v2 table without the 2.2.7 columns)',
+    })
+  })
+
+  it('reads only session_v2 and session_message: no statement names credential or kv, and the sentinel never shows', () => {
+    openStore().close()
+    const spy = vi.spyOn(Database.prototype, 'prepare')
+    let result: unknown
+    let statements: string[] = []
+    try {
+      result = lookupSession('opencode-run', ocOpts(SCRATCH, 0, undefined, QUESTION))
+      statements = spy.mock.calls.map((c) => String(c[0]))
+    } finally {
+      spy.mockRestore()
+    }
+    expect(statements.some((s) => s.includes('session_v2'))).toBe(true)
+    for (const s of statements) expect(s).not.toMatch(/\b(credential|kv)\b/)
+    expect(JSON.stringify(result)).not.toMatch(/SENTINEL-NOT-A-SECRET-1175|kv-test-only/)
   })
 })

@@ -2,6 +2,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import Database from 'better-sqlite3'
+
 import { RESUME_SESSION_MAX_HOURS, isSessionId, type TemplateId } from '#/lib/resumeTemplates'
 
 /**
@@ -35,7 +37,11 @@ const INVALID = 'invalid id'
 const MISMATCH = 'not the same id as its file'
 const NOT_THIS_FOLDER = 'not this folder'
 const TOO_OLD = `older than ${RESUME_SESSION_MAX_HOURS} hours`
-const NO_READER = "the board does not read OpenCode's session store yet"
+
+/** The OpenCode versions whose store the reader reads (the session_v2 store). A newer or older version is refused by name. */
+const OPENCODE_STORAGE_VERSIONS = ['2.2.7']
+const unsupportedOpencode = (found: string) =>
+  `OpenCode storage not supported: supports OpenCode ${OPENCODE_STORAGE_VERSIONS.join(', ')} (found ${found})`
 
 /** A record's head is read up to this size: its first line (the session id) and the first cwd below it are all the lookup needs. */
 const FIRST_LINE_MAX = 65_536
@@ -271,18 +277,99 @@ function finish(template: TemplateId, id: string, mtimeMs: number, now: number):
   return { ok: true, id, mtimeMs }
 }
 
+/** OpenCode's store: its SQLite database under the XDG data folder (`opencode/opencode.db`), as OpenCode 2.2.7 keeps it. */
+export function opencodeDbPath(env: NodeJS.ProcessEnv, home: string): string {
+  return path.join(env.XDG_DATA_HOME || path.join(home, '.local', 'share'), 'opencode', 'opencode.db')
+}
+
+/** The columns the reader uses: a store of another version has other tables or columns, and is refused by name. */
+const OPENCODE_SESSION_COLUMNS = ['id', 'directory', 'version', 'parent_id', 'time_updated', 'time_archived']
+const OPENCODE_MESSAGE_COLUMNS = ['session_id', 'type', 'data']
+
+/** The reason a store has no 2.2.7 tables or columns the reader uses, or null when it has them. */
+function opencodeStoreProblem(db: Database.Database): string | null {
+  const columnsOf = (table: string) =>
+    new Set((db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name))
+  const session = columnsOf('session_v2')
+  if (session.size === 0) return unsupportedOpencode('no session_v2 table')
+  const message = columnsOf('session_message')
+  const complete =
+    OPENCODE_SESSION_COLUMNS.every((c) => session.has(c)) &&
+    OPENCODE_MESSAGE_COLUMNS.every((c) => message.has(c))
+  return complete ? null : unsupportedOpencode('a session_v2 table without the 2.2.7 columns')
+}
+
+/**
+ * The OpenCode session of a folder, read from OpenCode's own store (never from text an agent wrote). The top-level
+ * sessions (no parent_id, the child sessions are never resumed) that are not archived, whose `directory` is the folder
+ * (its resolved or real path) and that were updated at or after `since` are the candidates, newest first. With a
+ * question, the newest QUESTION_RECORDS candidates are searched: the one whose assistant message holds the question is
+ * taken, else one holding it in any message, else the newest. The chosen session's version must be in
+ * OPENCODE_STORAGE_VERSIONS; its id must be OpenCode's form (src/lib/resumeTemplates.ts) and its last update within the
+ * age limit (finish). The store is opened read-only and never written, and only session_v2 and session_message are
+ * queried. Any other store version, a store that cannot be opened or queried, and a missing store are each refused
+ * with its reason.
+ */
+function lookupOpencode(opts: LookupOptions, now: number): SessionLookup {
+  const env = opts.env ?? process.env
+  const home = opts.homedir ?? os.homedir()
+  const file = opencodeDbPath(env, home)
+  if (!fs.existsSync(file)) return { ok: false, why: NO_RECORD }
+  let db: Database.Database | undefined
+  try {
+    const store = new Database(file, { readonly: true, fileMustExist: true })
+    db = store
+    const problem = opencodeStoreProblem(store)
+    if (problem !== null) return { ok: false, why: problem }
+    const dirs = folderPaths(opts.folder)
+    const rows = store
+      .prepare(
+        `SELECT id, time_updated AS updated, version FROM session_v2
+          WHERE directory IN (${dirs.map(() => '?').join(', ')}) AND time_updated >= ?
+            AND parent_id IS NULL AND time_archived IS NULL
+          ORDER BY time_updated DESC LIMIT ?`,
+      )
+      .all(...dirs, opts.since, opts.question ? QUESTION_RECORDS : 1) as {
+      id: string
+      updated: number
+      version: string
+    }[]
+    if (rows.length === 0) return { ok: false, why: NO_RECORD }
+    let found = rows[0]
+    if (opts.question && rows.length > 1) {
+      // The question as the JSON text holds it, the same needle the Claude Code record search uses.
+      const needle = JSON.stringify(opts.question).slice(1, -1)
+      const holds = (id: string, assistantOnly: boolean) =>
+        db!
+          .prepare(
+            `SELECT 1 FROM session_message WHERE session_id = ?${assistantOnly ? " AND type = 'assistant'" : ''}
+              AND instr(data, ?) > 0 LIMIT 1`,
+          )
+          .get(id, needle) !== undefined
+      found = rows.find((r) => holds(r.id, true)) ?? rows.find((r) => holds(r.id, false)) ?? rows[0]
+    }
+    if (!OPENCODE_STORAGE_VERSIONS.includes(found.version))
+      return { ok: false, why: unsupportedOpencode(found.version) }
+    return finish('opencode-run', found.id, found.updated, now)
+  } catch {
+    return { ok: false, why: UNREADABLE }
+  } finally {
+    db?.close()
+  }
+}
+
 /**
  * The session to resume for a template in a folder, from the CLI's record on this machine: the newest record
  * written at or after `since`. Claude Code's record must also say, on its first line, the id its file is named
  * for. Codex is NOT verified (codex is not installed on the board's machine): its records are read as
- * `rollout-*-<uuid>.jsonl` under its sessions folder, with the id taken from the file name. OpenCode has no
- * reader yet, so no session is found for it.
+ * `rollout-*-<uuid>.jsonl` under its sessions folder, with the id taken from the file name. OpenCode's sessions
+ * are read from its store (lookupOpencode).
  */
 export function lookupSession(template: TemplateId, opts: LookupOptions): SessionLookup {
   const env = opts.env ?? process.env
   const home = opts.homedir ?? os.homedir()
   const now = opts.now ?? Date.now()
-  if (template === 'opencode-run') return { ok: false, why: NO_READER }
+  if (template === 'opencode-run') return lookupOpencode(opts, now)
 
   if (template === 'claude-code') {
     const uuid = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/i
