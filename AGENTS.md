@@ -608,7 +608,7 @@ step's role, never by the Team agent's name. The review step names none: you run
 /feature-review Skill in your own session, and its phases name their own Team agents. Rules that
 hold in every workflow: a fix pass by the **builder** takes the review's confirmed findings, each with
 the project's checks and a new review; a review round that does not survive goes back to the builder,
-and a round that confirms bugs is fixed and re-reviewed whatever the round count (the review never asks); the checks return the build after each return, with no card and no cap, until
+and a round that confirms bugs is fixed and re-reviewed whatever the round count, until a clean round ends the cycle as the review step defines it (the review never asks); the checks return the build after each return, with no card and no cap, until
 the checks pass and every criterion has evidence; the build goes to hand-off only with evidence for every criterion; the **intent** agent runs at its workflow step's effort (`low` by default in every preset) before the hand-off. Max is for work built from scratch (a whole site or app, a new product or standalone service); a feature in an existing codebase is at most high, however difficult. The agents' thinking effort is each workflow
 step's effort, `auto` unless the human set one: `low` for a low ticket, `medium` for mid and high,
 `high` for max; the orchestrator passes it as the Agent tool's `effort` on every agent it starts for the ticket (the ticket agent, the

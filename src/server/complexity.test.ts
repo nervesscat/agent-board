@@ -1075,7 +1075,7 @@ describe('the review texts the board ships', () => {
     )
     expect(byName.builder).not.toContain('(ship as is, keep going, or drop)')
     expect(byName.builder).toContain(
-      'until a round is clean (one that survives: SHIP, every criterion PASS); running out of the count does not stop that loop',
+      'until a round is clean (as the review step defines it); running out of the count does not stop that loop',
     )
     expect(byName.builder).toContain(
       'With no review, its checks return the build, again after each return with no card and no cap',
