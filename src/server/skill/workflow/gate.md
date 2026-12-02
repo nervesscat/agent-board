@@ -39,6 +39,33 @@ From the worktree:
    builder.
 {{if review}}3. Pick the review depth for this round (**Review depth**, in your instructions) and add a line
    with it, its measure and the head SHA to `WORKDIR/depth.md`.
+{{if preview}}
+4. **The early look**, for an early-look ticket (the claim step's item 5): once, after the first gate
+   passes and before review round 1 starts. Start the preview of this head now, as the preview step says
+   (its one build of this head: the preview step finds it running and reuses it), and take screenshots
+   of the changed state. First answer under every post by the human on the ticket that no agent has
+   replied to yet (a reply with the plan: `comment` with `replyTo`), so the early look never stands in
+   for an answer. Then post them on Main as a plain post, not a decision card (an open card, even
+   with `block: false`, reads as waiting on the human for the whole review): `post_update` with
+   `tab: main`, `progress: false` and the screenshots in `files`, whose body opens with
+   "Direction OK?", says what changed, gives the preview link and says that a reply under this post
+   changes the ask. Do not wait for an answer: the ticket stays in progress and round 1 starts at
+   once.{{if intent}}{{if !roundIntent}} The intent step's round-1 run starts with it (that step
+   says how).{{end}}{{end}} Before each next round and before the hand-off, read every reply under the
+   post: they are the human's words, like a decision answer. A reply that changes the ask is
+   handled before that round: it goes to the fix pass's brief as the human's words{{if intent}} and to the intent
+   check's brief{{end}}; when round 1 survived and no round follows, it gets a fix pass, the gate and one more
+   review round, outside the round budget. A project with no preview setup skips the post, and the
+   summary says why.
+{{else}}
+{{if intent}}
+{{if !roundIntent}}
+4. **The early look**, for an early-look ticket (the claim step's item 5): once, after the first gate
+   passes and before review round 1 starts, start the intent step's round-1 run (that step says how).
+   The preview step is turned off, so there is no preview and no direction post.
+{{end}}
+{{end}}
+{{end}}
 {{else}}
 
 **When the workflow has no review for this ticket** (a low ticket, or a review turned off), the change
@@ -48,4 +75,13 @@ of the real code (the test or the run its evidence names), or is `UNVERIFIED` on
 criterion without that evidence goes back to the builder as a gate return. After the second return, a
 criterion that still has no evidence is the decision above, never a hand-off. Only a gate that passed with
 that evidence for every criterion may go on.
+
+**A browser probe for a ticket that touches UI** (the claim step's item 5), in this gate, about five
+minutes and no more: on the changed pages, hover what reacts to hover, scroll each page to its end, check
+that sticky elements (headers, bars, toolbars) stay put and cover nothing, and repeat it all at 390 px
+width. Run it against {{if preview}}the preview of this head, started here as the preview step says (its one build of
+this head, which that step reuses){{else}}the app started from the worktree on a free port from `PORTS` (the preview
+step is turned off), stopped by its PID after{{end}}, and keep its screenshots for the summary. What it finds wrong
+goes back to the builder as a gate return. A probe script it writes is kept in `WORKDIR/probes/`, and the
+gate after a fix pass reruns it.
 {{end}}
