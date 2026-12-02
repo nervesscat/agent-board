@@ -1544,7 +1544,7 @@ describe('questions are asked at the spec step only', () => {
       'except a product choice uncovered while building',
     )
     expect(flat(await workflowText('standard', 'low'))).toContain(
-      'On a fix pass after a review round or an intent return it never asks',
+      'A fix pass never asks',
     )
   })
 
@@ -1557,7 +1557,7 @@ describe('questions are asked at the spec step only', () => {
     expect(flat(read(skillDir, 'board.md'))).toContain('no spec step')
     expect(flat(await workflowText('standard', 'low'))).toContain('before it writes any code')
     expect(flat(await workflowText('standard', 'low'))).toContain(
-      'On a fix pass after a review round or an intent return it never asks',
+      'A fix pass never asks',
     )
     const { DEFAULT_AGENTS } = await import('./defaultAgents')
     const builder = DEFAULT_AGENTS.find((a) => a.name === 'builder')!
