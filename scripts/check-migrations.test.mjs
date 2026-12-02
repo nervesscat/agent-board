@@ -167,16 +167,16 @@ describe('checkMigrations', () => {
     }
   })
 
-  it('refuses a new numbered migration above 0066, which the timestamp name replaces', () => {
+  it('refuses a new numbered migration above 0069, which the timestamp name replaces', () => {
     const dir = fixture(
-      ['0000_init.sql', '0067_x.sql'],
+      ['0000_init.sql', '0070_x.sql'],
       [
         ['0000_init', 0, 100],
-        ['0067_x', 67, 200],
+        ['0070_x', 70, 200],
       ],
     )
-    // The fixture puts 0067 second, so it is also out of its place: that problem is reported too.
-    expect(checkMigrations(dir)).toContain('0067_x.sql: new migrations are named YYYYMMDDHHMMSS_slug.sql')
+    // The fixture puts 0070 second, so it is also out of its place: that problem is reported too.
+    expect(checkMigrations(dir)).toContain('0070_x.sql: new migrations are named YYYYMMDDHHMMSS_slug.sql')
   })
 
   it('accepts timestamp and numbered migrations in one journal', () => {

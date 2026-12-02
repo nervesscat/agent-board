@@ -6,7 +6,7 @@
 //
 // - new migrations are named YYYYMMDDHHMMSS_slug.sql (UTC, as drizzle-kit's timestamp prefix writes them), so
 //   branches that add one at the same time do not pick the same name. The NNNN_name.sql files that predate
-//   that are frozen at 0000..0066: each has a number of its own, and an entry's idx is its number and its
+//   that are frozen at 0000..0069: each has a number of its own, and an entry's idx is its number and its
 //   place in the journal;
 // - every journal entry has its .sql file, and every .sql file its journal entry;
 // - every tag is listed once, and `when` is an integer unique across the journal: the loader (src/db/migrate.ts)
@@ -20,7 +20,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /** The last migration numbered NNNN_name.sql; new ones are named by timestamp. */
-const LAST_NUMBERED = 66
+const LAST_NUMBERED = 69
 
 /** The problems with the snapshots in meta/: an unreadable one, or two that follow the same snapshot. */
 function snapshotProblems(metaDir) {
