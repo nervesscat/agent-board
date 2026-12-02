@@ -186,7 +186,7 @@ describe('resume templates: the prompt and the presets', () => {
 })
 
 const CLAUDE_ID = '3f2b8c1e-9a4d-4e7b-8f10-2c5d6e7f8a9b'
-const OPEN_ID = 'ses_AbC123xyz'
+const OPEN_ID = 'ses_dca8d5e7affek29I2gkOA7kpEP'
 
 describe('resume templates: session ids', () => {
   it('accepts a UUID for Claude Code and Codex, upper and lower case', () => {
@@ -196,12 +196,39 @@ describe('resume templates: session ids', () => {
     }
   })
 
-  it('accepts a ses_ id for OpenCode, 8 to 64 alphanumerics after the prefix', () => {
+  it('accepts the OpenCode 2.2.7 id form: ses_, 12 lower-case hex, then 14 alphanumerics', () => {
     expect(isSessionId('opencode-run', OPEN_ID)).toBe(true)
-    expect(isSessionId('opencode-run', `ses_${'a'.repeat(8)}`)).toBe(true)
-    expect(isSessionId('opencode-run', `ses_${'a'.repeat(64)}`)).toBe(true)
-    expect(isSessionId('opencode-run', `ses_${'a'.repeat(7)}`)).toBe(false)
-    expect(isSessionId('opencode-run', `ses_${'a'.repeat(65)}`)).toBe(false)
+    expect(isSessionId('opencode-run', `ses_${'a'.repeat(12)}${'B'.repeat(14)}`)).toBe(true)
+  })
+
+  it('refuses an OpenCode id of the wrong length, prefix or hex case', () => {
+    const hex = '5e6f7a8b9c0d'
+    const tail = 'Q1w2E3r4T5y6U7'
+    const bad = [
+      `ses_${hex}${tail}0`, // 27 characters after ses_
+      `ses_${hex}${tail.slice(1)}`, // 25 characters after ses_
+      `ses_${hex}`, // no tail
+      `ses-${hex}${tail}`,
+      `sess_${hex}${tail}`,
+      `${hex}${tail}`,
+      `ses_${hex.toUpperCase()}${tail}`,
+    ]
+    for (const v of bad) expect(isSessionId('opencode-run', v)).toBe(false)
+  })
+
+  it('refuses every injection form in an OpenCode id', () => {
+    const bad = [
+      `${OPEN_ID}"`,
+      `${OPEN_ID} x`,
+      `${OPEN_ID};rm`,
+      `$(${OPEN_ID})`,
+      `\`${OPEN_ID}\``,
+      `${OPEN_ID}\n`,
+      `${OPEN_ID}..`,
+      `${OPEN_ID}/x`,
+      `../${OPEN_ID}`,
+    ]
+    for (const v of bad) expect(isSessionId('opencode-run', v)).toBe(false)
   })
 
   it('refuses each form for the other templates', () => {

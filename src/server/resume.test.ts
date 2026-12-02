@@ -3,8 +3,9 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 
+import Database from 'better-sqlite3'
 import { and, eq } from 'drizzle-orm'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { claudeProjectDir } from './resumeSession'
 
@@ -2014,5 +2015,147 @@ describe('resume templates: the session an answer continues', () => {
       session: '',
       reason: 'started fresh: no record',
     })
+  })
+})
+
+// --- an OpenCode card: the session id read from OpenCode's store when the card is posted, resumed by the answer ---
+
+const OC_ID = 'ses_0123456789abQr5StUvWxYz1Ab'
+const HOUR_OC = 3_600_000
+
+describe("resume templates: an OpenCode card saves the store's session id, and the answer resumes it", () => {
+  const savedDataHome = process.env.XDG_DATA_HOME
+  let dataHome = ''
+
+  beforeEach(() => {
+    dataHome = fs.mkdtempSync(path.join(tmp, 'xdg-'))
+    process.env.XDG_DATA_HOME = dataHome
+  })
+
+  afterEach(() => {
+    if (savedDataHome === undefined) delete process.env.XDG_DATA_HOME
+    else process.env.XDG_DATA_HOME = savedDataHome
+    resume.stopWatching()
+  })
+
+  /** OpenCode's store with its 2.2.7 tables (the columns the reader uses), open for the test to change. */
+  function openOpencodeStore(): Database.Database {
+    fs.mkdirSync(path.join(dataHome, 'opencode'), { recursive: true })
+    const db = new Database(path.join(dataHome, 'opencode', 'opencode.db'))
+    db.exec(`CREATE TABLE session_v2 (id TEXT PRIMARY KEY, project_id TEXT, slug TEXT, directory TEXT, title TEXT,
+      version TEXT, parent_id TEXT, time_created INTEGER, time_updated INTEGER, time_archived INTEGER);
+      CREATE TABLE session_message (id TEXT PRIMARY KEY, session_id TEXT, type TEXT, seq INTEGER,
+      time_created INTEGER, time_updated INTEGER, data TEXT);`)
+    return db
+  }
+
+  /** A top-level session of the ticket's folder (the test's temp folder), updated at `updated`. */
+  function addOpencodeSession(db: Database.Database, id: string, updated: number) {
+    db.prepare(
+      `INSERT INTO session_v2 (id, project_id, slug, directory, title, version, time_created, time_updated)
+       VALUES (?, 'global', 'test', ?, 'test', '2.2.7', ?, ?)`,
+    ).run(id, tmp, updated, updated)
+  }
+
+  /** A ticket of the agent in a template project's folder: the OpenCode template, with its own worktree. */
+  function openCodeTicket(title: string) {
+    const ticket = features.createTicket(
+      projectId,
+      { title, status: 'in_progress', assignee: AGENT, complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    return ticket
+  }
+
+  it('the card saves the store id, and the answer resumes it with opencode run --session', async () => {
+    const calls = stubRunner()
+    await setTemplate('opencode-run')
+    const ticket = openCodeTicket('OpenCode resumed')
+    const db = openOpencodeStore()
+    addOpencodeSession(db, OC_ID, Date.now())
+    db.close()
+    const post = ask(ticket.id, 'Which?')
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'stopped',
+      postId: post.id,
+      session: OC_ID,
+      reason: `stopped with session saved: ${OC_ID}`,
+    })
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.argv!.args).toEqual([
+      'run',
+      '--session',
+      OC_ID,
+      '-m',
+      'anthropic/claude-opus-5-5',
+      expect.stringContaining('BOARD_RESUME_PROMPT_FILE'),
+    ])
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
+      state: 'running',
+      session: OC_ID,
+      reason: `resumed session ${OC_ID}`,
+    })
+    resume.stopWatching()
+  })
+
+  it('no store row when the card is posted: the answer starts fresh and the row says why', async () => {
+    const calls = stubRunner()
+    await setTemplate('opencode-run')
+    const ticket = openCodeTicket('OpenCode no record')
+    openOpencodeStore().close()
+    const post = ask(ticket.id, 'Which?')
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'stopped',
+      session: '',
+      reason: 'started fresh: no record',
+    })
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls[0]!.argv!.args).not.toContain('--session')
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
+      state: 'running',
+      session: '',
+      reason: 'started fresh: no record',
+    })
+    resume.stopWatching()
+  })
+
+  it('a stored session last updated more than 10 hours before the answer starts fresh with the age reason', async () => {
+    const calls = stubRunner()
+    await setTemplate('opencode-run')
+    const ticket = openCodeTicket('OpenCode too old')
+    const db = openOpencodeStore()
+    addOpencodeSession(db, OC_ID, Date.now())
+    const post = ask(ticket.id, 'Which?')
+    db.prepare('UPDATE session_v2 SET time_updated = ? WHERE id = ?').run(Date.now() - 11 * HOUR_OC, OC_ID)
+    db.close()
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls[0]!.argv!.args).not.toContain('--session')
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
+      state: 'running',
+      session: '',
+      reason: 'started fresh: older than 10 hours',
+    })
+    resume.stopWatching()
+  })
+
+  it('a stored session archived after the card starts fresh: the row is no longer there to resume', async () => {
+    const calls = stubRunner()
+    await setTemplate('opencode-run')
+    const ticket = openCodeTicket('OpenCode archived')
+    const db = openOpencodeStore()
+    addOpencodeSession(db, OC_ID, Date.now())
+    const post = ask(ticket.id, 'Which?')
+    db.prepare('UPDATE session_v2 SET time_archived = ? WHERE id = ?').run(Date.now(), OC_ID)
+    db.close()
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls[0]!.argv!.args).not.toContain('--session')
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
+      state: 'running',
+      session: '',
+      reason: 'started fresh: no record',
+    })
+    resume.stopWatching()
   })
 })
