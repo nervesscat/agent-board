@@ -97,7 +97,7 @@ Every step in the text has the same parts:
 
 - **Review never asks.** A gate return, an intent `does not match` and a review round that does not
   survive go back to the builder, with no card and no cap, until they pass: a round that does not survive
-  is fixed and re-reviewed, until a clean round (one that confirms nothing), whatever the count, and only then does the ticket go on. The review's rounds are
+  is fixed and re-reviewed, until a clean round (one that survives: SHIP, every criterion PASS), whatever the count, and only then does the ticket go on. The review's rounds are
   the workflow's count for this ticket's complexity, at every review depth: a `deep` review earns no
   extra round and a `light` one loses none. Running out of the count does not change that rule.
 - **The intent check's brief is blind.** The intent agent (the Team agent the intent step names in

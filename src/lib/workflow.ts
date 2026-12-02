@@ -804,7 +804,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
       gate: {
         what: "The ticket agent's own self-check before the human sees the draft: each thing the ticket asked for is in it, nothing is invented beyond the ticket's words, and the wording, names and figures match what the human gave.",
         handoff:
-          'A draft that passes goes to the human rounds with a note of what was checked. A draft that fails goes back to the builder with what is wrong; the second return asks the human.',
+          'A draft that passes goes to the human rounds with a note of what was checked. A draft that fails goes back to the builder with what is wrong; each return sends the builder back again, with no card and no cap, until the draft passes.',
       },
       rounds: {
         what: ROUNDS_WHAT,
