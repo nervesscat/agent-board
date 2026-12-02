@@ -1,3 +1,4 @@
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -850,5 +851,49 @@ describe('resume session: OpenCode', () => {
     expect(statements.some((s) => s.includes('session_v2'))).toBe(true)
     for (const s of statements) expect(s).not.toMatch(/\b(credential|kv)\b/)
     expect(JSON.stringify(result)).not.toMatch(/SENTINEL-NOT-A-SECRET-1175|kv-test-only/)
+  })
+
+  it("refuses a session id that is not OpenCode's form, with the invalid id reason", () => {
+    const db = openStore()
+    db.prepare('UPDATE session_v2 SET id = ? WHERE id = ?').run('ses_NOT-A-VALID-ID', REAL_ID)
+    db.close()
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0))).toEqual({ ok: false, why: 'invalid id' })
+  })
+
+  it('leaves the store file byte-identical after a lookup, with and without a question', () => {
+    openStore().close()
+    const hash = () => crypto.createHash('sha256').update(fs.readFileSync(storePath())).digest('hex')
+    const before = hash()
+    lookupSession('opencode-run', ocOpts(SCRATCH, 0))
+    expect(hash()).toBe(before)
+    lookupSession('opencode-run', ocOpts(SCRATCH, 0, undefined, QUESTION))
+    expect(hash()).toBe(before)
+  })
+
+  it('closes the store database handle after a lookup', () => {
+    openStore().close()
+    const spy = vi.spyOn(Database.prototype, 'close')
+    try {
+      lookupSession('opencode-run', ocOpts(SCRATCH, 0, undefined, QUESTION))
+      expect(spy).toHaveBeenCalled()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('the fixture holds no local path, account name, bearer token or key-looking text', () => {
+    const text = fs.readFileSync(FIXTURE, 'utf8')
+    const found = ['/home/', '/root/', '/tmp/', 'saramad', '.local/share', 'Bearer ', 'sk-'].filter((s) =>
+      text.includes(s),
+    )
+    expect(found).toEqual([])
+  })
+
+  it('the real session row carries version 2.2.7, and the reader reads that version', () => {
+    const db = openStore()
+    const row = db.prepare('SELECT version FROM session_v2 WHERE id = ?').get(REAL_ID) as { version: string }
+    db.close()
+    expect(row.version).toBe('2.2.7')
+    expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0))).toMatchObject({ ok: true, id: REAL_ID })
   })
 })
