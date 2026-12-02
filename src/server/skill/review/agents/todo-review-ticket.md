@@ -363,6 +363,8 @@ result). A decision card stays open for the human: this agent never answers a de
 BLOCKER line of your result names the question. A blocker the orchestrator finds weak comes back to
 you as `RETRY`.
 
+After you post a decision card, an agent that can stay alive waits with `wait_for_answer` on the card for up to 30 minutes (the default window); an answer inside the window continues the same run at once; with no answer it ends its turn cleanly with the ticket blocked, and, when the project has a resume command or a resume template, the board resumes it when the human answers.
+
 ## Output
 
 Return exactly these lines and nothing else:
