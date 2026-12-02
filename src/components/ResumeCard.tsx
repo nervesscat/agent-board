@@ -27,6 +27,9 @@ const STATE = {
   stopped: { label: 'resumeCard.pendingStopped', className: 'bg-muted text-muted-foreground' },
 } as const satisfies Record<TicketResumeRow['state'], { label: string; className: string }>
 
+/** The rows that resumed: a session line says what they resumed. A settled skipped row keeps its session but did not resume. */
+const RESUMED: TicketResumeRow['state'][] = ['queued', 'running', 'succeeded', 'failed']
+
 export function useTicketResume(t: TicketFull | undefined) {
   const { data, refetch } = useQuery({
     queryKey: ['ticket-resume', t?.id],
@@ -117,7 +120,7 @@ export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => voi
               {template && !template.effortPassed && ` · ${tr('resumeCard.noEffort')}`}
             </p>
           )}
-          {row.session && row.state !== 'stopped' && (
+          {row.session && RESUMED.includes(row.state) && (
             <p className="text-muted-foreground">{tr('resumeCard.session', { id: row.session })}</p>
           )}
           {row.state === 'skipped' && (
