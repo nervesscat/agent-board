@@ -2994,7 +2994,8 @@
       "running": "Em execução",
       "succeeded": "Finalizado",
       "failed": "Falhou",
-      "skipped": "Não iniciado"
+      "skipped": "Não iniciado",
+      "fresh": "Iniciado do zero"
     },
     "chosen": "modelo {{model}}, esforço {{effort}}",
     "whyRun": "a partir da execução que perguntou",

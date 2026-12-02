@@ -2911,7 +2911,8 @@
       "running": "実行中",
       "succeeded": "完了",
       "failed": "失敗",
-      "skipped": "未開始"
+      "skipped": "未開始",
+      "fresh": "新規に開始"
     },
     "chosen": "モデル {{model}}、努力 {{effort}}",
     "whyRun": "質問したエージェントの実行から",

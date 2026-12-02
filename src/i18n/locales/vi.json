@@ -2911,7 +2911,8 @@
       "running": "Đang chạy",
       "succeeded": "Đã xong",
       "failed": "Thất bại",
-      "skipped": "Không khởi động"
+      "skipped": "Không khởi động",
+      "fresh": "Bắt đầu lại"
     },
     "chosen": "mô hình {{model}}, nỗ lực {{effort}}",
     "whyRun": "từ lần chạy đã hỏi",

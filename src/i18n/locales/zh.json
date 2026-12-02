@@ -2911,7 +2911,8 @@
       "running": "运行中",
       "succeeded": "已完成",
       "failed": "失败",
-      "skipped": "未启动"
+      "skipped": "未启动",
+      "fresh": "重新开始"
     },
     "chosen": "模型 {{model}}，投入 {{effort}}",
     "whyRun": "来自提出问题的那次运行",

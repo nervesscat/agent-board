@@ -2911,7 +2911,8 @@
       "running": "Berjalan",
       "succeeded": "Selesai",
       "failed": "Gagal",
-      "skipped": "Tidak dimulai"
+      "skipped": "Tidak dimulai",
+      "fresh": "Dimulai ulang"
     },
     "chosen": "model {{model}}, usaha {{effort}}",
     "whyRun": "dari run yang bertanya",

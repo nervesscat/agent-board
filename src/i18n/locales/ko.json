@@ -2911,7 +2911,8 @@
       "running": "실행 중",
       "succeeded": "종료됨",
       "failed": "실패",
-      "skipped": "시작 안 됨"
+      "skipped": "시작 안 됨",
+      "fresh": "새로 시작됨"
     },
     "chosen": "모델 {{model}}, 노력 {{effort}}",
     "whyRun": "질문한 실행에서 정함",

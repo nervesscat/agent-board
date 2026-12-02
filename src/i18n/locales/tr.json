@@ -2994,7 +2994,8 @@
       "running": "Çalışıyor",
       "succeeded": "Bitti",
       "failed": "Başarısız",
-      "skipped": "Başlamadı"
+      "skipped": "Başlamadı",
+      "fresh": "Baştan başlatıldı"
     },
     "chosen": "model {{model}}, çaba {{effort}}",
     "whyRun": "soruyu soran çalıştırmadan",
