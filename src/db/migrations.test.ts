@@ -94,6 +94,7 @@ function projectsAsTheyWere(rows: Record<string, unknown>[]) {
     if ('workflow_tweaks' in row) expect(row.workflow_tweaks).toBeNull()
     // 0066 added the project's own workflows: none on a project that existed.
     if ('workflow_custom' in row) expect(row.workflow_custom).toBeNull()
+    if ('waiting_long_days' in row) expect(row.waiting_long_days).toBe(3)
   }
   return rows.map(
     ({
@@ -106,6 +107,7 @@ function projectsAsTheyWere(rows: Record<string, unknown>[]) {
       workflow_custom: _c,
       resume_command: _rc,
       resume_timeout_minutes: _rto,
+      waiting_long_days: _w,
       ...rest
     }) => rest,
   )
@@ -1717,6 +1719,7 @@ describe('0051_agent_cards', () => {
           resume_template: _rt,
           resume_template_by: _rb,
           resume_template_at: _ra,
+          waiting_long_days: _waiting,
           ...kept
         } = row
         return kept
@@ -2223,6 +2226,7 @@ describe('0066_drop_workflow_instruction_edits', () => {
       resume_template: _rt,
       resume_template_by: _rb,
       resume_template_at: _ra,
+      waiting_long_days: _w,
       ...rest
     }: Record<string, unknown>) => rest
     expect(after.map(withoutTweaks)).toEqual(before.map(withoutTweaks))
@@ -3031,6 +3035,7 @@ describe('0066_drop_workflow_instruction_edits (from 0065_project_workflow)', ()
       resume_template: _rt,
       resume_template_by: _rb,
       resume_template_at: _ra,
+      waiting_long_days: _w,
       ...rest
     }: Record<string, unknown>) => rest
     expect(after.map(withoutTweaks)).toEqual(before.map(withoutTweaks))
@@ -3088,6 +3093,8 @@ describe('20261202125431_project_custom_workflows', () => {
       ['', '', ''],
       ['', '', ''],
     ])
+    // The waiting-long setting (the migration after 0069) gave every project that existed its default, 3 days.
+    expect(after.map((r) => r.waiting_long_days)).toEqual([3, 3])
     expect(
       after.map(
         ({
@@ -3095,6 +3102,7 @@ describe('20261202125431_project_custom_workflows', () => {
           resume_template: _rt,
           resume_template_by: _rb,
           resume_template_at: _ra,
+          waiting_long_days: _w,
           ...rest
         }) => rest,
       ),
