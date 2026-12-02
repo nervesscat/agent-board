@@ -87,6 +87,51 @@ phase agent's: you may not widen a round, narrow one or skip a phase on your own
   candidate was refuted, an `UNVERIFIED`) and that the delta round's verify did not run means the delta
   round does not survive; the next round is then a full round, which runs every criterion.
 
+**Rounds after the first.** Each round's shape comes from this rule, never from your judgement or a
+phase agent's: you may not widen a round, narrow one or skip a phase on your own.
+- **Round 1 is always a full round** with every phase the workflow lists. It is the only round with a
+  `spec` phase: the spec is written once.
+- **A delta round** follows, after round 1, a round whose confirmed findings refute rated all `minor`
+  (the Severity column of that round's `04-verdicts.md`), and only such a round: it had at least one
+  confirmed finding{{if intent}} and no intent `does not match` sent it back{{end}}. It runs the delta arguments this workflow gives
+  (`delta`): verify runs only the fixed findings' criteria, one hunt runs on the fix commits' diff
+  only, refute rates what they raise and the merge check runs as in any round. A delta round has no depth.
+- **A full round** follows every other round that did not survive: one with any `medium` or `major`
+  confirmed finding, and one with no confirmed finding at all, whatever sent it back (a plausible
+  finding, a criterion that is not `PASS`, the works check or a merge-check failure). A delta round that
+  does not survive only because a criterion that no round has passed was not run by it is followed by a
+  full round, not another delta round.{{if intent}} **A round that
+  follows an intent `does not match` is always a full round**, whatever the severity of that round's
+  findings.{{end}} A full round runs every phase the workflow lists but the spec, with the arguments it gives
+  for a full round after the first.
+- **The diff.** In every round after the first, `/feature-review` gives each phase agent the fix-commit
+  diff, `<last reviewed sha>..HEAD` (the commit the previous round reviewed to the head), as its diff,
+  plus the path of the full branch diff for reference.
+- **The depth of a full round after the first** comes from the size of the fix diff, not of the branch:
+  measure `git diff --numstat <last reviewed sha>..HEAD` with the same exclusions as the review depth
+  (lockfiles and generated files) and take the depth table's first matching row with its thresholds
+  (`deep` at 500 lines or 15 files or the class `auth` or `data-model`; `light` at most 50 lines in at
+  most 3 files and none of the classes `auth`, `data-model`, `background-job`, `dependency`,
+  `config-infra`; else `standard`), the classes from `01-spec.md` when there is one. Write the line to `WORKDIR/depth.md`.
+- **The spec of a later round**, when there is one, is round 1's `01-spec.md`, extended by you (no agent edits it): append one
+  acceptance criterion per finding the fix pass fixed (what shows it fixed, checked by the next round's
+  verify) and apply every decision the human answered on the ticket since. `/feature-review` lists in it,
+  under **Not yet passed**, every earlier criterion that no round's verify has recorded `PASS`.
+- **The merge check is spawned only when the base moved.** `/feature-review` first runs
+  `git merge-base --is-ancestor origin/BASE HEAD` on a freshly fetched base; when it passes it spawns no
+  merge agent and records the round's merge as `base unchanged`, which reads as no base issue in the
+  survival rule.
+- **The same class twice.** After two consecutive rounds with confirmed findings of the same class (the
+  same checklist item the hunt filed them under, or the same root cause refute's verdict names), the next
+  fix pass is a **class-level fix**: the builder's brief asks it to narrow the change or redesign the part
+  that keeps producing that class, not to patch the one finding again, and the ticket's summary says the
+  fix pass was class-level and names the class.
+- **What survives a delta round**: the survival rule, with "every acceptance criterion" read as the ones
+  its verify ran plus the ones an earlier round's verify recorded `PASS`. A criterion stands only when a
+  round actually passed it. One that no round has passed (on the **Not yet passed** list: a `FAIL` whose
+  candidate was refuted, an `UNVERIFIED`) and that the delta round's verify did not run means the delta
+  round does not survive; the next round is then a full round, which runs every criterion.
+
 **The budget** is the `rounds` this workflow lists for the ticket's complexity. A round is one build or
 fix pass, your gate and one review. Round 1 is the first build with its gate and its review; every later
 round is a fix pass, each followed by the gate and a review, and the rounds are a ceiling, not a quota. Max is
