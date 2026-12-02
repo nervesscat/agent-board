@@ -233,6 +233,15 @@ test('no sideways scroll at 390px on the Overview, Daily (with a report), Previe
   expect(await scrollsSideways(page), 'Team').toBe(false)
 })
 
+// The reports-due setting this test seeds is turned off after the test body, even when the body times out: its
+// finally never runs then, so the cleanup also runs from afterEach, which still reaches the board. The cleanup covers
+// the test body once the seed has returned; a seed that fails or times out is not covered here.
+let quietAfter: (() => Promise<void>) | undefined
+test.afterEach(async () => {
+  await quietAfter?.()
+  quietAfter = undefined
+})
+
 test("a project's whole Daily page and the reports-due banner fit 390px and answer taps", async ({
   page,
   human,
@@ -243,6 +252,7 @@ test("a project's whole Daily page and the reports-due banner fit 390px and answ
     agent,
     `A project with a long name to show on a phone ${info.workerIndex}.${info.repeatEachIndex}`,
   )
+  quietAfter = quiet
   try {
     await page.goto(`/projects/${project.id}/daily`)
     // The header: what was pushed today and today's shift.
@@ -282,6 +292,9 @@ test("a project's whole Daily page and the reports-due banner fit 390px and answ
     })
 
     // A day picked on the calendar opens that day.
+    // The calendar shows one month: on the 1st, yesterday is last month's, so the calendar goes back first.
+    if (yesterday.slice(0, 7) !== today.slice(0, 7))
+      await calendar.getByRole('button', { name: 'Go to the Previous Month' }).tap()
     await calendar.getByRole('button', { name: `${named(yesterday)}: done` }).tap()
     await expect(card).toContainText('The parser')
     expect(await scrollsSideways(page)).toBe(false)
