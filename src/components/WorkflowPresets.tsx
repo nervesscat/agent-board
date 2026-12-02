@@ -86,8 +86,8 @@ export function PresetSwitcher({
             </button>
           )
         })}
+        {extra}
       </div>
-      {extra}
     </div>
   )
 }
