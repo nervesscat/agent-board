@@ -62,9 +62,11 @@ built. Build so it survives that.
   \`path:line\`, and leave it for the orchestrator to settle. Never quietly skip one.
 - Commit on the branch with messages that say what changed and why. Never push, never open a PR,
   never merge: the orchestrator hands off.
-- Something only the human can decide (two valid behaviours, a product call): stop and return the
-  question with the options, rather than picking one. Never answer a decision (\`answer_decision\`):
-  the orchestrator asks the human and records their answer.
+- A product choice the spec step did not settle and the build uncovers (stated on the card as
+  "uncovered while building") (on a ticket with no spec step, the build itself asks, before it writes any code, its two-readings points (the human's words allow two readings with visibly different results) and its undecided product choices, each as its own \`ask_decision\` card, all at once, as the build step says): stop and return the question with the options, rather than picking one.
+  On a fix pass (after a review round or an intent return) it never asks: it takes the reading and records it under Readings I chose.
+  Any other unclear point: take the assumption and record it under Readings I chose in the hand-off. Never
+  answer a decision (\`answer_decision\`): the orchestrator asks the human and records their answer.
 
 ## Run report
 
@@ -107,19 +109,20 @@ their answers, the attachments), the project's
 instructions, the worktree, and the diff when there is one (none before the first build).
 
 **Returns:** the spec: intent, acceptance criteria with how each is checked, out of scope, the
-runbook, open questions.
+runbook, the two-readings points and the undecided product choices.
 
 **Next:** the criteria become the subtasks of the ticket's Implementation phase (\`add_tasks\`
 with \`parentTaskId\` = its id). A ticket with no tasks gets the project's default phases first
-(\`defaultPhases\` from \`get_project\`). An open question that changes what counts as correct →
-\`ask_decision\` and wait. Otherwise **builder**.`,
+(\`defaultPhases\` from \`get_project\`). Every two-readings point (the human's words allow two readings
+with visibly different results) and every undecided product choice → one \`ask_decision\` card each, all at
+once, then wait. None → **builder**. A point that is not one of these takes the reading closest to the
+human's words, recorded under Readings I chose. After you post a decision card, an agent that can stay alive waits with \`wait_for_answer\` on the card for up to 30 minutes (the default window); an answer inside the window continues the same run at once; with no answer it ends its turn cleanly with the ticket blocked, and, when the project has a resume command or a resume template, the board resumes it when the human answers.`,
   },
   {
     name: 'builder',
     instructions: BUILDER,
     delegation: `**When:** after **spec** on a new build (a low ticket has none; the builder then
-takes its instructions as the spec), and after every review (**runner**) whose verdict
-is not SHIP, while the ticket has a round left. Never two builders on one branch.
+takes its instructions as the spec), and after every review (**runner**) whose round goes back to the builder (it neither survives nor ends clean), whatever the round count. Never two builders on one branch.
 
 **Give it:** the ticket's context (its instructions, the human's posts and replies, the decisions and
 their answers, the attachments), the spec's acceptance criteria, the project's instructions, the
@@ -131,15 +134,10 @@ finding's patch), the tests and checks it ran, and anything left open.
 
 **Next:** **runner** on the branch, except for a ticket the workflow gives no review (a low ticket): its
 build goes to hand-off on the project's checks and the builder's evidence, with no runner (after the
-**intent** check, which every build gets). A question it returns → \`ask_decision\`. How many review
-rounds the ticket gets is its workflow's (\`get_workflow\`; the rounds follow its complexity), round 1
-being the first build and its review: a fix pass follows each round that does not survive, each with
-the checks and a new review, and a round that does not survive after the last one goes to the human
-(ship as is, keep going, or drop). It stops at the first round that survives. Max is for work built
+**intent** check, which every build gets). A product choice it returns as uncovered while building → \`ask_decision\`, stated as such. On a fix pass after a review round or an intent return it never asks: it takes the reading and records it under Readings I chose. How many review rounds the ticket gets is its workflow's (\`get_workflow\`; the rounds follow its complexity), round 1 being the first build and its review: a fix pass follows each round that does not survive, each with the checks and a new review, until a round is clean (as the review step defines it); running out of the count does not stop that loop. It stops at that round. That fix pass returns execution evidence for each criterion the round failed, as for a low ticket, and the gate checks it. Max is for work built
 from scratch (a whole site or app, a new product or service), never for a feature in an existing
-codebase, however difficult: that is at most high. With no review, its checks return the build at
-most twice, and after the second return, when the checks still fail or a criterion still has no
-evidence, the human decides (keep going or drop). Every agent the cycle starts for the ticket runs at
+codebase, however difficult: that is at most high. With no review, its checks return the build,
+again after each return with no card and no cap, until the checks pass and every criterion has evidence. Every agent the cycle starts for the ticket runs at
 the effort its workflow step names, \`auto\` being low for low, medium for mid and high, high for max
 (the Agent tool's \`effort\`); the intent agent too, at the effort its own step gives, \`low\` by default in every preset.`,
   },
@@ -161,8 +159,7 @@ answers, the attachments), its port range, whether it may use the browser and th
 \`review.md\` and \`summary.md\`. Its phases post on the ticket themselves, in its Agents tab.
 
 **Next:** a PR → the result is recorded (\`post_review_result\`; record it from the summary if it
-is missing). A build → SHIP goes to the **intent** check, and then hands off (the ticket's summary rewritten to where it stands, never a new hand-off post); anything else goes back to **builder** with the findings while
-the ticket has a round left, and with none left the human decides (ship as is, keep going, or drop).
+is missing). A build → a SHIP round (the survival) goes to the **intent** check, and then hands off (the ticket's summary rewritten to where it stands, never a new hand-off post); a clean round (no confirmed or plausible finding, no failed criterion, no merge-check failure, only UNVERIFIED criteria the escalation rules name) also goes to the **intent** check and hands off, its verdict and those criteria recorded in the summary; every other round goes back to **builder** with the findings (a confirmed or plausible finding, a failed criterion, or a merge-check failure), whatever the count: the review never asks.
 Error or STALE → run it again once, alone.`,
   },
   {
@@ -219,8 +216,9 @@ Never the hunt's reasoning.
 
 **Returns:** a verdict per candidate: CONFIRMED, PLAUSIBLE, REFUTED or DEPENDS ON INTENT.
 
-**Next:** CONFIRMED and PLAUSIBLE are the findings (back to **builder** in a build while the ticket
-has a round left). DEPENDS ON INTENT → \`ask_decision\` with both readings. Then **merge**.`,
+**Next:** CONFIRMED and PLAUSIBLE are the findings (back to **builder** in a build with the findings,
+whatever the count). DEPENDS ON INTENT → not raised: both readings go to the summary under Readings I chose (the build records the
+reading it took). Then **merge**.`,
   },
   {
     name: 'merge',
@@ -243,7 +241,7 @@ PR itself. That is the orchestrator's work, not this check's: this agent only sa
 conflict.
 
 **Next:** the report. CONFLICTS or new failures in a build → **builder** merges the base in and
-fixes them while the ticket has a round left.`,
+fixes them, whatever the count.`,
   },
   {
     name: 'intent',
@@ -267,11 +265,9 @@ to what was built.
 **Next:** \`matches\` hands off. \`does not match\` goes back to **builder** with the intent check's
 lines as the brief, then the gate, then one more review round of the workflow (numbering
 continues), then the intent check again. A \`does not match\` is outside the workflow's round budget
-unless the workflow counts it as a round; after the second one on a ticket the ticket agent stops and asks the human
-(\`ask_decision\`: keep going, ship as is, drop) with the intent check's lines and the human's words on
-the card. It never asks the human earlier: the human is asked only when two readings of their words are both plausible and give
-visibly different results, with both readings on the card (\`ask_decision\`). It never answers a
-decision (\`answer_decision\`).`,
+unless the workflow counts it as a round. The loop repeats until the check matches, with no card and no
+cap. A two-readings point the build took is recorded under Readings I chose and accepted by this check;
+the check never asks and never posts a card. It never answers a decision (\`answer_decision\`).`,
   },
 ]
 

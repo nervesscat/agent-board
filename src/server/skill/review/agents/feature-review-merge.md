@@ -28,8 +28,8 @@ read it first), `00-focus.md` (start from it; read outside it only
 to follow a reference from it), `02-verification.md` (test results at head, for comparison), and
 your output file `05-merge.md`. Optionally the word `scoped`.
 
-This agent never answers a decision (`answer_decision`): a question for the human goes in its
-result, and the orchestrator asks the human.
+This agent never asks the human and never posts a decision card: a question or reading goes into its
+result as a reading taken. It never answers a decision (`answer_decision`).
 
 ## Procedure
 

@@ -11,10 +11,10 @@ before anything is built.
   rewritten as the union of the two sets of criteria, the stricter reading kept where they differ, with a
   line under each criterion that only one spec had saying which. A criterion both wrote differently is not
   averaged: take the one that is testable, and say why.
-- Where the two readings lead to different products (the answer changes what counts as correct), that is
-  a decisive open question: `ask_decision` with both readings as options, the more cautious one
-  recommended; the card blocks the ticket as the spec step says. Where they differ only in detail, take
-  the stricter one and note it in the hand-off.
+- Every point where the human's words allow two readings with visibly different results, and every undecided product choice, is asked
+  in the same set of cards as the spec step asks them: one `ask_decision` per point, all at once, the more
+  cautious reading recommended, and the run blocks on them together (`BLOCKER: decision`). Where they differ
+  only in detail, take the reading closest to the human's words and record the other under **Readings I chose** in the hand-off.
 - `add_tasks` and the post `as` the agent this step names come once, from the reconciled spec, not from each. Post the
   reconciliation too (what each spec added), under the same agent.{{else}}The spec step is skipped for this ticket, so this is the only spec: there is no first spec to reconcile
 with, and the spec the builder gets is this one, written to `WORKDIR/01-spec.md`.
@@ -27,8 +27,9 @@ with, and the spec the builder gets is this one, written to `WORKDIR/01-spec.md`
   questions) and Done when (the spec is written to `WORKDIR/01-spec.md`; there is no diff yet).
 - Then `add_tasks` with its acceptance criteria as the subtasks of the ticket's Implementation phase
   (`parentTaskId` = its id), unless the ticket's tasks already cover them, and post its result `as` the agent this step names
-  (`post_update`, `progress: true`): the intent, the criteria, the open questions.
-- A **decisive** open question (the answer changes what counts as correct): `ask_decision` with the
-  readings as options and the spec's assumption recommended; the card blocks the ticket (`BLOCKER:
-  decision`), and this agent never answers it. A question that is not decisive takes the spec's assumption,
-  noted in the hand-off.{{end}}
+  (`post_update`, `progress: true`): the intent, the criteria, the two-readings points and product choices.
+- Ask everything here, all at once, before any build, as the spec step says: every two-readings point
+  and every undecided product choice gets its own `ask_decision` card (the readings as options, the
+  spec's reading recommended); the run blocks on the cards together (`BLOCKER: decision`) and this agent
+  never answers them. None: no card. A point that is not one of these takes the reading closest to the
+  human's words, recorded under Readings I chose in the hand-off.{{end}}

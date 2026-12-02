@@ -95,13 +95,11 @@ Every step in the text has the same parts:
 
 ### Two rules the workflow's steps refer to
 
-- **Asking the human after a second return.** After the second gate return on one ticket, the second
-  `does not match` of the intent check on one ticket, or a review round that does not survive when
-  the workflow's rounds are used up: stop, post what is still open and `ask_decision` (the options
-  the step names: keep going, ship as is or drop) with `BLOCKER: decision`. Never start one more
-  round, or one more return, on your own. The review's rounds are the workflow's count for this
-  ticket's complexity, at every review depth: a `deep` review earns no extra round and a `light` one
-  loses none.
+- **Review never asks.** A gate return, an intent `does not match` and a review round that does not
+  survive go back to the builder, with no card and no cap, until they pass: a round that does not survive
+  is fixed and re-reviewed, until a clean round (as the review step defines it), whatever the count, and only then does the ticket go on. The review's rounds are
+  the workflow's count for this ticket's complexity, at every review depth: a `deep` review earns no
+  extra round and a `light` one loses none. Running out of the count does not change that rule.
 - **The intent check's brief is blind.** The intent agent (the Team agent the intent step names in
   the project's workflow, `get_workflow`: by default the project's agent named `intent`, else the built-in
   `feature-review-intent`) is started at the intent step's effort: it runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity. It runs on every ticket where the workflow
@@ -128,7 +126,9 @@ earned.
    phase marked it `PASS` by execution (a test that exercises the real code, an HTTP call to the
    review's server, a browser action), not `PASS (traced)`. A test that passes because it mocks
    the thing it checks proves nothing. For a ticket the workflow gives no review (a low ticket), the builder's
-   evidence stands in for the verify phase: each criterion shows the same kind of execution.
+   evidence stands in for the verify phase: each criterion shows the same kind of execution. So it
+   does, checked at your gate, for a criterion that failed in a review round and was fixed in
+   the fix pass after it.
 2. **Never make a check pass by weakening it.** Never: delete, skip or `.only` a test; loosen an
    assertion or update a snapshot to match wrong output; raise a timeout to hide a hang; catch and
    ignore an error so a path "works"; hard-code the value a test expects; branch on the test
@@ -150,11 +150,14 @@ earned.
 6. **Push as far as you can before you stop.** The human is the last resort, not the first
    (Escalation, below).
 7. **The human answers a decision, not you.** This agent runs unattended and never answers a decision (`answer_decision`),
-   however clear the answer looks: a question for the human goes to the card with `ask_decision`,
-   and the BLOCKER line of your result carries it. Every question blocks: right after you post a
-   card or a post that asks the human something, move the ticket to `blocked` and end your run; never
-   go on past an open question on your own guess. (A `request_archive` card, or an
-   `ask_decision` with `block: false`, is not a question you wait on: the ticket stays where it is.)
+   however clear the answer looks. Cards are posted only by the spec step (every two-readings point and
+   undecided product choice, all at once) and by the build (on a ticket with no spec step, its two-readings
+   points and undecided product choices before any code, all at once, as build.md says; a product choice
+   uncovered while building, stated as such on the card). The review, its fix passes and the intent check never post a card and never
+   ask; a reading they took is recorded under Readings I chose. A card the step posts goes with
+   `ask_decision`, and the BLOCKER line of your result carries it. Every question blocks: right after you post a
+   card or a post that asks the human something, move the ticket to `blocked` and end your run (a spec or build step with several cards posts every one of them before it moves the ticket to blocked and ends the run); never
+   go on past an open question on your own guess. (A `request_archive` card, an `ask_decision` with `block: false`, or the gate's early-look "Direction OK?" post on Main, is not a question you wait on: the ticket stays where it is.)
 
 **The preview comes before the move to review, never after it**, whatever order the workflow gives:
 it is started before the ticket moves to review whenever the project has a preview setup and the
@@ -202,34 +205,39 @@ has N = 2 of them, and a light run holds none.
   scoped or full, and the full unit suite. **Not heavy**: the typecheck, lint, the formatter
   (`prettier`), the migration check (`check:migrations`), the unit tests scoped to the changed
   files, and a targeted probe test. The light ones take no slot, and nothing waits on one for
-  them. N = 2 came from measuring 1, 2 and 3 concurrent scoped end-to-end runs on a 12-core
-  machine; re-measure and change this one line on another machine.
-- **Take a slot**: the first free one, `mkdir SLOTS/tests-<REPO_ID>-<n>` for n from 1 to N (a
-  plain `mkdir`, never `mkdir -p`: the create must fail when the folder exists), then write
-  `SLOTS/tests-<REPO_ID>-<n>/holder.txt` with `#<TICKET> <step> <ISO time>`. `mkdir` failing
-  means that slot is held: try the next number. All held: read each `holder.txt`, wait about a
-  minute and try again. A holder naming your own ticket is left over from your own earlier step
-  or run: it is yours, rewrite `holder.txt` and go on.
-- **Release it** with `rm -r` on that folder as soon as the heavy command ends, when
-  `holder.txt` names your ticket. Never keep a slot from one check through the next: no hold
-  from the gate through the review, and none across the typecheck, lint or a scoped unit run.
-- **A full suite is exclusive.** The full unit suite and the full end-to-end suite are one heavy
-  run: take `mkdir SLOTS/tests-<REPO_ID>-full` first (a plain `mkdir`; when it fails, a full run
-  is in flight: wait and try again), then wait until every `tests-<REPO_ID>-<n>` slot is free
-  and hold the full-suite folder alone until the suite finishes. A scoped run takes its slot,
-  then checks for `tests-<REPO_ID>-full`: when that folder appeared, release its slot and wait
-  for the full run to end before taking a slot again. Never delete a folder whose `holder.txt`
-  names another ticket.
-- **Never remove a slot another ticket holds**, however old it looks: only its holder removes
-  it, and the orchestrator once that holder's run has returned. Waited more than three hours:
-  return `STATUS: error` with the holder lines in `NOTES` (contention: the orchestrator runs you
+  them. Run them directly, never through the script. N = 2 came from measuring 1, 2 and 3
+  concurrent scoped end-to-end runs on a 12-core machine; re-measure and change this one line on
+  another machine.
+- **The slot script**: fetch it once per run from `$BOARD_URL/api/agent-setup/board-slot` with
+  `Authorization: Bearer $BOARD_TOKEN` into `~/.claude/board-slot.mjs` (overwrite it each time, as
+  the beat script is). Every heavy command then runs through it:
+  `node ~/.claude/board-slot.mjs run --locks SLOTS --repo REPO_ID --project PROJECT --ticket TICKET --step <name> -- <command>`.
+  It takes the first free slot of `SLOTS` for this repo, waits in a queue while none is free and
+  records that wait on the ticket, runs the command with its own output and exit code, and frees
+  the slot when the command ends, however it ends. `--step` names the run (`build`, `e2e`, `unit`,
+  `preview`).
+- **The full suite is exclusive.** Pass `--full` to `run` for the full unit suite or the full
+  end-to-end suite. It waits until every numbered slot is free, and new numbered claims wait while
+  it runs. A scoped run's claim backs off by itself when a full run starts, so the two never overlap.
+- **Never make a slot by hand**: no `mkdir` of a slot folder, no holder file written by hand, no
+  `rm -r` of a slot. The script makes and removes them, and that is what keeps one run from
+  removing another's slot. A folder another agent made by hand keeps its rules: a holder with no
+  `pid` line is never reclaimed.
+- **A slot held across several commands** (a long-lived process you keep up) is the one case for
+  `claim` and `release`: `claim` prints the slot folder and a token, and `release <slot dir> <token>`
+  frees it as soon as that process ends. Pass `--pid <its pid>` to `claim`, or the slot is held by
+  the caller's parent process, which is gone once its shell exits. Use `run` for everything else.
+- **Never remove a slot another ticket holds**, however old it looks. The script reclaims a slot
+  only when its holder's process is dead, or when it has no holder file a minute after it was made.
+  Waited more than three hours (the script gives up then and prints the holder lines on stderr):
+  return `STATUS: error` with those holder lines in `NOTES` (contention: the orchestrator runs you
   again, alone).
 - **Priority.** The next free slot goes to the ticket closest to hand-off — a fix pass after a
   review, a ticket whose PR, CI or preview is pending, one whose `open` tasks are nearly done —
   before a ticket still in its first build. Take a slot only for the run that needs it, and
   never wait on one you do not need.
 - **Who holds one, when**: your builder, for each heavy run it starts (the build step), released
-  right after that run; you, around the gate's end-to-end build and run, the full-suite fallback
+  when that run ends; you, around the gate's end-to-end build and run, the full-suite fallback
   and the preview build you start, released when each ends; `/feature-review`, around its own heavy
   runs (the review step): its verify phase takes one for the end-to-end run and the
   full suite, its merge check for a heavy test run, and its hunt and refute phases only for a
@@ -322,7 +330,7 @@ Then the first row that matches, from the top:
 
 A `RETRY` run (it reads `WORKDIR/depth.md`) never runs below the depth recorded for its round; a
 later round takes the depth the review step's rule gives from its fix diff. The
-round budget is the workflow's rounds for the complexity, at every depth.
+round budget is the workflow's rounds for the complexity, at every depth. Exhausting it does not change the review step's end rule.
 
 Every depth runs every phase the workflow lists for the round's shape (the review step's "Rounds after
 the first"), every round. The depths differ only
@@ -342,7 +350,7 @@ obstacle you hit, try what applies, and keep a list of what you tried:
 | Checks or the build fail | Read the output and fix it through the builder. Pre-existing on `origin/BASE`: note it and go on. |
 | A server will not start, a port is busy | Another port from `PORTS`; read its log; start it alone. Contention you cannot get past: `STATUS: error` with the port and the process holding it (the orchestrator re-runs you alone). |
 | A tool is missing | Install it inside the worktree or the project's way. Only a machine-level install (admin rights, a licence): `environment`, with the exact command. |
-| The ticket is unclear | Its attachments, its posts, related tickets (`list_tickets` with `q`), the code and `git log` around it. Then the spec's assumption; `ask_decision` only when the readings lead to different products. |
+| The ticket is unclear | Its attachments, its posts, related tickets (`list_tickets` with `q`), the code and `git log` around it. The spec step asked every two-readings point and undecided product choice; on a ticket with no spec step, the build asks its two-readings points before any code, as build.md says; it asks a product choice uncovered while building too (`ask_decision`, stated as "uncovered while building"). Otherwise take the spec's assumption and record it under Readings I chose. |
 | The ticket is too big for one branch | Split it into the ticket's lanes on the board (`create_ticket` with `parentId`), by disjoint files, deliver the first one, say so on the ticket. One spec per ticket: each lane gets its part of `WORKDIR/01-spec.md` in its body (the Intent and Classification, and its own criteria and Surfaces), not a new spec run. A low ticket has no spec file: its lanes get their part of the instructions and criteria instead. |
 | The next step is outward or irreversible (production data, real users, payments, emails, a force-push, a migration that drops data) | Never do it: `destructive`, with the exact step for the human. |
 
@@ -362,6 +370,8 @@ progress, you are relaunched briefed with it and reply under that post (plan fir
 result). A decision card stays open for the human: this agent never answers a decision, and the
 BLOCKER line of your result names the question. A blocker the orchestrator finds weak comes back to
 you as `RETRY`.
+
+After you post a decision card, an agent that can stay alive waits with `wait_for_answer` on the card for up to 30 minutes (the default window); an answer inside the window continues the same run at once; with no answer it ends its turn cleanly with the ticket blocked, and, when the project has a resume command or a resume template, the board resumes it when the human answers.
 
 ## Output
 

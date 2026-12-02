@@ -298,7 +298,7 @@ describe('wait_for_answer: one answer is delivered or resumed, never both and ne
     expect(fs.existsSync(out)).toBe(true)
   })
 
-  it('a wait that ended before the answer is resumed, and the next call returns the answer', async () => {
+  it('a wait that ended before the answer is resumed, and the next call gets no second answer', async () => {
     const out = path.join(tmp, 'late.txt')
     dbm.db
       .update(dbm.schema.projects)
@@ -310,10 +310,43 @@ describe('wait_for_answer: one answer is delivered or resumed, never both and ne
     features.decide(post.id, 1, '', HUMAN)
     expect(rowsOf(ticket.id)).toHaveLength(1)
     expect(rowsOf(ticket.id)[0]!.state).not.toBe('skipped')
-    expect(await wait.waitForAnswer({ ticketId: ticket.id, postId: post.id, ...quick })).toMatchObject({
-      answered: true,
-      option: 1,
+    // The run the board started was given this answer: the same agent's next wait is told so, not handed it.
+    const again = await wait.waitForAnswer({ ticketId: ticket.id, postId: post.id, ...quick })
+    expect(again).toEqual({ answered: false, resumed: true, postId: post.id })
+    expect(again).not.toHaveProperty('option')
+    expect(await wait.waitAndReport({ ticketId: ticket.id, postId: post.id, actor: AGENT })).toMatchObject({
+      answered: false,
+      resumed: true,
+      message: 'the board continued this card in another run: end your turn',
     })
+  })
+
+  it('a request card is not the card a wait without postId waits on', async () => {
+    const { ticket, post } = asked()
+    // The ticket is done, so the board takes an archive request on it (a request card no agent waits on).
+    dbm.db
+      .update(dbm.schema.tickets)
+      .set({ status: 'done' })
+      .where(eq(dbm.schema.tickets.id, ticket.id))
+      .run()
+    const archive = features.requestArchive([ticket.id], {}, AGENT)
+    const p = wait.waitForAnswer({ ticketId: ticket.id, ...quick })
+    expect(wait.hasWaiter(ticket.id, post.id)).toBe(true)
+    expect(wait.hasWaiter(ticket.id, archive.id)).toBe(false)
+    features.decide(post.id, 0, '', HUMAN)
+    expect(await p).toMatchObject({ answered: true, postId: post.id })
+  })
+
+  it('a wait without postId on a ticket whose only card is a request is refused', () => {
+    const { ticket } = asked()
+    dbm.db
+      .update(dbm.schema.tickets)
+      .set({ status: 'done' })
+      .where(eq(dbm.schema.tickets.id, ticket.id))
+      .run()
+    const other = features.createTicket(projectId, { title: 'Only a request', status: 'done' }, AGENT)
+    features.requestArchive([other.id], {}, AGENT)
+    expect(() => wait.waitForAnswer({ ticketId: other.id, ...quick })).toThrow(/no open decision card/)
   })
 
   it('an answer after an aborted wait is resumed: the wait own heartbeat is not a live agent', async () => {
@@ -453,7 +486,7 @@ describe('wait_for_answer: the MCP tool', () => {
       'ticketId',
       'timeoutSeconds',
     ])
-    expect(tool.inputSchema.properties.timeoutSeconds).toMatchObject({ default: 300, maximum: 1800 })
+    expect(tool.inputSchema.properties.timeoutSeconds).toMatchObject({ default: 1800, maximum: 1800 })
     expect(tool.description).toContain('only when you can stay alive')
     expect(JSON.stringify(tool)).not.toMatch(/resumeCommand/)
   })

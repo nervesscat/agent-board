@@ -13,6 +13,8 @@ import {
   assemble,
   chooseModelEffort,
   commandLine,
+  RESUME_SESSION_MAX_HOURS,
+  isSessionId,
   isTemplateId,
   parseEffort,
   parseModel,
@@ -180,5 +182,164 @@ describe('resume templates: the prompt and the presets', () => {
     expect(RESUME_PRESETS.find((p) => p.id === 'claude')!.binary).toBe(binaries.get('claude-code'))
     expect(RESUME_PRESETS.find((p) => p.id === 'codex')!.binary).toBe(binaries.get('codex-exec'))
     expect(RESUME_PRESETS.find((p) => p.id === 'opencode')!.binary).toBe(binaries.get('opencode-run'))
+  })
+})
+
+const CLAUDE_ID = '3f2b8c1e-9a4d-4e7b-8f10-2c5d6e7f8a9b'
+const OPEN_ID = 'ses_dca8d5e7affek29I2gkOA7kpEP'
+
+describe('resume templates: session ids', () => {
+  it('accepts a UUID for Claude Code and Codex, upper and lower case', () => {
+    for (const t of ['claude-code', 'codex-exec'] as const) {
+      expect(isSessionId(t, CLAUDE_ID)).toBe(true)
+      expect(isSessionId(t, CLAUDE_ID.toUpperCase())).toBe(true)
+    }
+  })
+
+  it('accepts the OpenCode 2.2.7 id form: ses_, 12 lower-case hex, then 14 alphanumerics', () => {
+    expect(isSessionId('opencode-run', OPEN_ID)).toBe(true)
+    expect(isSessionId('opencode-run', `ses_${'a'.repeat(12)}${'B'.repeat(14)}`)).toBe(true)
+  })
+
+  it('refuses an OpenCode id of the wrong length, prefix or hex case', () => {
+    const hex = '5e6f7a8b9c0d'
+    const tail = 'Q1w2E3r4T5y6U7'
+    const bad = [
+      `ses_${hex}${tail}0`, // 27 characters after ses_
+      `ses_${hex}${tail.slice(1)}`, // 25 characters after ses_
+      `ses_${hex}`, // no tail
+      `ses-${hex}${tail}`,
+      `sess_${hex}${tail}`,
+      `${hex}${tail}`,
+      `ses_${hex.toUpperCase()}${tail}`,
+    ]
+    for (const v of bad) expect(isSessionId('opencode-run', v)).toBe(false)
+  })
+
+  it('refuses every injection form in an OpenCode id', () => {
+    const bad = [
+      `${OPEN_ID}"`,
+      `${OPEN_ID} x`,
+      `${OPEN_ID};rm`,
+      `$(${OPEN_ID})`,
+      `\`${OPEN_ID}\``,
+      `${OPEN_ID}\n`,
+      `${OPEN_ID}..`,
+      `${OPEN_ID}/x`,
+      `../${OPEN_ID}`,
+    ]
+    for (const v of bad) expect(isSessionId('opencode-run', v)).toBe(false)
+  })
+
+  it('refuses each form for the other templates', () => {
+    expect(isSessionId('opencode-run', CLAUDE_ID)).toBe(false)
+    expect(isSessionId('claude-code', OPEN_ID)).toBe(false)
+    expect(isSessionId('codex-exec', OPEN_ID)).toBe(false)
+    expect(isSessionId('nope', CLAUDE_ID)).toBe(false)
+  })
+
+  it('refuses anything else: spaces, quotes, shell characters, newlines, dashes, empty', () => {
+    const bad = [
+      '',
+      ' ',
+      `${CLAUDE_ID} `,
+      `${CLAUDE_ID}\n`,
+      `${CLAUDE_ID};rm -rf /`,
+      `$(${CLAUDE_ID})`,
+      `\`${CLAUDE_ID}\``,
+      `"${CLAUDE_ID}"`,
+      `'${CLAUDE_ID}'`,
+      `--${CLAUDE_ID}`,
+      '../x',
+      `${CLAUDE_ID}/..`,
+      '--resume',
+      'ses_ab;rm',
+      `ses_${'a'.repeat(8)}$HOME`,
+      `ses_${'a'.repeat(8)}\n`,
+    ]
+    for (const v of bad) {
+      expect(isSessionId('claude-code', v)).toBe(false)
+      expect(isSessionId('codex-exec', v)).toBe(false)
+      expect(isSessionId('opencode-run', v)).toBe(false)
+    }
+    expect(isSessionId('claude-code', 42)).toBe(false)
+    expect(isSessionId('claude-code', null)).toBe(false)
+  })
+
+  it('the age limit is ten hours', () => {
+    expect(RESUME_SESSION_MAX_HOURS).toBe(10)
+  })
+})
+
+describe('resume templates: the resume forms', () => {
+  it('Claude Code: fresh and resumed argv, with model and effort after', () => {
+    expect(assemble('claude-code', 'haiku', 'medium').args).toEqual([
+      '-p',
+      '--permission-mode',
+      'bypassPermissions',
+      '--model',
+      'haiku',
+      '--effort',
+      'medium',
+    ])
+    expect(assemble('claude-code', 'opus', 'high', CLAUDE_ID).args).toEqual([
+      '-p',
+      '--resume',
+      CLAUDE_ID,
+      '--permission-mode',
+      'bypassPermissions',
+      '--model',
+      'opus',
+      '--effort',
+      'high',
+    ])
+  })
+
+  it('Codex: fresh and resume forms, the prompt on stdin last', () => {
+    expect(assemble('codex-exec', 'sonnet', 'low').args).toEqual([
+      'exec',
+      '--approve-for-me',
+      '-m',
+      'gpt-5',
+      '-',
+    ])
+    expect(assemble('codex-exec', 'sonnet', 'low', CLAUDE_ID).args).toEqual([
+      'exec',
+      'resume',
+      CLAUDE_ID,
+      '--approve-for-me',
+      '-m',
+      'gpt-5',
+      '-',
+    ])
+  })
+
+  it('OpenCode: fresh and session forms, the prompt-file message last', () => {
+    expect(assemble('opencode-run', 'haiku', 'high').args).toEqual([
+      'run',
+      '-m',
+      'anthropic/claude-haiku-5-5',
+      PROMPT_FILE_MESSAGE,
+    ])
+    expect(assemble('opencode-run', 'haiku', 'high', OPEN_ID).args).toEqual([
+      'run',
+      '--session',
+      OPEN_ID,
+      '-m',
+      'anthropic/claude-haiku-5-5',
+      PROMPT_FILE_MESSAGE,
+    ])
+  })
+
+  it('null or undefined session is the fresh form', () => {
+    expect(assemble('claude-code', 'opus', 'low', null)).toEqual(assemble('claude-code', 'opus', 'low'))
+  })
+
+  it('throws on a session id of the wrong form, an empty one, or a malicious one', () => {
+    expect(() => assemble('claude-code', 'haiku', 'low', OPEN_ID)).toThrow()
+    expect(() => assemble('opencode-run', 'haiku', 'low', CLAUDE_ID)).toThrow()
+    expect(() => assemble('claude-code', 'haiku', 'low', '')).toThrow()
+    expect(() => assemble('claude-code', 'haiku', 'low', `${CLAUDE_ID}; reboot`)).toThrow()
+    expect(() => assemble('codex-exec', 'haiku', 'low', '--approve-for-me')).toThrow()
   })
 })

@@ -7,6 +7,8 @@ import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { afterAll, describe, expect, it } from 'vitest'
 
+import { applyMigrations, MIGRATIONS_SEEN, upgradeLegacyMarker } from './migrate'
+
 /**
  * Migrations that move data, run against a database that has rows: migrate a fresh one up to the
  * migration before, write rows the way the board wrote them then, and apply the rest.
@@ -80,14 +82,20 @@ function eventsAsTheyWere(rows: Record<string, unknown>[]) {
 }
 
 /**
- * Projects gained kinds in 0055 and workflow_preset and workflow_tweaks in 0065: every project that existed
- * is software, follows the Standard workflow and has no tweaks; the other columns are compared as they were.
+ * Projects gained kinds in 0055, the resume command and its time limit in 0061, the workflow columns in 0065,
+ * the project's own workflows in 0066, the resume template in 0069 and the tag map in
+ * 20261202132614_workflow_tags: every project that existed is software, follows the Standard workflow, has no
+ * tweaks, no workflows of its own, no template and no tag map; the other columns are compared as they were.
  */
 function projectsAsTheyWere(rows: Record<string, unknown>[]) {
   for (const row of rows) {
     if ('kinds' in row) expect(row.kinds).toBe('["software"]')
     if ('workflow_preset' in row) expect(row.workflow_preset).toBe('standard')
     if ('workflow_tweaks' in row) expect(row.workflow_tweaks).toBeNull()
+    // 0066 added the project's own workflows: none on a project that existed.
+    if ('workflow_custom' in row) expect(row.workflow_custom).toBeNull()
+    if ('waiting_long_days' in row) expect(row.waiting_long_days).toBe(3)
+    if ('workflow_tags' in row) expect(row.workflow_tags).toBeNull()
   }
   return rows.map(
     ({
@@ -97,6 +105,11 @@ function projectsAsTheyWere(rows: Record<string, unknown>[]) {
       resume_template: _rt,
       resume_template_by: _rb,
       resume_template_at: _ra,
+      workflow_custom: _c,
+      resume_command: _rc,
+      resume_timeout_minutes: _rto,
+      waiting_long_days: _w,
+      workflow_tags: _g,
       ...rest
     }) => rest,
   )
@@ -1704,9 +1717,12 @@ describe('0051_agent_cards', () => {
           resume_timeout_minutes: _timeout,
           workflow_preset: _preset,
           workflow_tweaks: _tweaks,
+          workflow_custom: _custom,
+          workflow_tags: _tags,
           resume_template: _rt,
           resume_template_by: _rb,
           resume_template_at: _ra,
+          waiting_long_days: _waiting,
           ...kept
         } = row
         return kept
@@ -2209,9 +2225,12 @@ describe('0066_drop_workflow_instruction_edits', () => {
     const after = sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<string, unknown>[]
     const withoutTweaks = ({
       workflow_tweaks: _t,
+      workflow_custom: _wc,
+      workflow_tags: _g,
       resume_template: _rt,
       resume_template_by: _rb,
       resume_template_at: _ra,
+      waiting_long_days: _w,
       ...rest
     }: Record<string, unknown>) => rest
     expect(after.map(withoutTweaks)).toEqual(before.map(withoutTweaks))
@@ -2533,6 +2552,98 @@ describe('0069_resume_templates', () => {
   })
 })
 
+describe('0065_project_workflow (from 0063_auto_needs)', () => {
+  it('reads every project that existed as Standard with no tweaks and every ticket as following its project, changing nothing else', () => {
+    const sqlite = databaseAt('0063_auto_needs')
+    const project = (name: string) =>
+      Number(sqlite.prepare('INSERT INTO projects (name) VALUES (?)').run(name).lastInsertRowid)
+    const ticket = (projectId: number, title: string) =>
+      Number(
+        sqlite
+          .prepare(
+            "INSERT INTO tickets (project_id, title, created_by, complexity) VALUES (?, ?, 'claude', 'high')",
+          )
+          .run(projectId, title).lastInsertRowid,
+      )
+    const a = project('first')
+    const b = project('second')
+    const t = ticket(a, 'one')
+    ticket(b, 'two')
+    const before = {
+      projects: sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<string, unknown>[],
+      tickets: sqlite.prepare('SELECT * FROM tickets ORDER BY id').all() as Record<string, unknown>[],
+    }
+    expect(columns(sqlite, 'projects')).not.toContain('workflow_preset')
+    expect(columns(sqlite, 'tickets')).not.toContain('workflow_preset')
+
+    migrate(drizzle(sqlite), { migrationsFolder: folder })
+
+    expect(columns(sqlite, 'projects')).toEqual(
+      expect.arrayContaining(['workflow_preset', 'workflow_tweaks']),
+    )
+    expect(columns(sqlite, 'tickets')).toContain('workflow_preset')
+    const projects = sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<string, unknown>[]
+    expect(projects.map((p) => [p.workflow_preset, p.workflow_tweaks])).toEqual([
+      ['standard', null],
+      ['standard', null],
+    ])
+    expect(projectsAsTheyWere(projects)).toEqual(projectsAsTheyWere(before.projects))
+    const tickets = sqlite.prepare('SELECT * FROM tickets ORDER BY id').all() as Record<string, unknown>[]
+    expect(tickets.map((r) => r.workflow_preset)).toEqual([null, null])
+    expect(ticketsAsTheyWere(tickets)).toEqual(ticketsAsTheyWere(before.tickets))
+    // The ticket keeps its id and level, and a workflow can be named on it afterwards.
+    sqlite.prepare("UPDATE tickets SET workflow_preset = 'light' WHERE id = ?").run(t)
+    expect(sqlite.prepare('SELECT workflow_preset, complexity FROM tickets WHERE id = ?').get(t)).toEqual({
+      workflow_preset: 'light',
+      complexity: 'high',
+    })
+    sqlite.close()
+  })
+})
+
+describe('20261202133212_resume_stopped_state', () => {
+  it('rebuilds ticket_resumes with the stopped state, keeps its rows and its index, and still refuses other states', () => {
+    const sqlite = databaseAt('20261202133045_resume_session')
+    sqlite.prepare("INSERT INTO projects (name) VALUES ('shop')").run()
+    const ticket = Number(
+      sqlite
+        .prepare("INSERT INTO tickets (project_id, title, created_by) VALUES (1, 'Kept', 'enrique')")
+        .run().lastInsertRowid,
+    )
+    sqlite
+      .prepare(
+        "INSERT INTO ticket_resumes (ticket_id, trigger, state, command, session, reason) VALUES (?, 'answer', 'succeeded', 'claude', 'abc', 'resumed session abc')",
+      )
+      .run(ticket)
+    migrate(drizzle(sqlite), { migrationsFolder: folder })
+    expect(
+      sqlite.prepare('SELECT ticket_id, state, command, session, reason FROM ticket_resumes').all(),
+    ).toEqual([
+      {
+        ticket_id: ticket,
+        state: 'succeeded',
+        command: 'claude',
+        session: 'abc',
+        reason: 'resumed session abc',
+      },
+    ])
+    sqlite
+      .prepare("INSERT INTO ticket_resumes (ticket_id, trigger, state) VALUES (?, 'answer', 'stopped')")
+      .run(ticket)
+    expect(() =>
+      sqlite
+        .prepare("INSERT INTO ticket_resumes (ticket_id, trigger, state) VALUES (?, 'answer', 'waiting')")
+        .run(ticket),
+    ).toThrow(/CHECK/)
+    expect(
+      sqlite
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'ticket_resumes'")
+        .all(),
+    ).toEqual([{ name: 'ticket_resumes_ticket' }])
+    sqlite.close()
+  })
+})
+
 describe('0067_stage_history_send_backs_merged_at', () => {
   it('only adds: every ticket and event that existed reads as it was, with no invented history', () => {
     const sqlite = databaseAt('0066_drop_workflow_instruction_edits')
@@ -2577,5 +2688,558 @@ describe('0067_stage_history_send_backs_merged_at', () => {
     // The migrations after 0067 add the run's model and effort and the stage kinds: '' on these too.
     expect(eventsAsTheyWere(events.map(({ moved_by: _m, how: _h, ...rest }) => rest))).toEqual(before.events)
     expect(sqlite.prepare('SELECT count(*) AS n FROM ticket_send_backs').get()).toEqual({ n: 0 })
+  })
+})
+
+/**
+ * The loader (./migrate.ts) on folders of its own: ./drizzle copied to a temp folder, with entries added after
+ * it. A new entry is a file and a journal entry; its `when` is given, not the generate time.
+ */
+interface Extra {
+  tag: string
+  when: number
+  sql: string
+}
+
+/** A copy of ./drizzle up to `lastTag`, with `extra` appended to its journal in the given order. */
+function folderWith(lastTag: string, extra: Extra[] = []) {
+  const dir = migrationsUpTo(lastTag)
+  const journalPath = path.join(dir, 'meta', '_journal.json')
+  const journal = JSON.parse(fs.readFileSync(journalPath, 'utf8')) as {
+    entries: { idx: number; version: string; when: number; tag: string; breakpoints: boolean }[]
+  }
+  for (const e of extra) {
+    fs.writeFileSync(path.join(dir, `${e.tag}.sql`), e.sql)
+    journal.entries.push({
+      idx: journal.entries.length,
+      version: '6',
+      when: e.when,
+      tag: e.tag,
+      breakpoints: true,
+    })
+  }
+  fs.writeFileSync(journalPath, JSON.stringify(journal))
+  return dir
+}
+
+const journalOf = (dir: string) =>
+  (
+    JSON.parse(fs.readFileSync(path.join(dir, 'meta', '_journal.json'), 'utf8')) as {
+      entries: { tag: string; when: number }[]
+    }
+  ).entries
+
+/** The `when` values recorded as applied, in the order they were recorded. */
+const recorded = (sqlite: Database.Database) =>
+  (
+    sqlite.prepare('SELECT created_at FROM __drizzle_migrations ORDER BY rowid').all() as {
+      created_at: number
+    }[]
+  ).map((r) => Number(r.created_at))
+
+const userTables = (sqlite: Database.Database) =>
+  (
+    sqlite
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != '__drizzle_migrations' ORDER BY name",
+      )
+      .all() as { name: string }[]
+  ).map((t) => t.name)
+
+const rowCounts = (sqlite: Database.Database, tables: string[]) =>
+  Object.fromEntries(
+    tables.map((t) => [t, (sqlite.prepare(`SELECT count(*) AS n FROM "${t}"`).get() as { n: number }).n]),
+  )
+
+const lastWhen = () => journalOf(folder).at(-1)!.when
+const LAST = '0066_drop_workflow_instruction_edits'
+
+describe('applyMigrations on a database at 0056', () => {
+  it('applies the entries it does not have, once each, and keeps the rows of the tables it had', () => {
+    const dir = folderWith(LAST)
+    const sqlite = databaseAt('0056_closed_by_approval')
+    sqlite.prepare('INSERT INTO projects (name) VALUES (?)').run('kept')
+    const tables = userTables(sqlite)
+    const before = rowCounts(sqlite, tables)
+    expect(recorded(sqlite)).toHaveLength(57)
+
+    const applied = applyMigrations(sqlite, dir)
+
+    expect(applied.map((m) => m.tag)).toEqual(
+      journalOf(dir)
+        .slice(57)
+        .map((e) => e.tag),
+    )
+    expect(applied.map((m) => m.when)).toEqual(
+      journalOf(dir)
+        .slice(57)
+        .map((e) => e.when),
+    )
+    expect(applied).toHaveLength(10)
+    expect(recorded(sqlite)).toEqual(journalOf(dir).map((e) => e.when))
+    const afterFirst = rowCounts(sqlite, tables)
+    expect(afterFirst.projects).toBe(before.projects)
+    expect(sqlite.prepare('SELECT name FROM projects').all()).toEqual([{ name: 'kept' }])
+
+    // A second run applies nothing: no statement runs again, so no table's row count changes.
+    expect(applyMigrations(sqlite, dir)).toEqual([])
+    expect(recorded(sqlite)).toHaveLength(journalOf(dir).length)
+    expect(rowCounts(sqlite, tables)).toEqual(afterFirst)
+  })
+
+  it('leaves a database drizzle migrated to 0056 readable by the loader without a change to its table', () => {
+    const dir = folderWith(LAST)
+    const sqlite = databaseAt('0056_closed_by_approval')
+    const columnsBefore = columns(sqlite, '__drizzle_migrations')
+    applyMigrations(sqlite, dir)
+    expect(columns(sqlite, '__drizzle_migrations')).toEqual(columnsBefore)
+    expect(columnsBefore).toEqual(['id', 'hash', 'created_at'])
+  })
+})
+
+describe('upgradeLegacyMarker', () => {
+  const TAG_0055 = '0055_project_kinds'
+  const TAG_0056 = '0056_closed_by_approval'
+
+  const markerOf = (sqlite: Database.Database) =>
+    JSON.parse(
+      (sqlite.prepare('SELECT value FROM settings WHERE key = ?').get(MIGRATIONS_SEEN) as { value: string })
+        .value,
+    )
+
+  it('turns an old alert marker into the new shape before the loader, so the migrations it applies stay unannounced', () => {
+    const dir = folderWith(LAST)
+    const sqlite = databaseAt(TAG_0056)
+    // The marker is the 0055 time: 0056 is newer than what the old build had announced, so it is not announced either.
+    const at = journalOf(dir).find((e) => e.tag === TAG_0055)!.when
+    sqlite
+      .prepare('INSERT INTO settings (key, value) VALUES (?, ?)')
+      .run(MIGRATIONS_SEEN, JSON.stringify({ at }))
+    const beforeLoader = recorded(sqlite)
+    const announced = beforeLoader.filter((when) => when <= at)
+    expect(announced.length).toBeGreaterThan(0)
+    expect(announced.length).toBeLessThan(beforeLoader.length)
+
+    upgradeLegacyMarker(sqlite)
+    expect(markerOf(sqlite)).toEqual({ at, announced })
+
+    applyMigrations(sqlite, dir)
+    expect(recorded(sqlite)).toEqual(journalOf(dir).map((e) => e.when))
+    // 0056 to 0066 were applied by the boot after the marker: none of them is announced.
+    expect(markerOf(sqlite)).toEqual({ at, announced })
+    // A second upgrade leaves the new shape alone.
+    upgradeLegacyMarker(sqlite)
+    expect(markerOf(sqlite)).toEqual({ at, announced })
+  })
+
+  it('announces only the migrations at or before the marker time, so a newer row keeps its alert', () => {
+    const sqlite = new Database(':memory:')
+    sqlite.exec(
+      'CREATE TABLE settings (key text PRIMARY KEY, value text NOT NULL); CREATE TABLE "__drizzle_migrations" (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at numeric);',
+    )
+    for (const when of [100, 200, 300]) {
+      sqlite.prepare('INSERT INTO "__drizzle_migrations" (hash, created_at) VALUES (?, ?)').run('h', when)
+    }
+    sqlite
+      .prepare('INSERT INTO settings (key, value) VALUES (?, ?)')
+      .run(MIGRATIONS_SEEN, JSON.stringify({ at: 200 }))
+
+    upgradeLegacyMarker(sqlite)
+    expect(markerOf(sqlite)).toEqual({ at: 200, announced: [100, 200] })
+  })
+
+  it('leaves a marker whose value is not JSON as it is, and does not throw', () => {
+    const sqlite = new Database(':memory:')
+    sqlite.exec(
+      'CREATE TABLE settings (key text PRIMARY KEY, value text NOT NULL); CREATE TABLE "__drizzle_migrations" (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at numeric);',
+    )
+    sqlite.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(MIGRATIONS_SEEN, 'not json')
+
+    expect(() => upgradeLegacyMarker(sqlite)).not.toThrow()
+    expect(sqlite.prepare('SELECT value FROM settings WHERE key = ?').get(MIGRATIONS_SEEN)).toEqual({
+      value: 'not json',
+    })
+  })
+
+  it('does nothing and does not throw on a fresh database with no settings table', () => {
+    const sqlite = new Database(':memory:')
+    expect(() => upgradeLegacyMarker(sqlite)).not.toThrow()
+    expect(sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()).toEqual([])
+  })
+})
+
+describe('applyMigrations order', () => {
+  it('applies in journal order, whatever the names sort to and the order the files were written in', () => {
+    const base = Number(lastWhen())
+    const extra: Extra[] = [
+      { tag: '20261127093100_z_first', when: base + 3000, sql: 'CREATE TABLE step_one (n INTEGER);' },
+      { tag: '20261127093012_a_second', when: base + 2000, sql: 'CREATE TABLE step_two (n INTEGER);' },
+      { tag: '20261127093050_m_third', when: base + 1000, sql: 'CREATE TABLE step_three (n INTEGER);' },
+    ]
+    const dir = folderWith(LAST, extra)
+    const sqlite = databaseAt(LAST)
+    expect(applyMigrations(sqlite, dir).map((m) => m.tag)).toEqual(extra.map((e) => e.tag))
+    expect(recorded(sqlite).slice(-3)).toEqual(extra.map((e) => e.when))
+    expect(userTables(sqlite)).toEqual(expect.arrayContaining(['step_one', 'step_two', 'step_three']))
+  })
+
+  it('gives the same result on two runs over the same folder', () => {
+    const base = Number(lastWhen())
+    const extra: Extra[] = [
+      { tag: '20261127093100_b', when: base + 2000, sql: 'CREATE TABLE twice_b (n INTEGER);' },
+      { tag: '20261127093012_a', when: base + 1000, sql: 'CREATE TABLE twice_a (n INTEGER);' },
+    ]
+    const dir = folderWith(LAST, extra)
+    const first = databaseAt(LAST)
+    const second = databaseAt(LAST)
+    expect(applyMigrations(first, dir)).toEqual(applyMigrations(second, dir))
+    expect(recorded(first)).toEqual(recorded(second))
+  })
+})
+
+describe('applyMigrations with a `when` older than the newest applied', () => {
+  it('applies it, where drizzle would skip it, and records it', () => {
+    const base = Number(journalOf(folder).find((e) => e.tag === LAST)!.when)
+    // Just before 0066's `when`, the newest applied: older than it, and no entry's own.
+    const older = base - 500
+    const newer = base + 1000
+    const extra: Extra[] = [
+      { tag: '20261127093012_a', when: older, sql: 'CREATE TABLE late_a (n INTEGER);' },
+      { tag: '20261127093100_b', when: newer, sql: 'CREATE TABLE late_b (n INTEGER);' },
+    ]
+    const dir = folderWith(LAST, extra)
+
+    // drizzle's own migrate() on a database at 0066: the older entry is skipped without an error.
+    const drizzleDb = databaseAt(LAST)
+    migrate(drizzle(drizzleDb), { migrationsFolder: dir })
+    expect(recorded(drizzleDb)).not.toContain(older)
+    expect(userTables(drizzleDb)).not.toContain('late_a')
+
+    const sqlite = databaseAt(LAST)
+    expect(applyMigrations(sqlite, dir).map((m) => m.tag)).toEqual(['20261127093012_a', '20261127093100_b'])
+    expect(recorded(sqlite)).toContain(older)
+    expect(userTables(sqlite)).toEqual(expect.arrayContaining(['late_a', 'late_b']))
+  })
+})
+
+describe('applyMigrations with timestamp and numbered names together', () => {
+  const extra = (base: number): Extra[] => [
+    { tag: '20261127093012_add_x', when: base + 1000, sql: 'CREATE TABLE mixed_x (n INTEGER);' },
+    { tag: '20261127093100_add_y', when: base + 2000, sql: 'CREATE TABLE mixed_y (n INTEGER);' },
+  ]
+
+  it('applies every entry in journal order on a fresh database', () => {
+    const dir = folderWith(LAST, extra(Number(lastWhen())))
+    const sqlite = new Database(':memory:')
+    expect(applyMigrations(sqlite, dir).map((m) => m.tag)).toEqual(journalOf(dir).map((e) => e.tag))
+    expect(recorded(sqlite)).toEqual(journalOf(dir).map((e) => e.when))
+  })
+
+  it('applies only the two timestamp entries on a database at 0066', () => {
+    const dir = folderWith(LAST, extra(Number(lastWhen())))
+    const sqlite = databaseAt(LAST)
+    expect(applyMigrations(sqlite, dir).map((m) => m.tag)).toEqual([
+      '20261127093012_add_x',
+      '20261127093100_add_y',
+    ])
+    expect(recorded(sqlite)).toEqual(journalOf(dir).map((e) => e.when))
+  })
+})
+
+describe('two branches each adding one migration', () => {
+  const base = Number(lastWhen())
+  const branchA: Extra = {
+    tag: '20261127093012_branch_a',
+    when: base + 1000,
+    sql: 'CREATE TABLE from_a (n INTEGER);',
+  }
+  const branchB: Extra = {
+    tag: '20261127093100_branch_b',
+    when: base + 2000,
+    sql: 'CREATE TABLE from_b (n INTEGER);',
+  }
+
+  it.each([
+    ['A then B', [branchA, branchB]],
+    ['B then A', [branchB, branchA]],
+  ])('applies both on a database at 0066, merged %s', (_order, merged) => {
+    const dir = folderWith(LAST, merged)
+    const sqlite = databaseAt(LAST)
+    expect(applyMigrations(sqlite, dir).map((m) => m.tag)).toEqual(merged.map((e) => e.tag))
+    expect(userTables(sqlite)).toEqual(expect.arrayContaining(['from_a', 'from_b']))
+    const whens = journalOf(dir).map((e) => e.when)
+    expect(new Set(whens).size).toBe(whens.length)
+    expect(recorded(sqlite)).toEqual(whens)
+  })
+})
+
+describe('0066_drop_workflow_instruction_edits (from 0065_project_workflow)', () => {
+  const tweaks = (sqlite: Database.Database, id: number) =>
+    (
+      sqlite.prepare('SELECT workflow_tweaks FROM projects WHERE id = ?').get(id) as {
+        workflow_tweaks: string | null
+      }
+    ).workflow_tweaks
+
+  it("strips a step's saved instruction from every preset and keeps the order, rounds, switches and efforts exactly", () => {
+    const sqlite = databaseAt('0065_project_workflow')
+    const project = (name: string, value: string | null, preset = 'thorough') =>
+      Number(
+        sqlite
+          .prepare('INSERT INTO projects (name, workflow_preset, workflow_tweaks) VALUES (?, ?, ?)')
+          .run(name, preset, value).lastInsertRowid,
+      )
+    const order = [
+      'claim',
+      'build',
+      'spec',
+      'gate',
+      'review',
+      'preview',
+      'intent',
+      'push',
+      'pr',
+      'ci',
+      'summary',
+      'handoff',
+    ]
+    const mixed = project(
+      'mixed',
+      JSON.stringify({
+        standard: {
+          steps: {
+            build: { instructions: 'x', effort: 'high' },
+            spec: { instructions: 'y' },
+            preview: { enabled: false, instructions: 'z', effort: 'low' },
+          },
+          order,
+          rounds: { mid: 2, max: 7 },
+        },
+        light: { steps: { intent: { instructions: 'z' } } },
+        maximum: { rounds: { low: 1 }, steps: {} },
+      }),
+    )
+    const clean = project(
+      'clean',
+      JSON.stringify({ standard: { steps: { build: { effort: 'low' } }, order, rounds: { mid: 2 } } }),
+      'light',
+    )
+    const empty = project('empty', null)
+    const text = project('not json', 'not json {', 'light')
+    const list = project('a list', '["instructions"]')
+    const scalar = project('a string', '"instructions"')
+    const odd = project(
+      'odd shapes',
+      JSON.stringify({
+        standard: {
+          steps: { build: { instructions: 'x' }, tests: 'instructions', ci: null, push: true, pr: 4 },
+          order,
+        },
+        thorough: 'instructions',
+        maximum: ['instructions'],
+        light: null,
+        extra: { steps: 'instructions' },
+      }),
+    )
+    const before = sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<string, unknown>[]
+
+    migrate(drizzle(sqlite), { migrationsFolder: folder })
+
+    expect(JSON.parse(tweaks(sqlite, mixed)!)).toEqual({
+      standard: {
+        steps: {
+          build: { effort: 'high' },
+          spec: {},
+          preview: { enabled: false, effort: 'low' },
+        },
+        order,
+        rounds: { mid: 2, max: 7 },
+      },
+      light: { steps: { intent: {} } },
+      maximum: { rounds: { low: 1 }, steps: {} },
+    })
+    expect(tweaks(sqlite, mixed)).not.toContain('"instructions"')
+    // A row with no instruction is not rewritten at all, and a value that is no object is left as it was.
+    expect(tweaks(sqlite, clean)).toBe(
+      (before.find((r) => r.id === clean) as { workflow_tweaks: string }).workflow_tweaks,
+    )
+    expect(tweaks(sqlite, empty)).toBeNull()
+    expect(tweaks(sqlite, text)).toBe('not json {')
+    expect(tweaks(sqlite, list)).toBe('["instructions"]')
+    expect(tweaks(sqlite, scalar)).toBe('"instructions"')
+    expect(JSON.parse(tweaks(sqlite, odd)!)).toEqual({
+      standard: { steps: { build: {}, tests: 'instructions', ci: null, push: true, pr: 4 }, order },
+      thorough: 'instructions',
+      maximum: ['instructions'],
+      light: null,
+      extra: { steps: 'instructions' },
+    })
+    // Nothing else of any project changed: not its name, its id, its preset.
+    const after = sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<string, unknown>[]
+    const withoutTweaks = ({
+      workflow_tweaks: _t,
+      workflow_custom: _c,
+      workflow_tags: _g,
+      resume_template: _rt,
+      resume_template_by: _rb,
+      resume_template_at: _ra,
+      waiting_long_days: _w,
+      ...rest
+    }: Record<string, unknown>) => rest
+    expect(after.map(withoutTweaks)).toEqual(before.map(withoutTweaks))
+    expect(after.map((r) => [r.id, r.workflow_preset])).toEqual(before.map((r) => [r.id, r.workflow_preset]))
+    sqlite.close()
+  })
+
+  it('reads as it should: the reader sees no instruction and the step is as the preset ships it', async () => {
+    const { readProjectTweaks } = await import('../lib/workflow')
+    const sqlite = databaseAt('0065_project_workflow')
+    const id = Number(
+      sqlite.prepare('INSERT INTO projects (name, workflow_tweaks) VALUES (?, ?)').run(
+        'p',
+        JSON.stringify({
+          standard: { steps: { build: { instructions: 'only this' }, spec: { effort: 'high' } } },
+        }),
+      ).lastInsertRowid,
+    )
+    migrate(drizzle(sqlite), { migrationsFolder: folder })
+    expect(readProjectTweaks(JSON.parse(tweaks(sqlite, id)!))).toEqual({
+      standard: { steps: { spec: { effort: 'high' } } },
+    })
+    sqlite.close()
+  })
+})
+
+describe('20261202125431_project_custom_workflows', () => {
+  it('gives every project an empty list of its own workflows and keeps what the workflow columns held', () => {
+    const sqlite = databaseAt('0066_drop_workflow_instruction_edits')
+    const project = (name: string, preset: string, tweaks: string | null) =>
+      Number(
+        sqlite
+          .prepare('INSERT INTO projects (name, workflow_preset, workflow_tweaks) VALUES (?, ?, ?)')
+          .run(name, preset, tweaks).lastInsertRowid,
+      )
+    const a = project('plain', 'standard', null)
+    const b = project('tweaked', 'thorough', JSON.stringify({ light: { rounds: { mid: 2 } } }))
+    const t = Number(
+      sqlite
+        .prepare(
+          "INSERT INTO tickets (project_id, title, created_by, workflow_preset) VALUES (?, 't', 'a', 'light')",
+        )
+        .run(b).lastInsertRowid,
+    )
+    expect(columns(sqlite, 'projects')).not.toContain('workflow_custom')
+    const before = sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<string, unknown>[]
+
+    migrate(drizzle(sqlite), { migrationsFolder: folder })
+
+    expect(columns(sqlite, 'projects')).toContain('workflow_custom')
+    const after = sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<string, unknown>[]
+    expect(after.map((r) => r.workflow_custom)).toEqual([null, null])
+    // Later migrations gave projects a resume template (0069): empty on every project that existed.
+    expect(after.map((r) => [r.resume_template, r.resume_template_by, r.resume_template_at])).toEqual([
+      ['', '', ''],
+      ['', '', ''],
+    ])
+    // The waiting-long setting (the migration after 0069) gave every project that existed its default, 3 days.
+    expect(after.map((r) => r.waiting_long_days)).toEqual([3, 3])
+    expect(
+      after.map(
+        ({
+          workflow_custom: _c,
+          workflow_tags: _g,
+          resume_template: _rt,
+          resume_template_by: _rb,
+          resume_template_at: _ra,
+          waiting_long_days: _w,
+          ...rest
+        }) => rest,
+      ),
+    ).toEqual(before)
+    expect(after.map((r) => [r.id, r.workflow_preset])).toEqual([
+      [a, 'standard'],
+      [b, 'thorough'],
+    ])
+    expect(sqlite.prepare('SELECT workflow_preset FROM tickets WHERE id = ?').get(t)).toEqual({
+      workflow_preset: 'light',
+    })
+    sqlite.close()
+  })
+})
+
+describe('the journal and the workflow migrations after the overview migration', () => {
+  const journal = JSON.parse(fs.readFileSync(path.join(folder, 'meta', '_journal.json'), 'utf8')) as {
+    entries: { idx: number; when: number; tag: string }[]
+  }
+
+  it('numbers the entries in a row and has each later than the one before, or a board that ran the earlier ones would skip it', () => {
+    journal.entries.forEach((e, i) => {
+      expect(e.idx).toBe(i)
+      // Numbered up to 0069; a migration drizzle-kit wrote since is named by its timestamp, and so is its snapshot.
+      if (/^\d{4}_/.test(e.tag)) expect(e.tag.slice(0, 4)).toBe(String(i).padStart(4, '0'))
+      else expect(e.tag).toMatch(/^\d{14}_[\w-]+$/)
+      expect(fs.existsSync(path.join(folder, `${e.tag}.sql`)), e.tag).toBe(true)
+      // The older entries are not all snapshotted (there is none for 0047): the ones from 0058 on are.
+      if (i >= 58)
+        expect(fs.existsSync(path.join(folder, 'meta', `${e.tag.split('_')[0]}_snapshot.json`)), e.tag).toBe(
+          true,
+        )
+      if (i > 0) expect(e.when, e.tag).toBeGreaterThan(journal.entries[i - 1]!.when)
+    })
+  })
+
+  it('chains the snapshots: each one names the one before it', () => {
+    let prev: string | null = null
+    for (const e of journal.entries.slice(58)) {
+      const snap = JSON.parse(
+        fs.readFileSync(path.join(folder, 'meta', `${e.tag.split('_')[0]}_snapshot.json`), 'utf8'),
+      ) as { id: string; prevId: string }
+      if (prev !== null) expect(snap.prevId, e.tag).toBe(prev)
+      prev = snap.id
+    }
+  })
+
+  it('applies the workflow migrations at once to a board that ran every migration of dev up to the overview one, with rows, and keeps them', () => {
+    const sqlite = databaseAt('0063_auto_needs')
+    const project = Number(
+      sqlite
+        .prepare(
+          "INSERT INTO projects (name, resume_command, resume_timeout_minutes) VALUES ('p', 'run it', 90)",
+        )
+        .run().lastInsertRowid,
+    )
+    const ticket = Number(
+      sqlite.prepare("INSERT INTO tickets (project_id, title, created_by) VALUES (?, 't', 'a')").run(project)
+        .lastInsertRowid,
+    )
+    migrate(drizzle(sqlite), { migrationsFolder: folder })
+    expect(columns(sqlite, 'projects')).toEqual(
+      expect.arrayContaining([
+        'resume_command',
+        'workflow_preset',
+        'workflow_tweaks',
+        'workflow_custom',
+        'workflow_tags',
+      ]),
+    )
+    expect(
+      sqlite
+        .prepare(
+          'SELECT resume_command, resume_timeout_minutes, workflow_preset, workflow_tweaks, workflow_custom, workflow_tags FROM projects WHERE id = ?',
+        )
+        .get(project),
+    ).toEqual({
+      resume_command: 'run it',
+      resume_timeout_minutes: 90,
+      workflow_preset: 'standard',
+      workflow_tweaks: null,
+      workflow_custom: null,
+      workflow_tags: null,
+    })
+    expect(sqlite.prepare('SELECT title, workflow_preset FROM tickets WHERE id = ?').get(ticket)).toEqual({
+      title: 't',
+      workflow_preset: null,
+    })
+    sqlite.close()
   })
 })

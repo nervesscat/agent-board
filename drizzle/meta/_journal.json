@@ -491,6 +491,48 @@
       "when": 1796064229980,
       "tag": "0069_resume_templates",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "6",
+      "when": 1796216071333,
+      "tag": "20261202125431_project_custom_workflows",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "6",
+      "when": 1796217338290,
+      "tag": "20261202131538_review_findings",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "6",
+      "when": 1796217676737,
+      "tag": "20261202132116_waiting_long_days",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "6",
+      "when": 1796217974273,
+      "tag": "20261202132614_workflow_tags",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "6",
+      "when": 1796218245000,
+      "tag": "20261202133045_resume_session",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "6",
+      "when": 1796218332000,
+      "tag": "20261202133212_resume_stopped_state",
+      "breakpoints": true
     }
   ]
 }

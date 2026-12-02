@@ -1,7 +1,9 @@
 {
   "common": {
     "saved": "सहेजा गया",
-    "close": "बंद करें"
+    "close": "बंद करें",
+    "cancel": "रद्द करें",
+    "delete": "मिटाएँ"
   },
   "loading": {
     "ticket": "ticket लोड हो रहा है…",
@@ -426,6 +428,11 @@
       "description": "दो घड़ियाँ तय करती हैं कि ticket कैसा दिखे। लीज़ वह है जिसे एजेंट का हार्टबीट या पोस्ट जीवित रखता है: यह दस मिनट चलती है, और स्पैन खुला रहते यह ख़त्म हो जाए तो ticket <lost>संपर्क टूटा</lost> दिखता है — एजेंट चला गया है, आपका इंतज़ार नहीं कर रहा। कुछ खुला न हो तो ticket तब <stalled>ठहरा</stalled> दिखता है जब इतनी देर से न किसी एजेंट की ख़बर (हार्टबीट, स्पैन, प्रतीक्षा, hand-off) आई हो और न बोर्ड ने उसका कुछ देखा हो (push, उसका PR, उसका preview)। यह डायल उसी चुप्पी की सीमा तय करता है, और यही पहले तय करता है: दस मिनट से कम की सीमा लीज़ ख़त्म होने से पहले ही चुप ticket को चिह्नित कर देती है। लीज़ के दस मिनट तय रहते हैं।",
       "label": "इतने मिनट बाद ठहरा",
       "invalid": "{{min}} से {{max}} तक पूर्ण संख्या।"
+    },
+    "waitingLong": {
+      "title": "बहुत देर से प्रतीक्षा में",
+      "description": "आपकी बारी उन ticket को दिखाती है जो समीक्षा चरण में या To do में इतने दिनों से अधिक समय से रुके हैं, सबसे पुराना पहले, साथ में कितनी देर से प्रतीक्षा है और सारांश की आख़िरी पंक्ति। To do में Bug या Security टैग वाला ticket यह मान कुछ भी हो, एक दिन बाद दिखता है।",
+      "label": "कितने दिन बाद दिखे (दिन)"
     }
   },
   "kinds": {
@@ -2107,7 +2114,6 @@
     "markDoneAnyway": "फिर भी पूर्ण चिह्नित करें",
     "mergeFirst": "पहले merge करें:\n{{list}}",
     "badge": "{{list}} पर निर्भर",
-    "statusMerged": "#{{id}} पर निर्भर · merge हुआ",
     "statusNotMerged": "#{{id}} पर निर्भर · अभी merge नहीं",
     "removeNeed": "#{{id}} की निर्भरता हटाएँ",
     "addPlaceholder": "ticket जोड़ें…",
@@ -2483,7 +2489,9 @@
       "revertTip": "निर्देशों को इस बदलाव से पहले जैसा कर दें",
       "revertBlockedTip": "निर्देश तब से फिर बदले हैं: पहले बाद का बदलाव वापस करें",
       "revert": "वापस करें",
-      "last": "आख़िरी"
+      "last": "आख़िरी",
+      "waitingDays_one": "{{count}} दिन से प्रतीक्षा",
+      "waitingDays_other": "{{count}} दिनों से प्रतीक्षा"
     },
     "lost": {
       "title": "संपर्क टूटा",
@@ -2718,7 +2726,8 @@
     "workflowOwn": "इस ticket पर चुने {{workflow}} workflow का पालन करता है।",
     "workflowProject": "प्रोजेक्ट के workflow ({{workflow}}) का पालन करता है।",
     "workflowSteps": "स्टेप देखें",
-    "lanesProgress": "{{done}}/{{total}} पूर्ण"
+    "lanesProgress": "{{done}}/{{total}} पूर्ण",
+    "workflowDeleted": "इस ticket पर सेट किया गया workflow हटा दिया गया, इसलिए यह प्रोजेक्ट के workflow ({{workflow}}) को फ़ॉलो करता है।"
   },
   "complexity": {
     "label": {
@@ -2791,6 +2800,21 @@
     "changed": "बदला",
     "changedTip": "प्रीसेट से बदला गया: {{what}}"
   },
+  "workflowCustom": {
+    "name": "नाम",
+    "new": "नया workflow",
+    "newDescription": "इस प्रोजेक्ट के workflow की एक प्रति, जिसे आप अपने तौर पर बदलते हैं: चरण जोड़ें और हटाएँ, उनका क्रम बदलें, तय करें कि हर चरण कौन चलाएगा। इसके अंदर की रिव्यू उसी प्रीसेट के साथ आती है जिससे इसे कॉपी किया गया था।",
+    "startFrom": "यहाँ से शुरू करें",
+    "create": "workflow बनाएँ",
+    "rename": "नाम बदलें",
+    "renameTitle": "workflow का नाम बदलें",
+    "renameDescription": "ticket और प्रोजेक्ट नए नाम से इसे फ़ॉलो करते रहते हैं।",
+    "deleteTitle": "{{name}} workflow हटाएँ?",
+    "deleteDescription": "अगर प्रोजेक्ट इसे फ़ॉलो करता है, तो प्रोजेक्ट {{standard}} पर वापस चला जाता है, और जो ticket इसका नाम लेता है वह इसके बजाय प्रोजेक्ट के workflow को फ़ॉलो करता है। प्रीसेट नहीं बदले जाते। यह वापस नहीं हो सकता।",
+    "deleteWorkflow": "workflow हटाएँ",
+    "addStep": "चरण जोड़ें",
+    "allIn": "सभी प्रकार पहले से हैं"
+  },
   "workflowGraph": {
     "label": "{{complexity}} ticket के लिए {{label}} workflow",
     "complexity": {
@@ -2832,7 +2856,13 @@
     "effort": "Effort",
     "effortHint": "Agent tool के effort के रूप में आगे भेजा जाता है। {{hint}}।",
     "reviewRuns": "हर राउंड में {{total}} अलग /feature-review रन चलते हैं: {{runs}}, हर एक अपने एजेंट नाम से और दूसरे के निष्कर्ष कभी देखे बिना।",
-    "survival": "<strong>राउंड तब टिकता है जब</strong> {{survival}}।"
+    "survival": "<strong>राउंड तब टिकता है जब</strong> {{survival}}।",
+    "inThisWorkflow": "इस workflow में",
+    "removeStep": "चरण हटाएँ",
+    "takesOut": "{{step}} को इस workflow से हटाएँ। ग्राफ़ के ऊपर \"चरण जोड़ें\" से इसे फिर जोड़ सकते हैं।",
+    "alwaysFirst": "{{step}} हमेशा पहला चरण होता है, इसलिए इसे हटाया नहीं जा सकता।",
+    "alwaysLast": "{{step}} हमेशा आखिरी चरण होता है, इसलिए इसे हटाया नहीं जा सकता।",
+    "lockedStep": "{{step}} लॉक है, इसलिए इसे हटाया नहीं जा सकता।"
   },
   "workflowPage": {
     "title": "Workflow",
@@ -2848,7 +2878,17 @@
     "sectionLabel": "{{label}} workflow",
     "projects": "प्रोजेक्ट का",
     "summary_one": "{{complexity}} ticket के लिए {{count}} स्टेप · रिव्यू: {{rounds}}",
-    "summary_other": "{{complexity}} ticket के लिए {{count}} स्टेप · रिव्यू: {{rounds}}"
+    "summary_other": "{{complexity}} ticket के लिए {{count}} स्टेप · रिव्यू: {{rounds}}",
+    "summaryNoReview_one": "{{complexity}} टिकट के लिए {{count}} चरण · कोई समीक्षा नहीं",
+    "summaryNoReview_other": "{{complexity}} टिकट के लिए {{count}} चरण · कोई समीक्षा नहीं",
+    "created": "workflow बनाया गया",
+    "renamed": "नाम बदला गया",
+    "deleted": "workflow हटाया गया",
+    "fellBack": "जिस workflow को यह प्रोजेक्ट फ़ॉलो करता था वह हटा दिया गया, इसलिए अब यह {{standard}} को फ़ॉलो करता है। जो ticket उसका नाम लेते थे, वे प्रोजेक्ट के workflow को फ़ॉलो करते हैं। यह सूचना बंद करने के लिए {{standard}} रहने दें, या नीचे कोई और workflow चुनकर \"यह workflow इस्तेमाल करें\" दबाएँ।",
+    "notOwn": "यह workflow इस प्रोजेक्ट का नहीं है (शायद हटाया गया हो), इसलिए प्रोजेक्ट का अपना workflow दिखाया जा रहा है।",
+    "keepStandard": "{{label}} रखें",
+    "customNote": "आपका अपना workflow, {{base}} से कॉपी किया गया। सूची में दिए प्रकार के चरण जोड़ें, जो लॉक नहीं हैं उन्हें हटाएँ, और हर चरण जितनी इजाज़त दे उतने दायरे में उन्हें आगे-पीछे करें। इसके अंदर की रिव्यू (इसके फ़ेज़ और वे क्या चलाते हैं) {{base}} के साथ आती है।",
+    "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {
     "group": "Workflow प्रीसेट",
@@ -2872,7 +2912,14 @@
     "maximum": {
       "label": "Maximum",
       "description": "Thorough के साथ दूसरा स्वतंत्र spec, हर राउंड की दूसरी पूरी रिव्यू एक अलग एजेंट से जो पहली कभी नहीं देखता, और हर एजेंट पर उच्च effort।"
-    }
+    },
+    "content": {
+      "label": "कंटेंट",
+      "description": "क्लेम, एक ड्राफ़्ट बनाया और खुद जाँचा गया, ड्राफ़्ट पर इंसानी राउंड, सारांश और हैंड-ऑफ़: कोई spec नहीं, कोई PR नहीं, CI, preview या रिव्यू फ़ेज़ नहीं।"
+    },
+    "custom": "कस्टम",
+    "noReview": "कोई समीक्षा नहीं",
+    "customOf": "Your own, copied from {{preset}}."
   },
   "workflowReview": {
     "legend": "जटिलता के अनुसार रिव्यू राउंड",
@@ -2887,7 +2934,15 @@
   },
   "workflowSelect": {
     "project": "प्रोजेक्ट का workflow ({{label}})",
-    "hint": "वह workflow जिसका पालन उसका एजेंट करता है: प्रोजेक्ट का अपना, या सिर्फ़ इस ticket के लिए चार प्रीसेट में से एक। प्रोजेक्ट का workflow बदलने से वह ticket नहीं बदलता जिसने कोई चुना है।"
+    "hint": "वह workflow जिसे इसका एजेंट फ़ॉलो करता है: प्रोजेक्ट का अपना, या सिर्फ़ इस ticket के लिए प्रोजेक्ट का कोई और workflow। प्रोजेक्ट का workflow बदलने से वह ticket नहीं हिलता जो कोई और नाम देता है।",
+    "deleted": "हटाया गया workflow (प्रोजेक्ट का फ़ॉलो करता है)"
+  },
+  "workflowTags": {
+    "title": "वे टैग जो workflow चुनते हैं",
+    "empty": "अभी तक कोई टैग workflow नहीं चुनता। एजेंट set_workflow_tags से यह मैप सेट करते हैं: जिस ticket पर इनमें से कोई टैग हो और उसका अपना workflow न हो, वह टैग से जुड़े workflow को फ़ॉलो करता है, नहीं तो प्रोजेक्ट के workflow को।",
+    "tag": "टैग",
+    "workflow": "workflow",
+    "notOne": "प्रोजेक्ट के workflows में से नहीं है"
   },
   "workflowView": {
     "noRounds": "कोई रिव्यू राउंड नहीं",
@@ -2932,6 +2987,7 @@
       "build": "लॉक: बदलाव बने बिना कुछ नहीं सौंपा जाता।",
       "gate": "लॉक: कोई बदलाव बिना जाँचे आगे नहीं जाता।",
       "intent": "कम से ऊपर लॉक: कम से ऊपर हर ticket को सौंपने से पहले इंसान के अपने शब्दों से मिलाकर जाँचा जाता है।",
+      "rounds": "लॉक: हैंड-ऑफ़ से पहले इंसान ड्राफ़्ट की समीक्षा करता है।",
       "always": "लॉक: इसके बिना ticket सौंपा नहीं जा सकता।"
     },
     "survival": {
@@ -2994,13 +3050,17 @@
       "running": "चल रहा है",
       "succeeded": "पूरा हुआ",
       "failed": "विफल",
-      "skipped": "शुरू नहीं हुआ"
+      "skipped": "शुरू नहीं हुआ",
+      "fresh": "नए सिरे से शुरू"
     },
     "chosen": "मॉडल {{model}}, प्रयास {{effort}}",
     "whyRun": "सवाल पूछने वाले रन से",
     "whyComplexity": "टिकट की जटिलता की तालिका से",
     "whyUnrecorded": "रन का मॉडल दर्ज नहीं है: टिकट की जटिलता की तालिका से",
     "noEffort": "इस CLI में प्रयास सेटिंग नहीं है",
+    "session": "सत्र {{id}} फिर से शुरू हुआ",
+    "pendingWaiting": "{{time}} तक सीधे प्रतीक्षा में",
+    "pendingStopped": "रुका हुआ, सत्र सहेजा गया: {{id}}",
     "template": "टेम्पलेट: {{name}}"
   },
   "runReportsWindow": {

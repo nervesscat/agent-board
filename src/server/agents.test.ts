@@ -473,15 +473,13 @@ describe('the general rules in the served skill texts', () => {
     expect(ticketAgent()).not.toContain('keep going on it')
     // The spec and review steps' procedures are the workflow's now: read from `get_workflow`.
     expect(await workflow()).toContain('never building on the assumption past the open card')
-    expect(await workflow()).toContain('A question that is not decisive takes the spec')
-    expect(await workflow()).toContain(
-      "it finishes its read-only phases with the spec's assumption marked unconfirmed",
-    )
+    expect(await workflow()).toContain('A point that is not one of these takes the reading closest')
+    expect(await workflow()).toContain('It never asks a question: a reading it had to take goes into')
     expect(flat(review('skills/feature-review/SKILL.md'))).not.toContain(
       'Continue with the assumption until the human',
     )
     expect(flat(review('skills/feature-review/SKILL.md'))).toContain(
-      'the caller (a ticket agent) blocks its ticket and ends its work on it rather than building on that guess',
+      'Readings and decisions are not raised here.',
     )
     expect(board()).toContain(
       'A question to the human always moves the whole ticket to `blocked` right after it is posted',

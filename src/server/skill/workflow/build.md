@@ -2,8 +2,13 @@
 is no spec and no spec agent: write its acceptance criteria yourself from its instructions. `add_tasks`
 with them as the subtasks of its Implementation phase (`parentTaskId` = its id), unless its tasks already
 cover them (a ticket with no tasks gets the default phases first). The builder's brief then uses the
-ticket's instructions as its spec. An unclear point follows **Escalation**: take the assumption, note it
-in the hand-off, and `ask_decision` only when the readings lead to different products.
+ticket's instructions as its spec. The build asks, before it writes any code, every point where the human's words
+allow two readings with visibly different results, and every undecided product choice, each as its own `ask_decision`
+card, all at once; the ticket blocks only if there are any. A point that is neither takes the reading closest to the
+human's words and is recorded under **Readings I chose** in the summary. A product choice uncovered later, while
+building, goes on its own card stated as "uncovered while building". {{if review}}On a fix pass after a review round or an intent
+return it never asks: it takes the reading and records it under Readings I chose.{{else}}A fix pass never asks: it takes the reading and
+records it under Readings I chose.{{end}}
 
 {{end}}
 Start a subagent briefed as this step's Agent line says (the Team agent it names, with that agent's
@@ -22,7 +27,9 @@ On a later round{{if review}} (the fix pass, after a review round or after an in
 `Between rounds` line names for it, which may be another Team agent than this step's){{end}} the brief carries the findings and failed criteria to fix, each with its scenario,{{if review}} the patch each
 confirmed or plausible finding has (the path the review gives in its `review.md`, or `none: <reason>`),
 the round's end time (`Round ended` in that `review.md`), and the reviewed commit (`Commit reviewed` in that `review.md`),{{end}} and the Focus is only their `path:line` and
-their tests: the builder does not re-read or rework the rest of the change. A fix pass reruns only what its findings touch: the failed end-to-end spec file(s) and the
+their tests: the builder does not re-read or rework the rest of the change. {{if review}}{{if preview}}A reply under the early look's "Direction OK?" post that changes the
+ask goes in it first, as the human's words. {{end}}It names the review's kept probe scripts (`probes/` in
+the review folder), which the builder reruns on its fix. {{end}}A fix pass reruns only what its findings touch: the failed end-to-end spec file(s) and the
 unit files related to the changed files (`vitest related <changed files>`, or the project's equivalent),
 not the whole gate; the full unit and end-to-end suites stay in CI, where CI runs them. When it returns,
 release any slot it left behind if `holder.txt` still names your ticket. Post its summary `as` the agent this step names (the Agent line){{if review}}, except a fix pass (after a review round or after an intent return): that summary goes `as` the agent the review's `Between rounds` line names for the fix pass, with no `as` when that line names a built-in agent (it is no Team agent), the same as the Agent line says for a built-in role{{end}}.

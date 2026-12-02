@@ -14,11 +14,11 @@ import {
   STAGE_KINDS,
   FEED_TABS,
   SEND_BACK_REASONS,
+  WAITING_LONG_DAYS,
 } from '#/lib/constants'
 import { LANGUAGES } from '#/i18n/languages'
 import { AGENT_TOKEN_NAME } from '#/lib/agents'
 import { KINDS } from '#/lib/kinds'
-import { WORKFLOW_PRESETS } from '#/lib/workflow'
 import { RESUME_COMMAND_MAX, RESUME_TIMEOUT, resumeCommandProblem } from '#/lib/resume'
 import { ResumeTemplateBody } from '#/lib/resumeTemplates'
 import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
@@ -141,8 +141,9 @@ const TicketPatch = z.object({
   status: Status.optional(),
   // Exactly low, mid, high or max; a lane created without one copies its parent's (features.ts createTicket).
   complexity: z.enum(COMPLEXITIES).optional(),
-  // The preset of the workflow this ticket follows instead of its project's; null follows the project's again.
-  workflowPreset: z.enum(WORKFLOW_PRESETS).nullable().optional(),
+  // The workflow this ticket follows instead of its project's (a preset's id or one of the project's own
+  // workflows, checked against the project when saved); null follows the project's again.
+  workflowPreset: z.string().max(60).nullable().optional(),
   assignee: z.string().max(80).optional(),
   branch: z.string().max(200).optional(),
   baseBranch: z.string().max(200).optional(),
@@ -298,6 +299,16 @@ api.get('/api/agent-setup/board-beat', () => {
     },
   })
 })
+// The test-slot command (scripts/board-slot.mjs) a ticket agent saves as board-slot.mjs and takes its test slots with.
+api.get('/api/agent-setup/board-slot', () => {
+  return new Response(agents.boardSlot(), {
+    headers: {
+      'content-type': 'text/javascript; charset=utf-8',
+      'content-disposition': 'attachment; filename="board-slot.mjs"',
+      'cache-control': 'no-store',
+    },
+  })
+})
 // feature-review, review-queue, todo-review and their agents, as a tar to extract into ~/.claude.
 api.get('/api/agent-setup/review-skills', ({ url }) => {
   if (url.searchParams.get('list') !== null) return json(agents.reviewBundlePaths())
@@ -433,6 +444,7 @@ api.patch('/api/projects/:id', async ({ request, params, actor }) => {
       defaultPhases: DefaultPhases.optional(),
       tagSuggestions: projects.TagSuggestions.optional(),
       stallMinutes: z.number().int().min(STALL_MINUTES.min).max(STALL_MINUTES.max).optional(),
+      waitingLongDays: z.number().int().min(WAITING_LONG_DAYS.min).max(WAITING_LONG_DAYS.max).optional(),
       layout: projects.LayoutBody.optional(),
       workStage: z.string().min(1).max(100).nullable().optional(),
       kinds: ProjectKinds.optional(),
@@ -453,6 +465,8 @@ api.patch('/api/projects/:id', async ({ request, params, actor }) => {
     throw new HttpError(403, 'only the human sets what the project is for')
   if (body.stallMinutes !== undefined && isAgent(request))
     throw new HttpError(403, 'only the human sets when a ticket reads as stalled')
+  if (body.waitingLongDays !== undefined && isAgent(request))
+    throw new HttpError(403, 'only the human sets how long work may wait before it is listed')
   // They shape every new ticket of the project: agents change the phases of a ticket instead.
   if (body.defaultPhases !== undefined && isAgent(request))
     throw new HttpError(403, "only the human sets the project's default phases")
@@ -490,13 +504,36 @@ api.put('/api/projects/:id/workflow', async ({ request, params, actor }) => {
   const body = await readJson(request, z.object({ preset: z.string().max(40) }))
   return json(workflow.setActivePreset(id(params), body.preset, actor))
 })
-// Replaces that preset's saved tweaks ({order?, steps?, rounds?}); the other presets keep theirs.
+// The tag map: which workflow a ticket follows by its tags when it names none of its own. Agents set it (the
+// set_workflow_tags tool); the body is a patch ({tags: {tag: workflow id | null}}) and nothing else is accepted.
+api.put('/api/projects/:id/workflow-tags', async ({ request, params, actor }) => {
+  // The tags are checked whole by the workflow module (a record schema would drop a key such as __proto__ before the check).
+  const body = await readJson(request, z.object({ tags: z.unknown() }).strict())
+  return json(workflow.setWorkflowTags(id(params), body, actor))
+})
+// The project's own workflows: duplicate a workflow ({name, from}), rename one ({name}) or delete one.
+api.post('/api/projects/:id/workflow/custom', async ({ request, params, actor }) => {
+  humanWorkflow(request)
+  const body = await readJson(request, z.unknown())
+  return json(workflow.createCustom(id(params), body, actor), 201)
+})
+api.patch('/api/projects/:id/workflow/custom/:workflowId', async ({ request, params, actor }) => {
+  humanWorkflow(request)
+  const body = await readJson(request, z.unknown())
+  return json(workflow.renameCustom(id(params), params.workflowId!, body, actor))
+})
+api.delete('/api/projects/:id/workflow/custom/:workflowId', ({ request, params, actor }) => {
+  humanWorkflow(request)
+  return json(workflow.deleteCustom(id(params), params.workflowId!, actor))
+})
+// Replaces that workflow's saved tweaks ({order?, steps?, agents?, rounds?}); the others keep theirs. A custom
+// workflow's `order` is its list of steps: leave a step out to remove it, name a new kind to add it.
 api.put('/api/projects/:id/workflow/:preset', async ({ request, params, actor }) => {
   humanWorkflow(request)
   const body = await readJson(request, z.unknown())
   return json(workflow.saveTweaks(id(params), params.preset!, body, actor))
 })
-// Back to the preset as shipped; nothing to reset is not an error.
+// A preset back to as shipped (nothing to reset is not an error), a custom workflow back to how it was made.
 api.delete('/api/projects/:id/workflow/:preset', ({ request, params, actor }) => {
   humanWorkflow(request)
   return json(workflow.resetTweaks(id(params), params.preset!, actor))
@@ -1666,11 +1703,17 @@ api.post('/api/projects/:id/reviews/results', async ({ request, params, actor })
       checks: z.record(z.string(), z.string()).optional(),
       counts: z.record(z.string(), z.number()).optional(),
       repoId: z.number().int().optional(),
+      round: z.number().int().min(1).optional(),
+      findings: z.array(z.record(z.string(), z.unknown())).optional(),
     }),
   )
   return json(reviews.postResult(id(params), body, actor), 201)
 })
 api.get('/api/reviews/results/:id', ({ params }) => json(reviews.getResult(id(params))))
+api.patch('/api/projects/:id/reviews/results/:resultId/findings/:findingId', async ({ request, params }) => {
+  const body = await readJson(request, z.object({ fixedIn: z.string().max(64).nullable() }))
+  return json(reviews.setFindingFixed(id(params), id(params, 'resultId'), params.findingId!, body.fixedIn))
+})
 
 // --- run reports: how each subagent run went, written before it hands back (runReports.ts) ---
 // ?agent=&ticketId=&round=&limit= narrow the project's list (newest first, each with its ticket's title).

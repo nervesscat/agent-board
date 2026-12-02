@@ -2,8 +2,9 @@
  * The resume templates: the fixed command lines the board can run to continue a ticket's work, which an
  * agent may pick by id (src/server/resume.ts). A template is code, not text: a binary, its constant
  * arguments, and a model and an effort each mapped to constant tokens. The only values that vary per
- * run are the model and the effort, and both come from the enums below; nothing an agent wrote (a title,
- * a card, the instructions, a token) reaches the argument list or the command line. The prompt goes on
+ * run are the model and the effort, both from the enums below, and a resume's session id, which must match its
+ * CLI's id form; nothing an agent wrote (a title, a card, the instructions, a token) reaches the argument list
+ * or the command line. The prompt goes on
  * standard input and in its file, never here.
  *
  * The complexity table, the model and effort vocabulary (the run-report enums) and every map from them to
@@ -34,13 +35,36 @@ export const COMPLEXITY_TABLE: Record<Complexity, { model: Model; effort: Effort
   max: { model: 'opus', effort: 'high' },
 }
 
+/** How long after an agent's question its session is still taken up: older sessions start fresh. */
+export const RESUME_SESSION_MAX_HOURS = 10
+
+/**
+ * The session ids each template's CLI issues. Claude Code and Codex use UUIDs (checked against the session files
+ * on the board's machine for Claude Code; Codex is not installed here). OpenCode's ids are `ses_` and then 26
+ * characters: 12 lowercase hex digits and 14 base62 characters, as OpenCode 2.2.7 writes them to its store
+ * (checked on a real session record, src/server/resumeSession.ts reads them from there).
+ */
+const SESSION_ID: Record<TemplateId, RegExp> = {
+  'claude-code': /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+  'codex-exec': /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+  'opencode-run': /^ses_[0-9a-f]{12}[0-9A-Za-z]{14}$/,
+}
+
+/** Whether a value is a session id of the template's CLI: the only text that may reach a resume's argument list. */
+export function isSessionId(template: unknown, value: unknown): value is string {
+  return isTemplateId(template) && typeof value === 'string' && SESSION_ID[template].test(value)
+}
+
 interface Template {
   id: TemplateId
   name: string
   /** The program, looked up on the board machine's PATH. */
   binary: string
-  /** The arguments every run gets, before the model and effort ones. */
-  args: readonly string[]
+  /**
+   * The arguments before the model and effort ones: the fresh form when `session` is null, else the form that
+   * resumes that session (the id is checked by `isSessionId` before it gets here).
+   */
+  head: (session: string | null) => readonly string[]
   /** Constants appended last: the prompt's placeholder (`-` reads stdin) or a fixed message. Never agent text. */
   trailing: readonly string[]
   model: Record<Model, readonly string[]>
@@ -73,7 +97,10 @@ const TEMPLATES: Record<TemplateId, Template> = {
     id: 'claude-code',
     name: 'Claude Code',
     binary: 'claude',
-    args: ['-p', '--permission-mode', 'bypassPermissions'],
+    head: (session) =>
+      session === null
+        ? ['-p', '--permission-mode', 'bypassPermissions']
+        : ['-p', '--resume', session, '--permission-mode', 'bypassPermissions'],
     trailing: [],
     model: {
       haiku: ['--model', 'haiku'],
@@ -103,7 +130,8 @@ const TEMPLATES: Record<TemplateId, Template> = {
     // review, workspace-write sandbox), `-m/--model`, and `-` ("Use - to pipe the prompt from stdin").
     // Not confirmed there: `--full-auto` and the `model_reasoning_effort` key, so no effort is passed.
     // The model ids are NOT confirmed against Codex's own list (not installed here).
-    args: ['exec', '--approve-for-me'],
+    head: (session) =>
+      session === null ? ['exec', '--approve-for-me'] : ['exec', 'resume', session, '--approve-for-me'],
     trailing: ['-'],
     model: {
       haiku: ['-m', 'gpt-5-mini'],
@@ -123,7 +151,7 @@ const TEMPLATES: Record<TemplateId, Template> = {
     // `run` takes its message as a positional argument, and `-m/--model provider/model`. The docs do not say that
     // `run` reads stdin, so the prompt is read from its file through a fixed message. The model ids are NOT
     // confirmed (opencode is not installed here; `opencode models anthropic` lists them on a machine that has it).
-    args: ['run'],
+    head: (session) => (session === null ? ['run'] : ['run', '--session', session]),
     trailing: [PROMPT_FILE_MESSAGE],
     model: {
       haiku: ['-m', 'anthropic/claude-haiku-5-5'],
@@ -137,8 +165,11 @@ const TEMPLATES: Record<TemplateId, Template> = {
   },
 }
 
-/** Tokens a template argument may hold: a flag, a model id, a key=value pair. Nothing with a space or a shell character. */
-const TOKEN = /^[A-Za-z0-9._=:/-]+$/
+/**
+ * Tokens a template argument may hold: a flag, a model id, a key=value pair, a session id (`ses_` has an
+ * underscore). Nothing with a space or a shell character.
+ */
+const TOKEN = /^[A-Za-z0-9._=:/_-]+$/
 
 export function isTemplateId(value: unknown): value is TemplateId {
   return typeof value === 'string' && (TEMPLATE_IDS as readonly string[]).includes(value)
@@ -172,20 +203,26 @@ export interface Assembled {
   env: Record<string, string>
   /** Whether the effort was passed (false for a CLI that takes none). */
   effortPassed: boolean
+  /** The session this run resumes, null for a fresh start. */
+  session: string | null
 }
 
 /**
  * The command of a template with a model and an effort: the binary, its arguments and the environment it
- * adds. Throws on anything outside the enums, so the only values in the result are constants and enum tokens.
+ * adds. `session`, when given, is the id of the session to resume and must be the template's own id form.
+ * Throws on anything outside the enums or the id form, so the only values in the result are constants,
+ * enum tokens and a checked session id.
  */
-export function assemble(id: unknown, model: unknown, effort: unknown): Assembled {
+export function assemble(id: unknown, model: unknown, effort: unknown, session?: unknown): Assembled {
   if (!isTemplateId(id)) throw new Error(`unknown resume template: ${String(id)}`)
   const m = parseModel(model)
   const e = parseEffort(effort)
   if (!m) throw new Error(`unknown model: ${String(model)}`)
   if (!e) throw new Error(`unknown effort: ${String(effort)}`)
+  const resumed = session === undefined || session === null ? null : session
+  if (resumed !== null && !isSessionId(id, resumed)) throw new Error(`session id refused for ${id}`)
   const t = TEMPLATES[id]
-  const args = [...t.args, ...t.model[m], ...t.effort[e]]
+  const args = [...t.head(resumed), ...t.model[m], ...t.effort[e]]
   for (const a of args) if (!TOKEN.test(a)) throw new Error(`resume template token refused: ${a}`)
   return {
     id,
@@ -194,6 +231,7 @@ export function assemble(id: unknown, model: unknown, effort: unknown): Assemble
     args: [...args, ...t.trailing],
     env: { ...t.env, ...t.modelEnv[m] },
     effortPassed: t.effortPassed,
+    session: resumed,
   }
 }
 

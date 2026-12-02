@@ -1,7 +1,9 @@
 {
   "common": {
     "saved": "Gespeichert",
-    "close": "Schließen"
+    "close": "Schließen",
+    "cancel": "Abbrechen",
+    "delete": "Löschen"
   },
   "loading": {
     "ticket": "Lade Ticket…",
@@ -426,6 +428,11 @@
       "description": "Zwei Uhren bestimmen, wie ein Ticket erscheint. Die Lease hält der Heartbeat oder Beitrag eines Agents am Leben: Sie dauert zehn Minuten, und läuft sie mit einem noch offenen Span ab, erscheint das Ticket als <lost>Kontakt verloren</lost> — der Agent ist weg und wartet nicht auf dich. Ein Ticket ohne offenen Span erscheint als <stalled>Stockt</stalled>, sobald so lange weder ein Wort eines Agents (Heartbeat, Span, Warten, Übergabe) noch etwas, das das Board davon gesehen hat (ein Push, sein PR, seine Preview), eingegangen ist. Dieser Regler legt diese Stille-Schwelle fest und entscheidet zuerst: Eine Schwelle unter zehn Minuten markiert ein stilles Ticket, bevor die Lease abläuft. Die zehn Minuten der Lease bleiben fest.",
       "label": "Stockt nach (Minuten)",
       "invalid": "Eine ganze Zahl von {{min}} bis {{max}}."
+    },
+    "waitingLong": {
+      "title": "Zu lange wartend",
+      "description": "Braucht dich listet ein Ticket, das länger als diese Anzahl Tage in einer Review-Phase oder in To do liegt, das älteste zuerst, mit seiner Wartezeit und der letzten Zeile seiner Zusammenfassung. Ein Ticket mit dem Tag Bug oder Security in To do erscheint nach einem Tag, egal welcher Wert hier steht.",
+      "label": "Erscheint nach (Tagen)"
     }
   },
   "kinds": {
@@ -2107,7 +2114,6 @@
     "markDoneAnyway": "Trotzdem als erledigt markieren",
     "mergeFirst": "Zuerst mergen:\n{{list}}",
     "badge": "braucht {{list}}",
-    "statusMerged": "Braucht #{{id}} · gemergt",
     "statusNotMerged": "Braucht #{{id}} · noch nicht gemergt",
     "removeNeed": "Abhängigkeit von #{{id}} entfernen",
     "addPlaceholder": "Ticket hinzufügen…",
@@ -2483,7 +2489,9 @@
       "revertTip": "Die Anweisungen auf den Stand vor dieser Änderung zurücksetzen",
       "revertBlockedTip": "Die Anweisungen wurden seitdem erneut geändert: Nimm zuerst die spätere Änderung zurück",
       "revert": "Zurücknehmen",
-      "last": "letzte"
+      "last": "letzte",
+      "waitingDays_one": "wartet seit {{count}} Tag",
+      "waitingDays_other": "wartet seit {{count}} Tagen"
     },
     "lost": {
       "title": "Kontakt verloren",
@@ -2718,7 +2726,8 @@
     "workflowOwn": "Folgt dem Workflow {{workflow}}, festgelegt an diesem Ticket.",
     "workflowProject": "Folgt dem Workflow des Projekts ({{workflow}}).",
     "workflowSteps": "Schritte ansehen",
-    "lanesProgress": "{{done}}/{{total}} erledigt"
+    "lanesProgress": "{{done}}/{{total}} erledigt",
+    "workflowDeleted": "Der an diesem Ticket eingestellte Workflow wurde gelöscht, daher folgt es dem Workflow des Projekts ({{workflow}})."
   },
   "complexity": {
     "label": {
@@ -2791,6 +2800,21 @@
     "changed": "geändert",
     "changedTip": "Gegenüber dem Preset geändert: {{what}}"
   },
+  "workflowCustom": {
+    "name": "Name",
+    "new": "Neuer Workflow",
+    "newDescription": "Eine Kopie eines Workflows dieses Projekts, die du eigenständig änderst: Schritte hinzufügen und entfernen, sie umordnen, festlegen, wer jeden ausführt. Die Review darin kommt mit dem Preset, von dem sie kopiert wurde.",
+    "startFrom": "Ausgehen von",
+    "create": "Workflow erstellen",
+    "rename": "Umbenennen",
+    "renameTitle": "Workflow umbenennen",
+    "renameDescription": "Tickets und das Projekt folgen ihm weiterhin unter dem neuen Namen.",
+    "deleteTitle": "Den Workflow {{name}} löschen?",
+    "deleteDescription": "Wenn das Projekt ihm folgt, wechselt es zum Workflow {{standard}}, und ein Ticket, das ihn nennt, folgt stattdessen dem Workflow des Projekts. Die Presets bleiben unberührt. Das kann nicht rückgängig gemacht werden.",
+    "deleteWorkflow": "Workflow löschen",
+    "addStep": "Schritt hinzufügen",
+    "allIn": "Alle Arten sind schon drin"
+  },
   "workflowGraph": {
     "label": "Workflow {{label}} für ein Ticket mit Komplexität {{complexity}}",
     "complexity": {
@@ -2832,7 +2856,13 @@
     "effort": "Aufwand",
     "effortHint": "Wird als Aufwand des Agent-Tools weitergegeben. {{hint}}.",
     "reviewRuns": "Führt je Runde {{total}} getrennte /feature-review-Runs aus: {{runs}}, jeden unter eigenem Agent-Namen und ohne die Befunde des anderen zu sehen.",
-    "survival": "<strong>Eine Runde besteht, wenn</strong> {{survival}}."
+    "survival": "<strong>Eine Runde besteht, wenn</strong> {{survival}}.",
+    "inThisWorkflow": "In diesem Workflow",
+    "removeStep": "Schritt entfernen",
+    "takesOut": "Nimm {{step}} aus diesem Workflow heraus. Füge ihn über „Schritt hinzufügen“ über dem Graphen wieder hinzu.",
+    "alwaysFirst": "Der Schritt {{step}} ist immer der erste und kann daher nicht entfernt werden.",
+    "alwaysLast": "Der Schritt {{step}} ist immer der letzte und kann daher nicht entfernt werden.",
+    "lockedStep": "Der Schritt {{step}} ist gesperrt und kann daher nicht entfernt werden."
   },
   "workflowPage": {
     "title": "Workflow",
@@ -2848,7 +2878,17 @@
     "sectionLabel": "Workflow {{label}}",
     "projects": "der des Projekts",
     "summary_one": "{{count}} Schritt für Komplexität {{complexity}} · Review: {{rounds}}",
-    "summary_other": "{{count}} Schritte für Komplexität {{complexity}} · Review: {{rounds}}"
+    "summary_other": "{{count}} Schritte für Komplexität {{complexity}} · Review: {{rounds}}",
+    "summaryNoReview_one": "{{count}} Schritt für ein Ticket ({{complexity}}) · keine Prüfung",
+    "summaryNoReview_other": "{{count}} Schritte für ein Ticket ({{complexity}}) · keine Prüfung",
+    "created": "Workflow erstellt",
+    "renamed": "Umbenannt",
+    "deleted": "Workflow gelöscht",
+    "fellBack": "Der Workflow, dem dieses Projekt folgte, wurde gelöscht, daher folgt es jetzt dem Workflow {{standard}}. Tickets, die ihn nannten, folgen dem Workflow des Projekts. Behalte {{standard}}, um diesen Hinweis zu schließen, oder wähle unten einen anderen Workflow und drücke Diesen Workflow verwenden.",
+    "notOwn": "Dieser Workflow gehört nicht zu diesem Projekt (er wurde vielleicht gelöscht), daher wird der des Projekts angezeigt.",
+    "keepStandard": "{{label}} behalten",
+    "customNote": "Dein eigener Workflow, kopiert von {{base}}. Füge Schritte der aufgeführten Arten hinzu, entferne die nicht gesperrten und verschiebe sie innerhalb dessen, was jeder Schritt erlaubt. Die Review darin (ihre Phasen und was sie ausführen) stammt von {{base}}.",
+    "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {
     "group": "Workflow-Presets",
@@ -2872,7 +2912,14 @@
     "maximum": {
       "label": "Maximal",
       "description": "Gründlich plus eine zweite, unabhängige Spec, ein zweites volles Review jeder Runde durch einen anderen Agent, der das erste nie sieht, und hoher Aufwand bei jedem Agent."
-    }
+    },
+    "content": {
+      "label": "Inhalt",
+      "description": "Übernehmen, ein Entwurf, gebaut und selbst geprüft, menschliche Runden über den Entwurf, die Zusammenfassung und die Übergabe: keine Spec, kein PR, keine CI, kein Preview und keine Review-Phasen."
+    },
+    "custom": "Eigener",
+    "noReview": "keine Prüfung",
+    "customOf": "Your own, copied from {{preset}}."
   },
   "workflowReview": {
     "legend": "Review-Runden je Komplexität",
@@ -2887,7 +2934,15 @@
   },
   "workflowSelect": {
     "project": "Workflow des Projekts ({{label}})",
-    "hint": "Der Workflow, dem sein Agent folgt: der des Projekts oder eines der vier Presets nur für dieses Ticket. Eine Änderung am Workflow des Projekts betrifft kein Ticket, das einen eigenen nennt."
+    "hint": "Der Workflow, dem sein Agent folgt: der eigene des Projekts oder ein anderer Workflow des Projekts, nur für dieses Ticket. Den Workflow des Projekts zu ändern, verschiebt kein Ticket, das einen eigenen nennt.",
+    "deleted": "Gelöschter Workflow (folgt dem des Projekts)"
+  },
+  "workflowTags": {
+    "title": "Tags, die einen Workflow wählen",
+    "empty": "Noch kein Tag wählt einen Workflow. Agenten setzen diese Zuordnung über set_workflow_tags: Ein Ticket mit einem der Tags und ohne eigenen Workflow folgt dem Workflow, dem das Tag zugeordnet ist, sonst dem des Projekts.",
+    "tag": "Tag",
+    "workflow": "Workflow",
+    "notOne": "Keiner der Workflows des Projekts"
   },
   "workflowView": {
     "noRounds": "keine Review-Runden",
@@ -2932,6 +2987,7 @@
       "build": "Fest: Nichts wird geliefert, ohne dass die Änderung gebaut wurde.",
       "gate": "Fest: Keine Änderung geht ungeprüft weiter.",
       "intent": "Fest über Niedrig: Jedes Ticket über Niedrig wird vor der Übergabe an den eigenen Worten des Menschen geprüft.",
+      "rounds": "Gesperrt: Du prüfst den Entwurf vor der Übergabe.",
       "always": "Fest: Ohne diesen Schritt kann das Ticket nicht übergeben werden."
     },
     "survival": {
@@ -2994,13 +3050,17 @@
       "running": "Läuft",
       "succeeded": "Beendet",
       "failed": "Fehlgeschlagen",
-      "skipped": "Nicht gestartet"
+      "skipped": "Nicht gestartet",
+      "fresh": "Neu gestartet"
     },
     "chosen": "Modell {{model}}, Aufwand {{effort}}",
     "whyRun": "aus dem Lauf, der gefragt hat",
     "whyComplexity": "aus der Tabelle für die Komplexität des Tickets",
     "whyUnrecorded": "das Modell des Laufs ist nicht erfasst: aus der Tabelle für die Komplexität des Tickets",
     "noEffort": "diese CLI hat keine Aufwandseinstellung",
+    "session": "setzt Sitzung {{id}} fort",
+    "pendingWaiting": "wartet live bis {{time}}",
+    "pendingStopped": "angehalten, Sitzung gespeichert: {{id}}",
     "template": "Vorlage: {{name}}"
   },
   "runReportsWindow": {

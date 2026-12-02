@@ -9,7 +9,6 @@ import {
   type FeedTab,
   type SendBackReason,
 } from '#/lib/constants'
-import type { WorkflowPresetId } from '#/lib/workflow'
 import { hasGitSide } from '#/lib/kinds'
 import { judgedByStage } from '#/lib/lanes'
 import { AUTO_PHASE_RULE, autoPhaseOf } from '#/lib/autoPhases'
@@ -78,9 +77,10 @@ import {
 } from './stages'
 import { assertUnattached, attachTo, attachmentView } from './uploads'
 import { answerLanded } from './answerWait'
-import { resumeAfterAnswer, resumeAfterMove } from './resume'
-import { BOARD_MOVE, noteBoardEvent, noteStageMove } from './workTimeline'
+import { ANSWERED_CHAT, captureSession, resumeAfterAnswer, resumeAfterMove, settleCaptured } from './resume'
+import { BOARD_MOVE, noteBoardEvent, noteStageMove, ticketTimeline } from './workTimeline'
 import { isSendBack, recordSendBack } from './stageHistory'
+import { assertWorkflowId } from './workflow'
 
 // --- tickets ---
 
@@ -609,8 +609,8 @@ export function createTicket(
     status?: string
     /** How much review it gets; a lane's parent's when left out, else the default. */
     complexity?: Complexity
-    /** The workflow preset it follows instead of its project's; a lane's parent's when left out, null follows the project's. */
-    workflowPreset?: WorkflowPresetId | null
+    /** The workflow (a preset's id or one of the project's own) it follows instead of its project's; a lane's parent's when left out, null follows the project's. */
+    workflowPreset?: string | null
     assignee?: string
     branch?: string
     baseBranch?: string
@@ -637,6 +637,8 @@ export function createTicket(
       input.repos,
     )
   if (parent?.prId) throw new HttpError(400, `ticket ${parent.id} is a PR's: it has no lanes`)
+  // Likewise the workflow it names: a preset, or one of this project's own.
+  assertWorkflowId(projectId, input.workflowPreset)
   // Checked before the ticket exists, so a bad file does not leave a ticket behind without its files.
   const attachmentIds = input.attachmentIds ?? []
   assertUnattached(attachmentIds)
@@ -851,6 +853,7 @@ export function updateTicket(
     if (agent) patch = { ...patch, assignee: agent.name }
   }
   if (patch.repoId) resolveRepo(before.projectId, patch.repoId)
+  if (patch.workflowPreset !== undefined) assertWorkflowId(before.projectId, patch.workflowPreset)
   if (patch.tags) patch = { ...patch, tags: cleanTags(patch.tags) }
   const stages = listStages(before.projectId)
   if (patch.status)
@@ -2577,13 +2580,34 @@ export function removeTicketFile(ticketId: number, attachmentId: number, actor: 
   })
 }
 
+const REVIEW_ROUND_PHASE = /^(spec|env|verify|hunt(-[\w-]+)?|refute|merge|reviewer|intent)$/
+
+const REVIEW_CARD_WARNING =
+  'A review span has not ended on this ticket. Review, its fix passes and the intent check never post a decision card: if this card came from one of them, it is out of place (only the spec step and the build ask). It was created as asked and blocks the ticket unless block is false.'
+
 /**
  * A decision only the human should make, as a post on the ticket: `body` is the question, `options` the
  * answers to pick from (one may be recommended). With `block` (the default) the ticket moves to the
- * project's blocked stage until it is decided.
+ * project's blocked stage until it is decided; `block: false` leaves it where it is. A card posted while
+ * a review-round span of the ticket is unended is still created as asked, but carries a `warning`: review
+ * never asks, so it is out of place. A review-round span is a span of phase `review`, or one with a
+ * round whose phase is a review round's phase; a build span with a round is not one.
  */
 export function askDecision(ticketId: number, input: DecisionInput, actor: string) {
-  return postDecision(ticketId, input, actor)
+  // Read before the card moves the ticket to blocked. A review span the agent has not ended still counts
+  // whether the timeline reads it as open or closed it at the last signal (its lease ran out, or the
+  // ticket left its active stage, as a blocking card does): an unended review is still a review.
+  const reviewOpen = ticketTimeline(ticketId).timeline.spans.some(
+    (s) =>
+      (s.open || s.autoClosed === true) &&
+      (s.phase.toLowerCase() === 'review' ||
+        (s.round != null && REVIEW_ROUND_PHASE.test(s.phase.toLowerCase()))),
+  )
+  const row = postDecision(ticketId, input, actor)
+  if (!reviewOpen) return row
+  // The flag is also on the ticket's Main tab, where the human reads: a stray review card shows up there.
+  postUpdate(ticketId, REVIEW_CARD_WARNING, [], actor, { progress: false, tab: 'main' })
+  return { ...row, warning: REVIEW_CARD_WARNING }
 }
 
 type DecisionInput = {
@@ -2625,6 +2649,9 @@ function postDecision(
     .where(eq(schema.updates.id, post.id))
     .returning()
     .get()!
+  // An agent's card saves the session its run is in now, while the CLI's record holds the question (resume.ts).
+  // A human's card has no agent run that asked it, so nothing is saved for it.
+  if (!row.archiveTickets && !row.repoRequest && !isHumanName(post.author)) captureSession(ticketId, row)
   const ticket = getTicket(ticketId)
   const stages = listStages(ticket.projectId)
   const blocked = firstOfKind(stages, 'blocked')
@@ -2757,6 +2784,8 @@ export function relayDecision(
     `Decided in chat: **${picked.label}**\n\n${words}${archiveWords(archive)}${repoWords(repo)}`,
     `relayed the decision "${picked.label}"`,
   )
+  // The session that asked has the answer in chat: its saved session (resume.ts) no longer reads as stopped.
+  settleCaptured(row.id, ANSWERED_CHAT, true)
   // A relayed answer is an answer: an agent waiting for it (wait_for_answer) gets it.
   answerLanded(row.ticketId, row.id)
   return { ...row, archive, repo }

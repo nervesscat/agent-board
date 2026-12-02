@@ -54,7 +54,7 @@ import { currentLocale } from '#/i18n'
 import { Actor, useActorKinds } from '#/components/Actor'
 import { AnnotateImage, useAnnotations } from '#/components/AnnotateImage'
 import { ComplexitySelect } from '#/components/Complexity'
-import { WorkflowSelect } from '#/components/WorkflowSelect'
+import { WorkflowSelect, useWorkflowChoices } from '#/components/WorkflowSelect'
 import { RichEditor } from '#/components/RichEditor'
 import { AssigneeSelect } from '#/components/AssigneeSelect'
 import { BranchSelect } from '#/components/BranchSelect'
@@ -65,7 +65,6 @@ import { Markdown } from '#/components/Markdown'
 import { NeedsField, NeedsStatus, toastRefusal } from '#/components/Needs'
 import { NewTicket } from '#/components/NewTicket'
 import { hasGitSide } from '#/lib/kinds'
-import { DEFAULT_WORKFLOW_PRESET, workflowPreset } from '#/lib/workflow'
 import { cn } from '#/lib/utils'
 import { PendingFiles, useFileDrop } from '#/components/PendingFiles'
 import { ResumeCard, useTicketResume } from '#/components/ResumeCard'
@@ -320,8 +319,9 @@ function TicketPage() {
   const anchoredPost = anchorId(anchor?.holder ?? anchor?.target, 'post')
   const foldedFor = useRef<string | null>(null)
   // The page's own breadcrumbs: the floating header shows them while these are scrolled out of view.
-  const crumbs = useRef<HTMLElement>(null)
-  const crumbsAway = useCrumbsAway(crumbs, t !== undefined)
+  // A state, not a ref: after the skeleton the page draws a new nav, and the observer must watch that one.
+  const [crumbs, setCrumbs] = useState<HTMLElement | null>(null)
+  const crumbsAway = useCrumbsAway(crumbs, t !== undefined, ticketId)
   useEffect(() => {
     if (!drawn || !anchor || anchoredPost === null || laneFeed || foldedFor.current === anchor.hash) return
     if (t.lanes.length && !t.updates.some((u) => u.id === anchoredPost)) {
@@ -431,7 +431,7 @@ function TicketPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Breadcrumbs ref={crumbs} projectId={id} t={t} filter={filter} />
+      <Breadcrumbs ref={setCrumbs} projectId={id} t={t} filter={filter} />
 
       {/* The header stays in view once scrolled up to the top bar (h-12 and its border), with the
             page scrolling under it: opaque, above the feed's positioned bits, below the top bar.
@@ -666,12 +666,17 @@ function Breadcrumbs({
  * Whether the page's own breadcrumbs (`page`) are scrolled out of view, up under the top bar: the floating
  * header then shows them, and only then, so they are never on screen twice. The header's stuck offset is the
  * top bar's height, which is where the page's breadcrumbs go out of sight. `drawn`: the page has its
- * breadcrumbs and header.
+ * breadcrumbs and header. `ticketId`: a new ticket starts out not scrolled away, whatever the last one was.
  */
-function useCrumbsAway(page: RefObject<HTMLElement | null>, drawn: boolean) {
+function useCrumbsAway(crumbs: HTMLElement | null, drawn: boolean, ticketId: string) {
   const [away, setAway] = useState(false)
+  const [shownFor, setShownFor] = useState(ticketId)
+  if (shownFor !== ticketId) {
+    setShownFor(ticketId)
+    setAway(false)
+  }
   useEffect(() => {
-    const crumbs = page.current
+    // The header is read here, not when the hook renders: a detached nav has no header beside it.
     const header = crumbs?.parentElement?.querySelector('header')
     if (!drawn || !crumbs || !header) return
     let seen: IntersectionObserver | undefined
@@ -690,7 +695,7 @@ function useCrumbsAway(page: RefObject<HTMLElement | null>, drawn: boolean) {
       window.removeEventListener('resize', watch)
       seen?.disconnect()
     }
-  }, [page, drawn])
+  }, [crumbs, drawn, ticketId])
   return away
 }
 
@@ -1325,7 +1330,8 @@ function Details({
   const { data: project } = useProject(t.projectId)
   const repos = project?.repos ?? []
   const repoId = String(t.repoId ?? repos[0]?.id ?? '')
-  const projectPreset = project?.workflowPreset ?? DEFAULT_WORKFLOW_PRESET
+  const workflows = useWorkflowChoices(t.projectId)
+  const workflowPick = workflows.pickOf(t.workflowPreset)
   const [branch, setBranch] = useState(t.branch)
   const [baseBranch, setBaseBranch] = useState(t.baseBranch)
   // A branch typed by hand (when the repo's branches cannot be listed) saves once typing stops.
@@ -1425,19 +1431,24 @@ function Details({
           </Label>
           <WorkflowSelect
             id="workflow"
+            projectId={t.projectId}
             value={t.workflowPreset}
-            projectPreset={projectPreset}
             onChange={(preset) => onSave({ workflowPreset: preset })}
             className="w-full"
           />
-          <p className="text-xs text-muted-foreground" data-workflow-line>
-            {t.workflowPreset
-              ? tr('ticketPage.workflowOwn', { workflow: workflowPreset(t.workflowPreset).label })
-              : tr('ticketPage.workflowProject', { workflow: workflowPreset(projectPreset).label })}{' '}
+          <p className="text-xs text-muted-foreground wrap-anywhere" data-workflow-line>
+            {workflowPick.kind === 'own'
+              ? tr('ticketPage.workflowOwn', { workflow: workflowPick.label })
+              : workflowPick.kind === 'deleted'
+                ? tr('ticketPage.workflowDeleted', { workflow: workflows.activeLabel })
+                : tr('ticketPage.workflowProject', { workflow: workflows.activeLabel })}{' '}
             <Link
               to="/projects/$id/workflow"
               params={{ id: String(t.projectId) }}
-              search={{ preset: t.workflowPreset ?? projectPreset, complexity: t.complexity }}
+              search={{
+                preset: workflowPick.kind === 'own' ? t.workflowPreset! : workflows.active,
+                complexity: t.complexity,
+              }}
               className="underline underline-offset-2 hover:text-foreground"
             >
               {tr('ticketPage.workflowSteps')}

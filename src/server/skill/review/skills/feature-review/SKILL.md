@@ -94,7 +94,7 @@ Parse `$ARGUMENTS` as space-separated tokens:
 | `repoId=<id>` | the repo id the test slot folders are named with (`tests-<id>-1` … `-N`, `tests-<id>-full`), passed to every phase; the env phase writes the exact folders into `00-env.md` | none |
 | `post` | post the report as a PR comment when the target is a PR | off |
 | `effort=<low\|medium\|high>` | the thinking effort of every phase agent, passed as the Agent tool's `effort`; a board cycle's ticket agent passes the effort its workflow's review step names (`auto` means `low` for a low ticket, `medium` for mid and high, `high` for max) | the session's |
-| `round=<n>` | the review round this run is: every phase span (`start_span` / `end_span` with `agent` = the phase's agent name, e.g. `spec`, `env`, `verify`, `hunt-1`, `hunt-2`, `hunt-3`, `hunt-security`, `reviewer`, `refute`, `merge`, and `round`; the board counts any `hunt-<name>` or `reviewer` as a hunt) and every phase's run report (`write_run_report` with `round`) carry it, because the board counts a phase only when its span or report carries the round | `1` when a board ticket is given and no round is |
+| `round=<n>` | the review round this run is: every phase span (`start_span` / `end_span` with `agent` = the phase's agent name, e.g. `spec`, `env`, `verify`, `hunt-1`, `hunt-2`, `hunt-3`, `hunt-security`, `reviewer`, `refute`, `merge`, and `round`; the board counts any `hunt-<name>` or `reviewer` as a hunt) and every phase's run report (`write_run_report` with `round`) carry it, because the board counts a phase only when its span or report carries the round; the board's span round is 1 to 20, so a round past 20 passes 20 to its spans | `1` when a board ticket is given and no round is |
 | `ticket=<id>` | the board ticket this change belongs to: turns on **On the board** below | found from the PR's `ticket` in `list_prs` when the board is connected |
 | `agent=<prefix>` | only when the caller runs this review more than once for the same round (a workflow's two reviews of a round): the name every phase agent's span and report of this run starts with, so the runs stay apart (`<prefix>/<phase agent name>`); the last segment still names the phase. The prefix's last segment (`AGENT_TAG`, e.g. `review-second` for `<name>/review-second`) also goes into this run's `SLUG` (Setup), so each run has its own `WORKDIR`, claim, worktree and ledger line | none |
 
@@ -180,7 +180,8 @@ dirty fails its phase, its probe or patch files are named under *Unverified*, an
 file that a server the reviewer started rewrites (the dev server rewrites `src/routeTree.gen.ts` on start) is
 restored by the reviewer after it stops that server, with `git -C WORKTREE checkout -- <file>`, and the report
 names it; the check then sees only what the reviewer itself changed. Starting a server is the reviewer's own call, only when reproducing
-a finding needs one: it starts it itself on a free port, from the worktree, calls only that port, and
+a finding needs one or, in round 1 of a UI change with the browser flag `yes`, to run the browser probes
+on the changed pages: it starts it itself on a free port, from the worktree, calls only that port, and
 stops it by the PID it recorded before it returns (this replaces the hunt agent's rule that it never
 starts a server, for this plan only). Its candidates (`03-candidates.md`) are the findings: `confirmed`
 only when it reproduced one by execution, else `plausible`. The report is `review.md` in the same
@@ -207,12 +208,12 @@ checks each read `not run: single-reviewer plan`.
    Teardown step 2 does, then delete `LEFTOVER.md`; still locked, stop with the error
    "git lock on MAIN: <path>". If the claim
    is live, or `git -C MAIN worktree list` already registers `WORKTREE`, stop with the
-   error "review of <target> already in flight (see WORKDIR/CLAIM.md)" and do nothing else. Otherwise remove and recreate `WORKDIR`
-   (in a round after the first, copy `WORKDIR/01-spec.md` aside first and put it back into the new
-   `WORKDIR`: round 1's spec, with the criteria appended since, is the spec of every later round;
-   and first note from the old `WORKDIR/02-verification.md` every criterion whose result is not
-   `PASS`, for the spec's **Not yet passed** list, Phase 1)
-   and write `WORKDIR/CLAIM.md` with the target, the start time, and the session or
+   error "review of <target> already in flight (see WORKDIR/CLAIM.md)" and do nothing else. Otherwise remove and recreate `WORKDIR`,
+   keeping only its `probes/` folder (the hunt's kept probe scripts, rerun in the next round; in a round
+   after the first, copy `WORKDIR/01-spec.md` aside first and put it back into the new `WORKDIR`: round 1's
+   spec, with the criteria appended since, is the spec of every later round; and first note from the old
+   `WORKDIR/02-verification.md` every criterion whose result is not `PASS`, for the spec's **Not yet
+   passed** list, Phase 1), and write `WORKDIR/CLAIM.md` with the target, the start time, and the session or
    runner identity. Teardown deletes the claim file last.
 2. Resolve the **commit under review** and the **base**. Run every `git fetch` here and
    in the agents with `GIT_TERMINAL_PROMPT=0` and a timeout of about two minutes: an
@@ -325,14 +326,9 @@ the output path `01-spec.md`. It writes what it establishes — the changed file
 their direct callers, the decisions and their answers, and the runbook — back into
 `00-context.md`, so it is the pack the later phases read. Wait for it.
 
-Read `01-spec.md`. If its **Open questions** section contains a question whose answer
-changes what counts as *correct* (not merely nice to know), that question is decisive. In an
-interactive session, ask the user that one question with AskUserQuestion, offering the
-interpretations as options. An unattended run (the runner, a todo-review run, or any run with
-no human to ask) never asks in the chat: it continues with the assumption the spec states, and
-step 3 puts the question on the ticket's card for the human. If the question is not decisive,
-or the user is not available, continue with the assumption the spec states. Do not ask about
-anything else.
+Read `01-spec.md`. Its **Readings I chose** section lists the readings the spec took where the human's
+words allow two. A review never asks: in every session, interactive or not, it continues with the
+reading the spec states, and step 3 records it for the summary. Do not ask about anything.
 
 ## Strategy by kind
 
@@ -356,7 +352,10 @@ range, the browser flag, `FRONTEND` if given, the build record's path when `buil
 the `slots=` directory when it was given, the repo id (`repoId`) the slot folders are named with,
 the services the strategy table allows, and the output path
 `00-env.md`, with this rule: start only what the criteria's methods need: no app server when no
-criterion uses `run+http` or `browser`, no frontend when none uses `browser`. Wait for it. It
+criterion uses `run+http` or `browser`, no frontend when none uses `browser`, except in round 1
+(`ROUND` 1) when the spec's Classification has `ui` and the browser flag is `yes`: then it also
+starts the app (and the frontend when `FRONTEND` is given), so `00-env.md` lists a base URL for the
+hunts' browser probes. Wait for it. It
 installs or reuses dependencies inside the worktree (a prepared `node_modules` copied by hardlink
 with `cp -al` into a real directory, never a symlink or a junction), proves imports resolve to
 the worktree,
@@ -556,7 +555,8 @@ without spawning the agent.
      proof that the filter ran.
    - *Unverified* lists every criterion that could not be executed, with the reason
      from `00-env.md` or the verify agent.
-   - *Open questions* comes from the spec plus every `DEPENDS ON INTENT` verdict.
+   - *Readings I chose* comes from the spec's **Readings I chose** section plus every `DEPENDS ON INTENT`
+     verdict: each reading taken, the other reading, and the line it touched.
    - *Base compatibility* is the `05-merge.md` content, verbatim; when no merge agent ran because
      the base was unchanged, it is the `NO ISSUE (base unchanged)` file Phase 3b wrote.
    - Optional notes from the hunt are **not** included. Mention their count and file
@@ -640,25 +640,18 @@ plan first, then the result with its proofs.
    to Main (no summary, no new top-level post for the human), and the ticket's summary is the
    job of whoever hands the ticket off. Every phase agent also fills in its run report with
    `write_run_report` before it hands back: one report per run, from its own template,
-   `run-reports/<agent>.md` in this skill's bundle. Put that in its brief. Each phase agent's span
+   `run-reports/<agent>.md` in the review bundle, beside `agents/` and `skills/` where they are
+   installed (`~/.claude/run-reports/<agent>.md` by default; not inside this skill's folder). Put
+   that full path in its brief. Each phase agent's span
    (`start_span`, with the phase's agent name and `round`) and its report carry `ROUND`: the board
    counts a phase only when its span or report carries the round and the last segment of its agent
    name names the phase. When a phase agent cannot reach the board tools, the orchestrator of the
    review records the span with the phase agent's name and the round.
-3. **Decisive open questions** from the spec go to the human with `ask_decision` on the ticket (the
-   interpretations as options, the spec's assumption marked recommended). If Phase 1 already asked
-   the human this question in the chat, step 3 never asks it again, whatever the human did. If they
-   answered with one of the options, this session records that answer on the card with
-   `answer_decision`, with the option they picked and their words as they gave them. If they did not
-   answer, or their answer matches none of the options, the card stays open for the human on the
-   board. Only when Phase 1 did not ask the question, and the session is interactive, ask the human
-   in the chat with AskUserQuestion, with the same options, and record their answer on the card the
-   same way. The AskUserQuestion step applies only in an interactive session. An unattended run (the
-   runner, a todo-review run, or any run with no human to ask) never asks in the chat and never
-   relays a decision: it leaves the card open for the human. A phase never answers a decision
-   (`answer_decision`), not even one you run inline. Finish the read-only phases with the
-   assumption, marked unconfirmed in the report; the card stays open, and the caller (a ticket
-   agent) blocks its ticket and ends its work on it rather than building on that guess.
+3. **Readings and decisions are not raised here.** The review never asks the human in the chat, never
+   posts a decision card (`ask_decision`) and never answers one (`answer_decision`). The two-readings
+   points and undecided product choices are the spec step's to ask, before the build. A reading a
+   phase or this review had to take is recorded in the summary under **Readings I chose**: the reading
+   taken and the other reading. A round that confirms bugs is fixed and re-reviewed whatever the count; a clean round ends the cycle (the workflow's end rule). Finish the read-only phases with that reading; the result goes on.
 4. **The result** goes to the board. For a PR: `post_review_result` (the verdict, `summary.md` as
    `summaryMd`, the commit SHA, the three checks and the counts, `repoId` when the project has
    several repos), which also posts the summary on the PR's ticket. For a branch with no PR yet: a `post_update` on the ticket with the verdict line
@@ -680,11 +673,9 @@ plan first, then the result with its proofs.
    goes back to the builder with the intent check's lines as the brief, then the gate, then ONE more
    review round of the ticket's workflow, always a full round, never a delta round (numbering continues from the last round; a ticket whose
    workflow lists no review has only the gate), then the intent check again. A `does not match` is
-   outside the complexity's round budget. After the SECOND `does not match` on one ticket, the ticket
-   agent asks the human with `ask_decision` (keep going, ship as is, drop), with the intent check's
-   lines and the human's words on the card. Earlier than that the human is asked only when two
-   readings of their words are both plausible and give visibly different results, with both readings
-   on the card (`ask_decision`).
+   outside the complexity's round budget. The loop repeats until the check says `matches`, with no card
+   and no cap. A two-readings point the build took, recorded under **Readings I chose**, is accepted by
+   the check; the ticket agent never asks and never posts a card at this step.
 
 6. **The round's records**, which the board's check of the review phases (`missingReviewPhases`)
    reads, written with the calls you already make, as yourself: `agent` left out (or your own name,
@@ -702,9 +693,9 @@ plan first, then the result with its proofs.
 
 ## Delegation
 
-- Every phase brief carries the line "Never answer a decision (`answer_decision`): a question for
-  the human goes into your result, or onto the card with `ask_decision`." The session that talks to
-  the human answers the card, never a phase.
+- Every phase brief carries the line "Never ask the human and never post a decision card
+  (`ask_decision`); never answer one (`answer_decision`). A question or a reading you had to take goes
+  into your result as a reading taken." The session that talks to the human answers a card, never a phase.
 - Prefer delegation as written above. Phase agents run at one level below you, which
   is within the harness's nesting limit even when you are yourself a delegated agent.
 - If the Agent tool is not available to you, run each phase yourself in order, following

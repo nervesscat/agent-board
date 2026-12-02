@@ -10,6 +10,7 @@ export const TOOL_ROUTES: Record<string, string> = {
     'GET /api/projects, then match your origin (`githubRepo` owner/name), checkout path or folder against `repos[]` yourself',
   get_project: 'GET /api/projects/:id',
   get_workflow: 'GET /api/projects/:id/workflow/effective?ticketId=',
+  set_workflow_tags: 'PUT /api/projects/:id/workflow-tags `{tags}`',
   set_project_instructions: 'PUT /api/projects/:id/instructions `{instructions}`',
   set_tag_suggestions: 'PATCH /api/projects/:id `{tagSuggestions}`',
   set_resume_template: 'PUT /api/projects/:id/resume-template `{template}`',
@@ -30,6 +31,7 @@ export const TOOL_ROUTES: Record<string, string> = {
   post_review_result: 'POST /api/projects/:id/reviews/results',
   list_review_results: 'GET /api/projects/:id/reviews/results?pr=&sha=&repoId=',
   get_review_result: 'GET /api/reviews/results/:id',
+  set_finding_fixed: 'PATCH /api/projects/:id/reviews/results/:resultId/findings/:findingId `{fixedIn}`',
   write_run_report:
     'POST /api/projects/:id/run-reports `{ticketId, runId?, agent, round?, branch?, headSha?, briefedBy?, startedAt?, endedAt?, durationMs?, time?, difficulty?, unverified?, steps?, counts?, sections?} (no confidence: refused, unverified replaces it; the run’s round, its span’s, wins over round when it has one)`',
   get_run_report: 'GET /api/projects/:id/run-reports/:reportId',

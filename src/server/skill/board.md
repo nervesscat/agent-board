@@ -206,6 +206,7 @@ Lanes of a ticket you are working are yours to create (next section).
   card or an asking post), and you end your work; "only when nothing else can go on" is for a step
   that needs a human action that is not a question, which is tagged blocked on the task while work goes on.
 - A question can restart you. When the project has a resume command or a resume template (its Settings, Resume), the board runs it once the human answers the card or moves the ticket back to an active stage. A template is picked with `set_resume_template` (`template`: `claude-code`, `codex-exec` or `opencode-run`; `null` turns it off): it takes no command, and the model and effort are chosen for each run. The resumed run gets the project's instructions and is pointed at `get_workflow` for the ticket.
+- After you post a decision card, an agent that can stay alive waits with `wait_for_answer` on the card for up to 30 minutes (the default window); an answer inside the window continues the same run at once; with no answer it ends its turn cleanly with the ticket blocked, and, when the project has a resume command or a resume template, the board resumes it when the human answers.
 - Parallel work goes in lanes. When parts of the ticket run at once (subagents, worktrees, another
   agent), `create_ticket` for each part with `parentId` = the ticket, a short title, the part's
   brief as `body` ([Delegating](#delegating)), its own `branch`, `assignee` and `tasks`. Its repo
@@ -338,9 +339,10 @@ Lanes of a ticket you are working are yours to create (next section).
   gave them. Only that session does it, never a subagent, never with `as`, never unattended. A
   relay is refused on a card already decided, by the human or an earlier relay: the human changes
   it on the card. **Every question blocks:** right after you post one, a card or a post that asks
-  the human something, move the ticket with `update_ticket` → `status: blocked` and end your work;
-  never keep working past an open question on your own guess. An `ask_decision` card moves the ticket
-  to blocked by default, but a plain asking post does not: move it yourself. The requests that say they do not block (a `request_archive` card, or an `ask_decision` posted with `block: false`) are not questions you wait on: they keep the ticket where it is and work goes on, because nothing in the ticket's own work depends on the answer. Back to `in_progress`
+  the human something (a step with several cards posts them all first), move the ticket with `update_ticket` → `status: blocked` and end your work;
+  never keep working past an open question on your own guess. Review, its fix passes and the intent check
+  never post a question or a card: a call one of them has to make late is recorded under Readings I chose. An `ask_decision` card moves the ticket
+  to blocked by default, but a plain asking post does not: move it yourself. The requests that say they do not block (a `request_archive` card, an `ask_decision` posted with `block: false`, or the gate's early-look "Direction OK?" post on Main) are not questions you wait on: they keep the ticket where it is and work goes on, because nothing in the ticket's own work depends on the answer. Back to `in_progress`
   once it is answered; when an answer or a comment moves it back, you are relaunched briefed with it
   and reply under that post (plan first, then the result). A step that needs a human action which is
   not a question (a credential, a manual step) is the other case: tag that task blocked and go on.
@@ -514,8 +516,7 @@ last, the latest comment that sent the ticket back weighing most) and the result
 its screenshots or recordings, the diff at the current head), never the builder's plan, the spec, the review's findings or the options an agent put on a card. It
 returns one line per ask (`done as asked`, `done differently (how)` or `not done`, with its evidence)
 and a verdict, `matches` or `does not match`. `matches` hands off; `does not match` goes back to the
-builder with its lines as the brief, then the gate, then one more review round of the project's workflow (the numbering continues), then the intent check again. A `does not match` is outside the workflow's round budget unless the workflow says it counts as a round; after the second one on a ticket the ticket agent stops and asks the human (`ask_decision`: keep going, ship as is, drop) with the intent check's lines and the human's words on the card. It never asks the human earlier: the human is asked (`ask_decision`, both readings on the card) only
-when two readings of their words are both plausible and give visibly different results.
+builder with its lines as the brief, then the gate, then one more review round of the project's workflow (the numbering continues), then the intent check again. A `does not match` is outside the workflow's round budget unless the workflow says it counts as a round; the loop repeats until the check matches, with no card and no cap. A two-readings point the build took is recorded under Readings I chose and accepted by this check; the check never asks and never posts a card.
 **When the workflow lists the intent step as skipped for the ticket** (a low ticket with the check turned off on the
 Workflow page; above low it is locked and always runs), no intent check is run and none is required before the
 hand-off or the push, and the summary says it was turned off on the Workflow page.
@@ -700,10 +701,7 @@ none), the project's instructions and the ticket, and name its span, run report 
 step's role, never by the Team agent's name. The review step names none: you run it through the
 /feature-review Skill in your own session, and its phases name their own Team agents. Rules that
 hold in every workflow: a fix pass by the **builder** takes the review's confirmed findings, each with
-the project's checks and a new review; a review that does not survive after the workflow's last round
-goes to a human decision; the checks return the build at most twice, and after the second return,
-when the checks still fail or a criterion still has no evidence, the human decides (keep going or
-drop); the build goes to hand-off only with evidence for every criterion; the **intent** agent runs at its workflow step's effort (`low` by default in every preset) before the hand-off. Max is for work built from scratch (a whole site or app, a new product or standalone service); a feature in an existing codebase is at most high, however difficult. The agents' thinking effort is each workflow
+the project's checks and a new review; a review round that does not survive goes back to the builder, and a round that confirms bugs is fixed and re-reviewed whatever the round count, until a clean round ends the cycle as the review step defines it (the review never asks); the checks return the build after each return, with no card and no cap, until the checks pass and every criterion has evidence; the build goes to hand-off only with evidence for every criterion; the **intent** agent runs at its workflow step's effort (`low` by default in every preset) before the hand-off. Max is for work built from scratch (a whole site or app, a new product or standalone service); a feature in an existing codebase is at most high, however difficult. The agents' thinking effort is each workflow
 step's effort, `auto` unless the human set one: `low` for a low ticket, `medium` for mid and high,
 `high` for max; the orchestrator passes it as the Agent tool's `effort` on every agent it starts for the ticket (the ticket agent, the
 spec agent, the builder and the review's phase agents; the intent agent too, at the effort its own step gives, `low` by default in every preset). `/todo-review` is that
@@ -728,8 +726,7 @@ Without those skills, or for one ticket, orchestrate by hand:
    its evidence in `files`: it goes to the Agents tab); when it changes where the ticket stands for
    the human (a review round's verdict, the PR, the preview), rewrite the summary; tick the tasks
    it finished; go where its notes say next.
-3. A call that is the human's (two valid behaviours, a finding that keeps coming back, ship as is
-   or not) → `ask_decision`. In a session with the human, ask them in the chat as well, with the
+3. A call that is the human's (at the spec step, a two-readings point with visibly different results or an undecided product choice; at the build, a product choice uncovered while building, and on a ticket with no spec step its two-readings points before any code) → `ask_decision`. Review, its fix passes and the intent check never post one. In a session with the human, ask them in the chat as well, with the
    card's options (AskUserQuestion in Claude Code, or the client's equivalent); once they answer
    there, `answer_decision` records it on the card with their words, and work on something else
    until then. An unattended run has no human to ask: it leaves the card open and skips the
@@ -762,6 +759,53 @@ allow it:
 4. **Merge the PR**, then **move the ticket to the project's first done stage** (the first stage of kind
    done in `get_project`: Release when the project has one, where a merged ticket waits for a release;
    Done in the default layout) and post on the ticket, naming the PR and the merge commit.
+
+### Approved as one batch
+
+Several Approved PRs can land together behind one CI run on the combined tree, instead of one merge at a
+time, when the repo has `scripts/merge-batch.mjs` (its header says how it runs). The batch is a merge train:
+the approved branches are merged in order into a branch made from the base, the train goes up as one pull
+request into the base, its three checks run once on the combined tree, and landing that pull request lands
+the batch. A merge train needs no repository setting and no change to the workflows, and it works under the
+branch rule the repo already has (checks green, up to date with the base).
+
+The order is the `needs` of each ticket first (a PR whose ticket needs another merged PR of the batch comes
+after it), then the approved column's order, top first. A ticket whose needed work is neither merged nor in
+the batch stays in Approved and is left out. The orchestrator:
+
+1. Writes the batch file: one entry per ticket's PR in that order, with `pr`, `branch` and `needs` (the PR
+   numbers of the batch it needs first).
+2. Runs `node scripts/merge-batch.mjs <batch file> --push` from any worktree of the repo, never by switching
+   the main checkout's branch. The script builds the train from the base's current head and pushes it as
+   `merge-train/prs-<numbers>-<base head>`, so a train built on a new base has a new name. It never pushes
+   the base or a branch outside `merge-train/`.
+3. Opens one pull request from the train branch into the base, waits for its three checks green on the head,
+   and merges that pull request. The batch's pull request is the one the orchestrator opens and merges for the batch
+   under the Approved go-ahead of its tickets: no ticket owns it, and the train branch is never a ticket's branch.
+   GitHub may leave the batch's own pull requests open, although their commits are
+   in the base now: the ticket then says so, naming the train pull request, and the human closes them. The board
+   never closes a pull request.
+4. Moves each ticket of the batch to the project's first done stage and posts on it, naming the train pull
+   request and the merge commit.
+
+When the base moves while the train is open, the train is behind: run the script again. It builds from the
+base's new head and pushes under a new name, so the old train branch is left alone (the human removes it once the batch lands),
+and the checks run on the new train's head. Then merge that pull request. The script never replaces a train:
+a name already on the remote is refused (exit code 2), so running the same batch again on the same base means
+the human deletes that train branch first, or the batch is given another name with `--train`.
+
+When the train's checks fail, read the failure first; a clear one-off flake gets one re-run. Otherwise bisect by dropping the newest entry
+(the last in the batch's order): run the script without it, push, and check the new head. Keep dropping until the checks are green. The dropped ticket stays in Approved, with the failing
+check named on it. When the script itself refuses a batch, the same rule applies to the entry it names: a
+PR that conflicts with the train built so far (exit code 3) is taken out and says on its ticket that it must
+be rebased on the base. Exit code 1 is not a refusal of the batch: git or the environment failed, so the message
+is read and the batch is not bisected. A batch whose migrations do not check (exit code 4) drops the entry the script names,
+the newest one that touches the migrations folder. A batch that removes the migrations folder is named the same way. When the script names no entry, the base itself fails the check and the batch adds no failure of its own:
+no entry of the batch can be dropped, so the batch stops and the ticket says so for the human.
+
+Migrations are not renumbered by the script. Two PRs that add a migration with the same number conflict in the
+journal or fail the migration check, and the newer one waits for the next batch, after its branch takes the next
+free number on the base. Once migration names are collision-free, this rule is unnecessary.
 
 When something keeps it from merging (red checks, a conflict that needs a product call), say exactly
 what on the ticket, and leave it in Approved. It does not merge around it, and it does not ask whether

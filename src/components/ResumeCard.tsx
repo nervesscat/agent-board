@@ -23,7 +23,12 @@ const STATE = {
   succeeded: { label: 'resumeCard.state.succeeded', className: 'bg-muted text-muted-foreground' },
   failed: { label: 'resumeCard.state.failed', className: 'bg-destructive/10 text-destructive' },
   skipped: { label: 'resumeCard.state.skipped', className: 'bg-muted text-muted-foreground' },
+  // Its session was read when the card was posted and is saved for the answer (the wording of the open card's line).
+  stopped: { label: 'resumeCard.pendingStopped', className: 'bg-muted text-muted-foreground' },
 } as const satisfies Record<TicketResumeRow['state'], { label: string; className: string }>
+
+/** The rows that resumed: a session line says what they resumed. A settled skipped row keeps its session but did not resume. */
+const RESUMED: TicketResumeRow['state'][] = ['queued', 'running', 'succeeded', 'failed']
 
 export function useTicketResume(t: TicketFull | undefined) {
   const { data, refetch } = useQuery({
@@ -59,6 +64,11 @@ export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => voi
   const running = row?.state === 'running' || row?.state === 'queued'
   const state = row ? STATE[row.state] : null
   const template = row?.template ? templates?.find((x) => x.id === row.template) : undefined
+  // The resumed session is said on its own line; the reason then only adds what the run's end found.
+  const startNote = row?.reason && row.reason !== `resumed session ${row.session}` ? row.reason : ''
+  // A stopped row says its reason only when it started fresh: with a session, its label names the session.
+  const showStart =
+    row?.state === 'running' || row?.state === 'succeeded' || (row?.state === 'stopped' && !row.session)
   return (
     <section className="rounded-lg border p-3" aria-label={tr('resumeCard.title')}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -76,12 +86,24 @@ export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => voi
           </Button>
         )}
       </div>
+      {data.pending?.state === 'waiting' && (
+        <p className="mb-2 text-xs text-muted-foreground">
+          {tr('resumeCard.pendingWaiting', { time: stamp(data.pending.until) })}
+        </p>
+      )}
+      {data.pending?.state === 'stopped' && (
+        <p className="mb-2 text-xs text-muted-foreground">
+          {tr('resumeCard.pendingStopped', { id: data.pending.session })}
+        </p>
+      )}
       {!row && <p className="text-xs text-muted-foreground">{tr('resumeCard.empty')}</p>}
       {row && state && (
         <div className="space-y-2 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             <span className={`rounded-full px-2 py-0.5 font-medium ${state.className}`}>
-              {tr(state.label)}
+              {tr(row.state === 'stopped' && !row.session ? 'resumeCard.state.fresh' : state.label, {
+                id: row.session,
+              })}
             </span>
             {row.command && <span className="font-mono">{row.command}</span>}
             <Tip content={stamp(row.startedAt ?? row.createdAt)}>
@@ -98,6 +120,9 @@ export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => voi
               {template && !template.effortPassed && ` · ${tr('resumeCard.noEffort')}`}
             </p>
           )}
+          {row.session && RESUMED.includes(row.state) && (
+            <p className="text-muted-foreground">{tr('resumeCard.session', { id: row.session })}</p>
+          )}
           {row.state === 'skipped' && (
             <p className="text-muted-foreground [overflow-wrap:anywhere]">
               {row.reason}
@@ -109,8 +134,8 @@ export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => voi
               {tr('resumeCard.failed', { reason: row.reason })}
             </p>
           )}
-          {row.state === 'succeeded' && row.reason && (
-            <p className="text-muted-foreground [overflow-wrap:anywhere]">{row.reason}</p>
+          {showStart && startNote && (
+            <p className="text-muted-foreground [overflow-wrap:anywhere]">{startNote}</p>
           )}
           {row.tail.length > 0 && (
             <pre

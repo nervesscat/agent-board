@@ -482,3 +482,123 @@ describe('what agents are told', () => {
     }
   })
 })
+
+// A span reads as open only on a live ticket: in an active stage with a live lease (the timeline closes
+// the open spans of any other at its last signal). So the ticket is claimed and heartbeats first.
+const liveTicket = async () => {
+  const t = newTicket()
+  features.updateTicket(t.id, { status: 'in_progress' }, 'enrique')
+  const work = await import('./workTimeline')
+  work.heartbeat(projectId, t.id, { agent: 'claude' }, 'claude')
+  return t
+}
+
+describe('a decision card posted while a review is open', () => {
+  it('is created and blocks as usual, with a warning naming the review span', async () => {
+    const t = await liveTicket()
+    const work = await import('./workTimeline')
+    work.startSpan(projectId, t.id, { phase: 'review', round: 1 }, 'claude')
+    const res = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
+      body: 'Which way?',
+      options: [{ label: 'a' }, { label: 'b' }],
+    })
+    expect(res.status).toBe(201)
+    expect(res.body.warning).toContain('review')
+    expect(features.getTicket(t.id).status).toBe('blocked')
+  })
+
+  it('a review round span of any phase name counts as an open review', async () => {
+    const t = await liveTicket()
+    const work = await import('./workTimeline')
+    work.startSpan(projectId, t.id, { phase: 'verify', round: 1 }, 'reviewer')
+    const res = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
+      body: 'Which way?',
+      options: [{ label: 'a' }, { label: 'b' }],
+    })
+    expect(res.status).toBe(201)
+    expect(res.body.warning).toContain('review')
+  })
+
+  it('a phase name is matched case-insensitively: a Hunt span with a round is a review', async () => {
+    const t = await liveTicket()
+    const work = await import('./workTimeline')
+    work.startSpan(projectId, t.id, { phase: 'Hunt', round: 1 }, 'reviewer')
+    const res = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
+      body: 'Which way?',
+      options: [{ label: 'a' }, { label: 'b' }],
+    })
+    expect(res.status).toBe(201)
+    expect(res.body.warning).toContain('review')
+  })
+
+  it('a build span with a round is not a review, so the card has no warning', async () => {
+    const t = await liveTicket()
+    const work = await import('./workTimeline')
+    work.startSpan(projectId, t.id, { phase: 'build', round: 2 }, 'builder')
+    const res = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
+      body: 'Which way?',
+      options: [{ label: 'a' }, { label: 'b' }],
+    })
+    expect(res.status).toBe(201)
+    expect(res.body.warning).toBeUndefined()
+  })
+
+  it('a second card in the same review still carries the warning after the first card blocked the ticket', async () => {
+    const t = await liveTicket()
+    const work = await import('./workTimeline')
+    work.startSpan(projectId, t.id, { phase: 'review', round: 1 }, 'claude')
+    const first = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
+      body: 'Which way?',
+      options: [{ label: 'a' }, { label: 'b' }],
+    })
+    expect(first.body.warning).toContain('review')
+    expect(first.body.warning).toContain('has not ended')
+    expect(
+      features.getTicketFull(t.id).updates.some((u) => u.tab === 'main' && u.body.includes('has not ended')),
+    ).toBe(true)
+    expect(features.getTicket(t.id).status).toBe('blocked')
+    const second = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
+      body: 'And this?',
+      options: [{ label: 'a' }, { label: 'b' }],
+      block: false,
+    })
+    expect(second.status).toBe(201)
+    expect(second.body.warning).toContain('review')
+  })
+
+  it('a card posted with block: false during a review keeps the ticket where it is', async () => {
+    const t = await liveTicket()
+    const work = await import('./workTimeline')
+    work.startSpan(projectId, t.id, { phase: 'review', round: 1 }, 'claude')
+    const res = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
+      body: 'Which way?',
+      options: [{ label: 'a' }, { label: 'b' }],
+      block: false,
+    })
+    expect(res.status).toBe(201)
+    expect(res.body.warning).toContain('unless block is false')
+    expect(features.getTicket(t.id).status).not.toBe('blocked')
+  })
+
+  it('has no warning when no review span is open', async () => {
+    const t = newTicket()
+    const res = await call('POST', `/api/tickets/${t.id}/decisions`, AGENT, {
+      body: 'Which way?',
+      options: [{ label: 'a' }, { label: 'b' }],
+    })
+    expect(res.status).toBe(201)
+    expect(res.body.warning).toBeUndefined()
+  })
+
+  it('the MCP tool result carries the same warning', async () => {
+    const t = await liveTicket()
+    const work = await import('./workTimeline')
+    work.startSpan(projectId, t.id, { phase: 'review', round: 1 }, 'claude')
+    const card = await tool('ask_decision', {
+      ticketId: t.id,
+      body: 'Which way?',
+      options: [{ label: 'a' }, { label: 'b' }],
+    })
+    expect(card.warning).toContain('review')
+  })
+})

@@ -30,7 +30,7 @@ import {
 } from '#/lib/constants'
 import type { AnnotationDoc } from '#/lib/annotations'
 import type { SavedLayout } from '#/lib/layout'
-import type { ProjectTweaks, WorkflowPresetId } from '#/lib/workflow'
+import type { CustomWorkflow, ProjectTweaks, WorkflowTags } from '#/lib/workflow'
 import type { Kind } from '#/lib/kinds'
 import type { RunReportDurationSource, RunReportStep, RunReportTime } from '#/lib/runReports'
 import type { RunType } from '#/lib/runs'
@@ -62,6 +62,10 @@ export const projects = sqliteTable('projects', {
   // How many minutes an active ticket may go without a work event before it reads as stalled, 1 to 1440.
   // The migration adds that range as a column CHECK: a table CHECK would have drizzle rebuild projects.
   stallMinutes: integer('stall_minutes').notNull().default(30),
+  // How many days a ticket may sit in a review stage, or in To do, before Needs you lists it as waiting long
+  // 1 to 365. Bug- and Security-tagged To do tickets are listed after a day whatever this is.
+  // The migration adds that range as a column CHECK, as for stallMinutes.
+  waitingLongDays: integer('waiting_long_days').notNull().default(3),
   // Which of the project's menu pages, Overview cards and ticket sections show, and where. Null is
   // the defaults; what is handed out is that merged with the elements there are now (`mergeLayout`).
   layout: text('layout', { mode: 'json' }).$type<SavedLayout>(),
@@ -73,8 +77,14 @@ export const projects = sqliteTable('projects', {
   kinds: text('kinds', { mode: 'json' }).$type<Kind[]>().notNull().default(['software']),
   // The workflow its tickets' agents follow (`#/lib/workflow`): the active preset, and what the human changed
   // in each preset (order, switches, efforts, the Team agent of each node, review rounds). Null is no change.
-  workflowPreset: text('workflow_preset').$type<WorkflowPresetId>().notNull().default('standard'),
+  // The id is a preset's or one of the project's own workflows (`workflowCustom`): one that is gone reads as Standard.
+  workflowPreset: text('workflow_preset').$type<string>().notNull().default('standard'),
   workflowTweaks: text('workflow_tweaks', { mode: 'json' }).$type<ProjectTweaks>(),
+  // The project's own workflows: copies of a preset that are changed on their own (`#/lib/workflow`). Null is none.
+  workflowCustom: text('workflow_custom', { mode: 'json' }).$type<CustomWorkflow[]>(),
+  // The tag map (`#/lib/workflow`): a ticket with no workflow of its own follows the one its first matching tag maps to.
+  // Set by agents through `set_workflow_tags`. Null is none.
+  workflowTags: text('workflow_tags', { mode: 'json' }).$type<WorkflowTags>(),
   // The command the board runs, on its own machine, to continue a ticket's work once the human answers a
   // decision card or moves it back to an active stage (src/server/resume.ts). '' is off. Only the
   // signed-in human writes it.
@@ -287,9 +297,10 @@ export const tickets = sqliteTable(
     // How much review the ticket gets: low none, mid one round, high three, max up to ten
     // (COMPLEXITIES).
     complexity: text().$type<Complexity>().notNull().default(DEFAULT_COMPLEXITY),
-    // The preset of the workflow this ticket follows instead of its project's; null follows the project's.
-    // Checked in code (`#/lib/workflow`), not by a column CHECK: a table CHECK would have drizzle rebuild tickets.
-    workflowPreset: text('workflow_preset').$type<WorkflowPresetId>(),
+    // The workflow this ticket follows instead of its project's (a preset's id or one of the project's own
+    // workflows); null follows the project's. Checked in code (`#/lib/workflow`), not by a column CHECK: a
+    // table CHECK would have drizzle rebuild tickets. An id whose workflow was deleted follows the project's.
+    workflowPreset: text('workflow_preset').$type<string>(),
     assignee: text().notNull().default(''),
     branch: text().notNull().default(''),
     baseBranch: text('base_branch').notNull().default('main'),
@@ -622,10 +633,30 @@ export const reviewResults = sqliteTable(
     counts: text({ mode: 'json' }).$type<Record<string, number>>().notNull().default({}),
     summaryMd: text('summary_md').notNull().default(''),
     author: text().notNull(),
+    // The review round this result is (1, 2, ...; reviews.ts checks it) and the findings it recorded in
+    // that round; null and none for a result posted without them, as every row written before rounds.
+    round: integer(),
+    findings: text({ mode: 'json' })
+      .$type<ReviewFinding[]>()
+      .notNull()
+      .default(sql`'[]'`),
     createdAt: now(),
   },
   (t) => [index('review_results_pr').on(t.projectId, t.prNumber)],
 )
+
+/** A confirmed or plausible finding a review round recorded (refuted candidates are not stored). */
+export type ReviewFinding = {
+  id: string
+  title: string
+  severity: 'major' | 'medium' | 'minor'
+  verdict: 'confirmed' | 'plausible'
+  origin: 'original-build' | 'previous-fix' | 'pre-existing'
+  finder: 'hunt-a' | 'hunt-b' | 'verify'
+  round: number
+  // The SHA of the commit that fixed it, set later; null until then.
+  fixedIn: string | null
+}
 
 // One run report: how one execution of a subagent went — its identity, its measured time, the steps of its instructions it did and skipped, its ratings, and named prose sections
 // (src/server/runReports.ts). One row per run: a ticket with three rounds has three hunt reports, each
@@ -822,7 +853,10 @@ export const ticketResumes = sqliteTable(
     postId: integer('post_id').references(() => updates.id, { onDelete: 'set null' }),
     // What set it off: the human's answer, the human's stage move, or the Resume / Retry button.
     trigger: text().$type<'answer' | 'move' | 'retry'>().notNull(),
-    state: text().$type<'queued' | 'running' | 'succeeded' | 'failed' | 'skipped'>().notNull(),
+    // 'stopped': the agent's session was read when its decision card was posted and is saved for the answer (the
+    // row's session; '' when none was found, and its reason says why). The answer changes it to 'skipped' when it
+    // starts no resume.
+    state: text().$type<'queued' | 'running' | 'succeeded' | 'failed' | 'skipped' | 'stopped'>().notNull(),
     // The process, while it runs and after (the board that restarted looks it up by this).
     pid: integer(),
     // The process's start time as the OS reports it, to tell it from a later process that got the same pid
@@ -837,6 +871,8 @@ export const ticketResumes = sqliteTable(
     model: text().notNull().default(''),
     effort: text().notNull().default(''),
     choice: text().notNull().default(''),
+    // The agent session this run resumed (the CLI's own id), '' when it started fresh.
+    session: text().notNull().default(''),
     exitCode: integer('exit_code'),
     // Why it was skipped or failed, or what is unknown about how it ended.
     reason: text().notNull().default(''),
@@ -848,7 +884,10 @@ export const ticketResumes = sqliteTable(
   },
   (t) => [
     index('ticket_resumes_ticket').on(t.ticketId),
-    check('ticket_resumes_state', sql`${t.state} IN ('queued', 'running', 'succeeded', 'failed', 'skipped')`),
+    check(
+      'ticket_resumes_state',
+      sql`${t.state} IN ('queued', 'running', 'succeeded', 'failed', 'skipped', 'stopped')`,
+    ),
   ],
 )
 export type TicketResume = typeof ticketResumes.$inferSelect
