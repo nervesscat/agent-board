@@ -1795,4 +1795,22 @@ describe('resume templates: the session an answer continues', () => {
       reason: 'answered in chat',
     })
   })
+
+  it('a human card gets no saved session: an agent card does', async () => {
+    stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Human card')
+    recordSession(SESSION)
+    features.askDecision(
+      ticket.id,
+      { body: 'Who asked?', options: [{ label: 'SQLite' }, { label: 'Postgres' }] },
+      HUMAN,
+    )
+    expect(rowsOf(ticket.id).filter((r) => r.state === 'stopped')).toHaveLength(0)
+    ask(ticket.id, 'Which?')
+    expect(rowsOf(ticket.id).filter((r) => r.state === 'stopped')).toEqual([
+      expect.objectContaining({ session: SESSION }),
+    ])
+  })
 })

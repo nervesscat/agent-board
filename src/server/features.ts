@@ -2626,7 +2626,8 @@ function postDecision(
     .returning()
     .get()!
   // An agent's card saves the session its run is in now, while the CLI's record holds the question (resume.ts).
-  if (!row.archiveTickets && !row.repoRequest) captureSession(ticketId, row)
+  // A human's card has no agent run that asked it, so nothing is saved for it.
+  if (!row.archiveTickets && !row.repoRequest && !isHumanName(post.author)) captureSession(ticketId, row)
   const ticket = getTicket(ticketId)
   const stages = listStages(ticket.projectId)
   const blocked = firstOfKind(stages, 'blocked')
