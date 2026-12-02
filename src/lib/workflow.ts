@@ -246,7 +246,7 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
     label: 'Gate',
     what: "The ticket agent's own check before every review: the project's checks scoped to what changed, the whole diff read, and the added lines searched for what breaks the proof contract (skipped tests, lint or type ignores, branches on the test environment, mocks of the module under change).",
     handoff:
-      'A pass goes on with the head SHA and a note of what ran. A failure goes back to the builder with its output and uses up no review round; after a second return the builder is sent back again, with no card and no cap, until the checks pass.',
+      'A pass goes on with the head SHA and a note of what ran. A failure goes back to the builder with its output and uses up no review round; each return sends the builder back again, with no card and no cap, until the checks pass.',
     agent: 'you',
     lock: 'always',
     lockReason: 'Locked: no change moves on unchecked.',
@@ -1116,7 +1116,7 @@ function flowText(id: WorkflowStepId, flow: FlowState): { what?: string; handoff
         : {
             what: "The ticket agent's own check before the change goes on: the project's checks scoped to what changed, the whole diff read, and the added lines searched for what breaks the proof contract (skipped tests, lint or type ignores, branches on the test environment, mocks of the module under change).",
             handoff:
-              'A pass goes on with the head SHA and a note of what ran. A failure goes back to the builder with its output; after a second return the builder is sent back again, with no card and no cap, until the checks pass.',
+              'A pass goes on with the head SHA and a note of what ran. A failure goes back to the builder with its output; each return sends the builder back again, with no card and no cap, until the checks pass.',
           }
     case 'handoff':
       return flow.review && flow.preview
