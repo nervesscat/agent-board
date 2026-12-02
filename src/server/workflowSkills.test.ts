@@ -1543,9 +1543,7 @@ describe('questions are asked at the spec step only', () => {
     expect(flat(await workflowText('standard', 'mid'))).toContain(
       'except a product choice uncovered while building',
     )
-    expect(flat(await workflowText('standard', 'low'))).toContain(
-      'A fix pass never asks',
-    )
+    expect(flat(await workflowText('standard', 'low'))).toContain('A fix pass never asks')
   })
 
   it('a ticket with no spec step asks its two-readings points and product choices before it writes any code, and a later product choice on a card', async () => {
@@ -1556,9 +1554,7 @@ describe('questions are asked at the spec step only', () => {
     expect(flat(review('agents/todo-review-ticket.md'))).toContain('no spec step')
     expect(flat(read(skillDir, 'board.md'))).toContain('no spec step')
     expect(flat(await workflowText('standard', 'low'))).toContain('before it writes any code')
-    expect(flat(await workflowText('standard', 'low'))).toContain(
-      'A fix pass never asks',
-    )
+    expect(flat(await workflowText('standard', 'low'))).toContain('A fix pass never asks')
     const { DEFAULT_AGENTS } = await import('./defaultAgents')
     const builder = DEFAULT_AGENTS.find((a) => a.name === 'builder')!
     expect(flat(builder.instructions)).toContain('uncovered while building')
