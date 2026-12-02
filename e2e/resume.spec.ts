@@ -53,10 +53,19 @@ test.afterEach(() => {
   for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
 })
 
-/** A ticket held by the agent that asked a decision: the answer on its card is what resumes it. */
-async function askedTicket(api: Api, human: APIRequestContext, agent: APIRequestContext) {
+/**
+ * A ticket held by the agent that asked a decision: the answer on its card is what resumes it. `beforeCard` runs
+ * before the card is posted (the board reads the agent's session when the card is posted).
+ */
+async function askedTicket(
+  api: Api,
+  human: APIRequestContext,
+  agent: APIRequestContext,
+  beforeCard?: (ticketId: number) => Promise<void>,
+) {
   const t = await api.ticket({ title: 'Pick a storage', status: 'in_progress' })
   await ok(human.patch(`/api/tickets/${t.id}`, { data: { assignee: AGENT } }))
+  await beforeCard?.(t.id)
   await ok(
     agent.post(`/api/tickets/${t.id}/decisions`, {
       data: {
@@ -254,19 +263,20 @@ test("an answer resumes the stored Claude session: the stand-in claude gets --re
   test.skip(process.platform === 'win32', 'the stand-in claude is a POSIX script (playwright.config.ts)')
   const { home, claudeStubLog } = e2eEnv()
   await ok(human.put(`/api/projects/${project.id}/resume-template`, { data: { template: 'claude-code' } }))
-  const t = await askedTicket(api, human, agent)
   // The ticket's own worktree: the folder the run starts in, registered as the ticket's workspace.
   const worktree = tempDir()
-  await ok(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name: 'wt', path: worktree } }))
-  // The CLI's record of the agent's session for that folder, written after the question: its name is the id, and
-  // its first line says the same.
+  // The CLI's record of the agent's session for that folder, written before the question is posted: its name is the
+  // id, and its first line says the same. The board saves the id from it when the card is posted.
   const sessionId = randomUUID()
-  const recordDir = path.join(home, '.claude', 'projects', worktree.replace(/[^A-Za-z0-9]/g, '-'))
-  fs.mkdirSync(recordDir, { recursive: true })
-  fs.writeFileSync(
-    path.join(recordDir, `${sessionId}.jsonl`),
-    `${JSON.stringify({ type: 'user', sessionId })}\n`,
-  )
+  const t = await askedTicket(api, human, agent, async (ticketId) => {
+    await ok(human.post(`/api/tickets/${ticketId}/workspaces`, { data: { name: 'wt', path: worktree } }))
+    const recordDir = path.join(home, '.claude', 'projects', worktree.replace(/[^A-Za-z0-9]/g, '-'))
+    fs.mkdirSync(recordDir, { recursive: true })
+    fs.writeFileSync(
+      path.join(recordDir, `${sessionId}.jsonl`),
+      `${JSON.stringify({ type: 'user', sessionId })}\n`,
+    )
+  })
 
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   await decide(page)

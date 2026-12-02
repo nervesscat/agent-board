@@ -2996,7 +2996,8 @@
       "running": "En cours",
       "succeeded": "Terminée",
       "failed": "Échec",
-      "skipped": "Non démarrée"
+      "skipped": "Non démarrée",
+      "fresh": "Démarré à neuf"
     },
     "chosen": "modèle {{model}}, effort {{effort}}",
     "whyRun": "depuis l’exécution qui a posé la question",

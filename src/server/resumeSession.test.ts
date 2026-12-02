@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import Database from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { claudeProjectDir, lookupSession } from './resumeSession'
+import { claudeProjectDir, lookupSession, savedSessionAge } from './resumeSession'
 
 const FOLDER = '/home/someone/Projects/my.repo'
 const ID = '3f2b8c1e-9a4d-4e7b-8f10-2c5d6e7f8a9b'
@@ -895,5 +895,63 @@ describe('resume session: OpenCode', () => {
     db.close()
     expect(row.version).toBe('2.2.7')
     expect(lookupSession('opencode-run', ocOpts(SCRATCH, 0))).toMatchObject({ ok: true, id: REAL_ID })
+  })
+})
+
+describe('resume session: the saved id at answer time (its record age only, no lookup)', () => {
+  it('a saved id whose record is in the folder is found again, whatever the record now says', () => {
+    const now = Date.now()
+    writeClaudeRecord(ID, OTHER, new Date(now - 60_000))
+    expect(savedSessionAge('claude-code', ID, { ...opts(0, now) })).toEqual({
+      ok: true,
+      id: ID,
+      mtimeMs: now - 60_000,
+    })
+  })
+
+  it('the record of the id that is too old gives the age reason', () => {
+    const now = Date.now()
+    writeClaudeRecord(ID, ID, new Date(now - 11 * HOUR))
+    expect(savedSessionAge('claude-code', ID, opts(0, now))).toEqual({
+      ok: false,
+      why: 'older than 10 hours',
+    })
+  })
+
+  it('no record of the id in the folder gives no record, and a record of another id is not it', () => {
+    const now = Date.now()
+    writeClaudeRecord(OTHER, OTHER, new Date(now))
+    expect(savedSessionAge('claude-code', ID, opts(0, now))).toEqual({ ok: false, why: 'no record' })
+  })
+
+  it('an id that is not in the template form is refused before any file is looked at', () => {
+    const now = Date.now()
+    writeClaudeRecord('$(touch pwned)', '$(touch pwned)', new Date(now))
+    expect(savedSessionAge('claude-code', '$(touch pwned)', opts(0, now))).toEqual({
+      ok: false,
+      why: 'invalid id',
+    })
+  })
+
+  it('a Codex rollout named with the id under the sessions folder is found, and its age is checked', () => {
+    const now = Date.now()
+    const day = path.join(env.CODEX_HOME!, 'sessions', '2026', '11', '30')
+    fs.mkdirSync(day, { recursive: true })
+    const file = path.join(day, `rollout-2026-11-30T10-00-00-${ID}.jsonl`)
+    fs.writeFileSync(file, codexHead(FOLDER))
+    fs.utimesSync(file, new Date(now - 60_000), new Date(now - 60_000))
+    expect(savedSessionAge('codex-exec', ID, opts(0, now))).toEqual({
+      ok: true,
+      id: ID,
+      mtimeMs: now - 60_000,
+    })
+    expect(savedSessionAge('codex-exec', OTHER, opts(0, now))).toEqual({ ok: false, why: 'no record' })
+  })
+
+  it('OpenCode has no reader, so no saved id is ever resumed', () => {
+    expect(savedSessionAge('opencode-run', ID, opts(0))).toEqual({
+      ok: false,
+      why: "the board does not read OpenCode's session store yet",
+    })
   })
 })

@@ -2994,7 +2994,8 @@
       "running": "Läuft",
       "succeeded": "Beendet",
       "failed": "Fehlgeschlagen",
-      "skipped": "Nicht gestartet"
+      "skipped": "Nicht gestartet",
+      "fresh": "Neu gestartet"
     },
     "chosen": "Modell {{model}}, Aufwand {{effort}}",
     "whyRun": "aus dem Lauf, der gefragt hat",

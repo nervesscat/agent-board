@@ -3163,7 +3163,8 @@
       "running": "W toku",
       "succeeded": "Zakończone",
       "failed": "Nieudane",
-      "skipped": "Nie uruchomiono"
+      "skipped": "Nie uruchomiono",
+      "fresh": "Uruchomiono od nowa"
     },
     "chosen": "model {{model}}, wysiłek {{effort}}",
     "whyRun": "z przebiegu, który zapytał",

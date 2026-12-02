@@ -2,7 +2,7 @@ import { execFile, execFileSync, spawn as nodeSpawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { LEASE_TTL_MINUTES } from '#/lib/constants'
@@ -25,7 +25,7 @@ import { resolveTool } from './hostTools'
 import { HttpError, notFound } from './http'
 import { listRepos, ticketRepo } from './repos'
 import { worktreeEnv } from './runs'
-import { lookupSession } from './resumeSession'
+import { lookupSession, savedSessionAge } from './resumeSession'
 import { approvalPatch, firstOfKind, kindOf, listStages, movePatch, projectWorkStage } from './stages'
 import { BOARD_MOVE, noteStageMove } from './workTimeline'
 
@@ -276,15 +276,10 @@ function pendingOf(ticket: schema.Ticket, project: schema.Project): Pending {
   // A session is resumed only by a template run (a free-text command starts no session).
   const template = project.resumeCommand.trim() ? null : templateOf(project)
   if (ticketHasWaiter(ticket.id) || !template) return null
-  // Only the ticket's own worktree holds its session (see startResume). The lookup is the one an answer runs, with
-  // the same folder and the same `since`: the id shown is the id that answer resumes. The reading: one agent
-  // conversation per worktree (the repo's rule: never two builders on one branch), so a later record in that
-  // worktree is the same conversation's continuation or a stray run; when one appears, the next read shows it and
-  // the answer resumes it, as the two runs of the same lookup always agree at the same time.
-  const folder = worktreeOf(ticket)
-  if (!folder) return null
-  const found = lookupSession(template, { folder, since: Date.parse(card.createdAt), question: card.body })
-  return found.ok ? { state: 'stopped', session: found.id } : null
+  // The session was read once, when the card was posted (captureSession), and saved on its row: reading the record
+  // here would show a different id than the one the answer resumes.
+  const saved = capturedOf(card.id)
+  return saved?.state === 'stopped' && saved.session ? { state: 'stopped', session: saved.session } : null
 }
 
 /** The CLIs the presets name, and whether each is on this machine's PATH (the board's, as it started). */
@@ -560,6 +555,20 @@ function deliveredOf(postId: number) {
 }
 
 function skipped(s: Start, reason: string, quiet = false) {
+  // An answer that starts no resume: its card's saved session reads as answered, unless a resume of the card ran.
+  if (s.trigger === 'answer' && s.postId) {
+    const ran = db
+      .select({ id: schema.ticketResumes.id })
+      .from(schema.ticketResumes)
+      .where(
+        and(
+          eq(schema.ticketResumes.postId, s.postId),
+          inArray(schema.ticketResumes.state, ['queued', 'running', 'succeeded', 'failed']),
+        ),
+      )
+      .get()
+    if (!ran) settleCaptured(s.postId, `answered, not resumed: ${reason}`, false)
+  }
   const row = db
     .insert(schema.ticketResumes)
     .values({ ticketId: s.ticketId, postId: s.postId ?? null, trigger: s.trigger, state: 'skipped', reason })
@@ -595,18 +604,27 @@ export function startResume(s: Start): schema.TicketResume {
       : undefined
     if (card?.archiveTickets || card?.repoRequest)
       return skipped(s, 'the card is a request to the board, not a question an agent waits on', true)
-    const kind = kindOf(listStages(ticket.projectId), ticket.status)
-    if (kind === 'done' || kind === 'cancelled')
-      return skipped(s, 'the ticket is finished: press Resume on it to run the work again', true)
   }
-  if (ticket.archivedAt) return skipped(s, 'the ticket is archived')
-  if (!ticket.assignee) return skipped(s, 'no agent holds the ticket: there is nobody to continue it')
   // One answer, one agent: an answer that already reached an agent (relayed to the session that asked,
   // handed to a waiting one, or given to a process the board started) is marked on its card, and an edit of
   // it starts nothing. The mark is read from the card, never inferred from the rows of this table.
   const delivered = s.edited && s.postId ? deliveredOf(s.postId) : ''
   if (delivered === 'chat') return skipped(s, FROM_CHAT)
   if (delivered === 'waiter') return skipped(s, EDITED_AFTER_WAITER)
+  // An answer an agent waits for is handed to it whatever the ticket's state: a finished, archived or unassigned
+  // ticket, or a resume of another card that runs, does not take it from the waiter.
+  if (s.trigger === 'answer' && s.postId && hasWaiter(s.ticketId, s.postId)) {
+    settleCaptured(s.postId, ANSWERED_WAITING, true)
+    return skipped(s, WAITING)
+  }
+  if (s.trigger === 'answer') {
+    // A finished ticket has nothing to continue (Resume on it stays the human's choice).
+    const kind = kindOf(listStages(ticket.projectId), ticket.status)
+    if (kind === 'done' || kind === 'cancelled')
+      return skipped(s, 'the ticket is finished: press Resume on it to run the work again', true)
+  }
+  if (ticket.archivedAt) return skipped(s, 'the ticket is archived')
+  if (!ticket.assignee) return skipped(s, 'no agent holds the ticket: there is nobody to continue it')
   const running = db
     .select()
     .from(schema.ticketResumes)
@@ -629,29 +647,25 @@ export function startResume(s: Start): schema.TicketResume {
       s,
       'the answer was changed after the resume started: press Resume on the ticket to run it again',
     )
-  if (s.trigger === 'answer' && s.postId && hasWaiter(s.ticketId, s.postId)) return skipped(s, WAITING)
   const live = liveAgent(s.ticketId, s.since ?? null)
   if (live) return skipped(s, `${live} is working the ticket: it has a live agent`)
   const cwd = folderOf(ticket)
   if (!cwd) return skipped(s, 'the ticket has no folder on this machine to run the command in')
 
-  // An answer continues the agent's session when the CLI's record of it is readable (src/server/resumeSession.ts),
-  // and only from the ticket's own worktree; any other start is fresh. The reason says which, from the row's insert
-  // on, so a failure after it keeps it (fail).
+  // An answer continues the agent's session saved on its card when the session's record is still there and recent
+  // (captureSession saved it when the card was posted), and only from the ticket's own worktree; any other start is
+  // fresh. The reason says which, from the row's insert on, so a failure after it keeps it (fail).
   let session: string | null = null
   let freshNote = ''
   if (template && s.trigger === 'answer') {
     const own = worktreeOf(ticket)
+    const saved = s.postId ? capturedOf(s.postId) : null
     if (!own) freshNote = 'started fresh: no worktree of its own'
+    else if (!saved) freshNote = 'started fresh: no session was saved for the card'
+    else if (!saved.session) freshNote = saved.reason
     else {
-      const asked = s.postId
-        ? db.select().from(schema.updates).where(eq(schema.updates.id, s.postId)).get()
-        : undefined
-      const found = lookupSession(template, {
-        folder: own,
-        since: s.since ? Date.parse(s.since) : 0,
-        question: asked?.body,
-      })
+      // The id saved when the card was posted; only its record's age is checked now (never looked up again).
+      const found = savedSessionAge(template, saved.session, { folder: own })
       if (found.ok) session = found.id
       else freshNote = `started fresh: ${found.why}`
     }
@@ -864,6 +878,110 @@ function fail(rowId: number, cause: string, code: number | null): schema.TicketR
     refId: ticket.id,
   })
   return row
+}
+
+// --- the session read when a card is posted ---
+
+/** The slack before a card's post time that a record still counts from: a record's last write may precede its card's row. */
+const CAPTURE_SLACK_MS = 60_000
+
+/**
+ * The card's newest row that saved the session read when it was posted (captureSession): its stopped row, or that row
+ * once an answer settled it (settleCaptured). Only captured rows carry a template; an answer's own skipped rows do not.
+ */
+function capturedOf(postId: number) {
+  return (
+    db
+      .select()
+      .from(schema.ticketResumes)
+      .where(
+        and(
+          eq(schema.ticketResumes.postId, postId),
+          inArray(schema.ticketResumes.state, ['stopped', 'skipped']),
+          ne(schema.ticketResumes.template, ''),
+        ),
+      )
+      .orderBy(desc(schema.ticketResumes.id))
+      .get() ?? null
+  )
+}
+
+/** The state of a card's stopped row once an answer starts no resume (the reasons the answer's skipped row gives). */
+export const ANSWERED_WAITING = 'answered while waiting live'
+export const ANSWERED_CHAT = 'answered in chat'
+
+/**
+ * An answer that starts no resume: the card's stopped row says it was answered, so it no longer reads as a session
+ * saved or as a run to come. With anySession false (an answer skipped by the board), a row with no session keeps its
+ * state and reason: an edited answer that starts fresh gives that reason as its start note. An answer given in chat or
+ * to a live waiter settles every row: an edit of it is refused before any start note is read (startResume).
+ */
+export function settleCaptured(postId: number, reason: string, anySession: boolean) {
+  db.update(schema.ticketResumes)
+    .set({ state: 'skipped', reason })
+    .where(
+      and(
+        eq(schema.ticketResumes.postId, postId),
+        eq(schema.ticketResumes.state, 'stopped'),
+        anySession ? undefined : ne(schema.ticketResumes.session, ''),
+      ),
+    )
+    .run()
+}
+
+/**
+ * A decision card an agent posted (agent cards only, see postDecision): the session the run is in is read from the
+ * CLI's own record once, now, and saved on the card's row (state 'stopped') for the answer to resume. The record
+ * holds the card's question by now, so this read yields the id the run ends with. Only a project with a resume
+ * template and no free-text command, and a ticket with its own worktree, get a row. Never throws into the post: a
+ * failure is the row's reason.
+ */
+export function captureSession(
+  ticketId: number,
+  card: Pick<schema.Update, 'id' | 'createdAt' | 'body'>,
+): void {
+  const ticket = ticketOf(ticketId)
+  const project = projectOf(ticket.projectId)
+  const template = project.resumeCommand.trim() ? null : templateOf(project)
+  const folder = template ? worktreeOf(ticket) : null
+  if (!template || !folder) return
+  let values: Partial<schema.TicketResume>
+  try {
+    const found = lookupSession(template, {
+      folder,
+      since: Date.parse(card.createdAt) - CAPTURE_SLACK_MS,
+      question: card.body,
+    })
+    const picked = chooseModelEffort(ticket.complexity, askingRunOf(ticket))
+    const launch = assemble(template, picked.model, picked.effort)
+    values = {
+      command: launch.binary,
+      model: picked.model,
+      effort: picked.effort,
+      choice: picked.choice,
+      session: found.ok ? found.id : '',
+      reason: found.ok ? `stopped with session saved: ${found.id}` : `started fresh: ${found.why}`,
+    }
+  } catch (err) {
+    values = {
+      reason: `started fresh: the session could not be read (${err instanceof Error ? err.message : String(err)})`,
+    }
+  }
+  try {
+    db.insert(schema.ticketResumes)
+      .values({
+        ticketId,
+        postId: card.id,
+        trigger: 'answer',
+        state: 'stopped',
+        template,
+        command: '',
+        ...values,
+      })
+      .run()
+  } catch (err) {
+    console.error('could not save the session for the card:', err)
+  }
 }
 
 // --- the triggers, called from features.ts ---

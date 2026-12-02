@@ -2533,6 +2533,49 @@ describe('0069_resume_templates', () => {
   })
 })
 
+describe('0071_resume_stopped_state', () => {
+  it('rebuilds ticket_resumes with the stopped state, keeps its rows and its index, and still refuses other states', () => {
+    const sqlite = databaseAt('0070_resume_session')
+    sqlite.prepare("INSERT INTO projects (name) VALUES ('shop')").run()
+    const ticket = Number(
+      sqlite
+        .prepare("INSERT INTO tickets (project_id, title, created_by) VALUES (1, 'Kept', 'enrique')")
+        .run().lastInsertRowid,
+    )
+    sqlite
+      .prepare(
+        "INSERT INTO ticket_resumes (ticket_id, trigger, state, command, session, reason) VALUES (?, 'answer', 'succeeded', 'claude', 'abc', 'resumed session abc')",
+      )
+      .run(ticket)
+    migrate(drizzle(sqlite), { migrationsFolder: folder })
+    expect(
+      sqlite.prepare('SELECT ticket_id, state, command, session, reason FROM ticket_resumes').all(),
+    ).toEqual([
+      {
+        ticket_id: ticket,
+        state: 'succeeded',
+        command: 'claude',
+        session: 'abc',
+        reason: 'resumed session abc',
+      },
+    ])
+    sqlite
+      .prepare("INSERT INTO ticket_resumes (ticket_id, trigger, state) VALUES (?, 'answer', 'stopped')")
+      .run(ticket)
+    expect(() =>
+      sqlite
+        .prepare("INSERT INTO ticket_resumes (ticket_id, trigger, state) VALUES (?, 'answer', 'waiting')")
+        .run(ticket),
+    ).toThrow(/CHECK/)
+    expect(
+      sqlite
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'ticket_resumes'")
+        .all(),
+    ).toEqual([{ name: 'ticket_resumes_ticket' }])
+    sqlite.close()
+  })
+})
+
 describe('0067_stage_history_send_backs_merged_at', () => {
   it('only adds: every ticket and event that existed reads as it was, with no invented history', () => {
     const sqlite = databaseAt('0066_drop_workflow_instruction_edits')

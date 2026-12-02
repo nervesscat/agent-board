@@ -1079,7 +1079,7 @@ describe('resume templates: the command the board runs', () => {
     })
     expect(call!.env).toMatchObject({ IS_SANDBOX: '1', CLAUDE_CODE_SUBAGENT_MODEL: 'opus' })
     // No run of the ticket records a model or effort: the table decides, and the row says so.
-    expect(rowsOf(ticket.id)[0]).toMatchObject({
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
       state: 'running',
       template: 'claude-code',
       command: 'claude',
@@ -1115,7 +1115,7 @@ describe('resume templates: the command the board runs', () => {
       binary: 'claude',
       args: ['-p', '--permission-mode', 'bypassPermissions', '--model', 'sonnet', '--effort', 'low'],
     })
-    expect(rowsOf(ticket.id)[0]).toMatchObject({
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
       state: 'running',
       template: 'claude-code',
       model: 'sonnet',
@@ -1139,7 +1139,7 @@ describe('resume templates: the command the board runs', () => {
     expect(calls[0]!.argv!.binary).toBe('codex')
     // Codex takes no effort flag here (its key is not confirmed); it reads the prompt from stdin with `-`.
     expect(calls[0]!.argv!.args).toEqual(['exec', '--approve-for-me', '-m', 'gpt-5-mini', '-'])
-    expect(rowsOf(ticket.id)[0]).toMatchObject({ model: 'haiku', effort: 'medium', choice: 'complexity' })
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({ model: 'haiku', effort: 'medium', choice: 'complexity' })
     resume.stopWatching()
   })
 
@@ -1165,7 +1165,7 @@ describe('resume templates: the command the board runs', () => {
       '--effort',
       'high',
     ])
-    expect(rowsOf(ticket.id)[0]).toMatchObject({ model: 'haiku', effort: 'high', choice: 'unrecorded' })
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({ model: 'haiku', effort: 'high', choice: 'unrecorded' })
     resume.stopWatching()
   })
 
@@ -1423,8 +1423,8 @@ describe('resume templates: the session an answer continues', () => {
     claudeConfigForTest()
     await setTemplate('claude-code')
     const ticket = answeredTicket('Resumed')
-    const post = ask(ticket.id, 'Which?')
     recordSession(SESSION)
+    const post = ask(ticket.id, 'Which?')
     features.decide(post.id, 0, '', HUMAN)
     expect(calls).toHaveLength(1)
     expect(calls[0]!.argv).toEqual({
@@ -1442,6 +1442,12 @@ describe('resume templates: the session an answer continues', () => {
       ],
     })
     expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'stopped',
+      postId: post.id,
+      session: SESSION,
+      reason: `stopped with session saved: ${SESSION}`,
+    })
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
       state: 'running',
       session: SESSION,
       reason: `resumed session ${SESSION}`,
@@ -1458,6 +1464,13 @@ describe('resume templates: the session an answer continues', () => {
     features.decide(post.id, 0, '', HUMAN)
     expect(calls[0]!.argv!.args).not.toContain('--resume')
     expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'stopped',
+      trigger: 'answer',
+      postId: post.id,
+      session: '',
+      reason: 'started fresh: no record',
+    })
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
       state: 'running',
       session: '',
       reason: 'started fresh: no record',
@@ -1469,17 +1482,13 @@ describe('resume templates: the session an answer continues', () => {
     claudeConfigForTest()
     await setTemplate('claude-code')
     const ticket = answeredTicket('Too old')
+    recordSession(SESSION)
     const post = ask(ticket.id, 'Which?')
-    // The card was asked 12 hours ago and the session was last written 11 hours ago: found, but too old.
-    dbm.db
-      .update(dbm.schema.updates)
-      .set({ createdAt: new Date(Date.now() - 12 * HOUR_MS).toISOString() })
-      .where(eq(dbm.schema.updates.id, post.id))
-      .run()
+    // The record was found when the card was posted; it was last written 11 hours ago by the answer.
     recordSession(SESSION, SESSION, new Date(Date.now() - 11 * HOUR_MS))
     features.decide(post.id, 0, '', HUMAN)
     expect(calls[0]!.argv!.args).not.toContain('--resume')
-    expect(rowsOf(ticket.id)[0]).toMatchObject({
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
       state: 'running',
       session: '',
       reason: 'started fresh: older than 10 hours',
@@ -1499,7 +1508,7 @@ describe('resume templates: the session an answer continues', () => {
     features.decide(post.id, 0, '', HUMAN)
     expect(calls[0]!.argv!.args.join(' ')).not.toContain('pwned')
     expect(calls[0]!.argv!.args).not.toContain('--resume')
-    expect(rowsOf(ticket.id)[0]).toMatchObject({ session: '', reason: 'started fresh: no record' })
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({ session: '', reason: 'started fresh: no record' })
   })
 
   it('a retry starts fresh even when a record is there', async () => {
@@ -1507,8 +1516,8 @@ describe('resume templates: the session an answer continues', () => {
     claudeConfigForTest()
     await setTemplate('claude-code')
     const ticket = answeredTicket('Retry')
-    const post = ask(ticket.id, 'Which?')
     recordSession(SESSION)
+    const post = ask(ticket.id, 'Which?')
     features.decide(post.id, 0, '', HUMAN)
     expect(calls[0]!.argv!.args).toContain('--resume')
     // The first run is over (its row closed), so Retry may start the next one.
@@ -1527,8 +1536,8 @@ describe('resume templates: the session an answer continues', () => {
     claudeConfigForTest()
     await setTemplate('claude-code')
     const ticket = answeredTicket('Pending')
-    const post = ask(ticket.id, 'Which?')
     recordSession(SESSION)
+    const post = ask(ticket.id, 'Which?')
     expect(resume.ticketResume(ticket.id).pending).toEqual({ state: 'stopped', session: SESSION })
 
     const answerWait = await import('./answerWait')
@@ -1554,13 +1563,13 @@ describe('resume templates: the session an answer continues', () => {
     claudeConfigForTest()
     await setTemplate('claude-code')
     const ticket = answeredTicket('Same id')
-    const post = ask(ticket.id, 'Which?')
     recordSession(SESSION)
+    const post = ask(ticket.id, 'Which?')
     const shown = resume.ticketResume(ticket.id).pending
     expect(shown).toEqual({ state: 'stopped', session: SESSION })
     features.decide(post.id, 0, '', HUMAN)
     expect(calls[0]!.argv!.args).toContain(SESSION)
-    expect(rowsOf(ticket.id)[0]).toMatchObject({ session: (shown as { session: string }).session })
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({ session: (shown as { session: string }).session })
   })
 
   it('a ticket with no worktree of its own starts fresh, even with a record in its repo folder', async () => {
@@ -1582,7 +1591,7 @@ describe('resume templates: the session an answer continues', () => {
     features.decide(post.id, 0, '', HUMAN)
     expect(calls[0]!.cwd).toBe(repoDir)
     expect(calls[0]!.argv!.args).not.toContain('--resume')
-    expect(rowsOf(ticket.id)[0]).toMatchObject({
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
       state: 'running',
       session: '',
       reason: 'started fresh: no worktree of its own',
@@ -1607,7 +1616,7 @@ describe('resume templates: the session an answer continues', () => {
     expect(resume.ticketResume(ticket.id).pending).toBeNull()
     features.decide(post.id, 0, '', HUMAN)
     expect(calls[0]!.argv!.args).not.toContain('--resume')
-    expect(rowsOf(ticket.id)[0]).toMatchObject({
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
       state: 'running',
       session: '',
       reason: 'started fresh: no worktree of its own',
@@ -1651,7 +1660,7 @@ describe('resume templates: the session an answer continues', () => {
     expect(calls).toHaveLength(1)
     expect(calls[0]!.cwd).toBe(repoA)
     expect(calls[0]!.argv!.args).not.toContain('--resume')
-    expect(rowsOf(ticket.id)[0]).toMatchObject({
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
       state: 'running',
       session: '',
       reason: 'started fresh: no worktree of its own',
@@ -1663,12 +1672,8 @@ describe('resume templates: the session an answer continues', () => {
     claudeConfigForTest()
     await setTemplate('claude-code')
     const ticket = answeredTicket('Fallback fails')
+    recordSession(SESSION)
     const post = ask(ticket.id, 'Which?')
-    dbm.db
-      .update(dbm.schema.updates)
-      .set({ createdAt: new Date(Date.now() - 12 * HOUR_MS).toISOString() })
-      .where(eq(dbm.schema.updates.id, post.id))
-      .run()
     recordSession(SESSION, SESSION, new Date(Date.now() - 11 * HOUR_MS))
     resume.setResumeRunner({
       spawn: () => ({ pid: 4242, exited: Promise.resolve(1) }),
@@ -1678,13 +1683,336 @@ describe('resume templates: the session an answer continues', () => {
     })
     features.decide(post.id, 0, '', HUMAN)
     const row = await until(() => {
-      const r = rowsOf(ticket.id)[0]
+      const r = rowsOf(ticket.id).at(-1)
       return r?.state === 'failed' ? r : null
     })
     expect(row).toMatchObject({
       session: '',
       exitCode: 1,
       reason: 'started fresh: older than 10 hours; the command exited with code 1',
+    })
+  })
+
+  it('an answer resumes the stored id after the record holds other text, while its file is still there', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Changed text')
+    recordSession(SESSION)
+    const post = ask(ticket.id, 'Which?')
+    recordSession(SESSION, '7d1e0c4a-2b3f-4a5c-9d6e-8f7a6b5c4d3e')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls[0]!.argv!.args).toContain(SESSION)
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({ session: SESSION, reason: `resumed session ${SESSION}` })
+  })
+
+  it('a record deleted after the card: the answer starts fresh, and the reason says no record', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Deleted record')
+    recordSession(SESSION)
+    const post = ask(ticket.id, 'Which?')
+    fs.rmSync(path.join(claudeProjectDir(tmp, process.env, os.homedir()), `${SESSION}.jsonl`))
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls[0]!.argv!.args).not.toContain('--resume')
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
+      state: 'running',
+      session: '',
+      reason: 'started fresh: no record',
+    })
+  })
+
+  it('a stored id that is not a session id of its template is refused: the run starts fresh', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Tampered row')
+    recordSession(SESSION)
+    const post = ask(ticket.id, 'Which?')
+    dbm.db
+      .update(dbm.schema.ticketResumes)
+      .set({ session: '$(touch pwned)' })
+      .where(and(eq(dbm.schema.ticketResumes.postId, post.id), eq(dbm.schema.ticketResumes.state, 'stopped')))
+      .run()
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls[0]!.argv!.args.join(' ')).not.toContain('pwned')
+    expect(calls[0]!.argv!.args).not.toContain('--resume')
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({ session: '', reason: 'started fresh: invalid id' })
+  })
+
+  it('the pending view reads no record: with the record deleted after the card, it still shows the saved session', async () => {
+    stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Pending without record')
+    recordSession(SESSION)
+    ask(ticket.id, 'Which?')
+    fs.rmSync(path.join(claudeProjectDir(tmp, process.env, os.homedir()), `${SESSION}.jsonl`))
+    expect(resume.ticketResume(ticket.id).pending).toEqual({ state: 'stopped', session: SESSION })
+  })
+
+  it('an answer given to a live waiter marks the card stopped row as answered while waiting live, and starts nothing', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Waiter')
+    recordSession(SESSION)
+    const post = ask(ticket.id, 'Which?')
+    const answerWait = await import('./answerWait')
+    const waiting = answerWait.waitForAnswer({
+      ticketId: ticket.id,
+      postId: post.id,
+      timeoutMs: 60_000,
+      heartbeatMs: 60_000,
+    })
+    features.decide(post.id, 0, '', HUMAN)
+    await waiting
+    expect(calls).toHaveLength(0)
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'skipped',
+      postId: post.id,
+      reason: 'answered while waiting live',
+    })
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
+      state: 'skipped',
+      reason: 'an agent is waiting for this answer',
+    })
+  })
+
+  it('an answer relayed from the chat marks the card stopped row as answered in chat, and starts nothing', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Relayed')
+    recordSession(SESSION)
+    const post = ask(ticket.id, 'Which?')
+    features.relayDecision(post.id, { option: 0, words: 'SQLite' }, AGENT, { agent: true })
+    expect(calls).toHaveLength(0)
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'skipped',
+      postId: post.id,
+      reason: 'answered in chat',
+    })
+  })
+
+  it('an answer relayed from the chat on a card with no saved session settles its row, so the Resume view shows no start', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Relayed without record')
+    const post = ask(ticket.id, 'Which?')
+    expect(rowsOf(ticket.id)[0]).toMatchObject({ state: 'stopped', postId: post.id, session: '' })
+    features.relayDecision(post.id, { option: 0, words: 'SQLite' }, AGENT, { agent: true })
+    expect(calls).toHaveLength(0)
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'skipped',
+      postId: post.id,
+      session: '',
+      reason: 'answered in chat',
+    })
+    expect(resume.ticketResume(ticket.id).current).toMatchObject({
+      state: 'skipped',
+      reason: 'answered in chat',
+    })
+  })
+
+  it('an answer given to a live waiter on a card with no saved session settles its row, so the Resume view shows no start', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Waiter without record')
+    const post = ask(ticket.id, 'Which?')
+    const answerWait = await import('./answerWait')
+    const waiting = answerWait.waitForAnswer({
+      ticketId: ticket.id,
+      postId: post.id,
+      timeoutMs: 60_000,
+      heartbeatMs: 60_000,
+    })
+    features.decide(post.id, 0, '', HUMAN)
+    await waiting
+    expect(calls).toHaveLength(0)
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'skipped',
+      postId: post.id,
+      session: '',
+      reason: 'answered while waiting live',
+    })
+  })
+
+  it('an answer given to a live waiter with no saved session settles its row even while another resume runs', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Waiter while another runs')
+    const first = ask(ticket.id, 'First?')
+    features.decide(first.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(1)
+    const post = ask(ticket.id, 'Which?')
+    const answerWait = await import('./answerWait')
+    const waiting = answerWait.waitForAnswer({
+      ticketId: ticket.id,
+      postId: post.id,
+      timeoutMs: 60_000,
+      heartbeatMs: 60_000,
+    })
+    features.decide(post.id, 0, '', HUMAN)
+    expect(await waiting).toMatchObject({ answered: true, option: 0 })
+    expect(calls).toHaveLength(1)
+    expect(rowsOf(ticket.id).find((r) => r.postId === post.id)).toMatchObject({
+      state: 'skipped',
+      session: '',
+      reason: 'answered while waiting live',
+    })
+  })
+
+  it('an answer given to a live waiter on an unassigned ticket is handed to the waiter, and its row says so', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Waiter, unassigned', status: 'in_progress', assignee: '', complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    recordSession(SESSION)
+    const post = ask(ticket.id, 'Which?')
+    const answerWait = await import('./answerWait')
+    const waiting = answerWait.waitForAnswer({
+      ticketId: ticket.id,
+      postId: post.id,
+      timeoutMs: 60_000,
+      heartbeatMs: 60_000,
+    })
+    features.decide(post.id, 0, '', HUMAN)
+    expect(await waiting).toMatchObject({ answered: true, option: 0 })
+    expect(calls).toHaveLength(0)
+    expect(rowsOf(ticket.id).find((r) => r.postId === post.id)).toMatchObject({
+      state: 'skipped',
+      session: SESSION,
+      reason: 'answered while waiting live',
+    })
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
+      state: 'skipped',
+      reason: 'an agent is waiting for this answer',
+    })
+  })
+
+  it('a human card gets no saved session: an agent card does', async () => {
+    stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Human card')
+    recordSession(SESSION)
+    features.askDecision(
+      ticket.id,
+      { body: 'Who asked?', options: [{ label: 'SQLite' }, { label: 'Postgres' }] },
+      HUMAN,
+    )
+    expect(rowsOf(ticket.id).filter((r) => r.state === 'stopped')).toHaveLength(0)
+    ask(ticket.id, 'Which?')
+    expect(rowsOf(ticket.id).filter((r) => r.state === 'stopped')).toEqual([
+      expect.objectContaining({ session: SESSION }),
+    ])
+  })
+
+  it('an answer with no agent holding the ticket settles the card as answered, and keeps its session', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Unassigned', status: 'in_progress', assignee: '', complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    recordSession(SESSION)
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(0)
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'skipped',
+      postId: post.id,
+      session: SESSION,
+      reason: 'answered, not resumed: no agent holds the ticket: there is nobody to continue it',
+    })
+  })
+
+  it('an edited answer after such a skip resumes the session the card kept', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Unassigned then assigned', status: 'in_progress', assignee: '', complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    recordSession(SESSION)
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(0)
+    features.updateTicket(ticket.id, { assignee: AGENT }, HUMAN)
+    features.decide(post.id, 1, 'Postgres', HUMAN)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.argv!.args).toContain(SESSION)
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({ state: 'running', session: SESSION })
+  })
+
+  it('a card whose resume ran is not settled by a later skipped answer', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Resumed earlier')
+    recordSession(SESSION)
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(1)
+    dbm.db
+      .update(dbm.schema.ticketResumes)
+      .set({ state: 'succeeded' })
+      .where(
+        and(eq(dbm.schema.ticketResumes.ticketId, ticket.id), eq(dbm.schema.ticketResumes.state, 'running')),
+      )
+      .run()
+    features.decide(post.id, 1, 'edited', HUMAN)
+    expect(calls).toHaveLength(1)
+    expect(rowsOf(ticket.id)[0]).toMatchObject({ state: 'stopped', session: SESSION })
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
+      state: 'skipped',
+      reason: expect.stringContaining('press Resume'),
+    })
+  })
+
+  it('a skipped answer on a card with no saved session keeps its row, so a later edited answer starts fresh with the capture reason', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Unassigned, no record', status: 'in_progress', assignee: '', complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(0)
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'stopped',
+      postId: post.id,
+      session: '',
+      reason: 'started fresh: no record',
+    })
+    features.updateTicket(ticket.id, { assignee: AGENT }, HUMAN)
+    features.decide(post.id, 1, 'Postgres', HUMAN)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.argv!.args).not.toContain('--resume')
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
+      state: 'running',
+      session: '',
+      reason: 'started fresh: no record',
     })
   })
 })
