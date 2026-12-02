@@ -338,8 +338,9 @@ Lanes of a ticket you are working are yours to create (next section).
   gave them. Only that session does it, never a subagent, never with `as`, never unattended. A
   relay is refused on a card already decided, by the human or an earlier relay: the human changes
   it on the card. **Every question blocks:** right after you post one, a card or a post that asks
-  the human something, move the ticket with `update_ticket` → `status: blocked` and end your work;
-  never keep working past an open question on your own guess. An `ask_decision` card moves the ticket
+  the human something (a step with several cards posts them all first), move the ticket with `update_ticket` → `status: blocked` and end your work;
+  never keep working past an open question on your own guess. Review, its fix passes and the intent check
+  never post a question or a card: a call one of them has to make late is recorded under Readings I chose. An `ask_decision` card moves the ticket
   to blocked by default, but a plain asking post does not: move it yourself. The requests that say they do not block (a `request_archive` card, an `ask_decision` posted with `block: false`, or the gate's early-look "Direction OK?" post on Main) are not questions you wait on: they keep the ticket where it is and work goes on, because nothing in the ticket's own work depends on the answer. Back to `in_progress`
   once it is answered; when an answer or a comment moves it back, you are relaunched briefed with it
   and reply under that post (plan first, then the result). A step that needs a human action which is
@@ -514,8 +515,7 @@ last, the latest comment that sent the ticket back weighing most) and the result
 its screenshots or recordings, the diff at the current head), never the builder's plan, the spec, the review's findings or the options an agent put on a card. It
 returns one line per ask (`done as asked`, `done differently (how)` or `not done`, with its evidence)
 and a verdict, `matches` or `does not match`. `matches` hands off; `does not match` goes back to the
-builder with its lines as the brief, then the gate, then one more review round of the project's workflow (the numbering continues), then the intent check again. A `does not match` is outside the workflow's round budget unless the workflow says it counts as a round; after the second one on a ticket the ticket agent stops and asks the human (`ask_decision`: keep going, ship as is, drop) with the intent check's lines and the human's words on the card. It never asks the human earlier: the human is asked (`ask_decision`, both readings on the card) only
-when two readings of their words are both plausible and give visibly different results.
+builder with its lines as the brief, then the gate, then one more review round of the project's workflow (the numbering continues), then the intent check again. A `does not match` is outside the workflow's round budget unless the workflow says it counts as a round; the loop repeats until the check matches, with no card and no cap. A two-readings point the build took is recorded under Readings I chose and accepted by this check; the check never asks and never posts a card.
 **When the workflow lists the intent step as skipped for the ticket** (a low ticket with the check turned off on the
 Workflow page; above low it is locked and always runs), no intent check is run and none is required before the
 hand-off or the push, and the summary says it was turned off on the Workflow page.
@@ -700,11 +700,7 @@ none), the project's instructions and the ticket, and name its span, run report 
 step's role, never by the Team agent's name. The review step names none: you run it through the
 /feature-review Skill in your own session, and its phases name their own Team agents. Rules that
 hold in every workflow: a fix pass by the **builder** takes the review's confirmed findings, each with
-the project's checks and a new review; a review that does not survive after the workflow's last round
-goes to one fix pass by the builder and the gate, with no review after it, then to the hand-off,
-the summary's first line naming the unreviewed fix (the gate checks the builder's evidence for each criterion it fixed; a fix that still fails goes to a human decision); the checks return the build at most twice, and after the second return,
-when the checks still fail or a criterion still has no evidence, the human decides (keep going or
-drop); the build goes to hand-off only with evidence for every criterion; the **intent** agent runs at its workflow step's effort (`low` by default in every preset) before the hand-off. Max is for work built from scratch (a whole site or app, a new product or standalone service); a feature in an existing codebase is at most high, however difficult. The agents' thinking effort is each workflow
+the project's checks and a new review; a review round that does not survive goes back to the builder, and a round that confirms bugs is fixed and re-reviewed whatever the round count (the review never asks); the checks return the build after each return, with no card and no cap, until the checks pass and every criterion has evidence; the build goes to hand-off only with evidence for every criterion; the **intent** agent runs at its workflow step's effort (`low` by default in every preset) before the hand-off. Max is for work built from scratch (a whole site or app, a new product or standalone service); a feature in an existing codebase is at most high, however difficult. The agents' thinking effort is each workflow
 step's effort, `auto` unless the human set one: `low` for a low ticket, `medium` for mid and high,
 `high` for max; the orchestrator passes it as the Agent tool's `effort` on every agent it starts for the ticket (the ticket agent, the
 spec agent, the builder and the review's phase agents; the intent agent too, at the effort its own step gives, `low` by default in every preset). `/todo-review` is that
@@ -729,8 +725,7 @@ Without those skills, or for one ticket, orchestrate by hand:
    its evidence in `files`: it goes to the Agents tab); when it changes where the ticket stands for
    the human (a review round's verdict, the PR, the preview), rewrite the summary; tick the tasks
    it finished; go where its notes say next.
-3. A call that is the human's (two valid behaviours, a finding that keeps coming back, a fix that
-   still fails) → `ask_decision`. In a session with the human, ask them in the chat as well, with the
+3. A call that is the human's (at the spec step, a two-readings point with visibly different results or an undecided product choice; at the build, a product choice uncovered while building, and on a ticket with no spec step its two-readings points before any code) → `ask_decision`. Review, its fix passes and the intent check never post one. In a session with the human, ask them in the chat as well, with the
    card's options (AskUserQuestion in Claude Code, or the client's equivalent); once they answer
    there, `answer_decision` records it on the card with their words, and work on something else
    until then. An unattended run has no human to ask: it leaves the card open and skips the

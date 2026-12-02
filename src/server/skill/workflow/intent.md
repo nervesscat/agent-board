@@ -11,8 +11,8 @@ no second run in round 1.
 For an early-look ticket (the claim step's item 5) it also runs once alongside review round 1: start it as
 round 1 starts, on the head the first gate passed, briefed with the human's own words (below) and only the
 diff at that head{{if preview}} and the screenshots the gate took for the early look{{end}}. Its `does not match` lines go
-to the builder with round 1's findings, in the one fix pass after round 1; when round 1 survived or no
-round is left, it is an intent return as below. It counts toward the SECOND `does not match`. The run
+to the builder with round 1's findings, in the one fix pass after round 1; when round 1 survived, it is an intent
+return as below, with no card and no cap, like any other `does not match`. The run
 after the last review round and before the hand-off still runs.
 {{end}}
 {{end}}
@@ -58,11 +58,6 @@ writes its run report like every subagent.
   {{if review}}ONE more full review round (the review's phases all run again; a ticket with no review has only the
   gate), then the intent check again. Which budget rule applies depends on the review step's text of this
   workflow: where it says the round-end intent check counts as a round (Thorough and Maximum say so), a
-  `does not match` is an ordinary round of the budget, and the next sentence about the budget does not
-  apply to it (the rule about the SECOND `does not match` still does); in every other workflow the next
-  sentence applies. A `does not match` is not a gate return and is outside the
-  complexity's round budget.{{else}}the intent check again. A `does not match` is not a gate return.{{end}} After the SECOND `does not match` on one ticket, stop and ask the human with
-  `ask_decision` (keep going, ship as is, drop), with the intent check's lines and the human's words on
-  the card.
-- Earlier than that the human is asked only when two readings of their words are both plausible and give
-  visibly different results: both readings on the card (`ask_decision`), never otherwise.
+  `does not match` is an ordinary round of the budget; in every other workflow it is outside the complexity's round budget. Either way the loop repeats until the check says `matches`: each `does not
+  match` goes back again{{else}}the intent check again. A `does not match` is not a gate return: it goes back again{{end}}, with no card and no cap, until the check says `matches`. Nothing is asked here.
+- A two-readings point the build took (its reading is recorded under **Readings I chose** in the summary, with the other reading) is a reading the human's words allow: a result that matches any reading the human's words allow is `done as asked`, even when the other reading is the one the check would pick, so this check accepts it and never asks.

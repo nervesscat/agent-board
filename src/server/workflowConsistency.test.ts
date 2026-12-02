@@ -527,3 +527,66 @@ describe('the served workflow text for every preset, complexity and tweak', () =
     expect(() => applyFlow('x{{end}}', flow)).toThrow(/stray/)
   })
 })
+
+describe('the rule words are the same in every text that carries the rule', () => {
+  const repoRoot = path.join(import.meta.dirname, '..', '..')
+  const WORKFLOW = 'src/server/skill/workflow'
+  const REVIEW = 'src/server/skill/review'
+  // Each file where the rule applies, with the rule's words it must carry.
+  const RULE_FILES: Record<string, string[]> = {
+    'src/lib/workflow.ts': [
+      'two readings with visibly different results',
+      'until a round is clean',
+      'Readings I chose',
+    ],
+    'src/server/defaultAgents.ts': [
+      'two readings with visibly different results',
+      'uncovered while building',
+      'Readings I chose',
+      'until a round is clean',
+    ],
+    'src/server/kindText.ts': ['uncovered while building'],
+    'src/server/skill/board.md': ['uncovered while building', 'Readings I chose'],
+    [`${WORKFLOW}/spec.md`]: ['two readings with visibly different results', 'Readings I chose'],
+    [`${WORKFLOW}/spec2.md`]: ['two readings with visibly different results', 'Readings I chose'],
+    [`${WORKFLOW}/build.md`]: ['uncovered while building', 'Readings I chose'],
+    [`${WORKFLOW}/review.md`]: ['clean round', 'Readings I chose'],
+    [`${WORKFLOW}/intent.md`]: ['Readings I chose'],
+    [`${WORKFLOW}/summary.md`]: ['Readings I chose'],
+    [`${REVIEW}/skills/feature-review/SKILL.md`]: ['clean round', 'Readings I chose'],
+    [`${REVIEW}/skills/todo-review/SKILL.md`]: ['uncovered while building'],
+    [`${REVIEW}/agents/todo-review-ticket.md`]: [
+      'uncovered while building',
+      'Readings I chose',
+      'clean round',
+    ],
+    [`${REVIEW}/agents/feature-review-spec.md`]: [
+      'two readings with visibly different results',
+      'Readings I chose',
+    ],
+    [`${REVIEW}/agents/feature-review-intent.md`]: ['two readings with visibly different results'],
+    [`${REVIEW}/agents/feature-review-refute.md`]: ['Readings I chose'],
+  }
+  // Phrases of the rule before it changed: none of the texts may carry them any more.
+  const REMOVED = [
+    'ship as is',
+    'keep going or drop',
+    'keep going, ship as is',
+    'both readings on the card',
+    'after the second one on a ticket',
+    'rounds used up',
+    'rounds are used up',
+    'Open questions for the author',
+    'decisive open question',
+  ]
+
+  it('each file where the rule applies carries its words, and no text carries a removed phrase', () => {
+    const problems: string[] = []
+    for (const [file, words] of Object.entries(RULE_FILES)) {
+      const text = flat(fs.readFileSync(path.join(repoRoot, file), 'utf8'))
+      for (const word of words) if (!text.includes(word)) problems.push(`${file} lacks "${word}"`)
+      for (const phrase of REMOVED) if (text.includes(phrase)) problems.push(`${file} has "${phrase}"`)
+    }
+    expect(problems).toEqual([])
+  })
+})

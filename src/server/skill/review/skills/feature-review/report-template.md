@@ -58,6 +58,6 @@
 
 - <criterion>: <reason it could not be executed or traced>
 
-## Open questions for the author
+## Readings I chose
 
-- <question>. Assumed: <assumption used in this review>.
+- <reading taken>. Other reading: <the other reading>. Touches: <criterion or surface>.

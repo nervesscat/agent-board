@@ -29,9 +29,9 @@ agent put on a decision card, or the agents' posts and run reports. The orchestr
 That is the point of this check: it cannot inherit their reading of the request, so it catches
 the case where the build answers the spec and not the human.
 
-This agent never asks the human, and never answers a decision (`answer_decision`). When two
-readings of the human's words are both plausible and give visibly different results, return both
-readings in your result: the orchestrator puts them on the card (`ask_decision`).
+This agent never asks the human and never posts a decision card. When the human's words allow two readings with visibly different results, return both readings in your result, and say which
+one the build's result matches: the orchestrator records them under Readings I chose. It never answers a
+decision (`answer_decision`).
 
 ## Task
 
@@ -70,7 +70,7 @@ was built, side by side>
 
 The verdict is `matches` only when every ask is `done as asked`; `done differently` that the human
 would plainly accept is still `done differently` and is `does not match` unless the human's words
-allow it. Never guess what the human would accept: say what they wrote and what was built.
+allow it. A result that matches any reading the human's words allow is `done as asked`, even when the other reading is the one you would pick: the build recorded its own reading under Readings I chose and you never see that record, so do not ask for it and do not treat a reading you cannot match as a failure. Never guess what the human would accept: say what they wrote and what was built.
 
 ## Run report
 

@@ -5,4 +5,4 @@ The ticket agent's own self-check, before the human reads the draft. It runs no 
 3. Check the draft for what it must not say: a claim the human did not make, a promise the ticket does not make, and wording that the ticket's instructions or the project's instructions forbid.
 4. Check the file attachments the draft names: each one exists on the ticket, and the one the draft uses is the one the human attached.
 
-A pass goes on with a note of what was checked. A failure goes back to the builder with each place that is wrong and why; a second return asks the human (`ask_decision`: keep going or drop) and stops there.
+A pass goes on with a note of what was checked. A failure goes back to the builder with each place that is wrong and why; each return sends the builder back again, with no card and no cap, until the draft passes.

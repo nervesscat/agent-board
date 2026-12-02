@@ -10,16 +10,10 @@ run (its `shots/` folder, the verify phase), since the preview that would take t
 none unless the builder took them){{end}}{{end}}.
 {{if review}}
 
-**A fix no review saw.** When the hand-off carries a fix made after the workflow's last review round (the
-review step's budget: a round that did not survive, its one fix pass and a gate that passed, with no
-review after it), the summary's first line is exactly `Unreviewed fix: <what>, at <sha>`: `<what>` names
-the findings that fix addressed and the criteria it fixed (each one that round failed, with the
-builder's evidence checked at the gate), in a few words, and `<sha>` is the head commit handed off (its short SHA,
-at least 7 characters). The next line is a one-line offer of one more review round, such as "Reply here
-asking for one more review round to have it reviewed once more." The human takes it by replying asking
-for it, under the summary or in a comment; no decision card is posted for it and the ticket does not
-wait on it. A summary with no such fix has no such line, and one written after a round that survived
-drops it.{{end}}
+{{end}}
+**Readings I chose** is a section of its own, listed last: each reading the cycle took where the human's words allow two
+readings with visibly different results (the spec's, the build's or a late one), the reading taken, the other
+reading and the spec line it touched; `none` when there was none. It is what the intent check accepts.
 
 "How it was tested" names the level (`low`, `mid`, `high` or `max`) and the workflow's preset. {{if review}}With a
 review it also says which review depth ran and why: the depth, and the measure that put the change there

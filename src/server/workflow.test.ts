@@ -324,6 +324,16 @@ describe('the project workflow routes (C1 to C5)', () => {
 })
 
 describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
+  it('the review header of a mid ticket says a round that goes back is still fixed and re-reviewed once the count is used up', async () => {
+    const pid = await newProject()
+    const t = ticket(pid, 'mid')
+    const w = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body
+    expect(w.text).toContain('Review: up to 1 round.')
+    expect(w.text).toContain(
+      'A round that goes back to the builder is still fixed and re-reviewed once the count is used up.',
+    )
+  })
+
   it('is the ticket’s own preset when it names one, else the project’s, for its complexity (C6)', async () => {
     const pid = await newProject()
     await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'thorough' })
@@ -830,7 +840,7 @@ describe('the served step texts of the Thorough and Maximum reviews, and of the 
     const pid = await newProject()
     const outside = 'goes back to the builder, the gate and one more review, outside the round budget'
     const inBudget =
-      'Hand-off: Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the builder, the gate and the next review round, an ordinary round of the budget in this workflow; a second one asks the human.'
+      'Hand-off: Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the builder, the gate and the next review round, an ordinary round of the budget in this workflow; the loop repeats until it matches, with no card. A two-readings point the build took is recorded under Readings I chose and accepted here.'
     for (const preset of ['thorough', 'maximum']) {
       const text = flat(await effective(pid, `preset=${preset}&complexity=mid`))
       expect(text, preset).toContain(inBudget)

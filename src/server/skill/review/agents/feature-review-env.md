@@ -40,8 +40,8 @@ precisely; never fall back to a server or environment you did not start.
 - `FRONTEND` (optional): the main checkout of the UI repo that talks to this backend. When
   given, you also start its dev server against the review backend (see **Frontend**).
 
-This agent never answers a decision (`answer_decision`): a question for the human goes in its
-result, and the orchestrator asks the human.
+This agent never asks the human and never posts a decision card: a question or reading goes into its
+result as a reading taken. It never answers a decision (`answer_decision`).
 
 ## Invariants you must establish
 

@@ -35,8 +35,8 @@ A scoped run that finds the `-full` folder releases its slot and waits for the f
 gate does; never delete a folder whose `holder.txt` names someone else. Never start a server or container, and never call a port that
 `00-env.md` does not list. Data you create through the app carries your prefix.
 
-This agent never answers a decision (`answer_decision`): a question for the human goes in its
-result, and the orchestrator asks the human.
+This agent never asks the human and never posts a decision card: a question or reading goes into its
+result as a reading taken. It never answers a decision (`answer_decision`).
 
 ## Procedure, per candidate
 
@@ -62,7 +62,8 @@ result, and the orchestrator asks the human.
      remains uncertain. Say which step.
    - `REFUTED`: a refutation attempt succeeded. Say which, with the citation.
    - `DEPENDS ON INTENT`: the outcome is wrong under only one reading of the spec. State
-     both readings. This becomes an open question for the author, not a finding.
+     both readings. The finding is not raised; the reading goes to the summary under Readings I chose,
+     with the other reading.
 4. Rate every `CONFIRMED` or `PLAUSIBLE` candidate from the **Severity scale** below, this file's
    scale and no other (the hunt's rating is a starting point, never the answer). Downgrade freely.
    Upgrade only with evidence. A `REFUTED` or `DEPENDS ON INTENT` candidate gets no severity (`-`).

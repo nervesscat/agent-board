@@ -78,7 +78,7 @@ import {
 import { assertUnattached, attachTo, attachmentView } from './uploads'
 import { answerLanded } from './answerWait'
 import { resumeAfterAnswer, resumeAfterMove } from './resume'
-import { BOARD_MOVE, noteBoardEvent, noteStageMove } from './workTimeline'
+import { BOARD_MOVE, noteBoardEvent, noteStageMove, ticketTimeline } from './workTimeline'
 import { isSendBack, recordSendBack } from './stageHistory'
 import { assertWorkflowId } from './workflow'
 
@@ -2580,13 +2580,34 @@ export function removeTicketFile(ticketId: number, attachmentId: number, actor: 
   })
 }
 
+const REVIEW_ROUND_PHASE = /^(spec|env|verify|hunt(-[\w-]+)?|refute|merge|reviewer|intent)$/
+
+const REVIEW_CARD_WARNING =
+  'A review span has not ended on this ticket. Review, its fix passes and the intent check never post a decision card: if this card came from one of them, it is out of place (only the spec step and the build ask). It was created as asked and blocks the ticket unless block is false.'
+
 /**
  * A decision only the human should make, as a post on the ticket: `body` is the question, `options` the
  * answers to pick from (one may be recommended). With `block` (the default) the ticket moves to the
- * project's blocked stage until it is decided.
+ * project's blocked stage until it is decided; `block: false` leaves it where it is. A card posted while
+ * a review-round span of the ticket is unended is still created as asked, but carries a `warning`: review
+ * never asks, so it is out of place. A review-round span is a span of phase `review`, or one with a
+ * round whose phase is a review round's phase; a build span with a round is not one.
  */
 export function askDecision(ticketId: number, input: DecisionInput, actor: string) {
-  return postDecision(ticketId, input, actor)
+  // Read before the card moves the ticket to blocked. A review span the agent has not ended still counts
+  // whether the timeline reads it as open or closed it at the last signal (its lease ran out, or the
+  // ticket left its active stage, as a blocking card does): an unended review is still a review.
+  const reviewOpen = ticketTimeline(ticketId).timeline.spans.some(
+    (s) =>
+      (s.open || s.autoClosed === true) &&
+      (s.phase.toLowerCase() === 'review' ||
+        (s.round != null && REVIEW_ROUND_PHASE.test(s.phase.toLowerCase()))),
+  )
+  const row = postDecision(ticketId, input, actor)
+  if (!reviewOpen) return row
+  // The flag is also on the ticket's Main tab, where the human reads: a stray review card shows up there.
+  postUpdate(ticketId, REVIEW_CARD_WARNING, [], actor, { progress: false, tab: 'main' })
+  return { ...row, warning: REVIEW_CARD_WARNING }
 }
 
 type DecisionInput = {

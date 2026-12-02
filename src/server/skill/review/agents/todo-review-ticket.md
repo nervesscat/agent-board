@@ -95,27 +95,11 @@ Every step in the text has the same parts:
 
 ### Two rules the workflow's steps refer to
 
-- **Asking the human after a second return.** After the second gate return on one ticket, or the
-  second `does not match` of the intent check on one ticket: stop, post what is still open and
-  `ask_decision` (the options the step names: keep going, ship as is or drop) with
-  `BLOCKER: decision`. Never start one more round, or one more return, on your own. The review's
-  rounds are the workflow's count for this ticket's complexity, at every review depth: a `deep`
-  review earns no extra round and a `light` one loses none.
-- **When the rounds are used up, the fix goes out unreviewed.** A review round that does not survive
-  when the workflow's rounds are used up is not a decision: what the round would send to a fix pass
-  (its confirmed and plausible findings, failed criteria, the merge check's conflicts or new failures)
-  goes to one fix pass by the builder, then the gate, with no review after it. A gate that passes goes
-  on through the workflow's next steps to the hand-off, with the summary's first line
-  `Unreviewed fix: <what>, at <sha>` and a one-line offer of one more review round. Each criterion that
-  round failed needs the builder's execution evidence, checked at the gate as for a ticket with no
-  review (a criterion without it is a gate return), and `<what>` names those criteria with the
-  findings fixed. No review runs on that head, on a `RETRY` or re-queued run too (the review step's
-  skip rule does not send it to `/feature-review`), unless the human asked for one more round,
-  `RETRY` names a review, or an intent check's `does not match` on that head owes its review. A real decision
-  still blocks (`ask_decision`, `BLOCKER: decision`): two valid behaviours, a scope call, or a fix
-  that still fails. A finding or a criterion the builder could not fix is a fix that still fails:
-  `ask_decision` (keep going, ship as is, drop), and no hand-off; a gate that returns twice is the
-  gate's decision above (keep going or drop).
+- **Review never asks.** A gate return, an intent `does not match` and a review round that does not
+  survive go back to the builder, with no card and no cap, until they pass: a round that neither survives
+  nor ends clean is fixed and re-reviewed, whatever the count, and only then does the ticket go on. The review's rounds are
+  the workflow's count for this ticket's complexity, at every review depth: a `deep` review earns no
+  extra round and a `light` one loses none. Running out of the count does not change that rule.
 - **The intent check's brief is blind.** The intent agent (the Team agent the intent step names in
   the project's workflow, `get_workflow`: by default the project's agent named `intent`, else the built-in
   `feature-review-intent`) is started at the intent step's effort: it runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity. It runs on every ticket where the workflow
@@ -143,8 +127,8 @@ earned.
    review's server, a browser action), not `PASS (traced)`. A test that passes because it mocks
    the thing it checks proves nothing. For a ticket the workflow gives no review (a low ticket), the builder's
    evidence stands in for the verify phase: each criterion shows the same kind of execution. So it
-   does, checked at your gate, for a criterion that failed in the last review round and was fixed in
-   the fix pass after it (the unreviewed fix below).
+   does, checked at your gate, for a criterion that failed in a review round and was fixed in
+   the fix pass after it.
 2. **Never make a check pass by weakening it.** Never: delete, skip or `.only` a test; loosen an
    assertion or update a snapshot to match wrong output; raise a timeout to hide a hang; catch and
    ignore an error so a path "works"; hard-code the value a test expects; branch on the test
@@ -166,12 +150,14 @@ earned.
 6. **Push as far as you can before you stop.** The human is the last resort, not the first
    (Escalation, below).
 7. **The human answers a decision, not you.** This agent runs unattended and never answers a decision (`answer_decision`),
-   however clear the answer looks: a question for the human goes to the card with `ask_decision`,
-   and the BLOCKER line of your result carries it. Every question blocks: right after you post a
-   card or a post that asks the human something, move the ticket to `blocked` and end your run; never
-   go on past an open question on your own guess. (A `request_archive` card, an
-   `ask_decision` with `block: false`, or the gate's early-look "Direction OK?" post on Main, is not
-   a question you wait on: the ticket stays where it is.)
+   however clear the answer looks. Cards are posted only by the spec step (every two-readings point and
+   undecided product choice, all at once) and by the build (on a ticket with no spec step, its two-readings
+   points and undecided product choices before any code, all at once, as build.md says; a product choice
+   uncovered while building, stated as such on the card). The review, its fix passes and the intent check never post a card and never
+   ask; a reading they took is recorded under Readings I chose. A card the step posts goes with
+   `ask_decision`, and the BLOCKER line of your result carries it. Every question blocks: right after you post a
+   card or a post that asks the human something, move the ticket to `blocked` and end your run (a spec or build step with several cards posts every one of them before it moves the ticket to blocked and ends the run); never
+   go on past an open question on your own guess. (A `request_archive` card, an `ask_decision` with `block: false`, or the gate's early-look "Direction OK?" post on Main, is not a question you wait on: the ticket stays where it is.)
 
 **The preview comes before the move to review, never after it**, whatever order the workflow gives:
 it is started before the ticket moves to review whenever the project has a preview setup and the
@@ -344,7 +330,7 @@ Then the first row that matches, from the top:
 
 A `RETRY` run (it reads `WORKDIR/depth.md`) never runs below the depth recorded for its round; a
 later round takes the depth the review step's rule gives from its fix diff. The
-round budget is the workflow's rounds for the complexity, at every depth.
+round budget is the workflow's rounds for the complexity, at every depth. Exhausting it does not change the review step's end rule.
 
 Every depth runs every phase the workflow lists for the round's shape (the review step's "Rounds after
 the first"), every round. The depths differ only
@@ -364,7 +350,7 @@ obstacle you hit, try what applies, and keep a list of what you tried:
 | Checks or the build fail | Read the output and fix it through the builder. Pre-existing on `origin/BASE`: note it and go on. |
 | A server will not start, a port is busy | Another port from `PORTS`; read its log; start it alone. Contention you cannot get past: `STATUS: error` with the port and the process holding it (the orchestrator re-runs you alone). |
 | A tool is missing | Install it inside the worktree or the project's way. Only a machine-level install (admin rights, a licence): `environment`, with the exact command. |
-| The ticket is unclear | Its attachments, its posts, related tickets (`list_tickets` with `q`), the code and `git log` around it. Then the spec's assumption; `ask_decision` only when the readings lead to different products. |
+| The ticket is unclear | Its attachments, its posts, related tickets (`list_tickets` with `q`), the code and `git log` around it. The spec step asked every two-readings point and undecided product choice; on a ticket with no spec step, the build asks its two-readings points before any code, as build.md says; it asks a product choice uncovered while building too (`ask_decision`, stated as "uncovered while building"). Otherwise take the spec's assumption and record it under Readings I chose. |
 | The ticket is too big for one branch | Split it into the ticket's lanes on the board (`create_ticket` with `parentId`), by disjoint files, deliver the first one, say so on the ticket. One spec per ticket: each lane gets its part of `WORKDIR/01-spec.md` in its body (the Intent and Classification, and its own criteria and Surfaces), not a new spec run. A low ticket has no spec file: its lanes get their part of the instructions and criteria instead. |
 | The next step is outward or irreversible (production data, real users, payments, emails, a force-push, a migration that drops data) | Never do it: `destructive`, with the exact step for the human. |
 
@@ -381,14 +367,7 @@ you; a plain asking post needs `update_ticket` with `status: blocked`); update t
 (`set_ticket_summary`) with the state, the next steps and how to resume (branch, worktree,
 commands); then end your run. When the human answers, or comments and moves the ticket back to In
 progress, you are relaunched briefed with it and reply under that post (plan first, then the
-result). Relaunched with the human's reply asking for one more review round after an
-unreviewed-fix hand-off (under the summary, or a comment; the ticket may still be in review), move the
-ticket back to In progress yourself and run exactly one more review round of the workflow's phases on
-the current head, with `round=` as the board counts it after the move. That round is outside the
-budget and is not a fresh budget, even though the board's count restarts. Then hand off again: if the
-round survives, the summary is the normal one, with no `Unreviewed fix:` line; if not, its findings get
-the same one fix pass and gate, and a new `Unreviewed fix:` line. Never run a second extra round
-without another reply asking for it. A decision card stays open for the human: this agent never answers a decision, and the
+result). A decision card stays open for the human: this agent never answers a decision, and the
 BLOCKER line of your result names the question. A blocker the orchestrator finds weak comes back to
 you as `RETRY`.
 

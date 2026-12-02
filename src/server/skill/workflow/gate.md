@@ -17,9 +17,9 @@ From the worktree:
    end-to-end suite here: GitHub CI runs both on the PR{{if ci}}, and CI green on the final head is required
    before hand-off{{else}}; this workflow runs no CI step for the ticket, so a CI result is not required
    before hand-off{{end}}. A failure goes back to the builder with its output. {{if review}}A gate return uses up no review
-   round. {{end}}A run sends the change back at most twice, on every level. After the second return, when the
-   checks still fail{{if !review}}, or when a criterion still has no evidence (below){{end}},
-   post what fails or is unproven, `ask_decision` (keep going or drop) and stop: `BLOCKER: decision`. A
+   round. {{end}}Each return sends the builder back again, with no card and no cap, until the checks
+   pass{{if !review}} (and, for a ticket with no review, until every criterion has evidence, below){{end}}: never a decision
+   card, never a stop. A
    failure that also happens on `origin/BASE` is pre-existing: confirm it there, note it, go on.
    The end-to-end run is the gate's one build: hold the slot for it (holder `#<TICKET> gate <ISO time>`),
    release it when the run ends{{if review}}, and when it passes write `WORKDIR/02-build.md` with the head SHA
@@ -72,8 +72,7 @@ From the worktree:
 survives when the gate passed and the builder's evidence covers every criterion: each one shows execution
 of the real code (the test or the run its evidence names), or is `UNVERIFIED` only for a reason in
 **Escalation** that you could not get past. Run no review. A
-criterion without that evidence goes back to the builder as a gate return. After the second return, a
-criterion that still has no evidence is the decision above, never a hand-off. Only a gate that passed with
+criterion without that evidence goes back to the builder as a gate return, again after each return, with no card and no cap, until it has evidence. Only a gate that passed with
 that evidence for every criterion may go on.
 
 **A browser probe for a ticket that touches UI** (the claim step's item 5), in this gate, about five
