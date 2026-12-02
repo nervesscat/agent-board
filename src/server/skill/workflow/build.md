@@ -6,8 +6,8 @@ ticket's instructions as its spec. The build asks, before it writes any code, ev
 allow two readings with visibly different results, and every undecided product choice, each as its own `ask_decision`
 card, all at once; the ticket blocks only if there are any. A point that is neither takes the reading closest to the
 human's words and is recorded under **Readings I chose** in the summary. A product choice uncovered later, while
-building, goes on its own card stated as "uncovered while building". On a fix pass after a review round or an intent
-return it never asks: it takes the reading and records it under Readings I chose.
+building, goes on its own card stated as "uncovered while building". {{if review}}On a fix pass after a review round or an intent
+return it never asks: it takes the reading and records it under Readings I chose.{{end}}
 
 {{end}}
 Start a subagent briefed as this step's Agent line says (the Team agent it names, with that agent's

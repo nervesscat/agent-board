@@ -763,7 +763,8 @@ describe('13 a migration applied', () => {
       title: 'The board applied 2 database migrations when it started',
       details: last,
     })
-    expect(last.every((n) => /^\d{4}_/.test(n))).toBe(true)
+    // Migrations are named NNNN_name (up to 0069) or YYYYMMDDHHMMSS_slug (the checker's two forms).
+    expect(last.every((n) => /^(\d{4}|\d{14})_/.test(n))).toBe(true)
   })
 
   it('Got it marks them seen, and a migration applied later is a new alert', async () => {
