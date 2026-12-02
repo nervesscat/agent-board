@@ -5,7 +5,13 @@ import path from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { COMPLEXITIES } from '#/lib/constants'
-import { REVIEW_ROUND_RECORDS, WORKFLOW_PRESETS, resolveWorkflow } from '#/lib/workflow'
+import {
+  REVIEW_ROUND_RECORDS,
+  WORKFLOW_PRESET_DEFS,
+  WORKFLOW_PRESETS,
+  resolveWorkflow,
+  type WorkflowPresetId,
+} from '#/lib/workflow'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-workflow-skills-'))
@@ -16,6 +22,9 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-workfl
  * read the texts as an agent gets them (the board skill on both transports with an agent token, the session
  * skill, the review bundle's files, AGENTS.md) and the workflow text itself.
  */
+
+// The presets with a review: the Content preset has none, so the review, hunt, early-look and fix-pass texts do not apply to it.
+const REVIEW_PRESETS = WORKFLOW_PRESETS.filter((p) => WORKFLOW_PRESET_DEFS[p].steps.includes('review'))
 
 const root = path.join(import.meta.dirname, '..', '..')
 const skillDir = path.join(import.meta.dirname, 'skill')
@@ -564,7 +573,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     expect(flat(review('agents/feature-review-spec.md'))).toContain('You run once per review, in round 1')
     expect(flat(review('run-reports/spec.md'))).toContain('A spec runs once per review, in round 1')
     // No later round's served arguments carry the spec.
-    for (const preset of WORKFLOW_PRESETS)
+    for (const preset of REVIEW_PRESETS)
       for (const run of resolveWorkflow(preset, undefined, 'high').steps.find((s) => s.id === 'review')!
         .review!.runs) {
         expect(run.later.phasesArg.split(','), preset).not.toContain('spec')
@@ -1392,7 +1401,7 @@ describe('a step runs the Team agent the workflow names (B9, B11, B14)', () => {
   })
 
   it('serves the review step as the skill the ticket agent runs itself, with no Team agent of its own (C2)', async () => {
-    for (const preset of WORKFLOW_PRESETS)
+    for (const preset of WORKFLOW_PRESETS.filter((p) => WORKFLOW_PRESET_DEFS[p].steps.includes('review')))
       for (const complexity of ['mid', 'high', 'max']) {
         const text = await workflowText(preset, complexity)
         const at = `${preset}/${complexity}`
@@ -1593,7 +1602,7 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
   })
 
   it('has the fix pass start from the patches, record one outcome per finding with its why, and discard the rest', async () => {
-    for (const preset of WORKFLOW_PRESETS) {
+    for (const preset of REVIEW_PRESETS) {
       const text = flat(await workflowText(preset, 'mid'))
       for (const phrase of [
         'Applying the patches (a fix pass)',
@@ -1627,7 +1636,7 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
       'feature-review-hunt.md': hunt(),
       'DEFAULT hunt': await defaultText('hunt', 'instructions'),
     }
-    for (const preset of WORKFLOW_PRESETS) {
+    for (const preset of REVIEW_PRESETS) {
       const text = flat(await workflowText(preset, 'mid'))
       builders[`build step (${preset})`] = text
       reviewers[`review step (${preset})`] = text
@@ -1650,11 +1659,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
   /** One step of a served workflow text, by its label, flattened; empty when the text has no such step. */
   const step = (text: string, label: string) =>
     flat(text.split(/^## \d+\. /m).find((part) => part.startsWith(`${label} `)) ?? '')
-  const project = (
-    preset: 'light' | 'standard' | 'thorough' | 'maximum',
-    complexity: 'low' | 'mid',
-    tweak: object,
-  ) =>
+  const project = (preset: WorkflowPresetId, complexity: 'low' | 'mid', tweak: object) =>
     import('./workflow').then(({ renderWorkflowText }) =>
       renderWorkflowText(resolveWorkflow(preset, tweak, complexity), {
         source: 'project',
@@ -1688,7 +1693,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
   })
 
   it('starts the preview after the first gate and before round 1, and the preview step reuses it', async () => {
-    for (const preset of WORKFLOW_PRESETS)
+    for (const preset of REVIEW_PRESETS)
       for (const complexity of ['mid', 'high'] as const) {
         const text = await workflowText(preset, complexity)
         const at = `${preset}/${complexity}`
@@ -1704,7 +1709,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
   })
 
   it('posts the preview and screenshots on Main as a plain "Direction OK?" post, never a decision card', async () => {
-    for (const preset of WORKFLOW_PRESETS) {
+    for (const preset of REVIEW_PRESETS) {
       const gate = step(await workflowText(preset, 'mid'), 'Gate')
       expect(gate, preset).toContain(
         'Then post them on Main as a plain post, not a decision card (an open card, even with `block: false`, reads as waiting on the human for the whole review): `post_update` with `tab: main`, `progress: false` and the screenshots in `files`, whose body opens with "Direction OK?", says what changed, gives the preview link and says that a reply under this post changes the ask.',
@@ -1724,7 +1729,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
   })
 
   it('answers every unanswered human post on the ticket before the early look, so the post never stands in for an answer', async () => {
-    for (const preset of WORKFLOW_PRESETS) {
+    for (const preset of REVIEW_PRESETS) {
       const gate = step(await workflowText(preset, 'mid'), 'Gate')
       const answer =
         'First answer under every post by the human on the ticket that no agent has replied to yet (a reply with the plan: `comment` with `replyTo`), so the early look never stands in for an answer.'
@@ -1958,7 +1963,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
   })
 
   it('has the claim step reproduce or measure a symptom on the human’s machine before any lanes, in every workflow', async () => {
-    for (const preset of WORKFLOW_PRESETS)
+    for (const preset of WORKFLOW_PRESETS.filter((p) => p !== 'content'))
       for (const complexity of COMPLEXITIES)
         expect(
           step(await workflowText(preset, complexity), 'Read and claim'),

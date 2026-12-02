@@ -12,6 +12,7 @@ import {
   RenameWorkflowDialog,
 } from '#/components/WorkflowCustom'
 import { ComplexityPicker, PresetSwitcher } from '#/components/WorkflowPresets'
+import { TagMap } from '#/components/WorkflowTags'
 import { WhatAgentsRead, readsKey } from '#/components/WorkflowReads'
 import { WorkflowGraph } from '#/components/WorkflowGraph'
 import { IdlePanel, SheetPanel, SidePanel, type WorkflowEdits } from '#/components/WorkflowPanel'
@@ -32,15 +33,14 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { del, errorMessage, get, patch, post, put, type WorkflowOverview } from '#/lib/api'
 import type { Complexity } from '#/lib/constants'
 import {
-  WORKFLOW_PRESET_DEFS,
   addStep,
   addableSteps,
   customSource,
+  isWorkflowPreset,
   moveStep,
   removeStep,
   resolveWorkflow,
   type PresetTweak,
-  type WorkflowPresetId,
   type WorkflowRef,
 } from '#/lib/workflow'
 import {
@@ -86,7 +86,7 @@ function useWide(): boolean {
 }
 
 /**
- * The Workflow page: the four presets, and the one shown as a vertical graph of the steps a ticket's agent runs.
+ * The Workflow page: the presets, and the one shown as a vertical graph of the steps a ticket's agent runs.
  * A node opens its settings beside the graph (a sheet on a phone): the Team agent of each node, and of a step
  * its effort, switch and place in the order, of the review its round counts. The complexity picked decides what
  * the graph shows (a low ticket skips steps and gets no review). Every change saves at once, one after another,
@@ -215,19 +215,19 @@ export function WorkflowPage({
           name,
           from,
         }),
-      'Workflow created',
+      tr('workflowPage.created'),
       (overview) => overview.created && onView(overview.created),
     )
   }
   const rename = (name: string) =>
     run(
       () => patch<WorkflowOverview>(`/api/projects/${projectId}/workflow/custom/${viewed}`, { name }),
-      'Renamed',
+      tr('workflowPage.renamed'),
     )
   const removeWorkflow = () =>
     run(
       () => del<WorkflowOverview>(`/api/projects/${projectId}/workflow/custom/${viewed}`),
-      'Workflow deleted',
+      tr('workflowPage.deleted'),
       (overview) => onView(overview.active),
     )
   const makeActive = () =>
@@ -247,9 +247,10 @@ export function WorkflowPage({
       tr('workflowPage.reset'),
     )
   const isActive = viewed === active
-  const presetLabel = current.custom
-    ? current.label
-    : tr(`workflowPresets.${current.id as WorkflowPresetId}.label`)
+  const presetLabel =
+    current.custom || !isWorkflowPreset(current.id)
+      ? current.label
+      : tr(`workflowPresets.${current.id}.label`)
   const rounds = workflow.rounds[complexity]
   const flightOf = (level: Complexity) => {
     const flightKey = `${workflow.preset}:${level}`
@@ -294,12 +295,12 @@ export function WorkflowPage({
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span className="flex-1">
             {data.fellBack
-              ? `The workflow this project followed was deleted, so it follows ${WORKFLOW_PRESET_DEFS.standard.label} now. Tickets that named it follow the project's workflow. Keep ${WORKFLOW_PRESET_DEFS.standard.label} to dismiss this, or pick another workflow below and press Use this workflow.`
-              : "That workflow is not one of this project's (it may have been deleted), so the project's own is shown."}
+              ? tr('workflowPage.fellBack', { standard: tr('workflowPresets.standard.label') })
+              : tr('workflowPage.notOwn')}
           </span>
           {data.fellBack && (
             <Button type="button" size="sm" variant="outline" data-keep-standard onClick={keepStandard}>
-              Keep {WORKFLOW_PRESET_DEFS.standard.label}
+              {tr('workflowPage.keepStandard', { label: tr('workflowPresets.standard.label') })}
             </Button>
           )}
         </p>
@@ -318,6 +319,8 @@ export function WorkflowPage({
           />
         }
       />
+
+      <TagMap tags={data.tags} presets={data.presets} />
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <ComplexityPicker value={complexity} onChange={onComplexity} />
@@ -380,11 +383,16 @@ export function WorkflowPage({
             )}
           </h2>
           <p className="text-xs text-muted-foreground" data-summary>
-            {tr('workflowPage.summary', {
-              count: workflow.numbered,
-              complexity: tr(`workflowGraph.complexity.${complexity}`),
-              rounds: roundsText(rounds),
-            })}
+            {workflow.order.includes('review')
+              ? tr('workflowPage.summary', {
+                  count: workflow.numbered,
+                  complexity: tr(`workflowGraph.complexity.${complexity}`),
+                  rounds: roundsText(rounds),
+                })
+              : tr('workflowPage.summaryNoReview', {
+                  count: workflow.numbered,
+                  complexity: tr(`workflowGraph.complexity.${complexity}`),
+                })}
           </p>
           {current.custom && (
             <div className="ml-auto w-full sm:w-auto">
@@ -394,10 +402,7 @@ export function WorkflowPage({
         </div>
         {current.custom && (
           <p className="text-xs text-muted-foreground" data-custom-note>
-            Your own workflow, copied from {WORKFLOW_PRESET_DEFS[current.custom.base].label}. Add steps of the
-            kinds listed, remove the ones that are not locked, and move them within what each step allows. The
-            review inside it (its phases and what they run) comes with{' '}
-            {WORKFLOW_PRESET_DEFS[current.custom.base].label}.
+            {tr('workflowPage.customNote', { base: tr(`workflowPresets.${current.custom.base}.label`) })}
           </p>
         )}
         <div

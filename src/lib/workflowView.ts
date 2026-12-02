@@ -99,6 +99,8 @@ export function lockReasonText(step: Pick<ResolvedStep, 'id' | 'lock' | 'lockRea
       return shared.t('workflowView.lockReason.gate')
     case 'intent':
       return shared.t('workflowView.lockReason.intent')
+    case 'rounds':
+      return shared.t('workflowView.lockReason.rounds')
     default:
       return step.lock === 'always' ? shared.t('workflowView.lockReason.always') : step.lockReason
   }

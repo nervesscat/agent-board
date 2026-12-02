@@ -77,7 +77,10 @@ describe('the sentences the page shows of the resolved workflow', () => {
     for (const preset of WORKFLOW_PRESETS)
       for (const complexity of COMPLEXITIES)
         for (const tweak of [null, { steps: { intent: { enabled: false } } }]) {
-          const review = step(resolveWorkflow(preset, tweak, complexity), 'review').review!
+          // Content has no review round (its rounds are the human's): there is no review to say.
+          const found = step(resolveWorkflow(preset, tweak, complexity), 'review')
+          if (!found) continue
+          const review = found.review!
           expect(survivalText(preset, review)).toBe(review.survival)
         }
   })

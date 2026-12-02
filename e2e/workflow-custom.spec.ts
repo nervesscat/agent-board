@@ -45,20 +45,20 @@ async function create(page: Page, name: string, from: string) {
   return id
 }
 
-test('a workflow made from a preset sits after the four cards, with its steps and its own name (C1)', async ({
+test('a workflow made from a preset sits after the five cards, with its steps and its own name (C1)', async ({
   page,
   project,
   human,
 }) => {
   await open(page, project.id)
-  await expect(cards(page).getByRole('button')).toHaveCount(4)
+  await expect(cards(page).getByRole('button')).toHaveCount(6)
   const id = await create(page, 'Our flow', 'Light')
   const buttons = cards(page).getByRole('button')
-  await expect(buttons).toHaveCount(5)
-  await expect(buttons.nth(4)).toContainText('Our flow')
-  await expect(buttons.nth(4)).toContainText('Custom')
-  await expect(buttons.nth(4)).toContainText('copied from Light')
-  await expect(buttons.nth(4)).toHaveAttribute('aria-pressed', 'true')
+  await expect(buttons).toHaveCount(7)
+  await expect(buttons.nth(5)).toContainText('Our flow')
+  await expect(buttons.nth(5)).toContainText('Custom')
+  await expect(buttons.nth(5)).toContainText('copied from Light')
+  await expect(buttons.nth(5)).toHaveAttribute('aria-pressed', 'true')
   // Its graph is Light's: no spec step, one reviewer.
   expect(await labels(page)).toEqual([
     'Read and claim',
@@ -98,7 +98,7 @@ test('a name that is taken or a preset’s is refused where it is typed, and not
   }
   await expect(dialog).toBeVisible()
   await page.keyboard.press('Escape')
-  expect((await overview(human, project.id)).presets).toHaveLength(5)
+  expect((await overview(human, project.id)).presets).toHaveLength(6)
 })
 
 test('a workflow is renamed, and the four presets have no way to be renamed or deleted (C3)', async ({
@@ -336,7 +336,7 @@ test('the project follows a workflow of its own, a ticket names one, and deletin
   )
   expect([served.preset, served.source, served.label, served.base]).toEqual([
     id,
-    'ticket',
+    'own',
     'Our flow',
     'thorough',
   ])
@@ -347,7 +347,7 @@ test('the project follows a workflow of its own, a ticket names one, and deletin
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete workflow' }).click()
   await expect(page.locator('[data-workflow-notice]')).toContainText('was deleted')
   await expect(page.locator('[data-workflow-notice]')).toContainText('Standard')
-  await expect(cards(page).getByRole('button')).toHaveCount(4)
+  await expect(cards(page).getByRole('button')).toHaveCount(6)
   await expect(cards(page).locator('[data-preset="standard"]')).toContainText('Active')
   const after = await overview(human, project.id)
   expect([after.active, after.fellBack]).toEqual(['standard', { id }])

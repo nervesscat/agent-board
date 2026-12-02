@@ -6,13 +6,13 @@ import { Chip } from '#/components/WorkflowChips'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { COMPLEXITIES, type Complexity } from '#/lib/constants'
 import type { WorkflowOverview } from '#/lib/api'
-import type { WorkflowPresetId } from '#/lib/workflow'
+import { isWorkflowPreset } from '#/lib/workflow'
 import { cn } from '#/lib/utils'
 
 type Preset = WorkflowOverview['presets'][number]
 
 /**
- * The four presets, lightest to heaviest, then the project's own workflows, as a row of cards: its name, a line
+ * The presets, the four built-in ones lightest to heaviest and then Content, then the project's own workflows, as a row of cards: its name, a line
  * on what it is (a custom one says which preset it was copied from), whether it is the project's Active one and
  * whether the human Tweaked it. Picking one shows its graph; it does not make it active. `extra` (the "New
  * workflow" button) sits under the cards.
@@ -54,7 +54,7 @@ export function PresetSwitcher({
             >
               <span className="flex w-full flex-wrap items-center gap-1.5">
                 <span className="min-w-0 text-sm font-semibold wrap-anywhere">
-                  {p.custom ? p.label : t(`workflowPresets.${p.id as WorkflowPresetId}.label`)}
+                  {p.custom || !isWorkflowPreset(p.id) ? p.label : t(`workflowPresets.${p.id}.label`)}
                 </span>
                 {p.custom && <Chip tone="agent">{t('workflowPresets.custom')}</Chip>}
                 {p.id === active && (
@@ -71,13 +71,17 @@ export function PresetSwitcher({
               <span className="text-xs wrap-anywhere text-muted-foreground">
                 {p.custom
                   ? t('workflowPresets.customOf', { preset: t(`workflowPresets.${p.custom.base}.label`) })
-                  : t(`workflowPresets.${p.id as WorkflowPresetId}.description`)}
+                  : isWorkflowPreset(p.id)
+                    ? t(`workflowPresets.${p.id}.description`)
+                    : ''}
               </span>
               <span className="mt-auto text-[11px] text-muted-foreground">
-                {t('workflowPresets.stats', {
-                  count: steps,
-                  rounds: COMPLEXITIES.map((level) => p.rounds[level]).join(' / '),
-                })}
+                {p.order.includes('review')
+                  ? t('workflowPresets.stats', {
+                      count: steps,
+                      rounds: COMPLEXITIES.map((level) => p.rounds[level]).join(' / '),
+                    })
+                  : t('workflowPresets.noReview')}
               </span>
             </button>
           )

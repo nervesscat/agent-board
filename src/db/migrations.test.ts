@@ -83,9 +83,9 @@ function eventsAsTheyWere(rows: Record<string, unknown>[]) {
 
 /**
  * Projects gained kinds in 0055, the resume command and its time limit in 0061, the workflow columns in 0065,
- * the project's own workflows in 0066 and the resume template in 0069: every project that existed is software,
- * follows the Standard workflow, has no tweaks and no workflows of its own, and has no template; the other
- * columns are compared as they were.
+ * the project's own workflows in 0066, the resume template in 0069 and the tag map in
+ * 20261202132614_workflow_tags: every project that existed is software, follows the Standard workflow, has no
+ * tweaks, no workflows of its own, no template and no tag map; the other columns are compared as they were.
  */
 function projectsAsTheyWere(rows: Record<string, unknown>[]) {
   for (const row of rows) {
@@ -95,6 +95,7 @@ function projectsAsTheyWere(rows: Record<string, unknown>[]) {
     // 0066 added the project's own workflows: none on a project that existed.
     if ('workflow_custom' in row) expect(row.workflow_custom).toBeNull()
     if ('waiting_long_days' in row) expect(row.waiting_long_days).toBe(3)
+    if ('workflow_tags' in row) expect(row.workflow_tags).toBeNull()
   }
   return rows.map(
     ({
@@ -108,6 +109,7 @@ function projectsAsTheyWere(rows: Record<string, unknown>[]) {
       resume_command: _rc,
       resume_timeout_minutes: _rto,
       waiting_long_days: _w,
+      workflow_tags: _g,
       ...rest
     }) => rest,
   )
@@ -1716,6 +1718,7 @@ describe('0051_agent_cards', () => {
           workflow_preset: _preset,
           workflow_tweaks: _tweaks,
           workflow_custom: _custom,
+          workflow_tags: _tags,
           resume_template: _rt,
           resume_template_by: _rb,
           resume_template_at: _ra,
@@ -2223,6 +2226,7 @@ describe('0066_drop_workflow_instruction_edits', () => {
     const withoutTweaks = ({
       workflow_tweaks: _t,
       workflow_custom: _wc,
+      workflow_tags: _g,
       resume_template: _rt,
       resume_template_by: _rb,
       resume_template_at: _ra,
@@ -3032,6 +3036,7 @@ describe('0066_drop_workflow_instruction_edits (from 0065_project_workflow)', ()
     const withoutTweaks = ({
       workflow_tweaks: _t,
       workflow_custom: _c,
+      workflow_tags: _g,
       resume_template: _rt,
       resume_template_by: _rb,
       resume_template_at: _ra,
@@ -3099,6 +3104,7 @@ describe('20261202125431_project_custom_workflows', () => {
       after.map(
         ({
           workflow_custom: _c,
+          workflow_tags: _g,
           resume_template: _rt,
           resume_template_by: _rb,
           resume_template_at: _ra,
@@ -3150,7 +3156,7 @@ describe('the journal and the workflow migrations after the overview migration',
     }
   })
 
-  it('applies the three workflow migrations at once to a board that ran every migration of dev up to the overview one, with rows, and keeps them', () => {
+  it('applies the workflow migrations at once to a board that ran every migration of dev up to the overview one, with rows, and keeps them', () => {
     const sqlite = databaseAt('0063_auto_needs')
     const project = Number(
       sqlite
@@ -3165,12 +3171,18 @@ describe('the journal and the workflow migrations after the overview migration',
     )
     migrate(drizzle(sqlite), { migrationsFolder: folder })
     expect(columns(sqlite, 'projects')).toEqual(
-      expect.arrayContaining(['resume_command', 'workflow_preset', 'workflow_tweaks', 'workflow_custom']),
+      expect.arrayContaining([
+        'resume_command',
+        'workflow_preset',
+        'workflow_tweaks',
+        'workflow_custom',
+        'workflow_tags',
+      ]),
     )
     expect(
       sqlite
         .prepare(
-          'SELECT resume_command, resume_timeout_minutes, workflow_preset, workflow_tweaks, workflow_custom FROM projects WHERE id = ?',
+          'SELECT resume_command, resume_timeout_minutes, workflow_preset, workflow_tweaks, workflow_custom, workflow_tags FROM projects WHERE id = ?',
         )
         .get(project),
     ).toEqual({
@@ -3179,6 +3191,7 @@ describe('the journal and the workflow migrations after the overview migration',
       workflow_preset: 'standard',
       workflow_tweaks: null,
       workflow_custom: null,
+      workflow_tags: null,
     })
     expect(sqlite.prepare('SELECT title, workflow_preset FROM tickets WHERE id = ?').get(ticket)).toEqual({
       title: 't',

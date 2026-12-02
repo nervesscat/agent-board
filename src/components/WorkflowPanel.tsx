@@ -368,28 +368,25 @@ function StepSettings({
  * already shown under its switch. The kind can be added again from the page's Add a step list.
  */
 function RemoveStep({ step, onRemove }: { step: ResolvedStep; onRemove: () => void }) {
+  const { t } = useTranslation()
   const removable = step.lock === null && step.id !== 'claim' && step.id !== 'handoff'
   return (
     <section className="space-y-1.5">
-      <h3 className="text-xs font-medium text-muted-foreground">In this workflow</h3>
+      <h3 className="text-xs font-medium text-muted-foreground">{t('workflowPanel.inThisWorkflow')}</h3>
       {removable ? (
         <>
           <button type="button" data-remove-step={step.id} className={MOVE_BUTTON} onClick={onRemove}>
-            <MinusCircle className="size-3.5" aria-hidden /> Remove step
+            <MinusCircle className="size-3.5" aria-hidden /> {t('workflowPanel.removeStep')}
           </button>
-          <p className="text-xs text-muted-foreground">
-            Takes {step.label} out of this workflow. Add it again from Add a step above the graph.
-          </p>
+          <p className="text-xs text-muted-foreground">{t('workflowPanel.takesOut', { step: step.label })}</p>
         </>
       ) : (
         <p data-remove-reason className="text-xs text-muted-foreground">
-          {step.label} is{' '}
           {step.id === 'claim'
-            ? 'always the first step'
+            ? t('workflowPanel.alwaysFirst', { step: step.label })
             : step.id === 'handoff'
-              ? 'always the last step'
-              : 'locked'}
-          , so it cannot be removed.
+              ? t('workflowPanel.alwaysLast', { step: step.label })
+              : t('workflowPanel.lockedStep', { step: step.label })}
         </p>
       )}
     </section>
