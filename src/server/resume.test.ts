@@ -1813,4 +1813,72 @@ describe('resume templates: the session an answer continues', () => {
       expect.objectContaining({ session: SESSION }),
     ])
   })
+
+  it('an answer with no agent holding the ticket settles the card as answered, and keeps its session', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Unassigned', status: 'in_progress', assignee: '', complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    recordSession(SESSION)
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(0)
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'skipped',
+      postId: post.id,
+      session: SESSION,
+      reason: 'answered, not resumed: no agent holds the ticket: there is nobody to continue it',
+    })
+  })
+
+  it('an edited answer after such a skip resumes the session the card kept', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Unassigned then assigned', status: 'in_progress', assignee: '', complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    recordSession(SESSION)
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(0)
+    features.updateTicket(ticket.id, { assignee: AGENT }, HUMAN)
+    features.decide(post.id, 1, 'Postgres', HUMAN)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.argv!.args).toContain(SESSION)
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({ state: 'running', session: SESSION })
+  })
+
+  it('a card whose resume ran is not settled by a later skipped answer', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Resumed earlier')
+    recordSession(SESSION)
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(1)
+    dbm.db
+      .update(dbm.schema.ticketResumes)
+      .set({ state: 'succeeded' })
+      .where(
+        and(eq(dbm.schema.ticketResumes.ticketId, ticket.id), eq(dbm.schema.ticketResumes.state, 'running')),
+      )
+      .run()
+    features.decide(post.id, 1, 'edited', HUMAN)
+    expect(calls).toHaveLength(1)
+    expect(rowsOf(ticket.id)[0]).toMatchObject({ state: 'stopped', session: SESSION })
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
+      state: 'skipped',
+      reason: expect.stringContaining('press Resume'),
+    })
+  })
 })

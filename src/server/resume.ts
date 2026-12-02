@@ -2,7 +2,7 @@ import { execFile, execFileSync, spawn as nodeSpawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { LEASE_TTL_MINUTES } from '#/lib/constants'
@@ -279,7 +279,7 @@ function pendingOf(ticket: schema.Ticket, project: schema.Project): Pending {
   // The session was read once, when the card was posted (captureSession), and saved on its row: reading the record
   // here would show a different id than the one the answer resumes.
   const saved = capturedOf(card.id)
-  return saved?.session ? { state: 'stopped', session: saved.session } : null
+  return saved?.state === 'stopped' && saved.session ? { state: 'stopped', session: saved.session } : null
 }
 
 /** The CLIs the presets name, and whether each is on this machine's PATH (the board's, as it started). */
@@ -555,6 +555,20 @@ function deliveredOf(postId: number) {
 }
 
 function skipped(s: Start, reason: string, quiet = false) {
+  // An answer that starts no resume: its card's saved session reads as answered, unless a resume of the card ran.
+  if (s.trigger === 'answer' && s.postId) {
+    const ran = db
+      .select({ id: schema.ticketResumes.id })
+      .from(schema.ticketResumes)
+      .where(
+        and(
+          eq(schema.ticketResumes.postId, s.postId),
+          inArray(schema.ticketResumes.state, ['queued', 'running', 'succeeded', 'failed']),
+        ),
+      )
+      .get()
+    if (!ran) settleCaptured(s.postId, `answered, not resumed: ${reason}`)
+  }
   const row = db
     .insert(schema.ticketResumes)
     .values({ ticketId: s.ticketId, postId: s.postId ?? null, trigger: s.trigger, state: 'skipped', reason })
@@ -866,13 +880,22 @@ function fail(rowId: number, cause: string, code: number | null): schema.TicketR
 /** The slack before a card's post time that a record still counts from: a record's last write may precede its card's row. */
 const CAPTURE_SLACK_MS = 60_000
 
-/** The card's newest stopped row: the session read when it was posted (captureSession), or null. */
+/**
+ * The card's newest row that saved the session read when it was posted (captureSession): its stopped row, or that row
+ * once an answer settled it (settleCaptured). Only captured rows carry a template; an answer's own skipped rows do not.
+ */
 function capturedOf(postId: number) {
   return (
     db
       .select()
       .from(schema.ticketResumes)
-      .where(and(eq(schema.ticketResumes.postId, postId), eq(schema.ticketResumes.state, 'stopped')))
+      .where(
+        and(
+          eq(schema.ticketResumes.postId, postId),
+          inArray(schema.ticketResumes.state, ['stopped', 'skipped']),
+          ne(schema.ticketResumes.template, ''),
+        ),
+      )
       .orderBy(desc(schema.ticketResumes.id))
       .get() ?? null
   )
