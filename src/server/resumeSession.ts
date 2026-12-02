@@ -272,6 +272,40 @@ function finish(template: TemplateId, id: string, mtimeMs: number, now: number):
 }
 
 /**
+ * Whether a session id saved for a card (read from the CLI's record when the card was posted, see lookupSession) can
+ * still be resumed from a folder: its record is there under that id and is at most RESUME_SESSION_MAX_HOURS old. Only the
+ * record's name and mtime are looked at, never its content (a record that grew since is still the same session). Claude
+ * Code's record is `<id>.jsonl` in the folder's record folders; Codex's is the rollout file named with the id.
+ */
+export function savedSessionAge(
+  template: TemplateId,
+  id: string,
+  opts: { folder: string; now?: number; env?: NodeJS.ProcessEnv; homedir?: string },
+): SessionLookup {
+  if (template === 'opencode-run') return { ok: false, why: NO_READER }
+  if (!isSessionId(template, id)) return { ok: false, why: INVALID }
+  const env = opts.env ?? process.env
+  const home = opts.homedir ?? os.homedir()
+  const now = opts.now ?? Date.now()
+  const mtimes: number[] = []
+  if (template === 'claude-code') {
+    for (const dir of claudeRecordDirs(opts.folder, env, home)) {
+      try {
+        const st = fs.statSync(path.join(dir, `${id}.jsonl`))
+        if (st.isFile()) mtimes.push(st.mtimeMs)
+      } catch {
+        // no record of this id in that folder
+      }
+    }
+  } else if (template === 'codex-exec') {
+    for (const f of walk(codexSessionsDir(env, home), /^rollout-.*-([0-9a-fA-F-]{36})\.jsonl$/))
+      if (f.name === id) mtimes.push(f.mtimeMs)
+  }
+  if (mtimes.length === 0) return { ok: false, why: NO_RECORD }
+  return finish(template, id, Math.max(...mtimes), now)
+}
+
+/**
  * The session to resume for a template in a folder, from the CLI's record on this machine: the newest record
  * written at or after `since`. Claude Code's record must also say, on its first line, the id its file is named
  * for. Codex is NOT verified (codex is not installed on the board's machine): its records are read as

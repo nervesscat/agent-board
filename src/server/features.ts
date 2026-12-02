@@ -78,7 +78,7 @@ import {
 } from './stages'
 import { assertUnattached, attachTo, attachmentView } from './uploads'
 import { answerLanded } from './answerWait'
-import { resumeAfterAnswer, resumeAfterMove } from './resume'
+import { ANSWERED_CHAT, captureSession, resumeAfterAnswer, resumeAfterMove, settleCaptured } from './resume'
 import { BOARD_MOVE, noteBoardEvent, noteStageMove } from './workTimeline'
 import { isSendBack, recordSendBack } from './stageHistory'
 
@@ -2625,6 +2625,8 @@ function postDecision(
     .where(eq(schema.updates.id, post.id))
     .returning()
     .get()!
+  // An agent's card saves the session its run is in now, while the CLI's record holds the question (resume.ts).
+  if (!row.archiveTickets && !row.repoRequest) captureSession(ticketId, row)
   const ticket = getTicket(ticketId)
   const stages = listStages(ticket.projectId)
   const blocked = firstOfKind(stages, 'blocked')
@@ -2757,6 +2759,8 @@ export function relayDecision(
     `Decided in chat: **${picked.label}**\n\n${words}${archiveWords(archive)}${repoWords(repo)}`,
     `relayed the decision "${picked.label}"`,
   )
+  // The session that asked has the answer in chat: its saved session (resume.ts) no longer reads as stopped.
+  settleCaptured(row.id, ANSWERED_CHAT)
   // A relayed answer is an answer: an agent waiting for it (wait_for_answer) gets it.
   answerLanded(row.ticketId, row.id)
   return { ...row, archive, repo }

@@ -822,7 +822,10 @@ export const ticketResumes = sqliteTable(
     postId: integer('post_id').references(() => updates.id, { onDelete: 'set null' }),
     // What set it off: the human's answer, the human's stage move, or the Resume / Retry button.
     trigger: text().$type<'answer' | 'move' | 'retry'>().notNull(),
-    state: text().$type<'queued' | 'running' | 'succeeded' | 'failed' | 'skipped'>().notNull(),
+    // 'stopped': the agent's session was read when its decision card was posted and is saved for the answer (the
+    // row's session; '' when none was found, and its reason says why). The answer changes it to 'skipped' when it
+    // starts no resume.
+    state: text().$type<'queued' | 'running' | 'succeeded' | 'failed' | 'skipped' | 'stopped'>().notNull(),
     // The process, while it runs and after (the board that restarted looks it up by this).
     pid: integer(),
     // The process's start time as the OS reports it, to tell it from a later process that got the same pid
@@ -850,7 +853,10 @@ export const ticketResumes = sqliteTable(
   },
   (t) => [
     index('ticket_resumes_ticket').on(t.ticketId),
-    check('ticket_resumes_state', sql`${t.state} IN ('queued', 'running', 'succeeded', 'failed', 'skipped')`),
+    check(
+      'ticket_resumes_state',
+      sql`${t.state} IN ('queued', 'running', 'succeeded', 'failed', 'skipped', 'stopped')`,
+    ),
   ],
 )
 export type TicketResume = typeof ticketResumes.$inferSelect
