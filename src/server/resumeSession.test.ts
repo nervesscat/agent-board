@@ -948,10 +948,99 @@ describe('resume session: the saved id at answer time (its record age only, no l
     expect(savedSessionAge('codex-exec', OTHER, opts(0, now))).toEqual({ ok: false, why: 'no record' })
   })
 
-  it('OpenCode has no reader, so no saved id is ever resumed', () => {
-    expect(savedSessionAge('opencode-run', ID, opts(0))).toEqual({
-      ok: false,
-      why: "the board does not read OpenCode's session store yet",
+  it("an id that is not OpenCode's form is refused before the store is opened", () => {
+    expect(savedSessionAge('opencode-run', ID, ocOpts(SCRATCH, 0))).toEqual({ ok: false, why: 'invalid id' })
+  })
+})
+
+describe('resume session: the saved OpenCode id at answer time (its store row, read for its columns)', () => {
+  it('a saved id whose session is in the folder is found again, with its last update as its time', () => {
+    openStore().close()
+    expect(savedSessionAge('opencode-run', REAL_ID, ocOpts(SCRATCH, 0))).toEqual({
+      ok: true,
+      id: REAL_ID,
+      mtimeMs: REAL_UPDATED,
     })
+  })
+
+  it('a saved id is found even when a newer session of the folder exists: only its own row counts', () => {
+    const db = openStore()
+    addSession(db, sid(7), SCRATCH, REAL_UPDATED + 9000)
+    db.close()
+    expect(savedSessionAge('opencode-run', REAL_ID, ocOpts(SCRATCH, 0))).toMatchObject({
+      ok: true,
+      id: REAL_ID,
+    })
+  })
+
+  it('the row of the id that is more than 10 hours old gives the age reason', () => {
+    openStore().close()
+    expect(savedSessionAge('opencode-run', REAL_ID, ocOpts(SCRATCH, 0, REAL_UPDATED + 11 * HOUR))).toEqual({
+      ok: false,
+      why: 'older than 10 hours',
+    })
+  })
+
+  it('no row of the id gives no record', () => {
+    openStore().close()
+    expect(savedSessionAge('opencode-run', sid(8), ocOpts(SCRATCH, 0))).toEqual({
+      ok: false,
+      why: 'no record',
+    })
+  })
+
+  it("a session of another folder is not this folder's, and gives no record", () => {
+    openStore().close()
+    expect(savedSessionAge('opencode-run', OTHER_ID, ocOpts(SCRATCH, 0))).toEqual({
+      ok: false,
+      why: 'no record',
+    })
+  })
+
+  it('an archived session gives no record, and so does a child session', () => {
+    const db = openStore()
+    db.prepare('UPDATE session_v2 SET time_archived = ? WHERE id = ?').run(REAL_UPDATED, REAL_ID)
+    addSession(db, sid(9), SCRATCH, REAL_UPDATED)
+    db.prepare('UPDATE session_v2 SET parent_id = ? WHERE id = ?').run(REAL_ID, sid(9))
+    db.close()
+    expect(savedSessionAge('opencode-run', REAL_ID, ocOpts(SCRATCH, 0))).toEqual({
+      ok: false,
+      why: 'no record',
+    })
+    expect(savedSessionAge('opencode-run', sid(9), ocOpts(SCRATCH, 0))).toEqual({
+      ok: false,
+      why: 'no record',
+    })
+  })
+
+  it('a session of OpenCode 2.2.6 is refused by name, as at card time', () => {
+    const db = openStore()
+    db.prepare("UPDATE session_v2 SET version = '2.2.6' WHERE id = ?").run(REAL_ID)
+    db.close()
+    expect(savedSessionAge('opencode-run', REAL_ID, ocOpts(SCRATCH, 0))).toEqual({
+      ok: false,
+      why: 'OpenCode storage not supported: supports OpenCode 2.2.7 (found 2.2.6)',
+    })
+  })
+
+  it('no store gives no record, and a store that is not a database is unreadable', () => {
+    expect(savedSessionAge('opencode-run', REAL_ID, ocOpts(SCRATCH, 0))).toEqual({
+      ok: false,
+      why: 'no record',
+    })
+    fs.mkdirSync(path.dirname(storePath()), { recursive: true })
+    fs.writeFileSync(storePath(), 'this is not a database\n'.repeat(64))
+    expect(savedSessionAge('opencode-run', REAL_ID, ocOpts(SCRATCH, 0))).toEqual({
+      ok: false,
+      why: 'unreadable',
+    })
+  })
+
+  it('leaves the store file byte-identical after the saved-id check', () => {
+    openStore().close()
+    const hash = () => crypto.createHash('sha256').update(fs.readFileSync(storePath())).digest('hex')
+    const before = hash()
+    savedSessionAge('opencode-run', REAL_ID, ocOpts(SCRATCH, 0))
+    expect(hash()).toBe(before)
   })
 })

@@ -300,6 +300,34 @@ function opencodeStoreProblem(db: Database.Database): string | null {
 }
 
 /**
+ * Runs one read of OpenCode's store, read-only: the store is opened without write access and closed after the read.
+ * A missing store, a store of another version or schema (opencodeStoreProblem), and a store that cannot be opened or
+ * queried are each refused with its reason.
+ */
+function readOpencodeStore(
+  env: NodeJS.ProcessEnv,
+  home: string,
+  read: (store: Database.Database) => SessionLookup,
+): SessionLookup {
+  const file = opencodeDbPath(env, home)
+  if (!fs.existsSync(file)) return { ok: false, why: NO_RECORD }
+  let store: Database.Database | undefined
+  try {
+    store = new Database(file, { readonly: true, fileMustExist: true })
+    const problem = opencodeStoreProblem(store)
+    if (problem !== null) return { ok: false, why: problem }
+    return read(store)
+  } catch {
+    return { ok: false, why: UNREADABLE }
+  } finally {
+    store?.close()
+  }
+}
+
+/** The SQL list of the folder's paths (one placeholder per path): OpenCode keys a session by its resolved or real directory. */
+const folderPlaceholders = (dirs: string[]) => dirs.map(() => '?').join(', ')
+
+/**
  * The OpenCode session of a folder, read from OpenCode's own store (never from text an agent wrote). The top-level
  * sessions (no parent_id, the child sessions are never resumed) that are not archived, whose `directory` is the folder
  * (its resolved or real path) and that were updated at or after `since` are the candidates, newest first. With a
@@ -307,25 +335,17 @@ function opencodeStoreProblem(db: Database.Database): string | null {
  * taken, else one holding it in any message, else the newest. The chosen session's version must be in
  * OPENCODE_STORAGE_VERSIONS; its id must be OpenCode's form (src/lib/resumeTemplates.ts) and its last update within the
  * age limit (finish). The store is opened read-only and never written, and only session_v2 and session_message are
- * queried. Any other store version, a store that cannot be opened or queried, and a missing store are each refused
- * with its reason.
+ * queried.
  */
 function lookupOpencode(opts: LookupOptions, now: number): SessionLookup {
   const env = opts.env ?? process.env
   const home = opts.homedir ?? os.homedir()
-  const file = opencodeDbPath(env, home)
-  if (!fs.existsSync(file)) return { ok: false, why: NO_RECORD }
-  let db: Database.Database | undefined
-  try {
-    const store = new Database(file, { readonly: true, fileMustExist: true })
-    db = store
-    const problem = opencodeStoreProblem(store)
-    if (problem !== null) return { ok: false, why: problem }
+  return readOpencodeStore(env, home, (store) => {
     const dirs = folderPaths(opts.folder)
     const rows = store
       .prepare(
         `SELECT id, time_updated AS updated, version FROM session_v2
-          WHERE directory IN (${dirs.map(() => '?').join(', ')}) AND time_updated >= ?
+          WHERE directory IN (${folderPlaceholders(dirs)}) AND time_updated >= ?
             AND parent_id IS NULL AND time_archived IS NULL
           ORDER BY time_updated DESC LIMIT ?`,
       )
@@ -340,7 +360,7 @@ function lookupOpencode(opts: LookupOptions, now: number): SessionLookup {
       // The question as the JSON text holds it, the same needle the Claude Code record search uses.
       const needle = JSON.stringify(opts.question).slice(1, -1)
       const holds = (id: string, assistantOnly: boolean) =>
-        db!
+        store
           .prepare(
             `SELECT 1 FROM session_message WHERE session_id = ?${assistantOnly ? " AND type = 'assistant'" : ''}
               AND instr(data, ?) > 0 LIMIT 1`,
@@ -351,29 +371,54 @@ function lookupOpencode(opts: LookupOptions, now: number): SessionLookup {
     if (!OPENCODE_STORAGE_VERSIONS.includes(found.version))
       return { ok: false, why: unsupportedOpencode(found.version) }
     return finish('opencode-run', found.id, found.updated, now)
-  } catch {
-    return { ok: false, why: UNREADABLE }
-  } finally {
-    db?.close()
-  }
+  })
+}
+
+/**
+ * The saved OpenCode id of a card, checked at answer time: its row must still be in the store under that id, in the
+ * folder, top-level and not archived, from a supported version, and last updated within the age limit. Only the row's
+ * own columns are read (no message), as the Claude Code and Codex checks read only the record's name and time.
+ */
+function savedOpencodeAge(
+  id: string,
+  folder: string,
+  env: NodeJS.ProcessEnv,
+  home: string,
+  now: number,
+): SessionLookup {
+  return readOpencodeStore(env, home, (store) => {
+    const dirs = folderPaths(folder)
+    const row = store
+      .prepare(
+        `SELECT version, time_updated AS updated FROM session_v2
+          WHERE id = ? AND directory IN (${folderPlaceholders(dirs)})
+            AND parent_id IS NULL AND time_archived IS NULL`,
+      )
+      .get(id, ...dirs) as { version: string; updated: number } | undefined
+    if (!row) return { ok: false, why: NO_RECORD }
+    if (!OPENCODE_STORAGE_VERSIONS.includes(row.version))
+      return { ok: false, why: unsupportedOpencode(row.version) }
+    return finish('opencode-run', id, row.updated, now)
+  })
 }
 
 /**
  * Whether a session id saved for a card (read from the CLI's record when the card was posted, see lookupSession) can
  * still be resumed from a folder: its record is there under that id and is at most RESUME_SESSION_MAX_HOURS old. Only the
  * record's name and mtime are looked at, never its content (a record that grew since is still the same session). Claude
- * Code's record is `<id>.jsonl` in the folder's record folders; Codex's is the rollout file named with the id.
+ * Code's record is `<id>.jsonl` in the folder's record folders; Codex's is the rollout file named with the id; OpenCode's
+ * is its session row in the store (savedOpencodeAge), read for its own columns only.
  */
 export function savedSessionAge(
   template: TemplateId,
   id: string,
   opts: { folder: string; now?: number; env?: NodeJS.ProcessEnv; homedir?: string },
 ): SessionLookup {
-  if (template === 'opencode-run') return { ok: false, why: NO_READER }
   if (!isSessionId(template, id)) return { ok: false, why: INVALID }
   const env = opts.env ?? process.env
   const home = opts.homedir ?? os.homedir()
   const now = opts.now ?? Date.now()
+  if (template === 'opencode-run') return savedOpencodeAge(id, opts.folder, env, home, now)
   const mtimes: number[] = []
   if (template === 'claude-code') {
     for (const dir of claudeRecordDirs(opts.folder, env, home)) {
