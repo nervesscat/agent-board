@@ -2761,7 +2761,7 @@ export function relayDecision(
     `relayed the decision "${picked.label}"`,
   )
   // The session that asked has the answer in chat: its saved session (resume.ts) no longer reads as stopped.
-  settleCaptured(row.id, ANSWERED_CHAT)
+  settleCaptured(row.id, ANSWERED_CHAT, true)
   // A relayed answer is an answer: an agent waiting for it (wait_for_answer) gets it.
   answerLanded(row.ticketId, row.id)
   return { ...row, archive, repo }

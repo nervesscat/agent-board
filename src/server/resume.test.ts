@@ -1796,6 +1796,51 @@ describe('resume templates: the session an answer continues', () => {
     })
   })
 
+  it('an answer relayed from the chat on a card with no saved session settles its row, so the Resume view shows no start', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Relayed without record')
+    const post = ask(ticket.id, 'Which?')
+    expect(rowsOf(ticket.id)[0]).toMatchObject({ state: 'stopped', postId: post.id, session: '' })
+    features.relayDecision(post.id, { option: 0, words: 'SQLite' }, AGENT, { agent: true })
+    expect(calls).toHaveLength(0)
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'skipped',
+      postId: post.id,
+      session: '',
+      reason: 'answered in chat',
+    })
+    expect(resume.ticketResume(ticket.id).current).toMatchObject({
+      state: 'skipped',
+      reason: 'answered in chat',
+    })
+  })
+
+  it('an answer given to a live waiter on a card with no saved session settles its row, so the Resume view shows no start', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Waiter without record')
+    const post = ask(ticket.id, 'Which?')
+    const answerWait = await import('./answerWait')
+    const waiting = answerWait.waitForAnswer({
+      ticketId: ticket.id,
+      postId: post.id,
+      timeoutMs: 60_000,
+      heartbeatMs: 60_000,
+    })
+    features.decide(post.id, 0, '', HUMAN)
+    await waiting
+    expect(calls).toHaveLength(0)
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'skipped',
+      postId: post.id,
+      session: '',
+      reason: 'answered while waiting live',
+    })
+  })
+
   it('a human card gets no saved session: an agent card does', async () => {
     stubRunner()
     claudeConfigForTest()

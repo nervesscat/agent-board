@@ -567,7 +567,7 @@ function skipped(s: Start, reason: string, quiet = false) {
         ),
       )
       .get()
-    if (!ran) settleCaptured(s.postId, `answered, not resumed: ${reason}`)
+    if (!ran) settleCaptured(s.postId, `answered, not resumed: ${reason}`, false)
   }
   const row = db
     .insert(schema.ticketResumes)
@@ -639,7 +639,7 @@ export function startResume(s: Start): schema.TicketResume {
       'the answer was changed after the resume started: press Resume on the ticket to run it again',
     )
   if (s.trigger === 'answer' && s.postId && hasWaiter(s.ticketId, s.postId)) {
-    settleCaptured(s.postId, ANSWERED_WAITING)
+    settleCaptured(s.postId, ANSWERED_WAITING, true)
     return skipped(s, WAITING)
   }
   const live = liveAgent(s.ticketId, s.since ?? null)
@@ -906,18 +906,19 @@ export const ANSWERED_WAITING = 'answered while waiting live'
 export const ANSWERED_CHAT = 'answered in chat'
 
 /**
- * An answer that starts no resume: the card's stopped row that keeps a session says it was answered, so it no longer
- * reads as a session saved. A row with no session keeps its state and reason: an edited answer that starts fresh
- * gives that reason as its start note.
+ * An answer that starts no resume: the card's stopped row says it was answered, so it no longer reads as a session
+ * saved or as a run to come. With anySession false (an answer skipped by the board), a row with no session keeps its
+ * state and reason: an edited answer that starts fresh gives that reason as its start note. An answer given in chat or
+ * to a live waiter settles every row: an edit of it is refused before any start note is read (startResume).
  */
-export function settleCaptured(postId: number, reason: string) {
+export function settleCaptured(postId: number, reason: string, anySession: boolean) {
   db.update(schema.ticketResumes)
     .set({ state: 'skipped', reason })
     .where(
       and(
         eq(schema.ticketResumes.postId, postId),
         eq(schema.ticketResumes.state, 'stopped'),
-        ne(schema.ticketResumes.session, ''),
+        anySession ? undefined : ne(schema.ticketResumes.session, ''),
       ),
     )
     .run()
