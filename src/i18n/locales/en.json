@@ -2718,7 +2718,8 @@
     "workflowOwn": "Follows the {{workflow}} workflow, set on this ticket.",
     "workflowProject": "Follows the project's workflow ({{workflow}}).",
     "workflowSteps": "See the steps",
-    "lanesProgress": "{{done}}/{{total}} done"
+    "lanesProgress": "{{done}}/{{total}} done",
+    "workflowDeleted": "The workflow set on this ticket was deleted, so it follows the project's workflow ({{workflow}})."
   },
   "complexity": {
     "label": {
@@ -2848,7 +2849,8 @@
     "sectionLabel": "{{label}} workflow",
     "projects": "the project's",
     "summary_one": "{{count}} step for a {{complexity}} ticket · review: {{rounds}}",
-    "summary_other": "{{count}} steps for a {{complexity}} ticket · review: {{rounds}}"
+    "summary_other": "{{count}} steps for a {{complexity}} ticket · review: {{rounds}}",
+    "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {
     "group": "Workflow presets",
@@ -2872,7 +2874,9 @@
     "maximum": {
       "label": "Maximum",
       "description": "Thorough plus a second, independent spec, a second full review of every round by a different agent that never sees the first, and high effort on every agent."
-    }
+    },
+    "custom": "Custom",
+    "customOf": "Your own, copied from {{preset}}."
   },
   "workflowReview": {
     "legend": "Review rounds per complexity",
@@ -2887,7 +2891,8 @@
   },
   "workflowSelect": {
     "project": "Project's workflow ({{label}})",
-    "hint": "The workflow its agent follows: the project's own, or one of the four presets for this ticket alone. Changing the project's workflow does not move a ticket that names one."
+    "hint": "The workflow its agent follows: the project's own, or another of the project's workflows for this ticket alone. Changing the project's workflow does not move a ticket that names one.",
+    "deleted": "Deleted workflow (follows the project's)"
   },
   "workflowView": {
     "noRounds": "no review rounds",

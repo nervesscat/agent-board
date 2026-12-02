@@ -819,6 +819,7 @@ describe('the README documents the workflow (I1)', () => {
       '**Tweakable, per preset.**',
       'the review rounds per complexity (0 to 12)',
       '**Locked steps** cannot be turned off',
+      '**Your own workflows, per project.**',
       "**A ticket's own workflow.**",
       '`workflowPreset`',
       '`get_workflow`',
@@ -846,11 +847,13 @@ describe('the README documents the workflow (I1)', () => {
       .split('\n')
       .filter((l) => l.startsWith('|'))
     const row = (needle: string) => rows.find((l) => l.includes(needle))
-    expect(row('`/api/projects/:id/workflow`')).toContain('{active, team, presets[]}')
+    expect(row('`/api/projects/:id/workflow`')).toContain('{active, fellBack, team, presets[]}')
     expect(row('`/api/projects/:id/workflow/:preset`')).toContain('{order?, steps?, agents?, rounds?}')
     expect(row('`/api/projects/:id/workflow/:preset`')).toContain('`steps`: `{enabled?, effort?}`')
     expect(row('`/api/projects/:id/workflow/:preset`')).not.toContain('instructions?')
     expect(row('`/api/projects/:id/workflow/effective?ticketId=`')).toContain('get_workflow')
+    expect(row('`/api/projects/:id/workflow/custom`')).toContain('`{name, from}`')
+    expect(row('`/api/projects/:id/workflow/custom/:workflowId`')).toContain('renames')
     expect(row('`workflowPreset` on GET `/api/projects/:id`')).toBeDefined()
     expect(
       rows.find((l) => l.includes('`/api/projects/:id/tickets`') && l.includes('`/api/tickets/:id`')),
@@ -1143,8 +1146,7 @@ describe('a step runs the Team agent the workflow names (B9, B11, B14)', () => {
       "brief its subagent with the instructions of `acme-dev` (`get_project` -> `agents`) and, besides them, only what the intent step lists: the human's own words and the result",
     )
     expect(text).toContain('Brief it with only two things besides them')
-    const intent = flat(read(skillDir, 'workflow', 'intent.md'))
-    expect(intent).toContain("Never give it the builder's plan, the spec, the review's findings")
+    expect(text).toContain("Never give it the builder's plan, the spec, the review's findings")
   })
 
   it('has spans, run reports and agentName named by the role, never by the picked agent (B11)', async () => {
