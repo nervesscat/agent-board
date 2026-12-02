@@ -905,11 +905,21 @@ function capturedOf(postId: number) {
 export const ANSWERED_WAITING = 'answered while waiting live'
 export const ANSWERED_CHAT = 'answered in chat'
 
-/** An answer that starts no resume: the card's stopped row says it was answered, so it no longer reads as a session saved. */
+/**
+ * An answer that starts no resume: the card's stopped row that keeps a session says it was answered, so it no longer
+ * reads as a session saved. A row with no session keeps its state and reason: an edited answer that starts fresh
+ * gives that reason as its start note.
+ */
 export function settleCaptured(postId: number, reason: string) {
   db.update(schema.ticketResumes)
     .set({ state: 'skipped', reason })
-    .where(and(eq(schema.ticketResumes.postId, postId), eq(schema.ticketResumes.state, 'stopped')))
+    .where(
+      and(
+        eq(schema.ticketResumes.postId, postId),
+        eq(schema.ticketResumes.state, 'stopped'),
+        ne(schema.ticketResumes.session, ''),
+      ),
+    )
     .run()
 }
 

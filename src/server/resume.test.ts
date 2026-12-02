@@ -1881,4 +1881,34 @@ describe('resume templates: the session an answer continues', () => {
       reason: expect.stringContaining('press Resume'),
     })
   })
+
+  it('a skipped answer on a card with no saved session keeps its row, so a later edited answer starts fresh with the capture reason', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Unassigned, no record', status: 'in_progress', assignee: '', complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(0)
+    expect(rowsOf(ticket.id)[0]).toMatchObject({
+      state: 'stopped',
+      postId: post.id,
+      session: '',
+      reason: 'started fresh: no record',
+    })
+    features.updateTicket(ticket.id, { assignee: AGENT }, HUMAN)
+    features.decide(post.id, 1, 'Postgres', HUMAN)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.argv!.args).not.toContain('--resume')
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
+      state: 'running',
+      session: '',
+      reason: 'started fresh: no record',
+    })
+  })
 })
