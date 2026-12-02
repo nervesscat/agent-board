@@ -282,6 +282,9 @@ test("a project's whole Daily page and the reports-due banner fit 390px and answ
     })
 
     // A day picked on the calendar opens that day.
+    // The calendar shows one month: on the 1st, yesterday is last month's, so the calendar goes back first.
+    if (yesterday.slice(0, 7) !== today.slice(0, 7))
+      await calendar.getByRole('button', { name: 'Go to the Previous Month' }).tap()
     await calendar.getByRole('button', { name: `${named(yesterday)}: done` }).tap()
     await expect(card).toContainText('The parser')
     expect(await scrollsSideways(page)).toBe(false)
