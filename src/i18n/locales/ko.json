@@ -2965,13 +2965,17 @@
       "running": "실행 중",
       "succeeded": "종료됨",
       "failed": "실패",
-      "skipped": "시작 안 됨"
+      "skipped": "시작 안 됨",
+      "fresh": "새로 시작됨"
     },
     "chosen": "모델 {{model}}, 노력 {{effort}}",
     "whyRun": "질문한 실행에서 정함",
     "whyComplexity": "티켓 복잡도 표에서 정함",
     "whyUnrecorded": "실행의 모델이 기록되지 않아 티켓 복잡도 표에서 정함",
     "noEffort": "이 CLI에는 노력 설정이 없습니다",
+    "session": "세션 {{id}} 재개됨",
+    "pendingWaiting": "{{time}}까지 실시간 대기 중",
+    "pendingStopped": "중지됨, 세션 저장: {{id}}",
     "template": "템플릿: {{name}}"
   },
   "runReportsWindow": {

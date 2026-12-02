@@ -2965,13 +2965,17 @@
       "running": "Đang chạy",
       "succeeded": "Đã xong",
       "failed": "Thất bại",
-      "skipped": "Không khởi động"
+      "skipped": "Không khởi động",
+      "fresh": "Bắt đầu lại"
     },
     "chosen": "mô hình {{model}}, nỗ lực {{effort}}",
     "whyRun": "từ lần chạy đã hỏi",
     "whyComplexity": "theo bảng độ phức tạp của phiếu",
     "whyUnrecorded": "mô hình của lần chạy chưa được ghi: theo bảng độ phức tạp của phiếu",
     "noEffort": "CLI này không có cài đặt nỗ lực",
+    "session": "tiếp tục phiên {{id}}",
+    "pendingWaiting": "đang chờ trực tiếp đến {{time}}",
+    "pendingStopped": "đã dừng, phiên đã lưu: {{id}}",
     "template": "Mẫu: {{name}}"
   },
   "runReportsWindow": {

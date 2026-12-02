@@ -1,10 +1,11 @@
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
 import type { APIRequestContext, Page } from '@playwright/test'
 
-import { AGENT } from './env'
+import { AGENT, e2eEnv } from './env'
 import { expect, ok, test } from './fixtures'
 import type { Api } from './fixtures'
 
@@ -52,10 +53,19 @@ test.afterEach(() => {
   for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
 })
 
-/** A ticket held by the agent that asked a decision: the answer on its card is what resumes it. */
-async function askedTicket(api: Api, human: APIRequestContext, agent: APIRequestContext) {
+/**
+ * A ticket held by the agent that asked a decision: the answer on its card is what resumes it. `beforeCard` runs
+ * before the card is posted (the board reads the agent's session when the card is posted).
+ */
+async function askedTicket(
+  api: Api,
+  human: APIRequestContext,
+  agent: APIRequestContext,
+  beforeCard?: (ticketId: number) => Promise<void>,
+) {
   const t = await api.ticket({ title: 'Pick a storage', status: 'in_progress' })
   await ok(human.patch(`/api/tickets/${t.id}`, { data: { assignee: AGENT } }))
+  await beforeCard?.(t.id)
   await ok(
     agent.post(`/api/tickets/${t.id}/decisions`, {
       data: {
@@ -241,4 +251,44 @@ test('with no resume command, the ticket says resuming is off and runs nothing',
   expect((await api.getTicket(t.id)).status).toBe('in_progress')
   // Silent: the board adds no words under the card.
   await expect(page.getByText(/The board did not resume the work/)).toHaveCount(0)
+})
+
+test("an answer resumes the stored Claude session: the stand-in claude gets --resume with the record's id", async ({
+  page,
+  api,
+  human,
+  agent,
+  project,
+}) => {
+  test.skip(process.platform === 'win32', 'the stand-in claude is a POSIX script (playwright.config.ts)')
+  const { home, claudeStubLog } = e2eEnv()
+  await ok(human.put(`/api/projects/${project.id}/resume-template`, { data: { template: 'claude-code' } }))
+  // The ticket's own worktree: the folder the run starts in, registered as the ticket's workspace.
+  const worktree = tempDir()
+  // The CLI's record of the agent's session for that folder, written before the question is posted: its name is the
+  // id, and its first line says the same. The board saves the id from it when the card is posted.
+  const sessionId = randomUUID()
+  const t = await askedTicket(api, human, agent, async (ticketId) => {
+    await ok(human.post(`/api/tickets/${ticketId}/workspaces`, { data: { name: 'wt', path: worktree } }))
+    const recordDir = path.join(home, '.claude', 'projects', worktree.replace(/[^A-Za-z0-9]/g, '-'))
+    fs.mkdirSync(recordDir, { recursive: true })
+    fs.writeFileSync(
+      path.join(recordDir, `${sessionId}.jsonl`),
+      `${JSON.stringify({ type: 'user', sessionId })}\n`,
+    )
+  })
+
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await decide(page)
+
+  const stubLog = () => (fs.existsSync(claudeStubLog) ? fs.readFileSync(claudeStubLog, 'utf8') : '')
+  // The resume form of the claude-code template, with the record's id, and the answer on its standard input.
+  await expect
+    .poll(stubLog)
+    .toContain(`ARGV [-p] [--resume] [${sessionId}] [--permission-mode] [bypassPermissions]`)
+  expect(stubLog()).toContain('MinIO')
+  const resumed = await ok<{ current: { session: string; reason: string } }>(
+    human.get(`/api/tickets/${t.id}/resume`),
+  )
+  expect(resumed.current).toMatchObject({ session: sessionId, reason: `resumed session ${sessionId}` })
 })

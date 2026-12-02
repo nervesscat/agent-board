@@ -3050,13 +3050,17 @@
       "running": "चालू",
       "succeeded": "संपले",
       "failed": "अयशस्वी",
-      "skipped": "सुरू केले नाही"
+      "skipped": "सुरू केले नाही",
+      "fresh": "नव्याने सुरू"
     },
     "chosen": "मॉडेल {{model}}, प्रयत्न {{effort}}",
     "whyRun": "प्रश्न विचारलेल्या रनमधून",
     "whyComplexity": "तिकिटाच्या जटिलतेच्या तक्त्यातून",
     "whyUnrecorded": "रनचे मॉडेल नोंदवलेले नाही: तिकिटाच्या जटिलतेच्या तक्त्यातून",
     "noEffort": "या CLI मध्ये प्रयत्न सेटिंग नाही",
+    "session": "सत्र {{id}} पुन्हा सुरू",
+    "pendingWaiting": "{{time}} पर्यंत थेट प्रतीक्षा",
+    "pendingStopped": "थांबले, सत्र जतन: {{id}}",
     "template": "टेम्पलेट: {{name}}"
   },
   "runReportsWindow": {

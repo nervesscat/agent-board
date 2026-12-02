@@ -3050,13 +3050,17 @@
       "running": "Läuft",
       "succeeded": "Beendet",
       "failed": "Fehlgeschlagen",
-      "skipped": "Nicht gestartet"
+      "skipped": "Nicht gestartet",
+      "fresh": "Neu gestartet"
     },
     "chosen": "Modell {{model}}, Aufwand {{effort}}",
     "whyRun": "aus dem Lauf, der gefragt hat",
     "whyComplexity": "aus der Tabelle für die Komplexität des Tickets",
     "whyUnrecorded": "das Modell des Laufs ist nicht erfasst: aus der Tabelle für die Komplexität des Tickets",
     "noEffort": "diese CLI hat keine Aufwandseinstellung",
+    "session": "setzt Sitzung {{id}} fort",
+    "pendingWaiting": "wartet live bis {{time}}",
+    "pendingStopped": "angehalten, Sitzung gespeichert: {{id}}",
     "template": "Vorlage: {{name}}"
   },
   "runReportsWindow": {

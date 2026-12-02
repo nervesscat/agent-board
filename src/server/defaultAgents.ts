@@ -116,7 +116,7 @@ with \`parentTaskId\` = its id). A ticket with no tasks gets the project's defau
 (\`defaultPhases\` from \`get_project\`). Every two-readings point (the human's words allow two readings
 with visibly different results) and every undecided product choice → one \`ask_decision\` card each, all at
 once, then wait. None → **builder**. A point that is not one of these takes the reading closest to the
-human's words, recorded under Readings I chose.`,
+human's words, recorded under Readings I chose. After you post a decision card, an agent that can stay alive waits with \`wait_for_answer\` on the card for up to 30 minutes (the default window); an answer inside the window continues the same run at once; with no answer it ends its turn cleanly with the ticket blocked, and, when the project has a resume command or a resume template, the board resumes it when the human answers.`,
   },
   {
     name: 'builder',

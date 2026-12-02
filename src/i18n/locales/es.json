@@ -3052,13 +3052,17 @@
       "running": "En ejecución",
       "succeeded": "Terminado",
       "failed": "Fallido",
-      "skipped": "No arrancado"
+      "skipped": "No arrancado",
+      "fresh": "Iniciado desde cero"
     },
     "chosen": "modelo {{model}}, esfuerzo {{effort}}",
     "whyRun": "de la ejecución que preguntó",
     "whyComplexity": "de la tabla para la complejidad del ticket",
     "whyUnrecorded": "el modelo de la ejecución no está registrado: de la tabla para la complejidad del ticket",
     "noEffort": "esta CLI no tiene ajuste de esfuerzo",
+    "session": "reanudó la sesión {{id}}",
+    "pendingWaiting": "esperando en vivo hasta {{time}}",
+    "pendingStopped": "detenido con la sesión guardada: {{id}}",
     "template": "Plantilla: {{name}}"
   },
   "runReportsWindow": {

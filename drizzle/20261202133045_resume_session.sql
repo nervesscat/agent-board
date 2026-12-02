@@ -1,0 +1,1 @@
+ALTER TABLE `ticket_resumes` ADD `session` text DEFAULT '' NOT NULL;

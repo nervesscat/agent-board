@@ -3052,13 +3052,17 @@
       "running": "En cours",
       "succeeded": "Terminée",
       "failed": "Échec",
-      "skipped": "Non démarrée"
+      "skipped": "Non démarrée",
+      "fresh": "Démarré à neuf"
     },
     "chosen": "modèle {{model}}, effort {{effort}}",
     "whyRun": "depuis l’exécution qui a posé la question",
     "whyComplexity": "depuis le tableau de complexité du ticket",
     "whyUnrecorded": "le modèle de l’exécution n’est pas enregistré : depuis le tableau de complexité du ticket",
     "noEffort": "cette CLI n’a pas de réglage d’effort",
+    "session": "session {{id}} reprise",
+    "pendingWaiting": "en attente en direct jusqu’à {{time}}",
+    "pendingStopped": "arrêté, session enregistrée : {{id}}",
     "template": "Gabarit : {{name}}"
   },
   "runReportsWindow": {

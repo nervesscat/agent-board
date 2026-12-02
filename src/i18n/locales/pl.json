@@ -3223,13 +3223,17 @@
       "running": "W toku",
       "succeeded": "Zakończone",
       "failed": "Nieudane",
-      "skipped": "Nie uruchomiono"
+      "skipped": "Nie uruchomiono",
+      "fresh": "Uruchomiono od nowa"
     },
     "chosen": "model {{model}}, wysiłek {{effort}}",
     "whyRun": "z przebiegu, który zapytał",
     "whyComplexity": "z tabeli dla złożoności zadania",
     "whyUnrecorded": "model przebiegu nie jest zapisany: z tabeli dla złożoności zadania",
     "noEffort": "ta CLI nie ma ustawienia wysiłku",
+    "session": "wznowiono sesję {{id}}",
+    "pendingWaiting": "czeka na żywo do {{time}}",
+    "pendingStopped": "zatrzymano, sesja zapisana: {{id}}",
     "template": "Szablon: {{name}}"
   },
   "runReportsWindow": {
