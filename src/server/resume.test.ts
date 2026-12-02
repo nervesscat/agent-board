@@ -1841,6 +1841,65 @@ describe('resume templates: the session an answer continues', () => {
     })
   })
 
+  it('an answer given to a live waiter with no saved session settles its row even while another resume runs', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = answeredTicket('Waiter while another runs')
+    const first = ask(ticket.id, 'First?')
+    features.decide(first.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(1)
+    const post = ask(ticket.id, 'Which?')
+    const answerWait = await import('./answerWait')
+    const waiting = answerWait.waitForAnswer({
+      ticketId: ticket.id,
+      postId: post.id,
+      timeoutMs: 60_000,
+      heartbeatMs: 60_000,
+    })
+    features.decide(post.id, 0, '', HUMAN)
+    expect(await waiting).toMatchObject({ answered: true, option: 0 })
+    expect(calls).toHaveLength(1)
+    expect(rowsOf(ticket.id).find((r) => r.postId === post.id)).toMatchObject({
+      state: 'skipped',
+      session: '',
+      reason: 'answered while waiting live',
+    })
+  })
+
+  it('an answer given to a live waiter on an unassigned ticket is handed to the waiter, and its row says so', async () => {
+    const calls = stubRunner()
+    claudeConfigForTest()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Waiter, unassigned', status: 'in_progress', assignee: '', complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    recordSession(SESSION)
+    const post = ask(ticket.id, 'Which?')
+    const answerWait = await import('./answerWait')
+    const waiting = answerWait.waitForAnswer({
+      ticketId: ticket.id,
+      postId: post.id,
+      timeoutMs: 60_000,
+      heartbeatMs: 60_000,
+    })
+    features.decide(post.id, 0, '', HUMAN)
+    expect(await waiting).toMatchObject({ answered: true, option: 0 })
+    expect(calls).toHaveLength(0)
+    expect(rowsOf(ticket.id).find((r) => r.postId === post.id)).toMatchObject({
+      state: 'skipped',
+      session: SESSION,
+      reason: 'answered while waiting live',
+    })
+    expect(rowsOf(ticket.id).at(-1)).toMatchObject({
+      state: 'skipped',
+      reason: 'an agent is waiting for this answer',
+    })
+  })
+
   it('a human card gets no saved session: an agent card does', async () => {
     stubRunner()
     claudeConfigForTest()

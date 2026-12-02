@@ -604,18 +604,27 @@ export function startResume(s: Start): schema.TicketResume {
       : undefined
     if (card?.archiveTickets || card?.repoRequest)
       return skipped(s, 'the card is a request to the board, not a question an agent waits on', true)
-    const kind = kindOf(listStages(ticket.projectId), ticket.status)
-    if (kind === 'done' || kind === 'cancelled')
-      return skipped(s, 'the ticket is finished: press Resume on it to run the work again', true)
   }
-  if (ticket.archivedAt) return skipped(s, 'the ticket is archived')
-  if (!ticket.assignee) return skipped(s, 'no agent holds the ticket: there is nobody to continue it')
   // One answer, one agent: an answer that already reached an agent (relayed to the session that asked,
   // handed to a waiting one, or given to a process the board started) is marked on its card, and an edit of
   // it starts nothing. The mark is read from the card, never inferred from the rows of this table.
   const delivered = s.edited && s.postId ? deliveredOf(s.postId) : ''
   if (delivered === 'chat') return skipped(s, FROM_CHAT)
   if (delivered === 'waiter') return skipped(s, EDITED_AFTER_WAITER)
+  // An answer an agent waits for is handed to it whatever the ticket's state: a finished, archived or unassigned
+  // ticket, or a resume of another card that runs, does not take it from the waiter.
+  if (s.trigger === 'answer' && s.postId && hasWaiter(s.ticketId, s.postId)) {
+    settleCaptured(s.postId, ANSWERED_WAITING, true)
+    return skipped(s, WAITING)
+  }
+  if (s.trigger === 'answer') {
+    // A finished ticket has nothing to continue (Resume on it stays the human's choice).
+    const kind = kindOf(listStages(ticket.projectId), ticket.status)
+    if (kind === 'done' || kind === 'cancelled')
+      return skipped(s, 'the ticket is finished: press Resume on it to run the work again', true)
+  }
+  if (ticket.archivedAt) return skipped(s, 'the ticket is archived')
+  if (!ticket.assignee) return skipped(s, 'no agent holds the ticket: there is nobody to continue it')
   const running = db
     .select()
     .from(schema.ticketResumes)
@@ -638,10 +647,6 @@ export function startResume(s: Start): schema.TicketResume {
       s,
       'the answer was changed after the resume started: press Resume on the ticket to run it again',
     )
-  if (s.trigger === 'answer' && s.postId && hasWaiter(s.ticketId, s.postId)) {
-    settleCaptured(s.postId, ANSWERED_WAITING, true)
-    return skipped(s, WAITING)
-  }
   const live = liveAgent(s.ticketId, s.since ?? null)
   if (live) return skipped(s, `${live} is working the ticket: it has a live agent`)
   const cwd = folderOf(ticket)
