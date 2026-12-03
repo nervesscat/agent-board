@@ -162,8 +162,7 @@ function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
   const nextBlocked = new Map(rows.map((t) => [t.id, nextTask(ownTasks.get(t.id) ?? [])?.blocked === true]))
   const blockedNext = (id: number): boolean =>
     workingLanes(id).some((lane) => blockedNext(lane.id)) || nextBlocked.get(id) === true
-  // A project with a software kind shows no folder on its tickets (getTicketFull's rule): its folders stay in the database.
-  const folderShown = !hasGitSide(getProject(projectId).kinds)
+  const folderShown = folderShownIn(projectId)
   return rows.map((t) => {
     const lanes: LaneCounts = { total: 0, byStage: {} }
     for (const lane of children.get(t.id) ?? []) {
@@ -226,6 +225,12 @@ export type TicketMatch = 'id' | 'title' | 'body' | 'post' | 'reply'
 export type TicketHit = { match: TicketMatch; snippet: string | null }
 
 type ListedTicket = ReturnType<typeof projectTickets>[number] & Partial<TicketHit>
+
+/**
+ * Whether a project's tickets show their folder: a project with a software kind shows none (its folders
+ * stay in the database, and come back if its kind does). Every read and the write of a ticket use this.
+ */
+const folderShownIn = (projectId: number): boolean => !hasGitSide(getProject(projectId).kinds)
 
 /**
  * A project's tickets; `parentId` narrows to the lanes of one ticket (`null` to the top level), `tag`
@@ -426,7 +431,7 @@ export function getTicketFull(id: number, opts: { laneUpdates?: boolean } = {}) 
     .orderBy(asc(schema.attachments.createdAt), asc(schema.attachments.id))
     .all()
   const agent = reservedFor(ticket)
-  const folderShown = !hasGitSide(getProject(ticket.projectId).kinds)
+  const folderShown = folderShownIn(ticket.projectId)
   const humans = listActors().flatMap((a) => (a.kind === 'human' ? [a.name] : []))
   return {
     ...ticket,
@@ -980,7 +985,13 @@ export function updateTicket(
     takeOverPrTickets(row, actor)
   // The human sends a blocked or review ticket back to work: the board continues it (resume.ts).
   if (!opts.agent && row.status !== before.status) resumeAfterMove(id, before.status, row.status)
-  return row
+  // The write answers as the reads do: no folder on a ticket of a project with a software kind.
+  const folderShown = folderShownIn(row.projectId)
+  return {
+    ...row,
+    folderId: folderShown ? row.folderId : null,
+    folder: folderShown ? ticketFolderOf(row.folderId) : null,
+  }
 }
 
 /**

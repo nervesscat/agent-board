@@ -365,6 +365,24 @@ describe('a project whose kind switches to software', () => {
     expect(features.listTickets(p.id).find((t) => t.id === ticket.id)!.folderId).toBe(row.id)
   })
 
+  it('answers a ticket update with no folder while its kind is software, as the reads do, and with it again after the switch back', () => {
+    const p = musicProject('switched-patch')
+    const row = folders.createFolder(p.id, { name: 'Stems', path: p.dir('stems') }, HUMAN)
+    const ticket = features.createTicket(p.id, { title: 'mix stems', folderId: row.id }, HUMAN)
+    const setKinds = (kinds: Array<'music' | 'software'>) =>
+      dbm.db.update(dbm.schema.projects).set({ kinds }).where(eq(dbm.schema.projects.id, p.id)).run()
+    setKinds(['software'])
+    const patched = features.updateTicket(ticket.id, { title: 'mix all stems' }, HUMAN)
+    expect(patched.folderId).toBeNull()
+    expect(patched.folder).toBeNull()
+    expect(features.getTicketFull(ticket.id).folderId).toBeNull()
+    expect(features.getTicketFull(ticket.id).folder).toBeNull()
+    setKinds(['music'])
+    const back = features.updateTicket(ticket.id, { title: 'mix every stem' }, HUMAN)
+    expect(back.folderId).toBe(row.id)
+    expect(back.folder).toEqual({ id: row.id, name: 'Stems', path: row.path })
+  })
+
   it('refuses a folder on a ticket of it with 400, accepts null, and writes no folder for a lane that inherits one', () => {
     const p = musicProject('switched-tickets')
     const row = folders.createFolder(p.id, { name: 'Takes', path: p.dir('takes') }, HUMAN)
