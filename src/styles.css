@@ -3,6 +3,7 @@
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/bricolage-grotesque';
+@import './themes/pixel/index.css';
 @plugin '@tailwindcss/typography';
 
 @custom-variant dark (&:is(.dark *));

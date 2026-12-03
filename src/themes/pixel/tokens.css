@@ -1,0 +1,112 @@
+/*
+ * Pixel arcade: the tokens. Day (light) and night (dark), both from the palette (palette.css).
+ *
+ * The player colour is the palette's one free slot: the primary the user picks, read from
+ * --user-primary on the root, coin gold when none is set. Everything that depends on it is worked out
+ * here, so any colour works:
+ *   --primary             the fill, as picked
+ *   --primary-foreground  black or white, whichever the fill's luminance leaves readable (the two meet at
+ *                         a luminance of 0.179, where both still pass 4.5:1)
+ *   --px-p-hi / --px-p-lo a lighter and a darker step, the top and bottom edge of a filled button
+ *   --px-p-ink            the same hue with its lightness held where it reads on the page: links, the
+ *                         focus outline, anything drawn straight on the background
+ */
+html[data-theme='pixel'] {
+  --px-p: var(--user-primary, var(--px-coin));
+  --px-p-hi: oklch(from var(--px-p) calc(l + 0.09) c h);
+  --px-p-lo: oklch(from var(--px-p) calc(l - 0.14) c h);
+  --px-p-ink: oklch(from var(--px-p) min(l, 0.45) c h);
+  --px-on-p: color(
+    from var(--px-p) xyz-d65 calc((0.179 - y) * 9999) calc((0.179 - y) * 9999) calc((0.179 - y) * 9999)
+  );
+
+  /* One big pixel: every line, shadow offset, corner step and dither cell. */
+  --px: 2px;
+  --px-line: var(--px-ink);
+  --px-shadow: var(--px-ink);
+  --px-spark: var(--px-ember-mid);
+  --px-body:
+    'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans',
+    'Noto Sans Devanagari', 'Nirmala UI', 'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil',
+    'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --px-display: 'Jersey 10', var(--px-body);
+
+  --background: var(--px-paper);
+  --foreground: var(--px-ink);
+  --card: var(--px-bone);
+  --card-foreground: var(--px-ink);
+  --popover: var(--px-bone);
+  --popover-foreground: var(--px-ink);
+  --primary: var(--px-p);
+  --primary-foreground: var(--px-on-p);
+  --secondary: var(--px-mist);
+  --secondary-foreground: var(--px-ink);
+  --muted: oklch(0.915 0.027 267);
+  --muted-foreground: oklch(0.42 0.06 272);
+  --accent: var(--px-mist);
+  --accent-foreground: var(--px-ink);
+  --destructive: var(--px-heart-dark);
+  --border: oklch(0.84 0.04 268);
+  --input: oklch(0.82 0.045 270);
+  --ring: var(--px-p-ink);
+  --chart-1: var(--px-haze);
+  --chart-2: var(--px-slate);
+  --chart-3: var(--px-twilight);
+  --chart-4: var(--px-dusk);
+  --chart-5: var(--px-ink);
+  --radius: 4px;
+  --sidebar: var(--px-bone);
+  --sidebar-foreground: var(--px-ink);
+  --sidebar-primary: var(--px-p);
+  --sidebar-primary-foreground: var(--px-on-p);
+  --sidebar-accent: var(--px-mist);
+  --sidebar-accent-foreground: var(--px-ink);
+  --sidebar-border: oklch(0.84 0.04 268);
+  --sidebar-ring: var(--px-p-ink);
+  --brand: var(--px-grape-dark);
+  --revealed: oklch(0.68 0.15 245 / 28%);
+  --scrollbar-thumb: var(--px-haze);
+  --scrollbar-thumb-hover: var(--px-slate);
+}
+
+/* Night, and the top bar in both modes: it is the board's status strip, always the night sky. */
+html[data-theme='pixel'].dark,
+html[data-theme='pixel'] body > header {
+  --px-p-ink: oklch(from var(--px-p) max(l, 0.8) min(c, 0.16) h);
+  --px-line: oklch(0.82 0.04 272);
+  --px-shadow: oklch(0.13 0.04 275);
+  --px-spark: var(--px-coin);
+
+  --background: var(--px-night);
+  --foreground: var(--px-bone);
+  --card: var(--px-dusk);
+  --card-foreground: var(--px-bone);
+  --popover: var(--px-dusk);
+  --popover-foreground: var(--px-bone);
+  --secondary: var(--px-twilight);
+  --secondary-foreground: var(--px-bone);
+  --muted: oklch(0.33 0.07 275);
+  --muted-foreground: oklch(0.8 0.04 272);
+  --accent: var(--px-twilight);
+  --accent-foreground: var(--px-bone);
+  --destructive: var(--px-heart-light);
+  --border: oklch(0.42 0.07 275);
+  --input: oklch(0.46 0.07 275);
+  /* Again, for the top bar: there it must follow this block's --px-p-ink, not the root's. */
+  --ring: var(--px-p-ink);
+  --sidebar-ring: var(--px-p-ink);
+  --chart-1: var(--px-bone);
+  --chart-2: var(--px-haze);
+  --chart-3: oklch(0.62 0.06 272);
+  --chart-4: var(--px-slate);
+  --chart-5: var(--px-twilight);
+  --sidebar: var(--px-dusk);
+  --sidebar-foreground: var(--px-bone);
+  --sidebar-accent: var(--px-twilight);
+  --sidebar-accent-foreground: var(--px-bone);
+  --sidebar-border: oklch(0.42 0.07 275);
+  --brand: var(--px-grape-light);
+  --revealed: oklch(0.72 0.14 245 / 30%);
+  --scrollbar-thumb: var(--px-slate);
+  --scrollbar-thumb-hover: var(--px-haze);
+}
