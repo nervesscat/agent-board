@@ -312,6 +312,44 @@ describe('the rhythm', () => {
     check.stop()
   })
 
+  it('a rise in the version installed checks at the next tick through a retry’s wait, and the wait holds if that check fails too', async () => {
+    let installed = '0.2.9'
+    answer = () => new Response(yml('0.3.0'))
+    const check = make({ installed: () => installed })
+    check.start()
+    await vi.advanceTimersByTimeAsync(FIRST_CHECK_MS)
+    expect(check.state()).toMatchObject({ status: 'available', newest: { version: '0.3.0' } })
+    // The feed goes down for hours: the retries wait up to an hour each.
+    answer = () => new Response('', { status: 503 })
+    for (let i = 0; i < 8; i++) {
+      vi.setSystemTime(Date.now() + 7 * 60 * 60_000)
+      await vi.advanceTimersByTimeAsync(TICK_MS)
+    }
+    expect(check.state().status).toBe('error')
+    // Just after a failure, a reload raises the version installed: the next tick asks, not an hour later.
+    let before = asked.length
+    await vi.advanceTimersByTimeAsync(TICK_MS)
+    expect(asked).toHaveLength(before)
+    installed = '0.3.0'
+    await vi.advanceTimersByTimeAsync(TICK_MS)
+    expect(asked).toHaveLength(before + 1)
+    // That check fails too: the retry's wait applies again, for the version now installed.
+    expect(check.state()).toMatchObject({ installed: '0.3.0', status: 'error' })
+    before = asked.length
+    await vi.advanceTimersByTimeAsync(30 * TICK_MS)
+    expect(asked).toHaveLength(before)
+    await vi.advanceTimersByTimeAsync(RETRY_MAX_MS)
+    expect(asked).toHaveLength(before + 1)
+    // The feed is back: one success for the version now installed, then six hours.
+    answer = () => new Response(yml('0.3.0'))
+    await vi.advanceTimersByTimeAsync(RETRY_MAX_MS + TICK_MS)
+    expect(check.state()).toMatchObject({ installed: '0.3.0', status: 'none', newest: null })
+    before = asked.length
+    await vi.advanceTimersByTimeAsync(5 * TICK_MS)
+    expect(asked).toHaveLength(before)
+    check.stop()
+  })
+
   it('with the switch off asks nothing for a whole day, and Check now asks nothing either', async () => {
     const check = make({ config: readReleaseCheckConfig({ AGENT_BOARD_UPDATE_CHECK: 'off' }, 'production') })
     check.start()

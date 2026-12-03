@@ -179,8 +179,11 @@ export function createReleaseCheck({
   let running: Promise<void> | null = null
   /** When the last check that answered ended, by the wall clock. */
   let answeredAt: number | null = null
-  /** The installed version that check compared with: another one since makes the next tick check. */
-  let answeredFor: string | null = null
+  /**
+   * The installed version the last check that ended (answered or failed) compared with: another one since
+   * makes the next tick check, a retry's wait included.
+   */
+  let askedFor: string | null = null
   /** The failures since then, and when the last one ended. */
   let failures = 0
   let failedAt = 0
@@ -240,7 +243,7 @@ export function createReleaseCheck({
         `updates: ${found.version} is the newest release${offered ? '' : ' (not offered)'}, ${installed} installed`,
       )
       answeredAt = now()
-      answeredFor = installed
+      askedFor = installed
       failures = 0
       state = {
         ...state,
@@ -252,6 +255,7 @@ export function createReleaseCheck({
       }
     } catch (err) {
       failedAt = now()
+      askedFor = installedNow()
       failures++
       const error = (err instanceof Error ? err.message : String(err)).split('\n')[0]!
       log.error(`updates: the release check failed: ${error}`)
@@ -272,8 +276,9 @@ export function createReleaseCheck({
   /** Whether a check is due now: none answered yet, six hours of wall time since, or a retry's wait over. */
   function due(): boolean {
     const t = now()
+    if (askedFor !== installedNow()) return true
     if (failures > 0) return t - failedAt >= retryWait(failures) || t < failedAt
-    if (answeredAt === null || answeredFor !== installedNow()) return true
+    if (answeredAt === null) return true
     // A clock set back is no reason to wait for it to catch up.
     return t - answeredAt >= CHECK_EVERY_MS || t < answeredAt
   }
