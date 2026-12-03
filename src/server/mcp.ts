@@ -104,6 +104,8 @@ const COMPLEXITY =
   "how much review the ticket gets: the review rounds its project's workflow sets for the level (get_workflow with the ticket's id; the Standard workflow gives low none, the builder verifying itself, mid one, high three, max up to ten), max being for work built from scratch (a whole site or app, a new product or standalone service; a feature in an existing codebase is never max, however difficult). Mid when left out; a lane without one copies its parent's."
 const WORKFLOW_PRESET =
   "the workflow this ticket follows instead of its project's (get_project's workflowPreset): light, standard, thorough, maximum or content, or the id of one of the project's own workflows (get_project's workflowCustom: id, name); any other id is refused. null follows the project's again, and so does an id whose workflow the human deleted. A lane created without one copies its parent's. get_workflow with the ticket's id answers the steps it has to follow"
+const FOLDER_ID =
+  "the project folder this ticket's work is in: the id of one of its project's folders (get_project's folders), or null for none. Only a project with no software kind has folders; a ticket without one works in the project's workFolder (its first folder)"
 const AS = z
   .string()
   .optional()
@@ -639,6 +641,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
         .describe(`${STATUS}. Defaults to the last open stage (To do rather than Backlog)`),
       complexity: z.enum(COMPLEXITIES).optional().describe(COMPLEXITY),
       workflowPreset: z.string().max(60).nullable().optional().describe(WORKFLOW_PRESET),
+      folderId: z.number().int().nullable().optional().describe(FOLDER_ID),
       assignee: z.string().default(''),
       branch: z.string().default(''),
       baseBranch: z.string().optional().describe("defaults to the repo's base branch"),
@@ -683,6 +686,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
       status: z.string().optional().describe(STATUS),
       complexity: z.enum(COMPLEXITIES).optional().describe(COMPLEXITY),
       workflowPreset: z.string().max(60).nullable().optional().describe(WORKFLOW_PRESET),
+      folderId: z.number().int().nullable().optional().describe(FOLDER_ID),
       assignee: z.string().optional(),
       branch: z.string().optional(),
       baseBranch: z.string().optional(),
