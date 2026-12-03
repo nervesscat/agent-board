@@ -151,3 +151,32 @@ test('a ticket of a project with no software kind names its folder from its page
   await page.getByRole('option', { name: 'No folder' }).click()
   await expect.poll(async () => (await read()).folderId).toBeNull()
 })
+
+test('a folder name is up to 80 characters as the server counts them: 80 emoji are saved, 81 are refused', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Emoji folders')
+  const folders = async () => (await ok<Project>(human.get(`/api/projects/${music.id}`))).folders
+  await page.goto(`/projects/${music.id}/settings`)
+  const section = page.getByRole('region', { name: 'Folders' })
+
+  const eighty = '\u{1F3B5}'.repeat(80)
+  await section.getByRole('button', { name: 'Add folder' }).click()
+  await section.getByRole('textbox', { name: 'Name' }).fill(eighty)
+  await section.getByRole('textbox', { name: 'Absolute path' }).fill(folderOn(testInfo, 'emoji-80'))
+  await section.getByRole('button', { name: 'Add folder' }).click()
+  await expect(section.getByRole('listitem', { name: eighty })).toBeVisible()
+  expect((await folders()).map((f) => f.name)).toEqual([eighty])
+
+  // One more code point is over the limit: the form is not cut short, and the server's own message shows.
+  await section.getByRole('button', { name: 'Add folder' }).click()
+  await section.getByRole('textbox', { name: 'Name' }).fill(`${eighty}\u{1F3B5}`)
+  await section.getByRole('textbox', { name: 'Absolute path' }).fill(folderOn(testInfo, 'emoji-81'))
+  await section.getByRole('button', { name: 'Add folder' }).click()
+  await expect(
+    page.locator('[data-sonner-toast]').filter({ hasText: 'give the folder a name: 1 to 80 characters' }),
+  ).toBeVisible()
+  await section.getByRole('button', { name: 'Cancel' }).click()
+  expect(await folders()).toHaveLength(1)
+})
