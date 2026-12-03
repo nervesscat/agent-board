@@ -443,9 +443,9 @@
       "life": "生活"
     },
     "principal": {
-      "legend": "Principal kind",
-      "hint": "The lead kind: the workflows it offers are the project's defaults, and the steps of its other kinds are added to them.",
-      "radio": "Lead"
+      "legend": "主となる種類",
+      "hint": "主となる種類：そこが提供するワークフローがプロジェクトの既定になり、他の種類の手順がそれに追加されます。",
+      "radio": "主"
     }
   },
   "lists": {
@@ -2840,40 +2840,40 @@
     "noReview": "レビューなし",
     "customOf": "Your own, copied from {{preset}}.",
     "writing": {
-      "label": "Writing",
-      "description": "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec, review or git steps."
+      "label": "執筆",
+      "description": "人が読んで返答する下書き：ブリーフ、エージェントが作り自己点検した最初の下書き、人の言葉をそれと照合、添付した文書、人によるラウンド、要約と引き継ぎ。仕様・レビュー・gitの手順はなし。"
     },
     "music": {
-      "label": "Music",
-      "description": "The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off. No intent check."
+      "label": "音楽",
+      "description": "トラック：ブリーフ、作って確認した最初のバージョン、添付したトラック、ミックスに対する人によるラウンド、要約と引き継ぎ。"
     },
     "art": {
-      "label": "Art",
-      "description": "The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off. No intent check."
+      "label": "アート",
+      "description": "画像：ブリーフ、それに照らして作り確認した最初の一式、ギャラリーに載せる画像に印を付けて添付、画像への人によるラウンド、要約と引き継ぎ。"
     },
     "video": {
-      "label": "Video",
-      "description": "The cut: a cut spec, a first cut built and checked, the human's words checked against it, the cut attached, human rounds, the summary and the hand-off."
+      "label": "動画",
+      "description": "カット：カットの仕様、作って確認した最初のカット、人の言葉をそれと照合、添付したカット、人によるラウンド、要約と引き継ぎ。"
     },
     "research": {
-      "label": "Research",
-      "description": "The findings: a brief, the research built and checked against its sources, the human's words checked against it, the report attached, human rounds, the summary and the hand-off."
+      "label": "リサーチ",
+      "description": "調査結果：ブリーフ、出典に照らして作り確認した調査、人の言葉をそれと照合、添付した報告書、人によるラウンド、要約と引き継ぎ。"
     },
     "lawyer": {
-      "label": "Lawyer",
-      "description": "Documents marked not for sending: a brief with the decisions on the readings, the draft built and checked, the human's words checked against it, the lawyer signs off in the rounds, then the summary."
+      "label": "法律",
+      "description": "送付しないものとして印を付けた文書：解釈についての判断を含むブリーフ、作って確認した下書き、人の言葉をそれと照合、弁護士がラウンドで承認、その後に要約。"
     },
     "accountant": {
-      "label": "Accountant",
-      "description": "The spreadsheets and the memo: a brief, the figures built and checked, the human's words checked against them, the human checks every figure in the rounds, then the summary."
+      "label": "会計",
+      "description": "表計算と覚書：ブリーフ、作って確認した数値、人の言葉をそれと照合、人がラウンドで全ての数値を確認、その後に要約。"
     },
     "cybersecurity": {
-      "label": "Cybersecurity",
-      "description": "The report: a brief (a decision card if the scope is unclear), the assessment built and checked, the human's words checked against it, the report attached, rounds and the summary. Nothing is tested against a system without approval."
+      "label": "サイバーセキュリティ",
+      "description": "報告書：ブリーフ（範囲が不明なら判断カード）、作って確認した評価、人の言葉をそれと照合、添付した報告書、ラウンドと要約。承認なしにどのシステムにも試験はしない。"
     },
     "life": {
-      "label": "Life",
-      "description": "A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary. No intent check."
+      "label": "生活",
+      "description": "個人的な事柄の計画や文書：ブリーフ、作って確認した下書き、添付ファイル、人がラウンドで決める、その後に要約。"
     }
   },
   "workflowReview": {

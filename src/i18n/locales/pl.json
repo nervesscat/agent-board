@@ -467,9 +467,9 @@
       "life": "Życie"
     },
     "principal": {
-      "legend": "Principal kind",
-      "hint": "The lead kind: the workflows it offers are the project's defaults, and the steps of its other kinds are added to them.",
-      "radio": "Lead"
+      "legend": "Główny rodzaj",
+      "hint": "Wiodący rodzaj: przepływy pracy, które oferuje, są domyślnymi dla projektu, a kroki jego pozostałych rodzajów są do nich dodawane.",
+      "radio": "Wiodący"
     }
   },
   "lists": {
@@ -3095,40 +3095,40 @@
     "noReview": "bez przeglądu",
     "customOf": "Your own, copied from {{preset}}.",
     "writing": {
-      "label": "Writing",
-      "description": "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec, review or git steps."
+      "label": "Pisanie",
+      "description": "Szkic, który człowiek czyta i do którego odpowiada: zlecenie, pierwszy szkic zbudowany i sprawdzony przez agenta, słowa człowieka sprawdzone względem niego, dokument w załączniku, rundy poprawek człowieka, podsumowanie i przekazanie. Bez kroków specyfikacji, przeglądu i git."
     },
     "music": {
-      "label": "Music",
-      "description": "The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off. No intent check."
+      "label": "Muzyka",
+      "description": "Utwory: zlecenie, pierwsza wersja zbudowana i sprawdzona, utwory w załączniku, rundy poprawek człowieka dotyczące miksu, podsumowanie i przekazanie."
     },
     "art": {
-      "label": "Art",
-      "description": "The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off. No intent check."
+      "label": "Sztuka",
+      "description": "Obrazy: zlecenie, pierwszy zestaw zbudowany i sprawdzony względem niego, obrazy w załączniku, oznaczone do Galerii tam, gdzie należą, rundy poprawek człowieka, podsumowanie i przekazanie."
     },
     "video": {
-      "label": "Video",
-      "description": "The cut: a cut spec, a first cut built and checked, the human's words checked against it, the cut attached, human rounds, the summary and the hand-off."
+      "label": "Wideo",
+      "description": "Montaż: specyfikacja montażu, pierwszy montaż zbudowany i sprawdzony, słowa człowieka sprawdzone względem niego, montaż w załączniku, rundy, podsumowanie i przekazanie."
     },
     "research": {
-      "label": "Research",
-      "description": "The findings: a brief, the research built and checked against its sources, the human's words checked against it, the report attached, human rounds, the summary and the hand-off."
+      "label": "Badania",
+      "description": "Wnioski: zlecenie, badanie zbudowane i sprawdzone względem źródeł, słowa człowieka sprawdzone względem niego, raport w załączniku, rundy, podsumowanie i przekazanie."
     },
     "lawyer": {
-      "label": "Lawyer",
-      "description": "Documents marked not for sending: a brief with the decisions on the readings, the draft built and checked, the human's words checked against it, the lawyer signs off in the rounds, then the summary."
+      "label": "Prawnik",
+      "description": "Dokumenty oznaczone jako nieprzeznaczone do wysłania: zlecenie z decyzjami o interpretacjach, szkic zbudowany i sprawdzony, słowa człowieka sprawdzone względem niego, prawnik zatwierdza w rundach, potem podsumowanie."
     },
     "accountant": {
-      "label": "Accountant",
-      "description": "The spreadsheets and the memo: a brief, the figures built and checked, the human's words checked against them, the human checks every figure in the rounds, then the summary."
+      "label": "Księgowy",
+      "description": "Arkusze i notatka: zlecenie, obliczenia zbudowane i sprawdzone, słowa człowieka sprawdzone względem nich, człowiek sprawdza każdą liczbę w rundach, potem podsumowanie."
     },
     "cybersecurity": {
-      "label": "Cybersecurity",
-      "description": "The report: a brief (a decision card if the scope is unclear), the assessment built and checked, the human's words checked against it, the report attached, rounds and the summary. Nothing is tested against a system without approval."
+      "label": "Cyberbezpieczeństwo",
+      "description": "Raport: zlecenie (karta decyzji, jeśli zakres jest niejasny), ocena zbudowana i sprawdzona, słowa człowieka sprawdzone względem niej, raport w załączniku, rundy i podsumowanie. Nic nie jest testowane na systemie bez zatwierdzenia."
     },
     "life": {
-      "label": "Life",
-      "description": "A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary. No intent check."
+      "label": "Życie",
+      "description": "Plan lub dokument w sprawie osobistej: zlecenie, szkic zbudowany i sprawdzony, pliki w załączniku, człowiek decyduje w rundach, potem podsumowanie."
     }
   },
   "workflowReview": {

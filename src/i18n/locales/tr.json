@@ -451,9 +451,9 @@
       "life": "Yaşam"
     },
     "principal": {
-      "legend": "Principal kind",
-      "hint": "The lead kind: the workflows it offers are the project's defaults, and the steps of its other kinds are added to them.",
-      "radio": "Lead"
+      "legend": "Ana tür",
+      "hint": "Öncü tür: sunduğu iş akışları projenin varsayılanlarıdır ve diğer türlerinin adımları bunlara eklenir.",
+      "radio": "Öncü"
     }
   },
   "lists": {
@@ -2924,40 +2924,40 @@
     "noReview": "inceleme yok",
     "customOf": "Your own, copied from {{preset}}.",
     "writing": {
-      "label": "Writing",
-      "description": "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec, review or git steps."
+      "label": "Yazı",
+      "description": "İnsanın okuyup yanıt verdiği bir taslak: bir brif, kendisi tarafından oluşturulup kendi kendine denetlenmiş ilk taslak, insanın sözlerinin ona karşı kontrol edilmesi, belgenin eklenmesi, insanın üzerindeki turları, özet ve devir. Spesifikasyon, inceleme veya git adımı yok."
     },
     "music": {
-      "label": "Music",
-      "description": "The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off. No intent check."
+      "label": "Müzik",
+      "description": "Parçalar: bir brif, kendi kendine kontrol edilmiş ilk sürüm, eklenen parçalar, miks üzerinde insan turları, özet ve devir."
     },
     "art": {
-      "label": "Art",
-      "description": "The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off. No intent check."
+      "label": "Sanat",
+      "description": "Görseller: bir brif, ona karşı oluşturulup denetlenmiş ilk set, ait olduğu yerde Galeri için işaretlenmiş eklenen görseller, üzerlerinde insan turları, özet ve devir."
     },
     "video": {
       "label": "Video",
-      "description": "The cut: a cut spec, a first cut built and checked, the human's words checked against it, the cut attached, human rounds, the summary and the hand-off."
+      "description": "Kurgu: bir kurgu spesifikasyonu, oluşturulup denetlenmiş ilk kurgu, insanın sözlerinin ona karşı kontrol edilmesi, eklenen kurgu, insan turları, özet ve devir."
     },
     "research": {
-      "label": "Research",
-      "description": "The findings: a brief, the research built and checked against its sources, the human's words checked against it, the report attached, human rounds, the summary and the hand-off."
+      "label": "Araştırma",
+      "description": "Bulgular: bir brif, kaynaklarına karşı oluşturulup denetlenmiş araştırma, insanın sözlerinin ona karşı kontrol edilmesi, eklenen rapor, insan turları, özet ve devir."
     },
     "lawyer": {
-      "label": "Lawyer",
-      "description": "Documents marked not for sending: a brief with the decisions on the readings, the draft built and checked, the human's words checked against it, the lawyer signs off in the rounds, then the summary."
+      "label": "Avukat",
+      "description": "Gönderilmeyecek olarak işaretlenmiş belgeler: yorumlardaki kararları içeren bir brif, oluşturulup denetlenmiş taslak, insanın sözlerinin ona karşı kontrol edilmesi, avukat turlarda onaylar, sonra özet."
     },
     "accountant": {
-      "label": "Accountant",
-      "description": "The spreadsheets and the memo: a brief, the figures built and checked, the human's words checked against them, the human checks every figure in the rounds, then the summary."
+      "label": "Muhasebeci",
+      "description": "Tablolar ve not: bir brif, oluşturulup denetlenmiş rakamlar, insanın sözlerinin onlara karşı kontrol edilmesi, insan turlarda her rakamı kontrol eder, sonra özet."
     },
     "cybersecurity": {
-      "label": "Cybersecurity",
-      "description": "The report: a brief (a decision card if the scope is unclear), the assessment built and checked, the human's words checked against it, the report attached, rounds and the summary. Nothing is tested against a system without approval."
+      "label": "Siber güvenlik",
+      "description": "Rapor: bir brif (kapsam belirsizse bir karar kartı), oluşturulup denetlenmiş değerlendirme, insanın sözlerinin ona karşı kontrol edilmesi, eklenen rapor, turlar ve özet. Onay olmadan hiçbir sistem üzerinde test yapılmaz."
     },
     "life": {
-      "label": "Life",
-      "description": "A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary. No intent check."
+      "label": "Yaşam",
+      "description": "Kişisel bir konu için plan veya belge: bir brif, oluşturulup denetlenmiş taslak, eklenen dosyalar, insan turlarda karar verir, sonra özet."
     }
   },
   "workflowReview": {

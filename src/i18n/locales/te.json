@@ -451,9 +451,9 @@
       "life": "జీవితం"
     },
     "principal": {
-      "legend": "Principal kind",
-      "hint": "The lead kind: the workflows it offers are the project's defaults, and the steps of its other kinds are added to them.",
-      "radio": "Lead"
+      "legend": "ప్రధాన రకం",
+      "hint": "ప్రధాన రకం: అది అందించే వర్క్‌ఫ్లోలు ప్రాజెక్ట్ డిఫాల్ట్‌లు, దాని ఇతర రకాల దశలు వాటికి జోడించబడతాయి.",
+      "radio": "ప్రధాన"
     }
   },
   "lists": {
@@ -2924,40 +2924,40 @@
     "noReview": "సమీక్ష లేదు",
     "customOf": "Your own, copied from {{preset}}.",
     "writing": {
-      "label": "Writing",
-      "description": "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec, review or git steps."
+      "label": "రచన",
+      "description": "మనిషి చదివి సమాధానమిచ్చే డ్రాఫ్ట్: ఒక బ్రీఫ్, ఏజెంట్ తయారు చేసి తానే తనిఖీ చేసిన మొదటి డ్రాఫ్ట్, మనిషి మాటలు దానితో పోల్చి చూసినవి, జత చేసిన పత్రం, మనిషి రౌండ్లు, సారాంశం మరియు అప్పగింత. స్పెసిఫికేషన్, సమీక్ష లేదా git దశలు లేవు."
     },
     "music": {
-      "label": "Music",
-      "description": "The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off. No intent check."
+      "label": "సంగీతం",
+      "description": "ట్రాక్‌లు: ఒక బ్రీఫ్, తయారు చేసి తనిఖీ చేసిన మొదటి వెర్షన్, జత చేసిన ట్రాక్‌లు, మిక్స్‌పై మనిషి రౌండ్లు, సారాంశం మరియు అప్పగింత."
     },
     "art": {
-      "label": "Art",
-      "description": "The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off. No intent check."
+      "label": "కళ",
+      "description": "చిత్రాలు: ఒక బ్రీఫ్, దానికి సరిపోలేలా తయారు చేసి తనిఖీ చేసిన మొదటి సెట్, అవి ఉండాల్సిన చోట గ్యాలరీ కోసం గుర్తించిన జత చేసిన చిత్రాలు, వాటిపై మనిషి రౌండ్లు, సారాంశం మరియు అప్పగింత."
     },
     "video": {
-      "label": "Video",
-      "description": "The cut: a cut spec, a first cut built and checked, the human's words checked against it, the cut attached, human rounds, the summary and the hand-off."
+      "label": "వీడియో",
+      "description": "కట్: ఒక కట్ స్పెసిఫికేషన్, తయారు చేసి తనిఖీ చేసిన మొదటి కట్, మనిషి మాటలు దానితో పోల్చినవి, జత చేసిన కట్, మనిషి రౌండ్లు, సారాంశం మరియు అప్పగింత."
     },
     "research": {
-      "label": "Research",
-      "description": "The findings: a brief, the research built and checked against its sources, the human's words checked against it, the report attached, human rounds, the summary and the hand-off."
+      "label": "పరిశోధన",
+      "description": "ఫలితాలు: ఒక బ్రీఫ్, మూలాలతో పోల్చి తయారు చేసి తనిఖీ చేసిన పరిశోధన, మనిషి మాటలు దానితో పోల్చినవి, జత చేసిన నివేదిక, మనిషి రౌండ్లు, సారాంశం మరియు అప్పగింత."
     },
     "lawyer": {
-      "label": "Lawyer",
-      "description": "Documents marked not for sending: a brief with the decisions on the readings, the draft built and checked, the human's words checked against it, the lawyer signs off in the rounds, then the summary."
+      "label": "న్యాయవాది",
+      "description": "పంపకూడనివిగా గుర్తించిన పత్రాలు: వివరణలపై నిర్ణయాలతో ఒక బ్రీఫ్, తయారు చేసి తనిఖీ చేసిన డ్రాఫ్ట్, మనిషి మాటలు దానితో పోల్చినవి, న్యాయవాది రౌండ్లలో ఆమోదిస్తారు, తర్వాత సారాంశం."
     },
     "accountant": {
-      "label": "Accountant",
-      "description": "The spreadsheets and the memo: a brief, the figures built and checked, the human's words checked against them, the human checks every figure in the rounds, then the summary."
+      "label": "అకౌంటెంట్",
+      "description": "స్ప్రెడ్‌షీట్లు మరియు మెమో: ఒక బ్రీఫ్, తయారు చేసి తనిఖీ చేసిన లెక్కలు, మనిషి మాటలు వాటితో పోల్చినవి, మనిషి రౌండ్లలో ప్రతి లెక్కనూ తనిఖీ చేస్తారు, తర్వాత సారాంశం."
     },
     "cybersecurity": {
-      "label": "Cybersecurity",
-      "description": "The report: a brief (a decision card if the scope is unclear), the assessment built and checked, the human's words checked against it, the report attached, rounds and the summary. Nothing is tested against a system without approval."
+      "label": "సైబర్ సెక్యూరిటీ",
+      "description": "నివేదిక: ఒక బ్రీఫ్ (పరిధి అస్పష్టంగా ఉంటే ఒక నిర్ణయ కార్డ్), తయారు చేసి తనిఖీ చేసిన అంచనా, మనిషి మాటలు దానితో పోల్చినవి, జత చేసిన నివేదిక, రౌండ్లు మరియు సారాంశం. ఆమోదం లేకుండా ఏ సిస్టమ్‌పైనా పరీక్ష చేయరు."
     },
     "life": {
-      "label": "Life",
-      "description": "A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary. No intent check."
+      "label": "జీవితం",
+      "description": "వ్యక్తిగత విషయానికి ప్రణాళిక లేదా పత్రం: ఒక బ్రీఫ్, తయారు చేసి తనిఖీ చేసిన డ్రాఫ్ట్, జత చేసిన ఫైళ్లు, మనిషి రౌండ్లలో నిర్ణయిస్తారు, తర్వాత సారాంశం."
     }
   },
   "workflowReview": {

@@ -443,9 +443,9 @@
       "life": "Kehidupan"
     },
     "principal": {
-      "legend": "Principal kind",
-      "hint": "The lead kind: the workflows it offers are the project's defaults, and the steps of its other kinds are added to them.",
-      "radio": "Lead"
+      "legend": "Jenis utama",
+      "hint": "Jenis utama: alur kerja yang ditawarkannya menjadi default proyek, dan langkah dari jenis lainnya ditambahkan ke dalamnya.",
+      "radio": "Utama"
     }
   },
   "lists": {
@@ -2840,40 +2840,40 @@
     "noReview": "tanpa tinjauan",
     "customOf": "Your own, copied from {{preset}}.",
     "writing": {
-      "label": "Writing",
-      "description": "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec, review or git steps."
+      "label": "Tulisan",
+      "description": "Draf yang dibaca dan dijawab manusia: brief, draf pertama yang dibuat dan diperiksa sendiri, kata-kata manusia yang dicocokkan dengannya, dokumen terlampir, putaran masukan manusia atasnya, ringkasan, dan serah terima. Tanpa langkah spesifikasi, tinjauan, atau git."
     },
     "music": {
-      "label": "Music",
-      "description": "The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off. No intent check."
+      "label": "Musik",
+      "description": "Trek: brief, versi pertama yang dibuat dan diperiksa, trek terlampir, putaran masukan manusia atas mix, ringkasan, dan serah terima."
     },
     "art": {
-      "label": "Art",
-      "description": "The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off. No intent check."
+      "label": "Seni",
+      "description": "Gambar: brief, set pertama yang dibuat dan dicocokkan dengan brief, gambar terlampir dan ditandai untuk Galeri di tempat yang sesuai, putaran masukan manusia atasnya, ringkasan, dan serah terima."
     },
     "video": {
       "label": "Video",
-      "description": "The cut: a cut spec, a first cut built and checked, the human's words checked against it, the cut attached, human rounds, the summary and the hand-off."
+      "description": "Potongan: spesifikasi potongan, potongan pertama yang dibuat dan diperiksa, kata-kata manusia yang dicocokkan dengannya, potongan terlampir, putaran manusia, ringkasan, dan serah terima."
     },
     "research": {
-      "label": "Research",
-      "description": "The findings: a brief, the research built and checked against its sources, the human's words checked against it, the report attached, human rounds, the summary and the hand-off."
+      "label": "Riset",
+      "description": "Temuan: brief, riset yang dibuat dan dicocokkan dengan sumbernya, kata-kata manusia yang dicocokkan dengannya, laporan terlampir, putaran manusia, ringkasan, dan serah terima."
     },
     "lawyer": {
-      "label": "Lawyer",
-      "description": "Documents marked not for sending: a brief with the decisions on the readings, the draft built and checked, the human's words checked against it, the lawyer signs off in the rounds, then the summary."
+      "label": "Hukum",
+      "description": "Dokumen yang ditandai tidak untuk dikirim: brief dengan keputusan atas tafsiran, draf yang dibuat dan diperiksa, kata-kata manusia yang dicocokkan dengannya, pengacara menyetujui dalam putaran, lalu ringkasan."
     },
     "accountant": {
-      "label": "Accountant",
-      "description": "The spreadsheets and the memo: a brief, the figures built and checked, the human's words checked against them, the human checks every figure in the rounds, then the summary."
+      "label": "Akuntansi",
+      "description": "Lembar kerja dan memo: brief, angka yang dibuat dan diperiksa, kata-kata manusia yang dicocokkan dengannya, manusia memeriksa setiap angka dalam putaran, lalu ringkasan."
     },
     "cybersecurity": {
-      "label": "Cybersecurity",
-      "description": "The report: a brief (a decision card if the scope is unclear), the assessment built and checked, the human's words checked against it, the report attached, rounds and the summary. Nothing is tested against a system without approval."
+      "label": "Keamanan siber",
+      "description": "Laporan: brief (kartu keputusan jika lingkupnya belum jelas), penilaian yang dibuat dan diperiksa, kata-kata manusia yang dicocokkan dengannya, laporan terlampir, putaran, dan ringkasan. Tidak ada yang diuji pada sistem tanpa persetujuan."
     },
     "life": {
-      "label": "Life",
-      "description": "A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary. No intent check."
+      "label": "Kehidupan",
+      "description": "Rencana atau dokumen untuk urusan pribadi: brief, draf yang dibuat dan diperiksa, berkas terlampir, manusia memutuskan dalam putaran, lalu ringkasan."
     }
   },
   "workflowReview": {

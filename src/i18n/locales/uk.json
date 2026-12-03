@@ -467,9 +467,9 @@
       "life": "Життя"
     },
     "principal": {
-      "legend": "Principal kind",
-      "hint": "The lead kind: the workflows it offers are the project's defaults, and the steps of its other kinds are added to them.",
-      "radio": "Lead"
+      "legend": "Основний тип",
+      "hint": "Провідний тип: робочі процеси, які він пропонує, є типовими для проєкту, а кроки його інших типів додаються до них.",
+      "radio": "Провідний"
     }
   },
   "lists": {
@@ -3095,40 +3095,40 @@
     "noReview": "без перевірки",
     "customOf": "Your own, copied from {{preset}}.",
     "writing": {
-      "label": "Writing",
-      "description": "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec, review or git steps."
+      "label": "Письмо",
+      "description": "Чернетку, яку людина читає й на яку відповідає: завдання, перша чернетка, зібрана й перевірена самим агентом, слова людини, звірені з нею, документ у вкладенні, раунди правок людини, підсумок і передача. Без кроків специфікації, перевірки чи git."
     },
     "music": {
-      "label": "Music",
-      "description": "The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off. No intent check."
+      "label": "Музика",
+      "description": "Треки: завдання, перша версія, зібрана й перевірена, треки у вкладенні, раунди правок людини щодо мікса, підсумок і передача."
     },
     "art": {
-      "label": "Art",
-      "description": "The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off. No intent check."
+      "label": "Мистецтво",
+      "description": "Зображення: завдання, перший набір, зібраний і перевірений за ним, зображення у вкладенні та позначені для Галереї там, де їм місце, раунди правок людини, підсумок і передача."
     },
     "video": {
-      "label": "Video",
-      "description": "The cut: a cut spec, a first cut built and checked, the human's words checked against it, the cut attached, human rounds, the summary and the hand-off."
+      "label": "Відео",
+      "description": "Монтаж: специфікація монтажу, перший монтаж, зібраний і перевірений, слова людини, звірені з ним, монтаж у вкладенні, раунди, підсумок і передача."
     },
     "research": {
-      "label": "Research",
-      "description": "The findings: a brief, the research built and checked against its sources, the human's words checked against it, the report attached, human rounds, the summary and the hand-off."
+      "label": "Дослідження",
+      "description": "Висновки: завдання, дослідження, зібране й перевірене за джерелами, слова людини, звірені з ним, звіт у вкладенні, раунди, підсумок і передача."
     },
     "lawyer": {
-      "label": "Lawyer",
-      "description": "Documents marked not for sending: a brief with the decisions on the readings, the draft built and checked, the human's words checked against it, the lawyer signs off in the rounds, then the summary."
+      "label": "Юрист",
+      "description": "Документи, позначені як не для надсилання: завдання з рішеннями щодо тлумачень, чернетка, зібрана й перевірена, слова людини, звірені з нею, юрист підписує в раундах, потім підсумок."
     },
     "accountant": {
-      "label": "Accountant",
-      "description": "The spreadsheets and the memo: a brief, the figures built and checked, the human's words checked against them, the human checks every figure in the rounds, then the summary."
+      "label": "Бухгалтер",
+      "description": "Таблиці та записка: завдання, цифри, зібрані й перевірені, слова людини, звірені з ними, людина перевіряє кожну цифру в раундах, потім підсумок."
     },
     "cybersecurity": {
-      "label": "Cybersecurity",
-      "description": "The report: a brief (a decision card if the scope is unclear), the assessment built and checked, the human's words checked against it, the report attached, rounds and the summary. Nothing is tested against a system without approval."
+      "label": "Кібербезпека",
+      "description": "Звіт: завдання (картка рішення, якщо обсяг неясний), оцінка, зібрана й перевірена, слова людини, звірені з нею, звіт у вкладенні, раунди й підсумок. Нічого не тестується на системі без схвалення."
     },
     "life": {
-      "label": "Life",
-      "description": "A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary. No intent check."
+      "label": "Життя",
+      "description": "План або документ для особистої справи: завдання, чернетка, зібрана й перевірена, файли у вкладенні, людина вирішує в раундах, потім підсумок."
     }
   },
   "workflowReview": {

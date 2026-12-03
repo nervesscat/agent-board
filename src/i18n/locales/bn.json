@@ -451,9 +451,9 @@
       "life": "জীবন"
     },
     "principal": {
-      "legend": "Principal kind",
-      "hint": "The lead kind: the workflows it offers are the project's defaults, and the steps of its other kinds are added to them.",
-      "radio": "Lead"
+      "legend": "প্রধান ধরন",
+      "hint": "প্রধান ধরন: এটি যে ওয়ার্কফ্লো দেয় সেটি প্রকল্পের ডিফল্ট, এবং এর অন্যান্য ধরনের ধাপগুলো তাতে যোগ হয়।",
+      "radio": "প্রধান"
     }
   },
   "lists": {
@@ -2924,40 +2924,40 @@
     "noReview": "কোনো পর্যালোচনা নেই",
     "customOf": "Your own, copied from {{preset}}.",
     "writing": {
-      "label": "Writing",
-      "description": "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec, review or git steps."
+      "label": "লেখালেখি",
+      "description": "মানুষ পড়ে উত্তর দেয় এমন একটি খসড়া: একটি ব্রিফ, এজেন্টের নিজের তৈরি ও নিজে যাচাই করা প্রথম খসড়া, মানুষের কথা তার সাথে মিলিয়ে দেখা, সংযুক্ত নথি, মানুষের রাউন্ড, সারাংশ ও হস্তান্তর। স্পেসিফিকেশন, রিভিউ বা git ধাপ নেই।"
     },
     "music": {
-      "label": "Music",
-      "description": "The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off. No intent check."
+      "label": "সংগীত",
+      "description": "ট্র্যাকসমূহ: একটি ব্রিফ, তৈরি ও যাচাই করা প্রথম সংস্করণ, সংযুক্ত ট্র্যাক, মিক্সের উপর মানুষের রাউন্ড, সারাংশ ও হস্তান্তর।"
     },
     "art": {
-      "label": "Art",
-      "description": "The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off. No intent check."
+      "label": "শিল্পকলা",
+      "description": "ছবিসমূহ: একটি ব্রিফ, ব্রিফের সাথে মিলিয়ে তৈরি ও যাচাই করা প্রথম সেট, যেখানে যাবে সেখানে গ্যালারির জন্য চিহ্নিত সংযুক্ত ছবি, সেগুলোর উপর মানুষের রাউন্ড, সারাংশ ও হস্তান্তর।"
     },
     "video": {
-      "label": "Video",
-      "description": "The cut: a cut spec, a first cut built and checked, the human's words checked against it, the cut attached, human rounds, the summary and the hand-off."
+      "label": "ভিডিও",
+      "description": "কাট: একটি কাট স্পেসিফিকেশন, তৈরি ও যাচাই করা প্রথম কাট, মানুষের কথা তার সাথে মিলিয়ে দেখা, সংযুক্ত কাট, মানুষের রাউন্ড, সারাংশ ও হস্তান্তর।"
     },
     "research": {
-      "label": "Research",
-      "description": "The findings: a brief, the research built and checked against its sources, the human's words checked against it, the report attached, human rounds, the summary and the hand-off."
+      "label": "গবেষণা",
+      "description": "ফলাফল: একটি ব্রিফ, উৎস মিলিয়ে তৈরি ও যাচাই করা গবেষণা, মানুষের কথা তার সাথে মিলিয়ে দেখা, সংযুক্ত প্রতিবেদন, মানুষের রাউন্ড, সারাংশ ও হস্তান্তর।"
     },
     "lawyer": {
-      "label": "Lawyer",
-      "description": "Documents marked not for sending: a brief with the decisions on the readings, the draft built and checked, the human's words checked against it, the lawyer signs off in the rounds, then the summary."
+      "label": "আইনজীবী",
+      "description": "পাঠানোর জন্য নয় চিহ্নিত নথি: ব্যাখ্যার সিদ্ধান্তসহ একটি ব্রিফ, তৈরি ও যাচাই করা খসড়া, মানুষের কথা তার সাথে মিলিয়ে দেখা, রাউন্ডে আইনজীবী অনুমোদন দেন, তারপর সারাংশ।"
     },
     "accountant": {
-      "label": "Accountant",
-      "description": "The spreadsheets and the memo: a brief, the figures built and checked, the human's words checked against them, the human checks every figure in the rounds, then the summary."
+      "label": "হিসাবরক্ষক",
+      "description": "স্প্রেডশিট ও স্মারকলিপি: একটি ব্রিফ, তৈরি ও যাচাই করা হিসাব, মানুষের কথা সেগুলোর সাথে মিলিয়ে দেখা, মানুষ রাউন্ডে প্রতিটি হিসাব যাচাই করেন, তারপর সারাংশ।"
     },
     "cybersecurity": {
-      "label": "Cybersecurity",
-      "description": "The report: a brief (a decision card if the scope is unclear), the assessment built and checked, the human's words checked against it, the report attached, rounds and the summary. Nothing is tested against a system without approval."
+      "label": "সাইবার নিরাপত্তা",
+      "description": "প্রতিবেদন: একটি ব্রিফ (সুযোগ অস্পষ্ট হলে একটি সিদ্ধান্ত কার্ড), তৈরি ও যাচাই করা মূল্যায়ন, মানুষের কথা তার সাথে মিলিয়ে দেখা, সংযুক্ত প্রতিবেদন, রাউন্ড ও সারাংশ। অনুমোদন ছাড়া কোনো সিস্টেমে পরীক্ষা হয় না।"
     },
     "life": {
-      "label": "Life",
-      "description": "A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary. No intent check."
+      "label": "জীবন",
+      "description": "ব্যক্তিগত বিষয়ের একটি পরিকল্পনা বা নথি: একটি ব্রিফ, তৈরি ও যাচাই করা খসড়া, সংযুক্ত ফাইল, রাউন্ডে মানুষ সিদ্ধান্ত নেন, তারপর সারাংশ।"
     }
   },
   "workflowReview": {

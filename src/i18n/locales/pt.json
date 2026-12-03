@@ -451,9 +451,9 @@
       "life": "Vida"
     },
     "principal": {
-      "legend": "Principal kind",
-      "hint": "The lead kind: the workflows it offers are the project's defaults, and the steps of its other kinds are added to them.",
-      "radio": "Lead"
+      "legend": "Tipo principal",
+      "hint": "O tipo principal: os fluxos de trabalho que oferece são os padrões do projeto, e as etapas dos seus outros tipos são acrescentadas a eles.",
+      "radio": "Principal"
     }
   },
   "lists": {
@@ -2924,40 +2924,40 @@
     "noReview": "sem revisão",
     "customOf": "Your own, copied from {{preset}}.",
     "writing": {
-      "label": "Writing",
-      "description": "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec, review or git steps."
+      "label": "Escrita",
+      "description": "Um rascunho que a pessoa lê e responde: um briefing, o primeiro rascunho construído e verificado por si, as palavras da pessoa conferidas contra ele, o documento anexado, rodadas da pessoa sobre ele, o resumo e a entrega. Sem etapas de especificação, revisão ou git."
     },
     "music": {
-      "label": "Music",
-      "description": "The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off. No intent check."
+      "label": "Música",
+      "description": "As faixas: um briefing, uma primeira versão construída e verificada, as faixas anexadas, rodadas da pessoa sobre a mixagem, o resumo e a entrega."
     },
     "art": {
-      "label": "Art",
-      "description": "The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off. No intent check."
+      "label": "Arte",
+      "description": "As imagens: um briefing, um primeiro conjunto construído e verificado contra ele, as imagens anexadas e marcadas para a Galeria onde pertencem, rodadas da pessoa sobre elas, o resumo e a entrega."
     },
     "video": {
-      "label": "Video",
-      "description": "The cut: a cut spec, a first cut built and checked, the human's words checked against it, the cut attached, human rounds, the summary and the hand-off."
+      "label": "Vídeo",
+      "description": "O corte: uma especificação de corte, um primeiro corte construído e verificado, as palavras da pessoa conferidas contra ele, o corte anexado, rodadas da pessoa, o resumo e a entrega."
     },
     "research": {
-      "label": "Research",
-      "description": "The findings: a brief, the research built and checked against its sources, the human's words checked against it, the report attached, human rounds, the summary and the hand-off."
+      "label": "Pesquisa",
+      "description": "As conclusões: um briefing, a pesquisa construída e verificada contra as suas fontes, as palavras da pessoa conferidas contra ela, o relatório anexado, rodadas da pessoa, o resumo e a entrega."
     },
     "lawyer": {
-      "label": "Lawyer",
-      "description": "Documents marked not for sending: a brief with the decisions on the readings, the draft built and checked, the human's words checked against it, the lawyer signs off in the rounds, then the summary."
+      "label": "Advocacia",
+      "description": "Documentos marcados como não para envio: um briefing com as decisões sobre as leituras, o rascunho construído e verificado, as palavras da pessoa conferidas contra ele, o advogado assina nas rodadas, depois o resumo."
     },
     "accountant": {
-      "label": "Accountant",
-      "description": "The spreadsheets and the memo: a brief, the figures built and checked, the human's words checked against them, the human checks every figure in the rounds, then the summary."
+      "label": "Contabilidade",
+      "description": "As planilhas e o memorando: um briefing, os números construídos e verificados, as palavras da pessoa conferidas contra eles, a pessoa confere cada número nas rodadas, depois o resumo."
     },
     "cybersecurity": {
-      "label": "Cybersecurity",
-      "description": "The report: a brief (a decision card if the scope is unclear), the assessment built and checked, the human's words checked against it, the report attached, rounds and the summary. Nothing is tested against a system without approval."
+      "label": "Cibersegurança",
+      "description": "O relatório: um briefing (um cartão de decisão se o escopo não estiver claro), a avaliação construída e verificada, as palavras da pessoa conferidas contra ela, o relatório anexado, rodadas e o resumo. Nada é testado contra um sistema sem aprovação."
     },
     "life": {
-      "label": "Life",
-      "description": "A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary. No intent check."
+      "label": "Vida",
+      "description": "Um plano ou um documento para um assunto pessoal: um briefing, o rascunho construído e verificado, os arquivos anexados, a pessoa decide nas rodadas, depois o resumo."
     }
   },
   "workflowReview": {

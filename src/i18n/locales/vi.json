@@ -443,9 +443,9 @@
       "life": "Đời sống"
     },
     "principal": {
-      "legend": "Principal kind",
-      "hint": "The lead kind: the workflows it offers are the project's defaults, and the steps of its other kinds are added to them.",
-      "radio": "Lead"
+      "legend": "Loại chính",
+      "hint": "Loại dẫn đầu: các quy trình làm việc mà loại này cung cấp là mặc định của dự án, và các bước của những loại khác được thêm vào đó.",
+      "radio": "Dẫn đầu"
     }
   },
   "lists": {
@@ -2840,40 +2840,40 @@
     "noReview": "không có rà soát",
     "customOf": "Your own, copied from {{preset}}.",
     "writing": {
-      "label": "Writing",
-      "description": "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec, review or git steps."
+      "label": "Viết lách",
+      "description": "Một bản nháp người dùng đọc và trả lời: bản giao việc, bản nháp đầu tiên do chính agent xây dựng và tự kiểm tra, lời của người dùng được đối chiếu với nó, tài liệu đính kèm, các vòng góp ý của người dùng, tóm tắt và bàn giao. Không có bước đặc tả, rà soát hay git."
     },
     "music": {
-      "label": "Music",
-      "description": "The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off. No intent check."
+      "label": "Âm nhạc",
+      "description": "Các bản nhạc: bản giao việc, phiên bản đầu tiên được xây dựng và kiểm tra, các bản nhạc đính kèm, các vòng góp ý của người dùng về bản phối, tóm tắt và bàn giao."
     },
     "art": {
-      "label": "Art",
-      "description": "The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off. No intent check."
+      "label": "Nghệ thuật",
+      "description": "Hình ảnh: bản giao việc, bộ hình đầu tiên được xây dựng và đối chiếu với nó, hình ảnh đính kèm và được đánh dấu cho Thư viện ảnh nơi chúng thuộc về, các vòng góp ý của người dùng, tóm tắt và bàn giao."
     },
     "video": {
       "label": "Video",
-      "description": "The cut: a cut spec, a first cut built and checked, the human's words checked against it, the cut attached, human rounds, the summary and the hand-off."
+      "description": "Bản cắt: đặc tả bản cắt, bản cắt đầu tiên được xây dựng và kiểm tra, lời của người dùng được đối chiếu với nó, bản cắt đính kèm, các vòng góp ý, tóm tắt và bàn giao."
     },
     "research": {
-      "label": "Research",
-      "description": "The findings: a brief, the research built and checked against its sources, the human's words checked against it, the report attached, human rounds, the summary and the hand-off."
+      "label": "Nghiên cứu",
+      "description": "Kết quả: bản giao việc, nghiên cứu được xây dựng và đối chiếu với nguồn, lời của người dùng được đối chiếu với nó, báo cáo đính kèm, các vòng góp ý, tóm tắt và bàn giao."
     },
     "lawyer": {
-      "label": "Lawyer",
-      "description": "Documents marked not for sending: a brief with the decisions on the readings, the draft built and checked, the human's words checked against it, the lawyer signs off in the rounds, then the summary."
+      "label": "Luật sư",
+      "description": "Tài liệu được đánh dấu không gửi đi: bản giao việc kèm các quyết định về cách hiểu, bản nháp được xây dựng và kiểm tra, lời của người dùng được đối chiếu với nó, luật sư ký duyệt trong các vòng, sau đó là tóm tắt."
     },
     "accountant": {
-      "label": "Accountant",
-      "description": "The spreadsheets and the memo: a brief, the figures built and checked, the human's words checked against them, the human checks every figure in the rounds, then the summary."
+      "label": "Kế toán",
+      "description": "Bảng tính và bản ghi nhớ: bản giao việc, các con số được xây dựng và kiểm tra, lời của người dùng được đối chiếu với chúng, người dùng kiểm tra từng số trong các vòng, sau đó là tóm tắt."
     },
     "cybersecurity": {
-      "label": "Cybersecurity",
-      "description": "The report: a brief (a decision card if the scope is unclear), the assessment built and checked, the human's words checked against it, the report attached, rounds and the summary. Nothing is tested against a system without approval."
+      "label": "An ninh mạng",
+      "description": "Báo cáo: bản giao việc (thẻ quyết định nếu phạm vi chưa rõ), đánh giá được xây dựng và kiểm tra, lời của người dùng được đối chiếu với nó, báo cáo đính kèm, các vòng và tóm tắt. Không kiểm thử trên hệ thống nào khi chưa được phê duyệt."
     },
     "life": {
-      "label": "Life",
-      "description": "A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary. No intent check."
+      "label": "Đời sống",
+      "description": "Kế hoạch hoặc tài liệu cho một việc cá nhân: bản giao việc, bản nháp được xây dựng và kiểm tra, các tệp đính kèm, người dùng quyết định trong các vòng, sau đó là tóm tắt."
     }
   },
   "workflowReview": {

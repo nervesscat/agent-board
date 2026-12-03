@@ -451,9 +451,9 @@
       "life": "Vita"
     },
     "principal": {
-      "legend": "Principal kind",
-      "hint": "The lead kind: the workflows it offers are the project's defaults, and the steps of its other kinds are added to them.",
-      "radio": "Lead"
+      "legend": "Tipo principale",
+      "hint": "Il tipo principale: i flussi di lavoro che offre sono i predefiniti del progetto, e i passi degli altri tipi vi vengono aggiunti.",
+      "radio": "Principale"
     }
   },
   "lists": {
@@ -2924,40 +2924,40 @@
     "noReview": "nessuna revisione",
     "customOf": "Your own, copied from {{preset}}.",
     "writing": {
-      "label": "Writing",
-      "description": "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec, review or git steps."
+      "label": "Scrittura",
+      "description": "Una bozza che la persona legge e commenta: una traccia, la prima bozza costruita e verificata da sé, le parole della persona verificate su di essa, il documento allegato, giri di revisione della persona, il riepilogo e il passaggio di consegne. Nessun passo di specifica, revisione o git."
     },
     "music": {
-      "label": "Music",
-      "description": "The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off. No intent check."
+      "label": "Musica",
+      "description": "Le tracce: una traccia, una prima versione costruita e verificata, le tracce allegate, giri di revisione della persona sul mix, il riepilogo e il passaggio di consegne."
     },
     "art": {
-      "label": "Art",
-      "description": "The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off. No intent check."
+      "label": "Arte",
+      "description": "Le immagini: una traccia, un primo insieme costruito e verificato su di essa, le immagini allegate e contrassegnate per la Galleria dove appartengono, giri di revisione della persona, il riepilogo e il passaggio di consegne."
     },
     "video": {
       "label": "Video",
-      "description": "The cut: a cut spec, a first cut built and checked, the human's words checked against it, the cut attached, human rounds, the summary and the hand-off."
+      "description": "Il montaggio: una specifica di montaggio, un primo montaggio costruito e verificato, le parole della persona verificate su di esso, il montaggio allegato, giri di revisione, il riepilogo e il passaggio di consegne."
     },
     "research": {
-      "label": "Research",
-      "description": "The findings: a brief, the research built and checked against its sources, the human's words checked against it, the report attached, human rounds, the summary and the hand-off."
+      "label": "Ricerca",
+      "description": "I risultati: una traccia, la ricerca costruita e verificata sulle sue fonti, le parole della persona verificate su di essa, il rapporto allegato, giri di revisione, il riepilogo e il passaggio di consegne."
     },
     "lawyer": {
-      "label": "Lawyer",
-      "description": "Documents marked not for sending: a brief with the decisions on the readings, the draft built and checked, the human's words checked against it, the lawyer signs off in the rounds, then the summary."
+      "label": "Avvocato",
+      "description": "Documenti contrassegnati come non da inviare: una traccia con le decisioni sulle interpretazioni, la bozza costruita e verificata, le parole della persona verificate su di essa, l'avvocato firma nei giri di revisione, poi il riepilogo."
     },
     "accountant": {
-      "label": "Accountant",
-      "description": "The spreadsheets and the memo: a brief, the figures built and checked, the human's words checked against them, the human checks every figure in the rounds, then the summary."
+      "label": "Contabile",
+      "description": "I fogli di calcolo e la nota: una traccia, le cifre costruite e verificate, le parole della persona verificate su di esse, la persona controlla ogni cifra nei giri di revisione, poi il riepilogo."
     },
     "cybersecurity": {
-      "label": "Cybersecurity",
-      "description": "The report: a brief (a decision card if the scope is unclear), the assessment built and checked, the human's words checked against it, the report attached, rounds and the summary. Nothing is tested against a system without approval."
+      "label": "Cybersicurezza",
+      "description": "Il rapporto: una traccia (una scheda decisionale se l'ambito non è chiaro), la valutazione costruita e verificata, le parole della persona verificate su di essa, il rapporto allegato, giri e riepilogo. Nulla viene testato su un sistema senza approvazione."
     },
     "life": {
-      "label": "Life",
-      "description": "A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary. No intent check."
+      "label": "Vita",
+      "description": "Un piano o un documento per una questione personale: una traccia, la bozza costruita e verificata, i file allegati, la persona decide nei giri di revisione, poi il riepilogo."
     }
   },
   "workflowReview": {

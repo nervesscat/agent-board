@@ -467,9 +467,9 @@
       "life": "Жизнь"
     },
     "principal": {
-      "legend": "Principal kind",
-      "hint": "The lead kind: the workflows it offers are the project's defaults, and the steps of its other kinds are added to them.",
-      "radio": "Lead"
+      "legend": "Основной тип",
+      "hint": "Ведущий тип: рабочие процессы, которые он предлагает, — значения проекта по умолчанию, а шаги его других типов добавляются к ним.",
+      "radio": "Ведущий"
     }
   },
   "lists": {
@@ -3095,40 +3095,40 @@
     "noReview": "без проверки",
     "customOf": "Your own, copied from {{preset}}.",
     "writing": {
-      "label": "Writing",
-      "description": "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec, review or git steps."
+      "label": "Тексты",
+      "description": "Черновик, который человек читает и на который отвечает: задание, первый черновик, собранный и проверенный самим агентом, слова человека, сверенные с ним, документ во вложении, раунды правок человека, итог и передача. Без шагов спецификации, проверки или git."
     },
     "music": {
-      "label": "Music",
-      "description": "The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off. No intent check."
+      "label": "Музыка",
+      "description": "Треки: задание, первая версия, собранная и проверенная, треки во вложении, раунды правок человека по миксу, итог и передача."
     },
     "art": {
-      "label": "Art",
-      "description": "The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off. No intent check."
+      "label": "Искусство",
+      "description": "Изображения: задание, первый набор, собранный и проверенный по нему, изображения во вложении и отмеченные для Галереи там, где им место, раунды правок человека, итог и передача."
     },
     "video": {
-      "label": "Video",
-      "description": "The cut: a cut spec, a first cut built and checked, the human's words checked against it, the cut attached, human rounds, the summary and the hand-off."
+      "label": "Видео",
+      "description": "Монтаж: спецификация монтажа, первая версия монтажа, собранная и проверенная, слова человека, сверенные с ней, монтаж во вложении, раунды правок, итог и передача."
     },
     "research": {
-      "label": "Research",
-      "description": "The findings: a brief, the research built and checked against its sources, the human's words checked against it, the report attached, human rounds, the summary and the hand-off."
+      "label": "Исследования",
+      "description": "Выводы: задание, исследование, собранное и проверенное по его источникам, слова человека, сверенные с ним, отчёт во вложении, раунды правок, итог и передача."
     },
     "lawyer": {
-      "label": "Lawyer",
-      "description": "Documents marked not for sending: a brief with the decisions on the readings, the draft built and checked, the human's words checked against it, the lawyer signs off in the rounds, then the summary."
+      "label": "Юриспруденция",
+      "description": "Документы, помеченные как не для отправки: задание с решениями по толкованиям, черновик, собранный и проверенный, слова человека, сверенные с ним, юрист подписывает в раундах, затем итог."
     },
     "accountant": {
-      "label": "Accountant",
-      "description": "The spreadsheets and the memo: a brief, the figures built and checked, the human's words checked against them, the human checks every figure in the rounds, then the summary."
+      "label": "Бухгалтерия",
+      "description": "Таблицы и записка: задание, цифры, собранные и проверенные, слова человека, сверенные с ними, человек проверяет каждую цифру в раундах, затем итог."
     },
     "cybersecurity": {
-      "label": "Cybersecurity",
-      "description": "The report: a brief (a decision card if the scope is unclear), the assessment built and checked, the human's words checked against it, the report attached, rounds and the summary. Nothing is tested against a system without approval."
+      "label": "Кибербезопасность",
+      "description": "Отчёт: задание (карточка решения, если область неясна), оценка, собранная и проверенная, слова человека, сверенные с ней, отчёт во вложении, раунды и итог. Ничего не тестируется на системе без одобрения."
     },
     "life": {
-      "label": "Life",
-      "description": "A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary. No intent check."
+      "label": "Жизнь",
+      "description": "План или документ для личного дела: задание, черновик, собранный и проверенный, файлы во вложении, человек решает в раундах, затем итог."
     }
   },
   "workflowReview": {

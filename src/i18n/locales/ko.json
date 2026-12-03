@@ -443,9 +443,9 @@
       "life": "일상"
     },
     "principal": {
-      "legend": "Principal kind",
-      "hint": "The lead kind: the workflows it offers are the project's defaults, and the steps of its other kinds are added to them.",
-      "radio": "Lead"
+      "legend": "주 유형",
+      "hint": "주 유형: 이 유형이 제공하는 워크플로가 프로젝트의 기본값이 되며, 다른 유형의 단계가 여기에 추가됩니다.",
+      "radio": "주도"
     }
   },
   "lists": {
@@ -2840,40 +2840,40 @@
     "noReview": "검토 없음",
     "customOf": "Your own, copied from {{preset}}.",
     "writing": {
-      "label": "Writing",
-      "description": "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec, review or git steps."
+      "label": "글쓰기",
+      "description": "사람이 읽고 답하는 초안: 브리프, 에이전트가 만들고 스스로 점검한 첫 초안, 사람의 말을 그 초안과 대조, 첨부된 문서, 사람의 라운드 검토, 요약과 인계. 명세, 검토, git 단계 없음."
     },
     "music": {
-      "label": "Music",
-      "description": "The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off. No intent check."
+      "label": "음악",
+      "description": "트랙: 브리프, 만들고 점검한 첫 버전, 첨부된 트랙, 믹스에 대한 사람의 라운드 검토, 요약과 인계."
     },
     "art": {
-      "label": "Art",
-      "description": "The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off. No intent check."
+      "label": "미술",
+      "description": "이미지: 브리프, 브리프에 맞춰 만들고 점검한 첫 세트, 제자리를 찾아 갤러리용으로 표시한 첨부 이미지, 이미지에 대한 사람의 라운드 검토, 요약과 인계."
     },
     "video": {
-      "label": "Video",
-      "description": "The cut: a cut spec, a first cut built and checked, the human's words checked against it, the cut attached, human rounds, the summary and the hand-off."
+      "label": "영상",
+      "description": "편집본: 편집 명세, 만들고 점검한 첫 편집본, 사람의 말을 편집본과 대조, 첨부된 편집본, 사람의 라운드 검토, 요약과 인계."
     },
     "research": {
-      "label": "Research",
-      "description": "The findings: a brief, the research built and checked against its sources, the human's words checked against it, the report attached, human rounds, the summary and the hand-off."
+      "label": "연구",
+      "description": "결과: 브리프, 출처에 맞춰 조사하고 점검한 연구, 사람의 말을 연구와 대조, 첨부된 보고서, 사람의 라운드 검토, 요약과 인계."
     },
     "lawyer": {
-      "label": "Lawyer",
-      "description": "Documents marked not for sending: a brief with the decisions on the readings, the draft built and checked, the human's words checked against it, the lawyer signs off in the rounds, then the summary."
+      "label": "법률",
+      "description": "발송하지 않을 문서로 표시된 문서: 해석에 대한 결정을 담은 브리프, 만들고 점검한 초안, 사람의 말을 초안과 대조, 변호사가 라운드에서 승인, 그다음 요약."
     },
     "accountant": {
-      "label": "Accountant",
-      "description": "The spreadsheets and the memo: a brief, the figures built and checked, the human's words checked against them, the human checks every figure in the rounds, then the summary."
+      "label": "회계",
+      "description": "스프레드시트와 메모: 브리프, 만들고 점검한 수치, 사람의 말을 수치와 대조, 사람이 라운드에서 모든 수치를 확인, 그다음 요약."
     },
     "cybersecurity": {
-      "label": "Cybersecurity",
-      "description": "The report: a brief (a decision card if the scope is unclear), the assessment built and checked, the human's words checked against it, the report attached, rounds and the summary. Nothing is tested against a system without approval."
+      "label": "사이버 보안",
+      "description": "보고서: 브리프(범위가 불분명하면 결정 카드), 만들고 점검한 평가, 사람의 말을 평가와 대조, 첨부된 보고서, 라운드와 요약. 승인 없이 어떤 시스템에도 테스트하지 않음."
     },
     "life": {
-      "label": "Life",
-      "description": "A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary. No intent check."
+      "label": "일상",
+      "description": "개인적인 일을 위한 계획이나 문서: 브리프, 만들고 점검한 초안, 첨부 파일, 사람이 라운드에서 결정, 그다음 요약."
     }
   },
   "workflowReview": {

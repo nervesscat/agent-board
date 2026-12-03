@@ -451,9 +451,9 @@
       "life": "வாழ்க்கை"
     },
     "principal": {
-      "legend": "Principal kind",
-      "hint": "The lead kind: the workflows it offers are the project's defaults, and the steps of its other kinds are added to them.",
-      "radio": "Lead"
+      "legend": "முதன்மை வகை",
+      "hint": "முதன்மை வகை: அது வழங்கும் பணிப்பாய்வுகள் திட்டத்தின் இயல்புநிலைகள், அதன் மற்ற வகைகளின் படிகள் அவற்றில் சேர்க்கப்படும்.",
+      "radio": "முதன்மை"
     }
   },
   "lists": {
@@ -2924,40 +2924,40 @@
     "noReview": "மதிப்பாய்வு இல்லை",
     "customOf": "Your own, copied from {{preset}}.",
     "writing": {
-      "label": "Writing",
-      "description": "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec, review or git steps."
+      "label": "எழுத்து",
+      "description": "மனிதர் படித்து பதிலளிக்கும் வரைவு: ஒரு சுருக்கம், முகவர் உருவாக்கி தானே சரிபார்த்த முதல் வரைவு, மனிதரின் சொற்கள் அதனுடன் ஒப்பிடப்பட்டவை, இணைக்கப்பட்ட ஆவணம், மனிதரின் சுற்றுகள், சுருக்கம் மற்றும் ஒப்படைப்பு. விவரக்குறிப்பு, மதிப்பாய்வு அல்லது git படிகள் இல்லை."
     },
     "music": {
-      "label": "Music",
-      "description": "The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off. No intent check."
+      "label": "இசை",
+      "description": "பாடல்கள்: ஒரு சுருக்கம், உருவாக்கி சரிபார்க்கப்பட்ட முதல் பதிப்பு, இணைக்கப்பட்ட பாடல்கள், கலவை மீதான மனிதரின் சுற்றுகள், சுருக்கம் மற்றும் ஒப்படைப்பு."
     },
     "art": {
-      "label": "Art",
-      "description": "The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off. No intent check."
+      "label": "கலை",
+      "description": "படங்கள்: ஒரு சுருக்கம், அதற்கு எதிராக உருவாக்கி சரிபார்க்கப்பட்ட முதல் தொகுப்பு, இணைக்கப்பட்ட படங்கள் அவை சேரும் இடத்தில் கேலரிக்காக குறிக்கப்பட்டவை, அவற்றின் மீதான மனிதரின் சுற்றுகள், சுருக்கம் மற்றும் ஒப்படைப்பு."
     },
     "video": {
-      "label": "Video",
-      "description": "The cut: a cut spec, a first cut built and checked, the human's words checked against it, the cut attached, human rounds, the summary and the hand-off."
+      "label": "காணொளி",
+      "description": "காட்சித் தொகுப்பு: ஒரு தொகுப்பு விவரக்குறிப்பு, உருவாக்கி சரிபார்க்கப்பட்ட முதல் தொகுப்பு, மனிதரின் சொற்கள் அதனுடன் ஒப்பிடப்பட்டவை, இணைக்கப்பட்ட தொகுப்பு, மனிதரின் சுற்றுகள், சுருக்கம் மற்றும் ஒப்படைப்பு."
     },
     "research": {
-      "label": "Research",
-      "description": "The findings: a brief, the research built and checked against its sources, the human's words checked against it, the report attached, human rounds, the summary and the hand-off."
+      "label": "ஆராய்ச்சி",
+      "description": "கண்டுபிடிப்புகள்: ஒரு சுருக்கம், மூலங்களுக்கு எதிராக உருவாக்கி சரிபார்க்கப்பட்ட ஆய்வு, மனிதரின் சொற்கள் அதனுடன் ஒப்பிடப்பட்டவை, இணைக்கப்பட்ட அறிக்கை, மனிதரின் சுற்றுகள், சுருக்கம் மற்றும் ஒப்படைப்பு."
     },
     "lawyer": {
-      "label": "Lawyer",
-      "description": "Documents marked not for sending: a brief with the decisions on the readings, the draft built and checked, the human's words checked against it, the lawyer signs off in the rounds, then the summary."
+      "label": "வழக்கறிஞர்",
+      "description": "அனுப்பப்படாதவை என குறிக்கப்பட்ட ஆவணங்கள்: விளக்கங்கள் மீதான முடிவுகளுடன் ஒரு சுருக்கம், உருவாக்கி சரிபார்க்கப்பட்ட வரைவு, மனிதரின் சொற்கள் அதனுடன் ஒப்பிடப்பட்டவை, வழக்கறிஞர் சுற்றுகளில் ஒப்புதல் அளிக்கிறார், பின்னர் சுருக்கம்."
     },
     "accountant": {
-      "label": "Accountant",
-      "description": "The spreadsheets and the memo: a brief, the figures built and checked, the human's words checked against them, the human checks every figure in the rounds, then the summary."
+      "label": "கணக்காளர்",
+      "description": "விரிதாள்களும் குறிப்பாணையும்: ஒரு சுருக்கம், உருவாக்கி சரிபார்க்கப்பட்ட கணக்குகள், மனிதரின் சொற்கள் அவற்றுடன் ஒப்பிடப்பட்டவை, மனிதர் சுற்றுகளில் ஒவ்வொரு எண்ணையும் சரிபார்க்கிறார், பின்னர் சுருக்கம்."
     },
     "cybersecurity": {
-      "label": "Cybersecurity",
-      "description": "The report: a brief (a decision card if the scope is unclear), the assessment built and checked, the human's words checked against it, the report attached, rounds and the summary. Nothing is tested against a system without approval."
+      "label": "இணையப் பாதுகாப்பு",
+      "description": "அறிக்கை: ஒரு சுருக்கம் (வரம்பு தெளிவற்றதாக இருந்தால் ஒரு முடிவு அட்டை), உருவாக்கி சரிபார்க்கப்பட்ட மதிப்பீடு, மனிதரின் சொற்கள் அதனுடன் ஒப்பிடப்பட்டவை, இணைக்கப்பட்ட அறிக்கை, சுற்றுகள் மற்றும் சுருக்கம். ஒப்புதல் இல்லாமல் எந்த அமைப்பிலும் சோதிக்கப்படாது."
     },
     "life": {
-      "label": "Life",
-      "description": "A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary. No intent check."
+      "label": "வாழ்க்கை",
+      "description": "தனிப்பட்ட விஷயத்திற்கான திட்டம் அல்லது ஆவணம்: ஒரு சுருக்கம், உருவாக்கி சரிபார்க்கப்பட்ட வரைவு, இணைக்கப்பட்ட கோப்புகள், மனிதர் சுற்றுகளில் முடிவு செய்கிறார், பின்னர் சுருக்கம்."
     }
   },
   "workflowReview": {
