@@ -7,31 +7,24 @@
  * the mode, as everywhere else: without it "dusk" (a pink and teal sunset), with it "night" (violet,
  * magenta and cyan).
  *
- * The primary colour: set `--user-primary` on <html> to any CSS colour. The theme keeps its hue and
- * chroma and sets the lightness itself for each mode, so text on it stays readable whatever is picked.
- * Focus and success keep the counter colour (teal at dusk, cyan at night) whatever the primary is.
+ * The primary colour: set `--user-primary` on <html> to any CSS colour. It is the one input: the theme
+ * keeps its hue and chroma, sets the lightness itself for each mode, and derives the colour of text on
+ * it, so that text stays readable whatever is picked. `--primary` itself is the theme's to set, and a
+ * value written over it from outside is ignored. Focus and success keep the counter colour (teal at
+ * dusk, cyan at night) whatever the primary is.
+ *
+ * This file: tokens, type, the horizon, surfaces, controls, focus, scrollbars. motion.css: everything
+ * that moves.
  *
  * These rules are not in a cascade layer, so they win over the utility classes on the elements. That is
  * what lets a skin restyle them, and why selectors here stay narrow.
  */
 
+/* The halo an element has while it is focused; not inherited, so a focused panel's buttons stay dark. */
 @property --sw-focus-glow {
   syntax: '*';
   inherits: false;
 }
-/* How far below its place the sun still is while the page opens (Motion, below). */
-@property --sw-sunrise {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-/* How far a tick's pulse has travelled: 0 unticked, 1 ticked (Motion, below). */
-@property --sw-pulse {
-  syntax: '<number>';
-  inherits: false;
-  initial-value: 0;
-}
-
 /* ---------------------------------------------------------------- Tokens: dusk (light) */
 
 :root[data-theme='synthwave'] {
@@ -40,11 +33,20 @@
   --sw-neon: oklch(0.47 0.22 345);
   --sw-counter: oklch(0.47 0.095 205);
 
-  --sw-font-text:
-    'Overpass Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari',
-    'Nirmala UI', 'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans CJK SC',
-    'Microsoft YaHei', 'PingFang SC', sans-serif;
-  --sw-font-display: 'Michroma', var(--sw-font-text);
+  /* What draws the scripts the theme's faces do not: the system's fonts, as in the default theme. The
+     Chinese, Japanese and Korean pages name their own first (Type, below). */
+  --sw-font-fallback:
+    ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Nirmala UI',
+    'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans CJK SC', 'Microsoft YaHei',
+    'PingFang SC', sans-serif;
+  --sw-font-text: 'Synthwave Overpass', var(--sw-font-fallback);
+  --sw-font-display: 'Synthwave Michroma', var(--sw-font-text);
+  --sw-font-mono:
+    'Synthwave Overpass Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
+  /* Tailwind's own names for the monospace stack: `font-mono`, and code, kbd, samp and pre. */
+  --font-mono: var(--sw-font-mono);
+  --default-mono-font-family: var(--sw-font-mono);
 
   --sw-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --sw-ease-exit: cubic-bezier(0.4, 0, 1, 1);
@@ -67,10 +69,16 @@
   --sw-overlay-shadow: 0 2px 6px oklch(0.4 0.1 320 / 10%), 0 28px 56px -24px oklch(0.4 0.16 335 / 45%);
   --sw-overlay-strike:
     0 0 0 1px var(--sw-neon), 0 0 32px -6px color-mix(in oklch, var(--sw-neon) 55%, transparent);
+  --sw-tip-strike:
+    0 0 0 1px var(--sw-neon), 0 0 12px -2px color-mix(in oklch, var(--sw-neon) 60%, transparent);
+  --sw-shade: oklch(0.4 0.14 325 / 16%);
   --sw-scrim: oklch(0.32 0.08 305 / 20%);
+  --sw-scrim-glow: color-mix(in oklch, var(--sw-neon) 10%, transparent);
   --sw-action-glow: 0 6px 14px -8px color-mix(in oklch, var(--sw-neon) 80%, transparent);
   --sw-action-glow-hover: 0 8px 18px -8px var(--sw-neon);
   --sw-focus-halo: 0 0 0 5px color-mix(in oklch, var(--sw-counter) 20%, transparent);
+  --sw-drop-glow: 0 0 0 5px color-mix(in oklch, var(--sw-counter) 16%, transparent);
+  --sw-icon-stroke: 1.75;
   --sw-well: oklch(0.3 0.08 305);
   --sw-well-text: oklch(0.94 0.03 330);
 
@@ -80,8 +88,9 @@
   --card-foreground: var(--foreground);
   --popover: oklch(0.992 0.008 345);
   --popover-foreground: var(--foreground);
-  --primary: var(--sw-neon);
-  --primary-foreground: oklch(0.99 0.01 345);
+  --sw-on-neon: oklch(0.99 0.01 345);
+  --primary: var(--sw-neon) !important;
+  --primary-foreground: var(--sw-on-neon) !important;
   --secondary: oklch(0.925 0.04 335);
   --secondary-foreground: oklch(0.3 0.09 305);
   --muted: oklch(0.925 0.04 335);
@@ -152,10 +161,17 @@
     0 0 30px -10px color-mix(in oklch, var(--sw-neon) 60%, transparent),
     0 28px 64px -24px oklch(0.05 0.04 292 / 85%);
   --sw-overlay-strike: 0 0 0 1px var(--sw-neon), 0 0 46px -4px var(--sw-neon);
+  --sw-tip-strike: 0 0 0 1px var(--sw-neon), 0 0 16px -2px var(--sw-neon);
+  --sw-shade: oklch(0.05 0.04 292 / 70%);
   --sw-scrim: oklch(0.1 0.05 292 / 62%);
+  --sw-scrim-glow: color-mix(in oklch, var(--sw-neon) 16%, transparent);
   --sw-action-glow: 0 0 16px -3px color-mix(in oklch, var(--sw-neon) 75%, transparent);
   --sw-action-glow-hover: 0 0 22px -2px var(--sw-neon);
   --sw-focus-halo: 0 0 14px 1px color-mix(in oklch, var(--sw-counter) 60%, transparent);
+  --sw-drop-glow:
+    0 0 26px -6px color-mix(in oklch, var(--sw-counter) 75%, transparent),
+    inset 0 0 30px -18px var(--sw-counter);
+  --sw-icon-stroke: 1.6;
   --sw-well: oklch(0.13 0.04 292);
   --sw-well-text: oklch(0.9 0.04 300);
 
@@ -163,7 +179,7 @@
   --foreground: oklch(0.95 0.02 300);
   --card: oklch(0.21 0.055 292);
   --popover: oklch(0.235 0.062 292);
-  --primary-foreground: oklch(0.16 0.05 300);
+  --sw-on-neon: oklch(0.16 0.05 300);
   --secondary: oklch(0.275 0.065 292);
   --secondary-foreground: var(--foreground);
   --muted: oklch(0.275 0.065 292);
@@ -181,13 +197,17 @@
   --color-violet-500: oklch(0.575 0.245 292.7);
 }
 
-/* The chosen primary, at the theme's lightness: its hue and chroma, capped so it stays a displayable colour. */
+/* The chosen primary, at the theme's lightness: its hue and chroma, capped so it stays a displayable
+   colour. The text on it comes from the same pick: near white at dusk, near black at night, with a
+   trace of its hue. A browser without relative colours keeps the magenta above, whatever is picked. */
 @supports (color: oklch(from red l c h)) {
   :root[data-theme='synthwave'] {
     --sw-neon: oklch(from var(--sw-seed) 0.47 min(c, 0.24) h);
+    --sw-on-neon: oklch(from var(--sw-seed) 0.99 min(c, 0.012) h);
   }
   :root[data-theme='synthwave'].dark {
     --sw-neon: oklch(from var(--sw-seed) 0.72 min(c, 0.25) h);
+    --sw-on-neon: oklch(from var(--sw-seed) 0.16 min(c, 0.05) h);
   }
 }
 
@@ -196,21 +216,21 @@
 html[data-theme='synthwave'] {
   font-family: var(--sw-font-text);
 }
-/* The same Han character differs by language: the language's own fonts right after the theme's. */
+/* The same Han character is drawn differently in Chinese, Japanese and Korean: the language's own fonts
+   come first, for the text face and for everything built on it (titles, labels). */
 html[data-theme='synthwave']:lang(zh) {
-  font-family:
-    'Overpass Variable', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif,
-    system-ui, sans-serif;
+  --sw-font-fallback:
+    'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
 }
 html[data-theme='synthwave']:lang(ja) {
-  font-family:
-    'Overpass Variable', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP',
-    ui-sans-serif, system-ui, sans-serif;
+  --sw-font-fallback:
+    'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP', ui-sans-serif, system-ui,
+    sans-serif;
 }
 html[data-theme='synthwave']:lang(ko) {
-  font-family:
-    'Overpass Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR',
-    ui-sans-serif, system-ui, sans-serif;
+  --sw-font-fallback:
+    'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR', ui-sans-serif, system-ui,
+    sans-serif;
 }
 [data-theme='synthwave'] .font-sans {
   font-family: var(--sw-font-text);
@@ -301,7 +321,7 @@ html[data-theme='synthwave']:lang(ko) {
       transparent var(--sw-horizon)
     ),
     linear-gradient(to top, var(--sw-ground) var(--sw-horizon), transparent var(--sw-horizon)),
-    var(--sw-sun-image) 0 calc(100% - var(--sw-horizon) + var(--sw-sunrise)) / calc(var(--sw-vanish) * 2)
+    var(--sw-sun-image) 0 calc(100% - var(--sw-horizon) + var(--sw-sunrise, 0px)) / calc(var(--sw-vanish) * 2)
       var(--sw-sun) no-repeat,
     radial-gradient(
       ellipse 55vw 30vh at var(--sw-vanish) calc(100% - var(--sw-horizon)),
@@ -354,8 +374,12 @@ html[data-theme='synthwave']:lang(ko) {
   --tw-ring-color: var(--sw-rim);
   --tw-shadow: var(--sw-overlay-shadow);
 }
+/* Behind a dialog: the page dims, keeps a little of its colour, and a haze of the primary sits where
+   the dialog is. */
 [data-theme='synthwave'] :where([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
   background-color: var(--sw-scrim);
+  background-image: radial-gradient(ellipse 60% 55% at 50% 50%, var(--sw-scrim-glow), transparent 70%);
+  backdrop-filter: blur(3px) saturate(1.25);
 }
 /* Tips: a small lit panel instead of an inverted block. */
 [data-theme='synthwave'] :where([data-slot='tooltip-content']) {
@@ -369,10 +393,24 @@ html[data-theme='synthwave']:lang(ko) {
   background-color: var(--popover);
   fill: var(--popover);
 }
-[data-theme='synthwave'] .cn-toast[data-sonner-toast] {
-  box-shadow:
-    0 0 0 1px var(--sw-rim),
-    var(--sw-overlay-shadow);
+/* Toasts: the theme's text face (the toaster names the system's), a lit rim and the overlays' shadow.
+   Written to outweigh the sheet the toaster injects. */
+[data-theme='synthwave'] [data-sonner-toaster] {
+  font-family: inherit;
+}
+[data-theme='synthwave'] [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+  border-color: var(--sw-rim);
+  box-shadow: var(--sw-overlay-shadow);
+}
+
+/* Every other shadow the app casts takes the theme's shade instead of neutral black, and the windows
+   that float without being dialogs (the preview window, the What's new card) get the dialogs' rim. */
+[data-theme='synthwave'] :where([class*='shadow-']) {
+  --tw-shadow-color: var(--sw-shade);
+}
+[data-theme='synthwave'] :where(.shadow-xl, .shadow-2xl) {
+  border-color: var(--sw-rim);
+  --tw-shadow: var(--sw-overlay-shadow);
 }
 
 /* ---------------------------------------------------------------- Controls */
@@ -393,6 +431,61 @@ html[data-theme='synthwave']:lang(ko) {
 }
 [data-theme='synthwave'] :where([role='tab'])[aria-selected='false']:hover {
   color: var(--foreground);
+}
+
+/* The picked tab of a strip is lit along its lower edge. */
+[data-theme='synthwave']
+  :where([data-slot='tabs-list'][data-variant='default'])
+  [role='tab'][aria-selected='true'] {
+  box-shadow: inset 0 -2px 0 var(--sw-neon);
+}
+
+/* Pressing: the light dips. Nothing is nudged down, as nothing moves on hover. */
+[data-theme='synthwave'] :where(button, [role='button'], a[data-slot='button']):active:not(:disabled) {
+  translate: none;
+  filter: brightness(0.84);
+}
+
+/* A level: the fill ends in a brighter tip, like the lit end of a meter. */
+[data-theme='synthwave'] :where([data-slot='progress-indicator'], div.h-full.bg-primary) {
+  background-image: linear-gradient(to right, transparent 55%, color-mix(in oklch, white 38%, transparent));
+}
+
+/* Dragging a card. Where it came from stays as an empty, dashed socket in the counter colour; the
+   column it is over is lit on its rim; the line that shows where it will land glows. */
+[data-theme='synthwave'] [draggable='true'].opacity-40 {
+  opacity: 1;
+  border-style: dashed;
+  border-color: var(--sw-counter);
+  background-color: transparent;
+  --tw-shadow: 0 0 #0000;
+}
+[data-theme='synthwave'] [draggable='true'].opacity-40 > * {
+  opacity: 0.38;
+}
+[data-theme='synthwave'] .ring-2[class~='ring-primary/40'] {
+  background-color: color-mix(in oklch, var(--sw-counter) 9%, transparent);
+  --tw-ring-color: var(--sw-counter);
+  --tw-shadow: var(--sw-drop-glow);
+}
+[data-theme='synthwave'] [data-drop-indicator] {
+  background-color: var(--sw-counter);
+  box-shadow: 0 0 8px 1px color-mix(in oklch, var(--sw-counter) 70%, transparent);
+}
+
+/* The delete button's can: lit in the destructive colour while it is red. */
+[data-theme='synthwave'].dark button:hover:not(:disabled) .trash-icon,
+[data-theme='synthwave'].dark button:focus-visible .trash-icon {
+  filter: drop-shadow(0 0 4px color-mix(in oklch, var(--destructive) 70%, transparent));
+}
+
+/* Icons: a thinner line than the default, closer to the display face's own. The tick in a box stays
+   heavy enough to read on its fill. */
+[data-theme='synthwave'] svg.lucide {
+  stroke-width: var(--sw-icon-stroke);
+}
+[data-theme='synthwave'] :where([data-slot='checkbox-indicator']) svg.lucide {
+  stroke-width: 2.5;
 }
 
 /* Markdown: the theme's ink, links in the primary, code in a well. */
@@ -448,137 +541,25 @@ html[data-theme='synthwave']:lang(ko) {
   outline: none;
   box-shadow: inset 3px 0 0 var(--ring);
 }
+/* Both colours: a browser keeps the text colour of a selection made under another theme otherwise. */
 [data-theme='synthwave'] ::selection {
-  background-color: color-mix(in oklch, var(--sw-neon) 35%, transparent);
+  background-color: color-mix(in oklch, var(--sw-neon) 35%, var(--background));
+  color: var(--foreground);
 }
 
-/* ---------------------------------------------------------------- Motion */
+/* ---------------------------------------------------------------- Scrollbars */
 
-@keyframes sw-sunrise {
-  from {
-    --sw-sunrise: 1.25rem;
-  }
+/* A thin tube instead of the default's pill: 8 px with 4 px showing, in the primary, fully lit while
+   dragged. (Firefox takes the thumb colours above and its own thin width.) */
+html[data-theme='synthwave']::-webkit-scrollbar,
+[data-theme='synthwave'] ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
-@keyframes sw-power-on {
-  from {
-    opacity: 0;
-  }
+html[data-theme='synthwave']::-webkit-scrollbar-thumb:active,
+[data-theme='synthwave'] ::-webkit-scrollbar-thumb:active {
+  background-color: var(--sw-neon);
 }
-/* A tube striking: the rim flares once, then settles to its own light. */
-@keyframes sw-strike {
-  35% {
-    box-shadow: var(--sw-overlay-strike);
-  }
-}
-@keyframes sw-success {
-  0% {
-    box-shadow:
-      0 0 0 1px var(--sw-counter),
-      0 0 0 0 color-mix(in oklch, var(--sw-counter) 60%, transparent);
-  }
-  100% {
-    box-shadow:
-      0 0 0 1px var(--sw-rim),
-      0 0 0 14px transparent;
-  }
-}
-/* What is working right now breathes light instead of blinking. */
-@keyframes sw-live {
-  50% {
-    opacity: 0.75;
-    filter: drop-shadow(0 0 5px currentColor);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  /* Once, as the page opens: the sun comes up the last of its way and the floor's lines come on.
-     Nothing behind the page moves after that. */
-  [data-theme='synthwave'] body::before {
-    animation: sw-sunrise 900ms var(--sw-ease) backwards;
-  }
-  [data-theme='synthwave'] body::after {
-    animation: sw-power-on 700ms var(--sw-ease) backwards;
-  }
-
-  [data-theme='synthwave'] :where(button, a, [role='button'], input, textarea, [data-slot='select-trigger']) {
-    transition-duration: 120ms;
-    transition-timing-function: var(--sw-ease);
-  }
-
-  /* Overlays: in with a short fade and a slight growth while the rim strikes, out quicker. */
-  [data-theme='synthwave']
-    :where([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-open] {
-    --tw-enter-scale: 0.97;
-    animation:
-      enter 180ms var(--sw-ease),
-      sw-strike 480ms ease-out;
-  }
-  [data-theme='synthwave']
-    :where(
-      [data-slot='popover-content'],
-      [data-slot='select-content'],
-      [data-slot='combobox-content']
-    )[data-open] {
-    animation-duration: 180ms;
-    animation-timing-function: var(--sw-ease);
-  }
-  [data-theme='synthwave']
-    :where(
-      [data-slot='dialog-content'],
-      [data-slot='alert-dialog-content'],
-      [data-slot='popover-content'],
-      [data-slot='select-content'],
-      [data-slot='combobox-content']
-    )[data-closed] {
-    animation-duration: 120ms;
-    animation-timing-function: var(--sw-ease-exit);
-  }
-
-  /* Ticking a box sends one ring of light outward. A transition, so it runs when the box is ticked and
-     never for boxes that were already ticked when the page drew them. */
-  [data-theme='synthwave'] :where([data-slot='checkbox']) {
-    position: relative;
-  }
-  [data-theme='synthwave'] :where([data-slot='checkbox'])::before {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    pointer-events: none;
-    box-shadow: 0 0 0 calc(var(--sw-pulse) * 9px)
-      color-mix(in oklch, var(--sw-counter) calc(var(--sw-pulse) * (1 - var(--sw-pulse)) * 320%), transparent);
-  }
-  [data-theme='synthwave'] :where([data-slot='checkbox'])[data-checked]::before {
-    --sw-pulse: 1;
-    transition: --sw-pulse 600ms ease-out;
-  }
-
-  /* A success toast arrives with the same pulse. */
-  [data-theme='synthwave'] .cn-toast[data-sonner-toast][data-type='success'] {
-    animation: sw-success 700ms ease-out;
-  }
-
-  [data-theme='synthwave'] .motion-safe\:animate-pulse:where(svg) {
-    animation: sw-live 2.4s ease-in-out infinite;
-  }
-}
-
-/* Without motion: no load sequence, no strike, no pulse; overlays and states change at once. */
-@media (prefers-reduced-motion: reduce) {
-  [data-theme='synthwave']
-    :where(
-      [data-slot='dialog-content'],
-      [data-slot='alert-dialog-content'],
-      [data-slot='dialog-overlay'],
-      [data-slot='alert-dialog-overlay'],
-      [data-slot='popover-content'],
-      [data-slot='select-content'],
-      [data-slot='combobox-content'],
-      [data-slot='tooltip-content']
-    ) {
-    animation: none;
-  }
-  [data-theme='synthwave'] :where(button, a, [role='button'], input, textarea, [data-slot]) {
-    transition: none;
-  }
+[data-theme='synthwave'] .scroll-rail::-webkit-scrollbar {
+  height: 6px;
 }
