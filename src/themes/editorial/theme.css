@@ -12,11 +12,22 @@
 /* ---------------------------------------------------------------- inks and paper */
 
 :root[data-theme='editorial'] {
-  --ed-serif: 'Literata', 'Iowan Old Style', 'Palatino Linotype', 'Noto Serif', Georgia, serif;
+  /* The three faces (fonts.css), then the system's own for the scripts they do not draw. The serif and
+     the mono name a serif and a mono for those scripts too, so a headline stays a headline in every
+     language; :lang() below puts the reader's own Han fonts first. */
+  --ed-serif:
+    'Editorial Literata', 'Iowan Old Style', 'Palatino Linotype', 'Noto Serif', 'Noto Serif Devanagari',
+    'Noto Serif Bengali', 'Noto Serif Telugu', 'Noto Serif Tamil', 'Songti SC', 'Noto Serif CJK SC', SimSun,
+    Georgia, serif;
   --ed-grotesk:
-    'Libre Franklin', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari',
+    'Editorial Franklin', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari',
     'Nirmala UI', 'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans CJK SC',
     'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --ed-mono:
+    'Editorial Mono', ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Menlo, Consolas, 'Noto Sans Mono',
+    'Noto Sans Mono CJK SC', monospace;
+  --font-mono: var(--ed-mono);
+  --default-mono-font-family: var(--ed-mono);
 
   --ed-paper: oklch(0.93 0.012 90);
   --ed-sheet: oklch(0.965 0.009 90);
@@ -29,7 +40,20 @@
   --ed-spot: oklch(0.44 0.15 262);
   --ed-on-spot: oklch(0.975 0.008 90);
 
-  --ed-settle: 140ms cubic-bezier(0.2, 0, 0, 1);
+  /* Motion, in three verbs. Settle: what is opened comes up like ink taking to paper. Set: a change of
+     state is made at once or in the steps of a press, never eased. Run: waiting is the press running. */
+  --ed-ease: cubic-bezier(0.2, 0, 0, 1);
+  --ed-settle: 140ms var(--ed-ease);
+  --ed-settle-sheet: 180ms var(--ed-ease);
+  --ed-set: 80ms linear;
+  /* Every utility transition takes the theme's timing: inks change in 80ms, and what the app eases out
+     (a sidebar sliding, a panel opening) eases on the settle curve. */
+  --default-transition-duration: 80ms;
+  --default-transition-timing-function: linear;
+  --ease-out: var(--ed-ease);
+  --ease-in-out: var(--ed-ease);
+  --animate-spin: ed-press-turn 0.8s steps(8, end) infinite;
+  --animate-pulse: ed-wire 1.6s steps(2, jump-none) infinite alternate;
 
   --background: var(--ed-paper);
   --foreground: var(--ed-ink);
@@ -110,8 +134,10 @@
   --card: var(--ed-sheet);
 }
 
+/* Selected text is overprinted in the spot ink, solid, so it reads on any surface it is selected on. */
 [data-theme='editorial'] ::selection {
-  background-color: color-mix(in oklch, var(--ed-spot) 24%, transparent);
+  background-color: var(--ed-spot);
+  color: var(--ed-on-spot);
 }
 
 /* ---------------------------------------------------------------- type */
@@ -121,21 +147,38 @@ html[data-theme='editorial'] {
   font-optical-sizing: auto;
   font-kerning: normal;
 }
-/* The same Han character is drawn differently in Chinese, Japanese and Korean: the language's own fonts first. */
+/* The same Han character is drawn differently in Chinese, Japanese and Korean: the language's own fonts
+   first, a gothic for the body and a mincho, song or myeongjo for the headlines. */
 html[data-theme='editorial']:lang(zh) {
-  font-family:
-    'Libre Franklin', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif,
+  --ed-grotesk:
+    'Editorial Franklin', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif,
     system-ui, sans-serif;
+  --ed-serif:
+    'Editorial Literata', 'Songti SC', 'Noto Serif CJK SC', 'Noto Serif SC', 'Source Han Serif SC', SimSun,
+    serif;
+  --ed-mono: 'Editorial Mono', ui-monospace, Menlo, Consolas, 'Noto Sans Mono CJK SC', monospace;
 }
 html[data-theme='editorial']:lang(ja) {
-  font-family:
-    'Libre Franklin', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP',
+  --ed-grotesk:
+    'Editorial Franklin', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP',
     ui-sans-serif, system-ui, sans-serif;
+  --ed-serif:
+    'Editorial Literata', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', 'Noto Serif JP',
+    'Source Han Serif JP', 'MS PMincho', serif;
+  --ed-mono: 'Editorial Mono', ui-monospace, Menlo, Consolas, 'Noto Sans Mono CJK JP', monospace;
 }
 html[data-theme='editorial']:lang(ko) {
-  font-family:
-    'Libre Franklin', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR',
+  --ed-grotesk:
+    'Editorial Franklin', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR',
     ui-sans-serif, system-ui, sans-serif;
+  --ed-serif:
+    'Editorial Literata', AppleMyungjo, 'Noto Serif CJK KR', 'Noto Serif KR', 'Source Han Serif KR', Batang,
+    serif;
+  --ed-mono: 'Editorial Mono', ui-monospace, Menlo, Consolas, 'Noto Sans Mono CJK KR', monospace;
+}
+/* Code, ids and branch names: the theme's own mono, wherever the app or the markdown asks for one. */
+[data-theme='editorial'] :is(code, kbd, samp, pre, .font-mono) {
+  font-family: var(--ed-mono);
 }
 [data-theme='editorial'] :is(.font-sans, .font-heading) {
   font-family: inherit;
@@ -272,6 +315,10 @@ html[data-theme='editorial']:lang(ko) {
 [data-theme='editorial'] .prose :where(pre) {
   border-radius: 0;
 }
+/* Inline code is a chip like a tag: the 2px of every small control, not the stock 4px. */
+[data-theme='editorial'] .prose :where(code):not(:where(pre *)) {
+  border-radius: var(--radius);
+}
 [data-theme='editorial'] .prose :where(a) {
   text-decoration-thickness: 1px;
   text-underline-offset: 0.18em;
@@ -287,6 +334,14 @@ html[data-theme='editorial']:lang(ko) {
 [data-theme='editorial'] :is(.h-1, .h-1\.5, .h-2, .h-0\.5).rounded-full,
 [data-theme='editorial'] :is(.h-1, .h-1\.5, .h-2).rounded-full > * {
   border-radius: 0;
+}
+
+/* Icons are drawn with the pen that draws the rules: at 16px a 1.5 stroke is the 1px of a hairline, and
+   its ends and corners are cut square like a rule's, not rounded. */
+[data-theme='editorial'] svg.lucide {
+  stroke-width: 1.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
 }
 
 /* No shadows: nothing on a printed page is lifted off it. */
@@ -309,8 +364,29 @@ html[data-theme='editorial']:lang(ko) {
   border-radius: 0;
   padding: 0;
 }
-[data-theme='editorial'] .md\:w-72.bg-muted\/40:not(.ring-2) {
+[data-theme='editorial'] .md\:w-72.bg-muted\/40 {
   background-color: transparent;
+}
+/* The column a ticket is dragged over takes no tint and no ring: its head is printed in the spot ink,
+   rule and name. The item being moved stays where it was as a struck-out slot, hatched like a killed
+   passage on a proof. */
+[data-theme='editorial'] .md\:w-72.bg-muted\/40.ring-2 {
+  --tw-ring-shadow: 0 0 #0000;
+}
+[data-theme='editorial'] .md\:w-72.bg-muted\/40.ring-2 > :first-child {
+  border-top-color: var(--primary);
+  box-shadow:
+    inset 0 2px 0 0 var(--background),
+    inset 0 3px 0 0 var(--primary);
+  color: var(--primary);
+}
+[data-theme='editorial'] :is([data-card] > .opacity-40, [data-tile].opacity-40) {
+  opacity: 1;
+  color: var(--muted-foreground);
+  background-image: repeating-linear-gradient(135deg, var(--border) 0 1px, transparent 1px 6px);
+}
+[data-theme='editorial'] [data-card] > .bg-card.opacity-40:is(:hover, :not(:hover)) .leading-snug {
+  color: var(--muted-foreground);
 }
 @media (min-width: 48rem) {
   [data-theme='editorial'] .md\:w-72.bg-muted\/40:not(:first-child) {
@@ -420,12 +496,31 @@ html[data-theme='editorial']:lang(ko) {
   background-color: color-mix(in oklch, var(--ed-paper) 74%, transparent);
   backdrop-filter: none;
 }
+/* Toasts. The library sets its own font on the toaster and its own look on each toast from a sheet it
+   injects after this one, so these are written to outweigh it. */
+[data-theme='editorial'] [data-sonner-toaster] {
+  font-family: inherit;
+}
 [data-theme='editorial'] [data-sonner-toast][data-styled='true'] {
   border-radius: 0;
   border: 1px solid var(--foreground);
   border-top-width: 3px;
   box-shadow: none;
-  font-family: var(--ed-grotesk);
+  font-family: inherit;
+}
+[data-theme='editorial'] [data-sonner-toast][data-styled='true'] :is([data-button], [data-close-button]) {
+  border-radius: var(--radius);
+  transition:
+    opacity var(--ed-set),
+    background-color var(--ed-set),
+    border-color var(--ed-set);
+}
+/* A place files are being dragged onto: a dashed frame in the spot ink, where the paste-up goes. */
+[data-theme='editorial'] .ring-2.ring-offset-2[class*='ring-primary'] {
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+  outline: 2px dashed var(--primary);
+  outline-offset: 2px;
 }
 
 /* Tables: ink under the head, hairlines between rows. */
@@ -439,9 +534,16 @@ html[data-theme='editorial']:lang(ko) {
    name, not the button's. */
 [data-theme='editorial'] .group\/button {
   transition:
-    background-color 80ms linear,
-    color 80ms linear,
-    border-color 80ms linear;
+    background-color var(--ed-set),
+    color var(--ed-set),
+    border-color var(--ed-set);
+}
+/* Pressed, a button does not travel: paper does not move. It takes an impression, a line struck just
+   inside its edge, at once. */
+[data-theme='editorial'] .group\/button:active:not(:disabled) {
+  translate: none;
+  outline: 1px solid currentColor;
+  outline-offset: -4px;
 }
 /* The filled button is printed in the spot ink and overprinted in black under the pointer. */
 [data-theme='editorial'] .group\/button.bg-primary:hover:not(:disabled) {
@@ -492,6 +594,13 @@ html[data-theme='editorial']:lang(ko) {
   border-color: transparent;
   background-color: transparent;
   height: 100%;
+  /* The underline and the focus outline are drawn at once; only the word's ink changes over. */
+  transition: color var(--ed-set);
+}
+[data-theme='editorial'] .group\/badge {
+  transition:
+    background-color var(--ed-set),
+    color var(--ed-set);
 }
 [data-theme='editorial'] [data-slot='tabs-list'] > :not([data-active]) {
   color: var(--muted-foreground);
@@ -547,9 +656,18 @@ html[data-theme='editorial']:lang(ko) {
 /* ---------------------------------------------------------------- motion */
 
 /*
- * Ink settle: what the user opens (a menu, a popover, a tooltip, a dialog) comes up like ink taking to
- * paper, a blur clearing as it darkens. Leaving is a plain quick fade. Nothing moves on its own. The entrance fills backwards only: a filter left on a sheet would become
- * the containing block of what is fixed inside it.
+ * Three verbs, and every moving thing in the app takes one of them.
+ *
+ * Settle: what the user opens (a menu, a popover, a tooltip, a dialog and the veil behind it, a toast,
+ * a panel unfolding) comes up like ink taking to paper, a blur clearing as it darkens. Leaving is a
+ * lift: a plain quick fade, no travel.
+ * Set: a change of state is made at once or in the steps of a press, never eased: inks change in 80ms,
+ * a switch is thrown in three steps, a lid opens in two, a bar advances in notches, a tick is stamped.
+ * Run: waiting is the press running: a spinner turns in eight ticks, a rule is run across a loading
+ * bar, a skeleton is set like lines of type, left to right, once, and then holds still.
+ *
+ * Nothing moves on its own except what says "working". An entrance fills backwards only: a filter left
+ * on a sheet would become the containing block of what is fixed inside it.
  */
 @keyframes ed-ink-settle {
   from {
@@ -559,6 +677,14 @@ html[data-theme='editorial']:lang(ko) {
   to {
     opacity: 1;
     filter: blur(0);
+  }
+}
+@keyframes ed-veil {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 @keyframes ed-lift {
@@ -576,42 +702,202 @@ html[data-theme='editorial']:lang(ko) {
     transform: scale(1);
   }
 }
-[data-theme='editorial']
-  :is(
-    [data-slot='popover-content'],
-    [data-slot='select-content'],
-    [data-slot='combobox-content']
-  )[data-open]:not([data-align-trigger='true']) {
+@keyframes ed-press-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ed-wire {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+@keyframes ed-set-line {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes ed-rule-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+/* The editor's blue pencil: a box drawn at once round what a link landed on, held, then rubbed out. */
+@keyframes ed-pencil-mark {
+  0%,
+  55% {
+    background-color: var(--revealed);
+    box-shadow: 0 0 0 2px var(--ed-spot);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 2px transparent;
+  }
+}
+
+/* Settle and lift. Any popup the app opens with its stock entrance takes this one, by the class that
+   asks for the stock one; the named slots are the popups there are today. */
+[data-theme='editorial'] :where([class~='data-open:animate-in'][data-open]:not([data-align-trigger='true'])),
+[data-theme='editorial'] .animate-in {
   animation: ed-ink-settle var(--ed-settle) backwards;
 }
 [data-theme='editorial'] [data-slot='tooltip-content']:is([data-open], [data-state='delayed-open']) {
   animation: ed-ink-settle var(--ed-settle) backwards;
 }
 [data-theme='editorial'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-open] {
-  animation: ed-ink-settle 180ms cubic-bezier(0.2, 0, 0, 1) backwards;
+  animation: ed-ink-settle var(--ed-settle-sheet) backwards;
 }
+/* The veil behind a dialog, and the dark one behind a picture: paper coming over the page, no blur (a
+   filter over the whole window is work for nothing). */
 [data-theme='editorial']
   :is(
-    [data-slot='popover-content'],
-    [data-slot='select-content'],
-    [data-slot='combobox-content'],
-    [data-slot='tooltip-content'],
-    [data-slot='dialog-content'],
-    [data-slot='alert-dialog-content']
-  )[data-closed] {
+    [data-slot='dialog-overlay'],
+    [data-slot='alert-dialog-overlay'],
+    .fixed.inset-0[class~='data-open:animate-in']
+  )[data-open] {
+  animation: ed-veil var(--ed-settle-sheet) backwards;
+}
+[data-theme='editorial'] :where([class~='data-closed:animate-out'][data-closed]),
+[data-theme='editorial'] [data-slot='tooltip-content'][data-closed],
+[data-theme='editorial'] .animate-out {
   animation: ed-lift 80ms linear forwards;
 }
-/* A ticked box is stamped. */
-[data-theme='editorial'] [role='checkbox'] > [data-slot='checkbox-indicator'] {
-  animation: ed-stamp 120ms cubic-bezier(0.2, 0, 0, 1) backwards;
+
+/* A popup only settles and lifts: the stock 100ms tween of every property it carries is taken off. */
+[data-theme='editorial'] :where([class~='data-open:animate-in'], [class~='data-closed:animate-out']) {
+  transition: none;
 }
 
+/* Toasts settle where they stand (a rise of 8px, not a slide from under the window) and lift out in
+   place. The stack closing up behind one moves on the settle curve. */
+[data-theme='editorial'] [data-sonner-toast] {
+  transition:
+    transform var(--ed-settle-sheet),
+    opacity var(--ed-settle-sheet),
+    height var(--ed-settle-sheet),
+    filter var(--ed-settle-sheet);
+}
+[data-theme='editorial'] [data-sonner-toast] > * {
+  transition: opacity var(--ed-settle-sheet);
+}
+[data-theme='editorial'] [data-sonner-toast]:not([data-mounted='true']) {
+  --y: translateY(calc(var(--lift, -1) * -8px));
+  filter: blur(2px);
+}
+[data-theme='editorial'] [data-sonner-toast][data-removed='true'][data-swipe-out='false'] {
+  transition:
+    opacity 100ms linear,
+    transform 100ms linear;
+}
+[data-theme='editorial'] [data-sonner-toast][data-removed='true'][data-front='true'][data-swipe-out='false'] {
+  --y: translateY(0);
+  opacity: 0;
+}
+[data-theme='editorial']
+  [data-sonner-toast][data-removed='true'][data-front='false'][data-swipe-out='false'][data-expanded='true'] {
+  --y: translateY(calc(var(--lift) * var(--offset)));
+  opacity: 0;
+}
+[data-theme='editorial']
+  [data-sonner-toast][data-removed='true'][data-front='false'][data-swipe-out='false'][data-expanded='false'] {
+  --y: translateY(calc(var(--lift-amount) * var(--toasts-before))) scale(calc(-1 * var(--scale)));
+  opacity: 0;
+  transition:
+    opacity 100ms linear,
+    transform 100ms linear;
+}
+/* Swiped away, a toast follows the finger out, quickly and without easing. */
+[data-theme='editorial']
+  [data-sonner-toast][data-swipe-out='true']:is([data-y-position='bottom'], [data-y-position='top']) {
+  animation-duration: 120ms;
+  animation-timing-function: linear;
+}
+
+/* A panel unfolding settles to its height; its chevron is flipped, not turned. */
+[data-theme='editorial'] [data-slot='accordion-content'] {
+  transition: height var(--ed-settle-sheet);
+}
+[data-theme='editorial'] [data-slot='accordion-trigger-icon'] {
+  transition: rotate 100ms steps(2, end);
+}
+
+/* Set. A ticked box is stamped. */
+[data-theme='editorial'] [role='checkbox'] > [data-slot='checkbox-indicator'] {
+  animation: ed-stamp 120ms var(--ed-ease) backwards;
+}
+/* A switch is thrown: its thumb crosses in three steps, the track changes ink with it. */
+[data-theme='editorial'] [role='switch'] {
+  transition:
+    background-color var(--ed-set),
+    border-color var(--ed-set);
+}
+[data-theme='editorial'] [role='switch'] > [data-slot='switch-thumb'] {
+  transition: translate 90ms steps(3, end);
+}
+/* A progress bar advances in notches, like a counter, not in a glide. */
+[data-theme='editorial'] [data-slot='progress-indicator'] {
+  transition: width 240ms steps(6, end);
+}
+/* The bin's lid opens in two steps; its ink changes with the buttons'. */
+[data-theme='editorial'] .trash-icon {
+  transition: color var(--ed-set);
+}
+[data-theme='editorial'] .trash-icon .trash-icon-lid {
+  transition: transform 100ms steps(2, end);
+}
+/* What a link landed on is boxed in blue pencil, not haloed. */
+[data-theme='editorial'] [data-revealed] {
+  animation: ed-pencil-mark 2.4s steps(6, end);
+}
+
+/* Run. The spinner and the "working" mark take their animations from the two variables set with the
+   inks above (eight ticks a turn; a wire's two-state blink). A skeleton is not a pulsing block but
+   greeked copy: hairlines where the lines of type will be, set left to right once. A loading bar is a
+   rule run across its track in steps. */
+[data-theme='editorial'] [data-slot='skeleton'] {
+  border-radius: 0;
+  background-color: transparent;
+  background-image: repeating-linear-gradient(to bottom, var(--border) 0 3px, transparent 3px 9px);
+  animation: ed-set-line 420ms steps(7, end) backwards;
+}
+[data-theme='editorial'] .h-0\.5.bg-muted > .bg-primary\/70 {
+  border-radius: 0;
+  background-color: var(--primary);
+  animation: ed-rule-run 1.4s steps(14, end) infinite;
+}
+
+/*
+ * Reduced motion: nothing settles, runs or steps. What marks a state stays as a still: the blue-pencil
+ * box holds while the link's target is marked, the skeleton and the loading rule are simply there, the
+ * spinner is a still icon (deliberately: a turning one is motion). The Roadmap rail's edge fade is a
+ * mask driven by its scroll position, not motion, and is left alone.
+ */
 @media (prefers-reduced-motion: reduce) {
-  [data-theme='editorial'] *,
+  [data-theme='editorial'] *:not(.scroll-rail),
   [data-theme='editorial'] *::before,
   [data-theme='editorial'] *::after {
     animation: none !important;
+  }
+  [data-theme='editorial'] *,
+  [data-theme='editorial'] *::before,
+  [data-theme='editorial'] *::after {
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+  [data-theme='editorial'] [data-revealed] {
+    background-color: var(--revealed);
+    box-shadow: 0 0 0 2px var(--ed-spot);
+  }
+  [data-theme='editorial'] .h-0\.5.bg-muted > .bg-primary\/70 {
+    width: 100%;
   }
 }
