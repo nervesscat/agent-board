@@ -160,8 +160,12 @@ describe('adding a folder to a project with no software kind', () => {
     })
     try {
       expect(folders.listKey('C:\\links\\alias\\', 'win32')).toBe(folders.listKey(real, 'win32'))
-      expect(folders.listKey('C:\\links\\alias\\Sub', 'win32')).toBe(folders.listKey('C:\\Scores\\sub', 'win32'))
-      expect(folders.listKey('C:\\links\\alias\\Sub', 'win32')).toBe(folders.listKey('c:/scores/SUB', 'win32'))
+      expect(folders.listKey('C:\\links\\alias\\Sub', 'win32')).toBe(
+        folders.listKey('C:\\Scores\\sub', 'win32'),
+      )
+      expect(folders.listKey('C:\\links\\alias\\Sub', 'win32')).toBe(
+        folders.listKey('c:/scores/SUB', 'win32'),
+      )
       expect(folders.listKey('C:\\Other', 'win32')).not.toBe(folders.listKey(real, 'win32'))
     } finally {
       native.mockRestore()
