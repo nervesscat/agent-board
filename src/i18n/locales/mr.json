@@ -2489,6 +2489,11 @@
       "revertTip": "निर्देश या बदलाआधी होते तसे परत ठेवा",
       "revertBlockedTip": "निर्देश त्यानंतर पुन्हा बदलले: आधी नंतरचा बदल रिव्हर्ट करा",
       "revert": "रिव्हर्ट",
+      "workflowChanged": "वर्कफ्लो बदलला",
+      "workflowRevertTip": "या बदलापूर्वी होता तसा वर्कफ्लो परत आणा",
+      "workflowRevertBlockedTip": "त्यानंतर वर्कफ्लो पुन्हा बदलला: आधी नंतरचा बदल परत घ्या",
+      "workflowReviewed": "वर्कफ्लो बदल पुनरावलोकित म्हणून चिन्हांकित",
+      "workflowReverted": "वर्कफ्लो बदल परत घेतला",
       "last": "शेवटचे",
       "waitingDays_one": "{{count}} दिवसांपासून वाट पाहत",
       "waitingDays_other": "{{count}} दिवसांपासून वाट पाहत"

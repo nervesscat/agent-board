@@ -2419,6 +2419,11 @@
       "revertTip": "把说明恢复成此次更改之前的样子",
       "revertBlockedTip": "说明此后又被更改：请先还原之后的更改",
       "revert": "还原",
+      "workflowChanged": "工作流已更改",
+      "workflowRevertTip": "把工作流恢复到此更改之前的样子",
+      "workflowRevertBlockedTip": "工作流之后又有更改：请先撤销之后的更改",
+      "workflowReviewed": "工作流更改已标记为已审阅",
+      "workflowReverted": "工作流更改已撤销",
       "last": "最后",
       "waitingDays_other": "等待 {{count}} 天"
     },

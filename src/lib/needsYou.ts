@@ -23,6 +23,7 @@ type WaitingLong = NeedsYou['waitingLong'][number]
 type HumanWait = NeedsYou['humanWaits'][number]
 type BlockedTask = NeedsYou['blockedTasks'][number]
 type InstructionChange = NeedsYou['instructionChanges'][number]
+type WorkflowChange = NeedsYou['workflowChanges'][number]
 type Stalled = NeedsYou['stalled'][number]
 
 /**
@@ -65,6 +66,7 @@ export const needKeys = {
   waitingLong: (w: WaitingLong) => `waiting:${w.ticketId}:${w.since}`,
   blockedTask: (task: BlockedTask) => `blocked:${task.taskId}`,
   instructionChange: (c: InstructionChange) => `instruction:${c.changeId}`,
+  workflowChange: (c: WorkflowChange) => `workflow:${c.changeId}`,
   stalled: (s: Stalled) => `stalled:${s.ticketId}:${s.lastSignalAt}`,
 }
 
@@ -84,6 +86,7 @@ export function undismissed(p: ProjectSummary, dismissed: ReadonlySet<string>): 
   const waitingLong = n.waitingLong.filter((w) => !dismissed.has(needKeys.waitingLong(w)))
   const blockedTasks = n.blockedTasks.filter((task) => !dismissed.has(needKeys.blockedTask(task)))
   const instructionChanges = n.instructionChanges.filter((c) => !dismissed.has(needKeys.instructionChange(c)))
+  const workflowChanges = n.workflowChanges.filter((c) => !dismissed.has(needKeys.workflowChange(c)))
   const stalled = n.stalled.filter((s) => !dismissed.has(needKeys.stalled(s)))
   const total =
     decisions.length +
@@ -94,6 +97,7 @@ export function undismissed(p: ProjectSummary, dismissed: ReadonlySet<string>): 
     waitingLong.length +
     blockedTasks.length +
     instructionChanges.length +
+    workflowChanges.length +
     stalled.length
   if (total === n.total) return p
   return {
@@ -107,6 +111,7 @@ export function undismissed(p: ProjectSummary, dismissed: ReadonlySet<string>): 
       waitingLong,
       blockedTasks,
       instructionChanges,
+      workflowChanges,
       stalled,
       total,
     },

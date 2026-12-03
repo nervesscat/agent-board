@@ -2489,6 +2489,11 @@
       "revertTip": "Talimatları bu değişiklikten önceki hâline döndür",
       "revertBlockedTip": "Talimatlar o zamandan beri yine değişti: önce sonraki değişikliği geri al",
       "revert": "Geri al",
+      "workflowChanged": "İş akışı değişti",
+      "workflowRevertTip": "İş akışını bu değişiklikten önceki haline döndür",
+      "workflowRevertBlockedTip": "İş akışı bundan sonra yeniden değişti: önce sonraki değişikliği geri al",
+      "workflowReviewed": "İş akışı değişikliği incelendi olarak işaretlendi",
+      "workflowReverted": "İş akışı değişikliği geri alındı",
       "last": "son",
       "waitingDays_one": "{{count}} gündür bekliyor",
       "waitingDays_other": "{{count}} gündür bekliyor"

@@ -98,7 +98,7 @@ When the human names a ticket to start ("start with 859", "work on the notificat
 
 You never run `todo-review` in your own context and wait for it, and you work in no worktree. The
 agent you start runs the project's protocol, and the order of it is the project's workflow
-(`get_workflow`, which the board serves; the human sets it on the project's Workflow page, and you
+(`get_workflow`, which the board serves; the human or an orchestrator sets it on the project's Workflow page, and you
 never change it): its ticket agent follows the steps that workflow lists for the ticket, among them
 the builder and the `/feature-review` rounds that try to break the change before the hand-off.
 Whoever moves a ticket to review starts its

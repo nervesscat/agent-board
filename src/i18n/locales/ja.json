@@ -2419,6 +2419,11 @@
       "revertTip": "この変更の前の指示に戻します",
       "revertBlockedTip": "その後も指示が変更されています。先に後の変更を取り消してください",
       "revert": "取り消す",
+      "workflowChanged": "ワークフローが変更されました",
+      "workflowRevertTip": "この変更の前の状態にワークフローを戻します",
+      "workflowRevertBlockedTip": "その後ワークフローが再び変更されました。先に後の変更を元に戻してください",
+      "workflowReviewed": "ワークフローの変更を確認済みにしました",
+      "workflowReverted": "ワークフローの変更を元に戻しました",
       "last": "最終",
       "waitingDays_other": "{{count}}日間待機中"
     },

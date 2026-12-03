@@ -12,6 +12,7 @@ import { listActors } from './actors'
 import { today } from './daily'
 import { gist, listHumanThreads, listTickets } from './features'
 import { pendingInstructionChanges } from './instructionsHistory'
+import { pendingWorkflowChanges } from './workflowHistory'
 import { getProject } from './projects'
 import { refreshPrsInBackground } from './prs'
 import { listAgents } from './projectAgents'
@@ -558,6 +559,17 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     revertable: c.revertable,
   }))
 
+  // Orchestrators' changes of the project's workflow (or a ticket's), applied and waiting on the human's review.
+  const workflowChanges = pendingWorkflowChanges(project.id).map((c) => ({
+    changeId: c.id,
+    projectId: c.projectId,
+    ticketId: c.ticketId,
+    changedBy: c.changedBy,
+    role: c.role,
+    createdAt: c.createdAt,
+    revertable: c.revertable,
+  }))
+
   // --- next: the head of the first open column that lines work up (not a backlog) ---
   const open = stages.filter((s) => s.kind === 'open')
   const nextStage = open.find((s) => !isBacklog(s)) ?? open.at(-1) ?? null
@@ -581,6 +593,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
       waitingLong,
       blockedTasks,
       instructionChanges,
+      workflowChanges,
       stalled,
       total:
         decisions.length +
@@ -591,6 +604,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
         waitingLong.length +
         blockedTasks.length +
         instructionChanges.length +
+        workflowChanges.length +
         stalled.length,
     },
     // The tickets in an approved-kind stage: the human's go-ahead to merge, which an orchestrator merges without asking again.

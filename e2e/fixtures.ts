@@ -136,6 +136,8 @@ export const test = base.extend<{
   human: APIRequestContext
   /** REST as an agent: every human-only route answers it 403. */
   agent: APIRequestContext
+  /** REST as an orchestrator: what the human and an orchestrator may change, a worker may not. */
+  orchestrator: APIRequestContext
   /** A fresh project for this test alone, so ticket counts and columns are only its own. */
   project: Project
   api: Api
@@ -152,6 +154,14 @@ export const test = base.extend<{
     const ctx = await playwright.request.newContext({
       baseURL,
       extraHTTPHeaders: { 'X-Test-Actor': `agent:${AGENT}` },
+    })
+    await use(ctx)
+    await ctx.dispose()
+  },
+  orchestrator: async ({ playwright, baseURL }, use) => {
+    const ctx = await playwright.request.newContext({
+      baseURL,
+      extraHTTPHeaders: { 'X-Test-Actor': `orchestrator:${AGENT}` },
     })
     await use(ctx)
     await ctx.dispose()

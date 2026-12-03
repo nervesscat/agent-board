@@ -2489,6 +2489,11 @@
       "revertTip": "Riporta le istruzioni com'erano prima di questa modifica",
       "revertBlockedTip": "Le istruzioni sono cambiate di nuovo da allora: annulla prima la modifica successiva",
       "revert": "Annulla modifica",
+      "workflowChanged": "Flusso di lavoro modificato",
+      "workflowRevertTip": "Riporta il flusso di lavoro com'era prima di questa modifica",
+      "workflowRevertBlockedTip": "Il flusso di lavoro è cambiato di nuovo: annulla prima la modifica successiva",
+      "workflowReviewed": "Modifica del flusso segnata come rivista",
+      "workflowReverted": "Modifica del flusso di lavoro annullata",
       "last": "ultima",
       "waitingDays_one": "in attesa da {{count}} giorno",
       "waitingDays_other": "in attesa da {{count}} giorni"

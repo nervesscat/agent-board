@@ -2419,6 +2419,11 @@
       "revertTip": "이 변경 이전의 지침으로 되돌려요",
       "revertBlockedTip": "그 후 지침이 다시 바뀌었어요. 나중 변경을 먼저 되돌리세요",
       "revert": "되돌리기",
+      "workflowChanged": "워크플로가 변경됐어요",
+      "workflowRevertTip": "이 변경 전의 워크플로로 되돌려요",
+      "workflowRevertBlockedTip": "이후 워크플로가 다시 변경됐어요. 나중 변경을 먼저 되돌리세요",
+      "workflowReviewed": "워크플로 변경을 검토됨으로 표시했어요",
+      "workflowReverted": "워크플로 변경을 되돌렸어요",
       "last": "마지막",
       "waitingDays_other": "{{count}}일째 대기 중"
     },
