@@ -46,7 +46,42 @@ const newProject = async (kinds?: string[]) =>
 const presetIds = async (pid: number) =>
   ((await call('GET', `/api/projects/${pid}/workflow`)).body.presets as { id: string }[]).map((p) => p.id)
 
+let rpcId = 0
+/** An MCP tool call as the agent: its parsed result, or `{error}` with the message of a refused call. */
+async function tool(name: string, args: Record<string, unknown>) {
+  const { handleMcp } = await import('./mcp')
+  const res = await handleMcp(
+    new Request('http://localhost/api/mcp', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        authorization: 'Bearer gate_test',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: ++rpcId,
+        method: 'tools/call',
+        params: { name, arguments: args },
+      }),
+    }),
+    AGENT,
+  )
+  const result = ((await res.json()) as { result: any }).result as {
+    isError?: boolean
+    content: { text: string }[]
+  }
+  return result.isError ? { error: result.content[0]!.text } : JSON.parse(result.content[0]!.text)
+}
+
 describe('a project with kinds other than software', () => {
+  it('has its principal kind in get_project over MCP (criterion 20)', async () => {
+    const pid = await newProject(['art', 'life'])
+    const project = await tool('get_project', { projectId: pid })
+    expect(project.error).toBeUndefined()
+    expect(project.principalKind).toBe('art')
+  })
+
   it('is served its own kind presets, not a 400 (criterion 2)', async () => {
     const pid = await newProject(['music'])
     const res = await call('GET', `/api/projects/${pid}/workflow`)

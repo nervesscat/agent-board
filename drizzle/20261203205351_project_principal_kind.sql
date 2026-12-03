@@ -13,9 +13,6 @@ UPDATE `projects` SET `principal_kind` = CASE
 	WHEN `kinds` LIKE '%"life"%' THEN 'life'
 	ELSE 'software'
 END;--> statement-breakpoint
--- A project with no software kind whose workflow is still the untouched default gets its principal's preset. A preset
--- the human chose is kept (the same id as the default is kept too: it cannot be told from the default).
-UPDATE `projects` SET `workflow_preset` = CASE `principal_kind`
-	WHEN 'writing' THEN 'content'
-	ELSE `principal_kind`
-END WHERE `workflow_preset` = 'standard' AND `principal_kind` <> 'software';
+-- A project with no software kind whose workflow is still the default Standard gets its principal's preset (a kind's
+-- default has the kind's id). A Standard the human chose cannot be told from the untouched one, so it moves too.
+UPDATE `projects` SET `workflow_preset` = `principal_kind` WHERE `workflow_preset` = 'standard' AND `principal_kind` <> 'software';

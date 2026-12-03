@@ -3243,3 +3243,39 @@ describe('the journal and the workflow migrations after the overview migration',
     sqlite.close()
   })
 })
+
+describe('20261203205351_project_principal_kind', () => {
+  it('gives every project a principal among its kinds, and moves only the untouched Standard of a project with no software kind', () => {
+    const sqlite = databaseAt('20261202133212_resume_stopped_state')
+    const add = (kinds: string, preset: string) =>
+      Number(
+        sqlite
+          .prepare('INSERT INTO projects (name, kinds, workflow_preset) VALUES (?, ?, ?)')
+          .run(`p ${kinds}`, kinds, preset).lastInsertRowid,
+      )
+    const music = add('["music"]', 'standard')
+    const mixed = add('["software","music"]', 'standard')
+    const writing = add('["writing"]', 'standard')
+    const chosen = add('["research"]', 'light')
+    const several = add('["life","art"]', 'standard')
+    const software = add('["software"]', 'standard')
+
+    migrate(drizzle(sqlite), { migrationsFolder: migrationsUpTo('20261203205351_project_principal_kind') })
+
+    const rows = sqlite.prepare('SELECT id, principal_kind, workflow_preset FROM projects').all() as {
+      id: number
+      principal_kind: string
+      workflow_preset: string
+    }[]
+    const by = (id: number) => rows.find((r) => r.id === id)!
+    expect(
+      [by(music), by(mixed), by(writing), by(chosen), by(several), by(software)].map((r) => r.principal_kind),
+    ).toEqual(['music', 'software', 'writing', 'research', 'art', 'software'])
+    expect(
+      [by(music), by(mixed), by(writing), by(chosen), by(several), by(software)].map(
+        (r) => r.workflow_preset,
+      ),
+    ).toEqual(['music', 'standard', 'writing', 'light', 'art', 'standard'])
+    sqlite.close()
+  })
+})
