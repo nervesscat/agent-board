@@ -592,8 +592,8 @@
   border-radius: 0;
   background-color: transparent;
 }
-/* On the cyanotype the destructive colour is a light ink, so what is written on a fill of it is the
-   sheet's dark, not white. */
+/* On the cyanotype a count on the destructive fill is written in the sheet's dark: white on that
+   red does not reach 4.5:1. */
 :root[data-theme='blueprint'].dark .bg-destructive.text-white {
   color: var(--primary-foreground);
 }
