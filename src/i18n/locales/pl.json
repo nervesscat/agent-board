@@ -3068,15 +3068,15 @@
     "stats_other": "{{count}} kroku · rundy recenzji {{rounds}}",
     "light": {
       "label": "Lekki",
-      "description": "Budowa, bramka, jeden recenzent, kontrola intent i przekazanie: bez agenta spec, bez env, bez osobnych hunt."
+      "description": "Budowa, bramka, jeden przebieg recenzji, kontrola intencji i przekazanie: bez kroku spec, bez przygotowania uruchomienia, bez osobnych przebiegów."
     },
     "standard": {
       "label": "Standardowy",
-      "description": "Pełny cykl: spec, budowa, bramka, rundy recenzji ze spec, env, verify, dwoma niezależnymi hunt, refute i sprawdzeniem merge, potem kontrola intent, PR, CI, podgląd i przekazanie."
+      "description": "Pełny cykl: spec, budowa, bramka, potem rundy recenzji z przygotowaniem uruchomienia, sprawdzeniem kryteriów, dwoma niezależnymi przebiegami, obaleniem i sprawdzeniem bazy; następnie kontrola intencji, PR, CI, podgląd i przekazanie."
     },
     "thorough": {
       "label": "Dokładny",
-      "description": "Standardowy plus osobne przejście z pisaniem testów, trzeci hunt z listą kontrolną bezpieczeństwa, kontrola intent na końcu każdej rundy recenzji i jedna runda recenzji więcej na każdym poziomie powyżej niskiego."
+      "description": "Standardowy plus osobny przebieg z pisaniem testów, trzeci przebieg z listą kontrolną bezpieczeństwa, kontrola intencji na końcu każdej rundy recenzji i jedna runda recenzji więcej na każdym poziomie powyżej niskiego."
     },
     "maximum": {
       "label": "Maksymalny",
@@ -3162,7 +3162,7 @@
       "always": "Zablokowane: zgłoszenia nie można przekazać bez tego."
     },
     "survival": {
-      "light": "recenzent nie odtworzył żadnego znaleziska, a dowody buildera obejmują każde kryterium akceptacji",
+      "light": "przebieg recenzji nie odtworzył żadnego znaleziska, a dowody z kroku budowy obejmują każde kryterium akceptacji",
       "standard": "werdykt to SHIP, works check to YES, base check to NO, a każde kryterium akceptacji ma PASS na podstawie wykonania (UNVERIFIED tylko z powodu, który nazywają zasady eskalacji i którego nie dało się obejść)",
       "thoroughIntent": "werdykt to SHIP, works check to YES, base check to NO, każde kryterium akceptacji ma PASS na podstawie wykonania (UNVERIFIED tylko z powodu, który nazywają zasady eskalacji i którego nie dało się obejść), a kontrola intent na końcu rundy się zgadza",
       "maximum": "obie recenzje przechodzą ({{standard}}), a uzgodnienie nie zostawia otwartego żadnego znaleziska",

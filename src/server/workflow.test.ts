@@ -330,7 +330,7 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     const w = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body
     expect(w.text).toContain('Review: up to 1 round.')
     expect(w.text).toContain(
-      'A round that goes back to the builder is still fixed and re-reviewed once the count is used up.',
+      'A round that goes back to the build step is still fixed and re-reviewed once the count is used up.',
     )
   })
 
@@ -838,9 +838,9 @@ describe('the served step texts of the Thorough and Maximum reviews, and of the 
 
   it('gives Thorough and Maximum an intent hand-off that matches the rule that replaces the default (C6)', async () => {
     const pid = await newProject()
-    const outside = 'goes back to the builder, the gate and one more review, outside the round budget'
+    const outside = 'goes back to the build step, the gate and one more review, outside the round budget'
     const inBudget =
-      'Hand-off: Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the builder, the gate and the next review round, an ordinary round of the budget in this workflow; the loop repeats until it matches, with no card. A two-readings point the build took is recorded under Readings I chose and accepted here.'
+      'Hand-off: Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the build step, the gate and the next review round, an ordinary round of the budget in this workflow; the loop repeats until it matches, with no card. A two-readings point the build took is recorded under Readings I chose and accepted here.'
     for (const preset of ['thorough', 'maximum']) {
       const text = flat(await effective(pid, `preset=${preset}&complexity=mid`))
       expect(text, preset).toContain(inBudget)
@@ -1468,5 +1468,29 @@ describe("the tag map and the rule that picks a ticket's workflow", () => {
     expect(body.text).not.toMatch(/\bCI\b/)
     expect(body.text).not.toMatch(/preview/i)
     expect(body.text).toContain('Review: none.')
+  })
+})
+
+describe('a Team agent renamed over HTTP (criteria 8 and 9)', () => {
+  it('falls back the picked step to its role default, says so in what the next read serves, and names the new name nowhere', async () => {
+    const pid = await newProject()
+    const id = await agent(pid, 'acme-dev')
+    const saved = await call('PUT', `/api/projects/${pid}/workflow/standard`, {
+      agents: { build: 'acme-dev' },
+    })
+    expect(saved.status).toBe(200)
+    const t = ticket(pid, 'mid')
+    const renamed = await call('PATCH', `/api/agents/${id}`, { name: 'acme-prime' })
+    expect(renamed.status).toBe(200)
+    const served = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body
+    expect(nodeOf(served, 'build').teamAgent).toEqual({
+      name: 'builder',
+      source: 'default',
+      picked: 'acme-dev',
+      missing: true,
+    })
+    expect(served.text).toContain('- built-in `builder` [picked `acme-dev` is not in the Team]')
+    expect(served.text).toContain('so this runs as the built-in `builder` role')
+    expect(served.text).not.toContain('acme-prime')
   })
 })

@@ -2899,15 +2899,15 @@
     "stats_other": "{{count}} स्टेप · रिव्यू राउंड {{rounds}}",
     "light": {
       "label": "Light",
-      "description": "बिल्ड, गेट, एक रिव्यूअर, intent जाँच और hand-off: न spec एजेंट, न env, न अलग hunt।"
+      "description": "बिल्ड, गेट, एक रिव्यू पास, intent जाँच और hand-off: न spec चरण, न रनटाइम सेटअप, न अलग पास।"
     },
     "standard": {
       "label": "Standard",
-      "description": "पूरा चक्र: spec, बिल्ड, गेट, spec, env, verify, दो स्वतंत्र hunt, refute और merge जाँच वाले रिव्यू राउंड, फिर intent जाँच, PR, CI, preview और hand-off।"
+      "description": "पूरा चक्र: spec, बिल्ड, गेट, फिर रिव्यू राउंड जिनमें रनटाइम सेटअप, criteria जाँच, दो स्वतंत्र पास, खंडन और base जाँच हों; फिर intent जाँच, PR, CI, preview और hand-off।"
     },
     "thorough": {
       "label": "Thorough",
-      "description": "Standard के साथ टेस्ट लिखने का अलग पास, सुरक्षा चेकलिस्ट वाला तीसरा hunt, हर रिव्यू राउंड के अंत में intent जाँच, और कम से ऊपर हर स्तर पर एक और रिव्यू राउंड।"
+      "description": "Standard के साथ टेस्ट लिखने का अलग पास, सुरक्षा चेकलिस्ट वाला तीसरा पास, हर रिव्यू राउंड के अंत में intent जाँच, और कम से ऊपर हर स्तर पर एक और रिव्यू राउंड।"
     },
     "maximum": {
       "label": "Maximum",
@@ -2991,7 +2991,7 @@
       "always": "लॉक: इसके बिना ticket सौंपा नहीं जा सकता।"
     },
     "survival": {
-      "light": "रिव्यूअर ने कोई निष्कर्ष दोहराया नहीं और builder के प्रमाण हर स्वीकृति मानदंड को कवर करते हैं",
+      "light": "रिव्यू पास ने कोई निष्कर्ष दोहराया नहीं और build चरण के प्रमाण हर स्वीकृति मानदंड को कवर करते हैं",
       "standard": "verdict SHIP है, works जाँच YES है, base जाँच NO है और हर स्वीकृति मानदंड निष्पादन से PASS है (UNVERIFIED सिर्फ़ उस कारण से जो escalation नियमों में नामित है और जिसे पार नहीं किया जा सका)",
       "thoroughIntent": "verdict SHIP है, works जाँच YES है, base जाँच NO है और हर स्वीकृति मानदंड निष्पादन से PASS है (UNVERIFIED सिर्फ़ उस कारण से जो escalation नियमों में नामित है और जिसे पार नहीं किया जा सका), और राउंड के अंत की intent जाँच मेल खाती है",
       "maximum": "दोनों रिव्यू टिकती हैं ({{standard}}) और मिलान कोई निष्कर्ष खुला नहीं छोड़ता",

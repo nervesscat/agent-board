@@ -300,6 +300,28 @@ describe('which Team agent runs a node (B4)', () => {
     )
   })
 
+  it('reads a pick whose Team agent was renamed as missing: the step runs its role default, and no step names the new name', () => {
+    // The Team renamed acme-dev to acme-prime: the pick is kept, names no Team agent, and the step falls back.
+    const tweak = { agents: { build: 'acme-dev' } }
+    const renamed = resolveWorkflow('standard', tweak, 'mid', ['acme-prime'])
+    expect(renamed.steps.find((s) => s.id === 'build')!.teamAgent).toEqual({
+      name: 'builder',
+      source: 'default',
+      picked: 'acme-dev',
+      missing: true,
+    })
+    expect(renamed.tweak).toEqual(tweak)
+    expect(renamed.steps.flatMap((s) => (s.teamAgent ? [s.teamAgent.name] : []))).not.toContain('acme-prime')
+    // Picked under the new name, the step runs that agent and reads as picked, not missing.
+    const picked = resolveWorkflow('standard', { agents: { build: 'acme-prime' } }, 'mid', ['acme-prime'])
+    expect(picked.steps.find((s) => s.id === 'build')!.teamAgent).toEqual({
+      name: 'acme-prime',
+      source: 'picked',
+      picked: 'acme-prime',
+      missing: false,
+    })
+  })
+
   it('keeps a stored pick whose agent is gone, and restores it when the agent is back', () => {
     const tweak = { agents: { build: 'acme-dev' } }
     const gone = resolveWorkflow('standard', tweak, 'mid', ['builder'])

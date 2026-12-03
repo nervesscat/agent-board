@@ -2815,15 +2815,15 @@
     "stats_other": "{{count}}步 · 评审轮数 {{rounds}}",
     "light": {
       "label": "精简",
-      "description": "构建、把关、一名评审者、intent 检查和交接：没有 spec 智能体，没有 env，也没有单独的 hunt。"
+      "description": "构建、把关、一轮评审、intent 检查和交接：没有 spec 步骤，没有运行准备，也没有单独的轮次。"
     },
     "standard": {
       "label": "标准",
-      "description": "完整流程：spec、构建、把关，评审轮含 spec、env、verify、两个独立的 hunt、refute 和 merge 检查，然后是 intent 检查、PR、CI、preview 和交接。"
+      "description": "完整流程：spec、构建、把关，然后是评审轮，每轮包括运行准备、标准检查、两个独立的轮次、反驳和基线检查；之后是 intent 检查、PR、CI、预览和交接。"
     },
     "thorough": {
       "label": "严格",
-      "description": "标准流程，外加专门的编写测试环节、使用安全清单的第三个 hunt、每个评审轮末尾的 intent 检查，以及在低以上的每个复杂度多一轮评审。"
+      "description": "标准流程，外加专门的编写测试环节、使用安全清单的第三个轮次、每个评审轮末尾的 intent 检查，以及在低以上的每个复杂度多一轮评审。"
     },
     "maximum": {
       "label": "最高",
@@ -2906,7 +2906,7 @@
       "always": "已锁定：没有它，ticket 无法交接。"
     },
     "survival": {
-      "light": "评审者没有复现出任何发现，且 builder 的证据覆盖了每条验收标准",
+      "light": "评审轮没有复现出任何发现，且构建步骤的证据覆盖了每条验收标准",
       "standard": "结论是 SHIP，works 检查为 YES，base 检查为 NO，且每条验收标准都通过实际执行得到 PASS（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED）",
       "thoroughIntent": "结论是 SHIP，works 检查为 YES，base 检查为 NO，每条验收标准都通过实际执行得到 PASS（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED），且该轮末尾的 intent 检查相符",
       "maximum": "两次评审都通过（{{standard}}），且核对后没有未解决的发现",

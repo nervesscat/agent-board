@@ -2899,15 +2899,15 @@
     "stats_other": "{{count}} adım · inceleme turları {{rounds}}",
     "light": {
       "label": "Hafif",
-      "description": "Yapım, kontrol, tek inceleyen, niyet kontrolü ve devir: spec ajanı, ortam ve ayrı hata avları yok."
+      "description": "Yapım, kontrol, tek inceleme geçişi, niyet kontrolü ve devir: spec adımı, çalışma hazırlığı ve ayrı geçiş yok."
     },
     "standard": {
       "label": "Standart",
-      "description": "Tam döngü: spec, yapım, kontrol; spec, ortam, doğrulama, iki bağımsız hata avı, çürütme ve merge kontrolünden oluşan inceleme turları; ardından niyet kontrolü, PR, CI, preview ve devir."
+      "description": "Tam döngü: spec, yapım, kontrol; ardından çalışma hazırlığı, kriter kontrolü, iki bağımsız geçiş, çürütme ve taban kontrolünden oluşan inceleme turları; sonra niyet kontrolü, PR, CI, preview ve devir."
     },
     "thorough": {
       "label": "Kapsamlı",
-      "description": "Standart, artı özel bir test yazma geçişi, güvenlik kontrol listesiyle üçüncü bir hata avı, her inceleme turunun sonunda niyet kontrolü ve düşükten yukarıdaki her seviyede bir inceleme turu daha."
+      "description": "Standart, artı özel bir test yazma geçişi, güvenlik kontrol listesiyle üçüncü bir geçiş, her inceleme turunun sonunda niyet kontrolü ve düşükten yukarıdaki her seviyede bir inceleme turu daha."
     },
     "maximum": {
       "label": "Maksimum",
@@ -2991,7 +2991,7 @@
       "always": "Kilitli: ticket onsuz devredilemez."
     },
     "survival": {
-      "light": "inceleyen hiçbir bulguyu yeniden üretemedi ve builder'ın kanıtları her kabul ölçütünü kapsıyor",
+      "light": "inceleme geçişi hiçbir bulguyu yeniden üretemedi ve yapım adımının kanıtları her kabul ölçütünü kapsıyor",
       "standard": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için)",
       "thoroughIntent": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için) ve turun sonundaki niyet kontrolü örtüşüyor",
       "maximum": "iki inceleme de geçiyor ({{standard}}) ve uzlaştırma hiçbir bulguyu açık bırakmıyor",

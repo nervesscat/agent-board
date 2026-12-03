@@ -2901,15 +2901,15 @@
     "stats_other": "{{count}} pasos · rondas de revisión {{rounds}}",
     "light": {
       "label": "Ligero",
-      "description": "Construir, gate, un revisor, la comprobación de intención y la entrega: sin agente spec, sin entorno, sin hunts separados."
+      "description": "Construir, gate, una pasada de revisión, la comprobación de intención y la entrega: sin paso de spec, sin preparación de ejecución y sin pasadas separadas."
     },
     "standard": {
       "label": "Estándar",
-      "description": "El ciclo completo: spec, construir, gate, rondas de revisión con spec, entorno, verify, dos hunts independientes, refute y una comprobación de merge, y después la comprobación de intención, PR, CI, preview y entrega."
+      "description": "El ciclo completo: spec, construir, gate, y luego rondas de revisión con preparación de ejecución, comprobación de criterios, dos pasadas independientes, refutación y comprobación de base; después la comprobación de intención, PR, CI, preview y entrega."
     },
     "thorough": {
       "label": "Exhaustivo",
-      "description": "Estándar más una pasada dedicada a escribir tests, un tercer hunt con la lista de seguridad, la comprobación de intención al final de cada ronda de revisión y una ronda de revisión más en cada nivel por encima de baja."
+      "description": "Estándar más una pasada dedicada a escribir tests, una tercera pasada con la lista de seguridad, la comprobación de intención al final de cada ronda de revisión y una ronda de revisión más en cada nivel por encima de baja."
     },
     "maximum": {
       "label": "Máximo",
@@ -2993,7 +2993,7 @@
       "always": "Fijo: el ticket no puede entregarse sin él."
     },
     "survival": {
-      "light": "el revisor no reprodujo ningún hallazgo y la evidencia del builder cubre cada criterio de aceptación",
+      "light": "la pasada de revisión no reprodujo ningún hallazgo y la evidencia del paso de construcción cubre cada criterio de aceptación",
       "standard": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar)",
       "thoroughIntent": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar), y la comprobación de intención al final de la ronda coincide",
       "maximum": "las dos revisiones se superan ({{standard}}) y la reconciliación no deja ningún hallazgo abierto",

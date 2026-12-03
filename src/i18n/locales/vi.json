@@ -2815,15 +2815,15 @@
     "stats_other": "{{count}} bước · vòng review {{rounds}}",
     "light": {
       "label": "Nhẹ",
-      "description": "Build, cổng kiểm tra, một reviewer, kiểm tra intent và bàn giao: không có agent spec, không có môi trường, không tách các lượt săn lỗi."
+      "description": "Build, cổng kiểm tra, một lượt review, kiểm tra intent và bàn giao: không có bước spec, không có chuẩn bị chạy, không tách lượt."
     },
     "standard": {
       "label": "Chuẩn",
-      "description": "Chu trình đầy đủ: spec, build, cổng kiểm tra, các vòng review với spec, môi trường, verify, hai lượt săn lỗi độc lập, refute và kiểm tra merge, rồi kiểm tra intent, PR, CI, preview và bàn giao."
+      "description": "Chu trình đầy đủ: spec, build, cổng kiểm tra, rồi các vòng review gồm chuẩn bị chạy, kiểm tra tiêu chí, hai lượt độc lập, bác bỏ và kiểm tra nhánh gốc; sau đó kiểm tra intent, PR, CI, preview và bàn giao."
     },
     "thorough": {
       "label": "Kỹ lưỡng",
-      "description": "Chuẩn cộng thêm một lượt viết test riêng, lượt săn lỗi thứ ba với danh sách kiểm tra bảo mật, kiểm tra intent ở cuối mỗi vòng review, và thêm một vòng review ở mọi mức trên thấp."
+      "description": "Chuẩn cộng thêm một lượt viết test riêng, lượt thứ ba với danh sách kiểm tra bảo mật, kiểm tra intent ở cuối mỗi vòng review, và thêm một vòng review ở mọi mức trên thấp."
     },
     "maximum": {
       "label": "Tối đa",
@@ -2906,7 +2906,7 @@
       "always": "Cố định: không có nó thì ticket không thể bàn giao."
     },
     "survival": {
-      "light": "reviewer không tái hiện được phát hiện nào và bằng chứng của builder bao phủ mọi tiêu chí chấp nhận",
+      "light": "lượt review không tái hiện được phát hiện nào và bằng chứng của bước build bao phủ mọi tiêu chí chấp nhận",
       "standard": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua)",
       "thoroughIntent": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua), và kiểm tra intent ở cuối vòng khớp",
       "maximum": "cả hai lượt review đều đạt ({{standard}}) và bước đối chiếu không để phát hiện nào còn mở",

@@ -933,3 +933,93 @@ describe('which workflow a ticket follows (A6)', () => {
     expect(pick(null, ['Dead', 'UI']).id).toBe('maximum')
   })
 })
+
+// The names of the default Team agents. The human can rename, remove or replace the Team, so the preset and
+// step text names none of them: which agent runs a step is shown live, from the Team, not written in the text.
+const AGENT_NAMES =
+  /\b(builders?|reviewers?|environments?|env|verif(?:y|ies)|hunts?|refutes?|merges?|runners?)\b|spec agent|intent agent/i
+const agentNameIn = (text: string) => AGENT_NAMES.exec(text)?.[0] ?? null
+
+describe('the preset and step text names no Team agent (criteria 1 and 2)', () => {
+  it('names no Team agent in any preset description', () => {
+    for (const id of WORKFLOW_PRESETS)
+      expect(agentNameIn(WORKFLOW_PRESET_DEFS[id].description), id).toBeNull()
+  })
+
+  it('names no Team agent in the catalogue, the presets’ own text, or any resolved step and review phase, for every preset, complexity, tweak and Team', () => {
+    const flatten = (list: readonly { what: string; children?: readonly unknown[] }[]): string[] =>
+      list.flatMap((s) => [s.what, ...flatten((s.children ?? []) as typeof list)])
+    const texts: [string, string][] = []
+    for (const id of WORKFLOW_STEP_IDS) {
+      texts.push(
+        [`catalogue ${id} what`, WORKFLOW_STEPS[id].what],
+        [`catalogue ${id} handoff`, WORKFLOW_STEPS[id].handoff],
+      )
+    }
+    for (const id of WORKFLOW_PRESETS)
+      for (const [step, own] of Object.entries(WORKFLOW_PRESET_DEFS[id].text))
+        for (const [kind, line] of Object.entries(own ?? {})) texts.push([`${id} text ${step} ${kind}`, line])
+    const tweaks: (object | null)[] = [
+      null,
+      { steps: { spec: { enabled: false } } },
+      { steps: { intent: { enabled: false } } },
+      { steps: { preview: { enabled: false } } },
+      { steps: { ci: { enabled: false } } },
+    ]
+    const teams = [
+      [],
+      ['builder', 'acme-dev'],
+      ['reviewer', 'env', 'hunt', 'verify', 'refute', 'merge', 'spec', 'intent', 'runner'],
+    ]
+    for (const id of WORKFLOW_PRESETS)
+      for (const complexity of [null, ...COMPLEXITIES])
+        for (const tweak of tweaks)
+          for (const team of teams) {
+            const w = resolveWorkflow(id, tweak, complexity, team)
+            const where = `${id}/${complexity}/${JSON.stringify(tweak)}/${team.length}`
+            for (const step of w.steps) {
+              texts.push(
+                [`${where} ${step.id} what`, step.what],
+                [`${where} ${step.id} handoff`, step.handoff],
+              )
+            }
+            const review = w.steps.find((s) => s.id === 'review')?.review
+            if (review) {
+              texts.push([`${where} review survival`, review.survival])
+              for (const line of flatten([...review.phases, ...review.between]))
+                texts.push([`${where} review phase`, line])
+            }
+          }
+    const hits = texts
+      .filter(([, text]) => agentNameIn(text) !== null)
+      .map(([where, text]) => `${where}: ${text}`)
+    expect(hits).toEqual([])
+    expect(texts.length).toBeGreaterThan(500)
+  })
+
+  it('finds the forbidden words it scans for, so the scan above cannot pass by matching nothing', () => {
+    for (const word of [
+      'builder',
+      'the reviewer',
+      'an env file',
+      'verify it',
+      'the hunts',
+      'refute',
+      'merge',
+      'runner',
+      'spec agent',
+      'intent agent',
+    ])
+      expect(agentNameIn(word), word).not.toBeNull()
+    for (const word of [
+      'the build step',
+      'the intent check',
+      'the base check',
+      '/feature-review',
+      'the ticket agent',
+      'the human',
+      'verification',
+    ])
+      expect(agentNameIn(word), word).toBeNull()
+  })
+})

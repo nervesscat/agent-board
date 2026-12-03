@@ -2899,15 +2899,15 @@
     "stats_other": "{{count}} steps · review rounds {{rounds}}",
     "light": {
       "label": "Light",
-      "description": "Build, gate, one reviewer, the intent check and the hand-off: no spec agent, no environment, no separate hunts."
+      "description": "Build, gate, one review pass, the intent check and the hand-off: no spec step, no setup, no separate passes."
     },
     "standard": {
       "label": "Standard",
-      "description": "The full cycle: spec, build, gate, review rounds with spec, environment, verify, two independent hunts, refute and a merge check, then the intent check, PR, CI, preview and hand-off."
+      "description": "The full cycle: spec, build, gate, then review rounds of setup, criteria check, two independent passes, a disproof and a base check; then the intent check, PR, CI, preview and hand-off."
     },
     "thorough": {
       "label": "Thorough",
-      "description": "Standard plus a dedicated test-writing pass, a third hunt with the security checklist, the intent check at the end of every review round, and one more review round at every level above low."
+      "description": "Standard plus a dedicated test-writing pass, a third pass with the security checklist, the intent check at the end of every review round, and one more review round at every level above low."
     },
     "maximum": {
       "label": "Maximum",
@@ -2991,7 +2991,7 @@
       "always": "Locked: the ticket cannot be handed off without it."
     },
     "survival": {
-      "light": "the reviewer reproduced no finding and the builder's evidence covers every acceptance criterion",
+      "light": "the review pass reproduced no finding and the build step's evidence covers every acceptance criterion",
       "standard": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution (UNVERIFIED only for a reason the escalation rules name that could not be got past)",
       "thoroughIntent": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution (UNVERIFIED only for a reason the escalation rules name that could not be got past), and the intent check at the end of the round matches",
       "maximum": "both reviews survive ({{standard}}) and the reconciliation leaves no finding open",

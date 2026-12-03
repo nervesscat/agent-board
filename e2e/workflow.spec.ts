@@ -121,9 +121,9 @@ test('the page offers the five presets with their descriptions, and picking one 
   const buttons = presets.getByRole('button')
   for (const [i, name] of ['Light', 'Standard', 'Thorough', 'Maximum', 'Content'].entries())
     await expect(buttons.nth(i)).toContainText(name)
-  await expect(buttons.nth(0)).toContainText('no spec agent, no environment, no separate hunts')
+  await expect(buttons.nth(0)).toContainText('no spec step, no setup, no separate passes')
   await expect(buttons.nth(1)).toContainText('The full cycle')
-  await expect(buttons.nth(2)).toContainText('third hunt with the security checklist')
+  await expect(buttons.nth(2)).toContainText('third pass with the security checklist')
   await expect(buttons.nth(3)).toContainText('second, independent spec')
   // Standard is the project's, and the graph shown.
   await expect(buttons.nth(1)).toContainText('Active')
@@ -494,7 +494,7 @@ test('clicking a node opens its settings in a panel beside the graph; another no
   await expect(side.getByRole('switch', { name: 'Run Build' })).toBeVisible()
   await expect(side.getByRole('button', { name: 'Move up' })).toBeVisible()
   await expect(side.getByRole('button', { name: 'Move down' })).toBeVisible()
-  await expect(side.locator('[data-what]')).toContainText('The builder writes the change')
+  await expect(side.locator('[data-what]')).toContainText('The build step writes the change')
   await expect(side.getByText('Auto follows the ticket')).toBeVisible()
 
   await node(page, 'preview').click()

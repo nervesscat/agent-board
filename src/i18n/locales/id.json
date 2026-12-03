@@ -2815,15 +2815,15 @@
     "stats_other": "{{count}} langkah · putaran tinjauan {{rounds}}",
     "light": {
       "label": "Ringan",
-      "description": "Build, pemeriksaan, satu peninjau, pemeriksaan maksud, dan serah terima: tanpa agen spec, tanpa environment, tanpa pencarian terpisah."
+      "description": "Build, pemeriksaan, satu pass tinjauan, pemeriksaan maksud, dan serah terima: tanpa langkah spec, tanpa persiapan runtime, tanpa pass terpisah."
     },
     "standard": {
       "label": "Standard",
-      "description": "Siklus penuh: spec, build, pemeriksaan, putaran tinjauan dengan spec, environment, verifikasi, dua pencarian independen, sanggahan, dan pemeriksaan merge, lalu pemeriksaan maksud, PR, CI, preview, dan serah terima."
+      "description": "Siklus penuh: spec, build, pemeriksaan, lalu putaran tinjauan dengan persiapan runtime, pemeriksaan kriteria, dua pass independen, sanggahan, dan pemeriksaan basis; kemudian pemeriksaan maksud, PR, CI, preview, dan serah terima."
     },
     "thorough": {
       "label": "Teliti",
-      "description": "Standard ditambah tahap khusus penulisan tes, pencarian ketiga dengan daftar periksa keamanan, pemeriksaan maksud di akhir setiap putaran tinjauan, dan satu putaran tinjauan lagi di setiap level di atas low."
+      "description": "Standard ditambah tahap khusus penulisan tes, pass ketiga dengan daftar periksa keamanan, pemeriksaan maksud di akhir setiap putaran tinjauan, dan satu putaran tinjauan lagi di setiap level di atas low."
     },
     "maximum": {
       "label": "Maksimum",
@@ -2906,7 +2906,7 @@
       "always": "Terkunci: tiket tidak bisa diserahkan tanpanya."
     },
     "survival": {
-      "light": "peninjau tidak mereproduksi temuan apa pun dan bukti builder mencakup setiap kriteria penerimaan",
+      "light": "pass tinjauan tidak mereproduksi temuan apa pun dan bukti langkah build mencakup setiap kriteria penerimaan",
       "standard": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi)",
       "thoroughIntent": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi), dan pemeriksaan maksud di akhir putaran sesuai",
       "maximum": "kedua tinjauan lolos ({{standard}}) dan rekonsiliasi tidak menyisakan temuan terbuka",

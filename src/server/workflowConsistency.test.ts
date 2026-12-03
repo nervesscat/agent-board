@@ -391,7 +391,7 @@ describe('the served workflow text for every preset, complexity and tweak', () =
     expect(flat(render(kept))).toContain('the intent check at the end of the round matches')
   })
 
-  it('has the intent hand-off of a ticket with no review go back to the builder and the gate, then the check again (C3)', () => {
+  it('has the intent hand-off of a ticket with no review go back to the build step and the gate, then the check again (C3)', () => {
     for (const preset of presetsWith('intent'))
       for (const complexity of ['low', 'mid'] as const) {
         const w = resolveWorkflow(
@@ -401,7 +401,7 @@ describe('the served workflow text for every preset, complexity and tweak', () =
         )
         const intent = w.steps.find((s) => s.id === 'intent')!
         expect(intent.handoff, `${preset}/${complexity}`).toContain(
-          'goes back to the builder and the gate, then the check again',
+          'goes back to the build step and the gate, then the check again',
         )
         expect(intent.handoff).not.toMatch(/review/)
       }
@@ -424,8 +424,8 @@ describe('the served workflow text for every preset, complexity and tweak', () =
       (st) => st.id === 'spec2',
     )!
     expect(second.what).toContain("writes the ticket's only spec from the ticket alone, to `01-spec.md`")
-    expect(second.what).toContain('with nothing to merge')
-    expect(second.handoff).toContain('Its spec is the one the builder gets')
+    expect(second.what).toContain('with nothing to combine')
+    expect(second.handoff).toContain('Its spec is the one the build step gets')
     for (const line of [second.what, second.handoff])
       expect(line).not.toMatch(/reconcile|merge the two|first/i)
     // With the Spec step on, the catalogue's own lines (two specs, reconciled) stand.

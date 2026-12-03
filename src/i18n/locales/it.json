@@ -2899,15 +2899,15 @@
     "stats_other": "{{count}} passaggi · round di revisione {{rounds}}",
     "light": {
       "label": "Leggero",
-      "description": "Implementazione, verifica, un revisore, il controllo dell'intento e la consegna: niente agente per la specifica, niente ambiente, niente ricerche di difetti separate."
+      "description": "Implementazione, controllo, un passaggio di revisione, il controllo dell'intento e la consegna: niente passo di specifica, niente preparazione dell'esecuzione, niente passaggi separati."
     },
     "standard": {
       "label": "Standard",
-      "description": "Il ciclo completo: specifica, implementazione, verifica, round di revisione con specifica, ambiente, verifica, due ricerche di difetti indipendenti, confutazione e controllo del merge, poi il controllo dell'intento, PR, CI, preview e consegna."
+      "description": "Il ciclo completo: specifica, implementazione, controllo, poi round di revisione con preparazione dell'esecuzione, controllo dei criteri, due passaggi indipendenti, confutazione e controllo di base; quindi il controllo dell'intento, PR, CI, preview e consegna."
     },
     "thorough": {
       "label": "Accurato",
-      "description": "Standard più una fase dedicata alla scrittura dei test, una terza ricerca di difetti con la checklist di sicurezza, il controllo dell'intento alla fine di ogni round di revisione e un round di revisione in più a ogni livello sopra bassa."
+      "description": "Standard più una fase dedicata alla scrittura dei test, un terzo passaggio con la checklist di sicurezza, il controllo dell'intento alla fine di ogni round di revisione e un round di revisione in più a ogni livello sopra basso."
     },
     "maximum": {
       "label": "Massimo",
@@ -2991,7 +2991,7 @@
       "always": "Bloccato: il ticket non può essere consegnato senza."
     },
     "survival": {
-      "light": "il revisore non ha riprodotto nessun problema e le prove di chi ha implementato coprono ogni criterio di accettazione",
+      "light": "il passaggio di revisione non ha riprodotto nessun problema e le prove della fase di implementazione coprono ogni criterio di accettazione",
       "standard": "il verdetto è SHIP, il controllo works è YES, il controllo base è NO e ogni criterio di accettazione è PASS per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare)",
       "thoroughIntent": "il verdetto è SHIP, il controllo works è YES, il controllo base è NO e ogni criterio di accettazione è PASS per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare), e il controllo dell'intento a fine round corrisponde",
       "maximum": "entrambe le revisioni sono superate ({{standard}}) e la riconciliazione non lascia aperto nessun problema",
