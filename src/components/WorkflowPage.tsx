@@ -32,6 +32,8 @@ import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { del, errorMessage, get, patch, post, put, type WorkflowOverview } from '#/lib/api'
 import type { Complexity } from '#/lib/constants'
+import { hasGitSide } from '#/lib/kinds'
+import { useProject } from '#/lib/project'
 import {
   addStep,
   addableSteps,
@@ -113,6 +115,9 @@ export function WorkflowPage({
     queryKey: key,
     queryFn: () => get<WorkflowOverview>(`/api/projects/${projectId}/workflow`),
   })
+  // Custom workflows are software-only (the server refuses them for any other project), so the button is shown for those.
+  const { data: project } = useProject(projectId)
+  const customs = hasGitSide(project?.kinds)
   // Saves wait for each other: the next is built from what the one before it saved, never from older data.
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   // The answer is the reason a save failed, or null once it was kept: an editor stays open on a refusal.
@@ -312,11 +317,13 @@ export function WorkflowPage({
         viewed={viewed}
         onView={onView}
         extra={
-          <NewWorkflowDialog
-            choices={data.presets.map((p) => ({ id: p.id, label: p.label }))}
-            from={viewed}
-            onCreate={create}
-          />
+          customs ? (
+            <NewWorkflowDialog
+              choices={data.presets.map((p) => ({ id: p.id, label: p.label }))}
+              from={viewed}
+              onCreate={create}
+            />
+          ) : undefined
         }
       />
 
