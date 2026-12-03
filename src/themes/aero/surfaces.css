@@ -1,0 +1,221 @@
+/*
+ * Aero: the backdrop, type, and glass by level.
+ *
+ * Frost (translucency, blur) is only for what floats above something else: the top bar, menus, dialogs.
+ * Panes and cards are translucent without blur: under them is only the sky, which is already smooth.
+ */
+
+/* The canvas: a solid sky colour for the overscroll areas, the sky itself fixed behind the page. */
+:root[data-theme='aero'] {
+  background-color: var(--aero-sky-mid);
+  font-family: var(--aero-font-body);
+}
+:root[data-theme='aero']::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 55% 42% at 88% -6%, var(--aero-sun), transparent 72%),
+    linear-gradient(112deg, transparent 18%, var(--aero-ribbon) 30%, transparent 43%),
+    linear-gradient(104deg, transparent 52%, var(--aero-ribbon) 66%, transparent 78%),
+    radial-gradient(ellipse 85% 34% at 24% 108%, var(--aero-ground), transparent 72%),
+    linear-gradient(180deg, var(--aero-sky-top) 0%, var(--aero-sky-mid) 52%, var(--aero-sky-low) 100%);
+}
+:root[data-theme='aero'] body {
+  background-color: transparent;
+}
+:root[data-theme='aero'] ::selection {
+  background-color: color-mix(in oklch, var(--aero-glow) 38%, transparent);
+}
+
+/* Type: the humanist face everywhere, the rounded one for headings, titles and column names. */
+:root[data-theme='aero'] .font-sans {
+  font-family: var(--aero-font-body);
+}
+:root[data-theme='aero']
+  :is(
+    h1,
+    h2,
+    [data-slot='dialog-title'],
+    [data-slot='alert-dialog-title'],
+    [data-slot='card-title'],
+    [data-slot='popover-title']
+  ) {
+  font-family: var(--aero-font-display);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--aero-deep);
+}
+:root[data-theme='aero'] :is(h1, h2):is(.text-xl, .text-2xl, .text-lg) {
+  letter-spacing: -0.005em;
+}
+
+/* The top bar: frosted, with a light rim under it. */
+:root[data-theme='aero'] body > header {
+  background: var(--aero-bar);
+  border-bottom-color: var(--aero-pane-rim);
+  box-shadow:
+    0 1px 0 color-mix(in oklch, var(--aero-shade) 12%, transparent),
+    0 10px 26px -14px color-mix(in oklch, var(--aero-shade) 45%, transparent);
+  backdrop-filter: blur(22px) saturate(1.5);
+}
+
+/* A page's own sticky strip (the ticket's title row): a glass bar hanging under the top bar, so what
+   scrolls beneath it blurs. It bleeds one gutter to each side. */
+:root[data-theme='aero'] main .sticky.bg-background {
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  padding-bottom: 0.75rem;
+  background: color-mix(in oklch, var(--aero-sky-mid) 58%, transparent);
+  border: 1px solid var(--aero-pane-rim);
+  border-top: 0;
+  border-radius: 0 0 1rem 1rem;
+  box-shadow: 0 12px 26px -18px color-mix(in oklch, var(--aero-shade) 60%, transparent);
+  backdrop-filter: blur(20px) saturate(1.4);
+}
+/* Its own breadcrumb line is laid out from its edges: keep it on the title's left edge. */
+:root[data-theme='aero'] main .sticky.bg-background > .absolute.inset-x-0 {
+  inset-inline: 1rem;
+}
+
+/* Panes: the board's columns and the app's cards, lying on the sky. */
+:root[data-theme='aero'] :is(div:has(> [data-column]), [data-slot='card']) {
+  background: var(--aero-pane);
+  border: 1px solid var(--aero-pane-rim);
+  border-radius: 1rem;
+  box-shadow: var(--aero-pane-hi);
+}
+:root[data-theme='aero'] [data-slot='card'] {
+  --tw-ring-color: transparent;
+}
+:root[data-theme='aero'] div:has(> [data-column]) {
+  padding: 0.625rem;
+}
+/* The app's plain bordered boxes and its settings groups become panes too, so text never sits on bare sky
+   where the app meant a panel. */
+:root[data-theme='aero']
+  main
+  :is(.rounded-md, .rounded-lg, .rounded-xl).border:not(
+    [class*='bg-'],
+    .border-dashed,
+    button,
+    a,
+    input,
+    textarea,
+    [data-slot]
+  ) {
+  background-color: var(--aero-pane);
+  border-color: var(--aero-pane-rim);
+  box-shadow: var(--aero-pane-hi);
+}
+:root[data-theme='aero'] main section:is(.scroll-mt-16, [aria-labelledby]) {
+  padding: 1rem 1.125rem;
+  background-color: var(--aero-pane);
+  border: 1px solid var(--aero-pane-rim);
+  border-radius: 1rem;
+  box-shadow: var(--aero-pane-hi);
+}
+/* Under 360px the settings groups go back to bare sections: the pane's padding would push their widest
+   rows off the screen. */
+@media (max-width: 359px) {
+  :root[data-theme='aero'] main section:is(.scroll-mt-16, [aria-labelledby]) {
+    padding: 0;
+    background-color: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+}
+/* A column's name: sentence case in the rounded face. */
+:root[data-theme='aero'] div:has(> [data-column]) > div:first-child {
+  font-family: var(--aero-font-display);
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--aero-deep);
+}
+
+/* Ticket cards: brighter glass lying on a pane, with a contact shadow. */
+:root[data-theme='aero'] [data-card] > .bg-card,
+:root[data-theme='aero'] [data-card] > a > .bg-card {
+  padding: 0.75rem;
+  border-color: var(--aero-pane-rim);
+  border-radius: 0.75rem;
+  box-shadow: var(--aero-card-shadow);
+  transition:
+    background-color 140ms var(--aero-out),
+    box-shadow 140ms var(--aero-out);
+}
+:root[data-theme='aero'] [data-card] > .bg-card:hover,
+:root[data-theme='aero'] [data-card] > a > .bg-card:hover {
+  background-color: var(--aero-card-hover);
+  border-color: var(--aero-pane-rim);
+}
+
+/* Floats: menus, pickers, toasts. Frosted, with a cast shadow in the sky's hue. */
+:root[data-theme='aero']
+  :is(
+    [data-slot='popover-content'],
+    [data-slot='select-content'],
+    [data-slot='combobox-content'],
+    .cn-toast
+  ) {
+  border: 1px solid var(--aero-pane-rim);
+  box-shadow: var(--aero-float-shadow);
+  backdrop-filter: blur(20px) saturate(1.6);
+  --tw-ring-color: transparent;
+}
+:root[data-theme='aero']
+  :is([data-slot='popover-content'], [data-slot='select-content'], [data-slot='combobox-content']) {
+  border-radius: 0.875rem;
+}
+
+/* Anything else drawn in the float colour is translucent too, so it frosts what is under it. */
+:root[data-theme='aero'] .bg-popover {
+  backdrop-filter: blur(20px) saturate(1.6);
+}
+
+/* Rendered markdown: its marks in the theme's ink rather than the plugin's greys. */
+:root[data-theme='aero'] .prose {
+  --tw-prose-bullets: color-mix(in oklch, var(--aero-ink-soft) 75%, transparent);
+  --tw-prose-counters: var(--aero-ink-soft);
+  --tw-prose-hr: var(--border);
+  --tw-prose-quote-borders: color-mix(in oklch, var(--aero-glow) 70%, transparent);
+  --tw-prose-th-borders: var(--input);
+  --tw-prose-td-borders: var(--border);
+  --tw-prose-invert-bullets: color-mix(in oklch, var(--aero-ink-soft) 75%, transparent);
+  --tw-prose-invert-counters: var(--aero-ink-soft);
+  --tw-prose-invert-hr: var(--border);
+  --tw-prose-invert-quote-borders: color-mix(in oklch, var(--aero-glow) 70%, transparent);
+  --tw-prose-invert-th-borders: var(--input);
+  --tw-prose-invert-td-borders: var(--border);
+}
+
+/* Windows: dialogs, over a fog of the sky's own colour. One the app draws edge to edge (a full-screen
+   window on a phone) keeps its square corners and has no rim. */
+:root[data-theme='aero'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
+  box-shadow: var(--aero-window-shadow);
+  backdrop-filter: blur(28px) saturate(1.6);
+  --tw-ring-color: transparent;
+}
+:root[data-theme='aero']
+  :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']):not(.rounded-none) {
+  border: 1px solid var(--aero-pane-rim);
+  border-radius: 1.25rem;
+}
+:root[data-theme='aero']
+  :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']):not(.rounded-none)
+  > :is([data-slot='dialog-footer'], [data-slot='alert-dialog-footer']) {
+  border-radius: 0 0 1.25rem 1.25rem;
+}
+:root[data-theme='aero'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
+  background-color: var(--aero-fog);
+  backdrop-filter: blur(6px);
+}
+
+/* Tooltips stay solid ink: small, brief, and they must read over anything. */
+:root[data-theme='aero'] [data-slot='tooltip-content'] {
+  border-radius: 0.625rem;
+  box-shadow: 0 6px 18px -8px color-mix(in oklch, var(--aero-shade) 70%, transparent);
+}

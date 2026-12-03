@@ -1,0 +1,89 @@
+/*
+ * Aero: motion.
+ *
+ * Things arrive on a soft spring and leave quickly without one. Motion answers an action (open, press,
+ * tick); the only unprompted one is a single sheen across the progress bars as a page arrives. With
+ * reduced motion, nothing in the theme animates.
+ */
+
+/* Arriving: menus and pickers. */
+:root[data-theme='aero']
+  :is(
+    [data-slot='popover-content'],
+    [data-slot='select-content'],
+    [data-slot='combobox-content']
+  )[data-open] {
+  --tw-enter-scale: 0.94;
+  animation-duration: 240ms;
+  animation-timing-function: var(--aero-spring);
+}
+/* Arriving: dialogs, a little further and slower, the fog settling first. */
+:root[data-theme='aero'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-open] {
+  --tw-enter-scale: 0.9;
+  animation-duration: 360ms;
+  animation-timing-function: var(--aero-spring);
+}
+:root[data-theme='aero'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay'])[data-open] {
+  animation-duration: 200ms;
+  animation-timing-function: ease-out;
+}
+/* Leaving: quick, no bounce. */
+:root[data-theme='aero']
+  :is(
+    [data-slot='popover-content'],
+    [data-slot='select-content'],
+    [data-slot='combobox-content'],
+    [data-slot='dialog-content'],
+    [data-slot='alert-dialog-content'],
+    [data-slot='dialog-overlay'],
+    [data-slot='alert-dialog-overlay']
+  )[data-closed] {
+  animation-duration: 120ms;
+  animation-timing-function: ease-in;
+}
+
+/* Success: a ring leaves a tick or a switch as it turns on, and only then. */
+:root[data-theme='aero'] :is([data-slot='checkbox'], [data-slot='switch'])[data-checked] {
+  transition:
+    box-shadow 450ms var(--aero-out),
+    background-color 140ms var(--aero-out);
+}
+:root[data-theme='aero'] :is([data-slot='checkbox'], [data-slot='switch'])[data-unchecked] {
+  transition: background-color 140ms var(--aero-out);
+}
+:root[data-theme='aero'] [data-slot='switch-thumb'] {
+  transition: translate 320ms var(--aero-spring);
+}
+
+/* The one unprompted moment: a sheen crosses each progress bar once. */
+@keyframes aero-sheen {
+  from {
+    background-position:
+      160% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      -60% 0,
+      0 0;
+  }
+}
+:root[data-theme='aero']
+  :is([data-slot='progress-indicator'], .h-1.overflow-hidden.rounded-full.bg-muted > .bg-primary) {
+  animation: aero-sheen 1100ms 350ms ease-in-out 1 both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme='aero'] *,
+  :root[data-theme='aero'] *::before,
+  :root[data-theme='aero'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+  :root[data-theme='aero'] [data-slot='button']:active:not(:disabled) {
+    scale: 1;
+  }
+}
