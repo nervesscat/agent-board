@@ -9,7 +9,16 @@ import {
   Type,
   Undo2,
 } from 'lucide-react'
-import { type PointerEvent, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type PointerEvent,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -97,6 +106,11 @@ const TOOLS: { tool: Tool; Icon: typeof Pencil }[] = [
 
 const DEFAULT_COLOR = '#e11d48'
 const DEFAULT_WIDTH = 4
+// The window keeps this much clear above and below it, and the picture's frame its padding and border.
+const FIT_MARGIN = 16
+const FRAME_CHROME = 18
+// The least the picture is shown at, however little room the window leaves it on a very short screen.
+const FIT_MIN = 120
 
 /** The rotate handle sits this far above the selection's box, and is this big, in css pixels. */
 const HANDLE_GAP = 26
@@ -369,6 +383,9 @@ export function AnnotateImage({
   }
   const [busy, setBusy] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  // The picture's frame and the room it has on screen (see the fit effect below).
+  const frameRef = useRef<HTMLDivElement>(null)
+  const [room, setRoom] = useState<number | null>(null)
   const origin = useRef<Point | null>(null)
   // The pointer whose press began the drawing, so no other pointer draws or commits its box.
   const originPointer = useRef<number | null>(null)
@@ -445,7 +462,7 @@ export function AnnotateImage({
         ? { picked: chrome.group, hovered: chrome.hovered, marquee: box || null, hover: tipHover }
         : null,
     )
-  }, [bitmap, shown, draft, tool, picked, hoveredMark, marquee, tipHover])
+  }, [bitmap, shown, draft, tool, picked, hoveredMark, marquee, tipHover, room])
 
   // Image pixels for a css pixel of the canvas as it is shown, and where a pointer is in the picture.
   const scale = (e: PointerEvent<HTMLCanvasElement>) => {
@@ -923,6 +940,27 @@ export function AnnotateImage({
           ? 'cursor-text'
           : 'cursor-crosshair'
 
+  // The room the picture has on screen. The window must fit the viewport, and on a phone the toolbar and the
+  // notes wrap to more lines, so the picture takes whatever the rest of the window leaves and scales down.
+  useLayoutEffect(() => {
+    const frame = frameRef.current
+    const dialog = frame?.closest<HTMLElement>('[data-slot="dialog-content"]')
+    if (!frame || !dialog) return
+    const fit = () => {
+      // offsetHeight, not the box: the dialog's zoom-in animation scales its box, not its layout.
+      const rest = dialog.offsetHeight - frame.offsetHeight
+      setRoom(Math.max(FIT_MIN, window.innerHeight - rest - 2 * FIT_MARGIN - FRAME_CHROME))
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(dialog)
+    window.addEventListener('resize', fit)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', fit)
+    }
+  }, [file, bitmap])
+
   // Nothing to annotate: the dialog leaves the page rather than sitting closed in it with a stale
   // picture, so a form's next step never finds it.
   if (!file) return null
@@ -1048,7 +1086,10 @@ export function AnnotateImage({
               className="h-8"
             />
           </div>
-          <div className="flex max-h-[60vh] items-center justify-center overflow-auto rounded-md border bg-muted/40 p-2">
+          <div
+            ref={frameRef}
+            className="flex items-center justify-center overflow-auto rounded-md border bg-muted/40 p-2"
+          >
             {bitmap ? (
               <canvas
                 ref={canvasRef}
@@ -1056,7 +1097,8 @@ export function AnnotateImage({
                 height={bitmap.height}
                 role="img"
                 aria-label={t('annotate.canvas')}
-                className={cn('max-h-[calc(60vh-1rem)] w-auto max-w-full touch-none border bg-white', cursor)}
+                style={{ maxHeight: room ?? undefined }}
+                className={cn('w-auto max-w-full touch-none border bg-white', cursor)}
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
