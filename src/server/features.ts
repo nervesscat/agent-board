@@ -21,7 +21,7 @@ import { isHumanName, lastHuman, listActors } from './actors'
 import { baseChain, gitCache, type GitCache, infoOf, reachOf } from './cleanup'
 import { NO_BRANCH } from './git'
 import { HttpError, notFound } from './http'
-import { assertFolderOfProject, ticketFolderOf } from './projectFolders'
+import { assertFolderOfProject, assertNoFolderInSoftware, ticketFolderOf } from './projectFolders'
 import { getProject } from './projects'
 import { actingAs, findAgent, listAgents, mentions } from './projectAgents'
 import {
@@ -638,8 +638,13 @@ export function createTicket(
 ) {
   input = newTicketPrimary(input)
   const { parent, repo, baseBranch } = placement(projectId, input)
-  // A lane takes its parent's folder when it names none, as it takes the parent's repo.
-  const folderId = input.folderId === undefined ? (parent?.folderId ?? null) : input.folderId
+  // A lane takes its parent's folder when it names none, as it takes the parent's repo. A software project's
+  // tickets have no folder, so an inherited one is not written there (a named one is refused below).
+  assertNoFolderInSoftware(projectId, input.folderId)
+  const folderId =
+    input.folderId === undefined && !hasGitSide(getProject(projectId).kinds)
+      ? (parent?.folderId ?? null)
+      : (input.folderId ?? null)
   // Checked before the ticket exists: a bad repo does not leave a ticket behind without them.
   if (input.repos)
     resolveTicketRepos(
@@ -867,6 +872,7 @@ export function updateTicket(
   }
   if (patch.repoId) resolveRepo(before.projectId, patch.repoId)
   assertFolderOfProject(before.projectId, patch.folderId)
+  assertNoFolderInSoftware(before.projectId, patch.folderId)
   if (patch.workflowPreset !== undefined) assertWorkflowId(before.projectId, patch.workflowPreset)
   if (patch.tags) patch = { ...patch, tags: cleanTags(patch.tags) }
   const stages = listStages(before.projectId)

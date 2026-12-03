@@ -338,6 +338,28 @@ describe('a project whose kind switches to software', () => {
     expect(features.getTicketFull(ticket.id).folder).toEqual({ id: row.id, name: 'Scores', path: row.path })
     expect(features.getTicketFull(ticket.id).folderId).toBe(row.id)
   })
+
+  it('refuses a folder on a ticket of it with 400, accepts null, and writes no folder for a lane that inherits one', () => {
+    const p = musicProject('switched-tickets')
+    const row = folders.createFolder(p.id, { name: 'Takes', path: p.dir('takes') }, HUMAN)
+    const named = features.createTicket(p.id, { title: 'take one', folderId: row.id }, HUMAN)
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ kinds: ['software'] })
+      .where(eq(dbm.schema.projects.id, p.id))
+      .run()
+    dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId: p.id, name: 'code', repoPath: p.dir('code') })
+      .run()
+    expectHttp(() => features.updateTicket(named.id, { folderId: row.id }, HUMAN), 400, /software kind/)
+    expectHttp(() => features.createTicket(p.id, { title: 'take two', folderId: row.id }, HUMAN), 400)
+    expect(features.getTicket(named.id).folderId).toBe(row.id)
+    features.updateTicket(named.id, { folderId: null }, HUMAN)
+    expect(features.getTicket(named.id).folderId).toBeNull()
+    const lane = features.createTicket(p.id, { title: 'take lane', parentId: named.id }, HUMAN)
+    expect(lane.folderId).toBeNull()
+  })
 })
 
 describe('a lane and its parent folder', () => {

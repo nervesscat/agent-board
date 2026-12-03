@@ -254,3 +254,13 @@ export function assertFolderOfProject(projectId: number, folderId: number | null
   if (!folder || folder.projectId !== projectId)
     throw new HttpError(400, `folder ${folderId} is not a folder of project ${projectId}`)
 }
+
+/**
+ * A project with a software kind shows no ticket folder, so a ticket of it names none: a non-null folder is a
+ * 400 (nothing is written). Null is accepted, and so is no folder at all.
+ */
+export function assertNoFolderInSoftware(projectId: number, folderId: number | null | undefined) {
+  if (folderId === null || folderId === undefined) return
+  if (hasGitSide(getProject(projectId).kinds))
+    throw new HttpError(400, `project ${projectId} has a software kind: its tickets have no folder`)
+}
