@@ -927,7 +927,7 @@ export async function changeTicket(
         )
       const changed = Object.keys(patch).length
         ? features.updateTicket(id, patch, actor, { ...opts, sendBackReason })
-        : features.getTicket(id)
+        : features.shownTicket(features.getTicket(id))
       return position !== undefined ? features.placeTicket(id, position, actor) : changed
     },
     { behavior: 'immediate' },

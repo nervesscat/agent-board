@@ -383,6 +383,41 @@ describe('a project whose kind switches to software', () => {
     expect(back.folder).toEqual({ id: row.id, name: 'Stems', path: row.path })
   })
 
+  it('answers every ticket write with no folder while its kind is software, and with it again after the switch back', () => {
+    const p = musicProject('switched-writes')
+    const row = folders.createFolder(p.id, { name: 'Mixes', path: p.dir('mixes') }, HUMAN)
+    const moving = features.createTicket(p.id, { title: 'bounce mix', folderId: row.id }, HUMAN)
+    const archived = features.createTicket(p.id, { title: 'old mix', folderId: row.id }, HUMAN)
+    const setKinds = (kinds: Array<'music' | 'software'>) =>
+      dbm.db.update(dbm.schema.projects).set({ kinds }).where(eq(dbm.schema.projects.id, p.id)).run()
+    const expectNoFolder = (t: { folderId: number | null; folder: unknown }) => {
+      expect(t.folderId).toBeNull()
+      expect(t.folder).toBeNull()
+    }
+    const expectFolder = (t: { folderId: number | null; folder: unknown }) => {
+      expect(t.folderId).toBe(row.id)
+      expect(t.folder).toEqual({ id: row.id, name: 'Mixes', path: row.path })
+    }
+    const writes = (expectShown: (t: { folderId: number | null; folder: unknown }) => void) => {
+      expectShown(features.updateTicket(moving.id, { title: 'bounce mix v2' }, HUMAN))
+      expectShown(features.updateTicket(moving.id, {}, HUMAN))
+      expectShown(features.placeTicket(moving.id, 1, HUMAN))
+      expectShown(features.claimTicket(moving.id, HUMAN, { agent: false }))
+      expectShown(features.restoreTicket(archived.id, HUMAN))
+      expectShown(features.archiveTicket(archived.id, HUMAN))
+    }
+    setKinds(['software'])
+    features.updateTicket(archived.id, { status: 'done' }, HUMAN)
+    expect(features.getTicketFull(moving.id).folderId).toBeNull()
+    expect(features.getTicketFull(moving.id).folder).toBeNull()
+    writes(expectNoFolder)
+    expect(features.getTicket(moving.id).folderId).toBe(row.id)
+    expect(features.getTicket(archived.id).folderId).toBe(row.id)
+    setKinds(['music'])
+    writes(expectFolder)
+    expect(features.getTicketFull(moving.id).folder).toEqual({ id: row.id, name: 'Mixes', path: row.path })
+  })
+
   it('refuses a folder on a ticket of it with 400, accepts null, and writes no folder for a lane that inherits one', () => {
     const p = musicProject('switched-tickets')
     const row = folders.createFolder(p.id, { name: 'Takes', path: p.dir('takes') }, HUMAN)
