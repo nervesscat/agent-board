@@ -423,9 +423,11 @@ export function getTicketFull(id: number, opts: { laneUpdates?: boolean } = {}) 
     .orderBy(asc(schema.attachments.createdAt), asc(schema.attachments.id))
     .all()
   const agent = reservedFor(ticket)
+  const folderShown = !hasGitSide(getProject(ticket.projectId).kinds)
   const humans = listActors().flatMap((a) => (a.kind === 'human' ? [a.name] : []))
   return {
     ...ticket,
+    folderId: folderShown ? ticket.folderId : null,
     reserved: self.reserved,
     // The ticket's summary at the top of the feed's main tab: the newest version, or until there is one,
     // the post that stands in for it. Null when there is neither.
@@ -441,8 +443,9 @@ export function getTicketFull(id: number, opts: { laneUpdates?: boolean } = {}) 
     pr: prForTicket(ticket),
     // The repos its work spans, the primary (its repoId, branch, baseBranch, prNumber) first.
     repos: ticketRepoList(ticket),
-    // The project folder the ticket's work is in, when it names one ({id, name, path}).
-    folder: ticketFolderOf(ticket.folderId),
+    // The project folder the ticket's work is in, when it names one ({id, name, path}). A project with a
+    // software kind has none to show: its folders stay in the database, and come back if its kind does.
+    folder: folderShown ? ticketFolderOf(ticket.folderId) : null,
     tasks,
     // managedPreview: the preview the board builds and runs from the workspace, if it ever ran one.
     workspaces: workspaces.map((w) => ({ ...w, managedPreview: managedPreview(w.id) })),
@@ -635,6 +638,8 @@ export function createTicket(
 ) {
   input = newTicketPrimary(input)
   const { parent, repo, baseBranch } = placement(projectId, input)
+  // A lane takes its parent's folder when it names none, as it takes the parent's repo.
+  const folderId = input.folderId === undefined ? (parent?.folderId ?? null) : input.folderId
   // Checked before the ticket exists: a bad repo does not leave a ticket behind without them.
   if (input.repos)
     resolveTicketRepos(
@@ -644,7 +649,7 @@ export function createTicket(
   if (parent?.prId) throw new HttpError(400, `ticket ${parent.id} is a PR's: it has no lanes`)
   // Likewise the workflow it names: a preset, or one of this project's own.
   assertWorkflowId(projectId, input.workflowPreset)
-  assertFolderOfProject(projectId, input.folderId)
+  assertFolderOfProject(projectId, folderId)
   // Checked before the ticket exists, so a bad file does not leave a ticket behind without its files.
   const attachmentIds = input.attachmentIds ?? []
   assertUnattached(attachmentIds)
@@ -669,7 +674,7 @@ export function createTicket(
           .values({
             projectId,
             repoId: repo?.id ?? null,
-            folderId: input.folderId ?? null,
+            folderId,
             parentId: parent?.id ?? null,
             title: input.title,
             body: input.body ?? '',

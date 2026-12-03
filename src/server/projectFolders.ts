@@ -5,7 +5,6 @@ import { and, asc, eq, max } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { logActivity } from './activity'
-import { folderKey } from './cleanup'
 import { HttpError, notFound } from './http'
 import { getProject } from './projects'
 import { hasGitSide } from '#/lib/kinds'
@@ -89,10 +88,18 @@ function nameProblem(projectId: number, name: string, exceptFolderId?: number): 
     : null
 }
 
-/** Why the project lists this folder already (`folderKey`: the same folder in any spelling); `exceptFolderId` is not counted. */
+/**
+ * The key two listed paths are compared by: the resolved path. On Windows the separators and the case are
+ * the file system's, so they are normalised; on POSIX a backslash is part of the name, not a separator.
+ */
+export function listKey(folderPath: string, platform: NodeJS.Platform = process.platform): string {
+  return platform === 'win32' ? path.win32.resolve(folderPath).toLowerCase() : path.posix.resolve(folderPath)
+}
+
+/** Why the project lists this folder already (`listKey`: the same path); `exceptFolderId` is not counted. */
 function listedProblem(projectId: number, folderPath: string, exceptFolderId?: number): HttpError | null {
-  const key = folderKey(folderPath)
-  const listed = listFolders(projectId).find((f) => f.id !== exceptFolderId && folderKey(f.path) === key)
+  const key = listKey(folderPath)
+  const listed = listFolders(projectId).find((f) => f.id !== exceptFolderId && listKey(f.path) === key)
   return listed
     ? new HttpError(400, `${folderPath} is already folder ${listed.id} ${listed.name} of this project`)
     : null
@@ -109,13 +116,20 @@ function nextPosition(projectId: number) {
 }
 
 /**
+ * A project with a software kind keeps its repos, not folders: its folders are not shown, so none is added,
+ * changed or removed. (Folders kept from before a switch to a software kind stay in the database.)
+ */
+function assertNoSoftwareKind(projectId: number) {
+  if (hasGitSide(getProject(projectId).kinds))
+    throw new HttpError(400, 'this project has a software kind: its work is in its repos, not in folders')
+}
+
+/**
  * Adds a folder to `projectId`: the name and path are cleaned and checked (the path is an existing folder,
  * given whole; the name and the folder are not listed in the project already). Logged under the actor's name.
  */
 export function createFolder(projectId: number, input: { name: string; path: string }, actor: string) {
-  // A project with a software kind keeps its repos, not folders: its folders are not shown, so none is added.
-  if (hasGitSide(getProject(projectId).kinds))
-    throw new HttpError(400, 'this project has a software kind: its work is in its repos, not in folders')
+  assertNoSoftwareKind(projectId)
   const name = cleanName(input.name)
   const folderPath = cleanPath(input.path)
   const problem =
@@ -147,6 +161,7 @@ export function updateFolder(
   input: { name?: string; path?: string },
   actor: string,
 ) {
+  assertNoSoftwareKind(projectId)
   const before = folderOfProject(projectId, folderId)
   if (input.name === undefined && input.path === undefined)
     throw new HttpError(400, 'give at least one of name and path')
@@ -184,6 +199,7 @@ export function updateFolder(
  * foreign key sets it to null). Another project's folder is 404. Logged under the actor's name.
  */
 export function deleteFolder(projectId: number, folderId: number, actor: string) {
+  assertNoSoftwareKind(projectId)
   const folder = folderOfProject(projectId, folderId)
   db.delete(schema.projectFolders).where(eq(schema.projectFolders.id, folderId)).run()
   logActivity({

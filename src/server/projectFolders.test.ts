@@ -131,6 +131,24 @@ describe('adding a folder to a project with no software kind', () => {
     )
   })
 
+  it('compares paths by their resolved form, where a backslash on POSIX is a name character, not a separator', () => {
+    expect(folders.listKey('/a/x\\y', 'linux')).not.toBe(folders.listKey('/a/x/y', 'linux'))
+    expect(folders.listKey('/a/x/y/', 'linux')).toBe(folders.listKey('/a/x/y', 'linux'))
+    expect(folders.listKey('C:\\Scores\\', 'win32')).toBe(folders.listKey('c:/scores', 'win32'))
+  })
+
+  it('lists a folder whose path holds a backslash as another folder of a POSIX machine', () => {
+    if (process.platform === 'win32') return
+    const p = musicProject('backslash')
+    const base = p.dir('base')
+    fs.mkdirSync(path.join(base, 'x', 'y'), { recursive: true })
+    fs.mkdirSync(path.join(base, 'x\\y'))
+    folders.createFolder(p.id, { name: 'Slash', path: path.join(base, 'x', 'y') }, HUMAN)
+    const back = folders.createFolder(p.id, { name: 'Back', path: path.join(base, 'x\\y') }, HUMAN)
+    expect(listed(p.id).map((f) => f.name)).toEqual(['Slash', 'Back'])
+    expect(listed(p.id)[1]!.id).toBe(back.id)
+  })
+
   it('refuses a folder the project lists already, after trailing-slash normalising, with 400', () => {
     const p = musicProject('dupe-path')
     const other = musicProject('dupe-path-other')
@@ -237,6 +255,50 @@ describe('a folder belongs to its project', () => {
     expectHttp(() => folders.deleteFolder(b.id, row.id, HUMAN), 404)
     expect(listed(a.id)).toEqual([expect.objectContaining({ id: row.id, name: 'A only' })])
     expect(listed(b.id)).toEqual([])
+  })
+})
+
+describe('a project whose kind switches to software', () => {
+  it('keeps its folders, refuses to change or remove them, and shows no ticket folder until its kind is back', () => {
+    const p = musicProject('switched')
+    const row = folders.createFolder(p.id, { name: 'Scores', path: p.dir('scores') }, HUMAN)
+    const ticket = features.createTicket(p.id, { title: 'engrave', folderId: row.id }, HUMAN)
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ kinds: ['software'] })
+      .where(eq(dbm.schema.projects.id, p.id))
+      .run()
+    expectHttp(() => folders.updateFolder(p.id, row.id, { name: 'Renamed' }, HUMAN), 400, /software kind/)
+    expectHttp(() => folders.deleteFolder(p.id, row.id, HUMAN), 400, /software kind/)
+    expect(listed(p.id)).toEqual([expect.objectContaining({ id: row.id, name: 'Scores' })])
+    expect(features.getTicketFull(ticket.id).folder).toBeNull()
+    expect(features.getTicketFull(ticket.id).folderId).toBeNull()
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ kinds: ['music'] })
+      .where(eq(dbm.schema.projects.id, p.id))
+      .run()
+    expect(features.getTicketFull(ticket.id).folder).toEqual({ id: row.id, name: 'Scores', path: row.path })
+    expect(features.getTicketFull(ticket.id).folderId).toBe(row.id)
+  })
+})
+
+describe('a lane and its parent folder', () => {
+  it("takes its parent's folder when it names none, and an explicit folderId wins", () => {
+    const p = musicProject('lanes')
+    const parentFolder = folders.createFolder(p.id, { name: 'Parent', path: p.dir('parent') }, HUMAN)
+    const otherFolder = folders.createFolder(p.id, { name: 'Other', path: p.dir('other') }, HUMAN)
+    const parent = features.createTicket(p.id, { title: 'album', folderId: parentFolder.id }, HUMAN)
+    const inherits = features.createTicket(p.id, { title: 'side', parentId: parent.id }, HUMAN)
+    expect(inherits.folderId).toBe(parentFolder.id)
+    const explicit = features.createTicket(
+      p.id,
+      { title: 'elsewhere', parentId: parent.id, folderId: otherFolder.id },
+      HUMAN,
+    )
+    expect(explicit.folderId).toBe(otherFolder.id)
+    const none = features.createTicket(p.id, { title: 'none', parentId: parent.id, folderId: null }, HUMAN)
+    expect(none.folderId).toBeNull()
   })
 })
 
