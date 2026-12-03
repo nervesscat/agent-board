@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { eq } from 'drizzle-orm'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-folders-'))
@@ -146,6 +146,26 @@ describe('adding a folder to a project with no software kind', () => {
     expect(folders.listKey('/a/x\\y', 'linux')).not.toBe(folders.listKey('/a/x/y', 'linux'))
     expect(folders.listKey('/a/x/y/', 'linux')).toBe(folders.listKey('/a/x/y', 'linux'))
     expect(folders.listKey('C:\\Scores\\', 'win32')).toBe(folders.listKey('c:/scores', 'win32'))
+  })
+
+  it('takes a Windows junction to a listed folder as that folder, by the resolved real path (win32 branch)', () => {
+    // No Windows machine here: the file system's answer for the junction is stood in for, and the win32
+    // comparison code under test runs unchanged.
+    const real = 'C:\\Scores'
+    const native = vi.spyOn(fs.realpathSync, 'native').mockImplementation((p) => {
+      if (String(p).toLowerCase() === 'c:\\links\\alias') return real
+      const err = new Error(`ENOENT: ${String(p)}`) as NodeJS.ErrnoException
+      err.code = 'ENOENT'
+      throw err
+    })
+    try {
+      expect(folders.listKey('C:\\links\\alias\\', 'win32')).toBe(folders.listKey(real, 'win32'))
+      expect(folders.listKey('C:\\links\\alias\\Sub', 'win32')).toBe(folders.listKey('C:\\Scores\\sub', 'win32'))
+      expect(folders.listKey('C:\\links\\alias\\Sub', 'win32')).toBe(folders.listKey('c:/scores/SUB', 'win32'))
+      expect(folders.listKey('C:\\Other', 'win32')).not.toBe(folders.listKey(real, 'win32'))
+    } finally {
+      native.mockRestore()
+    }
   })
 
   it('lists a folder whose path holds a backslash as another folder of a POSIX machine', () => {
