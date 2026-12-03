@@ -225,3 +225,26 @@ describe('the saved order of a mixed project', () => {
     expect(music((await call('GET', `/api/projects/${pid}/workflow`)).body).order).toEqual(order)
   })
 })
+
+describe('the custom workflows of a project with no software kind', () => {
+  it('offers none, and refuses a ticket naming one, once software is switched off', async () => {
+    const pid = await newProject(['software'])
+    const made = await call('POST', `/api/projects/${pid}/workflow/custom`, {
+      name: 'Our cycle',
+      from: 'standard',
+    })
+    expect(made.status).toBe(201)
+    const customId = made.body.created as string
+    expect((await presetIds(pid)).includes(customId)).toBe(true)
+
+    const switched = await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })
+    expect(switched.status).toBe(200)
+    expect((await presetIds(pid)).includes(customId)).toBe(false)
+    const refused = await call('POST', `/api/projects/${pid}/tickets`, {
+      title: 'c',
+      workflowPreset: customId,
+    })
+    expect(refused.status).toBe(400)
+    expect(refused.body.error).toContain('workflowPreset: one of music')
+  })
+})

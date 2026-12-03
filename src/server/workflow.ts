@@ -180,7 +180,8 @@ export const teamNames = (projectId: number): string[] => listAgents(projectId).
  */
 export function projectWorkflow(projectId: number) {
   const row = projectRow(projectId)
-  const customs = readCustomWorkflows(row.workflowCustom)
+  // A project's own workflows are software's: a project with no software kind offers none, even one kept from before.
+  const customs = hasGitSide(row.kinds) ? readCustomWorkflows(row.workflowCustom) : []
   // The presets the kinds offer, then the project's own workflows: what a ticket or the project may name.
   const valid: string[] = [...offeredPresets(row.kinds), ...customs.map((c) => c.id)]
   const principal = principalOf(row.kinds, row.principalKind)

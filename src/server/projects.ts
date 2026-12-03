@@ -66,7 +66,7 @@ function withPhases<
   const stored = p.workflowPreset
   const stands =
     (offeredPresets(p.kinds) as string[]).includes(stored) ||
-    readCustomWorkflows(p.workflowCustom).some((c) => c.id === stored)
+    (hasGitSide(p.kinds) && readCustomWorkflows(p.workflowCustom).some((c) => c.id === stored))
   return {
     ...p,
     workflowPreset: stands ? stored : KIND_PRESET[principalOf(p.kinds, p.principalKind)],
