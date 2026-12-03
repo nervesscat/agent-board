@@ -350,6 +350,7 @@ describe('a project whose kind switches to software', () => {
     expect(listed(p.id)).toEqual([expect.objectContaining({ id: row.id, name: 'Scores' })])
     expect(features.getTicketFull(ticket.id).folder).toBeNull()
     expect(features.getTicketFull(ticket.id).folderId).toBeNull()
+    expect(features.listTickets(p.id).find((t) => t.id === ticket.id)!.folderId).toBeNull()
     dbm.db
       .update(dbm.schema.projects)
       .set({ kinds: ['music'] })
@@ -357,6 +358,7 @@ describe('a project whose kind switches to software', () => {
       .run()
     expect(features.getTicketFull(ticket.id).folder).toEqual({ id: row.id, name: 'Scores', path: row.path })
     expect(features.getTicketFull(ticket.id).folderId).toBe(row.id)
+    expect(features.listTickets(p.id).find((t) => t.id === ticket.id)!.folderId).toBe(row.id)
   })
 
   it('refuses a folder on a ticket of it with 400, accepts null, and writes no folder for a lane that inherits one', () => {

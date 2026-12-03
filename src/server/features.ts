@@ -162,6 +162,8 @@ function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
   const nextBlocked = new Map(rows.map((t) => [t.id, nextTask(ownTasks.get(t.id) ?? [])?.blocked === true]))
   const blockedNext = (id: number): boolean =>
     workingLanes(id).some((lane) => blockedNext(lane.id)) || nextBlocked.get(id) === true
+  // A project with a software kind shows no folder on its tickets (getTicketFull's rule): its folders stay in the database.
+  const folderShown = !hasGitSide(getProject(projectId).kinds)
   return rows.map((t) => {
     const lanes: LaneCounts = { total: 0, byStage: {} }
     for (const lane of children.get(t.id) ?? []) {
@@ -173,6 +175,7 @@ function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
     const decisions = openDecisions.get(t.id) ?? 0
     return {
       ...t,
+      folderId: folderShown ? t.folderId : null,
       reserved,
       decisions,
       blockedTasks: blockedTasks(t.id),
