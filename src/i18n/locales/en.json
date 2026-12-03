@@ -449,6 +449,11 @@
       "accountant": "Accountant",
       "cybersecurity": "Cybersecurity",
       "life": "Life"
+    },
+    "principal": {
+      "legend": "Principal kind",
+      "hint": "The lead kind: the workflows it offers are the project's defaults, and the steps of its other kinds are added to them.",
+      "radio": "Lead"
     }
   },
   "lists": {
@@ -2917,7 +2922,43 @@
     },
     "custom": "Custom",
     "customOf": "Your own, copied from {{preset}}.",
-    "noReview": "no review"
+    "noReview": "no review",
+    "writing": {
+      "label": "Writing",
+      "description": "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec, review or git steps."
+    },
+    "music": {
+      "label": "Music",
+      "description": "The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off. No intent check."
+    },
+    "art": {
+      "label": "Art",
+      "description": "The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off. No intent check."
+    },
+    "video": {
+      "label": "Video",
+      "description": "The cut: a cut spec, a first cut built and checked, the human's words checked against it, the cut attached, human rounds, the summary and the hand-off."
+    },
+    "research": {
+      "label": "Research",
+      "description": "The findings: a brief, the research built and checked against its sources, the human's words checked against it, the report attached, human rounds, the summary and the hand-off."
+    },
+    "lawyer": {
+      "label": "Lawyer",
+      "description": "Documents marked not for sending: a brief with the decisions on the readings, the draft built and checked, the human's words checked against it, the lawyer signs off in the rounds, then the summary."
+    },
+    "accountant": {
+      "label": "Accountant",
+      "description": "The spreadsheets and the memo: a brief, the figures built and checked, the human's words checked against them, the human checks every figure in the rounds, then the summary."
+    },
+    "cybersecurity": {
+      "label": "Cybersecurity",
+      "description": "The report: a brief (a decision card if the scope is unclear), the assessment built and checked, the human's words checked against it, the report attached, rounds and the summary. Nothing is tested against a system without approval."
+    },
+    "life": {
+      "label": "Life",
+      "description": "A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary. No intent check."
+    }
   },
   "workflowReview": {
     "legend": "Review rounds per complexity",

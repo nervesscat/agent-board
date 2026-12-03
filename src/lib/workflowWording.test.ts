@@ -8,7 +8,7 @@ import { WORKFLOW_PRESETS } from './workflow'
 // The same names of the default Team agents the preset and step text may not use (see workflow.test.ts). The
 // locale files are scanned for their Latin spellings; a translation is read by a person, not matched here.
 const AGENT_NAMES =
-  /\b(builders?|reviewers?|environments?|env|verif(?:y|ies)|hunts?|refutes?|merges?|runners?)\b|spec agent|intent agent/i
+  /\b(builders?|makers?|reviewers?|environments?|env|verif(?:y|ies)|hunts?|refutes?|merges?|runners?)\b|spec agent|intent agent/i
 
 const LOCALES = path.join(import.meta.dirname, '..', 'i18n', 'locales')
 
@@ -19,6 +19,16 @@ const KEYS = [
   ['workflowPresets', 'thorough', 'description'],
   ['workflowPresets', 'maximum', 'description'],
   ['workflowPresets', 'content', 'description'],
+  ['workflowPresets', 'writing', 'description'],
+  ['workflowPresets', 'music', 'description'],
+  ['workflowPresets', 'art', 'description'],
+  ['workflowPresets', 'video', 'description'],
+  ['workflowPresets', 'research', 'description'],
+  ['workflowPresets', 'lawyer', 'description'],
+  ['workflowPresets', 'accountant', 'description'],
+  ['workflowPresets', 'cybersecurity', 'description'],
+  ['workflowPresets', 'life', 'description'],
+  ['kinds', 'principal', 'hint'],
   ['workflowView', 'survival', 'light'],
   ['complexity', 'levelHint', 'low'],
   // The page's Team agent select and chips: they name the pick or nothing, never a default agent.

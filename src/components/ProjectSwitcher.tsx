@@ -31,7 +31,7 @@ import { Input } from '#/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tip } from '#/components/ui/tooltip'
 import { del, errorMessage, patch, post, type Project, type ProjectRow } from '#/lib/api'
-import { type Kind, DEFAULT_KINDS } from '#/lib/kinds'
+import { type Kind, DEFAULT_KINDS, principalOf } from '#/lib/kinds'
 import { rememberCurrentProject, useProjects, useSelectedProject } from '#/lib/project'
 import { projectTabSearch, validateSettingsSearch } from '#/lib/settingsTabs'
 import { useHydrated } from '#/lib/useHydrated'
@@ -166,8 +166,10 @@ export function NewProject({
   const qc = useQueryClient()
   const [name, setName] = useState('')
   const [kinds, setKinds] = useState<Kind[]>([...DEFAULT_KINDS])
+  const [lead, setLead] = useState<Kind | null>(null)
   const create = useMutation({
-    mutationFn: () => post<Project>('/api/projects', { name, kinds }),
+    mutationFn: () =>
+      post<Project>('/api/projects', { name, kinds, principalKind: principalOf(kinds, lead) }),
     onSuccess: async (p) => {
       // The list holds the new project before anything navigates to it: a page that checks the address's
       // project against the list (Settings) would take it for a project that is gone.
@@ -175,6 +177,7 @@ export function NewProject({
       onOpenChange(false)
       setName('')
       setKinds([...DEFAULT_KINDS])
+      setLead(null)
       onCreated(p)
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -200,7 +203,12 @@ export function NewProject({
             required
             autoFocus
           />
-          <KindPicker value={kinds} onChange={setKinds} />
+          <KindPicker
+            value={kinds}
+            onChange={setKinds}
+            principal={principalOf(kinds, lead)}
+            onPrincipalChange={setLead}
+          />
           <DialogFooter>
             <Button type="submit" disabled={create.isPending}>
               {t('projectSwitcher.create')}

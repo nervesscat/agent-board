@@ -404,6 +404,7 @@ api.post('/api/projects', async ({ request, actor }) => {
       name: z.string().min(1).max(100),
       instructions: Instructions.optional(),
       kinds: ProjectKinds.optional(),
+      principalKind: z.enum(KINDS).optional(),
     }),
   )
   // Instructions it starts with are a change of them: the human's or an orchestrator's (as the PUT below).
@@ -448,6 +449,7 @@ api.patch('/api/projects/:id', async ({ request, params, actor }) => {
       layout: projects.LayoutBody.optional(),
       workStage: z.string().min(1).max(100).nullable().optional(),
       kinds: ProjectKinds.optional(),
+      principalKind: z.enum(KINDS).optional(),
       resumeCommand: z
         .string()
         .max(RESUME_COMMAND_MAX)
@@ -461,7 +463,7 @@ api.patch('/api/projects/:id', async ({ request, params, actor }) => {
   if ((body.resumeCommand !== undefined || body.resumeTimeoutMinutes !== undefined) && isAgent(request))
     throw new HttpError(403, "only the human sets the project's resume command")
   // What the project is for decides which of the board is in use: the human's to choose.
-  if (body.kinds !== undefined && isAgent(request))
+  if ((body.kinds !== undefined || body.principalKind !== undefined) && isAgent(request))
     throw new HttpError(403, 'only the human sets what the project is for')
   if (body.stallMinutes !== undefined && isAgent(request))
     throw new HttpError(403, 'only the human sets when a ticket reads as stalled')
