@@ -2124,15 +2124,6 @@
     "addedByBoard": "बोर्डने जोडले",
     "cannotBeDoneUnsure": "हे commit कोणाचे आहेत ते बोर्डला खात्रीने सांगता येत नाही, म्हणून त्याने कोणतीही गरज जोडली नाही. #{{need}} ची branch तिच्या base मध्ये merge होईपर्यंत #{{id}} पूर्ण होऊ शकत नाही."
   },
-  "verdict": {
-    "approve": "मंजूर करा",
-    "disapprove": "नामंजूर करा",
-    "approved": "मंजूर",
-    "disapproved": "नामंजूर",
-    "disapproveTip": "नामंजूर: हा lane रद्द होतो",
-    "approvedBy": "{{who}} ने {{when}} मंजूर केले. परत घेण्यासाठी क्लिक करा.",
-    "disapprovedBy": "{{who}} ने {{when}} नामंजूर केले. परत घेण्यासाठी क्लिक करा (पुन्हा उघडतो)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} पुष्टी · {{plausible}} संभाव्य · {{unverified}} पडताळणी नाही",
@@ -2561,9 +2552,6 @@
   "ticketPage": {
     "archivedToast": "संग्रहित: बोर्डवरून गेला, संग्रहितमध्ये",
     "restoredToast": "बोर्डवर परत आणला",
-    "disapprovedToast": "#{{id}} नामंजूर आणि रद्द केला",
-    "undo": "पूर्ववत केल्यास नामंजुरी मागे घेतली जाते आणि तो {{stage}} मध्ये परत जातो.",
-    "undoAction": "पूर्ववत करा",
     "summary": "सारांश",
     "updated": "{{when}} अपडेट",
     "archivedBy": "{{name}} ने {{when}} संग्रहित केला",

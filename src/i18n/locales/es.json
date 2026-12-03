@@ -2124,15 +2124,6 @@
     "addedByBoard": "Añadida por el tablero",
     "cannotBeDoneUnsure": "El tablero no puede saber con certeza de quién son estos commits, así que no añadió ninguna dependencia. #{{id}} no puede darse por hecho hasta que el branch de #{{need}} se fusione en su base."
   },
-  "verdict": {
-    "approve": "Aprobar",
-    "disapprove": "Desaprobar",
-    "approved": "Aprobado",
-    "disapproved": "Desaprobado",
-    "disapproveTip": "Desaprobar: cancela este lane",
-    "approvedBy": "Aprobado por {{who}} {{when}}. Haz clic para deshacerlo.",
-    "disapprovedBy": "Desaprobado por {{who}} {{when}}. Haz clic para deshacerlo (lo reabre)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} confirmados · {{plausible}} plausibles · {{unverified}} sin verificar",
@@ -2563,9 +2554,6 @@
   "ticketPage": {
     "archivedToast": "Archivado: fuera del tablero, en Archivados",
     "restoredToast": "Restaurado en el tablero",
-    "disapprovedToast": "#{{id}} desaprobado y cancelado",
-    "undo": "Deshacer retira la desaprobación y lo devuelve a {{stage}}.",
-    "undoAction": "Deshacer",
     "summary": "Resumen",
     "updated": "actualizado {{when}}",
     "archivedBy": "Archivado por {{name}} {{when}}",

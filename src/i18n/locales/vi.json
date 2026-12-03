@@ -2061,15 +2061,6 @@
     "addedByBoard": "Board tự thêm",
     "cannotBeDoneUnsure": "Board không chắc các commit này là của ai, nên không thêm yêu cầu nào. #{{id}} chưa thể xong cho đến khi branch của #{{need}} được merge vào branch gốc."
   },
-  "verdict": {
-    "approve": "Duyệt",
-    "disapprove": "Không duyệt",
-    "approved": "Đã duyệt",
-    "disapproved": "Không duyệt",
-    "disapproveTip": "Không duyệt: hủy lane này",
-    "approvedBy": "Được {{who}} duyệt {{when}}. Bấm để thu hồi.",
-    "disapprovedBy": "Bị {{who}} không duyệt {{when}}. Bấm để thu hồi (mở lại nó)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} đã xác nhận · {{plausible}} có khả năng · {{unverified}} chưa kiểm chứng",
@@ -2488,9 +2479,6 @@
   "ticketPage": {
     "archivedToast": "Đã lưu trữ: rời board, nằm trong Đã lưu trữ",
     "restoredToast": "Đã khôi phục về board",
-    "disapprovedToast": "#{{id}} bị không duyệt và đã hủy",
-    "undo": "Hoàn tác sẽ thu hồi việc không duyệt và đưa nó về {{stage}}.",
-    "undoAction": "Hoàn tác",
     "summary": "Tóm tắt",
     "updated": "cập nhật {{when}}",
     "archivedBy": "Được {{name}} lưu trữ {{when}}",

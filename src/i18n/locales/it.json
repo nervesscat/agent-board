@@ -2124,15 +2124,6 @@
     "addedByBoard": "Aggiunta dalla bacheca",
     "cannotBeDoneUnsure": "La bacheca non sa dire con certezza di chi siano questi commit, quindi non ha aggiunto alcuna dipendenza. #{{id}} non può essere fatto finché il branch di #{{need}} non è integrato nella sua base."
   },
-  "verdict": {
-    "approve": "Approva",
-    "disapprove": "Disapprova",
-    "approved": "Approvato",
-    "disapproved": "Disapprovato",
-    "disapproveTip": "Disapprova: annulla questa lane",
-    "approvedBy": "Approvato da {{who}} {{when}}. Clicca per ritirare.",
-    "disapprovedBy": "Disapprovato da {{who}} {{when}}. Clicca per ritirare (la riapre)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} confermati · {{plausible}} plausibili · {{unverified}} non verificati",
@@ -2561,9 +2552,6 @@
   "ticketPage": {
     "archivedToast": "Archiviato: fuori dalla bacheca, in Archiviati",
     "restoredToast": "Ripristinato sulla bacheca",
-    "disapprovedToast": "#{{id}} disapprovato e annullato",
-    "undo": "Annulla ritira la disapprovazione e lo riporta in {{stage}}.",
-    "undoAction": "Annulla",
     "summary": "Riepilogo",
     "updated": "aggiornato {{when}}",
     "archivedBy": "Archiviato da {{name}} {{when}}",

@@ -2061,15 +2061,6 @@
     "addedByBoard": "ボードが追加",
     "cannotBeDoneUnsure": "これらのコミットが誰のものか、ボードは確実には判断できないため、依存は追加しませんでした。#{{id}} は、#{{need}} のブランチがベースにマージされるまで完了にできません。"
   },
-  "verdict": {
-    "approve": "承認",
-    "disapprove": "却下",
-    "approved": "承認済み",
-    "disapproved": "却下済み",
-    "disapproveTip": "却下: このレーンを中止します",
-    "approvedBy": "{{who}} が{{when}}に承認しました。クリックで取り消します。",
-    "disapprovedBy": "{{who}} が{{when}}に却下しました。クリックで取り消します(再開されます)。"
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "確定 {{confirmed}} · 可能性あり {{plausible}} · 未検証 {{unverified}}",
@@ -2488,9 +2479,6 @@
   "ticketPage": {
     "archivedToast": "アーカイブしました。ボードから外れ、アーカイブ済みに移りました",
     "restoredToast": "ボードに戻しました",
-    "disapprovedToast": "#{{id}} を却下して中止しました",
-    "undo": "元に戻すと、却下を取り消して {{stage}} に戻します。",
-    "undoAction": "元に戻す",
     "summary": "サマリー",
     "updated": "{{when}}に更新",
     "archivedBy": "{{name}} が{{when}}にアーカイブ",

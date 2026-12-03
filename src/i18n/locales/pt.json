@@ -2124,15 +2124,6 @@
     "addedByBoard": "Adicionada pelo quadro",
     "cannotBeDoneUnsure": "O quadro não sabe ao certo de quem são esses commits, então não adicionou nenhuma dependência. #{{id}} não pode ser concluído até o branch de #{{need}} ser mesclado na base."
   },
-  "verdict": {
-    "approve": "Aprovar",
-    "disapprove": "Reprovar",
-    "approved": "Aprovado",
-    "disapproved": "Reprovado",
-    "disapproveTip": "Reprovar: cancela esta lane",
-    "approvedBy": "Aprovado por {{who}} {{when}}. Clique para desfazer.",
-    "disapprovedBy": "Reprovado por {{who}} {{when}}. Clique para desfazer (reabre)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} confirmados · {{plausible}} plausíveis · {{unverified}} não verificados",
@@ -2561,9 +2552,6 @@
   "ticketPage": {
     "archivedToast": "Arquivado: fora do quadro, em Arquivados",
     "restoredToast": "Restaurado no quadro",
-    "disapprovedToast": "#{{id}} reprovado e cancelado",
-    "undo": "Desfazer cancela a reprovação e o devolve a {{stage}}.",
-    "undoAction": "Desfazer",
     "summary": "Resumo",
     "updated": "atualizado {{when}}",
     "archivedBy": "Arquivado por {{name}} {{when}}",
