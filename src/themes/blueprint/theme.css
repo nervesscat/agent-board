@@ -7,8 +7,9 @@
  *  - One ink. Structure is linework on the sheet colour; there are no shadows.
  *  - Lineweight says what a thing is: a floating layer (dialog, popover, menu) has the heavy
  *    full-strength outline, a panel the regular line, a division inside a panel a dashed one.
- *  - A panel's outline overshoots its corners, like ruled construction lines, and is inked once when
- *    the panel appears (the pen pass). Its content never moves or fades.
+ *  - A panel's outline overshoots its corners, like ruled construction lines. When the sheet is
+ *    fresh its panels are inked once (the pen pass); a floating layer is inked each time it opens.
+ *    Content never moves: layers fade, lines draw, nothing slides or zooms.
  *  - The second colour is the user's: `--user-primary` (any CSS colour) is fitted to the sheet below
  *    and becomes `--primary`. Without one the sheet stays one ink.
  *
@@ -16,25 +17,75 @@
  * utilities; what must stay overridable by a utility class is in @layer base at the end.
  */
 
-/* Lettering: Routed Gothic, drawn from Leroy lettering templates. One weight. SIL OFL 1.1 (fonts/routed-gothic-OFL.txt). */
+/*
+ * The family names carry the theme's name, so no other theme's files can answer for them.
+ *
+ * Lettering: Routed Gothic, drawn from Leroy lettering templates. One weight, Latin only: the range
+ * below is what the file covers, everything else falls to the text face. The file is the original
+ * font in a WOFF2 container, nothing else changed. SIL OFL 1.1 (fonts/routed-gothic-OFL.txt).
+ */
 @font-face {
-  font-family: 'Routed Gothic';
+  font-family: 'Blueprint Routed Gothic';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('./fonts/routed-gothic.ttf') format('truetype');
+  src: url('./fonts/routed-gothic.woff2') format('woff2');
+  unicode-range:
+    U+0020-007E, U+00A0-017E, U+01A0-01A1, U+01AF-01B0, U+01CD-0233, U+0237, U+02D8-02DC, U+0300-030C, U+0327,
+    U+2000-2044, U+2057, U+2070-208E, U+2104, U+2150-215E, U+2190-2195, U+2212, U+2300, U+27F5-27F7;
+}
+
+/* Code: Overpass Mono, variable weight, from the highway-sign lettering. SIL OFL 1.1 (fonts/overpass-mono-OFL.txt). */
+@font-face {
+  font-family: 'Blueprint Overpass Mono';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('./fonts/overpass-mono-cyrillic-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
 }
 @font-face {
-  font-family: 'Routed Gothic Narrow';
+  font-family: 'Blueprint Overpass Mono';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 300 700;
   font-display: swap;
-  src: url('./fonts/routed-gothic-narrow.ttf') format('truetype');
+  src: url('./fonts/overpass-mono-cyrillic-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Blueprint Overpass Mono';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('./fonts/overpass-mono-vietnamese-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304,
+    U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Blueprint Overpass Mono';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('./fonts/overpass-mono-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Blueprint Overpass Mono';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('./fonts/overpass-mono-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 /* Text: Sofia Sans Semi Condensed, variable weight. SIL OFL 1.1 (fonts/sofia-sans-semi-condensed-OFL.txt). */
 @font-face {
-  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-family: 'Blueprint Sofia Sans Semi Condensed';
   font-style: normal;
   font-weight: 1 1000;
   font-display: swap;
@@ -42,7 +93,7 @@
   unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
 }
 @font-face {
-  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-family: 'Blueprint Sofia Sans Semi Condensed';
   font-style: normal;
   font-weight: 1 1000;
   font-display: swap;
@@ -50,7 +101,7 @@
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 @font-face {
-  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-family: 'Blueprint Sofia Sans Semi Condensed';
   font-style: normal;
   font-weight: 1 1000;
   font-display: swap;
@@ -58,7 +109,7 @@
   unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
 }
 @font-face {
-  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-family: 'Blueprint Sofia Sans Semi Condensed';
   font-style: normal;
   font-weight: 1 1000;
   font-display: swap;
@@ -68,7 +119,7 @@
     U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-family: 'Blueprint Sofia Sans Semi Condensed';
   font-style: normal;
   font-weight: 1 1000;
   font-display: swap;
@@ -78,7 +129,7 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-family: 'Blueprint Sofia Sans Semi Condensed';
   font-style: italic;
   font-weight: 1 1000;
   font-display: swap;
@@ -86,7 +137,7 @@
   unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
 }
 @font-face {
-  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-family: 'Blueprint Sofia Sans Semi Condensed';
   font-style: italic;
   font-weight: 1 1000;
   font-display: swap;
@@ -94,7 +145,7 @@
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 @font-face {
-  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-family: 'Blueprint Sofia Sans Semi Condensed';
   font-style: italic;
   font-weight: 1 1000;
   font-display: swap;
@@ -102,7 +153,7 @@
   unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
 }
 @font-face {
-  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-family: 'Blueprint Sofia Sans Semi Condensed';
   font-style: italic;
   font-weight: 1 1000;
   font-display: swap;
@@ -112,7 +163,7 @@
     U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-family: 'Blueprint Sofia Sans Semi Condensed';
   font-style: italic;
   font-weight: 1 1000;
   font-display: swap;
@@ -127,6 +178,13 @@
   syntax: '<color>';
   inherits: false;
   initial-value: transparent;
+}
+/* 1 while the sheet is fresh (just loaded, or the theme just switched on), 0 after: the panels of a
+   page are inked in that moment only, not again on every visit to a page. */
+@property --bp-fresh {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
 }
 
 /*
@@ -146,11 +204,20 @@
   /* The same ticks with the panel's own line, for a panel whose line is a border. */
   --bp-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' fill='%23234993'%3E%3Cpath fill-opacity='.3' d='M0 5h13v1H0zM0 7h13v1H0zM5 0h1v13H5zM7 0h1v13H7z'/%3E%3Cpath fill-opacity='.2' d='M0 5h5v1H0zM5 0h1v5H5zM8 5h5v1H8zM7 0h1v5H7zM0 7h5v1H0zM5 8h1v5H5zM8 7h5v1H8zM7 8h1v5H7z'/%3E%3C/svg%3E");
   --bp-font-text:
-    'Sofia Sans Semi Condensed Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans',
+    'Blueprint Sofia Sans Semi Condensed', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans',
     'Noto Sans Devanagari', 'Nirmala UI', 'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil',
     'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif;
-  --bp-font-lettering: 'Routed Gothic', var(--bp-font-text);
-  --bp-font-lettering-narrow: 'Routed Gothic Narrow', var(--bp-font-text);
+  --bp-font-lettering: 'Blueprint Routed Gothic', var(--bp-font-text);
+  --font-mono:
+    'Blueprint Overpass Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
+  /* Motion: a pen moves along a rule at an even speed, so things here run linear or on the pen's
+     short ease, and they are short. */
+  --bp-ease-pen: cubic-bezier(0.3, 0, 0.2, 1);
+  --bp-t-hover: 80ms;
+  --bp-t-in: 120ms;
+  --bp-t-out: 90ms;
+  --bp-t-pen: 420ms;
 
   --background: oklch(0.972 0.007 248);
   --foreground: oklch(0.27 0.095 263);
@@ -190,7 +257,7 @@
   --scrollbar-thumb-hover: color-mix(in oklch, var(--bp-line-strong) 60%, transparent);
 
   /* Hover answers at once: colour and line only. */
-  --default-transition-duration: 80ms;
+  --default-transition-duration: var(--bp-t-hover);
   --default-transition-timing-function: linear;
 
   font-family: var(--bp-font-text);
@@ -291,12 +358,12 @@
 /* The same Han character differs by language: the language's own fonts first, as the app does. */
 :root[data-theme='blueprint']:lang(ja) {
   --bp-font-text:
-    'Sofia Sans Semi Condensed Variable', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP',
+    'Blueprint Sofia Sans Semi Condensed', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP',
     'Noto Sans JP', ui-sans-serif, system-ui, sans-serif;
 }
 :root[data-theme='blueprint']:lang(ko) {
   --bp-font-text:
-    'Sofia Sans Semi Condensed Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR',
+    'Blueprint Sofia Sans Semi Condensed', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR',
     'Noto Sans KR', ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -319,8 +386,10 @@
 :root[data-theme='blueprint'] body > header {
   border-bottom-color: var(--bp-line-strong);
 }
+/* Both colours, so a switch of theme or scheme repaints what is selected. */
 :root[data-theme='blueprint'] ::selection {
-  background-color: color-mix(in oklch, var(--primary) 32%, transparent);
+  background-color: color-mix(in oklch, var(--primary) 32%, var(--background));
+  color: var(--foreground);
 }
 :root[data-theme='blueprint'] .font-sans {
   font-family: var(--bp-font-text);
@@ -344,6 +413,26 @@
 }
 :root[data-theme='blueprint'] .font-brand {
   letter-spacing: 0.05em;
+}
+
+/* Icons are linework too: a 1.5 stroke instead of the heaviest line on the sheet. The tick of a
+   checkbox is a mark, not an icon, and keeps its weight. */
+:root[data-theme='blueprint'] svg.lucide {
+  stroke-width: 1.5;
+}
+:root[data-theme='blueprint'] [data-slot='checkbox-indicator'] svg.lucide {
+  stroke-width: 2;
+}
+
+/* The small fixed radius of chips, tags and inline code is the controls' 2px fillet; a code block is
+   a panel: square, with the regular line. */
+:root[data-theme='blueprint'] .rounded,
+:root[data-theme='blueprint'] .prose :where(code):not(:where(pre *)) {
+  border-radius: var(--radius);
+}
+:root[data-theme='blueprint'] .prose :where(pre) {
+  border: 1px solid var(--bp-line);
+  border-radius: 0;
 }
 
 /* Rendered markdown and the editor take the sheet's ink. */
@@ -413,9 +502,19 @@
 :root[data-theme='blueprint'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
   --tw-ring-shadow: 0 0 0 2px var(--bp-line-strong);
 }
-:root[data-theme='blueprint'] [data-sonner-toast] {
+:root[data-theme='blueprint'] [data-sonner-toaster] {
+  font-family: inherit;
+}
+:root[data-theme='blueprint'] [data-sonner-toast][data-styled='true'] {
   border-color: var(--bp-line-strong);
+  border-radius: 0;
   box-shadow: none;
+  font-size: 0.8125rem;
+}
+:root[data-theme='blueprint'] [data-sonner-toast] [data-title] {
+  font-family: var(--bp-font-lettering);
+  font-weight: 400;
+  letter-spacing: 0.02em;
 }
 
 /* What sits behind a dialog is cross-hatched, the drafting sign for cut away; no blur. */
@@ -493,6 +592,11 @@
   border-radius: 0;
   background-color: transparent;
 }
+/* On the cyanotype the destructive colour is a light ink, so what is written on a fill of it is the
+   sheet's dark, not white. */
+:root[data-theme='blueprint'].dark .bg-destructive.text-white {
+  color: var(--primary-foreground);
+}
 /* Faded text keeps the full muted ink: a faded muted grey does not hold 4.5:1 on either sheet. */
 :root[data-theme='blueprint'] .text-foreground\/60:not(:hover, [data-active], [aria-selected='true']),
 :root[data-theme='blueprint']
@@ -510,6 +614,33 @@
 /* A progress bar is a ruled bar, not a pill. */
 :root[data-theme='blueprint'] :is([data-slot='progress-track'], .h-1.rounded-full, .h-1\.5.rounded-full) {
   border-radius: 0;
+}
+
+/* The switch is drafted: a ruled slot with a square slide in it. Off, the slide is the muted ink; on,
+   slot and slide take the primary colour. */
+:root[data-theme='blueprint'] [data-slot='switch'] {
+  border-color: var(--input);
+  border-radius: var(--radius);
+  background-color: var(--card);
+}
+:root[data-theme='blueprint'] [data-slot='switch'][data-checked] {
+  border-color: var(--primary);
+  background-color: color-mix(in oklab, var(--primary) 22%, var(--card));
+}
+:root[data-theme='blueprint'] [data-slot='switch-thumb'] {
+  padding: 2px;
+  border-radius: 0;
+  background-color: var(--muted-foreground);
+  background-clip: content-box;
+}
+:root[data-theme='blueprint'] [data-slot='switch-thumb'][data-checked] {
+  background-color: var(--primary);
+}
+
+/* Pressed, a button's outline is ruled a second time inside it; it does not move. */
+:root[data-theme='blueprint'] [data-slot='button']:active:not(:disabled, [aria-disabled='true']) {
+  box-shadow: inset 0 0 0 1px currentColor;
+  translate: 0 0;
 }
 
 /* The tick of a checkbox is drawn, short stroke first. */
@@ -552,11 +683,60 @@
 :root[data-theme='blueprint'] [data-card] > a:hover {
   border-color: var(--bp-line-strong);
 }
+/* A card being moved is left behind as a hidden-line outline: dashed, hatched, its content faint. The
+   column it would land in is marked off the same way in the primary colour, and the place it would
+   take is a ruled line. */
+:root[data-theme='blueprint'] [data-card] > a.opacity-40 {
+  border-style: dashed;
+  border-color: var(--bp-line-strong);
+  background-image: linear-gradient(
+    135deg,
+    var(--bp-line-faint) 0 9%,
+    transparent 9% 50%,
+    var(--bp-line-faint) 50% 59%,
+    transparent 59%
+  );
+  background-position: 0 0;
+  background-size: 8px 8px;
+  background-repeat: repeat;
+  opacity: 1;
+  animation: none;
+}
+:root[data-theme='blueprint'] [data-card] > a.opacity-40 > * {
+  opacity: 0.4;
+}
+:root[data-theme='blueprint'] div:has(> [data-column])[class*='ring-2'] {
+  --tw-ring-shadow: 0 0 #0000;
+  --bp-drop: color-mix(in oklab, var(--primary) 16%, transparent);
+  background-color: transparent;
+  background-image: linear-gradient(
+    135deg,
+    var(--bp-drop) 0 9%,
+    transparent 9% 50%,
+    var(--bp-drop) 50% 59%,
+    transparent 59%
+  );
+  background-size: 8px 8px;
+  outline: 1px dashed var(--primary);
+  outline-offset: 0;
+}
+:root[data-theme='blueprint'] [data-drop-indicator] {
+  border-radius: 0;
+}
 
 /*
- * Motion. The pen pass: when a panel appears, a full-strength stroke runs once round its outline
- * (top, right, bottom, left) and settles into the resting line. Only the stroke moves. Dialogs and
- * popovers fade in without the zoom and get the same pass. All of it only where motion is welcome.
+ * Motion. Everything that moves in the app moves the sheet's way: a line is drawn, a layer fades in
+ * place, a fill travels at an even speed. Nothing zooms, slides in or pulses softly.
+ *
+ *  - The pen pass: a full-strength stroke runs once round an outline (top, right, bottom, left) and
+ *    settles into the resting line. A page's panels get it while the sheet is fresh; a dialog, a
+ *    popover and a notice get it each time they open.
+ *  - Floating layers, their hatch and tooltips fade in and out, linear, where they stand.
+ *  - Waiting is hatching: a placeholder is a hatched block whose hatch travels, a loading bar is a
+ *    stroke ruled across its track, a spinner turns in steps like a plotter head.
+ *  - The thing a link landed on is marked: outlined in the primary colour, held, then let go.
+ *
+ * What things look like at rest comes first; what moves is under the motion query after it.
  */
 @keyframes bp-pen {
   0% {
@@ -605,6 +785,69 @@
       1px 100%;
   }
 }
+/* The mark on what a link landed on: drawn in the first sixth, held, then faded with its tint. */
+@keyframes bp-mark {
+  0% {
+    --bp-ink: var(--primary);
+    background-color: var(--revealed);
+    background-size:
+      0 2px,
+      2px 0,
+      0 2px,
+      2px 0;
+  }
+  4% {
+    background-size:
+      100% 2px,
+      2px 0,
+      0 2px,
+      2px 0;
+  }
+  8% {
+    background-size:
+      100% 2px,
+      2px 100%,
+      0 2px,
+      2px 0;
+  }
+  12% {
+    background-size:
+      100% 2px,
+      2px 100%,
+      100% 2px,
+      2px 0;
+  }
+  16% {
+    background-size:
+      100% 2px,
+      2px 100%,
+      100% 2px,
+      2px 100%;
+  }
+  76% {
+    --bp-ink: var(--primary);
+    background-color: var(--revealed);
+    background-size:
+      100% 2px,
+      2px 100%,
+      100% 2px,
+      2px 100%;
+  }
+  100% {
+    --bp-ink: transparent;
+    background-size:
+      100% 2px,
+      2px 100%,
+      100% 2px,
+      2px 100%;
+  }
+}
+@keyframes bp-fresh {
+  from,
+  to {
+    --bp-fresh: 1;
+  }
+}
 @keyframes bp-fade-in {
   from {
     opacity: 0;
@@ -620,15 +863,137 @@
     stroke-dashoffset: -24;
   }
 }
+@keyframes bp-hatch-run {
+  to {
+    background-position: 8px 0;
+  }
+}
+@keyframes bp-rule {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 300% 0;
+  }
+}
+@keyframes bp-blink {
+  50% {
+    opacity: 0.4;
+  }
+}
+@keyframes bp-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* At rest. A placeholder is a hatched block; a loading bar is a square stroke. */
+:root[data-theme='blueprint'] [data-slot='skeleton'] {
+  background-color: var(--muted);
+  background-image: linear-gradient(
+    135deg,
+    var(--bp-line) 0 9%,
+    transparent 9% 50%,
+    var(--bp-line) 50% 59%,
+    transparent 59%
+  );
+  background-size: 8px 8px;
+}
+:root[data-theme='blueprint'] [class*='animate-pulse'][class*='bg-primary'] {
+  border-radius: 0;
+}
+/* The four strokes of the mark (bp-mark), none until it draws; the default's soft halo is dropped. */
+:root[data-theme='blueprint'] [data-revealed] {
+  background-image:
+    linear-gradient(var(--bp-ink) 0 0), linear-gradient(var(--bp-ink) 0 0),
+    linear-gradient(var(--bp-ink) 0 0), linear-gradient(var(--bp-ink) 0 0);
+  background-repeat: no-repeat;
+  background-position:
+    left top,
+    right top,
+    right bottom,
+    left bottom;
+  background-size:
+    100% 2px,
+    2px 100%,
+    100% 2px,
+    2px 100%;
+  background-origin: border-box;
+  box-shadow: none;
+}
+
+/* Changes of state: short and even. A progress bar is ruled to its new length, an accordion opens
+   at an even speed, the switch's slide runs on the pen's ease, the trash can's lid is lifted
+   straight off, as in an exploded view, instead of swung. */
+:root[data-theme='blueprint'] [data-slot='progress-indicator'] {
+  transition: all 240ms linear;
+}
+:root[data-theme='blueprint'] [data-slot='accordion-content'] {
+  transition-duration: 140ms;
+  transition-timing-function: linear;
+}
+:root[data-theme='blueprint'] [data-slot='accordion-trigger-icon'] {
+  transition: transform 140ms linear;
+}
+:root[data-theme='blueprint'] [data-slot='switch'] {
+  transition:
+    background-color var(--bp-t-hover) linear,
+    border-color var(--bp-t-hover) linear;
+}
+:root[data-theme='blueprint'] [data-slot='switch-thumb'] {
+  transition:
+    transform var(--bp-t-in) var(--bp-ease-pen),
+    background-color var(--bp-t-hover) linear;
+}
+:root[data-theme='blueprint'] .trash-icon {
+  transition: color var(--bp-t-hover) linear;
+}
+:root[data-theme='blueprint'] .trash-icon .trash-icon-lid {
+  transition: transform var(--bp-t-in) var(--bp-ease-pen);
+}
+
+/* A notice is laid on the sheet where it stands: it fades in and out without sliding, and the ones
+   under it close up at an even speed. */
+:root[data-theme='blueprint'] [data-sonner-toast] {
+  transition:
+    opacity var(--bp-t-in) linear,
+    transform var(--bp-t-in) linear,
+    height var(--bp-t-in) linear;
+}
+:root[data-theme='blueprint'] [data-sonner-toast][data-mounted='false'] {
+  --y: translateY(0);
+}
+:root[data-theme='blueprint']
+  [data-sonner-toast][data-removed='true'][data-front='true'][data-swipe-out='false'] {
+  --y: translateY(0);
+  transition: opacity var(--bp-t-out) linear;
+}
+:root[data-theme='blueprint']
+  [data-sonner-toast][data-removed='true'][data-front='false'][data-swipe-out='false'][data-expanded='false'] {
+  transition:
+    opacity var(--bp-t-out) linear,
+    transform var(--bp-t-out) linear;
+}
+:root[data-theme='blueprint'] [data-sonner-toast][data-swipe-out='true'] {
+  animation-duration: var(--bp-t-in);
+  animation-timing-function: linear;
+}
 
 @media (prefers-reduced-motion: no-preference) {
+  /* The sheet is fresh for five seconds after it loads or the theme comes on. */
+  :root[data-theme='blueprint'] {
+    animation: bp-fresh 5s linear;
+  }
+
+  /* The four strokes of the pen pass, none until it draws. */
   :root[data-theme='blueprint']
     :is(
       [data-slot='card'],
       [data-card] > a,
       [data-slot='dialog-content'],
       [data-slot='alert-dialog-content'],
-      [data-slot='popover-content']
+      [data-slot='popover-content'],
+      [data-sonner-toast][data-mounted='true']
     ) {
     background-image:
       linear-gradient(var(--bp-ink) 0 0), linear-gradient(var(--bp-ink) 0 0),
@@ -645,24 +1010,35 @@
       100% 1px,
       1px 100%;
     background-origin: border-box;
-    animation: bp-pen 420ms cubic-bezier(0.3, 0, 0.2, 1) both;
   }
-  /* The cards of a column are inked one after the other. */
-  :root[data-theme='blueprint'] [data-card]:nth-child(2) > a {
-    animation-delay: 40ms;
+  /* A page's panels are inked while the sheet is fresh, the cards of a column one after the other.
+     After that a panel that appears (another page, a card moved to another column) is simply there.
+     The query reads the sheet's freshness off the panel's parent; an animated variable may not be
+     used inside an animation's own values, so the rule is switched instead. A browser without style
+     queries shows the panels without the pass. */
+  @container style(--bp-fresh: 1) {
+    :root[data-theme='blueprint'] :is([data-slot='card'], [data-card] > a) {
+      animation: bp-pen var(--bp-t-pen) var(--bp-ease-pen) both;
+    }
+    :root[data-theme='blueprint'] [data-card]:nth-child(2) > a {
+      animation-delay: 40ms;
+    }
+    :root[data-theme='blueprint'] [data-card]:nth-child(3) > a {
+      animation-delay: 80ms;
+    }
+    :root[data-theme='blueprint'] [data-card]:nth-child(4) > a {
+      animation-delay: 120ms;
+    }
+    :root[data-theme='blueprint'] [data-card]:nth-child(5) > a {
+      animation-delay: 160ms;
+    }
+    :root[data-theme='blueprint'] [data-card]:nth-child(n + 6) > a {
+      animation-delay: 200ms;
+    }
   }
-  :root[data-theme='blueprint'] [data-card]:nth-child(3) > a {
-    animation-delay: 80ms;
-  }
-  :root[data-theme='blueprint'] [data-card]:nth-child(4) > a {
-    animation-delay: 120ms;
-  }
-  :root[data-theme='blueprint'] [data-card]:nth-child(5) > a {
-    animation-delay: 160ms;
-  }
-  :root[data-theme='blueprint'] [data-card]:nth-child(n + 6) > a {
-    animation-delay: 200ms;
-  }
+
+  /* Floating layers: a fade where they stand, and the pen pass for the ones with an outline of their
+     own. Their hatch and the tooltips fade with them. */
   :root[data-theme='blueprint']
     :is(
       [data-slot='dialog-content'],
@@ -670,8 +1046,20 @@
       [data-slot='popover-content']
     )[data-open] {
     animation:
-      bp-fade-in 120ms linear both,
-      bp-pen 420ms cubic-bezier(0.3, 0, 0.2, 1) both;
+      bp-fade-in var(--bp-t-in) linear both,
+      bp-pen var(--bp-t-pen) var(--bp-ease-pen) both;
+  }
+  :root[data-theme='blueprint']
+    :is(
+      [data-slot='select-content'],
+      [data-slot='combobox-content'],
+      [data-slot='dialog-overlay'],
+      [data-slot='alert-dialog-overlay']
+    )[data-open] {
+    animation: bp-fade-in var(--bp-t-in) linear both;
+  }
+  :root[data-theme='blueprint'] [data-slot='tooltip-content']:is([data-open], [data-state='delayed-open']) {
+    animation: bp-fade-in var(--bp-t-hover) linear both;
   }
   :root[data-theme='blueprint']
     :is(
@@ -679,21 +1067,53 @@
       [data-slot='alert-dialog-content'],
       [data-slot='popover-content'],
       [data-slot='select-content'],
-      [data-slot='combobox-content']
+      [data-slot='combobox-content'],
+      [data-slot='tooltip-content'],
+      [data-slot='dialog-overlay'],
+      [data-slot='alert-dialog-overlay']
     )[data-closed] {
-    animation: bp-fade-out 90ms linear both;
+    animation: bp-fade-out var(--bp-t-out) linear both;
   }
-  :root[data-theme='blueprint'] :is([data-slot='select-content'], [data-slot='combobox-content'])[data-open] {
-    animation: bp-fade-in 120ms linear both;
+  :root[data-theme='blueprint'] [data-sonner-toast][data-mounted='true'] {
+    animation: bp-pen var(--bp-t-pen) var(--bp-ease-pen) both;
   }
+
   :root[data-theme='blueprint'] [data-slot='checkbox-indicator'] svg path {
     animation: bp-check 180ms ease-out both;
   }
+  :root[data-theme='blueprint'] [data-revealed] {
+    animation: bp-mark 2.5s linear both;
+  }
+
+  /* Waiting. Something at work blinks evenly; a placeholder's hatch travels; a loading bar is ruled
+     across its track; a spinner turns in eight steps. */
+  :root[data-theme='blueprint'] [class*='animate-pulse'] {
+    animation: bp-blink 1.6s linear infinite;
+  }
+  :root[data-theme='blueprint'] [data-slot='skeleton'] {
+    animation: bp-hatch-run 0.9s linear infinite;
+  }
+  :root[data-theme='blueprint'] [class*='animate-pulse'][class*='bg-primary'] {
+    animation: bp-rule 1.1s linear infinite;
+  }
+  :root[data-theme='blueprint'] [class*='animate-spin'] {
+    animation: bp-turn 1s steps(8, end) infinite;
+  }
+
+  :root[data-theme='blueprint'] button:hover:not(:disabled) .trash-icon .trash-icon-lid,
+  :root[data-theme='blueprint'] button:focus-visible .trash-icon .trash-icon-lid {
+    transform: translate(0, -3px);
+  }
 }
 
-/* Without motion nothing draws, fades or eases: every final state is shown at once. */
+/*
+ * Without motion nothing draws, fades, travels or turns: every final state is shown at once. A
+ * placeholder keeps its still hatch, a spinner stands still, and what a link landed on keeps its
+ * outline and tint for as long as it is marked. The fade at the ends of a sideways scroller is left
+ * alone: it follows the scroll position, it is not motion.
+ */
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme='blueprint'] *,
+  :root[data-theme='blueprint'] *:not(.scroll-rail),
   :root[data-theme='blueprint'] *::before,
   :root[data-theme='blueprint'] *::after {
     animation-duration: 0.01ms !important;
@@ -702,6 +1122,10 @@
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
+  }
+  :root[data-theme='blueprint'] [data-revealed] {
+    --bp-ink: var(--primary);
+    animation: none;
   }
 }
 
