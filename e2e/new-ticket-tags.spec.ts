@@ -595,3 +595,34 @@ for (const width of [375, 1280]) {
     ).toBe(true)
   })
 }
+
+test('a suggested tag clicked in the Tags field adds the chip and empties the typed text', async ({
+  page,
+  project,
+}) => {
+  await page.goto(`/projects/${project.id}/features`)
+  const { dialog, input, chips } = await openDialog(page)
+  await input.pressSequentially('Bug')
+  await dialog.getByRole('button', { name: 'Add tag Bug' }).click()
+  await expect(chips).toHaveText(['Bug'])
+  await expect(input).toHaveValue('')
+  await expect(input).toBeFocused()
+})
+
+test('Tab from the typed text to a suggested tag, then Enter, adds only the chip', async ({
+  page,
+  project,
+}) => {
+  await page.goto(`/projects/${project.id}/features`)
+  const { dialog, input, chips } = await openDialog(page)
+  await input.pressSequentially('Bug')
+  await page.keyboard.press('Tab')
+  // Leaving the text for the chip does not make a tag of it: the chip takes it.
+  await expect(dialog.getByRole('button', { name: 'Add tag Bug' })).toBeFocused()
+  await expect(chips).toHaveCount(0)
+  await expect(input).toHaveValue('Bug')
+  await page.keyboard.press('Enter')
+  await expect(chips).toHaveText(['Bug'])
+  await expect(input).toHaveValue('')
+  await expect(input).toBeFocused()
+})
