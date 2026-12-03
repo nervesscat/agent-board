@@ -12,7 +12,7 @@ const AGENT_NAMES =
 
 const LOCALES = path.join(import.meta.dirname, '..', 'i18n', 'locales')
 
-/** The six strings the Workflow page shows for a preset and its survival line, by key path. */
+/** The strings the Workflow page shows for a preset, its survival line, its Team agent select and its chips, by key path. */
 const KEYS = [
   ['workflowPresets', 'light', 'description'],
   ['workflowPresets', 'standard', 'description'],
@@ -21,6 +21,12 @@ const KEYS = [
   ['workflowPresets', 'content', 'description'],
   ['workflowView', 'survival', 'light'],
   ['complexity', 'levelHint', 'low'],
+  // The page's Team agent select and chips: they name the pick or nothing, never a default agent.
+  ['workflowPanel', 'team', 'default'],
+  ['workflowPanel', 'team', 'runsAs'],
+  ['workflowPanel', 'team', 'runsAsDefault'],
+  ['workflowChips', 'agentTip', 'picked'],
+  ['workflowChips', 'missingTip'],
 ] as const
 
 const valueAt = (locale: Record<string, unknown>, keys: readonly string[]) =>

@@ -2790,12 +2790,10 @@
   "workflowChips": {
     "selfTip": "L’agent du ticket s’en charge lui-même",
     "agentTip": {
-      "picked": "L’agent de l’Équipe choisi pour cette étape. Ses instructions sont écrites sur la page Équipe. Le rôle ({{agent}}) nomme ses spans et ses rapports d’exécution.",
-      "role": "L’agent de l’Équipe nommé comme son rôle ({{agent}}). Ses instructions sont écrites sur la page Équipe. Le rôle ({{agent}}) nomme ses spans et ses rapports d’exécution.",
-      "default": "Aucun agent de l’Équipe ne s’appelle {{agent}} : l’étape s’exécute avec le rôle intégré {{agent}}. Ses instructions sont écrites sur la page Équipe. Le rôle ({{agent}}) nomme ses spans et ses rapports d’exécution."
+      "picked": "L'agent de l'équipe choisi pour elle. Ses instructions sont écrites sur la page Équipe."
     },
     "agentMissing": "agent absent",
-    "missingTip": "{{picked}} avait été choisi pour cette étape, mais l’Équipe n’a plus d’agent de ce nom : elle s’exécute comme {{name}} jusqu’au retour de l’agent ou jusqu’à ce qu’un autre soit choisi.",
+    "missingTip": "{{picked}} avait été choisi pour cette étape, mais l'équipe n'a plus d'agent de ce nom : l'étape utilise l'agent par défaut jusqu'au retour de cet agent ou au choix d'un autre.",
     "locked": "Verrouillée",
     "lockedAboveLow": "Verrouillée au-dessus de faible",
     "skippedOnLow": "Ignorée en faible",
@@ -2840,11 +2838,11 @@
     "result": "Résultat",
     "team": {
       "title": "Agent de l’Équipe",
-      "default": "Par défaut ({{name}})",
+      "default": "Par défaut",
       "notInTeam": "{{name}} (pas dans l’Équipe)",
-      "missing": "{{picked}} avait été choisi pour cette étape, mais l’Équipe n’a plus d’agent de ce nom. Elle s’exécute comme {{name}} jusqu’au retour de l’agent ou jusqu’à ce qu’un autre soit choisi. Choisissez Par défaut pour effacer le choix.",
-      "runsAs": "S’exécute comme {{name}}. Ses instructions sont écrites sur la page Équipe ; le rôle ({{role}}) nomme ses spans et ses rapports d’exécution.",
-      "runsAsDefault": "S’exécute comme {{name}} (l’agent intégré : l’Équipe n’en a aucun de ce nom). Ses instructions sont écrites sur la page Équipe ; le rôle ({{role}}) nomme ses spans et ses rapports d’exécution."
+      "missing": "{{picked}} avait été choisi pour cette étape, mais l'équipe n'a plus d'agent de ce nom. L'étape utilise l'agent par défaut jusqu'au retour de cet agent ou au choix d'un autre. Choisissez Par défaut pour effacer le choix.",
+      "runsAs": "S'exécute avec l'agent de l'équipe choisi pour elle. Ses instructions sont écrites sur la page Équipe.",
+      "runsAsDefault": "S'exécute avec l'agent par défaut. Ses instructions sont écrites sur la page Équipe."
     },
     "placeInOrder": "Place dans l’ordre",
     "moveUp": "Monter",

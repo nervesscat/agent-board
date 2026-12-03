@@ -2953,12 +2953,10 @@
   "workflowChips": {
     "selfTip": "Agent zgłoszenia robi to sam",
     "agentTip": {
-      "picked": "Agent z Zespołu wybrany do tego kroku. Jego instrukcje są na stronie Zespół. Rola ({{agent}}) nazywa jego spany i raporty uruchomień.",
-      "role": "Agent z Zespołu nazwany jak jego rola ({{agent}}). Jego instrukcje są na stronie Zespół. Rola ({{agent}}) nazywa jego spany i raporty uruchomień.",
-      "default": "Żaden agent z Zespołu nie nazywa się {{agent}}: działa jako wbudowana rola {{agent}}. Jego instrukcje są na stronie Zespół. Rola ({{agent}}) nazywa jego spany i raporty uruchomień."
+      "picked": "Agent zespołu wybrany dla niego. Jego instrukcje są zapisane na stronie Zespół."
     },
     "agentMissing": "brak agenta",
-    "missingTip": "Wybrano {{picked}}, ale w Zespole nie ma teraz agenta o tej nazwie: działa jako {{name}}, dopóki agent nie wróci albo nie zostanie wybrany inny.",
+    "missingTip": "Dla tego kroku wybrano {{picked}}, ale zespół nie ma już agenta o tej nazwie: krok działa z domyślnym agentem, dopóki ten agent nie wróci albo nie zostanie wybrany inny.",
     "locked": "Zablokowane",
     "lockedAboveLow": "Zablokowane powyżej niskiej",
     "skippedOnLow": "Pomijane przy niskiej",
@@ -3003,11 +3001,11 @@
     "result": "Wynik",
     "team": {
       "title": "Agent z Zespołu",
-      "default": "Domyślny ({{name}})",
+      "default": "Domyślny",
       "notInTeam": "{{name}} (nie ma w Zespole)",
-      "missing": "Wybrano {{picked}}, ale w Zespole nie ma teraz agenta o tej nazwie. Działa jako {{name}}, dopóki agent nie wróci albo nie zostanie wybrany inny. Wybierz Domyślny, aby wyczyścić wybór.",
-      "runsAs": "Działa jako {{name}}. Jego instrukcje są na stronie Zespół; rola ({{role}}) nazywa jego spany i raporty uruchomień.",
-      "runsAsDefault": "Działa jako {{name}} (wbudowany agent: w Zespole nie ma agenta o tej nazwie). Jego instrukcje są na stronie Zespół; rola ({{role}}) nazywa jego spany i raporty uruchomień."
+      "missing": "Dla tego kroku wybrano {{picked}}, ale zespół nie ma już agenta o tej nazwie. Krok działa z domyślnym agentem, dopóki ten agent nie wróci albo nie zostanie wybrany inny. Wybierz Domyślny, aby usunąć wybór.",
+      "runsAs": "Działa z agentem zespołu wybranym dla niego. Jego instrukcje są zapisane na stronie Zespół.",
+      "runsAsDefault": "Działa z domyślnym agentem. Jego instrukcje są zapisane na stronie Zespół."
     },
     "placeInOrder": "Miejsce w kolejności",
     "moveUp": "Przesuń wyżej",

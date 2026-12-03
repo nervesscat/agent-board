@@ -2707,12 +2707,10 @@
   "workflowChips": {
     "selfTip": "Agent của ticket tự làm bước này",
     "agentTip": {
-      "picked": "Agent của Nhóm được chọn cho bước này. Hướng dẫn của nó viết ở trang Nhóm. Vai trò ({{agent}}) đặt tên cho span và báo cáo lượt chạy của nó.",
-      "role": "Agent của Nhóm có tên như vai trò của nó ({{agent}}). Hướng dẫn của nó viết ở trang Nhóm. Vai trò ({{agent}}) đặt tên cho span và báo cáo lượt chạy của nó.",
-      "default": "Không có agent nào của Nhóm tên {{agent}}: nó chạy như vai trò {{agent}} có sẵn. Hướng dẫn của nó viết ở trang Nhóm. Vai trò ({{agent}}) đặt tên cho span và báo cáo lượt chạy của nó."
+      "picked": "Agent của nhóm được chọn cho bước này. Hướng dẫn của agent được viết ở trang Nhóm."
     },
     "agentMissing": "thiếu agent",
-    "missingTip": "{{picked}} được chọn cho bước này nhưng Nhóm hiện không có agent tên đó: nó chạy như {{name}} cho đến khi agent quay lại hoặc có agent khác được chọn.",
+    "missingTip": "Bước này được chọn {{picked}}, nhưng nhóm hiện không còn agent tên đó: bước chạy bằng agent mặc định cho đến khi agent đó quay lại hoặc chọn agent khác.",
     "locked": "Cố định",
     "lockedAboveLow": "Cố định từ mức vừa",
     "skippedOnLow": "Bỏ qua ở mức thấp",
@@ -2757,11 +2755,11 @@
     "result": "Kết quả",
     "team": {
       "title": "Agent của Nhóm",
-      "default": "Mặc định ({{name}})",
+      "default": "Mặc định",
       "notInTeam": "{{name}} (không có trong Nhóm)",
-      "missing": "{{picked}} được chọn cho bước này, nhưng Nhóm hiện không có agent tên đó. Nó chạy như {{name}} cho đến khi agent quay lại hoặc có agent khác được chọn. Chọn Mặc định để bỏ lựa chọn.",
-      "runsAs": "Chạy như {{name}}. Hướng dẫn của nó viết ở trang Nhóm; vai trò ({{role}}) đặt tên cho span và báo cáo lượt chạy của nó.",
-      "runsAsDefault": "Chạy như {{name}} (agent có sẵn: Nhóm không có agent tên đó). Hướng dẫn của nó viết ở trang Nhóm; vai trò ({{role}}) đặt tên cho span và báo cáo lượt chạy của nó."
+      "missing": "Bước này được chọn {{picked}}, nhưng nhóm hiện không còn agent tên đó. Bước chạy bằng agent mặc định cho đến khi agent đó quay lại hoặc chọn agent khác. Chọn Mặc định để bỏ lựa chọn.",
+      "runsAs": "Chạy bằng agent của nhóm được chọn cho bước này. Hướng dẫn của agent được viết ở trang Nhóm.",
+      "runsAsDefault": "Chạy bằng agent mặc định. Hướng dẫn của agent được viết ở trang Nhóm."
     },
     "placeInOrder": "Vị trí trong thứ tự",
     "moveUp": "Chuyển lên",

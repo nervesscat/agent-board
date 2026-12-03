@@ -2788,12 +2788,10 @@
   "workflowChips": {
     "selfTip": "O agente do ticket faz isso por conta própria",
     "agentTip": {
-      "picked": "O agente da Equipe escolhido para isso. Suas instruções ficam na página Equipe. O papel ({{agent}}) dá nome aos seus spans e relatórios de execução.",
-      "role": "O agente da Equipe com o nome do papel ({{agent}}). Suas instruções ficam na página Equipe. O papel ({{agent}}) dá nome aos seus spans e relatórios de execução.",
-      "default": "Nenhum agente da Equipe se chama {{agent}}: ele roda como o papel {{agent}} embutido. Suas instruções ficam na página Equipe. O papel ({{agent}}) dá nome aos seus spans e relatórios de execução."
+      "picked": "O agente da Equipe escolhido para ela. As instruções dele estão escritas na página Equipe."
     },
     "agentMissing": "agente ausente",
-    "missingTip": "{{picked}} foi escolhido para isso, mas a Equipe não tem mais um agente com esse nome: roda como {{name}} até o agente voltar ou outro ser escolhido.",
+    "missingTip": "{{picked}} foi escolhido para ela, mas a Equipe não tem mais um agente com esse nome: a etapa roda com o agente padrão até esse agente voltar ou outro ser escolhido.",
     "locked": "Fixo",
     "lockedAboveLow": "Fixo acima de baixa",
     "skippedOnLow": "Ignorado em baixa",
@@ -2838,11 +2836,11 @@
     "result": "Resultado",
     "team": {
       "title": "Agente da Equipe",
-      "default": "Padrão ({{name}})",
+      "default": "Padrão",
       "notInTeam": "{{name}} (fora da Equipe)",
-      "missing": "{{picked}} foi escolhido para isso, mas a Equipe não tem mais um agente com esse nome. Roda como {{name}} até o agente voltar ou outro ser escolhido. Escolha Padrão para limpar a escolha.",
-      "runsAs": "Roda como {{name}}. Suas instruções ficam na página Equipe; o papel ({{role}}) dá nome aos seus spans e relatórios de execução.",
-      "runsAsDefault": "Roda como {{name}} (o agente embutido: a Equipe não tem nenhum com esse nome). Suas instruções ficam na página Equipe; o papel ({{role}}) dá nome aos seus spans e relatórios de execução."
+      "missing": "{{picked}} foi escolhido para ela, mas a Equipe não tem mais um agente com esse nome. A etapa roda com o agente padrão até esse agente voltar ou outro ser escolhido. Escolha Padrão para limpar a escolha.",
+      "runsAs": "Roda com o agente da Equipe escolhido para ela. As instruções dele estão escritas na página Equipe.",
+      "runsAsDefault": "Roda com o agente padrão. As instruções dele estão escritas na página Equipe."
     },
     "placeInOrder": "Posição na ordem",
     "moveUp": "Mover para cima",

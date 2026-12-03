@@ -2788,12 +2788,10 @@
   "workflowChips": {
     "selfTip": "Das erledigt der Ticket-Agent selbst",
     "agentTip": {
-      "picked": "Der dafür gewählte Team-Agent. Seine Anweisungen stehen auf der Team-Seite. Die Rolle ({{agent}}) benennt Spans und Run-Berichte.",
-      "role": "Der Team-Agent, der wie seine Rolle heißt ({{agent}}). Seine Anweisungen stehen auf der Team-Seite. Die Rolle ({{agent}}) benennt Spans und Run-Berichte.",
-      "default": "Kein Team-Agent heißt {{agent}}: Der Schritt läuft als eingebaute Rolle {{agent}}. Die Anweisungen stehen auf der Team-Seite. Die Rolle ({{agent}}) benennt Spans und Run-Berichte."
+      "picked": "Der dafür gewählte Team-Agent. Seine Anweisungen stehen auf der Team-Seite."
     },
     "agentMissing": "Agent fehlt",
-    "missingTip": "{{picked}} wurde dafür gewählt, aber das Team hat jetzt keinen Agent dieses Namens: Der Schritt läuft als {{name}}, bis der Agent zurück ist oder ein anderer gewählt wird.",
+    "missingTip": "{{picked}} wurde dafür gewählt, aber das Team hat jetzt keinen Agenten dieses Namens: Der Schritt läuft mit dem Standard-Agenten, bis dieser Agent zurück ist oder ein anderer gewählt wird.",
     "locked": "Fest",
     "lockedAboveLow": "Fest über Niedrig",
     "skippedOnLow": "Bei Niedrig übersprungen",
@@ -2838,11 +2836,11 @@
     "result": "Ergebnis",
     "team": {
       "title": "Team-Agent",
-      "default": "Standard ({{name}})",
+      "default": "Standard",
       "notInTeam": "{{name}} (nicht im Team)",
-      "missing": "{{picked}} wurde dafür gewählt, aber das Team hat jetzt keinen Agent dieses Namens. Der Schritt läuft als {{name}}, bis der Agent zurück ist oder ein anderer gewählt wird. Wähle Standard, um die Wahl zu löschen.",
-      "runsAs": "Läuft als {{name}}. Die Anweisungen stehen auf der Team-Seite; die Rolle ({{role}}) benennt Spans und Run-Berichte.",
-      "runsAsDefault": "Läuft als {{name}} (der eingebaute Agent: Das Team hat keinen dieses Namens). Die Anweisungen stehen auf der Team-Seite; die Rolle ({{role}}) benennt Spans und Run-Berichte."
+      "missing": "{{picked}} wurde dafür gewählt, aber das Team hat jetzt keinen Agenten dieses Namens. Der Schritt läuft mit dem Standard-Agenten, bis dieser Agent zurück ist oder ein anderer gewählt wird. Wähle Standard, um die Auswahl zu löschen.",
+      "runsAs": "Läuft mit dem dafür gewählten Team-Agenten. Seine Anweisungen stehen auf der Team-Seite.",
+      "runsAsDefault": "Läuft mit dem Standard-Agenten. Seine Anweisungen stehen auf der Team-Seite."
     },
     "placeInOrder": "Platz in der Reihenfolge",
     "moveUp": "Nach oben",

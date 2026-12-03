@@ -2788,12 +2788,10 @@
   "workflowChips": {
     "selfTip": "L'agente del ticket lo fa da sé",
     "agentTip": {
-      "picked": "L'agente del Team scelto per questo passaggio. Le sue istruzioni sono scritte nella pagina Team. Il ruolo ({{agent}}) dà il nome ai suoi span e ai suoi report dell'esecuzione.",
-      "role": "L'agente del Team con il nome del suo ruolo ({{agent}}). Le sue istruzioni sono scritte nella pagina Team. Il ruolo ({{agent}}) dà il nome ai suoi span e ai suoi report dell'esecuzione.",
-      "default": "Nessun agente del Team si chiama {{agent}}: viene eseguito come il ruolo integrato {{agent}}. Le sue istruzioni sono scritte nella pagina Team. Il ruolo ({{agent}}) dà il nome ai suoi span e ai suoi report dell'esecuzione."
+      "picked": "L'agente del team scelto per lui. Le sue istruzioni sono scritte nella pagina Team."
     },
     "agentMissing": "agente mancante",
-    "missingTip": "Era stato scelto {{picked}}, ma ora nel Team non c'è nessun agente con questo nome: viene eseguito come {{name}} finché l'agente non torna o se ne sceglie un altro.",
+    "missingTip": "{{picked}} era stato scelto per questo passo, ma il team non ha più un agente con quel nome: il passo usa l'agente predefinito finché quell'agente non torna o non ne viene scelto un altro.",
     "locked": "Bloccato",
     "lockedAboveLow": "Bloccato sopra bassa",
     "skippedOnLow": "Saltato su bassa",
@@ -2838,11 +2836,11 @@
     "result": "Risultato",
     "team": {
       "title": "Agente del Team",
-      "default": "Predefinito ({{name}})",
+      "default": "Predefinito",
       "notInTeam": "{{name}} (non nel Team)",
-      "missing": "Era stato scelto {{picked}}, ma ora nel Team non c'è nessun agente con questo nome. Viene eseguito come {{name}} finché l'agente non torna o se ne sceglie un altro. Scegli Predefinito per annullare la scelta.",
-      "runsAs": "Viene eseguito come {{name}}. Le sue istruzioni sono scritte nella pagina Team; il ruolo ({{role}}) dà il nome ai suoi span e ai suoi report dell'esecuzione.",
-      "runsAsDefault": "Viene eseguito come {{name}} (l'agente integrato: nel Team non ce n'è uno con questo nome). Le sue istruzioni sono scritte nella pagina Team; il ruolo ({{role}}) dà il nome ai suoi span e ai suoi report dell'esecuzione."
+      "missing": "{{picked}} era stato scelto per questo passo, ma il team non ha più un agente con quel nome. Il passo usa l'agente predefinito finché quell'agente non torna o non ne viene scelto un altro. Scegli Predefinito per togliere la scelta.",
+      "runsAs": "Viene eseguito con l'agente del team scelto per lui. Le sue istruzioni sono scritte nella pagina Team.",
+      "runsAsDefault": "Viene eseguito con l'agente predefinito. Le sue istruzioni sono scritte nella pagina Team."
     },
     "placeInOrder": "Posizione nell'ordine",
     "moveUp": "Sposta su",

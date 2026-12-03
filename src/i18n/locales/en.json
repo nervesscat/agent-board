@@ -2788,12 +2788,10 @@
   "workflowChips": {
     "selfTip": "The ticket agent does this itself",
     "agentTip": {
-      "picked": "The Team agent picked for it. Its instructions are written on the Team page. The role ({{agent}}) names its spans and run reports.",
-      "role": "The Team agent named like its role ({{agent}}). Its instructions are written on the Team page. The role ({{agent}}) names its spans and run reports.",
-      "default": "No Team agent is named {{agent}}: it runs as the built-in {{agent}} role. Its instructions are written on the Team page. The role ({{agent}}) names its spans and run reports."
+      "picked": "The Team agent picked for it. Its instructions are written on the Team page."
     },
     "agentMissing": "agent missing",
-    "missingTip": "{{picked}} was picked for it but the Team has no agent of that name now: it runs as {{name}} until the agent is back or another is picked.",
+    "missingTip": "{{picked}} was picked for it but the Team has no agent of that name now: the step runs the default agent until that agent is back or another is picked.",
     "locked": "Locked",
     "lockedAboveLow": "Locked above low",
     "skippedOnLow": "Skipped on low",
@@ -2838,11 +2836,11 @@
     "result": "Result",
     "team": {
       "title": "Team agent",
-      "default": "Default ({{name}})",
+      "default": "Default",
       "notInTeam": "{{name}} (not in the Team)",
-      "missing": "{{picked}} was picked for it, but the Team has no agent of that name now. It runs as {{name}} until the agent is back or another is picked. Choose Default to clear the pick.",
-      "runsAs": "Runs as {{name}}. Its instructions are written on the Team page; the role ({{role}}) names its spans and run reports.",
-      "runsAsDefault": "Runs as {{name}} (the built-in agent: the Team has none of that name). Its instructions are written on the Team page; the role ({{role}}) names its spans and run reports."
+      "missing": "{{picked}} was picked for it, but the Team has no agent of that name now. The step runs the default agent until that agent is back or another is picked. Choose Default to clear the pick.",
+      "runsAs": "Runs the Team agent picked for it. Its instructions are written on the Team page.",
+      "runsAsDefault": "Runs the default agent. Its instructions are written on the Team page."
     },
     "placeInOrder": "Place in the order",
     "moveUp": "Move up",

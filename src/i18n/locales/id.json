@@ -2707,12 +2707,10 @@
   "workflowChips": {
     "selfTip": "Agen tiket mengerjakannya sendiri",
     "agentTip": {
-      "picked": "Agen Tim yang dipilih untuknya. Instruksinya ditulis di halaman Tim. Peran ({{agent}}) menamai span dan laporan eksekusinya.",
-      "role": "Agen Tim yang bernama sama dengan perannya ({{agent}}). Instruksinya ditulis di halaman Tim. Peran ({{agent}}) menamai span dan laporan eksekusinya.",
-      "default": "Tidak ada agen Tim bernama {{agent}}: langkah ini berjalan sebagai peran {{agent}} bawaan. Instruksinya ditulis di halaman Tim. Peran ({{agent}}) menamai span dan laporan eksekusinya."
+      "picked": "Agen Tim yang dipilih untuknya. Instruksinya ditulis di halaman Tim."
     },
     "agentMissing": "agen tidak ada",
-    "missingTip": "{{picked}} dipilih untuknya, tetapi Tim tidak punya agen dengan nama itu sekarang: langkah ini berjalan sebagai {{name}} sampai agennya kembali atau agen lain dipilih.",
+    "missingTip": "{{picked}} dipilih untuknya, tetapi Tim sekarang tidak punya agen dengan nama itu: langkah ini berjalan dengan agen bawaan sampai agen itu kembali atau agen lain dipilih.",
     "locked": "Terkunci",
     "lockedAboveLow": "Terkunci di atas low",
     "skippedOnLow": "Dilewati pada low",
@@ -2757,11 +2755,11 @@
     "result": "Hasil",
     "team": {
       "title": "Agen Tim",
-      "default": "Bawaan ({{name}})",
+      "default": "Bawaan",
       "notInTeam": "{{name}} (tidak ada di Tim)",
-      "missing": "{{picked}} dipilih untuknya, tetapi Tim tidak punya agen dengan nama itu sekarang. Langkah ini berjalan sebagai {{name}} sampai agennya kembali atau agen lain dipilih. Pilih Bawaan untuk menghapus pilihan.",
-      "runsAs": "Berjalan sebagai {{name}}. Instruksinya ditulis di halaman Tim; peran ({{role}}) menamai span dan laporan eksekusinya.",
-      "runsAsDefault": "Berjalan sebagai {{name}} (agen bawaan: Tim tidak punya agen dengan nama itu). Instruksinya ditulis di halaman Tim; peran ({{role}}) menamai span dan laporan eksekusinya."
+      "missing": "{{picked}} dipilih untuknya, tetapi Tim sekarang tidak punya agen dengan nama itu. Langkah ini berjalan dengan agen bawaan sampai agen itu kembali atau agen lain dipilih. Pilih Bawaan untuk menghapus pilihan.",
+      "runsAs": "Berjalan dengan agen Tim yang dipilih untuknya. Instruksinya ditulis di halaman Tim.",
+      "runsAsDefault": "Berjalan dengan agen bawaan. Instruksinya ditulis di halaman Tim."
     },
     "placeInOrder": "Tempat dalam urutan",
     "moveUp": "Naikkan",

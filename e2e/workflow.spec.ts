@@ -217,7 +217,9 @@ test('a node shows its number, agent, effort, lock and what the human changed; a
   await open(page, project.id)
   const build = node(page, 'build')
   await expect(build.locator('[data-number]')).toHaveText('3')
-  await expect(build).toContainText('builder')
+  // No Team agent is picked for Build, so its node names no agent and no default role.
+  await expect(build).not.toContainText('builder')
+  await expect(build.locator('[data-agent-name]')).toHaveCount(0)
   await expect(build).toContainText('Auto: medium')
   await expect(node(page, 'claim')).toContainText('you')
   // A step run by the ticket agent has no effort; the intent check runs at low effort.
@@ -710,15 +712,16 @@ test('a Team agent is picked for a step in its panel, shown on the node, saved, 
   await open(page, project.id)
   const side = await select(page, 'build')
   const picker = side.getByRole('combobox', { name: 'Team agent' })
-  await expect(picker).toContainText('Default (builder)')
+  await expect(picker).toContainText('Default')
+  await expect(picker).not.toContainText('builder')
   await picker.click()
-  // The Team's agents, and the default, which names the agent it comes to.
-  await expect(page.getByRole('option')).toHaveText(['Default (builder)', 'acme-dev', 'builder'])
+  // The Team's agents, and the default, which names no agent.
+  await expect(page.getByRole('option')).toHaveText(['Default', 'acme-dev', 'builder'])
   await page.getByRole('option', { name: 'acme-dev', exact: true }).click()
   await saved(page)
   await expect(picker).toContainText('acme-dev')
   await expect(node(page, 'build')).toContainText('acme-dev')
-  await expect(node(page, 'build')).toContainText('builder')
+  await expect(node(page, 'build')).not.toContainText('builder')
   await expect(node(page, 'build')).toHaveAccessibleName(/agent acme-dev/)
   await expect(node(page, 'build').getByText('changed', { exact: true })).toBeVisible()
   const kept = await presetOf(human, project.id, 'standard')
@@ -737,7 +740,7 @@ test('a Team agent is picked for a step in its panel, shown on the node, saved, 
   // The default entry clears the pick.
   await select(page, 'build')
   await panel(page).getByRole('combobox', { name: 'Team agent' }).click()
-  await page.getByRole('option', { name: 'Default (builder)' }).click()
+  await page.getByRole('option', { name: 'Default', exact: true }).click()
   await saved(page)
   await expect(node(page, 'build')).not.toContainText('acme-dev')
   const cleared = await presetOf(human, project.id, 'standard')
@@ -773,17 +776,18 @@ test('a Team agent picked for a step survives an effort saved after it, and a pi
     steps: { build: { effort: 'high' } },
     agents: { build: 'acme-dev', 'review.hunt-a': 'acme-dev' },
   })
-  // The agent is deleted from the Team: the pick stays, and the node says it runs as if none were picked.
+  // The agent is deleted from the Team: the pick stays and the node names it, marked missing.
   await ok(human.delete(`/api/agents/${agent.id}`))
   await page.reload()
   await expect(node(page, 'build').getByText('agent missing')).toBeVisible()
   await expect(node(page, 'build')).toHaveAccessibleName(/agent missing/)
-  await expect(node(page, 'build')).toContainText('builder')
+  await expect(node(page, 'build')).toContainText('acme-dev')
+  await expect(node(page, 'build')).toHaveAccessibleName(/agent acme-dev, locked, agent missing/)
   await expect(node(page, 'review.hunt-a').getByText('agent missing')).toBeVisible()
   await select(page, 'build')
   const warning = panel(page).locator('[data-missing]')
   await expect(warning).toContainText('acme-dev')
-  await expect(warning).toContainText('runs as builder')
+  await expect(warning).toContainText('The step runs the default agent')
   // The missing name is still listed, so it can be seen and cleared.
   await panel(page).getByRole('combobox', { name: 'Team agent' }).click()
   await expect(page.getByRole('option', { name: 'acme-dev (not in the Team)' })).toBeVisible()
@@ -822,7 +826,7 @@ test('a phase of the review round has its Team agent to pick and nothing else to
   await open(page, project.id)
   const side = await select(page, 'review.hunt-a')
   await expect(side).toContainText('5.4 Hunt A')
-  await expect(side.getByRole('combobox', { name: 'Team agent' })).toContainText('Default (hunt)')
+  await expect(side.getByRole('combobox', { name: 'Team agent' })).toContainText('Default')
   await expect(side.locator('[data-what]')).toContainText('Applies the change-type checklists')
   // No effort, no switch, no move, no rounds.
   await expect(side.getByRole('combobox', { name: 'Effort' })).toHaveCount(0)
@@ -1024,7 +1028,7 @@ test('a refused save leaves every control on what the board holds, and the round
   const agent = panel(page).getByRole('combobox', { name: 'Team agent' })
   await agent.click()
   await page.getByRole('option', { name: 'acme-dev' }).click()
-  await expect(agent).toContainText('Default (builder)')
+  await expect(agent).toContainText('Default')
   await expect(node(page, 'build')).not.toContainText('acme-dev')
 
   await select(page, 'preview')
@@ -1437,11 +1441,9 @@ test('every node is reached by Tab in reading order and works with Enter and Spa
   expect(seen).toEqual(expected)
 
   // Every node is a button with a name that reads its number, label, agent and state.
-  await expect(page.getByRole('button', { name: '3. Build, agent builder, locked' })).toBeVisible()
-  await expect(
-    page.getByRole('button', { name: '2. Spec, agent spec, skipped on low tickets' }),
-  ).toBeVisible()
-  await expect(page.getByRole('button', { name: '5.3 Verify, agent verify' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '3. Build, locked' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '2. Spec, skipped on low tickets' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '5.3 Verify' })).toBeVisible()
 
   // Enter opens the settings and the focus goes into them; Escape closes them and the focus is back on the node.
   await node(page, 'gate').focus()
@@ -1519,11 +1521,9 @@ test('a Team agent name with no break in it stays inside the panel, the sheet an
       await option.click()
       await saved(page)
     } else await page.keyboard.press('Escape')
-    await expect(where.getByText(`Runs as ${long}`)).toBeVisible()
+    await expect(picker).toContainText(long)
     await fits(page, where, `the settings at ${width}px`)
-    expect(await box(where.getByText(`Runs as ${long}`)).then((b) => b.x + b.width)).toBeLessThanOrEqual(
-      width,
-    )
+    expect(await box(picker).then((b) => b.x + b.width)).toBeLessThanOrEqual(width)
     // The node's own chip is cut, not spilled.
     await fits(page, hunt, `the node at ${width}px`)
     expect(await hunt.evaluate((el) => el.getBoundingClientRect().right)).toBeLessThanOrEqual(width)

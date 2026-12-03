@@ -2790,12 +2790,10 @@
   "workflowChips": {
     "selfTip": "El agente del ticket lo hace por sí mismo",
     "agentTip": {
-      "picked": "El agente del Equipo elegido para esto. Sus instrucciones están en la página Equipo. El rol ({{agent}}) da nombre a sus spans y a sus informes de ejecución.",
-      "role": "El agente del Equipo con el nombre de su rol ({{agent}}). Sus instrucciones están en la página Equipo. El rol ({{agent}}) da nombre a sus spans y a sus informes de ejecución.",
-      "default": "Ningún agente del Equipo se llama {{agent}}: se ejecuta como el rol integrado {{agent}}. Sus instrucciones están en la página Equipo. El rol ({{agent}}) da nombre a sus spans y a sus informes de ejecución."
+      "picked": "El agente del equipo elegido para él. Sus instrucciones están en la página del equipo."
     },
     "agentMissing": "falta el agente",
-    "missingTip": "Se eligió a {{picked}} para esto, pero el Equipo ya no tiene ningún agente con ese nombre: se ejecuta como {{name}} hasta que vuelva el agente o se elija otro.",
+    "missingTip": "{{picked}} fue elegido para este paso, pero el equipo ya no tiene un agente con ese nombre: el paso usa el agente predeterminado hasta que ese agente vuelva o se elija otro.",
     "locked": "Fijo",
     "lockedAboveLow": "Fijo por encima de baja",
     "skippedOnLow": "Se omite en baja",
@@ -2840,11 +2838,11 @@
     "result": "Resultado",
     "team": {
       "title": "Agente del Equipo",
-      "default": "Por defecto ({{name}})",
+      "default": "Predeterminado",
       "notInTeam": "{{name}} (no está en el Equipo)",
-      "missing": "Se eligió a {{picked}} para esto, pero el Equipo ya no tiene ningún agente con ese nombre. Se ejecuta como {{name}} hasta que vuelva el agente o se elija otro. Elige Por defecto para quitar la elección.",
-      "runsAs": "Se ejecuta como {{name}}. Sus instrucciones están en la página Equipo; el rol ({{role}}) da nombre a sus spans y a sus informes de ejecución.",
-      "runsAsDefault": "Se ejecuta como {{name}} (el agente integrado: el Equipo no tiene ninguno con ese nombre). Sus instrucciones están en la página Equipo; el rol ({{role}}) da nombre a sus spans y a sus informes de ejecución."
+      "missing": "{{picked}} fue elegido para este paso, pero el equipo ya no tiene un agente con ese nombre. El paso usa el agente predeterminado hasta que ese agente vuelva o se elija otro. Elige Predeterminado para quitar la elección.",
+      "runsAs": "Se ejecuta con el agente del equipo elegido para él. Sus instrucciones están en la página del equipo.",
+      "runsAsDefault": "Se ejecuta con el agente predeterminado. Sus instrucciones están en la página del equipo."
     },
     "placeInOrder": "Lugar en el orden",
     "moveUp": "Subir",

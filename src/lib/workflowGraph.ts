@@ -1,13 +1,7 @@
 import { currentLocale, shared } from '#/i18n'
 
 import type { Complexity } from './constants'
-import {
-  defaultTeamAgent,
-  type ResolvedStep,
-  type ResolvedSubStep,
-  type ResolvedWorkflow,
-  type TeamAgentRef,
-} from './workflow'
+import type { ResolvedStep, ResolvedSubStep, ResolvedWorkflow, TeamAgentRef } from './workflow'
 import { effortText, groupSubSteps, lockReasonText, roundsText, skipText } from './workflowView'
 
 /**
@@ -83,10 +77,11 @@ export interface NodeView {
   label: string
   /** The Team agent that runs it; null where the ticket agent does. */
   team: TeamAgentRef | null
-  /** Who runs it when no Team agent does: `you`. */
-  agentLabel: string
-  /** The role the Team agent runs it as (`builder`, `hunt`): spans and run reports are named by it. */
-  role: string
+  /**
+   * The agent the node names: the Team agent the human picked for it (its name, or the stored pick when the Team
+   * no longer has it), `you` where the ticket agent runs it, a skill's name, and null for a Team node with no pick.
+   */
+  agent: string | null
   lock: 'always' | 'above-low' | null
   lockReason: string | null
   /** `Off`, `Skipped on low`, `No review rounds`; null when it runs. */
@@ -113,7 +108,6 @@ export function changedText(step: Pick<ResolvedStep, 'edited'>): string | null {
 }
 
 function readAs(view: Omit<NodeView, 'name'>, numbered: boolean): string {
-  const who = view.team ? view.team.name : view.agentLabel
   const states = [
     view.lock && shared.t('workflowView.name.locked'),
     view.skipped?.toLocaleLowerCase(currentLocale()) ??
@@ -122,10 +116,13 @@ function readAs(view: Omit<NodeView, 'name'>, numbered: boolean): string {
     view.changed && shared.t('workflowChips.changed'),
   ].filter((s): s is string => Boolean(s))
   const title = view.number === null ? view.label : `${view.number}${numbered ? '.' : ''} ${view.label}`
-  return [title, shared.t('workflowView.name.agent', { name: who }), ...states].join(
-    shared.t('workflowView.separator'),
-  )
+  const agent = view.agent === null ? [] : [shared.t('workflowView.name.agent', { name: view.agent })]
+  return [title, ...agent, ...states].join(shared.t('workflowView.separator'))
 }
+
+/** The Team agent the human picked for a node, by the name it is shown by; null with no pick. */
+export const pickedName = (team: TeamAgentRef): string | null =>
+  team.picked === null ? null : team.missing ? team.picked : team.name
 
 /** Who runs a node when no Team agent does: `you` is the ticket agent (a word), a role (`/feature-review`) is a name. */
 const agentLabelText = (node: Pick<ResolvedStep, 'agent' | 'agentLabel'>): string =>
@@ -137,8 +134,7 @@ export function stepView(step: ResolvedStep): NodeView {
     number: step.number === null ? null : String(step.number),
     label: step.label,
     team: step.teamAgent,
-    agentLabel: agentLabelText(step),
-    role: step.agent,
+    agent: step.teamAgent ? pickedName(step.teamAgent) : agentLabelText(step),
     lock: step.lock,
     lockReason: lockReasonText(step),
     skipped: skipText(step),
@@ -155,8 +151,7 @@ export function phaseView(phase: ResolvedSubStep): NodeView {
     number: phase.number,
     label: phase.label,
     team: phase.teamAgent,
-    agentLabel: agentLabelText(phase),
-    role: phase.agent,
+    agent: phase.teamAgent ? pickedName(phase.teamAgent) : agentLabelText(phase),
     lock: null,
     lockReason: null,
     skipped: null,
@@ -170,11 +165,6 @@ export function phaseView(phase: ResolvedSubStep): NodeView {
 /** The node's view, for either kind. */
 export const nodeView = (node: GraphNode): NodeView =>
   node.kind === 'step' ? stepView(node.step) : phaseView(node.step)
-
-/** What a node with no pick runs: the Team agent named like its role, else the role's built-in agent. */
-export function defaultAgentName(role: string, team: readonly string[]): string {
-  return role === 'you' ? role : defaultTeamAgent(role as Exclude<ResolvedStep['agent'], 'you'>, team).name
-}
 
 /**
  * The columns of a row of parallel phases at most: the row is drawn side by side only when the room is there
