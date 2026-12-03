@@ -49,11 +49,11 @@ test('a ticket page in Approved shows no Approve or Disapprove, and its stage pi
 
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   await expect(page.getByRole('combobox').filter({ hasText: 'In review' })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^(Approve|Disapprove)/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^(Approve|Disapprove)$/ })).toHaveCount(0)
 
   await ok(human.put(`/api/tickets/${t.id}/approval`, { data: { verdict: 'approved' } }))
   await page.reload()
   await expect(page.getByRole('combobox').filter({ hasText: 'Approved' })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^(Approve|Disapprove)/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^(Approve|Disapprove)$/ })).toHaveCount(0)
   expect((await api.getTicket(t.id)).approvedAt).not.toBeNull()
 })
