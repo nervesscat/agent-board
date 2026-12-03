@@ -159,7 +159,6 @@
       "intro": "Registra il server MCP della board in Claude Code su questa macchina, con un token che la board crea per lui. Niente da copiare.",
       "connect": "Connetti",
       "connected": "Connesso: Claude Code su questa macchina ha il server MCP della board.",
-      "replaced": "La voce della board a un altro indirizzo è stata sostituita.",
       "already": "Già connesso: Claude Code su questa macchina ha il server MCP della board a questo indirizzo. Non è cambiato nulla.",
       "at": "Risposta alle {{at}}",
       "connectedAria": "Server MCP connesso",

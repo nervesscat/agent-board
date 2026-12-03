@@ -159,7 +159,6 @@
       "intro": "Registers the board's MCP server with Claude Code on this machine, with a token the board makes for it. Nothing to copy.",
       "connect": "Connect",
       "connected": "Connected: Claude Code on this machine has the board's MCP server.",
-      "replaced": "The board entry at another address was replaced.",
       "already": "Already connected: Claude Code on this machine has the board's MCP server at this address. Nothing changed.",
       "at": "Answered at {{at}}",
       "connectedAria": "Connected the MCP server",

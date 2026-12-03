@@ -167,7 +167,6 @@
       "intro": "Rejestruje serwer MCP tablicy w Claude Code na tym komputerze, z tokenem, który tablica dla niego tworzy. Nic nie trzeba kopiować.",
       "connect": "Połącz",
       "connected": "Połączono: Claude Code na tym komputerze ma serwer MCP tablicy.",
-      "replaced": "Wpis tablicy pod innym adresem został zastąpiony.",
       "already": "Już połączono: Claude Code na tym komputerze ma serwer MCP tablicy pod tym adresem. Nic nie zmieniono.",
       "at": "Odpowiedziano o {{at}}",
       "connectedAria": "Serwer MCP połączony",

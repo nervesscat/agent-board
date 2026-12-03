@@ -155,7 +155,6 @@
       "intro": "在本机的 Claude Code 中注册看板的 MCP 服务器，使用看板为它生成的令牌。无需复制任何内容。",
       "connect": "连接",
       "connected": "已连接：本机的 Claude Code 已有看板的 MCP 服务器。",
-      "replaced": "已替换另一地址上的看板条目。",
       "already": "已经连接：本机的 Claude Code 已有此地址的看板 MCP 服务器。未做任何更改。",
       "at": "于 {{at}} 返回",
       "connectedAria": "MCP 服务器已连接",

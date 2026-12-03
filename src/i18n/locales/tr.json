@@ -159,7 +159,6 @@
       "intro": "Tahtanın MCP sunucusunu bu makinedeki Claude Code'a, tahtanın onun için oluşturduğu bir belirteçle kaydeder. Kopyalanacak bir şey yok.",
       "connect": "Bağlan",
       "connected": "Bağlandı: bu makinedeki Claude Code'da tahtanın MCP sunucusu var.",
-      "replaced": "Başka bir adresteki tahta kaydı değiştirildi.",
       "already": "Zaten bağlı: bu makinedeki Claude Code'da bu adreste tahtanın MCP sunucusu var. Hiçbir şey değişmedi.",
       "at": "{{at}} itibarıyla yanıtlandı",
       "connectedAria": "MCP sunucusu bağlandı",

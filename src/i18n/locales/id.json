@@ -155,7 +155,6 @@
       "intro": "Mendaftarkan server MCP papan ke Claude Code di mesin ini, dengan token yang dibuat papan untuknya. Tidak ada yang perlu disalin.",
       "connect": "Hubungkan",
       "connected": "Terhubung: Claude Code di mesin ini memiliki server MCP papan.",
-      "replaced": "Entri papan di alamat lain sudah diganti.",
       "already": "Sudah terhubung: Claude Code di mesin ini memiliki server MCP papan di alamat ini. Tidak ada yang berubah.",
       "at": "Dijawab pada {{at}}",
       "connectedAria": "Server MCP terhubung",

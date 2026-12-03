@@ -145,18 +145,20 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
     expect(tokens.listAgentTokens().length).toBe(before)
   })
 
-  it('replaces an entry named board at another address, and says so', async () => {
-    setState({ registered: 'http://old.example:47100/api/mcp' })
+  it('leaves an entry named board at another address alone: fails with the reason, removes and adds nothing, mints nothing', async () => {
+    const other = 'http://old.example:47100/api/mcp'
+    setState({ registered: other })
+    const before = tokens.listAgentTokens().length
     const value = await connectClaudeMcp(BOARD)
-    expect(value.status).toBe('connected')
-    expect(value.reason).toMatch(/replaced/)
-    expect(runs().map((c) => c.slice(0, 2))).toEqual([
-      ['mcp', 'get'],
-      ['mcp', 'remove'],
-      ['mcp', 'add'],
-    ])
-    expect(runs()[1]).toEqual(['mcp', 'remove', 'board', '--scope', 'user'])
-    expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).registered).toBe(URL)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toBe(
+      'Claude Code already has a board entry at another address, so it was not changed. Remove it with: claude mcp remove board --scope user, then connect again.',
+    )
+    expect(runs().map((c) => c.slice(0, 2))).toEqual([['mcp', 'get']])
+    expect(runs().some((c) => c.includes('remove'))).toBe(false)
+    expect(runs().some((c) => c.includes('add'))).toBe(false)
+    expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).registered).toBe(other)
+    expect(tokens.listAgentTokens().length).toBe(before)
   })
 
   it('answers failed with claude stderr, the token cut out of it, when mcp add exits non-zero', async () => {

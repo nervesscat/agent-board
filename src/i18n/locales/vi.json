@@ -155,7 +155,6 @@
       "intro": "Đăng ký máy chủ MCP của bảng với Claude Code trên máy này, bằng một token mà bảng tạo cho nó. Không cần sao chép gì.",
       "connect": "Kết nối",
       "connected": "Đã kết nối: Claude Code trên máy này có máy chủ MCP của bảng.",
-      "replaced": "Mục của bảng ở địa chỉ khác đã được thay thế.",
       "already": "Đã kết nối trước đó: Claude Code trên máy này có máy chủ MCP của bảng ở địa chỉ này. Không có gì thay đổi.",
       "at": "Trả lời lúc {{at}}",
       "connectedAria": "Đã kết nối máy chủ MCP",

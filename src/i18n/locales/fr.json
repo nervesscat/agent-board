@@ -159,7 +159,6 @@
       "intro": "Enregistre le serveur MCP du board dans Claude Code sur cette machine, avec un jeton que le board crée pour lui. Rien à copier.",
       "connect": "Connecter",
       "connected": "Connecté : Claude Code sur cette machine a le serveur MCP du board.",
-      "replaced": "L'entrée du board à une autre adresse a été remplacée.",
       "already": "Déjà connecté : Claude Code sur cette machine a le serveur MCP du board à cette adresse. Rien n'a changé.",
       "at": "Répondu à {{at}}",
       "connectedAria": "Serveur MCP connecté",

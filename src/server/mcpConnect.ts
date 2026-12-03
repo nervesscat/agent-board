@@ -6,7 +6,8 @@ import { mintAgentToken } from './tokens'
  * Registers the board's MCP server with Claude Code on this machine, as the Connect step 1 line does by hand:
  * `claude mcp add --transport http --scope user board <boardUrl>/api/mcp` with the Bearer token of an agent
  * token the board mints for it. Runs the claude CLI with argv (no shell). Nothing changes when the server is
- * already registered at that address; an entry named `board` at another address is removed first.
+ * already registered at that address; an entry named `board` at another address is left alone and reported,
+ * so the user removes it themselves.
  */
 
 export type McpConnectStatus = 'connected' | 'already' | 'failed'
@@ -14,12 +15,16 @@ export type McpConnectStatus = 'connected' | 'already' | 'failed'
 export interface McpConnectResult {
   status: McpConnectStatus
   at: string
-  /** Why it failed, or what was replaced; never the token. */
+  /** Why it failed; never the token. */
   reason?: string
 }
 
 /** The name the server is registered under, the one the Command line uses too. */
 const NAME = 'board'
+
+const OTHER_ADDRESS =
+  `Claude Code already has a board entry at another address, so it was not changed. ` +
+  `Remove it with: claude mcp remove ${NAME} --scope user, then connect again.`
 
 export async function connectClaudeMcp(
   boardUrl: string = config.boardUrl,
@@ -36,13 +41,9 @@ export async function connectClaudeMcp(
   })
   try {
     const got = await runClaudeCommand(['mcp', 'get', NAME])
-    if (got.code === 0 && got.stdout.includes(url)) return { status: 'already', at }
-    let replaced = false
     if (got.code === 0) {
-      const removed = await runClaudeCommand(['mcp', 'remove', NAME, '--scope', 'user'])
-      if (removed.code !== 0)
-        return failed(`claude mcp remove ${NAME} exited with ${removed.code}: ${removed.stderr.trim()}`)
-      replaced = true
+      if (got.stdout.includes(url)) return { status: 'already', at }
+      return failed(OTHER_ADDRESS)
     }
     token = mintAgentToken('claude').token
     const added = await runClaudeCommand([
@@ -59,11 +60,7 @@ export async function connectClaudeMcp(
     ])
     if (added.code !== 0)
       return failed(`claude mcp add exited with ${added.code ?? added.signal}: ${added.stderr.trim()}`)
-    return {
-      status: 'connected',
-      at,
-      ...(replaced ? { reason: 'The board entry at another address was replaced.' } : {}),
-    }
+    return { status: 'connected', at }
   } catch (err) {
     // A claude that cannot start, or outlives its timeout: the runner's own message, which names no token.
     return failed((err as Error).message)
