@@ -28,6 +28,7 @@ import { notificationFeed } from './alerts/feed'
 import { registerForTest } from './alerts/registry'
 import * as agents from './agents'
 import * as language from './language'
+import { connectClaudeMcp } from './mcpConnect'
 import { roadmap } from './roadmap'
 import * as runConfig from './runConfig'
 import {
@@ -344,7 +345,7 @@ api.post('/api/agent-setup/skill-token', ({ request }) => {
 // CLAUDE_HOME (the review bundle): no shell, and the human's alone.
 const InstallBody = z.object({
   client: z.enum(AGENT_CLIENTS).optional(),
-  kind: z.enum(['skill', 'review-skills']),
+  kind: z.enum(['skill', 'review-skills', 'all']),
 })
 api.post('/api/agent-setup/skill/install', async ({ request }) => {
   if (isAgent(request)) throw new HttpError(403, 'only the human installs the skills on this machine')
@@ -353,7 +354,17 @@ api.post('/api/agent-setup/skill/install', async ({ request }) => {
     if (!client) throw new HttpError(400, 'client is required to install the board skill')
     return json(await agents.installSkill(client))
   }
+  if (kind === 'all') {
+    if (!client) throw new HttpError(400, 'client is required to install the skills')
+    return json(await agents.installAllSkills(client))
+  }
   return json(await agents.installReviewSkills())
+})
+// Registers the board's MCP server with Claude Code on this machine (Connect step 1, Automatic mode): the
+// human's alone, since it runs the claude CLI here and the token it mints is the agent's.
+api.post('/api/agent-setup/mcp/connect', async ({ request }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human connects the MCP server on this machine')
+  return json(await connectClaudeMcp())
 })
 api.get('/api/settings', () => json(agents.getSettings()))
 api.patch('/api/settings', async ({ request }) => {

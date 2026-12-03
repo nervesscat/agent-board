@@ -1216,6 +1216,27 @@ describe('installing the skills on this machine', () => {
     expect(fs.readdirSync(path.dirname(target)).filter((f) => f.endsWith('.tmp'))).toEqual([])
   })
 
+  it('the merged install writes the board skill, the session skill and every review bundle file, in that order', async () => {
+    homeWith()
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-merged-'))
+    const homedir = vi.spyOn(os, 'homedir').mockReturnValue(home)
+    try {
+      const { files } = await agents.installAllSkills('claude')
+      const board = path.join(home, '.claude', 'skills', 'board', 'SKILL.md')
+      const session = path.join(home, '.claude', 'skills', 'session', 'SKILL.md')
+      const review = agents.reviewBundlePaths().map((p) => path.join(claude, ...p.split('/')))
+      expect(files.map((f) => f.path)).toEqual([board, session, ...review])
+      expect(files.every((f) => f.action === 'created')).toBe(true)
+      expect(fs.readFileSync(board, 'utf8')).toBe(agents.renderSkill('claude'))
+      expect(fs.readFileSync(session, 'utf8')).toBe(agents.sessionSkill())
+      expect((await agents.reviewSkillsStatus()).global.status).toBe('current')
+      expect((await agents.installAllSkills('claude')).files.every((f) => f.action === 'unchanged')).toBe(true)
+    } finally {
+      homedir.mockRestore()
+      fs.rmSync(home, { recursive: true, force: true })
+    }
+  })
+
   it('spawns no shell or child process on the way', () => {
     const source = fs.readFileSync(path.join(import.meta.dirname, 'agents.ts'), 'utf8')
     expect(source).not.toMatch(/child_process|execFile|execSync|spawn/)

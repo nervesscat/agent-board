@@ -487,6 +487,18 @@ export async function installSessionSkill(client: AgentClient, home = os.homedir
 }
 
 /**
+ * The merged install (Automatic mode): the board skill, the session skill for `client` and the review bundle,
+ * in that order, as one result whose files are all three lists.
+ */
+export async function installAllSkills(client: AgentClient, home = os.homedir()): Promise<InstallResult> {
+  const at = new Date().toISOString()
+  const skill = await installSkill(client, home)
+  const session = await installSessionSkill(client, home)
+  const review = await installReviewSkills()
+  return { at, files: [...skill.files, ...session.files, ...review.files] }
+}
+
+/**
  * Writes the review bundle into `config.claudeHome` (`CLAUDE_HOME`, `~/.claude` unless it names another
  * folder), every path of `reviewBundlePaths()` with the bytes the tar holds, replacing files of the same name.
  */
