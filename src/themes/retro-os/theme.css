@@ -1,0 +1,903 @@
+/*
+ * Retro desktop: a full theme, on when <html> carries data-theme="retro-os".
+ *
+ * The page is one application window on a teal desktop under a silver taskbar. Depth is drawn with
+ * bevels only (no blurred shadow anywhere), corners are square, and nothing eases: states swap at once.
+ * A panel with a heading is a small window whose title bar wears the primary colour.
+ *
+ * --primary is the one input (an inline value or a later rule replaces the default below). Everything
+ * coloured is derived from it here: the title bars, the selection, the progress blocks, the links and
+ * the faint tint of the silver. Text on it turns black or white by its luminance.
+ *
+ * None of these rules sit in a cascade layer, so they win over the utilities whatever the order.
+ */
+
+@font-face {
+  font-family: 'Geist Pixel';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('./fonts/geist-pixel-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Geist Pixel';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('./fonts/geist-pixel-latin-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@keyframes retro-os-open {
+  from {
+    scale: 0.4;
+  }
+}
+
+html[data-theme='retro-os'] {
+  /* The input. */
+  --primary: oklch(0.38 0.17 262);
+
+  /* What is drawn in the primary: as picked in light, lifted to a bright band in dark (below). */
+  --retro-hilite: var(--primary);
+  --retro-on-hilite: oklch(1 0 0);
+  --retro-title-from: color-mix(in oklch, var(--retro-hilite), oklch(0 0 0) 35%);
+  --retro-link: var(--primary);
+  --retro-face: oklch(0.81 0 0);
+
+  --retro-desktop: oklch(0.54 0.09 195);
+  /* The mark's cable, deep enough to be read as text on the face. */
+  --brand: oklch(0.37 0.17 320);
+  --retro-field: oklch(1 0 0);
+  --retro-focus: oklch(0.13 0 0);
+  --retro-tip: oklch(0.97 0.07 100);
+  --retro-tip-ink: oklch(0.13 0 0);
+  --retro-code: oklch(0 0 0);
+  --retro-code-ink: oklch(0.86 0 0);
+
+  /* The four tones of a bevel: lit edge, soft lit edge, soft far edge, far edge. */
+  --bv-hi: oklch(1 0 0);
+  --bv-lt: oklch(0.9 0 0);
+  --bv-sh: oklch(0.6 0 0);
+  --bv-dk: oklch(0.18 0 0);
+  --retro-raised:
+    inset -1px -1px var(--bv-dk), inset 1px 1px var(--bv-hi), inset -2px -2px var(--bv-sh),
+    inset 2px 2px var(--bv-lt);
+  --retro-pressed:
+    inset -1px -1px var(--bv-hi), inset 1px 1px var(--bv-dk), inset -2px -2px var(--bv-lt),
+    inset 2px 2px var(--bv-sh);
+  --retro-sunken:
+    inset -1px -1px var(--bv-hi), inset 1px 1px var(--bv-sh), inset -2px -2px var(--bv-lt),
+    inset 2px 2px var(--bv-dk);
+  --retro-thin-raised: inset -1px -1px var(--bv-sh), inset 1px 1px var(--bv-hi);
+  --retro-thin-sunken: inset -1px -1px var(--bv-hi), inset 1px 1px var(--bv-sh);
+  /* A window's frame: a real 2px border (so nothing inside covers it) and the inner pair of lines. */
+  --retro-frame: var(--bv-lt) var(--bv-dk) var(--bv-dk) var(--bv-lt);
+  --retro-frame-inner: inset 1px 1px var(--bv-hi), inset -1px -1px var(--bv-sh);
+  /* A group box: one etched line, lit from the top left. */
+  --retro-etched: 1px 1px 0 var(--bv-hi), inset 1px 1px 0 var(--bv-hi);
+  /* Pressed-in and held: the face and the lit edge, one pixel each. */
+  --retro-dither: repeating-conic-gradient(var(--bv-hi) 0% 25%, var(--retro-face) 0% 50%) 0 0 / 2px 2px;
+
+  --background: var(--retro-face);
+  --foreground: oklch(0.13 0 0);
+  --card: var(--retro-face);
+  --card-foreground: var(--foreground);
+  --popover: var(--retro-face);
+  --popover-foreground: var(--foreground);
+  --primary-foreground: var(--retro-on-hilite);
+  --secondary: var(--retro-face);
+  --secondary-foreground: var(--foreground);
+  --muted: color-mix(in oklch, var(--retro-face), oklch(1 0 0) 40%);
+  --muted-foreground: oklch(0.36 0 0);
+  --accent: var(--retro-hilite);
+  --accent-foreground: var(--retro-on-hilite);
+  --destructive: oklch(0.38 0.16 27);
+  --border: var(--bv-sh);
+  --input: var(--bv-sh);
+  --ring: var(--retro-focus);
+  --radius: 0rem;
+  --sidebar: var(--retro-face);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--retro-hilite);
+  --sidebar-primary-foreground: var(--retro-on-hilite);
+  --sidebar-accent: var(--retro-hilite);
+  --sidebar-accent-foreground: var(--retro-on-hilite);
+  --sidebar-border: var(--bv-sh);
+  --sidebar-ring: var(--retro-focus);
+  --scrollbar-thumb: var(--retro-face);
+  --scrollbar-thumb-hover: var(--retro-face);
+
+  background-color: var(--retro-desktop);
+  font-family:
+    'Geist Pixel', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari',
+    'Nirmala UI', 'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans CJK SC',
+    'Microsoft YaHei', 'PingFang SC', sans-serif;
+
+  &:lang(zh) {
+    font-family:
+      'Geist Pixel', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif,
+      system-ui, sans-serif;
+  }
+  &:lang(ja) {
+    font-family:
+      'Geist Pixel', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP',
+      ui-sans-serif, system-ui, sans-serif;
+  }
+  &:lang(ko) {
+    font-family:
+      'Geist Pixel', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR',
+      ui-sans-serif, system-ui, sans-serif;
+  }
+
+  /* High contrast: black faces, white ink, frames of one white and one grey line, no soft tones. */
+  &.dark {
+    --retro-desktop: oklch(0.22 0.045 195);
+    --brand: oklch(0.78 0.15 320);
+    --retro-face: oklch(0 0 0);
+    --retro-field: oklch(0 0 0);
+    --retro-focus: oklch(0.9 0.18 100);
+    --retro-tip: oklch(0.93 0.14 100);
+    --retro-tip-ink: oklch(0 0 0);
+    --retro-code-ink: oklch(1 0 0);
+    --retro-hilite: oklch(0.8 0.12 262);
+    --retro-on-hilite: oklch(0 0 0);
+    --retro-title-from: var(--retro-hilite);
+    --retro-link: var(--retro-hilite);
+
+    --bv-hi: oklch(1 0 0);
+    --bv-lt: oklch(1 0 0);
+    --bv-sh: oklch(0.62 0 0);
+    --bv-dk: oklch(0.62 0 0);
+    --retro-raised: inset -1px -1px var(--bv-sh), inset 1px 1px var(--bv-hi);
+    --retro-pressed: inset -1px -1px var(--bv-hi), inset 1px 1px var(--bv-sh);
+    --retro-sunken: inset -1px -1px var(--bv-hi), inset 1px 1px var(--bv-sh);
+    --retro-frame: var(--bv-hi);
+    --retro-frame-inner: 0 0 #0000;
+    --retro-etched: 0 0 #0000;
+    --retro-dither: var(--retro-hilite);
+
+    --foreground: oklch(1 0 0);
+    --muted: oklch(0.26 0 0);
+    --muted-foreground: oklch(0.82 0 0);
+    --destructive: oklch(0.76 0.16 25);
+  }
+
+  /*
+   * The status inks (a stage, a tag, a warning) were chosen for a white page; on silver they are too
+   * pale to read. In light the 600 to 800 steps of each hue are its 900 and 950, the palette's own values.
+   */
+  &:not(.dark) {
+    --color-red-600: oklch(39.6% 0.141 25.723);
+    --color-red-700: oklch(39.6% 0.141 25.723);
+    --color-red-800: oklch(25.8% 0.092 26.042);
+    --color-orange-600: oklch(40.8% 0.123 38.172);
+    --color-orange-700: oklch(40.8% 0.123 38.172);
+    --color-orange-800: oklch(26.6% 0.079 36.259);
+    --color-amber-600: oklch(41.4% 0.112 45.904);
+    --color-amber-700: oklch(41.4% 0.112 45.904);
+    --color-amber-800: oklch(27.9% 0.077 45.635);
+    --color-yellow-600: oklch(42.1% 0.095 57.708);
+    --color-yellow-700: oklch(42.1% 0.095 57.708);
+    --color-yellow-800: oklch(28.6% 0.066 53.813);
+    --color-lime-600: oklch(40.5% 0.101 131.063);
+    --color-lime-700: oklch(40.5% 0.101 131.063);
+    --color-lime-800: oklch(27.4% 0.072 132.109);
+    --color-green-600: oklch(39.3% 0.095 152.535);
+    --color-green-700: oklch(39.3% 0.095 152.535);
+    --color-green-800: oklch(26.6% 0.065 152.934);
+    --color-emerald-600: oklch(37.8% 0.077 168.94);
+    --color-emerald-700: oklch(37.8% 0.077 168.94);
+    --color-emerald-800: oklch(26.2% 0.051 172.552);
+    --color-teal-600: oklch(38.6% 0.063 188.416);
+    --color-teal-700: oklch(38.6% 0.063 188.416);
+    --color-teal-800: oklch(27.7% 0.046 192.524);
+    --color-cyan-600: oklch(39.8% 0.07 227.392);
+    --color-cyan-700: oklch(39.8% 0.07 227.392);
+    --color-cyan-800: oklch(30.2% 0.056 229.695);
+    --color-sky-600: oklch(39.1% 0.09 240.876);
+    --color-sky-700: oklch(39.1% 0.09 240.876);
+    --color-sky-800: oklch(29.3% 0.066 243.157);
+    --color-blue-600: oklch(37.9% 0.146 265.522);
+    --color-blue-700: oklch(37.9% 0.146 265.522);
+    --color-blue-800: oklch(28.2% 0.091 267.935);
+    --color-indigo-600: oklch(35.9% 0.144 278.697);
+    --color-indigo-700: oklch(35.9% 0.144 278.697);
+    --color-indigo-800: oklch(25.7% 0.09 281.288);
+    --color-violet-600: oklch(38% 0.189 293.745);
+    --color-violet-700: oklch(38% 0.189 293.745);
+    --color-violet-800: oklch(28.3% 0.141 291.089);
+    --color-purple-600: oklch(38.1% 0.176 304.987);
+    --color-purple-700: oklch(38.1% 0.176 304.987);
+    --color-purple-800: oklch(29.1% 0.149 302.717);
+    --color-fuchsia-600: oklch(40.1% 0.17 325.612);
+    --color-fuchsia-700: oklch(40.1% 0.17 325.612);
+    --color-fuchsia-800: oklch(29.3% 0.136 325.661);
+    --color-pink-600: oklch(40.8% 0.153 2.432);
+    --color-pink-700: oklch(40.8% 0.153 2.432);
+    --color-pink-800: oklch(28.4% 0.109 3.907);
+    --color-rose-600: oklch(41% 0.159 10.272);
+    --color-rose-700: oklch(41% 0.159 10.272);
+    --color-rose-800: oklch(27.1% 0.105 12.094);
+    --color-zinc-600: oklch(27.4% 0.006 286.033);
+  }
+
+  /* The colours taken from the primary, where the browser can do the arithmetic. */
+  @supports (color: color(from red xyz-d65 x y z)) {
+    /* Silver with a whisper of the primary's hue; a neutral primary leaves it neutral. */
+    --retro-face: oklch(from var(--primary) 0.81 calc(min(c, 0.15) * 0.05) h);
+    /* White below a relative luminance of 0.18, black above: 4.5:1 or better either way. */
+    --retro-on-hilite: color(
+      from var(--retro-hilite) xyz-d65 calc(0.9505 * clamp(0, (0.18 - y) * 1000, 1))
+        clamp(0, (0.18 - y) * 1000, 1) calc(1.089 * clamp(0, (0.18 - y) * 1000, 1))
+    );
+    /* The title bar starts from the primary pushed away from its text, so the text only gains contrast. */
+    --retro-title-from: color-mix(
+      in oklch,
+      var(--retro-hilite),
+      color(
+          from var(--retro-hilite) xyz-d65 calc(0.9505 * clamp(0, (y - 0.18) * 1000, 1))
+            clamp(0, (y - 0.18) * 1000, 1) calc(1.089 * clamp(0, (y - 0.18) * 1000, 1))
+        )
+        35%
+    );
+    /* A link is text on the face: never lighter than passes there. */
+    --retro-link: oklch(from var(--primary) min(l, 0.4) c h);
+
+    &.dark {
+      --retro-face: oklch(0 0 0);
+      --retro-title-from: var(--retro-hilite);
+      --retro-hilite: oklch(from var(--primary) max(l, 0.72) c h);
+      --retro-link: oklch(from var(--primary) max(l, 0.8) c h);
+    }
+  }
+
+  /* Inside the page the primary is what the theme made of it, so every utility that reads it agrees. */
+  & body {
+    --primary: var(--retro-hilite);
+    background-color: var(--retro-desktop);
+  }
+
+  & ::selection {
+    background-color: var(--retro-hilite);
+    color: var(--retro-on-hilite);
+  }
+
+  /* Square, and at once. A round thing that says so (a dot, a face, a spinner) stays round. */
+  & *:not(.rounded-full),
+  & *::before,
+  & *::after {
+    border-radius: 0;
+  }
+  & *,
+  & *::before,
+  & *::after {
+    transition-duration: 0s;
+    transition-delay: 0s;
+  }
+  & :is(.animate-in, .animate-out) {
+    animation: none;
+  }
+  & .animate-spin {
+    animation-timing-function: steps(8);
+  }
+  /* A placeholder is a dithered block, not a pulse. */
+  & :is(.animate-pulse, [data-slot='skeleton']) {
+    animation: none;
+    background: var(--retro-dither);
+  }
+  &.dark :is(.animate-pulse, [data-slot='skeleton']) {
+    background: var(--muted);
+  }
+  /* Labels are written as sentences, never tracked-out capitals. */
+  & .uppercase[class*='tracking-'] {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  & .font-brand,
+  & .font-heading,
+  & .font-sans {
+    font-family: inherit;
+  }
+
+  /* Keyboard focus: the dotted rectangle, just outside a field or a link, inside a button. */
+  & :focus-visible:not([tabindex='-1'], [role='option']) {
+    outline: 2px dotted var(--retro-focus);
+    outline-offset: 2px;
+  }
+  & :is(button, [role='button'], .group\/button, [role='tab'], summary):focus-visible {
+    outline-offset: -4px;
+  }
+
+  /* --- The desktop: a taskbar, and the page as one window ----------------------------------------- */
+
+  & header.sticky {
+    border-bottom: 0;
+    background-color: var(--retro-face);
+    box-shadow:
+      inset 0 1px var(--bv-hi),
+      inset 0 -1px var(--bv-sh),
+      0 1px var(--bv-dk);
+  }
+  & main {
+    width: calc(100% - 16px);
+    margin-block: 9px 8px;
+    border: 2px solid;
+    border-color: var(--retro-frame);
+    background-color: var(--retro-face);
+    box-shadow: var(--retro-frame-inner);
+    padding-inline: calc(var(--spacing) * 3);
+    padding-top: calc(var(--spacing) * 4);
+  }
+  @media (min-width: 48rem) {
+    & main {
+      margin-block: 13px 12px;
+      padding-inline: calc(var(--spacing) * 4);
+      padding-top: calc(var(--spacing) * 5);
+    }
+  }
+
+  /* --- Buttons -------------------------------------------------------------------------------------- */
+
+  & .group\/button {
+    border-color: transparent;
+    background-color: var(--retro-face);
+    background-image: none;
+    color: var(--foreground);
+    box-shadow: var(--retro-raised);
+  }
+  & .group\/button:is(:hover, [aria-expanded='true']) {
+    background-color: var(--retro-face);
+    color: var(--foreground);
+  }
+  /* The default button of a window: the same face inside a dark frame, its label bold. */
+  & .group\/button.bg-primary {
+    font-weight: 700;
+    box-shadow:
+      var(--retro-raised),
+      0 0 0 1px var(--bv-dk);
+  }
+  & .group\/button.bg-destructive\/10 {
+    color: var(--destructive);
+  }
+  /* A flat button is part of its bar until the pointer is on it. */
+  & .group\/button:not(.bg-primary, .bg-background, .bg-secondary, .bg-destructive\/10, .underline-offset-4) {
+    background-color: transparent;
+    box-shadow: none;
+  }
+  &
+    .group\/button:not(
+      .bg-primary,
+      .bg-background,
+      .bg-secondary,
+      .bg-destructive\/10,
+      .underline-offset-4
+    ):hover {
+    box-shadow: var(--retro-thin-raised);
+  }
+  & .group\/button.underline-offset-4 {
+    background-color: transparent;
+    color: var(--retro-link);
+    box-shadow: none;
+    text-decoration: underline;
+  }
+  /* Pressed, or holding its menu open: the bevel turns over and the label follows by a pixel. */
+  &
+    .group\/button:not(.underline-offset-4):is(
+      :active,
+      [aria-pressed='true'],
+      [aria-expanded='true'],
+      .active
+    ):not(:disabled) {
+    box-shadow: var(--retro-pressed);
+  }
+  &
+    .group\/button:not(
+      .bg-primary,
+      .bg-background,
+      .bg-secondary,
+      .bg-destructive\/10,
+      .underline-offset-4
+    ):is(:active, [aria-pressed='true'], [aria-expanded='true'], .active):not(:disabled) {
+    background: var(--retro-dither);
+    color: var(--retro-pressed-ink, var(--foreground));
+    box-shadow: var(--retro-thin-sunken);
+  }
+  & .group\/button:active:not(:disabled, [aria-haspopup]) {
+    translate: 1px 1px;
+  }
+  /* Unavailable: the label is embossed into the face. */
+  & .group\/button:is(:disabled, [aria-disabled='true']) {
+    opacity: 1;
+    color: var(--bv-sh);
+    text-shadow: 1px 1px var(--bv-hi);
+  }
+  &.dark {
+    --retro-pressed-ink: var(--retro-on-hilite);
+  }
+  &.dark .group\/button:is(:disabled, [aria-disabled='true']) {
+    text-shadow: none;
+  }
+
+  /* --- Fields --------------------------------------------------------------------------------------- */
+
+  &
+    :is(
+      [data-slot='input'],
+      [data-slot='textarea'],
+      [data-slot='select-trigger'],
+      [data-slot='combobox-trigger'],
+      [data-slot='checkbox'],
+      [class~='border-input']
+    ) {
+    border-color: transparent;
+    background-color: var(--retro-field);
+    color: var(--foreground);
+    box-shadow: var(--retro-sunken);
+  }
+  & :is([data-slot='input'], [data-slot='textarea'], [class~='border-input']):disabled {
+    opacity: 1;
+    background-color: var(--retro-face);
+    color: var(--bv-sh);
+  }
+  & :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'])[aria-invalid='true'] {
+    box-shadow:
+      var(--retro-sunken),
+      0 0 0 1px var(--destructive);
+  }
+  /* A drop-down's arrow is a small button at the end of its field. */
+  & :is([data-slot='select-trigger'], [data-slot='combobox-trigger']) > svg:last-child {
+    box-sizing: content-box;
+    margin-right: -4px;
+    background-color: var(--retro-face);
+    padding: 2px;
+    color: var(--foreground);
+    box-shadow: var(--retro-raised);
+  }
+  & [data-slot='checkbox'] {
+    color: var(--foreground);
+  }
+  & [data-slot='checkbox'] svg {
+    width: 10px;
+    height: 10px;
+    stroke-width: 4;
+  }
+  & input:is([type='checkbox'], [type='radio']) {
+    accent-color: var(--retro-hilite);
+  }
+  & [data-slot='switch'] {
+    border-color: transparent;
+    border-radius: 0;
+    background-color: var(--retro-field);
+    box-shadow: var(--retro-thin-sunken);
+  }
+  & [data-slot='switch'][data-checked] {
+    background-color: var(--retro-hilite);
+  }
+  & [data-slot='switch-thumb'] {
+    border-radius: 0;
+    background-color: var(--retro-face);
+    box-shadow: var(--retro-raised);
+  }
+  & .tiptap p.is-editor-empty:first-child::before {
+    color: var(--muted-foreground);
+  }
+
+  /* --- Windows: menus, popovers, dialogs, cards ------------------------------------------------------ */
+
+  &
+    :is(
+      [data-slot='select-content'],
+      [data-slot='popover-content'],
+      [data-slot='combobox-content'],
+      [data-slot='dialog-content'],
+      [data-slot='alert-dialog-content'],
+      [data-slot='card'],
+      [data-sonner-toast]
+    ) {
+    border: 2px solid;
+    border-color: var(--retro-frame);
+    background-color: var(--retro-face);
+    color: var(--foreground);
+    box-shadow: var(--retro-frame-inner);
+  }
+  /* The one movement: a dialog opens in three frames. */
+  @media (prefers-reduced-motion: no-preference) {
+    & [data-slot='dialog-content'][data-open],
+    & [data-slot='alert-dialog-content'][data-open] {
+      animation: retro-os-open 90ms steps(3, end);
+    }
+  }
+  /* Nothing is drawn behind a dialog: its frame and title bar set it apart, as a window's do. */
+  & :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
+    background: none;
+    backdrop-filter: none;
+  }
+  & :is([data-slot='dialog-footer'], [data-slot='alert-dialog-footer'], [data-slot='card-footer']) {
+    background-color: transparent;
+  }
+  & .group\/button[data-slot='dialog-close'] {
+    top: 5px;
+    right: 5px;
+    width: 20px;
+    height: 18px;
+    background-color: var(--retro-face);
+    color: var(--foreground);
+    box-shadow: var(--retro-raised);
+  }
+  & [data-slot='dialog-close'] svg {
+    width: 12px;
+    height: 12px;
+    stroke-width: 3;
+  }
+
+  /* A row of a menu or a list, chosen: the primary behind it and everything on it in its ink. */
+  & :is([data-slot='select-item'], [data-slot='combobox-item'])[data-highlighted],
+  & :is(.bg-accent, .hover\:bg-accent:hover, .has-\[\:checked\]\:bg-accent:has(:checked)) {
+    background-color: var(--retro-hilite);
+    color: var(--retro-on-hilite);
+  }
+  &
+    :is(
+      [data-slot='select-item'][data-highlighted],
+      [data-slot='combobox-item'][data-highlighted],
+      .bg-accent,
+      .hover\:bg-accent:hover
+    )
+    :is([class*='text-'], svg) {
+    color: inherit;
+  }
+  & .hover\:bg-accent\/40:hover {
+    background-color: var(--muted);
+  }
+  /* The current page in a list of pages is its chosen row. */
+  & :is(aside, [data-slot='popover-content']) a.active:not(.group\/button) {
+    background-color: var(--retro-hilite);
+    color: var(--retro-on-hilite);
+  }
+
+  & [data-slot='tooltip-content'] {
+    border: 1px solid var(--retro-tip-ink);
+    background-color: var(--retro-tip);
+    color: var(--retro-tip-ink);
+    box-shadow: none;
+    padding: 2px 6px;
+  }
+  & [data-slot='tooltip-content'] .rotate-45 {
+    display: none;
+  }
+
+  /* --- Title bars ----------------------------------------------------------------------------------- */
+
+  /* A panel with a heading of its own is a window; one without is a group box (below). */
+  & section[class~='border']:is(.p-3, .p-4):has(> h2:first-child, > div:first-child > h2:first-child),
+  & div:has(> [data-column]) {
+    border: 2px solid;
+    border-color: var(--retro-frame);
+    background-color: var(--retro-face);
+    box-shadow: var(--retro-frame-inner);
+  }
+  & .p-2 {
+    --retro-pad: calc(var(--spacing) * 2);
+  }
+  & .p-3 {
+    --retro-pad: calc(var(--spacing) * 3);
+  }
+  & .p-4 {
+    --retro-pad: calc(var(--spacing) * 4);
+  }
+  & [data-slot='card'] {
+    --retro-pad: var(--card-spacing);
+  }
+  &
+    :is(
+      [data-slot='card-title'],
+      [data-slot='dialog-title']:not(.sr-only),
+      [data-slot='alert-dialog-title']:not(.sr-only),
+      section[class~='border']:is(.p-3, .p-4) > h2:first-child,
+      section[class~='border']:is(.p-3, .p-4) > div:first-child:has(> h2:first-child),
+      div:has(> [data-column]) > div:first-child
+    ) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 24px;
+    margin-top: calc(1px - var(--retro-pad));
+    margin-inline: calc(1px - var(--retro-pad));
+    background: linear-gradient(90deg, var(--retro-title-from), var(--retro-hilite));
+    padding: 2px 4px 2px 6px;
+    color: var(--retro-on-hilite);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  & :is([data-slot='dialog-title'], [data-slot='alert-dialog-title']):not(.sr-only) {
+    padding-right: 32px;
+  }
+  & [data-slot='card-header']:has([data-slot='card-action']) > [data-slot='card-title'] {
+    grid-column: 1 / -1;
+    padding-right: 6rem;
+  }
+  & [data-slot='card-action'] {
+    z-index: 1;
+    align-self: start;
+    margin-top: calc(3px - var(--retro-pad));
+    margin-right: calc(4px - var(--retro-pad));
+  }
+  /* What rides in a title bar wears its ink; a button there is a caption button. */
+  &
+    :is(
+      [data-slot='card-title'],
+      section[class~='border']:is(.p-3, .p-4) > h2:first-child,
+      section[class~='border']:is(.p-3, .p-4) > div:first-child:has(> h2:first-child),
+      div:has(> [data-column]) > div:first-child
+    ) {
+    & :is(h2, h3) {
+      color: inherit;
+      font: inherit;
+    }
+    & :is(.text-muted-foreground, .text-foreground):not(button, button *, .group\/button, .group\/button *) {
+      color: inherit;
+    }
+    /* A count beside the title is a small plate of the face. */
+    & :is(.bg-muted, .bg-background, .bg-secondary):not(button, .group\/button) {
+      border-radius: 0;
+      background-color: var(--retro-face);
+      color: var(--foreground);
+    }
+    &
+      :is(button, .group\/button):not(
+        [data-slot='select-trigger'],
+        [data-slot='switch'],
+        [data-slot='checkbox']
+      ) {
+      min-height: 0;
+      height: 18px;
+      background: var(--retro-face);
+      padding-block: 0;
+      color: var(--foreground);
+      font-weight: 400;
+      box-shadow: var(--retro-raised);
+    }
+  }
+  /* A column a card is being dragged over: the dotted rectangle, inside its frame. */
+  & div:has(> [data-column]).ring-2 {
+    outline: 2px dotted var(--retro-focus);
+    outline-offset: -5px;
+  }
+
+  /* --- Group boxes, lists, the cards of the board ---------------------------------------------------- */
+
+  &
+    :is(div, section, form, li, ul, ol, aside, article, details, fieldset, a, label)[class~='border']:not(
+      [class*=' border-'],
+      [class^='border-'],
+      .group\/button,
+      [data-slot]
+    ) {
+    border-color: var(--bv-sh);
+    box-shadow: var(--retro-etched);
+  }
+  /* A list of rows is a list view: a sunken white well. */
+  & :is(ul, ol, div)[class~='border'][class~='divide-y'] {
+    border-color: transparent;
+    background-color: var(--retro-field);
+    box-shadow: var(--retro-sunken);
+    padding: 1px;
+  }
+  & [data-card] > [class~='border'] {
+    border-color: var(--bv-dk);
+    background-color: var(--retro-field);
+    box-shadow: 1px 1px 0 var(--bv-dk);
+  }
+  & [data-card] > [class~='border']:hover {
+    border-color: var(--bv-dk);
+    box-shadow: 2px 2px 0 var(--bv-dk);
+  }
+  & [data-card] > [class~='border']:active {
+    box-shadow: none;
+    translate: 1px 1px;
+  }
+  &.dark [data-card] > [class~='border'] {
+    border-color: var(--bv-hi);
+    box-shadow: 2px 2px 0 var(--bv-sh);
+  }
+
+  /* --- Tabs, tags, progress -------------------------------------------------------------------------- */
+
+  & [data-slot='tabs-list'] {
+    gap: 2px;
+    background-color: transparent;
+    padding: 0;
+  }
+  & :is([data-slot='tabs-trigger'], [data-slot='tabs-list'] > button) {
+    height: 100%;
+    border-color: transparent;
+    background: var(--retro-face);
+    padding-inline: calc(var(--spacing) * 2.5);
+    color: var(--foreground);
+    box-shadow: var(--retro-thin-raised);
+  }
+  & :is([data-slot='tabs-trigger'], [data-slot='tabs-list'] > button)::after {
+    content: none;
+  }
+  &
+    :is([data-slot='tabs-trigger'], [data-slot='tabs-list'] > button):is(
+      [data-active],
+      [aria-selected='true'],
+      [aria-pressed='true']
+    ) {
+    background: var(--retro-dither);
+    color: var(--retro-pressed-ink, var(--foreground));
+    box-shadow: var(--retro-pressed);
+  }
+
+  /* A count on a tab is a plate of the face, whatever the tab's state. */
+  & [data-slot='tabs-list'] .bg-background {
+    border-radius: 0;
+    color: var(--foreground);
+  }
+
+  & .group\/badge:not(.bg-primary) {
+    box-shadow: var(--retro-thin-sunken);
+  }
+  & .group\/badge.bg-secondary {
+    background-color: var(--retro-face);
+  }
+
+  /* Progress: a sunken track of the face filling with blocks (a pale primary still shows on it). */
+  & :is([data-slot='progress-track'], .h-1.rounded-full.bg-muted, .h-1\.5.rounded-full.bg-muted) {
+    box-sizing: content-box;
+    height: 6px;
+    border-radius: 0;
+    background-color: var(--retro-face);
+    padding: 2px;
+    box-shadow: var(--retro-thin-sunken);
+  }
+  &
+    :is(
+      [data-slot='progress-indicator'],
+      .h-1.rounded-full.bg-muted > .bg-primary,
+      .h-1\.5.rounded-full.bg-muted > .bg-primary
+    ) {
+    background: repeating-linear-gradient(90deg, var(--retro-hilite) 0 6px, transparent 6px 8px);
+  }
+
+  & .text-primary {
+    color: var(--retro-link);
+  }
+  /* Quiet text is one tone: thinned out further it stops being readable on the face. */
+  & [class*='text-muted-foreground/'] {
+    color: var(--muted-foreground);
+  }
+  & .text-\[11px\].opacity-70 {
+    opacity: 1;
+  }
+
+  /* --- Written text ---------------------------------------------------------------------------------- */
+
+  & .prose {
+    --tw-prose-body: var(--foreground);
+    --tw-prose-headings: var(--foreground);
+    --tw-prose-lead: var(--foreground);
+    --tw-prose-links: var(--retro-link);
+    --tw-prose-bold: var(--foreground);
+    --tw-prose-counters: var(--muted-foreground);
+    --tw-prose-bullets: var(--foreground);
+    --tw-prose-hr: var(--bv-sh);
+    --tw-prose-quotes: var(--foreground);
+    --tw-prose-quote-borders: var(--bv-sh);
+    --tw-prose-captions: var(--muted-foreground);
+    --tw-prose-code: var(--foreground);
+    --tw-prose-pre-code: var(--retro-code-ink);
+    --tw-prose-pre-bg: var(--retro-code);
+    --tw-prose-th-borders: var(--bv-sh);
+    --tw-prose-td-borders: var(--bv-sh);
+  }
+  /* A code block is a console window let into the page. */
+  & .prose :where(pre) {
+    box-shadow: var(--retro-sunken);
+  }
+  & .prose :where(code):not(:where(pre *)) {
+    background-color: var(--retro-field);
+    color: var(--foreground);
+    box-shadow: var(--retro-thin-sunken);
+  }
+
+  /* --- Scrollbars: a dithered track, a raised thumb, an arrow at each end ---------------------------- */
+
+  &::-webkit-scrollbar,
+  & ::-webkit-scrollbar {
+    width: 16px;
+    height: 16px;
+  }
+  &::-webkit-scrollbar-track,
+  & ::-webkit-scrollbar-track,
+  &::-webkit-scrollbar-corner,
+  & ::-webkit-scrollbar-corner {
+    background: var(--retro-dither);
+  }
+  &.dark::-webkit-scrollbar-track,
+  &.dark ::-webkit-scrollbar-track,
+  &.dark::-webkit-scrollbar-corner,
+  &.dark ::-webkit-scrollbar-corner {
+    background: oklch(0.26 0 0);
+  }
+  &::-webkit-scrollbar-thumb,
+  & ::-webkit-scrollbar-thumb,
+  & .scroll-rail::-webkit-scrollbar-thumb {
+    border: 0;
+    border-radius: 0;
+    background-color: var(--retro-face);
+    background-clip: border-box;
+    box-shadow: var(--retro-raised);
+  }
+  &::-webkit-scrollbar-button:single-button,
+  & ::-webkit-scrollbar-button:single-button {
+    display: block;
+    width: 16px;
+    height: 16px;
+    background-color: var(--retro-face);
+    background-position: center;
+    background-repeat: no-repeat;
+    box-shadow: var(--retro-raised);
+  }
+  &::-webkit-scrollbar-button:single-button:active,
+  & ::-webkit-scrollbar-button:single-button:active {
+    box-shadow: var(--retro-pressed);
+  }
+  &::-webkit-scrollbar-button:single-button:vertical:decrement,
+  & ::-webkit-scrollbar-button:single-button:vertical:decrement {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4'%3E%3Cpath d='M0 4h8L4 0z' fill='%23222'/%3E%3C/svg%3E");
+  }
+  &::-webkit-scrollbar-button:single-button:vertical:increment,
+  & ::-webkit-scrollbar-button:single-button:vertical:increment {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4'%3E%3Cpath d='M0 0h8L4 4z' fill='%23222'/%3E%3C/svg%3E");
+  }
+  &::-webkit-scrollbar-button:single-button:horizontal:decrement,
+  & ::-webkit-scrollbar-button:single-button:horizontal:decrement {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='8'%3E%3Cpath d='M4 0v8L0 4z' fill='%23222'/%3E%3C/svg%3E");
+  }
+  &::-webkit-scrollbar-button:single-button:horizontal:increment,
+  & ::-webkit-scrollbar-button:single-button:horizontal:increment {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='8'%3E%3Cpath d='M0 0v8l4-4z' fill='%23222'/%3E%3C/svg%3E");
+  }
+  &.dark::-webkit-scrollbar-button:single-button:vertical:decrement,
+  &.dark ::-webkit-scrollbar-button:single-button:vertical:decrement {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4'%3E%3Cpath d='M0 4h8L4 0z' fill='%23fff'/%3E%3C/svg%3E");
+  }
+  &.dark::-webkit-scrollbar-button:single-button:vertical:increment,
+  &.dark ::-webkit-scrollbar-button:single-button:vertical:increment {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4'%3E%3Cpath d='M0 0h8L4 4z' fill='%23fff'/%3E%3C/svg%3E");
+  }
+  &.dark::-webkit-scrollbar-button:single-button:horizontal:decrement,
+  &.dark ::-webkit-scrollbar-button:single-button:horizontal:decrement {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='8'%3E%3Cpath d='M4 0v8L0 4z' fill='%23fff'/%3E%3C/svg%3E");
+  }
+  &.dark::-webkit-scrollbar-button:single-button:horizontal:increment,
+  &.dark ::-webkit-scrollbar-button:single-button:horizontal:increment {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='8'%3E%3Cpath d='M0 0v8l4-4z' fill='%23fff'/%3E%3C/svg%3E");
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    & * {
+      scrollbar-width: auto;
+      scrollbar-color: var(--retro-face) var(--muted);
+    }
+  }
+
+  /* Without motion nothing moves at all: the one zoom and the stepped spinner stop too. */
+  @media (prefers-reduced-motion: reduce) {
+    & *,
+    & *::before,
+    & *::after {
+      animation: none;
+    }
+  }
+}
