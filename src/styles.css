@@ -3,6 +3,8 @@
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/bricolage-grotesque';
+/* A full theme: does nothing until <html> carries its data-theme. */
+@import './themes/brutalist/theme.css';
 @plugin '@tailwindcss/typography';
 
 @custom-variant dark (&:is(.dark *));
