@@ -173,6 +173,31 @@ describe('adding a folder to a project with no software kind', () => {
     expect(listed(p.id)).toHaveLength(1)
     expect(folders.createFolder(other.id, { name: 'Scores', path: dir }, HUMAN).path).toBe(dir)
   })
+
+  it('refuses a symbolic link to a folder the project lists already, as the same folder, with 400', () => {
+    if (process.platform === 'win32') return
+    const p = musicProject('dupe-link')
+    const real = p.dir('real')
+    folders.createFolder(p.id, { name: 'Real', path: real }, HUMAN)
+    const link = path.join(tmp, `dupe-link-${made}-alias`)
+    fs.symlinkSync(real, link, 'dir')
+    expectHttp(() => folders.createFolder(p.id, { name: 'Alias', path: link }, HUMAN), 400, /already folder/)
+    expect(listed(p.id)).toHaveLength(1)
+  })
+
+  it('resolves a path that does not exist yet by its nearest existing folder, without a crash', () => {
+    if (process.platform === 'win32') return
+    const p = musicProject('key-missing')
+    const real = p.dir('real')
+    const link = path.join(tmp, `key-missing-${made}-alias`)
+    fs.symlinkSync(real, link, 'dir')
+    expect(folders.listKey(path.join(link, 'not', 'yet'), 'linux')).toBe(
+      path.posix.join(fs.realpathSync.native(real), 'not', 'yet'),
+    )
+    expect(folders.listKey(path.join(tmp, 'nowhere', 'at', 'all'), 'linux')).toBe(
+      path.posix.join(fs.realpathSync.native(tmp), 'nowhere', 'at', 'all'),
+    )
+  })
 })
 
 describe('changing a folder', () => {

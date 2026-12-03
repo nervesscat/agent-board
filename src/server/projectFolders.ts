@@ -93,7 +93,21 @@ function nameProblem(projectId: number, name: string, exceptFolderId?: number): 
  * the file system's, so they are normalised; on POSIX a backslash is part of the name, not a separator.
  */
 export function listKey(folderPath: string, platform: NodeJS.Platform = process.platform): string {
-  return platform === 'win32' ? path.win32.resolve(folderPath).toLowerCase() : path.posix.resolve(folderPath)
+  if (platform === 'win32') return path.win32.resolve(folderPath).toLowerCase()
+  // The same folder by any link to it is the same key: the real path of the nearest folder that is there.
+  const abs = path.posix.resolve(folderPath)
+  let rest = ''
+  for (let dir = abs; ; ) {
+    try {
+      return path.posix.join(fs.realpathSync.native(dir), rest)
+    } catch {
+      // Not there: its parent is asked.
+    }
+    const up = path.posix.dirname(dir)
+    if (up === dir) return abs
+    rest = path.posix.join(path.posix.basename(dir), rest)
+    dir = up
+  }
 }
 
 /** Why the project lists this folder already (`listKey`: the same path); `exceptFolderId` is not counted. */
