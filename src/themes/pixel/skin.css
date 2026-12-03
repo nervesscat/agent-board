@@ -398,6 +398,10 @@
     color: var(--foreground);
     border-bottom-color: var(--px-shadow);
   }
+  /* Its alert count sits on the night's lighter red, by day too: ink, not white. */
+  & body > header .bg-destructive.text-white {
+    color: var(--px-ink);
+  }
 
   /* The page a section's menu is on: a bar of the player colour at its edge. */
   & a.rounded-md.active:not(.group\/button) {
