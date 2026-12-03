@@ -275,6 +275,8 @@
   --color-violet-400: oklch(0.811 0.111 293.6);
   --color-indigo-400: oklch(0.785 0.115 274.7);
   --color-blue-400: oklch(0.809 0.105 251.8);
+  /* The app's violet role chip carries white text at 4.4:1 at night: a shade darker, it passes. */
+  --color-violet-500: oklch(0.56 0.25 292.7);
 }
 
 /* The same Han character is drawn differently in Chinese, Japanese and Korean: the language's own fonts first. */
