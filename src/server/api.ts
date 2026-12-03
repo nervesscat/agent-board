@@ -87,6 +87,7 @@ import { generateReport } from './reportGenerate'
 import * as reports from './reports'
 import * as settingsHistory from './reportSettingsHistory'
 import { reportsOverview } from './reportsOverview'
+import * as projectFolders from './projectFolders'
 import * as repos from './repos'
 import * as reviews from './reviews'
 import * as runReports from './runReports'
@@ -148,6 +149,8 @@ const TicketPatch = z.object({
   branch: z.string().max(200).optional(),
   baseBranch: z.string().max(200).optional(),
   repoId: z.number().int().optional(),
+  // The project folder the ticket's work is in (one of its project's folders), or null for none.
+  folderId: z.number().int().nullable().optional(),
   tags: z.array(z.string().max(MAX_TAG_LENGTH)).max(MAX_TAGS).optional(),
   prNumber: z.number().int().positive().nullable().optional(),
   // The tickets whose branches must be merged into this one's base before it can be done; replaces the list.
@@ -747,6 +750,26 @@ api.patch('/api/projects/:id/repos/:repoId', async ({ request, params, actor }) 
 )
 api.delete('/api/projects/:id/repos/:repoId', ({ params, actor }) =>
   json(repos.deleteRepoIn(id(params), id(params, 'repoId'), actor)),
+)
+// --- folders: the plain folders of a project with no software kind, named by the project in the path ---
+// The project's GET (`folders`) lists them; a ticket names one with its folderId.
+const FolderBody = z.object({ name: z.string().max(200), path: z.string().max(1000) })
+const FolderPatch = z.object({ name: z.string().max(200).optional(), path: z.string().max(1000).optional() })
+api.post('/api/projects/:id/folders', async ({ request, params, actor }) =>
+  json(projectFolders.createFolder(id(params), await readJson(request, FolderBody), actor), 201),
+)
+api.patch('/api/projects/:id/folders/:folderId', async ({ request, params, actor }) =>
+  json(
+    projectFolders.updateFolder(
+      id(params),
+      id(params, 'folderId'),
+      await readJson(request, FolderPatch),
+      actor,
+    ),
+  ),
+)
+api.delete('/api/projects/:id/folders/:folderId', ({ params, actor }) =>
+  json(projectFolders.deleteFolder(id(params), id(params, 'folderId'), actor)),
 )
 // --- runs: what the board starts from a ticket's worktree of a repo (previews and jobs) ---
 // A repo's runs, in order: anyone signed in reads and writes them (an agent too: the MCP add_run,

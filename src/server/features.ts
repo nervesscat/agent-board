@@ -21,6 +21,7 @@ import { isHumanName, lastHuman, listActors } from './actors'
 import { baseChain, gitCache, type GitCache, infoOf, reachOf } from './cleanup'
 import { NO_BRANCH } from './git'
 import { HttpError, notFound } from './http'
+import { assertFolderOfProject, ticketFolderOf } from './projectFolders'
 import { getProject } from './projects'
 import { actingAs, findAgent, listAgents, mentions } from './projectAgents'
 import {
@@ -440,6 +441,8 @@ export function getTicketFull(id: number, opts: { laneUpdates?: boolean } = {}) 
     pr: prForTicket(ticket),
     // The repos its work spans, the primary (its repoId, branch, baseBranch, prNumber) first.
     repos: ticketRepoList(ticket),
+    // The project folder the ticket's work is in, when it names one ({id, name, path}).
+    folder: ticketFolderOf(ticket.folderId),
     tasks,
     // managedPreview: the preview the board builds and runs from the workspace, if it ever ran one.
     workspaces: workspaces.map((w) => ({ ...w, managedPreview: managedPreview(w.id) })),
@@ -615,6 +618,8 @@ export function createTicket(
     branch?: string
     baseBranch?: string
     repoId?: number | null
+    /** The project folder its work is in (a project with no software kind); none when left out. */
+    folderId?: number | null
     parentId?: number | null
     tags?: string[]
     /** Top-level tasks, each with its subtasks when given as `{ text, subtasks }`. */
@@ -639,6 +644,7 @@ export function createTicket(
   if (parent?.prId) throw new HttpError(400, `ticket ${parent.id} is a PR's: it has no lanes`)
   // Likewise the workflow it names: a preset, or one of this project's own.
   assertWorkflowId(projectId, input.workflowPreset)
+  assertFolderOfProject(projectId, input.folderId)
   // Checked before the ticket exists, so a bad file does not leave a ticket behind without its files.
   const attachmentIds = input.attachmentIds ?? []
   assertUnattached(attachmentIds)
@@ -663,6 +669,7 @@ export function createTicket(
           .values({
             projectId,
             repoId: repo?.id ?? null,
+            folderId: input.folderId ?? null,
             parentId: parent?.id ?? null,
             title: input.title,
             body: input.body ?? '',
@@ -763,6 +770,7 @@ type TicketFieldsPatch = Partial<
     | 'branch'
     | 'baseBranch'
     | 'repoId'
+    | 'folderId'
     | 'tags'
     | 'prNumber'
   >
@@ -853,6 +861,7 @@ export function updateTicket(
     if (agent) patch = { ...patch, assignee: agent.name }
   }
   if (patch.repoId) resolveRepo(before.projectId, patch.repoId)
+  assertFolderOfProject(before.projectId, patch.folderId)
   if (patch.workflowPreset !== undefined) assertWorkflowId(before.projectId, patch.workflowPreset)
   if (patch.tags) patch = { ...patch, tags: cleanTags(patch.tags) }
   const stages = listStages(before.projectId)
@@ -917,6 +926,8 @@ export function updateTicket(
     if (from?.id !== patch.repoId)
       changes.push(`moved to repo ${getRepo(patch.repoId).name} from ${from?.name ?? 'none'}`)
   }
+  if (patch.folderId !== undefined && patch.folderId !== before.folderId)
+    changes.push(`folder → ${ticketFolderOf(patch.folderId)?.name ?? 'none'}`)
   if (patch.baseBranch !== undefined && patch.baseBranch !== before.baseBranch)
     changes.push(`base branch → ${patch.baseBranch}`)
   if (patch.tags && patch.tags.join('\n') !== before.tags.join('\n'))

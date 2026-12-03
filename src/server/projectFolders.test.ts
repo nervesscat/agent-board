@@ -1,0 +1,305 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+import { eq } from 'drizzle-orm'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+// The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-folders-'))
+process.env.DATA_DIR = tmp
+
+let folders: typeof import('./projectFolders')
+let features: typeof import('./features')
+let projects: typeof import('./projects')
+let workFolder: typeof import('./workFolder')
+let dbm: typeof import('#/db')
+
+beforeAll(async () => {
+  folders = await import('./projectFolders')
+  features = await import('./features')
+  projects = await import('./projects')
+  workFolder = await import('./workFolder')
+  dbm = await import('#/db')
+})
+
+const HUMAN = 'enrique'
+let made = 0
+
+/** A project with no software kind, and a few real folders on disk for it to list. */
+function musicProject(label: string) {
+  const n = ++made
+  const id = projects.createProject({ name: `${label} ${n}`, kinds: ['music'] }, HUMAN).id
+  const dir = (name: string) => {
+    const p = path.join(tmp, `${label}-${n}-${name}`)
+    fs.mkdirSync(p, { recursive: true })
+    return p
+  }
+  return { id, dir }
+}
+
+const listed = (projectId: number) => folders.listFolders(projectId)
+
+const expectHttp = (fn: () => unknown, status: number, message?: RegExp) => {
+  try {
+    fn()
+  } catch (err) {
+    expect((err as { status?: number }).status).toBe(status)
+    if (message) expect((err as Error).message).toMatch(message)
+    return
+  }
+  throw new Error(`expected a ${status} error`)
+}
+
+describe('adding a folder to a project with no software kind', () => {
+  it('lists the folder with its name and absolute path, in the order added', () => {
+    const p = musicProject('adds')
+    const masters = p.dir('masters')
+    const first = folders.createFolder(p.id, { name: 'Masters', path: masters }, HUMAN)
+    const second = folders.createFolder(p.id, { name: 'Takes', path: p.dir('takes') }, HUMAN)
+    expect(first).toMatchObject({ projectId: p.id, name: 'Masters', path: masters })
+    expect(listed(p.id).map((f) => [f.name, f.position])).toEqual([
+      ['Masters', 0],
+      ['Takes', 1],
+    ])
+    expect(listed(p.id)[1]!.id).toBe(second.id)
+  })
+
+  it('trims the name and resolves the path, and logs it under the actor', () => {
+    const p = musicProject('trims')
+    const dir = p.dir('scores')
+    const row = folders.createFolder(p.id, { name: '  Scores  ', path: `${dir}/` }, 'orchestrator')
+    expect(row.name).toBe('Scores')
+    expect(row.path).toBe(dir)
+    const log = dbm.db.select().from(dbm.schema.activity).where(eq(dbm.schema.activity.refId, row.id)).all()
+    expect(log.filter((a) => a.refType === 'folder').map((a) => [a.actor, a.projectId])).toContainEqual([
+      'orchestrator',
+      p.id,
+    ])
+  })
+
+  it('refuses a relative path with 400 and stores nothing', () => {
+    const p = musicProject('relative')
+    expectHttp(
+      () => folders.createFolder(p.id, { name: 'Music', path: 'music' }, HUMAN),
+      400,
+      /absolute path/,
+    )
+    expect(listed(p.id)).toEqual([])
+  })
+
+  it('refuses a path that does not exist, or a file, with 400 naming the path, and stores nothing', () => {
+    const p = musicProject('missing')
+    const missing = path.join(tmp, 'no-such-folder-here')
+    expectHttp(
+      () => folders.createFolder(p.id, { name: 'Gone', path: missing }, HUMAN),
+      400,
+      /no-such-folder-here/,
+    )
+    const file = path.join(p.dir('x'), 'take.wav')
+    fs.writeFileSync(file, 'x')
+    expectHttp(() => folders.createFolder(p.id, { name: 'File', path: file }, HUMAN), 400, /is not a folder/)
+    expect(listed(p.id)).toEqual([])
+  })
+
+  it('requires a name of 1 to 80 characters, on one line', () => {
+    const p = musicProject('names')
+    expectHttp(
+      () => folders.createFolder(p.id, { name: '   ', path: p.dir('a') }, HUMAN),
+      400,
+      /give the folder a name/,
+    )
+    expectHttp(() => folders.createFolder(p.id, { name: 'x'.repeat(81), path: p.dir('b') }, HUMAN), 400)
+    expectHttp(() => folders.createFolder(p.id, { name: 'two\nlines', path: p.dir('c') }, HUMAN), 400)
+    expect(folders.createFolder(p.id, { name: 'x'.repeat(80), path: p.dir('d') }, HUMAN).name).toHaveLength(
+      80,
+    )
+  })
+
+  it('refuses a name the project has already, in any casing, with 409 (another project may use it)', () => {
+    const p = musicProject('dupe-name')
+    const other = musicProject('dupe-name-other')
+    folders.createFolder(p.id, { name: 'Masters', path: p.dir('one') }, HUMAN)
+    expectHttp(
+      () => folders.createFolder(p.id, { name: 'masters', path: p.dir('two') }, HUMAN),
+      409,
+      /Masters/,
+    )
+    expect(listed(p.id)).toHaveLength(1)
+    expect(folders.createFolder(other.id, { name: 'Masters', path: other.dir('one') }, HUMAN).name).toBe(
+      'Masters',
+    )
+  })
+
+  it('refuses a folder the project lists already, after trailing-slash normalising, with 400', () => {
+    const p = musicProject('dupe-path')
+    const other = musicProject('dupe-path-other')
+    const dir = p.dir('scores')
+    folders.createFolder(p.id, { name: 'Scores', path: dir }, HUMAN)
+    expectHttp(
+      () => folders.createFolder(p.id, { name: 'Again', path: `${dir}/` }, HUMAN),
+      400,
+      /already folder/,
+    )
+    expect(listed(p.id)).toHaveLength(1)
+    expect(folders.createFolder(other.id, { name: 'Scores', path: dir }, HUMAN).path).toBe(dir)
+  })
+})
+
+describe('changing a folder', () => {
+  it('renames it and changes its path, and the change is what the list shows', () => {
+    const p = musicProject('change')
+    const row = folders.createFolder(p.id, { name: 'Old', path: p.dir('old') }, HUMAN)
+    const moved = p.dir('new')
+    const updated = folders.updateFolder(p.id, row.id, { name: 'Writing', path: moved }, HUMAN)
+    expect(updated).toMatchObject({ id: row.id, name: 'Writing', path: moved })
+    expect(listed(p.id)).toEqual([{ id: row.id, name: 'Writing', path: moved, position: 0 }])
+  })
+
+  it('changes only what is given, and keeps the name when only the path changes', () => {
+    const p = musicProject('partial')
+    const row = folders.createFolder(p.id, { name: 'Keep', path: p.dir('a') }, HUMAN)
+    const moved = p.dir('b')
+    expect(folders.updateFolder(p.id, row.id, { path: moved }, HUMAN)).toMatchObject({
+      name: 'Keep',
+      path: moved,
+    })
+    expectHttp(() => folders.updateFolder(p.id, row.id, {}, HUMAN), 400)
+  })
+
+  it('checks a new path and name as an add does, and keeps the folder as it was when refused', () => {
+    const p = musicProject('change-check')
+    const one = folders.createFolder(p.id, { name: 'One', path: p.dir('one') }, HUMAN)
+    const two = folders.createFolder(p.id, { name: 'Two', path: p.dir('two') }, HUMAN)
+    expectHttp(() => folders.updateFolder(p.id, one.id, { path: 'relative' }, HUMAN), 400, /absolute path/)
+    expectHttp(() => folders.updateFolder(p.id, one.id, { path: path.join(tmp, 'nothing-here') }, HUMAN), 400)
+    expectHttp(() => folders.updateFolder(p.id, one.id, { name: 'two' }, HUMAN), 409)
+    expectHttp(
+      () => folders.updateFolder(p.id, two.id, { path: `${p.dir('one')}/` }, HUMAN),
+      400,
+      /already folder/,
+    )
+    expect(listed(p.id).map((f) => f.name)).toEqual(['One', 'Two'])
+  })
+
+  it('keeps the folder name and path when the new name and path are its own', () => {
+    const p = musicProject('same')
+    const row = folders.createFolder(p.id, { name: 'Same', path: p.dir('s') }, HUMAN)
+    expect(folders.updateFolder(p.id, row.id, { name: 'Same', path: row.path }, HUMAN)).toEqual(
+      expect.objectContaining({ id: row.id, name: 'Same', path: row.path }),
+    )
+  })
+})
+
+describe('removing a folder', () => {
+  it('takes it off the list, and the project and its tickets stay as they were', () => {
+    const p = musicProject('remove')
+    const keep = folders.createFolder(p.id, { name: 'Keep', path: p.dir('keep') }, HUMAN)
+    const gone = folders.createFolder(p.id, { name: 'Gone', path: p.dir('gone') }, HUMAN)
+    const ticket = features.createTicket(p.id, { title: 'a recording', folderId: gone.id }, HUMAN)
+    folders.deleteFolder(p.id, gone.id, HUMAN)
+    expect(listed(p.id).map((f) => f.id)).toEqual([keep.id])
+    expect(features.getTicket(ticket.id)).toMatchObject({
+      title: 'a recording',
+      projectId: p.id,
+      folderId: null,
+    })
+  })
+
+  it("clears the folder of every ticket that named it, and leaves the other tickets' folders", () => {
+    const p = musicProject('clears')
+    const gone = folders.createFolder(p.id, { name: 'Gone', path: p.dir('gone') }, HUMAN)
+    const kept = folders.createFolder(p.id, { name: 'Kept', path: p.dir('kept') }, HUMAN)
+    const a = features.createTicket(p.id, { title: 'a', folderId: gone.id }, HUMAN)
+    const b = features.createTicket(p.id, { title: 'b', folderId: gone.id }, HUMAN)
+    const c = features.createTicket(p.id, { title: 'c', folderId: kept.id }, HUMAN)
+    folders.deleteFolder(p.id, gone.id, HUMAN)
+    expect(features.getTicket(a.id).folderId).toBeNull()
+    expect(features.getTicket(b.id).folderId).toBeNull()
+    expect(features.getTicket(c.id).folderId).toBe(kept.id)
+  })
+
+  it("is 404 for another project's folder, and removes nothing", () => {
+    const p = musicProject('remove-own')
+    const other = musicProject('remove-other')
+    const row = folders.createFolder(other.id, { name: 'Theirs', path: other.dir('theirs') }, HUMAN)
+    expectHttp(() => folders.deleteFolder(p.id, row.id, HUMAN), 404, /folder not found/)
+    expect(listed(other.id).map((f) => f.id)).toEqual([row.id])
+  })
+})
+
+describe('a folder belongs to its project', () => {
+  it("is 404 for another project's folder on change and on remove, whichever project id is given", () => {
+    const a = musicProject('own-a')
+    const b = musicProject('own-b')
+    const row = folders.createFolder(a.id, { name: 'A only', path: a.dir('only') }, HUMAN)
+    expectHttp(() => folders.updateFolder(b.id, row.id, { name: 'Stolen' }, HUMAN), 404)
+    expectHttp(() => folders.deleteFolder(b.id, row.id, HUMAN), 404)
+    expect(listed(a.id)).toEqual([expect.objectContaining({ id: row.id, name: 'A only' })])
+    expect(listed(b.id)).toEqual([])
+  })
+})
+
+describe('what a project reads about its folders', () => {
+  it('lists its folders in get_project (getProjectFull), with the first one as its workFolder', () => {
+    const p = musicProject('read')
+    const first = p.dir('first')
+    folders.createFolder(p.id, { name: 'First', path: first }, HUMAN)
+    const second = p.dir('second')
+    folders.createFolder(p.id, { name: 'Second', path: second }, HUMAN)
+    const full = projects.getProjectFull(p.id, true)
+    expect(full.folders).toEqual([
+      { id: expect.any(Number), name: 'First', path: first, position: 0 },
+      { id: expect.any(Number), name: 'Second', path: second, position: 1 },
+    ])
+    expect(full.workFolder).toBe(first)
+  })
+
+  it('keeps the managed work folder as workFolder while the project has no folder', () => {
+    const p = musicProject('managed')
+    const full = projects.getProjectFull(p.id)
+    expect(full.folders).toEqual([])
+    expect(full.workFolder).toBe(workFolder.projectWorkFolder(p.id))
+    expect(fs.existsSync(full.workFolder!)).toBe(true)
+  })
+
+  it('a software project has no folders, no workFolder, and cannot add one', () => {
+    const id = projects.createProject({ name: `software folders ${++made}`, kinds: ['software'] }, HUMAN).id
+    const full = projects.getProjectFull(id)
+    expect(full.folders).toEqual([])
+    expect(full.workFolder).toBeNull()
+    const dir = path.join(tmp, `software-${made}`)
+    fs.mkdirSync(dir)
+    expectHttp(() => folders.createFolder(id, { name: 'Code', path: dir }, HUMAN), 400, /software kind/)
+    expect(listed(id)).toEqual([])
+  })
+})
+
+describe('the folder a ticket names', () => {
+  it("is the project's own folder, and a folder of another project is a 400 that writes nothing", () => {
+    const p = musicProject('ticket-own')
+    const other = musicProject('ticket-other')
+    const mine = folders.createFolder(p.id, { name: 'Mine', path: p.dir('mine') }, HUMAN)
+    const theirs = folders.createFolder(other.id, { name: 'Theirs', path: other.dir('theirs') }, HUMAN)
+    expectHttp(() => features.createTicket(p.id, { title: 'wrong', folderId: theirs.id }, HUMAN), 400)
+    const titles = dbm.db
+      .select()
+      .from(dbm.schema.tickets)
+      .where(eq(dbm.schema.tickets.projectId, p.id))
+      .all()
+    expect(titles.map((t) => t.title)).not.toContain('wrong')
+    const ticket = features.createTicket(p.id, { title: 'right', folderId: mine.id }, HUMAN)
+    expectHttp(() => features.updateTicket(ticket.id, { folderId: theirs.id }, HUMAN), 400)
+    expect(features.getTicket(ticket.id).folderId).toBe(mine.id)
+  })
+
+  it('is shown by get_ticket with its name and path, and cleared by a null update', () => {
+    const p = musicProject('ticket-view')
+    const row = folders.createFolder(p.id, { name: 'Masters', path: p.dir('masters') }, HUMAN)
+    const ticket = features.createTicket(p.id, { title: 'mix it', folderId: row.id }, HUMAN)
+    expect(features.getTicketFull(ticket.id).folder).toEqual({ id: row.id, name: 'Masters', path: row.path })
+    features.updateTicket(ticket.id, { folderId: null }, HUMAN)
+    expect(features.getTicketFull(ticket.id).folder).toBeNull()
+    expect(features.getTicketFull(ticket.id).folderId).toBeNull()
+  })
+})
