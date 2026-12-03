@@ -20,23 +20,32 @@
   /* The sparkle's sprite sheet (the flourish, below): six 9 x 9 frames in a row, the first and last empty. */
   --px-spark-sheet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 9' shape-rendering='crispEdges'%3E%3Cpath d='M13 4h1v1h-1zM13 3h1v1h-1zM13 5h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM22 1h1v1h-1zM22 2h1v1h-1zM22 3h1v1h-1zM22 4h1v1h-1zM22 5h1v1h-1zM22 6h1v1h-1zM22 7h1v1h-1zM19 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM23 4h1v1h-1zM24 4h1v1h-1zM25 4h1v1h-1zM21 3h1v1h-1zM23 5h1v1h-1zM21 5h1v1h-1zM23 3h1v1h-1zM31 0h1v1h-1zM31 1h1v1h-1zM31 7h1v1h-1zM31 8h1v1h-1zM27 4h1v1h-1zM28 4h1v1h-1zM34 4h1v1h-1zM35 4h1v1h-1zM29 2h1v1h-1zM33 6h1v1h-1zM29 6h1v1h-1zM33 2h1v1h-1zM40 0h1v1h-1zM40 8h1v1h-1zM36 4h1v1h-1zM44 4h1v1h-1zM37 1h1v1h-1zM43 7h1v1h-1zM37 7h1v1h-1zM43 1h1v1h-1z'/%3E%3C/svg%3E");
 
+  /* The same Han character is drawn differently in Chinese, Japanese and Korean: the language's own fonts. */
   &:lang(zh) {
-    font-family:
-      'Atkinson Hyperlegible Next Variable', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC',
-      'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
+    --px-tail:
+      'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif, system-ui,
+      sans-serif;
   }
   &:lang(ja) {
-    font-family:
-      'Atkinson Hyperlegible Next Variable', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP',
-      'Noto Sans JP', ui-sans-serif, system-ui, sans-serif;
+    --px-tail:
+      'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP', ui-sans-serif, system-ui,
+      sans-serif;
   }
   &:lang(ko) {
-    font-family:
-      'Atkinson Hyperlegible Next Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR',
-      'Noto Sans KR', ui-sans-serif, system-ui, sans-serif;
+    --px-tail:
+      'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR', ui-sans-serif, system-ui,
+      sans-serif;
+  }
+  /* Neither theme face has Vietnamese's tone-marked letters: one face for whole words, the app's own. */
+  &:lang(vi) {
+    --px-body: 'Geist Variable', var(--px-tail);
+    --px-display: 'Geist Variable', var(--px-tail);
   }
   & .font-sans {
     font-family: inherit;
+  }
+  & :is(code, pre, kbd, samp, .font-mono) {
+    font-family: var(--px-mono);
   }
 
   /* Headings in the pixel face, only at multiples of its 10 px grid: each of its pixels is one big pixel. */
@@ -55,7 +64,8 @@
     font-family: var(--px-display);
     font-size: 20px;
     line-height: 20px;
-    font-weight: 400;
+    /* Jersey 10 has one weight and is never emboldened; a script it does not draw gets its own bold. */
+    font-weight: 700;
     font-synthesis: none;
     letter-spacing: 0;
   }
@@ -65,6 +75,50 @@
   }
   & .prose :is(h1, h2, h3, h4) {
     color: inherit;
+  }
+  /* Written text takes the palette too: its links, rules, quotes, tables and code, by day and by night. */
+  & .prose {
+    --tw-prose-body: var(--foreground);
+    --tw-prose-headings: var(--foreground);
+    --tw-prose-lead: var(--muted-foreground);
+    --tw-prose-links: var(--px-p-ink);
+    --tw-prose-bold: var(--foreground);
+    --tw-prose-counters: var(--muted-foreground);
+    --tw-prose-bullets: var(--muted-foreground);
+    --tw-prose-hr: var(--border);
+    --tw-prose-quotes: var(--foreground);
+    --tw-prose-quote-borders: var(--px-line);
+    --tw-prose-captions: var(--muted-foreground);
+    --tw-prose-kbd: var(--foreground);
+    --tw-prose-code: var(--foreground);
+    --tw-prose-pre-code: var(--px-bone);
+    --tw-prose-pre-bg: var(--px-code-bg);
+    --tw-prose-th-borders: var(--px-line);
+    --tw-prose-td-borders: var(--border);
+    --tw-prose-invert-body: var(--foreground);
+    --tw-prose-invert-headings: var(--foreground);
+    --tw-prose-invert-lead: var(--muted-foreground);
+    --tw-prose-invert-links: var(--px-p-ink);
+    --tw-prose-invert-bold: var(--foreground);
+    --tw-prose-invert-counters: var(--muted-foreground);
+    --tw-prose-invert-bullets: var(--muted-foreground);
+    --tw-prose-invert-hr: var(--border);
+    --tw-prose-invert-quotes: var(--foreground);
+    --tw-prose-invert-quote-borders: var(--px-line);
+    --tw-prose-invert-captions: var(--muted-foreground);
+    --tw-prose-invert-kbd: var(--foreground);
+    --tw-prose-invert-code: var(--foreground);
+    --tw-prose-invert-pre-code: var(--px-bone);
+    --tw-prose-invert-pre-bg: var(--px-code-bg);
+    --tw-prose-invert-th-borders: var(--px-line);
+    --tw-prose-invert-td-borders: var(--border);
+  }
+  & .prose pre {
+    border: var(--px) solid var(--px-line);
+  }
+  & .prose kbd {
+    border: var(--px) solid var(--px-line);
+    box-shadow: 0 var(--px) 0 0 var(--px-shadow);
   }
   /* Quiet text stays readable: the muted colour as it is, never thinned further. */
   & [class*='text-muted-foreground/'],
@@ -136,6 +190,22 @@
     & :is(.rounded-none, [data-slot='tabs-list'][data-variant='line']) {
       border-radius: 0;
     }
+    & .prose :is(code, kbd) {
+      border-radius: var(--px);
+    }
+    & .prose pre {
+      border-radius: calc(var(--px) * 2);
+    }
+    & .prose pre code {
+      border-radius: 0;
+    }
+  }
+
+  /* The icons are drawn without smoothing, their strokes ending square: each lands on whole pixels. */
+  & svg.lucide {
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+    shape-rendering: crispEdges;
   }
 
   /* ---- Lines: all one big pixel wide ------------------------------------------------------------- */
@@ -186,6 +256,10 @@
   }
   & .ring-foreground\/10 {
     --tw-ring-color: var(--px-line);
+  }
+  /* A ring in the player colour is a solid line, never a glow. */
+  & [class*='ring-primary'] {
+    --tw-ring-color: var(--px-p-ink);
   }
   & .backdrop-blur-xs,
   & [class*='backdrop-blur'] {
@@ -370,10 +444,19 @@
   & [data-slot='tooltip-content'] > [class*='rotate-45'] {
     display: none;
   }
+  & [data-sonner-toaster] {
+    font-family: inherit;
+  }
   & [data-sonner-toast][data-styled='true'] {
     border: var(--px) solid var(--px-line);
     box-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 0 var(--px-shadow);
     font-family: var(--px-body);
+  }
+  /* A toast climbs in and drops out in four frames (its transform and height); it does not fade. */
+  & [data-sonner-toast][data-styled='true']:not([data-swiping='true']) {
+    transition-property: transform, height, opacity, box-shadow;
+    transition-duration: 240ms, 240ms, 0s, 0s;
+    transition-timing-function: steps(4, jump-end);
   }
   /* The backdrop is a dither, not a blur. */
   & :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
@@ -417,6 +500,26 @@
     box-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 0 var(--px-shadow);
   }
 
+  /* A card picked up: lifted off the column, edged in the player colour, not ghosted. */
+  & .cursor-grab.border.bg-card.opacity-40 {
+    opacity: 1;
+    border-color: var(--px-p-ink);
+    translate: calc(var(--px) * -1) calc(var(--px) * -1);
+    box-shadow: calc(var(--px) * 3) calc(var(--px) * 3) 0 0 var(--px-shadow);
+  }
+  /* The column it may land in: a dashed place to put something, flat, no glow. */
+  & .ring-2.bg-primary\/10 {
+    --tw-ring-shadow: 0 0 #0000;
+    background-color: color-mix(in oklab, var(--primary) 20%, transparent);
+    outline: var(--px) dashed var(--px-p-ink);
+    outline-offset: calc(var(--px) * -1);
+  }
+  /* And the slot between two cards. */
+  & .pointer-events-none.absolute.inset-x-0.h-0\.5.bg-primary {
+    height: calc(var(--px) * 2);
+    background-color: var(--px-p-ink);
+  }
+
   /* Progress as an energy bar: a trough, the fill cut into blocks. */
   & :is(.h-1, .h-1\.5).rounded-full.bg-muted:is(.overflow-hidden, .overflow-x-hidden) {
     height: 8px;
@@ -428,10 +531,19 @@
     background-image: repeating-linear-gradient(90deg, transparent 0 6px, var(--px-shadow) 6px 8px);
   }
 
+  /* What is still loading: a dithered bar, and one solid cell that walks along it (Motion, below). */
   & [data-slot='skeleton'] {
     background-color: transparent;
-    background-image: conic-gradient(var(--muted) 25%, transparent 0 50%, var(--muted) 0 75%, transparent 0);
-    background-size: calc(var(--px) * 2) calc(var(--px) * 2);
+    background-image:
+      linear-gradient(var(--muted), var(--muted)),
+      conic-gradient(var(--muted) 25%, transparent 0 50%, var(--muted) 0 75%, transparent 0);
+    background-size:
+      20% 100%,
+      calc(var(--px) * 2) calc(var(--px) * 2);
+    background-repeat: no-repeat, repeat;
+    background-position:
+      0 0,
+      0 0;
   }
 
   /* ---- Motion: whole frames, never a tween ---------------------------------------------------------- */
@@ -462,11 +574,31 @@
   & :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-open] {
     animation: px-unfold 160ms steps(4, jump-none);
   }
-  & .animate-spin {
-    animation-timing-function: steps(8, end);
+  /* A spinner turns in eight frames. */
+  & [class*='animate-spin'] {
+    animation: px-spin 800ms steps(8, end) infinite;
   }
-  & .animate-pulse {
-    animation-timing-function: steps(1, end);
+  /* What is still loading: the solid cell walks the bar, a fifth of it a frame. */
+  & [data-slot='skeleton'] {
+    animation: px-scan 1000ms steps(5, jump-none) infinite;
+  }
+  /* What pulses in the app blinks here, in two frames. */
+  & [class*='animate-pulse']:not([data-slot='skeleton']) {
+    animation: px-blink 1000ms steps(1, end) infinite;
+  }
+  /* A folding section opens in four frames. */
+  & .h-\(--accordion-panel-height\) {
+    transition: height 160ms steps(4, jump-end);
+  }
+  /* What a link landed on blinks twice, hard-edged, and settles. */
+  & [data-revealed] {
+    animation: px-revealed 1200ms steps(1, end);
+  }
+  /* The bin's lid snaps open in two frames. */
+  & .trash-icon,
+  & .trash-icon .trash-icon-lid {
+    transition-duration: 120ms;
+    transition-timing-function: steps(2, jump-end);
   }
 
   /* ---- Focus: a dashed outline, so it differs from every solid one by its pattern ------------------- */
@@ -555,10 +687,43 @@
     mask-position: -90px 0;
   }
 }
+@keyframes px-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes px-scan {
+  to {
+    background-position:
+      100% 0,
+      0 0;
+  }
+}
+@keyframes px-blink {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes px-revealed {
+  0%,
+  50% {
+    background-color: var(--revealed);
+    box-shadow: 0 0 0 4px var(--revealed);
+  }
+  25%,
+  75% {
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
 
-/* Without motion nothing animates and nothing eases: every state is simply there. */
+/*
+ * Without motion nothing animates and nothing eases: every state is simply there. Two things stay. The
+ * roadmap rail's edge fade follows the scroll position: it is a mask, not motion. And a spinner keeps
+ * turning, in its eight frames: it is the one sign that something is still working.
+ */
 @media (prefers-reduced-motion: reduce) {
-  [data-theme='pixel'] *,
+  [data-theme='pixel'] *:not(.scroll-rail, .animate-spin),
   [data-theme='pixel'] *::before,
   [data-theme='pixel'] *::after {
     animation: none !important;

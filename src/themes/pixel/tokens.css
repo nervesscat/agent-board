@@ -3,33 +3,44 @@
  *
  * The player colour is the palette's one free slot: the primary the user picks, read from
  * --user-primary on the root, coin gold when none is set. Everything that depends on it is worked out
- * here, so any colour works:
+ * from --primary itself, so it holds whichever of the two a picker writes, and for any colour:
  *   --primary             the fill, as picked
  *   --primary-foreground  black or white, whichever the fill's luminance leaves readable (the two meet at
  *                         a luminance of 0.179, where both still pass 4.5:1)
  *   --px-p-hi / --px-p-lo a lighter and a darker step, the top and bottom edge of a filled button
  *   --px-p-ink            the same hue with its lightness held where it reads on the page: links, the
  *                         focus outline, anything drawn straight on the background
+ * These need relative colours. An engine without them keeps the theme's own coin gold and its fixed
+ * companions, written first below.
  */
 html[data-theme='pixel'] {
-  --px-p: var(--user-primary, var(--px-coin));
-  --px-p-hi: oklch(from var(--px-p) calc(l + 0.09) c h);
-  --px-p-lo: oklch(from var(--px-p) calc(l - 0.14) c h);
-  --px-p-ink: oklch(from var(--px-p) min(l, 0.45) c h);
-  --px-on-p: color(
-    from var(--px-p) xyz-d65 calc((0.179 - y) * 9999) calc((0.179 - y) * 9999) calc((0.179 - y) * 9999)
-  );
+  --primary: var(--px-coin);
+  --primary-foreground: #000;
+  --px-p-hi: oklch(0.92 0.13 92);
+  --px-p-lo: oklch(0.69 0.15 82);
+  --px-p-ink: oklch(0.45 0.11 80);
 
   /* One big pixel: every line, shadow offset, corner step and dither cell. */
   --px: 2px;
   --px-line: var(--px-ink);
   --px-shadow: var(--px-ink);
   --px-spark: var(--px-ember-mid);
-  --px-body:
-    'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans',
-    'Noto Sans Devanagari', 'Nirmala UI', 'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil',
-    'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif;
-  --px-display: 'Jersey 10', var(--px-body);
+  /*
+   * The stacks. The tail is the app's own list of system fonts for the scripts no face here draws, swapped
+   * per language in skin.css. Geist is the app's own self-hosted face: it draws Cyrillic and Vietnamese,
+   * which the body face does not.
+   */
+  --px-tail:
+    ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Nirmala UI',
+    'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans CJK SC', 'Microsoft YaHei',
+    'PingFang SC', sans-serif;
+  --px-body: 'Pixel Atkinson Hyperlegible Next', 'Geist Variable', var(--px-tail);
+  --px-display: 'Pixel Jersey 10', 'Pixel Tiny5', var(--px-body);
+  --px-mono:
+    'Pixel Atkinson Hyperlegible Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    'Liberation Mono', 'Courier New', monospace;
+  /* What a code block sits on. */
+  --px-code-bg: var(--px-ink);
 
   --background: var(--px-paper);
   --foreground: var(--px-ink);
@@ -37,8 +48,6 @@ html[data-theme='pixel'] {
   --card-foreground: var(--px-ink);
   --popover: var(--px-bone);
   --popover-foreground: var(--px-ink);
-  --primary: var(--px-p);
-  --primary-foreground: var(--px-on-p);
   --secondary: var(--px-mist);
   --secondary-foreground: var(--px-ink);
   --muted: oklch(0.915 0.027 267);
@@ -57,8 +66,8 @@ html[data-theme='pixel'] {
   --radius: 4px;
   --sidebar: var(--px-bone);
   --sidebar-foreground: var(--px-ink);
-  --sidebar-primary: var(--px-p);
-  --sidebar-primary-foreground: var(--px-on-p);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: var(--px-mist);
   --sidebar-accent-foreground: var(--px-ink);
   --sidebar-border: oklch(0.84 0.04 268);
@@ -72,7 +81,8 @@ html[data-theme='pixel'] {
 /* Night, and the top bar in both modes: it is the board's status strip, always the night sky. */
 html[data-theme='pixel'].dark,
 html[data-theme='pixel'] body > header {
-  --px-p-ink: oklch(from var(--px-p) max(l, 0.8) min(c, 0.16) h);
+  --px-p-ink: oklch(0.87 0.14 90);
+  --px-code-bg: oklch(0.17 0.05 275);
   --px-line: oklch(0.82 0.04 272);
   --px-shadow: oklch(0.13 0.04 275);
   --px-spark: var(--px-coin);
@@ -109,4 +119,21 @@ html[data-theme='pixel'] body > header {
   --revealed: oklch(0.72 0.14 245 / 30%);
   --scrollbar-thumb: var(--px-slate);
   --scrollbar-thumb-hover: var(--px-haze);
+}
+
+@supports (color: oklch(from red l c h)) {
+  html[data-theme='pixel'] {
+    --primary: var(--user-primary, var(--px-coin));
+    --primary-foreground: color(
+      from var(--primary) xyz-d65 clamp(0, (0.179 - y) * 9999, 0.9505) clamp(0, (0.179 - y) * 9999, 1)
+        clamp(0, (0.179 - y) * 9999, 1.089)
+    );
+    --px-p-hi: oklch(from var(--primary) calc(l + 0.09) c h);
+    --px-p-lo: oklch(from var(--primary) calc(l - 0.14) c h);
+    --px-p-ink: oklch(from var(--primary) min(l, 0.45) c h);
+  }
+  html[data-theme='pixel'].dark,
+  html[data-theme='pixel'] body > header {
+    --px-p-ink: oklch(from var(--primary) max(l, 0.8) min(c, 0.16) h);
+  }
 }
