@@ -65,7 +65,6 @@ export const FILES_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   'set_ticket_repo',
   'get_ticket_git',
   // the workflow orders the build-and-review cycle of code
-  'get_workflow',
   'set_workflow_tags',
   'list_prs',
   'set_pr_hold',
@@ -103,9 +102,8 @@ export const FILES_OMITTED_KEYS: Readonly<Record<string, readonly string[]>> = {
     'prNumber',
     'needs',
     'defaultPhases',
-    'workflowPreset',
   ],
-  update_ticket: ['repoId', 'branch', 'baseBranch', 'repos', 'prNumber', 'needs', 'workflowPreset'],
+  update_ticket: ['repoId', 'branch', 'baseBranch', 'repos', 'prNumber', 'needs'],
   claim_ticket: ['branch', 'repos'],
   list_tickets: ['repoId'],
 }

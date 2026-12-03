@@ -116,16 +116,17 @@ describe('the text a project with no software kind is offered', () => {
     expect(Object.fromEntries(Object.entries(found).filter(([, v]) => v.length))).toEqual({})
   })
 
-  it('never points at the workflow or its tool: a project with no software kind has no review rounds', async () => {
+  it('offers the workflow tool to a project with no software kind, and its text names no review rounds', async () => {
     const result = await rpc(`/api/mcp?project=${music}`, 'tools/list')
     const tools = result.tools as { name: string; description?: string; inputSchema?: unknown }[]
-    expect(tools.map((t) => t.name)).not.toContain('get_workflow')
+    expect(tools.map((t) => t.name)).toContain('get_workflow')
     const found = tools
       .filter((t) =>
         /get_workflow|workflow/i.test(`${t.description ?? ''} ${JSON.stringify(t.inputSchema ?? {})}`),
       )
       .map((t) => t.name)
-    expect(found).toEqual([])
+    // The workflow is the human's for every kind: its tool and the ticket's preset parameter are offered.
+    expect(found.sort()).toEqual(['create_ticket', 'get_workflow', 'update_ticket'])
     // The software text still points at the tool, as it must.
     const soft = (await rpc(`/api/mcp?project=${software}`, 'tools/list')).tools as {
       name: string
