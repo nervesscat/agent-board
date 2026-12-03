@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, ne } from 'drizzle-orm'
+import { and, desc, eq, gt, isNull, ne, or } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import type { WorkflowChange } from '#/db/schema'
@@ -174,14 +174,26 @@ export function listWorkflowChanges(projectId: number): PendingWorkflowChange[] 
     .map(withRevertable)
 }
 
-/** Orchestrators' changes the human has not reviewed or reverted yet, newest first. */
+/**
+ * Orchestrators' changes the human has not reviewed or reverted yet, newest first. A reviewed change still stays
+ * listed while an older pending change of the same workflow waits on it (revertRefused), so the human can undo
+ * the chain from here, newest first.
+ */
 export function pendingWorkflowChanges(projectId: number): PendingWorkflowChange[] {
-  return db
+  const rows = db
     .select()
     .from(t)
-    .where(and(eq(t.projectId, projectId), eq(t.state, 'pending')))
+    .where(
+      and(
+        eq(t.projectId, projectId),
+        or(eq(t.state, 'pending'), and(eq(t.state, 'accepted'), eq(t.role, 'orchestrator'))),
+      ),
+    )
     .orderBy(...newestFirst)
     .all()
+  const pending = rows.filter((c) => c.state === 'pending')
+  return rows
+    .filter((c) => c.state === 'pending' || pending.some((p) => p.id < c.id && p.ticketId === c.ticketId))
     .map(withRevertable)
 }
 

@@ -464,15 +464,18 @@ export function editCustom(projectId: number, id: string, input: unknown, who: C
   const body = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>
   const { name, ...given } = body
   const keys = Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined))
-  let overview = workflowOverview(projectId)
-  if (name !== undefined) overview = renameCustom(projectId, id, { name }, who)
-  if (Object.keys(keys).length) {
-    const custom = projectWorkflow(projectId).customs.find((c) => c.id === id)
-    if (!custom && isWorkflowPreset(id))
-      throw new HttpError(403, 'only the human changes the steps of a preset')
-    overview = saveTweaks(projectId, id, { ...custom?.tweak, ...keys }, who)
-  }
-  return overview
+  // One call, one answer: a rename and a tweak that the rules refuse are saved together or not at all.
+  return db.transaction(() => {
+    let overview = workflowOverview(projectId)
+    if (name !== undefined) overview = renameCustom(projectId, id, { name }, who)
+    if (Object.keys(keys).length) {
+      const custom = projectWorkflow(projectId).customs.find((c) => c.id === id)
+      if (!custom && isWorkflowPreset(id))
+        throw new HttpError(403, 'only the human changes the steps of a preset')
+      overview = saveTweaks(projectId, id, { ...custom?.tweak, ...keys }, who)
+    }
+    return overview
+  })
 }
 
 /**

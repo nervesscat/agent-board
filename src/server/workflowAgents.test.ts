@@ -246,6 +246,29 @@ describe('an orchestrator creates, duplicates, edits and deletes the project’s
     expect(after.order).toEqual(order)
   })
 
+  it('an edit whose tweak the rules refuse saves no rename and no change, and answers the human’s 400', async () => {
+    const p = await newProject()
+    const id = await madeByOrchestrator(p, 'Steady')
+    const before = changesOf(p).length
+    const order = (await rest('GET', `/api/projects/${p}/workflow`, HUM)).body.presets.find(
+      (x: any) => x.id === id,
+    ).order as string[]
+    const shorter = order.filter((step) => step !== 'build')
+    const human = await rest('PUT', `/api/projects/${p}/workflow/${id}`, HUM, { order: shorter })
+    expect(human.status).toBe(400)
+    const mcp = await tool(
+      'edit_workflow',
+      { projectId: p, workflowId: id, name: 'Renamed', order: shorter },
+      ORCHESTRATOR,
+    )
+    expect(mcp.error).toBe(human.body.error)
+    const label = (await rest('GET', `/api/projects/${p}/workflow`, HUM)).body.presets.find(
+      (x: any) => x.id === id,
+    ).label
+    expect(label).toBe('Steady')
+    expect(changesOf(p)).toHaveLength(before)
+  })
+
   it('a preset’s steps stay the human’s: the orchestrator is refused the preset route with a 403', async () => {
     const p = await newProject()
     expect(
@@ -475,6 +498,34 @@ describe('the human sees and reverts an orchestrator’s change', () => {
     expect(getSummary(p).projects[0]!.needsYou.workflowChanges.map((c) => c.ticketId)).toEqual([made.id])
     expect((await rest('POST', `/api/workflow/changes/${change!.id}/revert`, HUM)).status).toBe(200)
     expect(ticketWorkflowOf(made.id)).toBeNull()
+  })
+
+  it('a reviewed change that still blocks an older pending one stays in Needs you, revertable, newest first', async () => {
+    const p = await newProject()
+    const id = await madeByOrchestrator(p, 'Chained')
+    expect(
+      (
+        await rest('PATCH', `/api/projects/${p}/workflow/custom/${id}`, ORCHESTRATOR, {
+          name: 'Chained again',
+        })
+      ).status,
+    ).toBe(200)
+    const [second, first] = changesOf(p).sort((a, b) => b.id - a.id)
+    expect((await rest('POST', `/api/workflow/changes/${second!.id}/review`, HUM)).status).toBe(200)
+
+    // The reviewed rename still blocks the older creation: Needs you keeps it, with its Revert.
+    const listed = getSummary(p).projects[0]!.needsYou.workflowChanges
+    expect(listed.map((c) => c.changeId)).toEqual([second!.id, first!.id])
+    expect(listed.find((c) => c.changeId === second!.id)).toMatchObject({ revertable: true, reviewed: true })
+    expect(listed.find((c) => c.changeId === first!.id)).toMatchObject({ revertable: false, reviewed: false })
+
+    // Reverting it from there succeeds, and then the older change can be reverted too.
+    expect((await rest('POST', `/api/workflow/changes/${second!.id}/revert`, HUM)).status).toBe(200)
+    const after = getSummary(p).projects[0]!.needsYou.workflowChanges
+    expect(after.map((c) => c.changeId)).toEqual([first!.id])
+    expect(after[0]).toMatchObject({ revertable: true, reviewed: false })
+    expect((await rest('POST', `/api/workflow/changes/${first!.id}/revert`, HUM)).status).toBe(200)
+    expect(getSummary(p).projects[0]!.needsYou.workflowChanges).toEqual([])
   })
 })
 

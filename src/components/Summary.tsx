@@ -679,7 +679,9 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                     className="hover:underline"
                     onClick={() => dismiss(needKeys.workflowChange(c))}
                   >
-                    {tr('overview.needsYou.workflowChanged')}
+                    {tr(
+                      c.reviewed ? 'overview.needsYou.workflowReviewed' : 'overview.needsYou.workflowChanged',
+                    )}
                   </Link>{' '}
                   <Trans
                     i18nKey="overview.needsYou.changedBy"
@@ -691,15 +693,17 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                 <>
                   <span className="shrink-0">{ago(c.createdAt)}</span>
                   <span className="flex shrink-0 gap-1.5">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="xs"
-                      disabled={settleWorkflow.isPending}
-                      onClick={() => settleWorkflow.mutate({ id: c.changeId, action: 'review' })}
-                    >
-                      {tr('overview.needsYou.reviewed')}
-                    </Button>
+                    {!c.reviewed && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        disabled={settleWorkflow.isPending}
+                        onClick={() => settleWorkflow.mutate({ id: c.changeId, action: 'review' })}
+                      >
+                        {tr('overview.needsYou.reviewed')}
+                      </Button>
+                    )}
                     <Tip
                       content={
                         c.revertable

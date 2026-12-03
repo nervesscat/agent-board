@@ -559,7 +559,8 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     revertable: c.revertable,
   }))
 
-  // Orchestrators' changes of the project's workflow (or a ticket's), applied and waiting on the human's review.
+  // Orchestrators' changes of the project's workflow (or a ticket's), applied and waiting on the human's review,
+  // or reviewed while they still block an older pending one (reviewed: true).
   const workflowChanges = pendingWorkflowChanges(project.id).map((c) => ({
     changeId: c.id,
     projectId: c.projectId,
@@ -568,6 +569,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     role: c.role,
     createdAt: c.createdAt,
     revertable: c.revertable,
+    reviewed: c.state === 'accepted',
   }))
 
   // --- next: the head of the first open column that lines work up (not a backlog) ---
