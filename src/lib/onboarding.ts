@@ -1,4 +1,5 @@
 import type { AgentTokenRow, HostTools, ProjectRow } from '#/lib/api'
+import { hasGitSide } from '#/lib/kinds'
 
 /**
  * Getting started: the four steps a new user takes before an agent works on the board, each ticked by
@@ -34,7 +35,12 @@ export interface Step {
 
 export function steps(f: Facts): Step[] {
   const tools = f.tools?.tools.filter((t) => (NEEDED_TOOLS as readonly string[]).includes(t.name))
-  const repos = f.projects?.some((p) => p.repos.length > 0)
+  // A project with a git side needs a repo; when no project has one (a music project needs none), any project will do.
+  const repos = f.projects
+    ? f.projects.some((p) => hasGitSide(p.kinds))
+      ? f.projects.some((p) => hasGitSide(p.kinds) && p.repos.length > 0)
+      : f.projects.length > 0
+    : undefined
   const tickets = f.projects?.some((p) => p.counts.tickets > 0)
   const step = (id: StepId, source: unknown, done: boolean | undefined): Step => ({
     id,
