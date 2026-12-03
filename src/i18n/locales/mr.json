@@ -2613,6 +2613,8 @@
     "otherReposTip": "प्रोजेक्टच्या इतर रेपोंमधील ticket चे काम, प्रत्येक स्वतःच्या branch वर: ते Branch आणि रन मध्ये दिसते",
     "otherRepos": "इतर रिपॉझिटरी",
     "repositoryNamed": "रिपॉझिटरी {{name}}",
+    "folder": "फोल्डर",
+    "noFolder": "फोल्डर नाही",
     "takeOffTip": "{{name}} ticket मधून काढा (ticket साठीचे त्याचे रन थांबतात)",
     "addRepo": "रिपॉझिटरी जोडा",
     "addRepoPlaceholder": "रिपॉझिटरी जोडा…",

@@ -2539,6 +2539,8 @@
     "otherReposTip": "프로젝트의 다른 저장소에서 하는 티켓 작업이며 각각 자체 브랜치를 가져요. 브랜치와 실행에 표시돼요",
     "otherRepos": "다른 저장소",
     "repositoryNamed": "저장소 {{name}}",
+    "folder": "폴더",
+    "noFolder": "폴더 없음",
     "takeOffTip": "티켓에서 {{name}} 빼기(이 티켓의 실행이 중지돼요)",
     "addRepo": "저장소 추가",
     "addRepoPlaceholder": "저장소 추가…",

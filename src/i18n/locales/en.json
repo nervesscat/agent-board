@@ -2613,6 +2613,8 @@
     "otherReposTip": "The ticket's work in other repos of the project, each on its own branch: they show in Branch and Runs",
     "otherRepos": "Other repositories",
     "repositoryNamed": "Repository {{name}}",
+    "folder": "Folder",
+    "noFolder": "No folder",
     "takeOffTip": "Take {{name}} off the ticket (its runs for the ticket stop)",
     "addRepo": "Add a repository",
     "addRepoPlaceholder": "Add a repository…",

@@ -2613,6 +2613,8 @@
     "otherReposTip": "প্রজেক্টের অন্য repo-তে ticket-এর কাজ, প্রতিটি নিজস্ব branch-এ: সেগুলো Branch ও রানে দেখা যায়",
     "otherRepos": "অন্য রিপোজিটরি",
     "repositoryNamed": "রিপোজিটরি {{name}}",
+    "folder": "ফোল্ডার",
+    "noFolder": "কোনো ফোল্ডার নেই",
     "takeOffTip": "{{name}} ticket থেকে সরান (ticket-এর জন্য এর রান বন্ধ হয়)",
     "addRepo": "রিপোজিটরি যোগ করুন",
     "addRepoPlaceholder": "একটি রিপোজিটরি যোগ করুন…",

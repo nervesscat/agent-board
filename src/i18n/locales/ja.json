@@ -2539,6 +2539,8 @@
     "otherReposTip": "プロジェクトの他のリポジトリでのこのチケットの作業で、それぞれ専用のブランチにあります。ブランチと実行に表示されます",
     "otherRepos": "他のリポジトリ",
     "repositoryNamed": "リポジトリ {{name}}",
+    "folder": "フォルダ",
+    "noFolder": "フォルダなし",
     "takeOffTip": "{{name}} をチケットから外します(このチケットでの実行は停止します)",
     "addRepo": "リポジトリを追加",
     "addRepoPlaceholder": "リポジトリを追加…",

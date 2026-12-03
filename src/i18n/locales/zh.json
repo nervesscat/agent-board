@@ -2539,6 +2539,8 @@
     "otherReposTip": "该 ticket 在项目其他仓库中的工作，各在自己的分支上：显示在“分支”和“运行项”中",
     "otherRepos": "其他仓库",
     "repositoryNamed": "仓库 {{name}}",
+    "folder": "文件夹",
+    "noFolder": "无文件夹",
     "takeOffTip": "把 {{name}} 从 ticket 上移除（该 ticket 在其中的运行项会停止）",
     "addRepo": "添加仓库",
     "addRepoPlaceholder": "添加仓库…",

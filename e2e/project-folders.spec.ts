@@ -2,7 +2,7 @@ import fs from 'node:fs'
 
 import type { APIRequestContext, TestInfo } from '@playwright/test'
 
-import type { Project } from '#/lib/api'
+import type { Project, TicketFull } from '#/lib/api'
 import { expect, ok, test } from './fixtures'
 
 /** A project with no software kind, and the folders it lists. */
@@ -107,4 +107,47 @@ test('Add folder opens its form with the name field focused, for the keyboard', 
   await section.getByRole('button', { name: 'Add folder' }).focus()
   await page.keyboard.press('Enter')
   await expect(section.getByRole('textbox', { name: 'Name' })).toBeFocused()
+})
+
+test('a ticket of a project with no software kind names its folder from its page, and the agent reads it', async ({
+  page,
+  human,
+  agent,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Picked folders')
+  const beta = await ok<{ id: number }>(
+    human.post(`/api/projects/${music.id}/folders`, {
+      data: { name: 'Beta', path: folderOn(testInfo, 'beta') },
+    }),
+  )
+  const t = await ok<TicketFull>(
+    human.post(`/api/projects/${music.id}/tickets`, {
+      data: { title: 'Mix the album', defaultPhases: false },
+    }),
+  )
+  const read = () => ok<TicketFull>(human.get(`/api/tickets/${t.id}`))
+  expect((await read()).folderId).toBeNull()
+
+  await page.goto(`/projects/${music.id}/features/${t.id}`)
+  await page.getByLabel('Folder', { exact: true }).click()
+  await page.getByRole('option', { name: 'Beta' }).click()
+  await expect.poll(async () => (await read()).folderId).toBe(beta.id)
+
+  // What get_ticket answers to the agent shows the folder it works in.
+  const answer = await ok<{ result: { content: { text: string }[] } }>(
+    agent.post('/api/mcp', {
+      headers: { accept: 'application/json, text/event-stream' },
+      data: {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'get_ticket', arguments: { ticketId: t.id } },
+      },
+    }),
+  )
+  expect(JSON.parse(answer.result.content[0]!.text).folder).toMatchObject({ id: beta.id, name: 'Beta' })
+
+  await page.getByLabel('Folder', { exact: true }).click()
+  await page.getByRole('option', { name: 'No folder' }).click()
+  await expect.poll(async () => (await read()).folderId).toBeNull()
 })

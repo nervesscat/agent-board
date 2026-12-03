@@ -2539,6 +2539,8 @@
     "otherReposTip": "Pekerjaan tiket di repo lain proyek, masing-masing di branch sendiri: tampil di Branch dan Eksekusi",
     "otherRepos": "Repositori lain",
     "repositoryNamed": "Repositori {{name}}",
+    "folder": "Folder",
+    "noFolder": "Tanpa folder",
     "takeOffTip": "Lepaskan {{name}} dari tiket (eksekusinya untuk tiket berhenti)",
     "addRepo": "Tambah repositori",
     "addRepoPlaceholder": "Tambah repositori…",

@@ -2762,6 +2762,8 @@
     "otherReposTip": "Praca zgłoszenia w innych repozytoriach projektu, każda na własnej gałęzi: widać ją w Gałęzi i Uruchomieniach",
     "otherRepos": "Inne repozytoria",
     "repositoryNamed": "Repozytorium {{name}}",
+    "folder": "Folder",
+    "noFolder": "Brak folderu",
     "takeOffTip": "Zdejmij {{name}} ze zgłoszenia (jego uruchomienia dla zgłoszenia się zatrzymują)",
     "addRepo": "Dodaj repozytorium",
     "addRepoPlaceholder": "Dodaj repozytorium…",

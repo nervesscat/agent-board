@@ -2615,6 +2615,8 @@
     "otherReposTip": "El trabajo del ticket en otros repositorios del proyecto, cada uno en su propio branch: aparecen en Branch y Ejecuciones",
     "otherRepos": "Otros repositorios",
     "repositoryNamed": "Repositorio {{name}}",
+    "folder": "Carpeta",
+    "noFolder": "Ninguna carpeta",
     "takeOffTip": "Quita {{name}} del ticket (sus ejecuciones para el ticket se detienen)",
     "addRepo": "Añadir un repositorio",
     "addRepoPlaceholder": "Añadir un repositorio…",

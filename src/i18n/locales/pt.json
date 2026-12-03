@@ -2613,6 +2613,8 @@
     "otherReposTip": "O trabalho do ticket em outros repositórios do projeto, cada um em seu branch: aparecem em Branch e Execuções",
     "otherRepos": "Outros repositórios",
     "repositoryNamed": "Repositório {{name}}",
+    "folder": "Pasta",
+    "noFolder": "Nenhuma pasta",
     "takeOffTip": "Tire {{name}} do ticket (as execuções dele para o ticket são paradas)",
     "addRepo": "Adicionar um repositório",
     "addRepoPlaceholder": "Adicionar um repositório…",

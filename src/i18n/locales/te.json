@@ -2613,6 +2613,8 @@
     "otherReposTip": "ప్రాజెక్ట్ ఇతర repoలలో ticket పని, ప్రతిదీ తన branchపై: అవి Branch, రన్‌లలో కనిపిస్తాయి",
     "otherRepos": "ఇతర రిపోజిటరీలు",
     "repositoryNamed": "రిపోజిటరీ {{name}}",
+    "folder": "ఫోల్డర్",
+    "noFolder": "ఫోల్డర్ లేదు",
     "takeOffTip": "{{name}}ను ticket నుండి తీసివేయి (ticket కోసం దాని రన్‌లు ఆగుతాయి)",
     "addRepo": "రిపోజిటరీ జోడించు",
     "addRepoPlaceholder": "రిపోజిటరీ జోడించండి…",

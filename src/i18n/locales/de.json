@@ -2613,6 +2613,8 @@
     "otherReposTip": "Die Arbeit des Tickets in anderen Repos des Projekts, je auf eigenem Branch: Sie erscheinen unter Branch und Runs",
     "otherRepos": "Weitere Repositories",
     "repositoryNamed": "Repository {{name}}",
+    "folder": "Ordner",
+    "noFolder": "Kein Ordner",
     "takeOffTip": "{{name}} vom Ticket nehmen (seine Runs für das Ticket stoppen)",
     "addRepo": "Repository hinzufügen",
     "addRepoPlaceholder": "Repository hinzufügen…",

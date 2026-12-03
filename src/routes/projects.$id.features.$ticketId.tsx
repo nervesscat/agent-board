@@ -1329,6 +1329,7 @@ function Details({
   const { t: tr } = useTranslation()
   const { data: project } = useProject(t.projectId)
   const repos = project?.repos ?? []
+  const folders = project?.folders ?? []
   const repoId = String(t.repoId ?? repos[0]?.id ?? '')
   const workflows = useWorkflowChoices(t.projectId)
   const workflowPick = workflows.pickOf(t.workflowPreset)
@@ -1358,6 +1359,36 @@ function Details({
         </Label>
         <AssigneeSelect id="assignee" value={t.assignee} onChange={(assignee) => onSave({ assignee })} />
       </div>
+      {!git && folders.length > 0 && (
+        <div className="space-y-1">
+          <Label htmlFor="folder" className="text-xs text-muted-foreground">
+            {tr('ticketPage.folder')}
+          </Label>
+          <Select
+            value={t.folderId === null ? 'none' : String(t.folderId)}
+            onValueChange={(v) => {
+              const folderId = v === 'none' ? null : Number(v)
+              if (folderId !== t.folderId) onSave({ folderId })
+            }}
+            items={{
+              none: tr('ticketPage.noFolder'),
+              ...Object.fromEntries(folders.map((f) => [String(f.id), f.name])),
+            }}
+          >
+            <SelectTrigger id="folder" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">{tr('ticketPage.noFolder')}</SelectItem>
+              {folders.map((f) => (
+                <SelectItem key={f.id} value={String(f.id)}>
+                  {f.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
       {git && repos.length > 1 && (
         <div className="space-y-1">
           <Label htmlFor="repo" className="text-xs text-muted-foreground">

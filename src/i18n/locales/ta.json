@@ -2613,6 +2613,8 @@
     "otherReposTip": "திட்டத்தின் பிற repo-களில் இந்த ticket-இன் வேலை, ஒவ்வொன்றும் அதன் branch-இல்: Branch மற்றும் Runs-இல் தெரியும்",
     "otherRepos": "பிற repo-கள்",
     "repositoryNamed": "repo {{name}}",
+    "folder": "கோப்புறை",
+    "noFolder": "கோப்புறை இல்லை",
     "takeOffTip": "{{name}}-ஐ ticket-இலிருந்து நீக்கு (ticket-க்கான அதன் இயக்கங்கள் நிற்கும்)",
     "addRepo": "repo சேர்",
     "addRepoPlaceholder": "repo சேர்…",

@@ -2539,6 +2539,8 @@
     "otherReposTip": "Công việc của ticket ở các repo khác của dự án, mỗi repo một branch: hiện trong Branch và Lượt chạy",
     "otherRepos": "Các repo khác",
     "repositoryNamed": "Repo {{name}}",
+    "folder": "Thư mục",
+    "noFolder": "Không có thư mục",
     "takeOffTip": "Gỡ {{name}} khỏi ticket (các lượt chạy của nó cho ticket sẽ dừng)",
     "addRepo": "Thêm repo",
     "addRepoPlaceholder": "Thêm repo…",

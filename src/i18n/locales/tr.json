@@ -2613,6 +2613,8 @@
     "otherReposTip": "Ticket'ın projenin diğer repolarındaki işi, her biri kendi branch'inde: Branch ve Çalıştırmalar'da görünür",
     "otherRepos": "Diğer repolar",
     "repositoryNamed": "Repo: {{name}}",
+    "folder": "Klasör",
+    "noFolder": "Klasör yok",
     "takeOffTip": "{{name}} reposunu ticket'tan çıkar (ticket için çalıştırmaları durur)",
     "addRepo": "Repo ekle",
     "addRepoPlaceholder": "Repo ekle…",
