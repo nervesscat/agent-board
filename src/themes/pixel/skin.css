@@ -75,6 +75,13 @@
     opacity: 1;
     color: var(--muted-foreground);
   }
+  & span.font-mono.opacity-80 {
+    opacity: 1;
+  }
+  /* At night a filled chip takes the hue's mid tone, too light for white text: ink instead. */
+  &.dark .text-white[class*='dark:bg-'][class*='-500'] {
+    color: var(--px-ink);
+  }
 
   /* ---- Corners: stepped, never round ------------------------------------------------------------ */
   & *,
