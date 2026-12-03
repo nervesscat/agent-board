@@ -149,6 +149,29 @@
       "newOrchestrator": "Les commandes ci-dessous contiennent un nouveau token d’orchestrateur pour <strong>{{name}}</strong>, valable jusqu’au {{until}}. Il n’est affiché qu’une fois : copiez maintenant ce qu’il vous faut. Quitter la page le perd ; appuyer de nouveau en crée un autre.",
       "newWorker": "Les commandes ci-dessous contiennent un nouveau token de worker pour <strong>{{name}}</strong>, valable jusqu’au {{until}}. Il n’est affiché qu’une fois : copiez maintenant ce qu’il vous faut. Quitter la page le perd ; appuyer de nouveau en crée un autre.",
       "intro": "Crée un token pour cet agent et l’insère dans chaque commande de cette page. C’est un <strong>orchestrateur</strong> par défaut, il peut donc aussi modifier les instructions des projets ; faites-en un worker dans Paramètres, Tokens d’agent. Le nom est celui de l’agent sur le tableau. Un token connecte pendant 1 an, sauf révocation, et n’est affiché qu’une fois."
+    },
+    "mode": {
+      "automatic": "Automatique",
+      "command": "Commande",
+      "label": "Mode d'installation : automatique ou commande"
+    },
+    "mcp": {
+      "intro": "Enregistre le serveur MCP du board dans Claude Code sur cette machine, avec un jeton que le board crée pour lui. Rien à copier.",
+      "connect": "Connecter",
+      "connected": "Connecté : Claude Code sur cette machine a le serveur MCP du board.",
+      "replaced": "L'entrée du board à une autre adresse a été remplacée.",
+      "already": "Déjà connecté : Claude Code sur cette machine a le serveur MCP du board à cette adresse. Rien n'a changé.",
+      "at": "Répondu à {{at}}",
+      "connectedAria": "Serveur MCP connecté",
+      "alreadyAria": "Le serveur MCP était déjà connecté",
+      "failed": "Impossible de connecter le serveur MCP",
+      "failedAria": "Impossible de connecter le serveur MCP",
+      "failedHint": "Vérifie que claude est installé sur la machine du board (CLAUDE_BIN), puis réessaie. La ligne de commande fait la même chose à la main.",
+      "retry": "Réessayer"
+    },
+    "install": {
+      "title": "2. Installer les skills",
+      "text": "Installe sur cette machine, où tourne le board : le skill du board et le skill <code>/session</code> pour {{agent}}, et les skills de revue dans <code>~/.claude</code>. Les fichiers de même nom sont remplacés."
     }
   },
   "tokens": {
@@ -345,7 +368,11 @@
     "usesGlobal": "Utilise l’installation de <code>~/.claude</code>.",
     "differ_one": "{{count}} fichier sur {{total}} diffère ou manque",
     "differ_other": "{{count}} fichiers sur {{total}} diffèrent ou manquent",
-    "notUpToDate": "Fichiers non à jour"
+    "notUpToDate": "Fichiers non à jour",
+    "installedAll": "Skills installés à <time>{{at}}</time>",
+    "installedAllAria": "Skills installés",
+    "failedAll": "Impossible d'installer les skills (HTTP {{status}})",
+    "failedAllAria": "Impossible d'installer les skills"
   },
   "skillDiff": {
     "description": "Ce que la ligne d’installation changerait : les lignes marquées - sont dans la copie installée et disparaissent, les lignes marquées + viennent de la copie que sert le tableau. Fins de ligne mises à part.",

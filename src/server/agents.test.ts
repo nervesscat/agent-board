@@ -1230,7 +1230,9 @@ describe('installing the skills on this machine', () => {
       expect(fs.readFileSync(board, 'utf8')).toBe(agents.renderSkill('claude'))
       expect(fs.readFileSync(session, 'utf8')).toBe(agents.sessionSkill())
       expect((await agents.reviewSkillsStatus()).global.status).toBe('current')
-      expect((await agents.installAllSkills('claude')).files.every((f) => f.action === 'unchanged')).toBe(true)
+      expect((await agents.installAllSkills('claude')).files.every((f) => f.action === 'unchanged')).toBe(
+        true,
+      )
     } finally {
       homedir.mockRestore()
       fs.rmSync(home, { recursive: true, force: true })

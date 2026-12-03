@@ -145,6 +145,29 @@
       "newOrchestrator": "下面的命令带有为 <strong>{{name}}</strong> 新生成的编排者 token，有效期至{{until}}。它只显示这一次：请现在复制所需内容。离开页面就会丢失；再按一次会生成新的。",
       "newWorker": "下面的命令带有为 <strong>{{name}}</strong> 新生成的执行者 token，有效期至{{until}}。它只显示这一次：请现在复制所需内容。离开页面就会丢失；再按一次会生成新的。",
       "intro": "为这个智能体生成 token，并填入本页所有命令。默认是<strong>编排者</strong>，因此它也能修改项目的说明；可在“设置”的“智能体 token”中改为执行者。名称就是该智能体在看板上的名字。token 的登录有效期为 1 年，除非被撤销，且只显示一次。"
+    },
+    "mode": {
+      "automatic": "自动",
+      "command": "命令",
+      "label": "设置方式：自动或命令"
+    },
+    "mcp": {
+      "intro": "在本机的 Claude Code 中注册看板的 MCP 服务器，使用看板为它生成的令牌。无需复制任何内容。",
+      "connect": "连接",
+      "connected": "已连接：本机的 Claude Code 已有看板的 MCP 服务器。",
+      "replaced": "已替换另一地址上的看板条目。",
+      "already": "已经连接：本机的 Claude Code 已有此地址的看板 MCP 服务器。未做任何更改。",
+      "at": "于 {{at}} 返回",
+      "connectedAria": "MCP 服务器已连接",
+      "alreadyAria": "MCP 服务器已经连接",
+      "failed": "无法连接 MCP 服务器",
+      "failedAria": "无法连接 MCP 服务器",
+      "failedHint": "请检查看板所在机器上是否安装了 claude（CLAUDE_BIN），然后重试。命令行可以手动完成同样的操作。",
+      "retry": "重试"
+    },
+    "install": {
+      "title": "2. 安装技能",
+      "text": "在看板运行的这台机器上安装：{{agent}} 的看板技能和 <code>/session</code> 技能，以及审查技能，放入 <code>~/.claude</code>。同名文件会被替换。"
     }
   },
   "tokens": {
@@ -337,7 +360,11 @@
     "repoLabel": "{{project}} 中的 {{repo}}",
     "usesGlobal": "使用 <code>~/.claude</code> 中安装的副本。",
     "differ_other": "{{total}}个文件中有{{count}}个不同或缺失",
-    "notUpToDate": "文件未更新"
+    "notUpToDate": "文件未更新",
+    "installedAll": "技能已于 <time>{{at}}</time> 安装",
+    "installedAllAria": "技能已安装",
+    "failedAll": "无法安装技能（HTTP {{status}}）",
+    "failedAllAria": "无法安装技能"
   },
   "skillDiff": {
     "description": "这条安装命令将带来的变化：以 - 标记的行在已安装的副本中，会被移除；以 + 标记的行来自看板提供的副本。不计行尾差异。",

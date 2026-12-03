@@ -149,6 +149,29 @@
       "newOrchestrator": "The commands below carry a new orchestrator token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now. Leaving the page loses it; pressing again makes another.",
       "newWorker": "The commands below carry a new worker token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now. Leaving the page loses it; pressing again makes another.",
       "intro": "Makes a token for this agent and fills it into every command on this page. It is an <strong>orchestrator</strong> by default, so it can also change the projects' instructions; make it a worker in Settings, Agent tokens. The name is the agent's name on the board. A token signs in for 1 year, unless revoked, and is shown only once."
+    },
+    "mode": {
+      "automatic": "Automatic",
+      "command": "Command",
+      "label": "Setup mode: automatic or command"
+    },
+    "mcp": {
+      "intro": "Registers the board's MCP server with Claude Code on this machine, with a token the board makes for it. Nothing to copy.",
+      "connect": "Connect",
+      "connected": "Connected: Claude Code on this machine has the board's MCP server.",
+      "replaced": "The board entry at another address was replaced.",
+      "already": "Already connected: Claude Code on this machine has the board's MCP server at this address. Nothing changed.",
+      "at": "Answered at {{at}}",
+      "connectedAria": "Connected the MCP server",
+      "alreadyAria": "The MCP server was already connected",
+      "failed": "Could not connect the MCP server",
+      "failedAria": "Could not connect the MCP server",
+      "failedHint": "Check that claude is installed on the board's machine (CLAUDE_BIN), then try again. The Command line does the same by hand.",
+      "retry": "Retry"
+    },
+    "install": {
+      "title": "2. Install the skills",
+      "text": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill for {{agent}}, and the review skills, into <code>~/.claude</code>. Files of the same name are replaced."
     }
   },
   "tokens": {
@@ -345,7 +368,11 @@
     "usesGlobal": "Uses the <code>~/.claude</code> install.",
     "differ_one": "{{count}} of {{total}} files differ or are missing",
     "differ_other": "{{count}} of {{total}} files differ or are missing",
-    "notUpToDate": "Files not up to date"
+    "notUpToDate": "Files not up to date",
+    "installedAll": "Installed the skills at <time>{{at}}</time>",
+    "installedAllAria": "Installed the skills",
+    "failedAll": "Could not install the skills (HTTP {{status}})",
+    "failedAllAria": "Could not install the skills"
   },
   "skillDiff": {
     "description": "What the install line would change: lines marked - are in the installed copy and go, lines marked + come from the copy the board serves. Line endings aside.",

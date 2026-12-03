@@ -12,12 +12,15 @@ import { AgentTokenList, GenerateCommands } from '#/components/AgentTokens'
 import { SkillInstallButton, useSkillToken } from '#/components/SkillInstall'
 import { Button } from '#/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
+import { Switch } from '#/components/ui/switch'
 import { ReviewSkills, useShell, useSkillsStatus } from '#/components/ReviewSkills'
+import { McpConnectButton } from '#/components/McpConnect'
 import { AGENTS, SHELLS, type Shell, mcpSetup, sessionSkillInstall, skillInstall } from '#/lib/agents'
 import { errorMessage, get, post } from '#/lib/api'
 import type { AgentClient } from '#/lib/constants'
 import { stamp } from '#/lib/format'
 import { useAnchor, useReveal } from '#/lib/reveal'
+import { recall, remember } from '#/lib/remembered'
 import type { Settings } from '#/server/agents'
 import type { OpencodeConfig } from '#/server/opencodeConfig'
 import type { NewAgentToken } from '#/server/tokens'
@@ -30,6 +33,28 @@ export const Route = createFileRoute('/agents')({
 
 type Setup = { boardUrl: string; settings: Settings; opencode: OpencodeConfig }
 
+/**
+ * Automatic (the default): the board does the MCP connect and the installs with buttons. Command: the lines to
+ * copy and paste, as they always were. The choice is this browser's, kept under MODE_KEY.
+ */
+const MODES = ['automatic', 'command'] as const
+type Mode = (typeof MODES)[number]
+const MODE_KEY = 'agents.mode'
+
+/** The setup mode, read from this browser after mount (the server and the first render have none). */
+function useMode() {
+  const [mode, setMode] = useState<Mode>('automatic')
+  useEffect(() => {
+    const saved = recall(MODE_KEY, MODES)
+    if (saved) setMode(saved)
+  }, [])
+  const pick = (next: Mode) => {
+    setMode(next)
+    remember(MODE_KEY, next)
+  }
+  return [mode, pick] as const
+}
+
 function ConnectAgents() {
   const { t } = useTranslation()
   const { data: setup } = useQuery({
@@ -38,6 +63,7 @@ function ConnectAgents() {
   })
   const [client, setClient] = useState<AgentClient | null>(null)
   const [shell, pickShell] = useShell()
+  const [mode, pickMode] = useMode()
   // The token "Generate commands" made: shown once, in the MCP setup line on this page, never stored here.
   const [made, setMade] = useState<NewAgentToken | null>(null)
   const token = made?.token ?? ''
@@ -94,110 +120,149 @@ function ConnectAgents() {
       {/* Keyed by the CLI: another CLI's field is a new one, and a press of the old one hands over nothing. */}
       <GenerateCommands key={client} defaultName={client} token={made} onToken={setMade} />
 
+      <div className="flex flex-wrap items-center gap-3">
+        <span className={`text-sm ${mode === 'automatic' ? 'font-medium' : 'text-muted-foreground'}`}>
+          {t('connect.mode.automatic')}
+        </span>
+        <Switch
+          aria-label={t('connect.mode.label')}
+          checked={mode === 'command'}
+          onCheckedChange={(on) => pickMode(on ? 'command' : 'automatic')}
+        />
+        <span className={`text-sm ${mode === 'command' ? 'font-medium' : 'text-muted-foreground'}`}>
+          {t('connect.mode.command')}
+        </span>
+      </div>
+
       <section className="space-y-2">
         <h2 className="text-sm font-medium">{t('connect.step1.title')}</h2>
-        <p className="text-xs text-muted-foreground">
-          {mcp.kind === 'command' ? (
-            t('connect.step1.command')
-          ) : (
+        {mode === 'automatic' && client === 'claude' ? (
+          <>
+            <p className="text-xs text-muted-foreground">{t('connect.mcp.intro')}</p>
+            <McpConnectButton />
+          </>
+        ) : (
+          <>
+            <p className="text-xs text-muted-foreground">
+              {mcp.kind === 'command' ? (
+                t('connect.step1.command')
+              ) : (
+                <Trans
+                  i18nKey={client === 'opencode' ? 'connect.step1.configOpencode' : 'connect.step1.config'}
+                  values={{ file: agent.mcpFile }}
+                  components={{ code: <code className="rounded bg-muted px-1" /> }}
+                />
+              )}
+            </p>
+            <CopyBlock text={mcp.text} />
+          </>
+        )}
+      </section>
+
+      {mode === 'automatic' ? (
+        <section id="review-skills" className="scroll-mt-16 space-y-2">
+          <h2 className="text-sm font-medium">{t('connect.install.title')}</h2>
+          <p className="text-xs text-muted-foreground">
             <Trans
-              i18nKey={client === 'opencode' ? 'connect.step1.configOpencode' : 'connect.step1.config'}
-              values={{ file: agent.mcpFile }}
+              i18nKey="connect.install.text"
+              values={{ agent: agent.label }}
               components={{ code: <code className="rounded bg-muted px-1" /> }}
             />
-          )}
-        </p>
-        <CopyBlock text={mcp.text} />
-      </section>
-
-      <section className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-medium">{t('connect.step2.title')}</h2>
-          <Tabs value={shell} onValueChange={(v) => pickShell(v as Shell)}>
-            <TabsList>
-              {/* i18n-ignore: shell names */}
-              <TabsTrigger value="bash">bash / zsh</TabsTrigger>
-              {/* i18n-ignore: shell name */}
-              <TabsTrigger value="powershell">PowerShell</TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          <Trans
-            i18nKey={
-              client === 'codex'
-                ? 'connect.step2.textCodex'
-                : client === 'opencode'
-                  ? 'connect.step2.textOpencode'
-                  : 'connect.step2.text'
-            }
-            values={{
-              path: `${shell === 'bash' ? agent.skillDir.unix : agent.skillDir.windows}/SKILL.md`,
-              agent: agent.label,
-            }}
-            components={{ code: <code className="rounded bg-muted px-1" /> }}
-          />
-        </p>
-        <CopyBlock
-          text={skillInstall(client, shell, setup.boardUrl, skillTokenValue)}
-          onCopy={() => copyLine((tok) => skillInstall(client, shell, setup.boardUrl, tok))}
-        />
-        {skillToken && (
-          <p role="status" className="text-xs text-muted-foreground">
-            <Trans
-              i18nKey="connect.step2.tokenNote"
-              values={{ at: stamp(skillToken.expiresAt) }}
-              components={{ time: <time dateTime={skillToken.expiresAt} /> }}
-            />
           </p>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          <SkillInstallButton kind="skill" client={client} />
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!skill.data}
-            onClick={() => skill.data && copyText(skill.data, t('connect.step2.skillCopied'))}
-          >
-            <Copy data-icon="inline-start" /> {t('connect.step2.copySkill')}
-          </Button>
-          {skill.error && <span className="text-xs text-destructive">{errorMessage(skill.error)}</span>}
-        </div>
-        {skill.data && (
-          <details className="rounded-md border">
-            <summary className="cursor-pointer px-3 py-2 text-xs text-muted-foreground">
-              {t('connect.step2.previewSkill')}
-            </summary>
-            <pre className="max-h-96 overflow-auto border-t p-3 font-mono text-xs whitespace-pre-wrap">
-              {skill.data}
-            </pre>
-          </details>
-        )}
-        <p className="text-xs text-muted-foreground">
-          <Trans
-            i18nKey="connect.step2.session"
-            components={{ code: <code className="rounded bg-muted px-1" /> }}
-          />
-        </p>
-        <CopyBlock
-          text={sessionSkillInstall(client, shell, setup.boardUrl, skillTokenValue)}
-          onCopy={() => copyLine((tok) => sessionSkillInstall(client, shell, setup.boardUrl, tok))}
-        />
-      </section>
+          <SkillInstallButton kind="all" client={client} installed={reviewInstalled} />
+        </section>
+      ) : (
+        <>
+          <section className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-medium">{t('connect.step2.title')}</h2>
+              <Tabs value={shell} onValueChange={(v) => pickShell(v as Shell)}>
+                <TabsList>
+                  {/* i18n-ignore: shell names */}
+                  <TabsTrigger value="bash">bash / zsh</TabsTrigger>
+                  {/* i18n-ignore: shell name */}
+                  <TabsTrigger value="powershell">PowerShell</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              <Trans
+                i18nKey={
+                  client === 'codex'
+                    ? 'connect.step2.textCodex'
+                    : client === 'opencode'
+                      ? 'connect.step2.textOpencode'
+                      : 'connect.step2.text'
+                }
+                values={{
+                  path: `${shell === 'bash' ? agent.skillDir.unix : agent.skillDir.windows}/SKILL.md`,
+                  agent: agent.label,
+                }}
+                components={{ code: <code className="rounded bg-muted px-1" /> }}
+              />
+            </p>
+            <CopyBlock
+              text={skillInstall(client, shell, setup.boardUrl, skillTokenValue)}
+              onCopy={() => copyLine((tok) => skillInstall(client, shell, setup.boardUrl, tok))}
+            />
+            {skillToken && (
+              <p role="status" className="text-xs text-muted-foreground">
+                <Trans
+                  i18nKey="connect.step2.tokenNote"
+                  values={{ at: stamp(skillToken.expiresAt) }}
+                  components={{ time: <time dateTime={skillToken.expiresAt} /> }}
+                />
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <SkillInstallButton kind="skill" client={client} />
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!skill.data}
+                onClick={() => skill.data && copyText(skill.data, t('connect.step2.skillCopied'))}
+              >
+                <Copy data-icon="inline-start" /> {t('connect.step2.copySkill')}
+              </Button>
+              {skill.error && <span className="text-xs text-destructive">{errorMessage(skill.error)}</span>}
+            </div>
+            {skill.data && (
+              <details className="rounded-md border">
+                <summary className="cursor-pointer px-3 py-2 text-xs text-muted-foreground">
+                  {t('connect.step2.previewSkill')}
+                </summary>
+                <pre className="max-h-96 overflow-auto border-t p-3 font-mono text-xs whitespace-pre-wrap">
+                  {skill.data}
+                </pre>
+              </details>
+            )}
+            <p className="text-xs text-muted-foreground">
+              <Trans
+                i18nKey="connect.step2.session"
+                components={{ code: <code className="rounded bg-muted px-1" /> }}
+              />
+            </p>
+            <CopyBlock
+              text={sessionSkillInstall(client, shell, setup.boardUrl, skillTokenValue)}
+              onCopy={() => copyLine((tok) => sessionSkillInstall(client, shell, setup.boardUrl, tok))}
+            />
+          </section>
 
-      <section id="review-skills" className="scroll-mt-16 space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-medium">{t('connect.step3.title')}</h2>
-          <SkillInstallButton kind="review-skills" installed={reviewInstalled} />
-        </div>
-        <ReviewSkills
-          boardUrl={setup.boardUrl}
-          token={skillTokenValue}
-          copyLine={copyLine}
-          shell={shell}
-          onShellChange={pickShell}
-        />
-      </section>
+          <section id="review-skills" className="scroll-mt-16 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-medium">{t('connect.step3.title')}</h2>
+              <SkillInstallButton kind="review-skills" installed={reviewInstalled} />
+            </div>
+            <ReviewSkills
+              boardUrl={setup.boardUrl}
+              token={skillTokenValue}
+              copyLine={copyLine}
+              shell={shell}
+              onShellChange={pickShell}
+            />
+          </section>
+        </>
+      )}
 
       <AgentTokenList />
     </div>

@@ -149,6 +149,29 @@
       "newOrchestrator": "I comandi qui sotto contengono un nuovo token da orchestratore per <strong>{{name}}</strong>, valido fino a {{until}}. Viene mostrato una sola volta: copia subito ciò che ti serve. Se lasci la pagina lo perdi; premendo di nuovo ne crei un altro.",
       "newWorker": "I comandi qui sotto contengono un nuovo token da worker per <strong>{{name}}</strong>, valido fino a {{until}}. Viene mostrato una sola volta: copia subito ciò che ti serve. Se lasci la pagina lo perdi; premendo di nuovo ne crei un altro.",
       "intro": "Crea un token per questo agente e lo inserisce in ogni comando di questa pagina. Per impostazione predefinita è un <strong>orchestratore</strong>, quindi può anche modificare le istruzioni dei progetti; rendilo worker in Impostazioni, Token degli agenti. Il nome è quello dell'agente sulla bacheca. Un token consente l'accesso per 1 anno, salvo revoca, e viene mostrato una sola volta."
+    },
+    "mode": {
+      "automatic": "Automatico",
+      "command": "Comando",
+      "label": "Modalità di configurazione: automatica o comando"
+    },
+    "mcp": {
+      "intro": "Registra il server MCP della board in Claude Code su questa macchina, con un token che la board crea per lui. Niente da copiare.",
+      "connect": "Connetti",
+      "connected": "Connesso: Claude Code su questa macchina ha il server MCP della board.",
+      "replaced": "La voce della board a un altro indirizzo è stata sostituita.",
+      "already": "Già connesso: Claude Code su questa macchina ha il server MCP della board a questo indirizzo. Non è cambiato nulla.",
+      "at": "Risposta alle {{at}}",
+      "connectedAria": "Server MCP connesso",
+      "alreadyAria": "Il server MCP era già connesso",
+      "failed": "Impossibile connettere il server MCP",
+      "failedAria": "Impossibile connettere il server MCP",
+      "failedHint": "Verifica che claude sia installato sulla macchina della board (CLAUDE_BIN), poi riprova. La riga di comando fa lo stesso a mano.",
+      "retry": "Riprova"
+    },
+    "install": {
+      "title": "2. Installa le skill",
+      "text": "Installa su questa macchina, dove gira la board: la skill della board e la skill <code>/session</code> per {{agent}}, e le skill di revisione in <code>~/.claude</code>. I file con lo stesso nome vengono sostituiti."
     }
   },
   "tokens": {
@@ -345,7 +368,11 @@
     "usesGlobal": "Usa l'installazione in <code>~/.claude</code>.",
     "differ_one": "{{count}} file su {{total}} differisce o manca",
     "differ_other": "{{count}} file su {{total}} differiscono o mancano",
-    "notUpToDate": "File non aggiornati"
+    "notUpToDate": "File non aggiornati",
+    "installedAll": "Skill installate alle <time>{{at}}</time>",
+    "installedAllAria": "Skill installate",
+    "failedAll": "Impossibile installare le skill (HTTP {{status}})",
+    "failedAllAria": "Impossibile installare le skill"
   },
   "skillDiff": {
     "description": "Cosa cambierebbe la riga di installazione: le righe con - sono nella copia installata e vengono tolte, quelle con + vengono dalla copia servita dalla bacheca. Terminatori di riga esclusi.",

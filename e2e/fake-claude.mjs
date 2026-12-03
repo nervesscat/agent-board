@@ -12,6 +12,19 @@
 //   [fake-claude: fail]        says why on stderr and exits 3
 import fs from 'node:fs'
 
+// `claude mcp get|add|remove` (Connect in Automatic mode) is logged to FAKE_CLAUDE_MCP_LOG, one JSON line
+// {argv} per run, and answered without a report, so no real claude configuration is touched. `get` says the
+// server is not registered, so every Connect adds it.
+if (process.argv[2] === 'mcp') {
+  const log = process.env.FAKE_CLAUDE_MCP_LOG
+  if (log) fs.appendFileSync(log, `${JSON.stringify({ argv: process.argv.slice(2) })}\n`)
+  if (process.argv[3] === 'get') {
+    process.stderr.write('No MCP server found with name: board\n')
+    process.exit(1)
+  }
+  process.exit(0)
+}
+
 let prompt = ''
 process.stdin.setEncoding('utf8')
 for await (const chunk of process.stdin) prompt += chunk

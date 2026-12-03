@@ -56,9 +56,32 @@ export function useSkillToken() {
   return { made, copyLine }
 }
 
+/** The text of each kind's result: its success and failure, the aria labels of both boxes. */
+const MESSAGES = {
+  skill: {
+    installed: 'skills.installedBoard',
+    installedAria: 'skills.installedBoardAria',
+    failed: 'skills.failedBoard',
+    failedAria: 'skills.failedBoardAria',
+  },
+  'review-skills': {
+    installed: 'skills.installedReview',
+    installedAria: 'skills.installedReviewAria',
+    failed: 'skills.failedReview',
+    failedAria: 'skills.failedReviewAria',
+  },
+  all: {
+    installed: 'skills.installedAll',
+    installedAria: 'skills.installedAllAria',
+    failed: 'skills.failedAll',
+    failedAria: 'skills.failedAllAria',
+  },
+} as const
+
 /**
  * Installs a skill on the board's machine, where the board runs: the board skill for `client` under the home
- * the board runs as, or the review bundle into CLAUDE_HOME. `installed` says whether a copy is there
+ * the board runs as, or the review bundle into CLAUDE_HOME, or `all` of them at once (the board skill, the
+ * session skill and the review bundle, `client` needed). `installed` says whether a copy is there
  * already (the review skills' status), so the button reads Install skill or Update skill; a press of the
  * board skill's own flips it after the first success. Its card says where each file went, when, and what
  * changed, or why it could not and how to try again.
@@ -68,8 +91,8 @@ export function SkillInstallButton({
   client,
   installed = false,
 }: {
-  kind: 'skill' | 'review-skills'
-  /** The CLI whose board skill is written: needed for `kind: 'skill'`. */
+  kind: 'skill' | 'review-skills' | 'all'
+  /** The CLI whose board skill is written: needed for `kind: 'skill'` and `'all'`. */
   client?: AgentClient
   /** Whether the copy is there already, as the page reads it: Update skill rather than Install skill. */
   installed?: boolean
@@ -79,7 +102,7 @@ export function SkillInstallButton({
   const [result, setResult] = useState<InstallResult | null>(null)
   const [failure, setFailure] = useState<{ message: string; status: number } | null>(null)
   const [pressed, setPressed] = useState(false)
-  const board = kind === 'skill'
+  const keys = MESSAGES[kind]
   const install = useMutation({
     mutationFn: () => post<InstallResult>('/api/agent-setup/skill/install', { client, kind }),
     onMutate: () => setFailure(null),
@@ -87,7 +110,7 @@ export function SkillInstallButton({
       setResult(r)
       setPressed(true)
       // The review skills' status is what tells Install from Update: read it again.
-      if (kind === 'review-skills') qc.invalidateQueries({ queryKey: ['review-skills-status'] })
+      if (kind !== 'skill') qc.invalidateQueries({ queryKey: ['review-skills-status'] })
     },
     onError: (err) => {
       setResult(null)
@@ -106,7 +129,7 @@ export function SkillInstallButton({
       {result && (
         <div
           role="status"
-          aria-label={t(board ? 'skills.installedBoardAria' : 'skills.installedReviewAria')}
+          aria-label={t(keys.installedAria)}
           className="flex items-start gap-2 rounded-md border border-emerald-300/60 bg-emerald-50 p-3 text-emerald-950 dark:border-emerald-400/20 dark:bg-emerald-950/40 dark:text-emerald-100"
         >
           <CheckCircle2
@@ -116,7 +139,7 @@ export function SkillInstallButton({
           <div className="min-w-0 flex-1 space-y-1">
             <p className="text-sm font-medium">
               <Trans
-                i18nKey={board ? 'skills.installedBoard' : 'skills.installedReview'}
+                i18nKey={keys.installed}
                 values={{ at: stamp(result.at) }}
                 components={{ time: <time dateTime={result.at} /> }}
               />
@@ -137,14 +160,12 @@ export function SkillInstallButton({
       {failure && (
         <div
           role="alert"
-          aria-label={t(board ? 'skills.failedBoardAria' : 'skills.failedReviewAria')}
+          aria-label={t(keys.failedAria)}
           className="flex items-start gap-2 rounded-md border border-rose-300/60 bg-rose-50 p-3 text-rose-950 dark:border-rose-400/20 dark:bg-rose-950/40 dark:text-rose-100"
         >
           <TriangleAlert className="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden />
           <div className="min-w-0 flex-1 space-y-2">
-            <p className="text-sm font-medium">
-              {t(board ? 'skills.failedBoard' : 'skills.failedReview', { status: failure.status })}
-            </p>
+            <p className="text-sm font-medium">{t(keys.failed, { status: failure.status })}</p>
             <p className="text-xs [overflow-wrap:anywhere]">{failure.message}</p>
             <p className="text-xs">{t('skills.failedHint')}</p>
             <Button variant="outline" size="sm" disabled={install.isPending} onClick={() => install.mutate()}>

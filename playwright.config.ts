@@ -60,6 +60,8 @@ const boardEnv = (port: number, baseURL: string, dataDir: string) => ({
   // claude is a stand-in that reads the prompt from stdin and answers with a report.
   CLAUDE_BIN: process.execPath,
   CLAUDE_ARGS: JSON.stringify([path.resolve('e2e/fake-claude.mjs')]),
+  // Where the fake logs the `claude mcp` runs of Connect (Automatic mode on the Connect an agent page).
+  FAKE_CLAUDE_MCP_LOG: env.fakeClaudeMcpLog,
 })
 
 /**

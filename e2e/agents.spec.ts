@@ -19,6 +19,20 @@ import { inDatabase } from './db'
 import { e2eEnv } from './env'
 import { expect, ok, test } from './fixtures'
 
+/** The setup mode switch on the page (Automatic is the default): its name in English. */
+const MODE = 'Setup mode: automatic or command'
+
+/**
+ * Sets the page to Command, where the copy-and-paste lines and the review skills panel are; a no-op when it is
+ * Command already (the choice is remembered in the browser).
+ */
+async function command(page: Page) {
+  const mode = page.getByRole('switch', { name: MODE })
+  await expect(mode).toBeVisible()
+  if ((await mode.getAttribute('aria-checked')) !== 'true') await mode.click()
+  await expect(mode).toHaveAttribute('aria-checked', 'true')
+}
+
 test('the shell picked for the install lines is kept in the URL, remembered, and shared by the page', async ({
   page,
 }) => {
@@ -31,6 +45,7 @@ test('the shell picked for the install lines is kept in the URL, remembered, and
   const reviewLine = page.getByText(/^\$t = Join-Path .*-C "\$HOME\\\.claude"; Remove-Item \$t$/)
 
   await page.goto('/agents')
+  await command(page)
   await expect(page.getByRole('heading', { name: 'Connect an agent' })).toBeVisible()
   // The skill's install line and the review skills' each have a picker; bash until one is picked.
   await expect(tabs(bash)).toHaveCount(2)
@@ -50,6 +65,7 @@ test('the shell picked for the install lines is kept in the URL, remembered, and
 
   // Without one in the URL, the shell this browser remembers comes back, and the URL says so.
   await page.goto('/agents')
+  await command(page)
   await expect(page).toHaveURL(/[?&]shell=powershell(&|$)/)
   // The session skill's line is a New-Item too: match the board skill's own line.
   await expect(page.getByText(/^New-Item -ItemType Directory .*\\skills\\board"/)).toBeVisible()
@@ -59,8 +75,10 @@ test('the shell picked for the install lines is kept in the URL, remembered, and
 
   // A link that names one wins over what is remembered.
   await page.goto('/agents?shell=powershell')
+  await command(page)
   for (const tab of await tabs('PowerShell').all()) await expect(tab).toHaveAttribute('aria-selected', 'true')
   await page.goto('/agents')
+  await command(page)
   await expect(page).toHaveURL(/[?&]shell=bash(&|$)/)
 
   expect(hydration).toEqual([])
@@ -79,6 +97,7 @@ test('Generate commands makes a token per agent, fills it into the MCP setup lin
   const tokens = page.getByRole('list', { name: 'Agent tokens' })
 
   await page.goto('/agents?shell=bash')
+  await command(page)
   await expect(page.getByRole('heading', { name: 'Connect an agent' })).toBeVisible()
   // Nothing is made on load, and there is no field to paste a token into.
   await expect(page.getByLabel('Agent token', { exact: true })).toHaveCount(0)
@@ -158,6 +177,7 @@ test('the session skill installs from its own line in section 2, which keeps one
   const { boardUrl } = await ok<{ boardUrl: string }>(human.get('/api/agent-setup'))
 
   await page.goto('/agents?shell=bash')
+  await command(page)
   const install = page
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: '2. Install the skill' }) })
@@ -210,6 +230,7 @@ test("a token that answers after the page moved to another CLI never fills that 
   })
 
   await page.goto('/agents?shell=bash')
+  await command(page)
   await page.getByRole('tab', { name: AGENTS.claude.label }).click()
   await expect(page.getByLabel('Agent name')).toHaveValue('claude')
   const answered = page.waitForResponse(
@@ -426,6 +447,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
         .toBe(tracking)
 
     await page.goto('/agents')
+    await command(page)
     await shows('global')
     await expect(
       page
@@ -485,6 +507,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     expect(status.global).toMatchObject({ path: path.resolve(claude), installTo: path.resolve(claude) })
 
     await page.goto('/agents?shell=bash')
+    await command(page)
     const here = page.getByRole('region', { name: 'On this machine' })
     const entry = here.getByRole('listitem', { name: '~/.claude on this machine' })
     await expect(entry.getByText('Outdated', { exact: true })).toBeVisible()
@@ -553,6 +576,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     const { boardUrl } = await ok<{ boardUrl: string }>(human.get('/api/agent-setup'))
 
     await page.goto('/agents?shell=bash')
+    await command(page)
     const repos = page.getByRole('region', { name: 'In your repos' })
     const drifted = repos.getByRole('listitem', { name: `drifted in ${project.name}` })
     const plain = repos.getByRole('listitem', { name: `repo in ${project.name}` })
@@ -615,6 +639,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     const served = await servedBundle(human)
 
     await page.goto('/agents?shell=bash')
+    await command(page)
     const here = page.getByRole('region', { name: 'On this machine' })
     const entry = here.getByRole('listitem', { name: '~/.claude on this machine' })
     await entry.getByRole('button', { name: /files differ or are missing$/ }).click()
@@ -712,6 +737,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     const served = await servedBundle(human)
 
     await page.goto('/agents?shell=bash')
+    await command(page)
     const entry = page
       .getByRole('region', { name: 'In your repos' })
       .getByRole('listitem', { name: `drifted in ${project.name}` })
@@ -757,6 +783,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     }
 
     await page.goto('/agents?shell=bash')
+    await command(page)
     const entry = page.getByRole('listitem', { name: '~/.claude on this machine' })
     const dialog = page.getByRole('dialog')
     await entry.getByRole('button', { name: /files differ or are missing$/ }).click()
@@ -811,6 +838,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
       await page.goto('/agents?shell=bash')
+      await command(page)
       if (colorScheme === 'dark') await expect(page.locator('html')).toHaveClass(/\bdark\b/)
       const entry = page.getByRole('listitem', { name: '~/.claude on this machine' })
       await entry.getByRole('button', { name: /files differ or are missing$/ }).click()
@@ -863,6 +891,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     }
 
     await page.goto('/agents?shell=bash')
+    await command(page)
     await expect(page.getByRole('heading', { name: 'Connect an agent' })).toBeVisible()
     await page.getByRole('tab', { name: AGENTS.claude.label }).click()
     // Nothing is minted on load: the lines say <token>.
@@ -944,6 +973,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     await ok(human.post('/api/repos', { data: { projectId: project.id, repoPath: dir, name: 'mint line' } }))
     await track(human, 'repo')
     await page.goto('/agents?shell=bash')
+    await command(page)
     const entry = page
       .getByRole('region', { name: 'In your repos' })
       .getByRole('listitem', { name: `mint line in ${project.name}` })
@@ -984,6 +1014,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     const served = await (await human.get('/api/agent-setup/skill?client=claude')).text()
 
     await page.goto('/agents?shell=bash')
+    await command(page)
     await page.getByRole('tab', { name: AGENTS.claude.label }).click()
     const step2 = page
       .locator('section')
@@ -1019,6 +1050,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     const paths = Object.keys(served)
 
     await page.goto('/agents?shell=bash')
+    await command(page)
     const step3 = page.locator('section#review-skills')
     const button = step3.getByRole('button', { name: 'Install skill' })
     await expect(button).toBeVisible()
@@ -1059,6 +1091,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     })
     try {
       await page.goto('/agents?shell=bash')
+      await command(page)
       const step3 = page.locator('section#review-skills')
       await step3.getByRole('button', { name: 'Install skill' }).click()
       const card = step3.getByRole('alert', { name: 'Could not install the review skills' })
@@ -1122,6 +1155,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
         {
           const at = '/agents?shell=powershell'
           await page.goto(at)
+          await command(page)
           await expect(page.getByRole('tablist', { name: 'Track' })).toBeVisible()
           const copy =
             tracking === 'global'
@@ -1156,6 +1190,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
       for (const tracking of ['global', 'repo'] as const) {
         await track(human, tracking)
         await page.goto('/agents?shell=bash')
+        await command(page)
         const copy =
           tracking === 'global'
             ? page.getByRole('listitem', { name: '~/.claude on this machine' })
@@ -1182,4 +1217,76 @@ test.describe('the review skills on the Connect an agent page: the copy it track
       }
     })
   })
+})
+
+test('the setup mode is Automatic by default, Command shows the lines, and the choice is remembered', async ({
+  page,
+}) => {
+  const mode = page.getByRole('switch', { name: MODE })
+  await page.goto('/agents?shell=bash')
+  await expect(page.getByRole('heading', { name: 'Connect an agent' })).toBeVisible()
+  await expect(mode).toHaveAttribute('aria-checked', 'false')
+  await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeVisible()
+  await expect(page.getByText(/^claude mcp add /)).toHaveCount(0)
+  await expect(page.getByText(/^mkdir -p|^\$t = Join-Path/)).toHaveCount(0)
+
+  await mode.click()
+  await expect(mode).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByText(/^claude mcp add /)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Connect', exact: true })).toHaveCount(0)
+  await expect(page.locator('#review-skills').getByRole('tab', { name: 'PowerShell' }).first()).toBeVisible()
+
+  await page.reload()
+  await expect(mode).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByText(/^claude mcp add /)).toBeVisible()
+  await page.goto('/agents?shell=bash')
+  await expect(page.getByRole('switch', { name: MODE })).toHaveAttribute('aria-checked', 'true')
+})
+
+test('Automatic installs the board skill, the session skill and the review skills with one button, listing every file', async ({
+  page,
+}) => {
+  await page.goto('/agents?shell=bash')
+  const install = page.getByRole('button', { name: /^(Install|Update) skill$/ })
+  await install.click()
+  const result = page.getByRole('status', { name: 'Installed the skills' })
+  await expect(result).toBeVisible()
+  const files = result.getByRole('list', { name: 'Installed files' }).getByRole('listitem')
+  await expect(files.nth(0)).toContainText('/skills/board/SKILL.md')
+  await expect(files.nth(1)).toContainText('/skills/session/SKILL.md')
+  await expect(files.filter({ hasText: '/skills/feature-review/SKILL.md' })).toHaveCount(1)
+  await expect(install).toContainText('Update skill')
+})
+
+test('Connect registers the board MCP server with Claude Code through the claude CLI, with nothing to copy', async ({
+  page,
+}) => {
+  const { fakeClaudeMcpLog, baseURL } = e2eEnv()
+  fs.rmSync(fakeClaudeMcpLog, { force: true })
+  await page.goto('/agents?shell=bash')
+  await page.getByRole('button', { name: 'Connect', exact: true }).click()
+  await expect(page.getByRole('status', { name: 'Connected the MCP server' })).toBeVisible()
+  await expect(page.getByText(/^claude mcp add /)).toHaveCount(0)
+
+  const runs = fs
+    .readFileSync(fakeClaudeMcpLog, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => (JSON.parse(line) as { argv: string[] }).argv)
+  expect(runs.map((argv) => argv.slice(0, 3))).toEqual([
+    ['mcp', 'get', 'board'],
+    ['mcp', 'add', '--transport'],
+  ])
+  expect(runs[1]).toEqual([
+    'mcp',
+    'add',
+    '--transport',
+    'http',
+    '--scope',
+    'user',
+    'board',
+    `${baseURL}/api/mcp`,
+    '--header',
+    expect.stringMatching(/^Authorization: Bearer .+/),
+  ])
 })

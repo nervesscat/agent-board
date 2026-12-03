@@ -157,6 +157,29 @@
       "newOrchestrator": "Poniższe polecenia zawierają nowy token orkiestratora dla <strong>{{name}}</strong>, ważny do {{until}}. Jest pokazany tylko ten jeden raz: skopiuj teraz, co trzeba. Opuszczenie strony go gubi; ponowne naciśnięcie tworzy kolejny.",
       "newWorker": "Poniższe polecenia zawierają nowy token workera dla <strong>{{name}}</strong>, ważny do {{until}}. Jest pokazany tylko ten jeden raz: skopiuj teraz, co trzeba. Opuszczenie strony go gubi; ponowne naciśnięcie tworzy kolejny.",
       "intro": "Tworzy token dla tego agenta i wstawia go do każdego polecenia na tej stronie. Domyślnie jest <strong>orkiestratorem</strong>, więc może też zmieniać instrukcje projektów; zmień go na workera w Ustawieniach, Tokeny agentów. Nazwa to nazwa agenta na tablicy. Token loguje na 1 rok, dopóki nie zostanie unieważniony, i jest pokazany tylko raz."
+    },
+    "mode": {
+      "automatic": "Automatycznie",
+      "command": "Polecenie",
+      "label": "Tryb konfiguracji: automatyczny lub polecenie"
+    },
+    "mcp": {
+      "intro": "Rejestruje serwer MCP tablicy w Claude Code na tym komputerze, z tokenem, który tablica dla niego tworzy. Nic nie trzeba kopiować.",
+      "connect": "Połącz",
+      "connected": "Połączono: Claude Code na tym komputerze ma serwer MCP tablicy.",
+      "replaced": "Wpis tablicy pod innym adresem został zastąpiony.",
+      "already": "Już połączono: Claude Code na tym komputerze ma serwer MCP tablicy pod tym adresem. Nic nie zmieniono.",
+      "at": "Odpowiedziano o {{at}}",
+      "connectedAria": "Serwer MCP połączony",
+      "alreadyAria": "Serwer MCP był już połączony",
+      "failed": "Nie udało się połączyć serwera MCP",
+      "failedAria": "Nie udało się połączyć serwera MCP",
+      "failedHint": "Sprawdź, czy claude jest zainstalowany na komputerze tablicy (CLAUDE_BIN), i spróbuj ponownie. Wiersz poleceń robi to samo ręcznie.",
+      "retry": "Ponów"
+    },
+    "install": {
+      "title": "2. Zainstaluj umiejętności",
+      "text": "Instaluje na tym komputerze, na którym działa tablica: umiejętność tablicy i umiejętność <code>/session</code> dla {{agent}} oraz umiejętności przeglądu w <code>~/.claude</code>. Pliki o tej samej nazwie są zastępowane."
     }
   },
   "tokens": {
@@ -361,7 +384,11 @@
     "filesInstalled_few": "{{count}} instalowane pliki",
     "filesInstalled_many": "{{count}} instalowanych plików",
     "differ_few": "Różni się lub brakuje: {{count}} z {{total}} plików",
-    "differ_many": "Różni się lub brakuje: {{count}} z {{total}} plików"
+    "differ_many": "Różni się lub brakuje: {{count}} z {{total}} plików",
+    "installedAll": "Umiejętności zainstalowano o <time>{{at}}</time>",
+    "installedAllAria": "Umiejętności zainstalowano",
+    "failedAll": "Nie udało się zainstalować umiejętności (HTTP {{status}})",
+    "failedAllAria": "Nie udało się zainstalować umiejętności"
   },
   "skillDiff": {
     "description": "Co zmieniłoby polecenie instalacji: linie z - są w zainstalowanej kopii i znikną, linie z + pochodzą z kopii serwowanej przez tablicę. Z pominięciem zakończeń linii.",

@@ -149,6 +149,29 @@
       "newOrchestrator": "Die Befehle unten enthalten einen neuen Orchestrator-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Er wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist er weg; erneutes Drücken erzeugt einen weiteren.",
       "newWorker": "Die Befehle unten enthalten einen neuen Worker-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Er wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist er weg; erneutes Drücken erzeugt einen weiteren.",
       "intro": "Erstellt einen Token für diesen Agent und trägt ihn in jeden Befehl auf dieser Seite ein. Standardmäßig ist er ein <strong>Orchestrator</strong> und kann damit auch die Anweisungen der Projekte ändern; mache ihn in den Einstellungen unter Agent-Tokens zum Worker. Der Name ist der Name des Agents im Board. Ein Token meldet 1 Jahr lang an, sofern nicht widerrufen, und wird nur einmal gezeigt."
+    },
+    "mode": {
+      "automatic": "Automatisch",
+      "command": "Befehl",
+      "label": "Einrichtung: automatisch oder Befehl"
+    },
+    "mcp": {
+      "intro": "Registriert den MCP-Server des Boards in Claude Code auf diesem Rechner, mit einem Token, das das Board dafür erstellt. Nichts zum Kopieren.",
+      "connect": "Verbinden",
+      "connected": "Verbunden: Claude Code auf diesem Rechner hat den MCP-Server des Boards.",
+      "replaced": "Der Board-Eintrag unter einer anderen Adresse wurde ersetzt.",
+      "already": "Schon verbunden: Claude Code auf diesem Rechner hat den MCP-Server des Boards unter dieser Adresse. Nichts wurde geändert.",
+      "at": "Antwort um {{at}}",
+      "connectedAria": "MCP-Server verbunden",
+      "alreadyAria": "MCP-Server war schon verbunden",
+      "failed": "MCP-Server konnte nicht verbunden werden",
+      "failedAria": "MCP-Server konnte nicht verbunden werden",
+      "failedHint": "Prüfe, ob claude auf dem Rechner des Boards installiert ist (CLAUDE_BIN), und versuche es dann erneut. Die Befehlszeile macht dasselbe von Hand.",
+      "retry": "Erneut versuchen"
+    },
+    "install": {
+      "title": "2. Skills installieren",
+      "text": "Installiert auf diesem Rechner, wo das Board läuft: den Board-Skill und den <code>/session</code>-Skill für {{agent}} sowie die Review-Skills in <code>~/.claude</code>. Dateien mit demselben Namen werden ersetzt."
     }
   },
   "tokens": {
@@ -345,7 +368,11 @@
     "usesGlobal": "Nutzt die Installation in <code>~/.claude</code>.",
     "differ_one": "{{count}} von {{total}} Dateien weicht ab oder fehlt",
     "differ_other": "{{count}} von {{total}} Dateien weichen ab oder fehlen",
-    "notUpToDate": "Dateien nicht aktuell"
+    "notUpToDate": "Dateien nicht aktuell",
+    "installedAll": "Skills installiert am <time>{{at}}</time>",
+    "installedAllAria": "Skills installiert",
+    "failedAll": "Die Skills konnten nicht installiert werden (HTTP {{status}})",
+    "failedAllAria": "Die Skills konnten nicht installiert werden"
   },
   "skillDiff": {
     "description": "Was die Installationszeile ändern würde: Mit - markierte Zeilen stehen in der installierten Kopie und fallen weg, mit + markierte kommen aus der Kopie, die das Board bereitstellt. Zeilenenden ausgenommen.",

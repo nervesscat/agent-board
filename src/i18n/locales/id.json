@@ -145,6 +145,29 @@
       "newOrchestrator": "Perintah di bawah membawa token orkestrator baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token hanya ditampilkan sekali ini: salin yang Anda perlukan sekarang. Meninggalkan halaman menghilangkannya; menekan lagi membuat yang lain.",
       "newWorker": "Perintah di bawah membawa token pekerja baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token hanya ditampilkan sekali ini: salin yang Anda perlukan sekarang. Meninggalkan halaman menghilangkannya; menekan lagi membuat yang lain.",
       "intro": "Membuat token untuk agen ini dan mengisinya ke setiap perintah di halaman ini. Secara bawaan ia <strong>orkestrator</strong>, jadi bisa juga mengubah instruksi proyek; jadikan pekerja di Pengaturan, Token agen. Nama adalah nama agen di papan. Token berlaku 1 tahun untuk masuk, kecuali dicabut, dan hanya ditampilkan sekali."
+    },
+    "mode": {
+      "automatic": "Otomatis",
+      "command": "Perintah",
+      "label": "Mode penyiapan: otomatis atau perintah"
+    },
+    "mcp": {
+      "intro": "Mendaftarkan server MCP papan ke Claude Code di mesin ini, dengan token yang dibuat papan untuknya. Tidak ada yang perlu disalin.",
+      "connect": "Hubungkan",
+      "connected": "Terhubung: Claude Code di mesin ini memiliki server MCP papan.",
+      "replaced": "Entri papan di alamat lain sudah diganti.",
+      "already": "Sudah terhubung: Claude Code di mesin ini memiliki server MCP papan di alamat ini. Tidak ada yang berubah.",
+      "at": "Dijawab pada {{at}}",
+      "connectedAria": "Server MCP terhubung",
+      "alreadyAria": "Server MCP sudah terhubung",
+      "failed": "Server MCP tidak dapat dihubungkan",
+      "failedAria": "Server MCP tidak dapat dihubungkan",
+      "failedHint": "Periksa apakah claude terpasang di mesin papan (CLAUDE_BIN), lalu coba lagi. Baris perintah melakukan hal yang sama secara manual.",
+      "retry": "Coba lagi"
+    },
+    "install": {
+      "title": "2. Pasang skill",
+      "text": "Memasang di mesin ini, tempat papan berjalan: skill papan dan skill <code>/session</code> untuk {{agent}}, serta skill tinjauan ke <code>~/.claude</code>. Berkas dengan nama sama akan diganti."
     }
   },
   "tokens": {
@@ -337,7 +360,11 @@
     "repoLabel": "{{repo}} di {{project}}",
     "usesGlobal": "Memakai pemasangan <code>~/.claude</code>.",
     "differ_other": "{{count}} dari {{total}} file berbeda atau hilang",
-    "notUpToDate": "File tidak terbaru"
+    "notUpToDate": "File tidak terbaru",
+    "installedAll": "Skill terpasang pada <time>{{at}}</time>",
+    "installedAllAria": "Skill terpasang",
+    "failedAll": "Skill tidak dapat dipasang (HTTP {{status}})",
+    "failedAllAria": "Skill tidak dapat dipasang"
   },
   "skillDiff": {
     "description": "Yang akan diubah baris pemasangan: baris bertanda - ada di salinan terpasang dan dihapus, baris bertanda + berasal dari salinan yang dilayani papan. Akhir baris diabaikan.",

@@ -149,6 +149,29 @@
       "newOrchestrator": "Los comandos de abajo llevan un token de orquestador nuevo para <strong>{{name}}</strong>, válido hasta {{until}}. Se muestra solo esta vez: copia ahora lo que necesites. Si sales de la página se pierde; al pulsar de nuevo se crea otro.",
       "newWorker": "Los comandos de abajo llevan un token de trabajador nuevo para <strong>{{name}}</strong>, válido hasta {{until}}. Se muestra solo esta vez: copia ahora lo que necesites. Si sales de la página se pierde; al pulsar de nuevo se crea otro.",
       "intro": "Crea un token para este agente y lo incluye en todos los comandos de esta página. Por defecto es un <strong>orquestador</strong>, así que también puede cambiar las instrucciones de los proyectos; conviértelo en trabajador en Ajustes, Tokens de agente. El nombre es el del agente en el tablero. Un token inicia sesión durante 1 año, salvo que se revoque, y se muestra una sola vez."
+    },
+    "mode": {
+      "automatic": "Automático",
+      "command": "Comando",
+      "label": "Modo de configuración: automático o comando"
+    },
+    "mcp": {
+      "intro": "Registra el servidor MCP del board en Claude Code de este equipo, con un token que el board crea para él. Nada que copiar.",
+      "connect": "Conectar",
+      "connected": "Conectado: Claude Code de este equipo tiene el servidor MCP del board.",
+      "replaced": "Se reemplazó la entrada del board en otra dirección.",
+      "already": "Ya estaba conectado: Claude Code de este equipo tiene el servidor MCP del board en esta dirección. No se cambió nada.",
+      "at": "Respondido a las {{at}}",
+      "connectedAria": "Servidor MCP conectado",
+      "alreadyAria": "El servidor MCP ya estaba conectado",
+      "failed": "No se pudo conectar el servidor MCP",
+      "failedAria": "No se pudo conectar el servidor MCP",
+      "failedHint": "Comprueba que claude esté instalado en el equipo del board (CLAUDE_BIN) y vuelve a intentarlo. La línea de comando hace lo mismo a mano.",
+      "retry": "Reintentar"
+    },
+    "install": {
+      "title": "2. Instalar las skills",
+      "text": "Se instala en este equipo, donde corre el board: la skill del board y la skill <code>/session</code> para {{agent}}, y las skills de revisión en <code>~/.claude</code>. Los archivos con el mismo nombre se reemplazan."
     }
   },
   "tokens": {
@@ -345,7 +368,11 @@
     "usesGlobal": "Usa la instalación de <code>~/.claude</code>.",
     "differ_one": "{{count}} de {{total}} archivos difiere o falta",
     "differ_other": "{{count}} de {{total}} archivos difieren o faltan",
-    "notUpToDate": "Archivos desactualizados"
+    "notUpToDate": "Archivos desactualizados",
+    "installedAll": "Skills instaladas el <time>{{at}}</time>",
+    "installedAllAria": "Skills instaladas",
+    "failedAll": "No se pudieron instalar las skills (HTTP {{status}})",
+    "failedAllAria": "No se pudieron instalar las skills"
   },
   "skillDiff": {
     "description": "Lo que cambiaría la línea de instalación: las líneas marcadas con - están en la copia instalada y se van, las marcadas con + vienen de la copia que sirve el tablero. Sin contar los finales de línea.",

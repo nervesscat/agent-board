@@ -149,6 +149,29 @@
       "newOrchestrator": "Aşağıdaki komutlar, <strong>{{name}}</strong> için {{until}} tarihine kadar geçerli yeni bir orchestrator token'ı taşır. Yalnızca bu kez gösterilir: gerekeni şimdi kopyala. Sayfadan ayrılırsan kaybolur; yeniden basarsan bir tane daha üretilir.",
       "newWorker": "Aşağıdaki komutlar, <strong>{{name}}</strong> için {{until}} tarihine kadar geçerli yeni bir worker token'ı taşır. Yalnızca bu kez gösterilir: gerekeni şimdi kopyala. Sayfadan ayrılırsan kaybolur; yeniden basarsan bir tane daha üretilir.",
       "intro": "Bu ajan için bir token üretir ve bu sayfadaki her komuta yerleştirir. Varsayılan olarak bir <strong>orchestrator</strong>'dır, yani projelerin talimatlarını da değiştirebilir; Ayarlar, Ajan token'ları bölümünden worker yapabilirsin. Ad, ajanın panodaki adıdır. Token 1 yıl oturum açar (iptal edilmedikçe) ve yalnızca bir kez gösterilir."
+    },
+    "mode": {
+      "automatic": "Otomatik",
+      "command": "Komut",
+      "label": "Kurulum kipi: otomatik veya komut"
+    },
+    "mcp": {
+      "intro": "Tahtanın MCP sunucusunu bu makinedeki Claude Code'a, tahtanın onun için oluşturduğu bir belirteçle kaydeder. Kopyalanacak bir şey yok.",
+      "connect": "Bağlan",
+      "connected": "Bağlandı: bu makinedeki Claude Code'da tahtanın MCP sunucusu var.",
+      "replaced": "Başka bir adresteki tahta kaydı değiştirildi.",
+      "already": "Zaten bağlı: bu makinedeki Claude Code'da bu adreste tahtanın MCP sunucusu var. Hiçbir şey değişmedi.",
+      "at": "{{at}} itibarıyla yanıtlandı",
+      "connectedAria": "MCP sunucusu bağlandı",
+      "alreadyAria": "MCP sunucusu zaten bağlıydı",
+      "failed": "MCP sunucusu bağlanamadı",
+      "failedAria": "MCP sunucusu bağlanamadı",
+      "failedHint": "claude'un tahtanın makinesinde kurulu olduğunu denetleyin (CLAUDE_BIN), sonra yeniden deneyin. Komut satırı aynı işi elle yapar.",
+      "retry": "Yeniden dene"
+    },
+    "install": {
+      "title": "2. Becerileri kur",
+      "text": "Tahtanın çalıştığı bu makineye kurar: {{agent}} için tahta becerisini ve <code>/session</code> becerisini, ayrıca inceleme becerilerini <code>~/.claude</code> içine. Aynı adlı dosyaların yerine yazılır."
     }
   },
   "tokens": {
@@ -345,7 +368,11 @@
     "usesGlobal": "<code>~/.claude</code> kurulumunu kullanır.",
     "differ_one": "{{total}} dosyadan {{count}} tanesi farklı ya da eksik",
     "differ_other": "{{total}} dosyadan {{count}} tanesi farklı ya da eksik",
-    "notUpToDate": "Güncel olmayan dosyalar"
+    "notUpToDate": "Güncel olmayan dosyalar",
+    "installedAll": "Beceriler <time>{{at}}</time> itibarıyla kuruldu",
+    "installedAllAria": "Beceriler kuruldu",
+    "failedAll": "Beceriler kurulamadı (HTTP {{status}})",
+    "failedAllAria": "Beceriler kurulamadı"
   },
   "skillDiff": {
     "description": "Kurulum satırının neyi değiştireceği: - ile işaretli satırlar kurulu kopyadadır ve gider, + ile işaretli satırlar panonun sunduğu kopyadan gelir. Satır sonları hariç.",

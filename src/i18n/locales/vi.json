@@ -145,6 +145,29 @@
       "newOrchestrator": "Các lệnh bên dưới mang token orchestrator mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiện một lần này: hãy sao chép những gì cần ngay bây giờ. Rời trang là mất; bấm lại sẽ tạo token khác.",
       "newWorker": "Các lệnh bên dưới mang token worker mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiện một lần này: hãy sao chép những gì cần ngay bây giờ. Rời trang là mất; bấm lại sẽ tạo token khác.",
       "intro": "Tạo token cho agent này và điền vào mọi lệnh trên trang. Mặc định nó là <strong>orchestrator</strong>, nên cũng có thể đổi hướng dẫn của dự án; hãy đặt thành worker trong Cài đặt, Token agent. Tên là tên của agent trên board. Token cho phép đăng nhập trong 1 năm, trừ khi bị thu hồi, và chỉ hiện một lần."
+    },
+    "mode": {
+      "automatic": "Tự động",
+      "command": "Lệnh",
+      "label": "Chế độ thiết lập: tự động hoặc lệnh"
+    },
+    "mcp": {
+      "intro": "Đăng ký máy chủ MCP của bảng với Claude Code trên máy này, bằng một token mà bảng tạo cho nó. Không cần sao chép gì.",
+      "connect": "Kết nối",
+      "connected": "Đã kết nối: Claude Code trên máy này có máy chủ MCP của bảng.",
+      "replaced": "Mục của bảng ở địa chỉ khác đã được thay thế.",
+      "already": "Đã kết nối trước đó: Claude Code trên máy này có máy chủ MCP của bảng ở địa chỉ này. Không có gì thay đổi.",
+      "at": "Trả lời lúc {{at}}",
+      "connectedAria": "Đã kết nối máy chủ MCP",
+      "alreadyAria": "Máy chủ MCP đã được kết nối trước đó",
+      "failed": "Không thể kết nối máy chủ MCP",
+      "failedAria": "Không thể kết nối máy chủ MCP",
+      "failedHint": "Kiểm tra claude đã được cài trên máy của bảng (CLAUDE_BIN), rồi thử lại. Dòng lệnh cũng làm việc này bằng tay.",
+      "retry": "Thử lại"
+    },
+    "install": {
+      "title": "2. Cài đặt kỹ năng",
+      "text": "Cài trên máy này, nơi bảng chạy: kỹ năng của bảng và kỹ năng <code>/session</code> cho {{agent}}, cùng các kỹ năng rà soát vào <code>~/.claude</code>. Tệp trùng tên sẽ được thay thế."
     }
   },
   "tokens": {
@@ -337,7 +360,11 @@
     "repoLabel": "{{repo}} trong {{project}}",
     "usesGlobal": "Dùng bản cài trong <code>~/.claude</code>.",
     "differ_other": "{{count}} trên {{total}} tệp khác hoặc thiếu",
-    "notUpToDate": "Tệp chưa mới nhất"
+    "notUpToDate": "Tệp chưa mới nhất",
+    "installedAll": "Đã cài kỹ năng lúc <time>{{at}}</time>",
+    "installedAllAria": "Đã cài kỹ năng",
+    "failedAll": "Không thể cài kỹ năng (HTTP {{status}})",
+    "failedAllAria": "Không thể cài kỹ năng"
   },
   "skillDiff": {
     "description": "Những gì dòng lệnh cài đặt sẽ thay đổi: dòng đánh dấu - có trong bản đã cài và sẽ bị bỏ, dòng đánh dấu + đến từ bản board phục vụ. Không tính kiểu xuống dòng.",
