@@ -2740,7 +2740,7 @@
     },
     "workflowHint": "Faible : ni spec ni revue dans le workflow Standard. Moyenne, Élevée et Max : les tours de revue que fixe le workflow du projet (Standard : un, trois, jusqu’à dix). Max est pour du travail construit de zéro ; une fonctionnalité dans une base de code existante n’est jamais max, quelle que soit sa difficulté.",
     "levelHint": {
-      "low": "Faible : les tours de revue que fixe le workflow du projet (Standard : aucun). Le builder la vérifie lui-même.",
+      "low": "Faible : les tours de revue que fixe le workflow du projet (Standard : aucun).",
       "mid": "Moyenne : les tours de revue que fixe le workflow du projet (Standard : un).",
       "high": "Élevée : les tours de revue que fixe le workflow du projet (Standard : jusqu’à trois).",
       "max": "Max : les tours de revue que fixe le workflow du projet (Standard : jusqu’à dix), pour un site ou une appli entiers construits de zéro, un nouveau produit ou un service autonome, et elle s’arrête au premier tour validé. Une fonctionnalité dans une base de code existante est au plus élevée, quelle que soit sa difficulté."

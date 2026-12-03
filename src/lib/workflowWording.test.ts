@@ -20,6 +20,7 @@ const KEYS = [
   ['workflowPresets', 'maximum', 'description'],
   ['workflowPresets', 'content', 'description'],
   ['workflowView', 'survival', 'light'],
+  ['complexity', 'levelHint', 'low'],
 ] as const
 
 const valueAt = (locale: Record<string, unknown>, keys: readonly string[]) =>

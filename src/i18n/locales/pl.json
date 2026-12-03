@@ -2895,7 +2895,7 @@
     },
     "workflowHint": "Niska: w przepływie standardowym bez spec i recenzji. Średnia, Wysoka i Maks.: rundy recenzji ustawione przez przepływ pracy projektu (Standardowy: jedna, trzy, do dziesięciu). Maks. jest dla pracy budowanej od zera; funkcja w istniejącej bazie kodu nigdy nie jest maks., choćby trudna.",
     "levelHint": {
-      "low": "Niska: rundy recenzji ustawione przez przepływ pracy projektu (Standardowy: brak). Builder weryfikuje sam.",
+      "low": "Niska: rundy recenzji ustawione przez przepływ pracy projektu (Standardowy: brak).",
       "mid": "Średnia: rundy recenzji ustawione przez przepływ pracy projektu (Standardowy: jedna).",
       "high": "Wysoka: rundy recenzji ustawione przez przepływ pracy projektu (Standardowy: do trzech).",
       "max": "Maks.: rundy recenzji ustawione przez przepływ pracy projektu (Standardowy: do dziesięciu), dla całej witryny lub aplikacji budowanej od zera, nowego produktu albo samodzielnej usługi; kończy się na pierwszej rundzie, która przechodzi. Funkcja w istniejącej bazie kodu to najwyżej wysoka, choćby trudna."

@@ -2738,7 +2738,7 @@
     },
     "workflowHint": "Baixa: sem spec nem revisão no workflow Padrão. Média, Alta e Máxima: as rodadas de revisão que o workflow do projeto define (Padrão: uma, três, até dez). Máxima é para trabalho feito do zero; uma funcionalidade em uma base de código existente nunca é máxima, por mais difícil que seja.",
     "levelHint": {
-      "low": "Baixa: as rodadas de revisão que o workflow do projeto define (Padrão: nenhuma). O builder mesmo a verifica.",
+      "low": "Baixa: as rodadas de revisão que o workflow do projeto define (Padrão: nenhuma).",
       "mid": "Média: as rodadas de revisão que o workflow do projeto define (Padrão: uma).",
       "high": "Alta: as rodadas de revisão que o workflow do projeto define (Padrão: até três).",
       "max": "Máxima: as rodadas de revisão que o workflow do projeto define (Padrão: até dez), para um site ou app inteiro feito do zero, um produto novo ou um serviço independente; para na primeira rodada que sobrevive. Uma funcionalidade em uma base de código existente é no máximo alta, por mais difícil que seja."

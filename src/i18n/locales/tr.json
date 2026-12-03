@@ -2738,7 +2738,7 @@
     },
     "workflowHint": "Düşük: Standart iş akışında spec ve inceleme yok. Orta, Yüksek ve Maks: projenin iş akışının belirlediği inceleme turları (Standart: bir, üç, en fazla on). Maks, sıfırdan yazılan işler içindir; mevcut bir kod tabanındaki özellik ne kadar zor olursa olsun asla maks değildir.",
     "levelHint": {
-      "low": "Düşük: projenin iş akışının belirlediği inceleme turları (Standart: yok). Builder bunu kendisi doğrular.",
+      "low": "Düşük: projenin iş akışının belirlediği inceleme turları (Standart: yok).",
       "mid": "Orta: projenin iş akışının belirlediği inceleme turları (Standart: bir).",
       "high": "Yüksek: projenin iş akışının belirlediği inceleme turları (Standart: en fazla üç).",
       "max": "Maks: projenin iş akışının belirlediği inceleme turları (Standart: en fazla on); sıfırdan yazılan bir site ya da uygulama, yeni bir ürün ya da bağımsız bir servis için; geçen ilk turda durur. Mevcut bir kod tabanındaki özellik ne kadar zor olursa olsun en fazla yüksektir."

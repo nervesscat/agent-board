@@ -2661,7 +2661,7 @@
     },
     "workflowHint": "Low: tanpa spec atau tinjauan di alur kerja Standard. Mid, High, dan Max: putaran tinjauan yang diatur alur kerja proyek (Standard: satu, tiga, hingga sepuluh). Max untuk pekerjaan yang dibangun dari nol; fitur di codebase yang sudah ada tidak pernah max, sesulit apa pun.",
     "levelHint": {
-      "low": "Low: putaran tinjauan yang diatur alur kerja proyek (Standard: tidak ada). Builder memverifikasinya sendiri.",
+      "low": "Low: putaran tinjauan yang diatur alur kerja proyek (Standard: tidak ada).",
       "mid": "Mid: putaran tinjauan yang diatur alur kerja proyek (Standard: satu).",
       "high": "High: putaran tinjauan yang diatur alur kerja proyek (Standard: hingga tiga).",
       "max": "Max: putaran tinjauan yang diatur alur kerja proyek (Standard: hingga sepuluh), untuk seluruh situs atau aplikasi yang dibangun dari nol, produk baru, atau layanan mandiri, dan berhenti di putaran pertama yang lolos. Fitur di codebase yang sudah ada paling tinggi high, sesulit apa pun."

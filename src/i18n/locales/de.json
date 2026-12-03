@@ -2738,7 +2738,7 @@
     },
     "workflowHint": "Niedrig: keine Spec und kein Review im Workflow Standard. Mittel, Hoch und Max: die Review-Runden, die der Workflow des Projekts festlegt (Standard: eine, drei, bis zu zehn). Max ist für Arbeit, die von Grund auf entsteht; ein Feature in einer bestehenden Codebasis ist nie Max, egal wie schwierig.",
     "levelHint": {
-      "low": "Niedrig: die Review-Runden, die der Workflow des Projekts festlegt (Standard: keine). Der Builder prüft es selbst.",
+      "low": "Niedrig: die Review-Runden, die der Workflow des Projekts festlegt (Standard: keine).",
       "mid": "Mittel: die Review-Runden, die der Workflow des Projekts festlegt (Standard: eine).",
       "high": "Hoch: die Review-Runden, die der Workflow des Projekts festlegt (Standard: bis zu drei).",
       "max": "Max: die Review-Runden, die der Workflow des Projekts festlegt (Standard: bis zu zehn), für eine ganze Website oder App von Grund auf, ein neues Produkt oder einen eigenständigen Dienst; es endet bei der ersten Runde, die besteht. Ein Feature in einer bestehenden Codebasis ist höchstens Hoch, egal wie schwierig."
