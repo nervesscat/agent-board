@@ -259,7 +259,6 @@ function FolderForm({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t('projectSettings.folders.namePlaceholder')}
-            maxLength={80}
             required
           />
         </div>
