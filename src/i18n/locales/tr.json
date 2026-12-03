@@ -1426,7 +1426,17 @@
     "close": "Preview penceresini kapat",
     "url": "Preview URL'si",
     "copyTip": "Preview'ın bağlantısını kopyala",
-    "copy": "Preview bağlantısını kopyala"
+    "copy": "Preview bağlantısını kopyala",
+    "sizeLabel": "Ekran boyutu",
+    "sizeTip": "Ekran boyutu: {{size}}",
+    "size": {
+      "fit": "Pencereye sığdır",
+      "phone": "Telefon",
+      "tablet": "Tablet",
+      "laptop": "Dizüstü",
+      "desktop": "Masaüstü",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "İnsan",

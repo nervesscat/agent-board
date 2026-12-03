@@ -1426,7 +1426,17 @@
     "close": "Preview-Fenster schließen",
     "url": "Preview-URL",
     "copyTip": "Den Link der Preview kopieren",
-    "copy": "Preview-Link kopieren"
+    "copy": "Preview-Link kopieren",
+    "sizeLabel": "Bildschirmgröße",
+    "sizeTip": "Bildschirmgröße: {{size}}",
+    "size": {
+      "fit": "An das Fenster anpassen",
+      "phone": "Handy",
+      "tablet": "Tablet",
+      "laptop": "Laptop",
+      "desktop": "Desktop",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "Mensch",

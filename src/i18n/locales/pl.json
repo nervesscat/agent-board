@@ -1514,7 +1514,17 @@
     "close": "Zamknij okno podglądu",
     "url": "Adres podglądu",
     "copyTip": "Kopiuj link podglądu",
-    "copy": "Kopiuj link podglądu"
+    "copy": "Kopiuj link podglądu",
+    "sizeLabel": "Rozmiar ekranu",
+    "sizeTip": "Rozmiar ekranu: {{size}}",
+    "size": {
+      "fit": "Dopasuj do okna",
+      "phone": "Telefon",
+      "tablet": "Tablet",
+      "laptop": "Laptop",
+      "desktop": "Komputer",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "Człowiek",

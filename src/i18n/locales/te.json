@@ -1426,7 +1426,17 @@
     "close": "preview విండో మూసివేయి",
     "url": "Preview URL",
     "copyTip": "preview లింక్ కాపీ చేయి",
-    "copy": "preview లింక్ కాపీ"
+    "copy": "preview లింక్ కాపీ",
+    "sizeLabel": "స్క్రీన్ పరిమాణం",
+    "sizeTip": "స్క్రీన్ పరిమాణం: {{size}}",
+    "size": {
+      "fit": "విండోకు సరిపోయేలా",
+      "phone": "ఫోన్",
+      "tablet": "టాబ్లెట్",
+      "laptop": "ల్యాప్‌టాప్",
+      "desktop": "డెస్క్‌టాప్",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "మనిషి",

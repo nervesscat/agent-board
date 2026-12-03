@@ -1426,7 +1426,17 @@
     "close": "Close preview window",
     "url": "Preview URL",
     "copyTip": "Copy the preview's link",
-    "copy": "Copy preview link"
+    "copy": "Copy preview link",
+    "sizeLabel": "Screen size",
+    "sizeTip": "Screen size: {{size}}",
+    "size": {
+      "fit": "Fit to window",
+      "phone": "Phone",
+      "tablet": "Tablet",
+      "laptop": "Laptop",
+      "desktop": "Desktop",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "Human",

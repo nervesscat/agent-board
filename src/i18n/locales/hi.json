@@ -1426,7 +1426,17 @@
     "close": "preview विंडो बंद करें",
     "url": "Preview URL",
     "copyTip": "preview का लिंक कॉपी करें",
-    "copy": "preview लिंक कॉपी करें"
+    "copy": "preview लिंक कॉपी करें",
+    "sizeLabel": "स्क्रीन का आकार",
+    "sizeTip": "स्क्रीन का आकार: {{size}}",
+    "size": {
+      "fit": "विंडो में फ़िट करें",
+      "phone": "फ़ोन",
+      "tablet": "टैबलेट",
+      "laptop": "लैपटॉप",
+      "desktop": "डेस्कटॉप",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "इंसान",

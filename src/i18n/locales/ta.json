@@ -1426,7 +1426,17 @@
     "close": "preview சாளரத்தை மூடு",
     "url": "Preview URL",
     "copyTip": "preview இணைப்பை நகலெடு",
-    "copy": "preview இணைப்பை நகலெடு"
+    "copy": "preview இணைப்பை நகலெடு",
+    "sizeLabel": "திரை அளவு",
+    "sizeTip": "திரை அளவு: {{size}}",
+    "size": {
+      "fit": "சாளரத்துக்கு ஏற்ப",
+      "phone": "தொலைபேசி",
+      "tablet": "டேப்லெட்",
+      "laptop": "மடிக்கணினி",
+      "desktop": "டெஸ்க்டாப்",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "மனிதர்",
