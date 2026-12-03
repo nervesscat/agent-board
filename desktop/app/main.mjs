@@ -396,6 +396,13 @@ function startUpdates({ checkOnly = false } = {}) {
 }
 
 /**
+ * The release notification shown last, held until it is clicked or closed (or the next one replaces it):
+ * a Notification nothing refers to can be garbage collected, and its click handler with it.
+ * @type {Notification | null}
+ */
+let updateNote = null
+
+/**
  * The native notification of a newer release, once per version (updates.mjs: createReleaseNotice):
  * clicking it does what the tray's entry does.
  * @param {string} version
@@ -407,7 +414,15 @@ function notifyUpdate(version) {
     body: t(settings.mode === 'remote' ? 'updateNotifyRemote' : 'updateNotifyLocal'),
     icon: icon(),
   })
-  note.on('click', openUpdate)
+  const release = () => {
+    if (updateNote === note) updateNote = null
+  }
+  note.on('click', () => {
+    release()
+    openUpdate()
+  })
+  note.on('close', release)
+  updateNote = note
   note.show()
 }
 
