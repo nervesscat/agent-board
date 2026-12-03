@@ -231,9 +231,9 @@ hours of wall-clock time have passed since the last check that answered, so a ma
 soon after it wakes; a check that fails is tried again after two minutes, then after twice as long each
 time up to an hour. It knows its own version from `desktop/app/package.json`, built into the server.
 When a newer stable release is out, the top bar shows the **Update** badge, Settings, Updates shows the
-version, a link to its page and when it last checked, and the bell shows the alert "CrossBoard
-`<version>` is available" in every project (Notifications, below), until you dismiss it or the board
-runs that version. It only checks and tells: update it as above (`git pull` on `main`, then
+version and a link to its page (with nothing newer, when it last checked), and the bell shows the alert
+"CrossBoard `<version>` is available" in every project (Notifications, below), until you dismiss it or
+the board runs that version. It only checks and tells: update it as above (`git pull` on `main`, then
 `pnpm start`), or build the new release and restart a server. The check is on in production. A test or
 development board (`BOARD_ENV=test` or `development`: the e2e suite, CI, previews, `pnpm dev`, the
 benchmark) checks only when `AGENT_BOARD_UPDATE_FEED` names a feed folder (Trying an update before it
