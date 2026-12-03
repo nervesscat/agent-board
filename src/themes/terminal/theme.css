@@ -14,28 +14,28 @@
  */
 
 @font-face {
-  font-family: 'Iosevka Subset';
+  font-family: 'Terminal Iosevka';
   font-style: normal;
   font-weight: 100 449;
   font-display: swap;
   src: url('./fonts/iosevka-400.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Iosevka Subset';
+  font-family: 'Terminal Iosevka';
   font-style: normal;
   font-weight: 450 549;
   font-display: swap;
   src: url('./fonts/iosevka-500.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Iosevka Subset';
+  font-family: 'Terminal Iosevka';
   font-style: normal;
   font-weight: 550 900;
   font-display: swap;
   src: url('./fonts/iosevka-700.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'VT323';
+  font-family: 'Terminal VT323';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
@@ -45,7 +45,7 @@
     U+20A0-20AB, U+20AD-20C0, U+2113;
 }
 @font-face {
-  font-family: 'VT323';
+  font-family: 'Terminal VT323';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
@@ -125,8 +125,10 @@
   --card-foreground: var(--tty-fg);
   --popover: var(--tty-pop);
   --popover-foreground: var(--tty-fg);
-  --primary: var(--tty-bright);
-  --primary-foreground: var(--tty-on-bright);
+  /* --user-primary is the only way in. The fill and its label are a pair, so both are locked: a
+     --primary written on <html> from outside (inline too) would keep this label and could not be read. */
+  --primary: var(--tty-bright) !important;
+  --primary-foreground: var(--tty-on-bright) !important;
   --secondary: var(--tty-bar);
   --secondary-foreground: var(--tty-fg);
   --muted: var(--tty-bar);
@@ -155,27 +157,32 @@
   --radius: 0rem;
   --scrollbar-thumb: var(--tty-line);
   --scrollbar-thumb-hover: var(--tty-dim);
+  /* What turns, turns in eight positions; what pulses has two states and nothing between. */
+  --animate-spin: tty-spin 0.8s steps(8, end) infinite;
+  --animate-pulse: tty-pulse 1.6s steps(1, end) infinite;
+  --animate-ping: tty-pulse 1.6s steps(1, end) infinite;
+  --animate-bounce: tty-pulse 1.6s steps(1, end) infinite;
 
   /* One face for everything: every script it does not draw falls to the system's own fonts. */
-  --tty-face: 'Iosevka Subset', ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
-  --tty-display: 'VT323', var(--tty-face);
+  --tty-face: 'Terminal Iosevka', ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+  --tty-display: 'Terminal VT323', var(--tty-face);
   --font-mono: var(--tty-face);
   font-family: var(--tty-face);
   font-variant-ligatures: none;
 }
 :root[data-theme='terminal']:lang(zh) {
   font-family:
-    'Iosevka Subset', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-monospace,
+    'Terminal Iosevka', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-monospace,
     monospace;
 }
 :root[data-theme='terminal']:lang(ja) {
   font-family:
-    'Iosevka Subset', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP',
+    'Terminal Iosevka', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP',
     ui-monospace, monospace;
 }
 :root[data-theme='terminal']:lang(ko) {
   font-family:
-    'Iosevka Subset', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR',
+    'Terminal Iosevka', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR',
     ui-monospace, monospace;
 }
 
@@ -223,7 +230,7 @@
 
   /* What is selected is in reverse video, as text. */
   & ::selection {
-    background: var(--tty-fg);
+    background-color: var(--tty-fg);
     color: var(--tty-bg);
   }
   & input,
@@ -231,6 +238,15 @@
   & [contenteditable='true'] {
     caret-color: var(--tty-bright);
     caret-shape: block;
+  }
+
+  /* Icons are drawn with the same pen as the lines: square ends, mitred corners. */
+  & svg.lucide,
+  & svg.lucide *,
+  & .trash-icon,
+  & .trash-icon * {
+    stroke-linecap: square;
+    stroke-linejoin: miter;
   }
 
   /*
@@ -265,7 +281,6 @@
   & [data-slot='alert-dialog-overlay'] {
     background: color-mix(in oklch, var(--tty-bg) 78%, transparent);
     backdrop-filter: none;
-    animation: none;
   }
   & [data-slot='dialog-content'],
   & [data-slot='alert-dialog-content'] {
@@ -303,9 +318,23 @@
   & [class*='text-foreground/60']:not([data-active]) {
     color: var(--tty-dim);
   }
-  /* A button does not sink when pressed: nothing on a screen of characters moves by a pixel. */
-  & [data-slot='button']:active {
+  /* A button does not sink when pressed (nothing on a screen of characters moves by a pixel): while
+     held it flips to reverse video, and one already in reverse video flips back. Found by the class
+     every button carries, not its slot: one that opens a window or a menu has that part's slot name. */
+  & [class~='group/button']:active {
     translate: none;
+  }
+  & [class~='group/button']:active:not(:disabled, .bg-primary) {
+    background: var(--tty-fg);
+    color: var(--tty-bg);
+    & * {
+      color: inherit;
+    }
+  }
+  & [class~='group/button'].bg-primary:active:not(:disabled) {
+    background: var(--tty-bg);
+    color: var(--tty-bright);
+    box-shadow: inset 0 0 0 2px var(--tty-bright);
   }
 
   /* Checked reads [x]: the box is the brackets, the mark a letter. */
@@ -329,9 +358,6 @@
   & [data-slot='progress-track'],
   & .h-1.overflow-hidden.rounded-full.bg-muted {
     height: 0.375rem;
-  }
-  & [data-slot='progress-indicator'] {
-    transition-timing-function: steps(6, end);
   }
 
   /* What is still loading is a shade block, still. */
@@ -365,8 +391,10 @@
   }
 
   /* Scrollbars: a square block on a faint track. */
-  & ::-webkit-scrollbar-thumb {
+  & ::-webkit-scrollbar-thumb,
+  & .scroll-rail::-webkit-scrollbar-thumb {
     border: 0;
+    border-radius: 0;
     background-clip: border-box;
   }
   & ::-webkit-scrollbar-track {
@@ -415,9 +443,39 @@
   & [data-sonner-toaster] {
     font-family: inherit;
   }
-  & [data-sonner-toast] {
+  /* The toast library adds its own sheet after this one, with selectors as heavy as five attributes:
+     hence the doubled attribute here, and !important on the one property it sets that heavily. */
+  & [data-sonner-toast][data-styled='true'] {
     border: 1px solid var(--tty-fg);
     box-shadow: none;
+  }
+  & [data-sonner-toast][data-styled='true']:focus-visible {
+    box-shadow: none;
+  }
+
+  /*
+   * Drag and drop. The card being moved stays where it was as an outline in dashes over a shade block
+   * (no see-through: a tube has no half-lit character); the column it is over is framed in dashes in
+   * the bright step and shaded, in place of a tint and a soft ring.
+   */
+  & [draggable='true'].opacity-40 {
+    opacity: 1;
+    border-style: dashed;
+    border-color: var(--tty-fg);
+    background-image: repeating-conic-gradient(var(--tty-line) 0 25%, transparent 0 50%);
+    background-size: 4px 4px;
+    color: var(--tty-dim);
+  }
+  & :has(> [data-column]).ring-2 {
+    --tw-ring-shadow: 0 0 #0000;
+    background-color: transparent;
+    background-image: repeating-conic-gradient(
+      color-mix(in oklch, var(--tty-bright) 26%, transparent) 0 25%,
+      transparent 0 50%
+    );
+    background-size: 4px 4px;
+    outline: 2px dashed var(--tty-bright);
+    outline-offset: -2px;
   }
 
   /* What a link landed on: framed in the bright step. */
@@ -428,6 +486,8 @@
 
 /* The tube alone: scanlines over the whole screen, and titles in the bright step with its glow. */
 [data-theme='terminal'].dark {
+  /* The app's count badge is white on this red in dark: a step darker, the white reads at 4.5:1. */
+  --color-red-500: oklch(0.58 0.23 27);
   & body::after {
     content: '';
     position: fixed;
@@ -470,7 +530,7 @@
     );
   }
   /* A board's columns lie on the bars as they are: a tint of their own would cross them into a plaid. */
-  & :has(> [data-column]) {
+  & :has(> [data-column]):not(.ring-2) {
     background-color: transparent;
   }
   & [data-slot='dialog-overlay'],
@@ -480,27 +540,68 @@
 }
 
 /*
- * Motion. Nothing tweens: hover and focus change at once, and what appears is drawn in steps, top to
- * bottom, as a terminal paints a screen (and a printer feeds a page). A window closes at once.
+ * Motion. Nothing tweens. Every change of state (hover, focus, press, a tab, a switch's colour, a
+ * sidebar folding) happens at once, so every transition the app declares is turned off here in one
+ * rule; the few things that do move are named after it and move in steps. What appears is drawn top to
+ * bottom in steps, as a terminal paints a screen (and a printer feeds a page); what closes is gone at
+ * once.
  */
 [data-theme='terminal'] {
-  & a,
-  & button,
-  & input,
-  & textarea,
-  & [role='button'],
-  & [role='option'],
-  & [role='tab'],
-  & [data-slot='badge'],
-  & [data-slot='checkbox'],
-  & [data-slot='switch'],
-  & [data-slot='switch-thumb'],
-  & [data-slot='table-row'],
-  & [data-card] > * {
+  & *,
+  & *::before,
+  & *::after {
     transition: none;
   }
+  /* In steps: a panel unfolding (three), a bar filling (six), a switch (two), a lid lifting (two). */
   & [data-slot='accordion-content'] {
-    transition-timing-function: steps(3, end);
+    transition: height 120ms steps(3, end);
+  }
+  & [data-slot='progress-indicator'] {
+    transition:
+      width 300ms steps(6, end),
+      transform 300ms steps(6, end);
+  }
+  & [data-slot='switch-thumb'] {
+    transition: transform 80ms steps(2, end);
+  }
+  & .trash-icon {
+    transition: none;
+  }
+  & .trash-icon .trash-icon-lid {
+    transition: transform 100ms steps(2, end);
+  }
+  /* The toast library's own slides and fades, whatever state the toast is in. */
+  & [data-sonner-toaster],
+  & [data-sonner-toast],
+  & [data-sonner-toast] * {
+    transition: none !important;
+  }
+  & [data-sonner-toast][data-swipe-out='true'] {
+    animation-timing-function: steps(2, end) !important;
+  }
+  & .sonner-loading-bar {
+    animation-timing-function: steps(1, end);
+  }
+  /*
+   * The app's fade, zoom and slide (one pair of keyframes fed by these variables) are emptied, so a
+   * popup this sheet does not name below can never come in the default's way: it is cut in, and cut out.
+   */
+  & :is([class*='fade-in-'], [class*='zoom-in-'], [class*='slide-in-from-']) {
+    --tw-enter-opacity: 1;
+    --tw-enter-scale: 1;
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+  }
+  & :is([class*='fade-out-'], [class*='zoom-out-'], [class*='slide-out-to-']) {
+    --tw-exit-opacity: 1;
+    --tw-exit-scale: 1;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+  }
+  & [class*='animate-out'][data-closed],
+  & [data-slot$='-content'][data-closed],
+  & [data-slot$='-overlay'][data-closed] {
+    animation: none;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -509,33 +610,38 @@
     & main {
       animation: tty-paint 420ms steps(14, end) backwards;
     }
+    /* Anything the app brings in with its enter animation is drawn in two steps; a window in four. */
+    & .animate-in,
+    & [class*=':animate-in'][data-open],
+    & [data-slot='tabs-content']:not([hidden]) {
+      animation: tty-draw 80ms steps(2, end) backwards;
+    }
     & [data-slot='dialog-content'][data-open],
     & [data-slot='alert-dialog-content'][data-open] {
       animation: tty-draw 140ms steps(4, end) backwards;
     }
-    & [data-slot='popover-content'][data-open],
-    & [data-slot='select-content'][data-open],
-    & [data-slot='combobox-content'][data-open],
-    & [data-slot='tooltip-content'][data-open] {
-      animation: tty-draw 80ms steps(2, end) backwards;
+    /* The screen behind a window goes dim at once. */
+    & [data-slot='dialog-overlay'][data-open],
+    & [data-slot='alert-dialog-overlay'][data-open] {
+      animation: none;
     }
     & [data-sonner-toast][data-mounted='true'] {
       animation: tty-draw 120ms steps(3, end) backwards;
     }
   }
 }
-[data-theme='terminal'] {
-  & [data-slot$='-content'][data-closed],
-  & [data-slot$='-overlay'][data-closed] {
-    animation: none;
-  }
-}
+/* Without motion: nothing animates and nothing transitions. The one exception is the timeline rail's
+   edge fade, which follows the scroll position and is a mask, not a movement. */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='terminal'] {
-    & *,
+    & *:not(.scroll-rail),
     & *::before,
     & *::after {
       animation: none !important;
+    }
+    & *,
+    & *::before,
+    & *::after {
       transition: none !important;
     }
     & [data-revealed] {
@@ -563,6 +669,16 @@
   }
   to {
     clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes tty-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes tty-pulse {
+  50% {
+    opacity: 0.45;
   }
 }
 @keyframes tty-landed {
