@@ -991,8 +991,15 @@ html[data-theme='retro-os'] {
     background-color: transparent;
     padding: 0;
   }
+  /* A row of tabs wraps where it runs out of room; one made to scroll sideways (w-max) keeps to its line. */
+  & [data-slot='tabs-list']:not(.w-max) {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    max-width: 100%;
+    height: auto;
+  }
   & :is([data-slot='tabs-trigger'], [data-slot='tabs-list'] > button) {
-    height: 100%;
+    height: calc(var(--spacing) * 8);
     border-color: transparent;
     background: var(--retro-os-face);
     padding-inline: calc(var(--spacing) * 2.5);
