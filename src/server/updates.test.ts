@@ -1,9 +1,12 @@
 import { spawn } from 'node:child_process'
+import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 
 import { describe, expect, it, vi } from 'vitest'
 
+import { readAuthMode } from './config'
+import { readReleaseCheckConfig } from './releaseCheck'
 import { BRIDGE, type DesktopChannel, listenForDesktop } from './updates'
 
 const MODULE = path.join(import.meta.dirname, 'updates.ts')
@@ -116,12 +119,29 @@ async function serverStoppedWhileWaiting() {
 }
 
 describe('a request before the app says hello', () => {
+  /**
+   * A board outside the app as it answers before its release check has run: on or off as the
+   * environment the child inherits says.
+   */
+  const checkout = {
+    mode: 'checkout',
+    installed: (
+      JSON.parse(
+        fs.readFileSync(path.join(import.meta.dirname, '..', '..', 'desktop', 'app', 'package.json'), 'utf8'),
+      ) as { version: string }
+    ).version,
+    status: readReleaseCheckConfig(process.env, readAuthMode(process.env).boardEnv).on ? 'idle' : 'off',
+    newest: null,
+    checkedAt: null,
+    error: null,
+  }
+
   it('answers as a checkout once HELLO_WAIT_MS passes with no hello, and waits no more after that', async () => {
     const r = await serverNeverGreeted()
-    expect(r.first).toEqual({ mode: 'checkout' })
+    expect(r.first).toEqual(checkout)
     expect(r.waited).toBeGreaterThanOrEqual((r.bound as number) - 50)
     expect(r.waited).toBeLessThan((r.bound as number) + 2000)
-    expect(r.second).toEqual({ mode: 'checkout' })
+    expect(r.second).toEqual(checkout)
     expect(r.again).toBeLessThan(100)
   }, 30_000)
 

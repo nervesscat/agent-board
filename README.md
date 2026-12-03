@@ -223,6 +223,24 @@ dependencies or adds a migration needs `pnpm start` again (migrations apply as i
 the board itself happens in worktrees, never in the main checkout (Development, below). Logs:
 `data/logs/board.out.log`, `board.err.log`.
 
+**Knowing of a new release.** A board that does not run inside the desktop app (this one, or the built
+server on a machine of its own) checks the repo's
+[GitHub Releases](https://github.com/nervesscat/agent-board/releases) itself: it reads the latest
+release's `latest-linux.yml` (or `latest.yml`) about half a minute after it starts, then whenever six
+hours of wall-clock time have passed since the last check that answered, so a machine that slept checks
+soon after it wakes; a check that fails is tried again after two minutes, then after twice as long each
+time up to an hour. It knows its own version from `desktop/app/package.json`, built into the server.
+When a newer stable release is out, the top bar shows the **Update** badge, Settings, Updates shows the
+version, a link to its page and when it last checked, and the bell shows the alert "CrossBoard
+`<version>` is available" in every project (Notifications, below), until you dismiss it or the board
+runs that version. It only checks and tells: update it as above (`git pull` on `main`, then
+`pnpm start`), or build the new release and restart a server. The check is on in production. A test or
+development board (`BOARD_ENV=test` or `development`: the e2e suite, CI, previews, `pnpm dev`, the
+benchmark) checks only when `AGENT_BOARD_UPDATE_FEED` names a feed folder (Trying an update before it
+is released, in `docs/releasing.md`), so none of them asks GitHub. `AGENT_BOARD_UPDATE_CHECK=off` turns
+it off anywhere; Settings, Updates then says so. Inside the desktop app the app's own updater does this
+instead (The desktop app, below).
+
 ## The desktop app
 
 The board also comes as a desktop app, CrossBoard, for Windows and Linux: an installer or package
@@ -246,8 +264,13 @@ over it by hand works too, and the data stays.
 
 **Updating.** Settings has an Updates section: the installed version, the newest release on
 [GitHub Releases](https://github.com/nervesscat/agent-board/releases) and **Check now**. The app also
-checks as it starts and every six hours (a switch there turns that off); when a newer version is out, a
-small **Update** badge shows in the top bar, the section shows its release notes and **Download and
+checks as it starts and then every six hours of wall-clock time (a switch there turns that off), so a
+laptop that slept through them checks within a minute of waking, as it does when it resumes after a
+failed check; a check that fails is tried again after two minutes, then after twice as long each time up
+to an hour. When a newer version is out, the app raises one desktop notification for it (once per
+version, even across restarts; clicking it opens Settings, Updates), the tray and the Linux app menu get
+an entry "CrossBoard `<version>` is available", the bell shows the same alert in every project,
+a small **Update** badge shows in the top bar, the section shows its release notes and **Download and
 install**, and a card over the board shows the release's artwork and notes with **Install now** and
 **Skip this version**. Nothing is downloaded or installed until you press one of them. Each release is
 announced once per browser: one this browser has seen is not offered again, and one that was skipped is
@@ -261,8 +284,8 @@ before the package manager runs, then the app starts the installed version itsel
 answers on its port; a start that does not come back is written to `board.err.log` with the binary to
 run by hand. The data folder and `config.env` stay as they are. These settings are kept in `updates.json` beside
 `config.env`. The update state and its actions are on the board's API (`/api/updates`) for the
-signed-in human only: an agent's token gets 403, so no agent can start an install. A board run from a
-checkout has no updater: its Updates section says to `git pull` on `main` there, then `pnpm start`
+signed-in human only: an agent's token gets 403, so no agent can start an install. A board not inside
+the app has no updater: it checks for releases itself and its Updates section says how to update it
 (Running the board, above). A copy run from an unpacked folder (`win-unpacked`, `linux-unpacked`) cannot
 update itself and says so.
 
@@ -297,6 +320,10 @@ runs, so the board coming back needs no restart. A board that answered and then 
 while its page is shown (the app checks it every 15 seconds or so) and reported the same way, so the
 window names the address rather than keeping a page that no longer loads. The app does not update
 itself in this mode, since that goes through the local board: install a newer build over it as usual.
+It still checks for releases itself, as in local mode (Updating, above), and tells you of a newer one
+with a desktop notification (once per version) and an entry in the tray and the Linux app menu, which
+open the release's page in the browser; the board it shows tells of it too, in its own bell and Settings
+(Running the board, above).
 
 Switching back: clear the value (or delete the line), start the app again, and it runs the board on
 this machine as before.
@@ -1269,13 +1296,15 @@ link into the board, a command to copy, or an action the board runs for you. **S
 hour, a day or a week, **X** dismisses it, and **Mute this kind in this project** hides every alert of
 that type in the project. Project settings has a **Notifications** section listing every alert type by
 group with a switch for each. Muting only hides: the board keeps watching, and other projects keep
-their own choice. Nothing leaves the board: no desktop or phone notification is sent.
+their own choice. Nothing leaves the board (no phone notification or email is sent), with one exception:
+the desktop app raises a desktop notification of a newer release of itself (The desktop app, Updating).
 
 An alert is a row for one condition (project, type, subject). A background run checks every type a
 minute apart (and shortly after start); a condition that stops holding resolves its row, and one that
 returns later is new again, with its snooze and dismissal cleared (a type can keep the dismissal for
 good, "do not ask again"). A check that fails or takes over ten seconds is logged and its alerts are
-left as they are. An alert with no project is board-wide and shows in every project. Only the human
+left as they are, as are those of a check that cannot tell yet (`StateUnknown`: the release check has
+not answered since a restart, say), without a log line. An alert with no project is board-wide and shows in every project. Only the human
 sees and acts on alerts: an agent's list has its own jobs and cards only, and an agent that calls an
 action route gets 403. Agents still read and dismiss their cards with the MCP tools
 `list_notifications` and `dismiss_notification`.
@@ -1290,7 +1319,9 @@ The alerts the board raises today, by group (a type that only fits some boards s
 muted per project):
 
 - **Setup and versions**: skills were updated (the Update button lists the files that differ), a repo's
-  own review skills were updated, a newer board release is available (desktop app), release due (tickets
+  own review skills were updated, a newer board release is available (on every board that checks for
+  releases: inside the desktop app, and any other unless its check is off; dismissing it hides that
+  version for good, and it resolves once the board runs it), release due (tickets
   waiting in the Release stage for 3 days or 5 tickets), an agent token about to expire or expired, a
   downloaded update that needs a manual step (desktop app), a repo without the board skills, and git,
   node or pnpm missing, not runnable or too old (Check again).
