@@ -1,0 +1,718 @@
+/*
+ * Blueprint: the app drawn as a drafting sheet. On while <html> carries data-theme="blueprint";
+ * `.dark` on it picks the cyanotype (white lines on Prussian blue), without it the whiteprint (blue
+ * lines on cool paper).
+ *
+ * The rules of the sheet:
+ *  - One ink. Structure is linework on the sheet colour; there are no shadows.
+ *  - Lineweight says what a thing is: a floating layer (dialog, popover, menu) has the heavy
+ *    full-strength outline, a panel the regular line, a division inside a panel a dashed one.
+ *  - A panel's outline overshoots its corners, like ruled construction lines, and is inked once when
+ *    the panel appears (the pen pass). Its content never moves or fades.
+ *  - The second colour is the user's: `--user-primary` (any CSS colour) is fitted to the sheet below
+ *    and becomes `--primary`. Without one the sheet stays one ink.
+ *
+ * Everything here is scoped under :root[data-theme='blueprint'] and unlayered, so it wins over the
+ * utilities; what must stay overridable by a utility class is in @layer base at the end.
+ */
+
+/* Lettering: Routed Gothic, drawn from Leroy lettering templates. One weight. SIL OFL 1.1 (fonts/routed-gothic-OFL.txt). */
+@font-face {
+  font-family: 'Routed Gothic';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/routed-gothic.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Routed Gothic Narrow';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/routed-gothic-narrow.ttf') format('truetype');
+}
+
+/* Text: Sofia Sans Semi Condensed, variable weight. SIL OFL 1.1 (fonts/sofia-sans-semi-condensed-OFL.txt). */
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-style: normal;
+  font-weight: 1 1000;
+  font-display: swap;
+  src: url('./fonts/sofia-sans-semi-condensed-cyrillic-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-style: normal;
+  font-weight: 1 1000;
+  font-display: swap;
+  src: url('./fonts/sofia-sans-semi-condensed-cyrillic-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-style: normal;
+  font-weight: 1 1000;
+  font-display: swap;
+  src: url('./fonts/sofia-sans-semi-condensed-greek-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-style: normal;
+  font-weight: 1 1000;
+  font-display: swap;
+  src: url('./fonts/sofia-sans-semi-condensed-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-style: normal;
+  font-weight: 1 1000;
+  font-display: swap;
+  src: url('./fonts/sofia-sans-semi-condensed-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-style: italic;
+  font-weight: 1 1000;
+  font-display: swap;
+  src: url('./fonts/sofia-sans-semi-condensed-cyrillic-ext-wght-italic.woff2') format('woff2-variations');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-style: italic;
+  font-weight: 1 1000;
+  font-display: swap;
+  src: url('./fonts/sofia-sans-semi-condensed-cyrillic-wght-italic.woff2') format('woff2-variations');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-style: italic;
+  font-weight: 1 1000;
+  font-display: swap;
+  src: url('./fonts/sofia-sans-semi-condensed-greek-wght-italic.woff2') format('woff2-variations');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-style: italic;
+  font-weight: 1 1000;
+  font-display: swap;
+  src: url('./fonts/sofia-sans-semi-condensed-latin-ext-wght-italic.woff2') format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-style: italic;
+  font-weight: 1 1000;
+  font-display: swap;
+  src: url('./fonts/sofia-sans-semi-condensed-latin-wght-italic.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* The colour of the pen pass while it draws; registered so it can fade back to nothing. */
+@property --bp-ink {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+/*
+ * Tokens: the whiteprint (light).
+ */
+:root[data-theme='blueprint'] {
+  /* The user's colour, or the sheet's own ink when none is picked. */
+  --bp-user: var(--user-primary, oklch(0.42 0.16 262));
+  /* Linework: the faint construction line, the regular line (--border), the heavy outline. */
+  --bp-line: oklch(0.42 0.13 262 / 30%);
+  --bp-line-faint: oklch(0.42 0.13 262 / 16%);
+  --bp-line-strong: oklch(0.3 0.11 263);
+  --bp-grid-minor: oklch(0.42 0.13 262 / 3.5%);
+  --bp-grid-major: oklch(0.42 0.13 262 / 8%);
+  --bp-hatch: oklch(0.42 0.13 262 / 13%);
+  --bp-ticks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath fill='%23234993' fill-opacity='.5' d='M0 5h5v1H0zM5 0h1v5H5zM8 5h5v1H8zM7 0h1v5H7zM0 7h5v1H0zM5 8h1v5H5zM8 7h5v1H8zM7 8h1v5H7z'/%3E%3C/svg%3E");
+  /* The same ticks with the panel's own line, for a panel whose line is a border. */
+  --bp-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' fill='%23234993'%3E%3Cpath fill-opacity='.3' d='M0 5h13v1H0zM0 7h13v1H0zM5 0h1v13H5zM7 0h1v13H7z'/%3E%3Cpath fill-opacity='.2' d='M0 5h5v1H0zM5 0h1v5H5zM8 5h5v1H8zM7 0h1v5H7zM0 7h5v1H0zM5 8h1v5H5zM8 7h5v1H8zM7 8h1v5H7z'/%3E%3C/svg%3E");
+  --bp-font-text:
+    'Sofia Sans Semi Condensed Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans',
+    'Noto Sans Devanagari', 'Nirmala UI', 'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil',
+    'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --bp-font-lettering: 'Routed Gothic', var(--bp-font-text);
+  --bp-font-lettering-narrow: 'Routed Gothic Narrow', var(--bp-font-text);
+
+  --background: oklch(0.972 0.007 248);
+  --foreground: oklch(0.27 0.095 263);
+  --card: oklch(0.992 0.003 248);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.996 0.002 248);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.42 0.16 262);
+  --primary-foreground: oklch(0.985 0.005 248);
+  --secondary: oklch(0.925 0.02 252);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.94 0.014 252);
+  --muted-foreground: oklch(0.46 0.08 261);
+  --accent: oklch(0.915 0.025 252);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.5 0.2 27);
+  --border: var(--bp-line);
+  --input: oklch(0.42 0.13 262 / 65%);
+  --ring: var(--primary);
+  --chart-1: oklch(0.8 0.07 250);
+  --chart-2: oklch(0.66 0.11 255);
+  --chart-3: oklch(0.54 0.14 259);
+  --chart-4: oklch(0.42 0.14 262);
+  --chart-5: oklch(0.31 0.11 263);
+  --radius: 0.125rem;
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --brand: var(--primary);
+  --revealed: color-mix(in oklch, var(--primary) 20%, transparent);
+  --scrollbar-thumb: var(--bp-line);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--bp-line-strong) 60%, transparent);
+
+  /* Hover answers at once: colour and line only. */
+  --default-transition-duration: 80ms;
+  --default-transition-timing-function: linear;
+
+  font-family: var(--bp-font-text);
+  font-synthesis-weight: none;
+  accent-color: var(--primary);
+}
+
+/*
+ * Tokens: the cyanotype (dark).
+ */
+:root[data-theme='blueprint'].dark {
+  --bp-user: var(--user-primary, oklch(0.87 0.105 205));
+  --bp-line: oklch(0.93 0.035 215 / 28%);
+  --bp-line-faint: oklch(0.93 0.035 215 / 15%);
+  --bp-line-strong: oklch(0.95 0.025 215);
+  --bp-grid-minor: oklch(0.93 0.035 215 / 3%);
+  --bp-grid-major: oklch(0.93 0.035 215 / 7%);
+  --bp-hatch: oklch(0.93 0.035 215 / 10%);
+  --bp-ticks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath fill='%23cfeef7' fill-opacity='.5' d='M0 5h5v1H0zM5 0h1v5H5zM8 5h5v1H8zM7 0h1v5H7zM0 7h5v1H0zM5 8h1v5H5zM8 7h5v1H8zM7 8h1v5H7z'/%3E%3C/svg%3E");
+  --bp-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' fill='%23cfeef7'%3E%3Cpath fill-opacity='.28' d='M0 5h13v1H0zM0 7h13v1H0zM5 0h1v13H5zM7 0h1v13H7z'/%3E%3Cpath fill-opacity='.2' d='M0 5h5v1H0zM5 0h1v5H5zM8 5h5v1H8zM7 0h1v5H7zM0 7h5v1H0zM5 8h1v5H5zM8 7h5v1H8zM7 8h1v5H7z'/%3E%3C/svg%3E");
+
+  --background: oklch(0.275 0.088 257);
+  --foreground: oklch(0.965 0.018 215);
+  --card: oklch(0.3 0.09 257);
+  --popover: oklch(0.222 0.07 258);
+  --primary: oklch(0.87 0.105 205);
+  --primary-foreground: oklch(0.21 0.07 258);
+  --secondary: oklch(0.35 0.085 257);
+  --muted: oklch(0.335 0.085 257);
+  --muted-foreground: oklch(0.81 0.05 235);
+  --accent: oklch(0.37 0.085 257);
+  --destructive: oklch(0.79 0.13 22);
+  --input: oklch(0.93 0.035 215 / 50%);
+  --chart-1: oklch(0.93 0.04 212);
+  --chart-2: oklch(0.84 0.09 210);
+  --chart-3: oklch(0.72 0.11 225);
+  --chart-4: oklch(0.6 0.12 245);
+  --chart-5: oklch(0.48 0.12 255);
+}
+
+/*
+ * The app's status inks (tags, stages, work states) are picked for a neutral page. On the blue sheet
+ * the dark-mode ones read one step lighter, and on the cool paper the light-mode ones one step darker,
+ * so each keeps its contrast on its own tint.
+ */
+:root[data-theme='blueprint'].dark {
+  --color-amber-400: oklch(0.879 0.169 91.605);
+  --color-emerald-400: oklch(0.845 0.143 164.978);
+  --color-sky-400: oklch(0.828 0.111 230.318);
+  --color-rose-400: oklch(0.81 0.117 11.638);
+  --color-red-400: oklch(0.808 0.114 19.571);
+  --color-violet-400: oklch(0.811 0.111 293.571);
+  --color-orange-400: oklch(0.837 0.128 66.29);
+  --color-teal-400: oklch(0.855 0.138 181.071);
+  --color-pink-400: oklch(0.823 0.12 346.018);
+  --color-lime-400: oklch(0.897 0.196 126.665);
+  --color-fuchsia-400: oklch(0.833 0.145 321.434);
+  --color-indigo-400: oklch(0.785 0.115 274.713);
+  --color-cyan-400: oklch(0.865 0.127 207.078);
+  --color-blue-400: oklch(0.809 0.105 251.813);
+  --color-zinc-400: oklch(0.871 0.006 286.286);
+}
+:root[data-theme='blueprint']:not(.dark) {
+  --color-amber-600: oklch(0.555 0.163 48.998);
+  --color-emerald-600: oklch(0.508 0.118 165.612);
+  --color-rose-600: oklch(0.514 0.222 16.935);
+  --color-amber-700: oklch(0.473 0.137 46.201);
+  --color-emerald-700: oklch(0.432 0.095 166.913);
+  --color-sky-700: oklch(0.443 0.11 240.79);
+  --color-red-700: oklch(0.444 0.177 26.899);
+  --color-violet-700: oklch(0.432 0.232 292.759);
+  --color-rose-700: oklch(0.455 0.188 13.697);
+  --color-orange-700: oklch(0.47 0.157 37.304);
+  --color-teal-700: oklch(0.437 0.078 188.216);
+  --color-pink-700: oklch(0.459 0.187 3.815);
+  --color-lime-700: oklch(0.453 0.124 130.933);
+  --color-fuchsia-700: oklch(0.452 0.211 324.591);
+  --color-indigo-700: oklch(0.398 0.195 277.366);
+  --color-cyan-700: oklch(0.45 0.085 224.283);
+  --color-blue-700: oklch(0.424 0.199 265.638);
+}
+
+/*
+ * The user's colour on the sheet: its hue is kept; its lightness is brought into the band that reads
+ * on this sheet (dark enough for paper-white text on the whiteprint, light enough for the sheet's
+ * blue on the cyanotype) and its chroma capped, so any pick keeps the text on a primary button
+ * legible. Browsers without relative colours keep the sheet's own ink above.
+ */
+@supports (color: oklch(from red l c h)) {
+  :root[data-theme='blueprint'] {
+    --primary: oklch(from var(--bp-user) clamp(0.36, l, 0.48) min(c, 0.2) h);
+  }
+  :root[data-theme='blueprint'].dark {
+    --primary: oklch(from var(--bp-user) clamp(0.8, l, 0.9) min(c, 0.15) h);
+  }
+}
+
+/* The same Han character differs by language: the language's own fonts first, as the app does. */
+:root[data-theme='blueprint']:lang(ja) {
+  --bp-font-text:
+    'Sofia Sans Semi Condensed Variable', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP',
+    'Noto Sans JP', ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-theme='blueprint']:lang(ko) {
+  --bp-font-text:
+    'Sofia Sans Semi Condensed Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR',
+    'Noto Sans KR', ui-sans-serif, system-ui, sans-serif;
+}
+
+/*
+ * The sheet: a measuring grid, 8px with every fifth line stronger. Panels are filled, so text in
+ * them never sits on grid lines. The top bar is the sheet's title strip: no grid, one heavy rule.
+ */
+:root[data-theme='blueprint'] body {
+  background-image:
+    linear-gradient(var(--bp-grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bp-grid-major) 1px, transparent 1px),
+    linear-gradient(var(--bp-grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bp-grid-minor) 1px, transparent 1px);
+  background-size:
+    40px 40px,
+    40px 40px,
+    8px 8px,
+    8px 8px;
+}
+:root[data-theme='blueprint'] body > header {
+  border-bottom-color: var(--bp-line-strong);
+}
+:root[data-theme='blueprint'] ::selection {
+  background-color: color-mix(in oklch, var(--primary) 32%, transparent);
+}
+:root[data-theme='blueprint'] .font-sans {
+  font-family: var(--bp-font-text);
+}
+
+/* Scrollbars: a square thumb in the line colour. */
+:root[data-theme='blueprint'] ::-webkit-scrollbar-thumb {
+  border-radius: 0;
+}
+
+/*
+ * Lettering: titles, panel and dialog titles, labels, tabs, column heads and the wordmark. The face
+ * has one weight, so nothing here is bold; size and spacing carry the hierarchy.
+ */
+:root[data-theme='blueprint']
+  :is(h1, h2, h3, h4, legend, [data-slot$='-title'], [data-slot='label'], .font-brand),
+:root[data-theme='blueprint'] [data-slot='tabs-trigger'] {
+  font-family: var(--bp-font-lettering);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+:root[data-theme='blueprint'] .font-brand {
+  letter-spacing: 0.05em;
+}
+
+/* Rendered markdown and the editor take the sheet's ink. */
+:root[data-theme='blueprint'] .prose {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-lead: var(--muted-foreground);
+  --tw-prose-links: var(--primary);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-bullets: var(--muted-foreground);
+  --tw-prose-hr: var(--bp-line);
+  --tw-prose-quotes: var(--foreground);
+  --tw-prose-quote-borders: var(--bp-line);
+  --tw-prose-captions: var(--muted-foreground);
+  --tw-prose-kbd: var(--foreground);
+  --tw-prose-code: var(--foreground);
+  --tw-prose-pre-code: var(--foreground);
+  --tw-prose-pre-bg: var(--muted);
+  --tw-prose-th-borders: var(--bp-line);
+  --tw-prose-td-borders: var(--bp-line-faint);
+}
+:root[data-theme='blueprint'] .prose :where(hr, tbody tr) {
+  border-style: dashed;
+}
+
+/*
+ * Linework.
+ */
+
+/* No shadows on a drawing: every shadow utility draws nothing; rings (lines) stay. */
+:root[data-theme='blueprint'] [class*='shadow-'] {
+  --tw-shadow: 0 0 #0000;
+}
+
+/* A panel: the regular line, with the corners overshooting (the ticks are ink only: they never add
+   to what scrolls). */
+:root[data-theme='blueprint'] [data-slot='card'] {
+  --tw-ring-color: var(--bp-line);
+  border-image: var(--bp-ticks) 6 / 6px / 6px stretch;
+}
+
+/* The same for a panel drawn with a border: the plain bordered boxes of the pages. One that carries a
+   border colour or style of its own (a warning, a selection, a drop zone) keeps it, without ticks. */
+:root[data-theme='blueprint']
+  main
+  :is(section, div, ul, ol, details, form, aside).border:where(.rounded-lg, .rounded-xl):not(
+    [class*='border-'],
+    .inline-flex,
+    .p-0\.5
+  ) {
+  border-radius: 0;
+  border-image: var(--bp-frame) 6 / 6px / 5px stretch;
+}
+
+/* A floating layer is a plate laid on the sheet, not ruled on it: the heavy full-strength outline, its
+   own fill, no corner ticks. */
+:root[data-theme='blueprint']
+  :is(
+    [data-slot='popover-content'],
+    [data-slot='select-content'],
+    [data-slot='combobox-content'],
+    [data-slot='tooltip-content']
+  ) {
+  --tw-ring-color: var(--bp-line-strong);
+}
+:root[data-theme='blueprint'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
+  --tw-ring-shadow: 0 0 0 2px var(--bp-line-strong);
+}
+:root[data-theme='blueprint'] [data-sonner-toast] {
+  border-color: var(--bp-line-strong);
+  box-shadow: none;
+}
+
+/* What sits behind a dialog is cross-hatched, the drafting sign for cut away; no blur. */
+:root[data-theme='blueprint'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
+  background-color: color-mix(in oklch, var(--background) 68%, transparent);
+  background-image: repeating-linear-gradient(-45deg, var(--bp-hatch) 0 1px, transparent 1px 8px);
+  backdrop-filter: none;
+}
+
+/* A division inside a panel is a dashed line. */
+:root[data-theme='blueprint'] [data-slot='separator'] {
+  background: repeating-linear-gradient(90deg, var(--bp-line) 0 5px, transparent 5px 9px);
+}
+:root[data-theme='blueprint'] [data-slot='separator'][data-orientation='vertical'] {
+  background: repeating-linear-gradient(180deg, var(--bp-line) 0 5px, transparent 5px 9px);
+}
+:root[data-theme='blueprint']
+  :is(
+    [data-slot='card-footer'],
+    [data-slot='dialog-footer'],
+    [data-slot='alert-dialog-footer'],
+    [data-slot='table-row'],
+    [data-slot='accordion-item']
+  ),
+:root[data-theme='blueprint'] .divide-y > *,
+:root[data-theme='blueprint'] [data-slot='card-header'].border-b {
+  border-style: dashed;
+}
+:root[data-theme='blueprint'] [data-slot='table-header'] [data-slot='table-row'] {
+  border-style: solid;
+}
+
+/*
+ * Controls.
+ */
+
+/* Focus: a 2px ring in the primary colour, clear of the control, instead of the soft glow. */
+:root[data-theme='blueprint'] :focus-visible:not([data-slot$='-content'], .tiptap) {
+  --tw-ring-color: transparent;
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+/* A link that fills its row (navigation, a card in a column) keeps the ring inside its own box, where no
+   scroller can clip it. */
+:root[data-theme='blueprint'] a:is(.flex, .block, .grid):focus-visible {
+  outline-offset: -2px;
+}
+:root[data-theme='blueprint'] [aria-invalid='true']:focus-visible {
+  outline-color: var(--destructive);
+}
+
+/* Fields are filled, so the grid never runs behind what is typed; so is the tinted summary panel. */
+:root[data-theme='blueprint']
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='select-trigger'],
+    [data-slot='combobox-trigger'],
+    div.border-input:has(.tiptap)
+  ) {
+  background-color: var(--card);
+}
+:root[data-theme='blueprint'] main .border.bg-primary\/5 {
+  background-color: color-mix(in oklab, var(--primary) 8%, var(--card));
+}
+
+/* Tabs: lettering on a baseline rule; the active one is underlined in the primary colour. */
+:root[data-theme='blueprint'] [data-slot='tabs-list'] {
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: inset 0 -1px 0 var(--bp-line);
+}
+:root[data-theme='blueprint'] [data-slot='tabs-trigger'] {
+  border-color: transparent;
+  border-radius: 0;
+  background-color: transparent;
+}
+/* Faded text keeps the full muted ink: a faded muted grey does not hold 4.5:1 on either sheet. */
+:root[data-theme='blueprint'] .text-foreground\/60:not(:hover, [data-active], [aria-selected='true']),
+:root[data-theme='blueprint']
+  :is(.text-muted-foreground\/60, .text-muted-foreground\/70, .text-muted-foreground\/80) {
+  color: var(--muted-foreground);
+}
+:root[data-theme='blueprint'] :is(span, time, p).opacity-70:not(:has(*)) {
+  opacity: 1;
+}
+:root[data-theme='blueprint'] [data-slot='tabs-trigger']:is([data-active], [aria-selected='true']) {
+  box-shadow: inset 0 -2px 0 var(--primary);
+  color: var(--foreground);
+}
+
+/* A progress bar is a ruled bar, not a pill. */
+:root[data-theme='blueprint'] :is([data-slot='progress-track'], .h-1.rounded-full, .h-1\.5.rounded-full) {
+  border-radius: 0;
+}
+
+/* The tick of a checkbox is drawn, short stroke first. */
+:root[data-theme='blueprint'] [data-slot='checkbox-indicator'] svg path {
+  stroke-dasharray: 24;
+}
+
+/*
+ * The columns view. A column is a region of the sheet, not a slab: its head sits on a dimension line the
+ * width of the column, with a slash where the line meets each end. Its cards are panels: filled,
+ * ruled, corners overshooting.
+ */
+:root[data-theme='blueprint'] div:has(> [data-column]):not([class*='ring-2']) {
+  background-color: transparent;
+}
+:root[data-theme='blueprint'] div:has(> [data-column]) {
+  border-radius: 0;
+}
+:root[data-theme='blueprint'] div:has(+ [data-column]) {
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.625rem;
+  font-family: var(--bp-font-lettering);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  background:
+    linear-gradient(135deg, transparent 44%, var(--bp-line-strong) 44% 56%, transparent 56%) left bottom / 7px
+      7px no-repeat,
+    linear-gradient(135deg, transparent 44%, var(--bp-line-strong) 44% 56%, transparent 56%) right bottom /
+      7px 7px no-repeat,
+    linear-gradient(var(--bp-line) 0 0) left bottom 3px / 100% 1px no-repeat;
+}
+/* Room for the cards' corner ticks inside the column's own scroller. */
+:root[data-theme='blueprint'] [data-column] {
+  margin: -6px;
+  padding: 6px;
+}
+:root[data-theme='blueprint'] [data-card] {
+  border-image: var(--bp-ticks) 6 / 6px / 5px stretch;
+}
+:root[data-theme='blueprint'] [data-card] > a:hover {
+  border-color: var(--bp-line-strong);
+}
+
+/*
+ * Motion. The pen pass: when a panel appears, a full-strength stroke runs once round its outline
+ * (top, right, bottom, left) and settles into the resting line. Only the stroke moves. Dialogs and
+ * popovers fade in without the zoom and get the same pass. All of it only where motion is welcome.
+ */
+@keyframes bp-pen {
+  0% {
+    --bp-ink: var(--bp-line-strong);
+    background-size:
+      0 1px,
+      1px 0,
+      0 1px,
+      1px 0;
+  }
+  24% {
+    background-size:
+      100% 1px,
+      1px 0,
+      0 1px,
+      1px 0;
+  }
+  48% {
+    background-size:
+      100% 1px,
+      1px 100%,
+      0 1px,
+      1px 0;
+  }
+  72% {
+    background-size:
+      100% 1px,
+      1px 100%,
+      100% 1px,
+      1px 0;
+  }
+  92% {
+    --bp-ink: var(--bp-line-strong);
+    background-size:
+      100% 1px,
+      1px 100%,
+      100% 1px,
+      1px 100%;
+  }
+  100% {
+    --bp-ink: transparent;
+    background-size:
+      100% 1px,
+      1px 100%,
+      100% 1px,
+      1px 100%;
+  }
+}
+@keyframes bp-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes bp-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes bp-check {
+  from {
+    stroke-dashoffset: -24;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme='blueprint']
+    :is(
+      [data-slot='card'],
+      [data-card] > a,
+      [data-slot='dialog-content'],
+      [data-slot='alert-dialog-content'],
+      [data-slot='popover-content']
+    ) {
+    background-image:
+      linear-gradient(var(--bp-ink) 0 0), linear-gradient(var(--bp-ink) 0 0),
+      linear-gradient(var(--bp-ink) 0 0), linear-gradient(var(--bp-ink) 0 0);
+    background-repeat: no-repeat;
+    background-position:
+      left top,
+      right top,
+      right bottom,
+      left bottom;
+    background-size:
+      100% 1px,
+      1px 100%,
+      100% 1px,
+      1px 100%;
+    background-origin: border-box;
+    animation: bp-pen 420ms cubic-bezier(0.3, 0, 0.2, 1) both;
+  }
+  /* The cards of a column are inked one after the other. */
+  :root[data-theme='blueprint'] [data-card]:nth-child(2) > a {
+    animation-delay: 40ms;
+  }
+  :root[data-theme='blueprint'] [data-card]:nth-child(3) > a {
+    animation-delay: 80ms;
+  }
+  :root[data-theme='blueprint'] [data-card]:nth-child(4) > a {
+    animation-delay: 120ms;
+  }
+  :root[data-theme='blueprint'] [data-card]:nth-child(5) > a {
+    animation-delay: 160ms;
+  }
+  :root[data-theme='blueprint'] [data-card]:nth-child(n + 6) > a {
+    animation-delay: 200ms;
+  }
+  :root[data-theme='blueprint']
+    :is(
+      [data-slot='dialog-content'],
+      [data-slot='alert-dialog-content'],
+      [data-slot='popover-content']
+    )[data-open] {
+    animation:
+      bp-fade-in 120ms linear both,
+      bp-pen 420ms cubic-bezier(0.3, 0, 0.2, 1) both;
+  }
+  :root[data-theme='blueprint']
+    :is(
+      [data-slot='dialog-content'],
+      [data-slot='alert-dialog-content'],
+      [data-slot='popover-content'],
+      [data-slot='select-content'],
+      [data-slot='combobox-content']
+    )[data-closed] {
+    animation: bp-fade-out 90ms linear both;
+  }
+  :root[data-theme='blueprint'] :is([data-slot='select-content'], [data-slot='combobox-content'])[data-open] {
+    animation: bp-fade-in 120ms linear both;
+  }
+  :root[data-theme='blueprint'] [data-slot='checkbox-indicator'] svg path {
+    animation: bp-check 180ms ease-out both;
+  }
+}
+
+/* Without motion nothing draws, fades or eases: every final state is shown at once. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme='blueprint'] *,
+  :root[data-theme='blueprint'] *::before,
+  :root[data-theme='blueprint'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Defaults a utility class may still override: a bordered box that sits straight on the sheet is
+ * filled like a panel, so the grid does not run behind its text.
+ */
+@layer base {
+  :root[data-theme='blueprint']
+    main
+    :is(ul, ol, div, section, table, details).border:where(.rounded-md, .rounded-lg, .rounded-xl) {
+    background-color: var(--card);
+  }
+}
