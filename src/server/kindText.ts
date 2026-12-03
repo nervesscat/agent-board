@@ -86,8 +86,7 @@ export const FILES_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   'delete_run',
   'cleanup_report',
   'cleanup_delete',
-  // run reports record a builder's or reviewer's run on a diff: the work only software has
-  'write_run_report',
+  // reading run reports back is the software's; every kind writes its own (the hand-off asks it to)
   'get_run_report',
   'list_run_reports',
 ])
@@ -98,6 +97,7 @@ export const FILES_OMITTED_KEYS: Readonly<Record<string, readonly string[]>> = {
   update_ticket: ['repoId', 'branch', 'baseBranch', 'repos', 'prNumber', 'needs'],
   claim_ticket: ['branch', 'repos'],
   list_tickets: ['repoId'],
+  write_run_report: ['branch', 'headSha'],
 }
 
 /** The descriptions of parameters shared by many tools, where the software text names code. */
@@ -108,6 +108,8 @@ export const FILES_KEY_TEXT: Readonly<Record<string, string>> = {
     'make this a lane of that ticket: a parallel piece of it, with its own assignee, tasks and posts. A lane starts without phases unless defaultPhases is true.',
   position:
     "1 is the top: the place in its stage's column, after any status change in the same call; the others keep their order.",
+  agent:
+    "the kind of run: the agent that did it, or one of the project's own agents. A ticket with several runs of one agent is told apart by round.",
   complexity:
     "how much review the ticket gets (low, mid, high or max); a ticket of a project with no software kind is low unless you say otherwise, and a lane without one copies its parent's.",
 }

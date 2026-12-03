@@ -96,6 +96,14 @@ describe('the text a project with no software kind is offered', () => {
     }
   })
 
+  it('offers write_run_report, which the hand-off of its workflow asks for', async () => {
+    const tools = ((await rpc(`/api/mcp?project=${music}`, 'tools/list')).tools as { name: string }[]).map(
+      (t) => t.name,
+    )
+    expect(tools).toContain('write_run_report')
+    expect(tools).not.toContain('get_run_report')
+  })
+
   it('never names code in its instructions or in any tool it offers', async () => {
     const result = await rpc(`/api/mcp?project=${music}`, 'tools/list')
     const init = await rpc(`/api/mcp?project=${music}`, 'initialize', {
