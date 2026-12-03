@@ -2,6 +2,6 @@ Every item, in order, as the board skill's hand-off checklist says. The board ti
 
 1. Implementation and its subtasks ticked (`set_task_done`).
 2. `update_ticket` to `review`, and read its answer: `missingRunReports` names each subagent run the timeline recorded without its report, so get those reports written before the hand-off stands.
-3. Then `open`: fix every task it lists and check again. The summary must be written at the last change to the draft (Summary open means none has been since). The phases of code delivery are not part of this workflow: none is required, and an open one that the list names is not a reason to stay.
+3. Then `open`: fix every task it lists and check again. The summary must be written at the last change to the work (Summary open means none has been since).
 
-The hand-off stands only after the human's last reply on the draft has been answered, or the human has said no more rounds are wanted.
+The hand-off stands only after the human's last reply on the work has been answered, or the human has said no more rounds are wanted.

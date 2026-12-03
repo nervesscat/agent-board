@@ -20,12 +20,28 @@ import { MAX_TAG_LENGTH, normalizeTag } from './tags'
 // --- ids ---
 
 export const WORKFLOW_PRESETS = ['light', 'standard', 'thorough', 'maximum', 'content'] as const
-export type WorkflowPresetId = (typeof WORKFLOW_PRESETS)[number]
+/**
+ * The default presets of the kinds without git (each kind's own steps, `#/lib/workflowKinds`). They are not among
+ * WORKFLOW_PRESETS, which is the software cycle and the Content preset as they always were.
+ */
+export const KIND_WORKFLOW_PRESETS = [
+  'writing',
+  'music',
+  'art',
+  'video',
+  'research',
+  'lawyer',
+  'accountant',
+  'cybersecurity',
+  'life',
+] as const
+export const ALL_WORKFLOW_PRESETS: readonly string[] = [...WORKFLOW_PRESETS, ...KIND_WORKFLOW_PRESETS]
+export type WorkflowPresetId = (typeof WORKFLOW_PRESETS)[number] | (typeof KIND_WORKFLOW_PRESETS)[number]
 /** The preset of a project that never chose one, and of every project stored before presets existed. */
 export const DEFAULT_WORKFLOW_PRESET: WorkflowPresetId = 'standard'
 
 export const isWorkflowPreset = (value: unknown): value is WorkflowPresetId =>
-  typeof value === 'string' && (WORKFLOW_PRESETS as readonly string[]).includes(value)
+  typeof value === 'string' && ALL_WORKFLOW_PRESETS.includes(value)
 
 /** A project's own workflow has an id of this shape: never one of the presets' ids, never reused. */
 export const CUSTOM_ID_PREFIX = 'custom-'
@@ -39,12 +55,14 @@ export const WORKFLOW_STEP_IDS = [
   'claim',
   'spec',
   'spec2',
+  'brief',
   'build',
   'tests',
   'gate',
   'rounds',
   'review',
   'preview',
+  'deliver',
   'intent',
   'push',
   'pr',
@@ -66,7 +84,7 @@ export type EffortLevel = Exclude<WorkflowEffort, 'auto'>
  * The steps only one preset has (Content's `rounds`): a workflow gets one by its preset, never by an added step,
  * and the preset's own is always locked on.
  */
-export const PRESET_ONLY_STEPS: readonly WorkflowStepId[] = ['rounds']
+export const PRESET_ONLY_STEPS: readonly WorkflowStepId[] = ['rounds', 'brief', 'deliver']
 
 /** The most review rounds a human can set for one complexity; the presets' own never pass it. */
 export const ROUNDS_MAX = 12
@@ -81,6 +99,7 @@ export type WorkflowAgent =
   | 'you'
   | 'spec'
   | 'builder'
+  | 'maker'
   | 'runner'
   | 'env'
   | 'verify'
@@ -156,6 +175,7 @@ export const AGENT_LABELS: Record<WorkflowAgent, string> = {
   you: 'you',
   spec: 'spec',
   builder: 'builder',
+  maker: 'maker',
   runner: '/feature-review',
   env: 'env',
   verify: 'verify',
@@ -209,6 +229,21 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
     after: ['claim'],
     pinned: null,
     span: { phase: 'spec', round: false },
+    hasSubSteps: false,
+  },
+  brief: {
+    id: 'brief',
+    label: 'Brief',
+    what: "The brief is the ticket agent's own write-up of what the work must do, in the ticket's terms: what it is for, its form and size, the sources the human gave, each point asked and what is out of scope. Every point the human's words leave open is put to the human on a decision card before the work starts.",
+    handoff:
+      "The brief goes to the build step with the ticket's context and the answers to the cards. Nothing is asked after this step except a point the build finds, which goes on its own card.",
+    agent: 'you',
+    lock: 'above-low',
+    lockReason: 'Locked above low: every ticket above low has its brief written before the work starts.',
+    aboveLow: false,
+    after: ['claim'],
+    pinned: null,
+    span: null,
     hasSubSteps: false,
   },
   build: {
@@ -298,6 +333,21 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
     after: ['gate'],
     pinned: null,
     span: { phase: 'preview', round: false },
+    hasSubSteps: false,
+  },
+  deliver: {
+    id: 'deliver',
+    label: 'Deliver',
+    what: 'The ticket agent attaches the finished files to the ticket, each by its absolute path, with a line on what each is and what the human should check in it. Nothing is sent outside the ticket.',
+    handoff:
+      'The attached files and the post go to the human rounds and into the summary. A file that does not open goes back to the build step.',
+    agent: 'you',
+    lock: 'above-low',
+    lockReason: 'Locked above low: every ticket above low attaches its finished files to the ticket.',
+    aboveLow: false,
+    after: ['gate'],
+    pinned: null,
+    span: null,
     hasSubSteps: false,
   },
   intent: {
@@ -447,6 +497,8 @@ export interface WorkflowPresetDef {
   ownWording: boolean
   /** The default order. */
   steps: readonly WorkflowStepId[]
+  /** The role of a step where this preset's differs from the catalogue's (a kind's maker builds, not the software builder). */
+  roles?: Readonly<Partial<Record<WorkflowStepId, WorkflowAgent>>>
   /** The review rounds per complexity: the budget of the review step. */
   rounds: Readonly<Record<Complexity, number>>
   /** The effort a step has before the human sets one; absent is `auto`. Only agent-run steps have one. */
@@ -611,6 +663,89 @@ const STANDARD_STEPS: WorkflowStepId[] = [
   'summary',
   'handoff',
 ]
+
+/** The rounds and effort of a kind without git: no review, the human rounds only. */
+const NO_ROUNDS: Readonly<Record<Complexity, number>> = { low: 0, mid: 0, high: 0, max: 0 }
+const NO_REVIEW: ReviewPlanDef = {
+  phases: [],
+  between: [],
+  survival: () => 'the human accepts the last version',
+  runs: [],
+}
+
+const KIND_ROUNDS =
+  "Human rounds: the human reads the work on the ticket and answers it. Each round takes the human's words, revises the work, runs the gate again and posts what changed, until the human has no more changes to ask for."
+
+/**
+ * The words every kind without git shares, step by step: its steps the work\'s, never a branch, a PR, a CI run or a
+ * preview. A kind whose words differ sets them in its own preset (`workPreset`).
+ */
+const WORK_TEXT: Readonly<Partial<Record<WorkflowStepId, { what?: string; handoff?: string }>>> = {
+  claim: {
+    what: 'Reads the project (its instructions and its agents) and the whole ticket: the summary first, every post and reply, the decisions with their answers and the attachments. Then claims the ticket. The work is kept on the ticket and in the files the ticket names.',
+    handoff:
+      "The ticket's context (its instructions, the human's posts and replies, the decisions with their answers, the attachments) goes into every brief that follows.",
+  },
+  brief: {
+    what: "The ticket agent writes the brief the build works from, in the ticket's own terms: what the work is for, its form and size, the sources the human gave, each point asked and what is out of scope. Every point the human's words leave open is put to the human on a decision card before the build starts.",
+    handoff:
+      "The brief goes to the build step with the ticket's context and the answers to the cards. Nothing is asked after this step except a point the build finds, which goes on its own card.",
+  },
+  build: {
+    what: "The build step writes the work in the ticket's own files, as its kind has them, and checks each point the brief asks for. The work is a working copy the human has not seen yet, so it is labelled as one.",
+    handoff:
+      'The files, with what each covers in the brief, go to the gate. The build step\'s "done" is a claim: the gate reads the files itself.',
+  },
+  gate: {
+    what: "The ticket agent's own check before the human or the intent check sees the work: each thing the brief asks for is in it, nothing is invented beyond the ticket's words, and the names, figures and wording match what the human gave.",
+    handoff:
+      'A pass goes on with a note of what was checked. A failure goes back to the build step with what is wrong; each return sends the build step back again, with no card and no cap, until the check passes.',
+  },
+  intent: {
+    what: 'The intent check compares what the human asked, in their own words and attachments, with the work as built, and says for each thing asked whether it was done as asked, done differently or not done.',
+    handoff:
+      'Brief it with only the human\'s words and the files, never the plan, the brief or the findings. "matches" goes on to the delivery; "does not match" goes back to the build step and the gate, then the check again, until it matches, with no card. A two-readings point the build took is recorded under Readings I chose and accepted here.',
+  },
+  deliver: {
+    what: 'The ticket agent attaches the finished files to the ticket, each by its absolute path, with a line on what each is and what the human should check in it. Nothing is sent outside the ticket.',
+    handoff:
+      'The attached files and the post go to the human rounds and into the summary. A file that does not open goes back to the build step.',
+  },
+  rounds: { what: KIND_ROUNDS, handoff: ROUNDS_HANDOFF },
+  summary: {
+    what: "Writes the ticket's summary, the one post the human reads on top of Main: what the work is and its current state, what the human changed in the rounds, how it was checked, and any fact in it the human must confirm. Then answers each of the human's posts it had answered with a plan.",
+    handoff: 'The summary goes to the hand-off; it is rewritten to the state at the last change to the work.',
+  },
+  handoff: {
+    what: "Moves the ticket to review and reads the board's answer: the tasks still open and the subagent runs recorded without a report. Each is fixed before the hand-off stands.",
+    handoff: 'The ticket stays in review; the result goes back to whoever started this run.',
+  },
+}
+
+type WorkText = Partial<Record<WorkflowStepId, { what?: string; handoff?: string }>>
+
+/** A preset of a kind without git: its steps, the maker that builds, and the words of its own where they differ. */
+function workPreset(
+  def: Pick<WorkflowPresetDef, 'id' | 'label' | 'description' | 'steps'>,
+  own: { text?: WorkText; roles?: WorkflowPresetDef['roles'] } = {},
+): WorkflowPresetDef {
+  const text: WorkText = { ...WORK_TEXT }
+  for (const [id, words] of Object.entries(own.text ?? {}) as [
+    WorkflowStepId,
+    { what?: string; handoff?: string },
+  ][])
+    text[id] = { ...text[id], ...words }
+  return {
+    ...def,
+    pickable: true,
+    ownWording: true,
+    rounds: NO_ROUNDS,
+    effort: { intent: 'low' },
+    review: NO_REVIEW,
+    roles: { build: 'maker', ...own.roles },
+    text,
+  }
+}
 
 export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPresetDef>> = {
   light: {
@@ -819,6 +954,164 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
       },
     },
   },
+  writing: workPreset(
+    {
+      id: 'writing',
+      label: 'Writing',
+      description:
+        "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec, review or git steps.",
+      steps: ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff'],
+    },
+    {
+      text: {
+        deliver: {
+          what: 'The ticket agent attaches the finished document to the ticket, by its absolute path, with its format and version in the post.',
+        },
+      },
+    },
+  ),
+  music: workPreset(
+    {
+      id: 'music',
+      label: 'Music',
+      description:
+        'The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off. No intent check.',
+      steps: ['claim', 'brief', 'build', 'gate', 'deliver', 'rounds', 'summary', 'handoff'],
+    },
+    {
+      text: {
+        deliver: {
+          what: 'The ticket agent attaches the finished tracks to the ticket, each by its absolute path, with a line on each: its length, its mix or version, and what the human should listen for. Any score or stems go with them the same way.',
+        },
+      },
+    },
+  ),
+  art: workPreset(
+    {
+      id: 'art',
+      label: 'Art',
+      description:
+        'The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off. No intent check.',
+      steps: ['claim', 'brief', 'build', 'gate', 'deliver', 'rounds', 'summary', 'handoff'],
+    },
+    {
+      text: {
+        deliver: {
+          what: "The ticket agent attaches the finished images to the ticket, each by its absolute path, with a line on each: what it shows and which point of the brief it meets. It marks the images that are to go to the project's Gallery, and the human adds them there.",
+        },
+      },
+    },
+  ),
+  video: workPreset(
+    {
+      id: 'video',
+      label: 'Video',
+      description:
+        "The cut: a cut spec, a first cut built and checked, the human's words checked against it, the cut attached, human rounds, the summary and the hand-off.",
+      steps: ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff'],
+    },
+    {
+      text: {
+        brief: {
+          what: "The ticket agent writes the cut spec the build works from: the length, the shots or sections and their order, the footage and sources the human gave, the sound and the captions, and what is out of scope. Every point the human's words leave open goes on a decision card before the build starts.",
+        },
+        deliver: {
+          what: 'The ticket agent attaches the finished cut, and any export it needs, to the ticket, each by its absolute path, with its length and format.',
+        },
+      },
+    },
+  ),
+  research: workPreset(
+    {
+      id: 'research',
+      label: 'Research',
+      description:
+        "The findings: a brief, the research built and checked against its sources, the human's words checked against it, the report attached, human rounds, the summary and the hand-off.",
+      steps: ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff'],
+    },
+    {
+      text: {
+        deliver: {
+          what: 'The ticket agent attaches the report and its list of sources to the ticket, each by its absolute path, with the question it answers.',
+        },
+      },
+    },
+  ),
+  lawyer: workPreset(
+    {
+      id: 'lawyer',
+      label: 'Lawyer',
+      description:
+        "Documents marked not for sending: a brief with the decisions on the readings, the draft built and checked, the human's words checked against it, the lawyer signs off in the rounds, then the summary.",
+      steps: ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff'],
+    },
+    {
+      text: {
+        deliver: {
+          what: 'The ticket agent attaches each document to the ticket, by its absolute path, marked "Not for sending" in its first line and in the post: a draft for the lawyer\'s review, never sent to anyone.',
+        },
+        rounds: {
+          what: "Human rounds: the lawyer reads the documents on the ticket and answers each one. Each round takes the lawyer's words, revises the document, runs the gate again and posts what changed, until the lawyer signs off.",
+          handoff:
+            'Each revised document goes to the lawyer with what changed. The version the lawyer signed off is the one the summary and the hand-off describe.',
+        },
+      },
+    },
+  ),
+  accountant: workPreset(
+    {
+      id: 'accountant',
+      label: 'Accountant',
+      description:
+        "The spreadsheets and the memo: a brief, the figures built and checked, the human's words checked against them, the human checks every figure in the rounds, then the summary.",
+      steps: ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff'],
+    },
+    {
+      text: {
+        deliver: {
+          what: 'The ticket agent attaches the spreadsheets, each with its formulas kept, and the memo that rests on them, to the ticket, each by its absolute path.',
+        },
+        rounds: {
+          what: "Human rounds: the human checks every figure on the ticket against its books and answers each one. Each round takes the human's words, revises the figures, runs the gate again and posts what changed, until the human has no more to ask.",
+        },
+      },
+    },
+  ),
+  cybersecurity: workPreset(
+    {
+      id: 'cybersecurity',
+      label: 'Cybersecurity',
+      description:
+        "The report: a brief (a decision card if the scope is unclear), the assessment built and checked, the human's words checked against it, the report attached, rounds and the summary. Nothing is tested against a system without approval.",
+      steps: ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff'],
+    },
+    {
+      text: {
+        build: {
+          what: "The build step writes the assessment in the ticket's own files, checking each point the brief asks for. It tests nothing against any system, account or network unless the human has approved it on the ticket; where a point needs that approval, the step asks for it on a decision card and leaves the point open.",
+        },
+        deliver: {
+          what: 'The ticket agent attaches the report to the ticket, by its absolute path, with the scope it covers and the evidence for each finding.',
+        },
+      },
+    },
+  ),
+  life: workPreset(
+    {
+      id: 'life',
+      label: 'Life',
+      description:
+        'A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary. No intent check.',
+      steps: ['claim', 'brief', 'build', 'gate', 'deliver', 'rounds', 'summary', 'handoff'],
+    },
+    {
+      text: {
+        rounds: {
+          what: "Human rounds: the human decides between the options the draft gives and answers each round. Each round takes the human's words, revises the draft, runs the gate again and posts what changed, until the human has decided.",
+        },
+      },
+    },
+  ),
 }
 
 /** The presets in the order they are offered: the four built-in ones lightest to heaviest, then Content. */
@@ -892,15 +1185,23 @@ export interface WorkflowSource {
 /** A preset's id, or the source of a workflow (a custom one's) the caller built with `customSource`. */
 export type WorkflowRef = WorkflowPresetId | WorkflowSource
 
-const presetSource = (def: WorkflowPresetDef): WorkflowSource => ({
+const presetSource = (
+  def: WorkflowPresetDef,
+  steps: readonly WorkflowStepId[] = def.steps,
+): WorkflowSource => ({
   id: def.id,
   label: def.label,
   description: def.description,
   base: def,
-  steps: def.steps,
+  steps,
   custom: false,
   seed: null,
 })
+
+/** The source of a preset whose steps are the given ones (a project's default, mixed from its kinds). */
+export function presetSourceWith(id: WorkflowPresetId, steps: readonly WorkflowStepId[]): WorkflowSource {
+  return presetSource(WORKFLOW_PRESET_DEFS[id], steps)
+}
 
 /** The source of a custom workflow: its base preset's review and wording, its created order as the default. */
 export function customSource(custom: {
@@ -928,8 +1229,13 @@ const sourceOf = (ref: WorkflowRef): WorkflowSource =>
 
 /** The preset's own default effort for a step with an agent (`auto` when it names none), null with no agent. */
 export function defaultEffort(ref: WorkflowRef, id: WorkflowStepId): WorkflowEffort | null {
-  if (WORKFLOW_STEPS[id].agent === 'you') return null
+  if (roleOf(ref, id) === 'you') return null
   return sourceOf(ref).base.effort[id] ?? 'auto'
+}
+
+/** The role a step runs as in this workflow: the preset's own where it sets one (a kind's maker builds), else the catalogue's. */
+export function roleOf(ref: WorkflowRef, id: WorkflowStepId): WorkflowAgent {
+  return sourceOf(ref).base.roles?.[id] ?? WORKFLOW_STEPS[id].agent
 }
 
 /** The hand-off of a step before what else runs changes it: the preset's wording, else the catalogue's. */
@@ -967,10 +1273,7 @@ function planPhases(preset: WorkflowPresetDef): ReviewSubStepDef[] {
  * and neither does the review step (`runner`): the ticket agent runs `/feature-review` itself through the
  * Skill tool, and the phases it starts are the nodes that name their agents.
  */
-const stepNamesTeamAgent = (id: WorkflowStepId) => {
-  const role = WORKFLOW_STEPS[id].agent
-  return role !== 'you' && role !== 'runner'
-}
+const stepNamesTeamAgent = (role: WorkflowAgent) => role !== 'you' && role !== 'runner'
 
 /**
  * The nodes of a preset that run an agent and so can name a Team agent: its steps that start an agent of
@@ -984,10 +1287,10 @@ export function bindableNodes(
   const preset = sourceOf(ref).base
   return [
     ...steps.flatMap((id): WorkflowNode[] => {
-      const def = WORKFLOW_STEPS[id]
-      return def.agent === 'you' || !stepNamesTeamAgent(id)
+      const role = roleOf(ref, id)
+      return !stepNamesTeamAgent(role)
         ? []
-        : [{ id, label: def.label, agent: def.agent, kind: 'step' }]
+        : [{ id, label: WORKFLOW_STEPS[id].label, agent: role, kind: 'step' }]
     }),
     // The review's phases belong to the workflow only while it has the review step.
     ...(steps.includes('review') ? planPhases(preset) : []).flatMap((d): WorkflowNode[] =>
@@ -1415,7 +1718,7 @@ export function validateTweaks(
             !(WORKFLOW_EFFORTS as readonly string[]).includes(value.effort)
           )
             errors.push(`steps.${id}.effort: one of ${WORKFLOW_EFFORTS.join(', ')}`)
-          else if (WORKFLOW_STEPS[id].agent === 'you')
+          else if (roleOf(ref, id) === 'you')
             errors.push(`steps.${id}.effort: ${id} runs no agent of its own, so it has no effort`)
           else mine.effort = value.effort as WorkflowEffort
         }
@@ -1496,9 +1799,9 @@ export function normalizeTweaks(ref: WorkflowRef, tweak: PresetTweak | null | un
   const preset = source.base
   const out: PresetTweak = {}
   // A custom workflow's order is its step list: always kept, and the steps below are those it has.
-  const own: readonly WorkflowStepId[] = source.custom ? (tweak.order ?? source.steps) : preset.steps
+  const own: readonly WorkflowStepId[] = source.custom ? (tweak.order ?? source.steps) : source.steps
   if (source.custom) out.order = [...own]
-  else if (tweak.order && tweak.order.some((id, i) => id !== preset.steps[i])) out.order = [...tweak.order]
+  else if (tweak.order && tweak.order.some((id, i) => id !== source.steps[i])) out.order = [...tweak.order]
   const steps: Partial<Record<WorkflowStepId, StepTweak>> = {}
   for (const [id, mine] of Object.entries(tweak.steps ?? {}) as [WorkflowStepId, StepTweak][]) {
     if (!own.includes(id)) continue
@@ -1533,7 +1836,6 @@ export function normalizeTweaks(ref: WorkflowRef, tweak: PresetTweak | null | un
  */
 function readSaved(ref: WorkflowRef, saved: unknown): PresetTweak | null {
   const source = sourceOf(ref)
-  const preset = source.base
   const tweak: PresetTweak = {}
   if (source.custom) {
     // A custom workflow keeps its own step list; one that no longer holds is read as the one it was created with.
@@ -1541,7 +1843,7 @@ function readSaved(ref: WorkflowRef, saved: unknown): PresetTweak | null {
     tweak.order = known.length && !customOrderProblem(known, source.base.steps) ? known : [...source.steps]
   } else if (isRecord(saved) && Array.isArray(saved.order)) {
     const known = saved.order.filter(
-      (id): id is WorkflowStepId => isWorkflowStep(id) && preset.steps.includes(id),
+      (id): id is WorkflowStepId => isWorkflowStep(id) && source.steps.includes(id),
     )
     if (!orderProblem(source, known)) tweak.order = known
   }
@@ -1556,7 +1858,7 @@ function readSaved(ref: WorkflowRef, saved: unknown): PresetTweak | null {
       if (
         typeof value.effort === 'string' &&
         (WORKFLOW_EFFORTS as readonly string[]).includes(value.effort) &&
-        WORKFLOW_STEPS[id].agent !== 'you'
+        roleOf(ref, id) !== 'you'
       )
         mine.effort = value.effort as WorkflowEffort
       steps[id] = mine
@@ -1905,6 +2207,7 @@ export function resolveWorkflow(
   let counter = 0
   const steps: ResolvedStep[] = order.map((stepId, position) => {
     const def = WORKFLOW_STEPS[stepId]
+    const role = roleOf(source, stepId)
     const own = saved?.steps?.[stepId]
     const enabled = def.lock === 'always' ? true : own?.enabled !== false
     const skipped = skipOf(stepId)
@@ -1932,8 +2235,8 @@ export function resolveWorkflow(
       id: stepId,
       label: def.label,
       what: flowOwn?.what ?? stepWhat(source, stepId),
-      agent: def.agent,
-      agentLabel: AGENT_LABELS[def.agent],
+      agent: role,
+      agentLabel: AGENT_LABELS[role],
       handoff,
       lock: def.lock,
       lockReason: def.lockReason,
@@ -1948,7 +2251,7 @@ export function resolveWorkflow(
       effortLevel: effort === null ? null : effortLevel(effort, complexity),
       review:
         stepId === 'review' ? resolveReview(preset, number, rounds, complexity, flow.intent, teamOf) : null,
-      teamAgent: stepNamesTeamAgent(stepId) ? teamOf(stepId, def.agent) : null,
+      teamAgent: stepNamesTeamAgent(role) ? teamOf(stepId, role) : null,
       span: def.span,
       edited,
       moveBlocked: { up: up.ok ? null : up.reason, down: down.ok ? null : down.reason },

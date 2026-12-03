@@ -620,23 +620,23 @@ describe('the ticket’s own workflow (C8, G3)', () => {
 })
 
 describe('a project with no software kind (D5)', () => {
-  it('is refused with a plain message by every workflow route and by get_workflow', async () => {
+  // Superseded: the Workflow page is every kind's, so a music project is served its own kind's presets. Only the
+  // software presets (and Content) are refused for it, with the presets it does offer named.
+  it('is served its own kind presets and refuses the software ones with the offered ids named', async () => {
     const pid = await newProject(['music'])
     const t = ticket(pid, 'low')
-    const message = 'the workflow module is for software projects'
-    for (const [method, route, body] of [
-      ['GET', `/api/projects/${pid}/workflow`, undefined],
-      ['GET', `/api/projects/${pid}/workflow/effective`, undefined],
-      ['GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`, undefined],
-      ['PUT', `/api/projects/${pid}/workflow`, { preset: 'light' }],
-      ['PUT', `/api/projects/${pid}/workflow/light`, {}],
-      ['DELETE', `/api/projects/${pid}/workflow/light`, undefined],
+    for (const [method, route, body, status] of [
+      ['GET', `/api/projects/${pid}/workflow`, undefined, 200],
+      ['GET', `/api/projects/${pid}/workflow/effective`, undefined, 200],
+      ['GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`, undefined, 200],
+      ['PUT', `/api/projects/${pid}/workflow`, { preset: 'light' }, 400],
+      ['PUT', `/api/projects/${pid}/workflow`, { preset: 'music' }, 200],
     ] as const) {
       const res = await call(method, route, body)
-      expect(res.status, route).toBe(400)
-      expect(res.body.error).toContain(message)
+      expect(res.status, route).toBe(status)
+      if (status === 400) expect(res.body.error).toContain('one of music')
     }
-    expect((await tool('get_workflow', { projectId: pid })).error).toContain(message)
+    expect((await tool('get_workflow', { projectId: pid })).error).toBeUndefined()
   })
 
   it('is not offered get_workflow or workflowPreset on a connection that names it', async () => {
@@ -1242,11 +1242,13 @@ describe('the Team agent of a node (B1 to B4, B6 to B8, B10, B13)', () => {
       expect((await put(pid, 'maximum', { agents: { [node]: 'sec-hunter' } })).status, node).toBe(400)
   })
 
-  it('is still refused for a project with no software kind, a pick included (B13)', async () => {
+  // Superseded: a project with no software kind is served its own kind's presets, so a pick is kept on those (the
+  // software Standard is not one it offers, so a pick on it is refused as an unknown workflow).
+  it('refuses a pick on a preset a project with no software kind does not offer (B13)', async () => {
     const pid = await newProject(['music'])
     const res = await put(pid, 'standard', { agents: { build: 'acme-dev' } })
     expect(res.status).toBe(400)
-    expect(res.body.error).toContain('the workflow module is for software projects')
+    expect(res.body.error).toContain('one of music')
   })
 })
 

@@ -91,7 +91,7 @@ describe('visibleNavPages', () => {
   it('drops the git-side pages of a project with no software kind, and keeps the rest in order', () => {
     expect(visibleNavPages(pages, ['music'])).toEqual(['nav.overview', 'nav.features', 'nav.workflow'])
   })
-  it('names the git-side pages it hides; the Workflow page is every kind\'s', () => {
+  it("names the git-side pages it hides; the Workflow page is every kind's", () => {
     expect([...GIT_SIDE_PAGES].sort()).toEqual(['nav.cleanup', 'nav.previews', 'nav.prs', 'nav.repositories'])
   })
 })

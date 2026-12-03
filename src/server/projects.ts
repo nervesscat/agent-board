@@ -4,13 +4,17 @@ import { and, asc, count, eq, isNull, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db, schema } from '#/db'
+import { readCustomWorkflows, readWorkflowTags } from '#/lib/workflow'
 import {
-  DEFAULT_WORKFLOW_PRESET,
-  isWorkflowPreset,
-  readCustomWorkflows,
-  readWorkflowTags,
-} from '#/lib/workflow'
-import { cleanKinds, DEFAULT_KINDS, hasGitSide, KINDS, type Kind, presetPhases } from '#/lib/kinds'
+  cleanKinds,
+  DEFAULT_KINDS,
+  hasGitSide,
+  KINDS,
+  type Kind,
+  presetPhases,
+  principalOf,
+} from '#/lib/kinds'
+import { KIND_PRESET, offeredPresets } from '#/lib/workflowKinds'
 import { LAYOUT_AREAS, LAYOUT_ELEMENTS, mergeLayout } from '#/lib/layout'
 import {
   MAX_TAG_LENGTH,
@@ -54,14 +58,18 @@ export const BUILT_IN_PHASES: readonly string[] = [
  * (the stored id stays in the row), and `workflowFellBack` names that id, null while the stored one stands.
  */
 function withPhases<
-  T extends Pick<schema.Project, 'defaultPhases' | 'layout' | 'kinds' | 'workflowPreset' | 'workflowCustom'>,
+  T extends Pick<
+    schema.Project,
+    'defaultPhases' | 'layout' | 'kinds' | 'principalKind' | 'workflowPreset' | 'workflowCustom'
+  >,
 >(p: T) {
   const stored = p.workflowPreset
   const stands =
-    isWorkflowPreset(stored) || readCustomWorkflows(p.workflowCustom).some((c) => c.id === stored)
+    (offeredPresets(p.kinds) as string[]).includes(stored) ||
+    readCustomWorkflows(p.workflowCustom).some((c) => c.id === stored)
   return {
     ...p,
-    workflowPreset: stands ? stored : DEFAULT_WORKFLOW_PRESET,
+    workflowPreset: stands ? stored : KIND_PRESET[principalOf(p.kinds, p.principalKind)],
     workflowFellBack: stands ? null : { id: stored },
     defaultPhases: p.defaultPhases ?? presetPhases(p.kinds) ?? [...BUILT_IN_PHASES],
     layout: mergeLayout(p.layout),
@@ -241,17 +249,24 @@ export function projectTags(
  * orchestrator; a worker is refused and nothing is made. Without `who` the caller is taken for a worker.
  */
 export function createProject(
-  input: { name: string; instructions?: string; kinds?: Kind[] },
+  input: { name: string; instructions?: string; kinds?: Kind[]; principalKind?: Kind },
   actor: string,
   who: Changer = { name: actor, role: 'worker' },
 ) {
   const instructions = input.instructions || ''
   if (instructions) assertMayChangeInstructions(who)
   const kinds = kindsOf(input.kinds ?? DEFAULT_KINDS)
+  const principalKind = principalOf(kinds, input.principalKind ?? null)
   return db.transaction(() => {
     const row = db
       .insert(schema.projects)
-      .values({ name: input.name, instructions: '', kinds })
+      .values({
+        name: input.name,
+        instructions: '',
+        kinds,
+        principalKind,
+        workflowPreset: KIND_PRESET[principalKind],
+      })
       .returning()
       .get()
     logActivity({
@@ -328,6 +343,7 @@ export function updateProject(
       | 'layout'
       | 'workStage'
       | 'kinds'
+      | 'principalKind'
       | 'resumeCommand'
       | 'resumeTimeoutMinutes'
       | 'resumeTemplate'
@@ -339,8 +355,16 @@ export function updateProject(
   who: Changer = { name: actor, role: 'worker' },
 ) {
   const before = getProject(id)
-  const { defaultPhases, tagSuggestions, instructions, layout, kinds, ...rest } = patch
+  const { defaultPhases, tagSuggestions, instructions, layout, kinds, principalKind, ...rest } = patch
   if (instructions !== undefined) assertMayChangeInstructions(who)
+  const nextKinds = kinds !== undefined ? kindsOf(kinds) : before.kinds
+  if (principalKind !== undefined && !nextKinds.includes(principalKind))
+    throw new HttpError(400, `principalKind: ${principalKind} is not one of the project's kinds`)
+  // The principal is the first of the kinds unless the human names one of them; a kind removed hands it on.
+  const nextPrincipal = principalOf(nextKinds, principalKind ?? before.principalKind)
+  // The active workflow moves with the principal only where it was the old principal's default: a preset the human chose stays.
+  const movesWorkflow =
+    nextPrincipal !== before.principalKind && before.workflowPreset === KIND_PRESET[before.principalKind]
   if (rest.workStage != null) {
     const stage = listStages(id).find((s) => s.key === rest.workStage)
     if (stage?.kind !== 'active')
@@ -354,7 +378,9 @@ export function updateProject(
     ...(defaultPhases !== undefined && { defaultPhases: defaultPhases?.map((name) => name.trim()) ?? null }),
     ...(tagSuggestions !== undefined && { tagSuggestions: cleanSuggestions(tagSuggestions) }),
     ...(layout !== undefined && { layout: layout && mergeLayout(layout) }),
-    ...(kinds !== undefined && { kinds: kindsOf(kinds) }),
+    ...(kinds !== undefined && { kinds: nextKinds }),
+    ...((kinds !== undefined || principalKind !== undefined) && { principalKind: nextPrincipal }),
+    ...(movesWorkflow && { workflowPreset: KIND_PRESET[nextPrincipal] }),
   }
   return db.transaction(() => {
     if (instructions !== undefined) setInstructions(id, instructions, who)

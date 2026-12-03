@@ -4,12 +4,11 @@ import { eq } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { COMPLEXITIES, type Complexity } from '#/lib/constants'
-import { hasGitSide } from '#/lib/kinds'
+import { hasGitSide, principalOf } from '#/lib/kinds'
 import {
   CUSTOM_ID_PREFIX,
-  DEFAULT_WORKFLOW_PRESET,
-  WORKFLOW_PRESETS,
   WORKFLOW_PRESET_DEFS,
+  presetSourceWith,
   customNameProblem,
   customSource,
   applyTagPatch,
@@ -32,6 +31,7 @@ import {
   type WorkflowRef,
   type WorkflowTags,
 } from '#/lib/workflow'
+import { defaultStepsFor, KIND_PRESET, NON_SOFTWARE_PRESETS, offeredPresets } from '#/lib/workflowKinds'
 import { logActivity } from './activity'
 import { HttpError, notFound } from './http'
 import { getProject } from './projects'
@@ -64,11 +64,17 @@ const VARIANT_CHAIN: Record<WorkflowPresetId, readonly WorkflowPresetId[]> = {
   standard: [],
   thorough: ['thorough'],
   maximum: ['thorough', 'maximum'],
-  content: ['content'],
+  content: [],
+  writing: [],
+  music: [],
+  art: [],
+  video: [],
+  research: [],
+  lawyer: [],
+  accountant: [],
+  cybersecurity: [],
+  life: [],
 }
-
-/** The presets whose step variants replace the base procedure of the step rather than add to it: their own wording throughout. */
-const REPLACES_BASE: readonly WorkflowPresetId[] = ['content']
 
 const TAG = /\{\{(if !?\w+|else|end)\}\}/g
 
@@ -121,12 +127,16 @@ export function applyFlow(text: string, flow: FlowState): string {
   return top.out
 }
 
-/** A step's procedure: its file, then the preset's variants of it when there are (`review.light.md`), read against what runs for the ticket. */
+/**
+ * A step's procedure: its file, then the preset's variants of it when there are (`review.light.md`), read against what
+ * runs for the ticket. The kinds without git share one `<step>.files.md` per step, which replaces the base file; a
+ * step with no such file (the brief, the delivery) has its base file, which names no git step.
+ */
 export function stepProcedure(stepId: string, preset: WorkflowPresetId, flow: FlowState): string {
   const base = procedureFiles[`./skill/workflow/${stepId}.md`]
   if (base === undefined) throw new Error(`the workflow has no procedure file for ${stepId}`)
-  if (REPLACES_BASE.includes(preset)) {
-    const own = procedureFiles[`./skill/workflow/${stepId}.${preset}.md`]
+  if (NON_SOFTWARE_PRESETS.includes(preset)) {
+    const own = procedureFiles[`./skill/workflow/${stepId}.files.md`]
     if (own !== undefined) return applyFlow(clean(own), flow).trim()
   }
   const variants = VARIANT_CHAIN[preset].flatMap((id) => {
@@ -139,16 +149,16 @@ export function stepProcedure(stepId: string, preset: WorkflowPresetId, flow: Fl
 export const WORKFLOW_SOFTWARE_ONLY =
   'the workflow module is for software projects: this project has no git side'
 
-/** The project's workflow rows, refused (400) for a project with no software kind. */
+/** A project's own workflows are copies of the software cycle: refused (400) for a project with no software kind. */
 function softwareProject(projectId: number) {
   const project = getProject(projectId)
   if (!hasGitSide(project.kinds)) throw new HttpError(400, WORKFLOW_SOFTWARE_ONLY)
   return project
 }
 
-/** The id (a preset's, or a custom workflow's) of the preset or workflow the id names, when the project has it. */
-const known = (customs: readonly CustomWorkflow[], id: unknown): id is string =>
-  isWorkflowPreset(id) || (typeof id === 'string' && customs.some((c) => c.id === id))
+/** The id (a preset's, or a custom workflow's) of the preset or workflow the id names, when the project offers it. */
+const known = (valid: readonly string[], id: unknown): id is string =>
+  typeof id === 'string' && valid.includes(id)
 
 function projectRow(projectId: number) {
   const row = db.select().from(schema.projects).where(eq(schema.projects.id, projectId)).get()
@@ -167,14 +177,22 @@ export const teamNames = (projectId: number): string[] => listAgents(projectId).
 export function projectWorkflow(projectId: number) {
   const row = projectRow(projectId)
   const customs = readCustomWorkflows(row.workflowCustom)
+  // The presets the kinds offer, then the project's own workflows: what a ticket or the project may name.
+  const valid: string[] = [...offeredPresets(row.kinds), ...customs.map((c) => c.id)]
+  const principal = principalOf(row.kinds, row.principalKind)
   const stored = row.workflowPreset
-  const active = known(customs, stored) ? stored : DEFAULT_WORKFLOW_PRESET
+  const fallback = KIND_PRESET[principal]
   return {
-    active,
-    fellBack: known(customs, stored) ? null : { id: stored },
+    active: known(valid, stored) ? stored : fallback,
+    fellBack: known(valid, stored) ? null : { id: stored },
     tweaks: readProjectTweaks(row.workflowTweaks),
     customs,
     tags: readWorkflowTags(row.workflowTags),
+    valid,
+    principal,
+    software: hasGitSide(row.kinds),
+    /** The steps of the project's default workflow (its principal kind's, with its other kinds' added). */
+    steps: defaultStepsFor(row.kinds, row.principalKind),
   }
 }
 
@@ -182,7 +200,11 @@ type ProjectWorkflow = ReturnType<typeof projectWorkflow>
 
 /** A preset or a custom workflow of the project: what to resolve (`source`) and the tweak saved for it. */
 function findWorkflow(w: ProjectWorkflow, id: string) {
-  if (isWorkflowPreset(id)) return { source: id as WorkflowRef, tweak: w.tweaks[id] as unknown, custom: null }
+  if (isWorkflowPreset(id)) {
+    // The principal kind's default carries the steps of the project's other kinds.
+    const source = id === KIND_PRESET[w.principal] ? presetSourceWith(id, w.steps) : (id as WorkflowRef)
+    return { source: source as WorkflowRef, tweak: w.tweaks[id] as unknown, custom: null }
+  }
   const custom = w.customs.find((c) => c.id === id)
   if (!custom) return null
   return { source: customSource(custom) as WorkflowRef, tweak: custom.tweak as unknown, custom }
@@ -191,8 +213,8 @@ function findWorkflow(w: ProjectWorkflow, id: string) {
 /** Which rule picked the workflow a ticket follows (`pickWorkflow`), or `project` for the project's as such. */
 type WorkflowSource = 'own' | 'tag' | 'project'
 
-/** The ids a workflow can be named by in this project: the presets, then its own workflows. */
-const validIds = (w: ProjectWorkflow) => [...WORKFLOW_PRESETS, ...w.customs.map((c) => c.id)]
+/** The ids a workflow can be named by in this project: the presets its kinds offer, then its own workflows. */
+const validIds = (w: ProjectWorkflow) => w.valid
 const unknownWorkflow = (field: string, w: ProjectWorkflow) =>
   new HttpError(400, `${field}: one of ${validIds(w).join(', ')}`)
 
@@ -203,7 +225,7 @@ const labelOf = (w: ProjectWorkflow, id: string) =>
 /** One workflow of the project resolved with its tweaks, for a ticket of `complexity` (null: the workflow as such). */
 export function resolveFor(projectId: number, id: string, complexity: Complexity | null = null) {
   const w = projectWorkflow(projectId)
-  const found = findWorkflow(w, id) ?? findWorkflow(w, DEFAULT_WORKFLOW_PRESET)!
+  const found = findWorkflow(w, id) ?? findWorkflow(w, KIND_PRESET[w.principal])!
   return resolveWorkflow(found.source, found.tweak, complexity, teamNames(projectId))
 }
 
@@ -215,7 +237,6 @@ export function resolveFor(projectId: number, id: string, complexity: Complexity
  * set is a project's own workflow and says which preset it descends from.
  */
 export function workflowOverview(projectId: number) {
-  softwareProject(projectId)
   const w = projectWorkflow(projectId)
   const team = teamNames(projectId)
   const entry = (id: string) => {
@@ -226,7 +247,7 @@ export function workflowOverview(projectId: number) {
       label: r.label,
       description: r.description,
       custom: found.custom ? { base: found.custom.base } : null,
-      pickable: isWorkflowPreset(id) ? WORKFLOW_PRESET_DEFS[id].pickable : true,
+      pickable: isWorkflowPreset(id) ? WORKFLOW_PRESET_DEFS[id].pickable || !w.software : true,
       tweaked: r.tweaked,
       tweaks: r.tweak,
       rounds: r.rounds,
@@ -252,7 +273,6 @@ export function workflowOverview(projectId: number) {
  * rule is a 400 naming the problems, and nothing is saved. Returns the map as stored.
  */
 export function setWorkflowTags(projectId: number, input: unknown, actor: string): WorkflowTags {
-  softwareProject(projectId)
   const w = projectWorkflow(projectId)
   const body = (typeof input === 'object' && input !== null ? input : {}) as { tags?: unknown }
   const checked = applyTagPatch(w.tags, body.tags, validIds(w))
@@ -270,9 +290,8 @@ export function setWorkflowTags(projectId: number, input: unknown, actor: string
 
 /** The human sets which workflow (a preset or one of the project's own) the project's tickets follow. */
 export function setActivePreset(projectId: number, preset: string, actor: string) {
-  softwareProject(projectId)
   const w = projectWorkflow(projectId)
-  if (!known(w.customs, preset)) throw unknownWorkflow('preset', w)
+  if (!known(w.valid, preset)) throw unknownWorkflow('preset', w)
   if (projectRow(projectId).workflowPreset !== preset) {
     db.update(schema.projects).set({ workflowPreset: preset }).where(eq(schema.projects.id, projectId)).run()
     logActivity({
@@ -313,10 +332,10 @@ const note = (projectId: number, actor: string, text: string) =>
  * kind it did not have is added, and a locked step cannot go; a body with no `order` keeps the stored one.
  */
 export function saveTweaks(projectId: number, id: string, input: unknown, actor: string) {
-  softwareProject(projectId)
   const w = projectWorkflow(projectId)
   const team = teamNames(projectId)
   const custom = w.customs.find((c) => c.id === id)
+  if (!custom && !known(w.valid, id)) throw unknownWorkflow('workflow', w)
   if (custom) {
     const source = customSource(custom)
     const checked = validateTweaks(source, input, {
@@ -350,7 +369,6 @@ export function saveTweaks(projectId: number, id: string, input: unknown, actor:
  * none is left as it is), a custom workflow to the state it was created in, name and all.
  */
 export function resetTweaks(projectId: number, id: string, actor: string) {
-  softwareProject(projectId)
   const w = projectWorkflow(projectId)
   const custom = w.customs.find((c) => c.id === id)
   if (custom) {
@@ -461,7 +479,7 @@ export function deleteCustom(projectId: number, id: string, actor: string) {
 export function assertWorkflowId(projectId: number, id: string | null | undefined) {
   if (id === null || id === undefined || isWorkflowPreset(id)) return
   const w = projectWorkflow(projectId)
-  if (!known(w.customs, id)) throw unknownWorkflow('workflowPreset', w)
+  if (!known(w.valid, id)) throw unknownWorkflow('workflowPreset', w)
 }
 
 /**
@@ -480,7 +498,6 @@ export function effectiveWorkflow(
   ticketId?: number | null,
   view: { preset?: string | null; complexity?: string | null } = {},
 ) {
-  softwareProject(projectId)
   const w = projectWorkflow(projectId)
   let id = w.active
   let source: WorkflowSource = 'project'
@@ -504,7 +521,7 @@ export function effectiveWorkflow(
       own: ticket.workflowPreset,
       tags: ticket.tags,
       tagMap: w.tags,
-      live: (x) => known(w.customs, x),
+      live: (x) => known(w.valid, x),
       project: w.active,
     })
     id = pick.id
@@ -517,7 +534,7 @@ export function effectiveWorkflow(
         : null
   } else {
     if (view.preset) {
-      if (!known(w.customs, view.preset)) throw unknownWorkflow('preset', w)
+      if (!known(w.valid, view.preset)) throw unknownWorkflow('preset', w)
       id = view.preset
       if (id !== w.active) source = 'own'
     }
@@ -558,7 +575,7 @@ export function ticketWorkflow(ticket: {
     own,
     tags: ticket.tags ?? [],
     tagMap: w.tags,
-    live: (x) => known(w.customs, x),
+    live: (x) => known(w.valid, x),
     project: w.active,
   })
   const found = findWorkflow(w, pick.id)!
