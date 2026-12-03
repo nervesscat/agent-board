@@ -1,0 +1,75 @@
+import fs from 'node:fs'
+
+import type { APIRequestContext, TestInfo } from '@playwright/test'
+
+import type { Project } from '#/lib/api'
+import { expect, ok, test } from './fixtures'
+
+/** A project with no software kind, and the folders it lists. */
+async function createMusicProject(human: APIRequestContext, name: string) {
+  return ok<Project>(human.post('/api/projects', { data: { name, kinds: ['music'] } }))
+}
+
+/** A real folder on this machine, under the test's output folder, for the test to point at. */
+function folderOn(testInfo: TestInfo, name: string) {
+  const dir = testInfo.outputPath(name)
+  fs.mkdirSync(dir, { recursive: true })
+  return dir
+}
+
+test('the human adds, changes and removes the folders of a project with no software kind', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Studio folders')
+  const first = folderOn(testInfo, 'masters')
+  const moved = folderOn(testInfo, 'final')
+  const folders = async () => (await ok<Project>(human.get(`/api/projects/${music.id}`))).folders
+
+  await page.goto(`/projects/${music.id}/settings`)
+  const section = page.getByRole('region', { name: 'Folders' })
+  await expect(section.getByRole('heading', { name: 'Folders' })).toBeVisible()
+  await expect(section.getByText('No folders yet')).toBeVisible()
+
+  // Added with a name and an absolute path.
+  await section.getByRole('button', { name: 'Add folder' }).click()
+  await section.getByRole('textbox', { name: 'Name' }).fill('Masters')
+  await section.getByRole('textbox', { name: 'Absolute path' }).fill(first)
+  await section.getByRole('button', { name: 'Add folder' }).click()
+  const row = section.getByRole('listitem', { name: 'Masters' })
+  await expect(row).toContainText(first)
+  expect((await folders()).map((f) => [f.name, f.path])).toEqual([['Masters', first]])
+
+  // Changed: renamed and moved to another folder, and the list shows it after a reload.
+  await section.getByRole('button', { name: 'Edit Masters' }).click()
+  await section.getByRole('textbox', { name: 'Name' }).fill('Final masters')
+  await section.getByRole('textbox', { name: 'Absolute path' }).fill(moved)
+  await section.getByRole('button', { name: 'Save' }).click()
+  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Saved' }).first()).toBeVisible()
+  await page.reload()
+  await expect(section.getByRole('listitem', { name: 'Final masters' })).toContainText(moved)
+  expect((await folders()).map((f) => [f.name, f.path])).toEqual([['Final masters', moved]])
+
+  // A path that is not a folder is refused, and the list stays as it was.
+  await section.getByRole('button', { name: 'Add folder' }).click()
+  await section.getByRole('textbox', { name: 'Name' }).fill('Relative')
+  await section.getByRole('textbox', { name: 'Absolute path' }).fill('music/relative')
+  await section.getByRole('button', { name: 'Add folder' }).click()
+  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'absolute path' })).toBeVisible()
+  await section.getByRole('button', { name: 'Cancel' }).click()
+  expect(await folders()).toHaveLength(1)
+
+  // Removed: it leaves the list and the project stays.
+  await section.getByRole('button', { name: 'Remove Final masters' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove', exact: true }).click()
+  await expect(section.getByRole('listitem', { name: 'Final masters' })).toHaveCount(0)
+  await expect(section.getByText('No folders yet')).toBeVisible()
+  expect(await folders()).toEqual([])
+  expect((await ok<Project>(human.get(`/api/projects/${music.id}`))).name).toBe('Studio folders')
+})
+
+test('a software project has no folders section', async ({ page, project }) => {
+  await page.goto(`/projects/${project.id}/settings`)
+  await expect(page.getByRole('region', { name: 'Default phases' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Folders' })).toHaveCount(0)
+})

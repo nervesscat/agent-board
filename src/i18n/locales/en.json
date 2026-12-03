@@ -433,6 +433,24 @@
       "title": "Waiting too long",
       "description": "Needs you lists a ticket that has sat in a review stage, or in To do, for longer than this many days, oldest first, with how long it has waited and its last summary line. A Bug or Security ticket in To do is listed after a day, whatever this is set to.",
       "label": "Listed after (days)"
+    },
+    "folders": {
+      "title": "Folders",
+      "description": "The plain folders this project's work is kept in: files on this machine, with no git. A ticket names the folder it works in; agents read this list in get_project and work in the folder their ticket names, else the first. A project with a software kind keeps its repositories instead.",
+      "empty": "No folders yet: agents keep their work in the project's managed work folder until you add one.",
+      "add": "Add folder",
+      "name": "Name",
+      "namePlaceholder": "Masters",
+      "path": "Absolute path",
+      "pathPlaceholder": "/home/me/Music/album",
+      "edit": "Edit",
+      "editFolder": "Edit {{name}}",
+      "delete": "Remove",
+      "deleteFolder": "Remove {{name}}",
+      "deleteTitle": "Remove the folder {{name}}?",
+      "deleteDescription": "It leaves the list. Tickets that named it stop naming it. The files in it stay where they are.",
+      "cancel": "Cancel",
+      "removed": "Removed"
     }
   },
   "kinds": {

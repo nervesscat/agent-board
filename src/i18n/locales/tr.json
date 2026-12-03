@@ -433,6 +433,24 @@
       "title": "Çok uzun süredir bekliyor",
       "description": "Seni bekliyor, bir inceleme aşamasında ya da To do'da bu gün sayısından uzun süredir duran ticket'ları, en eskisi önce, ne kadar beklediğiyle ve özetinin son satırıyla listeler. To do'da Bug ya da Security etiketli bir ticket, bu ayar ne olursa olsun bir gün sonra listelenir.",
       "label": "Şu kadar gün sonra listelenir (gün)"
+    },
+    "folders": {
+      "title": "Klasörler",
+      "description": "Bu projenin işinin tutulduğu düz klasörler: bu makinedeki dosyalar, git olmadan. Bir kart, üzerinde çalıştığı klasörü adıyla belirtir; ajanlar bu listeyi get_project ile okur ve kendi kartlarının adını verdiği klasörde, yoksa ilkinde çalışır. Bir yazılım türü olan proje bunun yerine depolarını tutar.",
+      "empty": "Henüz klasör yok: siz bir tane ekleyene kadar ajanlar işlerini projenin yönetilen çalışma klasöründe tutar.",
+      "add": "Klasör ekle",
+      "name": "Ad",
+      "namePlaceholder": "Masters",
+      "path": "Mutlak yol",
+      "pathPlaceholder": "/home/ben/Müzik/album",
+      "edit": "Düzenle",
+      "editFolder": "{{name}} adını düzenle",
+      "delete": "Kaldır",
+      "deleteFolder": "{{name}} klasörünü kaldır",
+      "deleteTitle": "{{name}} klasörü kaldırılsın mı?",
+      "deleteDescription": "Listeden çıkar. Adını veren kartlar artık onu anmaz. İçindeki dosyalar olduğu yerde kalır.",
+      "cancel": "İptal",
+      "removed": "Kaldırıldı"
     }
   },
   "kinds": {

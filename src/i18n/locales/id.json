@@ -425,6 +425,24 @@
       "title": "Menunggu terlalu lama",
       "description": "Perlu Anda mencantumkan tiket yang sudah lebih dari sekian hari di tahap tinjauan atau di To do, yang paling lama dulu, beserta lama menunggunya dan baris ringkasan terakhir. Tiket ber-tag Bug atau Security di To do muncul setelah sehari, apa pun nilai ini.",
       "label": "Muncul setelah (hari)"
+    },
+    "folders": {
+      "title": "Folder",
+      "description": "Folder biasa tempat pekerjaan proyek ini disimpan: berkas di mesin ini, tanpa git. Sebuah tiket menyebut folder tempat ia bekerja; agen membaca daftar ini di get_project dan bekerja di folder yang disebut tiketnya, jika tidak, di yang pertama. Proyek dengan jenis perangkat lunak tetap menyimpan repositorinya.",
+      "empty": "Belum ada folder: agen menyimpan pekerjaannya di folder kerja terkelola proyek sampai Anda menambahkan satu.",
+      "add": "Tambah folder",
+      "name": "Nama",
+      "namePlaceholder": "Masters",
+      "path": "Path absolut",
+      "pathPlaceholder": "/home/saya/Musik/album",
+      "edit": "Edit",
+      "editFolder": "Edit {{name}}",
+      "delete": "Hapus",
+      "deleteFolder": "Hapus {{name}}",
+      "deleteTitle": "Hapus folder {{name}}?",
+      "deleteDescription": "Folder keluar dari daftar. Tiket yang menyebutnya berhenti menyebutnya. Berkas di dalamnya tetap di tempatnya.",
+      "cancel": "Batal",
+      "removed": "Dihapus"
     }
   },
   "kinds": {

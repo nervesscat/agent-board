@@ -433,6 +433,24 @@
       "title": "Esperando há tempo demais",
       "description": "Precisa de você lista um ticket parado há mais do que este número de dias numa etapa de revisão ou em To do, o mais antigo primeiro, com há quanto tempo espera e a última linha do seu resumo. Um ticket com a tag Bug ou Security em To do aparece após um dia, seja qual for este valor.",
       "label": "Aparece após (dias)"
+    },
+    "folders": {
+      "title": "Pastas",
+      "description": "As pastas simples onde fica o trabalho deste projeto: arquivos nesta máquina, sem git. Um ticket indica a pasta em que trabalha; os agentes leem esta lista em get_project e trabalham na pasta que o ticket indica, senão na primeira. Um projeto com um tipo de software mantém os seus repositórios.",
+      "empty": "Ainda não há pastas: os agentes guardam o trabalho na pasta de trabalho gerida do projeto até você adicionar uma.",
+      "add": "Adicionar pasta",
+      "name": "Nome",
+      "namePlaceholder": "Masters",
+      "path": "Caminho absoluto",
+      "pathPlaceholder": "/home/eu/Música/album",
+      "edit": "Editar",
+      "editFolder": "Editar {{name}}",
+      "delete": "Remover",
+      "deleteFolder": "Remover {{name}}",
+      "deleteTitle": "Remover a pasta {{name}}?",
+      "deleteDescription": "Ela sai da lista. Os tickets que a indicavam deixam de a indicar. Os arquivos dentro dela continuam onde estão.",
+      "cancel": "Cancelar",
+      "removed": "Removida"
     }
   },
   "kinds": {

@@ -449,6 +449,24 @@
       "title": "Czeka zbyt długo",
       "description": "Czeka na ciebie pokazuje zgłoszenia, które dłużej niż tyle dni leżą w etapie przeglądu lub w To do, od najstarszego, z czasem oczekiwania i ostatnią linią podsumowania. Zgłoszenie z tagiem Bug lub Security w To do pojawia się po jednym dniu, niezależnie od tego ustawienia.",
       "label": "Pokaż po (dniach)"
+    },
+    "folders": {
+      "title": "Foldery",
+      "description": "Zwykłe foldery, w których trzymana jest praca tego projektu: pliki na tej maszynie, bez gita. Zadanie wskazuje folder, w którym pracuje; agenci czytają tę listę w get_project i pracują w folderze wskazanym przez zadanie, a jeśli go nie ma, w pierwszym. Projekt z rodzajem oprogramowania zachowuje zamiast tego swoje repozytoria.",
+      "empty": "Brak folderów: agenci trzymają pracę w zarządzanym folderze roboczym projektu, dopóki nie dodasz własnego.",
+      "add": "Dodaj folder",
+      "name": "Nazwa",
+      "namePlaceholder": "Masters",
+      "path": "Ścieżka bezwzględna",
+      "pathPlaceholder": "/home/ja/Muzyka/album",
+      "edit": "Edytuj",
+      "editFolder": "Edytuj {{name}}",
+      "delete": "Usuń",
+      "deleteFolder": "Usuń {{name}}",
+      "deleteTitle": "Usunąć folder {{name}}?",
+      "deleteDescription": "Folder znika z listy. Zadania, które go wskazywały, przestają go wskazywać. Pliki w nim zostają tam, gdzie są.",
+      "cancel": "Anuluj",
+      "removed": "Usunięto"
     }
   },
   "kinds": {

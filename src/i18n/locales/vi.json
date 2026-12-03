@@ -425,6 +425,24 @@
       "title": "Chờ quá lâu",
       "description": "Cần bạn liệt kê ticket đã nằm ở giai đoạn đánh giá hoặc To do lâu hơn số ngày này, cũ nhất trước, kèm thời gian đã chờ và dòng tóm tắt cuối. Ticket gắn thẻ Bug hoặc Security trong To do được liệt kê sau một ngày, bất kể cài đặt này.",
       "label": "Hiện sau (ngày)"
+    },
+    "folders": {
+      "title": "Thư mục",
+      "description": "Các thư mục đơn giản nơi lưu công việc của dự án này: tệp trên máy này, không dùng git. Một ticket nêu thư mục nó làm việc; tác nhân đọc danh sách này trong get_project và làm việc trong thư mục ticket nêu, nếu không thì thư mục đầu tiên. Dự án có loại phần mềm thì giữ kho mã của nó thay thế.",
+      "empty": "Chưa có thư mục nào: tác nhân giữ công việc trong thư mục làm việc được quản lý của dự án cho đến khi bạn thêm một thư mục.",
+      "add": "Thêm thư mục",
+      "name": "Tên",
+      "namePlaceholder": "Masters",
+      "path": "Đường dẫn tuyệt đối",
+      "pathPlaceholder": "/home/toi/Music/album",
+      "edit": "Sửa",
+      "editFolder": "Sửa {{name}}",
+      "delete": "Gỡ",
+      "deleteFolder": "Gỡ {{name}}",
+      "deleteTitle": "Gỡ thư mục {{name}}?",
+      "deleteDescription": "Thư mục rời khỏi danh sách. Các ticket từng nêu nó sẽ không nêu nữa. Các tệp bên trong vẫn ở nguyên chỗ.",
+      "cancel": "Hủy",
+      "removed": "Đã gỡ"
     }
   },
   "kinds": {

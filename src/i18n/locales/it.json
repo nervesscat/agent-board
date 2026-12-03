@@ -433,6 +433,24 @@
       "title": "In attesa da troppo",
       "description": "Serve a te elenca un ticket fermo da più di questo numero di giorni in una fase di revisione o in To do, dal più vecchio, con da quanto attende e l'ultima riga del riepilogo. Un ticket con tag Bug o Security in To do compare dopo un giorno, qualunque sia questo valore.",
       "label": "Compare dopo (giorni)"
+    },
+    "folders": {
+      "title": "Cartelle",
+      "description": "Le cartelle semplici in cui si conserva il lavoro di questo progetto: file su questa macchina, senza git. Un ticket indica la cartella in cui lavora; gli agenti leggono questo elenco con get_project e lavorano nella cartella indicata dal loro ticket, altrimenti nella prima. Un progetto con un tipo software mantiene invece i suoi repository.",
+      "empty": "Nessuna cartella ancora: gli agenti conservano il lavoro nella cartella di lavoro gestita del progetto finché non ne aggiungi una.",
+      "add": "Aggiungi cartella",
+      "name": "Nome",
+      "namePlaceholder": "Masters",
+      "path": "Percorso assoluto",
+      "pathPlaceholder": "/home/io/Musica/album",
+      "edit": "Modifica",
+      "editFolder": "Modifica {{name}}",
+      "delete": "Rimuovi",
+      "deleteFolder": "Rimuovi {{name}}",
+      "deleteTitle": "Rimuovere la cartella {{name}}?",
+      "deleteDescription": "Esce dall'elenco. I ticket che la indicavano smettono di indicarla. I file al suo interno restano dove sono.",
+      "cancel": "Annulla",
+      "removed": "Rimossa"
     }
   },
   "kinds": {

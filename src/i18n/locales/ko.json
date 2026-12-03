@@ -425,6 +425,24 @@
       "title": "오래 기다리는 중",
       "description": "확인 필요에는 리뷰 단계나 To do에 이 일수보다 오래 머문 티켓이 오래된 순으로 표시되며, 기다린 시간과 요약의 마지막 줄이 함께 나옵니다. To do에 있는 Bug 또는 Security 태그 티켓은 이 값과 관계없이 하루 뒤에 표시됩니다.",
       "label": "표시 기준(일)"
+    },
+    "folders": {
+      "title": "폴더",
+      "description": "이 프로젝트의 작업이 담기는 일반 폴더입니다. 이 머신의 파일이며 git은 쓰지 않습니다. 티켓은 작업할 폴더를 지정하고, 에이전트는 get_project에서 이 목록을 읽어 티켓이 지정한 폴더에서 작업하며, 없으면 첫 번째 폴더에서 작업합니다. 소프트웨어 종류의 프로젝트는 대신 저장소를 유지합니다.",
+      "empty": "아직 폴더가 없습니다. 폴더를 추가할 때까지 에이전트는 프로젝트의 관리 작업 폴더에 작업을 둡니다.",
+      "add": "폴더 추가",
+      "name": "이름",
+      "namePlaceholder": "Masters",
+      "path": "절대 경로",
+      "pathPlaceholder": "/home/me/Music/album",
+      "edit": "편집",
+      "editFolder": "{{name}} 편집",
+      "delete": "제거",
+      "deleteFolder": "{{name}} 제거",
+      "deleteTitle": "폴더 {{name}}을(를) 제거할까요?",
+      "deleteDescription": "목록에서 빠집니다. 이 폴더를 지정했던 티켓은 더 이상 지정하지 않습니다. 안의 파일은 그대로 남습니다.",
+      "cancel": "취소",
+      "removed": "제거됨"
     }
   },
   "kinds": {

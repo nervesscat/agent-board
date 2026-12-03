@@ -425,6 +425,24 @@
       "title": "等待过久",
       "description": "待你处理会列出在审核阶段或 To do 中等待超过这些天数的 ticket，最久的在前，并显示等待时长和摘要的最后一行。To do 中带有 Bug 或 Security 标签的 ticket 无论此设置为何，一天后即会列出。",
       "label": "超过几天后列出（天）"
+    },
+    "folders": {
+      "title": "文件夹",
+      "description": "本项目工作所在的普通文件夹：本机上的文件，不使用 git。工单会指明它所工作的文件夹；智能体通过 get_project 读取此列表，在其工单指定的文件夹中工作，没有指定则使用第一个。属于软件类型的项目则改用其代码仓库。",
+      "empty": "还没有文件夹：在您添加之前，智能体把工作放在项目的托管工作文件夹中。",
+      "add": "添加文件夹",
+      "name": "名称",
+      "namePlaceholder": "Masters",
+      "path": "绝对路径",
+      "pathPlaceholder": "/home/me/Music/album",
+      "edit": "编辑",
+      "editFolder": "编辑 {{name}}",
+      "delete": "移除",
+      "deleteFolder": "移除 {{name}}",
+      "deleteTitle": "要移除文件夹 {{name}} 吗？",
+      "deleteDescription": "它将从列表中移除。指定过它的工单不再指定它。其中的文件保持原位。",
+      "cancel": "取消",
+      "removed": "已移除"
     }
   },
   "kinds": {

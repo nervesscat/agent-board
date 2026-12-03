@@ -433,6 +433,24 @@
       "title": "Zu lange wartend",
       "description": "Braucht dich listet ein Ticket, das länger als diese Anzahl Tage in einer Review-Phase oder in To do liegt, das älteste zuerst, mit seiner Wartezeit und der letzten Zeile seiner Zusammenfassung. Ein Ticket mit dem Tag Bug oder Security in To do erscheint nach einem Tag, egal welcher Wert hier steht.",
       "label": "Erscheint nach (Tagen)"
+    },
+    "folders": {
+      "title": "Ordner",
+      "description": "Die einfachen Ordner, in denen die Arbeit dieses Projekts liegt: Dateien auf diesem Rechner, ohne Git. Ein Ticket nennt den Ordner, in dem es arbeitet; Agenten lesen diese Liste über get_project und arbeiten im Ordner ihres Tickets, sonst im ersten. Ein Projekt mit einer Software-Art behält stattdessen seine Repositories.",
+      "empty": "Noch keine Ordner: Agenten legen ihre Arbeit im verwalteten Arbeitsordner des Projekts ab, bis du einen hinzufügst.",
+      "add": "Ordner hinzufügen",
+      "name": "Name",
+      "namePlaceholder": "Masters",
+      "path": "Absoluter Pfad",
+      "pathPlaceholder": "/home/ich/Musik/album",
+      "edit": "Bearbeiten",
+      "editFolder": "{{name}} bearbeiten",
+      "delete": "Entfernen",
+      "deleteFolder": "{{name}} entfernen",
+      "deleteTitle": "Den Ordner {{name}} entfernen?",
+      "deleteDescription": "Er verschwindet aus der Liste. Tickets, die ihn nannten, nennen ihn nicht mehr. Die Dateien darin bleiben, wo sie sind.",
+      "cancel": "Abbrechen",
+      "removed": "Entfernt"
     }
   },
   "kinds": {

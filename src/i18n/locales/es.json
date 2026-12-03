@@ -433,6 +433,24 @@
       "title": "Esperando demasiado",
       "description": "Te necesita lista un ticket que lleva más de estos días en una etapa de revisión o en To do, del más antiguo al más reciente, con cuánto tiempo ha esperado y la última línea de su resumen. Un ticket con la etiqueta Bug o Security en To do aparece tras un día, sea cual sea este valor.",
       "label": "Aparece tras (días)"
+    },
+    "folders": {
+      "title": "Carpetas",
+      "description": "Las carpetas sencillas donde se guarda el trabajo de este proyecto: archivos en esta máquina, sin git. Un ticket indica la carpeta en la que trabaja; los agentes leen esta lista con get_project y trabajan en la carpeta que nombra su ticket, o si no, en la primera. Un proyecto con un tipo de software mantiene sus repositorios en su lugar.",
+      "empty": "Aún no hay carpetas: los agentes guardan su trabajo en la carpeta de trabajo gestionada del proyecto hasta que añadas una.",
+      "add": "Añadir carpeta",
+      "name": "Nombre",
+      "namePlaceholder": "Masters",
+      "path": "Ruta absoluta",
+      "pathPlaceholder": "/home/yo/Música/album",
+      "edit": "Editar",
+      "editFolder": "Editar {{name}}",
+      "delete": "Quitar",
+      "deleteFolder": "Quitar {{name}}",
+      "deleteTitle": "¿Quitar la carpeta {{name}}?",
+      "deleteDescription": "Sale de la lista. Los tickets que la nombraban dejan de nombrarla. Los archivos que contiene se quedan donde están.",
+      "cancel": "Cancelar",
+      "removed": "Quitada"
     }
   },
   "kinds": {

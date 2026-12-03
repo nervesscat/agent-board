@@ -433,6 +433,24 @@
       "title": "En attente depuis trop longtemps",
       "description": "À traiter liste un ticket resté plus longtemps que ce nombre de jours en étape de revue ou dans To do, le plus ancien d'abord, avec son temps d'attente et la dernière ligne de son résumé. Un ticket taggé Bug ou Security dans To do apparaît après un jour, quelle que soit cette valeur.",
       "label": "Affiché après (jours)"
+    },
+    "folders": {
+      "title": "Dossiers",
+      "description": "Les dossiers simples où se trouve le travail de ce projet : des fichiers sur cette machine, sans git. Un ticket désigne le dossier dans lequel il travaille ; les agents lisent cette liste dans get_project et travaillent dans le dossier que nomme leur ticket, sinon dans le premier. Un projet d'un type logiciel garde plutôt ses dépôts.",
+      "empty": "Aucun dossier pour l'instant : les agents rangent leur travail dans le dossier de travail géré du projet tant que vous n'en ajoutez pas.",
+      "add": "Ajouter un dossier",
+      "name": "Nom",
+      "namePlaceholder": "Masters",
+      "path": "Chemin absolu",
+      "pathPlaceholder": "/home/moi/Musique/album",
+      "edit": "Modifier",
+      "editFolder": "Modifier {{name}}",
+      "delete": "Retirer",
+      "deleteFolder": "Retirer {{name}}",
+      "deleteTitle": "Retirer le dossier {{name}} ?",
+      "deleteDescription": "Il quitte la liste. Les tickets qui le nommaient ne le nomment plus. Les fichiers qu'il contient restent à leur place.",
+      "cancel": "Annuler",
+      "removed": "Retiré"
     }
   },
   "kinds": {
