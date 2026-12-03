@@ -187,3 +187,18 @@ describe('the default workflow of a kind, as the text an agent follows (criteria
     expect(KIND_WORKFLOW_PRESETS).toContain('music')
   })
 })
+
+describe('the saved workflow of a kind', () => {
+  it('reads a tweak saved on its kind preset back, as a software preset does', async () => {
+    const pid = await newProject(['music'])
+    const saved = await call('PUT', `/api/projects/${pid}/workflow/music`, {
+      steps: { build: { effort: 'high' } },
+    })
+    expect(saved.status).toBe(200)
+    const music = (overview: any) => overview.presets.find((p: { id: string }) => p.id === 'music')
+    expect(music(saved.body).tweaks).toEqual({ steps: { build: { effort: 'high' } } })
+    const read = await call('GET', `/api/projects/${pid}/workflow`)
+    expect(music(read.body).tweaks).toEqual({ steps: { build: { effort: 'high' } } })
+    expect(music(read.body).tweaked).toBe(true)
+  })
+})

@@ -1887,7 +1887,7 @@ function readSaved(ref: WorkflowRef, saved: unknown): PresetTweak | null {
 export function readProjectTweaks(saved: unknown): ProjectTweaks {
   const out: ProjectTweaks = {}
   if (!isRecord(saved)) return out
-  for (const id of WORKFLOW_PRESETS) {
+  for (const id of [...WORKFLOW_PRESETS, ...KIND_WORKFLOW_PRESETS]) {
     const tweak = readSaved(id, saved[id])
     if (tweak) out[id] = tweak
   }
