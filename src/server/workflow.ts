@@ -480,7 +480,7 @@ export function deleteCustom(projectId: number, id: string, actor: string) {
  * ticket's own project's workflows; anything else is a 400 naming the valid ids.
  */
 export function assertWorkflowId(projectId: number, id: string | null | undefined) {
-  if (id === null || id === undefined || isWorkflowPreset(id)) return
+  if (id === null || id === undefined) return
   const w = projectWorkflow(projectId)
   if (!known(w.valid, id)) throw unknownWorkflow('workflowPreset', w)
 }
