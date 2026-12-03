@@ -639,7 +639,7 @@ describe('a project with no software kind (D5)', () => {
     expect((await tool('get_workflow', { projectId: pid })).error).toBeUndefined()
   })
 
-  it('is not offered get_workflow or workflowPreset on a connection that names it', async () => {
+  it('is offered get_workflow and workflowPreset on a connection that names it, as every kind is', async () => {
     const pid = await newProject(['music'])
     const { handleMcp } = await import('./mcp')
     const res = await handleMcp(
@@ -652,11 +652,11 @@ describe('a project with no software kind (D5)', () => {
     )
     const tools = ((await res.json()) as { result: { tools: { name: string; inputSchema: unknown }[] } })
       .result.tools
-    expect(tools.map((t) => t.name)).not.toContain('get_workflow')
-    expect(JSON.stringify(tools.find((t) => t.name === 'create_ticket')!.inputSchema)).not.toContain(
+    expect(tools.map((t) => t.name)).toContain('get_workflow')
+    expect(JSON.stringify(tools.find((t) => t.name === 'create_ticket')!.inputSchema)).toContain(
       'workflowPreset',
     )
-    expect(JSON.stringify(tools.find((t) => t.name === 'update_ticket')!.inputSchema)).not.toContain(
+    expect(JSON.stringify(tools.find((t) => t.name === 'update_ticket')!.inputSchema)).toContain(
       'workflowPreset',
     )
   })
