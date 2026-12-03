@@ -73,3 +73,38 @@ test('a software project has no folders section', async ({ page, project }) => {
   await expect(page.getByRole('region', { name: 'Default phases' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Folders' })).toHaveCount(0)
 })
+
+test('a long unbroken folder name wraps in its row and does not widen the page at 390 px', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Narrow folders')
+  const name = 'N'.repeat(80)
+  await ok(
+    human.post(`/api/projects/${music.id}/folders`, { data: { name, path: folderOn(testInfo, 'narrow') } }),
+  )
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`/projects/${music.id}/settings`)
+  const row = page.getByRole('region', { name: 'Folders' }).getByRole('listitem', { name })
+  await expect(row).toBeVisible()
+
+  // The page does not scroll sideways, and the name stops before the Edit button.
+  const widths = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    client: document.documentElement.clientWidth,
+  }))
+  expect(widths.scroll).toBeLessThanOrEqual(widths.client)
+  const nameBox = await row.getByText(name, { exact: true }).boundingBox()
+  const editBox = await row.getByRole('button', { name: `Edit ${name}` }).boundingBox()
+  expect(nameBox && editBox && nameBox.x + nameBox.width).toBeLessThanOrEqual(editBox!.x)
+})
+
+test('Add folder opens its form with the name field focused, for the keyboard', async ({ page, human }) => {
+  const music = await createMusicProject(human, 'Keyboard folders')
+  await page.goto(`/projects/${music.id}/settings`)
+  const section = page.getByRole('region', { name: 'Folders' })
+  await section.getByRole('button', { name: 'Add folder' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(section.getByRole('textbox', { name: 'Name' })).toBeFocused()
+})

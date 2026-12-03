@@ -154,7 +154,7 @@ function ProjectFolders({ projectId, folders }: { projectId: string; folders: Fo
           ) : (
             <li key={f.id} className="flex items-start gap-2 text-sm" aria-label={f.name}>
               <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="font-medium">{f.name}</div>
+                <div className="break-words font-medium">{f.name}</div>
                 <div className="truncate font-mono text-xs text-muted-foreground">{f.path}</div>
               </div>
               <Tip content={t('projectSettings.folders.edit')}>
@@ -255,6 +255,7 @@ function FolderForm({
           <Label htmlFor="folder-name">{t('projectSettings.folders.name')}</Label>
           <Input
             id="folder-name"
+            autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t('projectSettings.folders.namePlaceholder')}
