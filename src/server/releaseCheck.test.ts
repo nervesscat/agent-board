@@ -281,6 +281,37 @@ describe('the rhythm', () => {
     expect(check.state()).toMatchObject({ status: 'error', newest: { version: '0.2.10' } })
   })
 
+  it('compares with the version installed now: a rise drops the release it reaches, and the next tick checks', async () => {
+    let installed = '0.2.9'
+    answer = () => new Response(yml('0.3.0'))
+    const check = make({ installed: () => installed })
+    check.start()
+    await vi.advanceTimersByTimeAsync(FIRST_CHECK_MS)
+    expect(check.state()).toMatchObject({
+      installed: '0.2.9',
+      status: 'available',
+      newest: { version: '0.3.0' },
+    })
+    // A rise short of the release found: still offered.
+    installed = '0.2.10'
+    expect(check.state()).toMatchObject({
+      installed: '0.2.10',
+      status: 'available',
+      newest: { version: '0.3.0' },
+    })
+    // The release found is now the one installed: no longer offered, at once.
+    installed = '0.3.0'
+    expect(check.state()).toMatchObject({ installed: '0.3.0', status: 'none', newest: null })
+    // And the next tick asks the feed again, not six hours later.
+    const before = asked.length
+    await vi.advanceTimersByTimeAsync(TICK_MS)
+    expect(asked).toHaveLength(before + 1)
+    expect(check.state()).toMatchObject({ installed: '0.3.0', status: 'none', newest: null })
+    await vi.advanceTimersByTimeAsync(5 * TICK_MS)
+    expect(asked).toHaveLength(before + 1)
+    check.stop()
+  })
+
   it('with the switch off asks nothing for a whole day, and Check now asks nothing either', async () => {
     const check = make({ config: readReleaseCheckConfig({ AGENT_BOARD_UPDATE_CHECK: 'off' }, 'production') })
     check.start()

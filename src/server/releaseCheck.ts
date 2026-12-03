@@ -130,7 +130,11 @@ export interface ReleaseCheckState {
 type Fetch = (url: string, init: { signal: AbortSignal; redirect: 'follow' }) => Promise<Response>
 
 export interface ReleaseCheckOptions {
-  installed?: string
+  /**
+   * The installed version, or how to read it now: a hot reload of a pull that bumped
+   * desktop/app/package.json raises it while the check lives on.
+   */
+  installed?: string | (() => string)
   config: ReleaseCheckConfig
   fetch?: Fetch
   /** The wall clock. */
@@ -164,9 +168,10 @@ export function createReleaseCheck({
   timeoutMs = FEED_TIMEOUT_MS,
   log = console,
 }: ReleaseCheckOptions) {
+  const installedNow = typeof installed === 'function' ? installed : () => installed
   let state: ReleaseCheckState = {
     status: config.on ? 'idle' : 'off',
-    installed,
+    installed: installedNow(),
     newest: null,
     checkedAt: null,
     error: null,
@@ -174,6 +179,8 @@ export function createReleaseCheck({
   let running: Promise<void> | null = null
   /** When the last check that answered ended, by the wall clock. */
   let answeredAt: number | null = null
+  /** The installed version that check compared with: another one since makes the next tick check. */
+  let answeredFor: string | null = null
   /** The failures since then, and when the last one ended. */
   let failures = 0
   let failedAt = 0
@@ -227,14 +234,17 @@ export function createReleaseCheck({
     }
     try {
       const found = await latest()
+      const installed = installedNow()
       const offered = isOffered(found.version, installed)
       log.log(
         `updates: ${found.version} is the newest release${offered ? '' : ' (not offered)'}, ${installed} installed`,
       )
       answeredAt = now()
+      answeredFor = installed
       failures = 0
       state = {
         ...state,
+        installed,
         status: offered ? 'available' : 'none',
         newest: offered ? { ...found, link: releaseLink(found.version) } : null,
         checkedAt: new Date(answeredAt).toISOString(),
@@ -263,7 +273,7 @@ export function createReleaseCheck({
   function due(): boolean {
     const t = now()
     if (failures > 0) return t - failedAt >= retryWait(failures) || t < failedAt
-    if (answeredAt === null) return true
+    if (answeredAt === null || answeredFor !== installedNow()) return true
     // A clock set back is no reason to wait for it to catch up.
     return t - answeredAt >= CHECK_EVERY_MS || t < answeredAt
   }
@@ -292,8 +302,21 @@ export function createReleaseCheck({
     tick = null
   }
 
+  /**
+   * The state against the version installed now: a release found is no longer offered once the board
+   * runs it (or a newer one).
+   */
+  function current(): ReleaseCheckState {
+    const version = installedNow()
+    if (version === state.installed) return state
+    state = { ...state, installed: version }
+    if (state.newest && !isOffered(state.newest.version, version))
+      state = { ...state, newest: null, status: state.status === 'available' ? 'none' : state.status }
+    return state
+  }
+
   return {
-    state: (): ReleaseCheckState => state,
+    state: current,
     on: () => config.on && !desktop,
     check,
     start,

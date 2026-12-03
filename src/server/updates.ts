@@ -4,6 +4,7 @@ import type { CheckoutUpdates, UpdateSettings, UpdatesState } from '#/lib/update
 import { authMode } from './config'
 import { HttpError } from './http'
 import {
+  compareVersions,
   createReleaseCheck,
   INSTALLED_VERSION,
   readReleaseCheckConfig,
@@ -182,17 +183,23 @@ export const insideDesktopApp = (): boolean => kept.desktop !== null
  * The release check of a board outside the app, kept outside the module like the rest (the plugin that
  * starts it, the routes and the alerts each have their own copy of this module). It asks desktopApp()
  * before each fetch, so a board inside the app never fetches, the window before the hello included.
+ *
+ * One per process, never replaced: a hot reload evaluates this module again while the copies from before
+ * it stay alive (the old app's alert evaluator keeps running them), so a check one copy put in place
+ * another could take away. What a reload changes is the installed version (a release pulled onto a
+ * running checkout's board bumps desktop/app/package.json): the check reads it from INSTALLED, which each
+ * evaluation raises to its own version and never lowers, so a copy from before the reload cannot take it
+ * back.
  */
 const CHECK = Symbol.for('agent-board.releaseCheck')
-const keptCheck = globalThis as { [CHECK]?: ReleaseCheck }
+const INSTALLED = Symbol.for('agent-board.installedVersion')
+const keptCheck = globalThis as { [CHECK]?: ReleaseCheck; [INSTALLED]?: string }
+const keptInstalled = keptCheck[INSTALLED]
+if (keptInstalled === undefined || (compareVersions(INSTALLED_VERSION, keptInstalled) ?? 0) > 0)
+  keptCheck[INSTALLED] = INSTALLED_VERSION
 export function releaseCheck(): ReleaseCheck {
-  const kept = keptCheck[CHECK]
-  if (kept && kept.state().installed === INSTALLED_VERSION) return kept
-  // A hot reload brought another desktop/app/package.json (a release pulled onto a running checkout's
-  // board): the kept check still compares with the version before it. A new one, for the version the
-  // board now runs; the plugin, evaluated again by the same reload, starts it.
-  kept?.stop()
-  return (keptCheck[CHECK] = createReleaseCheck({
+  return (keptCheck[CHECK] ??= createReleaseCheck({
+    installed: () => keptCheck[INSTALLED] ?? INSTALLED_VERSION,
     config: readReleaseCheckConfig(process.env, authMode().boardEnv),
     insideDesktop: async () => (await desktopApp()) !== null,
   }))

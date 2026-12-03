@@ -268,11 +268,19 @@ describe('a request still waiting for the hello when the server stops', () => {
 })
 
 describe('the release check across a hot reload', () => {
+  const CHECK = Symbol.for('agent-board.releaseCheck')
+  const INSTALLED = Symbol.for('agent-board.installedVersion')
+  const kept = globalThis as Record<symbol, unknown>
+  /** An evaluation of the module as desktop/app/package.json says `version`, as a hot reload makes one. */
+  async function evaluateAs(version: string) {
+    vi.resetModules()
+    vi.doMock('../../desktop/app/package.json', () => ({ default: { version } }))
+    return import('./updates')
+  }
+
   it('compares with the version a reload brought in, and stops offering the release the board now runs', async () => {
     // `git pull` of a release on a running `pnpm start` board: its hot reload evaluates the server
     // modules again with the new desktop/app/package.json, in the same process as the kept check.
-    const CHECK = Symbol.for('agent-board.releaseCheck')
-    const kept = globalThis as Record<symbol, unknown>
     const feedVersion = '0.3.0'
     const server = http.createServer((req, res) => {
       if (req.url === '/latest-linux.yml')
@@ -284,10 +292,9 @@ describe('the release check across a hot reload', () => {
     process.env.AGENT_BOARD_UPDATE_FEED = `http://127.0.0.1:${(server.address() as { port: number }).port}/`
     delete kept[KEPT]
     delete kept[CHECK]
+    delete kept[INSTALLED]
     try {
-      vi.resetModules()
-      vi.doMock('../../desktop/app/package.json', () => ({ default: { version: '0.2.9' } }))
-      const before = (await import('./updates')).releaseCheck()
+      const before = (await evaluateAs('0.2.9')).releaseCheck()
       await before.check()
       expect(before.state()).toMatchObject({
         installed: '0.2.9',
@@ -295,11 +302,11 @@ describe('the release check across a hot reload', () => {
         newest: { version: '0.3.0' },
       })
 
-      vi.resetModules()
-      vi.doMock('../../desktop/app/package.json', () => ({ default: { version: '0.3.0' } }))
-      const after = (await import('./updates')).releaseCheck()
-      expect(after).not.toBe(before)
-      expect(after.state().installed).toBe('0.3.0')
+      const after = (await evaluateAs('0.3.0')).releaseCheck()
+      // The one check of the process, now comparing with the version the reload brought in: the
+      // release it found is the one installed, no longer offered, before any new check.
+      expect(after).toBe(before)
+      expect(after.state()).toMatchObject({ installed: '0.3.0', status: 'none', newest: null })
       await after.check()
       expect(after.state()).toMatchObject({ installed: '0.3.0', status: 'none', newest: null })
       const { updatesState } = await import('./updates')
@@ -309,10 +316,60 @@ describe('the release check across a hot reload', () => {
       vi.resetModules()
       ;(kept[CHECK] as { stop?: () => void } | undefined)?.stop?.()
       delete kept[CHECK]
+      delete kept[INSTALLED]
       delete kept[KEPT]
       if (feedBefore === undefined) delete process.env.AGENT_BOARD_UPDATE_FEED
       else process.env.AGENT_BOARD_UPDATE_FEED = feedBefore
       await new Promise((resolve) => server.close(resolve))
+    }
+  })
+
+  it('stays started while the copies from before the reload keep calling in', async () => {
+    // The old app's alert evaluator is not stopped by a reload: the copy of before it (0.2.9) keeps
+    // asking for the check after the new copy (0.3.0) has, every minute.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval'] })
+    const feedBefore = process.env.AGENT_BOARD_UPDATE_FEED
+    process.env.AGENT_BOARD_UPDATE_FEED = 'http://feed.test/'
+    const fetched = vi.fn(async () => new Response('version: 0.3.0\n'))
+    vi.stubGlobal('fetch', fetched)
+    delete kept[KEPT]
+    delete kept[CHECK]
+    delete kept[INSTALLED]
+    try {
+      const oldCopy = await evaluateAs('0.2.9')
+      const check = oldCopy.releaseCheck()
+      check.start() // the plugin, as the server starts
+      const newCopy = await evaluateAs('0.3.0')
+      newCopy.releaseCheck().start() // the plugin, evaluated again by the reload
+      expect(vi.getTimerCount()).toBe(1)
+
+      newCopy.releaseCheckOn()
+      oldCopy.releaseCheckOn()
+      // A third evaluation of the old version (another copy of before the reload) cannot lower it.
+      await evaluateAs('0.2.9')
+      expect(oldCopy.releaseCheck()).toBe(check)
+      expect(newCopy.releaseCheck()).toBe(check)
+      expect(check.state().installed).toBe('0.3.0')
+      expect(vi.getTimerCount()).toBe(1)
+
+      // Still started: its first check runs when due, against 0.3.0 (the feed's 0.3.0 is not offered),
+      // and the tick keeps going after it.
+      expect(fetched).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(fetched).toHaveBeenCalledOnce()
+      expect(check.state()).toMatchObject({ installed: '0.3.0', status: 'none', newest: null })
+      expect(vi.getTimerCount()).toBe(1)
+    } finally {
+      vi.doUnmock('../../desktop/app/package.json')
+      vi.resetModules()
+      ;(kept[CHECK] as { stop?: () => void } | undefined)?.stop?.()
+      delete kept[CHECK]
+      delete kept[INSTALLED]
+      delete kept[KEPT]
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+      if (feedBefore === undefined) delete process.env.AGENT_BOARD_UPDATE_FEED
+      else process.env.AGENT_BOARD_UPDATE_FEED = feedBefore
     }
   })
 })
