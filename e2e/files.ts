@@ -3,11 +3,11 @@ import zlib from 'node:zlib'
 import { expect, type Page } from '@playwright/test'
 
 /**
- * A real PNG of one color, `size` pixels square: a browser decodes it, so a thumbnail of it is not
- * broken. `pad` bytes of filler go in a chunk decoders skip, for a file big enough to upload like a
- * screenshot does.
+ * A real PNG of one color, `size` pixels wide and `height` tall (square when no height is given): a
+ * browser decodes it, so a thumbnail of it is not broken. `pad` bytes of filler go in a chunk decoders
+ * skip, for a file big enough to upload like a screenshot does.
  */
-export function png(size = 8, [r, g, b] = [220, 40, 40], pad = 0): Buffer {
+export function png(size = 8, [r, g, b] = [220, 40, 40], pad = 0, height = size): Buffer {
   const chunk = (type: string, data: Buffer) => {
     const length = Buffer.alloc(4)
     length.writeUInt32BE(data.length)
@@ -18,13 +18,13 @@ export function png(size = 8, [r, g, b] = [220, 40, 40], pad = 0): Buffer {
   }
   const header = Buffer.alloc(13)
   header.writeUInt32BE(size, 0)
-  header.writeUInt32BE(size, 4)
+  header.writeUInt32BE(height, 4)
   header.set([8, 2, 0, 0, 0], 8) // 8 bits, RGB
   const row = Buffer.concat([
     Buffer.from([0]),
     Buffer.from(Array.from({ length: size }, () => [r, g, b]).flat()),
   ])
-  const pixels = zlib.deflateSync(Buffer.concat(Array.from({ length: size }, () => row)))
+  const pixels = zlib.deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))
   // A text chunk a decoder reads past: the picture stays the same, the file is as big as asked.
   const filler: Buffer[] = pad
     ? [chunk('tEXt', Buffer.concat([Buffer.from('Comment\0'), Buffer.alloc(pad, 65)]))]
