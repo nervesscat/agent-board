@@ -16,6 +16,7 @@ import { shared } from '#/i18n'
 import { ago } from '#/lib/format'
 import { forgetUpdateMemory, recallUpdateMemory, subscribeUpdateMemory } from '#/lib/updateCard'
 import {
+  type CheckoutUpdates,
   type DesktopUpdates,
   UPDATE_IN_PROGRESS,
   type UpdateSettings,
@@ -39,7 +40,8 @@ export function useUpdates() {
     enabled: me !== undefined && !me.agent,
     refetchInterval: (q) => {
       const s = q.state.data
-      return s?.mode === 'desktop' && UPDATE_IN_PROGRESS.includes(s.status) ? 1000 : IDLE_REFRESH_MS
+      if (s?.mode === 'desktop' && UPDATE_IN_PROGRESS.includes(s.status)) return 1000
+      return s?.mode === 'checkout' && s.status === 'checking' ? 1000 : IDLE_REFRESH_MS
     },
   })
 }
@@ -60,7 +62,10 @@ export function UpdateBadge() {
   )
 }
 
-/** The Updates section of Settings: under the desktop app its updater, from a checkout how to update. */
+/**
+ * The Updates section of Settings: under the desktop app its updater; on any other board what its own
+ * release check found, and how that board is updated.
+ */
 export function Updates() {
   const { t } = useTranslation()
   const { data } = useUpdates()
@@ -70,16 +75,74 @@ export function Updates() {
       <h2 id="updates-title" className="text-sm font-medium">
         {t('updates.title')}
       </h2>
-      {data.mode === 'checkout' ? <CheckoutUpdates /> : <DesktopUpdatesSection state={data} />}
+      {data.mode === 'checkout' ? (
+        <CheckoutUpdatesSection state={data} />
+      ) : (
+        <DesktopUpdatesSection state={data} />
+      )}
     </section>
   )
 }
 
-function CheckoutUpdates() {
+/** A board outside the app: what its release check found, Check now, and how to update it by hand. */
+function CheckoutUpdatesSection({ state }: { state: CheckoutUpdates }) {
+  const { t } = useTranslation()
+  const qc = useQueryClient()
+  const check = useMutation({
+    mutationFn: () => post<UpdatesState>('/api/updates/check'),
+    onSuccess: (s) => qc.setQueryData(['updates'], s),
+    onError: (err) => toast.error(errorMessage(err)),
+  })
+  const off = state.status === 'off'
   return (
-    <p className="text-sm text-muted-foreground">
-      <Trans i18nKey="updates.checkout" components={{ code: <code /> }} />
-    </p>
+    <div className="space-y-3 text-sm">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+        <dt className="text-muted-foreground">{t('updates.installed')}</dt>
+        <dd data-testid="updates-installed">{t('updates.installedValue', { version: state.installed })}</dd>
+        {!off && (
+          <>
+            <dt className="text-muted-foreground">{t('updates.newestRelease')}</dt>
+            <dd data-testid="updates-newest" className="flex flex-wrap items-baseline gap-x-2">
+              <span>{newestText(state)}</span>
+              {state.newest && (
+                <a
+                  href={state.newest.link}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs underline underline-offset-2"
+                >
+                  {t('updates.releasePage')}
+                </a>
+              )}
+            </dd>
+          </>
+        )}
+      </dl>
+      {off ? (
+        <p className="text-muted-foreground">
+          <Trans i18nKey="updates.checkOff" components={{ code: <code /> }} />
+        </p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => check.mutate()}
+            disabled={state.status === 'checking' || check.isPending}
+          >
+            {state.status === 'checking' ? t('updates.checking') : t('updates.checkNow')}
+          </Button>
+        </div>
+      )}
+      {state.error && (
+        <p role="alert" className="text-destructive [overflow-wrap:anywhere]">
+          {state.error}
+        </p>
+      )}
+      <p className="text-muted-foreground">
+        <Trans i18nKey="updates.server" components={{ code: <code /> }} />
+      </p>
+    </div>
   )
 }
 
@@ -194,7 +257,7 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
   )
 }
 
-function newestText(state: DesktopUpdates) {
+function newestText(state: UpdatesState) {
   if (state.newest) return shared.t('updates.installedValue', { version: state.newest.version })
   if (state.status === 'checking') return shared.t('updates.checking')
   if (!state.checkedAt) return shared.t('updates.notChecked')

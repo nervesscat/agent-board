@@ -1,18 +1,34 @@
+import fs from 'node:fs'
+
 import type { Page } from '@playwright/test'
 
-import type { DesktopUpdates, UpdatesState } from '#/lib/updates'
+import type { CheckoutUpdates, DesktopUpdates, UpdatesState } from '#/lib/updates'
 import { expect, ok, test } from './fixtures'
 
-// The Updates section of Settings and the top bar's badge. The e2e board runs from a checkout, so its
-// own answers are a checkout's; the desktop app's are answered to the page by the tests below (its
-// main process holds the updater: desktop/updates.test.mjs).
+// The Updates section of Settings and the top bar's badge. The e2e board runs outside the desktop app, in
+// test mode, where its own release check is off (it would ask GitHub); what that check finds when on,
+// and the desktop app's answers, are answered to the page by the tests below (the check itself:
+// src/server/releaseCheck.test.ts; the app's updater: desktop/updates.test.mjs).
 
-test('a checkout board says how it updates, and the update routes are the human’s alone', async ({
+const installed = (
+  JSON.parse(fs.readFileSync(new URL('../desktop/app/package.json', import.meta.url), 'utf8')) as {
+    version: string
+  }
+).version
+
+test('a board outside the app says its version, that its check is off, and how it updates; the routes are the human’s alone', async ({
   page,
   human,
   agent,
 }) => {
-  expect(await ok<UpdatesState>(human.get('/api/updates'))).toEqual({ mode: 'checkout' })
+  expect(await ok<UpdatesState>(human.get('/api/updates'))).toEqual({
+    mode: 'checkout',
+    installed,
+    status: 'off',
+    newest: null,
+    checkedAt: null,
+    error: null,
+  } satisfies CheckoutUpdates)
   for (const [method, route] of [
     ['get', '/api/updates'],
     ['post', '/api/updates/check'],
@@ -25,14 +41,85 @@ test('a checkout board says how it updates, and the update routes are the human�
   }
   const install = await human.post('/api/updates/install')
   expect(install.status()).toBe(409)
+  const check = await human.post('/api/updates/check')
+  expect(check.status()).toBe(409)
+  expect((await check.json()).error).toMatch(/the release check is off/)
 
   await page.goto('/settings')
   const section = page.locator('section#updates')
   await expect(section.getByRole('heading', { name: 'Updates' })).toBeVisible()
-  await expect(section).toContainText('runs from a checkout, which has no updater')
+  await expect(section.getByTestId('updates-installed')).toHaveText(`CrossBoard ${installed}`)
+  await expect(section).toContainText('This board does not check for new releases')
+  await expect(section.locator('code', { hasText: 'AGENT_BOARD_UPDATE_CHECK=off' })).toBeVisible()
+  await expect(section).toContainText(
+    'does not run inside the desktop app, so it does not install updates itself',
+  )
   await expect(section.locator('code', { hasText: 'git pull' })).toBeVisible()
   await expect(section.locator('code', { hasText: 'pnpm start' })).toBeVisible()
   await expect(section.getByRole('button')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Update available' })).toHaveCount(0)
+})
+
+const server = (over: Partial<CheckoutUpdates> = {}): CheckoutUpdates => ({
+  mode: 'checkout',
+  installed: '0.2.9',
+  status: 'none',
+  newest: null,
+  checkedAt: new Date().toISOString(),
+  error: null,
+  ...over,
+})
+const serverOffer = {
+  version: '0.2.10',
+  date: '2030-06-10T00:00:00.000Z',
+  link: 'https://github.com/nervesscat/agent-board/releases/tag/v0.2.10',
+}
+
+test('a board outside the app with a newer release: the badge, the version, its page and Check now; nothing to install', async ({
+  page,
+}) => {
+  let state = server({ status: 'available', newest: serverOffer })
+  const asked: string[] = []
+  await page.route(/\/api\/updates(\/\w+)?$/, async (route) => {
+    const op = new URL(route.request().url()).pathname.split('/')[3]
+    if (!op) return route.fulfill({ json: state })
+    asked.push(op)
+    if (op !== 'check') return route.fulfill({ status: 500 })
+    state = server({
+      status: 'error',
+      newest: serverOffer,
+      error: 'the release feed answered 503 for latest-linux.yml',
+    })
+    return route.fulfill({ json: state })
+  })
+  await page.goto('/agents')
+  const badge = page.getByRole('link', { name: 'Update available' })
+  await expect(badge).toBeVisible()
+  await badge.click()
+  await expect(page).toHaveURL(/\/settings#updates$/)
+  // The card is the app's (it installs): not here.
+  await expect(page.getByTestId('update-card')).toHaveCount(0)
+  const section = page.locator('section#updates')
+  await expect(section.getByTestId('updates-installed')).toHaveText('CrossBoard 0.2.9')
+  await expect(section.getByTestId('updates-newest')).toContainText('CrossBoard 0.2.10')
+  await expect(section.getByRole('link', { name: 'Release page' })).toHaveAttribute('href', serverOffer.link)
+  await expect(section.locator('code', { hasText: 'pnpm start' })).toBeVisible()
+  await expect(section.getByRole('button', { name: 'Download and install' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Install now' })).toHaveCount(0)
+  await section.getByRole('button', { name: 'Check now' }).click()
+  await expect(section.getByRole('alert')).toHaveText('the release feed answered 503 for latest-linux.yml')
+  // A check that failed keeps the release it found, and the badge.
+  await expect(section.getByTestId('updates-newest')).toContainText('CrossBoard 0.2.10')
+  await expect(badge).toBeVisible()
+  expect(asked).toEqual(['check'])
+})
+
+test('a board outside the app with nothing newer shows no badge', async ({ page }) => {
+  await page.route(/\/api\/updates(\/\w+)?$/, (route) => route.fulfill({ json: server() }))
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  await expect(section.getByTestId('updates-newest')).toHaveText(/^None newer/)
+  await expect(section.getByRole('button', { name: 'Check now' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Update available' })).toHaveCount(0)
 })
 
