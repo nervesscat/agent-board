@@ -85,10 +85,6 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <meta name="theme-color" content={theme.themeColor.light} media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content={theme.themeColor.dark} media="(prefers-color-scheme: dark)" />
         <link rel="stylesheet" href={appCss} />
-        {/* The theme's own stylesheets, after the app's: they restyle it under html[data-theme]. */}
-        {theme.stylesheets.map((href) => (
-          <link key={href} rel="stylesheet" href={href} />
-        ))}
         <HeadContent />
       </head>
       <body className="min-h-dvh bg-background text-foreground antialiased">

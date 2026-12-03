@@ -3,7 +3,8 @@
  * keeps its hue with two thirds of its chroma, capped at 0.115, and the greys take the ink's tint.
  * Made from Tailwind's own palette values. Lightness is kept, but for the steps text is set in: 600 to
  * 800 are a little darker (text on paper) and 300 and 400 a little lighter (text at dusk), so a chip's
- * word keeps AA contrast on its own tint.
+ * word keeps AA contrast on its own tint. Violet 500 is darker too: at dusk it is the ground of a badge
+ * with white text.
  */
 :root[data-theme='zen'] {
   --color-red-50: oklch(0.971 0.009 17);
@@ -143,7 +144,7 @@
   --color-violet-200: oklch(0.894 0.038 293);
   --color-violet-300: oklch(0.846 0.073 294);
   --color-violet-400: oklch(0.737 0.115 294);
-  --color-violet-500: oklch(0.606 0.115 293);
+  --color-violet-500: oklch(0.57 0.115 293);
   --color-violet-600: oklch(0.501 0.115 293);
   --color-violet-700: oklch(0.451 0.115 293);
   --color-violet-800: oklch(0.392 0.115 293);

@@ -1,13 +1,17 @@
 /*
  * Zen: washi sheets on a felt mat, written in sumi ink, with one ground pigment.
  *
- * Everything here is scoped under :root[data-theme='zen'] and is plain CSS, loaded after the app's own
- * stylesheet. It is not in a cascade layer, so it wins over the app's utility classes whatever their
- * order. The fonts are the files in ./fonts (both SIL OFL 1.1, the licence texts are beside them).
+ * Everything here is scoped under :root[data-theme='zen'] and is plain CSS, imported by src/styles.css.
+ * It is not in a cascade layer, so it wins over the app's utility classes, and every selector starts
+ * with the root's attribute, so it wins over the app's own unlayered rules too. Without the attribute
+ * it does nothing. The fonts are the files in ./fonts (both SIL OFL 1.1, the licence texts are beside
+ * them); a browser fetches one only when the theme is on.
  *
  * The primary colour is the reader's: set --theme-primary on the root element to any colour. The theme
  * keeps its hue and pins its lightness and chroma (--zen-pigment below), so text on it stays legible.
  */
+
+@import './pigments.css';
 
 /* Shippori Mincho: titles and headings. */
 @font-face {

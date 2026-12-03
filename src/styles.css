@@ -3,6 +3,8 @@
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/bricolage-grotesque';
+/* Themes: each restyles the app under html[data-theme='<name>'] and is inert without it. */
+@import './themes/zen/zen.css';
 @plugin '@tailwindcss/typography';
 
 @custom-variant dark (&:is(.dark *));
