@@ -396,8 +396,10 @@ function startUpdates({ checkOnly = false } = {}) {
 }
 
 /**
- * The release notification shown last, held until it is clicked or closed (or the next one replaces it):
- * a Notification nothing refers to can be garbage collected, and its click handler with it.
+ * The release notification shown last, held until it is clicked or the next one replaces it: a
+ * Notification nothing refers to can be garbage collected, and its click handler with it. Not released
+ * on 'close': Windows emits it when the toast times out into the Action Center, where it can still be
+ * clicked.
  * @type {Notification | null}
  */
 let updateNote = null
@@ -421,7 +423,6 @@ function notifyUpdate(version) {
     release()
     openUpdate()
   })
-  note.on('close', release)
   updateNote = note
   note.show()
 }
