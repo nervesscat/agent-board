@@ -975,8 +975,8 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
       id: 'music',
       label: 'Music',
       description:
-        'The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off. No intent check.',
-      steps: ['claim', 'brief', 'build', 'gate', 'deliver', 'rounds', 'summary', 'handoff'],
+        'The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off.',
+      steps: ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff'],
     },
     {
       text: {
@@ -991,8 +991,8 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
       id: 'art',
       label: 'Art',
       description:
-        'The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off. No intent check.',
-      steps: ['claim', 'brief', 'build', 'gate', 'deliver', 'rounds', 'summary', 'handoff'],
+        'The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off.',
+      steps: ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff'],
     },
     {
       text: {
@@ -1101,8 +1101,8 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
       id: 'life',
       label: 'Life',
       description:
-        'A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary. No intent check.',
-      steps: ['claim', 'brief', 'build', 'gate', 'deliver', 'rounds', 'summary', 'handoff'],
+        'A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary.',
+      steps: ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff'],
     },
     {
       text: {

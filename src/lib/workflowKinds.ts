@@ -50,23 +50,42 @@ export function offeredPresets(kinds: readonly string[] | null | undefined): Wor
   return out
 }
 
-/** The steps the software Standard preset adds to a non-software principal's default: its git steps, and no spec or review. */
-const SOFTWARE_GIT_STEPS: readonly WorkflowStepId[] = ['preview', 'push', 'pr', 'ci']
+/**
+ * Places `ids` (those `out` lacks) after `anchor`, in their order; before the summary and the hand-off when `anchor`
+ * is not in `out`.
+ */
+function placeAfter(out: WorkflowStepId[], anchor: WorkflowStepId, ids: readonly WorkflowStepId[]) {
+  const fresh = ids.filter((id) => !out.includes(id))
+  if (fresh.length === 0) return
+  const at = out.indexOf(anchor)
+  const trailing = out.findIndex((x) => x === 'summary' || x === 'handoff')
+  const pos = at !== -1 ? at + 1 : trailing === -1 ? out.length : trailing
+  out.splice(pos, 0, ...fresh)
+}
 
 /**
- * Adds to `base` each step of `source` it lacks, when `allowed` names it, after the nearest step before it in `source`
- * that `base` has (or before the summary, when there is none). Steps added after one anchor keep their order.
+ * Adds to a non-software principal's steps what a software secondary brings: the spec step after the brief (or the
+ * claim), the review step after the gate, and the git steps (preview, push, PR, CI) after the rounds, so the changes
+ * the human's rounds ask for ship and get CI. Nothing else of the software preset is added.
  */
-function mergeSteps(
-  base: readonly WorkflowStepId[],
-  source: readonly WorkflowStepId[],
-  allowed: (id: WorkflowStepId) => boolean,
-): WorkflowStepId[] {
+function addSoftwareSteps(base: readonly WorkflowStepId[]): WorkflowStepId[] {
+  const out = [...base]
+  placeAfter(out, out.includes('brief') ? 'brief' : 'claim', ['spec'])
+  placeAfter(out, 'gate', ['review'])
+  placeAfter(out, 'rounds', ['preview', 'push', 'pr', 'ci'])
+  return out
+}
+
+/**
+ * Adds to `base` each step of `source` it lacks, after the nearest step before it in `source` that `base` has (or
+ * before the summary, when there is none). Steps added after one anchor keep their order.
+ */
+function mergeSteps(base: readonly WorkflowStepId[], source: readonly WorkflowStepId[]): WorkflowStepId[] {
   const out = [...base]
   let lastAnchor: string | null = null
   let lastAt = -1
   source.forEach((id, i) => {
-    if (out.includes(id) || !allowed(id)) return
+    if (out.includes(id)) return
     let anchor: WorkflowStepId | null = null
     for (let j = i - 1; j >= 0 && anchor === null; j--) if (out.includes(source[j]!)) anchor = source[j]!
     const key = anchor ?? ''
@@ -87,7 +106,8 @@ function mergeSteps(
 /**
  * The steps a project's default workflow runs (`#/lib/kinds` for the kinds): its principal kind's preset, with each
  * secondary kind's steps it lacks added in KINDS order. A software principal keeps Standard unchanged, and a
- * non-software secondary of it adds nothing. Software as a secondary adds only the git steps (preview, push, PR, CI).
+ * non-software secondary of it adds nothing. Software as a secondary adds its spec, review and git steps (see
+ * `addSoftwareSteps`).
  */
 export function defaultStepsFor(
   kinds: readonly string[] | null | undefined,
@@ -100,8 +120,8 @@ export function defaultStepsFor(
   for (const kind of secondaryKinds(kinds, lead)) {
     out =
       kind === 'software'
-        ? mergeSteps(out, WORKFLOW_PRESET_DEFS.standard.steps, (id) => SOFTWARE_GIT_STEPS.includes(id))
-        : mergeSteps(out, WORKFLOW_PRESET_DEFS[KIND_PRESET[kind]].steps, () => true)
+        ? addSoftwareSteps(out)
+        : mergeSteps(out, WORKFLOW_PRESET_DEFS[KIND_PRESET[kind]].steps)
   }
   return out
 }

@@ -76,11 +76,18 @@ describe('the steps of each non-software preset', () => {
     }
   })
 
-  it('has its intent check only where the kind asks for one', () => {
-    for (const kind of ['music', 'art', 'life'] as const)
-      expect(WORKFLOW_PRESET_DEFS[KIND_PRESET[kind]].steps).not.toContain('intent')
-    for (const kind of ['writing', 'video', 'research', 'lawyer', 'accountant', 'cybersecurity'] as const)
-      expect(WORKFLOW_PRESET_DEFS[KIND_PRESET[kind]].steps).toContain('intent')
+  it('has the intent check after the gate and before the deliver step, in every kind preset', () => {
+    for (const kind of NON_SOFTWARE_KINDS) {
+      const steps = WORKFLOW_PRESET_DEFS[KIND_PRESET[kind]].steps
+      expect(steps, kind).toContain('intent')
+      expect(steps.indexOf('intent'), kind).toBe(steps.indexOf('gate') + 1)
+      expect(steps.indexOf('deliver'), kind).toBe(steps.indexOf('intent') + 1)
+    }
+  })
+
+  it("does not say 'No intent check' in any kind preset description", () => {
+    for (const kind of NON_SOFTWARE_KINDS)
+      expect(WORKFLOW_PRESET_DEFS[KIND_PRESET[kind]].description, kind).not.toContain('No intent check')
   })
 
   it('has only roles the project can have: its maker, the ticket agent and the built-in intent check', () => {
@@ -149,24 +156,36 @@ describe('the default steps of a project with more than one kind', () => {
     for (let i = 0; i < 3; i++) expect(defaultStepsFor(['art', 'music', 'lawyer', 'life'], 'life')).toEqual(a)
   })
 
-  it('adds a software secondary only its git steps, and only to a non-software principal', () => {
+  it('adds a software secondary every step it has that the principal lacks, the git steps after the rounds', () => {
     expect(defaultStepsFor(['music', 'software'], 'music')).toEqual([
       'claim',
       'brief',
+      'spec',
       'build',
       'gate',
+      'review',
+      'intent',
+      'deliver',
+      'rounds',
       'preview',
       'push',
       'pr',
       'ci',
-      'deliver',
-      'rounds',
       'summary',
       'handoff',
     ])
-    expect(
-      defaultStepsFor(['music', 'software'], 'music').filter((s) => s === 'spec' || s === 'review'),
-    ).toEqual([])
+  })
+
+  it('puts the spec after the claim when the principal has no brief, and keeps the rounds before the git steps', () => {
+    const steps = defaultStepsFor(['music', 'software'], 'music')
+    expect(steps.indexOf('spec')).toBe(steps.indexOf('brief') + 1)
+    expect(steps.indexOf('rounds')).toBeLessThan(steps.indexOf('preview'))
+    expect(steps.indexOf('ci')).toBeLessThan(steps.indexOf('summary'))
+    expect(steps.slice(-2)).toEqual(['summary', 'handoff'])
+  })
+
+  it('adds no software step to a principal with software as its only kind', () => {
+    expect(defaultStepsFor(['software'], 'software')).toEqual([...WORKFLOW_PRESET_DEFS.standard.steps])
   })
 
   it('takes a kind the principal names, and a principal that is not one of the kinds gives way', () => {
