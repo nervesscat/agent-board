@@ -92,10 +92,16 @@ describe('a project with kinds other than software', () => {
 
   it('refuses a ticket workflow preset the project does not offer, naming the offered ids', async () => {
     const pid = await newProject(['music'])
-    const made = await call('POST', `/api/projects/${pid}/tickets`, { title: 'a', workflowPreset: 'thorough' })
+    const made = await call('POST', `/api/projects/${pid}/tickets`, {
+      title: 'a',
+      workflowPreset: 'thorough',
+    })
     expect(made.status).toBe(400)
     expect(made.body.error).toContain('workflowPreset: one of music')
-    const offered = await call('POST', `/api/projects/${pid}/tickets`, { title: 'b', workflowPreset: 'music' })
+    const offered = await call('POST', `/api/projects/${pid}/tickets`, {
+      title: 'b',
+      workflowPreset: 'music',
+    })
     expect(offered.status).toBe(201)
     const patch = await call('PATCH', `/api/tickets/${offered.body.id}`, { workflowPreset: 'thorough' })
     expect(patch.status).toBe(400)
