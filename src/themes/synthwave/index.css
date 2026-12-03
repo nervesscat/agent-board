@@ -1,0 +1,3 @@
+/* The Synthwave theme: its typefaces, then its tokens and skin. Applies under [data-theme='synthwave'] on <html>. */
+@import './fonts.css';
+@import './theme.css';

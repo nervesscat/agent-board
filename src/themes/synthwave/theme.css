@@ -1,0 +1,584 @@
+/*
+ * Synthwave: a night drive toward a sunset. One horizon (a perspective floor and a setting sun) sits
+ * fixed and low behind the page; in front of it the panels are quiet, with lit edges. Glow is rationed
+ * to focus, the primary action, overlays and the wordmark.
+ *
+ * Everything here is scoped under [data-theme='synthwave'] on <html>. `.dark` on the same element picks
+ * the mode, as everywhere else: without it "dusk" (a pink and teal sunset), with it "night" (violet,
+ * magenta and cyan).
+ *
+ * The primary colour: set `--user-primary` on <html> to any CSS colour. The theme keeps its hue and
+ * chroma and sets the lightness itself for each mode, so text on it stays readable whatever is picked.
+ * Focus and success keep the counter colour (teal at dusk, cyan at night) whatever the primary is.
+ *
+ * These rules are not in a cascade layer, so they win over the utility classes on the elements. That is
+ * what lets a skin restyle them, and why selectors here stay narrow.
+ */
+
+@property --sw-focus-glow {
+  syntax: '*';
+  inherits: false;
+}
+/* How far below its place the sun still is while the page opens (Motion, below). */
+@property --sw-sunrise {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+/* How far a tick's pulse has travelled: 0 unticked, 1 ticked (Motion, below). */
+@property --sw-pulse {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+/* ---------------------------------------------------------------- Tokens: dusk (light) */
+
+:root[data-theme='synthwave'] {
+  --sw-seed: var(--user-primary, oklch(0.62 0.25 345));
+  /* For a browser without relative colours: the default seed at the theme's lightness. */
+  --sw-neon: oklch(0.47 0.22 345);
+  --sw-counter: oklch(0.47 0.095 205);
+
+  --sw-font-text:
+    'Overpass Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari',
+    'Nirmala UI', 'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans CJK SC',
+    'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --sw-font-display: 'Michroma', var(--sw-font-text);
+
+  --sw-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sw-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* The horizon. */
+  --sw-horizon: clamp(7rem, 22vh, 15rem);
+  --sw-vanish: 68%;
+  --sw-sun: clamp(5rem, 11vw, 9.5rem);
+  --sw-sky-low: oklch(0.935 0.06 50);
+  --sw-ground: oklch(0.945 0.03 330);
+  --sw-haze: oklch(0.93 0.08 60 / 55%);
+  --sw-horizon-line: color-mix(in oklch, var(--sw-neon) 35%, transparent);
+  --sw-grid: color-mix(in oklch, var(--sw-neon) 17%, transparent);
+  --sw-sun-image: url('./sun-dusk.svg');
+
+  /* Edges and depth. */
+  --sw-edge-lit: oklch(1 0 0 / 80%);
+  --sw-panel-shadow: 0 1px 2px oklch(0.4 0.1 320 / 8%), 0 10px 24px -16px oklch(0.45 0.16 340 / 30%);
+  --sw-rim: color-mix(in oklch, var(--sw-neon) 35%, var(--border));
+  --sw-overlay-shadow: 0 2px 6px oklch(0.4 0.1 320 / 10%), 0 28px 56px -24px oklch(0.4 0.16 335 / 45%);
+  --sw-overlay-strike:
+    0 0 0 1px var(--sw-neon), 0 0 32px -6px color-mix(in oklch, var(--sw-neon) 55%, transparent);
+  --sw-scrim: oklch(0.32 0.08 305 / 20%);
+  --sw-action-glow: 0 6px 14px -8px color-mix(in oklch, var(--sw-neon) 80%, transparent);
+  --sw-action-glow-hover: 0 8px 18px -8px var(--sw-neon);
+  --sw-focus-halo: 0 0 0 5px color-mix(in oklch, var(--sw-counter) 20%, transparent);
+  --sw-well: oklch(0.3 0.08 305);
+  --sw-well-text: oklch(0.94 0.03 330);
+
+  --background: oklch(0.955 0.028 345);
+  --foreground: oklch(0.27 0.08 305);
+  --card: oklch(0.988 0.01 345);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.992 0.008 345);
+  --popover-foreground: var(--foreground);
+  --primary: var(--sw-neon);
+  --primary-foreground: oklch(0.99 0.01 345);
+  --secondary: oklch(0.925 0.04 335);
+  --secondary-foreground: oklch(0.3 0.09 305);
+  --muted: oklch(0.925 0.04 335);
+  --muted-foreground: oklch(0.45 0.07 305);
+  --accent: oklch(0.91 0.05 335);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.49 0.2 28);
+  --border: oklch(0.85 0.055 335);
+  --input: oklch(0.6 0.1 320);
+  --ring: var(--sw-counter);
+  --chart-1: var(--sw-neon);
+  --chart-2: var(--sw-counter);
+  --chart-3: oklch(0.62 0.16 55);
+  --chart-4: oklch(0.5 0.18 295);
+  --chart-5: oklch(0.6 0.13 150);
+  --radius: 0.25rem;
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --brand: var(--sw-neon);
+  --revealed: color-mix(in oklch, var(--sw-counter) 22%, transparent);
+  --scrollbar-thumb: color-mix(in oklch, var(--sw-neon) 40%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--sw-neon) 80%, transparent);
+
+  /* The app's own status colours (tags, stages, states) are written for white paper. On this pink one
+     their text shade is taken a step darker, so each keeps its contrast on its own tint. */
+  --color-red-700: oklch(0.455 0.2 27.5);
+  --color-orange-700: oklch(0.49 0.18 38.4);
+  --color-amber-700: oklch(0.49 0.15 49);
+  --color-yellow-700: oklch(0.49 0.125 66.4);
+  --color-lime-700: oklch(0.47 0.145 131.6);
+  --color-green-700: oklch(0.47 0.145 150);
+  --color-emerald-700: oklch(0.455 0.11 165.6);
+  --color-teal-700: oklch(0.46 0.09 186.4);
+  --color-cyan-700: oklch(0.465 0.1 223);
+  --color-sky-700: oklch(0.45 0.125 242.7);
+  --color-blue-700: oklch(0.44 0.225 264.4);
+  --color-indigo-700: oklch(0.42 0.225 277);
+  --color-violet-700: oklch(0.445 0.25 292.6);
+  --color-purple-700: oklch(0.45 0.245 302);
+  --color-fuchsia-700: oklch(0.465 0.235 324);
+  --color-pink-700: oklch(0.47 0.21 4);
+  --color-rose-700: oklch(0.46 0.21 17);
+}
+
+/* ---------------------------------------------------------------- Tokens: night (dark) */
+
+:root[data-theme='synthwave'].dark {
+  --sw-neon: oklch(0.72 0.25 345);
+  --sw-counter: oklch(0.82 0.13 200);
+
+  --sw-sky-low: oklch(0.23 0.1 325);
+  --sw-ground: oklch(0.14 0.045 292);
+  --sw-haze: oklch(0.38 0.18 350 / 34%);
+  --sw-horizon-line: color-mix(in oklch, var(--sw-neon) 55%, transparent);
+  --sw-grid: color-mix(in oklch, var(--sw-neon) 20%, transparent);
+  --sw-sun-image: url('./sun-night.svg');
+
+  --sw-edge-lit: oklch(1 0 0 / 7%);
+  --sw-panel-shadow: 0 0 #0000;
+  --sw-rim: color-mix(in oklch, var(--sw-neon) 55%, var(--border));
+  --sw-overlay-shadow:
+    0 0 30px -10px color-mix(in oklch, var(--sw-neon) 60%, transparent),
+    0 28px 64px -24px oklch(0.05 0.04 292 / 85%);
+  --sw-overlay-strike: 0 0 0 1px var(--sw-neon), 0 0 46px -4px var(--sw-neon);
+  --sw-scrim: oklch(0.1 0.05 292 / 62%);
+  --sw-action-glow: 0 0 16px -3px color-mix(in oklch, var(--sw-neon) 75%, transparent);
+  --sw-action-glow-hover: 0 0 22px -2px var(--sw-neon);
+  --sw-focus-halo: 0 0 14px 1px color-mix(in oklch, var(--sw-counter) 60%, transparent);
+  --sw-well: oklch(0.13 0.04 292);
+  --sw-well-text: oklch(0.9 0.04 300);
+
+  --background: oklch(0.165 0.045 292);
+  --foreground: oklch(0.95 0.02 300);
+  --card: oklch(0.21 0.055 292);
+  --popover: oklch(0.235 0.062 292);
+  --primary-foreground: oklch(0.16 0.05 300);
+  --secondary: oklch(0.275 0.065 292);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.275 0.065 292);
+  --muted-foreground: oklch(0.76 0.05 295);
+  --accent: oklch(0.3 0.08 298);
+  --destructive: oklch(0.73 0.19 30);
+  --border: oklch(0.36 0.085 298);
+  --input: oklch(0.52 0.1 298);
+  --chart-3: oklch(0.86 0.15 90);
+  --chart-4: oklch(0.7 0.17 295);
+  --chart-5: oklch(0.78 0.16 55);
+  --brand: var(--sw-counter);
+
+  /* The one solid violet chip the app draws white text on: a shade darker, for that text's contrast. */
+  --color-violet-500: oklch(0.575 0.245 292.7);
+}
+
+/* The chosen primary, at the theme's lightness: its hue and chroma, capped so it stays a displayable colour. */
+@supports (color: oklch(from red l c h)) {
+  :root[data-theme='synthwave'] {
+    --sw-neon: oklch(from var(--sw-seed) 0.47 min(c, 0.24) h);
+  }
+  :root[data-theme='synthwave'].dark {
+    --sw-neon: oklch(from var(--sw-seed) 0.72 min(c, 0.25) h);
+  }
+}
+
+/* ---------------------------------------------------------------- Type */
+
+html[data-theme='synthwave'] {
+  font-family: var(--sw-font-text);
+}
+/* The same Han character differs by language: the language's own fonts right after the theme's. */
+html[data-theme='synthwave']:lang(zh) {
+  font-family:
+    'Overpass Variable', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif,
+    system-ui, sans-serif;
+}
+html[data-theme='synthwave']:lang(ja) {
+  font-family:
+    'Overpass Variable', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP',
+    ui-sans-serif, system-ui, sans-serif;
+}
+html[data-theme='synthwave']:lang(ko) {
+  font-family:
+    'Overpass Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR',
+    ui-sans-serif, system-ui, sans-serif;
+}
+[data-theme='synthwave'] .font-sans {
+  font-family: var(--sw-font-text);
+}
+
+/* The display face: short structural text only (page and section titles, dialog titles, the wordmark).
+   It has one weight, so nothing is emboldened by the browser, and it is wide, so no negative tracking. */
+[data-theme='synthwave'] :where(h1, h2, .font-brand),
+[data-theme='synthwave']
+  :where(
+    [data-slot='dialog-title'],
+    [data-slot='alert-dialog-title'],
+    [data-slot='card-title'],
+    [data-slot='popover-title']
+  ) {
+  font-family: var(--sw-font-display);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.01em;
+}
+
+/* The app's small capital labels (a column's name, a group's heading) are set in the display face in
+   sentence case instead: the lettering of a dashboard, and no capitals to shout. */
+[data-theme='synthwave'] .uppercase.tracking-wide {
+  font-family: var(--sw-font-display);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+/* The wordmark: chrome at night (sky above, a dark band at the horizon, the sunset below), the sunset
+   alone at dusk. Smaller than the default face, to take the same room in the top bar. */
+[data-theme='synthwave'] .font-brand {
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  background-image: linear-gradient(
+    to bottom,
+    oklch(0.45 0.2 300) 20%,
+    var(--sw-neon) 58%,
+    oklch(0.6 0.17 45) 95%
+  );
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+[data-theme='synthwave'].dark .font-brand {
+  background-image: linear-gradient(
+    to bottom,
+    oklch(0.97 0.03 220) 22%,
+    oklch(0.8 0.11 215) 47%,
+    oklch(0.42 0.16 300) 53%,
+    var(--sw-neon) 66%,
+    oklch(0.88 0.13 80) 96%
+  );
+  filter: drop-shadow(0 0 6px color-mix(in oklch, var(--sw-neon) 55%, transparent));
+}
+
+/* ---------------------------------------------------------------- The horizon */
+
+/* Two fixed layers between the page's background colour and its content. <body> keeps that colour (a
+   phone paints its status bar and overscroll areas from it) and becomes the layers' stacking context. */
+[data-theme='synthwave'] body {
+  isolation: isolate;
+}
+[data-theme='synthwave'] body::before,
+[data-theme='synthwave'] body::after {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+}
+/* The horizon line, the ground, the sun, the haze around it and the sky (the last listed is the
+   furthest back). The top of the sky is the page's own background colour, so the top bar and anything
+   stuck under it sit flush with it; the colour only turns toward the horizon. The sun (sun-dusk.svg,
+   sun-night.svg) is the half disc above the horizon, cut by bands that widen toward it; its colours stay
+   close to the sky's lightness (a pale disc at dusk, an ember at night), so text that scrolls over it
+   keeps its contrast. Its image is centred in a box twice as wide as the way to the vanishing point,
+   which puts the disc on that point. */
+[data-theme='synthwave'] body::before {
+  inset: 0;
+  background:
+    linear-gradient(
+      to top,
+      transparent calc(var(--sw-horizon) - 1px),
+      var(--sw-horizon-line) calc(var(--sw-horizon) - 1px),
+      var(--sw-horizon-line) var(--sw-horizon),
+      transparent var(--sw-horizon)
+    ),
+    linear-gradient(to top, var(--sw-ground) var(--sw-horizon), transparent var(--sw-horizon)),
+    var(--sw-sun-image) 0 calc(100% - var(--sw-horizon) + var(--sw-sunrise)) / calc(var(--sw-vanish) * 2)
+      var(--sw-sun) no-repeat,
+    radial-gradient(
+      ellipse 55vw 30vh at var(--sw-vanish) calc(100% - var(--sw-horizon)),
+      var(--sw-haze),
+      transparent 70%
+    ),
+    linear-gradient(to bottom, var(--background) 30%, var(--sw-sky-low) calc(100% - var(--sw-horizon)));
+}
+/* The floor: the grid's lines (horizon-grid.svg, used as a mask so they take the theme's colour),
+   fading out toward the horizon. Its vanishing point is at 68 % of the width, where the sun sits. */
+[data-theme='synthwave'] body::after {
+  inset: auto 0 0;
+  height: var(--sw-horizon);
+  background: linear-gradient(to bottom, transparent 4%, var(--sw-grid) 90%);
+  mask: url('./horizon-grid.svg') center / 100% 100% no-repeat;
+}
+
+/* ---------------------------------------------------------------- Surfaces and edges */
+
+/* The top bar: where the two colours meet, on one line. */
+[data-theme='synthwave'] header.sticky {
+  border-image: linear-gradient(to right, var(--sw-neon), var(--sw-counter)) 1;
+}
+
+/* Panels: an edge in the border colour, light caught on the top edge, never a glow at rest. */
+[data-theme='synthwave'] :where([data-slot='card']) {
+  --tw-ring-color: var(--border);
+  --tw-inset-shadow: inset 0 1px 0 var(--sw-edge-lit);
+  --tw-shadow: var(--sw-panel-shadow);
+}
+
+/* A ticket on the board: its edge lights up under the pointer, and nothing moves. */
+[data-theme='synthwave'] a.bg-card.border:hover {
+  border-color: color-mix(in oklch, var(--sw-counter) 75%, var(--border));
+}
+/* Where you are, in the project's menu: a lit edge on the leading side. */
+[data-theme='synthwave'] a.active.px-2[class~='[&.active]:bg-muted'] {
+  box-shadow: inset 2px 0 0 var(--sw-neon);
+}
+
+/* Overlays: the rim is lit in the primary, over a deep shadow. */
+[data-theme='synthwave']
+  :where(
+    [data-slot='dialog-content'],
+    [data-slot='alert-dialog-content'],
+    [data-slot='popover-content'],
+    [data-slot='select-content'],
+    [data-slot='combobox-content']
+  ) {
+  --tw-ring-color: var(--sw-rim);
+  --tw-shadow: var(--sw-overlay-shadow);
+}
+[data-theme='synthwave'] :where([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
+  background-color: var(--sw-scrim);
+}
+/* Tips: a small lit panel instead of an inverted block. */
+[data-theme='synthwave'] :where([data-slot='tooltip-content']) {
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow:
+    0 0 0 1px var(--sw-rim),
+    0 8px 20px -10px oklch(0.1 0.05 292 / 60%);
+}
+[data-theme='synthwave'] :where([data-slot='tooltip-content']) > :where(svg, [class*='rotate-45']) {
+  background-color: var(--popover);
+  fill: var(--popover);
+}
+[data-theme='synthwave'] .cn-toast[data-sonner-toast] {
+  box-shadow:
+    0 0 0 1px var(--sw-rim),
+    var(--sw-overlay-shadow);
+}
+
+/* ---------------------------------------------------------------- Controls */
+
+/* The primary action is the one control that glows at rest. */
+[data-theme='synthwave'] :where(button, a, [role='button']).bg-primary {
+  box-shadow: var(--tw-ring-shadow, 0 0 #0000), var(--sw-focus-glow, 0 0 #0000), var(--sw-action-glow);
+}
+[data-theme='synthwave'] :where(button, a, [role='button']).bg-primary:hover:not(:disabled) {
+  background-color: color-mix(in oklch, var(--primary) 88%, white);
+  box-shadow: var(--tw-ring-shadow, 0 0 #0000), var(--sw-focus-glow, 0 0 #0000), var(--sw-action-glow-hover);
+}
+
+/* The tabs that are not picked: the muted ink, which keeps its contrast on the strip (a see-through
+   foreground does not on these surfaces). */
+[data-theme='synthwave'] :where([role='tab'])[aria-selected='false'] {
+  color: var(--muted-foreground);
+}
+[data-theme='synthwave'] :where([role='tab'])[aria-selected='false']:hover {
+  color: var(--foreground);
+}
+
+/* Markdown: the theme's ink, links in the primary, code in a well. */
+[data-theme='synthwave'] .prose {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-lead: var(--muted-foreground);
+  --tw-prose-links: var(--primary);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-bullets: color-mix(in oklch, var(--sw-neon) 70%, var(--muted-foreground));
+  --tw-prose-hr: var(--border);
+  --tw-prose-quotes: var(--foreground);
+  --tw-prose-quote-borders: var(--sw-counter);
+  --tw-prose-captions: var(--muted-foreground);
+  --tw-prose-kbd: var(--foreground);
+  --tw-prose-code: var(--foreground);
+  --tw-prose-pre-code: var(--sw-well-text);
+  --tw-prose-pre-bg: var(--sw-well);
+  --tw-prose-th-borders: var(--border);
+  --tw-prose-td-borders: var(--border);
+}
+
+/* ---------------------------------------------------------------- Focus, selection */
+
+/* One ring everywhere: a solid line in the counter colour, set off from the element, with a halo
+   (a glow at night). Elements focused only by script (tabindex -1) and the text editor's own surface
+   keep what the app gives them. */
+[data-theme='synthwave'] :focus-visible:not([tabindex='-1'], [contenteditable='true']) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  --tw-ring-color: transparent;
+  --sw-focus-glow: var(--sw-focus-halo);
+}
+[data-theme='synthwave']
+  :where(a, button, input, textarea, select, summary, [role], [tabindex]):focus-visible:not(
+    [tabindex='-1'],
+    [contenteditable='true']
+  ) {
+  box-shadow:
+    var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000),
+    var(--sw-focus-glow);
+}
+/* A row of a menu or a list is marked on its leading edge instead (with the app's own highlight behind
+   it): a ring around a full-width row is clipped by the list on both sides. */
+[data-theme='synthwave']
+  :where(
+    [role='option'],
+    [role='menuitem'],
+    [role='menuitemcheckbox'],
+    [role='menuitemradio']
+  ):focus-visible {
+  outline: none;
+  box-shadow: inset 3px 0 0 var(--ring);
+}
+[data-theme='synthwave'] ::selection {
+  background-color: color-mix(in oklch, var(--sw-neon) 35%, transparent);
+}
+
+/* ---------------------------------------------------------------- Motion */
+
+@keyframes sw-sunrise {
+  from {
+    --sw-sunrise: 1.25rem;
+  }
+}
+@keyframes sw-power-on {
+  from {
+    opacity: 0;
+  }
+}
+/* A tube striking: the rim flares once, then settles to its own light. */
+@keyframes sw-strike {
+  35% {
+    box-shadow: var(--sw-overlay-strike);
+  }
+}
+@keyframes sw-success {
+  0% {
+    box-shadow:
+      0 0 0 1px var(--sw-counter),
+      0 0 0 0 color-mix(in oklch, var(--sw-counter) 60%, transparent);
+  }
+  100% {
+    box-shadow:
+      0 0 0 1px var(--sw-rim),
+      0 0 0 14px transparent;
+  }
+}
+/* What is working right now breathes light instead of blinking. */
+@keyframes sw-live {
+  50% {
+    opacity: 0.75;
+    filter: drop-shadow(0 0 5px currentColor);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Once, as the page opens: the sun comes up the last of its way and the floor's lines come on.
+     Nothing behind the page moves after that. */
+  [data-theme='synthwave'] body::before {
+    animation: sw-sunrise 900ms var(--sw-ease) backwards;
+  }
+  [data-theme='synthwave'] body::after {
+    animation: sw-power-on 700ms var(--sw-ease) backwards;
+  }
+
+  [data-theme='synthwave'] :where(button, a, [role='button'], input, textarea, [data-slot='select-trigger']) {
+    transition-duration: 120ms;
+    transition-timing-function: var(--sw-ease);
+  }
+
+  /* Overlays: in with a short fade and a slight growth while the rim strikes, out quicker. */
+  [data-theme='synthwave']
+    :where([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-open] {
+    --tw-enter-scale: 0.97;
+    animation:
+      enter 180ms var(--sw-ease),
+      sw-strike 480ms ease-out;
+  }
+  [data-theme='synthwave']
+    :where(
+      [data-slot='popover-content'],
+      [data-slot='select-content'],
+      [data-slot='combobox-content']
+    )[data-open] {
+    animation-duration: 180ms;
+    animation-timing-function: var(--sw-ease);
+  }
+  [data-theme='synthwave']
+    :where(
+      [data-slot='dialog-content'],
+      [data-slot='alert-dialog-content'],
+      [data-slot='popover-content'],
+      [data-slot='select-content'],
+      [data-slot='combobox-content']
+    )[data-closed] {
+    animation-duration: 120ms;
+    animation-timing-function: var(--sw-ease-exit);
+  }
+
+  /* Ticking a box sends one ring of light outward. A transition, so it runs when the box is ticked and
+     never for boxes that were already ticked when the page drew them. */
+  [data-theme='synthwave'] :where([data-slot='checkbox']) {
+    position: relative;
+  }
+  [data-theme='synthwave'] :where([data-slot='checkbox'])::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: 0 0 0 calc(var(--sw-pulse) * 9px)
+      color-mix(in oklch, var(--sw-counter) calc(var(--sw-pulse) * (1 - var(--sw-pulse)) * 320%), transparent);
+  }
+  [data-theme='synthwave'] :where([data-slot='checkbox'])[data-checked]::before {
+    --sw-pulse: 1;
+    transition: --sw-pulse 600ms ease-out;
+  }
+
+  /* A success toast arrives with the same pulse. */
+  [data-theme='synthwave'] .cn-toast[data-sonner-toast][data-type='success'] {
+    animation: sw-success 700ms ease-out;
+  }
+
+  [data-theme='synthwave'] .motion-safe\:animate-pulse:where(svg) {
+    animation: sw-live 2.4s ease-in-out infinite;
+  }
+}
+
+/* Without motion: no load sequence, no strike, no pulse; overlays and states change at once. */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='synthwave']
+    :where(
+      [data-slot='dialog-content'],
+      [data-slot='alert-dialog-content'],
+      [data-slot='dialog-overlay'],
+      [data-slot='alert-dialog-overlay'],
+      [data-slot='popover-content'],
+      [data-slot='select-content'],
+      [data-slot='combobox-content'],
+      [data-slot='tooltip-content']
+    ) {
+    animation: none;
+  }
+  [data-theme='synthwave'] :where(button, a, [role='button'], input, textarea, [data-slot]) {
+    transition: none;
+  }
+}
