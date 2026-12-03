@@ -1,16 +1,18 @@
 import { randomUUID } from 'node:crypto'
 
-import type { UpdateSettings, UpdatesState } from '#/lib/updates'
+import type { CheckoutUpdates, UpdateSettings, UpdatesState } from '#/lib/updates'
+import { authMode } from './config'
 import { HttpError } from './http'
+import { createReleaseCheck, readReleaseCheckConfig, type ReleaseCheck } from './releaseCheck'
 
 /**
  * The desktop app's updates, for the update routes (api.ts). Under the app, the server is its child with
  * an IPC channel (desktop/app/main.mjs), and the app's main process holds the updater: these ask it over
  * that channel and pass its answer on. It says hello once the board answers, so a request can come
  * before it (the page polls through a restart of the server): one that does waits for the hello, up to
- * HELLO_WAIT_MS. With no channel at all (a board run from a checkout: pnpm start, pnpm dev, a preview),
- * or no hello by then, the board is a checkout's, which updates with `git pull` and `pnpm start`, and
- * has nothing to check or install.
+ * HELLO_WAIT_MS. With no channel at all (a board run from a checkout: pnpm start, pnpm dev, a preview; a
+ * board on a server), or no hello by then, the board is not the app's: it has nothing to install, and
+ * its own release check (releaseCheck.ts) says whether a newer release is out.
  *
  * The channel carries nothing but the board's own requests, and no address or secret is put in the
  * server's environment, which the runs and previews it starts inherit.
@@ -171,25 +173,56 @@ async function desktopApp(): Promise<DesktopChannel | null> {
 /** Whether the desktop app has said hello: this board runs inside it. False for a checkout's board. */
 export const insideDesktopApp = (): boolean => kept.desktop !== null
 
-const CHECKOUT: UpdatesState = { mode: 'checkout' }
+/**
+ * The release check of a board outside the app, kept outside the module like the rest (the plugin that
+ * starts it, the routes and the alerts each have their own copy of this module). It asks desktopApp()
+ * before each fetch, so a board inside the app never fetches, the window before the hello included.
+ */
+const CHECK = Symbol.for('agent-board.releaseCheck')
+const keptCheck = globalThis as { [CHECK]?: ReleaseCheck }
+export function releaseCheck(): ReleaseCheck {
+  return (keptCheck[CHECK] ??= createReleaseCheck({
+    config: readReleaseCheckConfig(process.env, authMode().boardEnv),
+    insideDesktop: async () => (await desktopApp()) !== null,
+  }))
+}
 
-/** The checkout's answer to a check, an install or a change of the update settings. */
+/** Whether this board checks the releases itself: outside the app, with the check on. */
+export const releaseCheckOn = (): boolean => !insideDesktopApp() && releaseCheck().on()
+
+function checkoutState(): CheckoutUpdates {
+  const { status, installed, newest, checkedAt, error } = releaseCheck().state()
+  return { mode: 'checkout', installed, status, newest, checkedAt, error }
+}
+
+/** A board outside the app's answer to an install or a change of the update settings. */
 function noUpdater(): never {
   throw new HttpError(
     409,
-    'this board runs from a checkout, which has no updater: git pull on main there, then pnpm start',
+    'this board does not run inside the desktop app, so it has no updater: update its checkout (git pull on main, then pnpm start) or its server by hand',
   )
 }
 
 export async function updatesState(): Promise<UpdatesState> {
   const app = await desktopApp()
-  return app ? ask(app, 'state') : CHECKOUT
+  return app ? ask(app, 'state') : checkoutState()
 }
 
-/** Starts a check; the state as it is then (checking). */
+/**
+ * Starts a check; the state as it is then (checking). Outside the app, the board's own release check,
+ * unless it is off.
+ */
 export async function checkForUpdates(): Promise<UpdatesState> {
   const app = await desktopApp()
-  return app ? ask(app, 'check') : noUpdater()
+  if (app) return ask(app, 'check')
+  const check = releaseCheck()
+  if (!check.on())
+    throw new HttpError(
+      409,
+      'the release check is off on this board (AGENT_BOARD_UPDATE_CHECK=off, or a test or development board without AGENT_BOARD_UPDATE_FEED)',
+    )
+  void check.check()
+  return checkoutState()
 }
 
 /** Starts the download and install of the offered update; the state as it is then (downloading). */

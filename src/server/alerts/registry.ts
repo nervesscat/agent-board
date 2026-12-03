@@ -88,7 +88,11 @@ export interface AlertType {
   scope: 'project' | 'board'
   /** Whether this board can ever raise it (a remote-only alert says no on a local board); default yes. */
   applies?: () => boolean
-  /** The alerts that hold right now. A check that throws or takes over 10 s leaves its alerts as they are. */
+  /**
+   * The alerts that hold right now. A check that throws or takes over 10 s leaves its alerts as they are;
+   * one that cannot tell yet (what it reads has not answered since a restart) throws `StateUnknown`,
+   * which leaves them as they are without counting as a failure.
+   */
   check: (ctx: AlertContext) => AlertCandidate[] | Promise<AlertCandidate[]>
   /** Handlers of the buttons of kind `action`, by button id. */
   actions?: Record<
@@ -105,6 +109,17 @@ export interface AlertType {
 
 export { HOUR_MS }
 export const DEFAULT_SNOOZE_OPTIONS = [HOUR_MS, DAY_MS, 7 * DAY_MS]
+
+/**
+ * Thrown by a check that cannot tell yet whether its alerts hold: its rows stay as they are (not
+ * resolved, nothing new), and nothing is logged. Told apart by its flag, not by its class: the routes
+ * and the background run are bundled apart, each with its own copy of this module.
+ */
+export class StateUnknown extends Error {
+  readonly stateUnknown = true
+}
+export const isStateUnknown = (err: unknown) =>
+  typeof err === 'object' && err !== null && (err as { stateUnknown?: unknown }).stateUnknown === true
 
 const added: AlertType[] = []
 

@@ -1,7 +1,8 @@
 /**
- * The desktop app's updates as GET /api/updates answers them (src/server/updates.ts). Under the app, the
- * state its main process keeps (desktop/app/updates.mjs, UpdatesState there); a board run from a
- * checkout has no updater, and says how it is updated instead.
+ * The board's updates as GET /api/updates answers them (src/server/updates.ts). Under the desktop app, the
+ * state its main process keeps (desktop/app/updates.mjs, UpdatesState there); any other board (on a
+ * server, from a checkout) has no updater: it checks the releases itself (src/server/releaseCheck.ts),
+ * says what it found and how it is updated, and installs nothing.
  */
 
 export type UpdateStatus =
@@ -46,13 +47,26 @@ export interface DesktopUpdates {
 
 export interface CheckoutUpdates {
   mode: 'checkout'
+  /** The version this board was built as. */
+  installed: string
+  /**
+   * The release check's state: `off` when it does not run (AGENT_BOARD_UPDATE_CHECK=off, or a test or
+   * development board without AGENT_BOARD_UPDATE_FEED).
+   */
+  status: 'off' | 'idle' | 'checking' | 'none' | 'available' | 'error'
+  /** The newer release found, with its page; null when none is (or none was found yet). */
+  newest: { version: string; date: string | null; link: string } | null
+  checkedAt: string | null
+  /** Why the last check failed. */
+  error: string | null
 }
 
 export type UpdatesState = DesktopUpdates | CheckoutUpdates
 
-/** What the badge in the top bar and the Updates section's Download and install go by. */
-export const updateOffered = (s: UpdatesState | undefined): s is DesktopUpdates & { newest: object } =>
-  s?.mode === 'desktop' && s.newest !== null
+/** What the badge in the top bar goes by: a newer release known, under the app or not. */
+export const updateOffered = <S extends UpdatesState>(
+  s: S | undefined,
+): s is S & { newest: NonNullable<S['newest']> } => !!s && s.newest !== null
 
 /** The statuses the Updates section follows by reading the state again, about every second. */
 export const UPDATE_IN_PROGRESS: UpdateStatus[] = ['checking', 'downloading', 'installing']
