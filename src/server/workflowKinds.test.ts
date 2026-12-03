@@ -202,3 +202,26 @@ describe('the saved workflow of a kind', () => {
     expect(music(read.body).tweaked).toBe(true)
   })
 })
+
+describe('the saved order of a mixed project', () => {
+  it("keeps the principal kind's merged steps when the order is saved (what the Workflow page sends)", async () => {
+    const pid = await newProject(['music', 'software'])
+    await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })
+    const music = (overview: any) => overview.presets.find((p: { id: string }) => p.id === 'music')
+    const before = music((await call('GET', `/api/projects/${pid}/workflow`)).body)
+    expect(before.defaultOrder).toContain('spec')
+    // The music steps alone leave out the software steps the merged default has: refused, naming them.
+    const alone = ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff']
+    const refused = await call('PUT', `/api/projects/${pid}/workflow/music`, { order: alone })
+    expect(refused.status).toBe(400)
+    expect(refused.body.error).toContain('missing: spec')
+    // The merged default with two steps swapped is kept and read back.
+    const order = [...before.defaultOrder]
+    const [i, j] = [order.indexOf('deliver'), order.indexOf('rounds')]
+    ;[order[i], order[j]] = [order[j]!, order[i]!]
+    const saved = await call('PUT', `/api/projects/${pid}/workflow/music`, { order })
+    expect(saved.status).toBe(200)
+    expect(music(saved.body).order).toEqual(order)
+    expect(music((await call('GET', `/api/projects/${pid}/workflow`)).body).order).toEqual(order)
+  })
+})

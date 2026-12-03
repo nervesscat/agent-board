@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { COMPLEXITIES, type Complexity } from '#/lib/constants'
-import { hasGitSide, principalOf } from '#/lib/kinds'
+import { hasGitSide, principalOf, type Kind } from '#/lib/kinds'
 import {
   CUSTOM_ID_PREFIX,
   WORKFLOW_PRESET_DEFS,
@@ -29,6 +29,7 @@ import {
   type ResolvedWorkflow,
   type WorkflowPresetId,
   type WorkflowRef,
+  type WorkflowStepId,
   type WorkflowTags,
 } from '#/lib/workflow'
 import { defaultStepsFor, KIND_PRESET, NON_SOFTWARE_PRESETS, offeredPresets } from '#/lib/workflowKinds'
@@ -185,29 +186,31 @@ export function projectWorkflow(projectId: number) {
   const principal = principalOf(row.kinds, row.principalKind)
   const stored = row.workflowPreset
   const fallback = KIND_PRESET[principal]
+  const steps = defaultStepsFor(row.kinds, row.principalKind)
   return {
     active: known(valid, stored) ? stored : fallback,
     fellBack: known(valid, stored) ? null : { id: stored },
-    tweaks: readProjectTweaks(row.workflowTweaks),
+    tweaks: readProjectTweaks(row.workflowTweaks, (id) => presetRef(principal, steps, id)),
     customs,
     tags: readWorkflowTags(row.workflowTags),
     valid,
     principal,
     software: hasGitSide(row.kinds),
     /** The steps of the project's default workflow (its principal kind's, with its other kinds' added). */
-    steps: defaultStepsFor(row.kinds, row.principalKind),
+    steps,
   }
 }
 
 type ProjectWorkflow = ReturnType<typeof projectWorkflow>
 
+/** A preset of the project as its tickets follow it: the principal kind's default carries its other kinds' steps. */
+const presetRef = (principal: Kind, steps: readonly WorkflowStepId[], id: WorkflowPresetId): WorkflowRef =>
+  id === KIND_PRESET[principal] ? presetSourceWith(id, steps) : id
+
 /** A preset or a custom workflow of the project: what to resolve (`source`) and the tweak saved for it. */
 function findWorkflow(w: ProjectWorkflow, id: string) {
-  if (isWorkflowPreset(id)) {
-    // The principal kind's default carries the steps of the project's other kinds.
-    const source = id === KIND_PRESET[w.principal] ? presetSourceWith(id, w.steps) : (id as WorkflowRef)
-    return { source: source as WorkflowRef, tweak: w.tweaks[id] as unknown, custom: null }
-  }
+  if (isWorkflowPreset(id))
+    return { source: presetRef(w.principal, w.steps, id), tweak: w.tweaks[id] as unknown, custom: null }
   const custom = w.customs.find((c) => c.id === id)
   if (!custom) return null
   return { source: customSource(custom) as WorkflowRef, tweak: custom.tweak as unknown, custom }
@@ -356,10 +359,11 @@ export function saveTweaks(projectId: number, id: string, input: unknown, actor:
     return workflowOverview(projectId)
   }
   if (!isWorkflowPreset(id)) throw unknownWorkflow('preset', w)
+  const source = presetRef(w.principal, w.steps, id)
   const tweaks = { ...w.tweaks }
-  const checked = validateTweaks(id, input, { team, stored: tweaks[id]?.agents })
+  const checked = validateTweaks(source, input, { team, stored: tweaks[id]?.agents })
   if (!checked.ok) throw new HttpError(400, checked.error)
-  const kept = normalizeTweaks(id, checked.tweak)
+  const kept = normalizeTweaks(source, checked.tweak)
   if (kept) tweaks[id] = kept
   else delete tweaks[id]
   writeTweaks(projectId, tweaks)

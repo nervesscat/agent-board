@@ -40,9 +40,11 @@ import {
   customSource,
   isWorkflowPreset,
   moveStep,
+  presetSourceWith,
   removeStep,
   resolveWorkflow,
   type PresetTweak,
+  type WorkflowPresetId,
   type WorkflowRef,
 } from '#/lib/workflow'
 import {
@@ -62,7 +64,10 @@ const overviewKey = (projectId: string) => ['workflow', projectId] as const
 
 type Entry = WorkflowOverview['presets'][number]
 
-/** What the model resolves an entry of the overview from: its preset's id, or a custom workflow's source. */
+/**
+ * What the model resolves an entry of the overview from: a custom workflow's source, or a preset's with the steps the
+ * project's default carries (a mixed project's principal kind has its other kinds' steps too), as the server saves it.
+ */
 const refOf = (entry: Entry): WorkflowRef =>
   entry.custom
     ? customSource({
@@ -71,7 +76,7 @@ const refOf = (entry: Entry): WorkflowRef =>
         base: entry.custom.base,
         seed: { order: entry.defaultOrder },
       })
-    : (entry.id as WorkflowRef)
+    : presetSourceWith(entry.id as WorkflowPresetId, entry.defaultOrder)
 
 /** Whether the page is wide enough for the settings to sit beside the graph (else they open as a sheet over it). */
 const WIDE = '(min-width: 1024px)'

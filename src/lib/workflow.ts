@@ -1477,8 +1477,10 @@ const SHARED_STEP_IDS: readonly WorkflowStepId[] = WORKFLOW_STEP_IDS.filter(
 export function orderProblem(ref: WorkflowRef, order: readonly string[]): string | null {
   const source = sourceOf(ref)
   if (source.custom) return customOrderProblem(order, source.base.steps)
+  // The steps of the preset as this source has them: a kind's default carries its project's other kinds' steps too.
   const def = source.base
-  const own = new Set<string>(def.steps)
+  const steps = source.steps
+  const own = new Set<string>(steps)
   const seen = new Set<string>()
   for (const id of order) {
     if (!isWorkflowStep(id)) return `order: unknown step "${id}"`
@@ -1486,14 +1488,18 @@ export function orderProblem(ref: WorkflowRef, order: readonly string[]): string
     if (seen.has(id)) return `order: "${id}" is listed twice`
     seen.add(id)
   }
-  const missing = def.steps.filter((id) => !seen.has(id))
+  const missing = steps.filter((id) => !seen.has(id))
   if (missing.length)
     return `order: it must list every step of the ${def.label} workflow once (missing: ${missing.join(', ')})`
   if (order[0] !== 'claim') return 'claim must stay first'
   if (order.at(-1) !== 'handoff') return 'handoff must stay last'
-  for (const id of def.steps) {
+  // The order rules hold between the preset's own steps; a step another kind brings keeps no rule across kinds
+  // (a kind's intent check may come before a software preview in a mixed default).
+  const ruled = new Set<string>(def.steps)
+  for (const id of order) {
+    if (!ruled.has(id) || !isWorkflowStep(id)) continue
     for (const dep of WORKFLOW_STEPS[id].after) {
-      if (!own.has(dep)) continue
+      if (!ruled.has(dep)) continue
       if (order.indexOf(dep) > order.indexOf(id)) return `${id} must come after ${dep}`
     }
   }
@@ -1883,12 +1889,18 @@ function readSaved(ref: WorkflowRef, saved: unknown): PresetTweak | null {
   return normalizeTweaks(source, tweak)
 }
 
-/** The tweaks of a project as stored: what is not a known preset's tweak is dropped, each one cleaned. */
-export function readProjectTweaks(saved: unknown): ProjectTweaks {
+/**
+ * The tweaks of a project as stored: what is not a known preset's tweak is dropped, each one cleaned. `refOf` is the
+ * source each preset is read against (a project's principal kind's default carries its other kinds' steps).
+ */
+export function readProjectTweaks(
+  saved: unknown,
+  refOf: (id: WorkflowPresetId) => WorkflowRef = (id) => id,
+): ProjectTweaks {
   const out: ProjectTweaks = {}
   if (!isRecord(saved)) return out
   for (const id of [...WORKFLOW_PRESETS, ...KIND_WORKFLOW_PRESETS]) {
-    const tweak = readSaved(id, saved[id])
+    const tweak = readSaved(refOf(id), saved[id])
     if (tweak) out[id] = tweak
   }
   return out
