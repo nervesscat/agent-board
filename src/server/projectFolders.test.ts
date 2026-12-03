@@ -256,6 +256,27 @@ describe('a folder belongs to its project', () => {
     expect(listed(a.id)).toEqual([expect.objectContaining({ id: row.id, name: 'A only' })])
     expect(listed(b.id)).toEqual([])
   })
+
+  it("is 404 for another project's folder even when that project has a software kind, and the software rule holds through its own", () => {
+    const a = musicProject('own-soft-a')
+    const b = musicProject('own-soft-b')
+    const row = folders.createFolder(a.id, { name: 'Shared name', path: a.dir('only') }, HUMAN)
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ kinds: ['software'] })
+      .where(eq(dbm.schema.projects.id, b.id))
+      .run()
+    expectHttp(() => folders.updateFolder(b.id, row.id, { name: 'Stolen' }, HUMAN), 404, /folder not found/)
+    expectHttp(() => folders.deleteFolder(b.id, row.id, HUMAN), 404, /folder not found/)
+    expect(listed(a.id)).toEqual([expect.objectContaining({ id: row.id, name: 'Shared name' })])
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ kinds: ['software'] })
+      .where(eq(dbm.schema.projects.id, a.id))
+      .run()
+    expectHttp(() => folders.updateFolder(a.id, row.id, { name: 'Renamed' }, HUMAN), 400, /software kind/)
+    expectHttp(() => folders.deleteFolder(a.id, row.id, HUMAN), 400, /software kind/)
+  })
 })
 
 describe('a project whose kind switches to software', () => {

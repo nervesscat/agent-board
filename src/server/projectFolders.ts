@@ -161,8 +161,8 @@ export function updateFolder(
   input: { name?: string; path?: string },
   actor: string,
 ) {
-  assertNoSoftwareKind(projectId)
   const before = folderOfProject(projectId, folderId)
+  assertNoSoftwareKind(projectId)
   if (input.name === undefined && input.path === undefined)
     throw new HttpError(400, 'give at least one of name and path')
   const name = input.name === undefined ? before.name : cleanName(input.name)
@@ -199,8 +199,8 @@ export function updateFolder(
  * foreign key sets it to null). Another project's folder is 404. Logged under the actor's name.
  */
 export function deleteFolder(projectId: number, folderId: number, actor: string) {
-  assertNoSoftwareKind(projectId)
   const folder = folderOfProject(projectId, folderId)
+  assertNoSoftwareKind(projectId)
   db.delete(schema.projectFolders).where(eq(schema.projectFolders.id, folderId)).run()
   logActivity({
     projectId,
