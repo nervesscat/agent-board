@@ -533,6 +533,13 @@
       "when": 1796218332000,
       "tag": "20261202133212_resume_stopped_state",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "6",
+      "when": 1796331231781,
+      "tag": "20261203205351_project_principal_kind",
+      "breakpoints": true
     }
   ]
 }
