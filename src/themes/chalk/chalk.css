@@ -12,14 +12,16 @@
  * and chroma clamped to a pastel) and a pressed tone (--chalk-pressed: the same hue, dark enough to
  * read as text on the light page). See "Primary" below.
  *
- * Fonts (./fonts, SIL OFL 1.1, licences beside them): Playpen Sans for display, Archivo for text.
+ * Fonts (./fonts, SIL OFL 1.1, licences beside them): Playpen Sans for display, Archivo for text,
+ * Chivo Mono for code. Their family names carry the theme's name, so no other theme's files answer
+ * to them.
  * Strokes (./strokes): the chalk lines, as small SVGs whose grain is an feTurbulence filter.
  */
 
 /* ── Fonts ─────────────────────────────────────────────────────────────────────────────────────── */
 
 @font-face {
-  font-family: 'Playpen Sans Variable';
+  font-family: 'Chalk Playpen';
   font-style: normal;
   font-display: swap;
   font-weight: 100 800;
@@ -27,7 +29,7 @@
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 @font-face {
-  font-family: 'Playpen Sans Variable';
+  font-family: 'Chalk Playpen';
   font-style: normal;
   font-display: swap;
   font-weight: 100 800;
@@ -37,7 +39,7 @@
     U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
 }
 @font-face {
-  font-family: 'Playpen Sans Variable';
+  font-family: 'Chalk Playpen';
   font-style: normal;
   font-display: swap;
   font-weight: 100 800;
@@ -47,7 +49,7 @@
     U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: 'Playpen Sans Variable';
+  font-family: 'Chalk Playpen';
   font-style: normal;
   font-display: swap;
   font-weight: 100 800;
@@ -57,7 +59,7 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'Archivo Variable';
+  font-family: 'Chalk Archivo';
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
@@ -67,7 +69,7 @@
     U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
 }
 @font-face {
-  font-family: 'Archivo Variable';
+  font-family: 'Chalk Archivo';
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
@@ -77,7 +79,7 @@
     U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: 'Archivo Variable';
+  font-family: 'Chalk Archivo';
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
@@ -87,7 +89,7 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'Archivo Variable';
+  font-family: 'Chalk Archivo';
   font-style: italic;
   font-display: swap;
   font-weight: 100 900;
@@ -97,7 +99,7 @@
     U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
 }
 @font-face {
-  font-family: 'Archivo Variable';
+  font-family: 'Chalk Archivo';
   font-style: italic;
   font-display: swap;
   font-weight: 100 900;
@@ -107,11 +109,42 @@
     U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: 'Archivo Variable';
+  font-family: 'Chalk Archivo';
   font-style: italic;
   font-display: swap;
   font-weight: 100 900;
   src: url('./fonts/archivo-latin-wght-italic.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Chalk Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/chivo-mono-vietnamese-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304,
+    U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Chalk Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/chivo-mono-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Chalk Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/chivo-mono-latin-wght-normal.woff2') format('woff2-variations');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
@@ -123,10 +156,16 @@
   /* Archivo draws Latin and Vietnamese; Cyrillic falls to the app's Geist, every other script to the
      system's fonts as before. */
   --chalk-text:
-    'Archivo Variable', 'Geist Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans',
+    'Chalk Archivo', 'Geist Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans',
     'Noto Sans Devanagari', 'Nirmala UI', 'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil',
     'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif;
-  --chalk-hand: 'Playpen Sans Variable', var(--chalk-text);
+  --chalk-hand: 'Chalk Playpen', var(--chalk-text);
+  --chalk-mono: 'Chalk Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --font-mono: var(--chalk-mono);
+  --default-mono-font-family: var(--chalk-mono);
+  /* Every transition the app leaves at its default answers in the theme's short beat. */
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   /* Primary. Without relative colour the theme keeps marigold whatever --user-primary says. */
   --chalk-stick: oklch(0.805 0.15 80);
@@ -181,6 +220,10 @@
   /* The strokes. */
   --chalk-frame: url('./strokes/frame-slate.svg');
   --chalk-frame-bold: url('./strokes/frame-slate-bold.svg');
+  --chalk-frame-dash: url('./strokes/frame-dash-slate.svg');
+  --chalk-bar: url('./strokes/bar.svg');
+  /* The lighter band that passes over a placeholder while its content loads. */
+  --chalk-sweep: oklch(1 0 0 / 75%);
   --chalk-rule: url('./strokes/rule-slate.svg');
   --chalk-rule-v: url('./strokes/rule-v-slate.svg');
   --chalk-dust: url('./strokes/dust-slate.svg');
@@ -190,6 +233,8 @@
   --chalk-settle: 180ms;
   --chalk-erase: 200ms;
   --chalk-draw: 240ms;
+  /* Things that loop are drawn on eights, frame by frame, like chalk animation. */
+  --chalk-frames: steps(8);
   --chalk-ease-settle: cubic-bezier(0.2, 0.7, 0.2, 1);
   --chalk-ease-erase: cubic-bezier(0.5, 0, 0.8, 0.4);
   --chalk-ease-draw: cubic-bezier(0.6, 0, 0.3, 1);
@@ -237,6 +282,8 @@
   --chalk-on-stick: oklch(0.255 0.03 168);
   --chalk-frame: url('./strokes/frame-chalk.svg');
   --chalk-frame-bold: url('./strokes/frame-chalk-bold.svg');
+  --chalk-frame-dash: url('./strokes/frame-dash-chalk.svg');
+  --chalk-sweep: oklch(0.94 0.011 308 / 16%);
   --chalk-rule: url('./strokes/rule-chalk.svg');
   --chalk-rule-v: url('./strokes/rule-v-chalk.svg');
   --chalk-dust: url('./strokes/dust-chalk.svg');
@@ -259,8 +306,9 @@
 /*
  * The app's own status colours (tags, stages, verdicts) are written with the stock palette: its 400s
  * as text on dark, its 700s as text on light. Here they become a box of chalks: every 300 and 400 a
- * pastel that reads on slate, every 600 to 800 a pressed tone that reads on the pale page. The 500s,
- * used for tints and icons, are left as they are.
+ * pastel that reads on slate, every 600 to 800 a pressed tone that reads on the pale page. The 500s
+ * (dots, bars, chart strokes, tints) follow the scheme: a softened mid-tone on the page, the pastel
+ * on slate.
  */
 :root[data-theme='chalk'] {
   --color-red-300: oklch(0.88 0.07 25);
@@ -370,6 +418,45 @@
   --color-stone-700: oklch(0.36 0.045 310);
 }
 
+:root[data-theme='chalk'] {
+  --color-red-500: oklch(0.68 0.15 25);
+  --color-orange-500: oklch(0.78 0.14 47);
+  --color-amber-500: oklch(0.78 0.14 70);
+  --color-yellow-500: oklch(0.78 0.14 86);
+  --color-lime-500: oklch(0.78 0.14 131);
+  --color-green-500: oklch(0.68 0.15 150);
+  --color-emerald-500: oklch(0.68 0.15 163);
+  --color-teal-500: oklch(0.68 0.15 182);
+  --color-cyan-500: oklch(0.68 0.15 215);
+  --color-sky-500: oklch(0.68 0.15 237);
+  --color-blue-500: oklch(0.68 0.15 259);
+  --color-indigo-500: oklch(0.68 0.15 277);
+  --color-violet-500: oklch(0.68 0.15 293);
+  --color-purple-500: oklch(0.68 0.15 304);
+  --color-fuchsia-500: oklch(0.68 0.15 322);
+  --color-pink-500: oklch(0.68 0.15 354);
+  --color-rose-500: oklch(0.68 0.15 16);
+}
+:root[data-theme='chalk'].dark {
+  --color-red-500: oklch(0.8 0.1 25);
+  --color-orange-500: oklch(0.8 0.12 47);
+  --color-amber-500: oklch(0.8 0.12 70);
+  --color-yellow-500: oklch(0.8 0.12 86);
+  --color-lime-500: oklch(0.8 0.12 131);
+  --color-green-500: oklch(0.8 0.1 150);
+  --color-emerald-500: oklch(0.8 0.1 163);
+  --color-teal-500: oklch(0.8 0.1 182);
+  --color-cyan-500: oklch(0.8 0.1 215);
+  --color-sky-500: oklch(0.8 0.1 237);
+  --color-blue-500: oklch(0.8 0.1 259);
+  --color-indigo-500: oklch(0.8 0.1 277);
+  --color-violet-500: oklch(0.8 0.1 293);
+  --color-purple-500: oklch(0.8 0.1 304);
+  --color-fuchsia-500: oklch(0.8 0.1 322);
+  --color-pink-500: oklch(0.8 0.1 354);
+  --color-rose-500: oklch(0.8 0.1 16);
+}
+
 /* Two of the app's own combinations fall short of AA on these surfaces, so the theme redraws them:
    the orchestrator's badge on dark (white on the stock violet) becomes ink on a violet chalk, and
    text dimmed with an opacity utility is dimmed less (the secondary colour is already the quiet one). */
@@ -377,31 +464,43 @@
   background-color: var(--color-violet-400);
   color: var(--chalk-on-stick);
 }
+/* A problem's count badge is white on the stock red; on slate the red is a pastel, so it takes ink. */
+:root[data-theme='chalk'].dark [class~='dark:bg-red-500'].text-white {
+  color: var(--chalk-on-stick);
+}
 :root[data-theme='chalk'] .opacity-70:not(:hover) {
   opacity: 0.85;
+}
+/* The same for text faded through its colour (a roadmap step that comes later): faded less. */
+:root[data-theme='chalk'] :is(.text-muted-foreground\/60, .text-muted-foreground\/70) {
+  color: color-mix(in oklab, var(--muted-foreground) 85%, transparent);
 }
 
 /* ── Type ──────────────────────────────────────────────────────────────────────────────────────── */
 
 /* The same Han character is drawn differently in Chinese, Japanese and Korean: the language's own
-   fonts stay ahead of the general fallbacks, as in the base styles. */
+   fonts stay ahead of the general fallbacks, as in the base styles. Set on the token, so the hand
+   (which falls back to the text face's list) gets them as well. */
 :root[data-theme='chalk']:lang(zh) {
-  font-family:
-    'Archivo Variable', 'Geist Variable', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC',
-    'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
+  --chalk-text:
+    'Chalk Archivo', 'Geist Variable', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC',
+    ui-sans-serif, system-ui, sans-serif;
 }
 :root[data-theme='chalk']:lang(ja) {
-  font-family:
-    'Archivo Variable', 'Geist Variable', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP',
+  --chalk-text:
+    'Chalk Archivo', 'Geist Variable', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP',
     'Noto Sans JP', ui-sans-serif, system-ui, sans-serif;
 }
 :root[data-theme='chalk']:lang(ko) {
-  font-family:
-    'Archivo Variable', 'Geist Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR',
+  --chalk-text:
+    'Chalk Archivo', 'Geist Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR',
     'Noto Sans KR', ui-sans-serif, system-ui, sans-serif;
 }
 :root[data-theme='chalk'] .font-sans {
   font-family: inherit;
+}
+:root[data-theme='chalk'] :is(code, kbd, pre, samp, .font-mono) {
+  font-family: var(--chalk-mono);
 }
 
 /* The board hand: titles, section headings, the wordmark. Sentence case, no tracking: it is writing. */
@@ -447,8 +546,11 @@
   }
 }
 
+/* Selected text is rubbed over with the primary chalk. Both colours are set: a browser that keeps
+   the old text colour across a scheme change would otherwise leave it unreadable. */
 :root[data-theme='chalk'] ::selection {
-  background-color: color-mix(in oklch, var(--chalk-stick) 45%, transparent);
+  background-color: var(--chalk-stick);
+  color: var(--chalk-on-stick);
 }
 
 /* ── The surface ───────────────────────────────────────────────────────────────────────────────── */
@@ -505,7 +607,6 @@
   border: 1px solid transparent;
   border-image: var(--chalk-frame) 40 / 10px / 1.5px round;
   border-radius: 6px;
-  box-shadow: none;
 }
 /* What floats above the board is drawn with a heavier hand. */
 :root[data-theme='chalk']
@@ -514,12 +615,37 @@
     [data-slot='alert-dialog-content'],
     [data-slot='popover-content'],
     [data-slot='select-content'],
-    [data-slot='combobox-content']
+    [data-slot='combobox-content'],
+    [data-testid='preview-window']
   ) {
   border: 1px solid transparent;
   border-image: var(--chalk-frame-bold) 40 / 11px / 2px round;
   border-radius: 7px;
+}
+/* Neither kind of box casts a shadow or wears the app's ring. Not while it is focused, though: the
+   focus ring's two bands are a box-shadow, and this rule would outrank it. */
+:root[data-theme='chalk']
+  :is(
+    .border:is(.rounded-md, .rounded-lg, .rounded-xl):not([class*=' border-'], img, video),
+    [data-slot='card'],
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='select-trigger'],
+    [data-card] > a,
+    [data-slot='dialog-content'],
+    [data-slot='alert-dialog-content'],
+    [data-slot='popover-content'],
+    [data-slot='select-content'],
+    [data-slot='combobox-content'],
+    [data-testid='preview-window']
+  ):not(:focus-visible) {
   box-shadow: none;
+}
+/* An empty state, a drop zone: a box that is not there yet, in broken strokes. */
+:root[data-theme='chalk'] .border.border-dashed:is(.rounded-md, .rounded-lg, .rounded-xl) {
+  border: 1px solid transparent;
+  border-image: var(--chalk-frame-dash) 40 / 10px / 1.5px round;
+  border-radius: 6px;
 }
 /* Pressing harder: a box you can act on brightens its stroke under the pointer. */
 :root[data-theme='chalk'] [data-card] > a:hover,
@@ -597,8 +723,12 @@
 :root[data-theme='chalk'] [data-slot='tabs-list'] > :is(button, a, [data-slot='tabs-trigger']) {
   border-color: transparent;
   background-color: transparent;
-  box-shadow: none;
   color: var(--muted-foreground);
+}
+:root[data-theme='chalk']
+  [data-slot='tabs-list']
+  > :is(button, a, [data-slot='tabs-trigger']):not(:focus-visible) {
+  box-shadow: none;
 }
 :root[data-theme='chalk'] [data-slot='tabs-list'] > :is(button, a, [data-slot='tabs-trigger']):hover,
 :root[data-theme='chalk'] [data-slot='tabs-list'] > :is(button, a, [data-slot='tabs-trigger'])[data-active] {
@@ -626,9 +756,54 @@
   border-radius: var(--chalk-r-sm);
 }
 
-/* Progress: the bar is a stroke of the primary chalk along a faint guide line. */
-:root[data-theme='chalk'] [data-slot='progress-track'] {
-  background-color: var(--border);
+/* Progress: a stroke of chalk along a faint guide line. The app writes its bars two ways, with the
+   progress slots and as a plain pill with a fill inside; both are redrawn. The stroke is a mask, so
+   it takes whatever colour the fill has. */
+:root[data-theme='chalk']
+  :is([data-slot='progress-track'], :is(.h-0\.5, .h-1, .h-1\.5).overflow-hidden.rounded-full.bg-muted) {
+  min-height: 5px;
+  border-radius: 0;
+  background: linear-gradient(var(--border), var(--border)) left center / 100% 1px no-repeat;
+}
+:root[data-theme='chalk']
+  :is([data-slot='progress-track'], :is(.h-0\.5, .h-1, .h-1\.5).overflow-hidden.rounded-full.bg-muted)
+  > * {
+  border-radius: 0;
+  mask: var(--chalk-bar) left center / 120px 100% repeat-x;
+}
+
+/* The switch: an outlined track; the knob is a dab of chalk that spreads while it is pressed. */
+:root[data-theme='chalk'] [data-slot='switch'][data-unchecked] [data-slot='switch-thumb'] {
+  transform-origin: left center;
+}
+:root[data-theme='chalk'] [data-slot='switch'][data-checked] [data-slot='switch-thumb'] {
+  transform-origin: right center;
+}
+:root[data-theme='chalk'] [data-slot='switch']:active:not([data-disabled]) [data-slot='switch-thumb'] {
+  scale: 1.3 1;
+}
+
+/* Toasts: a note chalked in the corner. Sonner styles its own from a sheet it injects, so these
+   carry enough attributes to outrank it. */
+:root[data-theme='chalk'] [data-sonner-toaster],
+:root[data-theme='chalk'] [data-sonner-toaster] [data-sonner-toast] {
+  font-family: inherit;
+}
+:root[data-theme='chalk'] [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+  border: 1px solid transparent;
+  border-image: var(--chalk-frame-bold) 40 / 11px / 2px round;
+  border-radius: 7px;
+  box-shadow: none;
+}
+:root[data-theme='chalk'] [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-title] {
+  font-family: var(--chalk-hand);
+  font-weight: 600;
+}
+
+/* What a link landed on is circled in chalk for a moment (the keyframes are under Motion). */
+:root[data-theme='chalk'] [data-revealed] {
+  outline: 2.5px solid transparent;
+  outline-offset: 4px;
 }
 
 /* ── The board ─────────────────────────────────────────────────────────────────────────────────── */
@@ -686,6 +861,29 @@
   margin: -2px;
   padding: 2px;
 }
+/* Dragging. The card you lifted leaves its outline behind in broken strokes; the column you are over
+   is ringed in the primary chalk; the place it would land is a stroke of the same chalk. */
+:root[data-theme='chalk'] [data-card] > a.opacity-40 {
+  border-image-source: var(--chalk-frame-dash);
+  background-color: transparent;
+  opacity: 1;
+}
+:root[data-theme='chalk'] [data-card] > a.opacity-40 > * {
+  opacity: 0.35;
+}
+:root[data-theme='chalk'] :has(> [data-column]).ring-2 {
+  border-radius: var(--chalk-r-md);
+  outline: 2px dashed var(--primary);
+  outline-offset: -2px;
+  background-color: color-mix(in oklch, var(--primary) 8%, transparent);
+  box-shadow: none;
+}
+:root[data-theme='chalk'] [data-column] .pointer-events-none.absolute.bg-primary {
+  height: 6px;
+  margin-top: -2px;
+  border-radius: 0;
+  mask: var(--chalk-rule) left center / 100% 8px no-repeat;
+}
 /* ── Prose ─────────────────────────────────────────────────────────────────────────────────────── */
 
 :root[data-theme='chalk'] .prose {
@@ -722,11 +920,17 @@
   --tw-prose-invert-th-borders: var(--input);
   --tw-prose-invert-td-borders: var(--border);
 }
-/* A link in running text is underlined in the primary chalk, the way a word is marked on a board. */
+/* A link in running text has a thin line under it; under the pointer or the keyboard the primary
+   chalk is drawn over that line from the left, the way a word is marked on a board. */
 :root[data-theme='chalk'] .prose a {
-  text-decoration-color: var(--primary);
-  text-decoration-thickness: 2px;
+  background: linear-gradient(var(--primary), var(--primary)) left 100% / 0 2px no-repeat;
+  text-decoration-color: color-mix(in oklch, currentColor 45%, transparent);
+  text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
+}
+:root[data-theme='chalk'] .prose a:is(:hover, :focus-visible) {
+  background-size: 100% 2px;
+  text-decoration-color: transparent;
 }
 
 /* ── Focus ─────────────────────────────────────────────────────────────────────────────────────── */
@@ -747,6 +951,14 @@
   outline-offset: -2px;
   box-shadow: none;
 }
+/* A board card sits flush in a list that scrolls, which would cut a ring drawn outside it: the ring
+   and its two bands are drawn inside the card instead. */
+:root[data-theme='chalk'] [data-card] > a:focus-visible {
+  outline-offset: -4px;
+  box-shadow:
+    inset 0 0 0 2px var(--chalk-band),
+    inset 0 0 0 6px var(--chalk-band);
+}
 /* The side menu clips what leaves it, so the ring of its links is drawn inside them. */
 :root[data-theme='chalk'] nav[class*='flex-col'] a:focus-visible {
   outline-offset: -2px;
@@ -755,10 +967,15 @@
 
 /* ── Scrollbars ────────────────────────────────────────────────────────────────────────────────── */
 
-/* A chalk stroke with no track. The base rules draw it; the theme only makes it thinner and uneven. */
-:root[data-theme='chalk'] ::-webkit-scrollbar-thumb {
+/* A chalk stroke with no track. The base rules draw it; the theme only makes it thinner and uneven.
+   The slim sideways rail (.scroll-rail) keeps its own inset: thinned as well it would be a hairline. */
+:root[data-theme='chalk']::-webkit-scrollbar-thumb,
+:root[data-theme='chalk'] :not(.scroll-rail)::-webkit-scrollbar-thumb {
   border-width: 3px;
   border-radius: 9px 5px 8px 6px;
+}
+:root[data-theme='chalk'] .scroll-rail::-webkit-scrollbar-thumb {
+  border-radius: 6px 4px 5px 4px;
 }
 
 /* ── Motion ────────────────────────────────────────────────────────────────────────────────────── */
@@ -807,8 +1024,51 @@
     stroke-dashoffset: 0;
   }
 }
+/* A spinner: one turn, shown as eight drawings. */
+@keyframes chalk-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+/* Something waiting: the mark is rubbed fainter and drawn back. */
+@keyframes chalk-smudge {
+  to {
+    opacity: 0.45;
+  }
+}
+/* A placeholder: a hand passes over the patch and lifts the dust. */
+@keyframes chalk-sweep {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -30% 0;
+  }
+}
+/* The loading bar: a stroke scribbled along the guide line, again and again. */
+@keyframes chalk-scribble {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 300% 0;
+  }
+}
+/* What a link landed on: circled, then the circle is rubbed out. */
+@keyframes chalk-circled {
+  0%,
+  35% {
+    outline-color: var(--primary);
+    background-color: var(--revealed);
+  }
+  100% {
+    outline-color: transparent;
+  }
+}
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Whatever opens settles, whatever closes is erased: the named surfaces, and anything else the app
+     animates in and out with its stock enter and exit classes. */
   :root[data-theme='chalk']
     :is(
       [data-slot='dialog-content'],
@@ -816,8 +1076,10 @@
       [data-slot='popover-content'],
       [data-slot='select-content'],
       [data-slot='combobox-content'],
-      [data-slot='tooltip-content']
-    )[data-open] {
+      [data-slot='tooltip-content'],
+      [class~='data-open:animate-in']
+    )[data-open],
+  :root[data-theme='chalk'] .animate-in {
     animation: chalk-settle var(--chalk-settle) var(--chalk-ease-settle) both;
   }
   :root[data-theme='chalk']
@@ -827,17 +1089,50 @@
       [data-slot='popover-content'],
       [data-slot='select-content'],
       [data-slot='combobox-content'],
-      [data-slot='tooltip-content']
+      [data-slot='tooltip-content'],
+      [class~='data-closed:animate-out']
     )[data-closed] {
     mask-image: linear-gradient(100deg, transparent calc(var(--chalk-wipe) - 18%), #000 var(--chalk-wipe));
     animation: chalk-erase var(--chalk-erase) var(--chalk-ease-erase) both;
   }
-  :root[data-theme='chalk'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay'])[data-open] {
+  /* A veil over the whole page is not wiped, it thins out. */
+  :root[data-theme='chalk']
+    :is(
+      [data-slot='dialog-overlay'],
+      [data-slot='alert-dialog-overlay'],
+      [class~='data-closed:animate-out'].inset-0
+    )[data-closed] {
+    mask-image: none;
+    animation: chalk-fade-out var(--chalk-erase) linear both;
+  }
+
+  /* Toasts settle where they will sit instead of sliding up, and are erased where they sit. Sonner
+     takes a toast out of the page 200 ms after it marks it removed, so the erase is shorter than
+     that and its own slide is held back until then. */
+  :root[data-theme='chalk'] [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+    transition:
+      transform 220ms var(--chalk-ease-settle),
+      opacity var(--chalk-settle) linear,
+      height 220ms var(--chalk-ease-settle);
+  }
+  :root[data-theme='chalk']
+    [data-sonner-toaster]
+    [data-sonner-toast][data-styled='true']:not([data-mounted='true']) {
+    --y: translateY(0);
+  }
+  :root[data-theme='chalk']
+    [data-sonner-toaster]
+    [data-sonner-toast][data-styled='true'][data-mounted='true'] {
     animation: chalk-settle var(--chalk-settle) var(--chalk-ease-settle) both;
   }
   :root[data-theme='chalk']
-    :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay'])[data-closed] {
-    animation: chalk-fade-out var(--chalk-erase) linear both;
+    [data-sonner-toaster]
+    [data-sonner-toast][data-styled='true'][data-removed='true'] {
+    mask-image: linear-gradient(100deg, transparent calc(var(--chalk-wipe) - 18%), #000 var(--chalk-wipe));
+    transition:
+      transform 0s linear 0.3s,
+      opacity 0s linear 0.3s;
+    animation: chalk-erase 180ms var(--chalk-ease-erase) both;
   }
 
   /* Hover and press answer in one short beat. */
@@ -850,10 +1145,83 @@
     > :is(button, a, [data-slot='tabs-trigger'])[data-active]::after {
     animation: chalk-draw var(--chalk-settle) var(--chalk-ease-draw) both;
   }
-  /* Success: the tick is drawn as a stroke. */
-  :root[data-theme='chalk'] [data-slot='checkbox-indicator'] svg path {
+  /* A link's underline is drawn too. */
+  :root[data-theme='chalk'] .prose a {
+    transition:
+      background-size var(--chalk-settle) var(--chalk-ease-draw),
+      text-decoration-color var(--chalk-quick) linear;
+  }
+  /* Success: the tick is drawn as a stroke, when you are the one who ticked it (the box has the
+     focus then), not on every box of a page as it loads. */
+  :root[data-theme='chalk'] [data-slot='checkbox']:focus [data-slot='checkbox-indicator'] svg path {
     stroke-dasharray: 24;
     animation: chalk-tick var(--chalk-draw) var(--chalk-ease-draw) both;
+  }
+  /* The switch's knob is pushed across, and spreads under the finger. */
+  :root[data-theme='chalk'] [data-slot='switch'] {
+    transition:
+      background-color 200ms var(--chalk-ease-draw),
+      border-color 200ms var(--chalk-ease-draw);
+  }
+  :root[data-theme='chalk'] [data-slot='switch-thumb'] {
+    transition:
+      translate 200ms var(--chalk-ease-draw),
+      scale var(--chalk-quick) var(--chalk-ease-settle),
+      background-color 200ms linear;
+  }
+  /* A bar's stroke is drawn on as the number moves. */
+  :root[data-theme='chalk']
+    :is([data-slot='progress-track'], :is(.h-0\.5, .h-1, .h-1\.5).overflow-hidden.rounded-full.bg-muted)
+    > * {
+    transition: width 320ms var(--chalk-ease-draw);
+  }
+  /* An accordion's panel settles open and is rubbed out shut; its arrow turns with it. */
+  :root[data-theme='chalk'] [data-slot='accordion-content'] {
+    transition:
+      height 220ms var(--chalk-ease-settle),
+      opacity 220ms var(--chalk-ease-settle),
+      filter 220ms var(--chalk-ease-settle);
+  }
+  :root[data-theme='chalk'] [data-slot='accordion-content']:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    filter: blur(2px);
+  }
+  :root[data-theme='chalk'] [data-slot='accordion-trigger-icon'] {
+    transition: rotate 220ms var(--chalk-ease-draw);
+  }
+  /* The bin's lid is lifted in three drawings. */
+  :root[data-theme='chalk'] .trash-icon {
+    transition: color var(--chalk-quick) linear;
+  }
+  :root[data-theme='chalk'] .trash-icon .trash-icon-lid {
+    transition: transform 180ms steps(3);
+  }
+  /* A spinner turns on eights. */
+  :root[data-theme='chalk'] :is(.animate-spin, [class~='motion-safe:animate-spin']) {
+    animation: chalk-turn 0.96s var(--chalk-frames) infinite;
+  }
+  /* Whatever the app pulses while it waits is smudged and redrawn instead. */
+  :root[data-theme='chalk'] :is(.animate-pulse, [class~='motion-safe:animate-pulse']) {
+    animation: chalk-smudge 0.8s steps(4, jump-none) infinite alternate;
+  }
+  /* A placeholder: dust lifted by a passing hand. */
+  :root[data-theme='chalk'] [data-slot='skeleton'] {
+    background-image: linear-gradient(100deg, transparent 38%, var(--chalk-sweep) 50%, transparent 62%);
+    background-size: 220% 100%;
+    background-repeat: no-repeat;
+    animation: chalk-sweep 1.5s var(--chalk-ease-settle) infinite;
+  }
+  /* The loading bar: a stroke scribbled along its line. */
+  :root[data-theme='chalk'] .h-0\.5.overflow-hidden > [class~='motion-safe:animate-pulse'] {
+    animation: chalk-scribble 1.1s var(--chalk-ease-draw) infinite;
+  }
+  /* What a link landed on is circled, then the circle is rubbed out. */
+  :root[data-theme='chalk'] [data-revealed] {
+    animation: chalk-circled 2.4s var(--chalk-ease-erase);
+  }
+  /* The place a dragged card would land is drawn in. */
+  :root[data-theme='chalk'] [data-column] .pointer-events-none.absolute.bg-primary {
+    animation: chalk-draw var(--chalk-quick) var(--chalk-ease-draw) both;
   }
   /* The one moment on load: the board's headings are underlined. */
   :root[data-theme='chalk'] :has(> [data-column]) > :first-child::after {
@@ -861,9 +1229,11 @@
   }
 }
 
-/* Without motion nothing animates or eases: things are there, or they are not. */
+/* Without motion nothing animates or eases: things are there, or they are not. Spinners stop too,
+   on purpose. The sideways rail is left alone: its edge fade follows the scroll position and is a
+   mask, not motion. */
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme='chalk'] *,
+  :root[data-theme='chalk'] *:not(.scroll-rail),
   :root[data-theme='chalk'] *::before,
   :root[data-theme='chalk'] *::after {
     animation-duration: 0.01ms !important;
@@ -872,5 +1242,12 @@
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
+  }
+  /* What a link landed on stays circled while it is marked. */
+  :root[data-theme='chalk'] [data-revealed] {
+    outline-color: var(--primary);
+    background-color: var(--revealed);
+    box-shadow: none;
+    animation: none;
   }
 }
