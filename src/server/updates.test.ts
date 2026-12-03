@@ -266,3 +266,53 @@ describe('a request still waiting for the hello when the server stops', () => {
     expect(after).toBeLessThan(1000)
   }, 30_000)
 })
+
+describe('the release check across a hot reload', () => {
+  it('compares with the version a reload brought in, and stops offering the release the board now runs', async () => {
+    // `git pull` of a release on a running `pnpm start` board: its hot reload evaluates the server
+    // modules again with the new desktop/app/package.json, in the same process as the kept check.
+    const CHECK = Symbol.for('agent-board.releaseCheck')
+    const kept = globalThis as Record<symbol, unknown>
+    const feedVersion = '0.3.0'
+    const server = http.createServer((req, res) => {
+      if (req.url === '/latest-linux.yml')
+        res.writeHead(200, { 'content-type': 'text/yaml' }).end(`version: ${feedVersion}\n`)
+      else res.writeHead(404).end()
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const feedBefore = process.env.AGENT_BOARD_UPDATE_FEED
+    process.env.AGENT_BOARD_UPDATE_FEED = `http://127.0.0.1:${(server.address() as { port: number }).port}/`
+    delete kept[KEPT]
+    delete kept[CHECK]
+    try {
+      vi.resetModules()
+      vi.doMock('../../desktop/app/package.json', () => ({ default: { version: '0.2.9' } }))
+      const before = (await import('./updates')).releaseCheck()
+      await before.check()
+      expect(before.state()).toMatchObject({
+        installed: '0.2.9',
+        status: 'available',
+        newest: { version: '0.3.0' },
+      })
+
+      vi.resetModules()
+      vi.doMock('../../desktop/app/package.json', () => ({ default: { version: '0.3.0' } }))
+      const after = (await import('./updates')).releaseCheck()
+      expect(after).not.toBe(before)
+      expect(after.state().installed).toBe('0.3.0')
+      await after.check()
+      expect(after.state()).toMatchObject({ installed: '0.3.0', status: 'none', newest: null })
+      const { updatesState } = await import('./updates')
+      expect(await updatesState()).toMatchObject({ mode: 'checkout', installed: '0.3.0', status: 'none' })
+    } finally {
+      vi.doUnmock('../../desktop/app/package.json')
+      vi.resetModules()
+      ;(kept[CHECK] as { stop?: () => void } | undefined)?.stop?.()
+      delete kept[CHECK]
+      delete kept[KEPT]
+      if (feedBefore === undefined) delete process.env.AGENT_BOARD_UPDATE_FEED
+      else process.env.AGENT_BOARD_UPDATE_FEED = feedBefore
+      await new Promise((resolve) => server.close(resolve))
+    }
+  })
+})

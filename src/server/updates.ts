@@ -3,7 +3,12 @@ import { randomUUID } from 'node:crypto'
 import type { CheckoutUpdates, UpdateSettings, UpdatesState } from '#/lib/updates'
 import { authMode } from './config'
 import { HttpError } from './http'
-import { createReleaseCheck, readReleaseCheckConfig, type ReleaseCheck } from './releaseCheck'
+import {
+  createReleaseCheck,
+  INSTALLED_VERSION,
+  readReleaseCheckConfig,
+  type ReleaseCheck,
+} from './releaseCheck'
 
 /**
  * The desktop app's updates, for the update routes (api.ts). Under the app, the server is its child with
@@ -181,7 +186,13 @@ export const insideDesktopApp = (): boolean => kept.desktop !== null
 const CHECK = Symbol.for('agent-board.releaseCheck')
 const keptCheck = globalThis as { [CHECK]?: ReleaseCheck }
 export function releaseCheck(): ReleaseCheck {
-  return (keptCheck[CHECK] ??= createReleaseCheck({
+  const kept = keptCheck[CHECK]
+  if (kept && kept.state().installed === INSTALLED_VERSION) return kept
+  // A hot reload brought another desktop/app/package.json (a release pulled onto a running checkout's
+  // board): the kept check still compares with the version before it. A new one, for the version the
+  // board now runs; the plugin, evaluated again by the same reload, starts it.
+  kept?.stop()
+  return (keptCheck[CHECK] = createReleaseCheck({
     config: readReleaseCheckConfig(process.env, authMode().boardEnv),
     insideDesktop: async () => (await desktopApp()) !== null,
   }))
