@@ -36,6 +36,7 @@ import { KEY_ENTRIES } from '#/lib/reveal'
 import { followTheme } from '#/lib/theme'
 import { useHydrated } from '#/lib/useHydrated'
 import appCss from '#/styles.css?url'
+import { zen as theme } from '#/themes/zen'
 
 interface RouterContext {
   queryClient: QueryClient
@@ -71,7 +72,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   // The page's own language, which follows the choice at once (the shell is above the provider).
   const language = useLanguageOf(Route.useRouteContext().i18n)
   return (
-    <html lang={language} suppressHydrationWarning>
+    <html lang={language} data-theme={theme.name} suppressHydrationWarning>
       <head>
         {/* KEY_ENTRIES before the stylesheet: a script in the head does not run until a stylesheet before
             it has loaded, and it must run as the page opens. A stylesheet from HeadContent would come
@@ -81,9 +82,13 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <ScriptOnce>{KEY_ENTRIES}</ScriptOnce>
         {/* Both schemes, in RootDocument rather than head(): HeadContent keeps one meta per name. These
             tint the phone's status bar and overscroll area; each matches --background. */}
-        <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content={theme.themeColor.light} media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content={theme.themeColor.dark} media="(prefers-color-scheme: dark)" />
         <link rel="stylesheet" href={appCss} />
+        {/* The theme's own stylesheets, after the app's: they restyle it under html[data-theme]. */}
+        {theme.stylesheets.map((href) => (
+          <link key={href} rel="stylesheet" href={href} />
+        ))}
         <HeadContent />
       </head>
       <body className="min-h-dvh bg-background text-foreground antialiased">
