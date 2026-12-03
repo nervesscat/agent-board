@@ -85,12 +85,50 @@
     ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Nirmala UI',
     'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans CJK SC', 'Microsoft YaHei',
     'PingFang SC', sans-serif;
-  --aero-font-body: 'Noto Sans Variable', var(--aero-font-fallback);
-  --aero-font-display: 'M PLUS Rounded 1c', var(--aero-font-body);
+  --aero-font-body: 'Aero Noto Sans', var(--aero-font-fallback);
+  --aero-font-display: 'Aero M PLUS Rounded', var(--aero-font-body);
+  --aero-font-mono:
+    'Aero Noto Sans Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  --font-mono: var(--aero-font-mono);
 
-  /* Motion. */
+  /* Motion: a spring for what arrives or lets go, a soft ease for what changes in place. The app's own
+     transitions, pulses and spinners read these, so every one of them moves the theme's way. */
   --aero-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --aero-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 170ms;
+  --default-transition-timing-function: var(--aero-out);
+  --ease-out: var(--aero-out);
+  --animate-spin: aero-spin 1s cubic-bezier(0.62, 0.08, 0.38, 0.92) infinite;
+  --animate-pulse: aero-breathe 2.4s ease-in-out infinite;
+
+  /* What a card dragged over a column sees, and the colours a toast takes by kind. */
+  --aero-drop: color-mix(in oklab, var(--aero-glow) 24%, oklch(1 0 0 / 0.6));
+  --aero-ok: oklch(0.5 0.13 160);
+  --aero-warn: oklch(0.56 0.14 62);
+
+  /* Code sits in a pale well with the page's ink, not on a dark slab. */
+  --aero-code-bg: oklch(from var(--aero-tint) 0.95 min(c * 0.22, 0.03) h / 0.78);
+  --aero-code-ink: var(--aero-ink);
+
+  /* The mark keeps its own cable colour; everywhere else "brand" is the theme's hue. */
+  --aero-mark: oklch(0.55 0.2 320);
+  --brand: var(--aero-gel);
+
+  /* The inks of the app's coloured chips and status words, one step deeper: they sit on tinted glass here,
+     not on white. */
+  --color-red-700: oklch(0.444 0.177 26.9);
+  --color-orange-700: oklch(0.47 0.157 37.3);
+  --color-amber-700: oklch(0.473 0.137 46.2);
+  --color-lime-700: oklch(0.453 0.124 130.9);
+  --color-emerald-700: oklch(0.432 0.095 166.9);
+  --color-teal-700: oklch(0.437 0.078 188.2);
+  --color-cyan-700: oklch(0.45 0.085 224.3);
+  --color-sky-700: oklch(0.443 0.11 240.8);
+  --color-indigo-700: oklch(0.398 0.195 277.4);
+  --color-violet-700: oklch(0.432 0.232 292.8);
+  --color-pink-700: oklch(0.459 0.187 3.8);
+  --color-rose-700: oklch(0.455 0.188 13.7);
+  --color-zinc-600: oklch(0.37 0.013 285.8);
 
   /* What the app's own components read. */
   --radius: 0.75rem;
@@ -216,6 +254,26 @@
     inset 0 1px 0 oklch(1 0 0 / 0.7), 0 1px 2px color-mix(in oklch, var(--aero-shade) 60%, transparent),
     0 0 18px -3px color-mix(in oklch, var(--aero-glow) 70%, transparent);
   --aero-gel-text-shadow: 0 1px 0 oklch(1 0 0 / 0.35);
+
+  --aero-drop: color-mix(in oklab, var(--aero-glow) 22%, oklch(1 0 0 / 0.06));
+  --aero-ok: oklch(0.8 0.14 163);
+  --aero-warn: oklch(0.84 0.14 85);
+  --aero-code-bg: oklch(from var(--aero-tint) 0.13 min(c * 0.25, 0.035) h / 0.6);
+  --aero-mark: oklch(0.72 0.17 320);
+  --brand: var(--aero-glow);
+  --color-red-400: oklch(0.808 0.114 19.6);
+  --color-orange-400: oklch(0.837 0.128 66.3);
+  --color-amber-400: oklch(0.879 0.169 91.6);
+  --color-lime-400: oklch(0.897 0.196 126.7);
+  --color-emerald-400: oklch(0.845 0.143 165);
+  --color-teal-400: oklch(0.855 0.138 181.1);
+  --color-cyan-400: oklch(0.865 0.127 207.1);
+  --color-sky-400: oklch(0.828 0.111 230.3);
+  --color-indigo-400: oklch(0.785 0.115 274.7);
+  --color-violet-400: oklch(0.811 0.111 293.6);
+  --color-pink-400: oklch(0.823 0.12 346);
+  --color-rose-400: oklch(0.81 0.117 11.6);
+  --color-zinc-400: oklch(0.871 0.006 286.3);
 
   --background: oklch(from var(--aero-tint) 0.2 min(c * 0.33, 0.05) h);
   --card: oklch(from var(--aero-tint) 0.265 min(c * 0.33, 0.05) h / 0.9);

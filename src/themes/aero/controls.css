@@ -141,29 +141,38 @@
   background-color: var(--aero-well);
   box-shadow: var(--aero-field-shadow);
 }
-:root[data-theme='aero'] [data-slot='tabs-list'][data-variant='default'] [data-slot='tabs-trigger'] {
+:root[data-theme='aero'] [data-slot='tabs-list'][data-variant='default'] [role='tab'] {
   border-radius: 9999px;
 }
-:root[data-theme='aero']
-  [data-slot='tabs-list'][data-variant='default']
-  [data-slot='tabs-trigger'][data-active] {
+:root[data-theme='aero'] [data-slot='tabs-list'][data-variant='default'] [role='tab'][data-active] {
   background-color: var(--aero-tab-on);
   border-color: transparent;
   box-shadow: var(--aero-glass-shadow);
   color: var(--aero-ink);
 }
-:root[data-theme='aero'] [data-slot='tabs-trigger']:not([data-active], :hover) {
+/* A tab can be wrapped by a tooltip, which takes over its slot name: so tabs are found by their role. */
+:root[data-theme='aero'] [data-slot='tabs-list'] [role='tab']:not([data-active], :hover) {
   color: var(--aero-tab-off);
 }
 
-/* Progress: a well with gel in it, thick enough to carry the highlight. */
-:root[data-theme='aero'] :is([data-slot='progress-track'], .h-1.overflow-hidden.rounded-full.bg-muted) {
-  height: 6px;
+/* Progress: a well with gel in it, thick enough to carry the highlight. The app draws its bars by hand in
+   three heights; all of them are wells here, and what fills them in the primary colour is gel. */
+:root[data-theme='aero']
+  :is([data-slot='progress-track'], .overflow-hidden.rounded-full.bg-muted:is(.h-0\.5, .h-1, .h-1\.5)) {
   background-color: var(--aero-well);
   box-shadow: var(--aero-field-shadow);
 }
+:root[data-theme='aero'] :is([data-slot='progress-track'], .overflow-hidden.rounded-full.bg-muted.h-1) {
+  height: 6px;
+}
+:root[data-theme='aero'] .overflow-hidden.rounded-full.bg-muted.h-0\.5 {
+  height: 4px;
+}
 :root[data-theme='aero']
-  :is([data-slot='progress-indicator'], .h-1.overflow-hidden.rounded-full.bg-muted > .bg-primary) {
+  :is(
+    [data-slot='progress-indicator'],
+    .overflow-hidden.rounded-full.bg-muted:is(.h-1, .h-1\.5) > .bg-primary
+  ) {
   border-radius: 9999px;
   background-color: var(--aero-gel);
   background-image:
@@ -174,5 +183,17 @@
   background-position:
     160% 0,
     0 0;
+  background-repeat: no-repeat;
+}
+/* The loading bar's bead, and a placeholder's band of light (motion.css moves both). */
+:root[data-theme='aero'] .h-0\.5.overflow-hidden.rounded-full.bg-muted > [class*='bg-primary'] {
+  background-color: var(--aero-gel);
+  background-image: var(--aero-gel-gloss);
+}
+:root[data-theme='aero'] [data-slot='skeleton'] {
+  background-color: var(--aero-well);
+  background-image: linear-gradient(100deg, transparent 32%, var(--aero-pane-rim) 50%, transparent 68%);
+  background-size: 220% 100%;
+  background-position: 170% 0;
   background-repeat: no-repeat;
 }

@@ -1,61 +1,215 @@
 /*
  * Aero: motion.
  *
- * Things arrive on a soft spring and leave quickly without one. Motion answers an action (open, press,
- * tick); the only unprompted one is a single sheen across the progress bars as a page arrives. With
- * reduced motion, nothing in the theme animates.
+ * Every motion the app has is the theme's own here. What arrives rises like a bubble on a soft spring;
+ * what leaves lifts away quickly, without one. What is pressed squashes and springs back. What waits
+ * breathes or swirls. Hover and state changes read the theme's ease through the app's own transition
+ * variables (tokens.css). The only unprompted moment is one sheen across the progress bars as a page
+ * arrives. With reduced motion nothing here moves, except a spinner, which keeps turning evenly because
+ * a still one reads as stuck.
  */
 
-/* Arriving: menus and pickers. */
+/* Arriving and leaving: the keyframes. They move with `transform`, so a window the app centres with
+   `translate` stays where it is. */
+@keyframes aero-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(var(--aero-from, 0.9));
+  }
+}
+@keyframes aero-lift-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+}
+@keyframes aero-fog-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes aero-fog-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes aero-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+}
+@keyframes aero-pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* Menus and pickers. */
 :root[data-theme='aero']
   :is(
     [data-slot='popover-content'],
     [data-slot='select-content'],
     [data-slot='combobox-content']
   )[data-open] {
-  --tw-enter-scale: 0.94;
-  animation-duration: 240ms;
-  animation-timing-function: var(--aero-spring);
+  --aero-from: 0.92;
+  animation: aero-rise-in 260ms var(--aero-spring) backwards;
 }
-/* Arriving: dialogs, a little further and slower, the fog settling first. */
+/* Dialogs, a little further and slower, the fog settling first. */
 :root[data-theme='aero'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-open] {
-  --tw-enter-scale: 0.9;
-  animation-duration: 360ms;
-  animation-timing-function: var(--aero-spring);
+  --aero-from: 0.88;
+  animation: aero-rise-in 380ms var(--aero-spring) backwards;
 }
-:root[data-theme='aero'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay'])[data-open] {
-  animation-duration: 200ms;
-  animation-timing-function: ease-out;
-}
-/* Leaving: quick, no bounce. */
 :root[data-theme='aero']
   :is(
     [data-slot='popover-content'],
     [data-slot='select-content'],
     [data-slot='combobox-content'],
     [data-slot='dialog-content'],
-    [data-slot='alert-dialog-content'],
-    [data-slot='dialog-overlay'],
-    [data-slot='alert-dialog-overlay']
+    [data-slot='alert-dialog-content']
   )[data-closed] {
-  animation-duration: 120ms;
-  animation-timing-function: ease-in;
+  animation: aero-lift-out 140ms ease-in forwards;
+}
+/* The fog behind a window, and any other backdrop the app fades. */
+:root[data-theme='aero']
+  :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay'], .fixed.inset-0.z-50)[data-open] {
+  animation: aero-fog-in 220ms ease-out backwards;
+}
+:root[data-theme='aero']
+  :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay'], .fixed.inset-0.z-50)[data-closed] {
+  animation: aero-fog-out 140ms ease-in forwards;
+}
+/* Tooltips pop like a small bubble and are gone at once. */
+:root[data-theme='aero'] [data-slot='tooltip-content']:is([data-open], [data-state='delayed-open']) {
+  animation: aero-pop-in 190ms var(--aero-spring) backwards;
+}
+:root[data-theme='aero'] [data-slot='tooltip-content'][data-closed] {
+  animation: aero-pop-out 90ms ease-in forwards;
+}
+/* Anything else the app lets fade or slide in on its own. */
+:root[data-theme='aero'] .animate-in:not([data-slot]) {
+  --aero-from: 0.98;
+  animation: aero-rise-in 260ms var(--aero-spring) backwards;
+}
+
+/* Toasts: they rise on the spring, leave quickly, and a ring leaves the ones that report something. */
+@keyframes aero-ring {
+  from {
+    outline-color: var(--aero-toast, var(--aero-glow));
+    outline-offset: 0;
+  }
+  to {
+    outline-color: transparent;
+    outline-offset: 10px;
+  }
+}
+:root[data-theme='aero'] [data-sonner-toast][data-styled='true']:not([data-swiping='true']) {
+  transition:
+    transform 460ms var(--aero-spring),
+    opacity 220ms ease-out,
+    height 300ms var(--aero-out),
+    box-shadow 200ms var(--aero-out);
+}
+:root[data-theme='aero']
+  [data-sonner-toast][data-styled='true'][data-removed='true']:not([data-swiping='true']) {
+  transition:
+    transform 180ms ease-in,
+    opacity 160ms ease-in,
+    height 200ms var(--aero-out);
+}
+:root[data-theme='aero']
+  [data-sonner-toast][data-styled='true'][data-mounted='true'][data-type]:not(
+    [data-type='loading'],
+    [data-type='default'],
+    [data-removed='true']
+  ) {
+  outline: 2px solid transparent;
+  animation: aero-ring 620ms 160ms var(--aero-out) 1 backwards;
+}
+
+/* Pressing: a button or a tab squashes and springs back; a switch's bead stretches as it is pushed. */
+:root[data-theme='aero'] [data-slot='tabs-list'] [role='tab'] {
+  transition:
+    color 170ms var(--aero-out),
+    background-color 170ms var(--aero-out),
+    box-shadow 170ms var(--aero-out),
+    scale 300ms var(--aero-spring);
+}
+:root[data-theme='aero'] [data-slot='tabs-list'] [role='tab']:active {
+  scale: 0.95;
+  transition-duration: 90ms;
+}
+:root[data-theme='aero'] [data-slot='switch'] {
+  transition:
+    box-shadow 450ms var(--aero-out),
+    background-color 170ms var(--aero-out);
+}
+:root[data-theme='aero'] [data-slot='switch'][data-unchecked] {
+  transition: background-color 170ms var(--aero-out);
+}
+:root[data-theme='aero'] [data-slot='switch-thumb'] {
+  transition:
+    translate 340ms var(--aero-spring),
+    scale 200ms var(--aero-spring);
+}
+:root[data-theme='aero'] [data-slot='switch']:active [data-slot='switch-thumb'] {
+  scale: 1.18 0.88;
 }
 
 /* Success: a ring leaves a tick or a switch as it turns on, and only then. */
-:root[data-theme='aero'] :is([data-slot='checkbox'], [data-slot='switch'])[data-checked] {
+:root[data-theme='aero'] [data-slot='checkbox'][data-checked] {
   transition:
     box-shadow 450ms var(--aero-out),
-    background-color 140ms var(--aero-out);
+    background-color 170ms var(--aero-out);
 }
-:root[data-theme='aero'] :is([data-slot='checkbox'], [data-slot='switch'])[data-unchecked] {
-  transition: background-color 140ms var(--aero-out);
-}
-:root[data-theme='aero'] [data-slot='switch-thumb'] {
-  transition: translate 320ms var(--aero-spring);
+:root[data-theme='aero'] [data-slot='checkbox'][data-unchecked] {
+  transition: background-color 170ms var(--aero-out);
 }
 
-/* The one unprompted moment: a sheen crosses each progress bar once. */
+/* Folding: a panel opens on the soft ease, its arrow turns on the spring. */
+:root[data-theme='aero'] [data-slot='accordion-content'] {
+  transition-duration: 300ms;
+  transition-timing-function: var(--aero-out);
+}
+:root[data-theme='aero'] [data-slot='accordion-trigger-icon'] {
+  transition: rotate 340ms var(--aero-spring);
+}
+
+/* The bin's lid swings open on the spring. */
+:root[data-theme='aero'] .trash-icon {
+  transition: color 170ms var(--aero-out);
+}
+:root[data-theme='aero'] .trash-icon .trash-icon-lid {
+  transition: transform 340ms var(--aero-spring);
+}
+
+/* Dragging a card: it shrinks a little and goes clear; the column under it lights up; the line that
+   shows where it lands grows from its middle. */
+:root[data-theme='aero'] [data-card] > .bg-card,
+:root[data-theme='aero'] [data-card] > a > .bg-card {
+  transition:
+    background-color 170ms var(--aero-out),
+    box-shadow 170ms var(--aero-out),
+    opacity 170ms var(--aero-out),
+    scale 280ms var(--aero-spring);
+}
+:root[data-theme='aero'] div:has(> [data-column]) {
+  transition:
+    background-color 200ms var(--aero-out),
+    box-shadow 260ms var(--aero-spring);
+}
+@keyframes aero-line-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.4);
+  }
+}
+:root[data-theme='aero'] [data-drop-indicator] {
+  animation: aero-line-in 220ms var(--aero-spring) backwards;
+}
+
+/* Progress fills on the spring, and a sheen crosses each bar once as the page arrives. */
 @keyframes aero-sheen {
   from {
     background-position:
@@ -69,12 +223,82 @@
   }
 }
 :root[data-theme='aero']
-  :is([data-slot='progress-indicator'], .h-1.overflow-hidden.rounded-full.bg-muted > .bg-primary) {
+  :is(
+    [data-slot='progress-indicator'],
+    .overflow-hidden.rounded-full.bg-muted:is(.h-1, .h-1\.5) > .bg-primary
+  ) {
+  transition: width 520ms var(--aero-spring);
   animation: aero-sheen 1100ms 350ms ease-in-out 1 both;
 }
 
+/* Waiting. A spinner swirls: it gathers speed and eases off each turn. A placeholder breathes while a
+   band of light crosses it. The loading bar is a bead of gel running along its well. */
+@keyframes aero-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes aero-breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes aero-shimmer {
+  from {
+    background-position: 170% 0;
+  }
+  to {
+    background-position: -70% 0;
+  }
+}
+@keyframes aero-bead {
+  from {
+    translate: -110% 0;
+  }
+  to {
+    translate: 310% 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme='aero'] [data-slot='skeleton'] {
+    animation: aero-shimmer 1900ms ease-in-out infinite;
+  }
+  :root[data-theme='aero'] .h-0\.5.overflow-hidden.rounded-full.bg-muted > [class*='bg-primary'] {
+    animation: aero-bead 1500ms cubic-bezier(0.45, 0.05, 0.4, 0.95) infinite;
+  }
+}
+
+/* Where a link landed: a halo in the glow colour opens on the spring and fades. */
+@keyframes aero-revealed {
+  0% {
+    background-color: var(--revealed);
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--aero-glow) 70%, transparent);
+  }
+  22% {
+    background-color: var(--revealed);
+    box-shadow: 0 0 0 7px color-mix(in oklch, var(--aero-glow) 38%, transparent);
+  }
+  55% {
+    background-color: var(--revealed);
+    box-shadow: 0 0 0 5px color-mix(in oklch, var(--aero-glow) 30%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 5px transparent;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme='aero'] [data-revealed] {
+    animation: aero-revealed 2000ms var(--aero-out);
+  }
+}
+
+/* Reduced motion: nothing of the theme's or the app's moves. Left alone: the timeline rail's edge fade,
+   which is a mask tied to scrolling, and spinners, which turn evenly instead of swirling. */
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme='aero'] *,
+  :root[data-theme='aero'] {
+    --animate-spin: aero-spin 1.2s linear infinite;
+  }
+  :root[data-theme='aero'] *:not(.scroll-rail, .animate-spin),
   :root[data-theme='aero'] *::before,
   :root[data-theme='aero'] *::after {
     animation-duration: 0.01ms !important;
@@ -83,7 +307,11 @@
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
   }
-  :root[data-theme='aero'] [data-slot='button']:active:not(:disabled) {
+  :root[data-theme='aero']
+    :is([data-slot='button'], [data-slot='tabs-list'] [role='tab']):active:not(:disabled) {
+    scale: 1;
+  }
+  :root[data-theme='aero'] [data-slot='switch']:active [data-slot='switch-thumb'] {
     scale: 1;
   }
 }
