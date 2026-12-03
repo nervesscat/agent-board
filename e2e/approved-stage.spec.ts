@@ -45,7 +45,7 @@ test('a ticket page in Approved shows no Approve or Disapprove, and its stage pi
   human,
   project,
 }) => {
-  const t = await api.ticket({ title: 'Approved without buttons', status: 'review' })
+  const t = await api.ticket({ title: 'Review ticket with no verdict control', status: 'review' })
 
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   await expect(page.getByRole('combobox').filter({ hasText: 'In review' })).toBeVisible()
