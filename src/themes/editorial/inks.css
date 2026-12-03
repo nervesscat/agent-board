@@ -3,6 +3,7 @@
  * as process inks: each keeps its hue, so its meaning survives, at 72% of its chroma (80% in the night
  * edition). By day the shades used for text (600 and darker) are also darkened until they read on
  * newsprint: 600 to 4.8:1 against the paper, 700 to 6.4:1, so a 700 on its own 20% tint still passes AA.
+ * By night violet-500 alone is darkened too (to 4.7:1 under white type): a badge prints white on it.
  * Generated from the Tailwind palette with that rule; edit the rule, not the numbers.
  */
 :root[data-theme='editorial'] {
@@ -278,7 +279,7 @@
   --color-violet-200: oklch(0.894 0.046 293.3);
   --color-violet-300: oklch(0.811 0.089 293.6);
   --color-violet-400: oklch(0.702 0.146 293.5);
-  --color-violet-500: oklch(0.606 0.2 292.7);
+  --color-violet-500: oklch(0.578 0.2 292.7);
   --color-violet-600: oklch(0.541 0.225 293);
   --color-violet-700: oklch(0.491 0.216 292.6);
   --color-violet-800: oklch(0.432 0.186 292.8);

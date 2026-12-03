@@ -420,7 +420,7 @@ html[data-theme='editorial']:lang(ko) {
   background-color: color-mix(in oklch, var(--ed-paper) 74%, transparent);
   backdrop-filter: none;
 }
-[data-theme='editorial'] [data-sonner-toast] {
+[data-theme='editorial'] [data-sonner-toast][data-styled='true'] {
   border-radius: 0;
   border: 1px solid var(--foreground);
   border-top-width: 3px;
