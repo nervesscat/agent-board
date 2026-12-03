@@ -370,6 +370,17 @@
   --color-stone-700: oklch(0.36 0.045 310);
 }
 
+/* Two of the app's own combinations fall short of AA on these surfaces, so the theme redraws them:
+   the orchestrator's badge on dark (white on the stock violet) becomes ink on a violet chalk, and
+   text dimmed with an opacity utility is dimmed less (the secondary colour is already the quiet one). */
+:root[data-theme='chalk'].dark [data-role='orchestrator'] {
+  background-color: var(--color-violet-400);
+  color: var(--chalk-on-stick);
+}
+:root[data-theme='chalk'] .opacity-70:not(:hover) {
+  opacity: 0.85;
+}
+
 /* ── Type ──────────────────────────────────────────────────────────────────────────────────────── */
 
 /* The same Han character is drawn differently in Chinese, Japanese and Korean: the language's own
