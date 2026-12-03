@@ -93,19 +93,21 @@ function nameProblem(projectId: number, name: string, exceptFolderId?: number): 
  * the file system's, so they are normalised; on POSIX a backslash is part of the name, not a separator.
  */
 export function listKey(folderPath: string, platform: NodeJS.Platform = process.platform): string {
-  if (platform === 'win32') return path.win32.resolve(folderPath).toLowerCase()
-  // The same folder by any link to it is the same key: the real path of the nearest folder that is there.
-  const abs = path.posix.resolve(folderPath)
+  const p = platform === 'win32' ? path.win32 : path.posix
+  // The same folder by any link to it (a symbolic link or, on Windows, a junction) is the same key: the real
+  // path of the nearest folder that is there. On Windows the case is the file system's, so it is lowered.
+  const abs = p.resolve(folderPath)
+  const key = (real: string) => (platform === 'win32' ? real.toLowerCase() : real)
   let rest = ''
   for (let dir = abs; ; ) {
     try {
-      return path.posix.join(fs.realpathSync.native(dir), rest)
+      return key(p.join(fs.realpathSync.native(dir), rest))
     } catch {
       // Not there: its parent is asked.
     }
-    const up = path.posix.dirname(dir)
-    if (up === dir) return abs
-    rest = path.posix.join(path.posix.basename(dir), rest)
+    const up = p.dirname(dir)
+    if (up === dir) return key(abs)
+    rest = p.join(p.basename(dir), rest)
     dir = up
   }
 }
