@@ -116,6 +116,17 @@ describe('adding a folder to a project with no software kind', () => {
     )
   })
 
+  it('counts a name by its characters, so 80 emoji are accepted and 81 are refused', () => {
+    const p = musicProject('emoji-names')
+    const eighty = '\u{1F3B5}'.repeat(80)
+    expect(folders.createFolder(p.id, { name: eighty, path: p.dir('e') }, HUMAN).name).toBe(eighty)
+    expectHttp(
+      () => folders.createFolder(p.id, { name: '\u{1F3B5}'.repeat(81), path: p.dir('f') }, HUMAN),
+      400,
+      /give the folder a name/,
+    )
+  })
+
   it('refuses a name the project has already, in any casing, with 409 (another project may use it)', () => {
     const p = musicProject('dupe-name')
     const other = musicProject('dupe-name-other')

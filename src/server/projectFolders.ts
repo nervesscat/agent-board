@@ -50,7 +50,7 @@ const hasControl = (text: string) => [...text].some((c) => c.charCodeAt(0) < 0x2
 
 const cleanName = (raw: string) => {
   const name = raw.trim()
-  if (!name || name.length > 80) throw new HttpError(400, 'give the folder a name: 1 to 80 characters')
+  if (!name || [...name].length > 80) throw new HttpError(400, 'give the folder a name: 1 to 80 characters')
   // The name is quoted in the activity: a line break in it would write lines of its own.
   if (hasControl(name)) throw new HttpError(400, 'the folder name is one line, with no control characters')
   return name
