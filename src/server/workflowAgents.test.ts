@@ -391,6 +391,40 @@ describe('a worker is refused every write of the workflow', () => {
     ).toBe('Mine')
   })
 
+  it('refuses an unknown workflow id from a worker with the 403 refusal, before the id is looked up', async () => {
+    const p = await newProject()
+    const ticket = (await rest('POST', `/api/projects/${p}/tickets`, HUM, { title: 'w' })).body
+    const ticketsBefore = dbm.db
+      .select()
+      .from(dbm.schema.tickets)
+      .where(eq(dbm.schema.tickets.projectId, p))
+      .all().length
+    for (const who of [WORKER_W, SUB]) {
+      const name = who.agentName ?? WORKER
+      const created = await rest('POST', `/api/projects/${p}/tickets`, who, {
+        title: 'x',
+        workflowPreset: 'nosuch-id',
+      })
+      expect(created.status, `create ${name}`).toBe(403)
+      expect(created.body.error, `create ${name}`).toMatch(REFUSAL(name))
+      const updated = await rest('PATCH', `/api/tickets/${ticket.id}`, who, { workflowPreset: 'nosuch-id' })
+      expect(updated.status, `update ${name}`).toBe(403)
+      expect(updated.body.error, `update ${name}`).toMatch(REFUSAL(name))
+      const mcpCreate = await tool(
+        'create_ticket',
+        { projectId: p, title: 'y', workflowPreset: 'nosuch-id' },
+        who,
+      )
+      expect(mcpCreate.error, `create_ticket ${name}`).toMatch(REFUSAL(name))
+      const mcpUpdate = await tool('update_ticket', { ticketId: ticket.id, workflowPreset: 'nosuch-id' }, who)
+      expect(mcpUpdate.error, `update_ticket ${name}`).toMatch(REFUSAL(name))
+    }
+    expect(
+      dbm.db.select().from(dbm.schema.tickets).where(eq(dbm.schema.tickets.projectId, p)).all().length,
+    ).toBe(ticketsBefore)
+    expect(ticketWorkflowOf(ticket.id)).toBeNull()
+  })
+
   it('refuses a sub-identity under an orchestrator too: it is a worker, parent the orchestrator', async () => {
     const p = await newProject()
     const res = await rest('POST', `/api/projects/${p}/workflow/custom`, SUB, { name: 'Sub', from: 'light' })

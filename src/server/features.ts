@@ -644,8 +644,8 @@ export function createTicket(
     )
   if (parent?.prId) throw new HttpError(400, `ticket ${parent.id} is a PR's: it has no lanes`)
   // Likewise the workflow it names: a preset, or one of this project's own.
-  assertWorkflowId(projectId, input.workflowPreset)
   if (input.workflowPreset !== undefined && opts.who) assertMayChangeWorkflow(opts.who)
+  assertWorkflowId(projectId, input.workflowPreset)
   // Checked before the ticket exists, so a bad file does not leave a ticket behind without its files.
   const attachmentIds = input.attachmentIds ?? []
   assertUnattached(attachmentIds)
@@ -869,8 +869,8 @@ export function updateTicket(
     if (agent) patch = { ...patch, assignee: agent.name }
   }
   if (patch.repoId) resolveRepo(before.projectId, patch.repoId)
-  if (patch.workflowPreset !== undefined) assertWorkflowId(before.projectId, patch.workflowPreset)
   if (patch.workflowPreset !== undefined && opts.who) assertMayChangeWorkflow(opts.who)
+  if (patch.workflowPreset !== undefined) assertWorkflowId(before.projectId, patch.workflowPreset)
   const workflowBefore =
     patch.workflowPreset !== undefined && opts.who
       ? snapshotOf({ projectId: before.projectId, ticketId: id })
