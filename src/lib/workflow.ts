@@ -1560,8 +1560,16 @@ const MERGED_ORDER_EXCEPTIONS: readonly (readonly [WorkflowStepId, WorkflowStepI
 /** What the order of a preset (or a custom workflow's step list) breaks, in words naming the pair, or null when it holds. */
 export function orderProblem(ref: WorkflowRef, order: readonly string[]): string | null {
   const source = sourceOf(ref)
-  if (source.custom)
-    return customOrderProblem(order, source.base.steps, source.seed?.order ?? source.base.steps)
+  if (source.custom) {
+    // A custom workflow may add the shared steps, as the editor offers them; a preset-only step (brief, deliver, rounds)
+    // is refused, by name, unless the workflow was made with it (its seed, a copy of a mixed default).
+    const made = source.seed?.order ?? source.base.steps
+    const outside = order.find(
+      (id) => PRESET_ONLY_STEPS.includes(id as WorkflowStepId) && !made.includes(id as WorkflowStepId),
+    )
+    if (outside) return `${outside} is not a step of this workflow`
+    return customOrderProblem(order, source.base.steps, made)
+  }
   // The steps of the preset as this source has them: a kind's default carries its project's other kinds' steps too.
   const def = source.base
   const steps = source.steps

@@ -497,12 +497,11 @@ describe('the steps of a custom workflow', () => {
     await duplicate(pid, 'Ours', 'standard')
   })
 
-  it('refuses a software custom workflow whose intent check comes before its preview, even with a step it lacks (C2)', async () => {
+  it('refuses a software custom workflow whose intent check comes before its preview, (C2)', async () => {
     const pid = await newProject()
     const w = await duplicate(pid, 'Ours', 'standard')
     const order = [
       'claim',
-      'brief',
       'spec',
       'build',
       'gate',
@@ -567,6 +566,19 @@ describe('the steps of a custom workflow', () => {
     expect(
       (await call('PUT', `/api/projects/${pid}/workflow/${copy}`, { order: made.defaultOrder })).status,
     ).toBe(200)
+  })
+
+  it('refuses a software custom a step it was not made with, naming the step (C2)', async () => {
+    const pid = await newProject()
+    const w = await duplicate(pid, 'Ours', 'standard')
+    const own = await orderOf(pid, w)
+    for (const step of ['rounds', 'brief']) {
+      const refused = await call('PUT', `/api/projects/${pid}/workflow/${w}`, {
+        order: [...own.slice(0, -1), step, 'handoff'],
+      })
+      expect(refused.status, step).toBe(400)
+      expect(refused.body.error, step).toContain(`${step} is not a step of this workflow`)
+    }
   })
 
   it('refuses a Team agent on a review phase once the review is removed', async () => {
