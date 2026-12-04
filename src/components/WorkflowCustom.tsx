@@ -195,7 +195,15 @@ export function RenameWorkflowDialog({
 }
 
 /** Delete one of the project's own workflows, after a confirmation that says what follows instead. */
-export function DeleteWorkflowButton({ name, onDelete }: { name: string; onDelete: () => void }) {
+export function DeleteWorkflowButton({
+  name,
+  followed,
+  onDelete,
+}: {
+  name: string
+  followed: string
+  onDelete: () => void
+}) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   return (
@@ -209,7 +217,7 @@ export function DeleteWorkflowButton({ name, onDelete }: { name: string; onDelet
             {t('workflowCustom.deleteTitle', { name })}
           </AlertDialogTitle>
           <AlertDialogDescription className="wrap-anywhere">
-            {t('workflowCustom.deleteDescription', { standard: t('workflowPresets.standard.label') })}
+            {t('workflowCustom.deleteDescription', { standard: followed })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

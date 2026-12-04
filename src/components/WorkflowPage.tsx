@@ -33,7 +33,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { del, errorMessage, get, patch, post, put, type WorkflowOverview } from '#/lib/api'
 import type { Complexity } from '#/lib/constants'
 import { hasGitSide } from '#/lib/kinds'
-import { entryReviewFor } from '#/lib/workflowKinds'
+import { entryReviewFor, followedAfterDelete } from '#/lib/workflowKinds'
 import { useProject } from '#/lib/project'
 import {
   addStep,
@@ -361,7 +361,15 @@ export function WorkflowPage({
             </Button>
           )}
           {current.custom && <RenameWorkflowDialog name={current.label} onRename={rename} />}
-          {current.custom && <DeleteWorkflowButton name={current.label} onDelete={removeWorkflow} />}
+          {current.custom && (
+            <DeleteWorkflowButton
+              name={current.label}
+              followed={tr(
+                `workflowPresets.${followedAfterDelete(project?.kinds, project?.principalKind)}.label`,
+              )}
+              onDelete={removeWorkflow}
+            />
+          )}
           <AlertDialog open={confirmingReset} onOpenChange={setConfirmingReset}>
             <AlertDialogTrigger
               render={<Button type="button" variant="outline" size="sm" disabled={!current.tweaked} />}

@@ -91,6 +91,17 @@ export function reviewPresetFor(
 }
 
 /**
+ * The preset a project's tickets follow once its followed workflow is deleted (or no longer offered): its principal
+ * kind's preset, which is Standard for a software project.
+ */
+export function followedAfterDelete(
+  kinds: readonly string[] | null | undefined,
+  principal: string | null | undefined,
+): WorkflowPresetId {
+  return KIND_PRESET[principalOf(kinds, principal)]
+}
+
+/**
  * The review an entry of a workflow page is resolved with: a mixed project's default (its principal kind's preset, when
  * the project has other kinds) takes the project's review (`reviewPresetFor`); every other entry keeps its own (undefined).
  */

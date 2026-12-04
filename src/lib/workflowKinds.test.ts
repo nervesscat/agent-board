@@ -6,6 +6,7 @@ import {
   KIND_PRESET,
   offeredPresets,
   entryReviewFor,
+  followedAfterDelete,
   reviewPresetFor,
   SOFTWARE_PRESETS,
 } from './workflowKinds'
@@ -300,5 +301,14 @@ describe('the review a workflow page entry is resolved with', () => {
     expect(entryReviewFor(['music'], 'music', 'music')).toBeUndefined()
     expect(entryReviewFor(['software'], 'software', 'standard')).toBeUndefined()
     expect(entryReviewFor(['software'], 'software', 'light')).toBeUndefined()
+  })
+})
+
+describe('the workflow a project follows once its copy is deleted', () => {
+  it("names the principal kind's preset: Music for a music project, mixed or not, and Standard for a software one", () => {
+    expect(followedAfterDelete(['music'], 'music')).toBe('music')
+    expect(followedAfterDelete(['music', 'software'], 'music')).toBe('music')
+    expect(followedAfterDelete(['software'], 'software')).toBe('standard')
+    expect(followedAfterDelete(['music', 'software'], 'software')).toBe('standard')
   })
 })
