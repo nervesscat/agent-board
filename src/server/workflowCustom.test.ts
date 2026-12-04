@@ -581,6 +581,20 @@ describe('the steps of a custom workflow', () => {
     }
   })
 
+  it('refuses a copy of a workflow the project does not offer, naming the offered ones (C1)', async () => {
+    const pid = await newProject(['music'])
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    const refused = await call('POST', `/api/projects/${pid}/workflow/custom`, {
+      name: 'Writing copy',
+      from: 'writing',
+    })
+    expect(refused.status).toBe(400)
+    expect(refused.body.error).toContain('from: one of')
+    expect(refused.body.error).toContain('music')
+    expect(refused.body.error).toContain('standard')
+    expect(refused.body.error).not.toContain('writing')
+  })
+
   it('refuses a Team agent on a review phase once the review is removed', async () => {
     const pid = await newProject()
     await call('POST', `/api/projects/${pid}/agents`, { name: 'Sharp', instructions: 'Hunt.' })

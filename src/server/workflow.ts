@@ -454,7 +454,8 @@ export function createCustom(projectId: number, input: unknown, actor: string) {
   const w = projectWorkflow(projectId)
   const name = customNameProblem(body.name, w.customs)
   if (!name.ok) throw new HttpError(400, name.error)
-  const from = typeof body.from === 'string' ? findWorkflow(w, body.from) : null
+  // A copy starts from a workflow the project offers (or one of its own), as the page shows it.
+  const from = known(w.valid, body.from) ? findWorkflow(w, body.from) : null
   if (!from) throw unknownWorkflow('from', w)
   const resolved = resolveWorkflow(from.source, from.tweak, null, teamNames(projectId))
   // A mixed default's copy takes the software review: a custom workflow holds one base, and its review is the base's.
