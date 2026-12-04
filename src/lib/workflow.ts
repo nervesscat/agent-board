@@ -1199,6 +1199,29 @@ const presetSource = (
 })
 
 /**
+ * The wording a preset's steps carry when they run as `steps`: a kind's own claim, build and gate say "files" for a kind
+ * without git; with a git step among the steps (a software secondary's, or a custom's added one), they are the software
+ * claim, build and gate, which set up the worktree and branch, commit the change there and run the checks on the code.
+ */
+function wordingFor(def: WorkflowPresetDef, steps: readonly WorkflowStepId[]): WorkText {
+  const gitSteps = steps.some((step) => GIT_STEP_IDS.includes(step))
+  return def.ownWording && gitSteps
+    ? {
+        ...def.text,
+        ...(def.text.claim && {
+          claim: { what: WORKFLOW_STEPS.claim.what, handoff: WORKFLOW_STEPS.claim.handoff },
+        }),
+        ...(def.text.build && {
+          build: { what: WORKFLOW_STEPS.build.what, handoff: WORKFLOW_STEPS.build.handoff },
+        }),
+        ...(def.text.gate && {
+          gate: { what: WORKFLOW_STEPS.gate.what, handoff: WORKFLOW_STEPS.gate.handoff },
+        }),
+      }
+    : def.text
+}
+
+/**
  * The source of a preset whose steps are the given ones (a project's default, mixed from its kinds). Its review
  * and rounds are `review`'s: a mixed default's review step is software's, whatever kind the preset is.
  */
@@ -1209,25 +1232,7 @@ export function presetSourceWith(
 ): WorkflowSource {
   const def = WORKFLOW_PRESET_DEFS[id]
   const from = WORKFLOW_PRESET_DEFS[review]
-  // A kind's own claim and build say "files" for a kind without git; with a git step among the steps (a software
-  // secondary's), they are the software claim, which sets up the worktree and branch, and the software build, which
-  // commits the change there.
-  const gitSteps = steps.some((step) => GIT_STEP_IDS.includes(step))
-  const text =
-    def.ownWording && gitSteps
-      ? {
-          ...def.text,
-          ...(def.text.claim && {
-            claim: { what: WORKFLOW_STEPS.claim.what, handoff: WORKFLOW_STEPS.claim.handoff },
-          }),
-          ...(def.text.build && {
-            build: { what: WORKFLOW_STEPS.build.what, handoff: WORKFLOW_STEPS.build.handoff },
-          }),
-          ...(def.text.gate && {
-            gate: { what: WORKFLOW_STEPS.gate.what, handoff: WORKFLOW_STEPS.gate.handoff },
-          }),
-        }
-      : def.text
+  const text = wordingFor(def, steps)
   return presetSource({ ...def, text, rounds: from.rounds, review: from.review }, steps)
 }
 
@@ -2348,14 +2353,19 @@ export function resolveWorkflow(
     const number = skipped ? null : ++counter
     const effortDefaultValue = defaultEffort(source, stepId)
     const effort = effortDefaultValue === null ? null : (own?.effort ?? effortDefaultValue)
-    const flowOwn = preset.ownWording ? null : flowText(stepId, flow)
+    // A kind's own wording is kept as it is, except the software gate a git step brings: its hand-off says what a
+    // review round does, so it reads as the flow says (no review, no review round).
+    // The wording the steps run with: a kind's own, or the software one where a git step is among the resolved steps.
+    const wording = wordingFor(preset, order)
+    const softwareGate = stepId === 'gate' && wording.gate?.handoff === WORKFLOW_STEPS.gate.handoff
+    const flowOwn = preset.ownWording && !softwareGate ? null : flowText(stepId, flow)
     // A mixed default's intent check may come before its preview: then the preview's link goes to the human's review.
     const intentAfterPreview =
       runs('intent') && order.includes('preview') && order.indexOf('intent') > order.indexOf('preview')
     const handoff =
       stepId === 'preview' && preset.ownWording && !intentAfterPreview
         ? PREVIEW_TO_REVIEW_HANDOFF
-        : (flowOwn?.handoff ?? stepHandoff(source, stepId))
+        : (flowOwn?.handoff ?? wording[stepId]?.handoff ?? WORKFLOW_STEPS[stepId].handoff)
     // Moved: its place among the steps both orders have differs from the default's.
     const moved =
       defaultOrder.includes(stepId) &&
@@ -2374,7 +2384,7 @@ export function resolveWorkflow(
     return {
       id: stepId,
       label: def.label,
-      what: flowOwn?.what ?? stepWhat(source, stepId),
+      what: flowOwn?.what ?? wording[stepId]?.what ?? WORKFLOW_STEPS[stepId].what,
       agent: role,
       agentLabel: AGENT_LABELS[role],
       handoff,

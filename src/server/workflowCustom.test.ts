@@ -582,6 +582,30 @@ describe('the steps of a custom workflow', () => {
     }
   })
 
+  it('gives a custom copy of a kind preset with a git step the software wording, and a copy without one its own (C1)', async () => {
+    const { WORKFLOW_STEPS } = await import('#/lib/workflow')
+    const pid = await newProject(['software', 'music'])
+    const plain = await duplicate(pid, 'Plain copy', 'music')
+    const withPush = await duplicate(pid, 'Push copy', 'music')
+    const order = await orderOf(pid, withPush)
+    const at = order.indexOf('summary')
+    const pushed = [...order.slice(0, at), 'push', ...order.slice(at)]
+    expect((await call('PUT', `/api/projects/${pid}/workflow/${withPush}`, { order: pushed })).status).toBe(
+      200,
+    )
+    const textOf = async (id: string) => (await effective(pid, `?preset=${id}&complexity=mid`)).text as string
+    const pushedText = await textOf(withPush)
+    for (const id of ['claim', 'build'] as const) {
+      expect(pushedText, id).toContain(`Does: ${WORKFLOW_STEPS[id].what}`)
+    }
+    // A copy with no review reads the software gate its flow gives: its checks, not the no-build wording of a kind.
+    expect(pushedText).toContain('searched for what breaks the proof contract')
+    expect(pushedText).not.toContain('It runs no build and no test suite')
+    const plainText = await textOf(plain)
+    expect(plainText).toContain('files the ticket names')
+    expect(plainText).not.toContain(`Does: ${WORKFLOW_STEPS.claim.what}`)
+  })
+
   it('refuses a copy of a workflow the project does not offer, naming the offered ones (C1)', async () => {
     const pid = await newProject(['music'])
     expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
