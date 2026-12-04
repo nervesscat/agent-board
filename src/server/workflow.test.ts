@@ -1408,6 +1408,16 @@ describe("the tag map and the rule that picks a ticket's workflow", () => {
     ).result.tools
   }
 
+  it('refuses an agent the tag map of a project with no software kind, with the software-only refusal, and keeps the human’s (C4)', async () => {
+    const pid = await newProject(['music'])
+    const agentPut = await call('PUT', tagsUrl(pid), { tags: { Brand: 'music' } }, 'agent')
+    const { WORKFLOW_SOFTWARE_ONLY } = await import('./workflow')
+    expect([agentPut.status, agentPut.body.error]).toEqual([400, WORKFLOW_SOFTWARE_ONLY])
+    expect(projectRow(pid).workflowTags).toBeNull()
+    const humanPut = await call('PUT', tagsUrl(pid), { tags: { Brand: 'music' } })
+    expect(humanPut.status).toBe(200)
+  })
+
   it('refuses a tag named __proto__ on the route and the tool, and saves nothing', async () => {
     const pid = await newProject()
     const body = JSON.parse('{"tags":{"__proto__":"light","Brand":"content"}}')

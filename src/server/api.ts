@@ -18,7 +18,7 @@ import {
 } from '#/lib/constants'
 import { LANGUAGES } from '#/i18n/languages'
 import { AGENT_TOKEN_NAME } from '#/lib/agents'
-import { KINDS } from '#/lib/kinds'
+import { hasGitSide, KINDS } from '#/lib/kinds'
 import { RESUME_COMMAND_MAX, RESUME_TIMEOUT, resumeCommandProblem } from '#/lib/resume'
 import { ResumeTemplateBody } from '#/lib/resumeTemplates'
 import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
@@ -512,6 +512,10 @@ api.put('/api/projects/:id/workflow', async ({ request, params, actor }) => {
 // The tag map: which workflow a ticket follows by its tags when it names none of its own. Agents set it (the
 // set_workflow_tags tool); the body is a patch ({tags: {tag: workflow id | null}}) and nothing else is accepted.
 api.put('/api/projects/:id/workflow-tags', async ({ request, params, actor }) => {
+  // The tag map is the software workflow's: an agent gets the software-only refusal the workflow routes give a project
+  // with no software kind (the human may keep the map of such a project).
+  if (isAgent(request) && !hasGitSide(projects.getProject(id(params)).kinds))
+    throw new HttpError(400, workflow.WORKFLOW_SOFTWARE_ONLY)
   // The tags are checked whole by the workflow module (a record schema would drop a key such as __proto__ before the check).
   const body = await readJson(request, z.object({ tags: z.unknown() }).strict())
   return json(workflow.setWorkflowTags(id(params), body, actor))
