@@ -206,7 +206,8 @@ export function projectWorkflow(projectId: number) {
   const review = reviewPresetFor(row.kinds, row.principalKind)
   return {
     active: known(valid, stored) ? stored : fallback,
-    fellBack: known(valid, stored) ? null : { id: stored, deleted },
+    fellBack: known(valid, stored) ? null : { id: stored },
+    followedDeleted: deleted,
     tweaks: readProjectTweaks(row.workflowTweaks, (id) => presetRef(principal, steps, review, id)),
     customs,
     tags: readWorkflowTags(row.workflowTags),
@@ -292,6 +293,7 @@ export function workflowOverview(projectId: number) {
   return {
     active: w.active,
     fellBack: w.fellBack,
+    followedDeleted: w.followedDeleted,
     team,
     tags: w.tags,
     presets: validIds(w).map(entry),

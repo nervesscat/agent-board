@@ -462,7 +462,7 @@ describe('the steps of a custom workflow', () => {
     const w = await duplicate(pid, 'Ours', 'standard')
     await call('PUT', `/api/projects/${pid}/workflow`, { preset: w })
     const gone = await call('DELETE', `/api/projects/${pid}/workflow/custom/${w}`)
-    expect([gone.body.active, gone.body.fellBack]).toEqual(['standard', { id: w, deleted: true }])
+    expect([gone.body.active, gone.body.fellBack]).toEqual(['standard', { id: w }])
     const kept = await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'standard' })
     expect([kept.body.active, kept.body.fellBack]).toEqual(['standard', null])
   })
@@ -472,13 +472,17 @@ describe('the steps of a custom workflow', () => {
     const w = await duplicate(pid, 'Ours', 'standard')
     await call('PUT', `/api/projects/${pid}/workflow`, { preset: w })
     const deleted = await call('DELETE', `/api/projects/${pid}/workflow/custom/${w}`)
-    expect(deleted.body.fellBack).toEqual({ id: w, deleted: true })
+    expect([deleted.body.fellBack, deleted.body.followedDeleted]).toEqual([{ id: w }, true])
     // A kinds change takes away the preset the project followed: nothing was deleted.
     const other = await newProject()
     await call('PUT', `/api/projects/${other}/workflow`, { preset: 'thorough' })
     expect((await call('PATCH', `/api/projects/${other}`, { kinds: ['music'] })).status).toBe(200)
     const moved = await call('GET', `/api/projects/${other}/workflow`)
-    expect([moved.body.active, moved.body.fellBack]).toEqual(['music', { id: 'thorough', deleted: false }])
+    expect([moved.body.active, moved.body.fellBack, moved.body.followedDeleted]).toEqual([
+      'music',
+      { id: 'thorough' },
+      false,
+    ])
   })
 
   it('refuses a Team agent on a review phase once the review is removed', async () => {
@@ -867,7 +871,7 @@ describe('a workflow that was deleted', () => {
     const w = await duplicate(pid, 'Ours', 'light')
     await call('PUT', `/api/projects/${pid}/workflow`, { preset: w })
     const gone = await call('DELETE', `/api/projects/${pid}/workflow/custom/${w}`)
-    expect([gone.body.active, gone.body.fellBack]).toEqual(['standard', { id: w, deleted: true }])
+    expect([gone.body.active, gone.body.fellBack]).toEqual(['standard', { id: w }])
     const t = ticket(pid, 'mid')
     const served = await effective(pid, `?ticketId=${t.id}`)
     expect([served.preset, served.source, served.fellBack]).toEqual([
