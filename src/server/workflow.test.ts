@@ -428,15 +428,15 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     // A music project that software joins, as the human adds it: its principal stays music.
     const claimOf = async (kinds: string[]) => {
       const pid = await newProject(['music'])
-      if (kinds.length > 1)
-        expect((await call('PATCH', `/api/projects/${pid}`, { kinds })).status).toBe(200)
+      if (kinds.length > 1) expect((await call('PATCH', `/api/projects/${pid}`, { kinds })).status).toBe(200)
       expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'music' })).status).toBe(200)
       dbm.db
         .insert(dbm.schema.repos)
         .values({ projectId: pid, name: 'app', repoPath: `/r/wf${pid}`, githubRepo: 'acme/app' })
         .run()
       const t = ticket(pid, 'mid')
-      const text: string = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body.text
+      const text: string = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`))
+        .body.text
       return flat(text.slice(text.indexOf('## 1.'), text.indexOf('## 2.')))
     }
     const mixed = await claimOf(['music', 'software'])
