@@ -2889,6 +2889,7 @@
   },
   "workflowSelect": {
     "project": "项目的工作流（{{label}}）",
+    "projectUnnamed": "项目的工作流",
     "hint": "其智能体所遵循的工作流：项目自己的，或项目的另一个工作流（仅用于此 ticket）。更改项目的工作流不会改变已指定工作流的 ticket。",
     "deleted": "已删除的工作流（跟随项目的）"
   },

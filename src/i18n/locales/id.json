@@ -2889,6 +2889,7 @@
   },
   "workflowSelect": {
     "project": "Alur kerja proyek ({{label}})",
+    "projectUnnamed": "Alur kerja proyek",
     "hint": "Alur kerja yang diikuti agennya: milik proyek sendiri, atau alur kerja lain milik proyek hanya untuk tiket ini. Mengubah alur kerja proyek tidak memindahkan tiket yang menyebut alur kerja sendiri.",
     "deleted": "Alur kerja yang dihapus (mengikuti milik proyek)"
   },

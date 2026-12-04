@@ -3144,6 +3144,7 @@
   },
   "workflowSelect": {
     "project": "Przepływ pracy projektu ({{label}})",
+    "projectUnnamed": "Przepływ pracy projektu",
     "hint": "Przepływ pracy, za którym podąża agent: własny przepływ projektu albo inny przepływ projektu, tylko dla tego zgłoszenia. Zmiana przepływu projektu nie przenosi zgłoszenia, które wskazuje własny.",
     "deleted": "Usunięty przepływ pracy (podąża za przepływem projektu)"
   },

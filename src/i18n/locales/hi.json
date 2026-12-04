@@ -2973,6 +2973,7 @@
   },
   "workflowSelect": {
     "project": "प्रोजेक्ट का workflow ({{label}})",
+    "projectUnnamed": "प्रोजेक्ट का workflow",
     "hint": "वह workflow जिसे इसका एजेंट फ़ॉलो करता है: प्रोजेक्ट का अपना, या सिर्फ़ इस ticket के लिए प्रोजेक्ट का कोई और workflow। प्रोजेक्ट का workflow बदलने से वह ticket नहीं हिलता जो कोई और नाम देता है।",
     "deleted": "हटाया गया workflow (प्रोजेक्ट का फ़ॉलो करता है)"
   },

@@ -2973,6 +2973,7 @@
   },
   "workflowSelect": {
     "project": "Workflow des Projekts ({{label}})",
+    "projectUnnamed": "Workflow des Projekts",
     "hint": "Der Workflow, dem sein Agent folgt: der eigene des Projekts oder ein anderer Workflow des Projekts, nur für dieses Ticket. Den Workflow des Projekts zu ändern, verschiebt kein Ticket, das einen eigenen nennt.",
     "deleted": "Gelöschter Workflow (folgt dem des Projekts)"
   },

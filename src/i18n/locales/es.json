@@ -2975,6 +2975,7 @@
   },
   "workflowSelect": {
     "project": "Flujo de trabajo del proyecto ({{label}})",
+    "projectUnnamed": "Flujo de trabajo del proyecto",
     "hint": "El flujo de trabajo que sigue su agente: el propio del proyecto, u otro de los flujos del proyecto solo para este ticket. Cambiar el flujo de trabajo del proyecto no mueve a un ticket que nombra uno.",
     "deleted": "Flujo de trabajo eliminado (sigue el del proyecto)"
   },

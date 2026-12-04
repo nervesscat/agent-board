@@ -2889,6 +2889,7 @@
   },
   "workflowSelect": {
     "project": "Quy trình của dự án ({{label}})",
+    "projectUnnamed": "Quy trình của dự án",
     "hint": "Quy trình mà agent của ticket theo: quy trình riêng của dự án, hoặc một quy trình khác của dự án chỉ dành cho ticket này. Đổi quy trình của dự án không làm thay đổi ticket đã nêu tên một quy trình.",
     "deleted": "Quy trình đã xóa (theo quy trình của dự án)"
   },

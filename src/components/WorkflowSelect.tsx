@@ -28,9 +28,21 @@ export function workflowChoices(
 }
 
 /**
+ * The name of the workflow a project follows, read from its overview: null until the overview has loaded, so a
+ * preset the project does not follow is never named for it.
+ */
+export function followedName(
+  overview: WorkflowOverview | undefined,
+  choices: ReturnType<typeof workflowChoices>,
+): string | null {
+  if (!overview) return null
+  return choices.find((c) => c.id === overview.active)?.label ?? overview.active
+}
+
+/**
  * The workflows a project offers, as the Workflow page's overview lists them (the same query, so a change on
  * the page shows here): the presets its kinds offer, then the project's own. Until the overview loads the picker
- * offers none, and the project's preset is the one it follows.
+ * offers none, and it names no workflow the project follows.
  */
 export function useWorkflowChoices(projectId?: number | string, projectPreset?: string) {
   const { t } = useTranslation()
@@ -50,6 +62,8 @@ export function useWorkflowChoices(projectId?: number | string, projectPreset?: 
     /** The workflow the project follows, and its name. */
     active,
     activeLabel: labelOf(active) ?? active,
+    /** The name of the workflow the project follows, or null until the overview says which it is. */
+    activeName: followedName(data, choices),
     labelOf,
     /** A ticket's own pick: its workflow's name, or `deleted` when it names one the project no longer has. */
     pickOf: (value: string | null) => {
@@ -88,10 +102,14 @@ export function WorkflowSelect<W extends string = string>({
   className?: string
 }) {
   const { t } = useTranslation()
-  const { choices, activeLabel, pickOf } = useWorkflowChoices(projectId, projectPreset)
+  const { choices, activeName, pickOf } = useWorkflowChoices(projectId, projectPreset)
   const pick = pickOf(value)
   const items: Record<string, string> = {
-    [PROJECT]: t('workflowSelect.project', { label: activeLabel }),
+    // Until the overview loads the project's workflow is not known, so the label names none.
+    [PROJECT]:
+      activeName === null
+        ? t('workflowSelect.projectUnnamed')
+        : t('workflowSelect.project', { label: activeName }),
     ...Object.fromEntries(choices.filter((c) => c.pickable || c.id === value).map((c) => [c.id, c.label])),
     // A workflow that was deleted stays in the list so the ticket's pick can be read, and shows what it does now.
     ...(pick.kind === 'deleted' ? { [DELETED]: t('workflowSelect.deleted') } : {}),

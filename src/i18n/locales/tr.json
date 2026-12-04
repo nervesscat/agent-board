@@ -2973,6 +2973,7 @@
   },
   "workflowSelect": {
     "project": "Projenin iş akışı ({{label}})",
+    "projectUnnamed": "Projenin iş akışı",
     "hint": "Ajanının takip ettiği iş akışı: projenin kendi iş akışı ya da yalnızca bu ticket için projenin başka bir iş akışı. Projenin iş akışını değiştirmek, birini adlandıran bir ticket'ı taşımaz.",
     "deleted": "Silinen iş akışı (projenin takip eder)"
   },
