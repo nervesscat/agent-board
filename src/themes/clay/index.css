@@ -1,0 +1,499 @@
+/*
+ * Soft clay: the board as modelling clay on a play mat. Depth says what a thing is, in three tiers:
+ * wells are pressed into the mat (columns, fields, tracks), pieces are puffed up from it (tickets,
+ * filled buttons, ticks) and slabs rest on it or float over it (cards, menus, dialogs).
+ *
+ * Every rule is scoped under [data-theme='clay'] on the root; every name it adds starts with clay.
+ * The user's colour comes in only as --user-primary: the theme keeps its hue and sets the lightness
+ * itself, so any colour comes out as a bar of clay with an ink label that reads on it.
+ */
+@import './fonts.css';
+
+:root[data-theme='clay'] {
+  --clay-user: var(--user-primary, oklch(0.62 0.17 300));
+  --clay-deep: oklch(from var(--clay-user) 0.46 min(c, 0.2) h);
+  --clay-well: oklch(0.92 0.026 305);
+  --clay-code: oklch(0.3 0.07 312);
+  --clay-veil: oklch(1 0 0 / 55%);
+  --clay-thumb: oklch(0.995 0.004 305);
+  --clay-lit: oklch(1 0 0 / 90%);
+  --clay-lit-soft: oklch(1 0 0 / 55%);
+  --clay-shade-1: oklch(0.45 0.1 310 / 10%);
+  --clay-shade-2: oklch(0.45 0.1 310 / 18%);
+  --clay-shade-3: oklch(0.45 0.1 310 / 30%);
+  --clay-font:
+    'Clay Rounded', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari',
+    'Nirmala UI', 'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans CJK SC',
+    'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --clay-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --clay-shadow-well: inset 0 2px 4px -1px var(--clay-shade-3), inset 0 -1.5px 0.5px var(--clay-lit);
+  --clay-shadow-piece:
+    inset 0 1.5px 0.5px var(--clay-lit), inset 0 -4px 5px -2px var(--clay-shade-2),
+    0 1px 1.5px var(--clay-shade-2), 0 4px 8px -3px var(--clay-shade-3);
+  --clay-shadow-piece-up:
+    inset 0 1.5px 0.5px var(--clay-lit), inset 0 -4px 5px -2px var(--clay-shade-2),
+    0 2px 3px var(--clay-shade-2), 0 7px 12px -4px var(--clay-shade-3);
+  --clay-shadow-pressed: inset 0 2px 5px var(--clay-shade-3), inset 0 -1px 0.5px var(--clay-lit-soft);
+  --clay-shadow-slab:
+    inset 0 2px 1px var(--clay-lit), inset 0 -7px 10px -5px var(--clay-shade-2),
+    0 2px 3px var(--clay-shade-1), 0 10px 18px -10px var(--clay-shade-3);
+  --clay-shadow-float:
+    inset 0 2px 1px var(--clay-lit), inset 0 -8px 12px -5px var(--clay-shade-2),
+    0 6px 10px -4px var(--clay-shade-2), 0 26px 48px -14px var(--clay-shade-3);
+
+  --radius: 1rem;
+  --background: oklch(0.945 0.022 305);
+  --foreground: oklch(0.29 0.07 310);
+  --card: oklch(0.985 0.008 305);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.99 0.006 305);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(from var(--clay-user) clamp(0.7, l, 0.84) min(c, 0.13) h);
+  --primary-foreground: oklch(from var(--clay-user) 0.24 min(c, 0.07) h);
+  --secondary: oklch(0.9 0.04 305);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.915 0.028 305);
+  --muted-foreground: oklch(0.47 0.05 310);
+  --accent: oklch(0.91 0.045 330);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.53 0.2 20);
+  --border: oklch(0.885 0.03 305);
+  --input: oklch(0.61 0.06 305);
+  --ring: var(--clay-deep);
+  --chart-1: oklch(0.74 0.12 300);
+  --chart-2: oklch(0.76 0.12 350);
+  --chart-3: oklch(0.78 0.11 55);
+  --chart-4: oklch(0.78 0.11 165);
+  --chart-5: oklch(0.76 0.11 235);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --revealed: oklch(from var(--clay-user) 0.8 min(c, 0.12) h / 40%);
+  --scrollbar-thumb: oklch(0.74 0.06 305);
+  --scrollbar-thumb-hover: oklch(0.62 0.08 305);
+
+  font-family: var(--clay-font);
+}
+:root[data-theme='clay'].dark {
+  --clay-deep: oklch(from var(--clay-user) 0.84 min(c, 0.13) h);
+  --clay-well: oklch(0.165 0.04 320);
+  --clay-code: oklch(0.165 0.04 320);
+  --clay-veil: oklch(0.1 0.03 320 / 20%);
+  --clay-thumb: oklch(0.93 0.03 310);
+  --clay-lit: oklch(0.9 0.08 310 / 16%);
+  --clay-lit-soft: oklch(0.9 0.08 310 / 8%);
+  --clay-shade-1: oklch(0.08 0.03 320 / 22%);
+  --clay-shade-2: oklch(0.08 0.03 320 / 38%);
+  --clay-shade-3: oklch(0.08 0.03 320 / 60%);
+
+  --background: oklch(0.2 0.045 320);
+  --foreground: oklch(0.95 0.02 310);
+  --card: oklch(0.27 0.055 318);
+  --popover: oklch(0.29 0.055 318);
+  --primary: oklch(from var(--clay-user) clamp(0.76, l, 0.86) min(c, 0.12) h);
+  --secondary: oklch(0.36 0.065 316);
+  --muted: oklch(0.33 0.055 318);
+  --muted-foreground: oklch(0.76 0.05 312);
+  --accent: oklch(0.36 0.08 328);
+  --destructive: oklch(0.78 0.13 20);
+  --border: oklch(0.8 0.06 310 / 14%);
+  --input: oklch(0.62 0.07 312);
+  --scrollbar-thumb: oklch(0.45 0.07 316);
+  --scrollbar-thumb-hover: oklch(0.58 0.08 316);
+}
+/* A spring where the browser can draw one; the overshooting curve above everywhere else. */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root[data-theme='clay'] {
+    --clay-spring: linear(
+      0,
+      0.009,
+      0.035 2.1%,
+      0.141 4.4%,
+      0.723 12.9%,
+      0.938 16.7%,
+      1.017,
+      1.077,
+      1.121,
+      1.149 24.3%,
+      1.159,
+      1.163,
+      1.161,
+      1.154 29.9%,
+      1.129 32.8%,
+      1.051 39.6%,
+      1.017 43.1%,
+      0.991,
+      0.977 51%,
+      0.974 53.8%,
+      0.975 57.1%,
+      0.997 69.8%,
+      1.003 76.9%,
+      1.004 83.8%,
+      1
+    );
+  }
+}
+
+/* The same Han character is drawn differently in Chinese, Japanese and Korean: the language's own fonts. */
+:root[data-theme='clay']:lang(zh) {
+  font-family:
+    'Clay Rounded', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif,
+    system-ui, sans-serif;
+}
+:root[data-theme='clay']:lang(ja) {
+  font-family:
+    'Clay Rounded', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo',
+    'Noto Sans CJK JP', 'Noto Sans JP', ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-theme='clay']:lang(ko) {
+  font-family:
+    'Clay Rounded', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR', ui-sans-serif,
+    system-ui, sans-serif;
+}
+[data-theme='clay'] .font-sans {
+  font-family: var(--clay-font);
+}
+[data-theme='clay']
+  :is(
+    .font-brand,
+    h1,
+    h2,
+    [data-slot='dialog-title'],
+    [data-slot='alert-dialog-title'],
+    [data-slot='card-title'],
+    [data-slot='popover-title']
+  ):not(.prose *) {
+  font-family: 'Clay Puff', var(--clay-font);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+[data-theme='clay'] ::selection {
+  background-color: oklch(from var(--clay-user) 0.82 min(c, 0.12) h);
+  color: oklch(0.24 0.07 310);
+}
+[data-theme='clay'] ::-webkit-scrollbar-thumb:active {
+  background-color: var(--primary);
+}
+
+/* One focus ring, solid and off the control; the app's translucent ring steps aside. */
+[data-theme='clay'] :focus-visible {
+  --tw-ring-shadow: 0 0 #0000;
+}
+[data-theme='clay']
+  :focus-visible:not(
+    [role='option'],
+    [role='dialog'],
+    [role='alertdialog'],
+    [role='listbox'],
+    .tiptap,
+    .focus-visible\:ring-0
+  ) {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+/* Text in the primary colour takes the deep step: the candy fill is too light to read as text. */
+[data-theme='clay'] .text-primary {
+  color: var(--clay-deep);
+}
+[data-theme='clay'] .rounded {
+  border-radius: 0.5rem;
+}
+/* Small print the app sets on a tint or at part strength: a veil under a tag's name and full strength
+   for the feed's times keep both at 4.5:1 on the theme's surfaces. */
+[data-theme='clay'] span.rounded.py-px.text-\[11px\] {
+  box-shadow: inset 0 0 0 2em var(--clay-veil);
+}
+[data-theme='clay'] .text-\[11px\].opacity-70 {
+  opacity: 1;
+}
+
+/* The top bar: a slab along the top of the mat. */
+[data-theme='clay'] header.sticky.top-0 {
+  border-bottom-color: transparent;
+  background-color: var(--card);
+  box-shadow:
+    inset 0 -3px 5px -3px var(--clay-shade-1),
+    0 8px 14px -10px var(--clay-shade-3);
+}
+
+/* Wells: fields you type into, and the tracks things slide in. */
+[data-theme='clay'] :is([data-slot='input']:not(.border-0), [data-slot='textarea'], div.border-input) {
+  background-color: var(--clay-well);
+  box-shadow: var(--clay-shadow-well);
+}
+[data-theme='clay'] [data-slot='tabs-list'][data-variant='default'],
+[data-theme='clay'] [data-slot='progress-track'] {
+  background-color: var(--clay-well);
+  box-shadow: var(--clay-shadow-well);
+}
+[data-theme='clay'] [data-slot='progress-track'] {
+  height: 0.5rem;
+}
+[data-theme='clay'] [data-slot='progress-indicator'] {
+  border-radius: 9999px;
+  box-shadow: inset 0 1.5px 0.5px var(--clay-lit-soft);
+}
+[data-theme='clay'] [role='tab']:not([data-active], :hover) {
+  color: var(--muted-foreground);
+}
+[data-theme='clay'] [data-slot='tabs-list'][data-variant='default'] [role='tab'][data-active] {
+  border-color: transparent;
+  border-radius: 0.8rem;
+  background-color: var(--card);
+  box-shadow: var(--clay-shadow-piece);
+}
+
+/* The board: each column a tray pressed into the mat, each ticket a piece lying in it. */
+[data-theme='clay'] div:has(> [data-column]) {
+  border-radius: 1.25rem;
+  background-color: var(--clay-well);
+  box-shadow: var(--clay-shadow-well);
+}
+[data-theme='clay'] div:has(> [data-column]).ring-2 {
+  background-color: color-mix(in oklch, var(--primary) 26%, var(--clay-well));
+  box-shadow:
+    var(--clay-shadow-well),
+    inset 0 0 0 2px var(--primary);
+}
+[data-theme='clay'] div:has(> [data-column]) > :first-child {
+  padding-inline: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* Room inside the scrolling list for the pieces' shadows, which it would clip at its edge. */
+[data-theme='clay'] [data-column] {
+  margin: -2px -6px -8px;
+  padding: 2px 6px 10px;
+}
+[data-theme='clay'] [data-card] > a {
+  border-color: transparent;
+  border-radius: 0.875rem;
+  box-shadow: var(--clay-shadow-piece);
+}
+[data-theme='clay'] [data-card] > a:hover {
+  box-shadow: var(--clay-shadow-piece-up);
+}
+[data-theme='clay'] [data-card] > a:active {
+  box-shadow: var(--clay-shadow-pressed);
+}
+
+/* Pieces: what you press. A filled button is a lump of clay; a ghost one is drawn on the surface. */
+[data-theme='clay'] .group\/button:is(.bg-primary, .bg-secondary, .bg-background, .bg-destructive\/10),
+[data-theme='clay'] button.border-input:not([role='checkbox']) {
+  border-color: transparent;
+  box-shadow: var(--clay-shadow-piece);
+}
+[data-theme='clay'] .group\/button.bg-background,
+[data-theme='clay'] button.border-input:not([role='checkbox']) {
+  background-color: var(--card);
+}
+[data-theme='clay'] .group\/button.bg-background:hover,
+[data-theme='clay'] button.border-input:not([role='checkbox']):hover {
+  background-color: var(--popover);
+  box-shadow: var(--clay-shadow-piece-up);
+}
+[data-theme='clay'] .group\/button.bg-primary {
+  box-shadow:
+    inset 0 1.5px 0.5px var(--clay-lit-soft),
+    inset 0 -3px 4px -1px oklch(from var(--primary) 0.4 c h / 30%),
+    0 1px 1.5px var(--clay-shade-2),
+    0 5px 9px -3px oklch(from var(--primary) 0.45 c h / 50%);
+}
+[data-theme='clay'] .group\/button.bg-primary:hover {
+  background-color: oklch(from var(--primary) calc(l + 0.035) c h);
+}
+[data-theme='clay'] .group\/button.bg-destructive\/10 {
+  background-color: color-mix(in oklch, var(--destructive) 12%, var(--card));
+}
+[data-theme='clay']
+  .group\/button:is(.bg-primary, .bg-secondary, .bg-background, .bg-destructive\/10):active:not(:disabled),
+[data-theme='clay'] button.border-input:not([role='checkbox'])[data-popup-open] {
+  box-shadow: var(--clay-shadow-pressed);
+}
+
+[data-theme='clay'] [data-slot='checkbox'] {
+  border-radius: 0.375rem;
+  background-color: var(--clay-well);
+  box-shadow: inset 0 1.5px 2px var(--clay-shade-2);
+}
+[data-theme='clay'] [data-slot='checkbox'][data-checked] {
+  background-color: var(--primary);
+  box-shadow:
+    inset 0 1px 0.5px var(--clay-lit-soft),
+    0 1.5px 2px var(--clay-shade-3);
+}
+[data-theme='clay'] [data-slot='switch'] {
+  box-shadow: var(--clay-shadow-well);
+}
+[data-theme='clay'] [data-slot='switch'][data-unchecked] {
+  background-color: var(--clay-well);
+  border-color: var(--input);
+}
+[data-theme='clay'] [data-slot='switch-thumb'] {
+  background-color: var(--clay-thumb);
+  box-shadow:
+    inset 0 -1.5px 1.5px var(--clay-shade-2),
+    0 1px 2px var(--clay-shade-3);
+}
+
+/* Slabs: cards and a page's panels rest on the mat; menus, dialogs and toasts float over it. */
+[data-theme='clay'] [data-slot='card'] {
+  box-shadow: var(--clay-shadow-slab);
+}
+/* A bordered panel lying straight on the mat is a slab too; one inside another slab stays flat. */
+[data-theme='clay']
+  :is(section, article, div, ul).border:is(.rounded-md, .rounded-lg, .rounded-xl):not(
+    [class*='bg-'],
+    .border-dashed,
+    :is(
+        .border:is(.rounded-md, .rounded-lg, .rounded-xl),
+        [data-slot='card'],
+        [role='dialog'],
+        [data-slot$='-content']
+      )
+      *
+  ) {
+  background-color: var(--card);
+  box-shadow: var(--clay-shadow-slab);
+}
+[data-theme='clay'] .prose {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-links: var(--clay-deep);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-bullets: var(--input);
+  --tw-prose-quotes: var(--foreground);
+  --tw-prose-quote-borders: var(--border);
+  --tw-prose-hr: var(--border);
+  --tw-prose-th-borders: var(--input);
+  --tw-prose-td-borders: var(--border);
+  --tw-prose-code: var(--foreground);
+  --tw-prose-pre-bg: var(--clay-code);
+  --tw-prose-pre-code: oklch(0.93 0.03 310);
+}
+[data-theme='clay']
+  :is(
+    [data-slot='popover-content'],
+    [data-slot='select-content'],
+    [data-slot='combobox-content'],
+    [data-slot='dialog-content'],
+    [data-slot='alert-dialog-content']
+  ) {
+  box-shadow: var(--clay-shadow-float);
+}
+[data-theme='clay'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']):not(.rounded-none) {
+  border-radius: 1.75rem;
+}
+[data-theme='clay'] :is([data-slot='dialog-footer'], [data-slot='alert-dialog-footer']) {
+  border-top-color: transparent;
+  border-radius: 0 0 1.75rem 1.75rem;
+  background-color: color-mix(in oklch, var(--muted) 55%, transparent);
+  box-shadow: inset 0 3px 5px -3px var(--clay-shade-2);
+}
+[data-theme='clay'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
+  background-color: oklch(0.3 0.09 310 / 30%);
+}
+[data-theme='clay'] [data-sonner-toaster] {
+  font-family: inherit;
+}
+[data-theme='clay'] [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+  border-color: transparent;
+  border-radius: 1.25rem;
+  box-shadow: var(--clay-shadow-float);
+}
+
+/*
+ * Motion, only as an answer to an action: a press squishes and springs back, what opens bounces in and
+ * leaves fast, a tick pops, the switch's thumb stretches. Nothing moves by itself.
+ */
+@keyframes clay-pop {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+@keyframes clay-leave {
+  to {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@keyframes clay-tick {
+  from {
+    scale: 0.3;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme='clay'] :is(.group\/button, button.border-input:not([role='checkbox'])) {
+    transition:
+      scale 420ms var(--clay-spring),
+      box-shadow 180ms ease-out,
+      background-color 150ms ease-out,
+      color 150ms ease-out;
+  }
+  [data-theme='clay'] :is(.group\/button, button.border-input:not([role='checkbox'])):active:not(:disabled) {
+    scale: 1.02 0.93;
+    transition-duration: 90ms;
+    transition-timing-function: ease-out;
+  }
+  [data-theme='clay'] [data-card] > a {
+    transition:
+      scale 420ms var(--clay-spring),
+      box-shadow 180ms ease-out;
+  }
+  [data-theme='clay'] [data-card] > a:active {
+    scale: 0.98;
+    transition-duration: 90ms;
+    transition-timing-function: ease-out;
+  }
+  [data-theme='clay']
+    :is(
+      [data-slot='popover-content'],
+      [data-slot='select-content']:not([data-align-trigger='true']),
+      [data-slot='combobox-content'],
+      [data-slot='dialog-content'],
+      [data-slot='alert-dialog-content']
+    )[data-open] {
+    animation: clay-pop 360ms var(--clay-spring) both;
+  }
+  [data-theme='clay']
+    :is(
+      [data-slot='popover-content'],
+      [data-slot='select-content']:not([data-align-trigger='true']),
+      [data-slot='combobox-content'],
+      [data-slot='dialog-content'],
+      [data-slot='alert-dialog-content']
+    )[data-closed] {
+    animation: clay-leave 120ms ease-in both;
+  }
+  [data-theme='clay'] [data-slot='checkbox-indicator'] {
+    animation: clay-tick 320ms var(--clay-spring);
+  }
+  [data-theme='clay'] [data-slot='switch-thumb'] {
+    transition:
+      translate 380ms var(--clay-spring),
+      scale 150ms ease-out;
+  }
+  [data-theme='clay'] [data-slot='switch']:active [data-slot='switch-thumb'] {
+    scale: 1.25 0.88;
+  }
+}
+/* Without motion: the app's own zooms and slides stop too. Spinners keep turning. */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='clay'] :is([class*='animate-in'], [class*='animate-out']) {
+    animation: none;
+  }
+}
