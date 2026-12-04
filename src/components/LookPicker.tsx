@@ -40,6 +40,8 @@ export function LookPicker() {
   const [primary, setPrimaryState] = useState<string | null>(null)
   const [dark, setDark] = useState(false)
   const [draft, setDraft] = useState('')
+  // The swatch stays in the page when the Reset button goes, so a keyboard user keeps their place.
+  const swatch = useRef<HTMLInputElement>(null)
   // The Default card is drawn at the page's root font size, which a look can change at a width (Zen) or the
   // browser can change, so the card is drawn again when the window is resized.
   const [, redraw] = useState(0)
@@ -81,6 +83,7 @@ export function LookPicker() {
         </Label>
         <div className="flex flex-wrap items-center gap-2">
           <input
+            ref={swatch}
             id="look-colour"
             type="color"
             value={primary ?? '#6b7280'}
@@ -104,7 +107,7 @@ export function LookPicker() {
             onChange={(event) => {
               const typed = event.currentTarget.value
               setDraft(typed)
-              if (/^#[0-9a-f]{6}$/i.test(typed)) pickColour(typed)
+              if (/^#[0-9a-f]{6}$/i.test(typed)) pickColour(typed.toLowerCase())
             }}
           />
           {/* Presets: a button always reports its choice, so each colour here can be kept even when it is the one
@@ -136,6 +139,7 @@ export function LookPicker() {
               onClick={() => {
                 setDraft('')
                 pickColour(null)
+                swatch.current?.focus()
               }}
             >
               {t('settings.board.look.colourReset')}
@@ -282,15 +286,13 @@ function Miniature({ slug, dark }: { slug?: string; dark: boolean }) {
 }
 
 /**
- * The Default card's style: the default look's own tokens, its weight, and the root font size it was drawn
- * at, so a look's root size (rem) and weight on the page do not reach it.
+ * The Default card's style: the default look's own tokens and its weight. Its spacing and radii are given in
+ * pixels (the default's 4 px spacing unit and 10 px radius), so a look's root font size does not change them.
  */
 function defaultScene(dark: boolean): CSSProperties {
-  const rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
   return {
     ...(dark ? DEFAULT_LOOK_DARK : DEFAULT_LOOK_LIGHT),
     fontWeight: 400,
-    zoom: 16 / rootSize,
   } as CSSProperties
 }
 

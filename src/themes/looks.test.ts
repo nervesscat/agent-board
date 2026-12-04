@@ -57,9 +57,16 @@ describe('the looks as the stylesheet ships them', () => {
 describe('the default look tokens the picker puts on its Default card', () => {
   it('are the values src/styles.css sets for the default look, light and dark', async () => {
     const { DEFAULT_LOOK_DARK, DEFAULT_LOOK_LIGHT } = await import('../components/lookTokens')
-    for (const [name, value] of Object.entries(DEFAULT_LOOK_LIGHT))
-      expect(styles, name).toContain(`${name}: ${value};`)
-    for (const [name, value] of Object.entries(DEFAULT_LOOK_DARK))
-      expect(styles, name).toContain(`${name}: ${value};`)
+    // Pixel forms of the stylesheet's rem values, at its 16 px root: the card is drawn at any root size.
+    const pixel = new Set(['--spacing', '--radius'])
+    for (const [name, value] of Object.entries(DEFAULT_LOOK_LIGHT)) {
+      if (!pixel.has(name)) expect(styles, name).toContain(`${name}: ${value};`)
+    }
+    for (const [name, value] of Object.entries(DEFAULT_LOOK_DARK)) {
+      if (!pixel.has(name)) expect(styles, name).toContain(`${name}: ${value};`)
+    }
+    expect(styles).toContain('--radius: 0.625rem;')
+    expect(DEFAULT_LOOK_LIGHT['--radius']).toBe('10px')
+    expect(DEFAULT_LOOK_DARK['--spacing']).toBe('4px')
   })
 })
