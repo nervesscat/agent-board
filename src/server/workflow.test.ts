@@ -461,7 +461,8 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
         .values({ projectId: pid, name: 'app', repoPath: `/r/wf${pid}`, githubRepo: 'acme/app' })
         .run()
       const t = ticket(pid, 'mid')
-      const text: string = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body.text
+      const text: string = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`))
+        .body.text
       const at = text.search(/## \d+\. Build/)
       expect(at).toBeGreaterThanOrEqual(0)
       return flat(text.slice(at, text.indexOf('\n## ', at + 1)))
@@ -497,7 +498,9 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
       )
     // The same kinds with nothing stored: the default the stored order falls back to.
     const fresh = await newProject(['writing'])
-    expect((await call('PATCH', `/api/projects/${fresh}`, { kinds: ['writing', 'software'] })).status).toBe(200)
+    expect((await call('PATCH', `/api/projects/${fresh}`, { kinds: ['writing', 'software'] })).status).toBe(
+      200,
+    )
     const defaultOrder = await served(fresh)
     const first = await served(pid)
     expect(first).toEqual(defaultOrder)

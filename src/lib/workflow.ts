@@ -1217,8 +1217,12 @@ export function presetSourceWith(
     def.ownWording && gitSteps
       ? {
           ...def.text,
-          ...(def.text.claim && { claim: { what: WORKFLOW_STEPS.claim.what, handoff: WORKFLOW_STEPS.claim.handoff } }),
-          ...(def.text.build && { build: { what: WORKFLOW_STEPS.build.what, handoff: WORKFLOW_STEPS.build.handoff } }),
+          ...(def.text.claim && {
+            claim: { what: WORKFLOW_STEPS.claim.what, handoff: WORKFLOW_STEPS.claim.handoff },
+          }),
+          ...(def.text.build && {
+            build: { what: WORKFLOW_STEPS.build.what, handoff: WORKFLOW_STEPS.build.handoff },
+          }),
         }
       : def.text
   return presetSource({ ...def, text, rounds: from.rounds, review: from.review }, steps)
@@ -1527,7 +1531,12 @@ export function mergeSteps(
     // A step some step of the list must follow goes before the first of them, when the anchor puts it after one.
     if (beforeDependents) {
       const dependents = out
-        .map((x, k) => (WORKFLOW_STEPS[x].after.includes(id) && !MERGED_ORDER_EXCEPTIONS.some(([a, b]) => a === x && b === id) ? k : -1))
+        .map((x, k) =>
+          WORKFLOW_STEPS[x].after.includes(id) &&
+          !MERGED_ORDER_EXCEPTIONS.some(([a, b]) => a === x && b === id)
+            ? k
+            : -1,
+        )
         .filter((k) => k >= 0)
       if (dependents.length) at = Math.min(at, dependents[0]!)
     }
