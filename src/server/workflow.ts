@@ -435,6 +435,15 @@ const newCustomId = () => `${CUSTOM_ID_PREFIX}${randomUUID().replace(/-/g, '').s
  * The copy descends from the same built-in preset, so it keeps its review, and is changed on its own from
  * here. Its id is new and never used again.
  */
+/** The order with its intent check moved to just after the preview, where it comes before the preview. */
+function intentAfterPreview(order: readonly WorkflowStepId[]): WorkflowStepId[] {
+  const preview = order.indexOf('preview')
+  if (preview < 0 || order.indexOf('intent') < 0 || order.indexOf('intent') > preview) return [...order]
+  const moved: WorkflowStepId[] = order.filter((id) => id !== 'intent')
+  moved.splice(moved.indexOf('preview') + 1, 0, 'intent')
+  return moved
+}
+
 export function createCustom(projectId: number, input: unknown, actor: string) {
   softwareProject(projectId)
   const body = (typeof input === 'object' && input !== null ? input : {}) as {
@@ -449,10 +458,14 @@ export function createCustom(projectId: number, input: unknown, actor: string) {
   const resolved = resolveWorkflow(from.source, from.tweak, null, teamNames(projectId))
   // A mixed default's copy takes the software review: a custom workflow holds one base, and its review is the base's.
   const row = projectRow(projectId)
-  const base = entryReviewFor(row.kinds, row.principalKind, body.from as string) ?? resolved.base
+  const mixedReview = entryReviewFor(row.kinds, row.principalKind, body.from as string)
+  const base = mixedReview ?? resolved.base
+  // A mixed default's intent check comes before its preview; a copy is seeded with it after the preview, the order
+  // a custom workflow's rules hold (the default's own order is unchanged).
+  const order = mixedReview ? intentAfterPreview(resolved.order) : resolved.order
   const id = newCustomId()
   const source = customSource({ id, name: name.name, base })
-  const tweak = normalizeTweaks(source, { ...resolved.tweak, order: resolved.order })!
+  const tweak = normalizeTweaks(source, { ...resolved.tweak, order })!
   const custom: CustomWorkflow = {
     id,
     name: name.name,

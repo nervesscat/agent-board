@@ -497,12 +497,37 @@ describe('the steps of a custom workflow', () => {
     await duplicate(pid, 'Ours', 'standard')
   })
 
+  it('refuses a software custom workflow whose intent check comes before its preview, even with a step it lacks (C2)', async () => {
+    const pid = await newProject()
+    const w = await duplicate(pid, 'Ours', 'standard')
+    const order = [
+      'claim',
+      'brief',
+      'spec',
+      'build',
+      'gate',
+      'review',
+      'intent',
+      'preview',
+      'push',
+      'pr',
+      'ci',
+      'summary',
+      'handoff',
+    ]
+    const refused = await call('PUT', `/api/projects/${pid}/workflow/${w}`, { order })
+    expect(refused.status).toBe(400)
+    expect(refused.body.error).toContain('intent must come after preview')
+  })
+
   it('copies a mixed default with its merged steps and the software review, and refuses a copy of a project with no software kind (C4)', async () => {
     const pid = await newProject(['music'])
     expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
     const copy = await duplicate(pid, 'Mixed copy', 'music')
     const made = entry((await call('GET', `/api/projects/${pid}/workflow`)).body, copy)
     expect(made.defaultOrder.length).toBe(15)
+    // Its seed is valid under a custom workflow's rules: the intent check comes after the preview.
+    expect(made.defaultOrder.indexOf('intent')).toBeGreaterThan(made.defaultOrder.indexOf('preview'))
     expect([made.rounds.mid, made.rounds.high]).toEqual([1, 3])
     // The order it serves is a valid save.
     expect(
