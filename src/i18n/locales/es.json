@@ -452,7 +452,7 @@
     },
     "principal": {
       "legend": "Tipo principal",
-      "hint": "El tipo principal: los flujos de trabajo que ofrece son los predeterminados del proyecto, y los pasos de sus demás tipos se añaden a ellos.",
+      "hint": "El tipo principal: los flujos de trabajo que ofrece son los predeterminados del proyecto. Un tipo principal que no es software añade a sus predeterminados los pasos de sus demás tipos; el predeterminado de un tipo software sigue siendo Standard.",
       "radio": "Principal"
     }
   },

@@ -468,7 +468,7 @@
     },
     "principal": {
       "legend": "Główny rodzaj",
-      "hint": "Wiodący rodzaj: przepływy pracy, które oferuje, są domyślnymi dla projektu, a kroki jego pozostałych rodzajów są do nich dodawane.",
+      "hint": "Wiodący rodzaj: przepływy pracy, które oferuje, są domyślnymi dla projektu. Wiodący rodzaj inny niż oprogramowanie dodaje do swoich domyślnych kroki pozostałych rodzajów; domyślny przepływ rodzaju oprogramowania pozostaje Standard.",
       "radio": "Wiodący"
     }
   },

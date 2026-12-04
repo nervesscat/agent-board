@@ -452,7 +452,7 @@
     },
     "principal": {
       "legend": "Hauptart",
-      "hint": "Die führende Art: Die Workflows, die sie anbietet, sind die Standards des Projekts, und die Schritte seiner anderen Arten werden ihnen hinzugefügt.",
+      "hint": "Die führende Art: Die Workflows, die sie anbietet, sind die Standards des Projekts. Eine führende Art, die nicht Software ist, fügt ihren Standards die Schritte ihrer anderen Arten hinzu; der Standard einer Software-Art bleibt Standard.",
       "radio": "Führend"
     }
   },

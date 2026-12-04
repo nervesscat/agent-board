@@ -452,7 +452,7 @@
     },
     "principal": {
       "legend": "Ana tür",
-      "hint": "Öncü tür: sunduğu iş akışları projenin varsayılanlarıdır ve diğer türlerinin adımları bunlara eklenir.",
+      "hint": "Öncü tür: sunduğu iş akışları projenin varsayılanlarıdır. Yazılım olmayan öncü bir türün varsayılanlarına diğer türlerinin adımları eklenir; yazılım öncü türünün varsayılanı Standard olarak kalır.",
       "radio": "Öncü"
     }
   },

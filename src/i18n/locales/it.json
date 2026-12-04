@@ -452,7 +452,7 @@
     },
     "principal": {
       "legend": "Tipo principale",
-      "hint": "Il tipo principale: i flussi di lavoro che offre sono i predefiniti del progetto, e i passi degli altri tipi vi vengono aggiunti.",
+      "hint": "Il tipo principale: i flussi di lavoro che offre sono i predefiniti del progetto. Un tipo principale non software vi aggiunge i passi degli altri tipi; il predefinito di un tipo software resta Standard.",
       "radio": "Principale"
     }
   },

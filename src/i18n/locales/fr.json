@@ -452,7 +452,7 @@
     },
     "principal": {
       "legend": "Type principal",
-      "hint": "Le type principal : les workflows qu'il propose sont les valeurs par défaut du projet, et les étapes de ses autres types y sont ajoutées.",
+      "hint": "Le type principal : les workflows qu'il propose sont les valeurs par défaut du projet. Un type principal qui n'est pas logiciel y ajoute les étapes de ses autres types ; la valeur par défaut d'un type logiciel reste Standard.",
       "radio": "Principal"
     }
   },

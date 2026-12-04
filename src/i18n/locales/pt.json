@@ -452,7 +452,7 @@
     },
     "principal": {
       "legend": "Tipo principal",
-      "hint": "O tipo principal: os fluxos de trabalho que oferece são os padrões do projeto, e as etapas dos seus outros tipos são acrescentadas a eles.",
+      "hint": "O tipo principal: os fluxos de trabalho que oferece são os padrões do projeto. Um tipo principal que não é software acrescenta aos seus padrões as etapas dos outros tipos; o padrão de um tipo software continua sendo Standard.",
       "radio": "Principal"
     }
   },

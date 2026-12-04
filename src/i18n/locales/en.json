@@ -452,7 +452,7 @@
     },
     "principal": {
       "legend": "Principal kind",
-      "hint": "The lead kind: the workflows it offers are the project's defaults, and the steps of its other kinds are added to them.",
+      "hint": "The lead kind: the workflows it offers are the project's defaults. A lead kind that is not software adds its other kinds' steps to its defaults; a software lead's default stays Standard.",
       "radio": "Lead"
     }
   },

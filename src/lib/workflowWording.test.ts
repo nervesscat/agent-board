@@ -72,3 +72,14 @@ describe('the Workflow page strings name no Team agent (criteria 3 and 4)', () =
     }
   })
 })
+
+describe('the principal kind hint says the software case (C3)', () => {
+  it('says a software lead keeps Standard and only a lead that is not software takes in its other kinds', () => {
+    const en = JSON.parse(fs.readFileSync(path.join(LOCALES, 'en.json'), 'utf8')) as {
+      kinds: { principal: { hint: string } }
+    }
+    const hint = en.kinds.principal.hint
+    expect(hint).toContain('A lead kind that is not software adds its other kinds\' steps to its defaults')
+    expect(hint).toContain("a software lead's default stays Standard")
+  })
+})

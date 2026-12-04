@@ -444,7 +444,7 @@
     },
     "principal": {
       "legend": "Loại chính",
-      "hint": "Loại dẫn đầu: các quy trình làm việc mà loại này cung cấp là mặc định của dự án, và các bước của những loại khác được thêm vào đó.",
+      "hint": "Loại dẫn đầu: các quy trình làm việc mà loại này cung cấp là mặc định của dự án. Loại dẫn đầu không phải phần mềm sẽ thêm các bước của những loại khác vào mặc định của nó; mặc định của loại phần mềm vẫn là Standard.",
       "radio": "Dẫn đầu"
     }
   },

@@ -444,7 +444,7 @@
     },
     "principal": {
       "legend": "Jenis utama",
-      "hint": "Jenis utama: alur kerja yang ditawarkannya menjadi default proyek, dan langkah dari jenis lainnya ditambahkan ke dalamnya.",
+      "hint": "Jenis utama: alur kerja yang ditawarkannya menjadi default proyek. Jenis utama yang bukan perangkat lunak menambahkan langkah dari jenis lainnya ke default-nya; default jenis perangkat lunak tetap Standard.",
       "radio": "Utama"
     }
   },
