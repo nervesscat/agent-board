@@ -59,6 +59,11 @@ export function LookPicker() {
             id="look-colour"
             type="color"
             value={primary ?? '#6b7280'}
+            // A native colour input reports no change when the colour it shows is picked again, so opening it
+            // while no colour is set stores the colour it shows: what is shown is then always what is kept.
+            onClick={() => {
+              if (primary === null) pickColour('#6b7280')
+            }}
             onChange={(event) => pickColour(event.currentTarget.value)}
             className="h-9 w-14 cursor-pointer rounded-md border bg-background p-1"
           />
