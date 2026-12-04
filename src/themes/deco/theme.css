@@ -344,7 +344,7 @@
   color: var(--muted-foreground);
 }
 /* An outline button's edge is what says it is a button: the stronger of the two brass lines. */
-[data-theme='deco'] [data-slot='button'].border-border {
+[data-theme='deco'] :is(button, a).border-border {
   border-color: var(--input);
 }
 
