@@ -509,6 +509,33 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     expect((await call('PUT', `/api/projects/${pid}/workflow/writing`, { order: first })).status).toBe(200)
   })
 
+  it('says the preview link goes to the intent check only where the intent check comes after the preview (C2)', async () => {
+    const handoffOf = (text: string) => {
+      const at = text.search(/## \d+\. Preview/)
+      expect(at).toBeGreaterThanOrEqual(0)
+      const section = text.slice(at, text.indexOf('\n## ', at + 1))
+      return section.split('\n').find((l) => l.startsWith('Hand-off:')) ?? ''
+    }
+    // The mixed default: the intent check runs before the preview.
+    const pid = await newProject(['music'])
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'music' })).status).toBe(200)
+    dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId: pid, name: 'app', repoPath: `/r/wf${pid}`, githubRepo: 'acme/app' })
+      .run()
+    const t = ticket(pid, 'mid')
+    const mixed = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body.text
+    expect(handoffOf(mixed)).not.toContain('go to the intent check')
+    expect(handoffOf(mixed)).toContain("go to the human's review")
+    // Standard: the intent check comes after the preview, so the link goes to it, as before.
+    const std = await newProject()
+    const st = ticket(std, 'mid')
+    const standard = (await call('GET', `/api/projects/${std}/workflow/effective?ticketId=${st.id}`)).body
+      .text
+    expect(handoffOf(standard)).toContain('go to the intent check')
+  })
+
   it('carries the tweaks into the structure and the text (C7)', async () => {
     const pid = await newProject()
     const order = [...STANDARD]

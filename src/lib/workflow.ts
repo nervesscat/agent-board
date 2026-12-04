@@ -2270,6 +2270,10 @@ const DELTA_TOKENS = new Set(['verify', 'refute', 'merge'])
  * database): each node's `teamAgent` is the stored pick when the Team has that agent, else the Team agent
  * named like the node's role, else the built-in agent of that role. With no `team` nothing is in the Team.
  */
+/** The preview's hand-off where the intent check does not come after it: the link goes to the human's review. */
+const PREVIEW_TO_REVIEW_HANDOFF =
+  "The preview link and its screenshots go to the human's review and into the summary. A change with nothing to try has no preview, and the summary says why."
+
 export function resolveWorkflow(
   ref: WorkflowRef,
   tweak?: unknown,
@@ -2329,7 +2333,13 @@ export function resolveWorkflow(
     const effortDefaultValue = defaultEffort(source, stepId)
     const effort = effortDefaultValue === null ? null : (own?.effort ?? effortDefaultValue)
     const flowOwn = preset.ownWording ? null : flowText(stepId, flow)
-    const handoff = flowOwn?.handoff ?? stepHandoff(source, stepId)
+    // A mixed default's intent check may come before its preview: then the preview's link goes to the human's review.
+    const intentAfterPreview =
+      runs('intent') && order.includes('preview') && order.indexOf('intent') > order.indexOf('preview')
+    const handoff =
+      stepId === 'preview' && preset.ownWording && !intentAfterPreview
+        ? PREVIEW_TO_REVIEW_HANDOFF
+        : (flowOwn?.handoff ?? stepHandoff(source, stepId))
     // Moved: its place among the steps both orders have differs from the default's.
     const moved =
       defaultOrder.includes(stepId) &&
