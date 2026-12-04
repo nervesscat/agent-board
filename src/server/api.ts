@@ -407,6 +407,9 @@ api.post('/api/projects', async ({ request, actor }) => {
       principalKind: z.enum(KINDS).optional(),
     }),
   )
+  // What the project is for decides which of the board is in use: the human's to choose, as the PATCH below.
+  if (body.principalKind !== undefined && isAgent(request))
+    throw new HttpError(403, 'only the human sets what the project is for')
   // Instructions it starts with are a change of them: the human's or an orchestrator's (as the PUT below).
   return json(
     projects.seenBy(projects.createProject(body, actor, callerInfo(request)), isAgent(request)),

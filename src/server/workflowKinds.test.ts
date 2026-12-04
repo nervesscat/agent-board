@@ -172,6 +172,22 @@ describe('the principal kind (criteria 3, 5, 18)', () => {
     expect(ok.body.principalKind).toBe('music')
   })
 
+  it('refuses an agent that names the principal on create, as a PATCH does, and lets it name the kinds', async () => {
+    const asAgent = (body: unknown) =>
+      handle(
+        new Request('http://localhost/api/projects', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: 'Bearer gate_test' },
+          body: JSON.stringify(body),
+        }),
+      )
+    const refused = await asAgent({ name: 'wk-agent-principal', kinds: ['music'], principalKind: 'music' })
+    expect(refused.status).toBe(403)
+    expect(await refused.json()).toEqual({ error: 'only the human sets what the project is for' })
+    const kinds = await asAgent({ name: 'wk-agent-kinds', kinds: ['music'] })
+    expect(kinds.status).toBe(201)
+  })
+
   it('hands the principal to the first kind left when the principal is removed from the kinds', async () => {
     const pid = await newProject(['music', 'writing'])
     const res = await call('PATCH', `/api/projects/${pid}`, { kinds: ['writing'] })
