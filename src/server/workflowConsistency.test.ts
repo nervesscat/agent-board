@@ -515,6 +515,7 @@ describe('the served workflow text for every preset, complexity and tweak', () =
       preview: true,
       intent: true,
       ci: false,
+      git: true,
     }
     expect(applyFlow('a {{if ci}}b{{else}}c{{end}} d', flow)).toBe('a c d')
     expect(applyFlow('a {{if !ci}}b{{end}}', flow)).toBe('a b')

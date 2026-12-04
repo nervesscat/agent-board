@@ -424,6 +424,31 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     expect(effFirst).toEqual(first)
   })
 
+  it('has the claim of a mixed music project set up the worktree and branch, and a music-only claim name no repository (C4)', async () => {
+    // A music project that software joins, as the human adds it: its principal stays music.
+    const claimOf = async (kinds: string[]) => {
+      const pid = await newProject(['music'])
+      if (kinds.length > 1)
+        expect((await call('PATCH', `/api/projects/${pid}`, { kinds })).status).toBe(200)
+      expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'music' })).status).toBe(200)
+      dbm.db
+        .insert(dbm.schema.repos)
+        .values({ projectId: pid, name: 'app', repoPath: `/r/wf${pid}`, githubRepo: 'acme/app' })
+        .run()
+      const t = ticket(pid, 'mid')
+      const text: string = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body.text
+      return flat(text.slice(text.indexOf('## 1.'), text.indexOf('## 2.')))
+    }
+    const mixed = await claimOf(['music', 'software'])
+    expect(mixed).toContain('worktree')
+    expect(mixed).toContain('branch')
+    expect(mixed).not.toContain('there is no repository to set up')
+    expect(mixed).not.toContain('The work of this project is kept on the ticket and in the files')
+    const alone = await claimOf(['music'])
+    expect(alone).toContain('there is no repository to set up')
+    expect(alone).not.toContain('worktree')
+  })
+
   it('carries the tweaks into the structure and the text (C7)', async () => {
     const pid = await newProject()
     const order = [...STANDARD]

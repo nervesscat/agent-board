@@ -138,12 +138,13 @@ export function applyFlow(text: string, flow: FlowState): string {
  * A step's procedure: its file, then the preset's variants of it when there are (`review.light.md`), read against what
  * runs for the ticket. The kinds without git share one `<step>.files.md` per step, which replaces the base file (Content
  * has its own `<step>.content.md` set); a step with no such file (the brief, the delivery) has its base file, which
- * names no git step.
+ * names no git step. A mixed default with a git step merged in keeps the base claim, which sets up the worktree.
  */
 export function stepProcedure(stepId: string, preset: WorkflowPresetId, flow: FlowState): string {
   const base = procedureFiles[`./skill/workflow/${stepId}.md`]
   if (base === undefined) throw new Error(`the workflow has no procedure file for ${stepId}`)
-  if (NON_SOFTWARE_PRESETS.includes(preset)) {
+  // A kind's claim sets up no repository, unless a git step is merged in (a mixed default): then it is the software claim.
+  if (NON_SOFTWARE_PRESETS.includes(preset) && !(stepId === 'claim' && flow.git)) {
     // Content keeps the wording it always had; the kinds' own presets share the files wording.
     const group = preset === 'content' ? 'content' : 'files'
     const own = procedureFiles[`./skill/workflow/${stepId}.${group}.md`]

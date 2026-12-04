@@ -1379,6 +1379,8 @@ export interface FlowState {
   preview: boolean
   intent: boolean
   ci: boolean
+  /** A git step is among the steps, skipped or not: a mixed default's claim sets up the worktree they work in. */
+  git: boolean
 }
 
 /** The text of a step that depends on what else runs for the ticket, else null (its default stands). */
@@ -2288,6 +2290,7 @@ export function resolveWorkflow(
     preview: runs('preview'),
     intent: runs('intent'),
     ci: runs('ci'),
+    git: order.some((id) => GIT_STEP_IDS.includes(id)),
   }
   let counter = 0
   const steps: ResolvedStep[] = order.map((stepId, position) => {
