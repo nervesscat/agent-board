@@ -34,7 +34,7 @@
     ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Nirmala UI',
     'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans CJK SC', 'Microsoft YaHei',
     'PingFang SC', sans-serif;
-  --px-body: 'Pixel Atkinson Hyperlegible Next', 'Geist Variable', var(--px-tail);
+  --px-body: 'Pixel Atkinson Hyperlegible Next', 'Pixel Geist', 'Geist Variable', var(--px-tail);
   --px-display: 'Pixel Jersey 10', 'Pixel Tiny5', var(--px-body);
   --px-mono:
     'Pixel Atkinson Hyperlegible Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
