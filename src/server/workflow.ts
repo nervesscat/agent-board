@@ -487,9 +487,9 @@ export function createCustom(projectId: number, input: unknown, actor: string) {
 
 /** Renames one of the project's own workflows; a preset cannot be renamed. */
 export function renameCustom(projectId: number, id: string, input: unknown, actor: string) {
-  softwareProject(projectId)
-  const w = projectWorkflow(projectId)
-  const custom = w.customs.find((c) => c.id === id)
+  // A stored custom workflow is renamed whatever the project's kinds now are: its owner can always clean it up.
+  const stored = readCustomWorkflows(projectRow(projectId).workflowCustom)
+  const custom = stored.find((c) => c.id === id)
   if (!custom) {
     if (isWorkflowPreset(id)) throw new HttpError(400, `${id} is one of the presets: it cannot be renamed`)
     throw notFound('workflow')
@@ -497,13 +497,13 @@ export function renameCustom(projectId: number, id: string, input: unknown, acto
   const body = (typeof input === 'object' && input !== null ? input : {}) as { name?: unknown }
   const name = customNameProblem(
     body.name,
-    w.customs.filter((c) => c.id !== id),
+    stored.filter((c) => c.id !== id),
   )
   if (!name.ok) throw new HttpError(400, name.error)
   if (name.name !== custom.name) {
     writeCustoms(
       projectId,
-      w.customs.map((c) => (c.id === id ? { ...c, name: name.name } : c)),
+      stored.map((c) => (c.id === id ? { ...c, name: name.name } : c)),
     )
     note(projectId, actor, `renamed the workflow ${custom.name} to ${name.name}`)
   }
@@ -516,16 +516,16 @@ export function renameCustom(projectId: number, id: string, input: unknown, acto
  * pick, the project's workflow for a ticket's), which the Workflow page and the ticket say.
  */
 export function deleteCustom(projectId: number, id: string, actor: string) {
-  softwareProject(projectId)
-  const w = projectWorkflow(projectId)
-  const custom = w.customs.find((c) => c.id === id)
+  // A stored custom workflow is deleted whatever the project's kinds now are: its owner can always clean it up.
+  const stored = readCustomWorkflows(projectRow(projectId).workflowCustom)
+  const custom = stored.find((c) => c.id === id)
   if (!custom) {
     if (isWorkflowPreset(id)) throw new HttpError(400, `${id} is one of the presets: it cannot be deleted`)
     throw notFound('workflow')
   }
   writeCustoms(
     projectId,
-    w.customs.filter((c) => c.id !== id),
+    stored.filter((c) => c.id !== id),
   )
   note(projectId, actor, `deleted the workflow ${custom.name}`)
   return workflowOverview(projectId)

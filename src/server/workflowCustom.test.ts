@@ -285,16 +285,17 @@ describe('making, renaming and deleting a custom workflow', () => {
     expect([a, b]).not.toContain(c)
   })
 
-  it('is refused for a project with no software kind, like every workflow route', async () => {
+  it('is refused a create for a project with no software kind, and a stored one can still be renamed or deleted', async () => {
     const pid = await newProject(['research'])
     const { WORKFLOW_SOFTWARE_ONLY } = await import('./workflow')
+    const created = await call('POST', `/api/projects/${pid}/workflow/custom`, { name: 'x', from: 'light' })
+    expect([created.status, created.body.error]).toEqual([400, WORKFLOW_SOFTWARE_ONLY])
+    // No stored workflow has that id: there is nothing to rename or delete.
     for (const [method, url, body] of [
-      ['POST', `/api/projects/${pid}/workflow/custom`, { name: 'x', from: 'light' }],
       ['PATCH', `/api/projects/${pid}/workflow/custom/custom-abcdef0123`, { name: 'x' }],
       ['DELETE', `/api/projects/${pid}/workflow/custom/custom-abcdef0123`, undefined],
     ] as const) {
-      const res = await call(method, url, body)
-      expect([res.status, res.body.error]).toEqual([400, WORKFLOW_SOFTWARE_ONLY])
+      expect((await call(method, url, body)).status).toBe(404)
     }
   })
 })
@@ -593,6 +594,21 @@ describe('the steps of a custom workflow', () => {
     expect(refused.body.error).toContain('music')
     expect(refused.body.error).toContain('standard')
     expect(refused.body.error).not.toContain('writing')
+  })
+
+  it('renames and deletes a stored custom workflow after the project has no software kind, and refuses a create or a tweak (C2)', async () => {
+    const pid = await newProject()
+    const w = await duplicate(pid, 'Ours', 'standard')
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })).status).toBe(200)
+    const renamed = await call('PATCH', `/api/projects/${pid}/workflow/custom/${w}`, { name: 'Renamed' })
+    expect(renamed.status).toBe(200)
+    const created = await call('POST', `/api/projects/${pid}/workflow/custom`, { name: 'New', from: 'music' })
+    expect(created.status).toBe(400)
+    const tweaked = await call('PUT', `/api/projects/${pid}/workflow/${w}`, { rounds: { mid: 2 } })
+    expect(tweaked.status).toBe(400)
+    const deleted = await call('DELETE', `/api/projects/${pid}/workflow/custom/${w}`)
+    expect(deleted.status).toBe(200)
+    expect(deleted.body.presets.map((p: { id: string }) => p.id)).not.toContain(w)
   })
 
   it('refuses a Team agent on a review phase once the review is removed', async () => {
