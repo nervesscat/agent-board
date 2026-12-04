@@ -222,6 +222,31 @@
   }
 }
 
+/*
+ * The app's coloured chips (tags, stages, status marks) are tuned for white and near-black: on ivory
+ * their 700 ink falls just under 4.5:1, so it takes the palette's 800 here, and indigo's 400 on navy
+ * takes its 300.
+ */
+:root[data-theme='deco']:not(.dark) {
+  --color-red-700: oklch(44.4% 0.177 26.899);
+  --color-orange-700: oklch(47% 0.157 37.304);
+  --color-amber-700: oklch(47.3% 0.137 46.201);
+  --color-lime-700: oklch(45.3% 0.124 130.933);
+  --color-emerald-700: oklch(43.2% 0.095 166.913);
+  --color-teal-700: oklch(43.7% 0.078 188.216);
+  --color-cyan-700: oklch(45% 0.085 224.283);
+  --color-sky-700: oklch(44.3% 0.11 240.79);
+  --color-blue-700: oklch(42.4% 0.199 265.638);
+  --color-indigo-700: oklch(39.8% 0.195 277.366);
+  --color-violet-700: oklch(43.2% 0.232 292.759);
+  --color-fuchsia-700: oklch(45.2% 0.211 324.591);
+  --color-pink-700: oklch(45.9% 0.187 3.815);
+  --color-rose-700: oklch(45.5% 0.188 13.697);
+}
+:root[data-theme='deco'].dark {
+  --color-indigo-400: oklch(78.5% 0.115 274.713);
+}
+
 /* The language's own Han fonts first, as the default look has them. */
 [data-theme='deco']:lang(zh) {
   font-family:
@@ -340,9 +365,13 @@
 [data-theme='deco'] [data-slot='tabs-list'][data-variant='default'] [data-slot='tabs-trigger'][data-active] {
   box-shadow: inset 0 -2px 0 var(--deco-brass);
 }
-/* The default's 60% foreground is too faint on the ivory tab strip. */
-[data-theme='deco'] [data-slot='tabs-trigger']:not([data-active], :hover) {
+/* The default's 60% foreground is too faint on the ivory tab strip (tabs, and the chips that wear their look). */
+[data-theme='deco'] .text-foreground\/60:not([data-active], :hover) {
   color: var(--muted-foreground);
+}
+/* A post's time is already in the muted ink: dimming it again takes it under 4.5:1. */
+[data-theme='deco'] .text-\[11px\].opacity-70 {
+  opacity: 1;
 }
 /* An outline button's edge is what says it is a button: the stronger of the two brass lines. */
 [data-theme='deco'] :is(button, a).border-border {
