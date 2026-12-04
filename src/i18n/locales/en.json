@@ -2888,7 +2888,7 @@
     "created": "Workflow created",
     "renamed": "Renamed",
     "deleted": "Workflow deleted",
-    "fellBack": "The workflow this project followed was deleted, so it follows {{standard}} now. Tickets that named it follow the project's workflow. Keep {{standard}} to dismiss this, or pick another workflow below and press Use this workflow.",
+    "fellBack": "The workflow this project followed is no longer offered to the project, so it follows {{standard}} now. Tickets that named it follow the project's workflow. Keep {{standard}} to dismiss this, or pick another workflow below and press Use this workflow.",
     "notOwn": "That workflow is not one of this project's (it may have been deleted), so the project's own is shown.",
     "keepStandard": "Keep {{label}}",
     "customNote": "Your own workflow, copied from {{base}}. Add steps of the kinds listed, remove the ones that are not locked, and move them within what each step allows. The review inside it (its phases and what they run) comes with {{base}}."
