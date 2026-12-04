@@ -214,18 +214,28 @@ describe('a stored order of a non-software principal once software is added', ()
     id === KIND_PRESET.music ? presetSourceWith(id, steps, reviewPresetFor(kinds, 'music')) : id
   const readOrder = (order: unknown) => readProjectTweaks({ music: { order } }, ref).music?.order
 
-  it('keeps every valid single swap of the music preset, and serves it with the steps software adds', () => {
+  it('serves every valid single swap of the music preset as stored, or as the default when its merged order breaks the rules', () => {
     const base = [...WORKFLOW_PRESET_DEFS.music.steps]
-    const kept: string[][] = []
+    let kept = 0
     for (let i = 0; i < base.length - 1; i++) {
       const order = [...base]
       ;[order[i], order[i + 1]] = [order[i + 1]!, order[i]!]
       if (orderProblem('music', order)) continue
-      kept.push(order)
-      // A stored order's steps go before the steps that need them (see mergeSteps' beforeDependents).
-      expect(readOrder(order)).toEqual(mergeSteps(order as WorkflowStepId[], steps, true))
+      // The merged order: a stored order's steps go before the steps that need them (see mergeSteps' beforeDependents).
+      const merged = mergeSteps(order as WorkflowStepId[], steps, true)
+      const served = readOrder(order)
+      if (served === undefined) {
+        // The default stands only because the merged order breaks a rule.
+        expect(orderProblem(ref('music'), merged), `swap ${i}`).not.toBeNull()
+        continue
+      }
+      expect(served, `swap ${i}`).toEqual(merged)
+      // What is served holds its rules, so no dependency is broken in what the board serves.
+      expect(orderProblem(ref('music'), served), `swap ${i}`).toBeNull()
+      // The music steps keep the order the human saved.
+      if (served.filter((id) => order.includes(id)).join() === order.join()) kept++
     }
-    expect(kept.length).toBeGreaterThan(0)
+    expect(kept).toBeGreaterThan(0)
   })
 
   it('serves a stored order with the software steps placed, and the order the human saved kept', () => {
