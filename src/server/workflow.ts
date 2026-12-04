@@ -15,6 +15,7 @@ import {
   isWorkflowPreset,
   normalizeTweaks,
   pickWorkflow,
+  isCustomWorkflowId,
   readCustomWorkflows,
   readProjectTweaks,
   readWorkflowTags,
@@ -197,12 +198,15 @@ export function projectWorkflow(projectId: number) {
   const valid: string[] = [...offeredPresets(row.kinds), ...customs.map((c) => c.id)]
   const principal = principalOf(row.kinds, row.principalKind)
   const stored = row.workflowPreset
+  // A stored custom workflow that no row holds any more was deleted; any other stored id the kinds no longer offer.
+  const deleted =
+    isCustomWorkflowId(stored) && !readCustomWorkflows(row.workflowCustom).some((c) => c.id === stored)
   const fallback = KIND_PRESET[principal]
   const steps = defaultStepsFor(row.kinds, row.principalKind)
   const review = reviewPresetFor(row.kinds, row.principalKind)
   return {
     active: known(valid, stored) ? stored : fallback,
-    fellBack: known(valid, stored) ? null : { id: stored },
+    fellBack: known(valid, stored) ? null : { id: stored, deleted },
     tweaks: readProjectTweaks(row.workflowTweaks, (id) => presetRef(principal, steps, review, id)),
     customs,
     tags: readWorkflowTags(row.workflowTags),

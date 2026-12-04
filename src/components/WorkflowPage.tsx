@@ -314,7 +314,9 @@ export function WorkflowPage({
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span className="flex-1">
             {data.fellBack
-              ? tr('workflowPage.fellBack', { standard: activeName })
+              ? tr(data.fellBack.deleted ? 'workflowPage.fellBack' : 'workflowPage.fellBackNotOffered', {
+                  standard: activeName,
+                })
               : tr('workflowPage.notOwn')}
           </span>
           {data.fellBack && (
