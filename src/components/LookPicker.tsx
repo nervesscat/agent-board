@@ -12,6 +12,9 @@ import { LOOKS, type Look } from '#/themes'
 
 import { DEFAULT_LOOK_DARK, DEFAULT_LOOK_LIGHT } from './lookTokens'
 
+/** An example of the format the colour field takes (a hex value, not text to translate). */
+const HEX_EXAMPLE = '#rrggbb' // i18n-ignore: a hex colour format
+
 /** The preset primary colours offered under the colour field. */
 const PRESET_COLOURS = [
   '#e11d48',
@@ -93,7 +96,7 @@ export function LookPicker() {
             type="text"
             aria-label={t('settings.board.look.colour')}
             value={draft}
-            placeholder="#rrggbb"
+            placeholder={HEX_EXAMPLE}
             maxLength={7}
             spellCheck={false}
             autoComplete="off"
@@ -113,7 +116,6 @@ export function LookPicker() {
                 type="button"
                 aria-label={hex}
                 aria-pressed={primary === hex}
-                title={hex}
                 onClick={() => {
                   setDraft('')
                   pickColour(hex)
