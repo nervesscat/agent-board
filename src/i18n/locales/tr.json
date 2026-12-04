@@ -2732,7 +2732,8 @@
     "workflowProject": "Projenin iş akışını izler ({{workflow}}).",
     "workflowSteps": "Adımlara bak",
     "lanesProgress": "{{done}}/{{total}} bitti",
-    "workflowDeleted": "Bu ticket'a atanan iş akışı silindiği için projenin iş akışını ({{workflow}}) takip ediyor."
+    "workflowDeleted": "Bu ticket'a atanan iş akışı silindiği için projenin iş akışını ({{workflow}}) takip ediyor.",
+    "workflowNotOffered": "Bu ticket'ta ayarlı iş akışı artık projeye sunulmuyor, bu yüzden proje iş akışını ({{workflow}}) takip ediyor."
   },
   "complexity": {
     "label": {

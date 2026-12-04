@@ -2732,7 +2732,8 @@
     "workflowProject": "Segue il workflow del progetto ({{workflow}}).",
     "workflowSteps": "Vedi i passaggi",
     "lanesProgress": "{{done}}/{{total}} fatte",
-    "workflowDeleted": "Il workflow impostato su questo ticket è stato eliminato, quindi segue il workflow del progetto ({{workflow}})."
+    "workflowDeleted": "Il workflow impostato su questo ticket è stato eliminato, quindi segue il workflow del progetto ({{workflow}}).",
+    "workflowNotOffered": "Il workflow impostato su questo ticket non è più offerto al progetto, quindi segue il workflow del progetto ({{workflow}})."
   },
   "complexity": {
     "label": {

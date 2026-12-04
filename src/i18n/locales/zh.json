@@ -2655,7 +2655,8 @@
     "workflowProject": "遵循项目的工作流（{{workflow}}）。",
     "workflowSteps": "查看步骤",
     "lanesProgress": "已完成 {{done}}/{{total}}",
-    "workflowDeleted": "此 ticket 上设置的工作流已被删除，因此跟随项目的工作流（{{workflow}}）。"
+    "workflowDeleted": "此 ticket 上设置的工作流已被删除，因此跟随项目的工作流（{{workflow}}）。",
+    "workflowNotOffered": "此 ticket 设置的工作流已不再提供给本项目，因此它跟随本项目的工作流（{{workflow}}）。"
   },
   "complexity": {
     "label": {

@@ -2732,7 +2732,8 @@
     "workflowProject": "Folgt dem Workflow des Projekts ({{workflow}}).",
     "workflowSteps": "Schritte ansehen",
     "lanesProgress": "{{done}}/{{total}} erledigt",
-    "workflowDeleted": "Der an diesem Ticket eingestellte Workflow wurde gelöscht, daher folgt es dem Workflow des Projekts ({{workflow}})."
+    "workflowDeleted": "Der an diesem Ticket eingestellte Workflow wurde gelöscht, daher folgt es dem Workflow des Projekts ({{workflow}}).",
+    "workflowNotOffered": "Der Workflow dieses Tickets wird dem Projekt nicht mehr angeboten, daher folgt es dem Workflow des Projekts ({{workflow}})."
   },
   "complexity": {
     "label": {

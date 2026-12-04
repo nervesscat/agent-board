@@ -2655,7 +2655,8 @@
     "workflowProject": "Mengikuti alur kerja proyek ({{workflow}}).",
     "workflowSteps": "Lihat langkahnya",
     "lanesProgress": "{{done}}/{{total}} selesai",
-    "workflowDeleted": "Alur kerja yang diatur di tiket ini telah dihapus, jadi tiket mengikuti alur kerja proyek ({{workflow}})."
+    "workflowDeleted": "Alur kerja yang diatur di tiket ini telah dihapus, jadi tiket mengikuti alur kerja proyek ({{workflow}}).",
+    "workflowNotOffered": "Alur kerja yang diatur pada tiket ini tidak lagi ditawarkan untuk proyek, jadi tiket mengikuti alur kerja proyek ({{workflow}})."
   },
   "complexity": {
     "label": {

@@ -2655,7 +2655,8 @@
     "workflowProject": "Theo quy trình của dự án ({{workflow}}).",
     "workflowSteps": "Xem các bước",
     "lanesProgress": "{{done}}/{{total}} xong",
-    "workflowDeleted": "Quy trình đặt cho ticket này đã bị xóa nên ticket theo quy trình của dự án ({{workflow}})."
+    "workflowDeleted": "Quy trình đặt cho ticket này đã bị xóa nên ticket theo quy trình của dự án ({{workflow}}).",
+    "workflowNotOffered": "Quy trình đặt cho ticket này không còn được cung cấp cho dự án, nên ticket theo quy trình của dự án ({{workflow}})."
   },
   "complexity": {
     "label": {

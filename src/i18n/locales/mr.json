@@ -2732,7 +2732,8 @@
     "workflowProject": "प्रोजेक्टचा वर्कफ्लो ({{workflow}}) पाळतो.",
     "workflowSteps": "टप्पे पहा",
     "lanesProgress": "{{done}}/{{total}} पूर्ण",
-    "workflowDeleted": "या ticket वर सेट केलेला वर्कफ्लो हटवला गेला, त्यामुळे तो प्रोजेक्टच्या वर्कफ्लोचे ({{workflow}}) अनुसरण करतो."
+    "workflowDeleted": "या ticket वर सेट केलेला वर्कफ्लो हटवला गेला, त्यामुळे तो प्रोजेक्टच्या वर्कफ्लोचे ({{workflow}}) अनुसरण करतो.",
+    "workflowNotOffered": "या ticket वर सेट केलेला वर्कफ्लो आता प्रोजेक्टला दिला जात नाही, त्यामुळे तो प्रोजेक्टच्या वर्कफ्लोचे ({{workflow}}) अनुसरण करतो."
   },
   "complexity": {
     "label": {

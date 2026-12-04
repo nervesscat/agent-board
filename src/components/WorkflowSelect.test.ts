@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { WorkflowOverview } from '#/lib/api'
 
-import { followedName, pickerChoices, workflowChoices } from './WorkflowSelect'
+import { followedName, pickerChoices, pickOfValue, workflowChoices } from './WorkflowSelect'
 
 const nameOf = (_id: string, label: string) => label
 
@@ -49,5 +49,31 @@ describe('the picker lists only what the project offers, and the ticket’s curr
   it('keeps a stored custom it no longer offers when a ticket already has it as its pick', () => {
     const choices = workflowChoices(lostOverview, nameOf)
     expect(pickerChoices(choices, 'custom-abc').map((c) => c.id)).toEqual(['music', 'custom-abc'])
+  })
+})
+
+describe('what a ticket’s own pick reads as', () => {
+  const overview = {
+    active: 'music',
+    presets: [{ id: 'music', label: 'Music', custom: null, pickable: true, offered: true }],
+  } as unknown as WorkflowOverview
+  const choices = workflowChoices(overview, nameOf)
+  const presetLabel = (id: string) => `label of ${id}`
+
+  it('reports a preset the project no longer offers as not offered, not as deleted', () => {
+    expect(pickOfValue('thorough', choices, true, presetLabel)).toEqual({
+      kind: 'notOffered',
+      label: 'label of thorough',
+    })
+  })
+
+  it('reports a stored custom the project no longer has as deleted', () => {
+    expect(pickOfValue('custom-gone', choices, true, presetLabel)).toEqual({ kind: 'deleted' })
+  })
+
+  it('names a pick the project offers, and names none while the list has not loaded', () => {
+    expect(pickOfValue('music', choices, true, presetLabel)).toEqual({ kind: 'own', label: 'Music' })
+    expect(pickOfValue('thorough', choices, false, presetLabel)).toEqual({ kind: 'own', label: 'thorough' })
+    expect(pickOfValue(null, choices, true, presetLabel)).toEqual({ kind: 'project' })
   })
 })

@@ -2655,7 +2655,8 @@
     "workflowProject": "프로젝트의 워크플로({{workflow}})를 따라요.",
     "workflowSteps": "단계 보기",
     "lanesProgress": "{{done}}/{{total}} 완료",
-    "workflowDeleted": "이 티켓에 설정된 워크플로가 삭제되어 프로젝트의 워크플로({{workflow}})를 따라요."
+    "workflowDeleted": "이 티켓에 설정된 워크플로가 삭제되어 프로젝트의 워크플로({{workflow}})를 따라요.",
+    "workflowNotOffered": "이 티켓에 설정된 워크플로는 더 이상 프로젝트에 제공되지 않아서, 프로젝트의 워크플로({{workflow}})를 따라요."
   },
   "complexity": {
     "label": {

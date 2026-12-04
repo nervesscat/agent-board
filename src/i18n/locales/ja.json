@@ -2655,7 +2655,8 @@
     "workflowProject": "プロジェクトのワークフロー({{workflow}})に従います。",
     "workflowSteps": "ステップを見る",
     "lanesProgress": "{{done}}/{{total}} 完了",
-    "workflowDeleted": "このチケットに設定されたワークフローは削除されたため、プロジェクトのワークフロー（{{workflow}}）に従います。"
+    "workflowDeleted": "このチケットに設定されたワークフローは削除されたため、プロジェクトのワークフロー（{{workflow}}）に従います。",
+    "workflowNotOffered": "このチケットに設定されていたワークフローは、もうプロジェクトに提供されていないため、プロジェクトのワークフロー（{{workflow}}）に従います。"
   },
   "complexity": {
     "label": {

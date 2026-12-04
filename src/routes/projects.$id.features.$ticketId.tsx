@@ -1441,7 +1441,9 @@ function Details({
               ? tr('ticketPage.workflowOwn', { workflow: workflowPick.label })
               : workflowPick.kind === 'deleted'
                 ? tr('ticketPage.workflowDeleted', { workflow: workflows.activeLabel })
-                : tr('ticketPage.workflowProject', { workflow: workflows.activeLabel })}{' '}
+                : workflowPick.kind === 'notOffered'
+                  ? tr('ticketPage.workflowNotOffered', { workflow: workflows.activeLabel })
+                  : tr('ticketPage.workflowProject', { workflow: workflows.activeLabel })}{' '}
             <Link
               to="/projects/$id/workflow"
               params={{ id: String(t.projectId) }}

@@ -2882,6 +2882,7 @@
     "workflowSteps": "Zobacz kroki",
     "lanesProgress": "{{done}}/{{total}} gotowe",
     "workflowDeleted": "Przepływ pracy ustawiony dla tego zgłoszenia został usunięty, więc zgłoszenie podąża za przepływem projektu ({{workflow}}).",
+    "workflowNotOffered": "Przepływ pracy ustawiony dla tego zgłoszenia nie jest już oferowany projektowi, więc zgłoszenie używa przepływu projektu ({{workflow}}).",
     "deleteLanes_few": "Ma {{count}} ścieżki: usuń je też albo zachowaj i przenieś o poziom wyżej.",
     "deleteLanes_many": "Ma {{count}} ścieżek: usuń je też albo zachowaj i przenieś o poziom wyżej.",
     "subtasksBlocked_few": "{{count}} podzadania zablokowane",

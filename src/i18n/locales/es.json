@@ -2734,7 +2734,8 @@
     "workflowProject": "Sigue el flujo de trabajo del proyecto ({{workflow}}).",
     "workflowSteps": "Ver los pasos",
     "lanesProgress": "{{done}}/{{total}} hechos",
-    "workflowDeleted": "El flujo de trabajo asignado a este ticket se eliminó, así que sigue el flujo de trabajo del proyecto ({{workflow}})."
+    "workflowDeleted": "El flujo de trabajo asignado a este ticket se eliminó, así que sigue el flujo de trabajo del proyecto ({{workflow}}).",
+    "workflowNotOffered": "El flujo de trabajo de este ticket ya no se ofrece al proyecto, así que sigue el flujo de trabajo del proyecto ({{workflow}})."
   },
   "complexity": {
     "label": {

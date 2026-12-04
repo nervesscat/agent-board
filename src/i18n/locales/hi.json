@@ -2732,7 +2732,8 @@
     "workflowProject": "प्रोजेक्ट के workflow ({{workflow}}) का पालन करता है।",
     "workflowSteps": "स्टेप देखें",
     "lanesProgress": "{{done}}/{{total}} पूर्ण",
-    "workflowDeleted": "इस ticket पर सेट किया गया workflow हटा दिया गया, इसलिए यह प्रोजेक्ट के workflow ({{workflow}}) को फ़ॉलो करता है।"
+    "workflowDeleted": "इस ticket पर सेट किया गया workflow हटा दिया गया, इसलिए यह प्रोजेक्ट के workflow ({{workflow}}) को फ़ॉलो करता है।",
+    "workflowNotOffered": "इस ticket पर सेट workflow अब प्रोजेक्ट को नहीं दिया जाता, इसलिए यह प्रोजेक्ट के workflow ({{workflow}}) को फ़ॉलो करता है।"
   },
   "complexity": {
     "label": {
