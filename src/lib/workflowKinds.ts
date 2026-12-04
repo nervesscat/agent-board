@@ -91,6 +91,20 @@ export function reviewPresetFor(
 }
 
 /**
+ * The review an entry of a workflow page is resolved with: a mixed project's default (its principal kind's preset, when
+ * the project has other kinds) takes the project's review (`reviewPresetFor`); every other entry keeps its own (undefined).
+ */
+export function entryReviewFor(
+  kinds: readonly string[] | null | undefined,
+  principal: string | null | undefined,
+  entryId: string,
+): WorkflowPresetId | undefined {
+  const lead = principalOf(kinds, principal)
+  if (!secondaryKinds(kinds, lead).length) return undefined
+  return KIND_PRESET[lead] === entryId ? reviewPresetFor(kinds, principal) : undefined
+}
+
+/**
  * The steps a project's default workflow runs (`#/lib/kinds` for the kinds): its principal kind's preset, with each
  * secondary kind's steps it lacks added in KINDS order. A software principal keeps Standard unchanged, and a
  * non-software secondary of it adds nothing. Software as a secondary adds its spec, review and git steps (see

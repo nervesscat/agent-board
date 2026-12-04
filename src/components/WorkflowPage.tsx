@@ -33,7 +33,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { del, errorMessage, get, patch, post, put, type WorkflowOverview } from '#/lib/api'
 import type { Complexity } from '#/lib/constants'
 import { hasGitSide } from '#/lib/kinds'
-import { reviewPresetFor } from '#/lib/workflowKinds'
+import { entryReviewFor } from '#/lib/workflowKinds'
 import { useProject } from '#/lib/project'
 import {
   addStep,
@@ -69,7 +69,7 @@ type Entry = WorkflowOverview['presets'][number]
  * What the model resolves an entry of the overview from: a custom workflow's source, or a preset's with the steps the
  * project's default carries (a mixed project's principal kind has its other kinds' steps too), as the server saves it.
  */
-const refOf = (entry: Entry, review: WorkflowPresetId): WorkflowRef =>
+const refOf = (entry: Entry, review: WorkflowPresetId | undefined): WorkflowRef =>
   entry.custom
     ? customSource({
         id: entry.id,
@@ -124,8 +124,9 @@ export function WorkflowPage({
   // Custom workflows are software-only (the server refuses them for any other project), so the button is shown for those.
   const { data: project } = useProject(projectId)
   const customs = hasGitSide(project?.kinds)
-  // The review a default follows is the project's (a software secondary's Standard review), as the server resolves it.
-  const review = reviewPresetFor(project?.kinds, project?.principalKind)
+  // A mixed project's default follows the project's review (a software secondary's Standard review), as the server
+  // resolves it; every other entry keeps its own.
+  const reviewOf = (entry: Entry) => entryReviewFor(project?.kinds, project?.principalKind, entry.id)
   // Saves wait for each other: the next is built from what the one before it saved, never from older data.
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   // The answer is the reason a save failed, or null once it was kept: an editor stays open on a refusal.
@@ -169,6 +170,7 @@ export function WorkflowPage({
   const viewed = missing ? active : (pickedPreset ?? active)
   const current = data?.presets.find((p) => p.id === viewed)
   // The graph is the workflow and its saved tweaks resolved for the complexity: the board's own function.
+  const review = current ? reviewOf(current) : undefined
   const workflow = useMemo(
     () => (current ? resolveWorkflow(refOf(current, review), current.tweaks, complexity, data?.team) : null),
     [current, complexity, data?.team, review],

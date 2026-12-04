@@ -5,6 +5,7 @@ import {
   defaultStepsFor,
   KIND_PRESET,
   offeredPresets,
+  entryReviewFor,
   reviewPresetFor,
   SOFTWARE_PRESETS,
 } from './workflowKinds'
@@ -272,5 +273,22 @@ describe('the claim step of a mixed project', () => {
     const claim = claimWords(['music'], 'music')
     expect(claim.what).toBe(WORKFLOW_PRESET_DEFS.music.text.claim!.what)
     expect(claim.handoff).toBe(WORKFLOW_PRESET_DEFS.music.text.claim!.handoff)
+  })
+})
+
+describe('the review a workflow page entry is resolved with', () => {
+  it("gives a mixed project's default the project's review, and every other entry its own", () => {
+    // A music project that software joins: its default (music) follows software's Standard review.
+    expect(entryReviewFor(['music', 'software'], 'music', 'music')).toBe('standard')
+    expect(entryReviewFor(['music', 'software'], 'music', 'light')).toBeUndefined()
+    expect(entryReviewFor(['music', 'software'], 'music', 'thorough')).toBeUndefined()
+    expect(entryReviewFor(['music', 'software'], 'music', 'maximum')).toBeUndefined()
+    expect(entryReviewFor(['music', 'software'], 'music', 'standard')).toBeUndefined()
+  })
+
+  it("leaves a project with one kind, and a software project, to each entry's own review", () => {
+    expect(entryReviewFor(['music'], 'music', 'music')).toBeUndefined()
+    expect(entryReviewFor(['software'], 'software', 'standard')).toBeUndefined()
+    expect(entryReviewFor(['software'], 'software', 'light')).toBeUndefined()
   })
 })
