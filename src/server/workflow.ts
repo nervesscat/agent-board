@@ -143,13 +143,13 @@ export function applyFlow(text: string, flow: FlowState): string {
  * names no git step. A mixed default with a git step merged in takes the base claim and build, which set up and write the worktree.
  */
 /** The steps whose procedure a mixed default takes from software (their files wording is the kind's alone). */
-const GIT_PROCEDURE_STEPS: readonly string[] = ['claim', 'build']
+const GIT_PROCEDURE_STEPS: readonly string[] = ['claim', 'build', 'gate']
 
 export function stepProcedure(stepId: string, preset: WorkflowPresetId, flow: FlowState): string {
   const base = procedureFiles[`./skill/workflow/${stepId}.md`]
   if (base === undefined) throw new Error(`the workflow has no procedure file for ${stepId}`)
   // A kind's claim sets up no repository and its build writes into the ticket's files, unless a git step is merged in
-  // (a mixed default): then they are the software claim and build.
+  // (a mixed default): then they are the software claim, build and gate (the gate runs the checks on the code).
   if (NON_SOFTWARE_PRESETS.includes(preset) && !(GIT_PROCEDURE_STEPS.includes(stepId) && flow.git)) {
     // Content keeps the wording it always had; the kinds' own presets share the files wording.
     const group = preset === 'content' ? 'content' : 'files'

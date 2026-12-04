@@ -536,6 +536,28 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     expect(handoffOf(standard)).toContain('go to the intent check')
   })
 
+  it('has the gate of a mixed writing project run the checks on the code, and a music-only gate keep its wording (C3)', async () => {
+    const gateOf = async (kinds: string[]) => {
+      const pid = await newProject(['writing'])
+      if (kinds.length > 1) expect((await call('PATCH', `/api/projects/${pid}`, { kinds })).status).toBe(200)
+      expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'writing' })).status).toBe(200)
+      dbm.db
+        .insert(dbm.schema.repos)
+        .values({ projectId: pid, name: 'app', repoPath: `/r/wf${pid}`, githubRepo: 'acme/app' })
+        .run()
+      const t = ticket(pid, 'mid')
+      const text: string = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`))
+        .body.text
+      const at = text.search(/## \d+\. Gate/)
+      expect(at).toBeGreaterThanOrEqual(0)
+      return flat(text.slice(at, text.indexOf('\n## ', at + 1)))
+    }
+    const mixed = await gateOf(['writing', 'software'])
+    expect(mixed).not.toContain('no build and no test suite')
+    const alone = await gateOf(['writing'])
+    expect(alone).toContain('It runs no build and no test suite')
+  })
+
   it('carries the tweaks into the structure and the text (C7)', async () => {
     const pid = await newProject()
     const order = [...STANDARD]
