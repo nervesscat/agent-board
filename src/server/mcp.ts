@@ -44,7 +44,7 @@ import { getSummary } from './summary'
 import * as unanswered from './unanswered'
 import * as uploads from './uploads'
 import * as work from './workTimeline'
-import { effectiveWorkflow, setWorkflowTags } from './workflow'
+import { effectiveWorkflow, setWorkflowTags, WORKFLOW_SOFTWARE_ONLY } from './workflow'
 
 /**
  * The same board, as MCP tools. Stateless streamable HTTP: one server per request, closed over the
@@ -314,7 +314,12 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
     "Set the project's tag map (get_project's workflowTags): which workflow a ticket follows when it names none of its own and carries one of the tags. tags is a patch: each key is a tag (trimmed, 1 to 40 characters, one entry per tag in any casing) set to a workflow id (light, standard, thorough, maximum, content, or one of the project's own workflows' ids, get_project's workflowCustom) or to null to remove it; the tags it does not name are left as they are, and a map holds at most 50 tags (a patch names at most 50 too: a larger change goes in two calls). A ticket's own workflow still wins; else the first of its tags, in the ticket's own order, that the map names decides; else the project's workflow. Only the tag map changes: not the steps, the project's own workflow, the tweaks or the custom workflows, and a key other than tags is ignored. Returns the map as stored. Read get_project's workflowTags first and change only what the human asked for.",
     // Checked whole by the workflow module: a record schema would drop a key such as __proto__ before the check.
     { projectId: z.number().int(), tags: z.unknown() },
-    ({ projectId, tags }) => setWorkflowTags(projectId, { tags }, actor),
+    ({ projectId, tags }) => {
+      // The tag map is the software workflow's: an agent gets the same software-only refusal as the REST route.
+      if (agent && !hasGitSide(projects.getProject(projectId).kinds))
+        throw new HttpError(400, WORKFLOW_SOFTWARE_ONLY)
+      return setWorkflowTags(projectId, { tags }, actor)
+    },
   )
 
   // The project's notes: the short facts every session must not rediscover.
