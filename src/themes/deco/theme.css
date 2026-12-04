@@ -115,7 +115,7 @@
 
 /* ---------- Tokens: ivory ---------- */
 /* :root in the selector: the default look sets the same tokens on :root and .dark, later in the sheet. */
-:root[data-theme='deco'] {
+[data-theme='deco'] {
   /* Scripts neither face draws fall through to the system's own, as in the default look. */
   --deco-fallback:
     ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Nirmala UI',
@@ -176,7 +176,7 @@
 }
 
 /* ---------- Tokens: navy lacquer ---------- */
-:root[data-theme='deco'].dark {
+[data-theme='deco'].dark {
   --deco-brass: oklch(0.8 0.11 86);
   --deco-brass-ink: oklch(0.84 0.1 88);
   --deco-inlay: oklch(0.2 0.05 264 / 60%);
@@ -214,11 +214,13 @@
  * where relative colours are not understood, the plaque is navy by day and brass by night.
  */
 @supports (color: oklch(from red l c h)) {
-  :root[data-theme='deco'] {
+  [data-theme='deco'] {
     --primary: oklch(from var(--user-primary, oklch(0.3 0.07 264)) clamp(0.3, l, 0.46) min(c, 0.16) h);
+    --primary-foreground: oklch(from var(--primary) 0.985 0.012 h);
   }
-  :root[data-theme='deco'].dark {
+  [data-theme='deco'].dark {
     --primary: oklch(from var(--user-primary, oklch(0.8 0.11 86)) clamp(0.74, l, 0.86) min(c, 0.13) h);
+    --primary-foreground: oklch(from var(--primary) 0.2 0.05 h);
   }
 }
 
@@ -227,7 +229,7 @@
  * their 700 ink falls just under 4.5:1, so it takes the palette's 800 here, and indigo's 400 on navy
  * takes its 300.
  */
-:root[data-theme='deco']:not(.dark) {
+[data-theme='deco']:not(.dark) {
   --color-red-700: oklch(44.4% 0.177 26.899);
   --color-orange-700: oklch(47% 0.157 37.304);
   --color-amber-700: oklch(47.3% 0.137 46.201);
@@ -243,7 +245,7 @@
   --color-pink-700: oklch(45.9% 0.187 3.815);
   --color-rose-700: oklch(45.5% 0.188 13.697);
 }
-:root[data-theme='deco'].dark {
+[data-theme='deco'].dark {
   --color-indigo-400: oklch(78.5% 0.115 274.713);
 }
 
@@ -436,6 +438,20 @@
   border-radius: 0;
   box-shadow: var(--deco-shadow);
 }
+[data-theme='deco'] [data-slot='tooltip-content'] {
+  border: 1px solid var(--deco-brass);
+  border-radius: 0;
+  box-shadow: var(--deco-shadow);
+}
+/* An accordion's rows sit between brass hairlines, like the board's columns. */
+[data-theme='deco'] [data-slot='accordion-item'] {
+  border-color: var(--deco-brass);
+}
+/* The card drop line: a square brass rule rather than a rounded pill. */
+[data-theme='deco'] [data-drop-indicator] {
+  border-radius: 0;
+  background-color: var(--deco-brass);
+}
 [data-theme='deco'] [data-sonner-toaster] {
   font-family: inherit;
 }
@@ -548,13 +564,18 @@
     animation: deco-draw 600ms cubic-bezier(0.2, 0.7, 0.2, 1) 120ms backwards;
   }
 }
-/* Without motion: the default's zooms and slides go too. Spinners keep turning: they say work is going on. */
+/* Without motion: the default's zooms and slides go too (tw-animate's animate-in/out included). Spinners
+   keep turning: they say work is going on. The scroll rail's edge fade is a mask, so it stays. */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='deco'] :is([data-slot$='-content'], [data-slot$='-overlay']) {
     animation: none;
   }
   [data-theme='deco'] :is(button, a, input, textarea, [data-slot], [data-card] > *) {
     transition: none;
+  }
+  [data-theme='deco'] *:not(.scroll-rail, .animate-spin, .motion-safe\:animate-spin) {
+    animation: none !important;
+    transition: none !important;
   }
 }
 @keyframes deco-rise {

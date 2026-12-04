@@ -9,7 +9,7 @@
  * Light is a sky at noon, dark is the same glass under water.
  */
 
-:root[data-theme='aero'] {
+[data-theme='aero'] {
   --aero-tint: var(--user-primary, oklch(0.64 0.15 236));
 
   /* The backdrop, top to bottom, and the light in it. */
@@ -170,7 +170,7 @@
 
 /* A spring that overshoots once and settles, where the browser can draw one. */
 @supports (transition-timing-function: linear(0, 1)) {
-  :root[data-theme='aero'] {
+  [data-theme='aero'] {
     --aero-spring: linear(
       0,
       0.19 5%,
@@ -187,7 +187,7 @@
   }
 }
 
-:root[data-theme='aero'].dark {
+[data-theme='aero'].dark {
   --aero-sky-top: oklch(from var(--aero-tint) 0.35 min(c * 0.6, 0.085) calc(h - 12));
   --aero-sky-mid: oklch(from var(--aero-tint) 0.225 min(c * 0.42, 0.06) h);
   --aero-sky-low: oklch(from var(--aero-tint) 0.14 min(c * 0.28, 0.04) calc(h + 12));
@@ -293,16 +293,16 @@
 }
 
 /* The Han characters differ by language: the language's own fonts first, as the app does. */
-:root[data-theme='aero']:lang(zh) {
+[data-theme='aero']:lang(zh) {
   --aero-font-fallback:
     'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
 }
-:root[data-theme='aero']:lang(ja) {
+[data-theme='aero']:lang(ja) {
   --aero-font-fallback:
     'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP', ui-sans-serif, system-ui,
     sans-serif;
 }
-:root[data-theme='aero']:lang(ko) {
+[data-theme='aero']:lang(ko) {
   --aero-font-fallback:
     'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR', ui-sans-serif, system-ui,
     sans-serif;

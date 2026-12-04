@@ -6,7 +6,7 @@
  * By night violet-500 alone is darkened too (to 4.7:1 under white type): a badge prints white on it.
  * Generated from the Tailwind palette with that rule; edit the rule, not the numbers.
  */
-:root[data-theme='editorial'] {
+[data-theme='editorial'] {
   --color-red-50: oklch(0.971 0.009 17.4);
   --color-red-100: oklch(0.936 0.023 17.7);
   --color-red-200: oklch(0.885 0.045 18.3);
@@ -163,7 +163,7 @@
   --color-rose-950: oklch(0.271 0.076 12.1);
 }
 
-:root[data-theme='editorial'].dark {
+[data-theme='editorial'].dark {
   --color-red-50: oklch(0.971 0.01 17.4);
   --color-red-100: oklch(0.936 0.026 17.7);
   --color-red-200: oklch(0.885 0.05 18.3);

@@ -18,7 +18,7 @@
  *
  * None of this is in a cascade layer, so it wins over the app's utility classes whatever their
  * specificity. styles.css imports it, so its rules come before that file's own: every selector here
- * starts at :root[data-theme='brutalist'], which out-ranks them.
+ * starts at [data-theme='brutalist'], which out-ranks them.
  */
 
 /*
@@ -133,7 +133,7 @@
  * Tokens
  * ---------------------------------------------------------------------------------------------- */
 
-:root[data-theme='brutalist'] {
+[data-theme='brutalist'] {
   /* The sheet: ink for every outline, shadow and word; paper for what is written on ink. */
   --bru-ink: oklch(0 0 0);
   --bru-paper: oklch(1 0 0);
@@ -228,7 +228,7 @@
 
 /* By day the page is concrete, not white, so the app's coloured words (tags, stage names, states: its
    -700 and -600 shades) are set one step darker to keep 4.5:1 on it. At night they are the app's own. */
-:root[data-theme='brutalist']:not(.dark) {
+[data-theme='brutalist']:not(.dark) {
   --color-red-700: oklch(0.444 0.177 26.9);
   --color-red-600: oklch(0.505 0.213 27.5);
   --color-orange-700: oklch(0.47 0.157 37.3);
@@ -252,7 +252,7 @@
 }
 
 /* Night shift: the same sheet as a negative. Outlines and shadows turn bone white on asphalt. */
-:root[data-theme='brutalist'].dark {
+[data-theme='brutalist'].dark {
   --bru-ink: oklch(0.93 0.004 95);
   --bru-paper: oklch(0.21 0.004 250);
   --bru-page: oklch(0.21 0.004 250);
@@ -280,17 +280,17 @@
 }
 
 /* The same Han character is drawn differently in Chinese, Japanese and Korean: the language's own fonts first. */
-:root[data-theme='brutalist']:lang(zh) {
+[data-theme='brutalist']:lang(zh) {
   font-family:
     var(--bru-latin), 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif,
     system-ui, sans-serif;
 }
-:root[data-theme='brutalist']:lang(ja) {
+[data-theme='brutalist']:lang(ja) {
   font-family:
     var(--bru-latin), 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP',
     ui-sans-serif, system-ui, sans-serif;
 }
-:root[data-theme='brutalist']:lang(ko) {
+[data-theme='brutalist']:lang(ko) {
   font-family:
     var(--bru-latin), 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR',
     ui-sans-serif, system-ui, sans-serif;
@@ -298,26 +298,27 @@
 
 /*
  * What follows from the primary colour, whatever it is.
- * Both read --primary, which is --user-primary: the label follows the fill however the colour arrives.
+ * Both read --bru-primary (--user-primary, the picker's one input), never --primary: a --primary written from
+ * outside cannot leave its label behind.
  *   --bru-on-primary: black or white, by the colour's luminance (Y of XYZ). The switch is at 0.18, where
  *     both give at least 4.5:1, so the text on a primary fill always passes AA.
  *   --bru-primary-ink: the same hue as text, a link or the focus ring, kept dark enough by day and light
  *     enough at night to read on the page and on a card.
  */
 @supports (color: color(from red xyz-d65 x y z)) {
-  :root[data-theme='brutalist'] {
+  [data-theme='brutalist'] {
     --bru-on-primary: color(
-      from var(--primary) xyz-d65 calc(0.9505 * clamp(0, (0.18 - y) * 1000, 1)) clamp(0, (0.18 - y) * 1000, 1)
-        calc(1.089 * clamp(0, (0.18 - y) * 1000, 1))
+      from var(--bru-primary) xyz-d65 calc(0.9505 * clamp(0, (0.18 - y) * 1000, 1))
+        clamp(0, (0.18 - y) * 1000, 1) calc(1.089 * clamp(0, (0.18 - y) * 1000, 1))
     );
-    --bru-primary-ink: oklch(from var(--primary) min(l, 0.45) min(c, 0.2) h);
+    --bru-primary-ink: oklch(from var(--bru-primary) min(l, 0.45) min(c, 0.2) h);
   }
-  :root[data-theme='brutalist'].dark {
-    --bru-primary-ink: oklch(from var(--primary) max(l, 0.82) min(c, 0.13) h);
+  [data-theme='brutalist'].dark {
+    --bru-primary-ink: oklch(from var(--bru-primary) max(l, 0.82) min(c, 0.13) h);
   }
 }
 
-:root[data-theme='brutalist'] ::selection {
+[data-theme='brutalist'] ::selection {
   background-color: var(--primary);
   color: var(--bru-on-primary);
 }
@@ -327,15 +328,15 @@
  * columns, normal for what is read, narrow for the small print.
  * ---------------------------------------------------------------------------------------------- */
 
-:root[data-theme='brutalist'] .font-sans {
+[data-theme='brutalist'] .font-sans {
   font-family: inherit;
 }
-:root[data-theme='brutalist'] :is(h1, h2, h3):not(.prose *, .tiptap *) {
+[data-theme='brutalist'] :is(h1, h2, h3):not(.prose *, .tiptap *) {
   font-stretch: 112%;
   font-weight: 700;
 }
-:root[data-theme='brutalist'] h1:not(.prose *, .tiptap *),
-:root[data-theme='brutalist'] h2.text-xl:not(.prose *, .tiptap *) {
+[data-theme='brutalist'] h1:not(.prose *, .tiptap *),
+[data-theme='brutalist'] h2.text-xl:not(.prose *, .tiptap *) {
   font-stretch: 125%;
   font-weight: 800;
   font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem);
@@ -343,37 +344,37 @@
   letter-spacing: -0.02em;
 }
 /* A ticket's own title is a sentence, not a name: big, but at reading width. */
-:root[data-theme='brutalist'] h1:has([role='button']) {
+[data-theme='brutalist'] h1:has([role='button']) {
   font-stretch: 108%;
   font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
   line-height: 1.15;
 }
-:root[data-theme='brutalist'] h2.text-xl:not(.prose *, .tiptap *) {
+[data-theme='brutalist'] h2.text-xl:not(.prose *, .tiptap *) {
   font-size: 1.375rem;
 }
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   :is([data-slot='card-title'], [data-slot='dialog-title'], [data-slot='alert-dialog-title']) {
   font-stretch: 112%;
   font-weight: 700;
 }
-:root[data-theme='brutalist'] [data-slot='dialog-title'] {
+[data-theme='brutalist'] [data-slot='dialog-title'] {
   font-size: 1.25rem;
   font-stretch: 125%;
   font-weight: 800;
   letter-spacing: -0.015em;
 }
 /* Sentence case: the app's small capitals become plain words, set heavier. */
-:root[data-theme='brutalist'] .uppercase:is(.tracking-wide, .tracking-wider) {
+[data-theme='brutalist'] .uppercase:is(.tracking-wide, .tracking-wider) {
   text-transform: none;
   letter-spacing: 0;
   font-weight: 700;
 }
 /* The small print: narrower, with figures that line up, where a monospace would usually go. */
-:root[data-theme='brutalist'] :is(.text-xs, .text-\[11px\], .text-\[10px\]):not(.font-mono) {
+[data-theme='brutalist'] :is(.text-xs, .text-\[11px\], .text-\[10px\]):not(.font-mono) {
   font-stretch: 92%;
   font-variant-numeric: tabular-nums;
 }
-:root[data-theme='brutalist'] .font-medium {
+[data-theme='brutalist'] .font-medium {
   font-weight: 600;
 }
 
@@ -382,24 +383,24 @@
  * ---------------------------------------------------------------------------------------------- */
 
 /* A box drawn on all four sides is an object's outline: thick. Rules inside a box stay one pixel. */
-:root[data-theme='brutalist'] .border:not(.rounded-full, .border-dashed) {
+[data-theme='brutalist'] .border:not(.rounded-full, .border-dashed) {
   border-width: var(--bru-line);
 }
-:root[data-theme='brutalist'] body > header {
+[data-theme='brutalist'] body > header {
   border-bottom-width: var(--bru-line);
 }
 
 /* The notices under the top bar are signs: a warning is yellow, a fault is red, each closed by a thick rule. */
-:root[data-theme='brutalist'] body > :is(.bg-amber-50, .bg-rose-50) {
+[data-theme='brutalist'] body > :is(.bg-amber-50, .bg-rose-50) {
   border-bottom: var(--bru-line) solid var(--bru-ink);
   background-color: var(--bru-yellow);
   color: var(--bru-on-signal);
 }
-:root[data-theme='brutalist'] body > .bg-rose-50 {
+[data-theme='brutalist'] body > .bg-rose-50 {
   background-color: var(--bru-red);
   color: var(--bru-paper);
 }
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   body
   > :is(.bg-amber-50, .bg-rose-50)
   :is(svg, a):not(.group\/button *, .group\/button) {
@@ -407,29 +408,29 @@
 }
 
 /* Soft shadows have no place here: where the app asks for one, it gets the hard one of its height. */
-:root[data-theme='brutalist'] :is(.shadow-xs, .shadow-sm) {
+[data-theme='brutalist'] :is(.shadow-xs, .shadow-sm) {
   --tw-shadow: var(--bru-shadow-1);
 }
-:root[data-theme='brutalist'] .shadow {
+[data-theme='brutalist'] .shadow {
   --tw-shadow: var(--bru-shadow-2);
 }
-:root[data-theme='brutalist'] :is(.shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) {
+[data-theme='brutalist'] :is(.shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) {
   --tw-shadow: var(--bru-shadow-3);
 }
 
 /* Bars (progress, meters) are square. */
-:root[data-theme='brutalist'] .rounded-full:is(.h-1, .h-1\.5, .h-2),
-:root[data-theme='brutalist'] .rounded-full:is(.h-1, .h-1\.5, .h-2) > *,
-:root[data-theme='brutalist'] [data-slot='progress-track'],
-:root[data-theme='brutalist'] [data-slot='progress-indicator'] {
+[data-theme='brutalist'] .rounded-full:is(.h-1, .h-1\.5, .h-2),
+[data-theme='brutalist'] .rounded-full:is(.h-1, .h-1\.5, .h-2) > *,
+[data-theme='brutalist'] [data-slot='progress-track'],
+[data-theme='brutalist'] [data-slot='progress-indicator'] {
   border-radius: 0;
 }
-:root[data-theme='brutalist'] .bg-muted:is(.h-1, .h-1\.5, .h-2),
-:root[data-theme='brutalist'] [data-slot='progress-track'] {
+[data-theme='brutalist'] .bg-muted:is(.h-1, .h-1\.5, .h-2),
+[data-theme='brutalist'] [data-slot='progress-track'] {
   background-color: color-mix(in oklch, var(--bru-ink) 22%, transparent);
 }
 
-:root[data-theme='brutalist'] [data-slot='separator'] {
+[data-theme='brutalist'] [data-slot='separator'] {
   background-color: var(--bru-ink);
 }
 
@@ -438,40 +439,38 @@
  * ---------------------------------------------------------------------------------------------- */
 
 /* Buttons, and the links drawn as buttons (.group/button is the button's own class). */
-:root[data-theme='brutalist'] .group\/button {
+[data-theme='brutalist'] .group\/button {
   font-weight: 700;
   transition:
     translate var(--bru-release) linear,
     box-shadow var(--bru-release) linear;
 }
 /* Filled, outlined and secondary buttons are raised; ghost and link buttons lie flat. */
-:root[data-theme='brutalist']
-  .group\/button:is(.bg-primary, .border-border, .bg-secondary, .bg-destructive\/10) {
+[data-theme='brutalist'] .group\/button:is(.bg-primary, .border-border, .bg-secondary, .bg-destructive\/10) {
   border-color: var(--bru-ink);
   box-shadow: var(--bru-shadow-1);
 }
-:root[data-theme='brutalist'] .group\/button.bg-primary:hover {
+[data-theme='brutalist'] .group\/button.bg-primary:hover {
   background-color: var(--bru-ink);
   color: var(--bru-paper);
 }
-:root[data-theme='brutalist'] .group\/button.border-border {
+[data-theme='brutalist'] .group\/button.border-border {
   background-color: var(--card);
   color: var(--foreground);
 }
-:root[data-theme='brutalist']
-  .group\/button:is(.border-border, .bg-secondary):is(:hover, [aria-expanded='true']) {
+[data-theme='brutalist'] .group\/button:is(.border-border, .bg-secondary):is(:hover, [aria-expanded='true']) {
   background-color: var(--bru-tray);
   color: var(--bru-ink);
 }
-:root[data-theme='brutalist'] .group\/button.bg-destructive\/10 {
+[data-theme='brutalist'] .group\/button.bg-destructive\/10 {
   background-color: var(--card);
 }
-:root[data-theme='brutalist'] .group\/button.bg-destructive\/10:hover {
+[data-theme='brutalist'] .group\/button.bg-destructive\/10:hover {
   background-color: var(--bru-red);
   color: var(--bru-paper);
 }
 /* A ghost button lies flat: on hover its fill changes and nothing else. */
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   .group\/button:not(.bg-primary, .border-border, .bg-secondary, .bg-destructive\/10, .underline-offset-4):is(
     :hover,
     [aria-expanded='true']
@@ -479,111 +478,111 @@
   background-color: var(--bru-tray);
 }
 /* Pressed: it sinks onto the page by its own shadow. */
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   .group\/button:is(.bg-primary, .border-border, .bg-secondary, .bg-destructive\/10):active:not(:disabled) {
   translate: var(--bru-lift-1) var(--bru-lift-1);
   box-shadow: 0 0 0 0 var(--bru-cast);
   transition-duration: var(--bru-press);
 }
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   .group\/button:not(.bg-primary, .border-border, .bg-secondary, .bg-destructive\/10):active {
   translate: none;
 }
-:root[data-theme='brutalist'] .group\/button:disabled {
+[data-theme='brutalist'] .group\/button:disabled {
   box-shadow: none;
 }
 
 /* Fields: outlined, on paper, flat. The ones that open a list are raised like a button. */
-:root[data-theme='brutalist'] :is([data-slot='input'], [data-slot='textarea'], .border-input.select-none) {
+[data-theme='brutalist'] :is([data-slot='input'], [data-slot='textarea'], .border-input.select-none) {
   border-width: var(--bru-line);
   border-color: var(--bru-ink);
   background-color: var(--card);
 }
 /* .border-input.select-none: a select's or combobox's trigger, and a popover's drawn to match one. */
-:root[data-theme='brutalist'] .border-input.select-none {
+[data-theme='brutalist'] .border-input.select-none {
   box-shadow: var(--bru-shadow-1);
   font-weight: 600;
   transition:
     translate var(--bru-release) linear,
     box-shadow var(--bru-release) linear;
 }
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   .border-input.select-none:is(:active, [aria-expanded='true'], [data-popup-open]):not(:disabled) {
   translate: var(--bru-lift-1) var(--bru-lift-1);
   box-shadow: 0 0 0 0 var(--bru-cast);
   transition-duration: var(--bru-press);
 }
-:root[data-theme='brutalist'] :is([data-slot='input'], [data-slot='textarea'])[aria-invalid='true'] {
+[data-theme='brutalist'] :is([data-slot='input'], [data-slot='textarea'])[aria-invalid='true'] {
   border-color: var(--bru-red);
 }
 
 /* At night the app tints its fields with the input colour, which here is the outline's bone white: paper instead. */
-:root[data-theme='brutalist'].dark [class*='dark:bg-input/'] {
+[data-theme='brutalist'].dark [class*='dark:bg-input/'] {
   background-color: var(--card);
 }
-:root[data-theme='brutalist'].dark [class*='dark:hover:bg-input/']:hover {
+[data-theme='brutalist'].dark [class*='dark:hover:bg-input/']:hover {
   background-color: var(--bru-tray);
 }
 
 /* Checkbox: a ruled box; ticked, it takes the primary colour and the tick is stamped in. */
-:root[data-theme='brutalist'] [data-slot='checkbox'] {
+[data-theme='brutalist'] [data-slot='checkbox'] {
   border-width: var(--bru-line);
   border-color: var(--bru-ink);
   border-radius: 2px;
   background-color: var(--card);
 }
-:root[data-theme='brutalist'] [data-slot='checkbox'][data-checked] {
+[data-theme='brutalist'] [data-slot='checkbox'][data-checked] {
   background-color: var(--primary);
   color: var(--bru-on-primary);
   border-color: var(--bru-ink);
 }
-:root[data-theme='brutalist'] [data-slot='checkbox'][data-checked] [data-slot='checkbox-indicator'] {
+[data-theme='brutalist'] [data-slot='checkbox'][data-checked] [data-slot='checkbox-indicator'] {
   animation: bru-stamp var(--bru-open) steps(2, end);
 }
 
 /* Switch: a slot with a block in it. The block jumps; it does not glide. */
-:root[data-theme='brutalist'] [data-slot='switch'] {
+[data-theme='brutalist'] [data-slot='switch'] {
   border-radius: 3px;
   border-color: var(--bru-ink);
   box-shadow: 0 0 0 1px var(--bru-ink);
   background-color: var(--card);
 }
-:root[data-theme='brutalist'] [data-slot='switch'][data-checked] {
+[data-theme='brutalist'] [data-slot='switch'][data-checked] {
   background-color: var(--primary);
 }
-:root[data-theme='brutalist'] [data-slot='switch-thumb'] {
+[data-theme='brutalist'] [data-slot='switch-thumb'] {
   border-radius: 1px;
   background-color: var(--bru-ink);
   scale: 0.8;
   transition: none;
 }
-:root[data-theme='brutalist'] [data-slot='switch'][data-checked] [data-slot='switch-thumb'] {
+[data-theme='brutalist'] [data-slot='switch'][data-checked] [data-slot='switch-thumb'] {
   background-color: var(--bru-on-primary);
 }
 
 /* Badges are labels: squared, ruled, narrow. */
-:root[data-theme='brutalist'] .group\/badge {
+[data-theme='brutalist'] .group\/badge {
   border-radius: 2px;
   border-width: 1px;
   font-weight: 700;
   font-stretch: 92%;
 }
-:root[data-theme='brutalist'] .group\/badge:is(.bg-primary, .bg-secondary, .border-border) {
+[data-theme='brutalist'] .group\/badge:is(.bg-primary, .bg-secondary, .border-border) {
   border-color: var(--bru-ink);
 }
-:root[data-theme='brutalist'] .group\/badge.bg-destructive\/10 {
+[data-theme='brutalist'] .group\/badge.bg-destructive\/10 {
   border-color: var(--bru-red);
 }
 
 /* Tabs and segmented choices: a ruled strip; the chosen one is ink. */
-:root[data-theme='brutalist'] [data-slot='tabs-list']:not([data-variant='line']) {
+[data-theme='brutalist'] [data-slot='tabs-list']:not([data-variant='line']) {
   border: var(--bru-line) solid var(--bru-ink);
   background-color: var(--card);
   padding: 0;
   gap: 0;
   overflow: hidden;
 }
-:root[data-theme='brutalist'] [data-slot='tabs-list']:not([data-variant='line']) [data-slot='tabs-trigger'] {
+[data-theme='brutalist'] [data-slot='tabs-list']:not([data-variant='line']) [data-slot='tabs-trigger'] {
   height: 100%;
   border: 0;
   border-radius: 0;
@@ -591,12 +590,10 @@
   color: var(--bru-ink);
   transition: none;
 }
-:root[data-theme='brutalist']
-  [data-slot='tabs-list']:not([data-variant='line'])
-  [data-slot='tabs-trigger']:hover {
+[data-theme='brutalist'] [data-slot='tabs-list']:not([data-variant='line']) [data-slot='tabs-trigger']:hover {
   background-color: var(--bru-tray);
 }
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   [data-slot='tabs-list']:not([data-variant='line'])
   [data-slot='tabs-trigger'][data-active] {
   background-color: var(--bru-ink);
@@ -604,30 +601,30 @@
   font-weight: 700;
 }
 /* A count carried by the chosen tab is written on paper, so it still reads on the ink. */
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   [data-slot='tabs-list']:not([data-variant='line'])
   [data-slot='tabs-trigger'][data-active]
   :is(.rounded-full, .group\/badge) {
   background-color: var(--bru-paper);
   color: var(--bru-ink);
 }
-:root[data-theme='brutalist'] [data-slot='tabs-list'][data-variant='line'] [data-slot='tabs-trigger']::after {
+[data-theme='brutalist'] [data-slot='tabs-list'][data-variant='line'] [data-slot='tabs-trigger']::after {
   height: 3px;
   transition: none;
 }
 
 /* Panels are outlined and lie flat: nothing in them is picked up. */
-:root[data-theme='brutalist'] [data-slot='card'] {
+[data-theme='brutalist'] [data-slot='card'] {
   border: var(--bru-line) solid var(--bru-ink);
   --tw-ring-shadow: 0 0 #0000;
 }
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   :is([data-slot='card-footer'], [data-slot='dialog-footer'], [data-slot='alert-dialog-footer']) {
   background-color: var(--bru-tray);
 }
 
 /* What floats above the page (dialogs, menus, popovers) is raised highest. */
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   :is(
     [data-slot='dialog-content'],
     [data-slot='alert-dialog-content'],
@@ -638,25 +635,25 @@
   border: var(--bru-line) solid var(--bru-ink);
   box-shadow: var(--bru-shadow-3);
 }
-:root[data-theme='brutalist'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
+[data-theme='brutalist'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
   background-color: color-mix(in oklch, oklch(0 0 0) 45%, transparent);
   backdrop-filter: none;
 }
 /* The row a menu is on: ink, with everything in it written in paper. */
-:root[data-theme='brutalist'] [data-slot='select-item']:is(:focus, [data-highlighted]),
-:root[data-theme='brutalist'] [data-slot='combobox-item'][data-highlighted] {
+[data-theme='brutalist'] [data-slot='select-item']:is(:focus, [data-highlighted]),
+[data-theme='brutalist'] [data-slot='combobox-item'][data-highlighted] {
   background-color: var(--bru-ink);
   color: var(--bru-paper);
 }
-:root[data-theme='brutalist'] [data-slot='select-item']:is(:focus, [data-highlighted]) *,
-:root[data-theme='brutalist'] [data-slot='combobox-item'][data-highlighted] * {
+[data-theme='brutalist'] [data-slot='select-item']:is(:focus, [data-highlighted]) *,
+[data-theme='brutalist'] [data-slot='combobox-item'][data-highlighted] * {
   color: inherit;
 }
-:root[data-theme='brutalist'] :is([data-slot='select-item'], [data-slot='combobox-item']) {
+[data-theme='brutalist'] :is([data-slot='select-item'], [data-slot='combobox-item']) {
   border-radius: 0;
 }
 
-:root[data-theme='brutalist'] [data-slot='tooltip-content'] {
+[data-theme='brutalist'] [data-slot='tooltip-content'] {
   border-radius: 2px;
   font-weight: 600;
 }
@@ -664,42 +661,36 @@
 /* Toasts are raised like menus, in the theme's face. A success is a green sign, a warning a yellow one,
    an error a red one. The selectors start at the toaster so they out-rank sonner's own sheet, which is
    added to the page after this one. */
-:root[data-theme='brutalist'] [data-sonner-toaster] {
+[data-theme='brutalist'] [data-sonner-toaster] {
   font-family: inherit;
 }
-:root[data-theme='brutalist'] [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+[data-theme='brutalist'] [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
   border: var(--bru-line) solid var(--bru-ink);
   border-radius: var(--radius);
   box-shadow: var(--bru-shadow-3);
   font-weight: 600;
 }
-:root[data-theme='brutalist']
-  [data-sonner-toaster]
-  [data-sonner-toast][data-styled='true'][data-type='success'] {
+[data-theme='brutalist'] [data-sonner-toaster] [data-sonner-toast][data-styled='true'][data-type='success'] {
   background-color: var(--bru-green);
   color: var(--bru-on-signal);
 }
-:root[data-theme='brutalist']
-  [data-sonner-toaster]
-  [data-sonner-toast][data-styled='true'][data-type='warning'] {
+[data-theme='brutalist'] [data-sonner-toaster] [data-sonner-toast][data-styled='true'][data-type='warning'] {
   background-color: var(--bru-yellow);
   color: var(--bru-on-signal);
 }
-:root[data-theme='brutalist']
-  [data-sonner-toaster]
-  [data-sonner-toast][data-styled='true'][data-type='error'] {
+[data-theme='brutalist'] [data-sonner-toaster] [data-sonner-toast][data-styled='true'][data-type='error'] {
   background-color: var(--bru-red);
   color: var(--bru-paper);
 }
 
 /* A note set apart in the primary colour (a ticket's summary, a chosen option): a ruled box, its tint kept. */
-:root[data-theme='brutalist'] :is([class*='border-primary/'], .border-primary) {
+[data-theme='brutalist'] :is([class*='border-primary/'], .border-primary) {
   border-color: var(--bru-ink);
 }
 
 /* A note the app sets apart in a colour of its own (a decision to make, a fault, a success): a ruled box
    too. The one that waits on a decision is yellow enough to be seen from across the page. */
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   .border:is(
     [class*='border-amber-'],
     [class*='border-rose-'],
@@ -711,54 +702,54 @@
   ):not(.border-dashed) {
   border-color: var(--bru-ink);
 }
-:root[data-theme='brutalist'] .border:is(.bg-amber-500\/5, .bg-amber-500\/10, .bg-amber-50) {
+[data-theme='brutalist'] .border:is(.bg-amber-500\/5, .bg-amber-500\/10, .bg-amber-50) {
   background-color: color-mix(in oklch, var(--bru-yellow) 32%, var(--card));
 }
-:root[data-theme='brutalist'].dark .border:is(.bg-amber-500\/5, .bg-amber-500\/10, .bg-amber-50) {
+[data-theme='brutalist'].dark .border:is(.bg-amber-500\/5, .bg-amber-500\/10, .bg-amber-50) {
   background-color: color-mix(in oklch, var(--bru-yellow) 12%, var(--card));
 }
 
 /* Code, branch names and paths are in the theme's mono, at its narrow width so they take no more room
    than the system's did. */
-:root[data-theme='brutalist'] :is(.font-mono, code, kbd, samp, pre) {
+[data-theme='brutalist'] :is(.font-mono, code, kbd, samp, pre) {
   font-stretch: 80%;
   font-variant-ligatures: none;
 }
 /* A block of code is a ruled box on the tray, by day and by night: not the app's dark slab. */
-:root[data-theme='brutalist'] .prose {
+[data-theme='brutalist'] .prose {
   --tw-prose-pre-bg: var(--bru-tray);
   --tw-prose-pre-code: var(--bru-ink);
 }
-:root[data-theme='brutalist'] .prose :where(pre) {
+[data-theme='brutalist'] .prose :where(pre) {
   border: var(--bru-line) solid var(--bru-ink);
   border-radius: 2px;
 }
 
 /* Icons are drawn a little heavier, to stand beside the outlines and the heavy type. */
-:root[data-theme='brutalist'] svg.lucide {
+[data-theme='brutalist'] svg.lucide {
   stroke-width: 2.5;
 }
 /* The mark's cable is the brand's, whatever --brand is elsewhere. */
-:root[data-theme='brutalist'] svg:has(> [stroke='var(--brand)']) {
+[data-theme='brutalist'] svg:has(> [stroke='var(--brand)']) {
   --brand: var(--bru-mark);
 }
 
 /* Rendered text: links take the primary colour; code is a ruled chip. */
-:root[data-theme='brutalist'] .prose :where(code):not(:where(pre *)) {
+[data-theme='brutalist'] .prose :where(code):not(:where(pre *)) {
   border: 1px solid var(--bru-ink);
   border-radius: 2px;
   background-color: var(--bru-tray);
   color: var(--bru-ink);
 }
-:root[data-theme='brutalist'] .text-primary {
+[data-theme='brutalist'] .text-primary {
   color: var(--bru-primary-ink);
 }
-:root[data-theme='brutalist'] .prose :where(a) {
+[data-theme='brutalist'] .prose :where(a) {
   color: var(--bru-primary-ink);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
-:root[data-theme='brutalist'] .prose :where(blockquote) {
+[data-theme='brutalist'] .prose :where(blockquote) {
   border-inline-start: 4px solid var(--bru-ink);
 }
 
@@ -768,14 +759,14 @@
 
 /* A column is a tray: square, a shade under the page. Its head is the row of small capitals the app
    draws over each column, there while the board loads too. */
-:root[data-theme='brutalist'] div:has(> :where(.uppercase.tracking-wide.justify-between:first-child)) {
+[data-theme='brutalist'] div:has(> :where(.uppercase.tracking-wide.justify-between:first-child)) {
   border-radius: 0;
   background-color: color-mix(in oklch, var(--bru-tray) 55%, transparent);
   --bru-sign: var(--card);
   --bru-on-sign: var(--bru-ink);
 }
 /* Its sign: a flat block over the tray, in the colour of the stage. */
-:root[data-theme='brutalist'] div > .uppercase.tracking-wide.justify-between:first-child {
+[data-theme='brutalist'] div > .uppercase.tracking-wide.justify-between:first-child {
   height: auto;
   margin: -0.5rem -0.5rem 0.625rem;
   padding: 0.4rem 0.625rem;
@@ -788,60 +779,60 @@
   font-weight: 800;
   letter-spacing: -0.01em;
 }
-:root[data-theme='brutalist'] div:has(> [data-column='in_progress']) {
+[data-theme='brutalist'] div:has(> [data-column='in_progress']) {
   --bru-sign: var(--bru-ink);
   --bru-on-sign: var(--bru-paper);
 }
-:root[data-theme='brutalist'] div:has(> [data-column='blocked']) {
+[data-theme='brutalist'] div:has(> [data-column='blocked']) {
   --bru-sign: var(--bru-yellow);
   --bru-on-sign: var(--bru-on-signal);
 }
-:root[data-theme='brutalist'] div:has(> [data-column='review']) {
+[data-theme='brutalist'] div:has(> [data-column='review']) {
   --bru-sign: var(--bru-blue);
   --bru-on-sign: var(--bru-on-signal);
 }
-:root[data-theme='brutalist'] div:has(> [data-column='approved']) {
+[data-theme='brutalist'] div:has(> [data-column='approved']) {
   --bru-sign: var(--bru-green);
   --bru-on-sign: var(--bru-on-signal);
 }
-:root[data-theme='brutalist'] div:has(> [data-column='done']),
-:root[data-theme='brutalist'] div:has(> [data-column='cancelled']) {
+[data-theme='brutalist'] div:has(> [data-column='done']),
+[data-theme='brutalist'] div:has(> [data-column='cancelled']) {
   --bru-sign: var(--bru-tray);
 }
 /* Room for the cards' shadows inside the column's own scroller. */
-:root[data-theme='brutalist'] [data-column] {
+[data-theme='brutalist'] [data-column] {
   padding: 0 var(--bru-lift-2) var(--bru-lift-2) 0;
 }
 /* A ticket's card: picked up, so it is raised; held down, it sinks. */
-:root[data-theme='brutalist'] [data-card] > a {
+[data-theme='brutalist'] [data-card] > a {
   border-width: var(--bru-line);
   box-shadow: var(--bru-shadow-2);
   transition:
     translate var(--bru-release) linear,
     box-shadow var(--bru-release) linear;
 }
-:root[data-theme='brutalist'] [data-card] > a:hover {
+[data-theme='brutalist'] [data-card] > a:hover {
   border-color: var(--bru-ink);
 }
-:root[data-theme='brutalist'] [data-card] > a:active {
+[data-theme='brutalist'] [data-card] > a:active {
   translate: var(--bru-lift-2) var(--bru-lift-2);
   box-shadow: 0 0 0 0 var(--bru-cast);
   transition-duration: var(--bru-press);
 }
 
 /* While a card is carried, the place it left is an empty slot: a dashed outline, flat, its words dimmed. */
-:root[data-theme='brutalist'] [data-card] > a.opacity-40 {
+[data-theme='brutalist'] [data-card] > a.opacity-40 {
   opacity: 1;
   border-style: dashed;
   background-color: transparent;
   box-shadow: none;
   translate: none;
 }
-:root[data-theme='brutalist'] [data-card] > a.opacity-40 > * {
+[data-theme='brutalist'] [data-card] > a.opacity-40 > * {
   opacity: 0.4;
 }
 /* The column it is over is marked out like a bay on the floor: ink outline, stripes in the primary colour. */
-:root[data-theme='brutalist'] div:has(> [data-column]).ring-2 {
+[data-theme='brutalist'] div:has(> [data-column]).ring-2 {
   --tw-ring-color: var(--bru-ink);
   background-color: var(--bru-page);
   background-image: repeating-linear-gradient(
@@ -851,14 +842,14 @@
   );
 }
 /* Where it will land: a bar in the primary colour, ruled in ink so a pale primary still shows. */
-:root[data-theme='brutalist'] .pointer-events-none.absolute.h-0\.5.bg-primary {
+[data-theme='brutalist'] .pointer-events-none.absolute.h-0\.5.bg-primary {
   height: 4px;
   border-radius: 0;
   box-shadow: 0 0 0 1px var(--bru-ink);
 }
 
 /* The page you are on, in a project's side list, the top bar and its menu: ink. */
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   :is(aside nav a, body > header nav a.group\/button, [data-slot='popover-content'] a).active {
   background-color: var(--bru-ink);
   color: var(--bru-paper);
@@ -869,13 +860,13 @@
  * Focus: a thick ring in the primary colour, off the element, never a glow.
  * ---------------------------------------------------------------------------------------------- */
 
-:root[data-theme='brutalist'] :focus-visible {
+[data-theme='brutalist'] :focus-visible {
   outline: 3px solid var(--bru-primary-ink);
   outline-offset: 2px;
   --tw-ring-shadow: 0 0 #0000;
 }
 /* Inside a scroller or a strip that clips, the ring is drawn within the element. */
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   :is(
     aside nav a,
     [data-slot='tabs-trigger'],
@@ -886,11 +877,11 @@
   outline-offset: -3px;
 }
 /* A menu's row is already ink while the keyboard is on it: no second ring. */
-:root[data-theme='brutalist'] :is([data-slot='select-item'], [data-slot='combobox-item']):focus-visible {
+[data-theme='brutalist'] :is([data-slot='select-item'], [data-slot='combobox-item']):focus-visible {
   outline: none;
 }
 /* On ink the primary colour would be lost: there the ring is paper, drawn inside. */
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   :is(
     aside nav a.active,
     body > header nav a.group\/button.active,
@@ -967,7 +958,7 @@
   }
 }
 
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   :is(
     [data-slot='dialog-content'],
     [data-slot='alert-dialog-content'],
@@ -977,7 +968,7 @@
   )[data-open] {
   animation: bru-pop var(--bru-open) steps(3, end);
 }
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   :is(
     [data-slot='dialog-content'],
     [data-slot='alert-dialog-content'],
@@ -989,7 +980,7 @@
 }
 /* Everything else the app fades or slides in (backdrops, tooltips, the picture viewer, a panel that
    opens in the page) is there at once and gone at once. */
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   :is([class*='animate-in'], [class*='animate-out']):not(
     [data-slot='dialog-content'],
     [data-slot='alert-dialog-content'],
@@ -1001,43 +992,43 @@
 }
 
 /* Toasts: no glide. One pops up as it arrives, drops as it leaves, and the stack re-orders at once. */
-:root[data-theme='brutalist'] [data-sonner-toaster] [data-sonner-toast],
-:root[data-theme='brutalist'] [data-sonner-toaster] [data-sonner-toast] > * {
+[data-theme='brutalist'] [data-sonner-toaster] [data-sonner-toast],
+[data-theme='brutalist'] [data-sonner-toaster] [data-sonner-toast] > * {
   transition: none;
 }
-:root[data-theme='brutalist'] [data-sonner-toaster] [data-sonner-toast][data-mounted='true'] {
+[data-theme='brutalist'] [data-sonner-toaster] [data-sonner-toast][data-mounted='true'] {
   animation: bru-toast-pop var(--bru-open) steps(3, end);
 }
 /* Leaving, it stays where it was (sonner would slide it away) and drops there. */
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   [data-sonner-toaster]
   [data-sonner-toast][data-removed='true'][data-swipe-out='false'][data-front='true'][data-expanded='false'] {
   --y: translateY(0);
 }
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   [data-sonner-toaster]
   [data-sonner-toast][data-removed='true'][data-swipe-out='false'][data-expanded='true'] {
   --y: translateY(calc(var(--lift) * var(--offset)));
 }
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   [data-sonner-toaster]
   [data-sonner-toast][data-removed='true'][data-swipe-out='false'] {
   transition: none;
   animation: bru-toast-drop var(--bru-close) steps(2, end) both;
 }
 /* Swiped away by hand, it goes the way it was pushed, in two steps. */
-:root[data-theme='brutalist'] [data-sonner-toaster] [data-sonner-toast][data-swipe-out='true'] {
+[data-theme='brutalist'] [data-sonner-toaster] [data-sonner-toast][data-swipe-out='true'] {
   animation-duration: var(--bru-close);
   animation-timing-function: steps(2, end);
 }
 
 /* The loading bar marches; a skeleton and a working mark blink (--animate-pulse, above). Both only where
    motion is welcome: the app adds the class under the same condition. */
-:root[data-theme='brutalist'] [data-slot='skeleton'] {
+[data-theme='brutalist'] [data-slot='skeleton'] {
   border-radius: 2px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-theme='brutalist'] .bg-primary\/70[class*='animate-pulse'] {
+  [data-theme='brutalist'] .bg-primary\/70[class*='animate-pulse'] {
     border-radius: 0;
     background-color: var(--primary);
     animation: bru-march 0.9s steps(3, jump-none) infinite;
@@ -1045,34 +1036,34 @@
 }
 
 /* What a link landed on: the yellow mark is held for two seconds, then cut. */
-:root[data-theme='brutalist'] [data-revealed] {
+[data-theme='brutalist'] [data-revealed] {
   animation: bru-revealed 2s steps(1, end);
 }
 
 /* The bin's lid snaps open in two steps; its colour changes at once. */
-:root[data-theme='brutalist'] .trash-icon {
+[data-theme='brutalist'] .trash-icon {
   transition: none;
 }
-:root[data-theme='brutalist'] .trash-icon .trash-icon-lid {
+[data-theme='brutalist'] .trash-icon .trash-icon-lid {
   transition: transform var(--bru-close) steps(2, end);
 }
 
 /* An accordion opens in three steps, like a drawer on stops. */
-:root[data-theme='brutalist'] [data-slot='accordion-content'] {
+[data-theme='brutalist'] [data-slot='accordion-content'] {
   transition: height var(--bru-open) steps(3, end);
 }
 /* A measured bar fills in three steps. */
-:root[data-theme='brutalist'] [data-slot='progress-indicator'] {
+[data-theme='brutalist'] [data-slot='progress-indicator'] {
   transition: width var(--bru-open) steps(3, end);
 }
 /* The side list folds and unfolds in three steps (the app slides it over 200ms). */
-:root[data-theme='brutalist'] [class*='transition-['] {
+[data-theme='brutalist'] [class*='transition-['] {
   transition-duration: var(--bru-open);
   transition-timing-function: steps(3, end);
 }
 
 /* Fills swap at once, and arrows turn at once: no colour and no turn is tweened. */
-:root[data-theme='brutalist']
+[data-theme='brutalist']
   :is(.transition, .transition-colors, .transition-all, .transition-opacity, .transition-transform):not(
     .group\/button,
     [data-card] > a,
@@ -1083,50 +1074,54 @@
 }
 
 /*
- * Reduced motion: no transition and no animation of the theme's or the app's. Two things stay. A spinner
+ * Reduced motion: no transition and no animation of the theme's or the app's. Two things stay. Every spinner
  * keeps ticking, so that loading still reads as loading. The scroll rail's edge fade stays: it is drawn
  * by a scroll-driven animation, but it is a mask that follows the reader's own scrolling, not motion.
  */
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme='brutalist'] *,
-  :root[data-theme='brutalist'] *::before,
-  :root[data-theme='brutalist'] *::after {
+  [data-theme='brutalist'] *,
+  [data-theme='brutalist'] *::before,
+  [data-theme='brutalist'] *::after {
     transition: none !important;
   }
-  :root[data-theme='brutalist'] *:not(.animate-spin, .scroll-rail),
-  :root[data-theme='brutalist'] *:not(.animate-spin, .scroll-rail)::before,
-  :root[data-theme='brutalist'] *:not(.animate-spin, .scroll-rail)::after {
+  [data-theme='brutalist'] *:not([class*='animate-spin'], .scroll-rail),
+  [data-theme='brutalist'] *:not([class*='animate-spin'], .scroll-rail)::before,
+  [data-theme='brutalist'] *:not([class*='animate-spin'], .scroll-rail)::after {
     animation: none !important;
   }
+}
+/* Every spinner (animate-spin and motion-safe:animate-spin, which Tailwind drops here) keeps its eight steps. */
+[data-theme='brutalist'] [class*='animate-spin'] {
+  animation: bru-spin 0.8s steps(8, end) infinite;
 }
 
 /* ------------------------------------------------------------------------------------------------
  * Scrollbars: a square ink thumb, no track.
  * ---------------------------------------------------------------------------------------------- */
 
-:root[data-theme='brutalist'] ::-webkit-scrollbar {
+[data-theme='brutalist'] ::-webkit-scrollbar {
   width: 12px;
   height: 12px;
 }
-:root[data-theme='brutalist'] ::-webkit-scrollbar-thumb,
-:root[data-theme='brutalist'] .scroll-rail::-webkit-scrollbar-thumb {
+[data-theme='brutalist'] ::-webkit-scrollbar-thumb,
+[data-theme='brutalist'] .scroll-rail::-webkit-scrollbar-thumb {
   border-radius: 0;
   border-width: 3px;
 }
 /* The roadmap's rail keeps its own manners: slimmer than a page's bar, faint until the row is hovered
    or holds focus, ink while it is dragged. */
-:root[data-theme='brutalist'] .scroll-rail::-webkit-scrollbar {
+[data-theme='brutalist'] .scroll-rail::-webkit-scrollbar {
   height: 8px;
 }
-:root[data-theme='brutalist'] .scroll-rail::-webkit-scrollbar-thumb {
+[data-theme='brutalist'] .scroll-rail::-webkit-scrollbar-thumb {
   border-width: 2px;
 }
-:root[data-theme='brutalist'] .scroll-rail {
+[data-theme='brutalist'] .scroll-rail {
   --rail-thumb: color-mix(in oklch, var(--bru-ink) 28%, transparent);
 }
-:root[data-theme='brutalist'] .scroll-rail:is(:hover, :focus-within) {
+[data-theme='brutalist'] .scroll-rail:is(:hover, :focus-within) {
   --rail-thumb: var(--bru-ink);
 }
-:root[data-theme='brutalist'] .scroll-rail::-webkit-scrollbar-thumb:is(:hover, :active) {
+[data-theme='brutalist'] .scroll-rail::-webkit-scrollbar-thumb:is(:hover, :active) {
   background-color: var(--bru-ink);
 }

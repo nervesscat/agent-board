@@ -6,11 +6,11 @@
  */
 
 /* The canvas: a solid sky colour for the overscroll areas, the sky itself fixed behind the page. */
-:root[data-theme='aero'] {
+[data-theme='aero'] {
   background-color: var(--aero-sky-mid);
   font-family: var(--aero-font-body);
 }
-:root[data-theme='aero']::before {
+[data-theme='aero']::before {
   content: '';
   position: fixed;
   inset: 0;
@@ -23,19 +23,19 @@
     radial-gradient(ellipse 85% 34% at 24% 108%, var(--aero-ground), transparent 72%),
     linear-gradient(180deg, var(--aero-sky-top) 0%, var(--aero-sky-mid) 52%, var(--aero-sky-low) 100%);
 }
-:root[data-theme='aero'] body {
+[data-theme='aero'] body {
   background-color: transparent;
 }
-:root[data-theme='aero'] ::selection {
+[data-theme='aero'] ::selection {
   background-color: color-mix(in oklch, var(--aero-glow) 38%, transparent);
   color: var(--aero-ink);
 }
 
 /* Type: the humanist face everywhere, the rounded one for headings, titles and column names. */
-:root[data-theme='aero'] .font-sans {
+[data-theme='aero'] .font-sans {
   font-family: var(--aero-font-body);
 }
-:root[data-theme='aero']
+[data-theme='aero']
   :is(
     h1,
     h2,
@@ -49,25 +49,25 @@
   letter-spacing: 0;
   color: var(--aero-deep);
 }
-:root[data-theme='aero'] :is(h1, h2):is(.text-xl, .text-2xl, .text-lg) {
+[data-theme='aero'] :is(h1, h2):is(.text-xl, .text-2xl, .text-lg) {
   letter-spacing: -0.005em;
 }
 /* Section titles take the rounded face too, and keep their own size, weight and colour. */
-:root[data-theme='aero'] :is(h3, h4) {
+[data-theme='aero'] :is(h3, h4) {
   font-family: var(--aero-font-display);
   letter-spacing: 0;
 }
 /* Code, branch names and commands: the theme's own mono, the sibling of its text face. */
-:root[data-theme='aero'] :is(code, kbd, samp, pre, .font-mono) {
+[data-theme='aero'] :is(code, kbd, samp, pre, .font-mono) {
   font-family: var(--aero-font-mono);
 }
 /* The mark in the top bar keeps its own cable colour. */
-:root[data-theme='aero'] svg:has(> [stroke='var(--brand)']) {
+[data-theme='aero'] svg:has(> [stroke='var(--brand)']) {
   --brand: var(--aero-mark);
 }
 
 /* The top bar: frosted, with a light rim under it. */
-:root[data-theme='aero'] body > header {
+[data-theme='aero'] body > header {
   background: var(--aero-bar);
   border-bottom-color: var(--aero-pane-rim);
   box-shadow:
@@ -78,7 +78,7 @@
 
 /* A page's own sticky strip (the ticket's title row): a glass bar hanging under the top bar, so what
    scrolls beneath it blurs. It bleeds one gutter to each side. */
-:root[data-theme='aero'] main .sticky.bg-background {
+[data-theme='aero'] main .sticky.bg-background {
   margin-inline: -1rem;
   padding-inline: 1rem;
   padding-bottom: 0.75rem;
@@ -90,26 +90,26 @@
   backdrop-filter: blur(20px) saturate(1.4);
 }
 /* Its own breadcrumb line is laid out from its edges: keep it on the title's left edge. */
-:root[data-theme='aero'] main .sticky.bg-background > .absolute.inset-x-0 {
+[data-theme='aero'] main .sticky.bg-background > .absolute.inset-x-0 {
   inset-inline: 1rem;
 }
 
 /* Panes: the board's columns and the app's cards, lying on the sky. */
-:root[data-theme='aero'] :is(div:has(> [data-column]), [data-slot='card']) {
+[data-theme='aero'] :is(div:has(> [data-column]), [data-slot='card']) {
   background: var(--aero-pane);
   border: 1px solid var(--aero-pane-rim);
   border-radius: 1rem;
   box-shadow: var(--aero-pane-hi);
 }
-:root[data-theme='aero'] [data-slot='card'] {
+[data-theme='aero'] [data-slot='card'] {
   --tw-ring-color: transparent;
 }
-:root[data-theme='aero'] div:has(> [data-column]) {
+[data-theme='aero'] div:has(> [data-column]) {
   padding: 0.625rem;
 }
 /* The app's plain bordered boxes and its settings groups become panes too, so text never sits on bare sky
    where the app meant a panel. */
-:root[data-theme='aero']
+[data-theme='aero']
   main
   :is(.rounded-md, .rounded-lg, .rounded-xl).border:not(
     [class*='bg-'],
@@ -124,7 +124,7 @@
   border-color: var(--aero-pane-rim);
   box-shadow: var(--aero-pane-hi);
 }
-:root[data-theme='aero'] main section:is(.scroll-mt-16, [aria-labelledby]) {
+[data-theme='aero'] main section:is(.scroll-mt-16, [aria-labelledby]) {
   padding: 1rem 1.125rem;
   background-color: var(--aero-pane);
   border: 1px solid var(--aero-pane-rim);
@@ -134,7 +134,7 @@
 /* Under 360px the settings groups go back to bare sections: the pane's padding would push their widest
    rows off the screen. */
 @media (max-width: 359px) {
-  :root[data-theme='aero'] main section:is(.scroll-mt-16, [aria-labelledby]) {
+  [data-theme='aero'] main section:is(.scroll-mt-16, [aria-labelledby]) {
     padding: 0;
     background-color: transparent;
     border: 0;
@@ -142,7 +142,7 @@
   }
 }
 /* A column a card is dragged over lights up in the glow colour, with a ring: this is where it lands. */
-:root[data-theme='aero'] div:has(> [data-column]).ring-2 {
+[data-theme='aero'] div:has(> [data-column]).ring-2 {
   background: var(--aero-drop);
   border-color: color-mix(in oklch, var(--aero-glow) 70%, transparent);
   box-shadow:
@@ -151,7 +151,7 @@
     0 0 26px -4px color-mix(in oklch, var(--aero-glow) 70%, transparent);
 }
 /* A column's name: sentence case in the rounded face. */
-:root[data-theme='aero'] div:has(> [data-column]) > div:first-child {
+[data-theme='aero'] div:has(> [data-column]) > div:first-child {
   font-family: var(--aero-font-display);
   font-size: 0.8125rem;
   letter-spacing: 0;
@@ -160,8 +160,8 @@
 }
 
 /* The card being dragged goes clear and a little smaller, with a dashed rim where it was. */
-:root[data-theme='aero'] [data-card] > .bg-card.opacity-40,
-:root[data-theme='aero'] [data-card] > a > .bg-card.opacity-40 {
+[data-theme='aero'] [data-card] > .bg-card.opacity-40,
+[data-theme='aero'] [data-card] > a > .bg-card.opacity-40 {
   opacity: 0.5;
   scale: 0.97;
   border-style: dashed;
@@ -169,15 +169,15 @@
   box-shadow: none;
 }
 /* The line that shows where it lands, in gel with a glow. */
-:root[data-theme='aero'] [data-drop-indicator] {
+[data-theme='aero'] [data-drop-indicator] {
   height: 3px;
   background-color: var(--aero-glow);
   box-shadow: 0 0 10px color-mix(in oklch, var(--aero-glow) 80%, transparent);
 }
 
 /* Ticket cards: brighter glass lying on a pane, with a contact shadow. */
-:root[data-theme='aero'] [data-card] > .bg-card,
-:root[data-theme='aero'] [data-card] > a > .bg-card {
+[data-theme='aero'] [data-card] > .bg-card,
+[data-theme='aero'] [data-card] > a > .bg-card {
   padding: 0.75rem;
   border-color: var(--aero-pane-rim);
   border-radius: 0.75rem;
@@ -186,14 +186,14 @@
     background-color 140ms var(--aero-out),
     box-shadow 140ms var(--aero-out);
 }
-:root[data-theme='aero'] [data-card] > .bg-card:hover,
-:root[data-theme='aero'] [data-card] > a > .bg-card:hover {
+[data-theme='aero'] [data-card] > .bg-card:hover,
+[data-theme='aero'] [data-card] > a > .bg-card:hover {
   background-color: var(--aero-card-hover);
   border-color: var(--aero-pane-rim);
 }
 
 /* Floats: menus, pickers, toasts. Frosted, with a cast shadow in the sky's hue. */
-:root[data-theme='aero']
+[data-theme='aero']
   :is(
     [data-slot='popover-content'],
     [data-slot='select-content'],
@@ -205,19 +205,19 @@
   backdrop-filter: blur(20px) saturate(1.6);
   --tw-ring-color: transparent;
 }
-:root[data-theme='aero']
+[data-theme='aero']
   :is([data-slot='popover-content'], [data-slot='select-content'], [data-slot='combobox-content']) {
   border-radius: 0.875rem;
 }
 
 /* Anything else drawn in the float colour is translucent too, so it frosts what is under it. */
-:root[data-theme='aero'] .bg-popover {
+[data-theme='aero'] .bg-popover {
   backdrop-filter: blur(20px) saturate(1.6);
 }
 
 /* Windows that float without being dialogs (the preview window, the update card): the dialog's frost,
    rim and cast shadow. */
-:root[data-theme='aero'] .bg-background:is(.shadow-xl, .shadow-2xl) {
+[data-theme='aero'] .bg-background:is(.shadow-xl, .shadow-2xl) {
   background-color: var(--popover);
   border-color: var(--aero-pane-rim);
   box-shadow: var(--aero-window-shadow);
@@ -225,26 +225,26 @@
 }
 
 /* Toasts: the page's own type, and a rim, a glow and an icon in the colour of what they report. */
-:root[data-theme='aero'] [data-sonner-toaster] {
+[data-theme='aero'] [data-sonner-toaster] {
   font-family: inherit;
 }
-:root[data-theme='aero'] [data-sonner-toast][data-styled='true'] {
+[data-theme='aero'] [data-sonner-toast][data-styled='true'] {
   border-radius: 0.875rem;
   font-family: inherit;
 }
-:root[data-theme='aero'] [data-sonner-toast][data-type='success'] {
+[data-theme='aero'] [data-sonner-toast][data-type='success'] {
   --aero-toast: var(--aero-ok);
 }
-:root[data-theme='aero'] [data-sonner-toast][data-type='error'] {
+[data-theme='aero'] [data-sonner-toast][data-type='error'] {
   --aero-toast: var(--destructive);
 }
-:root[data-theme='aero'] [data-sonner-toast][data-type='warning'] {
+[data-theme='aero'] [data-sonner-toast][data-type='warning'] {
   --aero-toast: var(--aero-warn);
 }
-:root[data-theme='aero'] [data-sonner-toast][data-type='info'] {
+[data-theme='aero'] [data-sonner-toast][data-type='info'] {
   --aero-toast: var(--aero-focus);
 }
-:root[data-theme='aero']
+[data-theme='aero']
   [data-sonner-toast][data-styled='true']:is(
     [data-type='success'],
     [data-type='error'],
@@ -256,12 +256,12 @@
     var(--aero-float-shadow),
     0 0 22px -6px color-mix(in oklch, var(--aero-toast) 75%, transparent);
 }
-:root[data-theme='aero'] [data-sonner-toast][data-styled='true'] [data-icon] {
+[data-theme='aero'] [data-sonner-toast][data-styled='true'] [data-icon] {
   color: var(--aero-toast, currentColor);
 }
 
 /* Rendered markdown: its marks in the theme's ink rather than the plugin's greys. */
-:root[data-theme='aero'] .prose {
+[data-theme='aero'] .prose {
   --tw-prose-bullets: color-mix(in oklch, var(--aero-ink-soft) 75%, transparent);
   --tw-prose-counters: var(--aero-ink-soft);
   --tw-prose-hr: var(--border);
@@ -280,52 +280,51 @@
   --tw-prose-invert-pre-code: var(--aero-code-ink);
 }
 /* A code block is a well, like a field; a word of code is a small chip of the same glass. */
-:root[data-theme='aero'] .prose :where(pre) {
+[data-theme='aero'] .prose :where(pre) {
   border: 1px solid var(--border);
   border-radius: 0.75rem;
   box-shadow: var(--aero-field-shadow);
 }
-:root[data-theme='aero'] .prose :where(code):not(:where(pre *)) {
+[data-theme='aero'] .prose :where(code):not(:where(pre *)) {
   border-radius: 0.375rem;
   box-shadow: inset 0 0 0 1px var(--border);
 }
-:root[data-theme='aero'] kbd {
+[data-theme='aero'] kbd {
   border-radius: 0.375rem;
   box-shadow: inset 0 -1px 0 color-mix(in oklch, var(--aero-shade) 22%, transparent);
 }
 
 /* Windows: dialogs, over a fog of the sky's own colour. One the app draws edge to edge (a full-screen
    window on a phone) keeps its square corners and has no rim. */
-:root[data-theme='aero'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
+[data-theme='aero'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
   box-shadow: var(--aero-window-shadow);
   backdrop-filter: blur(28px) saturate(1.6);
   --tw-ring-color: transparent;
 }
-:root[data-theme='aero']
-  :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']):not(.rounded-none) {
+[data-theme='aero'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']):not(.rounded-none) {
   border: 1px solid var(--aero-pane-rim);
   border-radius: 1.25rem;
 }
-:root[data-theme='aero']
+[data-theme='aero']
   :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']):not(.rounded-none)
   > :is([data-slot='dialog-footer'], [data-slot='alert-dialog-footer']) {
   border-radius: 0 0 1.25rem 1.25rem;
 }
-:root[data-theme='aero'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
+[data-theme='aero'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
   background-color: var(--aero-fog);
   backdrop-filter: blur(6px);
 }
 
 /* Tooltips stay solid ink: small, brief, and they must read over anything. */
-:root[data-theme='aero'] [data-slot='tooltip-content'] {
+[data-theme='aero'] [data-slot='tooltip-content'] {
   border-radius: 0.625rem;
   box-shadow: 0 6px 18px -8px color-mix(in oklch, var(--aero-shade) 70%, transparent);
 }
 
 /* Scrollbars: a slim glass pill with a highlight along one edge. */
-:root[data-theme='aero'] ::-webkit-scrollbar-thumb {
+[data-theme='aero'] ::-webkit-scrollbar-thumb {
   background-image: linear-gradient(90deg, oklch(1 0 0 / 0.5), oklch(1 0 0 / 0) 65%);
 }
-:root[data-theme='aero'] ::-webkit-scrollbar-thumb:horizontal {
+[data-theme='aero'] ::-webkit-scrollbar-thumb:horizontal {
   background-image: linear-gradient(180deg, oklch(1 0 0 / 0.5), oklch(1 0 0 / 0) 65%);
 }

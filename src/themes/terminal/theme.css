@@ -59,7 +59,7 @@
  * The steps of lightness. First as plain values for the default pick (a P1 green), for a browser
  * without relative colours; then, where they exist, from --user-primary.
  */
-:root[data-theme='terminal'] {
+[data-theme='terminal'] {
   --tty-pick: var(--user-primary, oklch(0.8 0.19 148));
   /* The printout. */
   --tty-bg: oklch(0.985 0.006 148);
@@ -75,7 +75,7 @@
   --tty-alarm: oklch(0.5 0.19 27);
   --tty-glow: none;
 }
-:root[data-theme='terminal'].dark {
+[data-theme='terminal'].dark {
   /* The tube. */
   --tty-bg: oklch(0.165 0.02 148);
   --tty-raise: oklch(0.2 0.024 148);
@@ -91,7 +91,7 @@
   --tty-glow: 0 0 0.6em color-mix(in oklch, var(--tty-bright) 50%, transparent);
 }
 @supports (color: oklch(from red l c h)) {
-  :root[data-theme='terminal'] {
+  [data-theme='terminal'] {
     --tty-bg: oklch(from var(--tty-pick) 0.985 min(c * 0.03, 0.006) h);
     --tty-raise: oklch(from var(--tty-pick) 0.995 min(c * 0.02, 0.003) h);
     --tty-pop: oklch(from var(--tty-pick) 0.995 min(c * 0.02, 0.003) h);
@@ -103,7 +103,7 @@
     --tty-bright: oklch(from var(--tty-pick) 0.42 min(c * 0.7, 0.13) h);
     --tty-on-bright: oklch(from var(--tty-pick) 0.985 min(c * 0.03, 0.006) h);
   }
-  :root[data-theme='terminal'].dark {
+  [data-theme='terminal'].dark {
     --tty-bg: oklch(from var(--tty-pick) 0.165 min(c * 0.12, 0.02) h);
     --tty-raise: oklch(from var(--tty-pick) 0.2 min(c * 0.14, 0.024) h);
     --tty-pop: oklch(from var(--tty-pick) 0.22 min(c * 0.16, 0.028) h);
@@ -118,7 +118,7 @@
 }
 
 /* The app's own tokens, from those steps: the same mapping for the tube and the printout. */
-:root[data-theme='terminal'] {
+[data-theme='terminal'] {
   --background: var(--tty-bg);
   --foreground: var(--tty-fg);
   --card: var(--tty-raise);
@@ -170,17 +170,17 @@
   font-family: var(--tty-face);
   font-variant-ligatures: none;
 }
-:root[data-theme='terminal']:lang(zh) {
+[data-theme='terminal']:lang(zh) {
   font-family:
     'Terminal Iosevka', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-monospace,
     monospace;
 }
-:root[data-theme='terminal']:lang(ja) {
+[data-theme='terminal']:lang(ja) {
   font-family:
     'Terminal Iosevka', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP',
     ui-monospace, monospace;
 }
-:root[data-theme='terminal']:lang(ko) {
+[data-theme='terminal']:lang(ko) {
   font-family:
     'Terminal Iosevka', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR',
     ui-monospace, monospace;

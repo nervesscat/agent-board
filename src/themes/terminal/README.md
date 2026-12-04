@@ -9,7 +9,7 @@ intensities, reverse video for what is selected). Light is its printout: listing
 `data-theme="terminal"`: every rule in it starts at that attribute. Light and dark follow the app's own
 `dark` class. Switching the attribute on a running page needs no reload and leaves nothing behind.
 
-`index.ts` is what a picker reads: the theme's `name` (the attribute's value), its `label`, and
+`index.ts` is what a picker reads: the theme's `slug` (the attribute's value), its `label`, its `description`, and
 `themeColor.light` / `themeColor.dark`, the page colour per scheme for `<meta name="theme-color">`.
 The theme has no other JavaScript and writes nothing to the page.
 

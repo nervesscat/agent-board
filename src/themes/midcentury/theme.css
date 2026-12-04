@@ -55,7 +55,7 @@
 }
 
 /* ---------- Tokens: the living room (light) ---------- */
-:root[data-theme='midcentury'] {
+[data-theme='midcentury'] {
   --mc-ink: oklch(0.27 0.035 55);
   --mc-paper: oklch(0.985 0.014 88);
   --mc-mustard: oklch(0.8 0.14 88);
@@ -115,16 +115,16 @@
   /* Jost's x-height is low (0.46): hold it at the size the app's own face reads at. */
   font-size-adjust: 0.5;
 }
-:root[data-theme='midcentury']:lang(ja) {
+[data-theme='midcentury']:lang(ja) {
   --mc-cjk: 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP';
 }
-:root[data-theme='midcentury']:lang(ko) {
+[data-theme='midcentury']:lang(ko) {
   --mc-cjk: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR';
 }
 
 /* The app's status and tag inks were mixed for a white page; on linen they go one shade deeper to
    keep 4.5:1. */
-:root[data-theme='midcentury']:not(.dark) {
+[data-theme='midcentury']:not(.dark) {
   --color-red-700: oklch(0.444 0.177 26.899);
   --color-rose-700: oklch(0.455 0.188 13.697);
   --color-orange-700: oklch(0.47 0.157 37.304);
@@ -144,7 +144,7 @@
 }
 
 /* ---------- Tokens: the lounge (dark) ---------- */
-:root[data-theme='midcentury'].dark {
+[data-theme='midcentury'].dark {
   --mc-mustard: oklch(0.82 0.13 88);
   --mc-orange: oklch(0.72 0.15 50);
   --mc-tray: oklch(0.25 0.03 56);
@@ -180,7 +180,7 @@
 
 /* In the lounge the cards are warmer and lighter than the app's own dark ones: the deepest status inks
    go one shade lighter. */
-:root[data-theme='midcentury'].dark {
+[data-theme='midcentury'].dark {
   --color-red-400: oklch(0.76 0.15 22);
   --color-rose-400: oklch(0.77 0.15 14);
   --color-pink-400: oklch(0.78 0.15 350);
@@ -191,11 +191,13 @@
 /* The user's colour keeps its hue; lightness is held in the band where its label stays readable and
    chroma is capped, so a neon pick becomes the nearest period paint. */
 @supports (color: oklch(from red l c h)) {
-  :root[data-theme='midcentury'] {
+  [data-theme='midcentury'] {
     --primary: oklch(from var(--mc-user) clamp(0.36, l, 0.5) min(c, 0.15) h);
+    --primary-foreground: oklch(from var(--primary) 0.985 0.014 h);
   }
-  :root[data-theme='midcentury'].dark {
+  [data-theme='midcentury'].dark {
     --primary: oklch(from var(--mc-user) clamp(0.74, l, 0.84) min(c, 0.14) h);
+    --primary-foreground: oklch(from var(--primary) 0.2 0.03 h);
   }
 }
 

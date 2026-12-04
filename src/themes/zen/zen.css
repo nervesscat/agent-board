@@ -1,7 +1,7 @@
 /*
  * Zen: washi sheets on a felt mat, written in sumi ink, with one ground pigment.
  *
- * Everything here is scoped under :root[data-theme='zen'] and is plain CSS, imported by src/styles.css.
+ * Everything here is scoped under [data-theme='zen'] and is plain CSS, imported by src/styles.css.
  * It is not in a cascade layer, so it wins over the app's utility classes, and every selector starts
  * with the root's attribute, so it wins over the app's own unlayered rules too. Without the attribute
  * it does nothing. The fonts are the files in ./fonts (both SIL OFL 1.1, the licence texts are beside
@@ -168,7 +168,7 @@
 /*
  * Tokens, light: a grey paper ground, white washi sheets, pine-soot ink in three dilutions.
  */
-:root[data-theme='zen'] {
+[data-theme='zen'] {
   /* The reader's colour (--user-primary), or ai indigo. The pigment and the colour of text on it are
      made from it below; these two lines are for browsers without relative colour. */
   --zen-seed: var(--user-primary, oklch(0.43 0.085 252));
@@ -250,7 +250,7 @@
 /*
  * Tokens, dark: the same desk at dusk. The mat is indigo felt, the ink is the paper's own pale colour.
  */
-:root[data-theme='zen'].dark {
+[data-theme='zen'].dark {
   --zen-pigment: color-mix(in oklch, var(--zen-seed) 45%, white);
   --zen-on-pigment: var(--zen-ink);
   --zen-paper: oklch(0.925 0.012 92);
@@ -296,11 +296,11 @@
  * or white (dark), set above.
  */
 @supports (color: oklch(from white l c h)) {
-  :root[data-theme='zen'] {
+  [data-theme='zen'] {
     --zen-pigment: oklch(from var(--zen-seed) clamp(0.36, l, 0.46) min(c, 0.11) h);
     --zen-on-pigment: oklch(from var(--zen-pigment) 0.985 min(c, 0.012) h);
   }
-  :root[data-theme='zen'].dark {
+  [data-theme='zen'].dark {
     --zen-pigment: oklch(from var(--zen-seed) clamp(0.76, l, 0.84) min(c, 0.09) h);
     --zen-on-pigment: oklch(from var(--zen-pigment) 0.23 min(c, 0.045) h);
   }
@@ -311,35 +311,35 @@
  * From 1024 px up the root is 17 px: Ysabeau's x-height is small, and every rem-based gap opens with it.
  * Not below: between 768 and 1024 px the app's toolbars have no room to give.
  */
-:root[data-theme='zen'],
-:root[data-theme='zen'] .font-sans {
+[data-theme='zen'],
+[data-theme='zen'] .font-sans {
   font-family: var(--zen-sans);
 }
 /* Ysabeau draws lighter than its weight numbers say, so each step is set a little heavier: ink has body.
    The mincho's two files answer for the same numbers (their @font-face ranges above). */
-:root[data-theme='zen'],
-:root[data-theme='zen'] .font-normal {
+[data-theme='zen'],
+[data-theme='zen'] .font-normal {
   font-weight: 440;
 }
-:root[data-theme='zen'] .font-medium {
+[data-theme='zen'] .font-medium {
   font-weight: 550;
 }
-:root[data-theme='zen'] .font-semibold {
+[data-theme='zen'] .font-semibold {
   font-weight: 650;
 }
-:root[data-theme='zen']:lang(zh) {
+[data-theme='zen']:lang(zh) {
   --zen-serif: 'Zen Shippori Mincho', 'Songti SC', 'SimSun', 'Noto Serif CJK SC', serif;
   --zen-sans:
     'Zen Ysabeau Office', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif,
     system-ui, sans-serif;
 }
-:root[data-theme='zen']:lang(ja) {
+[data-theme='zen']:lang(ja) {
   --zen-serif: 'Zen Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', serif;
   --zen-sans:
     'Zen Ysabeau Office', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP',
     ui-sans-serif, system-ui, sans-serif;
 }
-:root[data-theme='zen']:lang(ko) {
+[data-theme='zen']:lang(ko) {
   --zen-serif: 'Zen Shippori Mincho', 'AppleMyungjo', 'Batang', 'Noto Serif CJK KR', serif;
   --zen-sans:
     'Zen Ysabeau Office', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR',
@@ -347,77 +347,76 @@
 }
 /* The mincho draws basic Latin only. Where a language needs letters it lacks, a heading would be set
    half in it and half in a fallback, so those languages take their headings in Ysabeau, whole. */
-:root[data-theme='zen']:lang(vi),
-:root[data-theme='zen']:lang(pl),
-:root[data-theme='zen']:lang(tr),
-:root[data-theme='zen']:lang(ru),
-:root[data-theme='zen']:lang(uk) {
+[data-theme='zen']:lang(vi),
+[data-theme='zen']:lang(pl),
+[data-theme='zen']:lang(tr),
+[data-theme='zen']:lang(ru),
+[data-theme='zen']:lang(uk) {
   --zen-serif: var(--zen-sans);
 }
-:root[data-theme='zen'] :is(.font-mono, code, kbd, samp, pre) {
+[data-theme='zen'] :is(.font-mono, code, kbd, samp, pre) {
   font-family: var(--zen-mono);
 }
 @media (min-width: 1024px) {
-  :root[data-theme='zen'] {
+  [data-theme='zen'] {
     font-size: 106.25%;
   }
 }
-:root[data-theme='zen'] :is(h1, h2, .prose h3, .font-brand),
-:root[data-theme='zen'] [data-slot$='-title'] {
+[data-theme='zen'] :is(h1, h2, .prose h3, .font-brand),
+[data-theme='zen'] [data-slot$='-title'] {
   font-family: var(--zen-serif);
   letter-spacing: 0.005em;
 }
-:root[data-theme='zen'] h1.text-xl {
+[data-theme='zen'] h1.text-xl {
   font-size: 1.45rem;
   line-height: 1.25;
 }
-:root[data-theme='zen'] h2.text-sm {
+[data-theme='zen'] h2.text-sm {
   font-size: 1rem;
 }
-:root[data-theme='zen'] :is([data-slot='dialog-title'], [data-slot='alert-dialog-title']) {
+[data-theme='zen'] :is([data-slot='dialog-title'], [data-slot='alert-dialog-title']) {
   font-size: 1.125rem;
   line-height: 1.3;
 }
-:root[data-theme='zen'] .font-brand {
+[data-theme='zen'] .font-brand {
   font-weight: 600;
   letter-spacing: 0.01em;
 }
 /* On a phone the top bar has no width to spare: the wordmark is set no wider than the app's own. */
 @media (max-width: 639px) {
-  :root[data-theme='zen'] .font-brand {
+  [data-theme='zen'] .font-brand {
     font-size: 0.9375rem;
     letter-spacing: 0;
   }
 }
-:root[data-theme='zen'] ::selection {
+[data-theme='zen'] ::selection {
   background-color: color-mix(in oklch, var(--zen-pigment) 24%, transparent);
   color: var(--foreground);
 }
 /* Icons in a finer line, beside the thin faces; the tick keeps its weight. */
-:root[data-theme='zen'] svg.lucide {
+[data-theme='zen'] svg.lucide {
   stroke-width: 1.5;
 }
-:root[data-theme='zen'] [data-slot='checkbox-indicator'] svg.lucide {
+[data-theme='zen'] [data-slot='checkbox-indicator'] svg.lucide {
   stroke-width: 2;
 }
 
 /* Three dilutions of ink and no fainter: where the app dims small text further (an inactive tab, a
    time under a post), it is set in the mid wash, which keeps AA contrast on every surface. */
-:root[data-theme='zen'] [data-slot='tabs-trigger']:not([data-active]),
-:root[data-theme='zen'] .text-foreground\/60:not([data-active]),
-:root[data-theme='zen']
-  :is(.text-muted-foreground\/60, .text-muted-foreground\/70, .text-muted-foreground\/80) {
+[data-theme='zen'] [data-slot='tabs-trigger']:not([data-active]),
+[data-theme='zen'] .text-foreground\/60:not([data-active]),
+[data-theme='zen'] :is(.text-muted-foreground\/60, .text-muted-foreground\/70, .text-muted-foreground\/80) {
   color: var(--muted-foreground);
 }
-:root[data-theme='zen'] [data-slot='tabs-trigger']:not([data-active]):hover {
+[data-theme='zen'] [data-slot='tabs-trigger']:not([data-active]):hover {
   color: var(--foreground);
 }
-:root[data-theme='zen'] :is(.text-\[11px\].opacity-70, .text-xs.opacity-80) {
+[data-theme='zen'] :is(.text-\[11px\].opacity-70, .text-xs.opacity-80) {
   opacity: 1;
 }
 
 /* Rendered markdown in the theme's own ink rather than the typography plugin's greys. */
-:root[data-theme='zen'] .prose {
+[data-theme='zen'] .prose {
   --tw-prose-body: var(--foreground);
   --tw-prose-headings: var(--foreground);
   --tw-prose-lead: var(--muted-foreground);
@@ -436,7 +435,7 @@
   --tw-prose-th-borders: var(--border);
   --tw-prose-td-borders: var(--border);
 }
-:root[data-theme='zen'] .prose a {
+[data-theme='zen'] .prose a {
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
@@ -445,7 +444,7 @@
  * Shape. Sheets take --radius (cut paper). What is pressed or typed into is rounder. A button is
  * known by its own class as well as its slot: one that opens a dialog or a popover carries that slot.
  */
-:root[data-theme='zen']
+[data-theme='zen']
   :is(
     [data-slot='button'],
     .group\/button,
@@ -459,19 +458,19 @@
   ) {
   border-radius: var(--zen-control-radius);
 }
-:root[data-theme='zen'] [data-slot='checkbox'] {
+[data-theme='zen'] [data-slot='checkbox'] {
   border-radius: 0.25rem;
 }
-:root[data-theme='zen'] :is([data-slot='badge'], .group\/badge) {
+[data-theme='zen'] :is([data-slot='badge'], .group\/badge) {
   border-radius: 9999px;
 }
 
 /* Depth: nothing that rests has a shadow. */
-:root[data-theme='zen'] :is(.shadow-xs, .shadow-sm, [data-slot='tabs-trigger']) {
+[data-theme='zen'] :is(.shadow-xs, .shadow-sm, [data-slot='tabs-trigger']) {
   --tw-shadow: 0 0 #0000;
 }
-:root[data-theme='zen'] :is(.shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl),
-:root[data-theme='zen']
+[data-theme='zen'] :is(.shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl),
+[data-theme='zen']
   :is(
     [data-slot='dialog-content'],
     [data-slot='alert-dialog-content'],
@@ -481,16 +480,16 @@
   ) {
   --tw-shadow: var(--zen-float);
 }
-:root[data-theme='zen'] [data-sonner-toast][data-styled='true'] {
+[data-theme='zen'] [data-sonner-toast][data-styled='true'] {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--zen-float);
 }
-:root[data-theme='zen'] [data-sonner-toaster] {
+[data-theme='zen'] [data-sonner-toaster] {
   font-family: var(--zen-sans);
 }
 /* A dialog's scrim is the ground itself drawn across the page, like a paper screen, not a black veil. */
-:root[data-theme='zen'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
+[data-theme='zen'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
   background-color: color-mix(in oklch, var(--background) 72%, transparent);
   backdrop-filter: blur(3px);
 }
@@ -500,13 +499,13 @@
  * a card is dragged over it either. The column a card would drop into takes a wash of the pigment
  * that runs down from its name, and its stroke is redrawn in the pigment.
  */
-:root[data-theme='zen'] div:has(> [data-column]) {
+[data-theme='zen'] div:has(> [data-column]) {
   position: relative;
   isolation: isolate;
   background-color: transparent;
   --tw-ring-shadow: 0 0 #0000;
 }
-:root[data-theme='zen'] div:has(> [data-column])::before {
+[data-theme='zen'] div:has(> [data-column])::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -523,45 +522,45 @@
   opacity: 0;
   pointer-events: none;
 }
-:root[data-theme='zen'] div:has(> [data-column]).ring-2::before {
+[data-theme='zen'] div:has(> [data-column]).ring-2::before {
   opacity: 1;
 }
-:root[data-theme='zen'] div:has(> [data-column]).ring-2 > div:has(+ [data-column])::after {
+[data-theme='zen'] div:has(> [data-column]).ring-2 > div:has(+ [data-column])::after {
   background-color: var(--zen-pigment);
   opacity: 1;
 }
 /* The card in the hand leaves its place marked: a dashed outline, its words nearly gone. */
-:root[data-theme='zen'] :is([data-card] > a, [data-tile]).opacity-40 {
+[data-theme='zen'] :is([data-card] > a, [data-tile]).opacity-40 {
   border-style: dashed;
   border-color: color-mix(in oklch, var(--foreground) 34%, transparent);
   background-color: transparent;
   box-shadow: none;
   opacity: 1;
 }
-:root[data-theme='zen'] :is([data-card] > a, [data-tile]).opacity-40 > * {
+[data-theme='zen'] :is([data-card] > a, [data-tile]).opacity-40 > * {
   opacity: 0.28;
 }
 /* Where it would land: a short brush stroke in the pigment, not a bar. */
-:root[data-theme='zen'] [data-drop-indicator],
-:root[data-theme='zen'] [data-tile] > span.bg-primary[aria-hidden] {
+[data-theme='zen'] [data-drop-indicator],
+[data-theme='zen'] [data-tile] > span.bg-primary[aria-hidden] {
   border-radius: 0;
   mask: var(--zen-brush) no-repeat center / 100% 100%;
 }
-:root[data-theme='zen'] [data-drop-indicator] {
+[data-theme='zen'] [data-drop-indicator] {
   height: 5px;
   translate: 0 -1.5px;
 }
 /* The layout editor's areas say the same thing the same way: a dashed hairline where a tile may go,
    the wash where it would. */
-:root[data-theme='zen'] .outline-dashed.outline-primary\/30 {
+[data-theme='zen'] .outline-dashed.outline-primary\/30 {
   background-color: transparent;
   outline-color: color-mix(in oklch, var(--foreground) 30%, transparent);
 }
-:root[data-theme='zen'] .outline-2.outline-primary\/50 {
+[data-theme='zen'] .outline-2.outline-primary\/50 {
   background-color: color-mix(in oklch, var(--zen-pigment) 9%, transparent);
   outline: 1px dashed var(--zen-pigment);
 }
-:root[data-theme='zen'] div:has(+ [data-column]) {
+[data-theme='zen'] div:has(+ [data-column]) {
   position: relative;
   margin-bottom: 0.75rem;
   padding-bottom: 0.7rem;
@@ -571,7 +570,7 @@
   letter-spacing: 0.01em;
   text-transform: none;
 }
-:root[data-theme='zen'] div:has(+ [data-column])::after {
+[data-theme='zen'] div:has(+ [data-column])::after {
   content: '';
   position: absolute;
   inset-inline: 0;
@@ -581,12 +580,12 @@
   opacity: 0.8;
   mask: var(--zen-brush) no-repeat left center / 100% 100%;
 }
-:root[data-theme='zen'] div:has(+ [data-column]) > span:last-child {
+[data-theme='zen'] div:has(+ [data-column]) > span:last-child {
   color: var(--muted-foreground);
   font-family: var(--zen-sans);
   font-size: 0.8rem;
 }
-:root[data-theme='zen'] [data-card] > a {
+[data-theme='zen'] [data-card] > a {
   padding: 0.75rem;
   box-shadow: 0 1px 0 oklch(0.26 0.03 265 / 6%);
 }
@@ -596,8 +595,7 @@
  * Not on what only holds focus for the script (tabindex -1), nor on the editor and the popups, which
  * mark focus on their frame.
  */
-:root[data-theme='zen']
-  :focus-visible:not([tabindex='-1'], [contenteditable='true'], [data-slot$='-content']) {
+[data-theme='zen'] :focus-visible:not([tabindex='-1'], [contenteditable='true'], [data-slot$='-content']) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
   --tw-ring-shadow: 0 0 #0000;
@@ -608,27 +606,27 @@
  * Press. Paper does not move under a finger: the nudge is gone, and what is pressed deepens at once.
  * Only colours ease on a button, so nothing about a press is slowed by the hover's pace.
  */
-:root[data-theme='zen'] :is([data-slot='button'], .group\/button) {
+[data-theme='zen'] :is([data-slot='button'], .group\/button) {
   transition-property: color, background-color, border-color, opacity;
 }
-:root[data-theme='zen'] :is([data-slot='button'], .group\/button):active:not(:disabled) {
+[data-theme='zen'] :is([data-slot='button'], .group\/button):active:not(:disabled) {
   translate: none;
   filter: brightness(0.92);
 }
 
 /* A board card fills its column, which scrolls and would clip a ring drawn outside the card. */
-:root[data-theme='zen'] [data-card] > a:focus-visible {
+[data-theme='zen'] [data-card] > a:focus-visible {
   outline-offset: -2px;
 }
 
 /* Scrollbars: thinner, an ink wash; the pigment while dragged. */
-:root[data-theme='zen']::-webkit-scrollbar,
-:root[data-theme='zen'] ::-webkit-scrollbar {
+[data-theme='zen']::-webkit-scrollbar,
+[data-theme='zen'] ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
-:root[data-theme='zen']::-webkit-scrollbar-thumb:active,
-:root[data-theme='zen'] ::-webkit-scrollbar-thumb:active {
+[data-theme='zen']::-webkit-scrollbar-thumb:active,
+[data-theme='zen'] ::-webkit-scrollbar-thumb:active {
   background-color: var(--zen-pigment);
 }
 
@@ -689,12 +687,12 @@
 }
 
 /* The spinner says work is going on, so it turns with or without motion (see the end of the file). */
-:root[data-theme='zen'] .animate-spin {
+[data-theme='zen'] .animate-spin {
   animation: zen-turn 1.9s cubic-bezier(0.45, 0.1, 0.5, 0.95) infinite;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-theme='zen']
+  [data-theme='zen']
     :is(
       [data-slot='dialog-content'],
       [data-slot='alert-dialog-content'],
@@ -704,7 +702,7 @@
     ):is([data-open], [data-state='open']) {
     animation: zen-settle var(--zen-settle) var(--zen-ease) backwards;
   }
-  :root[data-theme='zen']
+  [data-theme='zen']
     :is(
       [data-slot='dialog-content'],
       [data-slot='alert-dialog-content'],
@@ -717,11 +715,11 @@
     ):is([data-closed], [data-state='closed']) {
     animation: zen-fade-out var(--zen-leave) ease-in forwards;
   }
-  :root[data-theme='zen'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay'])[data-open] {
+  [data-theme='zen'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay'])[data-open] {
     animation: zen-fade-in var(--zen-settle) var(--zen-ease) backwards;
   }
   /* A tooltip answers at once: a short fade, no more. */
-  :root[data-theme='zen'] [data-slot='tooltip-content']:is([data-open], [data-state='delayed-open']) {
+  [data-theme='zen'] [data-slot='tooltip-content']:is([data-open], [data-state='delayed-open']) {
     animation: zen-fade-in 180ms ease-out backwards;
   }
 
@@ -729,54 +727,53 @@
    * Toasts settle where they will sit instead of sliding up from the edge, and leave by fading there.
    * Moving up the stack as others come and go stays a movement: that is the stack being reordered.
    */
-  :root[data-theme='zen'] [data-sonner-toast][data-styled='true'] {
+  [data-theme='zen'] [data-sonner-toast][data-styled='true'] {
     transition:
       opacity var(--zen-settle) var(--zen-ease),
       filter var(--zen-settle) var(--zen-ease),
       transform var(--zen-settle) var(--zen-ease),
       height var(--zen-settle) var(--zen-ease);
   }
-  :root[data-theme='zen'] [data-sonner-toast][data-styled='true'] > * {
+  [data-theme='zen'] [data-sonner-toast][data-styled='true'] > * {
     transition: opacity var(--zen-settle) var(--zen-ease);
   }
-  :root[data-theme='zen'] [data-sonner-toast][data-styled='true'][data-mounted='false'] {
+  [data-theme='zen'] [data-sonner-toast][data-styled='true'][data-mounted='false'] {
     --y: translateY(0);
     filter: blur(3px);
   }
-  :root[data-theme='zen']
-    [data-sonner-toast][data-styled='true'][data-removed='true'][data-swipe-out='false'] {
+  [data-theme='zen'] [data-sonner-toast][data-styled='true'][data-removed='true'][data-swipe-out='false'] {
     opacity: 0;
     transition:
       opacity var(--zen-leave) ease-in,
       transform var(--zen-leave) ease-in;
   }
-  :root[data-theme='zen']
+  [data-theme='zen']
     [data-sonner-toast][data-styled='true'][data-removed='true'][data-swipe-out='false']:is(
       [data-front='true'],
       [data-expanded='true']
     ) {
     --y: translateY(calc(var(--lift) * var(--offset)));
   }
-  :root[data-theme='zen']
+  [data-theme='zen']
     [data-sonner-toast][data-styled='true'][data-removed='true'][data-swipe-out='false'][data-front='false'][data-expanded='false'] {
     --y: translateY(calc(var(--lift-amount) * var(--toasts-before))) scale(calc(-1 * var(--scale)));
   }
 
   /* Idle: a skeleton, a loading bar, a live dot breathe. */
-  :root[data-theme='zen'] [class*='animate-pulse'] {
+  [data-theme='zen'] [class*='animate-pulse'] {
     animation: zen-breath var(--zen-breath) ease-in-out infinite;
   }
-  :root[data-theme='zen'] .motion-safe\:animate-spin {
+  [data-theme='zen'] .motion-safe\:animate-spin {
     animation: zen-turn 1.9s cubic-bezier(0.45, 0.1, 0.5, 0.95) infinite;
   }
   /* The pets keep their two frames, at half the pace. */
-  :root[data-theme='zen'] .pet {
+  [data-theme='zen'] .pet {
     --pet-period: 1.1s;
   }
-  :root[data-theme='zen'] .pet[data-pet='waiting'] {
+  [data-theme='zen'] .pet[data-pet='waiting'] {
     --pet-period: 1.9s;
   }
-  :root[data-theme='zen'] .pet[data-pet='asleep'] {
+  [data-theme='zen'] .pet[data-pet='asleep'] {
     --pet-period: 3.4s;
   }
 
@@ -784,70 +781,70 @@
    * A tick is drawn the way it is written, short stroke first, when the box becomes ticked: by the
    * reader or by anyone else. Not when a page arrives with boxes already ticked, and not on focus.
    */
-  :root[data-theme='zen'] [data-slot='checkbox-indicator'] svg path {
+  [data-theme='zen'] [data-slot='checkbox-indicator'] svg path {
     stroke-dasharray: 24;
     stroke-dashoffset: 0;
     transition: stroke-dashoffset var(--zen-unfold) var(--zen-ease);
   }
-  :root[data-theme='zen'] [data-slot='checkbox-indicator'][data-starting-style] svg path {
+  [data-theme='zen'] [data-slot='checkbox-indicator'][data-starting-style] svg path {
     stroke-dashoffset: -24;
   }
-  :root[data-theme='zen'] [data-slot='progress-indicator'] {
+  [data-theme='zen'] [data-slot='progress-indicator'] {
     transition-duration: 700ms;
   }
-  :root[data-theme='zen'] [data-slot='switch-thumb'] {
+  [data-theme='zen'] [data-slot='switch-thumb'] {
     transition-duration: 300ms;
   }
   /* A tab's ground settles under it like a sheet laid down; its words change at the hover's pace. */
-  :root[data-theme='zen'] [data-slot='tabs-trigger'] {
+  [data-theme='zen'] [data-slot='tabs-trigger'] {
     transition:
       color var(--zen-hover) var(--zen-ease),
       background-color var(--zen-settle) var(--zen-ease),
       border-color var(--zen-settle) var(--zen-ease);
   }
-  :root[data-theme='zen'] [data-slot='tabs-trigger']::after {
+  [data-theme='zen'] [data-slot='tabs-trigger']::after {
     transition: opacity var(--zen-settle) var(--zen-ease);
   }
   /* What unfolds opens over a breath, its words coming up with it. */
-  :root[data-theme='zen'] [data-slot='accordion-content'] {
+  [data-theme='zen'] [data-slot='accordion-content'] {
     transition:
       height var(--zen-unfold) var(--zen-ease),
       opacity var(--zen-unfold) var(--zen-ease);
   }
-  :root[data-theme='zen'] [data-slot='accordion-content']:is([data-starting-style], [data-ending-style]) {
+  [data-theme='zen'] [data-slot='accordion-content']:is([data-starting-style], [data-ending-style]) {
     opacity: 0;
   }
-  :root[data-theme='zen'] [data-slot='accordion-trigger-icon'] {
+  [data-theme='zen'] [data-slot='accordion-trigger-icon'] {
     transition: transform var(--zen-unfold) var(--zen-ease);
   }
   /* Where a link landed. */
-  :root[data-theme='zen'] [data-revealed] {
+  [data-theme='zen'] [data-revealed] {
     animation: zen-bloom 3.4s var(--zen-ease);
   }
   /* The bin's lid is lifted straight off, like a teapot's, and set back as slowly. */
-  :root[data-theme='zen'] .trash-icon {
+  [data-theme='zen'] .trash-icon {
     transition: color var(--zen-hover) var(--zen-ease);
   }
-  :root[data-theme='zen'] .trash-icon .trash-icon-lid {
+  [data-theme='zen'] .trash-icon .trash-icon-lid {
     transition: transform var(--zen-unfold) var(--zen-ease);
   }
-  :root[data-theme='zen'] button:hover:not(:disabled) .trash-icon .trash-icon-lid,
-  :root[data-theme='zen'] button:focus-visible .trash-icon .trash-icon-lid {
+  [data-theme='zen'] button:hover:not(:disabled) .trash-icon .trash-icon-lid,
+  [data-theme='zen'] button:focus-visible .trash-icon .trash-icon-lid {
     transform: translate(0, -3px);
   }
   /* Drag: the wash runs down the column, and the card's place is marked, at the hover's pace. */
-  :root[data-theme='zen'] div:has(> [data-column])::before {
+  [data-theme='zen'] div:has(> [data-column])::before {
     transition: opacity var(--zen-settle) var(--zen-ease);
   }
-  :root[data-theme='zen'] div:has(+ [data-column])::after {
+  [data-theme='zen'] div:has(+ [data-column])::after {
     transition:
       background-color var(--zen-settle) var(--zen-ease),
       opacity var(--zen-settle) var(--zen-ease);
   }
-  :root[data-theme='zen'] :is([data-card] > a, [data-tile]) > * {
+  [data-theme='zen'] :is([data-card] > a, [data-tile]) > * {
     transition: opacity var(--zen-hover) var(--zen-ease);
   }
-  :root[data-theme='zen'] [data-drop-indicator] {
+  [data-theme='zen'] [data-drop-indicator] {
     animation: zen-fade-in var(--zen-hover) var(--zen-ease) backwards;
   }
 }
@@ -857,9 +854,9 @@
  * position, not a movement.
  */
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme='zen'] *:not(.animate-spin, .scroll-rail),
-  :root[data-theme='zen'] *::before,
-  :root[data-theme='zen'] *::after {
+  [data-theme='zen'] *:not(.animate-spin, .scroll-rail),
+  [data-theme='zen'] *::before,
+  [data-theme='zen'] *::after {
     animation: none !important;
     transition: none !important;
   }

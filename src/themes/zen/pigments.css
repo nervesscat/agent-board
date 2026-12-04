@@ -6,7 +6,7 @@
  * word keeps AA contrast on its own tint. Violet 500 is darker too: at dusk it is the ground of a badge
  * with white text.
  */
-:root[data-theme='zen'] {
+[data-theme='zen'] {
   --color-red-50: oklch(0.971 0.009 17);
   --color-red-100: oklch(0.936 0.021 18);
   --color-red-200: oklch(0.885 0.041 18);

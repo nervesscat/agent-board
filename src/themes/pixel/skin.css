@@ -719,11 +719,12 @@
 
 /*
  * Without motion nothing animates and nothing eases: every state is simply there. Two things stay. The
- * roadmap rail's edge fade follows the scroll position: it is a mask, not motion. And a spinner keeps
- * turning, in its eight frames: it is the one sign that something is still working.
+ * roadmap rail's edge fade follows the scroll position: it is a mask, not motion. And every spinner
+ * (animate-spin and motion-safe:animate-spin alike) keeps turning, in its eight frames: it is the one
+ * sign that something is still working.
  */
 @media (prefers-reduced-motion: reduce) {
-  [data-theme='pixel'] *:not(.scroll-rail, .animate-spin),
+  [data-theme='pixel'] *:not(.scroll-rail, [class*='animate-spin']),
   [data-theme='pixel'] *::before,
   [data-theme='pixel'] *::after {
     animation: none !important;

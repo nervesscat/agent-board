@@ -3,8 +3,8 @@
  *
  * The player colour is the palette's one free slot: the primary the user picks, read from
  * --user-primary on the root, coin gold when none is set. Everything that depends on it is worked out
- * from --primary itself, so it holds whichever of the two a picker writes, and for any colour:
- *   --primary             the fill, as picked
+ * from --user-primary (the picker's one input, never --primary), for any colour:
+ *   --primary             the fill, as picked (from --user-primary)
  *   --primary-foreground  black or white, whichever the fill's luminance leaves readable (the two meet at
  *                         a luminance of 0.179, where both still pass 4.5:1)
  *   --px-p-hi / --px-p-lo a lighter and a darker step, the top and bottom edge of a filled button
@@ -13,7 +13,7 @@
  * These need relative colours. An engine without them keeps the theme's own coin gold and its fixed
  * companions, written first below.
  */
-html[data-theme='pixel'] {
+[data-theme='pixel'] {
   --primary: var(--px-coin);
   --primary-foreground: #000;
   --px-p-hi: oklch(0.92 0.13 92);
@@ -79,8 +79,8 @@ html[data-theme='pixel'] {
 }
 
 /* Night, and the top bar in both modes: it is the board's status strip, always the night sky. */
-html[data-theme='pixel'].dark,
-html[data-theme='pixel'] body > header {
+[data-theme='pixel'].dark,
+[data-theme='pixel'] body > header {
   --px-p-ink: oklch(0.87 0.14 90);
   --px-code-bg: oklch(0.17 0.05 275);
   --px-line: oklch(0.82 0.04 272);
@@ -122,18 +122,21 @@ html[data-theme='pixel'] body > header {
 }
 
 @supports (color: oklch(from red l c h)) {
-  html[data-theme='pixel'] {
-    --primary: var(--user-primary, var(--px-coin));
+  [data-theme='pixel'] {
+    /* Read from the picker's input, not from --primary: a --primary written from outside keeps the label
+       legible only if the label is worked out from the same colour. */
+    --px-user: var(--user-primary, var(--px-coin));
+    --primary: var(--px-user);
     --primary-foreground: color(
-      from var(--primary) xyz-d65 clamp(0, (0.179 - y) * 9999, 0.9505) clamp(0, (0.179 - y) * 9999, 1)
+      from var(--px-user) xyz-d65 clamp(0, (0.179 - y) * 9999, 0.9505) clamp(0, (0.179 - y) * 9999, 1)
         clamp(0, (0.179 - y) * 9999, 1.089)
     );
-    --px-p-hi: oklch(from var(--primary) calc(l + 0.09) c h);
-    --px-p-lo: oklch(from var(--primary) calc(l - 0.14) c h);
-    --px-p-ink: oklch(from var(--primary) min(l, 0.45) c h);
+    --px-p-hi: oklch(from var(--px-user) calc(l + 0.09) c h);
+    --px-p-lo: oklch(from var(--px-user) calc(l - 0.14) c h);
+    --px-p-ink: oklch(from var(--px-user) min(l, 0.45) c h);
   }
-  html[data-theme='pixel'].dark,
-  html[data-theme='pixel'] body > header {
-    --px-p-ink: oklch(from var(--primary) max(l, 0.8) min(c, 0.16) h);
+  [data-theme='pixel'].dark,
+  [data-theme='pixel'] body > header {
+    --px-p-ink: oklch(from var(--px-user) max(l, 0.8) min(c, 0.16) h);
   }
 }

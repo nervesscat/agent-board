@@ -1,7 +1,6 @@
-/** What a theme picker needs to know about this theme; the look itself is theme.css. */
-export const midcentury = {
-  name: 'midcentury',
+export const theme = {
+  slug: 'midcentury',
   label: 'Mid-century modern',
-  /** The top bar's colour in each scheme, for the browser's own chrome. */
-  themeColor: { light: '#4a2e1c', dark: '#023e40' },
+  description: 'A mid-century room: walnut sideboard, mustard and teal, sliding doors.',
+  themeColor: { light: '#f8f0db', dark: '#21150d' },
 } as const

@@ -17,8 +17,9 @@ The mode follows `.dark` on `<html>`, as everywhere else:
   colour;
 - with it, **night**: deep violet, lavender ink, cyan as the counter colour.
 
-`meta.ts` exports what a picker needs besides the stylesheet: the attribute's value, a label, and the
-colour of a phone's status bar in each mode (`<meta name="theme-color">`, which CSS cannot set).
+`index.ts` exports what a picker needs besides the stylesheet: the attribute's value, a label, a
+description, and the colour of a phone's status bar in each mode (`<meta name="theme-color">`, which CSS
+cannot set).
 
 ## The primary colour
 
@@ -84,7 +85,7 @@ drawings with their own timing, not part of the interface's motion.
 - `fonts.css`: the `@font-face` rules.
 - `theme.css`: tokens for both modes, then type, the horizon, surfaces, controls, focus, scrollbars.
 - `motion.css`: everything that moves, and the reduced-motion rules.
-- `meta.ts`: the theme's name, label and status bar colours, for a picker.
+- `index.ts`: the theme's slug, label, description and status bar colours, for a picker.
 - `horizon-grid.svg`: the floor's lines, used as a mask so they take the theme's colour.
 - `sun-dusk.svg`, `sun-night.svg`: the sun, one per mode.
 - `fonts/`: the font files, served by the app itself (no request leaves it), with their licences.

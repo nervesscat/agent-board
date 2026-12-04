@@ -4,7 +4,7 @@
  * classes the app already uses for states and tags (its amber, emerald, sky, violet, rose families and
  * the rest) are snapped to these tones, so every colour on the page is one of the palette's.
  */
-html[data-theme='pixel'] {
+[data-theme='pixel'] {
   --px-ink: oklch(0.2 0.06 275);
   --px-night: oklch(0.24 0.065 275);
   --px-dusk: oklch(0.29 0.07 275);

@@ -1,3 +1,5 @@
+import { syncChrome } from '#/lib/look'
+
 /** The colour scheme picked in Settings: the system's by default, or light or dark for this browser. */
 export const THEMES = ['system', 'light', 'dark'] as const
 export type Theme = (typeof THEMES)[number]
@@ -19,6 +21,8 @@ export function readTheme(): Theme {
 /** Puts a theme on the page: `dark` on <html> or not, following the system while it is the system's. */
 export function applyTheme(theme: Theme) {
   document.documentElement.classList.toggle('dark', theme === 'dark' || (theme === 'system' && prefersDark()))
+  // The phone's status-bar colour follows the scheme too (it depends on the look's page colour, src/lib/look.ts).
+  syncChrome()
 }
 
 /** Picks a theme for this browser and applies it now. */

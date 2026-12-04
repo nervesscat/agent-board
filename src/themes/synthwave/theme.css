@@ -27,7 +27,7 @@
 }
 /* ---------------------------------------------------------------- Tokens: dusk (light) */
 
-:root[data-theme='synthwave'] {
+[data-theme='synthwave'] {
   --sw-seed: var(--user-primary, oklch(0.62 0.25 345));
   /* For a browser without relative colours: the default seed at the theme's lightness. */
   --sw-neon: oklch(0.47 0.22 345);
@@ -143,7 +143,7 @@
 
 /* ---------------------------------------------------------------- Tokens: night (dark) */
 
-:root[data-theme='synthwave'].dark {
+[data-theme='synthwave'].dark {
   --sw-neon: oklch(0.72 0.25 345);
   --sw-counter: oklch(0.82 0.13 200);
 
@@ -201,11 +201,11 @@
    colour. The text on it comes from the same pick: near white at dusk, near black at night, with a
    trace of its hue. A browser without relative colours keeps the magenta above, whatever is picked. */
 @supports (color: oklch(from red l c h)) {
-  :root[data-theme='synthwave'] {
+  [data-theme='synthwave'] {
     --sw-neon: oklch(from var(--sw-seed) 0.47 min(c, 0.24) h);
     --sw-on-neon: oklch(from var(--sw-seed) 0.99 min(c, 0.012) h);
   }
-  :root[data-theme='synthwave'].dark {
+  [data-theme='synthwave'].dark {
     --sw-neon: oklch(from var(--sw-seed) 0.72 min(c, 0.25) h);
     --sw-on-neon: oklch(from var(--sw-seed) 0.16 min(c, 0.05) h);
   }
@@ -213,21 +213,21 @@
 
 /* ---------------------------------------------------------------- Type */
 
-html[data-theme='synthwave'] {
+[data-theme='synthwave'] {
   font-family: var(--sw-font-text);
 }
 /* The same Han character is drawn differently in Chinese, Japanese and Korean: the language's own fonts
    come first, for the text face and for everything built on it (titles, labels). */
-html[data-theme='synthwave']:lang(zh) {
+[data-theme='synthwave']:lang(zh) {
   --sw-font-fallback:
     'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
 }
-html[data-theme='synthwave']:lang(ja) {
+[data-theme='synthwave']:lang(ja) {
   --sw-font-fallback:
     'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP', ui-sans-serif, system-ui,
     sans-serif;
 }
-html[data-theme='synthwave']:lang(ko) {
+[data-theme='synthwave']:lang(ko) {
   --sw-font-fallback:
     'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR', ui-sans-serif, system-ui,
     sans-serif;
@@ -551,12 +551,12 @@ html[data-theme='synthwave']:lang(ko) {
 
 /* A thin tube instead of the default's pill: 8 px with 4 px showing, in the primary, fully lit while
    dragged. (Firefox takes the thumb colours above and its own thin width.) */
-html[data-theme='synthwave']::-webkit-scrollbar,
+[data-theme='synthwave']::-webkit-scrollbar,
 [data-theme='synthwave'] ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
-html[data-theme='synthwave']::-webkit-scrollbar-thumb:active,
+[data-theme='synthwave']::-webkit-scrollbar-thumb:active,
 [data-theme='synthwave'] ::-webkit-scrollbar-thumb:active {
   background-color: var(--sw-neon);
 }

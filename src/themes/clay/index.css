@@ -9,7 +9,7 @@
  */
 @import './fonts.css';
 
-:root[data-theme='clay'] {
+[data-theme='clay'] {
   --clay-user: var(--user-primary, oklch(0.62 0.17 300));
   --clay-deep: oklch(from var(--clay-user) 0.46 min(c, 0.2) h);
   --clay-well: oklch(0.92 0.026 305);
@@ -80,7 +80,7 @@
 
   font-family: var(--clay-font);
 }
-:root[data-theme='clay'].dark {
+[data-theme='clay'].dark {
   --clay-deep: oklch(from var(--clay-user) 0.84 min(c, 0.13) h);
   --clay-well: oklch(0.165 0.04 320);
   --clay-code: oklch(0.165 0.04 320);
@@ -109,7 +109,7 @@
 }
 /* A spring where the browser can draw one; the overshooting curve above everywhere else. */
 @supports (transition-timing-function: linear(0, 1)) {
-  :root[data-theme='clay'] {
+  [data-theme='clay'] {
     --clay-spring: linear(
       0,
       0.009,
@@ -141,17 +141,17 @@
 }
 
 /* The same Han character is drawn differently in Chinese, Japanese and Korean: the language's own fonts. */
-:root[data-theme='clay']:lang(zh) {
+[data-theme='clay']:lang(zh) {
   font-family:
     'Clay Rounded', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif,
     system-ui, sans-serif;
 }
-:root[data-theme='clay']:lang(ja) {
+[data-theme='clay']:lang(ja) {
   font-family:
     'Clay Rounded', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo',
     'Noto Sans CJK JP', 'Noto Sans JP', ui-sans-serif, system-ui, sans-serif;
 }
-:root[data-theme='clay']:lang(ko) {
+[data-theme='clay']:lang(ko) {
   font-family:
     'Clay Rounded', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR', ui-sans-serif,
     system-ui, sans-serif;
@@ -403,6 +403,19 @@
 [data-theme='clay'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
   background-color: oklch(0.3 0.09 310 / 30%);
 }
+[data-theme='clay'] [data-slot='tooltip-content'] {
+  border-color: transparent;
+  border-radius: 0.75rem;
+  box-shadow: var(--clay-shadow-piece-up);
+}
+[data-theme='clay'] [data-slot='accordion-item'] {
+  border-color: var(--clay-shade-1);
+}
+/* The card drop line is a soft puffed bar in the user's clay. */
+[data-theme='clay'] [data-drop-indicator] {
+  box-shadow: var(--clay-shadow-piece);
+  background-color: var(--primary);
+}
 [data-theme='clay'] [data-sonner-toaster] {
   font-family: inherit;
 }
@@ -495,5 +508,9 @@
 @media (prefers-reduced-motion: reduce) {
   [data-theme='clay'] :is([class*='animate-in'], [class*='animate-out']) {
     animation: none;
+  }
+  [data-theme='clay'] *:not(.scroll-rail, .animate-spin, .motion-safe\:animate-spin) {
+    animation: none !important;
+    transition: none !important;
   }
 }

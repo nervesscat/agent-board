@@ -1,10 +1,6 @@
-/**
- * Retro desktop, as a picker would list it: the value of `data-theme` on <html>, the name shown, and
- * the colour of the phone's status bar in each scheme (the taskbar's face). The look itself is
- * `theme.css`; this file changes nothing on the page.
- */
-export const retroOs = {
-  name: 'retro-os',
+export const theme = {
+  slug: 'retro-os',
   label: 'Retro desktop',
-  themeColor: { light: '#bec1c6', dark: '#000000' },
+  description: 'Beveled windows and grey chrome of an early desktop OS.',
+  themeColor: { light: '#0b7f7f', dark: '#002121' },
 } as const

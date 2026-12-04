@@ -11,7 +11,7 @@
 
 /* ---------------------------------------------------------------- inks and paper */
 
-:root[data-theme='editorial'] {
+[data-theme='editorial'] {
   /* The three faces (fonts.css), then the system's own for the scripts they do not draw. The serif and
      the mono name a serif and a mono for those scripts too, so a headline stays a headline in every
      language; :lang() below puts the reader's own Han fonts first. */
@@ -92,7 +92,7 @@
   --revealed: color-mix(in oklch, var(--ed-spot) 20%, transparent);
 }
 
-:root[data-theme='editorial'].dark {
+[data-theme='editorial'].dark {
   --ed-paper: oklch(0.2 0.006 75);
   --ed-sheet: oklch(0.245 0.007 75);
   --ed-shade: oklch(0.285 0.008 75);
@@ -113,11 +113,14 @@
 /* The user's colour as spot ink. The lightness windows are the ones every hue passes AA in: by day
    4.6:1 or more against paper, shade and its own button text; by night 5.8:1 or more. */
 @supports (color: oklch(from red l c h)) {
-  :root[data-theme='editorial'] {
+  [data-theme='editorial'] {
     --ed-spot: oklch(from var(--user-primary, var(--ed-spot-default)) clamp(0.34, l, 0.44) min(c, 0.16) h);
+    /* The label on the spot is paper, in the spot's hue, so the pair is one colour from the user's pick. */
+    --ed-on-spot: oklch(from var(--ed-spot) 0.975 min(c * 0.05, 0.01) h);
   }
-  :root[data-theme='editorial'].dark {
+  [data-theme='editorial'].dark {
     --ed-spot: oklch(from var(--user-primary, var(--ed-spot-default)) clamp(0.74, l, 0.84) min(c, 0.13) h);
+    --ed-on-spot: oklch(from var(--ed-spot) 0.2 min(c * 0.05, 0.01) h);
   }
 }
 
@@ -142,14 +145,14 @@
 
 /* ---------------------------------------------------------------- type */
 
-html[data-theme='editorial'] {
+[data-theme='editorial'] {
   font-family: var(--ed-grotesk);
   font-optical-sizing: auto;
   font-kerning: normal;
 }
 /* The same Han character is drawn differently in Chinese, Japanese and Korean: the language's own fonts
    first, a gothic for the body and a mincho, song or myeongjo for the headlines. */
-html[data-theme='editorial']:lang(zh) {
+[data-theme='editorial']:lang(zh) {
   --ed-grotesk:
     'Editorial Franklin', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif,
     system-ui, sans-serif;
@@ -158,7 +161,7 @@ html[data-theme='editorial']:lang(zh) {
     serif;
   --ed-mono: 'Editorial Mono', ui-monospace, Menlo, Consolas, 'Noto Sans Mono CJK SC', monospace;
 }
-html[data-theme='editorial']:lang(ja) {
+[data-theme='editorial']:lang(ja) {
   --ed-grotesk:
     'Editorial Franklin', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP',
     ui-sans-serif, system-ui, sans-serif;
@@ -167,7 +170,7 @@ html[data-theme='editorial']:lang(ja) {
     'Source Han Serif JP', 'MS PMincho', serif;
   --ed-mono: 'Editorial Mono', ui-monospace, Menlo, Consolas, 'Noto Sans Mono CJK JP', monospace;
 }
-html[data-theme='editorial']:lang(ko) {
+[data-theme='editorial']:lang(ko) {
   --ed-grotesk:
     'Editorial Franklin', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR',
     ui-sans-serif, system-ui, sans-serif;

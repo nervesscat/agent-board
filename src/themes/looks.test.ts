@@ -1,0 +1,55 @@
+import fs from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+import { describe, expect, it } from 'vitest'
+
+import { LOOKS } from './index'
+
+const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
+const styles = fs.readFileSync(here('../styles.css'), 'utf8')
+
+/** Every CSS file of a look folder, and the folder's own stylesheets, read as text. */
+function cssOf(slug: string): string {
+  const folder = here(`./${slug}`)
+  return fs
+    .readdirSync(folder, { recursive: true })
+    .map(String)
+    .filter((name) => name.endsWith('.css'))
+    .map((name) => fs.readFileSync(`${folder}/${name}`, 'utf8'))
+    .join('\n')
+}
+
+describe('the looks as the stylesheet ships them', () => {
+  it('imports every look folder from src/styles.css', () => {
+    for (const look of LOOKS) expect(styles).toContain(`@import './themes/${look.slug}/`)
+  })
+
+  it('has a folder whose index exports the look, with its own slug', () => {
+    for (const look of LOOKS) {
+      const index = fs.readFileSync(here(`./${look.slug}/index.ts`), 'utf8')
+      expect(index).toContain('export const theme')
+      expect(index).toContain(`slug: '${look.slug}'`)
+    }
+  })
+
+  it('gives each font family one name, owned by one look', () => {
+    const owners = new Map<string, Set<string>>()
+    for (const look of LOOKS) {
+      for (const face of cssOf(look.slug).match(/@font-face\s*{[^}]*}/g) ?? []) {
+        for (const [, family] of face.matchAll(/font-family:\s*'([^']+)'/g)) {
+          const set = owners.get(family) ?? new Set<string>()
+          set.add(look.slug)
+          owners.set(family, set)
+        }
+      }
+    }
+    expect(owners.size).toBeGreaterThan(0)
+    for (const [family, slugs] of owners) expect(slugs.size, family).toBe(1)
+  })
+
+  it('takes the user colour only from --user-primary', () => {
+    for (const look of LOOKS) expect(cssOf(look.slug), look.slug).not.toContain('--theme-primary')
+    expect(cssOf('retro-os')).toContain('--user-primary')
+    expect(cssOf('zen')).toContain('--user-primary')
+  })
+})

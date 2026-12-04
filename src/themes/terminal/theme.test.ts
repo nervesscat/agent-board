@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { terminalTheme } from './index'
+import { theme } from './index'
 
 const css = fs.readFileSync(fileURLToPath(new URL('./theme.css', import.meta.url)), 'utf8')
 
@@ -75,9 +75,9 @@ describe('the terminal theme', () => {
   })
 
   it('says its name and a page colour per scheme for the picker', () => {
-    expect(terminalTheme.name).toBe('terminal')
-    expect(bare).toContain(`[data-theme='${terminalTheme.name}']`)
-    expect(terminalTheme.themeColor.light).toMatch(/^#[0-9a-f]{6}$/)
-    expect(terminalTheme.themeColor.dark).toMatch(/^#[0-9a-f]{6}$/)
+    expect(theme.slug).toBe('terminal')
+    expect(bare).toContain(`[data-theme='${theme.slug}']`)
+    expect(theme.themeColor.light).toMatch(/^#[0-9a-f]{6}$/)
+    expect(theme.themeColor.dark).toMatch(/^#[0-9a-f]{6}$/)
   })
 })

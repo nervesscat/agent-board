@@ -47,7 +47,7 @@
 }
 
 /* Menus and pickers. */
-:root[data-theme='aero']
+[data-theme='aero']
   :is(
     [data-slot='popover-content'],
     [data-slot='select-content'],
@@ -57,11 +57,11 @@
   animation: aero-rise-in 260ms var(--aero-spring) backwards;
 }
 /* Dialogs, a little further and slower, the fog settling first. */
-:root[data-theme='aero'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-open] {
+[data-theme='aero'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-open] {
   --aero-from: 0.88;
   animation: aero-rise-in 380ms var(--aero-spring) backwards;
 }
-:root[data-theme='aero']
+[data-theme='aero']
   :is(
     [data-slot='popover-content'],
     [data-slot='select-content'],
@@ -72,23 +72,23 @@
   animation: aero-lift-out 140ms ease-in forwards;
 }
 /* The fog behind a window, and any other backdrop the app fades. */
-:root[data-theme='aero']
+[data-theme='aero']
   :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay'], .fixed.inset-0.z-50)[data-open] {
   animation: aero-fog-in 220ms ease-out backwards;
 }
-:root[data-theme='aero']
+[data-theme='aero']
   :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay'], .fixed.inset-0.z-50)[data-closed] {
   animation: aero-fog-out 140ms ease-in forwards;
 }
 /* Tooltips pop like a small bubble and are gone at once. */
-:root[data-theme='aero'] [data-slot='tooltip-content']:is([data-open], [data-state='delayed-open']) {
+[data-theme='aero'] [data-slot='tooltip-content']:is([data-open], [data-state='delayed-open']) {
   animation: aero-pop-in 190ms var(--aero-spring) backwards;
 }
-:root[data-theme='aero'] [data-slot='tooltip-content'][data-closed] {
+[data-theme='aero'] [data-slot='tooltip-content'][data-closed] {
   animation: aero-pop-out 90ms ease-in forwards;
 }
 /* Anything else the app lets fade or slide in on its own. */
-:root[data-theme='aero'] .animate-in:not([data-slot]) {
+[data-theme='aero'] .animate-in:not([data-slot]) {
   --aero-from: 0.98;
   animation: aero-rise-in 260ms var(--aero-spring) backwards;
 }
@@ -104,21 +104,20 @@
     outline-offset: 10px;
   }
 }
-:root[data-theme='aero'] [data-sonner-toast][data-styled='true']:not([data-swiping='true']) {
+[data-theme='aero'] [data-sonner-toast][data-styled='true']:not([data-swiping='true']) {
   transition:
     transform 460ms var(--aero-spring),
     opacity 220ms ease-out,
     height 300ms var(--aero-out),
     box-shadow 200ms var(--aero-out);
 }
-:root[data-theme='aero']
-  [data-sonner-toast][data-styled='true'][data-removed='true']:not([data-swiping='true']) {
+[data-theme='aero'] [data-sonner-toast][data-styled='true'][data-removed='true']:not([data-swiping='true']) {
   transition:
     transform 180ms ease-in,
     opacity 160ms ease-in,
     height 200ms var(--aero-out);
 }
-:root[data-theme='aero']
+[data-theme='aero']
   [data-sonner-toast][data-styled='true'][data-mounted='true'][data-type]:not(
     [data-type='loading'],
     [data-type='default'],
@@ -129,72 +128,72 @@
 }
 
 /* Pressing: a button or a tab squashes and springs back; a switch's bead stretches as it is pushed. */
-:root[data-theme='aero'] [data-slot='tabs-list'] [role='tab'] {
+[data-theme='aero'] [data-slot='tabs-list'] [role='tab'] {
   transition:
     color 170ms var(--aero-out),
     background-color 170ms var(--aero-out),
     box-shadow 170ms var(--aero-out),
     scale 300ms var(--aero-spring);
 }
-:root[data-theme='aero'] [data-slot='tabs-list'] [role='tab']:active {
+[data-theme='aero'] [data-slot='tabs-list'] [role='tab']:active {
   scale: 0.95;
   transition-duration: 90ms;
 }
-:root[data-theme='aero'] [data-slot='switch'] {
+[data-theme='aero'] [data-slot='switch'] {
   transition:
     box-shadow 450ms var(--aero-out),
     background-color 170ms var(--aero-out);
 }
-:root[data-theme='aero'] [data-slot='switch'][data-unchecked] {
+[data-theme='aero'] [data-slot='switch'][data-unchecked] {
   transition: background-color 170ms var(--aero-out);
 }
-:root[data-theme='aero'] [data-slot='switch-thumb'] {
+[data-theme='aero'] [data-slot='switch-thumb'] {
   transition:
     translate 340ms var(--aero-spring),
     scale 200ms var(--aero-spring);
 }
-:root[data-theme='aero'] [data-slot='switch']:active [data-slot='switch-thumb'] {
+[data-theme='aero'] [data-slot='switch']:active [data-slot='switch-thumb'] {
   scale: 1.18 0.88;
 }
 
 /* Success: a ring leaves a tick or a switch as it turns on, and only then. */
-:root[data-theme='aero'] [data-slot='checkbox'][data-checked] {
+[data-theme='aero'] [data-slot='checkbox'][data-checked] {
   transition:
     box-shadow 450ms var(--aero-out),
     background-color 170ms var(--aero-out);
 }
-:root[data-theme='aero'] [data-slot='checkbox'][data-unchecked] {
+[data-theme='aero'] [data-slot='checkbox'][data-unchecked] {
   transition: background-color 170ms var(--aero-out);
 }
 
 /* Folding: a panel opens on the soft ease, its arrow turns on the spring. */
-:root[data-theme='aero'] [data-slot='accordion-content'] {
+[data-theme='aero'] [data-slot='accordion-content'] {
   transition-duration: 300ms;
   transition-timing-function: var(--aero-out);
 }
-:root[data-theme='aero'] [data-slot='accordion-trigger-icon'] {
+[data-theme='aero'] [data-slot='accordion-trigger-icon'] {
   transition: rotate 340ms var(--aero-spring);
 }
 
 /* The bin's lid swings open on the spring. */
-:root[data-theme='aero'] .trash-icon {
+[data-theme='aero'] .trash-icon {
   transition: color 170ms var(--aero-out);
 }
-:root[data-theme='aero'] .trash-icon .trash-icon-lid {
+[data-theme='aero'] .trash-icon .trash-icon-lid {
   transition: transform 340ms var(--aero-spring);
 }
 
 /* Dragging a card: it shrinks a little and goes clear; the column under it lights up; the line that
    shows where it lands grows from its middle. */
-:root[data-theme='aero'] [data-card] > .bg-card,
-:root[data-theme='aero'] [data-card] > a > .bg-card {
+[data-theme='aero'] [data-card] > .bg-card,
+[data-theme='aero'] [data-card] > a > .bg-card {
   transition:
     background-color 170ms var(--aero-out),
     box-shadow 170ms var(--aero-out),
     opacity 170ms var(--aero-out),
     scale 280ms var(--aero-spring);
 }
-:root[data-theme='aero'] div:has(> [data-column]) {
+[data-theme='aero'] div:has(> [data-column]) {
   transition:
     background-color 200ms var(--aero-out),
     box-shadow 260ms var(--aero-spring);
@@ -205,7 +204,7 @@
     transform: scaleX(0.4);
   }
 }
-:root[data-theme='aero'] [data-drop-indicator] {
+[data-theme='aero'] [data-drop-indicator] {
   animation: aero-line-in 220ms var(--aero-spring) backwards;
 }
 
@@ -222,7 +221,7 @@
       0 0;
   }
 }
-:root[data-theme='aero']
+[data-theme='aero']
   :is(
     [data-slot='progress-indicator'],
     .overflow-hidden.rounded-full.bg-muted:is(.h-1, .h-1\.5) > .bg-primary
@@ -260,10 +259,10 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-theme='aero'] [data-slot='skeleton'] {
+  [data-theme='aero'] [data-slot='skeleton'] {
     animation: aero-shimmer 1900ms ease-in-out infinite;
   }
-  :root[data-theme='aero'] .h-0\.5.overflow-hidden.rounded-full.bg-muted > [class*='bg-primary'] {
+  [data-theme='aero'] .h-0\.5.overflow-hidden.rounded-full.bg-muted > [class*='bg-primary'] {
     animation: aero-bead 1500ms cubic-bezier(0.45, 0.05, 0.4, 0.95) infinite;
   }
 }
@@ -287,7 +286,7 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-theme='aero'] [data-revealed] {
+  [data-theme='aero'] [data-revealed] {
     animation: aero-revealed 2000ms var(--aero-out);
   }
 }
@@ -295,23 +294,26 @@
 /* Reduced motion: nothing of the theme's or the app's moves. Left alone: the timeline rail's edge fade,
    which is a mask tied to scrolling, and spinners, which turn evenly instead of swirling. */
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme='aero'] {
+  [data-theme='aero'] {
     --animate-spin: aero-spin 1.2s linear infinite;
   }
-  :root[data-theme='aero'] *:not(.scroll-rail, .animate-spin),
-  :root[data-theme='aero'] *::before,
-  :root[data-theme='aero'] *::after {
+  /* Every spinner, animate-spin and motion-safe:animate-spin alike, turns evenly: Tailwind drops the latter. */
+  [data-theme='aero'] [class*='animate-spin'] {
+    animation: aero-spin 1.2s linear infinite;
+  }
+  [data-theme='aero'] *:not(.scroll-rail, [class*='animate-spin']),
+  [data-theme='aero'] *::before,
+  [data-theme='aero'] *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
   }
-  :root[data-theme='aero']
-    :is([data-slot='button'], [data-slot='tabs-list'] [role='tab']):active:not(:disabled) {
+  [data-theme='aero'] :is([data-slot='button'], [data-slot='tabs-list'] [role='tab']):active:not(:disabled) {
     scale: 1;
   }
-  :root[data-theme='aero'] [data-slot='switch']:active [data-slot='switch-thumb'] {
+  [data-theme='aero'] [data-slot='switch']:active [data-slot='switch-thumb'] {
     scale: 1;
   }
 }

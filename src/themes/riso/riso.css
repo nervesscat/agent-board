@@ -127,7 +127,7 @@
 }
 
 /* Day print: newsprint stock, pasted sheets a shade brighter, the three drums. */
-:root[data-theme='riso'] {
+[data-theme='riso'] {
   --riso-stock: oklch(0.953 0.014 92);
   --riso-sheet: oklch(0.985 0.007 95);
   /* Federal blue at two hits (text) and at one (keylines, quiet text). */
@@ -294,30 +294,31 @@
   --color-zinc-600: oklch(0.45 0.032 266);
 }
 /* The same Han character differs by language: the language's own fonts right after the Latin face. */
-:root[data-theme='riso']:lang(zh) {
+[data-theme='riso']:lang(zh) {
   --riso-sans:
     'Riso Franklin', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif,
     system-ui, sans-serif;
 }
-:root[data-theme='riso']:lang(ja) {
+[data-theme='riso']:lang(ja) {
   --riso-sans:
     'Riso Franklin', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP',
     ui-sans-serif, system-ui, sans-serif;
 }
-:root[data-theme='riso']:lang(ko) {
+[data-theme='riso']:lang(ko) {
   --riso-sans:
     'Riso Franklin', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR',
     ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Night print: dark blue stock, white ink for the text, the second drum lifted so it shows on it. */
-:root[data-theme='riso'].dark {
+[data-theme='riso'].dark {
   --riso-stock: oklch(0.2 0.04 268);
   --riso-sheet: oklch(0.245 0.048 268);
   --riso-key: oklch(0.94 0.02 95);
   --riso-blue: oklch(0.76 0.05 265);
   --primary: oklch(from var(--riso-ink) clamp(0.72, l, 0.9) c h);
-  --primary-foreground: var(--riso-stock);
+  /* Dark key on the lifted ink, derived from the same user colour as --primary. */
+  --primary-foreground: oklch(from var(--primary) 0.2 0.04 h);
   --riso-ink-text: oklch(from var(--riso-ink) clamp(0.76, l, 0.92) c h);
   --riso-dot: oklch(0.76 0.05 265 / 22%);
   --secondary: oklch(0.32 0.06 268);
@@ -442,7 +443,7 @@
 }
 
 /* Fields: a pasted sheet with a key line. */
-:root[data-theme='riso']:not(.dark)
+[data-theme='riso']:not(.dark)
   :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']) {
   background-color: var(--card);
 }
@@ -577,6 +578,15 @@
   background-size: 8px 8px;
   backdrop-filter: none;
 }
+[data-theme='riso'] [data-slot='accordion-item'] {
+  border-color: var(--foreground);
+}
+/* The card drop line is a solid ink bar, like a register mark. */
+[data-theme='riso'] [data-drop-indicator] {
+  height: 3px;
+  border-radius: 0;
+  background-color: var(--primary);
+}
 [data-theme='riso'] [data-sonner-toaster] {
   font-family: inherit;
 }
@@ -596,7 +606,7 @@
 /* Without motion nothing of the theme or the app moves; the sideways scroller's edge fade is a mask,
    not motion, and a spinner that says "still working" keeps turning. */
 @media (prefers-reduced-motion: reduce) {
-  [data-theme='riso'] *:not(.scroll-rail, .animate-spin),
+  [data-theme='riso'] *:not(.scroll-rail, .animate-spin, .motion-safe\:animate-spin),
   [data-theme='riso'] *::before,
   [data-theme='riso'] *::after {
     animation: none !important;
