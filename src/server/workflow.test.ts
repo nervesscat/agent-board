@@ -476,6 +476,36 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     expect(alone).not.toContain('worktree')
   })
 
+  it('serves the default for a stored order that fails its dependencies once software is added, and accepts a save of it (C1)', async () => {
+    const pid = await newProject(['writing'])
+    const idsOf = (steps: { id: string }[]) => steps.map((s) => s.id)
+    const writing = (await call('GET', `/api/projects/${pid}/workflow`)).body.presets.find(
+      (p: { id: string }) => p.id === 'writing',
+    )
+    const order = idsOf(writing.steps)
+    // Intent before the gate: valid for a writing project on its own.
+    const i = order.indexOf('intent')
+    const g = order.indexOf('gate')
+    ;[order[g], order[i]] = [order[i]!, order[g]!]
+    expect((await call('PUT', `/api/projects/${pid}/workflow/writing`, { order })).status).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['writing', 'software'] })).status).toBe(200)
+    const served = async (id: number) =>
+      idsOf(
+        (await call('GET', `/api/projects/${id}/workflow`)).body.presets.find(
+          (p: { id: string }) => p.id === 'writing',
+        ).steps,
+      )
+    // The same kinds with nothing stored: the default the stored order falls back to.
+    const fresh = await newProject(['writing'])
+    expect((await call('PATCH', `/api/projects/${fresh}`, { kinds: ['writing', 'software'] })).status).toBe(200)
+    const defaultOrder = await served(fresh)
+    const first = await served(pid)
+    expect(first).toEqual(defaultOrder)
+    expect(await served(pid)).toEqual(first)
+    // The served order is a valid save.
+    expect((await call('PUT', `/api/projects/${pid}/workflow/writing`, { order: first })).status).toBe(200)
+  })
+
   it('carries the tweaks into the structure and the text (C7)', async () => {
     const pid = await newProject()
     const order = [...STANDARD]

@@ -1527,7 +1527,7 @@ export function mergeSteps(
     // A step some step of the list must follow goes before the first of them, when the anchor puts it after one.
     if (beforeDependents) {
       const dependents = out
-        .map((x, k) => (WORKFLOW_STEPS[x].after.includes(id) ? k : -1))
+        .map((x, k) => (WORKFLOW_STEPS[x].after.includes(id) && !MERGED_ORDER_EXCEPTIONS.some(([a, b]) => a === x && b === id) ? k : -1))
         .filter((k) => k >= 0)
       if (dependents.length) at = Math.min(at, dependents[0]!)
     }
@@ -1940,7 +1940,10 @@ function readSaved(ref: WorkflowRef, saved: unknown): PresetTweak | null {
       own.at(-1) === 'handoff' &&
       new Set(known).size === known.length &&
       !dependencyProblem(source.base, own)
-    if (holds) tweak.order = mergeSteps(known, source.steps, true)
+    // The merged order must hold too: a step the kinds added since is placed before the steps that must follow it,
+    // and that placement can put it before a step it must follow (a review before its gate). Such an order is dropped.
+    const merged = holds ? mergeSteps(known, source.steps, true) : null
+    if (merged && !dependencyProblem(source.base, merged)) tweak.order = merged
   }
   if (!isRecord(saved)) return source.custom ? normalizeTweaks(source, tweak) : null
   const own: readonly WorkflowStepId[] = tweak.order ?? source.steps
