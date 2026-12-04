@@ -144,7 +144,7 @@ export function applyFlow(text: string, flow: FlowState): string {
  * names no git step. A mixed default with a git step merged in takes the base claim and build, which set up and write the worktree.
  */
 /** The steps whose procedure a mixed default takes from software (their files wording is the kind's alone). */
-const GIT_PROCEDURE_STEPS: readonly string[] = ['claim', 'build', 'gate']
+const GIT_PROCEDURE_STEPS: readonly string[] = ['claim', 'build', 'gate', 'handoff']
 
 export function stepProcedure(stepId: string, preset: WorkflowPresetId, flow: FlowState): string {
   const base = procedureFiles[`./skill/workflow/${stepId}.md`]

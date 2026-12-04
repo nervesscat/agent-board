@@ -664,6 +664,32 @@ describe('the steps of a custom workflow', () => {
     expect(await procedureOf(standard)).toMatch(/diff|builder/)
   })
 
+  it('serves a Content copy with git steps the software hand-off, and a copy with none its own (C1)', async () => {
+    const pid = await newProject()
+    const plain = await duplicate(pid, 'Plain Content', 'content')
+    const git = await duplicate(pid, 'Git Content', 'content')
+    const order = await orderOf(pid, git)
+    // The git steps go before the summary, which must come after the pull request.
+    const at = order.indexOf('summary')
+    const pushed = [...order.slice(0, at), 'push', 'pr', 'ci', ...order.slice(at)]
+    expect((await call('PUT', `/api/projects/${pid}/workflow/${git}`, { order: pushed })).status).toBe(200)
+    const handoffOf = async (id: string) => {
+      const text = (await effective(pid, `?preset=${id}&complexity=mid`)).text as string
+      const start = text.search(/## \d+\. Hand-off/)
+      expect(start, id).toBeGreaterThanOrEqual(0)
+      return text.slice(start, text.indexOf('\n## ', start + 1))
+    }
+    const gitHandoff = await handoffOf(git)
+    expect(gitHandoff).toContain('Pushed, PR, CI')
+    expect(gitHandoff).not.toContain('The phases of code delivery are not part of this workflow')
+    const plainHandoff = await handoffOf(plain)
+    expect(plainHandoff).toContain('The phases of code delivery are not part of this workflow')
+    expect(plainHandoff).not.toContain('Pushed, PR, CI')
+    // The Content preset is not offered to a music-only project, so it has no hand-off there (the golden pins its text).
+    const musicOnly = await newProject(['music'])
+    expect((await effective(musicOnly, '?preset=content&complexity=mid')).error).toBeTruthy()
+  })
+
   it('refuses a copy of a workflow the project does not offer, naming the offered ones (C1)', async () => {
     const pid = await newProject(['music'])
     expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)

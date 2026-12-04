@@ -1222,6 +1222,9 @@ function wordingFor(def: WorkflowPresetDef, steps: readonly WorkflowStepId[]): W
         ...(def.text.gate && {
           gate: { what: WORKFLOW_STEPS.gate.what, handoff: WORKFLOW_STEPS.gate.handoff },
         }),
+        ...(def.text.handoff && {
+          handoff: { what: WORKFLOW_STEPS.handoff.what, handoff: WORKFLOW_STEPS.handoff.handoff },
+        }),
       }
     : def.text
 }
@@ -2376,7 +2379,9 @@ export function resolveWorkflow(
     const softwareStep =
       stepId === 'gate'
         ? wording.gate?.handoff === WORKFLOW_STEPS.gate.handoff
-        : stepId === 'intent' && wording.intent === undefined
+        : stepId === 'handoff'
+          ? wording.handoff?.handoff === WORKFLOW_STEPS.handoff.handoff
+          : stepId === 'intent' && wording.intent === undefined
     const flowOwn = preset.ownWording && !softwareStep ? null : flowText(stepId, flow)
     // A mixed default's intent check may come before its preview: then the preview's link goes to the human's review.
     const intentAfterPreview =
