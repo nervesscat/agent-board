@@ -128,6 +128,9 @@ describe('the text a project with no software kind is offered', () => {
     const result = await rpc(`/api/mcp?project=${music}`, 'tools/list')
     const tools = result.tools as { name: string; description?: string; inputSchema?: unknown }[]
     expect(tools.map((t) => t.name)).toContain('get_workflow')
+    // The tool answers a project with no software kind, so its description does not say it is refused.
+    const served = tools.find((t) => t.name === 'get_workflow')!.description ?? ''
+    expect(served).not.toContain('Refused')
     const found = tools
       .filter((t) =>
         /get_workflow|workflow/i.test(`${t.description ?? ''} ${JSON.stringify(t.inputSchema ?? {})}`),
@@ -148,6 +151,16 @@ describe('the text a project with no software kind is offered', () => {
       const field = tools.find((t) => t.name === name)!.inputSchema as any
       expect(field.properties.complexity.description, name).toContain('low unless you say otherwise')
     }
+  })
+
+  it('lets the brief step and the build put a decision card, as its workflow asks', async () => {
+    const init = await rpc(`/api/mcp?project=${music}`, 'initialize', {
+      protocolVersion: '2025-03-26',
+      capabilities: {},
+      clientInfo: { name: 'test', version: '1' },
+    })
+    expect(init.instructions).toContain('ask_decision only in the brief or spec step')
+    expect(init.instructions).toContain('or in the build (a product choice uncovered while building')
   })
 
   it('tells the agent where its files are', async () => {
