@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Tip } from '#/components/ui/tooltip'
 import { get, type WorkflowOverview } from '#/lib/api'
-import { DEFAULT_WORKFLOW_PRESET, WORKFLOW_PRESET_LIST, isWorkflowPreset } from '#/lib/workflow'
+import { DEFAULT_WORKFLOW_PRESET, isWorkflowPreset } from '#/lib/workflow'
 
 /** The value that follows the project's workflow: a ticket that names no workflow of its own. */
 const PROJECT = 'project'
@@ -12,10 +12,25 @@ const PROJECT = 'project'
 const DELETED = 'deleted'
 
 /**
+ * The choices a project's overview offers, in its order: the presets its kinds offer, then its own workflows. None
+ * until the overview has loaded (or when it fails), so a preset is never offered before the project's kinds are known.
+ */
+export function workflowChoices(
+  overview: WorkflowOverview | undefined,
+  nameOf: (id: string, label: string, custom: boolean) => string,
+) {
+  return overview
+    ? overview.presets.map((p) => {
+        const custom = p.custom !== null
+        return { id: p.id, label: nameOf(p.id, p.label, custom), custom, pickable: p.pickable }
+      })
+    : []
+}
+
+/**
  * The workflows a project offers, as the Workflow page's overview lists them (the same query, so a change on
- * the page shows here): the presets, then the project's own. Without a project id (the new-ticket window, which
- * knows only the project's preset) or before the overview loads, the presets, and the project's preset is the
- * one it follows.
+ * the page shows here): the presets its kinds offer, then the project's own. Until the overview loads the picker
+ * offers none, and the project's preset is the one it follows.
  */
 export function useWorkflowChoices(projectId?: number | string, projectPreset?: string) {
   const { t } = useTranslation()
@@ -25,19 +40,9 @@ export function useWorkflowChoices(projectId?: number | string, projectPreset?: 
     enabled: projectId !== undefined,
   })
   // A preset's name is translated; a project's own workflow is named by the human.
-  const nameOf = (id: string, label: string, custom: boolean) =>
-    custom || !isWorkflowPreset(id) ? label : t(`workflowPresets.${id}.label`)
-  const choices = data
-    ? data.presets.map((p) => {
-        const custom = p.custom !== null
-        return { id: p.id, label: nameOf(p.id, p.label, custom), custom, pickable: p.pickable }
-      })
-    : WORKFLOW_PRESET_LIST.map((p) => ({
-        id: p.id,
-        label: nameOf(p.id, p.label, false),
-        custom: false,
-        pickable: p.pickable,
-      }))
+  const choices = workflowChoices(data, (id, label, custom) =>
+    custom || !isWorkflowPreset(id) ? label : t(`workflowPresets.${id}.label`),
+  )
   const active = data?.active ?? projectPreset ?? DEFAULT_WORKFLOW_PRESET
   const labelOf = (id: string) => choices.find((c) => c.id === id)?.label ?? null
   return {
