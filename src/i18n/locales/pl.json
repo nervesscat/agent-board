@@ -98,6 +98,24 @@
         "light": "Jasny",
         "dark": "Ciemny"
       },
+      "look": {
+        "title": "Wygląd",
+        "text": "Tablica w jednym ze swoich wyglądów. Domyślny jest taki, jak zawsze; wygląd zmienia kolory, czcionki i animacje całej tablicy w tej przeglądarce. Wybór zapisuje się w tej przeglądarce, a nie na tablicy.",
+        "default": "Domyślny",
+        "defaultText": "Tablica w domyślnym wyglądzie.",
+        "current": "Bieżący",
+        "colour": "Kolor główny",
+        "colourDefault": "Własny kolor wyglądu",
+        "colourReset": "Użyj koloru wyglądu",
+        "colourText": "Przyciski i odznaki przyjmują ten kolor w każdym wyglądzie, także w domyślnym.",
+        "sample": {
+          "todo": "Do zrobienia",
+          "progress": "W toku",
+          "ticket": "Tytuł karty",
+          "badge": "Odznaka",
+          "button": "Przycisk"
+        }
+      },
       "language": {
         "title": "Język",
         "text": "Język całego interfejsu, wraz z datami i liczbami. Jest zapisany na tablicy, więc podąża za tobą na każde urządzenie, z którego się logujesz. To, co piszą ludzie i agenci, zostaje bez zmian.",

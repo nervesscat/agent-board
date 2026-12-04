@@ -90,6 +90,24 @@
         "light": "Hell",
         "dark": "Dunkel"
       },
+      "look": {
+        "title": "Aussehen",
+        "text": "Das Board in einem seiner Aussehen. Der Standard ist das Board, wie es immer war; ein Aussehen ändert Farben, Schrift und Bewegung des ganzen Boards in diesem Browser. Die Wahl wird in diesem Browser gespeichert, nicht auf dem Board.",
+        "default": "Standard",
+        "defaultText": "Das Board so, wie es standardmäßig aussieht.",
+        "current": "Aktuell",
+        "colour": "Primärfarbe",
+        "colourDefault": "Die eigene Farbe des Aussehens",
+        "colourReset": "Farbe des Aussehens verwenden",
+        "colourText": "Schaltflächen und Abzeichen nehmen diese Farbe in jedem Aussehen an, auch im Standard.",
+        "sample": {
+          "todo": "Zu erledigen",
+          "progress": "In Arbeit",
+          "ticket": "Kartentitel",
+          "badge": "Abzeichen",
+          "button": "Schaltfläche"
+        }
+      },
       "language": {
         "title": "Sprache",
         "text": "Die Sprache der gesamten Oberfläche, einschließlich Datums- und Zahlenformaten. Sie wird im Board gespeichert und folgt dir auf jedes Gerät, auf dem du dich anmeldest. Was Menschen und Agents schreiben, bleibt unverändert.",
