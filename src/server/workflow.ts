@@ -467,7 +467,8 @@ export function createCustom(projectId: number, input: unknown, actor: string) {
     ? intentAfterPreview(resolveWorkflow(from.source, null, null, teamNames(projectId)).order)
     : null
   const served = mixedReview ? intentAfterPreview(resolved.order) : resolved.order
-  const order = merged && customOrderProblem(served, base.steps, served) ? merged : served
+  const order =
+    merged && customOrderProblem(served, WORKFLOW_PRESET_DEFS[base].steps, served) ? merged : served
   const id = newCustomId()
   const source = customSource({ id, name: name.name, base })
   const tweak = normalizeTweaks(source, { ...resolved.tweak, order })!
