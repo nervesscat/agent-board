@@ -1,0 +1,554 @@
+/*
+ * Mid-century modern: a 1950s living room. A walnut sideboard runs along the top, the room is warm
+ * linen, cards are paper in shallow trays. Teal acts, mustard marks where you are, burnt orange says
+ * "look here". Everything is scoped under [data-theme='midcentury'] on <html>; the user's colour comes
+ * in only as --user-primary. Fonts: Righteous and Jost, both OFL 1.1 (fonts/OFL-*.txt).
+ */
+
+@font-face {
+  font-family: 'Midcentury Jost';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./fonts/jost-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Midcentury Jost';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./fonts/jost-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
+    U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Midcentury Jost';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./fonts/jost-cyrillic-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Midcentury Righteous';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(./fonts/righteous-latin-400-normal.woff2) format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Midcentury Righteous';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(./fonts/righteous-latin-ext-400-normal.woff2) format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
+    U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* ---------- Tokens: the living room (light) ---------- */
+:root[data-theme='midcentury'] {
+  --mc-ink: oklch(0.27 0.035 55);
+  --mc-paper: oklch(0.985 0.014 88);
+  --mc-mustard: oklch(0.8 0.14 88);
+  --mc-orange: oklch(0.58 0.17 45);
+  --mc-tray: oklch(0.915 0.04 85);
+  --mc-field: var(--mc-paper);
+  --mc-float: 0 1px 0 oklch(0.27 0.035 55 / 8%), 0 14px 28px -14px oklch(0.27 0.035 55 / 45%);
+  --mc-door: cubic-bezier(0.22, 1, 0.36, 1);
+  --mc-catch: cubic-bezier(0.3, 1.35, 0.5, 1);
+  --mc-cjk: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC';
+  --mc-text:
+    'Midcentury Jost', 'Geist Variable', var(--mc-cjk), ui-sans-serif, system-ui, 'Segoe UI', Roboto,
+    'Noto Sans', 'Noto Sans Devanagari', 'Nirmala UI', 'Noto Sans Bengali', 'Noto Sans Telugu',
+    'Noto Sans Tamil', sans-serif;
+  --mc-display: 'Midcentury Righteous', var(--mc-text);
+  /* The user's colour, or the room's own teal. */
+  --mc-user: var(--user-primary, oklch(0.47 0.085 200));
+
+  --background: oklch(0.955 0.028 88);
+  --foreground: var(--mc-ink);
+  --card: var(--mc-paper);
+  --card-foreground: var(--mc-ink);
+  --popover: var(--mc-paper);
+  --popover-foreground: var(--mc-ink);
+  --primary: oklch(0.47 0.085 200);
+  --primary-foreground: var(--mc-paper);
+  --secondary: var(--mc-tray);
+  --secondary-foreground: var(--mc-ink);
+  --muted: var(--mc-tray);
+  --muted-foreground: oklch(0.45 0.04 60);
+  --accent: oklch(0.88 0.1 90);
+  --accent-foreground: var(--mc-ink);
+  --destructive: oklch(0.48 0.19 25);
+  --border: oklch(0.84 0.045 80);
+  --input: oklch(0.62 0.05 68);
+  --ring: var(--mc-orange);
+  --chart-1: oklch(0.47 0.085 200);
+  --chart-2: var(--mc-mustard);
+  --chart-3: var(--mc-orange);
+  --chart-4: oklch(0.42 0.06 55);
+  --chart-5: oklch(0.6 0.09 125);
+  --radius: 0.75rem;
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--mc-ink);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--mc-ink);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --brand: var(--mc-orange);
+  --revealed: oklch(0.8 0.14 88 / 45%);
+  --scrollbar-thumb: color-mix(in oklch, var(--mc-ink) 30%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--mc-ink) 55%, transparent);
+
+  font-family: var(--mc-text);
+  /* Jost's x-height is low (0.46): hold it at the size the app's own face reads at. */
+  font-size-adjust: 0.5;
+}
+:root[data-theme='midcentury']:lang(ja) {
+  --mc-cjk: 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP';
+}
+:root[data-theme='midcentury']:lang(ko) {
+  --mc-cjk: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR';
+}
+
+/* The app's status and tag inks were mixed for a white page; on linen they go one shade deeper to
+   keep 4.5:1. */
+:root[data-theme='midcentury']:not(.dark) {
+  --color-red-700: oklch(0.444 0.177 26.899);
+  --color-rose-700: oklch(0.455 0.188 13.697);
+  --color-orange-700: oklch(0.47 0.157 37.304);
+  --color-amber-700: oklch(0.473 0.137 46.201);
+  --color-lime-700: oklch(0.453 0.124 130.933);
+  --color-emerald-700: oklch(0.432 0.095 166.913);
+  --color-teal-700: oklch(0.437 0.078 188.216);
+  --color-cyan-700: oklch(0.45 0.085 224.283);
+  --color-sky-700: oklch(0.443 0.11 240.79);
+  --color-indigo-700: oklch(0.398 0.195 277.366);
+  --color-violet-700: oklch(0.432 0.232 292.759);
+  --color-pink-700: oklch(0.459 0.187 3.815);
+  --color-zinc-600: oklch(0.37 0.013 285.805);
+  --color-amber-600: oklch(0.5 0.15 48);
+  --color-emerald-600: oklch(0.47 0.11 165);
+  --color-rose-600: oklch(0.49 0.2 16);
+}
+
+/* ---------- Tokens: the lounge (dark) ---------- */
+:root[data-theme='midcentury'].dark {
+  --mc-mustard: oklch(0.82 0.13 88);
+  --mc-orange: oklch(0.72 0.15 50);
+  --mc-tray: oklch(0.25 0.03 56);
+  --mc-field: color-mix(in oklch, var(--input) 22%, transparent);
+  --mc-float: 0 1px 0 oklch(0 0 0 / 30%), 0 16px 32px -14px oklch(0 0 0 / 70%);
+
+  --background: oklch(0.21 0.025 55);
+  --foreground: oklch(0.93 0.03 88);
+  --card: oklch(0.285 0.03 55);
+  --card-foreground: oklch(0.93 0.03 88);
+  --popover: oklch(0.3 0.032 55);
+  --popover-foreground: oklch(0.93 0.03 88);
+  --primary: oklch(0.76 0.09 192);
+  --primary-foreground: oklch(0.2 0.03 55);
+  --secondary: oklch(0.32 0.035 58);
+  --secondary-foreground: oklch(0.93 0.03 88);
+  --muted: oklch(0.32 0.035 58);
+  --muted-foreground: oklch(0.76 0.035 78);
+  --accent: oklch(0.4 0.07 85);
+  --accent-foreground: oklch(0.96 0.03 88);
+  --destructive: oklch(0.72 0.16 25);
+  --border: oklch(0.36 0.035 58);
+  --input: oklch(0.52 0.04 62);
+  --chart-1: oklch(0.76 0.09 192);
+  --chart-4: oklch(0.62 0.06 60);
+  --chart-5: oklch(0.72 0.09 125);
+  --sidebar-foreground: oklch(0.93 0.03 88);
+  --sidebar-accent-foreground: oklch(0.96 0.03 88);
+  --revealed: oklch(0.82 0.13 88 / 30%);
+  --scrollbar-thumb: color-mix(in oklch, var(--foreground) 28%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--foreground) 50%, transparent);
+}
+
+/* In the lounge the cards are warmer and lighter than the app's own dark ones: the deepest status inks
+   go one shade lighter. */
+:root[data-theme='midcentury'].dark {
+  --color-red-400: oklch(0.76 0.15 22);
+  --color-rose-400: oklch(0.77 0.15 14);
+  --color-pink-400: oklch(0.78 0.15 350);
+  --color-violet-400: oklch(0.77 0.14 293);
+  --color-indigo-400: oklch(0.75 0.14 275);
+}
+
+/* The user's colour keeps its hue; lightness is held in the band where its label stays readable and
+   chroma is capped, so a neon pick becomes the nearest period paint. */
+@supports (color: oklch(from red l c h)) {
+  :root[data-theme='midcentury'] {
+    --primary: oklch(from var(--mc-user) clamp(0.36, l, 0.5) min(c, 0.15) h);
+  }
+  :root[data-theme='midcentury'].dark {
+    --primary: oklch(from var(--mc-user) clamp(0.74, l, 0.84) min(c, 0.14) h);
+  }
+}
+
+/* ---------- The sideboard: the top bar is one piece of furniture, walnut by day, teal by night ---------- */
+[data-theme='midcentury'] body > header {
+  --background: oklch(0.33 0.05 52);
+  --foreground: oklch(0.95 0.03 88);
+  --muted: oklch(0.42 0.055 55);
+  --muted-foreground: oklch(0.84 0.04 80);
+  --accent: oklch(0.42 0.055 55);
+  --accent-foreground: oklch(0.95 0.03 88);
+  --border: oklch(0.45 0.055 58);
+  --input: oklch(0.6 0.05 62);
+  --primary: var(--mc-mustard);
+  --primary-foreground: var(--mc-ink);
+  --destructive: oklch(0.8 0.12 25);
+  --ring: oklch(0.76 0.14 55);
+  --brand: oklch(0.76 0.14 55);
+  color: var(--foreground);
+  border-bottom-color: oklch(0.24 0.04 52);
+}
+[data-theme='midcentury'].dark body > header {
+  --background: oklch(0.33 0.055 200);
+  --muted: oklch(0.41 0.06 200);
+  --muted-foreground: oklch(0.86 0.03 190);
+  --accent: oklch(0.41 0.06 200);
+  --border: oklch(0.44 0.055 200);
+  --input: oklch(0.6 0.05 200);
+  --destructive: oklch(0.87 0.09 25);
+  border-bottom-color: oklch(0.26 0.05 200);
+}
+/* A count on the bell is a solid red dot with a white figure, in the bar's light text red it would
+   not read. */
+[data-theme='midcentury'] body > header .bg-destructive {
+  background-color: oklch(0.52 0.2 25);
+}
+
+/* ---------- Type ---------- */
+[data-theme='midcentury'] :is(.font-sans, button, input, select, textarea) {
+  font-family: var(--mc-text);
+}
+[data-theme='midcentury']
+  :is(h1, .font-brand, [data-slot$='-title'], :has(> [data-column]) > :first-child > span:first-child):not(
+    .prose *
+  ) {
+  font-family: var(--mc-display);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0;
+  word-spacing: 0.1em;
+}
+/* The board's column names: sentence case in the display face, not tracked capitals. */
+[data-theme='midcentury'] :has(> [data-column]) > :first-child {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.8125rem;
+  color: var(--foreground);
+}
+[data-theme='midcentury'] :is(code, pre, kbd, samp, .font-mono) {
+  font-size-adjust: none;
+}
+[data-theme='midcentury'] ::selection {
+  background-color: var(--mc-mustard);
+  color: var(--mc-ink);
+}
+
+/* ---------- Shape: pills for controls, soft rectangles for containers ---------- */
+[data-theme='midcentury']
+  :is([class~='group/button'], [data-slot='select-trigger'], [data-slot='combobox-trigger']):not(
+    [data-slot='calendar'] *,
+    [class*='rounded-none']
+  ),
+[data-theme='midcentury'] [data-slot='tabs-list']:not([data-variant='line']) [role='tab'],
+[data-theme='midcentury'] a[class*='.active]:bg-muted'] {
+  border-radius: 9999px;
+}
+[data-theme='midcentury']
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='select-trigger'],
+    [data-slot='combobox-trigger']
+  ):not(:disabled, [class*='border-0']) {
+  background-color: var(--mc-field);
+}
+[data-theme='midcentury']
+  :is([data-slot='popover-content'], [data-slot='select-content'], [data-slot='combobox-content']) {
+  border-radius: 1rem;
+  box-shadow:
+    0 0 0 1px var(--border),
+    var(--mc-float);
+}
+[data-theme='midcentury']
+  :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']):not([class*='rounded-none']) {
+  border-radius: 1.375rem;
+  box-shadow:
+    0 0 0 1px var(--border),
+    var(--mc-float);
+}
+[data-theme='midcentury'] :is([data-slot='dialog-footer'], [data-slot='alert-dialog-footer']) {
+  border-radius: 0 0 1.375rem 1.375rem;
+}
+[data-theme='midcentury'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
+  background-color: oklch(0.27 0.035 55 / 24%);
+}
+[data-theme='midcentury'].dark :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
+  background-color: oklch(0.12 0.02 55 / 60%);
+}
+/* A pill on one row; on a narrow screen its tabs wrap instead of pushing the page wider. */
+[data-theme='midcentury'] [data-slot='tabs-list']:not([data-variant='line']) {
+  border-radius: 1.125rem;
+  max-width: 100%;
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 2rem;
+}
+[data-theme='midcentury'] [data-slot='tabs-list']:not([data-variant='line']) [role='tab']:not([data-active]) {
+  color: var(--muted-foreground);
+}
+[data-theme='midcentury'] [role='tab'] .bg-background {
+  color: var(--foreground);
+}
+/* Primary buttons carry a darker edge of their own colour, so a pale pick still has an outline. */
+[data-theme='midcentury'] [class~='group/button'].bg-primary {
+  border-color: color-mix(in oklch, var(--primary), var(--mc-ink) 22%);
+}
+
+/* Where you are: the current tab and the current page are mustard. */
+[data-theme='midcentury'] [data-slot='tabs-list']:not([data-variant='line']) [role='tab'][data-active],
+[data-theme='midcentury'] a.active[class*='.active]:bg-muted'] {
+  background-color: var(--mc-mustard);
+  border-color: transparent;
+  color: var(--mc-ink);
+}
+
+/* ---------- The board: trays and paper cards ---------- */
+[data-theme='midcentury'] :has(> [data-column]) {
+  border-radius: 1.125rem;
+  padding: 0.625rem;
+}
+[data-theme='midcentury'] :has(> [data-column]):not(.ring-2) {
+  background-color: var(--mc-tray);
+}
+[data-theme='midcentury'] [data-card] > [draggable] {
+  border-radius: 0.75rem;
+}
+
+/* ---------- Empty states: a kidney-shaped tabletop with a starburst and a boomerang ---------- */
+[data-theme='midcentury'] [data-slot='empty'] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 0;
+  border-radius: 1.75rem 4rem 2.25rem 4.5rem / 2.5rem 2.25rem 3.5rem 1.875rem;
+  background-color: var(--mc-tray);
+  padding-inline: 4.5rem;
+}
+[data-theme='midcentury'] [data-slot='empty']::before,
+[data-theme='midcentury'] [data-slot='empty']::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  mask: var(--mc-shape) center / contain no-repeat;
+}
+[data-theme='midcentury'] [data-slot='empty']::before {
+  --mc-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cg stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cg id='a'%3E%3Cpath d='M0-9V-38M4.5-7.8 13.5-23.4'/%3E%3Ccircle cy='-43' r='4.2'/%3E%3C/g%3E%3Cuse href='%23a' transform='rotate(60)'/%3E%3Cuse href='%23a' transform='rotate(120)'/%3E%3Cuse href='%23a' transform='rotate(180)'/%3E%3Cuse href='%23a' transform='rotate(240)'/%3E%3Cuse href='%23a' transform='rotate(300)'/%3E%3C/g%3E%3C/svg%3E");
+  top: -1.25rem;
+  right: -0.75rem;
+  width: 5.25rem;
+  height: 5.25rem;
+  background-color: var(--mc-orange);
+}
+[data-theme='midcentury'] [data-slot='empty']::after {
+  --mc-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 70'%3E%3Cpath d='M9 61C16 26 50 4 91 12c5 1 5 8 0 9C66 26 46 40 32 63 26 72 6 72 9 61Z'/%3E%3C/svg%3E");
+  bottom: -1rem;
+  left: -0.5rem;
+  width: 5.5rem;
+  height: 3.85rem;
+  background-color: var(--mc-mustard);
+}
+
+/* ---------- Focus: one crisp burnt-orange line, no halo ---------- */
+[data-theme='midcentury'] :focus-visible:not([class*='focus-visible:ring-0'], [role='option'], .tiptap) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  --tw-ring-shadow: 0 0 #0000;
+  /* The line appears at once: only colours ease. */
+  transition-property: color, background-color, border-color;
+}
+[data-theme='midcentury']
+  :is(
+    input,
+    textarea,
+    [data-slot='select-trigger'],
+    [data-slot='combobox-trigger'],
+    [class*='ring-inset'],
+    [role='menuitem']
+  ):focus-visible {
+  outline-offset: -1px;
+}
+
+/* The rich text editor shows focus on its frame: the same line, and the fields' paper. */
+[data-theme='midcentury'] [class*='focus-within:ring-3'] {
+  background-color: var(--mc-field);
+}
+[data-theme='midcentury'] [class*='focus-within:ring-3']:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: -1px;
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+/* ---------- Depth: only what floats has a shadow, and it is walnut, not grey ---------- */
+[data-theme='midcentury'] [class*='shadow'] {
+  --tw-shadow-color: oklch(0.27 0.035 55 / 22%);
+}
+[data-theme='midcentury'].dark [class*='shadow'] {
+  --tw-shadow-color: oklch(0 0 0 / 55%);
+}
+[data-theme='midcentury'] [data-sonner-toaster] {
+  font-family: inherit;
+}
+[data-theme='midcentury'] [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+  border-radius: 1rem;
+  box-shadow: var(--mc-float);
+  transition-timing-function: var(--mc-door);
+}
+
+/* ---------- Rendered markdown in the room's own colours ---------- */
+[data-theme='midcentury'] .prose {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-lead: var(--muted-foreground);
+  --tw-prose-links: var(--primary);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-bullets: var(--input);
+  --tw-prose-hr: var(--border);
+  --tw-prose-quotes: var(--foreground);
+  --tw-prose-quote-borders: var(--mc-mustard);
+  --tw-prose-captions: var(--muted-foreground);
+  --tw-prose-kbd: var(--foreground);
+  --tw-prose-code: var(--foreground);
+  --tw-prose-pre-code: var(--foreground);
+  --tw-prose-pre-bg: var(--secondary);
+  --tw-prose-th-borders: var(--input);
+  --tw-prose-td-borders: var(--border);
+}
+
+/* ---------- Motion: doors slide sideways, drawers pull out, a catch at the end of small moves ---------- */
+@keyframes mc-door {
+  from {
+    opacity: 0;
+    clip-path: inset(-3rem -3rem -3rem 100%);
+    transform: translateX(14px);
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    clip-path: inset(-3rem);
+  }
+}
+@keyframes mc-door-shut {
+  to {
+    opacity: 0;
+    clip-path: inset(-3rem -3rem -3rem 100%);
+    transform: translateX(14px);
+  }
+}
+@keyframes mc-drawer {
+  from {
+    opacity: 0;
+    clip-path: var(--mc-clip, inset(-2rem -2rem 100% -2rem));
+    transform: var(--mc-pull, translateY(-6px));
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    clip-path: inset(-2rem);
+  }
+}
+@keyframes mc-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mc-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+[data-theme='midcentury'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-open] {
+  animation: mc-door 240ms var(--mc-door) backwards;
+}
+[data-theme='midcentury'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-closed] {
+  animation: mc-door-shut 150ms ease-in both;
+}
+[data-theme='midcentury']
+  :is(
+    [data-slot='popover-content'],
+    [data-slot='select-content'],
+    [data-slot='combobox-content']
+  )[data-open]:not([data-align-trigger='true']) {
+  animation: mc-drawer 170ms var(--mc-door) backwards;
+}
+[data-theme='midcentury'] [data-side='top'] {
+  --mc-clip: inset(100% -2rem -2rem -2rem);
+  --mc-pull: translateY(6px);
+}
+[data-theme='midcentury'] :is([data-side='left'], [data-side='inline-start']) {
+  --mc-clip: inset(-2rem -2rem -2rem 100%);
+  --mc-pull: translateX(6px);
+}
+[data-theme='midcentury'] :is([data-side='right'], [data-side='inline-end']) {
+  --mc-clip: inset(-2rem 100% -2rem -2rem);
+  --mc-pull: translateX(-6px);
+}
+[data-theme='midcentury'] [data-slot='tooltip-content'][data-open] {
+  animation: mc-fade 90ms linear backwards;
+}
+[data-theme='midcentury']
+  :is(
+    [data-slot='popover-content'],
+    [data-slot='select-content'],
+    [data-slot='combobox-content'],
+    [data-slot='tooltip-content']
+  )[data-closed] {
+  animation: mc-fade-out 90ms ease-in both;
+}
+[data-theme='midcentury'] [data-slot='switch-thumb'] {
+  transition: transform 180ms var(--mc-catch);
+}
+/* The tick lands with a catch when it is ticked, never on load. */
+[data-theme='midcentury'] [data-slot='checkbox-indicator'] {
+  transition:
+    scale 180ms var(--mc-catch),
+    opacity 90ms linear;
+}
+[data-theme='midcentury'] [data-slot='checkbox-indicator'][data-starting-style] {
+  scale: 0.3;
+  opacity: 0;
+}
+[data-theme='midcentury'] [data-slot='progress-indicator'] {
+  transition: width 300ms var(--mc-door);
+}
+/* Without motion nothing slides or pops. A spinner still turns (it is what says "loading"), and the
+   roadmap's edge fade is a mask, not motion. */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='midcentury'] :not(.scroll-rail, [class*='animate-spin']),
+  [data-theme='midcentury'] ::before,
+  [data-theme='midcentury'] ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
