@@ -1,6 +1,7 @@
 import { KINDS, type Kind, principalOf, secondaryKinds } from './kinds'
 import {
   KIND_WORKFLOW_PRESETS,
+  mergeSteps,
   WORKFLOW_PRESET_DEFS,
   type WorkflowPresetId,
   type WorkflowStepId,
@@ -77,30 +78,16 @@ function addSoftwareSteps(base: readonly WorkflowStepId[]): WorkflowStepId[] {
 }
 
 /**
- * Adds to `base` each step of `source` it lacks, after the nearest step before it in `source` that `base` has (or
- * before the summary, when there is none). Steps added after one anchor keep their order.
+ * The preset whose review and rounds a project's default workflow takes: its principal kind's, except that a software
+ * secondary brings the review step, and that review is software's (Standard's rounds and review), not the principal's
+ * (a kind without git has none).
  */
-function mergeSteps(base: readonly WorkflowStepId[], source: readonly WorkflowStepId[]): WorkflowStepId[] {
-  const out = [...base]
-  let lastAnchor: string | null = null
-  let lastAt = -1
-  source.forEach((id, i) => {
-    if (out.includes(id)) return
-    let anchor: WorkflowStepId | null = null
-    for (let j = i - 1; j >= 0 && anchor === null; j--) if (out.includes(source[j]!)) anchor = source[j]!
-    const key = anchor ?? ''
-    let at: number
-    if (key === lastAnchor) at = lastAt + 1
-    else if (anchor !== null) at = out.indexOf(anchor) + 1
-    else {
-      const trailing = out.findIndex((x) => x === 'summary' || x === 'handoff')
-      at = trailing === -1 ? out.length : trailing
-    }
-    out.splice(at, 0, id)
-    lastAnchor = key
-    lastAt = at
-  })
-  return out
+export function reviewPresetFor(
+  kinds: readonly string[] | null | undefined,
+  principal: string | null | undefined,
+): WorkflowPresetId {
+  const lead = principalOf(kinds, principal)
+  return secondaryKinds(kinds, lead).includes('software') ? 'standard' : KIND_PRESET[lead]
 }
 
 /**

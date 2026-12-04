@@ -155,6 +155,23 @@ describe('the principal kind (criteria 3, 5, 18)', () => {
     expect((await call('GET', `/api/projects/${chosen}/workflow`)).body.active).toBe('art')
   })
 
+  it('refuses a create whose principal is not one of its kinds, as a PATCH does', async () => {
+    const made = await call('POST', '/api/projects', {
+      name: 'wk-create',
+      kinds: ['music'],
+      principalKind: 'software',
+    })
+    expect(made.status).toBe(400)
+    expect(made.body.error).toContain("principalKind: software is not one of the project's kinds")
+    const ok = await call('POST', '/api/projects', {
+      name: 'wk-create-ok',
+      kinds: ['music'],
+      principalKind: 'music',
+    })
+    expect(ok.status).toBe(201)
+    expect(ok.body.principalKind).toBe('music')
+  })
+
   it('hands the principal to the first kind left when the principal is removed from the kinds', async () => {
     const pid = await newProject(['music', 'writing'])
     const res = await call('PATCH', `/api/projects/${pid}`, { kinds: ['writing'] })
@@ -223,6 +240,66 @@ describe('the saved order of a mixed project', () => {
     expect(saved.status).toBe(200)
     expect(music(saved.body).order).toEqual(order)
     expect(music((await call('GET', `/api/projects/${pid}/workflow`)).body).order).toEqual(order)
+  })
+})
+
+describe('the review of a mixed project (software secondary)', () => {
+  it("runs software's review rounds for its ticket: none at low, Standard's at mid and high", async () => {
+    const { resolveFor } = await import('./workflow')
+    const pid = await newProject(['music', 'software'])
+    await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })
+    const review = (complexity: 'low' | 'mid' | 'high') => {
+      const step = resolveFor(pid, 'music', complexity).steps.find((s) => s.id === 'review')!
+      return { skipped: step.skipped?.reason ?? null, rounds: step.review?.rounds ?? null }
+    }
+    expect(review('low')).toEqual({ skipped: 'low', rounds: 0 })
+    expect(review('mid')).toEqual({ skipped: null, rounds: 1 })
+    expect(review('high')).toEqual({ skipped: null, rounds: 3 })
+  })
+})
+
+describe('the saved order of a project when a kind is added', () => {
+  it('keeps a saved order of its music preset when software is added, placing the software steps', async () => {
+    const pid = await newProject(['music'])
+    const alone = (await call('GET', `/api/projects/${pid}/workflow`)).body.presets[0]
+      .defaultOrder as string[]
+    const order = [...alone]
+    const [i, j] = [order.indexOf('deliver'), order.indexOf('rounds')]
+    ;[order[i], order[j]] = [order[j]!, order[i]!]
+    expect((await call('PUT', `/api/projects/${pid}/workflow/music`, { order })).status).toBe(200)
+    const added = await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })
+    expect(added.status).toBe(200)
+    const music = ((await call('GET', `/api/projects/${pid}/workflow`)).body.presets as any[]).find(
+      (p) => p.id === 'music',
+    )
+    expect(music.order.filter((id: string) => alone.includes(id))).toEqual(
+      order.filter((id) => alone.includes(id)),
+    )
+    expect(music.order).toEqual(expect.arrayContaining(['spec', 'review', 'preview', 'push', 'pr', 'ci']))
+    expect(music.order.length).toBe(music.defaultOrder.length)
+    expect(music.tweaked).toBe(true)
+  })
+})
+
+describe('the order of a mixed project checks the steps a software secondary brings', () => {
+  it('refuses push before gate, keeps the merged default and a valid reorder, and keeps intent before preview', async () => {
+    const pid = await newProject(['music', 'software'])
+    await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })
+    const music = (overview: any) => overview.presets.find((p: { id: string }) => p.id === 'music')
+    const defaults = music((await call('GET', `/api/projects/${pid}/workflow`)).body).defaultOrder as string[]
+    expect(defaults.indexOf('intent')).toBeLessThan(defaults.indexOf('preview'))
+    expect((await call('PUT', `/api/projects/${pid}/workflow/music`, { order: defaults })).status).toBe(200)
+
+    const early = defaults.filter((id) => id !== 'push')
+    early.splice(early.indexOf('gate'), 0, 'push')
+    const refused = await call('PUT', `/api/projects/${pid}/workflow/music`, { order: early })
+    expect(refused.status).toBe(400)
+    expect(refused.body.error).toContain('push must come after')
+
+    const swapped = [...defaults]
+    const [i, j] = [swapped.indexOf('deliver'), swapped.indexOf('rounds')]
+    ;[swapped[i], swapped[j]] = [swapped[j]!, swapped[i]!]
+    expect((await call('PUT', `/api/projects/${pid}/workflow/music`, { order: swapped })).status).toBe(200)
   })
 })
 

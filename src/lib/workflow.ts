@@ -1198,9 +1198,18 @@ const presetSource = (
   seed: null,
 })
 
-/** The source of a preset whose steps are the given ones (a project's default, mixed from its kinds). */
-export function presetSourceWith(id: WorkflowPresetId, steps: readonly WorkflowStepId[]): WorkflowSource {
-  return presetSource(WORKFLOW_PRESET_DEFS[id], steps)
+/**
+ * The source of a preset whose steps are the given ones (a project's default, mixed from its kinds). Its review
+ * and rounds are `review`'s: a mixed default's review step is software's, whatever kind the preset is.
+ */
+export function presetSourceWith(
+  id: WorkflowPresetId,
+  steps: readonly WorkflowStepId[],
+  review: WorkflowPresetId = id,
+): WorkflowSource {
+  const def = WORKFLOW_PRESET_DEFS[id]
+  const from = WORKFLOW_PRESET_DEFS[review]
+  return presetSource({ ...def, rounds: from.rounds, review: from.review }, steps)
 }
 
 /** The source of a custom workflow: its base preset's review and wording, its created order as the default. */
@@ -1473,6 +1482,44 @@ const SHARED_STEP_IDS: readonly WorkflowStepId[] = WORKFLOW_STEP_IDS.filter(
   (id) => !PRESET_ONLY_STEPS.includes(id),
 )
 
+/**
+ * Adds to `base` each step of `source` it lacks, after the nearest step before it in `source` that `base` has (or
+ * before the summary, when there is none). Steps added after one anchor keep their order.
+ */
+export function mergeSteps(
+  base: readonly WorkflowStepId[],
+  source: readonly WorkflowStepId[],
+): WorkflowStepId[] {
+  const out = [...base]
+  let lastAnchor: string | null = null
+  let lastAt = -1
+  source.forEach((id, i) => {
+    if (out.includes(id)) return
+    let anchor: WorkflowStepId | null = null
+    for (let j = i - 1; j >= 0 && anchor === null; j--) if (out.includes(source[j]!)) anchor = source[j]!
+    const key = anchor ?? ''
+    let at: number
+    if (key === lastAnchor) at = lastAt + 1
+    else if (anchor !== null) at = out.indexOf(anchor) + 1
+    else {
+      const trailing = out.findIndex((x) => x === 'summary' || x === 'handoff')
+      at = trailing === -1 ? out.length : trailing
+    }
+    out.splice(at, 0, id)
+    lastAnchor = key
+    lastAt = at
+  })
+  return out
+}
+
+/**
+ * The order rules a mixed default keeps as they are: a kind's intent check may come before a software preview (the
+ * preview is what the software secondary brings, and the intent check is the kind's own), so that pair is not checked.
+ */
+const MERGED_ORDER_EXCEPTIONS: readonly (readonly [WorkflowStepId, WorkflowStepId])[] = [
+  ['intent', 'preview'],
+]
+
 /** What the order of a preset (or a custom workflow's step list) breaks, in words naming the pair, or null when it holds. */
 export function orderProblem(ref: WorkflowRef, order: readonly string[]): string | null {
   const source = sourceOf(ref)
@@ -1493,13 +1540,11 @@ export function orderProblem(ref: WorkflowRef, order: readonly string[]): string
     return `order: it must list every step of the ${def.label} workflow once (missing: ${missing.join(', ')})`
   if (order[0] !== 'claim') return 'claim must stay first'
   if (order.at(-1) !== 'handoff') return 'handoff must stay last'
-  // The order rules hold between the preset's own steps; a step another kind brings keeps no rule across kinds
-  // (a kind's intent check may come before a software preview in a mixed default).
-  const ruled = new Set<string>(def.steps)
-  for (const id of order) {
-    if (!ruled.has(id) || !isWorkflowStep(id)) continue
+  // The order rules hold for every pair of the steps, a step another kind brings included, except the exceptions.
+  for (const id of order as readonly WorkflowStepId[]) {
     for (const dep of WORKFLOW_STEPS[id].after) {
-      if (!ruled.has(dep)) continue
+      if (!seen.has(dep)) continue
+      if (MERGED_ORDER_EXCEPTIONS.some(([a, b]) => a === id && b === dep)) continue
       if (order.indexOf(dep) > order.indexOf(id)) return `${id} must come after ${dep}`
     }
   }
@@ -1851,7 +1896,9 @@ function readSaved(ref: WorkflowRef, saved: unknown): PresetTweak | null {
     const known = saved.order.filter(
       (id): id is WorkflowStepId => isWorkflowStep(id) && source.steps.includes(id),
     )
-    if (!orderProblem(source, known)) tweak.order = known
+    // Steps added to the kinds after the order was saved (a software secondary's) are placed where the default has them.
+    const merged = mergeSteps(known, source.steps)
+    if (!orderProblem(source, merged)) tweak.order = merged
   }
   if (!isRecord(saved)) return source.custom ? normalizeTweaks(source, tweak) : null
   const own: readonly WorkflowStepId[] = tweak.order ?? source.steps

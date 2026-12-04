@@ -256,6 +256,8 @@ export function createProject(
   const instructions = input.instructions || ''
   if (instructions) assertMayChangeInstructions(who)
   const kinds = kindsOf(input.kinds ?? DEFAULT_KINDS)
+  if (input.principalKind !== undefined && !kinds.includes(input.principalKind))
+    throw new HttpError(400, `principalKind: ${input.principalKind} is not one of the project's kinds`)
   const principalKind = principalOf(kinds, input.principalKind ?? null)
   return db.transaction(() => {
     const row = db
