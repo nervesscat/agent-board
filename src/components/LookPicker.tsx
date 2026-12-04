@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
+import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { applyPrimary, readLook, readPrimary, setLook, setPrimary } from '#/lib/look'
 import { LOOKS, type Look } from '#/themes'
@@ -23,6 +24,10 @@ export function LookPicker() {
   const [look, setLookState] = useState('')
   const [primary, setPrimaryState] = useState<string | null>(null)
   const [dark, setDark] = useState(false)
+  const [draft, setDraft] = useState('')
+  // The Default card is drawn at the page's root font size, which a look can change at a width (Zen) or the
+  // browser can change, so the card is drawn again when the window is resized.
+  const [, redraw] = useState(0)
   useEffect(() => {
     setLookState(readLook())
     setPrimaryState(readPrimary())
@@ -32,7 +37,12 @@ export function LookPicker() {
     // The scheme changes in the board's own Theme section above, and in the system's own setting.
     const observer = new MutationObserver(follow)
     observer.observe(root, { attributes: true, attributeFilter: ['class'] })
-    return () => observer.disconnect()
+    const resized = () => redraw((count) => count + 1)
+    window.addEventListener('resize', resized)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', resized)
+    }
   }, [])
 
   const pick = (slug: string) => {
@@ -42,6 +52,7 @@ export function LookPicker() {
   const pickColour = (hex: string | null) => {
     setPrimary(hex)
     setPrimaryState(hex)
+    setDraft('')
     applyPrimary(hex)
   }
 
@@ -59,13 +70,25 @@ export function LookPicker() {
             id="look-colour"
             type="color"
             value={primary ?? '#6b7280'}
-            // A native colour input reports no change when the colour it shows is picked again, so opening it
-            // while no colour is set stores the colour it shows: what is shown is then always what is kept.
-            onClick={() => {
-              if (primary === null) pickColour('#6b7280')
-            }}
             onChange={(event) => pickColour(event.currentTarget.value)}
             className="h-9 w-14 cursor-pointer rounded-md border bg-background p-1"
+          />
+          {/* A native colour input reports no change when the colour it already shows is picked again, so a
+              colour is also typed here: a complete #rrggbb is kept at once, whatever the swatch shows. */}
+          <Input
+            type="text"
+            aria-label={t('settings.board.look.colour')}
+            value={draft}
+            placeholder="#rrggbb"
+            maxLength={7}
+            spellCheck={false}
+            autoComplete="off"
+            className="w-28 font-mono"
+            onChange={(event) => {
+              const typed = event.currentTarget.value
+              setDraft(typed)
+              if (/^#[0-9a-f]{6}$/i.test(typed)) pickColour(typed)
+            }}
           />
           <span className="text-sm text-muted-foreground">
             {primary ? primary.toUpperCase() : t('settings.board.look.colourDefault')}
