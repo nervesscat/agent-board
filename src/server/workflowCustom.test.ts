@@ -549,6 +549,26 @@ describe('the steps of a custom workflow', () => {
     expect(refused.status).toBe(400)
   })
 
+  it('seeds a copy of a mixed default with the order the project serves when it holds, so the copy reads back as that default (C1)', async () => {
+    const pid = await newProject(['music'])
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    const order = entry((await call('GET', `/api/projects/${pid}/workflow`)).body, 'music').steps.map(
+      (s: { id: string }) => s.id,
+    ) as string[]
+    // Push above the preview: the default's own rules accept it, a custom workflow's do not.
+    const push = order.indexOf('push')
+    const preview = order.indexOf('preview')
+    ;[order[push], order[preview]] = [order[preview]!, order[push]!]
+    expect((await call('PUT', `/api/projects/${pid}/workflow/music`, { order })).status).toBe(200)
+    const copy = await duplicate(pid, 'Mixed copy', 'music')
+    const made = entry((await call('GET', `/api/projects/${pid}/workflow`)).body, copy)
+    expect(made.defaultOrder.length).toBe(15)
+    expect([made.rounds.mid, made.rounds.high]).toEqual([1, 3])
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/${copy}`, { order: made.defaultOrder })).status,
+    ).toBe(200)
+  })
+
   it('refuses a Team agent on a review phase once the review is removed', async () => {
     const pid = await newProject()
     await call('POST', `/api/projects/${pid}/agents`, { name: 'Sharp', instructions: 'Hunt.' })

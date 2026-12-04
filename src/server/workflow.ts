@@ -13,6 +13,7 @@ import {
   customSource,
   applyTagPatch,
   isWorkflowPreset,
+  customOrderProblem,
   normalizeTweaks,
   pickWorkflow,
   isCustomWorkflowId,
@@ -460,9 +461,13 @@ export function createCustom(projectId: number, input: unknown, actor: string) {
   const row = projectRow(projectId)
   const mixedReview = entryReviewFor(row.kinds, row.principalKind, body.from as string)
   const base = mixedReview ?? resolved.base
-  // A mixed default's intent check comes before its preview; a copy is seeded with it after the preview, the order
-  // a custom workflow's rules hold (the default's own order is unchanged).
-  const order = mixedReview ? intentAfterPreview(resolved.order) : resolved.order
+  // A mixed default's copy is seeded with the order the project serves for it, its intent check after the preview, when
+  // that order holds a custom workflow's rules; else with the merged default, which holds them by construction.
+  const merged = mixedReview
+    ? intentAfterPreview(resolveWorkflow(from.source, null, null, teamNames(projectId)).order)
+    : null
+  const served = mixedReview ? intentAfterPreview(resolved.order) : resolved.order
+  const order = merged && customOrderProblem(served, base.steps, served) ? merged : served
   const id = newCustomId()
   const source = customSource({ id, name: name.name, base })
   const tweak = normalizeTweaks(source, { ...resolved.tweak, order })!
