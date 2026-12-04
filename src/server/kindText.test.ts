@@ -163,6 +163,19 @@ describe('the text a project with no software kind is offered', () => {
     expect(init.instructions).toContain('or in the build (a product choice uncovered while building')
   })
 
+  it('describes get_workflow to a files-only connection with no software role or skill name (C3)', async () => {
+    const tools = (await rpc(`/api/mcp?project=${music}`, 'tools/list')).tools as {
+      name: string
+      description?: string
+    }[]
+    const description = tools.find((t) => t.name === 'get_workflow')!.description ?? ''
+    expect(description.length).toBeGreaterThan(0)
+    for (const word of ['builder', 'runner', 'env', 'verify', 'hunt', 'refute', 'merge', 'spec']) {
+      expect(description, word).not.toMatch(new RegExp(`\\b${word}\\b`, 'i'))
+    }
+    expect(description).not.toContain('/feature-review')
+  })
+
   it('tells the agent where its files are', async () => {
     const init = await rpc(`/api/mcp?project=${music}`, 'initialize', {
       protocolVersion: '2025-03-26',

@@ -116,6 +116,8 @@ export const FILES_KEY_TEXT: Readonly<Record<string, string>> = {
 
 /** The descriptions of the tools whose software text names code, for these projects. */
 export const FILES_DESCRIPTIONS: Readonly<Record<string, string>> = {
+  get_workflow:
+    "The workflow the ticket's agent follows: the order of its steps, as the project's human set it. With ticketId: that ticket's workflow, its own (source own), else the workflow of the first of its tags that the project's tag map names (source tag, and tag is that tag), else the project's active one (source project), resolved for its complexity; without: the project's, with the review rounds for every complexity (complexity null). A workflow is a preset or one of the project's own custom workflows, served exactly like a preset. Answers preset, label, base, custom, fellBack ({id, of} or null), source, tag, projectPreset, complexity, rounds (the review rounds per complexity), tweaked, order, steps (every step in order, skipped ones included, each with id, label, number (null when skipped), what, agent (the role that runs it), teamAgent (the project's Team agent that runs it, or null), effort, handoff, edited, lock, skipped) and text: the markdown to follow, in order, each step with how it runs. Run exactly those steps in that order. A change the human makes while you run is read at your next relaunch.",
   edit_post:
     'Change a post you made on a ticket (its body, whether it is progress, or its tab of the feed: tab main or agents moves it), or a reply (kind reply: its body). Edits show as edited. A version of the summary is never edited: write a new one with set_ticket_summary. Nor is the body of a request_archive card: ask again instead.',
   get_project:
