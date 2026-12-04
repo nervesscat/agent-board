@@ -1457,6 +1457,12 @@ describe("the tag map and the rule that picks a ticket's workflow", () => {
     ).result.tools
   }
 
+  it('names a music-principal project’s followed workflow as its default in get_project (C3)', async () => {
+    const desc = (await listTools()).find((t) => t.name === 'get_project')!.description
+    expect(desc).toContain("its principal kind's default (standard for a software principal)")
+    expect(desc).not.toContain('reads as standard')
+  })
+
   it('refuses an agent the tag map of a project with no software kind, with the software-only refusal, and keeps the human’s (C4)', async () => {
     const pid = await newProject(['music'])
     const agentPut = await call('PUT', tagsUrl(pid), { tags: { Brand: 'music' } }, 'agent')
