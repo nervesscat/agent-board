@@ -1,14 +1,26 @@
 import { describe, expect, it } from 'vitest'
 
 import { KINDS, type Kind } from './kinds'
-import { defaultStepsFor, KIND_PRESET, offeredPresets, SOFTWARE_PRESETS } from './workflowKinds'
+import {
+  defaultStepsFor,
+  KIND_PRESET,
+  offeredPresets,
+  reviewPresetFor,
+  SOFTWARE_PRESETS,
+} from './workflowKinds'
 import {
   ALL_WORKFLOW_PRESETS,
   KIND_WORKFLOW_PRESETS,
+  mergeSteps,
+  orderProblem,
+  presetSourceWith,
+  readProjectTweaks,
   roleOf,
   resolveWorkflow,
+  validateTweaks,
   WORKFLOW_PRESET_DEFS,
   type WorkflowPresetId,
+  type WorkflowRef,
   type WorkflowStepId,
 } from './workflow'
 
@@ -191,5 +203,73 @@ describe('the default steps of a project with more than one kind', () => {
   it('takes a kind the principal names, and a principal that is not one of the kinds gives way', () => {
     expect(defaultStepsFor(['music', 'art'], 'art')).toEqual([...WORKFLOW_PRESET_DEFS.art.steps])
     expect(defaultStepsFor(['music', 'art'], 'video')).toEqual([...WORKFLOW_PRESET_DEFS.music.steps])
+  })
+})
+
+describe('a stored order of a non-software principal once software is added', () => {
+  const kinds = ['music', 'software']
+  const steps = defaultStepsFor(kinds, 'music')
+  const ref = (id: WorkflowPresetId): WorkflowRef =>
+    id === KIND_PRESET.music ? presetSourceWith(id, steps, reviewPresetFor(kinds, 'music')) : id
+  const readOrder = (order: unknown) => readProjectTweaks({ music: { order } }, ref).music?.order
+
+  it('keeps every valid single swap of the music preset, and serves it with the steps software adds', () => {
+    const base = [...WORKFLOW_PRESET_DEFS.music.steps]
+    const kept: string[][] = []
+    for (let i = 0; i < base.length - 1; i++) {
+      const order = [...base]
+      ;[order[i], order[i + 1]] = [order[i + 1]!, order[i]!]
+      if (orderProblem('music', order)) continue
+      kept.push(order)
+      expect(readOrder(order)).toEqual(mergeSteps(order as WorkflowStepId[], steps))
+    }
+    expect(kept.length).toBeGreaterThan(0)
+  })
+
+  it('serves a stored order with the software steps placed, and the order the human saved kept', () => {
+    const order = ['claim', 'build', 'brief', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff']
+    const served = readOrder(order)!
+    expect(served.filter((id) => order.includes(id))).toEqual(order)
+    expect(served.length).toBe(steps.length)
+  })
+
+  it('refuses to save an order that puts the push before the gate, with the software steps in it', () => {
+    const order: WorkflowStepId[] = steps.filter((id) => id !== 'push')
+    order.splice(order.indexOf('gate'), 0, 'push')
+    const result = validateTweaks(ref('music'), { order })
+    expect(result.ok).toBe(false)
+    expect(result.ok ? '' : result.errors.join('\n')).toMatch(/push must come after/)
+  })
+
+  it('keeps a saved order of a software principal as saved', () => {
+    const order = [...WORKFLOW_PRESET_DEFS.standard.steps]
+    const [review, preview] = [order.indexOf('review'), order.indexOf('preview')]
+    ;[order[review], order[preview]] = [order[preview]!, order[review]!]
+    expect(readProjectTweaks({ standard: { order } }).standard?.order).toEqual(order)
+  })
+})
+
+describe('the claim step of a mixed project', () => {
+  const claimWords = (kinds: string[], principal: string) => {
+    const steps = defaultStepsFor(kinds, principal)
+    const ref = presetSourceWith(
+      KIND_PRESET[principal as keyof typeof KIND_PRESET],
+      steps,
+      reviewPresetFor(kinds, principal),
+    )
+    return resolveWorkflow(ref, null, 'mid').steps.find((s) => s.id === 'claim')!
+  }
+
+  it('sets up the worktree and branch when software is a secondary, as the software steps do', () => {
+    const claim = claimWords(['music', 'software'], 'music')
+    expect(claim.what).toMatch(/branch/)
+    expect(claim.what).toMatch(/worktree/)
+    expect(`${claim.what} ${claim.handoff}`).not.toMatch(/no repository|the files the ticket names/)
+  })
+
+  it('keeps a music-only project’s claim text as it was', () => {
+    const claim = claimWords(['music'], 'music')
+    expect(claim.what).toBe(WORKFLOW_PRESET_DEFS.music.text.claim!.what)
+    expect(claim.handoff).toBe(WORKFLOW_PRESET_DEFS.music.text.claim!.handoff)
   })
 })

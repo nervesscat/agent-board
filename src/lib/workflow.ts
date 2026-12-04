@@ -1209,8 +1209,18 @@ export function presetSourceWith(
 ): WorkflowSource {
   const def = WORKFLOW_PRESET_DEFS[id]
   const from = WORKFLOW_PRESET_DEFS[review]
-  return presetSource({ ...def, rounds: from.rounds, review: from.review }, steps)
+  // A kind's own claim says "files" for a kind without git; with a git step among the steps (a software secondary's),
+  // the claim sets up the worktree and branch the software steps work in.
+  const gitSteps = steps.some((step) => GIT_STEP_IDS.includes(step))
+  const text =
+    def.ownWording && gitSteps && def.text.claim
+      ? { ...def.text, claim: { what: WORKFLOW_STEPS.claim.what, handoff: WORKFLOW_STEPS.claim.handoff } }
+      : def.text
+  return presetSource({ ...def, text, rounds: from.rounds, review: from.review }, steps)
 }
+
+/** The steps that work with git: a branch, a push, a PR, a CI run and a preview. */
+const GIT_STEP_IDS: readonly WorkflowStepId[] = ['preview', 'push', 'pr', 'ci']
 
 /** The source of a custom workflow: its base preset's review and wording, its created order as the default. */
 export function customSource(custom: {
@@ -1541,15 +1551,21 @@ export function orderProblem(ref: WorkflowRef, order: readonly string[]): string
     return `order: it must list every step of the ${def.label} workflow once (missing: ${missing.join(', ')})`
   if (order[0] !== 'claim') return 'claim must stay first'
   if (order.at(-1) !== 'handoff') return 'handoff must stay last'
-  // The order rules hold for every pair of the steps, a step another kind brings included, except the exceptions.
-  for (const id of order as readonly WorkflowStepId[]) {
+  return dependencyProblem(def, order as readonly WorkflowStepId[])
+}
+
+/**
+ * The dependency rules over the steps an order lists: each step after the ones it must follow. They hold for every
+ * pair of the steps, a step another kind brings included, except the mixed default's exceptions.
+ */
+function dependencyProblem(def: WorkflowPresetDef, order: readonly WorkflowStepId[]): string | null {
+  for (const id of order)
     for (const dep of WORKFLOW_STEPS[id].after) {
-      if (!seen.has(dep)) continue
+      if (!order.includes(dep)) continue
       if (!def.steps.includes(dep) && MERGED_ORDER_EXCEPTIONS.some(([a, b]) => a === id && b === dep))
         continue
       if (order.indexOf(dep) > order.indexOf(id)) return `${id} must come after ${dep}`
     }
-  }
   return null
 }
 
@@ -1898,9 +1914,15 @@ function readSaved(ref: WorkflowRef, saved: unknown): PresetTweak | null {
     const known = saved.order.filter(
       (id): id is WorkflowStepId => isWorkflowStep(id) && source.steps.includes(id),
     )
-    // Steps added to the kinds after the order was saved (a software secondary's) are placed where the default has them.
-    const merged = mergeSteps(known, source.steps)
-    if (!orderProblem(source, merged)) tweak.order = merged
+    // The order rules are checked when an order is saved. Read back, the stored steps must still hold their own rules
+    // (their steps, not the ones a kind added since), and the steps added since (a software secondary's) go where the
+    // default has them, after their neighbours in the stored order.
+    const holds =
+      known[0] === 'claim' &&
+      known.at(-1) === 'handoff' &&
+      new Set(known).size === known.length &&
+      !dependencyProblem(source.base, known)
+    if (holds) tweak.order = mergeSteps(known, source.steps)
   }
   if (!isRecord(saved)) return source.custom ? normalizeTweaks(source, tweak) : null
   const own: readonly WorkflowStepId[] = tweak.order ?? source.steps
