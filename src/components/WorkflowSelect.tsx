@@ -22,9 +22,23 @@ export function workflowChoices(
   return overview
     ? overview.presets.map((p) => {
         const custom = p.custom !== null
-        return { id: p.id, label: nameOf(p.id, p.label, custom), custom, pickable: p.pickable }
+        return {
+          id: p.id,
+          label: nameOf(p.id, p.label, custom),
+          custom,
+          pickable: p.pickable,
+          offered: p.offered,
+        }
       })
     : []
+}
+
+/**
+ * The choices the picker lists: the pickable workflows the project offers, and the ticket's current pick. A stored
+ * workflow the project no longer offers (a kind it lost) is not a choice, only the pick a ticket already has.
+ */
+export function pickerChoices(choices: ReturnType<typeof workflowChoices>, value: string | null) {
+  return choices.filter((c) => (c.pickable && c.offered) || c.id === value)
 }
 
 /**
@@ -110,7 +124,7 @@ export function WorkflowSelect<W extends string = string>({
       activeName === null
         ? t('workflowSelect.projectUnnamed')
         : t('workflowSelect.project', { label: activeName }),
-    ...Object.fromEntries(choices.filter((c) => c.pickable || c.id === value).map((c) => [c.id, c.label])),
+    ...Object.fromEntries(pickerChoices(choices, value).map((c) => [c.id, c.label])),
     // A workflow that was deleted stays in the list so the ticket's pick can be read, and shows what it does now.
     ...(pick.kind === 'deleted' ? { [DELETED]: t('workflowSelect.deleted') } : {}),
   }

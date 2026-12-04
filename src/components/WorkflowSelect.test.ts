@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import type { WorkflowOverview } from '#/lib/api'
 
-import { followedName, workflowChoices } from './WorkflowSelect'
+import { followedName, pickerChoices, workflowChoices } from './WorkflowSelect'
 
 const nameOf = (_id: string, label: string) => label
 
 /** An overview of a project with one kind that has no git side: its own preset only. */
 const musicOverview = {
   active: 'music',
-  presets: [{ id: 'music', label: 'Music', custom: null, pickable: true }],
+  presets: [{ id: 'music', label: 'Music', custom: null, pickable: true, offered: true }],
 } as unknown as WorkflowOverview
 
 describe('the new-ticket workflow picker choices', () => {
@@ -28,5 +28,26 @@ describe('the new-ticket workflow picker choices', () => {
 
   it('names the workflow the project follows, the music one for a project with no software kind', () => {
     expect(followedName(musicOverview, workflowChoices(musicOverview, nameOf))).toBe('Music')
+  })
+})
+
+describe('the picker lists only what the project offers, and the ticket’s current pick', () => {
+  // A music-only project's overview: its music preset, and a stored software custom it no longer offers.
+  const lostOverview = {
+    active: 'music',
+    presets: [
+      { id: 'music', label: 'Music', custom: null, pickable: true, offered: true },
+      { id: 'custom-abc', label: 'Ours', custom: { base: 'standard' }, pickable: true, offered: false },
+    ],
+  } as unknown as WorkflowOverview
+
+  it('lists only the music workflow for a music-only project, not the stored custom it no longer offers', () => {
+    const choices = workflowChoices(lostOverview, nameOf)
+    expect(pickerChoices(choices, null).map((c) => c.id)).toEqual(['music'])
+  })
+
+  it('keeps a stored custom it no longer offers when a ticket already has it as its pick', () => {
+    const choices = workflowChoices(lostOverview, nameOf)
+    expect(pickerChoices(choices, 'custom-abc').map((c) => c.id)).toEqual(['music', 'custom-abc'])
   })
 })
