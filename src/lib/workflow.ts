@@ -1545,7 +1545,8 @@ export function orderProblem(ref: WorkflowRef, order: readonly string[]): string
   for (const id of order as readonly WorkflowStepId[]) {
     for (const dep of WORKFLOW_STEPS[id].after) {
       if (!seen.has(dep)) continue
-      if (!def.steps.includes(dep) && MERGED_ORDER_EXCEPTIONS.some(([a, b]) => a === id && b === dep)) continue
+      if (!def.steps.includes(dep) && MERGED_ORDER_EXCEPTIONS.some(([a, b]) => a === id && b === dep))
+        continue
       if (order.indexOf(dep) > order.indexOf(id)) return `${id} must come after ${dep}`
     }
   }
