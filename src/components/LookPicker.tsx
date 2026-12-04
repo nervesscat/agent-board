@@ -9,6 +9,8 @@ import { Label } from '#/components/ui/label'
 import { applyPrimary, readLook, readPrimary, setLook, setPrimary } from '#/lib/look'
 import { LOOKS, type Look } from '#/themes'
 
+import { DEFAULT_LOOK_DARK, DEFAULT_LOOK_LIGHT } from './lookTokens'
+
 /**
  * The board's look, in Settings: the default one and one card per theme. Each card draws a miniature of
  * the board in that look, in the current light or dark scheme, with its name and one line about it.
@@ -199,6 +201,7 @@ function Miniature({ slug, dark }: { slug?: string; dark: boolean }) {
     <div
       ref={host}
       aria-hidden
+      inert
       className="block w-full overflow-hidden rounded-md border"
       style={{ contain: 'content' }}
     >
@@ -214,7 +217,7 @@ function Scene({ slug, dark }: { slug?: string; dark: boolean }) {
     <div
       data-theme={slug}
       className={`${dark ? 'dark ' : ''}bg-background text-foreground grid min-h-28 grid-cols-2 gap-2 p-2 text-[11px] leading-tight`}
-      style={{ fontFamily: 'inherit' }}
+      style={{ fontFamily: 'inherit', ...(slug ? {} : dark ? DEFAULT_LOOK_DARK : DEFAULT_LOOK_LIGHT) }}
     >
       <div className="space-y-1.5 rounded-md bg-muted/60 p-1.5">
         <div className="text-[10px] font-medium text-muted-foreground">

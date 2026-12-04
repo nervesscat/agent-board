@@ -53,3 +53,13 @@ describe('the looks as the stylesheet ships them', () => {
     expect(cssOf('zen')).toContain('--user-primary')
   })
 })
+
+describe('the default look tokens the picker puts on its Default card', () => {
+  it('are the values src/styles.css sets for the default look, light and dark', async () => {
+    const { DEFAULT_LOOK_DARK, DEFAULT_LOOK_LIGHT } = await import('../components/lookTokens')
+    for (const [name, value] of Object.entries(DEFAULT_LOOK_LIGHT))
+      expect(styles, name).toContain(`${name}: ${value};`)
+    for (const [name, value] of Object.entries(DEFAULT_LOOK_DARK))
+      expect(styles, name).toContain(`${name}: ${value};`)
+  })
+})
