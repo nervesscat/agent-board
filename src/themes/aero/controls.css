@@ -1,0 +1,199 @@
+/*
+ * Aero: controls.
+ *
+ * Gloss (the hard highlight line across the middle) is only for what can be pressed: buttons, ticks,
+ * switches. The primary action is a gel in the user's colour; the others are clear glass.
+ */
+
+/* Every button is a pill; an icon button is a bubble. */
+:root[data-theme='aero'] [data-slot='button'] {
+  border-radius: 9999px;
+  transition:
+    background-color 140ms var(--aero-out),
+    box-shadow 140ms var(--aero-out),
+    filter 140ms var(--aero-out),
+    scale 300ms var(--aero-spring);
+}
+:root[data-theme='aero'] [data-slot='button']:active:not(:disabled) {
+  scale: 0.96;
+  transition-duration: 90ms;
+  transition-timing-function: ease-out;
+}
+
+/* The gel: the primary action, on buttons and on links dressed as buttons. */
+:root[data-theme='aero'] :is(button, a, [role='button']).bg-primary {
+  background-color: var(--aero-gel);
+  background-image: var(--aero-gel-gloss);
+  border-color: var(--aero-gel-rim);
+  border-radius: 9999px;
+  box-shadow: var(--aero-gel-shadow);
+  color: var(--aero-gel-label);
+  text-shadow: var(--aero-gel-text-shadow);
+}
+:root[data-theme='aero'] :is(button, a, [role='button']).bg-primary:hover:not(:disabled) {
+  background-color: var(--aero-gel);
+  filter: brightness(1.08) saturate(1.06);
+}
+
+/* Clear glass: the outline and secondary buttons. */
+:root[data-theme='aero'] [data-slot='button']:is(.bg-background, .bg-secondary) {
+  background-color: var(--aero-glass);
+  background-image: var(--aero-glass-gloss);
+  border-color: var(--border);
+  box-shadow: var(--aero-glass-shadow);
+  color: var(--aero-deep);
+}
+:root[data-theme='aero']
+  [data-slot='button']:is(.bg-background, .bg-secondary):is(:hover, [aria-expanded='true']):not(:disabled) {
+  background-color: var(--aero-glass-hover);
+}
+
+/* Fields: wells with an inner shadow, brighter while typed in. A field the app draws without a border (the
+   search box of the command palette) is left as it is. */
+:root[data-theme='aero']
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='select-trigger'],
+    [data-slot='combobox-trigger']
+  ):not(.border-0) {
+  background-color: var(--aero-field);
+  border-radius: 0.625rem;
+  box-shadow: var(--aero-field-shadow);
+}
+:root[data-theme='aero']
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='select-trigger'],
+    [data-slot='combobox-trigger']
+  ):not(.border-0):focus-visible {
+  border-color: var(--aero-focus);
+  box-shadow:
+    var(--aero-field-shadow),
+    0 0 0 4px color-mix(in oklch, var(--aero-glow) 32%, transparent);
+}
+
+/* Keyboard focus: one solid ring in the user's hue, on anything focusable. Text fields are left out: they
+   are focused by a click too, and show it with their own glow and the caret. */
+:root[data-theme='aero'] :focus-visible {
+  outline: 2px solid var(--aero-focus);
+  outline-offset: 2px;
+}
+:root[data-theme='aero']
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']),
+    textarea,
+    [contenteditable='true'],
+    [tabindex='-1']
+  ):focus-visible {
+  outline: none;
+}
+
+/* A board column clips what sticks out of it, so a card's ring is drawn just inside its edge. */
+:root[data-theme='aero'] [data-card] > a {
+  border-radius: 0.75rem;
+}
+:root[data-theme='aero'] [data-card] :focus-visible {
+  outline-offset: -2px;
+}
+
+/* Ticks: a well when empty, a small gel when ticked. */
+:root[data-theme='aero'] [data-slot='checkbox'] {
+  border-radius: 5px;
+  background-color: var(--aero-field);
+  box-shadow:
+    var(--aero-field-shadow),
+    0 0 0 0 color-mix(in oklch, var(--aero-glow) 60%, transparent);
+}
+:root[data-theme='aero'] [data-slot='checkbox'][data-checked] {
+  background-color: var(--aero-gel);
+  background-image: var(--aero-gel-gloss);
+  border-color: var(--aero-gel-rim);
+  color: var(--aero-gel-label);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.5),
+    0 0 0 9px transparent;
+}
+
+/* Switches: a well with a glass bead; the well fills with gel when on. */
+:root[data-theme='aero'] [data-slot='switch'] {
+  background-color: var(--aero-well);
+  box-shadow:
+    var(--aero-field-shadow),
+    0 0 0 0 color-mix(in oklch, var(--aero-glow) 60%, transparent);
+}
+:root[data-theme='aero'] [data-slot='switch'][data-checked] {
+  background-color: var(--aero-gel);
+  background-image: var(--aero-gel-gloss);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.4),
+    0 0 0 9px transparent;
+}
+:root[data-theme='aero'] [data-slot='switch-thumb'] {
+  background: radial-gradient(circle at 36% 28%, oklch(1 0 0), oklch(0.9 0.015 240));
+  box-shadow: 0 1px 2px color-mix(in oklch, var(--aero-shade) 50%, transparent);
+}
+
+/* Tabs and chips: a trough, the chosen one a clear glass pill. */
+:root[data-theme='aero'] [data-slot='tabs-list'][data-variant='default'] {
+  border-radius: 9999px;
+  background-color: var(--aero-well);
+  box-shadow: var(--aero-field-shadow);
+}
+:root[data-theme='aero'] [data-slot='tabs-list'][data-variant='default'] [role='tab'] {
+  border-radius: 9999px;
+}
+:root[data-theme='aero'] [data-slot='tabs-list'][data-variant='default'] [role='tab'][data-active] {
+  background-color: var(--aero-tab-on);
+  border-color: transparent;
+  box-shadow: var(--aero-glass-shadow);
+  color: var(--aero-ink);
+}
+/* A tab can be wrapped by a tooltip, which takes over its slot name: so tabs are found by their role. */
+:root[data-theme='aero'] [data-slot='tabs-list'] [role='tab']:not([data-active], :hover) {
+  color: var(--aero-tab-off);
+}
+
+/* Progress: a well with gel in it, thick enough to carry the highlight. The app draws its bars by hand in
+   three heights; all of them are wells here, and what fills them in the primary colour is gel. */
+:root[data-theme='aero']
+  :is([data-slot='progress-track'], .overflow-hidden.rounded-full.bg-muted:is(.h-0\.5, .h-1, .h-1\.5)) {
+  background-color: var(--aero-well);
+  box-shadow: var(--aero-field-shadow);
+}
+:root[data-theme='aero'] :is([data-slot='progress-track'], .overflow-hidden.rounded-full.bg-muted.h-1) {
+  height: 6px;
+}
+:root[data-theme='aero'] .overflow-hidden.rounded-full.bg-muted.h-0\.5 {
+  height: 4px;
+}
+:root[data-theme='aero']
+  :is(
+    [data-slot='progress-indicator'],
+    .overflow-hidden.rounded-full.bg-muted:is(.h-1, .h-1\.5) > .bg-primary
+  ) {
+  border-radius: 9999px;
+  background-color: var(--aero-gel);
+  background-image:
+    linear-gradient(100deg, transparent 38%, oklch(1 0 0 / 0.7) 50%, transparent 62%), var(--aero-gel-gloss);
+  background-size:
+    220% 100%,
+    100% 100%;
+  background-position:
+    160% 0,
+    0 0;
+  background-repeat: no-repeat;
+}
+/* The loading bar's bead, and a placeholder's band of light (motion.css moves both). */
+:root[data-theme='aero'] .h-0\.5.overflow-hidden.rounded-full.bg-muted > [class*='bg-primary'] {
+  background-color: var(--aero-gel);
+  background-image: var(--aero-gel-gloss);
+}
+:root[data-theme='aero'] [data-slot='skeleton'] {
+  background-color: var(--aero-well);
+  background-image: linear-gradient(100deg, transparent 32%, var(--aero-pane-rim) 50%, transparent 68%);
+  background-size: 220% 100%;
+  background-position: 170% 0;
+  background-repeat: no-repeat;
+}
