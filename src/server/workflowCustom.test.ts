@@ -635,6 +635,35 @@ describe('the steps of a custom workflow', () => {
     expect(standardIntent).toMatch(/review round/)
   })
 
+  it('serves a custom copy of Content with an intent step the Content intent procedure, and a copy of Standard the software one (C2)', async () => {
+    const pid = await newProject()
+    const content = await duplicate(pid, 'Content intent proc', 'content')
+    const order = await orderOf(pid, content)
+    const gate = order.indexOf('gate')
+    const withIntent = [...order.slice(0, gate + 1), 'intent', ...order.slice(gate + 1)]
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/${content}`, { order: withIntent })).status,
+    ).toBe(200)
+    const standard = await duplicate(pid, 'Standard intent proc', 'standard')
+    const procedureOf = async (id: string) => {
+      const text = (await effective(pid, `?preset=${id}&complexity=mid`)).text as string
+      const at = text.search(/## \d+\. Intent/)
+      expect(at, id).toBeGreaterThanOrEqual(0)
+      return text.slice(at, text.indexOf('\n## ', at + 1))
+    }
+    const contentProc = await procedureOf(content)
+    expect(contentProc).not.toMatch(/\bdiff\b|builder|commit|rebase/i)
+    expect(contentProc).toContain('the draft')
+    // Its hand-off goes to the next step, not the push (a Content copy has no git step).
+    const contentSection = (await effective(pid, `?preset=${content}&complexity=mid`)).text as string
+    const at = contentSection.search(/## \d+\. Intent/)
+    const intentLines = contentSection.slice(at, contentSection.indexOf('\n## ', at + 1)).split('\n')
+    expect(intentLines.find((l) => l.startsWith('Hand-off:'))).toContain('goes on to the next step')
+    expect(intentLines.find((l) => l.startsWith('Hand-off:'))).not.toContain('the push')
+    expect(intentLines.find((l) => l.startsWith('Does:'))).not.toMatch(/\bdiff\b|preview/)
+    expect(await procedureOf(standard)).toMatch(/diff|builder/)
+  })
+
   it('refuses a copy of a workflow the project does not offer, naming the offered ones (C1)', async () => {
     const pid = await newProject(['music'])
     expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)

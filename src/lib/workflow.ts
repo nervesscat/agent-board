@@ -941,6 +941,11 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
         handoff:
           'A draft that passes goes to the human rounds with a note of what was checked. A draft that fails goes back to the build step with what is wrong; each return sends the build step back again, with no card and no cap, until the draft passes.',
       },
+      intent: {
+        what: 'The intent check compares what the human asked, in their own words and attachments, with the draft as it stands, and says for each thing asked whether it was done as asked, done differently or not done.',
+        handoff:
+          'Brief it with only the human\'s words and the draft, never the plan or any note on it. "matches" goes on to the next step; "does not match" goes back to the build step and the gate, then the check again, until it matches; no card.',
+      },
       rounds: {
         what: ROUNDS_WHAT,
         handoff: ROUNDS_HANDOFF,
