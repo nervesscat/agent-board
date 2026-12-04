@@ -40,8 +40,8 @@ export function LookPicker() {
   const [primary, setPrimaryState] = useState<string | null>(null)
   const [dark, setDark] = useState(false)
   const [draft, setDraft] = useState('')
-  // The swatch stays in the page when the Reset button goes, so a keyboard user keeps their place.
-  const swatch = useRef<HTMLInputElement>(null)
+  // The colour field stays in the page when the Reset button goes, so a keyboard user keeps their place.
+  const field = useRef<HTMLInputElement>(null)
   // The Default card is drawn at the page's root font size, which a look can change at a width (Zen) or the
   // browser can change, so the card is drawn again when the window is resized.
   const [, redraw] = useState(0)
@@ -82,20 +82,11 @@ export function LookPicker() {
           {t('settings.board.look.colour')}
         </Label>
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            ref={swatch}
-            id="look-colour"
-            type="color"
-            value={primary ?? '#6b7280'}
-            onChange={(event) => {
-              setDraft('')
-              pickColour(event.currentTarget.value)
-            }}
-            className="h-9 w-14 cursor-pointer rounded-md border bg-background p-1"
-          />
-          {/* A native colour input reports no change when the colour it already shows is picked again, so a
-              colour is also typed here: a complete #rrggbb is kept at once, whatever the swatch shows. */}
+          {/* A complete #rrggbb typed here is kept at once. (There is no native colour wheel: a native colour
+              input reports no change when the colour it shows is picked again, so a colour could not always be kept.) */}
           <Input
+            ref={field}
+            id="look-colour"
             type="text"
             aria-label={t('settings.board.look.colour')}
             value={draft}
@@ -110,8 +101,7 @@ export function LookPicker() {
               if (/^#[0-9a-f]{6}$/i.test(typed)) pickColour(typed.toLowerCase())
             }}
           />
-          {/* Presets: a button always reports its choice, so each colour here can be kept even when it is the one
-              the swatch already shows. */}
+          {/* Presets: a button always reports its choice, so every colour here is kept, the default grey included. */}
           <div role="group" aria-label={t('settings.board.look.colour')} className="flex flex-wrap gap-1.5">
             {PRESET_COLOURS.map((hex) => (
               <button
@@ -139,7 +129,7 @@ export function LookPicker() {
               onClick={() => {
                 setDraft('')
                 pickColour(null)
-                swatch.current?.focus()
+                field.current?.focus()
               }}
             >
               {t('settings.board.look.colourReset')}
