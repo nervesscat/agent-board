@@ -13,13 +13,16 @@ async function createWith(human: APIRequestContext, name: string, kinds: string[
   return ok<Project>(human.post('/api/projects', { data: { name, kinds } }))
 }
 
+const overview = (human: APIRequestContext, projectId: number) =>
+  ok<WorkflowOverview>(human.get(`/api/projects/${projectId}/workflow`))
+
 test('a project with only music keeps the Workflow page, which offers the music workflow (criterion 1)', async ({
   page,
   human,
 }) => {
   const created = await createWith(human, `Music ${Date.now()}`, ['music'])
-  const overview = await ok<WorkflowOverview>(human.get(`/api/projects/${created.id}/workflow`))
-  expect(overview.presets.map((p) => p.id)).toEqual(['music'])
+  const offered = await overview(human, created.id)
+  expect(offered.presets.map((p) => p.id)).toEqual(['music'])
 
   await page.goto(`/projects/${created.id}/workflow`)
   const cards = page.getByRole('group', { name: 'Workflow presets' })
@@ -51,4 +54,25 @@ test('the principal kind is a radio among the kinds checked in the settings (cri
   await expect
     .poll(async () => (await ok<Project>(human.get(`/api/projects/${created.id}`))).principalKind)
     .toBe('music')
+})
+
+test('a music-only project whose stored workflow was software keeps its notice on music, and keeping it saves music', async ({
+  page,
+  human,
+}) => {
+  const created = await createWith(human, `Fell ${Date.now()}`, ['software'])
+  await ok(human.put(`/api/projects/${created.id}/workflow`, { data: { preset: 'thorough' } }))
+  await ok(human.patch(`/api/projects/${created.id}`, { data: { kinds: ['music'] } }))
+  const before = await overview(human, created.id)
+  expect([before.active, before.fellBack]).toEqual(['music', { id: 'thorough' }])
+
+  await page.goto(`/projects/${created.id}/workflow`)
+  const notice = page.locator('[data-workflow-notice]')
+  await expect(notice).toContainText('follows Music now')
+  await expect(notice).not.toContainText('Standard')
+  await expect(page.locator('[data-keep-standard]')).toHaveText('Keep Music')
+  await page.locator('[data-keep-standard]').click()
+  await expect(notice).toHaveCount(0)
+  const after = await overview(human, created.id)
+  expect([after.active, after.fellBack]).toEqual(['music', null])
 })

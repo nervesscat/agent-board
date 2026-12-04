@@ -245,10 +245,14 @@ export function WorkflowPage({
       () => put<WorkflowOverview>(`/api/projects/${projectId}/workflow`, { preset: viewed }),
       tr('common.saved'),
     )
-  // The project's workflow is stored as Standard, so a pick that was deleted is not read as one any more.
-  const keepStandard = () =>
+  // The workflow the project follows now (its principal kind's, when the stored one is not offered), by its name.
+  const activeName = isWorkflowPreset(data.active)
+    ? tr(`workflowPresets.${data.active}.label`)
+    : (data.presets.find((p) => p.id === data.active)?.label ?? data.active)
+  // Keeping it saves the workflow the project follows now, which the project's kinds offer.
+  const keepActive = () =>
     run(
-      () => put<WorkflowOverview>(`/api/projects/${projectId}/workflow`, { preset: 'standard' }),
+      () => put<WorkflowOverview>(`/api/projects/${projectId}/workflow`, { preset: data.active }),
       tr('common.saved'),
     )
   const reset = () =>
@@ -305,12 +309,12 @@ export function WorkflowPage({
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span className="flex-1">
             {data.fellBack
-              ? tr('workflowPage.fellBack', { standard: tr('workflowPresets.standard.label') })
+              ? tr('workflowPage.fellBack', { standard: activeName })
               : tr('workflowPage.notOwn')}
           </span>
           {data.fellBack && (
-            <Button type="button" size="sm" variant="outline" data-keep-standard onClick={keepStandard}>
-              {tr('workflowPage.keepStandard', { label: tr('workflowPresets.standard.label') })}
+            <Button type="button" size="sm" variant="outline" data-keep-standard onClick={keepActive}>
+              {tr('workflowPage.keepStandard', { label: activeName })}
             </Button>
           )}
         </p>
