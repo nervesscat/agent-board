@@ -1418,7 +1418,16 @@ function flowText(id: WorkflowStepId, flow: FlowState): { what?: string; handoff
                 (flow.review ? ' and any screenshots the review took' : '') +
                 '), and says for each thing asked whether it was done as asked, done differently or not done.',
             }),
-        ...(flow.review ? {} : { handoff: INTENT_WITHOUT_REVIEW }),
+        ...(flow.review
+          ? {}
+          : {
+              handoff: flow.git
+                ? INTENT_WITHOUT_REVIEW
+                : INTENT_WITHOUT_REVIEW.replace(
+                    '"matches" goes on to the push',
+                    '"matches" goes on to the next step',
+                  ),
+            }),
       }
     case 'spec2':
       return flow.firstSpec
