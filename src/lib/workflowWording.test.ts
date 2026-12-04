@@ -79,7 +79,7 @@ describe('the principal kind hint says the software case (C3)', () => {
       kinds: { principal: { hint: string } }
     }
     const hint = en.kinds.principal.hint
-    expect(hint).toContain('A lead kind that is not software adds its other kinds\' steps to its defaults')
+    expect(hint).toContain("A lead kind that is not software adds its other kinds' steps to its defaults")
     expect(hint).toContain("a software lead's default stays Standard")
   })
 })
