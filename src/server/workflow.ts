@@ -195,14 +195,15 @@ export const teamNames = (projectId: number): string[] => listAgents(projectId).
 export function projectWorkflow(projectId: number) {
   const row = projectRow(projectId)
   // A project's own workflows are software's: a project with no software kind offers none, even one kept from before.
-  const customs = hasGitSide(row.kinds) ? readCustomWorkflows(row.workflowCustom) : []
+  // The stored ones, whatever the kinds: the page lists them, so its owner can rename or delete them.
+  const storedCustoms = readCustomWorkflows(row.workflowCustom)
+  const customs = hasGitSide(row.kinds) ? storedCustoms : []
   // The presets the kinds offer, then the project's own workflows: what a ticket or the project may name.
   const valid: string[] = [...offeredPresets(row.kinds), ...customs.map((c) => c.id)]
   const principal = principalOf(row.kinds, row.principalKind)
   const stored = row.workflowPreset
   // A stored custom workflow that no row holds any more was deleted; any other stored id the kinds no longer offer.
-  const deleted =
-    isCustomWorkflowId(stored) && !readCustomWorkflows(row.workflowCustom).some((c) => c.id === stored)
+  const deleted = isCustomWorkflowId(stored) && !storedCustoms.some((c) => c.id === stored)
   const fallback = KIND_PRESET[principal]
   const steps = defaultStepsFor(row.kinds, row.principalKind)
   const review = reviewPresetFor(row.kinds, row.principalKind)
@@ -212,6 +213,7 @@ export function projectWorkflow(projectId: number) {
     followedDeleted: deleted,
     tweaks: readProjectTweaks(row.workflowTweaks, (id) => presetRef(principal, steps, review, id)),
     customs,
+    storedCustoms,
     tags: readWorkflowTags(row.workflowTags),
     valid,
     principal,
@@ -275,7 +277,13 @@ export function workflowOverview(projectId: number) {
   const w = projectWorkflow(projectId)
   const team = teamNames(projectId)
   const entry = (id: string) => {
-    const found = findWorkflow(w, id)!
+    // A stored custom workflow of a project with no software kind is listed too, to be renamed or deleted.
+    const found =
+      findWorkflow(w, id) ??
+      (() => {
+        const custom = w.storedCustoms.find((c) => c.id === id)!
+        return { source: customSource(custom) as WorkflowRef, tweak: custom.tweak as unknown, custom }
+      })()
     const r = resolveWorkflow(found.source, found.tweak, null, team)
     return {
       id,
@@ -298,7 +306,10 @@ export function workflowOverview(projectId: number) {
     followedDeleted: w.followedDeleted,
     team,
     tags: w.tags,
-    presets: validIds(w).map(entry),
+    presets: [
+      ...validIds(w),
+      ...w.storedCustoms.map((c) => c.id).filter((id) => !validIds(w).includes(id)),
+    ].map(entry),
   }
 }
 

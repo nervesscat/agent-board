@@ -320,7 +320,7 @@ describe('the order of a mixed project checks the steps a software secondary bri
 })
 
 describe('the custom workflows of a project with no software kind', () => {
-  it('offers none, and refuses a ticket naming one, once software is switched off', async () => {
+  it('lists it for its owner, but offers it to no ticket, once software is switched off', async () => {
     const pid = await newProject(['software'])
     const made = await call('POST', `/api/projects/${pid}/workflow/custom`, {
       name: 'Our cycle',
@@ -332,7 +332,8 @@ describe('the custom workflows of a project with no software kind', () => {
 
     const switched = await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })
     expect(switched.status).toBe(200)
-    expect((await presetIds(pid)).includes(customId)).toBe(false)
+    // Listed, so its owner can rename or delete it; no ticket may name it.
+    expect((await presetIds(pid)).includes(customId)).toBe(true)
     const refused = await call('POST', `/api/projects/${pid}/tickets`, {
       title: 'c',
       workflowPreset: customId,

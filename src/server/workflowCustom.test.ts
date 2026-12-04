@@ -600,6 +600,9 @@ describe('the steps of a custom workflow', () => {
     const pid = await newProject()
     const w = await duplicate(pid, 'Ours', 'standard')
     expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })).status).toBe(200)
+    // The overview lists it, so the page can show its rename and delete controls.
+    const listed = await call('GET', `/api/projects/${pid}/workflow`)
+    expect(listed.body.presets.map((p: { id: string }) => p.id)).toContain(w)
     const renamed = await call('PATCH', `/api/projects/${pid}/workflow/custom/${w}`, { name: 'Renamed' })
     expect(renamed.status).toBe(200)
     const created = await call('POST', `/api/projects/${pid}/workflow/custom`, { name: 'New', from: 'music' })
