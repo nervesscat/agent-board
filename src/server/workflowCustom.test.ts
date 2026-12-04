@@ -485,6 +485,18 @@ describe('the steps of a custom workflow', () => {
     ])
   })
 
+  it('refuses a custom workflow named as a kind preset, and names the clash (C2)', async () => {
+    const pid = await newProject(['music'])
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    const clash = await call('POST', `/api/projects/${pid}/workflow/custom`, {
+      name: 'Music',
+      from: 'standard',
+    })
+    expect(clash.status).toBe(400)
+    expect(clash.body.error).toContain('"Music" is already the name of a workflow of this project')
+    await duplicate(pid, 'Ours', 'standard')
+  })
+
   it('refuses a Team agent on a review phase once the review is removed', async () => {
     const pid = await newProject()
     await call('POST', `/api/projects/${pid}/agents`, { name: 'Sharp', instructions: 'Hunt.' })

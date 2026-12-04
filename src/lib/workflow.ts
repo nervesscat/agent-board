@@ -1716,7 +1716,10 @@ export function customNameProblem(
   const trimmed = cleaned.trim().replace(/\s+/g, ' ')
   if (trimmed.length > CUSTOM_NAME_MAX)
     return { ok: false, error: `name: at most ${CUSTOM_NAME_MAX} characters` }
-  const taken = [...WORKFLOW_PRESET_LIST.map((p) => p.label), ...others.map((o) => o.name)]
+  const taken = [
+    ...ALL_WORKFLOW_PRESETS.map((id) => WORKFLOW_PRESET_DEFS[id as WorkflowPresetId].label),
+    ...others.map((o) => o.name),
+  ]
   if (taken.some((t) => key(t) === key(trimmed)))
     return { ok: false, error: `name: "${trimmed}" is already the name of a workflow of this project` }
   return { ok: true, name: trimmed }
