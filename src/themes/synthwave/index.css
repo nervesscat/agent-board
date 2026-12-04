@@ -1,0 +1,5 @@
+/* The Synthwave theme: its typefaces, its tokens and skin, then everything that moves. Applies under
+   [data-theme='synthwave'] on <html>. meta.ts beside this file says what a picker needs to know. */
+@import './fonts.css';
+@import './theme.css';
+@import './motion.css';
