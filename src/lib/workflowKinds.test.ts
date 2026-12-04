@@ -221,7 +221,8 @@ describe('a stored order of a non-software principal once software is added', ()
       ;[order[i], order[i + 1]] = [order[i + 1]!, order[i]!]
       if (orderProblem('music', order)) continue
       kept.push(order)
-      expect(readOrder(order)).toEqual(mergeSteps(order as WorkflowStepId[], steps))
+      // A stored order's steps go before the steps that need them (see mergeSteps' beforeDependents).
+      expect(readOrder(order)).toEqual(mergeSteps(order as WorkflowStepId[], steps, true))
     }
     expect(kept.length).toBeGreaterThan(0)
   })

@@ -1496,11 +1496,13 @@ const SHARED_STEP_IDS: readonly WorkflowStepId[] = WORKFLOW_STEP_IDS.filter(
 
 /**
  * Adds to `base` each step of `source` it lacks, after the nearest step before it in `source` that `base` has (or
- * before the summary, when there is none). Steps added after one anchor keep their order.
+ * before the summary, when there is none). Steps added after one anchor keep their order. With `beforeDependents`, a
+ * step that a step of `base` must follow goes before the first of those steps, even when its anchor comes after them.
  */
 export function mergeSteps(
   base: readonly WorkflowStepId[],
   source: readonly WorkflowStepId[],
+  beforeDependents = false,
 ): WorkflowStepId[] {
   const out = [...base]
   let lastAnchor: string | null = null
@@ -1516,6 +1518,13 @@ export function mergeSteps(
     else {
       const trailing = out.findIndex((x) => x === 'summary' || x === 'handoff')
       at = trailing === -1 ? out.length : trailing
+    }
+    // A step some step of the list must follow goes before the first of them, when the anchor puts it after one.
+    if (beforeDependents) {
+      const dependents = out
+        .map((x, k) => (WORKFLOW_STEPS[x].after.includes(id) ? k : -1))
+        .filter((k) => k >= 0)
+      if (dependents.length) at = Math.min(at, dependents[0]!)
     }
     out.splice(at, 0, id)
     lastAnchor = key
@@ -1926,7 +1935,7 @@ function readSaved(ref: WorkflowRef, saved: unknown): PresetTweak | null {
       own.at(-1) === 'handoff' &&
       new Set(known).size === known.length &&
       !dependencyProblem(source.base, own)
-    if (holds) tweak.order = mergeSteps(known, source.steps)
+    if (holds) tweak.order = mergeSteps(known, source.steps, true)
   }
   if (!isRecord(saved)) return source.custom ? normalizeTweaks(source, tweak) : null
   const own: readonly WorkflowStepId[] = tweak.order ?? source.steps

@@ -419,6 +419,8 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     for (const read of [first, effFirst]) {
       expect(read.indexOf('rounds')).toBeLessThan(read.indexOf('deliver'))
       expect(read.indexOf('build')).toBeLessThan(read.indexOf('brief'))
+      // The build step needs the spec: the spec the software kind added goes before the build it is for.
+      expect(read.indexOf('spec')).toBeLessThan(read.indexOf('build'))
     }
     // A mid ticket skips no step, so the effective workflow lists the order the overview does.
     expect(effFirst).toEqual(first)
