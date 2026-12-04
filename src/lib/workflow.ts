@@ -2357,8 +2357,13 @@ export function resolveWorkflow(
     // review round does, so it reads as the flow says (no review, no review round).
     // The wording the steps run with: a kind's own, or the software one where a git step is among the resolved steps.
     const wording = wordingFor(preset, order)
-    const softwareGate = stepId === 'gate' && wording.gate?.handoff === WORKFLOW_STEPS.gate.handoff
-    const flowOwn = preset.ownWording && !softwareGate ? null : flowText(stepId, flow)
+    // The software gate, and an intent check the kind has no wording for, read as the flow says (what a review round or
+    // a preview there is): a kind's own wording is kept as it is.
+    const softwareStep =
+      stepId === 'gate'
+        ? wording.gate?.handoff === WORKFLOW_STEPS.gate.handoff
+        : stepId === 'intent' && wording.intent === undefined
+    const flowOwn = preset.ownWording && !softwareStep ? null : flowText(stepId, flow)
     // A mixed default's intent check may come before its preview: then the preview's link goes to the human's review.
     const intentAfterPreview =
       runs('intent') && order.includes('preview') && order.indexOf('intent') > order.indexOf('preview')

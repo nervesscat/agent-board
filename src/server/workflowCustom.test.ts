@@ -606,6 +606,35 @@ describe('the steps of a custom workflow', () => {
     expect(plainText).not.toContain(`Does: ${WORKFLOW_STEPS.claim.what}`)
   })
 
+  it('gives a custom copy of Content with an intent check the flow’s intent words, and a copy of Standard its own (C1)', async () => {
+    const pid = await newProject()
+    const content = await duplicate(pid, 'Content with intent', 'content')
+    const order = await orderOf(pid, content)
+    const gate = order.indexOf('gate')
+    const withIntent = [...order.slice(0, gate + 1), 'intent', ...order.slice(gate + 1)]
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/${content}`, { order: withIntent })).status,
+    ).toBe(200)
+    const standard = await duplicate(pid, 'Standard copy', 'standard')
+    const sectionOf = (text: string, label: string) => {
+      const at = text.search(new RegExp(`## \\d+\\. ${label}`))
+      expect(at, label).toBeGreaterThanOrEqual(0)
+      return text.slice(at, text.indexOf('\n## ', at + 1))
+    }
+    const contentIntent = sectionOf(
+      (await effective(pid, `?preset=${content}&complexity=mid`)).text as string,
+      'Intent',
+    )
+    const handoff = contentIntent.split('\n').find((l) => l.startsWith('Hand-off:')) ?? ''
+    expect(handoff).not.toMatch(/review round/)
+    expect(contentIntent.split('\n').find((l) => l.startsWith('Does:')) ?? '').not.toMatch(/preview/)
+    const standardIntent = sectionOf(
+      (await effective(pid, `?preset=${standard}&complexity=mid`)).text as string,
+      'Intent',
+    )
+    expect(standardIntent).toMatch(/review round/)
+  })
+
   it('refuses a copy of a workflow the project does not offer, naming the offered ones (C1)', async () => {
     const pid = await newProject(['music'])
     expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
