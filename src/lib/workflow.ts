@@ -1514,7 +1514,8 @@ export function mergeSteps(
 
 /**
  * The order rules a mixed default keeps as they are: a kind's intent check may come before a software preview (the
- * preview is what the software secondary brings, and the intent check is the kind's own), so that pair is not checked.
+ * preview is what the software secondary brings, and the intent check is the kind's own), so that pair is not checked
+ * where the preview is not the preset's own step.
  */
 const MERGED_ORDER_EXCEPTIONS: readonly (readonly [WorkflowStepId, WorkflowStepId])[] = [
   ['intent', 'preview'],
@@ -1544,7 +1545,7 @@ export function orderProblem(ref: WorkflowRef, order: readonly string[]): string
   for (const id of order as readonly WorkflowStepId[]) {
     for (const dep of WORKFLOW_STEPS[id].after) {
       if (!seen.has(dep)) continue
-      if (MERGED_ORDER_EXCEPTIONS.some(([a, b]) => a === id && b === dep)) continue
+      if (!def.steps.includes(dep) && MERGED_ORDER_EXCEPTIONS.some(([a, b]) => a === id && b === dep)) continue
       if (order.indexOf(dep) > order.indexOf(id)) return `${id} must come after ${dep}`
     }
   }
