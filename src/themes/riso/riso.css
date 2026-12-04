@@ -1,0 +1,605 @@
+/*
+ * Risograph zine. The whole interface is printed with three ink drums on newsprint: federal blue (the
+ * key: text and keylines), a second ink (fluorescent pink unless the user picked a colour) and yellow.
+ * There is no black and no grey: every other colour is one drum at a lighter screen or two overprinted.
+ * Depth is misregistration: what floats shows a flat slab of a second ink behind it, never a blurred
+ * shadow. Grain and offsets stay off the text. A darker "night print" on dark stock is the dark mode.
+ *
+ * Everything is scoped under [data-theme='riso'] on <html>; names of its own start with riso-.
+ * Fonts (SIL OFL 1.1, licences in fonts/): Libre Franklin as 'Riso Franklin', Courier Prime as 'Riso Courier'.
+ */
+@font-face {
+  font-family: 'Riso Franklin';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./fonts/libre-franklin-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Riso Franklin';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./fonts/libre-franklin-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
+    U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Riso Franklin';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./fonts/libre-franklin-cyrillic-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Riso Franklin';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./fonts/libre-franklin-vietnamese-wght-normal.woff2) format('woff2-variations');
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304,
+    U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Riso Franklin';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./fonts/libre-franklin-latin-wght-italic.woff2) format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Riso Franklin';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./fonts/libre-franklin-latin-ext-wght-italic.woff2) format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
+    U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Riso Franklin';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./fonts/libre-franklin-cyrillic-wght-italic.woff2) format('woff2-variations');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Riso Franklin';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./fonts/libre-franklin-vietnamese-wght-italic.woff2) format('woff2-variations');
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304,
+    U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* The typewriter draws Latin only; Cyrillic and Vietnamese fall to Courier New, the same kind of face. */
+@font-face {
+  font-family: 'Riso Courier';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(./fonts/courier-prime-latin-400-normal.woff2) format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Riso Courier';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(./fonts/courier-prime-latin-ext-400-normal.woff2) format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
+    U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Riso Courier';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(./fonts/courier-prime-latin-700-normal.woff2) format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Riso Courier';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(./fonts/courier-prime-latin-ext-700-normal.woff2) format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
+    U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Day print: newsprint stock, pasted sheets a shade brighter, the three drums. */
+:root[data-theme='riso'] {
+  --riso-stock: oklch(0.953 0.014 92);
+  --riso-sheet: oklch(0.985 0.007 95);
+  /* Federal blue at two hits (text) and at one (keylines, quiet text). */
+  --riso-key: oklch(0.27 0.085 268);
+  --riso-blue: oklch(0.45 0.095 266);
+  --riso-yellow: oklch(0.92 0.185 102);
+  /* What is printed over yellow, in both modes. */
+  --riso-on-yellow: oklch(0.27 0.085 268);
+  /* The second drum: the user's colour when there is one (it comes in as --user-primary, nowhere else). */
+  --riso-ink: var(--user-primary, oklch(0.72 0.2 352));
+  /* 1 for a light ink, 0 for a dark one. No label reaches AA on a mid-light fill, so the fill is moved out
+     of that band: a dark ink is capped and takes a paper label, a light one is lifted and takes the key. */
+  --riso-light: clamp(0, (l - 0.62) * 999, 1);
+  --primary: oklch(
+    from var(--riso-ink)
+      calc(min(l, 0.52) * (1 - var(--riso-light)) + clamp(0.72, l, 0.9) * var(--riso-light)) c h
+  );
+  --primary-foreground: oklch(
+    from var(--riso-ink) calc(0.985 - 0.715 * var(--riso-light)) calc(0.007 + 0.078 * var(--riso-light))
+      calc(95 + 173 * var(--riso-light))
+  );
+  /* The same ink where it is text on paper. */
+  --riso-ink-text: oklch(from var(--riso-ink) min(l, 0.48) c h);
+  --riso-dot: oklch(0.45 0.095 266 / 34%);
+  /* A halftone screen of one pass of blue: two grids of dots, the second set between the first. */
+  --riso-screen:
+    radial-gradient(circle at 2px 2px, var(--riso-dot) 1.1px, transparent 1.5px),
+    radial-gradient(circle at 2px 2px, var(--riso-dot) 1.1px, transparent 1.5px);
+  /* Ink never covers evenly: specks of paper show through a flood. */
+  --riso-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 -1.6 .62'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  --background: var(--riso-stock);
+  --foreground: var(--riso-key);
+  --card: var(--riso-sheet);
+  --card-foreground: var(--riso-key);
+  --popover: var(--riso-sheet);
+  --popover-foreground: var(--riso-key);
+  --secondary: oklch(0.945 0.1 102);
+  --secondary-foreground: var(--riso-key);
+  --muted: oklch(0.915 0.022 262);
+  --muted-foreground: var(--riso-blue);
+  --accent: var(--riso-yellow);
+  --accent-foreground: var(--riso-key);
+  --destructive: oklch(0.49 0.195 27);
+  --border: oklch(0.78 0.05 266);
+  --input: var(--riso-blue);
+  --ring: var(--riso-blue);
+  --chart-1: var(--primary);
+  --chart-2: var(--riso-blue);
+  --chart-3: oklch(0.84 0.17 92);
+  --chart-4: oklch(0.5 0.11 155);
+  --chart-5: oklch(0.5 0.15 305);
+  --radius: 0.125rem;
+  --sidebar: var(--riso-sheet);
+  --sidebar-foreground: var(--riso-key);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--riso-yellow);
+  --sidebar-accent-foreground: var(--riso-key);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--riso-blue);
+  --brand: var(--primary);
+  --revealed: oklch(0.92 0.185 102 / 55%);
+  --scrollbar-thumb: oklch(0.45 0.095 266 / 45%);
+  --scrollbar-thumb-hover: var(--riso-blue);
+  --font-mono: 'Riso Courier', 'Courier New', Courier, ui-monospace, monospace;
+  --riso-sans:
+    'Riso Franklin', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari',
+    'Nirmala UI', 'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans CJK SC',
+    'Microsoft YaHei', 'PingFang SC', sans-serif;
+  /* Blue ink on newsprint reads lighter than black on white: a little more weight makes up for it. */
+  font-family: var(--riso-sans);
+  font-weight: 420;
+  /* The app's hard-coded colours (tags, stages, status lines), each as a drum or an overprint of two. */
+  --color-black: oklch(0.17 0.06 268);
+  --color-amber-100: oklch(0.935 0.068 92);
+  --color-amber-200: oklch(0.95 0.1 102);
+  --color-amber-300: oklch(0.93 0.13 102);
+  --color-amber-400: oklch(0.9 0.18 100);
+  --color-amber-50: oklch(0.965 0.043 92);
+  --color-amber-500: oklch(0.84 0.17 92);
+  --color-amber-600: oklch(0.5 0.103 84);
+  --color-amber-700: oklch(0.44 0.091 84);
+  --color-amber-800: oklch(0.38 0.079 84);
+  --color-amber-900: oklch(0.32 0.067 84);
+  --color-amber-950: oklch(0.26 0.055 84);
+  --color-blue-400: oklch(0.78 0.11 262);
+  --color-blue-500: oklch(0.58 0.12 262);
+  --color-blue-600: oklch(0.5 0.108 262);
+  --color-blue-700: oklch(0.44 0.096 262);
+  --color-blue-950: oklch(0.26 0.06 262);
+  --color-cyan-400: oklch(0.78 0.1 218);
+  --color-cyan-500: oklch(0.58 0.1 218);
+  --color-cyan-700: oklch(0.44 0.075 218);
+  --color-emerald-100: oklch(0.935 0.048 155);
+  --color-emerald-300: oklch(0.84 0.096 155);
+  --color-emerald-400: oklch(0.78 0.12 155);
+  --color-emerald-50: oklch(0.965 0.03 155);
+  --color-emerald-500: oklch(0.58 0.12 155);
+  --color-emerald-600: oklch(0.5 0.108 155);
+  --color-emerald-700: oklch(0.44 0.096 155);
+  --color-emerald-800: oklch(0.38 0.084 155);
+  --color-emerald-950: oklch(0.26 0.06 155);
+  --color-fuchsia-400: oklch(0.78 0.2 332);
+  --color-fuchsia-500: oklch(0.58 0.2 332);
+  --color-fuchsia-700: oklch(0.44 0.16 332);
+  --color-indigo-400: oklch(0.78 0.11 278);
+  --color-indigo-500: oklch(0.58 0.13 278);
+  --color-indigo-700: oklch(0.44 0.104 278);
+  --color-lime-400: oklch(0.78 0.15 125);
+  --color-lime-500: oklch(0.58 0.15 125);
+  --color-lime-700: oklch(0.44 0.11 125);
+  --color-lime-950: oklch(0.26 0.065 125);
+  --color-neutral-100: oklch(0.935 0.012 266);
+  --color-neutral-900: oklch(0.32 0.018 266);
+  --color-orange-400: oklch(0.78 0.15 58);
+  --color-orange-500: oklch(0.58 0.16 58);
+  --color-orange-700: oklch(0.44 0.106 58);
+  --color-pink-400: oklch(0.78 0.15 352);
+  --color-pink-500: oklch(0.58 0.2 352);
+  --color-pink-600: oklch(0.5 0.18 352);
+  --color-pink-700: oklch(0.44 0.16 352);
+  --color-pink-950: oklch(0.26 0.1 352);
+  --color-red-300: oklch(0.84 0.085 27);
+  --color-red-400: oklch(0.78 0.125 27);
+  --color-red-500: oklch(0.58 0.2 27);
+  --color-red-600: oklch(0.5 0.18 27);
+  --color-red-700: oklch(0.44 0.16 27);
+  --color-rose-100: oklch(0.935 0.03 12);
+  --color-rose-300: oklch(0.84 0.085 12);
+  --color-rose-400: oklch(0.78 0.13 12);
+  --color-rose-50: oklch(0.965 0.015 12);
+  --color-rose-500: oklch(0.58 0.2 12);
+  --color-rose-600: oklch(0.5 0.18 12);
+  --color-rose-700: oklch(0.44 0.16 12);
+  --color-rose-800: oklch(0.38 0.14 12);
+  --color-rose-950: oklch(0.26 0.1 12);
+  --color-sky-400: oklch(0.78 0.11 245);
+  --color-sky-500: oklch(0.58 0.11 245);
+  --color-sky-600: oklch(0.5 0.099 245);
+  --color-sky-700: oklch(0.44 0.088 245);
+  --color-sky-950: oklch(0.26 0.055 245);
+  --color-slate-300: oklch(0.84 0.036 266);
+  --color-slate-400: oklch(0.78 0.045 266);
+  --color-slate-50: oklch(0.965 0.011 266);
+  --color-slate-500: oklch(0.58 0.045 266);
+  --color-slate-600: oklch(0.45 0.041 266);
+  --color-slate-900: oklch(0.32 0.027 266);
+  --color-slate-950: oklch(0.26 0.022 266);
+  --color-teal-400: oklch(0.78 0.09 185);
+  --color-teal-500: oklch(0.58 0.09 185);
+  --color-teal-600: oklch(0.5 0.081 185);
+  --color-teal-700: oklch(0.44 0.072 185);
+  --color-teal-950: oklch(0.26 0.045 185);
+  --color-violet-300: oklch(0.84 0.098 305);
+  --color-violet-400: oklch(0.78 0.14 305);
+  --color-violet-50: oklch(0.965 0.02 305);
+  --color-violet-500: oklch(0.58 0.16 305);
+  --color-violet-600: oklch(0.5 0.144 305);
+  --color-violet-700: oklch(0.44 0.128 305);
+  --color-violet-950: oklch(0.26 0.08 305);
+  --color-zinc-400: oklch(0.78 0.035 266);
+  --color-zinc-500: oklch(0.58 0.035 266);
+  --color-zinc-600: oklch(0.45 0.032 266);
+}
+/* The same Han character differs by language: the language's own fonts right after the Latin face. */
+:root[data-theme='riso']:lang(zh) {
+  --riso-sans:
+    'Riso Franklin', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif,
+    system-ui, sans-serif;
+}
+:root[data-theme='riso']:lang(ja) {
+  --riso-sans:
+    'Riso Franklin', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP',
+    ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-theme='riso']:lang(ko) {
+  --riso-sans:
+    'Riso Franklin', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR',
+    ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Night print: dark blue stock, white ink for the text, the second drum lifted so it shows on it. */
+:root[data-theme='riso'].dark {
+  --riso-stock: oklch(0.2 0.04 268);
+  --riso-sheet: oklch(0.245 0.048 268);
+  --riso-key: oklch(0.94 0.02 95);
+  --riso-blue: oklch(0.76 0.05 265);
+  --primary: oklch(from var(--riso-ink) clamp(0.72, l, 0.9) c h);
+  --primary-foreground: var(--riso-stock);
+  --riso-ink-text: oklch(from var(--riso-ink) clamp(0.76, l, 0.92) c h);
+  --riso-dot: oklch(0.76 0.05 265 / 22%);
+  --secondary: oklch(0.32 0.06 268);
+  --muted: oklch(0.275 0.05 268);
+  /* Yellow at a light screen: white ink still reads on it. */
+  --accent: oklch(0.37 0.075 100);
+  --accent-foreground: oklch(0.96 0.07 102);
+  --destructive: oklch(0.74 0.16 25);
+  --border: oklch(0.38 0.06 268);
+  --input: oklch(0.62 0.09 266);
+  --chart-4: oklch(0.72 0.12 155);
+  --chart-5: oklch(0.72 0.13 305);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --revealed: oklch(0.92 0.185 102 / 24%);
+  --scrollbar-thumb: oklch(0.76 0.05 265 / 40%);
+  --color-black: oklch(0.12 0.03 268);
+}
+
+/* Type. Wherever the app sets mono (ids, branches, code) the zine types it; so do counts and times. */
+[data-theme='riso'] .font-sans {
+  font-family: var(--riso-sans);
+}
+[data-theme='riso'] :is(.tabular-nums, [data-slot='tooltip-content'], [data-slot='badge']) {
+  font-family: var(--font-mono);
+}
+[data-theme='riso']
+  :is(h1, h2, h3, [data-slot$='dialog-title'], [data-slot='card-title'], [data-slot='popover-title']) {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+[data-theme='riso'] [data-slot$='dialog-title'] {
+  font-size: 1.125rem;
+}
+[data-theme='riso'] ::selection,
+[data-theme='riso']::selection {
+  background-color: var(--riso-yellow);
+  color: var(--riso-on-yellow);
+}
+/* The second ink as text (links, marks): its fill colour is too light to read on paper. */
+[data-theme='riso'] .text-primary {
+  color: var(--riso-ink-text);
+}
+[data-theme='riso'] .prose {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-lead: var(--foreground);
+  --tw-prose-links: var(--riso-ink-text);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-bullets: var(--riso-blue);
+  --tw-prose-hr: var(--border);
+  --tw-prose-quotes: var(--foreground);
+  --tw-prose-quote-borders: var(--riso-yellow);
+  --tw-prose-captions: var(--muted-foreground);
+  --tw-prose-kbd: var(--foreground);
+  --tw-prose-code: var(--foreground);
+  --tw-prose-pre-code: var(--foreground);
+  --tw-prose-pre-bg: var(--muted);
+  --tw-prose-th-borders: var(--riso-blue);
+  --tw-prose-td-borders: var(--border);
+}
+
+/* Focus: a yellow band with a key line outside it. It does not use the second ink, so it shows on any colour. */
+[data-theme='riso'] :focus-visible:not([tabindex='-1'], .ProseMirror) {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--riso-yellow) !important;
+}
+
+/* Scrollbars: a square thumb in one pass of blue. */
+[data-theme='riso']::-webkit-scrollbar-thumb,
+[data-theme='riso'] ::-webkit-scrollbar-thumb {
+  border-radius: 0;
+}
+
+/* The top bar: a key rule under it. */
+[data-theme='riso'] body > header {
+  border-bottom: 2px solid var(--foreground);
+}
+
+/* Ink floods carry the grain. */
+[data-theme='riso'] .bg-primary {
+  background-image: var(--riso-grain);
+}
+
+/* Buttons. The primary one is out of register: its fill sits 2px off its keyline, and pressing it
+   brings the two together. */
+[data-theme='riso'] .group\/button {
+  font-weight: 650;
+  transition:
+    box-shadow 90ms ease-out,
+    background-position 90ms ease-out,
+    background-color 90ms ease-out,
+    translate 90ms ease-out;
+}
+[data-theme='riso'] .group\/button.bg-primary {
+  border-color: var(--foreground);
+  background-color: transparent;
+  background-image: var(--riso-grain), linear-gradient(var(--primary), var(--primary));
+  background-position:
+    0 0,
+    2px 2px;
+  background-repeat: repeat, no-repeat;
+  box-shadow: 2px 2px 0 0 var(--primary);
+}
+[data-theme='riso'] .group\/button.bg-primary:hover {
+  background-position:
+    0 0,
+    3px 3px;
+  box-shadow: 3px 3px 0 0 var(--primary);
+}
+[data-theme='riso'] .group\/button.bg-primary:active {
+  background-position:
+    0 0,
+    0 0;
+  box-shadow: 0 0 0 0 var(--primary);
+  translate: 1px 1px;
+}
+[data-theme='riso'] .group\/button.border-border {
+  border-color: var(--riso-blue);
+}
+
+/* Fields: a pasted sheet with a key line. */
+:root[data-theme='riso']:not(.dark)
+  :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']) {
+  background-color: var(--card);
+}
+[data-theme='riso'] [data-slot='switch'],
+[data-theme='riso'] [data-slot='switch-thumb'] {
+  border-radius: 1px;
+}
+
+/* Badges are rubber stamps: a double frame in the stamp's own ink. */
+[data-theme='riso'] [data-slot='badge']:not([data-variant='ghost'], [data-variant='link']) {
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  outline: 1px solid currentColor;
+  outline-offset: 1.5px;
+  font-weight: 700;
+}
+
+/* Tabs and chips: the active one is highlighted in yellow; the others are one pass of blue. */
+[data-theme='riso'] .text-foreground\/60:not([data-active]) {
+  color: var(--muted-foreground);
+}
+[data-theme='riso'] [data-slot='tabs-list'][data-variant='default'] {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+[data-theme='riso'] [data-slot='tabs-list'][data-variant='default'] [data-active] {
+  background-color: var(--riso-yellow);
+  color: var(--riso-on-yellow);
+  border-color: transparent;
+  --tw-shadow: 0 0 #0000;
+}
+
+/* The board. A column's bed is a halftone screen of blue under a plain head; cards are sheets pasted on
+   it. A card that is pointed at or focused slips out of register: a yellow slab shows behind it. */
+[data-theme='riso'] :has(> [data-column]) {
+  border-radius: 0;
+  background-image: linear-gradient(var(--background), var(--background)), var(--riso-screen);
+  background-position:
+    0 0,
+    0 0,
+    4px 4px;
+  background-size:
+    100% 2.25rem,
+    8px 8px,
+    8px 8px;
+  background-repeat: no-repeat, repeat, repeat;
+}
+[data-theme='riso'] :has(> [data-column]) > :first-child {
+  border-bottom: 3px solid var(--foreground);
+  padding-bottom: 0.25rem;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* Room for a card's slab and focus band inside the column's own scroll box. */
+[data-theme='riso'] [data-column] {
+  margin: -6px;
+  padding: 6px;
+}
+[data-theme='riso'] [data-card] > a {
+  border-color: var(--riso-blue);
+  box-shadow: 0 0 0 0 var(--riso-yellow);
+  transition:
+    box-shadow 90ms ease-out,
+    border-color 90ms ease-out;
+}
+[data-theme='riso'] [data-card] > a:is(:hover, :focus-visible) {
+  border-color: var(--foreground);
+  box-shadow: 3px 3px 0 0 var(--riso-yellow);
+}
+
+/* Sheets. What floats has no shadow: a slab of a second ink sits behind it, yellow for menus, the
+   second drum for dialogs and toasts. */
+[data-theme='riso'] [data-slot='card'] {
+  --tw-ring-color: var(--riso-blue);
+}
+[data-theme='riso'] :is(.shadow-xs, .shadow-sm) {
+  --tw-shadow: 0 0 #0000;
+}
+[data-theme='riso'] :is(.shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) {
+  --tw-shadow: 4px 4px 0 0 var(--riso-yellow);
+  --tw-ring-color: var(--foreground);
+}
+[data-theme='riso']
+  :is([data-slot='popover-content'], [data-slot='select-content'], [data-slot='combobox-content']) {
+  --tw-enter-scale: 1;
+  --tw-exit-scale: 1;
+  --tw-enter-translate-y: -4px;
+  --tw-enter-translate-x: 0;
+  animation-duration: 120ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[data-theme='riso'] [data-slot='tooltip-content'] {
+  --tw-enter-scale: 1;
+  --tw-exit-scale: 1;
+}
+[data-theme='riso'] [data-slot$='dialog-content'] {
+  --tw-exit-scale: 1;
+  box-shadow:
+    0 0 0 2px var(--foreground),
+    6px 6px 0 2px var(--primary);
+}
+[data-theme='riso'] [data-slot$='dialog-content'][data-open] {
+  animation: riso-land 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* The sheet lands first; its second ink slides out from behind it after. */
+@keyframes riso-land {
+  0% {
+    opacity: 0;
+    transform: translate(-4px, -4px);
+    box-shadow:
+      0 0 0 2px var(--foreground),
+      0 0 0 2px var(--primary);
+  }
+  55% {
+    opacity: 1;
+    transform: none;
+    box-shadow:
+      0 0 0 2px var(--foreground),
+      0 0 0 2px var(--primary);
+  }
+}
+/* Behind a dialog the page is screened back with a halftone, not blurred. */
+[data-theme='riso'] [data-slot$='dialog-overlay'] {
+  background-color: color-mix(in oklch, var(--background) 68%, transparent);
+  background-image: var(--riso-screen);
+  background-position:
+    0 0,
+    4px 4px;
+  background-size: 8px 8px;
+  backdrop-filter: none;
+}
+[data-theme='riso'] [data-sonner-toaster] {
+  font-family: inherit;
+}
+[data-theme='riso'] [data-sonner-toast][data-styled='true'] {
+  border: 1.5px solid var(--foreground);
+  border-radius: 2px;
+  box-shadow: 4px 4px 0 0 var(--primary);
+}
+[data-theme='riso'] [data-slot='skeleton'] {
+  background-image: var(--riso-screen);
+  background-position:
+    0 0,
+    4px 4px;
+  background-size: 8px 8px;
+}
+
+/* Without motion nothing of the theme or the app moves; the sideways scroller's edge fade is a mask,
+   not motion, and a spinner that says "still working" keeps turning. */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='riso'] *:not(.scroll-rail, .animate-spin),
+  [data-theme='riso'] *::before,
+  [data-theme='riso'] *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
