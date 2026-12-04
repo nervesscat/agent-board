@@ -1209,12 +1209,17 @@ export function presetSourceWith(
 ): WorkflowSource {
   const def = WORKFLOW_PRESET_DEFS[id]
   const from = WORKFLOW_PRESET_DEFS[review]
-  // A kind's own claim says "files" for a kind without git; with a git step among the steps (a software secondary's),
-  // the claim sets up the worktree and branch the software steps work in.
+  // A kind's own claim and build say "files" for a kind without git; with a git step among the steps (a software
+  // secondary's), they are the software claim, which sets up the worktree and branch, and the software build, which
+  // commits the change there.
   const gitSteps = steps.some((step) => GIT_STEP_IDS.includes(step))
   const text =
-    def.ownWording && gitSteps && def.text.claim
-      ? { ...def.text, claim: { what: WORKFLOW_STEPS.claim.what, handoff: WORKFLOW_STEPS.claim.handoff } }
+    def.ownWording && gitSteps
+      ? {
+          ...def.text,
+          ...(def.text.claim && { claim: { what: WORKFLOW_STEPS.claim.what, handoff: WORKFLOW_STEPS.claim.handoff } }),
+          ...(def.text.build && { build: { what: WORKFLOW_STEPS.build.what, handoff: WORKFLOW_STEPS.build.handoff } }),
+        }
       : def.text
   return presetSource({ ...def, text, rounds: from.rounds, review: from.review }, steps)
 }

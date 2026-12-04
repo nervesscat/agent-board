@@ -451,6 +451,31 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     expect(alone).not.toContain('worktree')
   })
 
+  it('has the build of a mixed music project write the change in the worktree and commit it, and a music-only build keep its files wording (C2)', async () => {
+    const buildOf = async (kinds: string[]) => {
+      const pid = await newProject(['music'])
+      if (kinds.length > 1) expect((await call('PATCH', `/api/projects/${pid}`, { kinds })).status).toBe(200)
+      expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'music' })).status).toBe(200)
+      dbm.db
+        .insert(dbm.schema.repos)
+        .values({ projectId: pid, name: 'app', repoPath: `/r/wf${pid}`, githubRepo: 'acme/app' })
+        .run()
+      const t = ticket(pid, 'mid')
+      const text: string = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body.text
+      const at = text.search(/## \d+\. Build/)
+      expect(at).toBeGreaterThanOrEqual(0)
+      return flat(text.slice(at, text.indexOf('\n## ', at + 1)))
+    }
+    const mixed = await buildOf(['music', 'software'])
+    expect(mixed).toContain('worktree')
+    expect(mixed).toContain('branch')
+    expect(mixed).toMatch(/commit/)
+    expect(mixed).not.toContain("the ticket's own files")
+    const alone = await buildOf(['music'])
+    expect(alone).toContain("writes the work in the ticket's own files")
+    expect(alone).not.toContain('worktree')
+  })
+
   it('carries the tweaks into the structure and the text (C7)', async () => {
     const pid = await newProject()
     const order = [...STANDARD]
