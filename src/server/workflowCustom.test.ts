@@ -508,6 +508,13 @@ describe('the steps of a custom workflow', () => {
     expect(
       (await call('PUT', `/api/projects/${pid}/workflow/${copy}`, { order: made.defaultOrder })).status,
     ).toBe(200)
+    // A save without a locked step is refused, as the music preset refuses it.
+    const without = made.defaultOrder.filter((id: string) => id !== 'deliver')
+    const copyRefusal = await call('PUT', `/api/projects/${pid}/workflow/${copy}`, { order: without })
+    const presetRefusal = await call('PUT', `/api/projects/${pid}/workflow/music`, { order: without })
+    expect(copyRefusal.status).toBe(400)
+    expect(presetRefusal.status).toBe(400)
+    expect(copyRefusal.body.error).toContain('deliver')
     // A project with no software kind has no copies: its default is not copied.
     const music = await newProject(['music'])
     const refused = await call('POST', `/api/projects/${music}/workflow/custom`, {

@@ -1477,6 +1477,7 @@ export function effortLevel(effort: WorkflowEffort, complexity: Complexity | nul
 export function customOrderProblem(
   order: readonly string[],
   base: readonly WorkflowStepId[] = SHARED_STEP_IDS,
+  locked: readonly WorkflowStepId[] = base,
 ): string | null {
   const seen = new Set<string>()
   for (const id of order) {
@@ -1484,8 +1485,8 @@ export function customOrderProblem(
     if (seen.has(id)) return `order: "${id}" is listed twice`
     seen.add(id)
   }
-  // Only the locked steps the workflow's preset has: `base` is that preset's step list.
-  for (const id of base)
+  // The locked steps the workflow has: `locked` is its preset's step list, or for a copy of a mixed default the steps it was made with.
+  for (const id of locked)
     if (WORKFLOW_STEPS[id].lock !== null && !seen.has(id)) return `${id} is locked: it cannot be removed`
   if (order[0] !== 'claim') return 'claim must stay first'
   if (order.at(-1) !== 'handoff') return 'handoff must stay last'
@@ -1562,7 +1563,8 @@ const MERGED_ORDER_EXCEPTIONS: readonly (readonly [WorkflowStepId, WorkflowStepI
 /** What the order of a preset (or a custom workflow's step list) breaks, in words naming the pair, or null when it holds. */
 export function orderProblem(ref: WorkflowRef, order: readonly string[]): string | null {
   const source = sourceOf(ref)
-  if (source.custom) return customOrderProblem(order, source.base.steps)
+  if (source.custom)
+    return customOrderProblem(order, source.base.steps, source.seed?.order ?? source.base.steps)
   // The steps of the preset as this source has them: a kind's default carries its project's other kinds' steps too.
   const def = source.base
   const steps = source.steps
