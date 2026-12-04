@@ -1223,6 +1223,9 @@ export function presetSourceWith(
           ...(def.text.build && {
             build: { what: WORKFLOW_STEPS.build.what, handoff: WORKFLOW_STEPS.build.handoff },
           }),
+          ...(def.text.gate && {
+            gate: { what: WORKFLOW_STEPS.gate.what, handoff: WORKFLOW_STEPS.gate.handoff },
+          }),
         }
       : def.text
   return presetSource({ ...def, text, rounds: from.rounds, review: from.review }, steps)

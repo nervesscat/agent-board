@@ -536,6 +536,31 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     expect(handoffOf(standard)).toContain('go to the intent check')
   })
 
+  it('gives a mixed gate the software wording in every line, and a music-only gate its own (C3)', async () => {
+    const { WORKFLOW_STEPS } = await import('#/lib/workflow')
+    const gateOf = async (kinds: string[]) => {
+      const pid = await newProject(['writing'])
+      if (kinds.length > 1) expect((await call('PATCH', `/api/projects/${pid}`, { kinds })).status).toBe(200)
+      expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'writing' })).status).toBe(200)
+      dbm.db
+        .insert(dbm.schema.repos)
+        .values({ projectId: pid, name: 'app', repoPath: `/r/wf${pid}`, githubRepo: 'acme/app' })
+        .run()
+      const t = ticket(pid, 'mid')
+      const text: string = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`))
+        .body.text
+      const at = text.search(/## \d+\. Gate/)
+      return text.slice(at, text.indexOf('\n## ', at + 1))
+    }
+    const mixed = await gateOf(['writing', 'software'])
+    expect(mixed).toContain(`Does: ${WORKFLOW_STEPS.gate.what}`)
+    expect(mixed).toContain(`Hand-off: ${WORKFLOW_STEPS.gate.handoff}`)
+    expect(flat(mixed)).not.toContain('It runs no build and no test suite')
+    const alone = flat(await gateOf(['writing']))
+    expect(alone).toContain('It runs no build and no test suite')
+    expect(alone).not.toContain(flat(WORKFLOW_STEPS.gate.what))
+  })
+
   it('has the gate of a mixed writing project run the checks on the code, and a music-only gate keep its wording (C3)', async () => {
     const gateOf = async (kinds: string[]) => {
       const pid = await newProject(['writing'])
