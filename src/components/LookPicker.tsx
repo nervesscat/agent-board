@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
@@ -210,6 +210,19 @@ function Miniature({ slug, dark }: { slug?: string; dark: boolean }) {
   )
 }
 
+/**
+ * The Default card's style: the default look's own tokens, its weight, and the root font size it was drawn
+ * at, so a look's root size (rem) and weight on the page do not reach it.
+ */
+function defaultScene(dark: boolean): CSSProperties {
+  const rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+  return {
+    ...(dark ? DEFAULT_LOOK_DARK : DEFAULT_LOOK_LIGHT),
+    fontWeight: 400,
+    zoom: 16 / rootSize,
+  } as CSSProperties
+}
+
 /** What the miniature draws: two columns, a ticket card with a badge, and a button, in the card's look. */
 function Scene({ slug, dark }: { slug?: string; dark: boolean }) {
   const { t } = useTranslation()
@@ -217,7 +230,7 @@ function Scene({ slug, dark }: { slug?: string; dark: boolean }) {
     <div
       data-theme={slug}
       className={`${dark ? 'dark ' : ''}bg-background text-foreground grid min-h-28 grid-cols-2 gap-2 p-2 text-[11px] leading-tight`}
-      style={{ fontFamily: 'inherit', ...(slug ? {} : dark ? DEFAULT_LOOK_DARK : DEFAULT_LOOK_LIGHT) }}
+      style={slug ? undefined : defaultScene(dark)}
     >
       <div className="space-y-1.5 rounded-md bg-muted/60 p-1.5">
         <div className="text-[10px] font-medium text-muted-foreground">

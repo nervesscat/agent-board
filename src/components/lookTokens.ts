@@ -24,6 +24,10 @@ export const DEFAULT_LOOK_LIGHT: Record<string, string> = {
   '--input': 'oklch(0.922 0 0)',
   '--ring': 'oklch(0.708 0 0)',
   '--radius': '0.625rem',
+  '--radius-sm': 'calc(var(--radius) * 0.6)',
+  '--radius-md': 'calc(var(--radius) * 0.8)',
+  '--radius-lg': 'var(--radius)',
+  '--radius-xl': 'calc(var(--radius) * 1.4)',
 }
 
 export const DEFAULT_LOOK_DARK: Record<string, string> = {
@@ -46,4 +50,8 @@ export const DEFAULT_LOOK_DARK: Record<string, string> = {
   '--input': 'oklch(1 0 0 / 15%)',
   '--ring': 'oklch(0.556 0 0)',
   '--radius': '0.625rem',
+  '--radius-sm': 'calc(var(--radius) * 0.6)',
+  '--radius-md': 'calc(var(--radius) * 0.8)',
+  '--radius-lg': 'var(--radius)',
+  '--radius-xl': 'calc(var(--radius) * 1.4)',
 }
