@@ -378,6 +378,30 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     expect((await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=99999`)).status).toBe(404)
   })
 
+  it('serves a stored order the same on every read of a mixed project', async () => {
+    const pid = await newProject(['music'])
+    const idsOf = (steps: { id: string }[]) => steps.map((s) => s.id)
+    const music = (await call('GET', `/api/projects/${pid}/workflow`)).body.presets.find(
+      (p: { id: string }) => p.id === 'music',
+    )
+    const order = idsOf(music.steps)
+    const r = order.indexOf('rounds')
+    const d = order.indexOf('deliver')
+    ;[order[r], order[d]] = [order[d]!, order[r]!]
+    expect((await call('PUT', `/api/projects/${pid}/workflow/music`, { order })).status).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    const read = async () =>
+      idsOf(
+        (await call('GET', `/api/projects/${pid}/workflow`)).body.presets.find(
+          (p: { id: string }) => p.id === 'music',
+        ).steps,
+      )
+    const first = await read()
+    const second = await read()
+    expect(first.indexOf('rounds')).toBeLessThan(first.indexOf('deliver'))
+    expect(second).toEqual(first)
+  })
+
   it('carries the tweaks into the structure and the text (C7)', async () => {
     const pid = await newProject()
     const order = [...STANDARD]
