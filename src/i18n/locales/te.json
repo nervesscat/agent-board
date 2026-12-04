@@ -2892,6 +2892,7 @@
     "notOwn": "ఆ వర్క్‌ఫ్లో ఈ ప్రాజెక్ట్‌దీ కాదు (తొలగించబడి ఉండవచ్చు), కాబట్టి ప్రాజెక్ట్ సొంత వర్క్‌ఫ్లో చూపబడుతోంది.",
     "keepStandard": "{{label}}ను ఉంచు",
     "customNote": "మీ సొంత వర్క్‌ఫ్లో, {{base}} నుండి కాపీ చేయబడింది. జాబితాలో ఉన్న రకాల దశలను జోడించండి, లాక్ కాని వాటిని తీసివేయండి, ప్రతి దశ అనుమతించే పరిధిలో వాటిని మార్చండి. దీనిలోని రివ్యూ (దాని ఫేజ్‌లు మరియు అవి నడిపేవి) {{base}}తో వస్తుంది.",
+    "notOffered": "ఈ వర్క్‌ఫ్లో ఈ ప్రాజెక్ట్‌కు అందించబడలేదు, కాబట్టి ఇక్కడ దీన్ని పేరు మార్చడానికి లేదా తొలగించడానికి మాత్రమే వీలవుతుంది.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {

@@ -2894,6 +2894,7 @@
     "notOwn": "Ce workflow n’appartient pas à ce projet (il a peut-être été supprimé), on affiche donc celui du projet.",
     "keepStandard": "Garder {{label}}",
     "customNote": "Votre propre workflow, copié de {{base}}. Ajoutez des étapes des types listés, retirez celles qui ne sont pas verrouillées et déplacez-les dans les limites de chaque étape. La revue qu’il contient (ses phases et ce qu’elles exécutent) vient de {{base}}.",
+    "notOffered": "Ce workflow n'est pas proposé à ce projet : il ne peut être ici que renommé ou supprimé.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {

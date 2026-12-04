@@ -3059,6 +3059,7 @@
     "notOwn": "Цей воркфлоу не належить проєкту (можливо, його видалено), тому показано власний воркфлоу проєкту.",
     "keepStandard": "Залишити {{label}}",
     "customNote": "Ваш власний воркфлоу, скопійовано з {{base}}. Додавайте кроки перелічених типів, прибирайте ті, що не заблоковані, і пересувайте їх у межах того, що дозволяє кожен крок. Рев’ю всередині (його фази й те, що вони виконують) іде з {{base}}.",
+    "notOffered": "Цей воркфлоу не пропонується цьому проєкту, тож тут його можна лише перейменувати або видалити.",
     "summary_few": "{{count}} кроки · складність: {{complexity}} · рев’ю: {{rounds}}",
     "summary_many": "{{count}} кроків · складність: {{complexity}} · рев’ю: {{rounds}}",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."

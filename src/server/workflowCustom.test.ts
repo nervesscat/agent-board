@@ -603,6 +603,8 @@ describe('the steps of a custom workflow', () => {
     // The overview lists it, so the page can show its rename and delete controls.
     const listed = await call('GET', `/api/projects/${pid}/workflow`)
     expect(listed.body.presets.map((p: { id: string }) => p.id)).toContain(w)
+    // Listed, but not offered: its owner can rename or delete it, and the presets its kinds offer are offered.
+    expect([entry(listed.body, w).offered, entry(listed.body, 'music').offered]).toEqual([false, true])
     const renamed = await call('PATCH', `/api/projects/${pid}/workflow/custom/${w}`, { name: 'Renamed' })
     expect(renamed.status).toBe(200)
     const created = await call('POST', `/api/projects/${pid}/workflow/custom`, { name: 'New', from: 'music' })

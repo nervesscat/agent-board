@@ -2892,6 +2892,7 @@
     "notOwn": "Dieser Workflow gehört nicht zu diesem Projekt (er wurde vielleicht gelöscht), daher wird der des Projekts angezeigt.",
     "keepStandard": "{{label}} behalten",
     "customNote": "Dein eigener Workflow, kopiert von {{base}}. Füge Schritte der aufgeführten Arten hinzu, entferne die nicht gesperrten und verschiebe sie innerhalb dessen, was jeder Schritt erlaubt. Die Review darin (ihre Phasen und was sie ausführen) stammt von {{base}}.",
+    "notOffered": "Dieser Workflow wird diesem Projekt nicht angeboten, daher kann er hier nur umbenannt oder gelöscht werden.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {

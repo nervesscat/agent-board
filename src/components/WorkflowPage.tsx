@@ -289,14 +289,16 @@ export function WorkflowPage({
     if (inside)
       requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-step="${id}"]`)?.focus())
   }
-  const panel = node && {
-    workflow,
-    team: data.team,
-    node,
-    edits,
-    flightOf,
-    onClose: close,
-  }
+  // A workflow the project does not offer shows no editors: only its rename and delete are there.
+  const panel = node &&
+    current.offered && {
+      workflow,
+      team: data.team,
+      node,
+      edits,
+      flightOf,
+      onClose: close,
+    }
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -351,15 +353,16 @@ export function WorkflowPage({
           {tr('workflowPage.graphShows', { complexity: tr(`workflowGraph.complexity.${complexity}`) })}
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {isActive ? (
-            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <Check className="size-3.5" aria-hidden /> {tr('workflowPage.projectFollows')}
-            </span>
-          ) : (
-            <Button type="button" size="sm" onClick={makeActive}>
-              <Check data-icon="inline-start" /> {tr('workflowPage.use')}
-            </Button>
-          )}
+          {current.offered &&
+            (isActive ? (
+              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                <Check className="size-3.5" aria-hidden /> {tr('workflowPage.projectFollows')}
+              </span>
+            ) : (
+              <Button type="button" size="sm" onClick={makeActive}>
+                <Check data-icon="inline-start" /> {tr('workflowPage.use')}
+              </Button>
+            ))}
           {current.custom && <RenameWorkflowDialog name={current.label} onRename={rename} />}
           {current.custom && (
             <DeleteWorkflowButton
@@ -370,36 +373,38 @@ export function WorkflowPage({
               onDelete={removeWorkflow}
             />
           )}
-          <AlertDialog open={confirmingReset} onOpenChange={setConfirmingReset}>
-            <AlertDialogTrigger
-              render={<Button type="button" variant="outline" size="sm" disabled={!current.tweaked} />}
-            >
-              <RotateCcw data-icon="inline-start" /> {tr('workflowPage.resetThis')}
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle className="wrap-anywhere">
-                  {tr('workflowPage.resetTitle', { label: presetLabel })}
-                </AlertDialogTitle>
-                <AlertDialogDescription className="wrap-anywhere">
-                  {current.custom
-                    ? tr('workflowPage.resetCustomBody', { label: current.label })
-                    : tr('workflowPage.resetBody', { label: presetLabel })}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{tr('workflowPage.cancel')}</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => {
-                    setConfirmingReset(false)
-                    reset()
-                  }}
-                >
-                  {tr('workflowPage.reset')}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          {current.offered && (
+            <AlertDialog open={confirmingReset} onOpenChange={setConfirmingReset}>
+              <AlertDialogTrigger
+                render={<Button type="button" variant="outline" size="sm" disabled={!current.tweaked} />}
+              >
+                <RotateCcw data-icon="inline-start" /> {tr('workflowPage.resetThis')}
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="wrap-anywhere">
+                    {tr('workflowPage.resetTitle', { label: presetLabel })}
+                  </AlertDialogTitle>
+                  <AlertDialogDescription className="wrap-anywhere">
+                    {current.custom
+                      ? tr('workflowPage.resetCustomBody', { label: current.label })
+                      : tr('workflowPage.resetBody', { label: presetLabel })}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{tr('workflowPage.cancel')}</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => {
+                      setConfirmingReset(false)
+                      reset()
+                    }}
+                  >
+                    {tr('workflowPage.reset')}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </div>
       </div>
 
@@ -425,7 +430,7 @@ export function WorkflowPage({
                   complexity: tr(`workflowGraph.complexity.${complexity}`),
                 })}
           </p>
-          {current.custom && (
+          {current.custom && current.offered && (
             <div className="ml-auto w-full sm:w-auto">
               <AddStepSelect kinds={addableSteps(workflow.order)} onAdd={addKind} />
             </div>
@@ -434,6 +439,11 @@ export function WorkflowPage({
         {current.custom && (
           <p className="text-xs text-muted-foreground" data-custom-note>
             {tr('workflowPage.customNote', { base: tr(`workflowPresets.${current.custom.base}.label`) })}
+          </p>
+        )}
+        {!current.offered && (
+          <p className="text-xs text-muted-foreground" data-not-offered>
+            {tr('workflowPage.notOffered')}
           </p>
         )}
         <div
@@ -447,7 +457,7 @@ export function WorkflowPage({
           <div className="min-w-0 rounded-xl border bg-muted/20 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:18px_18px] p-3 sm:p-4">
             <WorkflowGraph workflow={workflow} selected={node ? selected : null} onSelect={select} />
           </div>
-          {wide && (
+          {wide && current.offered && (
             <div className="sticky top-4 min-w-0">
               {panel ? <SidePanel {...panel} focusToken={focusToken} /> : <IdlePanel />}
             </div>
@@ -456,7 +466,9 @@ export function WorkflowPage({
         {!wide && panel && <SheetPanel {...panel} />}
       </section>
 
-      <WhatAgentsRead projectId={projectId} preset={current.id} complexity={complexity} />
+      {current.offered && (
+        <WhatAgentsRead projectId={projectId} preset={current.id} complexity={complexity} />
+      )}
     </div>
   )
 }

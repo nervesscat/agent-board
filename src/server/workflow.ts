@@ -289,6 +289,8 @@ export function workflowOverview(projectId: number) {
       id,
       label: r.label,
       description: r.description,
+      // Offered to the project: its kinds offer the preset, or it is one of the project's own (software).
+      offered: validIds(w).includes(id),
       custom: found.custom ? { base: found.custom.base } : null,
       pickable: isWorkflowPreset(id) ? WORKFLOW_PRESET_DEFS[id].pickable || !w.software : true,
       tweaked: r.tweaked,

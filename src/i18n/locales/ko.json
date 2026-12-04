@@ -2809,6 +2809,7 @@
     "notOwn": "이 워크플로는 이 프로젝트의 것이 아니어서(삭제됐을 수 있어요) 프로젝트 자체의 워크플로를 보여줘요.",
     "keepStandard": "{{label}} 유지",
     "customNote": "직접 만든 워크플로이며, {{base}} 워크플로를 복사했어요. 목록의 종류별 단계를 추가하고, 잠기지 않은 단계는 제거하고, 각 단계가 허용하는 범위 안에서 옮길 수 있어요. 안의 리뷰(그 단계들과 실행 내용)는 {{base}} 워크플로와 함께 와요.",
+    "notOffered": "이 워크플로는 이 프로젝트에 제공되지 않아서, 여기서는 이름을 바꾸거나 삭제만 할 수 있어요.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {

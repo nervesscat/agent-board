@@ -2892,6 +2892,7 @@
     "notOwn": "Esse workflow não é deste projeto (pode ter sido excluído), então é mostrado o do próprio projeto.",
     "keepStandard": "Manter {{label}}",
     "customNote": "Seu próprio workflow, copiado de {{base}}. Adicione etapas dos tipos listados, remova as que não estão bloqueadas e mova-as dentro do que cada etapa permite. A revisão dentro dele (suas fases e o que elas executam) vem de {{base}}.",
+    "notOffered": "Este workflow não é oferecido a este projeto, então aqui ele só pode ser renomeado ou excluído.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {

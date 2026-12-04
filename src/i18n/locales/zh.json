@@ -2809,6 +2809,7 @@
     "notOwn": "该工作流不属于本项目（可能已被删除），因此显示的是项目自己的工作流。",
     "keepStandard": "保留{{label}}",
     "customNote": "你自己的工作流，复制自 {{base}}。添加所列类型的步骤，移除未锁定的步骤，并在每个步骤允许的范围内移动它们。其中的评审（其阶段及其执行内容）随 {{base}} 一起带来。",
+    "notOffered": "此工作流不提供给本项目，因此这里只能重命名或删除它。",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {

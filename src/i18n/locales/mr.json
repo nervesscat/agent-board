@@ -2892,6 +2892,7 @@
     "notOwn": "हा वर्कफ्लो या प्रोजेक्टचा नाही (तो हटवला गेला असेल), म्हणून प्रोजेक्टचाच वर्कफ्लो दाखवला आहे.",
     "keepStandard": "{{label}} ठेवा",
     "customNote": "तुमचा स्वतःचा वर्कफ्लो, {{base}} वरून कॉपी केलेला. यादीतील प्रकारच्या पायऱ्या जोडा, लॉक नसलेल्या काढा, आणि प्रत्येक पायरी जे परवानगी देते त्याच्या आत हलवा. आतील रिव्ह्यू (त्याचे टप्पे आणि ते काय चालवतात) {{base}} सोबत येतो.",
+    "notOffered": "हा वर्कफ्लो या प्रकल्पाला दिला जात नाही, त्यामुळे इथे तो फक्त नाव बदलता किंवा हटवता येतो.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {

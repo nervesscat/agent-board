@@ -2892,6 +2892,7 @@
     "notOwn": "यह workflow इस प्रोजेक्ट का नहीं है (शायद हटाया गया हो), इसलिए प्रोजेक्ट का अपना workflow दिखाया जा रहा है।",
     "keepStandard": "{{label}} रखें",
     "customNote": "आपका अपना workflow, {{base}} से कॉपी किया गया। सूची में दिए प्रकार के चरण जोड़ें, जो लॉक नहीं हैं उन्हें हटाएँ, और हर चरण जितनी इजाज़त दे उतने दायरे में उन्हें आगे-पीछे करें। इसके अंदर की रिव्यू (इसके फ़ेज़ और वे क्या चलाते हैं) {{base}} के साथ आती है।",
+    "notOffered": "यह workflow इस प्रोजेक्ट को नहीं दिया जाता, इसलिए इसे यहाँ केवल नाम बदला या हटाया जा सकता है।",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {

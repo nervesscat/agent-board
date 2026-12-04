@@ -2809,6 +2809,7 @@
     "notOwn": "Alur kerja itu bukan milik proyek ini (mungkin sudah dihapus), jadi yang ditampilkan adalah alur kerja milik proyek.",
     "keepStandard": "Pertahankan {{label}}",
     "customNote": "Alur kerja Anda sendiri, disalin dari {{base}}. Tambahkan langkah dari jenis yang tercantum, hapus yang tidak terkunci, dan pindahkan dalam batas yang diizinkan tiap langkah. Tinjauan di dalamnya (fasenya dan apa yang dijalankannya) ikut dari {{base}}.",
+    "notOffered": "Alur kerja ini tidak ditawarkan untuk proyek ini, jadi di sini hanya bisa diganti nama atau dihapus.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {

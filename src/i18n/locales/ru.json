@@ -3059,6 +3059,7 @@
     "notOwn": "Этот процесс не относится к этому проекту (возможно, он удалён), поэтому показан процесс проекта.",
     "keepStandard": "Оставить {{label}}",
     "customNote": "Ваш процесс, скопирован из {{base}}. Добавляйте шаги перечисленных видов, убирайте те, что не заблокированы, и переставляйте их в пределах того, что допускает каждый шаг. Ревью внутри (его фазы и то, что они выполняют) взято из {{base}}.",
+    "notOffered": "Этот процесс не предлагается этому проекту, поэтому здесь его можно только переименовать или удалить.",
     "summary_few": "{{count}} шага для тикета, сложность: {{complexity}} · ревью: {{rounds}}",
     "summary_many": "{{count}} шагов для тикета, сложность: {{complexity}} · ревью: {{rounds}}",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
