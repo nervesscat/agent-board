@@ -197,3 +197,8 @@
   background-position: 170% 0;
   background-repeat: no-repeat;
 }
+
+/* Icons are drawn as fine glass line-work: a 1.5 px stroke, not lucide's 2 px. */
+[data-theme='aero'] svg.lucide {
+  stroke-width: 1.5;
+}

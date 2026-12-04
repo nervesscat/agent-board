@@ -12,6 +12,18 @@ import { LOOKS, type Look } from '#/themes'
 
 import { DEFAULT_LOOK_DARK, DEFAULT_LOOK_LIGHT } from './lookTokens'
 
+/** The preset primary colours offered under the colour field. */
+const PRESET_COLOURS = [
+  '#e11d48',
+  '#ea580c',
+  '#ca8a04',
+  '#16a34a',
+  '#0891b2',
+  '#2563eb',
+  '#7c3aed',
+  '#6b7280',
+]
+
 /**
  * The board's look, in Settings: the default one and one card per theme. Each card draws a miniature of
  * the board in that look, in the current light or dark scheme, with its name and one line about it.
@@ -92,6 +104,25 @@ export function LookPicker() {
               if (/^#[0-9a-f]{6}$/i.test(typed)) pickColour(typed)
             }}
           />
+          {/* Presets: a button always reports its choice, so each colour here can be kept even when it is the one
+              the swatch already shows. */}
+          <div role="group" aria-label={t('settings.board.look.colour')} className="flex flex-wrap gap-1.5">
+            {PRESET_COLOURS.map((hex) => (
+              <button
+                key={hex}
+                type="button"
+                aria-label={hex}
+                aria-pressed={primary === hex}
+                title={hex}
+                onClick={() => {
+                  setDraft('')
+                  pickColour(hex)
+                }}
+                className={`size-6 rounded-full border shadow-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${primary === hex ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : ''}`}
+                style={{ backgroundColor: hex }}
+              />
+            ))}
+          </div>
           <span className="text-sm text-muted-foreground">
             {primary ? primary.toUpperCase() : t('settings.board.look.colourDefault')}
           </span>

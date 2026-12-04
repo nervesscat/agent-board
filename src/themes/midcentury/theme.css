@@ -211,8 +211,8 @@
   --accent-foreground: oklch(0.95 0.03 88);
   --border: oklch(0.45 0.055 58);
   --input: oklch(0.6 0.05 62);
-  --primary: var(--mc-mustard);
-  --primary-foreground: var(--mc-ink);
+  --primary: var(--user-primary, var(--mc-mustard));
+  --primary-foreground: var(--user-primary-foreground, var(--mc-ink));
   --destructive: oklch(0.8 0.12 25);
   --ring: oklch(0.76 0.14 55);
   --brand: oklch(0.76 0.14 55);

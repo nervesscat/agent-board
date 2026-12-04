@@ -471,15 +471,8 @@
         [data-slot='popover-content'],
         [data-slot='combobox-content']
       )[data-open] {
-      animation: retro-os-unroll 100ms steps(4, start);
-    }
-    &
-      :is(
-        [data-slot='select-content'],
-        [data-slot='popover-content'],
-        [data-slot='combobox-content']
-      )[data-open][data-side='top'] {
-      animation-name: retro-os-unroll-up;
+      /* Menus appear at once: nothing unrolls (the audit's "menus appear at once, nothing eases"). */
+      animation: none;
     }
     & [data-sonner-toast][data-styled] {
       transition:
