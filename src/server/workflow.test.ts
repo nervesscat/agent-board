@@ -378,28 +378,50 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     expect((await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=99999`)).status).toBe(404)
   })
 
-  it('serves a stored order the same on every read of a mixed project', async () => {
+  it('serves a stored order the same on every read of a mixed project, through the overview and the effective workflow', async () => {
     const pid = await newProject(['music'])
     const idsOf = (steps: { id: string }[]) => steps.map((s) => s.id)
     const music = (await call('GET', `/api/projects/${pid}/workflow`)).body.presets.find(
       (p: { id: string }) => p.id === 'music',
     )
     const order = idsOf(music.steps)
-    const r = order.indexOf('rounds')
-    const d = order.indexOf('deliver')
-    ;[order[r], order[d]] = [order[d]!, order[r]!]
+    // Rounds before deliver, and build before brief: both kept once software is added.
+    const swap = (a: string, b: string) => {
+      const i = order.indexOf(a)
+      const j = order.indexOf(b)
+      ;[order[i], order[j]] = [order[j]!, order[i]!]
+    }
+    swap('rounds', 'deliver')
+    swap('brief', 'build')
     expect((await call('PUT', `/api/projects/${pid}/workflow/music`, { order })).status).toBe(200)
     expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
-    const read = async () =>
+    // The project's workflow is music, and a ticket follows it (a ticket of a software project needs a repo).
+    expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'music' })).status).toBe(200)
+    dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId: pid, name: 'app', repoPath: `/r/wf${pid}`, githubRepo: 'acme/app' })
+      .run()
+    const t = ticket(pid, 'mid')
+    const overview = async () =>
       idsOf(
         (await call('GET', `/api/projects/${pid}/workflow`)).body.presets.find(
           (p: { id: string }) => p.id === 'music',
         ).steps,
       )
-    const first = await read()
-    const second = await read()
-    expect(first.indexOf('rounds')).toBeLessThan(first.indexOf('deliver'))
+    const effective = async () =>
+      ids((await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body.steps)
+    const first = await overview()
+    const second = await overview()
     expect(second).toEqual(first)
+    const effFirst = await effective()
+    const effSecond = await effective()
+    expect(effSecond).toEqual(effFirst)
+    for (const read of [first, effFirst]) {
+      expect(read.indexOf('rounds')).toBeLessThan(read.indexOf('deliver'))
+      expect(read.indexOf('build')).toBeLessThan(read.indexOf('brief'))
+    }
+    // A mid ticket skips no step, so the effective workflow lists the order the overview does.
+    expect(effFirst).toEqual(first)
   })
 
   it('carries the tweaks into the structure and the text (C7)', async () => {

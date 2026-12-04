@@ -1915,13 +1915,15 @@ function readSaved(ref: WorkflowRef, saved: unknown): PresetTweak | null {
       (id): id is WorkflowStepId => isWorkflowStep(id) && source.steps.includes(id),
     )
     // The order rules are checked when an order is saved. Read back, the stored steps must still hold their own rules
-    // (their steps, not the ones a kind added since), and the steps added since (a software secondary's) go where the
-    // default has them, after their neighbours in the stored order.
+    // (the preset's steps, not the ones a kind added since), and the steps added since (a software secondary's) go
+    // where the default has them, after their neighbours in the stored order. Only the own steps are checked: a
+    // merged order read again (the overview and the effective workflow both read the tweak) keeps the same steps.
+    const own = known.filter((id) => source.base.steps.includes(id))
     const holds =
-      known[0] === 'claim' &&
-      known.at(-1) === 'handoff' &&
+      own[0] === 'claim' &&
+      own.at(-1) === 'handoff' &&
       new Set(known).size === known.length &&
-      !dependencyProblem(source.base, known)
+      !dependencyProblem(source.base, own)
     if (holds) tweak.order = mergeSteps(known, source.steps)
   }
   if (!isRecord(saved)) return source.custom ? normalizeTweaks(source, tweak) : null
