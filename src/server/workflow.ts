@@ -38,6 +38,7 @@ import {
   KIND_PRESET,
   NON_SOFTWARE_PRESETS,
   offeredPresets,
+  entryReviewFor,
   reviewPresetFor,
 } from '#/lib/workflowKinds'
 import { logActivity } from './activity'
@@ -446,13 +447,16 @@ export function createCustom(projectId: number, input: unknown, actor: string) {
   const from = typeof body.from === 'string' ? findWorkflow(w, body.from) : null
   if (!from) throw unknownWorkflow('from', w)
   const resolved = resolveWorkflow(from.source, from.tweak, null, teamNames(projectId))
+  // A mixed default's copy takes the software review: a custom workflow holds one base, and its review is the base's.
+  const row = projectRow(projectId)
+  const base = entryReviewFor(row.kinds, row.principalKind, body.from as string) ?? resolved.base
   const id = newCustomId()
-  const source = customSource({ id, name: name.name, base: resolved.base })
+  const source = customSource({ id, name: name.name, base })
   const tweak = normalizeTweaks(source, { ...resolved.tweak, order: resolved.order })!
   const custom: CustomWorkflow = {
     id,
     name: name.name,
-    base: resolved.base,
+    base,
     tweak,
     seed: structuredClone(tweak),
   }

@@ -1489,9 +1489,12 @@ export function customOrderProblem(
     if (WORKFLOW_STEPS[id].lock !== null && !seen.has(id)) return `${id} is locked: it cannot be removed`
   if (order[0] !== 'claim') return 'claim must stay first'
   if (order.at(-1) !== 'handoff') return 'handoff must stay last'
+  // An order with a step its base lacks is a copy of a mixed default: the merge rules' exceptions hold for it.
+  const mixed = order.some((id) => !base.includes(id as WorkflowStepId))
   for (const id of order as readonly WorkflowStepId[]) {
     for (const dep of WORKFLOW_STEPS[id].after) {
       if (!seen.has(dep)) continue
+      if (mixed && MERGED_ORDER_EXCEPTIONS.some(([a, b]) => a === id && b === dep)) continue
       if (order.indexOf(dep) > order.indexOf(id)) return `${id} must come after ${dep}`
     }
   }

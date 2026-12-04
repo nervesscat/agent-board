@@ -497,6 +497,26 @@ describe('the steps of a custom workflow', () => {
     await duplicate(pid, 'Ours', 'standard')
   })
 
+  it('copies a mixed default with its merged steps and the software review, and refuses a copy of a project with no software kind (C4)', async () => {
+    const pid = await newProject(['music'])
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    const copy = await duplicate(pid, 'Mixed copy', 'music')
+    const made = entry((await call('GET', `/api/projects/${pid}/workflow`)).body, copy)
+    expect(made.defaultOrder.length).toBe(15)
+    expect([made.rounds.mid, made.rounds.high]).toEqual([1, 3])
+    // The order it serves is a valid save.
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/${copy}`, { order: made.defaultOrder })).status,
+    ).toBe(200)
+    // A project with no software kind has no copies: its default is not copied.
+    const music = await newProject(['music'])
+    const refused = await call('POST', `/api/projects/${music}/workflow/custom`, {
+      name: 'Copy',
+      from: 'music',
+    })
+    expect(refused.status).toBe(400)
+  })
+
   it('refuses a Team agent on a review phase once the review is removed', async () => {
     const pid = await newProject()
     await call('POST', `/api/projects/${pid}/agents`, { name: 'Sharp', instructions: 'Hunt.' })
