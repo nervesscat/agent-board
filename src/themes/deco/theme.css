@@ -1,0 +1,565 @@
+/*
+ * Deco: a 1920s lobby. A lacquer field (ivory by day, navy by night), brass line work, and the user's
+ * colour as the enamel set inside the brass. Depth is told by rules, not shadows: a panel has one
+ * hairline, a floating layer a double rule, the dialog a stepped frame.
+ *
+ * Every rule is scoped under [data-theme='deco'] on <html>; keyframes, fonts and custom properties
+ * carry the deco prefix. The user's colour arrives only as --user-primary.
+ */
+
+/* Josefin Sans (display) and Libre Franklin (text), SIL OFL 1.1: fonts/OFL-*.txt. */
+@font-face {
+  font-family: 'Deco Josefin';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+  src: url('./fonts/deco-josefin-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Deco Josefin';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+  src: url('./fonts/deco-josefin-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
+    U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Deco Josefin';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+  src: url('./fonts/deco-josefin-vietnamese.woff2') format('woff2');
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303, U+0309,
+    U+0323, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Deco Franklin';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/deco-franklin-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Deco Franklin';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/deco-franklin-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
+    U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Deco Franklin';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/deco-franklin-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Deco Franklin';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/deco-franklin-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Deco Franklin';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/deco-franklin-vietnamese.woff2') format('woff2');
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300, U+0303, U+0309,
+    U+0323, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Deco Franklin';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/deco-franklin-latin-italic.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Deco Franklin';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/deco-franklin-latin-ext-italic.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
+    U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Deco Franklin';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/deco-franklin-cyrillic-italic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+/* ---------- Tokens: ivory ---------- */
+/* :root in the selector: the default look sets the same tokens on :root and .dark, later in the sheet. */
+:root[data-theme='deco'] {
+  /* Scripts neither face draws fall through to the system's own, as in the default look. */
+  --deco-fallback:
+    ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Nirmala UI',
+    'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil', sans-serif;
+  --deco-text: 'Deco Franklin', var(--deco-fallback);
+  --deco-display: 'Deco Josefin', 'Deco Franklin', var(--deco-fallback);
+
+  /* The metal: rules, focus, ornaments. Never the user's colour. */
+  --deco-brass: oklch(0.56 0.105 80);
+  /* Brass dark enough to be read as small lettering. */
+  --deco-brass-ink: oklch(0.46 0.09 78);
+  /* The gilt line set inside a primary plaque. */
+  --deco-inlay: oklch(0.82 0.1 86 / 75%);
+  --deco-sheen: oklch(0.9 0.09 88 / 34%);
+  --deco-shadow: 0 22px 48px -18px oklch(0.3 0.07 264 / 38%), 0 4px 10px -4px oklch(0.3 0.07 264 / 16%);
+  --deco-veil: oklch(0.3 0.06 264 / 42%);
+  --deco-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='42' fill='none' stroke='%23946d1d'%3E%3Cpath d='M.5.5h41v41H.5z'/%3E%3Cpath d='M13.5 5.5h15v4h4v4h4v15h-4v4h-4v4h-15v-4h-4v-4h-4v-15h4v-4h4z'/%3E%3C/svg%3E");
+
+  --background: oklch(0.972 0.016 95);
+  --foreground: oklch(0.24 0.05 264);
+  --card: oklch(0.988 0.01 95);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.992 0.008 95);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.3 0.07 264);
+  --primary-foreground: oklch(0.985 0.012 95);
+  --secondary: oklch(0.935 0.022 92);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.94 0.018 92);
+  --muted-foreground: oklch(0.45 0.035 264);
+  --accent: oklch(0.93 0.028 90);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.5 0.19 27);
+  --border: oklch(0.56 0.105 80 / 38%);
+  --input: oklch(0.56 0.105 80 / 62%);
+  --ring: var(--deco-brass);
+  --radius: 0.125rem;
+  --chart-1: oklch(0.8 0.1 86);
+  --chart-2: oklch(0.66 0.11 82);
+  --chart-3: oklch(0.52 0.1 78);
+  --chart-4: oklch(0.4 0.07 264);
+  --chart-5: oklch(0.28 0.06 264);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --brand: var(--deco-brass);
+  --revealed: oklch(0.8 0.11 86 / 34%);
+  --scrollbar-thumb: oklch(0.56 0.105 80 / 45%);
+  --scrollbar-thumb-hover: oklch(0.56 0.105 80 / 80%);
+
+  font-family: var(--deco-text);
+}
+
+/* ---------- Tokens: navy lacquer ---------- */
+:root[data-theme='deco'].dark {
+  --deco-brass: oklch(0.8 0.11 86);
+  --deco-brass-ink: oklch(0.84 0.1 88);
+  --deco-inlay: oklch(0.2 0.05 264 / 60%);
+  --deco-sheen: oklch(0.98 0.04 95 / 42%);
+  --deco-shadow: 0 26px 60px -18px oklch(0.08 0.04 264 / 85%), 0 4px 12px -4px oklch(0.08 0.04 264 / 60%);
+  --deco-veil: oklch(0.1 0.04 264 / 62%);
+  --deco-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='42' fill='none' stroke='%23ddb966'%3E%3Cpath d='M.5.5h41v41H.5z'/%3E%3Cpath d='M13.5 5.5h15v4h4v4h4v15h-4v4h-4v4h-15v-4h-4v-4h-4v-15h4v-4h4z'/%3E%3C/svg%3E");
+
+  --background: oklch(0.205 0.045 264);
+  --foreground: oklch(0.95 0.02 92);
+  --card: oklch(0.24 0.046 264);
+  --popover: oklch(0.262 0.048 264);
+  --primary: oklch(0.8 0.11 86);
+  --primary-foreground: oklch(0.2 0.05 264);
+  --secondary: oklch(0.29 0.046 264);
+  --muted: oklch(0.275 0.042 264);
+  --muted-foreground: oklch(0.78 0.028 90);
+  --accent: oklch(0.31 0.05 264);
+  --destructive: oklch(0.73 0.16 25);
+  --border: oklch(0.8 0.11 86 / 26%);
+  --input: oklch(0.8 0.11 86 / 52%);
+  --chart-1: oklch(0.86 0.1 88);
+  --chart-2: oklch(0.74 0.11 84);
+  --chart-3: oklch(0.6 0.1 80);
+  --chart-4: oklch(0.6 0.07 264);
+  --chart-5: oklch(0.45 0.07 264);
+  --revealed: oklch(0.8 0.11 86 / 26%);
+  --scrollbar-thumb: oklch(0.8 0.11 86 / 40%);
+  --scrollbar-thumb-hover: oklch(0.8 0.11 86 / 75%);
+}
+
+/*
+ * The user's colour as enamel: its hue kept, its lightness and chroma fitted to the mode, so the
+ * lettering on it (ivory by day, navy by night) is legible whatever was picked. Without a pick, or
+ * where relative colours are not understood, the plaque is navy by day and brass by night.
+ */
+@supports (color: oklch(from red l c h)) {
+  :root[data-theme='deco'] {
+    --primary: oklch(from var(--user-primary, oklch(0.3 0.07 264)) clamp(0.3, l, 0.46) min(c, 0.16) h);
+  }
+  :root[data-theme='deco'].dark {
+    --primary: oklch(from var(--user-primary, oklch(0.8 0.11 86)) clamp(0.74, l, 0.86) min(c, 0.13) h);
+  }
+}
+
+/* The language's own Han fonts first, as the default look has them. */
+[data-theme='deco']:lang(zh) {
+  font-family:
+    'Deco Franklin', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC',
+    var(--deco-fallback);
+}
+[data-theme='deco']:lang(ja) {
+  font-family:
+    'Deco Franklin', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP',
+    var(--deco-fallback);
+}
+[data-theme='deco']:lang(ko) {
+  font-family:
+    'Deco Franklin', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR',
+    var(--deco-fallback);
+}
+[data-theme='deco'] .font-sans {
+  font-family: var(--deco-text);
+}
+
+[data-theme='deco']::selection,
+[data-theme='deco'] ::selection {
+  background-color: oklch(0.84 0.1 88);
+  color: oklch(0.2 0.05 264);
+}
+
+/* ---------- Type ---------- */
+/* Josefin's lowercase is small for its size: font-size-adjust brings it up to a readable height and
+   lets the capitals and ascenders stand tall above it. */
+[data-theme='deco'] :is(h1, h2, [data-slot$='-title']) {
+  font-family: var(--deco-display);
+  font-size-adjust: 0.43;
+  letter-spacing: 0.015em;
+  /* Josefin's word space is wide. */
+  word-spacing: -0.08em;
+}
+[data-theme='deco'] .font-brand {
+  font-family: var(--deco-display);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+/* On a phone the bar has no room for the wide setting. */
+@media (max-width: 40rem) {
+  [data-theme='deco'] .font-brand {
+    font-size: 13px;
+    letter-spacing: 0.03em;
+  }
+}
+
+/* ---------- The field and the top bar ---------- */
+/* A second rule under the bar's own border: the cornice. */
+[data-theme='deco'] header.sticky {
+  border-bottom-color: var(--deco-brass);
+  box-shadow:
+    0 2px 0 var(--background),
+    0 3px 0 var(--deco-brass);
+}
+
+/* ---------- Panels: one hairline ---------- */
+[data-theme='deco'] [data-slot='card'] {
+  box-shadow: 0 0 0 1px var(--border);
+}
+[data-theme='deco'] .rounded {
+  border-radius: 1px;
+}
+[data-theme='deco'] [data-slot='badge'] {
+  border-radius: 1px;
+}
+
+/* The board: each column hangs from one brass rule (a panel, so a single line), its name in the display face. */
+[data-theme='deco'] :has(> [data-column]) {
+  border-top: 1px solid var(--deco-brass);
+  border-radius: 0;
+}
+[data-theme='deco'] :has(> [data-column]) > :first-child {
+  font-family: var(--deco-display);
+  font-size-adjust: 0.43;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--deco-brass-ink);
+}
+[data-theme='deco'] [data-card] > .bg-card:hover {
+  border-color: var(--deco-brass);
+}
+
+/* ---------- Controls ---------- */
+[data-theme='deco'] :is(button, a).bg-primary {
+  background-image: linear-gradient(105deg, transparent 42%, var(--deco-sheen) 50%, transparent 58%);
+  background-repeat: no-repeat;
+  background-size: 260% 100%;
+  background-position: 135% 0;
+  box-shadow:
+    inset 0 0 0 2px var(--primary),
+    inset 0 0 0 3px var(--deco-inlay);
+  letter-spacing: 0.02em;
+}
+[data-theme='deco'] :is(button, a).bg-primary:hover {
+  background-color: var(--primary);
+}
+[data-theme='deco']
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='select-trigger'],
+    [data-slot='combobox-trigger']
+  ):hover {
+  border-color: var(--deco-brass);
+}
+[data-theme='deco'] [data-slot='checkbox'] {
+  border-radius: 1px;
+}
+[data-theme='deco'] [data-slot='progress-track'] {
+  border-radius: 0;
+}
+[data-theme='deco'] [data-slot='tabs-list'][data-variant='default'] [data-slot='tabs-trigger'][data-active] {
+  box-shadow: inset 0 -2px 0 var(--deco-brass);
+}
+/* The default's 60% foreground is too faint on the ivory tab strip. */
+[data-theme='deco'] [data-slot='tabs-trigger']:not([data-active], :hover) {
+  color: var(--muted-foreground);
+}
+/* An outline button's edge is what says it is a button: the stronger of the two brass lines. */
+[data-theme='deco'] [data-slot='button'].border-border {
+  border-color: var(--input);
+}
+
+/* Written text (markdown): the theme's ink, brass bullets and quote rules, code on a lacquer chip in both modes. */
+[data-theme='deco'] .prose {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-lead: var(--muted-foreground);
+  --tw-prose-links: var(--primary);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-counters: var(--deco-brass-ink);
+  --tw-prose-bullets: var(--deco-brass);
+  --tw-prose-hr: var(--border);
+  --tw-prose-quotes: var(--foreground);
+  --tw-prose-quote-borders: var(--deco-brass);
+  --tw-prose-captions: var(--muted-foreground);
+  --tw-prose-code: var(--foreground);
+  --tw-prose-pre-code: oklch(0.95 0.02 92);
+  --tw-prose-pre-bg: oklch(0.27 0.05 264);
+  --tw-prose-th-borders: var(--input);
+  --tw-prose-td-borders: var(--border);
+}
+[data-theme='deco'].dark .prose {
+  --tw-prose-pre-bg: oklch(0.16 0.04 264);
+}
+
+/* Focus: a gap of the surface, then a solid brass line, in place of the translucent ring. */
+[data-theme='deco']
+  :is(
+    a,
+    button,
+    input,
+    textarea,
+    select,
+    summary,
+    [role='button'],
+    [role='tab'],
+    [role='checkbox'],
+    [role='switch'],
+    [role='combobox'],
+    [role='menuitem'],
+    [tabindex='0']
+  ):focus-visible {
+  --tw-ring-color: transparent;
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  /* At once: the controls' own transitions would fade it in. */
+  transition-duration: 0s;
+}
+/* Rows and cards fill a box that clips what is outside them: the line goes inside. */
+[data-theme='deco'] :is(aside a, [data-column] a, li > a):focus-visible {
+  outline-offset: -2px;
+}
+
+/* ---------- Floating layers: a double rule ---------- */
+[data-theme='deco']
+  :is([data-slot='popover-content'], [data-slot='select-content'], [data-slot='combobox-content']) {
+  border: 3px double var(--deco-brass);
+  border-radius: 0;
+  box-shadow: var(--deco-shadow);
+}
+[data-theme='deco'] [data-sonner-toaster] {
+  font-family: inherit;
+}
+[data-theme='deco'] [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+  border: 3px double var(--deco-brass);
+  border-radius: 0;
+  box-shadow: var(--deco-shadow);
+}
+
+/* ---------- The dialog: the stepped frame ---------- */
+[data-theme='deco'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
+  background-color: var(--deco-veil);
+}
+[data-theme='deco'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
+  border: 14px solid transparent;
+  border-image: var(--deco-frame) 14 / 14px stretch;
+  border-radius: 0;
+  box-shadow: var(--deco-shadow);
+}
+/* The title centred over a fan between two rules: the one sunburst. */
+[data-theme='deco'] :is([data-slot='dialog-header'], [data-slot='alert-dialog-header']) {
+  text-align: center;
+}
+[data-theme='deco'] :is([data-slot='dialog-header'], [data-slot='alert-dialog-header'])::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 17px;
+  margin-top: 2px;
+  background:
+    linear-gradient(to left, var(--deco-brass), transparent) left bottom / calc(50% - 24px) 1px no-repeat,
+    linear-gradient(to right, var(--deco-brass), transparent) right bottom / calc(50% - 24px) 1px no-repeat,
+    repeating-conic-gradient(from 267.5deg at 50% 100%, var(--deco-brass) 0 5deg, transparent 5deg 22.5deg)
+      center bottom / 34px 17px no-repeat;
+  mask:
+    linear-gradient(#000, #000) left bottom / calc(50% - 24px) 1px no-repeat,
+    linear-gradient(#000, #000) right bottom / calc(50% - 24px) 1px no-repeat,
+    radial-gradient(circle at 50% 100%, transparent 4px, #000 4.5px 16.5px, transparent 17px) center bottom /
+      34px 17px no-repeat;
+}
+
+/* ---------- Scrollbars: a slim square thumb ---------- */
+[data-theme='deco'] ::-webkit-scrollbar-thumb {
+  border-radius: 0;
+}
+
+/* ---------- Motion ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme='deco'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
+    animation-duration: 420ms;
+  }
+  [data-theme='deco'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-open] {
+    animation: deco-rise 460ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  [data-theme='deco'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-closed] {
+    animation: deco-leave 200ms ease-in both;
+  }
+  [data-theme='deco'] [data-open] :is([data-slot='dialog-header'], [data-slot='alert-dialog-header'])::after {
+    animation: deco-fan 620ms cubic-bezier(0.2, 0.7, 0.2, 1) 180ms both;
+  }
+  [data-theme='deco']
+    :is(
+      [data-slot='popover-content'],
+      [data-slot='combobox-content'],
+      [data-slot='select-content']:not([data-align-trigger='true'])
+    )[data-open] {
+    animation: deco-lift 200ms ease-out both;
+  }
+  [data-theme='deco']
+    :is(
+      [data-slot='popover-content'],
+      [data-slot='combobox-content'],
+      [data-slot='select-content']
+    )[data-closed] {
+    animation: deco-leave 140ms ease-in both;
+  }
+  /* One sheen across a primary plaque as the pointer arrives; it resets unseen as it leaves. */
+  [data-theme='deco'] :is(button, a).bg-primary:hover {
+    background-position: -35% 0;
+    transition: background-position 800ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  [data-theme='deco'] [data-card] > .bg-card,
+  [data-theme='deco']
+    :is(
+      [data-slot='input'],
+      [data-slot='textarea'],
+      [data-slot='select-trigger'],
+      [data-slot='combobox-trigger']
+    ) {
+    transition: border-color 300ms ease-out;
+  }
+  [data-theme='deco'] :is([data-slot='checkbox'], [data-slot='switch'], [data-slot='switch-thumb']) {
+    transition-duration: 220ms;
+  }
+  [data-theme='deco'] [data-slot='skeleton'] {
+    background-image: linear-gradient(
+      100deg,
+      transparent 35%,
+      color-mix(in oklch, var(--deco-brass) 16%, transparent) 50%,
+      transparent 65%
+    );
+    background-size: 220% 100%;
+    animation: deco-sheen 2.4s linear infinite;
+  }
+  /* Success: the toast's top rule is drawn across once. */
+  [data-theme='deco'] [data-sonner-toaster] [data-sonner-toast][data-styled='true'][data-type='success'] {
+    background-image: linear-gradient(var(--deco-brass), var(--deco-brass));
+    background-repeat: no-repeat;
+    background-size: 100% 2px;
+    animation: deco-draw 600ms cubic-bezier(0.2, 0.7, 0.2, 1) 120ms backwards;
+  }
+}
+/* Without motion: the default's zooms and slides go too. Spinners keep turning: they say work is going on. */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='deco'] :is([data-slot$='-content'], [data-slot$='-overlay']) {
+    animation: none;
+  }
+  [data-theme='deco'] :is(button, a, input, textarea, [data-slot], [data-card] > *) {
+    transition: none;
+  }
+}
+@keyframes deco-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes deco-lift {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+@keyframes deco-leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes deco-fan {
+  from {
+    opacity: 0;
+    transform: scaleX(0.35);
+  }
+}
+@keyframes deco-sheen {
+  from {
+    background-position: 160% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+@keyframes deco-draw {
+  from {
+    background-size: 0 2px;
+  }
+}
