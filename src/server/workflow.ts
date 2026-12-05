@@ -481,7 +481,7 @@ export function resetTweaks(projectId: number, requested: string, who: Changer) 
   if (custom) {
     writeCustoms(
       projectId,
-      rawCustomsOf(projectId).map((c) => (c.id === id ? { ...c, tweak: structuredClone(custom.seed) } : c)),
+      rawCustomsOf(projectId).map((c) => (c.id === id ? { ...c, tweak: structuredClone(c.seed) } : c)),
     )
     note(projectId, who.name, `reset the ${custom.name} workflow`)
     return workflowOverview(projectId)

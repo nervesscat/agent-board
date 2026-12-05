@@ -753,6 +753,23 @@ describe('the steps of a custom workflow', () => {
     expect(shown).toEqual(expect.arrayContaining(GIT))
   })
 
+  it('resets a custom made with software to its seed, git steps included, when software is listed again (C2)', async () => {
+    const GIT = ['preview', 'push', 'pr', 'ci']
+    const pid = await newProject(['music', 'software'])
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })).status).toBe(200)
+    const w = await duplicate(pid, 'Reset', 'standard')
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })).status).toBe(200)
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/${w}`, { steps: { build: { effort: 'high' } } }))
+        .status,
+    ).toBe(200)
+    // Reset while software is absent: the stored seed has the git steps, and the served copy has none.
+    expect((await call('DELETE', `/api/projects/${pid}/workflow/${w}`)).status).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    const shown = entry((await call('GET', `/api/projects/${pid}/workflow`)).body, w).order as string[]
+    expect(shown).toEqual(expect.arrayContaining(GIT))
+  })
+
   it('makes a copy of a stale custom with git steps that has none, as the workflow is served (C2)', async () => {
     const pid = await newProject(['music', 'software'])
     expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })).status).toBe(200)
