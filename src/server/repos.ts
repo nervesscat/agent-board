@@ -157,10 +157,13 @@ const cleanName = (raw: string) => {
   return name
 }
 
-/** A path as given: an absolute one resolved, so its `.`, `..` and doubled slashes go; a relative one stays, for the checks to refuse. */
+/**
+ * A path as given, exactly: a space at either end is part of it (a folder may end in one). An absolute one is
+ * resolved, so its `.`, `..` and doubled slashes go; a relative one stays, for the checks to refuse.
+ */
 const cleanPath = (raw: string) => {
-  const repoPath = raw.trim()
-  if (!repoPath) throw new HttpError(400, "give the checkout's path")
+  const repoPath = raw
+  if (!repoPath.trim()) throw new HttpError(400, "give the checkout's path")
   // A folder may be named with a line break on Linux; the activity would show it as lines of its own.
   if (hasControl(repoPath))
     throw new HttpError(400, "the checkout's path is one line, with no control characters")
@@ -184,8 +187,8 @@ const cleanBaseBranch = (raw: string | undefined) => {
 }
 
 /**
- * The repo to add to `projectId`, cleaned (trimmed; an absolute path resolved; base branch main when left
- * out) and checked (`repoRequestProblem`): what a card names and its Add creates, and what a direct add
+ * The repo to add to `projectId`, cleaned (the name and base branch trimmed; an absolute path resolved; base
+ * branch main when left out) and checked (`repoRequestProblem`): what a card names and its Add creates, and what a direct add
  * inserts. A problem is thrown.
  */
 export async function checkRepoRequest(
