@@ -1208,3 +1208,70 @@ describe('the review round 11 fixes', () => {
     expect(tableCountOf(fs.readFileSync(codexFile(home), 'utf8'))).toBe(1)
   })
 })
+
+describe('the review round 12 fixes', () => {
+  it('appends a board table to a CRLF file with no stray CR, and the file parses as one table', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(codexFile(home), 'model = "x"\r\n\r\n[other]\r\nk = 1\r\n')
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text).not.toContain('\r\r')
+    expect(tableCountOf(text)).toBe(1)
+  })
+
+  it('reads a configuration that starts with a byte order mark', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(codexFile(home), '﻿model = "x"\n')
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+  })
+
+  it('refuses a key with no value or a bare value that is not a TOML value', async () => {
+    installed(true)
+    for (const body of ['model =\n', 'model = gpt 5\n']) {
+      const home = freshHome()
+      fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+      fs.writeFileSync(codexFile(home), body)
+      expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status, body).toBe('failed')
+      expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(body)
+    }
+  })
+
+  it('reads another server header with a trailing space, and a bare key of any length', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.other]   \ncommand = "node"\n\n[tui]\n${'k'.repeat(260)} = 1\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+  })
+
+  it('does not rewrite an OpenCode document with a number too long to keep exactly', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    const text = '{"x": 12345678901234567890}'
+    fs.writeFileSync(opencodeFile(home), text)
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('failed')
+    expect(fs.readFileSync(opencodeFile(home), 'utf8')).toBe(text)
+  })
+
+  it('keeps an escaped Authorization key of the board table out of the other headers', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { "Authorization" = "Bearer dead-token-value-000000", X = "y" }\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text.match(/Authorization/g)?.length).toBe(1)
+    expect(text).toContain('X = "y"')
+  })
+})

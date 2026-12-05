@@ -175,8 +175,12 @@ function bracketBalance(line: string): number {
   return (bare.match(/\[/g) ?? []).length - (bare.match(/\]/g) ?? []).length
 }
 
+/** A bare TOML value: a boolean, a number (decimal, hex, octal, binary, float, inf, nan), or a date or time. */
+const BARE_VALUE =
+  /^(?:true|false|[+-]?(?:inf|nan)|[+-]?\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d[\d_]*)?|0x[0-9a-fA-F_]+|0o[0-7_]+|0b[01_]+|\d{4}-\d{2}-\d{2}(?:[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})?)?|\d{2}:\d{2}:\d{2}(?:\.\d+)?)$/
+
 const CODEX_OTHER_HEADER =
-  /^\s*\[\s*mcp_servers\s*\.\s*(?!(?:board|"board"|'board')\s*[.\]])(?:[A-Za-z0-9_-]+|"(?:\\.|[^"\\])*"|'[^']*')(?:\s*\.\s*(?:[A-Za-z0-9_-]+|"(?:\\.|[^"\\])*"|'[^']*'))*\s*\](?:\s*#[^\r\n]*)?\r?$/
+  /^\s*\[\s*mcp_servers\s*\.\s*(?!(?:board|"board"|'board')\s*[.\]])(?:[A-Za-z0-9_-]+|"(?:\\.|[^"\\])*"|'[^']*')(?:\s*\.\s*(?:[A-Za-z0-9_-]+|"(?:\\.|[^"\\])*"|'[^']*'))*\s*\]\s*(?:#[^\r\n]*)?\r?$/
 
 /** A table header line, and only that: a nested array's element (`["x"],`) is not one. */
 const TABLE_HEADER_LINE = /^\s*\[\[?(?:"(?:\\.|[^"\\])*"|'[^']*'|[^[\]"'])+\]\]?\s*(?:#[^\r\n]*)?\r?$/
@@ -203,7 +207,8 @@ function decodeBasic(raw: string): string {
 function tomlScan(text: string): TomlScan {
   const out: TomlScan = { ok: true, headers: [], keys: [], multiline: false }
   const n = text.length
-  let i = 0
+  // A byte order mark is not part of the document.
+  let i = text.charCodeAt(0) === 0xfeff ? 1 : 0
   const spaces = () => {
     while (i < n && (text[i] === ' ' || text[i] === '\t')) i++
   }
@@ -253,7 +258,9 @@ function tomlScan(text: string): TomlScan {
         segs.push(text[i] === '"' ? decodeBasic(raw) : raw)
         i = end
       } else {
-        const bare = /^[A-Za-z0-9_-]+/.exec(text.slice(i, i + 256))
+        const bareKey = /[A-Za-z0-9_-]+/y
+        bareKey.lastIndex = i
+        const bare = bareKey.exec(text)
         if (!bare) return null
         segs.push(bare[0])
         i += bare[0].length
@@ -299,8 +306,10 @@ function tomlScan(text: string): TomlScan {
       }
       return false
     }
+    const start = i
     while (i < n && !/[\n\r#,\]}]/.test(text[i])) i++
-    return true
+    const bareValue = text.slice(start, i).trim()
+    return BARE_VALUE.test(bareValue)
   }
   let table: string[] = []
   while (i < n) {
@@ -484,6 +493,13 @@ async function readConfig(
   // A UTF-8 byte order mark is not a comment, and not part of the JSON.
   const bare = text.replace(/^﻿/, '')
   if (bare.trim() === '') return { text, doc: {} }
+  // A JSON number longer than a double keeps no exact value: the document is not rewritten from it.
+  if (/\d{16,}/.test(bare))
+    return {
+      text,
+      doc: null,
+      reason: `${file} has a number too long for the board to keep exactly, so it did not change the file.`,
+    }
   try {
     const doc = JSON.parse(bare) as unknown
     if (!isRecord(doc))
@@ -668,7 +684,7 @@ function withCodexEntry(text: string, url: string, token: string): string | null
     `url = "${url}"`,
     `http_headers = { Authorization = "Bearer ${token}" }`,
   ]
-  const block = table.map((line) => line + (eol === '\r\n' ? '\r' : '')).join('\n')
+  const block = table.join(eol)
   return text.trim() === '' ? `${block}${eol}` : `${text.replace(/\s*$/, '')}${eol}${eol}${block}${eol}`
 }
 

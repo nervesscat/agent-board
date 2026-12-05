@@ -331,6 +331,7 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
   // A second press before the first answer comes back is not a second write; the on card takes the focus after it.
   const pressing = useRef(false)
   const onCard = useRef<HTMLElement>(null)
+  const reasonBox = useRef<HTMLParagraphElement>(null)
   const [turnedOn, setTurnedOn] = useState(false)
   const turnOn = useMutation({
     mutationFn: () =>
@@ -349,7 +350,8 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
   }
   useEffect(() => {
     if (turnedOn && config.set) onCard.current?.focus()
-  }, [turnedOn, config.set])
+    else if (reason) reasonBox.current?.focus()
+  }, [turnedOn, config.set, reason])
   const check = useMutation({
     mutationFn: () => post<OpencodeConfig>('/api/agent-setup/opencode-check'),
     onSuccess: (opencode) =>
@@ -442,7 +444,12 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
                 {t('connect.opencode.turnOn')}
               </Button>
               {reason && (
-                <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">
+                <p
+                  ref={reasonBox}
+                  tabIndex={-1}
+                  role="alert"
+                  className="text-xs text-destructive [overflow-wrap:anywhere]"
+                >
                   {reason}
                 </p>
               )}
