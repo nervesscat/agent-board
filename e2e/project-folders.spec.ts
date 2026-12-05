@@ -264,3 +264,39 @@ test('a project that cannot be read says so on its Folders page, instead of an e
   await expect(page.getByRole('heading', { level: 1, name: 'Folders' })).toBeVisible()
   await expect(page.getByText('the project could not be read')).toBeVisible()
 })
+
+test('after the add form closes, by Cancel or by a saved folder, keyboard focus returns to Add folder', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Focus folders')
+  await openFolders(page, music.id)
+  const section = page.getByRole('region', { name: 'Folders' })
+  const addButton = section.getByRole('button', { name: 'Add folder' })
+
+  // Tab from the top of the page until Add folder has focus, then open the form with Enter.
+  for (let i = 0; i < 80 && !(await addButton.evaluate((el) => el === document.activeElement)); i++) {
+    await page.keyboard.press('Tab')
+  }
+  await expect(addButton).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(section.getByRole('textbox', { name: 'Name' })).toBeFocused()
+
+  // Cancel, reached by Tab from the form, closes it and gives focus back to Add folder.
+  const cancel = section.getByRole('button', { name: 'Cancel' })
+  for (let i = 0; i < 10 && !(await cancel.evaluate((el) => el === document.activeElement)); i++) {
+    await page.keyboard.press('Tab')
+  }
+  await expect(cancel).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(section.getByRole('textbox', { name: 'Name' })).toHaveCount(0)
+  await expect(addButton).toBeFocused()
+
+  // A saved folder closes the form the same way.
+  await page.keyboard.press('Enter')
+  await section.getByRole('textbox', { name: 'Name' }).fill('Focused')
+  await section.getByRole('textbox', { name: 'Absolute path' }).fill(folderOn(testInfo, 'focused'))
+  await section.getByRole('textbox', { name: 'Absolute path' }).press('Enter')
+  await expect(section.getByRole('listitem', { name: 'Focused' })).toBeVisible()
+  await expect(addButton).toBeFocused()
+})

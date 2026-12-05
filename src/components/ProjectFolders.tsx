@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -33,6 +33,15 @@ export function ProjectFolders({ projectId, folders }: { projectId: string; fold
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [editing, setEditing] = useState<number | 'new' | null>(null)
+  // The add form leaves the page's focus with the button that opened it, once it has closed.
+  const addButton = useRef<HTMLButtonElement>(null)
+  const [focusAdd, setFocusAdd] = useState(false)
+  useEffect(() => {
+    if (focusAdd && editing === null) {
+      addButton.current?.focus()
+      setFocusAdd(false)
+    }
+  }, [focusAdd, editing])
   const remove = useMutation({
     mutationFn: (folderId: number) => del(`/api/projects/${projectId}/folders/${folderId}`),
     onSuccess: async () => {
@@ -105,9 +114,21 @@ export function ProjectFolders({ projectId, folders }: { projectId: string; fold
         )}
       </ul>
       {editing === 'new' ? (
-        <FolderForm projectId={projectId} onDone={() => setEditing(null)} />
+        <FolderForm
+          projectId={projectId}
+          onDone={() => {
+            setEditing(null)
+            setFocusAdd(true)
+          }}
+        />
       ) : (
-        <Button variant="outline" size="sm" disabled={editing !== null} onClick={() => setEditing('new')}>
+        <Button
+          ref={addButton}
+          variant="outline"
+          size="sm"
+          disabled={editing !== null}
+          onClick={() => setEditing('new')}
+        >
           <Plus /> {t('projectSettings.folders.add')}
         </Button>
       )}
