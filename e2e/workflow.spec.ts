@@ -712,7 +712,7 @@ test('a Team agent is picked for a step in its panel, shown on the node, saved, 
   await open(page, project.id)
   const side = await select(page, 'build')
   const picker = side.getByRole('combobox', { name: 'Team agent' })
-  await expect(picker).toHaveText('Default')
+  await expect(picker).toHaveText('Default▼')
   await expect(picker).not.toContainText('builder')
   await picker.click()
   // The Team's agents, and the default, which names no agent.
@@ -826,7 +826,7 @@ test('a phase of the review round has its Team agent to pick and nothing else to
   await open(page, project.id)
   const side = await select(page, 'review.hunt-a')
   await expect(side).toContainText('5.4 Hunt A')
-  await expect(side.getByRole('combobox', { name: 'Team agent' })).toHaveText('Default')
+  await expect(side.getByRole('combobox', { name: 'Team agent' })).toHaveText('Default▼')
   await expect(side.locator('[data-what]')).toContainText('Applies the change-type checklists')
   // No effort, no switch, no move, no rounds.
   await expect(side.getByRole('combobox', { name: 'Effort' })).toHaveCount(0)
@@ -1028,7 +1028,7 @@ test('a refused save leaves every control on what the board holds, and the round
   const agent = panel(page).getByRole('combobox', { name: 'Team agent' })
   await agent.click()
   await page.getByRole('option', { name: 'acme-dev' }).click()
-  await expect(agent).toHaveText('Default')
+  await expect(agent).toHaveText('Default▼')
   await expect(node(page, 'build')).not.toContainText('acme-dev')
 
   await select(page, 'preview')
