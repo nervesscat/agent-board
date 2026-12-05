@@ -28,7 +28,11 @@ fs.appendFileSync(LOG, JSON.stringify(argv) + '\\n')
 const state = JSON.parse(fs.readFileSync(STATE, 'utf8'))
 const save = () => fs.writeFileSync(STATE, JSON.stringify(state))
 if (argv[0] === 'mcp' && argv[1] === 'get') {
-  if (state.registered) process.stdout.write('board:\\n  Type: http\\n  URL: ' + state.registered + '\\n')
+  if (state.registered)
+    process.stdout.write(
+      'board:\\n  Type: http\\n  URL: ' + state.registered + '\\n' +
+        (state.header ? '  Headers:\\n    Authorization: ' + state.header + '\\n' : ''),
+    )
   else { process.stderr.write('No MCP server found with name: board\\n'); process.exit(1) }
 } else if (argv[0] === 'mcp' && argv[1] === 'remove') {
   state.registered = null; save()
@@ -54,7 +58,7 @@ const script = path.join(tmp, 'fake-claude.mjs')
 const logFile = path.join(tmp, 'claude.log')
 const stateFile = path.join(tmp, 'state.json')
 
-const setState = (state: { registered: string | null; addFails?: boolean }) =>
+const setState = (state: { registered: string | null; addFails?: boolean; header?: string }) =>
   fs.writeFileSync(stateFile, JSON.stringify({ addFails: false, ...state }))
 const runs = (): string[][] =>
   fs.existsSync(logFile)
@@ -887,5 +891,73 @@ describe('the review round 6 shapes: refused, never rewritten', () => {
     const text = fs.readFileSync(codexFile(home), 'utf8')
     expect(text).toContain('[mcp_servers.other]\ncommand = "node"')
     expect(tableCountOf(text)).toBe(1)
+  })
+})
+
+describe('the review round 7 fixes', () => {
+  it('refuses a nested array element inside the board table, whose bracket starts a line', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    const text = `[mcp_servers.board]\nurl = "${URL}"\nargs = [\n  ["x"],\n]\nhttp_headers = { Authorization = "Bearer dead-token-value-000000" }\n`
+    fs.writeFileSync(codexFile(home), text)
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(text)
+  })
+
+  it("does not refuse a project or profile named board, nor another server's env table", async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[projects."/home/u/agent-board"]\ntrust_level = "trusted"\n\n[profiles.board]\nmodel = "x"\n\n[mcp_servers.docs]\ncommand = "npx"\n\n[mcp_servers.docs.env]\nKEY = "v"\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text).toContain('[projects."/home/u/agent-board"]')
+    expect(text).toContain('[mcp_servers.docs.env]\nKEY = "v"')
+    expect(tableCountOf(text)).toBe(1)
+  })
+
+  it("writes an empty board table in place, as the board's own entry", async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(codexFile(home), '[mcp_servers.board]\n')
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(tableCountOf(fs.readFileSync(codexFile(home), 'utf8'))).toBe(1)
+  })
+
+  it('says a trailing comma is a trailing comma, not comments', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(opencodeFile(home), '{ "theme": "dark", }')
+    const value = await connectMcp('opencode', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('trailing comma')
+    expect(value.reason).not.toContain('has comments')
+  })
+
+  it('reports a Codex entry whose token was revoked as stale, and replaces it on Connect', async () => {
+    installed(true)
+    const home = freshHome()
+    await connectMcp('codex', 'stale-codex', BOARD, new Date(), home)
+    tokens.revokeAgentToken(tokens.listAgentTokens().find((t) => t.name === 'stale-codex')!.id)
+    expect((await mcpStatus('codex', BOARD, home)).entry).toBe('stale')
+    expect((await connectMcp('codex', 'stale-codex', BOARD, new Date(), home)).status).toBe('connected')
+    expect((await mcpStatus('codex', BOARD, home)).entry).toBe('connected')
+  })
+
+  it('removes and adds a Claude Code entry whose token no longer signs in', async () => {
+    setState({ registered: URL, header: 'Bearer dead-token-value-000000' })
+    const value = await connectMcp('claude', NAME, BOARD)
+    expect(value.status).toBe('connected')
+    const calls = runs().map((c) => c.slice(0, 2).join(' '))
+    expect(calls).toContain('mcp remove')
+    expect(calls).toContain('mcp add')
+    expect(calls.indexOf('mcp remove')).toBeLessThan(calls.lastIndexOf('mcp add'))
   })
 })

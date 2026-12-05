@@ -199,7 +199,8 @@
       "connectedIn": "Đã kết nối: máy chủ MCP của bảng nằm trong <code>{{file}}</code>.",
       "not": "Chưa kết nối. Bấm Kết nối để thiết lập trên máy này.",
       "other": "Có một mục bảng khác đã được thiết lập ở địa chỉ khác. Mục đó được giữ nguyên: hãy xóa nó để kết nối ở đây.",
-      "disabled": "Đã thiết lập ở đây nhưng đang tắt. Bấm Kết nối để bật lại."
+      "disabled": "Đã thiết lập ở đây nhưng đang tắt. Bấm Kết nối để bật lại.",
+      "stale": "Đã thiết lập ở đây nhưng token của nó không còn đăng nhập được. Bấm Kết nối để thay thế."
     }
   },
   "tokens": {

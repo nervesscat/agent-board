@@ -203,7 +203,8 @@
       "connectedIn": "Verbunden: Der MCP-Server des Boards steht in <code>{{file}}</code>.",
       "not": "Noch nicht verbunden. Drücke Verbinden, um ihn auf diesem Rechner einzurichten.",
       "other": "Ein anderer Board-Eintrag ist unter einer anderen Adresse eingerichtet. Er bleibt unverändert: entferne ihn, um hier zu verbinden.",
-      "disabled": "Hier eingerichtet, aber ausgeschaltet. Drücke Verbinden, um ihn einzuschalten."
+      "disabled": "Hier eingerichtet, aber ausgeschaltet. Drücke Verbinden, um ihn einzuschalten.",
+      "stale": "Hier eingerichtet, aber sein Token meldet nicht mehr an. Drücke Verbinden, um es zu ersetzen."
     }
   },
   "tokens": {

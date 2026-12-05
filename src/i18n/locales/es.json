@@ -203,7 +203,8 @@
       "connectedIn": "Conectado: el servidor MCP del tablero está en <code>{{file}}</code>.",
       "not": "Aún no conectado. Pulsa Conectar para configurarlo en esta máquina.",
       "other": "Hay otra entrada del tablero configurada en otra dirección. Se deja como está: quítala para conectar aquí.",
-      "disabled": "Configurado aquí, pero apagado. Pulsa Conectar para activarlo."
+      "disabled": "Configurado aquí, pero apagado. Pulsa Conectar para activarlo.",
+      "stale": "Configurado aquí, pero su token ya no inicia sesión. Pulsa Conectar para reemplazarlo."
     }
   },
   "tokens": {

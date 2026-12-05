@@ -34,6 +34,7 @@ export function McpStatusLine({ status, agent }: { status: McpStatus | undefined
         )}
       </p>
     )
+  if (status.entry === 'stale') return <p className={box}>{t('connect.status.stale')}</p>
   if (status.entry === 'disabled') return <p className={box}>{t('connect.status.disabled')}</p>
   if (status.entry === 'other') return <p className={box}>{t('connect.status.other')}</p>
   if (status.entry === 'none') return <p className={box}>{t('connect.status.not')}</p>
@@ -72,9 +73,9 @@ export function McpConnectButton({
   const answerBox = useRef<HTMLDivElement>(null)
   const connect = useMutation({
     mutationFn: () => post<McpConnectResult>('/api/agent-setup/mcp/connect', { client, name: name.trim() }),
-    onMutate: () => setFailure(null),
     onSuccess: (r) => {
       setResult(r)
+      setFailure(null)
       onDone?.()
     },
     onError: (err) => {
@@ -163,7 +164,7 @@ export function McpConnectButton({
             <p className="text-sm font-medium">{t('connect.mcp.failed')}</p>
             <p className="text-xs [overflow-wrap:anywhere]">{failure?.message ?? result?.reason}</p>
             <p className="text-xs">{t('connect.mcp.failedHint')}</p>
-            <Button variant="outline" size="sm" disabled={connect.isPending || !valid} onClick={press}>
+            <Button variant="outline" size="sm" disabled={!valid} onClick={press}>
               <RefreshCw data-icon="inline-start" className={connect.isPending ? 'animate-spin' : ''} />{' '}
               {t('connect.mcp.retry')}
             </Button>

@@ -211,7 +211,8 @@
       "connectedIn": "Połączono: serwer MCP tablicy jest w <code>{{file}}</code>.",
       "not": "Jeszcze niepołączone. Naciśnij Połącz, aby skonfigurować go na tym komputerze.",
       "other": "Jest inny wpis tablicy, skonfigurowany pod innym adresem. Zostaje bez zmian: usuń go, aby połączyć tutaj.",
-      "disabled": "Ustawione tutaj, ale wyłączone. Naciśnij Połącz, aby włączyć."
+      "disabled": "Ustawione tutaj, ale wyłączone. Naciśnij Połącz, aby włączyć.",
+      "stale": "Ustawione tutaj, ale jego token już się nie loguje. Naciśnij Połącz, aby go wymienić."
     }
   },
   "tokens": {

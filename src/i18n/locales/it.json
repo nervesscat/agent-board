@@ -203,7 +203,8 @@
       "connectedIn": "Connesso: il server MCP della bacheca è in <code>{{file}}</code>.",
       "not": "Non ancora connesso. Premi Connetti per configurarlo su questa macchina.",
       "other": "C'è un'altra voce della bacheca configurata a un altro indirizzo. Resta com'è: rimuovila per connettere qui.",
-      "disabled": "Impostato qui, ma spento. Premi Connetti per riaccenderlo."
+      "disabled": "Impostato qui, ma spento. Premi Connetti per riaccenderlo.",
+      "stale": "Impostato qui, ma il suo token non accede più. Premi Connetti per sostituirlo."
     }
   },
   "tokens": {

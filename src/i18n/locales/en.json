@@ -203,7 +203,8 @@
       "connectedIn": "Connected: the board's MCP server is in <code>{{file}}</code>.",
       "not": "Not connected yet. Press Connect to set it up on this machine.",
       "other": "Another board entry is set up at another address. It is left alone: remove it to connect here.",
-      "disabled": "Set up here, but turned off. Press Connect to turn it on."
+      "disabled": "Set up here, but turned off. Press Connect to turn it on.",
+      "stale": "Set up here, but its token no longer signs in. Press Connect to replace it."
     }
   },
   "tokens": {

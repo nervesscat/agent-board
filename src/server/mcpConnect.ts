@@ -38,7 +38,7 @@ export interface McpConnectResult {
  * What the board's entry is in this CLI's setup: none, one at this address, one at another address, or one at
  * this address that is turned off (Connect turns it on again).
  */
-export type McpEntry = 'connected' | 'other' | 'none' | 'disabled'
+export type McpEntry = 'connected' | 'other' | 'none' | 'disabled' | 'stale'
 
 /** The state of a CLI's MCP setup on this machine, read without changing anything. */
 export interface McpStatus {
@@ -162,7 +162,10 @@ function tomlInlinePairs(
 
 /** A table of another MCP server in Codex: `[mcp_servers.other]`, a simple name. */
 const CODEX_OTHER_HEADER =
-  /^\s*\[\s*mcp_servers\s*\.\s*(?:[A-Za-z0-9_-]+|"[^"]*"|'[^']*')\s*\]\s*(?:#[^\r\n]*)?\r?$/
+  /^\s*\[\s*mcp_servers\s*\.\s*(?!(?:board|"board"|'board')\s*[.\]])(?:[A-Za-z0-9_-]+|"[^"]*"|'[^']*')(?:\s*\.\s*(?:[A-Za-z0-9_-]+|"[^"]*"|'[^']*'))*\s*\](?:\s*#[^\r\n]*)?\r?$/
+
+/** A table header line, and only that: a nested array's element (`["x"],`) is not one. */
+const TABLE_HEADER_LINE = /^\s*\[[^[\]]+\]\s*(?:#[^\r\n]*)?\r?$/
 
 /**
  * Whether a Codex config is in a shape the board reads and rewrites: the board's entry is one plain table (a
@@ -176,10 +179,10 @@ function codexShapeProblem(text: string): string | null {
   let inBoard = false
   for (const line of lines) {
     if (line.trim() === '' || /^\s*#/.test(line)) continue
-    if (/^\s*\[/.test(line)) {
+    if (TABLE_HEADER_LINE.test(line)) {
       // The board's table, and its own headers table (its key = value lines are read the same way).
       inBoard = CODEX_BOARD_HEADER.test(line) || CODEX_BOARD_SUB.test(line)
-      if (!inBoard && /mcp_servers|\bboard\b/.test(line) && !CODEX_OTHER_HEADER.test(line))
+      if (!inBoard && /mcp_servers/.test(line) && !CODEX_OTHER_HEADER.test(line))
         return 'names the board in a table header the board does not read.'
       continue
     }
@@ -272,6 +275,13 @@ async function readConfig(
   } catch {
     try {
       parseJsonc(bare)
+      // A comment is text outside a string: a trailing comma alone is not one.
+      if (!/\/\/|\/\*/.test(bare.replace(/"(?:\\.|[^"\\])*"/g, '""')))
+        return {
+          text,
+          doc: null,
+          reason: `${file} is not valid JSON (a trailing comma, perhaps), so the board did not change it. Fix the file, then press Connect again.`,
+        }
       // Valid JSONC with comments: writing it back would lose them, so the board leaves the file alone.
       return {
         text,
@@ -349,7 +359,9 @@ function entryIn(
   if (client === 'codex') {
     const table = codexBoardTable(text)
     if (table === null) return 'none'
-    if (urlOf(table) !== url) return 'other'
+    const address = urlOf(table)
+    if (address === null) return 'none'
+    if (address !== url) return 'other'
     return /^\s*["']?enabled["']?\s*=\s*false\b/m.test(table) ? 'disabled' : 'connected'
   }
   const board = doc ? opencodeBoard(doc) : null
@@ -501,13 +513,19 @@ function cliStarts(client: AgentClient): Promise<string | null> {
 async function claudeEntry(url: string): Promise<McpEntry> {
   const got = await runClaudeCommand(['mcp', 'get', NAME])
   if (got.code !== 0) return 'none'
-  return got.stdout.includes(url) ? 'connected' : 'other'
+  if (!got.stdout.includes(url)) return 'other'
+  // claude prints the headers of the entry: a token that no longer signs in makes the entry stale.
+  const bearer = /Authorization:\s*Bearer\s+(\S+)/.exec(got.stdout)
+  if (bearer && agentTokenOf(db.$client, bearer[1]) === null) return 'stale'
+  return 'connected'
 }
 
 async function connectClaude(url: string, name: string, at: string): Promise<McpConnectResult> {
   const entry = await claudeEntry(url)
   if (entry === 'connected') return { status: 'already', at }
   if (entry === 'other') return { status: 'failed', at, reason: OTHER_ADDRESS('claude') }
+  // Its token no longer signs in: the entry is removed, and added again below with a new token.
+  if (entry === 'stale') await runClaudeCommand(['mcp', 'remove', NAME, '--scope', 'user'])
   const minted = mintAgentToken(name)
   const token = minted.token
   const added = await runClaudeCommand([
@@ -672,7 +690,11 @@ export async function mcpStatus(
     client,
     at,
     cli,
-    entry: entryIn(client, url, read.text, read.doc),
+    entry:
+      entryIn(client, url, read.text, read.doc) === 'connected' &&
+      !entryTokenLive(client, read.text, read.doc)
+        ? 'stale'
+        : entryIn(client, url, read.text, read.doc),
     file,
     ...(missing ? { reason: missing } : {}),
   }
