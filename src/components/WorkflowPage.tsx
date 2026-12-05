@@ -10,6 +10,7 @@ import {
   DeleteWorkflowButton,
   NewWorkflowDialog,
   RenameWorkflowDialog,
+  copyChoices,
 } from '#/components/WorkflowCustom'
 import { ComplexityPicker, PresetSwitcher } from '#/components/WorkflowPresets'
 import { TagMap } from '#/components/WorkflowTags'
@@ -32,15 +33,20 @@ import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { del, errorMessage, get, patch, post, put, type WorkflowOverview } from '#/lib/api'
 import type { Complexity } from '#/lib/constants'
+import { hasGitSide, principalOf } from '#/lib/kinds'
+import { levelDefFor } from '#/lib/workflowKinds'
+import { useProject } from '#/lib/project'
 import {
   addStep,
   addableSteps,
   customSource,
   isWorkflowPreset,
   moveStep,
+  presetSourceWith,
   removeStep,
   resolveWorkflow,
   type PresetTweak,
+  type WorkflowPresetId,
   type WorkflowRef,
 } from '#/lib/workflow'
 import {
@@ -60,16 +66,27 @@ const overviewKey = (projectId: string) => ['workflow', projectId] as const
 
 type Entry = WorkflowOverview['presets'][number]
 
-/** What the model resolves an entry of the overview from: its preset's id, or a custom workflow's source. */
-const refOf = (entry: Entry): WorkflowRef =>
+/**
+ * What the model resolves an entry of the overview from: a custom workflow's source, or a preset's with the steps the
+ * project's default carries (a mixed project's principal kind has its other kinds' steps too), as the server saves it.
+ */
+const refOf = (
+  entry: Entry,
+  kinds: readonly string[] | null | undefined,
+  principal: string | null | undefined,
+): WorkflowRef =>
   entry.custom
-    ? customSource({
-        id: entry.id,
-        name: entry.label,
-        base: entry.custom.base,
-        seed: { order: entry.defaultOrder },
-      })
-    : (entry.id as WorkflowRef)
+    ? customSource(
+        {
+          id: entry.id,
+          name: entry.label,
+          base: entry.custom.base,
+          seed: { order: entry.defaultOrder },
+        },
+        principalOf(kinds, principal),
+        hasGitSide(kinds),
+      )
+    : presetSourceWith(levelDefFor(kinds, principal, entry.id as WorkflowPresetId), entry.defaultOrder)
 
 /** Whether the page is wide enough for the settings to sit beside the graph (else they open as a sheet over it). */
 const WIDE = '(min-width: 1024px)'
@@ -113,6 +130,7 @@ export function WorkflowPage({
     queryKey: key,
     queryFn: () => get<WorkflowOverview>(`/api/projects/${projectId}/workflow`),
   })
+  const { data: project } = useProject(projectId)
   // Saves wait for each other: the next is built from what the one before it saved, never from older data.
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   // The answer is the reason a save failed, or null once it was kept: an editor stays open on a refusal.
@@ -157,8 +175,17 @@ export function WorkflowPage({
   const current = data?.presets.find((p) => p.id === viewed)
   // The graph is the workflow and its saved tweaks resolved for the complexity: the board's own function.
   const workflow = useMemo(
-    () => (current ? resolveWorkflow(refOf(current), current.tweaks, complexity, data?.team) : null),
-    [current, complexity, data?.team],
+    () =>
+      current
+        ? resolveWorkflow(
+            refOf(current, project?.kinds, project?.principalKind),
+            current.tweaks,
+            complexity,
+            data?.team,
+            data?.holders,
+          )
+        : null,
+    [current, complexity, data?.team, data?.holders, project?.kinds, project?.principalKind],
   )
   const node = workflow ? findNode(workflow, selected) : null
   // A node another preset does not have is not selected any more.
@@ -179,7 +206,8 @@ export function WorkflowPage({
       )
     })
   // The steps the workflow has with `t` saved on it, in order.
-  const stepsOf = (t: PresetTweak | null) => resolveWorkflow(refOf(current), t, null).order
+  const stepsOf = (t: PresetTweak | null) =>
+    resolveWorkflow(refOf(current, project?.kinds, project?.principalKind), t, null).order
   const edits: WorkflowEdits = {
     setEnabled: (id, enabled) => edit((t) => withEnabled(t, id, enabled)),
     setEffort: (id, effort) => edit((t) => withEffort(t, id, effort)),
@@ -187,7 +215,12 @@ export function WorkflowPage({
     setRounds: (level, rounds) => edit((t) => withRounds(t, level, rounds)),
     move: (id, direction) =>
       edit((t) => {
-        const moved = moveStep(refOf(current), stepsOf(t), id, direction)
+        const moved = moveStep(
+          refOf(current, project?.kinds, project?.principalKind),
+          stepsOf(t),
+          id,
+          direction,
+        )
         if (!moved.ok) throw new Error(moved.reason)
         return withOrder(t, moved.order)
       }),
@@ -235,10 +268,14 @@ export function WorkflowPage({
       () => put<WorkflowOverview>(`/api/projects/${projectId}/workflow`, { preset: viewed }),
       tr('common.saved'),
     )
-  // The project's workflow is stored as Standard, so a pick that was deleted is not read as one any more.
-  const keepStandard = () =>
+  // The workflow the project follows now (its principal kind's, when the stored one is not offered), by its name.
+  const activeName = isWorkflowPreset(data.active)
+    ? tr(`workflowPresets.${data.active}.label`)
+    : (data.presets.find((p) => p.id === data.active)?.label ?? data.active)
+  // Keeping it saves the workflow the project follows now, which the project's kinds offer.
+  const keepActive = () =>
     run(
-      () => put<WorkflowOverview>(`/api/projects/${projectId}/workflow`, { preset: 'standard' }),
+      () => put<WorkflowOverview>(`/api/projects/${projectId}/workflow`, { preset: data.active }),
       tr('common.saved'),
     )
   const reset = () =>
@@ -270,14 +307,16 @@ export function WorkflowPage({
     if (inside)
       requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-step="${id}"]`)?.focus())
   }
-  const panel = node && {
-    workflow,
-    team: data.team,
-    node,
-    edits,
-    flightOf,
-    onClose: close,
-  }
+  // A workflow the project does not offer shows no editors: only its rename and delete are there.
+  const panel = node &&
+    current.offered && {
+      workflow,
+      team: data.team,
+      node,
+      edits,
+      flightOf,
+      onClose: close,
+    }
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -295,12 +334,14 @@ export function WorkflowPage({
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span className="flex-1">
             {data.fellBack
-              ? tr('workflowPage.fellBack', { standard: tr('workflowPresets.standard.label') })
+              ? tr(data.followedDeleted ? 'workflowPage.fellBack' : 'workflowPage.fellBackNotOffered', {
+                  standard: activeName,
+                })
               : tr('workflowPage.notOwn')}
           </span>
           {data.fellBack && (
-            <Button type="button" size="sm" variant="outline" data-keep-standard onClick={keepStandard}>
-              {tr('workflowPage.keepStandard', { label: tr('workflowPresets.standard.label') })}
+            <Button type="button" size="sm" variant="outline" data-keep-standard onClick={keepActive}>
+              {tr('workflowPage.keepStandard', { label: activeName })}
             </Button>
           )}
         </p>
@@ -311,13 +352,7 @@ export function WorkflowPage({
         active={data.active}
         viewed={viewed}
         onView={onView}
-        extra={
-          <NewWorkflowDialog
-            choices={data.presets.map((p) => ({ id: p.id, label: p.label }))}
-            from={viewed}
-            onCreate={create}
-          />
-        }
+        extra={<NewWorkflowDialog choices={copyChoices(data.presets)} from={viewed} onCreate={create} />}
       />
 
       <TagMap tags={data.tags} presets={data.presets} />
@@ -328,47 +363,56 @@ export function WorkflowPage({
           {tr('workflowPage.graphShows', { complexity: tr(`workflowGraph.complexity.${complexity}`) })}
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {isActive ? (
-            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <Check className="size-3.5" aria-hidden /> {tr('workflowPage.projectFollows')}
-            </span>
-          ) : (
-            <Button type="button" size="sm" onClick={makeActive}>
-              <Check data-icon="inline-start" /> {tr('workflowPage.use')}
-            </Button>
-          )}
+          {current.offered &&
+            (isActive ? (
+              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                <Check className="size-3.5" aria-hidden /> {tr('workflowPage.projectFollows')}
+              </span>
+            ) : (
+              <Button type="button" size="sm" onClick={makeActive}>
+                <Check data-icon="inline-start" /> {tr('workflowPage.use')}
+              </Button>
+            ))}
           {current.custom && <RenameWorkflowDialog name={current.label} onRename={rename} />}
-          {current.custom && <DeleteWorkflowButton name={current.label} onDelete={removeWorkflow} />}
-          <AlertDialog open={confirmingReset} onOpenChange={setConfirmingReset}>
-            <AlertDialogTrigger
-              render={<Button type="button" variant="outline" size="sm" disabled={!current.tweaked} />}
-            >
-              <RotateCcw data-icon="inline-start" /> {tr('workflowPage.resetThis')}
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle className="wrap-anywhere">
-                  {tr('workflowPage.resetTitle', { label: presetLabel })}
-                </AlertDialogTitle>
-                <AlertDialogDescription className="wrap-anywhere">
-                  {current.custom
-                    ? tr('workflowPage.resetCustomBody', { label: current.label })
-                    : tr('workflowPage.resetBody', { label: presetLabel })}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{tr('workflowPage.cancel')}</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => {
-                    setConfirmingReset(false)
-                    reset()
-                  }}
-                >
-                  {tr('workflowPage.reset')}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          {current.custom && (
+            <DeleteWorkflowButton
+              name={current.label}
+              followed={tr('workflowPresets.standard.label')}
+              onDelete={removeWorkflow}
+            />
+          )}
+          {current.offered && (
+            <AlertDialog open={confirmingReset} onOpenChange={setConfirmingReset}>
+              <AlertDialogTrigger
+                render={<Button type="button" variant="outline" size="sm" disabled={!current.tweaked} />}
+              >
+                <RotateCcw data-icon="inline-start" /> {tr('workflowPage.resetThis')}
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="wrap-anywhere">
+                    {tr('workflowPage.resetTitle', { label: presetLabel })}
+                  </AlertDialogTitle>
+                  <AlertDialogDescription className="wrap-anywhere">
+                    {current.custom
+                      ? tr('workflowPage.resetCustomBody', { label: current.label })
+                      : tr('workflowPage.resetBody', { label: presetLabel })}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{tr('workflowPage.cancel')}</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => {
+                      setConfirmingReset(false)
+                      reset()
+                    }}
+                  >
+                    {tr('workflowPage.reset')}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </div>
       </div>
 
@@ -394,15 +438,27 @@ export function WorkflowPage({
                   complexity: tr(`workflowGraph.complexity.${complexity}`),
                 })}
           </p>
-          {current.custom && (
+          {current.custom && current.offered && (
             <div className="ml-auto w-full sm:w-auto">
-              <AddStepSelect kinds={addableSteps(workflow.order)} onAdd={addKind} />
+              <AddStepSelect
+                kinds={addableSteps(
+                  workflow.order,
+                  levelDefFor(project?.kinds, project?.principalKind, current.custom.base).steps,
+                  hasGitSide(project?.kinds),
+                )}
+                onAdd={addKind}
+              />
             </div>
           )}
         </div>
         {current.custom && (
           <p className="text-xs text-muted-foreground" data-custom-note>
             {tr('workflowPage.customNote', { base: tr(`workflowPresets.${current.custom.base}.label`) })}
+          </p>
+        )}
+        {!current.offered && (
+          <p className="text-xs text-muted-foreground" data-not-offered>
+            {tr('workflowPage.notOffered')}
           </p>
         )}
         <div
@@ -420,14 +476,16 @@ export function WorkflowPage({
           </div>
           {/* Spans the graph's row and the read-only text's below it: a sticky element holds only within its grid
               area, so the area has to run to the page's end, or the panel is pushed up under the top bar there. */}
-          {wide && (
+          {wide && current.offered && (
             <div className="sticky top-[calc(var(--top-bar)+1rem)] row-span-2 min-w-0">
               {panel ? <SidePanel {...panel} focusToken={focusToken} /> : <IdlePanel />}
             </div>
           )}
-          <div className="mt-2 min-w-0">
-            <WhatAgentsRead projectId={projectId} preset={current.id} complexity={complexity} />
-          </div>
+          {current.offered && (
+            <div className="mt-2 min-w-0">
+              <WhatAgentsRead projectId={projectId} preset={current.id} complexity={complexity} />
+            </div>
+          )}
         </div>
         {!wide && panel && <SheetPanel {...panel} />}
       </section>

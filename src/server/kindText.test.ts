@@ -96,6 +96,14 @@ describe('the text a project with no software kind is offered', () => {
     }
   })
 
+  it('offers write_run_report, which the hand-off of its workflow asks for', async () => {
+    const tools = ((await rpc(`/api/mcp?project=${music}`, 'tools/list')).tools as { name: string }[]).map(
+      (t) => t.name,
+    )
+    expect(tools).toContain('write_run_report')
+    expect(tools).not.toContain('get_run_report')
+  })
+
   it('never names code in its instructions or in any tool it offers', async () => {
     const result = await rpc(`/api/mcp?project=${music}`, 'tools/list')
     const init = await rpc(`/api/mcp?project=${music}`, 'initialize', {
@@ -116,16 +124,20 @@ describe('the text a project with no software kind is offered', () => {
     expect(Object.fromEntries(Object.entries(found).filter(([, v]) => v.length))).toEqual({})
   })
 
-  it('never points at the workflow or its tool: a project with no software kind has no review rounds', async () => {
+  it('offers the workflow tool to a project with no software kind, and its text names no review rounds', async () => {
     const result = await rpc(`/api/mcp?project=${music}`, 'tools/list')
     const tools = result.tools as { name: string; description?: string; inputSchema?: unknown }[]
-    expect(tools.map((t) => t.name)).not.toContain('get_workflow')
+    expect(tools.map((t) => t.name)).toContain('get_workflow')
+    // The tool answers a project with no software kind, so its description does not say it is refused.
+    const served = tools.find((t) => t.name === 'get_workflow')!.description ?? ''
+    expect(served).not.toContain('Refused')
     const found = tools
       .filter((t) =>
         /get_workflow|workflow/i.test(`${t.description ?? ''} ${JSON.stringify(t.inputSchema ?? {})}`),
       )
       .map((t) => t.name)
-    expect(found).toEqual([])
+    // The workflow is the human's for every kind: its tool and the ticket's preset parameter are offered.
+    expect(found.sort()).toEqual(['create_ticket', 'get_workflow', 'update_ticket'])
     // The software text still points at the tool, as it must.
     const soft = (await rpc(`/api/mcp?project=${software}`, 'tools/list')).tools as {
       name: string
@@ -139,6 +151,29 @@ describe('the text a project with no software kind is offered', () => {
       const field = tools.find((t) => t.name === name)!.inputSchema as any
       expect(field.properties.complexity.description, name).toContain('low unless you say otherwise')
     }
+  })
+
+  it('lets the brief step and the build put a decision card, as its workflow asks', async () => {
+    const init = await rpc(`/api/mcp?project=${music}`, 'initialize', {
+      protocolVersion: '2025-03-26',
+      capabilities: {},
+      clientInfo: { name: 'test', version: '1' },
+    })
+    expect(init.instructions).toContain('ask_decision only in the brief or spec step')
+    expect(init.instructions).toContain('or in the build (a product choice uncovered while building')
+  })
+
+  it('describes get_workflow to a files-only connection with no software role or skill name (C3)', async () => {
+    const tools = (await rpc(`/api/mcp?project=${music}`, 'tools/list')).tools as {
+      name: string
+      description?: string
+    }[]
+    const description = tools.find((t) => t.name === 'get_workflow')!.description ?? ''
+    expect(description.length).toBeGreaterThan(0)
+    for (const word of ['builder', 'runner', 'env', 'verify', 'hunt', 'refute', 'merge', 'spec']) {
+      expect(description, word).not.toMatch(new RegExp(`\\b${word}\\b`, 'i'))
+    }
+    expect(description).not.toContain('/feature-review')
   })
 
   it('tells the agent where its files are', async () => {

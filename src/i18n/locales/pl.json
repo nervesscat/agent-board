@@ -485,6 +485,11 @@
       "accountant": "Księgowy",
       "cybersecurity": "Cyberbezpieczeństwo",
       "life": "Życie"
+    },
+    "principal": {
+      "legend": "Główny rodzaj",
+      "hint": "Wiodący rodzaj: przepływy pracy, które oferuje, są domyślnymi dla projektu. Wiodący rodzaj inny niż oprogramowanie dodaje do swoich domyślnych kroki pozostałych rodzajów; domyślny przepływ rodzaju oprogramowania pozostaje Standard.",
+      "radio": "Wiodący"
     }
   },
   "lists": {
@@ -2900,6 +2905,7 @@
     "workflowSteps": "Zobacz kroki",
     "lanesProgress": "{{done}}/{{total}} gotowe",
     "workflowDeleted": "Przepływ pracy ustawiony dla tego zgłoszenia został usunięty, więc zgłoszenie podąża za przepływem projektu ({{workflow}}).",
+    "workflowNotOffered": "Przepływ pracy ustawiony dla tego zgłoszenia nie jest już oferowany projektowi, więc zgłoszenie używa przepływu projektu ({{workflow}}).",
     "deleteLanes_few": "Ma {{count}} ścieżki: usuń je też albo zachowaj i przenieś o poziom wyżej.",
     "deleteLanes_many": "Ma {{count}} ścieżek: usuń je też albo zachowaj i przenieś o poziom wyżej.",
     "subtasksBlocked_few": "{{count}} podzadania zablokowane",
@@ -2918,7 +2924,7 @@
     },
     "workflowHint": "Niska: w przepływie standardowym bez spec i recenzji. Średnia, Wysoka i Maks.: rundy recenzji ustawione przez przepływ pracy projektu (Standardowy: jedna, trzy, do dziesięciu). Maks. jest dla pracy budowanej od zera; funkcja w istniejącej bazie kodu nigdy nie jest maks., choćby trudna.",
     "levelHint": {
-      "low": "Niska: rundy recenzji ustawione przez przepływ pracy projektu (Standardowy: brak). Builder weryfikuje sam.",
+      "low": "Niska: rundy recenzji ustawione przez przepływ pracy projektu (Standardowy: brak).",
       "mid": "Średnia: rundy recenzji ustawione przez przepływ pracy projektu (Standardowy: jedna).",
       "high": "Wysoka: rundy recenzji ustawione przez przepływ pracy projektu (Standardowy: do trzech).",
       "max": "Maks.: rundy recenzji ustawione przez przepływ pracy projektu (Standardowy: do dziesięciu), dla całej witryny lub aplikacji budowanej od zera, nowego produktu albo samodzielnej usługi; kończy się na pierwszej rundzie, która przechodzi. Funkcja w istniejącej bazie kodu to najwyżej wysoka, choćby trudna."
@@ -2976,12 +2982,10 @@
   "workflowChips": {
     "selfTip": "Agent zgłoszenia robi to sam",
     "agentTip": {
-      "picked": "Agent z Zespołu wybrany do tego kroku. Jego instrukcje są na stronie Zespół. Rola ({{agent}}) nazywa jego spany i raporty uruchomień.",
-      "role": "Agent z Zespołu nazwany jak jego rola ({{agent}}). Jego instrukcje są na stronie Zespół. Rola ({{agent}}) nazywa jego spany i raporty uruchomień.",
-      "default": "Żaden agent z Zespołu nie nazywa się {{agent}}: działa jako wbudowana rola {{agent}}. Jego instrukcje są na stronie Zespół. Rola ({{agent}}) nazywa jego spany i raporty uruchomień."
+      "picked": "Agent zespołu wybrany dla niego. Jego instrukcje są zapisane na stronie Zespół."
     },
     "agentMissing": "brak agenta",
-    "missingTip": "Wybrano {{picked}}, ale w Zespole nie ma teraz agenta o tej nazwie: działa jako {{name}}, dopóki agent nie wróci albo nie zostanie wybrany inny.",
+    "missingTip": "Dla tego kroku wybrano {{picked}}, ale zespół nie ma już agenta o tej nazwie: krok działa z domyślnym agentem, dopóki ten agent nie wróci albo nie zostanie wybrany inny.",
     "locked": "Zablokowane",
     "lockedAboveLow": "Zablokowane powyżej niskiej",
     "skippedOnLow": "Pomijane przy niskiej",
@@ -3026,11 +3030,11 @@
     "result": "Wynik",
     "team": {
       "title": "Agent z Zespołu",
-      "default": "Domyślny ({{name}})",
+      "default": "Domyślny",
       "notInTeam": "{{name}} (nie ma w Zespole)",
-      "missing": "Wybrano {{picked}}, ale w Zespole nie ma teraz agenta o tej nazwie. Działa jako {{name}}, dopóki agent nie wróci albo nie zostanie wybrany inny. Wybierz Domyślny, aby wyczyścić wybór.",
-      "runsAs": "Działa jako {{name}}. Jego instrukcje są na stronie Zespół; rola ({{role}}) nazywa jego spany i raporty uruchomień.",
-      "runsAsDefault": "Działa jako {{name}} (wbudowany agent: w Zespole nie ma agenta o tej nazwie). Jego instrukcje są na stronie Zespół; rola ({{role}}) nazywa jego spany i raporty uruchomień."
+      "missing": "Dla tego kroku wybrano {{picked}}, ale zespół nie ma już agenta o tej nazwie. Krok działa z domyślnym agentem, dopóki ten agent nie wróci albo nie zostanie wybrany inny. Wybierz Domyślny, aby usunąć wybór.",
+      "runsAs": "Działa z agentem zespołu wybranym dla niego. Jego instrukcje są zapisane na stronie Zespół.",
+      "runsAsDefault": "Działa z domyślnym agentem. Jego instrukcje są zapisane na stronie Zespół."
     },
     "placeInOrder": "Miejsce w kolejności",
     "moveUp": "Przesuń wyżej",
@@ -3075,9 +3079,11 @@
     "renamed": "Zmieniono nazwę",
     "deleted": "Przepływ pracy usunięty",
     "fellBack": "Przepływ pracy, którego używał projekt, został usunięty, więc teraz projekt używa: {{standard}}. Zgłoszenia, które go wskazywały, używają przepływu projektu. Zostaw {{standard}}, aby zamknąć ten komunikat, albo wybierz poniżej inny przepływ i kliknij „Użyj tego przepływu pracy”.",
+    "fellBackNotOffered": "Przepływ pracy, którego używał projekt, nie jest już projektowi oferowany, więc teraz projekt używa: {{standard}}. Zgłoszenia, które go wskazywały, używają przepływu projektu. Zostaw {{standard}}, aby zamknąć ten komunikat, albo wybierz poniżej inny przepływ i kliknij „Użyj tego przepływu pracy”.",
     "notOwn": "Ten przepływ pracy nie należy do tego projektu (mógł zostać usunięty), więc pokazano przepływ własny projektu.",
     "keepStandard": "Zostaw: {{label}}",
     "customNote": "Twój własny przepływ pracy, skopiowany z: {{base}}. Dodawaj kroki wymienionych rodzajów, usuwaj te, które nie są zablokowane, i przesuwaj je w granicach, na jakie pozwala każdy krok. Przegląd w środku (jego fazy i to, co uruchamiają) pochodzi z: {{base}}.",
+    "notOffered": "Ten przepływ pracy nie jest oferowany temu projektowi, więc tutaj można go tylko przemianować lub usunąć.",
     "summary_few": "{{count}} kroki · złożoność: {{complexity}} · recenzja: {{rounds}}",
     "summary_many": "{{count}} kroków · złożoność: {{complexity}} · recenzja: {{rounds}}",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
@@ -3091,15 +3097,15 @@
     "stats_other": "{{count}} kroku · rundy recenzji {{rounds}}",
     "light": {
       "label": "Lekki",
-      "description": "Budowa, bramka, jeden recenzent, kontrola intent i przekazanie: bez agenta spec, bez env, bez osobnych hunt."
+      "description": "Budowa, bramka, jeden przebieg recenzji, kontrola intencji i przekazanie: bez kroku spec, bez przygotowania uruchomienia, bez osobnych przebiegów."
     },
     "standard": {
       "label": "Standardowy",
-      "description": "Pełny cykl: spec, budowa, bramka, rundy recenzji ze spec, env, verify, dwoma niezależnymi hunt, refute i sprawdzeniem merge, potem kontrola intent, PR, CI, podgląd i przekazanie."
+      "description": "Pełny cykl: spec, budowa, bramka, potem rundy recenzji z przygotowaniem uruchomienia, sprawdzeniem kryteriów, dwoma niezależnymi przebiegami, obaleniem i sprawdzeniem bazy; następnie kontrola intencji, PR, CI, podgląd i przekazanie."
     },
     "thorough": {
       "label": "Dokładny",
-      "description": "Standardowy plus osobne przejście z pisaniem testów, trzeci hunt z listą kontrolną bezpieczeństwa, kontrola intent na końcu każdej rundy recenzji i jedna runda recenzji więcej na każdym poziomie powyżej niskiego."
+      "description": "Standardowy plus osobny przebieg z pisaniem testów, trzeci przebieg z listą kontrolną bezpieczeństwa, kontrola intencji na końcu każdej rundy recenzji i jedna runda recenzji więcej na każdym poziomie powyżej niskiego."
     },
     "maximum": {
       "label": "Maksymalny",
@@ -3128,6 +3134,7 @@
   },
   "workflowSelect": {
     "project": "Przepływ pracy projektu ({{label}})",
+    "projectUnnamed": "Przepływ pracy projektu",
     "hint": "Przepływ pracy, za którym podąża agent: własny przepływ projektu albo inny przepływ projektu, tylko dla tego zgłoszenia. Zmiana przepływu projektu nie przenosi zgłoszenia, które wskazuje własny.",
     "deleted": "Usunięty przepływ pracy (podąża za przepływem projektu)"
   },
@@ -3185,7 +3192,7 @@
       "always": "Zablokowane: zgłoszenia nie można przekazać bez tego."
     },
     "survival": {
-      "light": "recenzent nie odtworzył żadnego znaleziska, a dowody buildera obejmują każde kryterium akceptacji",
+      "light": "przebieg recenzji nie odtworzył żadnego znaleziska, a dowody z kroku budowy obejmują każde kryterium akceptacji",
       "standard": "werdykt to SHIP, works check to YES, base check to NO, a każde kryterium akceptacji ma PASS na podstawie wykonania (UNVERIFIED tylko z powodu, który nazywają zasady eskalacji i którego nie dało się obejść)",
       "thoroughIntent": "werdykt to SHIP, works check to YES, base check to NO, każde kryterium akceptacji ma PASS na podstawie wykonania (UNVERIFIED tylko z powodu, który nazywają zasady eskalacji i którego nie dało się obejść), a kontrola intent na końcu rundy się zgadza",
       "maximum": "obie recenzje przechodzą ({{standard}}), a uzgodnienie nie zostawia otwartego żadnego znaleziska",

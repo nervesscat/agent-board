@@ -36,6 +36,16 @@ export interface WorkflowChoice {
 }
 
 /**
+ * The workflows a copy may start from: the ones the project offers, as the page lists them. The server refuses a copy
+ * from a preset the project no longer offers (Content, once no software kind is left), so the dialog does not list it.
+ */
+export function copyChoices(
+  presets: readonly { id: string; label: string; offered: boolean }[],
+): WorkflowChoice[] {
+  return presets.filter((p) => p.offered).map((p) => ({ id: p.id, label: p.label }))
+}
+
+/**
  * The form of a workflow's name: a field and the reason the board gave when it refused the name. `onSubmit`
  * answers null once the name was kept, or the reason it was not (which stays under the field).
  */
@@ -195,7 +205,15 @@ export function RenameWorkflowDialog({
 }
 
 /** Delete one of the project's own workflows, after a confirmation that says what follows instead. */
-export function DeleteWorkflowButton({ name, onDelete }: { name: string; onDelete: () => void }) {
+export function DeleteWorkflowButton({
+  name,
+  followed,
+  onDelete,
+}: {
+  name: string
+  followed: string
+  onDelete: () => void
+}) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   return (
@@ -209,7 +227,7 @@ export function DeleteWorkflowButton({ name, onDelete }: { name: string; onDelet
             {t('workflowCustom.deleteTitle', { name })}
           </AlertDialogTitle>
           <AlertDialogDescription className="wrap-anywhere">
-            {t('workflowCustom.deleteDescription', { standard: t('workflowPresets.standard.label') })}
+            {t('workflowCustom.deleteDescription', { standard: followed })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

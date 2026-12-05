@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Tip } from '#/components/ui/tooltip'
 import { get, type WorkflowOverview } from '#/lib/api'
-import { DEFAULT_WORKFLOW_PRESET, WORKFLOW_PRESET_LIST, isWorkflowPreset } from '#/lib/workflow'
+import { DEFAULT_WORKFLOW_PRESET, isWorkflowPreset, type WorkflowPresetId } from '#/lib/workflow'
 
 /** The value that follows the project's workflow: a ticket that names no workflow of its own. */
 const PROJECT = 'project'
@@ -12,10 +12,75 @@ const PROJECT = 'project'
 const DELETED = 'deleted'
 
 /**
+ * The choices a project's overview offers, in its order: the presets its kinds offer, then its own workflows. None
+ * until the overview has loaded (or when it fails), so a preset is never offered before the project's kinds are known.
+ */
+export function workflowChoices(
+  overview: WorkflowOverview | undefined,
+  nameOf: (id: string, label: string, custom: boolean) => string,
+) {
+  return overview
+    ? overview.presets.map((p) => {
+        const custom = p.custom !== null
+        return {
+          id: p.id,
+          label: nameOf(p.id, p.label, custom),
+          custom,
+          pickable: p.pickable,
+          offered: p.offered,
+        }
+      })
+    : []
+}
+
+/** What a ticket's pick reads as: the project's (null), its own workflow, a preset the project no longer offers, or deleted. */
+export type PickOf =
+  | { kind: 'project' }
+  | { kind: 'own'; label: string }
+  | { kind: 'notOffered'; label: string }
+  | { kind: 'deleted' }
+
+/**
+ * What a ticket's own pick reads as. A preset the project no longer offers (its kinds changed) is not deleted: it is
+ * not offered. Until the list loads a name is not known to be gone.
+ */
+export function pickOfValue(
+  value: string | null,
+  choices: ReturnType<typeof workflowChoices>,
+  loaded: boolean,
+  presetLabel: (id: WorkflowPresetId) => string,
+): PickOf {
+  if (value === null) return { kind: 'project' }
+  const label = choices.find((c) => c.id === value && c.offered)?.label ?? null
+  if (label !== null) return { kind: 'own', label }
+  if (!loaded) return { kind: 'own', label: value }
+  return isWorkflowPreset(value) ? { kind: 'notOffered', label: presetLabel(value) } : { kind: 'deleted' }
+}
+
+/**
+ * The choices the picker lists: the pickable workflows the project offers, and the ticket's current pick. A stored
+ * workflow the project no longer offers (a kind it lost) is not a choice, only the pick a ticket already has.
+ */
+export function pickerChoices(choices: ReturnType<typeof workflowChoices>, value: string | null) {
+  return choices.filter((c) => (c.pickable && c.offered) || c.id === value)
+}
+
+/**
+ * The name of the workflow a project follows, read from its overview: null until the overview has loaded, so a
+ * preset the project does not follow is never named for it.
+ */
+export function followedName(
+  overview: WorkflowOverview | undefined,
+  choices: ReturnType<typeof workflowChoices>,
+): string | null {
+  if (!overview) return null
+  return choices.find((c) => c.id === overview.active)?.label ?? overview.active
+}
+
+/**
  * The workflows a project offers, as the Workflow page's overview lists them (the same query, so a change on
- * the page shows here): the presets, then the project's own. Without a project id (the new-ticket window, which
- * knows only the project's preset) or before the overview loads, the presets, and the project's preset is the
- * one it follows.
+ * the page shows here): the presets its kinds offer, then the project's own. Until the overview loads the picker
+ * offers none, and it names no workflow the project follows.
  */
 export function useWorkflowChoices(projectId?: number | string, projectPreset?: string) {
   const { t } = useTranslation()
@@ -25,19 +90,9 @@ export function useWorkflowChoices(projectId?: number | string, projectPreset?: 
     enabled: projectId !== undefined,
   })
   // A preset's name is translated; a project's own workflow is named by the human.
-  const nameOf = (id: string, label: string, custom: boolean) =>
-    custom || !isWorkflowPreset(id) ? label : t(`workflowPresets.${id}.label`)
-  const choices = data
-    ? data.presets.map((p) => {
-        const custom = p.custom !== null
-        return { id: p.id, label: nameOf(p.id, p.label, custom), custom, pickable: p.pickable }
-      })
-    : WORKFLOW_PRESET_LIST.map((p) => ({
-        id: p.id,
-        label: nameOf(p.id, p.label, false),
-        custom: false,
-        pickable: p.pickable,
-      }))
+  const choices = workflowChoices(data, (id, label, custom) =>
+    custom || !isWorkflowPreset(id) ? label : t(`workflowPresets.${id}.label`),
+  )
   const active = data?.active ?? projectPreset ?? DEFAULT_WORKFLOW_PRESET
   const labelOf = (id: string) => choices.find((c) => c.id === id)?.label ?? null
   return {
@@ -45,15 +100,12 @@ export function useWorkflowChoices(projectId?: number | string, projectPreset?: 
     /** The workflow the project follows, and its name. */
     active,
     activeLabel: labelOf(active) ?? active,
+    /** The name of the workflow the project follows, or null until the overview says which it is. */
+    activeName: followedName(data, choices),
     labelOf,
-    /** A ticket's own pick: its workflow's name, or `deleted` when it names one the project no longer has. */
-    pickOf: (value: string | null) => {
-      if (value === null) return { kind: 'project' } as const
-      const label = labelOf(value)
-      if (label !== null) return { kind: 'own', label } as const
-      // Until the list loads a name is not known to be gone.
-      return data ? ({ kind: 'deleted' } as const) : ({ kind: 'own', label: value } as const)
-    },
+    /** A ticket's own pick: its workflow's name, `notOffered` for a preset the project no longer offers, or `deleted`. */
+    pickOf: (value: string | null): PickOf =>
+      pickOfValue(value, choices, data !== undefined, (id) => t(`workflowPresets.${id}.label`)),
   }
 }
 
@@ -83,13 +135,19 @@ export function WorkflowSelect<W extends string = string>({
   className?: string
 }) {
   const { t } = useTranslation()
-  const { choices, activeLabel, pickOf } = useWorkflowChoices(projectId, projectPreset)
+  const { choices, activeName, pickOf } = useWorkflowChoices(projectId, projectPreset)
   const pick = pickOf(value)
   const items: Record<string, string> = {
-    [PROJECT]: t('workflowSelect.project', { label: activeLabel }),
-    ...Object.fromEntries(choices.filter((c) => c.pickable || c.id === value).map((c) => [c.id, c.label])),
+    // Until the overview loads the project's workflow is not known, so the label names none.
+    [PROJECT]:
+      activeName === null
+        ? t('workflowSelect.projectUnnamed')
+        : t('workflowSelect.project', { label: activeName }),
+    ...Object.fromEntries(pickerChoices(choices, value).map((c) => [c.id, c.label])),
     // A workflow that was deleted stays in the list so the ticket's pick can be read, and shows what it does now.
     ...(pick.kind === 'deleted' ? { [DELETED]: t('workflowSelect.deleted') } : {}),
+    // A preset the project no longer offers stays as the ticket's pick, so it can be read.
+    ...(pick.kind === 'notOffered' ? { [value as string]: pick.label } : {}),
   }
   const current = value === null ? PROJECT : pick.kind === 'deleted' ? DELETED : value
   return (

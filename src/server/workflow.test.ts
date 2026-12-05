@@ -338,7 +338,7 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     const w = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body
     expect(w.text).toContain('Review: up to 1 round.')
     expect(w.text).toContain(
-      'A round that goes back to the builder is still fixed and re-reviewed once the count is used up.',
+      'A round that goes back to the build step is still fixed and re-reviewed once the count is used up.',
     )
   })
 
@@ -384,6 +384,209 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
       403,
     )
     expect((await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=99999`)).status).toBe(404)
+  })
+
+  it('serves a stored order the same on every read of a mixed project, through the overview and the effective workflow', async () => {
+    const pid = await newProject(['music'])
+    const idsOf = (steps: { id: string }[]) => steps.map((s) => s.id)
+    const music = (await call('GET', `/api/projects/${pid}/workflow`)).body.presets.find(
+      (p: { id: string }) => p.id === 'standard',
+    )
+    const order = idsOf(music.steps)
+    // Rounds before deliver, and build before brief: both kept once software is added.
+    const swap = (a: string, b: string) => {
+      const i = order.indexOf(a)
+      const j = order.indexOf(b)
+      ;[order[i], order[j]] = [order[j]!, order[i]!]
+    }
+    swap('rounds', 'deliver')
+    swap('brief', 'build')
+    expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, { order })).status).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    // The project's workflow is music, and a ticket follows it (a ticket of a software project needs a repo).
+    expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'standard' })).status).toBe(200)
+    dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId: pid, name: 'app', repoPath: `/r/wf${pid}`, githubRepo: 'acme/app' })
+      .run()
+    const t = ticket(pid, 'mid')
+    const overview = async () =>
+      idsOf(
+        (await call('GET', `/api/projects/${pid}/workflow`)).body.presets.find(
+          (p: { id: string }) => p.id === 'standard',
+        ).steps,
+      )
+    const effective = async () =>
+      ids((await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body.steps)
+    const first = await overview()
+    const second = await overview()
+    expect(second).toEqual(first)
+    const effFirst = await effective()
+    const effSecond = await effective()
+    expect(effSecond).toEqual(effFirst)
+    for (const read of [first, effFirst]) {
+      expect(read.indexOf('rounds')).toBeLessThan(read.indexOf('deliver'))
+      expect(read.indexOf('build')).toBeLessThan(read.indexOf('brief'))
+      // A software secondary adds its git steps only, after the rounds: no spec step, which the build would need.
+      expect(read).not.toContain('spec')
+      expect(read.indexOf('rounds')).toBeLessThan(read.indexOf('preview'))
+    }
+    // A mid ticket skips no step, so the effective workflow lists the order the overview does.
+    expect(effFirst).toEqual(first)
+  })
+
+  it('has the claim of a mixed music project set up the worktree and branch, and a music-only claim name no repository (C4)', async () => {
+    // A music project that software joins, as the human adds it: its principal stays music.
+    const claimOf = async (kinds: string[]) => {
+      const pid = await newProject(['music'])
+      if (kinds.length > 1) expect((await call('PATCH', `/api/projects/${pid}`, { kinds })).status).toBe(200)
+      expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'music' })).status).toBe(200)
+      dbm.db
+        .insert(dbm.schema.repos)
+        .values({ projectId: pid, name: 'app', repoPath: `/r/wf${pid}`, githubRepo: 'acme/app' })
+        .run()
+      const t = ticket(pid, 'mid')
+      const text: string = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`))
+        .body.text
+      return flat(text.slice(text.indexOf('## 1.'), text.indexOf('## 2.')))
+    }
+    const mixed = await claimOf(['music', 'software'])
+    expect(mixed).toContain('worktree')
+    expect(mixed).toContain('branch')
+    expect(mixed).not.toContain('there is no repository to set up')
+    expect(mixed).not.toContain('The work of this project is kept on the ticket and in the files')
+    const alone = await claimOf(['music'])
+    expect(alone).toContain('there is no repository to set up')
+    expect(alone).not.toContain('worktree')
+  })
+
+  it('has the build of a mixed music project write the change in the worktree and commit it, and a music-only build keep its files wording (C2)', async () => {
+    const buildOf = async (kinds: string[]) => {
+      const pid = await newProject(['music'])
+      if (kinds.length > 1) expect((await call('PATCH', `/api/projects/${pid}`, { kinds })).status).toBe(200)
+      expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'music' })).status).toBe(200)
+      dbm.db
+        .insert(dbm.schema.repos)
+        .values({ projectId: pid, name: 'app', repoPath: `/r/wf${pid}`, githubRepo: 'acme/app' })
+        .run()
+      const t = ticket(pid, 'mid')
+      const text: string = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`))
+        .body.text
+      const at = text.search(/## \d+\. Build/)
+      expect(at).toBeGreaterThanOrEqual(0)
+      return flat(text.slice(at, text.indexOf('\n## ', at + 1)))
+    }
+    const mixed = await buildOf(['music', 'software'])
+    expect(mixed).toContain('worktree')
+    expect(mixed).toContain('branch')
+    expect(mixed).toMatch(/commit/)
+    expect(mixed).not.toContain("the ticket's own files")
+    const alone = await buildOf(['music'])
+    expect(alone).toContain("writes the work in the ticket's own files")
+    expect(alone).not.toContain('worktree')
+  })
+
+  it('serves a stored order with the git steps a software secondary brings placed after the rounds, and accepts a save of it (C1)', async () => {
+    const pid = await newProject(['writing'])
+    const idsOf = (steps: { id: string }[]) => steps.map((s) => s.id)
+    const standard = (await call('GET', `/api/projects/${pid}/workflow`)).body.presets.find(
+      (p: { id: string }) => p.id === 'standard',
+    )
+    const order = idsOf(standard.steps)
+    // Deliver before the rounds: a stored order that is not the default, with the intent check still after the gate.
+    const d = order.indexOf('deliver')
+    const r = order.indexOf('rounds')
+    ;[order[d], order[r]] = [order[r]!, order[d]!]
+    expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, { order })).status).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['writing', 'software'] })).status).toBe(200)
+    const served = async () =>
+      idsOf(
+        (await call('GET', `/api/projects/${pid}/workflow`)).body.presets.find(
+          (p: { id: string }) => p.id === 'standard',
+        ).steps,
+      )
+    const first = await served()
+    // The stored order, with the git steps where the software secondary has them: after the rounds, before the summary.
+    const at = order.indexOf('rounds') + 1
+    expect(first).toEqual([...order.slice(0, at), 'preview', 'push', 'pr', 'ci', ...order.slice(at)])
+    expect(await served()).toEqual(first)
+    // The served order is a valid save.
+    expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, { order: first })).status).toBe(200)
+  })
+
+  it('says the preview link goes to the intent check only where the intent check comes after the preview (C2)', async () => {
+    const handoffOf = (text: string) => {
+      const at = text.search(/## \d+\. Preview/)
+      expect(at).toBeGreaterThanOrEqual(0)
+      const section = text.slice(at, text.indexOf('\n## ', at + 1))
+      return section.split('\n').find((l) => l.startsWith('Hand-off:')) ?? ''
+    }
+    // The mixed default: the intent check runs before the preview.
+    const pid = await newProject(['music'])
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'music' })).status).toBe(200)
+    dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId: pid, name: 'app', repoPath: `/r/wf${pid}`, githubRepo: 'acme/app' })
+      .run()
+    const t = ticket(pid, 'mid')
+    const mixed = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body.text
+    expect(handoffOf(mixed)).not.toContain('go to the intent check')
+    expect(handoffOf(mixed)).toContain("go to the human's review")
+    // Standard: the intent check comes after the preview, so the link goes to it, as before.
+    const std = await newProject()
+    const st = ticket(std, 'mid')
+    const standard = (await call('GET', `/api/projects/${std}/workflow/effective?ticketId=${st.id}`)).body
+      .text
+    expect(handoffOf(standard)).toContain('go to the intent check')
+  })
+
+  it('gives a mixed gate the software wording in every line, and a music-only gate its own (C3)', async () => {
+    const { WORKFLOW_STEPS } = await import('#/lib/workflow')
+    const gateOf = async (kinds: string[]) => {
+      const pid = await newProject(['writing'])
+      if (kinds.length > 1) expect((await call('PATCH', `/api/projects/${pid}`, { kinds })).status).toBe(200)
+      expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'standard' })).status).toBe(200)
+      dbm.db
+        .insert(dbm.schema.repos)
+        .values({ projectId: pid, name: 'app', repoPath: `/r/wf${pid}`, githubRepo: 'acme/app' })
+        .run()
+      const t = ticket(pid, 'mid')
+      const text: string = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`))
+        .body.text
+      const at = text.search(/## \d+\. Gate/)
+      return text.slice(at, text.indexOf('\n## ', at + 1))
+    }
+    const mixed = await gateOf(['writing', 'software'])
+    // A kind without git has no review, so the software gate reads as its flow says: a pass goes on, no review round.
+    expect(mixed).toContain("Does: The ticket agent's own check before the change goes on")
+    expect(mixed).toContain('Hand-off: A pass goes on with the head SHA and a note of what ran.')
+    expect(flat(mixed)).not.toContain('It runs no build and no test suite')
+    const alone = flat(await gateOf(['writing']))
+    expect(alone).toContain('It runs no build and no test suite')
+    expect(alone).not.toContain(flat(WORKFLOW_STEPS.gate.what))
+  })
+
+  it('has the gate of a mixed writing project run the checks on the code, and a music-only gate keep its wording (C3)', async () => {
+    const gateOf = async (kinds: string[]) => {
+      const pid = await newProject(['writing'])
+      if (kinds.length > 1) expect((await call('PATCH', `/api/projects/${pid}`, { kinds })).status).toBe(200)
+      expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'standard' })).status).toBe(200)
+      dbm.db
+        .insert(dbm.schema.repos)
+        .values({ projectId: pid, name: 'app', repoPath: `/r/wf${pid}`, githubRepo: 'acme/app' })
+        .run()
+      const t = ticket(pid, 'mid')
+      const text: string = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`))
+        .body.text
+      const at = text.search(/## \d+\. Gate/)
+      expect(at).toBeGreaterThanOrEqual(0)
+      return flat(text.slice(at, text.indexOf('\n## ', at + 1)))
+    }
+    const mixed = await gateOf(['writing', 'software'])
+    expect(mixed).not.toContain('no build and no test suite')
+    const alone = await gateOf(['writing'])
+    expect(alone).toContain('It runs no build and no test suite')
   })
 
   it('carries the tweaks into the structure and the text (C7)', async () => {
@@ -647,26 +850,29 @@ describe('the ticket’s own workflow (C8, G3)', () => {
 })
 
 describe('a project with no software kind (D5)', () => {
-  it('is refused with a plain message by every workflow route and by get_workflow', async () => {
+  // Superseded: the Workflow page is every kind's, so a music project is served its own kind's presets. Only the
+  // software presets (and Content) are refused for it, with the presets it does offer named.
+  it('is served the four levels in its own version, refuses Content, and stores a retired kind id as Standard', async () => {
     const pid = await newProject(['music'])
     const t = ticket(pid, 'low')
-    const message = 'the workflow module is for software projects'
-    for (const [method, route, body] of [
-      ['GET', `/api/projects/${pid}/workflow`, undefined],
-      ['GET', `/api/projects/${pid}/workflow/effective`, undefined],
-      ['GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`, undefined],
-      ['PUT', `/api/projects/${pid}/workflow`, { preset: 'light' }],
-      ['PUT', `/api/projects/${pid}/workflow/light`, {}],
-      ['DELETE', `/api/projects/${pid}/workflow/light`, undefined],
+    for (const [method, route, body, status] of [
+      ['GET', `/api/projects/${pid}/workflow`, undefined, 200],
+      ['GET', `/api/projects/${pid}/workflow/effective`, undefined, 200],
+      ['GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`, undefined, 200],
+      ['PUT', `/api/projects/${pid}/workflow`, { preset: 'content' }, 400],
+      ['PUT', `/api/projects/${pid}/workflow`, { preset: 'light' }, 200],
+      ['PUT', `/api/projects/${pid}/workflow`, { preset: 'music' }, 200],
     ] as const) {
       const res = await call(method, route, body)
-      expect(res.status, route).toBe(400)
-      expect(res.body.error).toContain(message)
+      expect(res.status, route).toBe(status)
+      if (status === 400) expect(res.body.error).toContain('one of light, standard, thorough, maximum')
     }
-    expect((await tool('get_workflow', { projectId: pid })).error).toContain(message)
+    // A retired id is stored as Standard: the project follows the level it reads as.
+    expect((await call('GET', `/api/projects/${pid}/workflow`)).body.active).toBe('standard')
+    expect((await tool('get_workflow', { projectId: pid })).error).toBeUndefined()
   })
 
-  it('is not offered get_workflow or workflowPreset on a connection that names it', async () => {
+  it('is offered get_workflow and workflowPreset on a connection that names it, as every kind is', async () => {
     const pid = await newProject(['music'])
     const { handleMcp } = await import('./mcp')
     const res = await handleMcp(
@@ -679,11 +885,11 @@ describe('a project with no software kind (D5)', () => {
     )
     const tools = ((await res.json()) as { result: { tools: { name: string; inputSchema: unknown }[] } })
       .result.tools
-    expect(tools.map((t) => t.name)).not.toContain('get_workflow')
-    expect(JSON.stringify(tools.find((t) => t.name === 'create_ticket')!.inputSchema)).not.toContain(
+    expect(tools.map((t) => t.name)).toContain('get_workflow')
+    expect(JSON.stringify(tools.find((t) => t.name === 'create_ticket')!.inputSchema)).toContain(
       'workflowPreset',
     )
-    expect(JSON.stringify(tools.find((t) => t.name === 'update_ticket')!.inputSchema)).not.toContain(
+    expect(JSON.stringify(tools.find((t) => t.name === 'update_ticket')!.inputSchema)).toContain(
       'workflowPreset',
     )
   })
@@ -865,9 +1071,9 @@ describe('the served step texts of the Thorough and Maximum reviews, and of the 
 
   it('gives Thorough and Maximum an intent hand-off that matches the rule that replaces the default (C6)', async () => {
     const pid = await newProject()
-    const outside = 'goes back to the builder, the gate and one more review, outside the round budget'
+    const outside = 'goes back to the build step, the gate and one more review, outside the round budget'
     const inBudget =
-      'Hand-off: Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the builder, the gate and the next review round, an ordinary round of the budget in this workflow; the loop repeats until it matches, with no card. A two-readings point the build took is recorded under Readings I chose and accepted here.'
+      'Hand-off: Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the build step, the gate and the next review round, an ordinary round of the budget in this workflow; the loop repeats until it matches, with no card. A two-readings point the build took is recorded under Readings I chose and accepted here.'
     for (const preset of ['thorough', 'maximum']) {
       const text = flat(await effective(pid, `preset=${preset}&complexity=mid`))
       expect(text, preset).toContain(inBudget)
@@ -1108,14 +1314,16 @@ describe('the Team agent of a node (B1 to B4, B6 to B8, B10, B13)', () => {
     expect(nodeOf(standard, 'spec').teamAgent.source).toBe('default')
   })
 
-  it('does not store a pick equal to the default, and the reset clears every pick of the preset only (B6)', async () => {
+  it('keeps a pick named like its role, since only the Default option clears a pick; the reset clears every pick of the preset only', async () => {
     const pid = await newProject()
     await agent(pid, 'hunt')
     await agent(pid, 'acme-dev')
     const same = await put(pid, 'standard', { agents: { 'review.hunt-a': 'hunt', 'review.hunt-b': 'HUNT' } })
     expect(same.status).toBe(200)
-    expect((await preset(pid)).tweaked).toBe(false)
-    expect((await call('GET', `/api/projects/${pid}`)).body.workflowTweaks).toBeNull()
+    expect((await preset(pid)).tweaked).toBe(true)
+    expect((await call('GET', `/api/projects/${pid}`)).body.workflowTweaks).toEqual({
+      standard: { agents: { 'review.hunt-a': 'hunt', 'review.hunt-b': 'hunt' } },
+    })
     await put(pid, 'standard', { agents: { build: 'acme-dev' }, rounds: { mid: 2 } })
     await put(pid, 'thorough', { agents: { tests: 'acme-dev' } })
     const reset = await call('DELETE', `/api/projects/${pid}/workflow/standard`)
@@ -1134,7 +1342,7 @@ describe('the Team agent of a node (B1 to B4, B6 to B8, B10, B13)', () => {
     expect((await call('GET', `/api/projects/${pid}`)).body.workflowTweaks).toBeNull()
   })
 
-  it('keeps a pick whose agent was renamed or deleted, runs the node as unset and says so, and restores it with the agent (B7)', async () => {
+  it("carries a pick along a rename, and keeps a deleted agent's pick missing, runs the node as its default and says so", async () => {
     const pid = await newProject()
     const id = await agent(pid, 'acme-dev')
     await agent(pid, 'builder')
@@ -1150,45 +1358,46 @@ describe('the Team agent of a node (B1 to B4, B6 to B8, B10, B13)', () => {
     }
     const renamed = await call('PATCH', `/api/agents/${id}`, { name: 'acme-dev2' })
     expect(renamed.status).toBe(200)
+    // A rename carries the picks of the agent along: they name the new name, and the step runs it.
     let now = await after()
     expect(now.tweaks).toEqual({
-      agents: { build: 'acme-dev', 'review.hunt-a': 'acme-dev' },
+      agents: { build: 'acme-dev2', 'review.hunt-a': 'acme-dev2' },
       rounds: { high: 4 },
     })
     expect(now.build.teamAgent).toEqual({
-      name: 'builder',
-      source: 'role',
-      picked: 'acme-dev',
-      missing: true,
+      name: 'acme-dev2',
+      source: 'picked',
+      picked: 'acme-dev2',
+      missing: false,
     })
-    expect(now.served.text).toContain('[picked `acme-dev` is not in the Team]')
-    expect(now.served.text).toContain("the project's Team has no agent of that name")
-    expect(nodeOf(now.served, 'review.hunt-a').teamAgent).toMatchObject({ missing: true, picked: 'acme-dev' })
     // Saving the page's other changes back, pick included, is not refused for it.
     const save = await put(pid, 'standard', { ...now.tweaks, steps: { spec: { effort: 'high' } } })
     expect(save.status).toBe(200)
-    expect((await preset(pid)).tweaks.agents).toEqual({ build: 'acme-dev', 'review.hunt-a': 'acme-dev' })
-    // Renaming back restores it.
-    await call('PATCH', `/api/agents/${id}`, { name: 'acme-dev' })
-    now = await after()
-    expect(now.build.teamAgent).toEqual({
-      name: 'acme-dev',
-      source: 'picked',
-      picked: 'acme-dev',
-      missing: false,
-    })
-    // A delete leaves it missing the same way, and creating the agent again restores it.
+    expect((await preset(pid)).tweaks.agents).toEqual({ build: 'acme-dev2', 'review.hunt-a': 'acme-dev2' })
+    // A delete leaves the pick missing the same way: the step runs its role default and says so.
     expect((await call('DELETE', `/api/agents/${id}`)).status).toBe(200)
     now = await after()
-    expect(now.build.teamAgent.missing).toBe(true)
-    expect(now.tweaks.agents.build).toBe('acme-dev')
-    expect((await put(pid, 'standard', { agents: { build: 'acme-dev' } })).status).toBe(200)
-    await agent(pid, 'Acme-Dev')
+    expect(now.build.teamAgent).toEqual({
+      name: 'builder',
+      source: 'role',
+      picked: 'acme-dev2',
+      missing: true,
+    })
+    expect(now.served.text).toContain('[picked `acme-dev2` is not in the Team]')
+    expect(now.served.text).toContain("the project's Team has no agent of that name")
+    expect(nodeOf(now.served, 'review.hunt-a').teamAgent).toMatchObject({
+      missing: true,
+      picked: 'acme-dev2',
+    })
+    expect(now.tweaks.agents.build).toBe('acme-dev2')
+    // Picking the agent again by the name it has now restores it.
+    expect((await put(pid, 'standard', { agents: { build: 'Acme-Dev2' } })).status).toBe(200)
+    await agent(pid, 'Acme-Dev2')
     now = await after()
     expect(now.build.teamAgent).toEqual({
-      name: 'Acme-Dev',
+      name: 'Acme-Dev2',
       source: 'picked',
-      picked: 'Acme-Dev',
+      picked: 'Acme-Dev2',
       missing: false,
     })
   })
@@ -1269,11 +1478,13 @@ describe('the Team agent of a node (B1 to B4, B6 to B8, B10, B13)', () => {
       expect((await put(pid, 'maximum', { agents: { [node]: 'sec-hunter' } })).status, node).toBe(400)
   })
 
-  it('is still refused for a project with no software kind, a pick included (B13)', async () => {
+  // Superseded: a project with no software kind is served its own kind's presets, so a pick is kept on those (the
+  // software Standard is not one it offers, so a pick on it is refused as an unknown workflow).
+  it('refuses a pick on a level a project with no software kind does not offer (B13)', async () => {
     const pid = await newProject(['music'])
-    const res = await put(pid, 'standard', { agents: { build: 'acme-dev' } })
+    const res = await put(pid, 'content', { agents: { build: 'acme-dev' } })
     expect(res.status).toBe(400)
-    expect(res.body.error).toContain('the workflow module is for software projects')
+    expect(res.body.error).toContain('one of light, standard, thorough, maximum')
   })
 })
 
@@ -1301,6 +1512,31 @@ describe("the tag map and the rule that picks a ticket's workflow", () => {
       (await res.json()) as { result: { tools: { name: string; description: string; inputSchema: any }[] } }
     ).result.tools
   }
+
+  it('names a music-principal project’s followed workflow as its default in get_project (C3)', async () => {
+    const desc = (await listTools()).find((t) => t.name === 'get_project')!.description
+    expect(desc).toContain("its principal kind's default (standard for a software principal)")
+    expect(desc).not.toContain('reads as standard')
+  })
+
+  it('refuses an agent the tag map of a project with no software kind, with the software-only refusal, and keeps the human’s (C4)', async () => {
+    const pid = await newProject(['music'])
+    const agentPut = await call('PUT', tagsUrl(pid), { tags: { Brand: 'music' } }, 'agent')
+    const { WORKFLOW_SOFTWARE_ONLY } = await import('./workflow')
+    expect([agentPut.status, agentPut.body.error]).toEqual([400, WORKFLOW_SOFTWARE_ONLY])
+    expect(projectRow(pid).workflowTags).toBeNull()
+    const humanPut = await call('PUT', tagsUrl(pid), { tags: { Brand: 'music' } })
+    expect(humanPut.status).toBe(200)
+  })
+
+  it('refuses the tag tool for an agent on a project with no software kind, with the software-only refusal (C1)', async () => {
+    const { WORKFLOW_SOFTWARE_ONLY } = await import('./workflow')
+    const pid = await newProject(['music'])
+    const viaTool = await tool('set_workflow_tags', { projectId: pid, tags: { Brand: 'music' } })
+    expect(viaTool.error).toContain(WORKFLOW_SOFTWARE_ONLY)
+    expect(projectRow(pid).workflowTags).toBeNull()
+    expect((await call('PUT', tagsUrl(pid), { tags: { Brand: 'music' } })).status).toBe(200)
+  })
 
   it('refuses a tag named __proto__ on the route and the tool, and saves nothing', async () => {
     const pid = await newProject()
@@ -1550,5 +1786,203 @@ describe("the tag map and the rule that picks a ticket's workflow", () => {
     expect(body.text).not.toMatch(/\bCI\b/)
     expect(body.text).not.toMatch(/preview/i)
     expect(body.text).toContain('Review: none.')
+  })
+})
+
+describe('a Team agent renamed over HTTP', () => {
+  /** The agent the Build step of a preset runs, read from the project's workflow overview. */
+  const buildAgent = (overview: any, preset = 'standard') =>
+    overview.presets
+      .find((p: { id: string }) => p.id === preset)
+      .steps.find((s: { id: string }) => s.id === 'build').teamAgent
+  const overview = async (pid: number) => (await call('GET', `/api/projects/${pid}/workflow`)).body
+
+  it('a default holder renamed follows: the Build step runs the new name, in the read and in the served text', async () => {
+    const pid = await newProject()
+    const id = await agent(pid, 'builder')
+    const t = ticket(pid, 'mid')
+    expect(buildAgent(await overview(pid))).toEqual({
+      name: 'builder',
+      source: 'role',
+      picked: null,
+      missing: false,
+    })
+    const renamed = await call('PATCH', `/api/agents/${id}`, { name: 'builder-x' })
+    expect(renamed.status).toBe(200)
+    const after = await overview(pid)
+    expect(buildAgent(after)).toEqual({
+      name: 'builder-x',
+      source: 'role',
+      holder: true,
+      picked: null,
+      missing: false,
+    })
+    // The holder is recorded on the project, not pinned on the Build step.
+    expect(after.holders).toEqual({ builder: 'builder-x' })
+    expect(after.presets.find((p: { id: string }) => p.id === 'standard').tweaks?.agents).toBeUndefined()
+    const served = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body
+    expect(nodeOf(served, 'build').teamAgent.name).toBe('builder-x')
+    expect(served.text).toContain('## 3. Build [locked] - Team agent `builder-x` (role `builder`)')
+    expect(served.text).not.toContain('## 3. Build [locked] - Team agent `builder` (role')
+    expect(served.text).not.toContain('built-in `builder`')
+    expect(served.text).not.toContain('so this runs as the built-in `builder` role')
+  })
+
+  it('a Default pick on the Build step of a renamed holder runs the holder', async () => {
+    const pid = await newProject()
+    const id = await agent(pid, 'builder')
+    await agent(pid, 'acme-dev')
+    expect((await call('PATCH', `/api/agents/${id}`, { name: 'builder-x' })).status).toBe(200)
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/standard`, { agents: { build: 'acme-dev' } })).status,
+    ).toBe(200)
+    expect(buildAgent(await overview(pid))).toMatchObject({ name: 'acme-dev', source: 'picked' })
+    // Default is the Build step with no pick stored: the page saves the preset without it.
+    expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, {})).status).toBe(200)
+    expect(buildAgent(await overview(pid))).toEqual({
+      name: 'builder-x',
+      source: 'role',
+      holder: true,
+      picked: null,
+      missing: false,
+    })
+  })
+
+  it('an explicit pick renamed follows: the stored pick and the Build step name the new name', async () => {
+    const pid = await newProject()
+    const id = await agent(pid, 'acme-dev')
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/standard`, { agents: { build: 'acme-dev' } })).status,
+    ).toBe(200)
+    expect((await call('PATCH', `/api/agents/${id}`, { name: 'acme-prime' })).status).toBe(200)
+    const after = await overview(pid)
+    expect(buildAgent(after)).toEqual({
+      name: 'acme-prime',
+      source: 'picked',
+      picked: 'acme-prime',
+      missing: false,
+    })
+    expect(after.presets.find((p: { id: string }) => p.id === 'standard').tweaks.agents).toEqual({
+      build: 'acme-prime',
+    })
+  })
+
+  it('renamed and then renamed back: the workflow read is exactly what it was before the rename', async () => {
+    const pid = await newProject()
+    const id = await agent(pid, 'builder')
+    const before = await overview(pid)
+    expect((await call('PATCH', `/api/agents/${id}`, { name: 'builder-x' })).status).toBe(200)
+    expect((await call('PATCH', `/api/agents/${id}`, { name: 'builder' })).status).toBe(200)
+    expect(await overview(pid)).toEqual(before)
+  })
+
+  it('a deleted holder does not hand the role back to a new agent with its old name: Build reads the built-in default', async () => {
+    const pid = await newProject()
+    const id = await agent(pid, 'builder')
+    expect((await call('PATCH', `/api/agents/${id}`, { name: 'builder-x' })).status).toBe(200)
+    expect((await call('DELETE', `/api/agents/${id}`)).status).toBe(200)
+    await agent(pid, 'builder-x')
+    expect(buildAgent(await overview(pid))).toEqual({
+      name: 'builder',
+      source: 'default',
+      picked: null,
+      missing: false,
+    })
+  })
+
+  it('a pick of a deleted agent named like the renamed role falls back to the built-in default, not the holder', async () => {
+    const pid = await newProject()
+    const holder = await agent(pid, 'builder')
+    expect((await call('PATCH', `/api/agents/${holder}`, { name: 'builder-x' })).status).toBe(200)
+    const picked = await agent(pid, 'builder')
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/standard`, { agents: { build: 'builder' } })).status,
+    ).toBe(200)
+    expect((await call('DELETE', `/api/agents/${picked}`)).status).toBe(200)
+    expect(buildAgent(await overview(pid))).toEqual({
+      name: 'builder',
+      source: 'default',
+      picked: 'builder',
+      missing: true,
+    })
+  })
+
+  it('keeps a pick renamed to the role of a holder under another name, and runs it (the rename carries it)', async () => {
+    // acme-dev is picked for Build; builder-x holds the builder role; acme-dev is then renamed to builder.
+    const pid = await newProject()
+    const holder = await agent(pid, 'builder')
+    const id = await agent(pid, 'acme-dev')
+    expect((await call('PATCH', `/api/agents/${holder}`, { name: 'builder-x' })).status).toBe(200)
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/standard`, { agents: { build: 'acme-dev' } })).status,
+    ).toBe(200)
+    const renamed = await call('PATCH', `/api/agents/${id}`, { name: 'builder' })
+    expect(renamed.status).toBe(200)
+    const after = await overview(pid)
+    expect(after.holders).toEqual({ builder: 'builder-x' })
+    expect(after.presets.find((p: { id: string }) => p.id === 'standard').tweaks.agents).toEqual({
+      build: 'builder',
+    })
+    expect(buildAgent(after)).toEqual({
+      name: 'builder',
+      source: 'picked',
+      picked: 'builder',
+      missing: false,
+    })
+    const t = ticket(pid, 'mid')
+    const served = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body
+    expect(nodeOf(served, 'build').teamAgent).toMatchObject({ name: 'builder', source: 'picked' })
+  })
+
+  it('saves a pick named like the role while a holder of the role has another name, and runs the picked agent', async () => {
+    // The human picks the agent named builder for Build while builder-x holds the builder role.
+    const pid = await newProject()
+    const holder = await agent(pid, 'builder')
+    await agent(pid, 'acme-dev')
+    expect((await call('PATCH', `/api/agents/${holder}`, { name: 'builder-x' })).status).toBe(200)
+    await agent(pid, 'builder')
+    const t = ticket(pid, 'mid')
+    const saved = await call('PUT', `/api/projects/${pid}/workflow/standard`, {
+      agents: { build: 'builder' },
+    })
+    expect(saved.status).toBe(200)
+    expect((await call('GET', `/api/projects/${pid}`)).body.workflowTweaks).toEqual({
+      standard: { agents: { build: 'builder' } },
+      holders: { builder: 'builder-x' },
+    })
+    expect(buildAgent(await overview(pid))).toEqual({
+      name: 'builder',
+      source: 'picked',
+      picked: 'builder',
+      missing: false,
+    })
+    const served = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body
+    expect(nodeOf(served, 'build').teamAgent).toMatchObject({ name: 'builder', source: 'picked' })
+    // Default (no pick for the node) clears it, and the holder runs again.
+    expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, {})).status).toBe(200)
+    expect(buildAgent(await overview(pid))).toMatchObject({ name: 'builder-x', source: 'role', holder: true })
+  })
+
+  it('deleted: the pick reads missing, the built-in default is served, and the status is 200', async () => {
+    const pid = await newProject()
+    const id = await agent(pid, 'builder')
+    const t = ticket(pid, 'mid')
+    expect((await call('PATCH', `/api/agents/${id}`, { name: 'builder-x' })).status).toBe(200)
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/standard`, { agents: { build: 'builder-x' } }))
+        .status,
+    ).toBe(200)
+    const deleted = await call('DELETE', `/api/agents/${id}`)
+    expect(deleted.status).toBe(200)
+    expect(buildAgent(await overview(pid))).toEqual({
+      name: 'builder',
+      source: 'default',
+      picked: 'builder-x',
+      missing: true,
+    })
+    const served = await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)
+    expect(served.status).toBe(200)
+    expect(served.body.text).toContain('- built-in `builder` [picked `builder-x` is not in the Team]')
+    expect(served.body.text).toContain('so this runs as the built-in `builder` role')
   })
 })

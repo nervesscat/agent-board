@@ -55,47 +55,42 @@ export function Chip({
 }
 
 /**
- * Who runs a node: the ticket agent itself (`you`), or the Team agent that runs it (a pick, the Team agent
- * named like its role, or the built-in role the Team lacks) with the role it runs as in a muted way, and a
- * badge when a saved pick is not in the Team. `plain` leaves out the tooltips (and so the tab stops): on a
- * node, which is itself one button.
+ * Who runs a node: the ticket agent itself (`you`), or the Team agent the human picked for it, by its name, with
+ * a badge when the pick is not in the Team any more. A Team node with no pick shows no agent at all: the page
+ * names no default agent. `plain` leaves out the tooltips (and so the tab stops): on a node, which is itself one
+ * button.
  */
 export function AgentChip({
   agent,
-  label,
   team,
   plain = false,
 }: {
-  agent: string
-  label: string
+  /** The name shown (see `pickedName`); null when a Team node has no pick. */
+  agent: string | null
   team: TeamAgentRef | null
   plain?: boolean
 }) {
   const { t } = useTranslation()
+  if (agent === null) return null
   if (!team)
     return (
       <Chip tone="agent" icon={<User aria-hidden />} tip={plain ? undefined : t('workflowChips.selfTip')}>
-        {label}
+        {agent}
       </Chip>
     )
-  const tip = t(`workflowChips.agentTip.${team.source}`, { agent })
   return (
     <>
-      <Chip tone="agent" icon={<Bot aria-hidden />} tip={plain ? undefined : tip}>
+      <Chip
+        tone="agent"
+        icon={<Bot aria-hidden />}
+        tip={plain || team.missing ? undefined : t('workflowChips.agentTip.picked')}
+      >
         <span className="min-w-0 truncate" data-agent-name>
-          {team.name}
+          {agent}
         </span>
-        {team.name.toLowerCase() !== agent && (
-          <span className="min-w-0 truncate font-normal opacity-70" data-agent-role>
-            {agent}
-          </span>
-        )}
       </Chip>
       {team.missing && (
-        <Chip
-          tone="lock"
-          tip={plain ? undefined : t('workflowChips.missingTip', { picked: team.picked, name: team.name })}
-        >
+        <Chip tone="lock" tip={plain ? undefined : t('workflowChips.missingTip', { picked: team.picked })}>
           {t('workflowChips.agentMissing')}
         </Chip>
       )}

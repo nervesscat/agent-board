@@ -469,6 +469,11 @@
       "accountant": "Contabilidad",
       "cybersecurity": "Ciberseguridad",
       "life": "Vida"
+    },
+    "principal": {
+      "legend": "Tipo principal",
+      "hint": "El tipo principal: los flujos de trabajo que ofrece son los predeterminados del proyecto. Un tipo principal que no es software añade a sus predeterminados los pasos de sus demás tipos; el predeterminado de un tipo software sigue siendo Standard.",
+      "radio": "Principal"
     }
   },
   "lists": {
@@ -2752,7 +2757,8 @@
     "workflowProject": "Sigue el flujo de trabajo del proyecto ({{workflow}}).",
     "workflowSteps": "Ver los pasos",
     "lanesProgress": "{{done}}/{{total}} hechos",
-    "workflowDeleted": "El flujo de trabajo asignado a este ticket se eliminó, así que sigue el flujo de trabajo del proyecto ({{workflow}})."
+    "workflowDeleted": "El flujo de trabajo asignado a este ticket se eliminó, así que sigue el flujo de trabajo del proyecto ({{workflow}}).",
+    "workflowNotOffered": "El flujo de trabajo de este ticket ya no se ofrece al proyecto, así que sigue el flujo de trabajo del proyecto ({{workflow}})."
   },
   "complexity": {
     "label": {
@@ -2763,7 +2769,7 @@
     },
     "workflowHint": "Baja: sin spec ni revisión en el flujo Estándar. Media, Alta y Máxima: las rondas de revisión que fija el flujo de trabajo del proyecto (Estándar: una, tres, hasta diez). Máxima es para trabajo hecho desde cero; una feature en un código existente nunca es máxima, por difícil que sea.",
     "levelHint": {
-      "low": "Baja: las rondas de revisión que fija el flujo de trabajo del proyecto (Estándar: ninguna). El builder lo verifica por sí mismo.",
+      "low": "Baja: las rondas de revisión que fija el flujo de trabajo del proyecto (Estándar: ninguna).",
       "mid": "Media: las rondas de revisión que fija el flujo de trabajo del proyecto (Estándar: una).",
       "high": "Alta: las rondas de revisión que fija el flujo de trabajo del proyecto (Estándar: hasta tres).",
       "max": "Máxima: las rondas de revisión que fija el flujo de trabajo del proyecto (Estándar: hasta diez), para un sitio o una app completos hechos desde cero, un producto nuevo o un servicio independiente; se detiene en la primera ronda que se supera. Una feature en un código existente es como mucho alta, por difícil que sea."
@@ -2813,12 +2819,10 @@
   "workflowChips": {
     "selfTip": "El agente del ticket lo hace por sí mismo",
     "agentTip": {
-      "picked": "El agente del Equipo elegido para esto. Sus instrucciones están en la página Equipo. El rol ({{agent}}) da nombre a sus spans y a sus informes de ejecución.",
-      "role": "El agente del Equipo con el nombre de su rol ({{agent}}). Sus instrucciones están en la página Equipo. El rol ({{agent}}) da nombre a sus spans y a sus informes de ejecución.",
-      "default": "Ningún agente del Equipo se llama {{agent}}: se ejecuta como el rol integrado {{agent}}. Sus instrucciones están en la página Equipo. El rol ({{agent}}) da nombre a sus spans y a sus informes de ejecución."
+      "picked": "El agente del equipo elegido para él. Sus instrucciones están en la página del equipo."
     },
     "agentMissing": "falta el agente",
-    "missingTip": "Se eligió a {{picked}} para esto, pero el Equipo ya no tiene ningún agente con ese nombre: se ejecuta como {{name}} hasta que vuelva el agente o se elija otro.",
+    "missingTip": "{{picked}} fue elegido para este paso, pero el equipo ya no tiene un agente con ese nombre: el paso usa el agente predeterminado hasta que ese agente vuelva o se elija otro.",
     "locked": "Fijo",
     "lockedAboveLow": "Fijo por encima de baja",
     "skippedOnLow": "Se omite en baja",
@@ -2863,11 +2867,11 @@
     "result": "Resultado",
     "team": {
       "title": "Agente del Equipo",
-      "default": "Por defecto ({{name}})",
+      "default": "Predeterminado",
       "notInTeam": "{{name}} (no está en el Equipo)",
-      "missing": "Se eligió a {{picked}} para esto, pero el Equipo ya no tiene ningún agente con ese nombre. Se ejecuta como {{name}} hasta que vuelva el agente o se elija otro. Elige Por defecto para quitar la elección.",
-      "runsAs": "Se ejecuta como {{name}}. Sus instrucciones están en la página Equipo; el rol ({{role}}) da nombre a sus spans y a sus informes de ejecución.",
-      "runsAsDefault": "Se ejecuta como {{name}} (el agente integrado: el Equipo no tiene ninguno con ese nombre). Sus instrucciones están en la página Equipo; el rol ({{role}}) da nombre a sus spans y a sus informes de ejecución."
+      "missing": "{{picked}} fue elegido para este paso, pero el equipo ya no tiene un agente con ese nombre. El paso usa el agente predeterminado hasta que ese agente vuelva o se elija otro. Elige Predeterminado para quitar la elección.",
+      "runsAs": "Se ejecuta con el agente del equipo elegido para él. Sus instrucciones están en la página del equipo.",
+      "runsAsDefault": "Se ejecuta con el agente predeterminado. Sus instrucciones están en la página del equipo."
     },
     "placeInOrder": "Lugar en el orden",
     "moveUp": "Subir",
@@ -2910,9 +2914,11 @@
     "renamed": "Renombrado",
     "deleted": "Flujo de trabajo eliminado",
     "fellBack": "El flujo de trabajo que seguía el proyecto se eliminó, así que ahora sigue {{standard}}. Los tickets que lo nombraban siguen el flujo de trabajo del proyecto. Mantén {{standard}} para cerrar este aviso, o elige otro flujo de trabajo abajo y pulsa Usar este flujo de trabajo.",
+    "fellBackNotOffered": "El flujo de trabajo que seguía el proyecto ya no se ofrece al proyecto, así que ahora sigue {{standard}}. Los tickets que lo nombraban siguen el flujo de trabajo del proyecto. Mantén {{standard}} para cerrar este aviso, o elige otro flujo de trabajo abajo y pulsa Usar este flujo de trabajo.",
     "notOwn": "Ese flujo de trabajo no es de este proyecto (puede que se haya eliminado), así que se muestra el del proyecto.",
     "keepStandard": "Mantener {{label}}",
     "customNote": "Tu propio flujo de trabajo, copiado de {{base}}. Añade pasos de los tipos indicados, quita los que no están bloqueados y muévelos dentro de lo que permite cada paso. La revisión que contiene (sus fases y lo que ejecutan) viene de {{base}}.",
+    "notOffered": "Este workflow no se ofrece a este proyecto, así que aquí solo se puede renombrar o eliminar.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {
@@ -2924,15 +2930,15 @@
     "stats_other": "{{count}} pasos · rondas de revisión {{rounds}}",
     "light": {
       "label": "Ligero",
-      "description": "Construir, gate, un revisor, la comprobación de intención y la entrega: sin agente spec, sin entorno, sin hunts separados."
+      "description": "Construir, gate, una pasada de revisión, la comprobación de intención y la entrega: sin paso de spec, sin preparación de ejecución y sin pasadas separadas."
     },
     "standard": {
       "label": "Estándar",
-      "description": "El ciclo completo: spec, construir, gate, rondas de revisión con spec, entorno, verify, dos hunts independientes, refute y una comprobación de merge, y después la comprobación de intención, PR, CI, preview y entrega."
+      "description": "El ciclo completo: spec, construir, gate, y luego rondas de revisión con preparación de ejecución, comprobación de criterios, dos pasadas independientes, refutación y comprobación de base; después la comprobación de intención, PR, CI, preview y entrega."
     },
     "thorough": {
       "label": "Exhaustivo",
-      "description": "Estándar más una pasada dedicada a escribir tests, un tercer hunt con la lista de seguridad, la comprobación de intención al final de cada ronda de revisión y una ronda de revisión más en cada nivel por encima de baja."
+      "description": "Estándar más una pasada dedicada a escribir tests, una tercera pasada con la lista de seguridad, la comprobación de intención al final de cada ronda de revisión y una ronda de revisión más en cada nivel por encima de baja."
     },
     "maximum": {
       "label": "Máximo",
@@ -2959,6 +2965,7 @@
   },
   "workflowSelect": {
     "project": "Flujo de trabajo del proyecto ({{label}})",
+    "projectUnnamed": "Flujo de trabajo del proyecto",
     "hint": "El flujo de trabajo que sigue su agente: el propio del proyecto, u otro de los flujos del proyecto solo para este ticket. Cambiar el flujo de trabajo del proyecto no mueve a un ticket que nombra uno.",
     "deleted": "Flujo de trabajo eliminado (sigue el del proyecto)"
   },
@@ -3016,7 +3023,7 @@
       "always": "Fijo: el ticket no puede entregarse sin él."
     },
     "survival": {
-      "light": "el revisor no reprodujo ningún hallazgo y la evidencia del builder cubre cada criterio de aceptación",
+      "light": "la pasada de revisión no reprodujo ningún hallazgo y la evidencia del paso de construcción cubre cada criterio de aceptación",
       "standard": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar)",
       "thoroughIntent": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar), y la comprobación de intención al final de la ronda coincide",
       "maximum": "las dos revisiones se superan ({{standard}}) y la reconciliación no deja ningún hallazgo abierto",

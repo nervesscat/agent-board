@@ -469,6 +469,11 @@
       "accountant": "Accountant",
       "cybersecurity": "Cybersecurity",
       "life": "Life"
+    },
+    "principal": {
+      "legend": "Principal kind",
+      "hint": "The lead kind: the workflows it offers are the project's defaults. A lead kind that is not software adds its other kinds' steps to its defaults; a software lead's default stays Standard.",
+      "radio": "Lead"
     }
   },
   "lists": {
@@ -2750,7 +2755,8 @@
     "workflowProject": "Follows the project's workflow ({{workflow}}).",
     "workflowSteps": "See the steps",
     "lanesProgress": "{{done}}/{{total}} done",
-    "workflowDeleted": "The workflow set on this ticket was deleted, so it follows the project's workflow ({{workflow}})."
+    "workflowDeleted": "The workflow set on this ticket was deleted, so it follows the project's workflow ({{workflow}}).",
+    "workflowNotOffered": "The workflow set on this ticket is not offered to the project any more, so it follows the project's workflow ({{workflow}})."
   },
   "complexity": {
     "label": {
@@ -2761,7 +2767,7 @@
     },
     "workflowHint": "Low: no spec or review in the Standard workflow. Mid, High and Max: the review rounds the project's workflow sets (Standard: one, three, up to ten). Max is for work built from scratch; a feature in an existing codebase is never max, however difficult.",
     "levelHint": {
-      "low": "Low: the review rounds the project's workflow sets (Standard: none). The builder verifies it itself.",
+      "low": "Low: the review rounds the project's workflow sets (Standard: none).",
       "mid": "Mid: the review rounds the project's workflow sets (Standard: one).",
       "high": "High: the review rounds the project's workflow sets (Standard: up to three).",
       "max": "Max: the review rounds the project's workflow sets (Standard: up to ten), for a whole site or app built from scratch, a new product or a standalone service, and it stops at the first round that survives. A feature in an existing codebase is at most high, however difficult."
@@ -2811,12 +2817,10 @@
   "workflowChips": {
     "selfTip": "The ticket agent does this itself",
     "agentTip": {
-      "picked": "The Team agent picked for it. Its instructions are written on the Team page. The role ({{agent}}) names its spans and run reports.",
-      "role": "The Team agent named like its role ({{agent}}). Its instructions are written on the Team page. The role ({{agent}}) names its spans and run reports.",
-      "default": "No Team agent is named {{agent}}: it runs as the built-in {{agent}} role. Its instructions are written on the Team page. The role ({{agent}}) names its spans and run reports."
+      "picked": "The Team agent picked for it. Its instructions are written on the Team page."
     },
     "agentMissing": "agent missing",
-    "missingTip": "{{picked}} was picked for it but the Team has no agent of that name now: it runs as {{name}} until the agent is back or another is picked.",
+    "missingTip": "{{picked}} was picked for it but the Team has no agent of that name now: the step runs the default agent until that agent is back or another is picked.",
     "locked": "Locked",
     "lockedAboveLow": "Locked above low",
     "skippedOnLow": "Skipped on low",
@@ -2861,11 +2865,11 @@
     "result": "Result",
     "team": {
       "title": "Team agent",
-      "default": "Default ({{name}})",
+      "default": "Default",
       "notInTeam": "{{name}} (not in the Team)",
-      "missing": "{{picked}} was picked for it, but the Team has no agent of that name now. It runs as {{name}} until the agent is back or another is picked. Choose Default to clear the pick.",
-      "runsAs": "Runs as {{name}}. Its instructions are written on the Team page; the role ({{role}}) names its spans and run reports.",
-      "runsAsDefault": "Runs as {{name}} (the built-in agent: the Team has none of that name). Its instructions are written on the Team page; the role ({{role}}) names its spans and run reports."
+      "missing": "{{picked}} was picked for it, but the Team has no agent of that name now. The step runs the default agent until that agent is back or another is picked. Choose Default to clear the pick.",
+      "runsAs": "Runs the Team agent picked for it. Its instructions are written on the Team page.",
+      "runsAsDefault": "Runs the default agent. Its instructions are written on the Team page."
     },
     "placeInOrder": "Place in the order",
     "moveUp": "Move up",
@@ -2909,9 +2913,11 @@
     "renamed": "Renamed",
     "deleted": "Workflow deleted",
     "fellBack": "The workflow this project followed was deleted, so it follows {{standard}} now. Tickets that named it follow the project's workflow. Keep {{standard}} to dismiss this, or pick another workflow below and press Use this workflow.",
+    "fellBackNotOffered": "The workflow this project followed is no longer offered to the project, so it follows {{standard}} now. Tickets that named it follow the project's workflow. Keep {{standard}} to dismiss this, or pick another workflow below and press Use this workflow.",
     "notOwn": "That workflow is not one of this project's (it may have been deleted), so the project's own is shown.",
     "keepStandard": "Keep {{label}}",
-    "customNote": "Your own workflow, copied from {{base}}. Add steps of the kinds listed, remove the ones that are not locked, and move them within what each step allows. The review inside it (its phases and what they run) comes with {{base}}."
+    "customNote": "Your own workflow, copied from {{base}}. Add steps of the kinds listed, remove the ones that are not locked, and move them within what each step allows. The review inside it (its phases and what they run) comes with {{base}}.",
+    "notOffered": "This workflow is not offered to this project, so it can only be renamed or deleted here."
   },
   "workflowPresets": {
     "group": "Workflow presets",
@@ -2922,15 +2928,15 @@
     "stats_other": "{{count}} steps · review rounds {{rounds}}",
     "light": {
       "label": "Light",
-      "description": "Build, gate, one reviewer, the intent check and the hand-off: no spec agent, no environment, no separate hunts."
+      "description": "Build, gate, one review pass, the intent check and the hand-off: no spec step, no setup, no separate passes."
     },
     "standard": {
       "label": "Standard",
-      "description": "The full cycle: spec, build, gate, review rounds with spec, environment, verify, two independent hunts, refute and a merge check, then the intent check, PR, CI, preview and hand-off."
+      "description": "The full cycle: spec, build, gate, then review rounds of setup, criteria check, two independent passes, a disproof and a base check; then the intent check, PR, CI, preview and hand-off."
     },
     "thorough": {
       "label": "Thorough",
-      "description": "Standard plus a dedicated test-writing pass, a third hunt with the security checklist, the intent check at the end of every review round, and one more review round at every level above low."
+      "description": "Standard plus a dedicated test-writing pass, a third pass with the security checklist, the intent check at the end of every review round, and one more review round at every level above low."
     },
     "maximum": {
       "label": "Maximum",
@@ -2957,6 +2963,7 @@
   },
   "workflowSelect": {
     "project": "Project's workflow ({{label}})",
+    "projectUnnamed": "Project's workflow",
     "hint": "The workflow its agent follows: the project's own, or another of the project's workflows for this ticket alone. Changing the project's workflow does not move a ticket that names one.",
     "deleted": "Deleted workflow (follows the project's)"
   },
@@ -3014,7 +3021,7 @@
       "always": "Locked: the ticket cannot be handed off without it."
     },
     "survival": {
-      "light": "the reviewer reproduced no finding and the builder's evidence covers every acceptance criterion",
+      "light": "the review pass reproduced no finding and the build step's evidence covers every acceptance criterion",
       "standard": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution (UNVERIFIED only for a reason the escalation rules name that could not be got past)",
       "thoroughIntent": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution (UNVERIFIED only for a reason the escalation rules name that could not be got past), and the intent check at the end of the round matches",
       "maximum": "both reviews survive ({{standard}}) and the reconciliation leaves no finding open",

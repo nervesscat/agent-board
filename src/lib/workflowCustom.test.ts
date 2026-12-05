@@ -13,6 +13,7 @@ import {
   customOrderProblem,
   customSource,
   isCustomWorkflowId,
+  levelDef,
   moveStep,
   normalizeTweaks,
   readCustomWorkflows,
@@ -102,6 +103,17 @@ describe('whether a custom workflow differs from how it was made', () => {
 
 describe('the steps of a custom workflow', () => {
   const standard = [...WORKFLOW_PRESET_DEFS.standard.steps]
+
+  it('offers a custom of a project with no software kind no software or git step, and a base with no review no spec or review (round 4, C4, C6)', () => {
+    const writing = [...levelDef('writing', 'standard').steps]
+    const noSoftware = addableSteps(writing, writing, false)
+    for (const id of ['spec', 'spec2', 'tests', 'review', 'preview', 'push', 'pr', 'ci'] as const)
+      expect(noSoftware, id).not.toContain(id)
+    // With software listed, a base with no review is still offered no spec or review; tests and git steps are.
+    const withSoftware = addableSteps(writing, writing, true)
+    expect(withSoftware).toEqual(expect.arrayContaining(['tests', 'preview', 'push', 'pr', 'ci']))
+    for (const id of ['spec', 'spec2', 'review'] as const) expect(withSoftware, id).not.toContain(id)
+  })
 
   it('offers the kinds it lacks, once each, and removes only steps with no lock', () => {
     expect(addableSteps(standard)).toEqual(['spec2', 'tests'])

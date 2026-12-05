@@ -36,16 +36,10 @@ export const KIND_LABELS: Record<Kind, string> = {
 export const DEFAULT_KINDS: readonly Kind[] = ['software']
 
 /**
- * The menu pages that only make sense with git (the Workflow orders the build-and-review cycle).
- * Hidden for a project with no software kind.
+ * The menu pages that only make sense with git (PRs, previews, cleanup of branches and worktrees, repositories).
+ * Hidden for a project with no software kind. The Workflow page is every kind's: each kind has its own steps.
  */
-export const GIT_SIDE_PAGES = [
-  'nav.prs',
-  'nav.previews',
-  'nav.workflow',
-  'nav.cleanup',
-  'nav.repositories',
-] as const
+export const GIT_SIDE_PAGES = ['nav.prs', 'nav.previews', 'nav.cleanup', 'nav.repositories'] as const
 
 /**
  * The top-level phases a ticket of a project with no software kind starts with: the work, then its
@@ -62,6 +56,27 @@ export function isKind(value: unknown): value is Kind {
 export function cleanKinds(kinds: readonly string[]): Kind[] | null {
   const valid = KINDS.filter((k) => kinds.includes(k))
   return valid.length > 0 ? valid : null
+}
+
+/**
+ * The principal kind a project's defaults follow: the one it names when that is one of its kinds, else the first
+ * of its kinds in KINDS order (so a principal that was removed from the kinds gives way to the first one left).
+ */
+export function principalOf(
+  kinds: readonly string[] | null | undefined,
+  principal: string | null | undefined,
+): Kind {
+  const list = cleanKinds(kinds ?? DEFAULT_KINDS) ?? [...DEFAULT_KINDS]
+  return isKind(principal) && list.includes(principal) ? principal : list[0]!
+}
+
+/** The secondary kinds of a project: its kinds minus the principal, each once, in KINDS order. */
+export function secondaryKinds(
+  kinds: readonly string[] | null | undefined,
+  principal: string | null | undefined,
+): Kind[] {
+  const lead = principalOf(kinds, principal)
+  return (cleanKinds(kinds ?? DEFAULT_KINDS) ?? []).filter((k) => k !== lead)
 }
 
 /** Whether the project's git side shows: any of its kinds is software. */
