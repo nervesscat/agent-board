@@ -159,7 +159,9 @@
       "off": "Mehrstufige Delegation ist aus: Subagents können keine Subagents starten",
       "offText": "Füge das zu <code>{{source}}</code> hinzu (in den <code>experimental</code>-Block, falls vorhanden) und starte OpenCode neu. Die letzte Konfigurationsdatei, die einen <code>experimental</code>-Block definiert, entscheidet; die systemweite Konfiguration hat Vorrang vor globalen und Projektdateien, daher kann eine spätere eine frühere Tiefe überschreiben. Das Board liest Dateien nur.",
       "copySnippet": "Snippet kopieren",
-      "deprecated": "Das <code>subagent_depth</code> auf oberster Ebene in <code>{{source}}</code> liest OpenCode nicht mehr; nur <code>experimental.subagent_depth</code> zählt."
+      "deprecated": "Das <code>subagent_depth</code> auf oberster Ebene in <code>{{source}}</code> liest OpenCode nicht mehr; nur <code>experimental.subagent_depth</code> zählt.",
+      "autoText": "Subagents können keine Subagents starten. Das Board schaltet das in OpenCodes globaler Konfiguration ein und lässt den Rest dieser Datei unverändert. Starte danach eine neue OpenCode-Sitzung.",
+      "turnOn": "Einschalten"
     },
     "generate": {
       "agentName": "Agent-Name",

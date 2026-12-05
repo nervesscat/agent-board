@@ -167,7 +167,9 @@
       "off": "Багаторівневе делегування вимкнено: субагенти не можуть запускати субагентів",
       "offText": "Додайте це до <code>{{source}}</code> (у його блок <code>experimental</code>, якщо він є), потім перезапустіть OpenCode. Вирішує останній файл конфігурації, що визначає блок <code>experimental</code>; системна конфігурація має пріоритет над глобальними файлами й файлами проєкту, тож пізніший файл може перевизначити глибину з попереднього. Дошка лише читає файли.",
       "copySnippet": "Копіювати фрагмент",
-      "deprecated": "OpenCode більше не читає <code>subagent_depth</code> верхнього рівня в <code>{{source}}</code>; враховується лише <code>experimental.subagent_depth</code>."
+      "deprecated": "OpenCode більше не читає <code>subagent_depth</code> верхнього рівня в <code>{{source}}</code>; враховується лише <code>experimental.subagent_depth</code>.",
+      "autoText": "Субагенти не можуть запускати субагентів. Дошка вмикає це в глобальній конфігурації OpenCode, зберігаючи решту файлу. Потім почніть новий сеанс OpenCode.",
+      "turnOn": "Увімкнути"
     },
     "generate": {
       "agentName": "Ім’я агента",

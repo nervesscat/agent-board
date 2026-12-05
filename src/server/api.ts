@@ -28,7 +28,7 @@ import { notificationFeed } from './alerts/feed'
 import { registerForTest } from './alerts/registry'
 import * as agents from './agents'
 import * as language from './language'
-import { connectMcp, mcpStatus } from './mcpConnect'
+import { connectMcp, mcpStatus, turnOnOpencodeDelegation } from './mcpConnect'
 import { roadmap } from './roadmap'
 import * as runConfig from './runConfig'
 import {
@@ -263,6 +263,13 @@ api.get('/api/agent-setup', () => json(agents.agentSetup(repos.listRepos().map((
 api.post('/api/agent-setup/opencode-check', () =>
   json(checkOpencodeConfig(repos.listRepos().map((r) => r.repoPath))),
 )
+// Turns OpenCode's multilevel delegation on in its global config (Automatic mode): the human's alone, as it writes a
+// file on this machine. The answer names the file and the reason when it could not change it.
+api.post('/api/agent-setup/opencode-delegation', ({ request }) => {
+  if (isAgent(request))
+    throw new HttpError(403, 'only the human turns OpenCode delegation on on this machine')
+  return turnOnOpencodeDelegation().then((r) => json(r))
+})
 // The board skill as a SKILL.md (no projects in it: agents call find_project); the install commands curl this.
 api.get('/api/agent-setup/skill', ({ request, url }) => {
   const client = z.enum(AGENT_CLIENTS).catch('claude').parse(url.searchParams.get('client'))

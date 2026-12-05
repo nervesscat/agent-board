@@ -155,7 +155,9 @@
       "off": "多段階委任はオフです。サブエージェントはサブエージェントを起動できません",
       "offText": "次を <code>{{source}}</code> に追加し(<code>experimental</code> ブロックがあればその中に)、OpenCodeを再起動してください。<code>experimental</code> ブロックを定義している最後の設定ファイルが採用されます。システム全体の設定はグローバルやプロジェクトの設定より優先されるため、後のファイルが先の深さを上書きすることがあります。ボードはファイルを読むだけです。",
       "copySnippet": "スニペットをコピー",
-      "deprecated": "<code>{{source}}</code> のトップレベルの <code>subagent_depth</code> はOpenCodeでは読み込まれなくなりました。有効なのは <code>experimental.subagent_depth</code> だけです。"
+      "deprecated": "<code>{{source}}</code> のトップレベルの <code>subagent_depth</code> はOpenCodeでは読み込まれなくなりました。有効なのは <code>experimental.subagent_depth</code> だけです。",
+      "autoText": "サブエージェントはサブエージェントを起動できません。ボードは OpenCode のグローバル設定でこれをオンにし、ファイルの他の部分はそのままにします。その後、OpenCode の新しいセッションを開始してください。",
+      "turnOn": "オンにする"
     },
     "generate": {
       "agentName": "エージェント名",

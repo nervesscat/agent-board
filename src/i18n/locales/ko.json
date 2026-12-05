@@ -155,7 +155,9 @@
       "off": "다단계 위임이 꺼져 있어요: 서브에이전트가 서브에이전트를 실행할 수 없어요",
       "offText": "아래 내용을 <code>{{source}}</code>에 추가한 뒤(<code>experimental</code> 블록이 있으면 그 안에) OpenCode를 다시 시작하세요. <code>experimental</code> 블록을 정의한 마지막 설정 파일이 적용돼요. 시스템 전체 설정이 전역 및 프로젝트 파일보다 우선하므로 나중 파일이 앞선 깊이를 덮어쓸 수 있어요. 보드는 파일을 읽기만 해요.",
       "copySnippet": "스니펫 복사",
-      "deprecated": "<code>{{source}}</code>의 최상위 <code>subagent_depth</code>는 OpenCode가 더 이상 읽지 않아요. <code>experimental.subagent_depth</code>만 적용돼요."
+      "deprecated": "<code>{{source}}</code>의 최상위 <code>subagent_depth</code>는 OpenCode가 더 이상 읽지 않아요. <code>experimental.subagent_depth</code>만 적용돼요.",
+      "autoText": "하위 에이전트는 다른 하위 에이전트를 시작할 수 없습니다. 보드가 OpenCode의 전역 설정에서 이를 켜며, 그 파일의 나머지는 그대로 둡니다. 그다음 OpenCode의 새 세션을 시작하세요.",
+      "turnOn": "켜기"
     },
     "generate": {
       "agentName": "에이전트 이름",

@@ -155,7 +155,9 @@
       "off": "Ủy quyền nhiều cấp đang tắt: subagent không thể khởi chạy subagent",
       "offText": "Thêm đoạn này vào <code>{{source}}</code> (bên trong khối <code>experimental</code> nếu đã có), rồi khởi động lại OpenCode. Tệp cấu hình cuối cùng định nghĩa khối <code>experimental</code> sẽ quyết định; cấu hình toàn hệ thống có ưu tiên cao hơn tệp global và tệp của dự án, nên tệp sau có thể ghi đè độ sâu của tệp trước. Board chỉ đọc tệp.",
       "copySnippet": "Sao chép đoạn mã",
-      "deprecated": "<code>subagent_depth</code> ở cấp cao nhất trong <code>{{source}}</code> không còn được OpenCode đọc; chỉ <code>experimental.subagent_depth</code> có tác dụng."
+      "deprecated": "<code>subagent_depth</code> ở cấp cao nhất trong <code>{{source}}</code> không còn được OpenCode đọc; chỉ <code>experimental.subagent_depth</code> có tác dụng.",
+      "autoText": "Subagent không thể khởi chạy subagent khác. Bảng bật tính năng này trong cấu hình chung của OpenCode, giữ nguyên phần còn lại của tệp. Sau đó mở một phiên OpenCode mới.",
+      "turnOn": "Bật"
     },
     "generate": {
       "agentName": "Tên agent",

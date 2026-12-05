@@ -167,7 +167,9 @@
       "off": "Wielopoziomowe delegowanie jest wyłączone: subagenci nie mogą uruchamiać subagentów",
       "offText": "Dodaj to do <code>{{source}}</code> (do bloku <code>experimental</code>, jeśli już jest), a potem uruchom OpenCode ponownie. Decyduje ostatni plik konfiguracji, który definiuje blok <code>experimental</code>; konfiguracja systemowa ma pierwszeństwo przed globalną i projektową, więc późniejsza może nadpisać wcześniejszą głębokość. Tablica tylko czyta pliki.",
       "copySnippet": "Kopiuj fragment",
-      "deprecated": "OpenCode nie czyta już <code>subagent_depth</code> na najwyższym poziomie w <code>{{source}}</code>; liczy się tylko <code>experimental.subagent_depth</code>."
+      "deprecated": "OpenCode nie czyta już <code>subagent_depth</code> na najwyższym poziomie w <code>{{source}}</code>; liczy się tylko <code>experimental.subagent_depth</code>.",
+      "autoText": "Subagenci nie mogą uruchamiać subagentów. Tablica włącza to w globalnej konfiguracji OpenCode, zachowując resztę tego pliku. Potem uruchom nową sesję OpenCode.",
+      "turnOn": "Włącz"
     },
     "generate": {
       "agentName": "Nazwa agenta",

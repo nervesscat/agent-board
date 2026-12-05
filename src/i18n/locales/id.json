@@ -155,7 +155,9 @@
       "off": "Delegasi bertingkat mati: subagen tidak bisa meluncurkan subagen",
       "offText": "Tambahkan ini ke <code>{{source}}</code> (di dalam blok <code>experimental</code> jika ada), lalu mulai ulang OpenCode. File konfigurasi terakhir yang mendefinisikan blok <code>experimental</code> menentukan; konfigurasi sistem mengalahkan file global dan proyek, jadi yang belakangan bisa menimpa kedalaman sebelumnya. Papan hanya membaca file.",
       "copySnippet": "Salin cuplikan",
-      "deprecated": "<code>subagent_depth</code> tingkat atas di <code>{{source}}</code> tidak lagi dibaca OpenCode; hanya <code>experimental.subagent_depth</code> yang dihitung."
+      "deprecated": "<code>subagent_depth</code> tingkat atas di <code>{{source}}</code> tidak lagi dibaca OpenCode; hanya <code>experimental.subagent_depth</code> yang dihitung.",
+      "autoText": "Subagen tidak bisa menjalankan subagen. Papan mengaktifkannya di konfigurasi global OpenCode, dengan bagian lain berkas itu tetap. Lalu mulai sesi OpenCode yang baru.",
+      "turnOn": "Nyalakan"
     },
     "generate": {
       "agentName": "Nama agen",

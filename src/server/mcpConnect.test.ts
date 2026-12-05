@@ -43,6 +43,7 @@ let connectMcp: typeof import('./mcpConnect').connectMcp
 let mcpStatus: typeof import('./mcpConnect').mcpStatus
 let codexConfigFile: typeof import('./mcpConnect').codexConfigFile
 let opencodeConfigFile: typeof import('./mcpConnect').opencodeConfigFile
+let turnOnOpencodeDelegation: typeof import('./mcpConnect').turnOnOpencodeDelegation
 let tokens: typeof import('./tokens')
 let config: typeof import('./config').config
 let api: typeof import('./api').api
@@ -67,7 +68,9 @@ const clearRuns = () => fs.rmSync(logFile, { force: true })
 
 beforeAll(async () => {
   fs.writeFileSync(script, FAKE)
-  ;({ connectMcp, mcpStatus, codexConfigFile, opencodeConfigFile } = await import('./mcpConnect'))
+  ;({ connectMcp, mcpStatus, codexConfigFile, opencodeConfigFile, turnOnOpencodeDelegation } = await import(
+    './mcpConnect'
+  ))
   tokens = await import('./tokens')
   ;({ config } = await import('./config'))
   ;({ api } = await import('./api'))
@@ -633,5 +636,37 @@ describe('the review fixes: files Connect writes', () => {
     expect(redactToken(`…${cut} and more`, token)).toBe('…<token> and more')
     // A short fragment is not a token: it stays.
     expect(redactToken('ok 0123', token)).toBe('ok 0123')
+  })
+})
+
+describe('OpenCode multilevel delegation, turned on by the board', () => {
+  it('sets experimental.subagent_depth and keeps the rest of the document', async () => {
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(opencodeFile(home), JSON.stringify({ model: 'x/y', experimental: { other: true } }))
+    const value = await turnOnOpencodeDelegation(home)
+    expect(value).toEqual({ file: opencodeFile(home), changed: true })
+    const doc = JSON.parse(fs.readFileSync(opencodeFile(home), 'utf8'))
+    expect(doc.experimental).toEqual({ other: true, subagent_depth: 2 })
+    expect(doc.model).toBe('x/y')
+    // Again: nothing to change.
+    expect((await turnOnOpencodeDelegation(home)).changed).toBe(false)
+  })
+
+  it('creates the file when OpenCode has none yet', async () => {
+    const home = freshHome()
+    expect((await turnOnOpencodeDelegation(home)).changed).toBe(true)
+    expect(JSON.parse(fs.readFileSync(opencodeFile(home), 'utf8')).experimental.subagent_depth).toBe(2)
+  })
+
+  it('does not rewrite a file with comments, and says why', async () => {
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    const commented = '// mine\n{ "model": "x/y" }\n'
+    fs.writeFileSync(opencodeFile(home), commented)
+    const value = await turnOnOpencodeDelegation(home)
+    expect(value.changed).toBe(false)
+    expect(value.reason).toContain('has comments')
+    expect(fs.readFileSync(opencodeFile(home), 'utf8')).toBe(commented)
   })
 })

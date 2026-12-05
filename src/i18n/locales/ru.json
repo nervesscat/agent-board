@@ -167,7 +167,9 @@
       "off": "Многоуровневое делегирование выключено: субагенты не могут запускать субагентов",
       "offText": "Добавьте это в <code>{{source}}</code> (в блок <code>experimental</code>, если он там есть) и перезапустите OpenCode. Решает последний файл конфига, где задан блок <code>experimental</code>; системный конфиг главнее глобального и проектного, поэтому более поздний может переопределить глубину из более раннего. Доска только читает файлы.",
       "copySnippet": "Копировать фрагмент",
-      "deprecated": "OpenCode больше не читает <code>subagent_depth</code> верхнего уровня в <code>{{source}}</code>; учитывается только <code>experimental.subagent_depth</code>."
+      "deprecated": "OpenCode больше не читает <code>subagent_depth</code> верхнего уровня в <code>{{source}}</code>; учитывается только <code>experimental.subagent_depth</code>.",
+      "autoText": "Субагенты не могут запускать субагентов. Доска включает это в глобальной конфигурации OpenCode, сохраняя остальное содержимое файла. Затем начните новый сеанс OpenCode.",
+      "turnOn": "Включить"
     },
     "generate": {
       "agentName": "Имя агента",

@@ -159,7 +159,9 @@
       "off": "La delegación multinivel está desactivada: los subagentes no pueden lanzar subagentes",
       "offText": "Añade esto a <code>{{source}}</code> (dentro de su bloque <code>experimental</code> si lo tiene) y reinicia OpenCode. Decide el último archivo de configuración que define un bloque <code>experimental</code>; la configuración de todo el sistema tiene prioridad sobre los archivos globales y de proyecto, así que uno posterior puede sobrescribir una profundidad anterior. El tablero solo lee archivos.",
       "copySnippet": "Copiar fragmento",
-      "deprecated": "OpenCode ya no lee el <code>subagent_depth</code> de nivel superior de <code>{{source}}</code>; solo cuenta <code>experimental.subagent_depth</code>."
+      "deprecated": "OpenCode ya no lee el <code>subagent_depth</code> de nivel superior de <code>{{source}}</code>; solo cuenta <code>experimental.subagent_depth</code>.",
+      "autoText": "Los subagentes no pueden lanzar subagentes. El tablero lo activa en la configuración global de OpenCode, manteniendo el resto de ese archivo. Después abre una sesión nueva de OpenCode.",
+      "turnOn": "Activar"
     },
     "generate": {
       "agentName": "Nombre del agente",

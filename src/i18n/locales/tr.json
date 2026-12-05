@@ -159,7 +159,9 @@
       "off": "Çok katmanlı devretme kapalı: alt ajanlar başka alt ajan başlatamaz",
       "offText": "Bunu <code>{{source}}</code> dosyasına ekle (varsa <code>experimental</code> bloğunun içine), sonra OpenCode'u yeniden başlat. <code>experimental</code> bloğu tanımlayan son yapılandırma dosyası belirleyicidir; sistem genelindeki yapılandırma genel ve proje dosyalarından önceliklidir, bu yüzden sonraki bir dosya önceki bir derinliği ezebilir. Pano yalnızca dosyaları okur.",
       "copySnippet": "Parçayı kopyala",
-      "deprecated": "<code>{{source}}</code> içindeki üst düzey <code>subagent_depth</code> artık OpenCode tarafından okunmuyor; yalnızca <code>experimental.subagent_depth</code> geçerli."
+      "deprecated": "<code>{{source}}</code> içindeki üst düzey <code>subagent_depth</code> artık OpenCode tarafından okunmuyor; yalnızca <code>experimental.subagent_depth</code> geçerli.",
+      "autoText": "Alt ajanlar başka alt ajanları başlatamaz. Pano bunu OpenCode'un genel yapılandırmasında açar, dosyanın geri kalanını olduğu gibi bırakır. Sonra yeni bir OpenCode oturumu başlatın.",
+      "turnOn": "Aç"
     },
     "generate": {
       "agentName": "Ajan adı",

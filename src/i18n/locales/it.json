@@ -159,7 +159,9 @@
       "off": "La delega a più livelli è disattivata: i subagenti non possono avviare subagenti",
       "offText": "Aggiungi questo a <code>{{source}}</code> (dentro il suo blocco <code>experimental</code>, se ce l'ha), poi riavvia OpenCode. Decide l'ultimo file di configurazione che definisce un blocco <code>experimental</code>; la configurazione di sistema ha la precedenza su quelle globali e di progetto, quindi una successiva può sostituire una profondità precedente. La bacheca si limita a leggere i file.",
       "copySnippet": "Copia lo snippet",
-      "deprecated": "OpenCode non legge più <code>subagent_depth</code> al livello superiore in <code>{{source}}</code>: conta solo <code>experimental.subagent_depth</code>."
+      "deprecated": "OpenCode non legge più <code>subagent_depth</code> al livello superiore in <code>{{source}}</code>: conta solo <code>experimental.subagent_depth</code>.",
+      "autoText": "I subagenti non possono avviare subagenti. La bacheca lo attiva nella configurazione globale di OpenCode, lasciando il resto del file com'è. Poi apri una nuova sessione di OpenCode.",
+      "turnOn": "Attiva"
     },
     "generate": {
       "agentName": "Nome dell'agente",

@@ -159,7 +159,9 @@
       "off": "La délégation multiniveau est désactivée : les sous-agents ne peuvent pas lancer de sous-agents",
       "offText": "Ajoutez ceci à <code>{{source}}</code> (dans son bloc <code>experimental</code> s’il en a un), puis redémarrez OpenCode. Le dernier fichier de configuration qui définit un bloc <code>experimental</code> l’emporte ; la configuration système prime sur les fichiers globaux et de projet, donc un fichier plus tardif peut remplacer une profondeur antérieure. Le tableau ne fait que lire les fichiers.",
       "copySnippet": "Copier l’extrait",
-      "deprecated": "Le <code>subagent_depth</code> de premier niveau dans <code>{{source}}</code> n’est plus lu par OpenCode ; seul <code>experimental.subagent_depth</code> compte."
+      "deprecated": "Le <code>subagent_depth</code> de premier niveau dans <code>{{source}}</code> n’est plus lu par OpenCode ; seul <code>experimental.subagent_depth</code> compte.",
+      "autoText": "Les sous-agents ne peuvent pas lancer de sous-agents. Le tableau l'active dans la configuration globale d'OpenCode, en gardant le reste du fichier. Ouvrez ensuite une nouvelle session OpenCode.",
+      "turnOn": "Activer"
     },
     "generate": {
       "agentName": "Nom de l’agent",

@@ -159,7 +159,9 @@
       "off": "बहुस्तरीय delegation बंद है: सबएजेंट सबएजेंट शुरू नहीं कर सकते",
       "offText": "इसे <code>{{source}}</code> में जोड़ें (उसमें <code>experimental</code> ब्लॉक हो तो उसके अंदर), फिर OpenCode रीस्टार्ट करें। जो आख़िरी कॉन्फ़िग फ़ाइल <code>experimental</code> ब्लॉक परिभाषित करती है वही तय करती है; सिस्टम-व्यापी कॉन्फ़िग ग्लोबल और प्रोजेक्ट फ़ाइलों से ऊपर है, इसलिए बाद वाली पहले की गहराई को बदल सकती है। बोर्ड सिर्फ़ फ़ाइलें पढ़ता है।",
       "copySnippet": "स्निपेट कॉपी करें",
-      "deprecated": "<code>{{source}}</code> का टॉप-लेवल <code>subagent_depth</code> अब OpenCode नहीं पढ़ता; सिर्फ़ <code>experimental.subagent_depth</code> गिना जाता है।"
+      "deprecated": "<code>{{source}}</code> का टॉप-लेवल <code>subagent_depth</code> अब OpenCode नहीं पढ़ता; सिर्फ़ <code>experimental.subagent_depth</code> गिना जाता है।",
+      "autoText": "सबएजेंट दूसरे सबएजेंट शुरू नहीं कर सकते। बोर्ड इसे OpenCode की ग्लोबल कॉन्फ़िग में चालू करता है, उस फ़ाइल का बाकी हिस्सा वैसा ही रखते हुए। फिर OpenCode का नया सत्र शुरू करें।",
+      "turnOn": "चालू करें"
     },
     "generate": {
       "agentName": "एजेंट का नाम",

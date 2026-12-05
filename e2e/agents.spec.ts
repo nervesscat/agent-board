@@ -1375,6 +1375,15 @@ test('Automatic sets each CLI up on this machine with nothing to copy: its MCP s
     await page.getByRole('tab', { name: label }).click()
     await expect(page.getByRole('button', { name: 'Update skill' })).toBeVisible()
     if (client !== 'claude') await expect(page.getByText(configs[client]).first()).toBeVisible()
+    if (client === 'opencode') {
+      // Its multilevel delegation is off until the page turns it on: one press, no file to edit.
+      await expect(
+        page.getByText('Multilevel delegation is off: subagents cannot launch subagents'),
+      ).toBeVisible()
+      await page.getByRole('button', { name: 'Turn on', exact: true }).click()
+      await expect(page.getByText(/^Multilevel delegation on/)).toBeVisible()
+      expect(JSON.parse(fs.readFileSync(configs.opencode, 'utf8')).experimental.subagent_depth).toBe(2)
+    }
   }
 
   // Command mode keeps a copy line for every CLI, as before.

@@ -74,6 +74,7 @@ function useMode() {
 
 function ConnectAgents() {
   const { t } = useTranslation()
+  const queryClient = useQueryClient()
   const { data: setup } = useQuery({
     queryKey: ['agent-setup'],
     queryFn: () => get<Setup>('/api/agent-setup'),
@@ -101,7 +102,11 @@ function ConnectAgents() {
     queryFn: () => get<SetupStatus>(`/api/agent-setup/status?client=${client}`),
     enabled: Boolean(client),
   })
-  const readSetup = () => setupStatus.refetch()
+  const readSetup = () => {
+    setupStatus.refetch()
+    // A token the connect made shows in the list at once.
+    queryClient.invalidateQueries({ queryKey: ['agent-tokens'] })
+  }
   const skill = useQuery({
     queryKey: ['agent-skill', client],
     queryFn: async () => {
@@ -143,7 +148,9 @@ function ConnectAgents() {
         }}
       />
 
-      {client === 'opencode' && <OpencodeDelegation config={setup.opencode} />}
+      {client === 'opencode' && (
+        <OpencodeDelegation config={setup.opencode} automatic={mode === 'automatic'} />
+      )}
 
       <AgentNameField name={name} onName={setName} token={agentToken.shown} />
 
@@ -316,9 +323,20 @@ function ConnectAgents() {
  * came from, or a file that could not be read. "Check again" re-reads it after the human edits the file;
  * the board never writes it.
  */
-function OpencodeDelegation({ config }: { config: OpencodeConfig }) {
+function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; automatic: boolean }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
+  // Automatic: the board writes the setting itself. Its answer names the file, or why it could not.
+  const [reason, setReason] = useState<string | null>(null)
+  const turnOn = useMutation({
+    mutationFn: () =>
+      post<{ file: string; changed: boolean; reason?: string }>('/api/agent-setup/opencode-delegation'),
+    onSuccess: (r) => {
+      setReason(r.reason ?? null)
+      check.mutate()
+    },
+    onError: (err) => setReason(errorMessage(err)),
+  })
   const check = useMutation({
     mutationFn: () => post<OpencodeConfig>('/api/agent-setup/opencode-check'),
     onSuccess: (opencode) =>
@@ -394,18 +412,34 @@ function OpencodeDelegation({ config }: { config: OpencodeConfig }) {
         <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
         <div className="min-w-0 flex-1 space-y-2">
           <p className="text-sm font-medium">{t('connect.opencode.off')}</p>
-          <p className="text-xs [overflow-wrap:anywhere]">
-            <Trans
-              i18nKey="connect.opencode.offText"
-              values={{ source: config.source }}
-              components={{ code: <code className="rounded bg-black/10 px-1 dark:bg-white/10" /> }}
-            />
-          </p>
-          {config.ignoredDeprecated && <IgnoredDeprecated source={config.ignoredDeprecated} />}
-          <CopyBlock
-            text={'"experimental": { "subagent_depth": 2 }'}
-            label={t('connect.opencode.copySnippet')}
-          />
+          {automatic ? (
+            <>
+              <p className="text-xs [overflow-wrap:anywhere]">{t('connect.opencode.autoText')}</p>
+              <Button variant="outline" size="sm" disabled={turnOn.isPending} onClick={() => turnOn.mutate()}>
+                {t('connect.opencode.turnOn')}
+              </Button>
+              {reason && (
+                <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">
+                  {reason}
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="text-xs [overflow-wrap:anywhere]">
+                <Trans
+                  i18nKey="connect.opencode.offText"
+                  values={{ source: config.source }}
+                  components={{ code: <code className="rounded bg-black/10 px-1 dark:bg-white/10" /> }}
+                />
+              </p>
+              {config.ignoredDeprecated && <IgnoredDeprecated source={config.ignoredDeprecated} />}
+              <CopyBlock
+                text={'"experimental": { "subagent_depth": 2 }'}
+                label={t('connect.opencode.copySnippet')}
+              />
+            </>
+          )}
           {again}
         </div>
       </div>

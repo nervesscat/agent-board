@@ -427,3 +427,39 @@ export async function mcpStatus(
     ...(missing ? { reason: missing } : {}),
   }
 }
+
+/** The `subagent_depth` the board turns OpenCode's multilevel delegation on with (the value the Command snippet shows). */
+export const OPENCODE_DELEGATION_DEPTH = 2
+
+/**
+ * Turns on OpenCode's multilevel delegation in its global opencode.json: `experimental.subagent_depth` is set, the
+ * rest of the file kept. A file the board cannot rewrite (not JSON, or with comments) is left alone, with the reason.
+ */
+export async function turnOnOpencodeDelegation(
+  home = os.homedir(),
+  depth = OPENCODE_DELEGATION_DEPTH,
+): Promise<{ file: string; changed: boolean; reason?: string }> {
+  const file = opencodeConfigFile(home)
+  const read = await readConfig(file, 'opencode')
+  if (read.reason) return { file, changed: false, reason: read.reason }
+  const doc = read.doc ?? {}
+  if (doc.experimental !== undefined && !isRecord(doc.experimental))
+    return {
+      file,
+      changed: false,
+      reason: `${file} has an experimental setting that is not an object, so the board did not change it. Fix it, then press Turn on again.`,
+    }
+  const experimental = isRecord(doc.experimental) ? doc.experimental : {}
+  if (experimental.subagent_depth === depth) return { file, changed: false }
+  const next = {
+    $schema: 'https://opencode.ai/config.json',
+    ...doc,
+    experimental: { ...experimental, subagent_depth: depth },
+  }
+  try {
+    await writeWhole(file, `${JSON.stringify(next, null, 2)}\n`)
+  } catch (err) {
+    return { file, changed: false, reason: (err as Error).message }
+  }
+  return { file, changed: true }
+}

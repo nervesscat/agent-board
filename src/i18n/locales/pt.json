@@ -159,7 +159,9 @@
       "off": "A delegação multinível está desativada: subagentes não podem iniciar subagentes",
       "offText": "Adicione isto a <code>{{source}}</code> (dentro do bloco <code>experimental</code>, se ele tiver um) e reinicie o OpenCode. Vale o último arquivo de configuração que define um bloco <code>experimental</code>; a configuração do sistema tem precedência sobre os arquivos global e do projeto, então um posterior pode substituir uma profundidade anterior. O quadro só lê arquivos.",
       "copySnippet": "Copiar trecho",
-      "deprecated": "O <code>subagent_depth</code> de nível superior em <code>{{source}}</code> não é mais lido pelo OpenCode; só vale <code>experimental.subagent_depth</code>."
+      "deprecated": "O <code>subagent_depth</code> de nível superior em <code>{{source}}</code> não é mais lido pelo OpenCode; só vale <code>experimental.subagent_depth</code>.",
+      "autoText": "Subagentes não podem iniciar subagentes. O quadro ativa isso na configuração global do OpenCode, mantendo o resto desse arquivo. Depois abra uma nova sessão do OpenCode.",
+      "turnOn": "Ativar"
     },
     "generate": {
       "agentName": "Nome do agente",

@@ -159,7 +159,9 @@
       "off": "বহুস্তরীয় ডেলিগেশন বন্ধ: সাব-এজেন্ট অন্য সাব-এজেন্ট চালু করতে পারে না",
       "offText": "এটি <code>{{source}}</code>-এ যোগ করুন (তাতে <code>experimental</code> ব্লক থাকলে তার ভেতরে), তারপর OpenCode আবার চালু করুন। যে শেষ কনফিগ ফাইলে <code>experimental</code> ব্লক আছে সেটিই চূড়ান্ত; সিস্টেম-ব্যাপী কনফিগ গ্লোবাল ও প্রজেক্ট ফাইলের উপরে প্রাধান্য পায়, তাই পরেরটি আগের গভীরতা বদলে দিতে পারে। বোর্ড শুধু ফাইল পড়ে।",
       "copySnippet": "স্নিপেট কপি",
-      "deprecated": "<code>{{source}}</code>-এর শীর্ষ-স্তরের <code>subagent_depth</code> আর OpenCode পড়ে না; শুধু <code>experimental.subagent_depth</code> গণ্য হয়।"
+      "deprecated": "<code>{{source}}</code>-এর শীর্ষ-স্তরের <code>subagent_depth</code> আর OpenCode পড়ে না; শুধু <code>experimental.subagent_depth</code> গণ্য হয়।",
+      "autoText": "সাবএজেন্ট অন্য সাবএজেন্ট চালু করতে পারে না। বোর্ড এটি OpenCode-এর গ্লোবাল কনফিগে চালু করে, ফাইলটির বাকি অংশ অপরিবর্তিত রেখে। তারপর OpenCode-এর একটি নতুন সেশন শুরু করুন।",
+      "turnOn": "চালু করুন"
     },
     "generate": {
       "agentName": "এজেন্টের নাম",

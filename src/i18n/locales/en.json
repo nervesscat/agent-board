@@ -159,7 +159,9 @@
       "off": "Multilevel delegation is off: subagents cannot launch subagents",
       "offText": "Add this to <code>{{source}}</code> (inside its <code>experimental</code> block if it has one), then restart OpenCode. The last config file that defines an <code>experimental</code> block decides; the system-wide config outranks global and project files, so a later one can override an earlier depth. The board only reads files.",
       "copySnippet": "Copy snippet",
-      "deprecated": "The top-level <code>subagent_depth</code> in <code>{{source}}</code> is no longer read by OpenCode; only <code>experimental.subagent_depth</code> counts."
+      "deprecated": "The top-level <code>subagent_depth</code> in <code>{{source}}</code> is no longer read by OpenCode; only <code>experimental.subagent_depth</code> counts.",
+      "autoText": "Subagents cannot launch subagents. The board turns this on in OpenCode's global config, keeping the rest of that file. Then start a new OpenCode session.",
+      "turnOn": "Turn on"
     },
     "generate": {
       "agentName": "Agent name",

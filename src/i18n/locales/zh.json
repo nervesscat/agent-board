@@ -155,7 +155,9 @@
       "off": "多层委派已关闭：子智能体无法再启动子智能体",
       "offText": "把下面的内容添加到 <code>{{source}}</code>（如果已有 <code>experimental</code> 块，就加到块里），然后重启 OpenCode。最后一个定义了 <code>experimental</code> 块的配置文件说了算；系统级配置优先于全局和项目文件，所以靠后的文件可能覆盖前面的深度。看板只读取文件。",
       "copySnippet": "复制代码片段",
-      "deprecated": "<code>{{source}}</code> 中顶层的 <code>subagent_depth</code> 已不再被 OpenCode 读取；只有 <code>experimental.subagent_depth</code> 有效。"
+      "deprecated": "<code>{{source}}</code> 中顶层的 <code>subagent_depth</code> 已不再被 OpenCode 读取；只有 <code>experimental.subagent_depth</code> 有效。",
+      "autoText": "子智能体无法再启动子智能体。看板会在 OpenCode 的全局配置中打开它，并保留该文件的其余内容。之后请开启一个新的 OpenCode 会话。",
+      "turnOn": "开启"
     },
     "generate": {
       "agentName": "智能体名称",
