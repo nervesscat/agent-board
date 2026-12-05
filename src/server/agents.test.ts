@@ -325,9 +325,12 @@ describe('the golden rules skill', () => {
   it('ends in a check of yes or no questions, each naming the rules it checks, and names a finding GR-n', () => {
     const skill = agents.goldenRulesSkill()
     const check = skill.slice(section('The check'))
-    expect(check).toContain('Each line is yes or no.')
+    expect(check).toContain('Each line is yes or no, and every rule has a line.')
+    expect(check.replace(/\s+/g, ' ')).toContain(
+      'Lines 4 and 15 are also answered from the diff: one home for the state (rule 16), a check per behaviour (rule 19).',
+    )
     const rows = [...check.matchAll(/^\| (\d+) +\| (.+?) +\| ([\d, ]+?) +\|$/gm)]
-    expect(rows.map((r) => Number(r[1]))).toEqual(Array.from({ length: 15 }, (_, i) => i + 1))
+    expect(rows.map((r) => Number(r[1]))).toEqual(Array.from({ length: 16 }, (_, i) => i + 1))
     const named = new Set<number>()
     for (const [, n, question, rules] of rows) {
       expect(question, n).toMatch(/\?$/)
@@ -337,10 +340,12 @@ describe('the golden rules skill', () => {
         named.add(r)
       }
     }
-    // Rules 16 and 19 are the how of rows 4 and 13 to 15, with no row of their own.
-    expect([...named].sort((a, b) => a - b)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 20,
-    ])
+    // Every rule has a line: rule 16 on line 4 and rule 19 on line 15, the two also answered from the diff.
+    expect([...named].sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1))
+    const rulesOf = (line: number) => rows.find((r) => Number(r[1]) === line)![3]
+    expect(rulesOf(4)).toBe('4, 16')
+    expect(rulesOf(15)).toBe('19')
+    expect(rulesOf(16)).toBe('20')
     expect(skill).toContain(
       'A broken rule is a finding:\n  `GR-<number>`, the page, the steps, what the person sees.',
     )
@@ -373,11 +378,24 @@ describe('the golden rules skill', () => {
       ['`e2e/phone.spec.ts`', 'e2e/phone.spec.ts', /width: 390, height: 844/],
       ['`pnpm bench`', 'package.json', /"bench": /],
       ['`pnpm check:i18n`', 'package.json', /"check:i18n": /],
+      ['`AgentIdentities`', 'src/components/AgentIdentities.tsx', /export function AgentIdentities\(/],
     ]
     for (const [name, where, definition] of defined) {
       expect(skill, name).toContain(name)
       expect(source(where), `${name} in ${where}`).toMatch(definition)
     }
+    // The examples the rules quote are as the code has them: one label for the eye button's tooltip and
+    // its accessible name, and the refusal's own words.
+    expect(rule(2).replace(/\s+/g, ' ')).toContain(
+      "the eye button that shows or hides a token's agents in Settings (`AgentIdentities`) is one icon whose `Tip` and `aria-label` are the same words",
+    )
+    const identities = source('src/components/AgentIdentities.tsx')
+    expect(identities).toMatch(
+      /<Tip content=\{label\}>[\s\S]{0,400}?aria-label=\{label\}[\s\S]{0,200}?<Eye aria-hidden \/>/,
+    )
+    const refusal = 'reports are off for this project: set a cadence first (report settings)'
+    expect(rule(13).replace(/\s+/g, ' ')).toContain(`a refused report says "${refusal}"`)
+    expect(source('src/server/reports.ts')).toContain(`'${refusal}'`)
   })
 
   it('is in the review bundle, its list and its tar, with the bytes served', async () => {

@@ -56,7 +56,8 @@ More than 7 options, or any list that grows with use (tags, people, branches, pr
 - **Don't:** a button with only text. A button with an icon and text. An icon button with no tooltip
   or no accessible name. A native `title`.
 - **In CrossBoard:** `Tip` is the one tooltip (hover and keyboard focus; a native `title` fails the
-  tests); the clear-tag button on Ongoing features is an icon, a `Tip` and an `aria-label`.
+  tests); the eye button that shows or hides a token's agents in Settings (`AgentIdentities`) is one
+  icon whose `Tip` and `aria-label` are the same words.
 - **Suggested exceptions** (the agent's own, for the human to keep or strike; use no other):
   1. The button that confirms what cannot be undone says it in words ("Delete project"): the person
      must read what they are about to do without a hover, and a phone has none.
@@ -214,7 +215,7 @@ More than 7 options, or any list that grows with use (tags, people, branches, pr
 - Offer Retry when the same action can work. Say who can do it when this person cannot.
 - **In CrossBoard:** a failed install shows the HTTP status, the cause, "Check that the folder
   belongs to the user the board runs as, and that it can be written to" and Retry; a refused report
-  says "reports are off for this project: set a cadence first".
+  says "reports are off for this project: set a cadence first (report settings)".
 
 ### 14. Never lose what a person typed
 
@@ -281,14 +282,16 @@ A change a person sees is done when:
 
 ## The check
 
-Before the hand-off, and as the reviewer's list. Each line is yes or no.
+Before the hand-off, and as the reviewer's list. Each line is yes or no, and every rule has a line.
+Lines 4 and 15 are also answered from the diff: one home for the state (rule 16), a check per
+behaviour (rule 19).
 
 | #   | Question                                                                                    | Rule   |
 | --- | ------------------------------------------------------------------------------------------- | ------ |
 | 1   | Is every choice among more than 7 a dropdown with search, paging and a fixed height?        | 1      |
 | 2   | Is every button an icon with a tooltip and the same accessible name?                        | 2      |
 | 3   | Did the change add nothing always visible that most visits do not need?                     | 3      |
-| 4   | Filter, open an item, Back: same filter and scroll? After a reload too?                     | 4      |
+| 4   | Filter, open an item, Back: same filter and scroll? After a reload too, from the URL alone?  | 4, 16  |
 | 5   | Do empty, loading and failed each look designed, with a next step?                          | 5, 13  |
 | 6   | Is there no step done by hand that the product could do?                                    | 6      |
 | 7   | Does it look and read like the two nearest pages?                                           | 7, 12  |
@@ -299,7 +302,8 @@ Before the hand-off, and as the reviewer's list. Each line is yes or no.
 | 12  | Type, fail the request, reload: is the text still there?                                    | 14     |
 | 13  | Double click the action: did it happen once? Does a refused change go back in view?         | 15, 17 |
 | 14  | Do the screens that share a changed component still work?                                   | 18     |
-| 15  | Screenshots, a preview with what to try, and the lists of rules bent and extras?            | 20     |
+| 15  | Does each behaviour have a check that runs the real interface, none of them weakened?       | 19     |
+| 16  | Screenshots, a preview with what to try, and the lists of rules bent and extras?            | 20     |
 
 The numbers come from long-standing practice: the 0.1 s, 1 s and 10 s limits of response time, WCAG
 2.2 level AA (contrast, visible focus, a 24 px minimum target), the 44 px touch target of the phone
