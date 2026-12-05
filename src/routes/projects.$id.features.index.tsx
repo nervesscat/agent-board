@@ -243,7 +243,8 @@ function Features() {
     keepFilters(id, '', state)
   }, [isLoading, data, project, tag, id, state, navigate])
   // Reset clears the tag, the states and the search, and what the project remembers of them.
-  const filtered = Boolean(tag || state || searching)
+  // A state the page does not know is no filter: the list shows every ticket, and Reset is not offered.
+  const filtered = Boolean(tag || parseWorkStates(state).length || searching)
   const resetFilters = () => {
     forget(filtersKey(id))
     navigate({ search: (s) => ({ ...s, tag: undefined, state: undefined, q: undefined }), replace: true })
