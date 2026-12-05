@@ -158,7 +158,9 @@ short message shape with the numbered list of what needs the human. Its line is
 4. **Parallel work goes in lanes**: when parts of a ticket run at once (subagents, worktrees, other
    agents), `create_ticket` with `parentId` = the ticket for each part, with its own `branch` and
    `assignee`. A lane is worked like any ticket (tasks, updates, review) and can have lanes of its
-   own; its repo and base branch default to the parent's repo and branch. Give each lane `tags` the
+   own; its repo and base branch default to the parent's repo and branch. Tickets that already exist
+   go under one parent with `merge_tickets` (one call, `parentId` or `title`, `ticketIds`): they keep
+   their ids and data, and only their parent is set. Give each lane `tags` the
    human can filter by (severity such as `High` or `Cosmetic`, area, kind), the same words across
    sibling lanes and never in the title. Tag every ticket too with the module it touches, a short
    name (`Auth`, `Board`, `MCP`): check `get_project`'s `tagSuggestions` and `usedTags` (or the

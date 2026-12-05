@@ -1294,6 +1294,116 @@ export function deleteTicket(id: number, actor: string, opts: { keepLanes?: bool
   logActivity({ projectId: t.projectId, actor, kind: 'ticket', text: `deleted ticket #${id} ${t.title}` })
 }
 
+export type MergeInput = {
+  projectId: number
+  /** An existing ticket of the project, to be the parent. */
+  parentId?: number
+  /** Or a new parent with this title, created in the same call. */
+  title?: string
+  body?: string
+  status?: string
+  complexity?: Complexity
+  tags?: string[]
+  ticketIds: number[]
+}
+
+/**
+ * Makes the tickets in `ticketIds` the lanes of one parent: an existing ticket (`parentId`) or a new one
+ * (`title`, with the first merged ticket's repo and the project's default phases). Nothing is copied or
+ * deleted: each merged ticket keeps its id and everything on it, and only its parentId is set (its rank
+ * is cleared, so it lands last among the parent's lanes). Every refusal is checked before anything is
+ * written; the moves, the new parent and the post on the parent land in one transaction, so a failure
+ * part way leaves nothing behind. Each merged ticket gets an activity line naming the parent.
+ */
+export function mergeTickets(input: MergeInput, actor: string) {
+  const { projectId, ticketIds } = input
+  getProject(projectId)
+  if (!ticketIds.length) throw new HttpError(400, 'ticketIds: give one or more tickets')
+  if (new Set(ticketIds).size !== ticketIds.length)
+    throw new HttpError(400, 'ticketIds: a ticket is given once')
+  if ((input.parentId === undefined) === (input.title === undefined))
+    throw new HttpError(
+      400,
+      'give parentId (an existing ticket) or title (a new one), not both and not neither',
+    )
+  if (input.title !== undefined && !input.title.trim())
+    throw new HttpError(400, 'title: a new parent needs a title')
+  const parent = input.parentId !== undefined ? getTicket(input.parentId) : null
+  if (parent && parent.projectId !== projectId)
+    throw new HttpError(400, `ticket ${parent.id} is not in project ${projectId}`)
+  if (parent?.archivedAt) throw new HttpError(400, `ticket ${parent.id} is archived`)
+  if (parent?.prId) throw new HttpError(400, `ticket ${parent.id} is a PR's: it has no lanes`)
+  const merged = db.select().from(schema.tickets).where(inArray(schema.tickets.id, ticketIds)).all()
+  const mergedById = new Map(merged.map((t) => [t.id, t]))
+  // The project's tickets: the lanes already under each one, and the parent's own ancestors (a merged
+  // ticket among them would become a lane of its own lane).
+  const all = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, projectId)).all()
+  const byId = new Map(all.map((t) => [t.id, t]))
+  const above = new Set<number>()
+  for (let p = parent ? byId.get(parent.id)?.parentId : null; p && !above.has(p); p = byId.get(p)?.parentId)
+    above.add(p)
+  for (const id of ticketIds) {
+    const t = mergedById.get(id)
+    if (!t) throw new HttpError(400, `ticket ${id} does not exist`)
+    if (t.projectId !== projectId) throw new HttpError(400, `ticket ${id} is not in project ${projectId}`)
+    if (t.archivedAt) throw new HttpError(400, `ticket ${id} is archived`)
+    if (t.prId) throw new HttpError(400, `ticket ${id} is a PR's own ticket: it cannot be a lane`)
+    if (parent && (id === parent.id || above.has(id)))
+      throw new HttpError(400, `ticket ${id} is the parent or above it: it cannot be a lane of its own lane`)
+    if (t.parentId) throw new HttpError(400, `ticket ${id} is already a lane of ticket ${t.parentId}`)
+    if (all.some((lane) => lane.parentId === id))
+      throw new HttpError(400, `ticket ${id} has lanes of its own: it cannot be merged as a lane`)
+  }
+  const first = mergedById.get(ticketIds[0]!)!
+  return retryWhileLocked(() =>
+    db.transaction(
+      () => {
+        // A new parent is created as an agent creates a ticket (no Approved, the project's default phases).
+        const target =
+          parent ??
+          createTicket(
+            projectId,
+            {
+              title: input.title!.trim(),
+              body: input.body,
+              status: input.status,
+              complexity: input.complexity,
+              tags: input.tags,
+              repoId: first.repoId,
+              tasks: getProject(projectId).defaultPhases,
+            },
+            actor,
+            { agent: true },
+          )
+        for (const id of ticketIds) {
+          const t = mergedById.get(id)!
+          db.update(schema.tickets)
+            .set({ parentId: target.id, rank: null })
+            .where(eq(schema.tickets.id, id))
+            .run()
+          logActivity({
+            projectId,
+            actor,
+            kind: 'ticket',
+            text: `made ticket #${id} ${t.title} a lane of #${target.id} ${target.title}`,
+            refType: 'ticket',
+            refId: id,
+          })
+        }
+        postUpdate(
+          target.id,
+          `Merged ${ticketIds.map((id) => `#${id}`).join(', ')} into this ticket as ${ticketIds.length === 1 ? 'its lane' : 'its lanes'}.`,
+          [],
+          actor,
+          { progress: false },
+        )
+        return getTicket(target.id)
+      },
+      { behavior: 'immediate' },
+    ),
+  )
+}
+
 // --- archive (the human puts finished tickets away, or answers an agent's request to; lanes go with them) ---
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`

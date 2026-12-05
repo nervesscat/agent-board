@@ -990,6 +990,18 @@ export async function newTicket(
 }
 
 /**
+ * `mergeTickets` with the agent rules a new parent is held to: no Approved, and no Done in a project
+ * with no software kind (as `newTicket`). An existing parent's stage is not changed.
+ */
+export function mergeTickets(input: features.MergeInput, actor: string) {
+  if (input.title !== undefined) {
+    refuseAgentApproved(input.projectId, input.status)
+    refuseAgentDone(input.projectId, input.status)
+  }
+  return features.mergeTickets(input, actor)
+}
+
+/**
  * `setVerdict` with the needs rule, where the verdict moves the ticket: approving a PR review takes it
  * to done, and taking back a disapproval can return it to a done stage. The human's, so `force` works.
  */
