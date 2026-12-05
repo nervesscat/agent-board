@@ -19,6 +19,7 @@ import { Input } from '#/components/ui/input'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { ApiError, errorMessage, get, post, type DirListing } from '#/lib/api'
+import { crumbsOf, windowsPath } from '#/lib/folderCrumbs'
 import { lastFolder, nativeFolderPicker, rememberFolder } from '#/lib/folderPick'
 
 /** `checkout`: a git checkout is picked (repository dialog). `folder`: any folder is (project folders). */
@@ -484,22 +485,5 @@ export function BrowseButton({
   )
 }
 
-/** A Windows path: a drive letter and a separator (`C:\` or `C:/`), or a UNC prefix (`\\`). */
-const windowsPath = (p: string) => /^(?:[A-Za-z]:[\\/]|\\\\)/.test(p)
-
 /** An absolute path: from the root of its own style (`/`, or a Windows drive or UNC prefix). */
 const absolutePath = (p: string) => p.startsWith('/') || windowsPath(p)
-
-/** The folder's path as breadcrumbs, from the root, each with the path it opens. A `\` in a POSIX name is a character. */
-export function crumbsOf(dir: string) {
-  const windows = windowsPath(dir)
-  const sep = windows ? '\\' : '/'
-  const names = dir.split(windows ? /[\\/]/ : '/').filter(Boolean)
-  const crumbs = names.map((label, i) => ({
-    label,
-    path: windows
-      ? names.slice(0, i + 1).join(sep) + (i === 0 ? sep : '')
-      : `/${names.slice(0, i + 1).join('/')}`,
-  }))
-  return windows ? crumbs : [{ label: '/', path: '/' }, ...crumbs]
-}
