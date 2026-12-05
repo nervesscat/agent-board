@@ -223,14 +223,6 @@ test('the Roadmap shows the filter picked for its project, and a new visit keeps
   await fresh.close()
 })
 
-test('the PR queue keeps its stage in the URL, so a reload keeps it', async ({ page, project }) => {
-  await page.goto(`/projects/${project.id}/prs?tab=reviewed`)
-  await expect(page.getByRole('tab', { name: /^Reviewed/ })).toHaveAttribute('aria-selected', 'true')
-  await page.reload()
-  await expect(page).toHaveURL(/tab=reviewed/)
-  await expect(page.getByRole('tab', { name: /^Reviewed/ })).toHaveAttribute('aria-selected', 'true')
-})
-
 test('the Daily page shows the day in its URL: a reload keeps it, a plain visit and a bad day show today', async ({
   page,
   project,
@@ -409,7 +401,7 @@ test('with storage blocked, the tag still filters and resets within the tab, and
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
-test('the PR queue remembers its filter per project, not for every project', async ({
+test('the PR queue remembers its filter for the next visit, in every project', async ({
   page,
   project,
   human,
@@ -421,7 +413,7 @@ test('the PR queue remembers its filter per project, not for every project', asy
   await page.goto(`/projects/${project.id}/prs`)
   await expect(page.getByRole('tab', { name: /^Waiting on others/ })).toHaveAttribute('aria-selected', 'true')
   await page.goto(`/projects/${other.id}/prs`)
-  await expect(page.getByRole('tab', { name: /^To review/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: /^Waiting on others/ })).toHaveAttribute('aria-selected', 'true')
 })
 
 const stateTrigger = (page: Page) => page.getByRole('button', { name: /^State/ })
@@ -680,8 +672,8 @@ test('a ticket keeps its summary history and a post thread open through Back and
 
 let reviewedPrNumbers = 7000
 
-/** An open PR row in the queue, reviewed on GitHub, as a refresh would leave it (see pr-tickets.spec.ts). */
-function seedReviewedPr(project: Project, title: string) {
+/** An open PR row in the queue, reviewed on GitHub (or pending), as a refresh would leave it (see pr-tickets.spec.ts). */
+function seedReviewedPr(project: Project, title: string, stage: 'pending' | 'reviewed' = 'reviewed') {
   const number = ++reviewedPrNumbers
   const now = new Date().toISOString()
   return inDatabase(
@@ -691,7 +683,7 @@ function seedReviewedPr(project: Project, title: string) {
           .prepare(
             `insert into prs (project_id, repo_id, number, title, url, author, head_ref, base_ref, head_sha,
                waiting_on, review_stage, updated_at, fetched_at, open, merged_at)
-             values (?, ?, ?, ?, ?, ?, ?, 'main', 'abcdef1234567', 'me', 'reviewed', ?, ?, 1, null) returning id`,
+             values (?, ?, ?, ?, ?, ?, ?, 'main', 'abcdef1234567', 'me', ?, ?, ?, 1, null) returning id`,
           )
           .get(
             project.id,
@@ -701,6 +693,7 @@ function seedReviewedPr(project: Project, title: string) {
             `https://github.com/example/repo/pull/${number}`,
             'someone',
             `branch-${number}`,
+            stage,
             now,
             now,
           ) as { id: number }
@@ -708,25 +701,19 @@ function seedReviewedPr(project: Project, title: string) {
   )
 }
 
-test('the PR queue keeps the stage picked through a reload, and through a PR ticket and Back', async ({
+test('the PR queue stage is the page own: a pick stays out of the address, and a reload shows Pending', async ({
   page,
   project,
   human,
 }) => {
-  const prId = seedReviewedPr(project, 'Reviewed on the queue')
+  seedReviewedPr(project, 'Reviewed on the queue')
   await ok(human.get(`/api/projects/${project.id}/prs?refresh=1`))
   await page.goto(`/projects/${project.id}/prs`)
   await page.getByRole('tab', { name: /^Reviewed/ }).click()
-  await expect(page).toHaveURL(/tab=reviewed/)
+  await expect(page.getByRole('tab', { name: /^Reviewed/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(page).not.toHaveURL(/tab=/)
   await page.reload()
-  await expect(page).toHaveURL(/tab=reviewed/)
-  await expect(page.getByRole('tab', { name: /^Reviewed/ })).toHaveAttribute('aria-selected', 'true')
-
-  await page.locator(`#pr-${prId}`).getByRole('link', { name: 'Open ticket' }).click()
-  await expect(page).toHaveURL(/\/features\/\d+$/)
-  await page.goBack()
-  await expect(page).toHaveURL(/tab=reviewed/)
-  await expect(page.getByRole('tab', { name: /^Reviewed/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: /^Pending/ })).toHaveAttribute('aria-selected', 'true')
 })
 
 test('Roadmap lane folds stay folded through a ticket visit, Back and a reload', async ({
@@ -948,13 +935,13 @@ test('unknown values in the address are dropped quietly: each page shows its def
   await expect(page.getByRole('tab', { name: /^All/ })).toHaveAttribute('aria-selected', 'true')
   await noError()
 
-  // PR queue: a tab that is not one shows the tab a plain visit shows.
+  // PR queue: a filter that is not one shows the filter a plain visit shows.
   const selectedTabs = () => page.getByRole('tab', { selected: true }).allTextContents()
   await page.goto(`/projects/${project.id}/prs`)
   // The stage tabs and the To review switch are drawn once the queue has loaded: wait for them first.
   await expect(page.getByRole('tab', { name: /^Pending/ })).toHaveAttribute('aria-selected', 'true')
   const plain = await selectedTabs()
-  await page.goto(`/projects/${project.id}/prs?tab=nope`)
+  await page.goto(`/projects/${project.id}/prs?filter=nope`)
   await expect.poll(selectedTabs).toEqual(plain)
   await noError()
 
@@ -969,11 +956,12 @@ test('a PR queue scrolled down comes back at the same place after a PR ticket an
   project,
   human,
 }) => {
+  // Pending is the stage a plain visit shows, so the rows are seen without picking one.
   const ids = Array.from({ length: 40 }, (_, i) =>
-    seedReviewedPr(project, `Queued ${String(i).padStart(2, '0')}`),
+    seedReviewedPr(project, `Queued ${String(i).padStart(2, '0')}`, 'pending'),
   )
   await ok(human.get(`/api/projects/${project.id}/prs?refresh=1`))
-  await page.goto(`/projects/${project.id}/prs?tab=reviewed`)
+  await page.goto(`/projects/${project.id}/prs`)
   const row = page.locator(`#pr-${ids[20]}`)
   await expect(row).toBeVisible()
   await row.scrollIntoViewIfNeeded()

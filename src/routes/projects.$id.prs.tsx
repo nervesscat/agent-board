@@ -30,8 +30,6 @@ import {
   inQueue,
   PR_FILTERS,
   PR_REVIEWERS,
-  PR_STAGES,
-  type PrStage,
   stageCount,
   waitingCount,
   type PrFilter,
@@ -41,8 +39,7 @@ import { repoLabel, useProject } from '#/lib/project'
 import { recall, remember, useRestoreRemembered, whenArrived } from '#/lib/remembered'
 import { anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
 
-// ?tab= is the stage shown (pending, the default, reviewed, on hold or done). ?result=<id> opens that review
-// result over the queue (a verdict on a card links there); ?filter= is
+// ?result=<id> opens that review result over the queue (a verdict on a card links there); ?filter= is
 // the filter picked (none, or one not offered: the one this browser remembers, else To review);
 // ?reviewer= is the To review switch picked (Involving me, or Just me as reviewer: none, or a value
 // not offered: the one this browser remembers, else Involving me; its value stays `all`, so an old
@@ -55,7 +52,6 @@ export const Route = createFileRoute('/projects/$id/prs')({
     result: z.number().int().positive().optional().catch(undefined),
     filter: z.enum(PR_FILTERS).optional().catch(undefined),
     reviewer: z.enum(PR_REVIEWERS).optional().catch(undefined),
-    tab: z.enum(PR_STAGES).optional().catch(undefined),
   }),
 })
 
@@ -86,16 +82,16 @@ const MY_REVIEW: Record<
   dismissed: 'prQueue.myReviewState.dismissed',
   pending: 'prQueue.myReviewState.pending',
 }
-// The last filter picked is remembered in this browser, per project, for a visit whose URL names none.
-const filterKeyOf = (projectId: string) => `prs.filter.${projectId}`
+// The last filter picked is remembered in this browser, for a visit whose URL names none.
+const FILTER_KEY = 'prs.filter'
 // The last To review switch picked, the same way. It is kept while Waiting on others is shown, so
 // going back to To review finds it again.
-const reviewerKeyOf = (projectId: string) => `prs.reviewer.${projectId}`
+const REVIEWER_KEY = 'prs.reviewer'
 
 function PrQueue() {
   const { t: tr } = useTranslation()
   const { id } = Route.useParams()
-  const { result, filter: picked, reviewer: pickedReviewer, tab: pickedTab } = Route.useSearch()
+  const { result, filter: picked, reviewer: pickedReviewer } = Route.useSearch()
   const navigate = Route.useNavigate()
   const qc = useQueryClient()
   const key = ['prs', id]
@@ -112,8 +108,6 @@ function PrQueue() {
   const picks = useRef(false)
   // Put in the URL for the reader (the remembered one, or the one that shows a linked PR): the link's
   // anchor stays. A filter the reader picks ends what the link had to show.
-  const FILTER_KEY = filterKeyOf(id)
-  const REVIEWER_KEY = reviewerKeyOf(id)
   const showFilter = (f: PrFilter) =>
     navigate({ search: (s) => ({ ...s, filter: f }), hash: true, replace: true })
   useRestoreRemembered(FILTER_KEY, picked ?? unnamed, PR_FILTERS, showFilter)
@@ -158,7 +152,7 @@ function PrQueue() {
   useEffect(() => {
     setRemembered(recall(FILTER_KEY, PR_FILTERS))
     setRememberedReviewer(recall(REVIEWER_KEY, PR_REVIEWERS))
-  }, [FILTER_KEY, REVIEWER_KEY])
+  }, [])
   // What the list stays on: the filter and the switch in the URL, else To review and Involving me once
   // nothing remembered is to be put there; null while that is not known yet.
   const staying = picked ?? unnamed ?? (remembered === undefined ? 'me' : null)
@@ -172,11 +166,10 @@ function PrQueue() {
     (!linked || inQueue(linked, staying, stayingReviewer)) &&
     (linkedId === null || data !== undefined)
   useReveal(anchor, { ready: settled })
-  // The stage shown is in the URL, so a reload and Back keep it.
-  const tab: PrStage = pickedTab ?? 'pending'
-  const pickTab = (t: PrStage) => {
+  const [tab, setTab] = useState<(typeof TABS)[number]['key']>('pending')
+  const pickTab = (t: (typeof TABS)[number]['key']) => {
     picks.current = true
-    navigate({ search: (s) => ({ ...s, tab: t }), replace: true })
+    setTab(t)
   }
   const tabFor = useRef<string | null>(null)
   const switchedFor = useRef<string | null>(null)
@@ -200,7 +193,7 @@ function PrQueue() {
     if (tabFor.current !== anchor.hash) {
       tabFor.current = anchor.hash
       picks.current = false
-      navigate({ search: (s) => ({ ...s, tab: linked.status }), hash: true, replace: true })
+      setTab(linked.status)
     }
     if (staying !== null && stayingReviewer !== null && switchedFor.current !== anchor.hash) {
       const hash = anchor.hash
