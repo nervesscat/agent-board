@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { forget, recall, remember, subscribe, whenArrived } from './remembered'
+import { CHANNEL, forget, recall, remember, subscribe, whenArrived } from './remembered'
 
 describe('whenArrived', () => {
   /** A router moving from the Overview to the PR queue: what whenArrived reads of it. */
@@ -178,5 +178,64 @@ describe('a choice this page failed to write, after another tab changed it', () 
     store.clear()
     window.dispatchEvent(new StorageEvent('storage', { key: null }))
     expect(recall(key, ['Retired', 'Other'])).toBeUndefined()
+  })
+})
+
+describe('a choice this page failed to write, after another tab forgot or wrote the key', () => {
+  const allowed = ['Retired', 'Other'] as const
+  const store = new Map<string, string>()
+  let notify = vi.fn()
+  let unsubscribe = () => {}
+  // Another tab of this browser: its messages reach this page's channel, which does not hear its own.
+  let otherTab: BroadcastChannel
+
+  beforeEach(() => {
+    store.clear()
+    // This page's writes throw (quota full); the other tab's writes go to the store and its channel.
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: () => {
+        throw new DOMException('quota', 'QuotaExceededError')
+      },
+      removeItem: (key: string) => store.delete(key),
+    })
+    // The window's storage listener, as subscribe attaches it (no storage event comes through it here).
+    vi.stubGlobal('window', new EventTarget())
+    notify = vi.fn()
+    unsubscribe = subscribe(notify)
+    otherTab = new BroadcastChannel(CHANNEL)
+  })
+
+  afterEach(() => {
+    otherTab.close()
+    unsubscribe()
+    vi.unstubAllGlobals()
+  })
+
+  it('shows nothing once another tab forgot the key, though storage holds no value for it', async () => {
+    const key = 'test-c2-other-forgot-absent'
+    remember(key, 'Retired')
+    expect(recall(key, allowed)).toBe('Retired')
+    notify.mockClear()
+    // The other tab's forget removes an absent key: no storage event reaches this page.
+    otherTab.postMessage({ key })
+    await vi.waitFor(() => expect(notify).toHaveBeenCalled())
+    expect(recall(key, allowed)).toBeUndefined()
+    forget(key)
+  })
+
+  it('shows the stored value once another tab wrote the value this page failed to write', async () => {
+    const key = 'test-c2-other-same-value'
+    remember(key, 'Retired')
+    notify.mockClear()
+    // The other tab writes the same value: storage changes nothing, so no storage event reaches this page.
+    store.set(key, 'Retired')
+    otherTab.postMessage({ key })
+    await vi.waitFor(() => expect(notify).toHaveBeenCalled())
+    expect(recall(key, allowed)).toBe('Retired')
+    // The copy of the failed write is gone: a later change of storage shows through, not the copy.
+    store.set(key, 'Other')
+    expect(recall(key, allowed)).toBe('Other')
+    forget(key)
   })
 })

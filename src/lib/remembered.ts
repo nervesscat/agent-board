@@ -88,6 +88,42 @@ function arrived(router: Moving) {
 const memory = new Map<string, string>()
 const listeners = new Set<() => void>()
 
+/**
+ * The tabs of this browser tell each other, on this channel, which key they forgot or wrote
+ * successfully: a removal of a key that is already absent fires no storage event, and a write of a value
+ * storage already holds fires none either, so the storage event alone would leave a failed-write copy in
+ * this page. A tab does not hear its own messages. Without BroadcastChannel only the storage event remains.
+ */
+export const CHANNEL = 'agent-board:remembered'
+
+const channel = openChannel()
+
+function openChannel(): BroadcastChannel | undefined {
+  try {
+    if (typeof BroadcastChannel === 'undefined') return undefined
+    const open = new BroadcastChannel(CHANNEL)
+    open.addEventListener('message', (event: MessageEvent<unknown>) => {
+      const key = (event.data as { key?: unknown } | null)?.key
+      if (typeof key === 'string') heard(key)
+    })
+    return open
+  } catch {
+    return undefined
+  }
+}
+
+function tell(key: string) {
+  try {
+    channel?.postMessage({ key })
+  } catch {}
+}
+
+/** Another tab forgot or wrote `key`: this page's copy of a failed write of it goes, as on a storage event. */
+function heard(key: string) {
+  memory.delete(key)
+  for (const notify of listeners) notify()
+}
+
 function read(key: string): string | null {
   const kept = memory.get(key)
   if (kept !== undefined) return kept
@@ -161,6 +197,7 @@ export function forget(key: string) {
   try {
     localStorage.removeItem(key)
   } catch {}
+  tell(key)
   for (const notify of listeners) notify()
 }
 
@@ -191,6 +228,7 @@ export function remember(key: string, value: string) {
   try {
     localStorage.setItem(key, value)
     memory.delete(key)
+    tell(key)
   } catch {
     memory.set(key, value)
   }
