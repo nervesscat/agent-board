@@ -15,7 +15,7 @@ none unless the builder took them){{end}}{{end}}.
 readings with visibly different results (the spec's, the build's or a late one), the reading taken, the other
 reading and the spec line it touched; `none` when there was none. It is what the intent check accepts.
 
-For a change a person sees or uses, built by the golden rules (the `golden-rules` skill: `skills/golden-rules/SKILL.md` in the review bundle, `~/.claude/skills/golden-rules/SKILL.md` once installed, or `GET <board>/api/agent-setup/golden-rules-skill`),
+For a change a person sees or uses, built by the golden rules (the `golden-rules` skill: `golden-rules/SKILL.md` in your CLI's skills folder once installed (`~/.claude/skills`, `~/.agents/skills` or `~/.config/opencode/skills`), `skills/golden-rules/SKILL.md` in the review bundle, or `GET <board>/api/agent-setup/golden-rules-skill`),
 the summary also carries, before Readings I chose, **Rules I bent** (each rule the change bent: the rule as
 `GR-<n>`, where, why) and **Extras I added** (what the cycle added beyond the human's words, for the human to
 keep or send back), each `none` when there is none.

@@ -48,7 +48,7 @@ built. Build so it survives that.
 
 - Read the code around what you change first, and match it: naming, comment density, idiom.
 - A change a person sees or uses (a page, a component, a form, a flow, a message) follows the golden
-  rules (the \`golden-rules\` skill: \`skills/golden-rules/SKILL.md\` in the review bundle, \`~/.claude/skills/golden-rules/SKILL.md\` once installed,
+  rules (the \`golden-rules\` skill: \`golden-rules/SKILL.md\` in your CLI's skills folder once installed (\`~/.claude/skills\`, \`~/.agents/skills\` or \`~/.config/opencode/skills\`), \`skills/golden-rules/SKILL.md\` in the review bundle,
   or \`GET <board>/api/agent-setup/golden-rules-skill\`): read them before you design, and list
   **Rules I bent** (the rule, where, why) and **Extras I added** in your return, each \`none\` when
   there is none.
@@ -261,7 +261,9 @@ reply by the human, newest last, and the human's own answer on a decision card, 
 result (the preview link, its screenshots or recordings, the diff at the current head). The preview
 is started, and its screenshots taken, before this check. A commit after a \`matches\` (a CI fix, a
 rebase or a merge of the base) changes the head, so it runs again on the new head, with the preview of that head and fresh screenshots. Never the builder's plan, the spec, the
-review's findings or the options an agent put on a card: it must not inherit their reading.
+review's findings or the options an agent put on a card: it must not inherit their reading. On a
+change that touches UI, also where the human's standing design rules are (the intent step names them)
+and the hand-off's **Rules I bent** list (rule numbers, where, why; nothing else of the builder's).
 
 **Returns:** one line per thing the human asked (done as asked, done differently with how, or not
 done, each with its evidence) and a verdict: matches, or does not match with the human's words next

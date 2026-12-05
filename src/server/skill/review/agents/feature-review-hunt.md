@@ -105,7 +105,7 @@ this fixed list, every item:
    page shows the save is pending, never saves twice, and shows the error without losing what was
    typed.
 6. **The golden rules' check**: walk "The check" table of the golden rules (the `golden-rules` skill:
-   `skills/golden-rules/SKILL.md` in the review bundle, `~/.claude/skills/golden-rules/SKILL.md` once installed,
+   `golden-rules/SKILL.md` in your CLI's skills folder once installed (`~/.claude/skills`, `~/.agents/skills` or `~/.config/opencode/skills`), `skills/golden-rules/SKILL.md` in the review bundle,
    or `GET <board>/api/agent-setup/golden-rules-skill`) on the changed pages, every
    line that applies to what the change touched; a line answered no is a candidate named by its
    rule, `GR-<n>`.

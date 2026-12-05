@@ -2175,8 +2175,9 @@ describe('the golden rules are named wherever an agent is told how to build or r
     flat(text.split(/^## \d+\. /m).find((part) => part.startsWith(`${label} `)) ?? '')
   /** Where the skill is, as the first mention in each text says it; `board` is how that text names the board. */
   const where = (board = '<board>') =>
-    '(the `golden-rules` skill: `skills/golden-rules/SKILL.md` in the review bundle, ' +
-    '`~/.claude/skills/golden-rules/SKILL.md` once installed, or ' +
+    "(the `golden-rules` skill: `golden-rules/SKILL.md` in your CLI's skills folder once installed " +
+    '(`~/.claude/skills`, `~/.agents/skills` or `~/.config/opencode/skills`), ' +
+    '`skills/golden-rules/SKILL.md` in the review bundle, or ' +
     `\`GET ${board}/api/agent-setup/golden-rules-skill\`)`
   /** The first mention of the rules in `text` says where the skill is. */
   const firstMentionSaysWhere = (text: string, name: string, board?: string) => {
@@ -2219,7 +2220,7 @@ describe('the golden rules are named wherever an agent is told how to build or r
   it('has the review judge a UI change by them: the spec, the checklist, the hunt, verify and the intent check', () => {
     const spec = flat(review('agents/feature-review-spec.md'))
     expect(spec).toContain(
-      `A change classified \`ui\` also gets, as acceptance criteria, the golden rules that apply to its surfaces ${where()}: source \`ticket\` when the ticket names that experience, else listed by rule number (\`GR-<n>\`) under the criteria as the project's standing rules. Each is tagged \`browser\`: it is verified in a browser, as the rule's own check says.`,
+      `A change classified \`ui\` also gets, as acceptance criteria, the golden rules that apply to its surfaces ${where()}: source \`ticket\` when the ticket names that experience, else listed by rule number (\`GR-<n>\`) under the criteria as the project's standing rules. Each is tagged \`browser\`: it is verified in a browser, as its line or lines in "The check" table say (or the rule's own **Check** line); lines 4 and 15 are also answered from the diff (rules 16 and 19 are about the code).`,
     )
     const ui = flat(review('skills/feature-review/checklists.md').split('\n## ui\n')[1]!.split('\n## ')[0]!)
     expect(ui).toContain(
@@ -2234,7 +2235,19 @@ describe('the golden rules are named wherever an agent is told how to build or r
       `6. **The golden rules' check**: walk "The check" table of the golden rules ${where()} on the changed pages, every line that applies to what the change touched; a line answered no is a candidate named by its rule, \`GR-<n>\`.`,
     )
     expect(flat(review('agents/feature-review-verify.md'))).toContain(
-      `- A \`ui\` criterion that names a golden rule (\`GR-<n>\`; ${where().slice(1, -1)}) is run in a browser as that rule's own check says (its **Check** line, or its line in "The check" table), on the pages the change touched: \`PASS\` only when the answer there is yes.`,
+      `- A \`ui\` criterion that names a golden rule (\`GR-<n>\`; ${where().slice(1, -1)}) is run in a browser as its line or lines in "The check" table say (every rule has one; or as the rule's own **Check** line), on the pages the change touched: \`PASS\` only when the answer there is yes. Lines 4 and 15 are also answered from the diff: rules 16 and 19 are about the code (one home for the state, a check per behaviour).`,
+    )
+    // The lines those two texts point at are in the skill's table.
+    const table = agents.goldenRulesSkill().split('\n## The check\n')[1]!
+    expect(table).toMatch(/^\| 4 +\| .+ \| 4, 16 +\|$/m)
+    expect(table).toMatch(/^\| 15 +\| .+ \| 19 +\|$/m)
+    // The intent check's inputs name the one list of the builder's it is given, beside the sentences that limit them.
+    const intent = flat(review('agents/feature-review-intent.md'))
+    expect(intent).toContain(
+      "3. On a change that touches UI: where the human's standing design rules are (Task 4 names them) and, when the hand-off has one, its **Rules I bent** list (rule numbers, where, why; nothing else of the builder's). That list is the one thing of the builder's you are given: it says which rules were bent on purpose, never how to read the request. 4. Output path.",
+    )
+    expect(intent).toContain(
+      "or the agents' posts and run reports (the **Rules I bent** list of input 3 aside). The orchestrator never passes them; if one reaches you, ignore it and say so.",
     )
     expect(flat(review('agents/feature-review-intent.md'))).toContain(
       `4. On a change that touches UI, the human's standing design rules are part of the human's words: the golden rules ${where()}, which the brief names. A result that visibly breaks one in the part the ticket changed is \`done differently (GR-<n>)\`, unless the ticket's own words ask for it or the hand-off lists it under **Rules I bent**`,
@@ -2264,6 +2277,13 @@ describe('the golden rules are named wherever an agent is told how to build or r
       expect(step(text, 'Intent check'), preset).toContain(
         `- On a change that touches UI, the human's standing design rules are part of the human's words: the golden rules ${where()}. The brief names them, and gives the hand-off's **Rules I bent** list when there is one. A result that visibly breaks a rule in the part the ticket changed is \`done differently (GR-<n>)\`, unless the ticket's own words ask for it or the hand-off lists it under Rules I bent.`,
       )
+      // Each sentence that limits the brief names that list too.
+      expect(step(text, 'Intent check'), preset).toContain(
+        "Brief it with only two things besides them (on a change that touches UI also the two the last point below names: where the human's standing design rules are, and the hand-off's **Rules I bent** list):",
+      )
+      expect(step(text, 'Intent check'), preset).toContain(
+        "it must not inherit their reading. The **Rules I bent** list of a UI change (rule numbers, where, why; nothing else of the builder's) is the one thing of the builder's it gets: it says which rules were bent on purpose, never how to read the request.",
+      )
       expect(flat(text), preset).toContain(
         `For a change a person sees or uses, built by the golden rules ${where()}, the summary also carries, before Readings I chose, **Rules I bent** (each rule the change bent: the rule as \`GR-<n>\`, where, why) and **Extras I added** (what the cycle added beyond the human's words, for the human to keep or send back), each \`none\` when there is none.`,
       )
@@ -2272,11 +2292,15 @@ describe('the golden rules are named wherever an agent is told how to build or r
       const gate = step(await workflowText(preset, 'low'), 'Gate')
       expect(gate, preset).toContain('**A browser probe for a ticket that touches UI**')
       expect(gate, preset).toContain(
-        `Then walk "The check" of the golden rules ${where()} on the changed pages: a line answered no goes back naming its rule (\`GR-<n>\`), unless the builder's return lists it under **Rules I bent**.`,
+        `Then walk "The check" of the golden rules ${where()} on the changed pages: a line answered no goes back naming its rule (\`GR-<n>\`), unless the builder's return lists it under **Rules I bent**. The walk is part of this probe and outside its time box: it takes what its lines take.`,
       )
     }
     for (const file of ['build.md', 'intent.md', 'gate.md', 'summary.md'])
       firstMentionSaysWhere(read(skillDir, 'workflow', file), file)
+    const { DEFAULT_AGENTS } = await import('./defaultAgents')
+    expect(flat(DEFAULT_AGENTS.find((a) => a.name === 'intent')!.delegation)).toContain(
+      "it must not inherit their reading. On a change that touches UI, also where the human's standing design rules are (the intent step names them) and the hand-off's **Rules I bent** list (rule numbers, where, why; nothing else of the builder's).",
+    )
   })
 
   it('has the board skill, on both transports and for every CLI, and AGENTS.md say what is built and reviewed by them', async () => {

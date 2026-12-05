@@ -24,7 +24,7 @@ is committed on the branch, never pushed. Return: the commits, what changed per 
 checks run with their results.
 
 **A change a person sees or uses** (a page, a component, a form, a flow, a message): the brief's Known
-also names the golden rules (the `golden-rules` skill: `skills/golden-rules/SKILL.md` in the review bundle, `~/.claude/skills/golden-rules/SKILL.md` once installed, or `GET <board>/api/agent-setup/golden-rules-skill`). The builder reads them
+also names the golden rules (the `golden-rules` skill: `golden-rules/SKILL.md` in your CLI's skills folder once installed (`~/.claude/skills`, `~/.agents/skills` or `~/.config/opencode/skills`), `skills/golden-rules/SKILL.md` in the review bundle, or `GET <board>/api/agent-setup/golden-rules-skill`). The builder reads them
 before it designs and follows them, and its return also lists **Rules I bent** (the rule, where, why) and
 **Extras I added** (what it added beyond the ticket's words), each `none` when there is none.
 

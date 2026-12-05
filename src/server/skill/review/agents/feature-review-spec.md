@@ -54,11 +54,12 @@ result as a reading taken. It never answers a decision (`answer_decision`).
   If you believe something *should* be required but no source says so, it goes under
   **Readings I chose**, never into the criteria.
 - A change classified `ui` also gets, as acceptance criteria, the golden rules that apply to its
-  surfaces (the `golden-rules` skill: `skills/golden-rules/SKILL.md` in the review bundle, `~/.claude/skills/golden-rules/SKILL.md` once installed,
+  surfaces (the `golden-rules` skill: `golden-rules/SKILL.md` in your CLI's skills folder once installed (`~/.claude/skills`, `~/.agents/skills` or `~/.config/opencode/skills`), `skills/golden-rules/SKILL.md` in the review bundle,
   or `GET <board>/api/agent-setup/golden-rules-skill`): source `ticket` when the
   ticket names that experience, else listed by rule number (`GR-<n>`) under the criteria as the
-  project's standing rules. Each is tagged `browser`: it is verified in a browser, as the rule's own
-  check says.
+  project's standing rules. Each is tagged `browser`: it is verified in a browser, as its line
+  or lines in "The check" table say (or the rule's own **Check** line); lines 4 and 15 are also
+  answered from the diff (rules 16 and 19 are about the code).
 - Write **Out of scope**: what the change deliberately does not handle, from the
   author's words or from obvious boundaries. Later agents will not flag these.
 - Write the **Runbook**: exact commands to install, run the relevant tests, start the

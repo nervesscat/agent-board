@@ -71,8 +71,8 @@ short message shape with the numbered list of what needs the human. Its line is
 (the Connect an agent page shows it for each CLI and shell).
 
 Anything a person sees or uses (a page, a component, a form, a flow, a message) is built and
-reviewed by the golden rules (the `golden-rules` skill: `skills/golden-rules/SKILL.md` in the review
-bundle, `~/.claude/skills/golden-rules/SKILL.md` once installed, or
+reviewed by the golden rules (the `golden-rules` skill: `golden-rules/SKILL.md` in your CLI's skills folder once installed (`~/.claude/skills`, `~/.agents/skills` or `~/.config/opencode/skills`), `skills/golden-rules/SKILL.md` in the review
+bundle, or
 `GET http://localhost:47100/api/agent-setup/golden-rules-skill`): read them before you design, name a broken one
 as `GR-<n>`, and list **Rules I bent** and **Extras I added** in the hand-off. The
 review skills carry the file for Claude Code; its own line for a CLI is

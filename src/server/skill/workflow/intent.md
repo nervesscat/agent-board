@@ -22,7 +22,7 @@ role, whose agent file is `feature-review-intent`), started with the Agent tool 
 (`low` unless the human set another), with that agent's `instructions`. A pass is posted `as` the agent that ran it
 (none for a built-in agent): this step's own run goes as this step's agent{{if roundIntent}}, and the round-end check of a
 review that has one is run and posted by the agent the review's `intent` phase line names, not as this step's agent{{end}}. Brief it with only two things
-besides them:
+besides them (on a change that touches UI also the two the last point below names: where the human's standing design rules are, and the hand-off's **Rules I bent** list):
 
 - the human's own words and attachments: the ticket's instructions and every post and reply by the human,
   newest last, and the human's own answer on each decision card (the option they picked and their words,
@@ -46,7 +46,8 @@ was started changed the head), go through the preview step again at that head, s
 head runs and fresh screenshots of the changed state are taken; brief the check with those, never an older head's.
 
 {{end}}Never give it the builder's plan, the spec{{if review}}, the review's findings{{end}} or the options an agent put on a card:
-it must not inherit their reading. It returns one line per thing the human asked (`done as asked`,
+it must not inherit their reading. The **Rules I bent** list of a UI change (rule numbers, where, why; nothing else of the
+builder's) is the one thing of the builder's it gets: it says which rules were bent on purpose, never how to read the request. It returns one line per thing the human asked (`done as asked`,
 `done differently (how)` or `not done`, with the evidence) and a verdict, `matches` or `does not match`. It
 never asks the human, builds and edits nothing, and never answers a decision (`answer_decision`); it
 writes its run report like every subagent.
@@ -61,4 +62,4 @@ writes its run report like every subagent.
   `does not match` is an ordinary round of the budget; in every other workflow it is outside the complexity's round budget. Either way the loop repeats until the check says `matches`: each `does not
   match` goes back again{{else}}the intent check again. A `does not match` is not a gate return: it goes back again{{end}}, with no card and no cap, until the check says `matches`. Nothing is asked here.
 - A two-readings point the build took (its reading is recorded under **Readings I chose** in the summary, with the other reading) is a reading the human's words allow: a result that matches any reading the human's words allow is `done as asked`, even when the other reading is the one the check would pick, so this check accepts it and never asks.
-- On a change that touches UI, the human's standing design rules are part of the human's words: the golden rules (the `golden-rules` skill: `skills/golden-rules/SKILL.md` in the review bundle, `~/.claude/skills/golden-rules/SKILL.md` once installed, or `GET <board>/api/agent-setup/golden-rules-skill`). The brief names them, and gives the hand-off's **Rules I bent** list when there is one. A result that visibly breaks a rule in the part the ticket changed is `done differently (GR-<n>)`, unless the ticket's own words ask for it or the hand-off lists it under Rules I bent.
+- On a change that touches UI, the human's standing design rules are part of the human's words: the golden rules (the `golden-rules` skill: `golden-rules/SKILL.md` in your CLI's skills folder once installed (`~/.claude/skills`, `~/.agents/skills` or `~/.config/opencode/skills`), `skills/golden-rules/SKILL.md` in the review bundle, or `GET <board>/api/agent-setup/golden-rules-skill`). The brief names them, and gives the hand-off's **Rules I bent** list when there is one. A result that visibly breaks a rule in the part the ticket changed is `done differently (GR-<n>)`, unless the ticket's own words ask for it or the hand-off lists it under Rules I bent.

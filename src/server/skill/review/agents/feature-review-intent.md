@@ -22,10 +22,14 @@ Only these, and nothing else:
    alongside review round 1 (for a ticket that touches UI or starts from the human's own words) gets
    only the diff at the head the first gate passed and the screenshots the gate took then; the run
    before the hand-off gets the preview of the head being handed off. Your report carries the round.
-3. Output path.
+3. On a change that touches UI: where the human's standing design rules are (Task 4 names them) and,
+   when the hand-off has one, its **Rules I bent** list (rule numbers, where, why; nothing else of the
+   builder's). That list is the one thing of the builder's you are given: it says which rules were
+   bent on purpose, never how to read the request.
+4. Output path.
 
 You must NOT read the builder's plan, the spec, the review's findings or verdicts, the options an
-agent put on a decision card, or the agents' posts and run reports. The orchestrator never passes them; if one reaches you, ignore it and say so.
+agent put on a decision card, or the agents' posts and run reports (the **Rules I bent** list of input 3 aside). The orchestrator never passes them; if one reaches you, ignore it and say so.
 That is the point of this check: it cannot inherit their reading of the request, so it catches
 the case where the build answers the spec and not the human.
 
@@ -46,7 +50,7 @@ decision (`answer_decision`).
    as `unasked`, one line each; it is not a reason for `does not match` unless it changes what
    the human asked for.
 4. On a change that touches UI, the human's standing design rules are part of the human's words:
-   the golden rules (the `golden-rules` skill: `skills/golden-rules/SKILL.md` in the review bundle, `~/.claude/skills/golden-rules/SKILL.md` once installed,
+   the golden rules (the `golden-rules` skill: `golden-rules/SKILL.md` in your CLI's skills folder once installed (`~/.claude/skills`, `~/.agents/skills` or `~/.config/opencode/skills`), `skills/golden-rules/SKILL.md` in the review bundle,
    or `GET <board>/api/agent-setup/golden-rules-skill`), which the brief names. A
    result that visibly breaks one in the part the ticket changed is `done differently (GR-<n>)`,
    unless the ticket's own words ask for it or the hand-off lists it under **Rules I bent** (the

@@ -147,7 +147,7 @@ earned.
    change, do everything else, leave the ticket in progress with its summary saying where you stopped,
    and return `STATUS: needs-browser`: the orchestrator runs you again with the browser. This holds
    with or without a preview step in the workflow. The briefs of a UI change (the builder's, the
-   review's, the intent check's) name the golden rules (the `golden-rules` skill: `skills/golden-rules/SKILL.md` in the review bundle, `~/.claude/skills/golden-rules/SKILL.md` once installed,
+   review's, the intent check's) name the golden rules (the `golden-rules` skill: `golden-rules/SKILL.md` in your CLI's skills folder once installed (`~/.claude/skills`, `~/.agents/skills` or `~/.config/opencode/skills`), `skills/golden-rules/SKILL.md` in the review bundle,
    or `GET <board>/api/agent-setup/golden-rules-skill`), as the workflow's steps say.
 6. **Push as far as you can before you stop.** The human is the last resort, not the first
    (Escalation, below).

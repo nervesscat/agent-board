@@ -78,9 +78,9 @@ that evidence for every criterion may go on.
 **A browser probe for a ticket that touches UI** (the claim step's item 5), in this gate, about five
 minutes and no more: on the changed pages, hover what reacts to hover, scroll each page to its end, check
 that sticky elements (headers, bars, toolbars) stay put and cover nothing, and repeat it all at 390 px
-width. Then walk "The check" of the golden rules (the `golden-rules` skill: `skills/golden-rules/SKILL.md` in the review bundle, `~/.claude/skills/golden-rules/SKILL.md` once installed, or `GET <board>/api/agent-setup/golden-rules-skill`) on the changed pages:
+width. Then walk "The check" of the golden rules (the `golden-rules` skill: `golden-rules/SKILL.md` in your CLI's skills folder once installed (`~/.claude/skills`, `~/.agents/skills` or `~/.config/opencode/skills`), `skills/golden-rules/SKILL.md` in the review bundle, or `GET <board>/api/agent-setup/golden-rules-skill`) on the changed pages:
 a line answered no goes back naming its rule (`GR-<n>`), unless the builder's return lists it under
-**Rules I bent**. Run it against {{if preview}}the preview of this head, started here as the preview step says (its one build of
+**Rules I bent**. The walk is part of this probe and outside its time box: it takes what its lines take. Run it against {{if preview}}the preview of this head, started here as the preview step says (its one build of
 this head, which that step reuses){{else}}the app started from the worktree on a free port from `PORTS` (the preview
 step is turned off), stopped by its PID after{{end}}, and keep its screenshots for the summary. What it finds wrong
 goes back to the builder as a gate return. A probe script it writes is kept in `WORKDIR/probes/`, and the
