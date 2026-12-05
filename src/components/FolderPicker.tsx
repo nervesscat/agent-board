@@ -332,7 +332,7 @@ export function FolderPicker({
               onSubmit={(e) => {
                 e.preventDefault()
                 e.stopPropagation()
-                if (!create.isPending) create.mutate(newName.trim())
+                if (listing && !create.isPending) create.mutate(newName.trim())
               }}
             >
               <div className="min-w-0 flex-1 space-y-1">
@@ -352,7 +352,7 @@ export function FolderPicker({
                   </p>
                 )}
               </div>
-              <Button type="submit" size="sm" disabled={!newName.trim() || create.isPending}>
+              <Button type="submit" size="sm" disabled={!newName.trim() || !listing || create.isPending}>
                 {t('folderPicker.create')}
               </Button>
               <Button

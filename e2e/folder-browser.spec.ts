@@ -199,6 +199,30 @@ test('a symlink loop typed in the browser says it loops back, not that it is not
   }
 })
 
+test('with no listing on screen, Create is disabled and the missing path says why', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser no listing')
+  const root = library(testInfo)
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(root)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  await dialog.getByRole('button', { name: 'New folder' }).click()
+  await dialog.getByRole('textbox', { name: 'New folder name' }).fill('Ghost')
+  await expect(dialog.getByRole('button', { name: 'Create' })).toBeEnabled()
+
+  // The path moves to a folder that is not there: the listing goes, and Create with it.
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  await address.fill(path.join(root, 'no-such-folder'))
+  await address.press('Enter')
+  await expect(dialog.getByRole('alert')).toHaveText('This folder does not exist on this machine.')
+  await expect(dialog.getByRole('button', { name: 'Create' })).toBeDisabled()
+  expect(fs.existsSync(path.join(root, 'no-such-folder'))).toBe(false)
+})
+
 test('a folder the board cannot read is refused with the reason, and cannot be chosen', async ({
   page,
   human,
