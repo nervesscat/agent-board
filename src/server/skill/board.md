@@ -370,7 +370,7 @@ Every spawned agent and lane costs time: hand out only what is new, and only wha
 - A brief carries the ticket's context, not just its title: `get_ticket` first, then put in the
   brief its instructions (the body), the human's posts and replies in full (the Main tab's threads,
   `list_comments` on each post), the decisions with their answers, and the attachments (their local
-  `path`s). Say the subagent may read the rest itself with `get_ticket` and `list_comments`, except the intent agent: it gets only the human's own words and attachments (the instructions, every post and reply by the human, and the human's own answer on a decision card) and the result and, on a change that touches UI, the hand-off's Rules I bent list, never the spec, the plan, the review's findings or the options an agent put on a card, and it may not read the rest of the ticket's posts itself.
+  `path`s). Say the subagent may read the rest itself with `get_ticket` and `list_comments`, except the intent agent: it gets only the human's own words and attachments (the instructions, every post and reply by the human, and the human's own answer on a decision card) and the result, never the spec, the plan, the review's findings or the options an agent put on a card, and it may not read the rest of the ticket's posts itself.
 - Every brief you hand another agent (a subagent's prompt, a lane's `create_ticket` `body`, a
   project agent's run under [Orchestrating](#orchestrating-the-projects-agents)) has five parts:
   1. Goal: what to achieve.
@@ -722,7 +722,7 @@ Without those skills, or for one ticket, orchestrate by hand:
    where the ticket is); run it as a subagent whose
    prompt is its `instructions`, the project's `instructions`, the ticket's context (`get_ticket`:
    its instructions, the human's posts and replies, the decisions and their answers, the attachments;
-   the subagent may read the rest itself, except the intent agent: it gets only the human's own words and attachments (the instructions, every post and reply by the human, and the human's own answer on a decision card) and the result and, on a change that touches UI, the hand-off's Rules I bent list, never the spec, the plan, the review's findings or the options an agent put on a card, and it may not read the rest of the ticket's posts itself) and a brief in the five parts of
+   the subagent may read the rest itself, except the intent agent: it gets only the human's own words and attachments (the instructions, every post and reply by the human, and the human's own answer on a decision card) and the result, never the spec, the plan, the review's findings or the options an agent put on a card, and it may not read the rest of the ticket's posts itself) and a brief in the five parts of
    [Delegating](#delegating): the step's goal from the ticket (`get_ticket`), its focus, what is
    known (the worktree and branch, what earlier steps returned, the `agentName` it passes on every
    board call: subagents share nothing else),

@@ -531,7 +531,7 @@ describe('the review texts the board ships', () => {
 
     it('the context rule and the builder note carry the intent exception, and the runner passes the round on', async () => {
       const ex =
-        "except the intent agent: it gets only the human's own words and attachments (the instructions, every post and reply by the human, and the human's own answer on a decision card) and the result and, on a change that touches UI, the hand-off's Rules I bent list, never the spec, the plan, the review's findings or the options an agent put on a card, and it may not read the rest of the ticket's posts itself"
+        "except the intent agent: it gets only the human's own words and attachments (the instructions, every post and reply by the human, and the human's own answer on a decision card) and the result, never the spec, the plan, the review's findings or the options an agent put on a card, and it may not read the rest of the ticket's posts itself"
       for (const [name, text] of [
         ['board skill', boardSkill],
         ['AGENTS.md', agentsDoc],

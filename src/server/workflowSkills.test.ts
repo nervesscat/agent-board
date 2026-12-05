@@ -2241,16 +2241,21 @@ describe('the golden rules are named wherever an agent is told how to build or r
     const table = agents.goldenRulesSkill().split('\n## The check\n')[1]!
     expect(table).toMatch(/^\| 4 +\| .+ \| 4, 16 +\|$/m)
     expect(table).toMatch(/^\| 15 +\| .+ \| 19 +\|$/m)
-    // The intent check's inputs name the one list of the builder's it is given, beside the sentences that limit them.
+    // The intent check is given nothing of the builder's: its inputs are the human's words, the result and the
+    // output path. It notes the rules it sees broken, and a rule line is not by itself a `does not match`.
     const intent = flat(review('agents/feature-review-intent.md'))
     expect(intent).toContain(
-      "3. On a change that touches UI: where the human's standing design rules are (Task 4 names them) and, when the hand-off has one, its **Rules I bent** list (rule numbers, where, why; nothing else of the builder's). That list is the one thing of the builder's you are given: it says which rules were bent on purpose, never how to read the request. 4. Output path.",
+      'before the hand-off gets the preview of the head being handed off. Your report carries the round. 3. Output path.',
     )
     expect(intent).toContain(
-      "or the agents' posts and run reports (the **Rules I bent** list of input 3 aside). The orchestrator never passes them; if one reaches you, ignore it and say so.",
+      "or the agents' posts and run reports. The orchestrator never passes them; if one reaches you, ignore it and say so.",
     )
-    expect(flat(review('agents/feature-review-intent.md'))).toContain(
-      `4. On a change that touches UI, the human's standing design rules are part of the human's words: the golden rules ${where()}, which the brief names. A result that visibly breaks one in the part the ticket changed is \`done differently (GR-<n>)\`, unless the ticket's own words ask for it or the hand-off lists it under **Rules I bent**`,
+    expect(intent).not.toContain('Rules I bent')
+    expect(intent).toContain(
+      `4. On a change that touches UI, the human's standing design rules are part of the human's words: the golden rules ${where()}, which the brief names with the human's words. After the asks and the \`unasked\` lines, note each rule the result visibly breaks in the part the ticket changed, one line each: \`rule: GR-<n> (<where, and what is seen>)\`. Like \`unasked\`, a rule line is not by itself a reason for \`does not match\`: it counts against an ask only when the ticket's own words ask for what the rule says, and that ask is then \`done differently\`.`,
+    )
+    expect(review('agents/feature-review-intent.md')).toContain(
+      '\n## Unasked\n- <what was built that nobody asked for> | none\n\n## Rules\n- rule: GR-<n> (<where, and what is seen>) | none\n\n## Verdict\n',
     )
     expect(flat(review('agents/todo-review-ticket.md'))).toContain(
       `The briefs of a UI change (the builder's, the review's, the intent check's) name the golden rules ${where()}, as the workflow's steps say.`,
@@ -2275,17 +2280,15 @@ describe('the golden rules are named wherever an agent is told how to build or r
     for (const preset of WORKFLOW_PRESETS.filter((p) => p !== 'content')) {
       const text = await workflowText(preset, 'mid')
       expect(step(text, 'Intent check'), preset).toContain(
-        `- On a change that touches UI, the human's standing design rules are part of the human's words: the golden rules ${where()}. The brief names them, and gives the hand-off's **Rules I bent** list when there is one. A result that visibly breaks a rule in the part the ticket changed is \`done differently (GR-<n>)\`, unless the ticket's own words ask for it or the hand-off lists it under Rules I bent.`,
+        `- On a change that touches UI, the human's words include their standing design rules, the golden rules ${where()}: give where they are with the human's words. The check notes each rule the result visibly breaks in the part the ticket changed, one line each (\`rule: GR-<n>\`, with where and what is seen); a rule line is not a \`does not match\`. You compare its lines with the builder's **Rules I bent**, which you have and the check does not: a rule the builder listed goes into the summary as it is; one it did not list goes back to the builder like a gate return (fix it, or list it with its why), then the gate and this check again on the new head. Nothing is asked.`,
       )
-      // Each sentence that limits the brief names that list too.
+      // The sentences that limit the brief give the check nothing of the builder's.
+      expect(step(text, 'Intent check'), preset).toContain('Brief it with only two things besides them: ')
       expect(step(text, 'Intent check'), preset).toContain(
-        "Brief it with only two things besides them (on a change that touches UI also the two the last point below names: where the human's standing design rules are, and the hand-off's **Rules I bent** list):",
-      )
-      expect(step(text, 'Intent check'), preset).toContain(
-        "it must not inherit their reading. The **Rules I bent** list of a UI change (rule numbers, where, why; nothing else of the builder's) is the one thing of the builder's it gets: it says which rules were bent on purpose, never how to read the request.",
+        'it must not inherit their reading. It returns one line per thing the human asked (`done as asked`,',
       )
       expect(flat(text), preset).toContain(
-        `For a change a person sees or uses, built by the golden rules ${where()}, the summary also carries, before Readings I chose, **Rules I bent** (each rule the change bent: the rule as \`GR-<n>\`, where, why) and **Extras I added** (what the cycle added beyond the human's words, for the human to keep or send back), each \`none\` when there is none.`,
+        `For a change a person sees or uses, built by the golden rules ${where()}, the summary also carries, before Readings I chose, **Rules I bent** (each rule the change bent, the builder's and any the intent check noted, saying which the intent check found: the rule as \`GR-<n>\`, where, why) and **Extras I added** (what the cycle added beyond the human's words, for the human to keep or send back), each \`none\` when there is none.`,
       )
     }
     for (const preset of ['light', 'standard'] as const) {
@@ -2298,9 +2301,41 @@ describe('the golden rules are named wherever an agent is told how to build or r
     for (const file of ['build.md', 'intent.md', 'gate.md', 'summary.md'])
       firstMentionSaysWhere(read(skillDir, 'workflow', file), file)
     const { DEFAULT_AGENTS } = await import('./defaultAgents')
-    expect(flat(DEFAULT_AGENTS.find((a) => a.name === 'intent')!.delegation)).toContain(
-      "it must not inherit their reading. On a change that touches UI, also where the human's standing design rules are (the intent step names them) and the hand-off's **Rules I bent** list (rule numbers, where, why; nothing else of the builder's).",
+    const note = flat(DEFAULT_AGENTS.find((a) => a.name === 'intent')!.delegation)
+    expect(note).toContain('it must not inherit their reading. **Returns:**')
+    expect(note).not.toContain('Rules I bent')
+  })
+
+  it("gives the intent check nothing of the builder's, in every text an agent is served", () => {
+    // The check is briefed with the human's words and the result only: the orchestrator, which has the
+    // builder's list, compares it with the rule lines the check returns. No sentence hands the check that list.
+    const given = /intent[^.]*Rules I bent list|hand-off's Rules I bent list/i
+    const under = (dir: string): string[] =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+        const file = path.join(dir, e.name)
+        return e.isDirectory() ? under(file) : [file]
+      })
+    const files = [
+      path.join(root, 'AGENTS.md'),
+      path.join(import.meta.dirname, 'defaultAgents.ts'),
+      path.join(import.meta.dirname, 'mcp.ts'),
+      ...under(skillDir),
+    ]
+    expect(files.length).toBeGreaterThan(20)
+    const found = files.flatMap((file) =>
+      read(file)
+        .replace(/\*\*/g, '')
+        .split('\n')
+        .flatMap((line, i) => (given.test(line) ? [`${path.relative(root, file)}:${i + 1}`] : [])),
     )
+    expect(found).toEqual([])
+    // The six sentences that say what the intent agent gets end at the result.
+    const sentence =
+      "except the intent agent: it gets only the human's own words and attachments (the instructions, every post and reply by the human, and the human's own answer on a decision card) and the result, never the spec, the plan, the review's findings or the options an agent put on a card, and it may not read the rest of the ticket's posts itself"
+    const times = (file: string) => read(file).split(sentence).length - 1
+    expect(times(path.join(root, 'AGENTS.md'))).toBe(3)
+    expect(times(path.join(skillDir, 'board.md'))).toBe(2)
+    expect(times(path.join(import.meta.dirname, 'mcp.ts'))).toBe(1)
   })
 
   it('has the board skill, on both transports and for every CLI, and AGENTS.md say what is built and reviewed by them', async () => {
