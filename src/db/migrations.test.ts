@@ -3316,3 +3316,52 @@ describe('20261203205351_project_principal_kind', () => {
     sqlite.close()
   })
 })
+
+describe('20261205085605_retired_kind_presets', () => {
+  it('maps the nine retired kind ids to standard in projects and tickets, and leaves the levels and content alone', () => {
+    const sqlite = databaseAt('20261203205351_project_principal_kind')
+    const retired = [
+      'writing',
+      'music',
+      'art',
+      'video',
+      'research',
+      'lawyer',
+      'accountant',
+      'cybersecurity',
+      'life',
+    ]
+    const kept = ['light', 'standard', 'thorough', 'maximum', 'content']
+    const presets = [...retired, ...kept]
+    const projectIds = presets.map((preset) =>
+      Number(
+        sqlite
+          .prepare('INSERT INTO projects (name, kinds, workflow_preset) VALUES (?, ?, ?)')
+          .run(`p ${preset}`, '["music"]', preset).lastInsertRowid,
+      ),
+    )
+    const ticketIds = presets.map((preset, i) =>
+      Number(
+        sqlite
+          .prepare('INSERT INTO tickets (project_id, title, created_by, workflow_preset) VALUES (?, ?, ?, ?)')
+          .run(projectIds[i], `t ${preset}`, 'claude', preset).lastInsertRowid,
+      ),
+    )
+    // The earlier migration only wrote kind ids for projects that are not software: that is the rows the new one reads.
+    migrate(drizzle(sqlite), { migrationsFolder: migrationsUpTo('20261205085605_retired_kind_presets') })
+
+    const projectPresets = sqlite
+      .prepare(
+        'SELECT id, workflow_preset FROM projects WHERE id IN (' + projectIds.join(',') + ') ORDER BY id',
+      )
+      .all() as { id: number; workflow_preset: string }[]
+    expect(projectPresets.map((r) => r.workflow_preset)).toEqual([...retired.map(() => 'standard'), ...kept])
+    const ticketPresets = sqlite
+      .prepare(
+        'SELECT id, workflow_preset FROM tickets WHERE id IN (' + ticketIds.join(',') + ') ORDER BY id',
+      )
+      .all() as { id: number; workflow_preset: string }[]
+    expect(ticketPresets.map((r) => r.workflow_preset)).toEqual([...retired.map(() => 'standard'), ...kept])
+    sqlite.close()
+  })
+})
