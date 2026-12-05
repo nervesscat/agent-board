@@ -636,28 +636,54 @@ describe('the steps of a custom workflow', () => {
     }
   })
 
-  it('gives a custom copy of a kind level with a git step the software wording, and a copy without one its own (C1)', async () => {
+  it('refuses a git step in a custom of a project with no software kind, naming it, and gives a copy with git steps the software wording (C1, C4)', async () => {
     const { WORKFLOW_STEPS } = await import('#/lib/workflow')
-    const pid = await newProject(['music'])
-    const plain = await duplicate(pid, 'Plain copy', 'standard')
-    const withPush = await duplicate(pid, 'Push copy', 'standard')
-    const order = await orderOf(pid, withPush)
+    const music = await newProject(['music'])
+    const plain = await duplicate(music, 'Plain copy', 'standard')
+    const order = await orderOf(music, plain)
     const at = order.indexOf('summary')
     const pushed = [...order.slice(0, at), 'push', ...order.slice(at)]
-    expect((await call('PUT', `/api/projects/${pid}/workflow/${withPush}`, { order: pushed })).status).toBe(
-      200,
-    )
-    const textOf = async (id: string) => (await effective(pid, `?preset=${id}&complexity=mid`)).text as string
-    const pushedText = await textOf(withPush)
-    for (const id of ['claim', 'build'] as const) {
-      expect(pushedText, id).toContain(`Does: ${WORKFLOW_STEPS[id].what}`)
-    }
-    // A copy with no review reads the software gate its flow gives: its checks, not the no-build wording of a kind.
-    expect(pushedText).toContain('searched for what breaks the proof contract')
-    expect(pushedText).not.toContain('It runs no build and no test suite')
-    const plainText = await textOf(plain)
+    const refused = await call('PUT', `/api/projects/${music}/workflow/${plain}`, { order: pushed })
+    expect(refused.status).toBe(400)
+    expect(refused.body.error).toContain('"push" is a git step')
+    expect(await orderOf(music, plain)).toEqual(order)
+    const textOf = async (pid: number, id: string) =>
+      (await effective(pid, `?preset=${id}&complexity=mid`)).text as string
+    const plainText = await textOf(music, plain)
     expect(plainText).toContain('files the ticket names')
     expect(plainText).not.toContain(`Does: ${WORKFLOW_STEPS.claim.what}`)
+    // A project with software among its kinds takes the git steps, and its copy of Standard reads the software wording.
+    expect((await call('PATCH', `/api/projects/${music}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    const mixed = await duplicate(music, 'Mixed copy', 'standard')
+    const mixedText = await textOf(music, mixed)
+    for (const id of ['claim', 'build'] as const) {
+      expect(mixedText, id).toContain(`Does: ${WORKFLOW_STEPS[id].what}`)
+    }
+    // A copy with no review reads the software gate its flow gives: its checks, not the no-build wording of a kind.
+    expect(mixedText).toContain('searched for what breaks the proof contract')
+    expect(mixedText).not.toContain('It runs no build and no test suite')
+  })
+
+  it('refuses a rounds count where the workflow has no review step, and saves nothing (C2)', async () => {
+    const music = await newProject(['music'])
+    const light = await call('PUT', `/api/projects/${music}/workflow/light`, { rounds: { mid: 4 } })
+    expect(light.status).toBe(400)
+    expect(light.body.error).toContain('rounds: this workflow has no review step')
+    const custom = await duplicate(music, 'Ours', 'standard')
+    const own = await orderOf(music, custom)
+    const refused = await call('PUT', `/api/projects/${music}/workflow/${custom}`, {
+      order: own,
+      rounds: { mid: 4 },
+    })
+    expect(refused.status).toBe(400)
+    expect(refused.body.error).toContain('rounds: this workflow has no review step')
+    expect(entry((await call('GET', `/api/projects/${music}/workflow`)).body, 'light').tweaked).toBe(false)
+    // A software custom with its review kept takes a count, which is then served.
+    const pid = await newProject()
+    const w = await duplicate(pid, 'Software', 'standard')
+    const saved = await call('PUT', `/api/projects/${pid}/workflow/${w}`, { rounds: { mid: 4 } })
+    expect(saved.status).toBe(200)
+    expect(entry(saved.body, w).rounds.mid).toBe(4)
   })
 
   it('gives a custom copy of Content with an intent check the flow’s intent words, and a copy of Standard its own (C1)', async () => {
@@ -817,17 +843,18 @@ describe('the steps of a custom workflow', () => {
     expect(removed.status).toBe(200)
     expect(entry(removed.body, w).tweaks.rounds).toBeUndefined()
     expect(entry(removed.body, w).tweaked).toBe(true)
-    // A body from elsewhere that keeps rounds for a workflow with no review is kept out of the tweak, and
-    // the workflow is the one it was made as, with the review out of both (nothing left to be changed).
+    // A body from elsewhere that keeps rounds for a workflow with no review is refused, naming rounds, and nothing is
+    // saved: the workflow stays the one it was made as, with the review out of both.
     const kept = await call('PUT', `/api/projects/${pid}/workflow/${w}`, {
       order: body.order,
       rounds: { max: 9 },
     })
-    expect(kept.status).toBe(200)
-    expect(entry(kept.body, w).tweaks.rounds).toBeUndefined()
-    expect(entry(kept.body, w).rounds).toEqual(entry(kept.body, 'standard').rounds)
+    expect(kept.status).toBe(400)
+    expect(kept.body.error).toContain('rounds: this workflow has no review step')
+    expect(entry((await call('GET', `/api/projects/${pid}/workflow`)).body, w).tweaks.rounds).toBeUndefined()
+    expect(entry(removed.body, w).rounds).toEqual(entry(removed.body, 'standard').rounds)
     // The review added back starts from the preset's rounds.
-    const added = addStep(entry(kept.body, w).order, 'review')
+    const added = addStep(entry(removed.body, w).order, 'review')
     if (!added.ok) throw new Error(added.reason)
     const back = await call('PUT', `/api/projects/${pid}/workflow/${w}`, { order: added.order })
     expect(entry(back.body, w).rounds).toEqual(entry(back.body, 'standard').defaultRounds)

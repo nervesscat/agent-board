@@ -168,6 +168,29 @@ describe('the principal kind (criteria 3, 5, 18, 102)', () => {
     expect(stepIds(after, 'thorough')).toEqual(levelDef('writing', 'thorough').steps)
   })
 
+  it("keeps another level's stored order through a principal round trip when one level is saved (C3)", async () => {
+    const pid = await newProject(['music', 'software'])
+    await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })
+    const order = stepIds(await overviewOf(pid), 'standard')
+    const [push, preview] = [order.indexOf('push'), order.indexOf('preview')]
+    ;[order[push], order[preview]] = [order[preview]!, order[push]!]
+    expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, { order })).status).toBe(200)
+    // Under software, the stored Standard order is not software's, so it reads as hidden: saving Light must keep it.
+    await call('PATCH', `/api/projects/${pid}`, { principalKind: 'software' })
+    const light = await call('PUT', `/api/projects/${pid}/workflow/light`, {
+      steps: { build: { effort: 'high' } },
+    })
+    expect(light.status).toBe(200)
+    await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })
+    expect(stepIds(await overviewOf(pid), 'standard')).toEqual(order)
+    const row = dbm.db
+      .select()
+      .from(dbm.schema.projects)
+      .all()
+      .find((p) => p.id === pid)!
+    expect((row.workflowTweaks as { standard?: { order?: string[] } }).standard?.order).toEqual(order)
+  })
+
   it('refuses a create whose principal is not one of its kinds, as a PATCH does', async () => {
     const made = await call('POST', '/api/projects', {
       name: 'wk-create',
@@ -439,5 +462,39 @@ describe('the saved order of a mixed project (criteria 93, 94, 100)', () => {
       const overview = stepIds(await overviewOf(pid), level)
       expect(overview, level).toEqual(levelDef('writing', level).steps)
     }
+  })
+})
+
+describe('the words of a level that has no brief, and of a mixed default whose intent check runs before its preview (C5, C6)', () => {
+  const textOf = async (pid: number, preset: string) =>
+    (
+      (await call('GET', `/api/projects/${pid}/workflow/effective?preset=${preset}&complexity=mid`)).body
+        .text as string
+    ).replace(/\s+/g, ' ')
+
+  it('names the ticket where Light has no brief step, and the brief where Standard has one', async () => {
+    const pid = await newProject(['music'])
+    const light = await textOf(pid, 'light')
+    expect(light).toContain('Focus: the points of the ticket, one by one')
+    expect(light).toContain('which point of the ticket it covers')
+    for (const brief of ['the points of the brief', 'which point of the brief', 'the brief carries'])
+      expect(light, brief).not.toContain(brief)
+    const standard = await textOf(pid, 'standard')
+    expect(standard).toContain('Focus: the points of the brief, one by one')
+    expect(standard).toContain('which point of the brief it covers')
+  })
+
+  it('does not say a mixed default’s intent check is given a preview that comes after it, and keeps that for software', async () => {
+    const mixed = await newProject(['music', 'software'])
+    await call('PATCH', `/api/projects/${mixed}`, { principalKind: 'music' })
+    const served = await textOf(mixed, 'standard')
+    expect(served).toContain(
+      'The intent check ran before this preview was made, so it is not given this preview.',
+    )
+    expect(served).not.toContain('The intent check is given this preview')
+    expect(served).not.toContain('come back here when no preview runs for the head being handed off')
+    const software = await textOf(await newProject(), 'standard')
+    expect(software).toContain('The intent check is given this preview, these screenshots and the diff.')
+    expect(software).toContain('come back here when no preview runs for the head being handed off')
   })
 })

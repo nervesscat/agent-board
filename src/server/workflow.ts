@@ -12,6 +12,8 @@ import {
   customNameProblem,
   customSource,
   DEFAULT_WORKFLOW_PRESET,
+  GIT_STEP_IDS,
+  RETIRED_KIND_PRESET_IDS,
   isWorkflowPreset,
   normalizeTweaks,
   pickWorkflow,
@@ -191,7 +193,11 @@ export function projectWorkflow(projectId: number) {
     active: known(valid, stored) ? stored : DEFAULT_WORKFLOW_PRESET,
     fellBack: known(valid, stored) ? null : { id: stored },
     followedDeleted: deleted,
-    tweaks: readProjectTweaks(row.workflowTweaks, (id) => levelSource(row.kinds, row.principalKind, id)),
+    tweaks: readProjectTweaks(
+      row.workflowTweaks,
+      (id) => levelSource(row.kinds, row.principalKind, id),
+      principal,
+    ),
     customs: storedCustoms,
     storedCustoms,
     tags: readWorkflowTags(row.workflowTags),
@@ -335,9 +341,9 @@ export function setActivePreset(projectId: number, requested: string, who: Chang
   return workflowOverview(projectId)
 }
 
-function writeTweaks(projectId: number, tweaks: ProjectTweaks) {
+function writeTweaks(projectId: number, tweaks: Record<string, unknown>) {
   db.update(schema.projects)
-    .set({ workflowTweaks: Object.keys(tweaks).length ? tweaks : null })
+    .set({ workflowTweaks: Object.keys(tweaks).length ? (tweaks as ProjectTweaks) : null })
     .where(eq(schema.projects.id, projectId))
     .run()
 }
@@ -347,6 +353,22 @@ function writeCustoms(projectId: number, customs: readonly CustomWorkflow[]) {
     .set({ workflowCustom: customs.length ? [...customs] : null })
     .where(eq(schema.projects.id, projectId))
     .run()
+}
+
+/**
+ * The saved tweaks as stored, for a write that changes one level: every other level's entry is kept as it is, even one
+ * the project's levels no longer read (a principal change can leave a tweak broken until it is read back), so a change
+ * to one level does not erase another's. Standard's own entry also takes the retired kind ids' entries away, since
+ * Standard reads them as its own.
+ */
+function storedTweaks(projectId: number, level: WorkflowPresetId): Record<string, unknown> {
+  const raw = projectRow(projectId).workflowTweaks
+  const out: Record<string, unknown> =
+    typeof raw === 'object' && raw !== null && !Array.isArray(raw)
+      ? { ...(raw as Record<string, unknown>) }
+      : {}
+  if (level === DEFAULT_WORKFLOW_PRESET) for (const retired of RETIRED_KIND_PRESET_IDS) delete out[retired]
+  return out
 }
 
 /** The project's own workflows as stored, read for its principal kind. */
@@ -397,6 +419,13 @@ export function saveTweaks(projectId: number, requested: string, input: unknown,
       order: custom.tweak.order,
     })
     if (!checked.ok) throw new HttpError(400, checked.error)
+    // A project with no software kind has no git side, so its own workflow takes no git step (a level takes none either).
+    const gitStep = (checked.tweak.order ?? []).find((step) => GIT_STEP_IDS.includes(step))
+    if (!w.software && gitStep)
+      throw new HttpError(
+        400,
+        `order: "${gitStep}" is a git step: the project has no software kind, so it has no git side`,
+      )
     const tweak = normalizeTweaks(source, checked.tweak)!
     writeCustoms(
       projectId,
@@ -407,8 +436,8 @@ export function saveTweaks(projectId: number, requested: string, input: unknown,
   }
   if (!isWorkflowPreset(id)) throw unknownWorkflow('preset', w)
   const source = levelOf(w, id)
-  const tweaks = { ...w.tweaks }
-  const checked = validateTweaks(source, input, { team, stored: tweaks[id]?.agents })
+  const tweaks = storedTweaks(projectId, id)
+  const checked = validateTweaks(source, input, { team, stored: w.tweaks[id]?.agents })
   if (!checked.ok) throw new HttpError(400, checked.error)
   const kept = normalizeTweaks(source, checked.tweak)
   if (kept) tweaks[id] = kept
@@ -437,8 +466,8 @@ export function resetTweaks(projectId: number, requested: string, who: Changer) 
     return workflowOverview(projectId)
   }
   if (!isWorkflowPreset(id)) throw unknownWorkflow('preset', w)
-  const tweaks = { ...w.tweaks }
-  if (tweaks[id]) {
+  const tweaks = storedTweaks(projectId, id)
+  if (w.tweaks[id]) {
     delete tweaks[id]
     writeTweaks(projectId, tweaks)
     note(projectId, who.name, `reset the ${WORKFLOW_PRESET_DEFS[id].label} workflow`)

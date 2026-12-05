@@ -1,5 +1,6 @@
 import { COMPLEXITIES, COMPLEXITY_EFFORT, type Complexity } from './constants'
 import { MAX_TAG_LENGTH, normalizeTag } from './tags'
+import { KINDS } from './kinds'
 
 /**
  * The workflow module: the order in which a ticket's agent delegates the build-and-review cycle (read
@@ -44,6 +45,11 @@ export const RETIRED_KIND_PRESET_IDS = [
   'life',
 ] as const
 export type RetiredKindPresetId = (typeof RETIRED_KIND_PRESET_IDS)[number]
+
+/** The retired kind ids in KINDS order: the order a stored Standard reads them in (the first one the tweaks hold). */
+const RETIRED_IN_KINDS_ORDER: readonly RetiredKindPresetId[] = KINDS.filter(
+  (kind): kind is RetiredKindPresetId => (RETIRED_KIND_PRESET_IDS as readonly string[]).includes(kind),
+)
 
 /** A kind of the project (`#/lib/kinds`): software, or one of the kinds without git. */
 export type KindId = 'software' | RetiredKindPresetId
@@ -1335,7 +1341,7 @@ export function presetSourceWith(
 }
 
 /** The steps that work with git: a branch, a push, a PR, a CI run and a preview. */
-const GIT_STEP_IDS: readonly WorkflowStepId[] = ['preview', 'push', 'pr', 'ci']
+export const GIT_STEP_IDS: readonly WorkflowStepId[] = ['preview', 'push', 'pr', 'ci']
 
 /**
  * The source of a custom workflow: its base level's review and wording (the level of the project's kind), its created
@@ -1499,9 +1505,13 @@ export interface FlowState {
   roundIntent: boolean
   preview: boolean
   intent: boolean
+  /** The intent check comes before the preview (a mixed default's order): the check is not given the preview. */
+  intentFirst?: boolean
   ci: boolean
   /** A git step is among the steps, skipped or not: a mixed default's claim sets up the worktree they work in. */
   git: boolean
+  /** The brief step runs: the build works from a brief the ticket agent wrote (a level with no brief step, Light, has none). */
+  brief?: boolean
 }
 
 /** The text of a step that depends on what else runs for the ticket, else null (its default stands). */
@@ -2002,7 +2012,11 @@ export function validateTweaks(
   }
 
   if (input.rounds !== undefined) {
-    if (!isRecord(input.rounds)) errors.push('rounds: an object keyed by complexity (low, mid, high, max)')
+    // The rounds belong to the review step: a workflow without one has no rounds to count, so a count is refused, not dropped.
+    if (!own.includes('review'))
+      errors.push('rounds: this workflow has no review step, so it has no rounds to set')
+    else if (!isRecord(input.rounds))
+      errors.push('rounds: an object keyed by complexity (low, mid, high, max)')
     else {
       const rounds: Partial<Record<Complexity, number>> = {}
       for (const [level, n] of Object.entries(input.rounds)) {
@@ -2131,19 +2145,20 @@ function readSaved(ref: WorkflowRef, saved: unknown): PresetTweak | null {
 /**
  * The tweaks of a project as stored: what is not a level's tweak is dropped, each one cleaned. `refOf` is the source each
  * level is read against (the principal kind's version of it). A retired kind id's tweak reads as Standard's, when Standard
- * has none of its own (the first one in KINDS order); the stored JSON is not rewritten.
+ * has none of its own: the principal's retired key first, then the others in KINDS order. The stored JSON is not rewritten.
  */
 export function readProjectTweaks(
   saved: unknown,
   refOf: (id: WorkflowPresetId) => WorkflowRef = (id) => id,
+  principal: KindId = 'software',
 ): ProjectTweaks {
   const out: ProjectTweaks = {}
   if (!isRecord(saved)) return out
-  // A retired kind id reads as Standard: its tweak is Standard's when Standard has none of its own (the kinds in KINDS order).
+  const retiredInOrder = [...(principal === 'software' ? [] : [principal]), ...RETIRED_IN_KINDS_ORDER]
   const stored = (id: WorkflowPresetId): unknown => {
     if (id !== DEFAULT_WORKFLOW_PRESET) return saved[id]
     if (saved[id] !== undefined) return saved[id]
-    return saved[RETIRED_KIND_PRESET_IDS.find((retired) => saved[retired] !== undefined) ?? id]
+    return saved[retiredInOrder.find((retired) => saved[retired] !== undefined) ?? id]
   }
   for (const id of WORKFLOW_PRESETS) {
     const tweak = readSaved(refOf(id), stored(id))
@@ -2466,8 +2481,11 @@ export function resolveWorkflow(
       runs('review') && runs('intent') && preset.review.phases.some((d) => d.id === ROUND_INTENT_ID),
     preview: runs('preview'),
     intent: runs('intent'),
+    intentFirst:
+      runs('intent') && order.includes('preview') && order.indexOf('intent') < order.indexOf('preview'),
     ci: runs('ci'),
     git: order.some((id) => GIT_STEP_IDS.includes(id)),
+    brief: runs('brief'),
   }
   let counter = 0
   const steps: ResolvedStep[] = order.map((stepId, position) => {

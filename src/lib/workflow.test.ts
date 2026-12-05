@@ -775,6 +775,17 @@ describe('what the human edited', () => {
     ).not.toContain('instructions')
   })
 
+  it("reads a retired kind's tweak as Standard's, the principal's key first then KINDS order (C1)", () => {
+    const saved = {
+      music: { steps: { build: { effort: 'high' } } },
+      writing: { steps: { build: { effort: 'low' } } },
+    }
+    expect(readProjectTweaks(saved, undefined, 'music').standard?.steps?.build?.effort).toBe('high')
+    expect(readProjectTweaks(saved, undefined, 'writing').standard?.steps?.build?.effort).toBe('low')
+    // With no principal given, KINDS order decides: music comes before writing there too.
+    expect(readProjectTweaks(saved).standard?.steps?.build?.effort).toBe('high')
+  })
+
   it('is per preset: a tweak of one leaves the others as shipped', () => {
     const tweak: PresetTweak = { rounds: { mid: 5 } }
     expect(resolveWorkflow('thorough', tweak).rounds.mid).toBe(5)
