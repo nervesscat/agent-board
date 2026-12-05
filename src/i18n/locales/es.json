@@ -2927,43 +2927,7 @@
     },
     "custom": "Personalizado",
     "noReview": "sin revisión",
-    "customOf": "Your own, copied from {{preset}}.",
-    "writing": {
-      "label": "Escritura",
-      "description": "Un borrador que la persona lee y responde: un encargo, el primer borrador elaborado y revisado por sí mismo, las palabras de la persona contrastadas con él, el documento adjunto, rondas de la persona sobre él, el resumen y la entrega. Sin pasos de especificación, revisión ni git."
-    },
-    "music": {
-      "label": "Música",
-      "description": "Las pistas: un encargo, una primera versión elaborada y revisada, las pistas adjuntas, rondas de la persona sobre la mezcla, el resumen y la entrega."
-    },
-    "art": {
-      "label": "Arte",
-      "description": "Las imágenes: un encargo, un primer conjunto elaborado y revisado contra él, las imágenes adjuntas y marcadas para la Galería donde corresponden, rondas de la persona sobre ellas, el resumen y la entrega."
-    },
-    "video": {
-      "label": "Video",
-      "description": "El corte: una especificación de corte, un primer corte elaborado y revisado, las palabras de la persona contrastadas con él, el corte adjunto, rondas de la persona, el resumen y la entrega."
-    },
-    "research": {
-      "label": "Investigación",
-      "description": "Los hallazgos: un encargo, la investigación elaborada y contrastada con sus fuentes, las palabras de la persona contrastadas con ella, el informe adjunto, rondas de la persona, el resumen y la entrega."
-    },
-    "lawyer": {
-      "label": "Abogacía",
-      "description": "Documentos marcados como no para enviar: un encargo con las decisiones sobre las lecturas, el borrador elaborado y revisado, las palabras de la persona contrastadas con él, la abogada o el abogado firma en las rondas, y luego el resumen."
-    },
-    "accountant": {
-      "label": "Contabilidad",
-      "description": "Las hojas de cálculo y el memorando: un encargo, las cifras elaboradas y revisadas, las palabras de la persona contrastadas con ellas, la persona revisa cada cifra en las rondas, y luego el resumen."
-    },
-    "cybersecurity": {
-      "label": "Ciberseguridad",
-      "description": "El informe: un encargo (una tarjeta de decisión si el alcance no está claro), la evaluación elaborada y revisada, las palabras de la persona contrastadas con ella, el informe adjunto, rondas y el resumen. Nada se prueba contra un sistema sin aprobación."
-    },
-    "life": {
-      "label": "Vida",
-      "description": "Un plan o un documento para un asunto personal: un encargo, el borrador elaborado y revisado, los archivos adjuntos, la persona decide en las rondas, y luego el resumen."
-    }
+    "customOf": "Your own, copied from {{preset}}."
   },
   "workflowReview": {
     "legend": "Rondas de revisión por complejidad",

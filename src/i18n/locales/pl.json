@@ -3096,43 +3096,7 @@
     "stats_few": "{{count}} kroki · rundy recenzji {{rounds}}",
     "stats_many": "{{count}} kroków · rundy recenzji {{rounds}}",
     "noReview": "bez przeglądu",
-    "customOf": "Your own, copied from {{preset}}.",
-    "writing": {
-      "label": "Pisanie",
-      "description": "Szkic, który człowiek czyta i do którego odpowiada: zlecenie, pierwszy szkic zbudowany i sprawdzony przez agenta, słowa człowieka sprawdzone względem niego, dokument w załączniku, rundy poprawek człowieka, podsumowanie i przekazanie. Bez kroków specyfikacji, przeglądu i git."
-    },
-    "music": {
-      "label": "Muzyka",
-      "description": "Utwory: zlecenie, pierwsza wersja zbudowana i sprawdzona, utwory w załączniku, rundy poprawek człowieka dotyczące miksu, podsumowanie i przekazanie."
-    },
-    "art": {
-      "label": "Sztuka",
-      "description": "Obrazy: zlecenie, pierwszy zestaw zbudowany i sprawdzony względem niego, obrazy w załączniku, oznaczone do Galerii tam, gdzie należą, rundy poprawek człowieka, podsumowanie i przekazanie."
-    },
-    "video": {
-      "label": "Wideo",
-      "description": "Montaż: specyfikacja montażu, pierwszy montaż zbudowany i sprawdzony, słowa człowieka sprawdzone względem niego, montaż w załączniku, rundy, podsumowanie i przekazanie."
-    },
-    "research": {
-      "label": "Badania",
-      "description": "Wnioski: zlecenie, badanie zbudowane i sprawdzone względem źródeł, słowa człowieka sprawdzone względem niego, raport w załączniku, rundy, podsumowanie i przekazanie."
-    },
-    "lawyer": {
-      "label": "Prawnik",
-      "description": "Dokumenty oznaczone jako nieprzeznaczone do wysłania: zlecenie z decyzjami o interpretacjach, szkic zbudowany i sprawdzony, słowa człowieka sprawdzone względem niego, prawnik zatwierdza w rundach, potem podsumowanie."
-    },
-    "accountant": {
-      "label": "Księgowy",
-      "description": "Arkusze i notatka: zlecenie, obliczenia zbudowane i sprawdzone, słowa człowieka sprawdzone względem nich, człowiek sprawdza każdą liczbę w rundach, potem podsumowanie."
-    },
-    "cybersecurity": {
-      "label": "Cyberbezpieczeństwo",
-      "description": "Raport: zlecenie (karta decyzji, jeśli zakres jest niejasny), ocena zbudowana i sprawdzona, słowa człowieka sprawdzone względem niej, raport w załączniku, rundy i podsumowanie. Nic nie jest testowane na systemie bez zatwierdzenia."
-    },
-    "life": {
-      "label": "Życie",
-      "description": "Plan lub dokument w sprawie osobistej: zlecenie, szkic zbudowany i sprawdzony, pliki w załączniku, człowiek decyduje w rundach, potem podsumowanie."
-    }
+    "customOf": "Your own, copied from {{preset}}."
   },
   "workflowReview": {
     "legend": "Rundy recenzji według złożoności",

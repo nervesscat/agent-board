@@ -2927,43 +2927,7 @@
     },
     "custom": "Personnalisé",
     "noReview": "sans revue",
-    "customOf": "Your own, copied from {{preset}}.",
-    "writing": {
-      "label": "Écriture",
-      "description": "Un brouillon que la personne lit et commente : un brief, la première version construite et vérifiée par soi-même, les propos de la personne vérifiés face à elle, le document joint, des tours de relecture par la personne, le bilan et la remise. Ni étapes de spécification, de revue ni git."
-    },
-    "music": {
-      "label": "Musique",
-      "description": "Les pistes : un brief, une première version construite et vérifiée, les pistes jointes, des tours de retours de la personne sur le mixage, le bilan et la remise."
-    },
-    "art": {
-      "label": "Art",
-      "description": "Les images : un brief, un premier jeu construit et vérifié par rapport à lui, les images jointes et marquées pour la Galerie là où elles vont, des tours de retours de la personne, le bilan et la remise."
-    },
-    "video": {
-      "label": "Vidéo",
-      "description": "Le montage : une spécification de montage, un premier montage construit et vérifié, les propos de la personne vérifiés face à lui, le montage joint, des tours de retours, le bilan et la remise."
-    },
-    "research": {
-      "label": "Recherche",
-      "description": "Les conclusions : un brief, la recherche construite et vérifiée face à ses sources, les propos de la personne vérifiés face à elle, le rapport joint, des tours de retours, le bilan et la remise."
-    },
-    "lawyer": {
-      "label": "Juridique",
-      "description": "Documents marqués non destinés à l'envoi : un brief avec les décisions sur les lectures, le brouillon construit et vérifié, les propos de la personne vérifiés face à lui, la juriste ou le juriste valide dans les tours, puis le bilan."
-    },
-    "accountant": {
-      "label": "Comptabilité",
-      "description": "Les tableurs et la note : un brief, les chiffres construits et vérifiés, les propos de la personne vérifiés face à eux, la personne vérifie chaque chiffre dans les tours, puis le bilan."
-    },
-    "cybersecurity": {
-      "label": "Cybersécurité",
-      "description": "Le rapport : un brief (une fiche de décision si le périmètre est flou), l'évaluation construite et vérifiée, les propos de la personne vérifiés face à elle, le rapport joint, des tours et le bilan. Rien n'est testé contre un système sans approbation."
-    },
-    "life": {
-      "label": "Vie",
-      "description": "Un plan ou un document pour une affaire personnelle : un brief, le brouillon construit et vérifié, les fichiers joints, la personne décide dans les tours, puis le bilan."
-    }
+    "customOf": "Your own, copied from {{preset}}."
   },
   "workflowReview": {
     "legend": "Tours de revue par complexité",

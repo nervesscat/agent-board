@@ -2925,43 +2925,7 @@
     },
     "custom": "Özel",
     "noReview": "inceleme yok",
-    "customOf": "Your own, copied from {{preset}}.",
-    "writing": {
-      "label": "Yazı",
-      "description": "İnsanın okuyup yanıt verdiği bir taslak: bir brif, kendisi tarafından oluşturulup kendi kendine denetlenmiş ilk taslak, insanın sözlerinin ona karşı kontrol edilmesi, belgenin eklenmesi, insanın üzerindeki turları, özet ve devir. Spesifikasyon, inceleme veya git adımı yok."
-    },
-    "music": {
-      "label": "Müzik",
-      "description": "Parçalar: bir brif, kendi kendine kontrol edilmiş ilk sürüm, eklenen parçalar, miks üzerinde insan turları, özet ve devir."
-    },
-    "art": {
-      "label": "Sanat",
-      "description": "Görseller: bir brif, ona karşı oluşturulup denetlenmiş ilk set, ait olduğu yerde Galeri için işaretlenmiş eklenen görseller, üzerlerinde insan turları, özet ve devir."
-    },
-    "video": {
-      "label": "Video",
-      "description": "Kurgu: bir kurgu spesifikasyonu, oluşturulup denetlenmiş ilk kurgu, insanın sözlerinin ona karşı kontrol edilmesi, eklenen kurgu, insan turları, özet ve devir."
-    },
-    "research": {
-      "label": "Araştırma",
-      "description": "Bulgular: bir brif, kaynaklarına karşı oluşturulup denetlenmiş araştırma, insanın sözlerinin ona karşı kontrol edilmesi, eklenen rapor, insan turları, özet ve devir."
-    },
-    "lawyer": {
-      "label": "Avukat",
-      "description": "Gönderilmeyecek olarak işaretlenmiş belgeler: yorumlardaki kararları içeren bir brif, oluşturulup denetlenmiş taslak, insanın sözlerinin ona karşı kontrol edilmesi, avukat turlarda onaylar, sonra özet."
-    },
-    "accountant": {
-      "label": "Muhasebeci",
-      "description": "Tablolar ve not: bir brif, oluşturulup denetlenmiş rakamlar, insanın sözlerinin onlara karşı kontrol edilmesi, insan turlarda her rakamı kontrol eder, sonra özet."
-    },
-    "cybersecurity": {
-      "label": "Siber güvenlik",
-      "description": "Rapor: bir brif (kapsam belirsizse bir karar kartı), oluşturulup denetlenmiş değerlendirme, insanın sözlerinin ona karşı kontrol edilmesi, eklenen rapor, turlar ve özet. Onay olmadan hiçbir sistem üzerinde test yapılmaz."
-    },
-    "life": {
-      "label": "Yaşam",
-      "description": "Kişisel bir konu için plan veya belge: bir brif, oluşturulup denetlenmiş taslak, eklenen dosyalar, insan turlarda karar verir, sonra özet."
-    }
+    "customOf": "Your own, copied from {{preset}}."
   },
   "workflowReview": {
     "legend": "Karmaşıklığa göre inceleme turları",

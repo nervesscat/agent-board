@@ -2925,43 +2925,7 @@
     },
     "custom": "Personalizado",
     "noReview": "sem revisão",
-    "customOf": "Your own, copied from {{preset}}.",
-    "writing": {
-      "label": "Escrita",
-      "description": "Um rascunho que a pessoa lê e responde: um briefing, o primeiro rascunho construído e verificado por si, as palavras da pessoa conferidas contra ele, o documento anexado, rodadas da pessoa sobre ele, o resumo e a entrega. Sem etapas de especificação, revisão ou git."
-    },
-    "music": {
-      "label": "Música",
-      "description": "As faixas: um briefing, uma primeira versão construída e verificada, as faixas anexadas, rodadas da pessoa sobre a mixagem, o resumo e a entrega."
-    },
-    "art": {
-      "label": "Arte",
-      "description": "As imagens: um briefing, um primeiro conjunto construído e verificado contra ele, as imagens anexadas e marcadas para a Galeria onde pertencem, rodadas da pessoa sobre elas, o resumo e a entrega."
-    },
-    "video": {
-      "label": "Vídeo",
-      "description": "O corte: uma especificação de corte, um primeiro corte construído e verificado, as palavras da pessoa conferidas contra ele, o corte anexado, rodadas da pessoa, o resumo e a entrega."
-    },
-    "research": {
-      "label": "Pesquisa",
-      "description": "As conclusões: um briefing, a pesquisa construída e verificada contra as suas fontes, as palavras da pessoa conferidas contra ela, o relatório anexado, rodadas da pessoa, o resumo e a entrega."
-    },
-    "lawyer": {
-      "label": "Advocacia",
-      "description": "Documentos marcados como não para envio: um briefing com as decisões sobre as leituras, o rascunho construído e verificado, as palavras da pessoa conferidas contra ele, o advogado assina nas rodadas, depois o resumo."
-    },
-    "accountant": {
-      "label": "Contabilidade",
-      "description": "As planilhas e o memorando: um briefing, os números construídos e verificados, as palavras da pessoa conferidas contra eles, a pessoa confere cada número nas rodadas, depois o resumo."
-    },
-    "cybersecurity": {
-      "label": "Cibersegurança",
-      "description": "O relatório: um briefing (um cartão de decisão se o escopo não estiver claro), a avaliação construída e verificada, as palavras da pessoa conferidas contra ela, o relatório anexado, rodadas e o resumo. Nada é testado contra um sistema sem aprovação."
-    },
-    "life": {
-      "label": "Vida",
-      "description": "Um plano ou um documento para um assunto pessoal: um briefing, o rascunho construído e verificado, os arquivos anexados, a pessoa decide nas rodadas, depois o resumo."
-    }
+    "customOf": "Your own, copied from {{preset}}."
   },
   "workflowReview": {
     "legend": "Rodadas de revisão por complexidade",

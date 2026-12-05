@@ -2925,43 +2925,7 @@
     },
     "custom": "Eigener",
     "noReview": "keine Prüfung",
-    "customOf": "Your own, copied from {{preset}}.",
-    "writing": {
-      "label": "Schreiben",
-      "description": "Ein Entwurf, den der Mensch liest und beantwortet: ein Briefing, der erste Entwurf, gebaut und selbst geprüft, die Worte des Menschen dagegen geprüft, das Dokument angehängt, Runden des Menschen darüber, Zusammenfassung und Übergabe. Keine Spezifikations-, Review- oder Git-Schritte."
-    },
-    "music": {
-      "label": "Musik",
-      "description": "Die Tracks: ein Briefing, eine erste Version, gebaut und geprüft, die Tracks angehängt, Runden des Menschen über den Mix, Zusammenfassung und Übergabe."
-    },
-    "art": {
-      "label": "Kunst",
-      "description": "Die Bilder: ein Briefing, ein erster Satz, gebaut und dagegen geprüft, die Bilder angehängt und für die Galerie markiert, wo sie hingehören, Runden des Menschen darüber, Zusammenfassung und Übergabe."
-    },
-    "video": {
-      "label": "Video",
-      "description": "Der Schnitt: eine Schnittvorgabe, ein erster Schnitt, gebaut und geprüft, die Worte des Menschen dagegen geprüft, der Schnitt angehängt, Runden des Menschen, Zusammenfassung und Übergabe."
-    },
-    "research": {
-      "label": "Forschung",
-      "description": "Die Ergebnisse: ein Briefing, die Recherche, gebaut und gegen ihre Quellen geprüft, die Worte des Menschen dagegen geprüft, der Bericht angehängt, Runden des Menschen, Zusammenfassung und Übergabe."
-    },
-    "lawyer": {
-      "label": "Recht",
-      "description": "Dokumente, die als nicht zum Versand markiert sind: ein Briefing mit den Entscheidungen zu den Lesarten, der Entwurf gebaut und geprüft, die Worte des Menschen dagegen geprüft, die Juristin oder der Jurist zeichnet in den Runden ab, dann die Zusammenfassung."
-    },
-    "accountant": {
-      "label": "Buchhaltung",
-      "description": "Die Tabellen und das Memo: ein Briefing, die Zahlen, gebaut und geprüft, die Worte des Menschen dagegen geprüft, der Mensch prüft jede Zahl in den Runden, dann die Zusammenfassung."
-    },
-    "cybersecurity": {
-      "label": "Cybersicherheit",
-      "description": "Der Bericht: ein Briefing (eine Entscheidungskarte, wenn der Umfang unklar ist), die Bewertung, gebaut und geprüft, die Worte des Menschen dagegen geprüft, der Bericht angehängt, Runden und Zusammenfassung. Nichts wird ohne Freigabe gegen ein System getestet."
-    },
-    "life": {
-      "label": "Leben",
-      "description": "Ein Plan oder ein Dokument für eine persönliche Angelegenheit: ein Briefing, der Entwurf gebaut und geprüft, die Dateien angehängt, der Mensch entscheidet in den Runden, dann die Zusammenfassung."
-    }
+    "customOf": "Your own, copied from {{preset}}."
   },
   "workflowReview": {
     "legend": "Review-Runden je Komplexität",

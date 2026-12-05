@@ -2841,43 +2841,7 @@
     },
     "custom": "Kustom",
     "noReview": "tanpa tinjauan",
-    "customOf": "Your own, copied from {{preset}}.",
-    "writing": {
-      "label": "Tulisan",
-      "description": "Draf yang dibaca dan dijawab manusia: brief, draf pertama yang dibuat dan diperiksa sendiri, kata-kata manusia yang dicocokkan dengannya, dokumen terlampir, putaran masukan manusia atasnya, ringkasan, dan serah terima. Tanpa langkah spesifikasi, tinjauan, atau git."
-    },
-    "music": {
-      "label": "Musik",
-      "description": "Trek: brief, versi pertama yang dibuat dan diperiksa, trek terlampir, putaran masukan manusia atas mix, ringkasan, dan serah terima."
-    },
-    "art": {
-      "label": "Seni",
-      "description": "Gambar: brief, set pertama yang dibuat dan dicocokkan dengan brief, gambar terlampir dan ditandai untuk Galeri di tempat yang sesuai, putaran masukan manusia atasnya, ringkasan, dan serah terima."
-    },
-    "video": {
-      "label": "Video",
-      "description": "Potongan: spesifikasi potongan, potongan pertama yang dibuat dan diperiksa, kata-kata manusia yang dicocokkan dengannya, potongan terlampir, putaran manusia, ringkasan, dan serah terima."
-    },
-    "research": {
-      "label": "Riset",
-      "description": "Temuan: brief, riset yang dibuat dan dicocokkan dengan sumbernya, kata-kata manusia yang dicocokkan dengannya, laporan terlampir, putaran manusia, ringkasan, dan serah terima."
-    },
-    "lawyer": {
-      "label": "Hukum",
-      "description": "Dokumen yang ditandai tidak untuk dikirim: brief dengan keputusan atas tafsiran, draf yang dibuat dan diperiksa, kata-kata manusia yang dicocokkan dengannya, pengacara menyetujui dalam putaran, lalu ringkasan."
-    },
-    "accountant": {
-      "label": "Akuntansi",
-      "description": "Lembar kerja dan memo: brief, angka yang dibuat dan diperiksa, kata-kata manusia yang dicocokkan dengannya, manusia memeriksa setiap angka dalam putaran, lalu ringkasan."
-    },
-    "cybersecurity": {
-      "label": "Keamanan siber",
-      "description": "Laporan: brief (kartu keputusan jika lingkupnya belum jelas), penilaian yang dibuat dan diperiksa, kata-kata manusia yang dicocokkan dengannya, laporan terlampir, putaran, dan ringkasan. Tidak ada yang diuji pada sistem tanpa persetujuan."
-    },
-    "life": {
-      "label": "Kehidupan",
-      "description": "Rencana atau dokumen untuk urusan pribadi: brief, draf yang dibuat dan diperiksa, berkas terlampir, manusia memutuskan dalam putaran, lalu ringkasan."
-    }
+    "customOf": "Your own, copied from {{preset}}."
   },
   "workflowReview": {
     "legend": "Putaran tinjauan per kompleksitas",

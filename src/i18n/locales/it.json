@@ -2925,43 +2925,7 @@
     },
     "custom": "Personalizzato",
     "noReview": "nessuna revisione",
-    "customOf": "Your own, copied from {{preset}}.",
-    "writing": {
-      "label": "Scrittura",
-      "description": "Una bozza che la persona legge e commenta: una traccia, la prima bozza costruita e verificata da sé, le parole della persona verificate su di essa, il documento allegato, giri di revisione della persona, il riepilogo e il passaggio di consegne. Nessun passo di specifica, revisione o git."
-    },
-    "music": {
-      "label": "Musica",
-      "description": "Le tracce: una traccia, una prima versione costruita e verificata, le tracce allegate, giri di revisione della persona sul mix, il riepilogo e il passaggio di consegne."
-    },
-    "art": {
-      "label": "Arte",
-      "description": "Le immagini: una traccia, un primo insieme costruito e verificato su di essa, le immagini allegate e contrassegnate per la Galleria dove appartengono, giri di revisione della persona, il riepilogo e il passaggio di consegne."
-    },
-    "video": {
-      "label": "Video",
-      "description": "Il montaggio: una specifica di montaggio, un primo montaggio costruito e verificato, le parole della persona verificate su di esso, il montaggio allegato, giri di revisione, il riepilogo e il passaggio di consegne."
-    },
-    "research": {
-      "label": "Ricerca",
-      "description": "I risultati: una traccia, la ricerca costruita e verificata sulle sue fonti, le parole della persona verificate su di essa, il rapporto allegato, giri di revisione, il riepilogo e il passaggio di consegne."
-    },
-    "lawyer": {
-      "label": "Avvocato",
-      "description": "Documenti contrassegnati come non da inviare: una traccia con le decisioni sulle interpretazioni, la bozza costruita e verificata, le parole della persona verificate su di essa, l'avvocato firma nei giri di revisione, poi il riepilogo."
-    },
-    "accountant": {
-      "label": "Contabile",
-      "description": "I fogli di calcolo e la nota: una traccia, le cifre costruite e verificate, le parole della persona verificate su di esse, la persona controlla ogni cifra nei giri di revisione, poi il riepilogo."
-    },
-    "cybersecurity": {
-      "label": "Cybersicurezza",
-      "description": "Il rapporto: una traccia (una scheda decisionale se l'ambito non è chiaro), la valutazione costruita e verificata, le parole della persona verificate su di essa, il rapporto allegato, giri e riepilogo. Nulla viene testato su un sistema senza approvazione."
-    },
-    "life": {
-      "label": "Vita",
-      "description": "Un piano o un documento per una questione personale: una traccia, la bozza costruita e verificata, i file allegati, la persona decide nei giri di revisione, poi il riepilogo."
-    }
+    "customOf": "Your own, copied from {{preset}}."
   },
   "workflowReview": {
     "legend": "Round di revisione per complessità",
