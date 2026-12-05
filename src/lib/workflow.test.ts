@@ -1137,4 +1137,14 @@ describe('the levels of every kind without git (criteria 90 to 92)', () => {
         expect(levelDef(kind, level).effort, `${kind} ${level}`).toEqual({ intent: 'low' })
     }
   })
+
+  it('describes Maximum of a kind without git as high effort on the build, not on the brief, which has no effort (round 5, C3)', () => {
+    for (const kind of NO_GIT_KINDS) {
+      const description = levelDef(kind, 'maximum').description
+      expect(description, kind).toBe(
+        'Thorough, with high effort on the build, and the most human rounds for each complexity.',
+      )
+      expect(description, kind).not.toContain('the brief')
+    }
+  })
 })

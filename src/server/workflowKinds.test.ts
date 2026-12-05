@@ -209,6 +209,29 @@ describe('the principal kind (criteria 3, 5, 18, 102)', () => {
     expect(standard.tweaks.steps).toEqual({ ci: { enabled: false }, build: { effort: 'low' } })
   })
 
+  it('keeps a preset level’s stored order when a save under another principal sends none (round 5, C2)', async () => {
+    const pid = await newProject(['software', 'music'])
+    await call('PATCH', `/api/projects/${pid}`, { principalKind: 'software' })
+    const standardOf = async () =>
+      (await overviewOf(pid)).presets.find((p: { id: string }) => p.id === 'standard')
+    const served = (await standardOf()).order as string[]
+    const at = served.indexOf('ci')
+    const swapped = [...served]
+    swapped[at] = served[at + 1]!
+    swapped[at + 1] = 'ci'
+    expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, { order: swapped })).status).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })).status).toBe(200)
+    // The page sends back no order under music (its Standard is not the one stored); the save changes a build effort only.
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/standard`, { steps: { build: { effort: 'low' } } }))
+        .status,
+    ).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'software' })).status).toBe(200)
+    const standard = await standardOf()
+    expect(standard.order).toEqual(swapped)
+    expect(standard.tweaks.steps).toEqual({ build: { effort: 'low' } })
+  })
+
   it('answers the effective workflow for a retired kind id as Standard, as the write routes store it (round 4, C8)', async () => {
     const pid = await newProject(['music'])
     const effective = await call(

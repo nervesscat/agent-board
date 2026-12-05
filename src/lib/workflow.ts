@@ -1174,7 +1174,7 @@ function kindLevel(kind: NonSoftwareKind, level: KindLevel): WorkflowPresetDef {
         ? words.description
         : level === 'thorough'
           ? 'Standard, with the intent check after each human round and more human rounds for each complexity.'
-          : 'Thorough, with high effort on the brief and the build, and the most human rounds for each complexity.'
+          : 'Thorough, with high effort on the build, and the most human rounds for each complexity.'
   return {
     id: level,
     kind,
@@ -1383,8 +1383,21 @@ export function customSource(
 ): WorkflowSource {
   const level = levelDef(kind, isWorkflowPreset(custom.base) ? custom.base : DEFAULT_WORKFLOW_PRESET)
   // Content is software's whatever the kind, words and all. A copy of it in a project with no software kind has no git
-  // side, so it is worded as its principal kind's workflows without git are (their files wording), not as software's.
-  const base = !software && level.id === 'content' ? { ...level, kind } : level
+  // side, so it is worded as its principal kind's workflows without git are (their files wording), not as software's:
+  // its claim and its summary's hand-off take the kind's words, and its build is the kind's maker, as a kind's level's is.
+  const base =
+    !software && level.id === 'content'
+      ? {
+          ...level,
+          kind,
+          roles: { build: 'maker' as const },
+          text: {
+            ...level.text,
+            claim: { ...level.text.claim, what: WORK_TEXT.claim?.what },
+            summary: { ...level.text.summary, handoff: WORK_TEXT.summary?.handoff },
+          },
+        }
+      : level
   const seedOrder = custom.seed?.order
   return {
     id: custom.id,
@@ -1896,11 +1909,10 @@ export function customNameProblem(
   const trimmed = cleaned.trim().replace(/\s+/g, ' ')
   if (trimmed.length > CUSTOM_NAME_MAX)
     return { ok: false, error: `name: at most ${CUSTOM_NAME_MAX} characters` }
-  const taken = [
-    ...WORKFLOW_PRESET_LIST.map((def) => def.label),
-    ...RETIRED_KIND_LABELS,
-    ...others.map((o) => o.name),
-  ]
+  // A retired kind's label is reserved for every project, whether or not the project has such a workflow.
+  if (RETIRED_KIND_LABELS.some((t) => key(t) === key(trimmed)))
+    return { ok: false, error: `name: "${trimmed}" is reserved for a retired kind's label` }
+  const taken = [...WORKFLOW_PRESET_LIST.map((def) => def.label), ...others.map((o) => o.name)]
   if (taken.some((t) => key(t) === key(trimmed)))
     return { ok: false, error: `name: "${trimmed}" is already the name of a workflow of this project` }
   return { ok: true, name: trimmed }

@@ -534,7 +534,14 @@ describe('the steps of a custom workflow', () => {
       from: 'standard',
     })
     expect(clash.status).toBe(400)
-    expect(clash.body.error).toContain('"Music" is already the name of a workflow of this project')
+    // A retired kind's label is reserved whatever the project has: the message says so, not that a workflow of it is named so.
+    expect(clash.body.error).toContain('"Music" is reserved for a retired kind\'s label')
+    const preset = await call('POST', `/api/projects/${pid}/workflow/custom`, {
+      name: 'Standard',
+      from: 'standard',
+    })
+    expect(preset.status).toBe(400)
+    expect(preset.body.error).toContain('"Standard" is already the name of a workflow of this project')
     await duplicate(pid, 'Ours', 'standard')
   })
 
@@ -797,6 +804,47 @@ describe('the steps of a custom workflow', () => {
     for (const words of ['worktree', 'its own branch', 'add_workspace', 'pull request'])
       expect(text, words).not.toContain(words)
     expect(text).toContain('files the ticket names')
+  })
+
+  it('serves a copy of Content made while software was listed with no git word in its text, and the kind’s maker as its build (round 5, C4, C5)', async () => {
+    const pid = await newProject(['music', 'software'])
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })).status).toBe(200)
+    const w = await duplicate(pid, 'Content copy', 'content')
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })).status).toBe(200)
+    const text = flat((await effective(pid, `?preset=${w}&complexity=mid`)).text as string)
+    // The files wording says there is no repository to set up, as a music-only claim does; no other step names git.
+    const outside = text.replace('there is no repository to set up', '')
+    expect(outside).not.toMatch(/\b(branch|commit|worktree|repo|pull request|add_workspace)\b/)
+    expect(text).toContain('files the ticket names')
+    const buildAgent = (overview: any, id: string) =>
+      entry(overview, id).steps.find((s: { id: string }) => s.id === 'build').agent
+    expect(buildAgent((await call('GET', `/api/projects/${pid}/workflow`)).body, w)).toBe('maker')
+    // A software project's Content keeps its software builder.
+    const software = await newProject(['software', 'music'])
+    const sw = await duplicate(software, 'Content copy', 'content')
+    expect(buildAgent((await call('GET', `/api/projects/${software}/workflow`)).body, sw)).toBe('builder')
+  })
+
+  it('keeps the stored settings of the steps a save does not show when the save changes the order, through a principal round trip (round 5, C1)', async () => {
+    const pid = await newProject(['software', 'writing'])
+    const w = await duplicate(pid, 'Hidden settings', 'standard')
+    expect(
+      (
+        await call('PUT', `/api/projects/${pid}/workflow/${w}`, {
+          steps: { spec: { effort: 'high' }, ci: { enabled: false } },
+        })
+      ).status,
+    ).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'writing' })).status).toBe(200)
+    // Under writing the page shows neither spec nor CI; the save changes the order and keeps both settings stored.
+    const served = await orderOf(pid, w)
+    expect(served).not.toContain('spec')
+    const changed = [...served.slice(0, 3), 'tests', ...served.slice(3)]
+    expect((await call('PUT', `/api/projects/${pid}/workflow/${w}`, { order: changed })).status).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'software' })).status).toBe(200)
+    // Software reads the writing order as not holding for it, so the default order stands; the settings it does show survive.
+    const shown = entry((await call('GET', `/api/projects/${pid}/workflow`)).body, w)
+    expect(shown.tweaks.steps).toEqual({ spec: { effort: 'high' }, ci: { enabled: false } })
   })
 
   it('refuses a spec or review step in a custom of a base with no review, and serves none of them stored (round 4, C6)', async () => {

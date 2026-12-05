@@ -467,13 +467,20 @@ export function saveTweaks(projectId: number, requested: string, input: unknown,
     const stored = storedTweak?.order
     const unchanged = JSON.stringify(checked.tweak.order) === JSON.stringify(custom.tweak.order)
     const shown = new Set<string>(custom.tweak.order ?? [])
-    const tweak = normalizeTweaks(source, {
+    const normalized = normalizeTweaks(source, {
       ...checked.tweak,
-      steps: { ...unshown(storedTweak?.steps, shown), ...checked.tweak.steps },
-      agents: { ...unshown(storedTweak?.agents, shown), ...checked.tweak.agents },
-      ...(!shown.has('review') && storedTweak?.rounds && { rounds: storedTweak.rounds }),
       ...(unchanged && stored && { order: stored }),
     })!
+    // normalizeTweaks keeps only the steps, agents and rounds the order it is given has, so what the save does not show
+    // is put back after it, as a level's is: a save that changes the order keeps the stored settings of the hidden nodes.
+    const hiddenSteps = unshown(storedTweak?.steps, shown)
+    const hiddenAgents = unshown(storedTweak?.agents, shown)
+    const tweak: PresetTweak = {
+      ...normalized,
+      ...(Object.keys(hiddenSteps).length > 0 && { steps: { ...hiddenSteps, ...normalized.steps } }),
+      ...(Object.keys(hiddenAgents).length > 0 && { agents: { ...hiddenAgents, ...normalized.agents } }),
+      ...(!shown.has('review') && storedTweak?.rounds && { rounds: storedTweak.rounds }),
+    }
     writeCustoms(
       projectId,
       rawCustomsOf(projectId).map((c) => (c.id === id ? { ...c, tweak } : c)),
@@ -493,8 +500,10 @@ export function saveTweaks(projectId: number, requested: string, input: unknown,
   const stored = tweaks[id] as PresetTweak | undefined
   const hiddenSteps = unshown(stored?.steps, shown)
   const hiddenAgents = unshown(stored?.agents, shown)
+  // A save that sends no order (the served order is the preset's default under this principal) keeps the stored one.
   const merged: PresetTweak = {
     ...kept,
+    ...(checked.tweak.order === undefined && stored?.order && { order: stored.order }),
     ...(Object.keys(hiddenSteps).length > 0 && { steps: { ...hiddenSteps, ...kept?.steps } }),
     ...(Object.keys(hiddenAgents).length > 0 && { agents: { ...hiddenAgents, ...kept?.agents } }),
     ...(!shown.has('review') && stored?.rounds && { rounds: stored.rounds }),
