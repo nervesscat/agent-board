@@ -163,6 +163,38 @@ describe('merging tickets as lanes', () => {
     )
   })
 
+  it('gives a new parent the first repo by name when the first merged ticket has none', () => {
+    // The project starts with one repo, so its tickets get that repo; then they lose it and a
+    // second repo, first by name though added last, makes two repos in the project.
+    const pid = dbm.db.insert(dbm.schema.projects).values({ name: 'two repos' }).returning().get().id
+    dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId: pid, name: 'zulu', repoPath: '/r/zulu', baseBranch: 'main' })
+      .run()
+    const a = features.createTicket(pid, { title: 'no-repo-a' }, 'me')
+    const b = features.createTicket(pid, { title: 'no-repo-b' }, 'me')
+    dbm.db
+      .update(dbm.schema.tickets)
+      .set({ repoId: null })
+      .where(sql`${dbm.schema.tickets.id} in (${a.id}, ${b.id})`)
+      .run()
+    const alpha = dbm.db
+      .insert(dbm.schema.repos)
+      .values({ projectId: pid, name: 'alpha', repoPath: '/r/alpha', baseBranch: 'main' })
+      .returning()
+      .get().id
+    expect(features.getTicket(a.id).repoId).toBe(null)
+
+    const parent = features.mergeTickets(
+      { projectId: pid, title: 'no repo parent', ticketIds: [a.id, b.id] },
+      'claude',
+    )
+
+    expect(parent.repoId).toBe(alpha)
+    expect(features.getTicket(a.id).parentId).toBe(parent.id)
+    expect(features.getTicket(b.id).parentId).toBe(parent.id)
+  })
+
   it('loses nothing from the merged ticket: its reads are the same after the move', async () => {
     const file = await uploads.saveBase64('notes.txt', Buffer.from('hello').toString('base64'), 'me')
     const parent = features.createTicket(projectId, { title: 'home', repoId: api }, 'me')
@@ -407,6 +439,36 @@ describe('merging tickets as lanes', () => {
     expect(() =>
       needs.mergeTickets({ projectId, title: 'never', status: 'approved', ticketIds: [a.id] }, 'claude'),
     ).toThrow(/only the human puts a ticket in Approved/)
+    expect(ticketsOf(projectId)).toEqual(before)
+    expect(features.getTicket(a.id).parentId).toBe(null)
+  })
+
+  it('refuses a parent that is a PR ticket, changing nothing', () => {
+    const pr = dbm.db
+      .insert(dbm.schema.prs)
+      .values({
+        projectId,
+        repoId: api,
+        number: 901,
+        title: 'a parent pr',
+        url: '',
+        author: '',
+        headRef: 'pr-901',
+        baseRef: 'main',
+        headSha: SHA,
+        updatedAt: new Date().toISOString(),
+        fetchedAt: new Date().toISOString(),
+      })
+      .returning()
+      .get()
+    const prParent = features.createTicket(projectId, { title: 'pr parent', repoId: api }, 'me')
+    dbm.db.update(dbm.schema.tickets).set({ prId: pr.id }).where(eq(dbm.schema.tickets.id, prParent.id)).run()
+    const a = features.createTicket(projectId, { title: 'pr-parent-lane', repoId: api }, 'me')
+    const before = ticketsOf(projectId)
+
+    expect(() =>
+      features.mergeTickets({ projectId, parentId: prParent.id, ticketIds: [a.id] }, 'claude'),
+    ).toThrow(/is a PR's: it has no lanes/)
     expect(ticketsOf(projectId)).toEqual(before)
     expect(features.getTicket(a.id).parentId).toBe(null)
   })

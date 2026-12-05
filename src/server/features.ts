@@ -1371,7 +1371,7 @@ export function mergeTickets(input: MergeInput, actor: string) {
               status: input.status,
               complexity: input.complexity,
               tags: input.tags,
-              repoId: first.repoId,
+              repoId: first.repoId ?? ticketRepo(first)?.id ?? null,
               tasks: getProject(projectId).defaultPhases,
             },
             actor,
