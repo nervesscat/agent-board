@@ -41,10 +41,11 @@ const writable = (dir: string) => {
 
 const errorCode = (err: unknown) => (err as NodeJS.ErrnoException).code
 
+const hasControl = (text: string) => [...text].some((c) => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f)
+
 /** A path the board can resolve: absolute. A relative one would resolve against the board's own folder. */
 function absolute(requested: string) {
-  if (/[\x00-\x1f\x7f]/.test(requested))
-    throw new HttpError(400, 'the path has a character a folder name cannot have')
+  if (hasControl(requested)) throw new HttpError(400, 'the path has a character a folder name cannot have')
   if (!path.isAbsolute(requested)) throw new HttpError(400, `give an absolute path, not ${requested}`)
   return path.resolve(requested)
 }
@@ -109,7 +110,7 @@ function nameProblem(name: string) {
   if (name.length === 0 || name.length > 255) return true
   if (name === '.' || name === '..') return true
   if (/[/\\]/.test(name)) return true
-  return [...name].some((c) => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f)
+  return hasControl(name)
 }
 
 /** Creates one folder named `name` inside `parent`, which must be an existing folder the board's user can write to. */
