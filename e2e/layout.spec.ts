@@ -15,6 +15,7 @@ const MENU = [
   'Daily',
   'Cleanup',
   'Repositories',
+  'Folders',
   'Instructions',
 ]
 const CARDS = [
@@ -30,12 +31,16 @@ const CARDS = [
 const editor = (page: Page) => page.getByRole('region', { name: 'Layout' })
 const tiles = (scope: Locator, list: string) => scope.getByRole('list', { name: list }).getByRole('listitem')
 const menu = (page: Page) => page.locator('aside nav').getByRole('link')
-/** The menu as another page of the browser shows it: the Settings page has no sidebar of its own. */
+/**
+ * The menu as another page of the browser shows it: the Settings page has no sidebar of its own. The
+ * editor lists Folders for every project; the project in these tests has a software kind, so its menu has
+ * Repositories and no Folders.
+ */
 const expectMenu = async (page: Page, projectId: number, expected: string[]) => {
   const other = await page.context().newPage()
   try {
     await other.goto(`/projects/${projectId}`)
-    await expect(menu(other)).toHaveText(expected)
+    await expect(menu(other)).toHaveText(expected.filter((name) => name !== 'Folders'))
   } finally {
     await other.close()
   }
@@ -94,7 +99,16 @@ test('the human hides a page and reorders the menu from the keyboard; both persi
   await up.focus()
   await page.keyboard.press('Enter')
   await expect(up).toBeFocused()
-  const order = [...MENU.slice(0, 6), 'Team', 'Daily', 'Workflow', 'Cleanup', 'Repositories', 'Instructions']
+  const order = [
+    ...MENU.slice(0, 6),
+    'Team',
+    'Daily',
+    'Workflow',
+    'Cleanup',
+    'Repositories',
+    'Folders',
+    'Instructions',
+  ]
   await expect(tiles(layout, 'Project menu')).toHaveText(order)
   // At the top, the focus moves to its other arrow.
   const instructionsUp = layout.getByRole('button', { name: 'Move Instructions up in the menu' })
@@ -129,7 +143,7 @@ test('the human hides a page and reorders the menu from the keyboard; both persi
   // The hidden page still opens by its URL, without coming back to the menu.
   await page.goto(`/projects/${project.id}/gallery`)
   await expect(page.getByRole('heading', { level: 1, name: 'Gallery' })).toBeVisible()
-  await expect(menu(page)).toHaveText(shown)
+  await expect(menu(page)).toHaveText(shown.filter((name) => name !== 'Folders'))
 
   // Reset to default: the defaults stored as none, everywhere at once.
   await page.goto(`/projects/${project.id}/settings`)
@@ -172,7 +186,16 @@ test('an edit made while a Save or a Reset is on its way stays, unsaved, and a s
   await expect(saving).toBeDisabled()
   await roadmap.click()
   await layout.getByRole('button', { name: 'Move Daily up in the menu' }).click()
-  const order = [...MENU.slice(0, 6), 'Team', 'Daily', 'Workflow', 'Cleanup', 'Repositories', 'Instructions']
+  const order = [
+    ...MENU.slice(0, 6),
+    'Team',
+    'Daily',
+    'Workflow',
+    'Cleanup',
+    'Repositories',
+    'Folders',
+    'Instructions',
+  ]
   await expect(tiles(layout, 'Project menu')).toHaveText(order)
   await expect(status).toHaveText('Unsaved changes. 2 hidden.')
   release()

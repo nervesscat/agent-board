@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 
-import type { APIRequestContext, TestInfo } from '@playwright/test'
+import type { APIRequestContext, Page, TestInfo } from '@playwright/test'
 
 import type { Project, TicketFull } from '#/lib/api'
 import { expect, ok, test } from './fixtures'
@@ -8,6 +8,19 @@ import { expect, ok, test } from './fixtures'
 /** A project with no software kind, and the folders it lists. */
 async function createMusicProject(human: APIRequestContext, name: string) {
   return ok<Project>(human.post('/api/projects', { data: { name, kinds: ['music'] } }))
+}
+
+/** A project with a software kind (the default), and nothing else of its own. */
+async function createSoftwareProject(human: APIRequestContext, name: string) {
+  return ok<Project>(human.post('/api/projects', { data: { name } }))
+}
+
+/** The project's Folders page, opened from its sidebar the way the human opens it. */
+async function openFolders(page: Page, projectId: number) {
+  await page.goto(`/projects/${projectId}`)
+  await page.locator('aside nav').getByRole('link', { name: 'Folders', exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/folders$`))
+  await expect(page.getByRole('heading', { level: 1, name: 'Folders' })).toBeVisible()
 }
 
 /** A real folder on this machine, under the test's output folder, for the test to point at. */
@@ -26,9 +39,8 @@ test('the human adds, changes and removes the folders of a project with no softw
   const moved = folderOn(testInfo, 'final')
   const folders = async () => (await ok<Project>(human.get(`/api/projects/${music.id}`))).folders
 
-  await page.goto(`/projects/${music.id}/settings`)
+  await openFolders(page, music.id)
   const section = page.getByRole('region', { name: 'Folders' })
-  await expect(section.getByRole('heading', { name: 'Folders' })).toBeVisible()
   await expect(section.getByText('No folders yet')).toBeVisible()
 
   // Added with a name and an absolute path.
@@ -68,10 +80,66 @@ test('the human adds, changes and removes the folders of a project with no softw
   expect((await ok<Project>(human.get(`/api/projects/${music.id}`))).name).toBe('Studio folders')
 })
 
-test('a software project has no folders section', async ({ page, project }) => {
-  await page.goto(`/projects/${project.id}/settings`)
+test('Settings no longer has a Folders section for a project with no software kind', async ({
+  page,
+  human,
+}) => {
+  const music = await createMusicProject(human, 'Settings without folders')
+  await page.goto(`/projects/${music.id}/settings`)
   await expect(page.getByRole('region', { name: 'Default phases' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Folders' })).toHaveCount(0)
+})
+
+test('a project with no software kind lists Folders in its sidebar where Repositories is, and no Repositories', async ({
+  page,
+  human,
+}) => {
+  const music = await createMusicProject(human, 'Sidebar folders')
+  await page.goto(`/projects/${music.id}`)
+  await expect(page.locator('aside nav').getByRole('link')).toHaveText([
+    'Overview',
+    'Ongoing features',
+    'Roadmap',
+    'Gallery',
+    'Team',
+    'Daily',
+    'Folders',
+    'Instructions',
+  ])
+})
+
+test('a software project lists Repositories and no Folders in its sidebar, and its Folders page points to Repositories', async ({
+  page,
+  human,
+}) => {
+  const software = await createSoftwareProject(human, 'Software sidebar')
+  await page.goto(`/projects/${software.id}`)
+  const menu = page.locator('aside nav').getByRole('link')
+  await expect(menu).toHaveText([
+    'Overview',
+    'PR queue',
+    'Ongoing features',
+    'Roadmap',
+    'Previews',
+    'Gallery',
+    'Team',
+    'Workflow',
+    'Daily',
+    'Cleanup',
+    'Repositories',
+    'Instructions',
+  ])
+  await expect(page.locator('aside nav').getByRole('link', { name: 'Folders', exact: true })).toHaveCount(0)
+
+  // The page still opens by its address (a hidden page does), and offers no folder list: the repositories instead.
+  await page.goto(`/projects/${software.id}/folders`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Folders' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Folders' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Add folder' })).toHaveCount(0)
+  // The sidebar has a Repositories link too: the pointer is the button-styled one on the page.
+  await expect(
+    page.getByRole('link', { name: 'Repositories', exact: true }).and(page.locator('[data-slot="button"]')),
+  ).toHaveAttribute('href', `/projects/${software.id}/repositories`)
 })
 
 test('a long unbroken folder name wraps in its row and does not widen the page at 390 px', async ({
@@ -85,7 +153,8 @@ test('a long unbroken folder name wraps in its row and does not widen the page a
   )
 
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(`/projects/${music.id}/settings`)
+  // At phone width the sidebar is a picker, so the page is opened by its address.
+  await page.goto(`/projects/${music.id}/folders`)
   const row = page.getByRole('region', { name: 'Folders' }).getByRole('listitem', { name })
   await expect(row).toBeVisible()
 
@@ -102,7 +171,7 @@ test('a long unbroken folder name wraps in its row and does not widen the page a
 
 test('Add folder opens its form with the name field focused, for the keyboard', async ({ page, human }) => {
   const music = await createMusicProject(human, 'Keyboard folders')
-  await page.goto(`/projects/${music.id}/settings`)
+  await openFolders(page, music.id)
   const section = page.getByRole('region', { name: 'Folders' })
   await section.getByRole('button', { name: 'Add folder' }).focus()
   await page.keyboard.press('Enter')
@@ -158,7 +227,7 @@ test('a folder name is up to 80 characters as the server counts them: 80 emoji a
 }, testInfo) => {
   const music = await createMusicProject(human, 'Emoji folders')
   const folders = async () => (await ok<Project>(human.get(`/api/projects/${music.id}`))).folders
-  await page.goto(`/projects/${music.id}/settings`)
+  await openFolders(page, music.id)
   const section = page.getByRole('region', { name: 'Folders' })
 
   const eighty = '\u{1F3B5}'.repeat(80)
