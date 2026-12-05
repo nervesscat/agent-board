@@ -133,6 +133,14 @@ describe('GET /api/fs/dirs lists names and flags only', () => {
     },
   )
 
+  it('does not list a folder whose name holds a control character, and lists the others', async () => {
+    const parent = dir('control-names')
+    for (const name of ['Plain', 'tab\there', 'new\nline']) fs.mkdirSync(path.join(parent, name))
+    const { status, body } = await list(`?path=${encodeURIComponent(parent)}`)
+    expect(status).toBe(200)
+    expect(names(body)).toEqual(['Plain'])
+  })
+
   it('truncates at 1000 entries and says so', async () => {
     const big = dir('big')
     for (let i = 0; i < 1001; i++) fs.mkdirSync(path.join(big, `f${String(i).padStart(4, '0')}`))

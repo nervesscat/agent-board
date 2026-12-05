@@ -80,6 +80,8 @@ export function listDirs(requested?: string, options: { hidden?: boolean } = {})
   const candidates = names
     // node_modules is never a checkout worth picking; dot folders (.git, .cache, …) only with the toggle.
     .filter((d) => (options.hidden || !d.name.startsWith('.')) && d.name !== 'node_modules')
+    // A name with a control character (a tab, a newline) cannot be opened or named by the board: not offered.
+    .filter((d) => !hasControl(d.name))
     // A symlink counts when it points at a folder; a link to a file or a broken link does not.
     .filter((d) => d.isDirectory() || (d.isSymbolicLink() && isFolder(path.join(dir, d.name))))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
