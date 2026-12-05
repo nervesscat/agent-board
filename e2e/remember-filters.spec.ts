@@ -323,6 +323,33 @@ test('a sidebar link to Ongoing features opens with the remembered tag, and a ta
   await expect(page).toHaveURL(/tag=Retired/)
 })
 
+test('a tab that follows a plain link does not re-apply a tag another tab of the browser reset', async ({
+  page,
+  project,
+  api,
+  context,
+}) => {
+  await seedTickets(api)
+  await page.goto(`${featuresOf(project.id)}?view=list`)
+  await pickTag(page, 'Retired')
+
+  // The other tab resets the filters: the choice is forgotten in this browser.
+  const reset = await context.newPage()
+  await reset.goto(`${featuresOf(project.id)}?view=list`)
+  await reset.getByRole('button', { name: 'Reset filters' }).click()
+  await expect(reset.getByRole('button', { name: 'Reset filters' })).toHaveCount(0)
+
+  // This tab, still open on the tag, follows plain sidebar links (inside the app, so its page keeps the
+  // tag it picked): no tag applies on the way back to Ongoing features.
+  await page.getByRole('link', { name: 'Roadmap' }).first().click()
+  await expect(page).toHaveURL(/roadmap/)
+  await page.getByRole('link', { name: 'Ongoing features' }).first().click()
+  await expect(page).toHaveURL(/features/)
+  await expect(listed(page, 'Plain three')).toBeVisible()
+  expect(param(page, 'tag')).toBeNull()
+  await reset.close()
+})
+
 test('a list still loading keeps the tag in the address until it has arrived', async ({
   page,
   project,
@@ -723,6 +750,39 @@ test('Roadmap lane folds stay folded through a ticket visit, Back and a reload',
   await expect(ticket).not.toContainText('Fold lane')
 })
 
+test('Roadmap lane folds made on two tickets both stay folded through a reload', async ({
+  page,
+  project,
+  human,
+}) => {
+  const create = (data: Record<string, unknown>) =>
+    ok<{ id: number }>(
+      human.post(`/api/projects/${project.id}/tickets`, { data: { defaultPhases: false, ...data } }),
+    )
+  const first = await create({ title: 'Fold first', status: 'in_progress', tasks: ['Parse'] })
+  await create({ title: 'Fold first lane', parentId: first.id, tasks: ['Write'] })
+  const second = await create({ title: 'Fold second', status: 'in_progress', tasks: ['Parse'] })
+  await create({ title: 'Fold second lane', parentId: second.id, tasks: ['Write'] })
+
+  await page.goto(`/projects/${project.id}/roadmap`)
+  const roadmap = page.getByTestId('roadmap')
+  const firstRow = roadmap.getByRole('region', { name: new RegExp(`#${first.id} Fold first`) })
+  const secondRow = roadmap.getByRole('region', { name: new RegExp(`#${second.id} Fold second`) })
+  await expect(firstRow).toContainText('Fold first lane')
+  await expect(secondRow).toContainText('Fold second lane')
+  // Folded in order: the first ticket's lanes, then the second's.
+  await firstRow.getByRole('button', { name: '1 lane' }).click()
+  await secondRow.getByRole('button', { name: '1 lane' }).click()
+  await expect(firstRow).not.toContainText('Fold first lane')
+  await expect(secondRow).not.toContainText('Fold second lane')
+
+  await page.reload()
+  await expect(firstRow).toBeVisible()
+  await expect(secondRow).toBeVisible()
+  await expect(firstRow).not.toContainText('Fold first lane')
+  await expect(secondRow).not.toContainText('Fold second lane')
+})
+
 test('the gallery keeps its file type and sort, and not its dates, in a new plain visit', async ({
   page,
   project,
@@ -752,6 +812,16 @@ test('the gallery keeps its file type and sort, and not its dates, in a new plai
   await expect(fresh).toHaveURL(/type=pdf/)
   await expect(fresh).not.toHaveURL(/from=/)
   await fresh.close()
+})
+
+test('a Daily date that is not a calendar day shows today, with no error page', async ({ page, project }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  const response = await page.goto(`/projects/${project.id}/daily?date=2026-13-45`)
+  expect(response?.status()).toBe(200)
+  await expect(page.getByRole('button', { name: 'Next day' })).toBeDisabled()
+  await expect(page.getByText('Something went wrong')).toHaveCount(0)
+  expect(errors).toEqual([])
 })
 
 test('the Daily day picked is kept through a reload, and a plain visit shows today', async ({
