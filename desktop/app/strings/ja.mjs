@@ -34,4 +34,8 @@ export default {
   unreachableHeading: '<code>{{address}}</code> のボードに接続できません。',
   unreachableBody:
     'ボードは別のマシンで動いています。このマシンがオンラインで、そちらでボードが動いているか確認してください。アプリは自動で再試行します。{{retry}}で今すぐ再試行できます。',
+  updateAvailable: '{{name}} {{version}} が利用できます',
+  updateNotifyLocal: '開いて変更点を確認し、「設定」の「アップデート」からインストールしてください。',
+  updateNotifyRemote:
+    'リリースページを開いて変更点を確認してください。このアプリが表示しているボードは、それが動いている場所で更新します。',
 }

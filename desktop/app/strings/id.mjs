@@ -34,4 +34,8 @@ export default {
   unreachableHeading: 'Papan di <code>{{address}}</code> tidak bisa dijangkau.',
   unreachableBody:
     'Papan berjalan di mesin lain: pastikan mesin ini daring dan papan berjalan di sana. Aplikasi mencoba lagi sendiri, dan {{retry}} mencoba seketika.',
+  updateAvailable: '{{name}} {{version}} tersedia',
+  updateNotifyLocal: 'Buka untuk melihat perubahannya, lalu pasang dari Pengaturan, Pembaruan.',
+  updateNotifyRemote:
+    'Buka halaman rilis untuk melihat perubahannya. Papan yang ditampilkan aplikasi ini diperbarui di tempat ia berjalan.',
 }

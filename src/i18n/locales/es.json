@@ -90,6 +90,24 @@
         "light": "Claro",
         "dark": "Oscuro"
       },
+      "look": {
+        "title": "Aspecto",
+        "text": "El tablero en uno de sus aspectos. El predeterminado es el tablero como siempre fue; un aspecto cambia sus colores, tipografía y animaciones en todo el tablero de este navegador. La elección se guarda en este navegador, no en el tablero.",
+        "default": "Predeterminado",
+        "defaultText": "El tablero tal como es por defecto.",
+        "current": "Actual",
+        "colour": "Color principal",
+        "colourDefault": "El color propio del aspecto",
+        "colourReset": "Usar el color del aspecto",
+        "colourText": "Los botones y las insignias toman este color en todos los aspectos, y también en el predeterminado.",
+        "sample": {
+          "todo": "Por hacer",
+          "progress": "En curso",
+          "ticket": "Título de la tarjeta",
+          "badge": "Insignia",
+          "button": "Botón"
+        }
+      },
       "language": {
         "title": "Idioma",
         "text": "El idioma de toda la interfaz, con fechas y números. Se guarda en el tablero, así que te sigue a cada dispositivo desde el que inicies sesión. Lo que escriben las personas y los agentes se queda como se escribió.",
@@ -259,7 +277,9 @@
     "badgeAria": "Actualización disponible",
     "badge": "Actualización",
     "title": "Actualizaciones",
-    "checkout": "Este tablero se ejecuta desde un checkout, que no tiene actualizador. Para actualizarlo, ejecuta <code>git pull</code> en <code>main</code> en ese checkout y luego <code>pnpm start</code> (README: \"Running it\"). Solo la app de escritorio busca e instala versiones nuevas desde aquí.",
+    "server": "Este tablero no se ejecuta dentro de la app de escritorio, así que no instala actualizaciones por sí mismo. Para actualizarlo, ejecuta <code>git pull</code> en <code>main</code> en su checkout y luego <code>pnpm start</code>; en un servidor, compila la nueva versión y reinicia el servidor (README: \"Running it\").",
+    "checkOff": "Este tablero no busca versiones nuevas: está puesto <code>AGENT_BOARD_UPDATE_CHECK=off</code>, o es un tablero de pruebas o de desarrollo sin <code>AGENT_BOARD_UPDATE_FEED</code>.",
+    "releasePage": "Página de la versión",
     "installed": "Instalada",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Última versión",
@@ -1426,7 +1446,17 @@
     "close": "Cerrar la ventana de preview",
     "url": "URL del preview",
     "copyTip": "Copia el enlace del preview",
-    "copy": "Copiar el enlace del preview"
+    "copy": "Copiar el enlace del preview",
+    "sizeLabel": "Tamaño de pantalla",
+    "sizeTip": "Tamaño de pantalla: {{size}}",
+    "size": {
+      "fit": "Ajustar a la ventana",
+      "phone": "Móvil",
+      "tablet": "Tablet",
+      "laptop": "Portátil",
+      "desktop": "Escritorio",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "Humano",
@@ -2124,15 +2154,6 @@
     "addedByBoard": "Añadida por el tablero",
     "cannotBeDoneUnsure": "El tablero no puede saber con certeza de quién son estos commits, así que no añadió ninguna dependencia. #{{id}} no puede darse por hecho hasta que el branch de #{{need}} se fusione en su base."
   },
-  "verdict": {
-    "approve": "Aprobar",
-    "disapprove": "Desaprobar",
-    "approved": "Aprobado",
-    "disapproved": "Desaprobado",
-    "disapproveTip": "Desaprobar: cancela este lane",
-    "approvedBy": "Aprobado por {{who}} {{when}}. Haz clic para deshacerlo.",
-    "disapprovedBy": "Desaprobado por {{who}} {{when}}. Haz clic para deshacerlo (lo reabre)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} confirmados · {{plausible}} plausibles · {{unverified}} sin verificar",
@@ -2491,6 +2512,11 @@
       "revertTip": "Deja las instrucciones como estaban antes de este cambio",
       "revertBlockedTip": "Las instrucciones cambiaron de nuevo desde entonces: revierte primero el cambio posterior",
       "revert": "Revertir",
+      "workflowChanged": "Flujo de trabajo cambiado",
+      "workflowRevertTip": "Devolver el flujo de trabajo a como estaba antes de este cambio",
+      "workflowRevertBlockedTip": "El flujo de trabajo cambió de nuevo: revierte primero el cambio posterior",
+      "workflowReviewed": "Cambio del flujo marcado como revisado",
+      "workflowReverted": "Cambio del flujo de trabajo revertido",
       "last": "último:",
       "waitingDays_one": "esperando desde hace {{count}} día",
       "waitingDays_other": "esperando desde hace {{count}} días"
@@ -2563,9 +2589,6 @@
   "ticketPage": {
     "archivedToast": "Archivado: fuera del tablero, en Archivados",
     "restoredToast": "Restaurado en el tablero",
-    "disapprovedToast": "#{{id}} desaprobado y cancelado",
-    "undo": "Deshacer retira la desaprobación y lo devuelve a {{stage}}.",
-    "undoAction": "Deshacer",
     "summary": "Resumen",
     "updated": "actualizado {{when}}",
     "archivedBy": "Archivado por {{name}} {{when}}",

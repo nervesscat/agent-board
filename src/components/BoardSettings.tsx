@@ -27,6 +27,7 @@ import { errorMessage, get, type Me, patch } from '#/lib/api'
 import { useAnchor, useReveal } from '#/lib/reveal'
 import { THEMES, readTheme, setTheme, type Theme } from '#/lib/theme'
 import type { Settings } from '#/server/agents'
+import { LookPicker } from '#/components/LookPicker'
 
 /** Board-wide preferences: the Board tab of the Settings page. */
 export function BoardSettings() {
@@ -59,6 +60,7 @@ export function BoardSettings() {
         <AgentPicker value={data.defaultAgent} onChange={(defaultAgent) => save.mutate({ defaultAgent })} />
       </section>
       <Theme />
+      <LookPicker />
       <LanguagePicker />
       <section id="previews" className="scroll-mt-16 space-y-2">
         <h2 className="text-sm font-medium">{t('settings.board.previews.title')}</h2>

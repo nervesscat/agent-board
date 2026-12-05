@@ -359,3 +359,33 @@ test('the kind picker offers all ten kinds, and a professional kind hides the gi
   await expect(page.getByRole('checkbox', { name: 'Lawyer', exact: true })).toBeChecked()
   await expect(page.getByRole('checkbox', { name: 'Accountant', exact: true })).not.toBeChecked()
 })
+
+test('a project with no software kind shows no "no repos" line and no Runs settings; software keeps both', async ({
+  page,
+  human,
+}) => {
+  const musicName = `Quiet ${Date.now()}`
+  const softName = `Loud ${Date.now()}`
+  const music = await createProject(human, musicName, ['music'])
+  const soft = await createProject(human, softName)
+
+  await page.goto(`/projects/${music.id}`)
+  await page.getByRole('button', { name: 'Project', exact: true }).click()
+  await page.getByRole('button', { name: /Manage projects/ }).click()
+  const dialog = page.getByRole('dialog')
+  const musicRow = dialog
+    .locator('li')
+    .filter({ has: page.getByRole('button', { name: `Delete ${musicName}` }) })
+  const softRow = dialog
+    .locator('li')
+    .filter({ has: page.getByRole('button', { name: `Delete ${softName}` }) })
+  await expect(musicRow).toBeVisible()
+  await expect(musicRow).not.toContainText('no repos')
+  await expect(softRow).toContainText('no repos')
+  await page.keyboard.press('Escape')
+
+  await page.goto(`/projects/${music.id}/settings`)
+  await expect(page.getByRole('region', { name: 'Runs' })).toHaveCount(0)
+  await page.goto(`/projects/${soft.id}/settings`)
+  await expect(page.getByRole('region', { name: 'Runs' })).toBeVisible()
+})

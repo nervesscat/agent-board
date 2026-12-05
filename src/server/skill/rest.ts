@@ -11,6 +11,12 @@ export const TOOL_ROUTES: Record<string, string> = {
   get_project: 'GET /api/projects/:id',
   get_workflow: 'GET /api/projects/:id/workflow/effective?ticketId=',
   set_workflow_tags: 'PUT /api/projects/:id/workflow-tags `{tags}`',
+  list_workflows: 'GET /api/projects/:id/workflow',
+  create_workflow: 'POST /api/projects/:id/workflow/custom `{name, from}`',
+  edit_workflow:
+    'PATCH /api/projects/:id/workflow/custom/:workflowId `{name}` for the name, and PUT /api/projects/:id/workflow/:workflowId `{order, steps, agents, rounds}` for the steps (PUT replaces the saved tweaks, so send the keys you keep as list_workflows shows them)',
+  delete_workflow: 'DELETE /api/projects/:id/workflow/custom/:workflowId',
+  set_project_workflow: 'PUT /api/projects/:id/workflow `{preset}`',
   set_project_instructions: 'PUT /api/projects/:id/instructions `{instructions}`',
   set_tag_suggestions: 'PATCH /api/projects/:id `{tagSuggestions}`',
   set_resume_template: 'PUT /api/projects/:id/resume-template `{template}`',

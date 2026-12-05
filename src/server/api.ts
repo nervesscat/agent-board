@@ -101,6 +101,8 @@ import { deleteUnattachedUploads } from './unattached'
 import * as unanswered from './unanswered'
 import * as work from './workTimeline'
 import * as workflow from './workflow'
+import * as workflowHistory from './workflowHistory'
+import { assertMayChangeWorkflow } from './workflowHistory'
 import * as uploads from './uploads'
 
 const json = (data: unknown, status = 200) => Response.json(data, { status })
@@ -482,9 +484,12 @@ api.patch('/api/projects/:id', async ({ request, params, actor }) => {
   )
 })
 
-// --- the project's workflow (src/server/workflow.ts): read by everyone, changed by the human only ---
-const humanWorkflow = (request: Request) => {
-  if (isAgent(request)) throw new HttpError(403, "only the human sets the project's workflow")
+// --- the project's workflow (src/server/workflow.ts): read by everyone, changed by the human or an orchestrator ---
+// Who may change it, before anything is read: the human, or an orchestrator (a worker is refused).
+const workflowWriter = (request: Request) => {
+  const who = callerInfo(request)
+  assertMayChangeWorkflow(who)
+  return who
 }
 // Every preset with its saved tweaks and its steps as a tree, and the active one.
 api.get('/api/projects/:id/workflow', ({ params }) => json(workflow.workflowOverview(id(params))))
@@ -499,44 +504,63 @@ api.get('/api/projects/:id/workflow/effective', ({ params, url }) => {
     }),
   )
 })
-api.put('/api/projects/:id/workflow', async ({ request, params, actor }) => {
-  humanWorkflow(request)
+// Every change an orchestrator made to the project's workflow (or a ticket's), newest first.
+api.get('/api/projects/:id/workflow/changes', ({ params }) =>
+  json(workflowHistory.listWorkflowChanges(id(params))),
+)
+api.put('/api/projects/:id/workflow', async ({ request, params }) => {
+  const who = workflowWriter(request)
   const body = await readJson(request, z.object({ preset: z.string().max(40) }))
-  return json(workflow.setActivePreset(id(params), body.preset, actor))
+  return json(workflow.setActivePreset(id(params), body.preset, who))
 })
 // The tag map: which workflow a ticket follows by its tags when it names none of its own. Agents set it (the
 // set_workflow_tags tool); the body is a patch ({tags: {tag: workflow id | null}}) and nothing else is accepted.
-api.put('/api/projects/:id/workflow-tags', async ({ request, params, actor }) => {
+api.put('/api/projects/:id/workflow-tags', async ({ request, params }) => {
+  const who = workflowWriter(request)
   // The tags are checked whole by the workflow module (a record schema would drop a key such as __proto__ before the check).
   const body = await readJson(request, z.object({ tags: z.unknown() }).strict())
-  return json(workflow.setWorkflowTags(id(params), body, actor))
+  return json(workflow.setWorkflowTags(id(params), body, who))
 })
 // The project's own workflows: duplicate a workflow ({name, from}), rename one ({name}) or delete one.
-api.post('/api/projects/:id/workflow/custom', async ({ request, params, actor }) => {
-  humanWorkflow(request)
+api.post('/api/projects/:id/workflow/custom', async ({ request, params }) => {
+  const who = workflowWriter(request)
   const body = await readJson(request, z.unknown())
-  return json(workflow.createCustom(id(params), body, actor), 201)
+  return json(workflow.createCustom(id(params), body, who), 201)
 })
-api.patch('/api/projects/:id/workflow/custom/:workflowId', async ({ request, params, actor }) => {
-  humanWorkflow(request)
+api.patch('/api/projects/:id/workflow/custom/:workflowId', async ({ request, params }) => {
+  const who = workflowWriter(request)
   const body = await readJson(request, z.unknown())
-  return json(workflow.renameCustom(id(params), params.workflowId!, body, actor))
+  return json(workflow.renameCustom(id(params), params.workflowId!, body, who))
 })
-api.delete('/api/projects/:id/workflow/custom/:workflowId', ({ request, params, actor }) => {
-  humanWorkflow(request)
-  return json(workflow.deleteCustom(id(params), params.workflowId!, actor))
+api.delete('/api/projects/:id/workflow/custom/:workflowId', ({ request, params }) => {
+  const who = workflowWriter(request)
+  return json(workflow.deleteCustom(id(params), params.workflowId!, who))
 })
 // Replaces that workflow's saved tweaks ({order?, steps?, agents?, rounds?}); the others keep theirs. A custom
-// workflow's `order` is its list of steps: leave a step out to remove it, name a new kind to add it.
-api.put('/api/projects/:id/workflow/:preset', async ({ request, params, actor }) => {
-  humanWorkflow(request)
+// workflow's `order` is its list of steps: leave a step out to remove it, name a new kind to add it. An
+// orchestrator may do it to a custom workflow only: a preset's steps are the human's.
+api.put('/api/projects/:id/workflow/:preset', async ({ request, params }) => {
+  const who = workflowWriter(request)
   const body = await readJson(request, z.unknown())
-  return json(workflow.saveTweaks(id(params), params.preset!, body, actor))
+  return json(workflow.saveTweaks(id(params), params.preset!, body, who))
 })
 // A preset back to as shipped (nothing to reset is not an error), a custom workflow back to how it was made.
-api.delete('/api/projects/:id/workflow/:preset', ({ request, params, actor }) => {
-  humanWorkflow(request)
-  return json(workflow.resetTweaks(id(params), params.preset!, actor))
+// The human's alone (resetTweaks refuses the rest).
+api.delete('/api/projects/:id/workflow/:preset', ({ request, params }) =>
+  json(workflow.resetTweaks(id(params), params.preset!, callerInfo(request))),
+)
+// Only the human settles an orchestrator's change of the workflow: reviewed (keep it), or the workflow put back.
+const humanSettlesWorkflow = (request: Request) => {
+  if (isAgent(request))
+    throw new HttpError(403, "only the human reviews or reverts a change of the project's workflow")
+}
+api.post('/api/workflow/changes/:id/review', ({ request, params, actor }) => {
+  humanSettlesWorkflow(request)
+  return json(workflowHistory.reviewWorkflowChange(id(params), actor))
+})
+api.post('/api/workflow/changes/:id/revert', ({ request, params, actor }) => {
+  humanSettlesWorkflow(request)
+  return json(workflowHistory.revertWorkflowChange(id(params), actor))
 })
 
 // --- the project's instructions: changed by the human or an orchestrator, every change kept ---
@@ -837,7 +861,10 @@ api.post('/api/projects/:id/tickets', async ({ request, params, actor }) => {
       defaultPhases: z.boolean().optional(),
     }),
   )
-  return json(await needs.newTicket(id(params), body, actor, { agent: isAgent(request) }), 201)
+  return json(
+    await needs.newTicket(id(params), body, actor, { agent: isAgent(request), who: callerInfo(request) }),
+    201,
+  )
 })
 // ?lanes=1 folds the lanes' updates into the feed.
 api.get('/api/tickets/:id', async ({ request, params, url }) =>
@@ -865,7 +892,7 @@ api.patch('/api/tickets/:id', async ({ request, params, actor }) =>
         }),
       ),
       actor,
-      { agent: isAgent(request) },
+      { agent: isAgent(request), who: callerInfo(request) },
     ),
   ),
 )

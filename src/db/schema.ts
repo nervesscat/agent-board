@@ -822,6 +822,33 @@ export const projectInstructionChanges = sqliteTable(
   (t) => [index('project_instruction_changes_project').on(t.projectId, t.createdAt)],
 )
 
+// The history of a project's workflow (its default, its own workflows and their tweaks, its tag map) and of a
+// ticket's workflow: every change an orchestrator makes, with the snapshot before and after it (JSON), who made
+// it and their role. The human's own edits are not kept here (they stay activity lines). An orchestrator's change
+// stays pending until the human marks it reviewed or reverts it; a revert is itself a change, pointing at the one
+// it undid. `ticketId` is null for a project-level change.
+export const workflowChanges = sqliteTable(
+  'workflow_changes',
+  {
+    id: id(),
+    projectId: integer('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    ticketId: integer('ticket_id').references(() => tickets.id, { onDelete: 'cascade' }),
+    oldValue: text('old_value').notNull().default(''),
+    newValue: text('new_value').notNull().default(''),
+    changedBy: text('changed_by').notNull(),
+    role: text().$type<'human' | 'orchestrator'>().notNull(),
+    state: text().$type<'accepted' | 'pending' | 'reverted'>().notNull().default('accepted'),
+    resolvedBy: text('resolved_by').notNull().default(''),
+    resolvedAt: text('resolved_at'),
+    // The change a revert undid, on the change the revert records; null on any other change.
+    revertOf: integer('revert_of'),
+    createdAt: now(),
+  },
+  (t) => [index('workflow_changes_project').on(t.projectId, t.createdAt)],
+)
+
 // A report for one period of a project: the day (YYYY-MM-DD) or, for a weekly cadence, the Monday of the
 // week. Posting again for the same period adds a newer version; the latest is the report.
 export const reports = sqliteTable(
@@ -1151,6 +1178,7 @@ export type AlertRow = typeof alerts.$inferSelect
 export type AlertMute = typeof alertMutes.$inferSelect
 export type ReportSettingsChange = typeof reportSettingsChanges.$inferSelect
 export type ProjectInstructionChange = typeof projectInstructionChanges.$inferSelect
+export type WorkflowChange = typeof workflowChanges.$inferSelect
 export type OriginRef = typeof originRefs.$inferSelect
 export type OriginRefMove = typeof originRefMoves.$inferSelect
 export type Passkey = typeof passkeys.$inferSelect

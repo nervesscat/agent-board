@@ -312,4 +312,84 @@ test.describe('on a phone', () => {
       await live.close()
     }
   })
+
+  test('the size dropdown fits the toolbar on a phone', async ({ page, human, project }) => {
+    const live = await answering()
+    try {
+      const t = await ok<TicketFull>(
+        human.post(`/api/projects/${project.id}/tickets`, {
+          data: { title: 'The size list on a phone', status: 'in_progress' },
+        }),
+      )
+      await ok<Workspace>(
+        human.post(`/api/tickets/${t.id}/workspaces`, {
+          data: { name: 'wt', previewUrl: live.url },
+        }),
+      )
+      await page.goto(`/projects/${project.id}/previews?stage=_all`)
+      await page.getByRole('button', { name: 'Open', exact: true }).tap()
+
+      const win = windowOf(page)
+      await expect(win).toBeVisible()
+      const trigger = win.getByTestId('preview-size')
+      await expect(trigger).toBeVisible()
+      const winBox = await win.boundingBox()
+      const triggerBox = await trigger.boundingBox()
+      expect(triggerBox!.x + triggerBox!.width).toBeLessThanOrEqual(winBox!.x + winBox!.width)
+      await trigger.tap()
+      await expect(page.getByTestId('preview-size-tablet')).toBeVisible()
+    } finally {
+      await live.close()
+    }
+  })
+})
+
+test('the window shows a preview at a device width from its size list, scaled to the window when wider, and keeps its own size', async ({
+  page,
+  human,
+  project,
+}) => {
+  const live = await answering()
+  try {
+    const t = await ok<TicketFull>(
+      human.post(`/api/projects/${project.id}/tickets`, {
+        data: { title: 'A preview at a device width', status: 'in_progress' },
+      }),
+    )
+    await ok<Workspace>(
+      human.post(`/api/tickets/${t.id}/workspaces`, {
+        data: { name: 'wt', previewUrl: live.url },
+      }),
+    )
+    await page.goto(`/projects/${project.id}/previews?stage=_all`)
+    await page.getByRole('button', { name: 'Open', exact: true }).click()
+
+    const win = windowOf(page)
+    await expect(win).toBeVisible()
+    const frame = win.getByTestId('preview-frame')
+    const windowBefore = await win.boundingBox()
+
+    // A phone: the page at 390 px, centred in the window, which keeps its size.
+    await win.getByTestId('preview-size').click()
+    await page.getByTestId('preview-size-phone').click()
+    await expect(win.getByTestId('preview-size')).toHaveAttribute('aria-label', 'Screen size')
+    await expect.poll(async () => Math.round((await frame.boundingBox())!.width)).toBe(390)
+    expect(await win.boundingBox()).toEqual(windowBefore)
+
+    // A desktop (1920 px) is wider than the window: the whole page scales down to the area's width.
+    await win.getByTestId('preview-size').click()
+    await page.getByTestId('preview-size-desktop').click()
+    const area = await win.getByTestId('preview-canvas').boundingBox()
+    await expect.poll(async () => Math.abs((await frame.boundingBox())!.width - area!.width) < 1).toBe(true)
+    expect(await win.boundingBox()).toEqual(windowBefore)
+
+    // Fit goes back to filling the window.
+    await win.getByTestId('preview-size').click()
+    await page.getByTestId('preview-size-fit').click()
+    await expect
+      .poll(async () => Math.round((await frame.boundingBox())!.width))
+      .toBe(Math.round(area!.width))
+  } finally {
+    await live.close()
+  }
 })

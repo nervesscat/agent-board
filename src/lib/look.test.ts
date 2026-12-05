@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest'
+
+import { LOOK_BOOT, inkFor } from './look'
+import { LOOKS, lookOf } from '#/themes'
+
+/** The page the boot script sees: an <html> with a class list, data attributes and inline styles. */
+function bootedPage(stored: Record<string, string>, prefersDark: boolean) {
+  const attributes: Record<string, string> = {}
+  const classes = new Set<string>()
+  const properties: Record<string, string> = {}
+  const meta = {
+    attributes: {} as Record<string, string>,
+    setAttribute(k: string, v: string) {
+      this.attributes[k] = v
+    },
+  }
+  const root = {
+    classList: { add: (c: string) => classes.add(c) },
+    setAttribute: (k: string, v: string) => (attributes[k] = v),
+    getAttribute: (k: string) => attributes[k] ?? null,
+    style: {
+      setProperty: (k: string, v: string) => (properties[k] = v),
+    },
+  }
+  const doc = {
+    documentElement: root,
+    querySelector: () => meta,
+    createElement: () => meta,
+    head: { appendChild: () => undefined },
+  }
+  const storage = { getItem: (k: string) => stored[k] ?? null }
+  const win = { matchMedia: () => ({ matches: prefersDark }) }
+  // The boot script is written into the page as source, so it runs here as the page would run it.
+  new Function('document', 'localStorage', 'window', LOOK_BOOT)(doc, storage, win)
+  return { attributes, classes, properties, meta: meta.attributes }
+}
+
+describe('the look registry', () => {
+  it('has fifteen looks with distinct slugs, each found by its slug', () => {
+    expect(LOOKS).toHaveLength(15)
+    expect(new Set(LOOKS.map((look) => look.slug)).size).toBe(15)
+    for (const look of LOOKS) expect(lookOf(look.slug)).toBe(look)
+  })
+
+  it('answers nothing for the default, an unknown slug or no value', () => {
+    expect(lookOf('')).toBeUndefined()
+    expect(lookOf('not-a-look')).toBeUndefined()
+    expect(lookOf(null)).toBeUndefined()
+    expect(lookOf(undefined)).toBeUndefined()
+  })
+
+  it('gives every look a page colour per scheme', () => {
+    for (const look of LOOKS) {
+      expect(look.themeColor.light).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(look.themeColor.dark).toMatch(/^#[0-9a-f]{6}$/i)
+    }
+  })
+})
+
+describe('the ink on a primary colour', () => {
+  it('is near-black on a light colour and near-white on a dark one', () => {
+    expect(inkFor('#ffff00')).toBe('#171717')
+    expect(inkFor('#000080')).toBe('#fafafa')
+  })
+})
+
+describe('the boot script, before the stylesheet paints', () => {
+  it('puts the stored look, scheme and primary colour on the page', () => {
+    const page = bootedPage({ look: 'chalk', theme: 'dark', primary: '#3366CC' }, false)
+    expect(page.attributes['data-theme']).toBe('chalk')
+    expect(page.classes.has('dark')).toBe(true)
+    expect(page.properties['--user-primary']).toBe('#3366cc')
+    expect(page.properties['--user-primary-foreground']).toMatch(/^#/)
+    expect(page.meta.content).toBe('#1b3229')
+  })
+
+  it('falls back to the default look for an unknown stored slug', () => {
+    const page = bootedPage({ look: 'not-a-look' }, false)
+    expect(page.attributes['data-theme']).toBeUndefined()
+    expect(page.meta.content).toBe('#ffffff')
+  })
+
+  it('follows the system scheme unless the person picked light or dark', () => {
+    expect(bootedPage({}, true).classes.has('dark')).toBe(true)
+    expect(bootedPage({ theme: 'light' }, true).classes.has('dark')).toBe(false)
+    expect(bootedPage({ theme: 'dark' }, false).classes.has('dark')).toBe(true)
+  })
+
+  it('ignores a primary colour that is not a six-digit hex', () => {
+    const page = bootedPage({ primary: 'red' }, false)
+    expect(page.properties['--user-primary']).toBeUndefined()
+  })
+})

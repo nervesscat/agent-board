@@ -1,0 +1,629 @@
+/*
+ * Greenhouse: the app seen from inside a glasshouse. Light comes from one corner (top right), passes
+ * through glass and leaves, and lands on things; at night the same house stands under the moon.
+ * Panels are panes held by thin painted-iron glazing bars.
+ *
+ * Every rule sits under [data-theme='botanic'], and every font family, keyframe and custom
+ * property of its own carries the botanic prefix, so it can live beside other themes. The colour a
+ * person picks comes in as --user-primary and nowhere else.
+ */
+
+/* Alegreya (headings) and Commissioner (text), both SIL Open Font License 1.1: fonts/OFL-*.txt. */
+@font-face {
+  font-family: 'Botanic Alegreya';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url('./fonts/botanic-alegreya-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Botanic Alegreya';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url('./fonts/botanic-alegreya-vietnamese.woff2') format('woff2');
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304,
+    U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Botanic Alegreya';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url('./fonts/botanic-alegreya-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Botanic Alegreya';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url('./fonts/botanic-alegreya-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Botanic Commissioner';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/botanic-commissioner-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Botanic Commissioner';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/botanic-commissioner-vietnamese.woff2') format('woff2');
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304,
+    U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Botanic Commissioner';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/botanic-commissioner-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Botanic Commissioner';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/botanic-commissioner-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ---------- Tokens: midday under glass ---------- */
+
+[data-theme='botanic'] {
+  /* The person's colour, or fern when they picked none. */
+  --botanic-seed: var(--user-primary, oklch(0.47 0.11 150));
+  --botanic-grow: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* What draws the scripts the two faces lack, the same lists the app uses. */
+  --botanic-fallback:
+    ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Nirmala UI',
+    'Noto Sans Bengali', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans CJK SC', 'Microsoft YaHei',
+    'PingFang SC', sans-serif;
+  --botanic-sans: 'Botanic Commissioner', var(--botanic-fallback);
+  --botanic-serif: 'Botanic Alegreya', 'Botanic Commissioner', var(--botanic-fallback);
+
+  /* Light itself (the sun), the shade it throws (ivy), terracotta, and the gleam on a pane's top edge. */
+  --botanic-light: oklch(0.9 0.11 95);
+  --botanic-shade: oklch(0.27 0.035 155 / 16%);
+  --botanic-clay: oklch(0.62 0.12 48);
+  --botanic-gleam: oklch(1 0.03 95 / 75%);
+  --botanic-well: oklch(1 0.01 110 / 55%);
+  --botanic-veil: oklch(0.27 0.035 155 / 30%);
+  --botanic-code: oklch(0.27 0.035 155);
+  --botanic-glow:
+    radial-gradient(64rem 40rem at 104% -12%, oklch(0.9 0.11 95 / 42%), transparent 68%),
+    radial-gradient(48rem 36rem at -8% 108%, oklch(0.74 0.09 150 / 24%), transparent 64%);
+  /* One light source, top right: shadows fall down and to the left. */
+  --botanic-shadow-sm: -1px 2px 3px oklch(0.27 0.035 155 / 7%);
+  --botanic-shadow-md:
+    -1px 2px 3px oklch(0.27 0.035 155 / 7%), -4px 10px 22px -10px oklch(0.27 0.035 155 / 22%);
+  --botanic-shadow-lg:
+    -2px 4px 6px oklch(0.27 0.035 155 / 8%), -10px 24px 48px -16px oklch(0.27 0.035 155 / 32%);
+
+  --background: oklch(0.962 0.022 118);
+  --foreground: oklch(0.27 0.035 155);
+  --card: oklch(0.985 0.012 110);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.985 0.012 110);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.47 0.11 150);
+  --primary-foreground: oklch(0.985 0.012 110);
+  --secondary: oklch(0.925 0.035 60);
+  --secondary-foreground: oklch(0.33 0.05 50);
+  --muted: oklch(0.925 0.028 130);
+  --muted-foreground: oklch(0.47 0.03 150);
+  --accent: color-mix(in oklch, var(--primary) 13%, var(--background));
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.5 0.18 22);
+  --border: oklch(0.42 0.06 160 / 20%);
+  --input: oklch(0.42 0.06 160 / 60%);
+  --ring: var(--primary);
+  --chart-1: oklch(0.82 0.09 135);
+  --chart-2: oklch(0.66 0.12 148);
+  --chart-3: oklch(0.5 0.11 155);
+  --chart-4: oklch(0.62 0.12 48);
+  --chart-5: oklch(0.38 0.06 165);
+  --radius: 0.875rem;
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --brand: var(--botanic-clay);
+  --revealed: oklch(0.9 0.11 95 / 60%);
+  --scrollbar-thumb: color-mix(
+    in oklch,
+    color-mix(in oklch, var(--primary), var(--muted-foreground)) 42%,
+    transparent
+  );
+  --scrollbar-thumb-hover: color-mix(
+    in oklch,
+    color-mix(in oklch, var(--primary), var(--muted-foreground)) 72%,
+    transparent
+  );
+
+  font-family: var(--botanic-sans);
+}
+
+/* ---------- Tokens: moonlit conservatory ---------- */
+
+[data-theme='botanic'].dark {
+  --botanic-seed: var(--user-primary, oklch(0.78 0.09 155));
+  --botanic-light: oklch(0.84 0.05 235);
+  --botanic-shade: oklch(0.1 0.04 240 / 45%);
+  --botanic-clay: oklch(0.7 0.1 50);
+  --botanic-gleam: oklch(0.92 0.03 235 / 18%);
+  --botanic-well: oklch(0.19 0.038 234 / 55%);
+  --botanic-veil: oklch(0.12 0.035 235 / 60%);
+  --botanic-code: oklch(0.19 0.035 232);
+  --botanic-glow:
+    radial-gradient(60rem 38rem at 104% -12%, oklch(0.92 0.03 235 / 20%), transparent 68%),
+    radial-gradient(48rem 36rem at -8% 108%, oklch(0.5 0.09 165 / 20%), transparent 64%);
+  --botanic-shadow-sm: -1px 2px 3px oklch(0.1 0.04 240 / 30%);
+  --botanic-shadow-md: -1px 2px 3px oklch(0.1 0.04 240 / 30%), -4px 10px 22px -10px oklch(0.1 0.04 240 / 55%);
+  --botanic-shadow-lg:
+    -2px 4px 6px oklch(0.1 0.04 240 / 35%), -10px 24px 48px -16px oklch(0.1 0.04 240 / 70%);
+
+  --background: oklch(0.24 0.042 232);
+  --foreground: oklch(0.935 0.018 200);
+  --card: oklch(0.3 0.045 228);
+  --popover: oklch(0.3 0.045 228);
+  --primary: oklch(0.78 0.09 155);
+  --primary-foreground: oklch(0.21 0.04 230);
+  --secondary: oklch(0.33 0.045 50);
+  --secondary-foreground: oklch(0.92 0.03 70);
+  --muted: oklch(0.33 0.042 226);
+  --muted-foreground: oklch(0.77 0.03 210);
+  --destructive: oklch(0.74 0.15 20);
+  --border: oklch(0.86 0.04 210 / 16%);
+  --input: oklch(0.86 0.04 210 / 42%);
+  --chart-1: oklch(0.86 0.07 150);
+  --chart-2: oklch(0.72 0.09 160);
+  --chart-3: oklch(0.58 0.09 170);
+  --chart-4: oklch(0.7 0.1 50);
+  --chart-5: oklch(0.5 0.06 215);
+  --revealed: oklch(0.84 0.05 235 / 32%);
+}
+
+/* The person's colour, potted: by day held dark enough for a cream label, by night silvered. */
+@supports (color: oklch(from red l c h)) {
+  [data-theme='botanic'] {
+    --primary: oklch(from var(--botanic-seed) clamp(0.36, l, 0.5) min(c, 0.17) h);
+    /* Cream label on the potted colour, its own hue kept. */
+    --primary-foreground: oklch(from var(--primary) 0.985 0.012 h);
+  }
+  [data-theme='botanic'].dark {
+    --primary: oklch(from var(--botanic-seed) clamp(0.74, l, 0.84) min(c, 0.13) h);
+    --primary-foreground: oklch(from var(--primary) 0.21 0.04 h);
+  }
+}
+
+/* The app's own coloured chips (tags, stages, warnings) are tuned for a white or a near-black card.
+   On these tinted panes their text shades go a step darker by day and a step lighter by night, which
+   keeps each one at 4.5:1 on its own tint. */
+[data-theme='botanic'] {
+  --color-amber-700: oklch(0.505 0.163 48.998);
+  --color-emerald-700: oklch(0.458 0.118 165.612);
+  --color-sky-700: oklch(0.45 0.134 242.749);
+  --color-rose-700: oklch(0.464 0.222 16.935);
+  --color-red-700: oklch(0.455 0.213 27.518);
+  --color-violet-700: oklch(0.441 0.27 292.581);
+  --color-orange-700: oklch(0.503 0.195 38.402);
+  --color-teal-700: oklch(0.461 0.096 186.391);
+  --color-pink-700: oklch(0.475 0.223 3.958);
+  --color-lime-700: oklch(0.482 0.157 131.589);
+  --color-fuchsia-700: oklch(0.468 0.253 323.949);
+  --color-indigo-700: oklch(0.407 0.24 277.023);
+  --color-cyan-700: oklch(0.47 0.105 223.128);
+  --color-blue-700: oklch(0.438 0.243 264.376);
+}
+[data-theme='botanic'].dark {
+  --color-amber-400: oklch(0.913 0.16 84.429);
+  --color-emerald-400: oklch(0.85 0.16 163.223);
+  --color-sky-400: oklch(0.831 0.16 232.661);
+  --color-rose-400: oklch(0.797 0.16 13.428);
+  --color-red-400: oklch(0.789 0.16 22.216);
+  --color-violet-400: oklch(0.787 0.16 293.541);
+  --color-orange-400: oklch(0.835 0.16 55.934);
+  --color-teal-400: oklch(0.862 0.152 181.912);
+  --color-pink-400: oklch(0.803 0.16 349.761);
+  --color-lime-400: oklch(0.926 0.16 128.85);
+  --color-fuchsia-400: oklch(0.825 0.16 322.16);
+  --color-indigo-400: oklch(0.758 0.16 276.935);
+  --color-cyan-400: oklch(0.874 0.154 211.53);
+  --color-blue-400: oklch(0.792 0.16 254.624);
+}
+
+/* The same Han character is drawn differently in Chinese, Japanese and Korean. */
+[data-theme='botanic']:lang(zh) {
+  --botanic-fallback:
+    'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
+}
+[data-theme='botanic']:lang(ja) {
+  --botanic-fallback:
+    'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP', ui-sans-serif, system-ui,
+    sans-serif;
+}
+[data-theme='botanic']:lang(ko) {
+  --botanic-fallback:
+    'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR', ui-sans-serif, system-ui,
+    sans-serif;
+}
+
+/* ---------- The ground and its light ---------- */
+
+[data-theme='botanic'] body {
+  background-color: transparent;
+}
+[data-theme='botanic'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--botanic-glow);
+}
+[data-theme='botanic'] ::selection {
+  background-color: var(--botanic-light);
+  color: oklch(0.2 0.035 170);
+}
+/* Tailwind's own shadows, wherever the app uses them, fall in the same shade. */
+[data-theme='botanic'] *,
+[data-theme='botanic'] ::before,
+[data-theme='botanic'] ::after {
+  --tw-shadow-color: var(--botanic-shade);
+}
+
+/* ---------- Type ---------- */
+
+[data-theme='botanic'] .font-sans {
+  font-family: var(--botanic-sans);
+}
+[data-theme='botanic'] :is(h1, h2, .font-brand, .prose :is(h3, h4)),
+[data-theme='botanic'] [data-slot$='-title'] {
+  font-family: var(--botanic-serif);
+  letter-spacing: 0;
+}
+/* Alegreya's x-height is lower than the sans's: a size up, so a heading still leads its text. */
+[data-theme='botanic'] :is(h1, h2).text-2xl {
+  font-size: 1.75rem;
+}
+[data-theme='botanic'] :is(h1, h2).text-xl {
+  font-size: 1.4375rem;
+}
+[data-theme='botanic'] h2.text-sm {
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  font-weight: 600;
+}
+[data-theme='botanic'] [data-slot$='-title'] {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+[data-theme='botanic'] [data-slot='card'][data-size='sm'] [data-slot='card-title'],
+[data-theme='botanic'] [data-slot='popover-title'] {
+  font-size: 1rem;
+}
+[data-theme='botanic'] .font-brand {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+/* Column heads and the like: a plant label in sentence case, not small capitals. */
+[data-theme='botanic'] .uppercase.tracking-wide {
+  font-family: var(--botanic-serif);
+  font-size: 0.9375rem;
+  line-height: 1rem;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--foreground);
+}
+[data-theme='botanic'] .uppercase.tracking-wide .tabular-nums {
+  font-family: var(--botanic-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+/* ---------- Panes ---------- */
+
+/* The top bar: glass the page scrolls under, and the one vine, along its seam. */
+[data-theme='botanic'] header.sticky {
+  border-bottom-color: transparent;
+  background-color: color-mix(in oklch, var(--background) 74%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+/* A page's own bar under it ends inside the page: clear glass that only blurs what scrolls beneath,
+   so its ends do not show against the light. */
+[data-theme='botanic'] header.sticky:not(.top-0) {
+  background-color: transparent;
+  backdrop-filter: blur(20px);
+}
+[data-theme='botanic'] header.sticky.top-0::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -7px;
+  height: 13px;
+  pointer-events: none;
+  background-color: color-mix(in oklch, var(--primary) 55%, var(--muted-foreground));
+  opacity: 0.55;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='13'%3E%3Cpath d='M0 6.5h168' stroke='%23000'/%3E%3Cpath d='M30 6.5c3-6 10-6.500 15-5-3 4.500-8.500 6-15 5zM114 6.500c3 6 10 6.500 15 5-3-4.500-8.500-6-15-5z'/%3E%3C/svg%3E")
+    repeat-x left center / 168px 13px;
+}
+
+[data-theme='botanic'] [data-slot='card'] {
+  background-color: color-mix(in oklch, var(--card) 76%, transparent);
+  box-shadow:
+    0 0 0 1px var(--border),
+    inset 0 1px 0 var(--botanic-gleam),
+    var(--botanic-shadow-sm);
+}
+/* A column of cards: a pane of its own, a little clearer than the cards it holds. */
+[data-theme='botanic'] div:has(> [data-column]) {
+  border-radius: var(--radius);
+  background-color: color-mix(in oklch, var(--card) 50%, transparent);
+  box-shadow:
+    0 0 0 1px var(--border),
+    inset 0 1px 0 var(--botanic-gleam);
+}
+/* The column a card is dragged over. */
+[data-theme='botanic'] div.ring-2:has(> [data-column]) {
+  background-color: color-mix(in oklch, var(--primary) 14%, var(--card));
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 60%, transparent);
+}
+[data-theme='botanic'] [data-card] a[draggable] {
+  border-color: var(--border);
+  border-radius: calc(var(--radius) * 0.75);
+  box-shadow: var(--botanic-shadow-sm);
+  transition:
+    border-color 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+[data-theme='botanic'] [data-card] a[draggable]:hover {
+  border-color: color-mix(in oklch, var(--primary) 55%, transparent);
+  box-shadow: var(--botanic-shadow-md);
+}
+
+/* What opens beside its trigger: thicker glass, and what is behind it blurs. */
+[data-theme='botanic']
+  :is([data-slot='popover-content'], [data-slot='select-content'], [data-slot='combobox-content']) {
+  background-color: color-mix(in oklch, var(--popover) 86%, transparent);
+  backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow:
+    0 0 0 1px var(--border),
+    inset 0 1px 0 var(--botanic-gleam),
+    var(--botanic-shadow-lg);
+}
+/* A dialog is milk glass: the veil behind it already blurs the page. */
+[data-theme='botanic'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
+  border-radius: calc(var(--radius) * 1.3);
+  box-shadow:
+    0 0 0 1px var(--border),
+    inset 0 1px 0 var(--botanic-gleam),
+    var(--botanic-shadow-lg);
+}
+[data-theme='botanic'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
+  background-color: var(--botanic-veil);
+}
+[data-theme='botanic'] [data-sonner-toaster] {
+  font-family: inherit;
+}
+[data-theme='botanic'] [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+  border-color: var(--border);
+  box-shadow:
+    inset 0 1px 0 var(--botanic-gleam),
+    var(--botanic-shadow-lg);
+  transition-timing-function: var(--botanic-grow);
+}
+
+/* ---------- Controls ---------- */
+
+/* The primary button catches the light on its top edge, like the panes. */
+[data-theme='botanic'] .bg-clip-padding.bg-primary {
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 22%),
+    var(--botanic-shadow-sm);
+}
+[data-theme='botanic']
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='select-trigger'],
+    [data-slot='combobox-trigger']
+  ) {
+  background-color: var(--botanic-well);
+}
+[data-theme='botanic'] [data-slot='checkbox'] {
+  border-radius: 5px;
+}
+[data-theme='botanic'] [data-slot='checkbox']:not([data-checked]) {
+  background-color: var(--botanic-well);
+}
+[data-theme='botanic'] [data-slot='tabs-trigger']::after {
+  background-color: var(--primary);
+}
+/* A tab that is not the open one: the quiet text colour, which keeps its contrast on the leaf shade. */
+[data-theme='botanic'] .text-foreground\/60:not([data-active], :hover) {
+  color: var(--muted-foreground);
+}
+/* Keyboard focus: a solid ring in the primary, clear of the control, in place of the soft halo. */
+[data-theme='botanic']
+  :is(
+    a,
+    button,
+    input,
+    textarea,
+    select,
+    summary,
+    [role='button'],
+    [role='tab'],
+    [role='switch'],
+    [role='checkbox'],
+    [role='combobox'],
+    [tabindex='0']
+  ):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  --tw-ring-shadow: 0 0 #0000;
+}
+/* Inside a scroller the ring would be cut off at the edge: draw it inside the card. */
+[data-theme='botanic'] [data-card] a:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ---------- Leaf and vine ---------- */
+
+/* An empty bed: a seedling over the words. */
+[data-theme='botanic'] [data-slot='empty'] {
+  border-color: var(--input);
+  border-radius: var(--radius);
+}
+[data-theme='botanic'] [data-slot='empty']::before {
+  content: '';
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  margin: 0 auto 0.5rem;
+  background-color: color-mix(in oklch, var(--primary) 70%, var(--muted-foreground));
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21v-9M7.5 21h9M12 14c0-4.2-3-6.5-7.5-6.5C4.5 11.700 7.500 14 12 14zM12 11.500c0-3.700 2.600-5.800 6.800-5.800 0 3.700-2.600 5.800-6.800 5.800z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+/* A rule in written text: a sprig between two lines. */
+[data-theme='botanic'] .prose hr {
+  height: 13px;
+  border: 0;
+  background-color: color-mix(in oklch, var(--primary) 55%, var(--muted-foreground));
+  opacity: 0.6;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='13'%3E%3Cpath d='M0 6.5h56' stroke='%23000'/%3E%3Cpath d='M12 6.5c3-6 10-6.500 15-5-3 4.500-8.500 6-15 5zM29 6.500c3 6 10 6.500 15 5-3-4.500-8.500-6-15-5z'/%3E%3C/svg%3E")
+      center / 56px 13px no-repeat,
+    linear-gradient(#000, #000) left center / calc(50% - 28px) 1px no-repeat,
+    linear-gradient(#000, #000) right center / calc(50% - 28px) 1px no-repeat;
+}
+/* Written text takes the theme's colours: leaf-green bullets, a terracotta rule beside a quote, and
+   code on ivy rather than on black. */
+[data-theme='botanic'] .prose {
+  --tw-prose-bullets: color-mix(in oklch, var(--primary) 60%, transparent);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-quote-borders: var(--botanic-clay);
+  --tw-prose-th-borders: var(--input);
+  --tw-prose-td-borders: var(--border);
+  --tw-prose-pre-bg: var(--botanic-code);
+  --tw-prose-pre-code: oklch(0.93 0.02 120);
+}
+[data-theme='botanic'] .prose :where(code):not(:where(pre *)) {
+  background-color: color-mix(in oklch, var(--primary) 11%, var(--muted));
+  color: var(--foreground);
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes botanic-unfurl {
+  from {
+    opacity: 0;
+    transform: scale(0.94) rotate(-1.5deg);
+  }
+}
+@keyframes botanic-furl {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes botanic-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes botanic-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes botanic-vine {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* What opens unfurls from where it is anchored and settles slowly; what closes just goes. */
+  [data-theme='botanic']
+    :is(
+      [data-slot='popover-content'],
+      [data-slot='select-content']:not([data-align-trigger='true']),
+      [data-slot='combobox-content']
+    )[data-open] {
+    animation: botanic-unfurl 220ms var(--botanic-grow) both;
+  }
+  [data-theme='botanic'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-open] {
+    animation: botanic-unfurl 320ms var(--botanic-grow) both;
+  }
+  [data-theme='botanic'] [data-slot='tooltip-content']:is([data-open], [data-state='delayed-open']) {
+    animation: botanic-unfurl 140ms var(--botanic-grow) both;
+  }
+  [data-theme='botanic'] [data-slot$='-content'][data-closed] {
+    animation: botanic-furl 130ms ease-in both;
+  }
+  [data-theme='botanic'] [data-slot$='-overlay'][data-open] {
+    animation: botanic-fade-in 240ms ease-out both;
+  }
+  [data-theme='botanic'] [data-slot$='-overlay'][data-closed] {
+    animation: botanic-fade-out 130ms ease-in both;
+  }
+  [data-theme='botanic'] :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
+    transform-origin: 50% 100%;
+  }
+  /* Things that fill or slide do it on the same curve: growth, not a snap. */
+  [data-theme='botanic'] :is([data-slot='switch-thumb'], [data-slot='accordion-content']) {
+    transition-duration: 260ms;
+    transition-timing-function: var(--botanic-grow);
+  }
+  [data-theme='botanic'] :is([data-slot='progress-indicator'], .h-1.overflow-hidden > .bg-primary) {
+    transition: width 600ms var(--botanic-grow);
+  }
+  [data-theme='botanic'] [data-slot='skeleton'] {
+    animation-duration: 2.4s;
+  }
+  /* The one thing that moves by itself: the vine grows along the top bar as the page opens. */
+  [data-theme='botanic'] header.sticky.top-0::after {
+    animation: botanic-vine 900ms var(--botanic-grow) both;
+  }
+}
+
+/* Without motion nothing of the theme moves, and the default zooms and slides stop too. Spinners
+   keep turning (they say "working"), and the roadmap's edge fade stays: it is a mask, not motion. */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='botanic']
+    :is([data-open], [data-closed], [data-state='delayed-open'], .animate-in, .animate-out) {
+    animation: none !important;
+  }
+  [data-theme='botanic'] *,
+  [data-theme='botanic'] ::before,
+  [data-theme='botanic'] ::after {
+    transition: none !important;
+  }
+}

@@ -90,6 +90,24 @@
         "light": "Hell",
         "dark": "Dunkel"
       },
+      "look": {
+        "title": "Aussehen",
+        "text": "Das Board in einem seiner Aussehen. Der Standard ist das Board, wie es immer war; ein Aussehen ändert Farben, Schrift und Bewegung des ganzen Boards in diesem Browser. Die Wahl wird in diesem Browser gespeichert, nicht auf dem Board.",
+        "default": "Standard",
+        "defaultText": "Das Board so, wie es standardmäßig aussieht.",
+        "current": "Aktuell",
+        "colour": "Primärfarbe",
+        "colourDefault": "Die eigene Farbe des Aussehens",
+        "colourReset": "Farbe des Aussehens verwenden",
+        "colourText": "Schaltflächen und Abzeichen nehmen diese Farbe in jedem Aussehen an, auch im Standard.",
+        "sample": {
+          "todo": "Zu erledigen",
+          "progress": "In Arbeit",
+          "ticket": "Kartentitel",
+          "badge": "Abzeichen",
+          "button": "Schaltfläche"
+        }
+      },
       "language": {
         "title": "Sprache",
         "text": "Die Sprache der gesamten Oberfläche, einschließlich Datums- und Zahlenformaten. Sie wird im Board gespeichert und folgt dir auf jedes Gerät, auf dem du dich anmeldest. Was Menschen und Agents schreiben, bleibt unverändert.",
@@ -259,7 +277,9 @@
     "badgeAria": "Update verfügbar",
     "badge": "Update",
     "title": "Updates",
-    "checkout": "Dieses Board läuft aus einem Checkout, der keinen Updater hat. Zum Aktualisieren führe in diesem Checkout <code>git pull</code> auf <code>main</code> aus, dann <code>pnpm start</code> (README: „Running it“). Nur die Desktop-App sucht von hier aus nach neuen Versionen und installiert sie.",
+    "server": "Dieses Board läuft nicht in der Desktop-App und installiert Updates daher nicht selbst. Zum Aktualisieren führe in seinem Checkout <code>git pull</code> auf <code>main</code> aus, dann <code>pnpm start</code>; auf einem Server baue die neue Version und starte den Server neu (README: „Running it“).",
+    "checkOff": "Dieses Board sucht nicht nach neuen Versionen: <code>AGENT_BOARD_UPDATE_CHECK=off</code> ist gesetzt, oder es ist ein Test- oder Entwicklungs-Board ohne <code>AGENT_BOARD_UPDATE_FEED</code>.",
+    "releasePage": "Release-Seite",
     "installed": "Installiert",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Neuester Release",
@@ -1426,7 +1446,17 @@
     "close": "Preview-Fenster schließen",
     "url": "Preview-URL",
     "copyTip": "Den Link der Preview kopieren",
-    "copy": "Preview-Link kopieren"
+    "copy": "Preview-Link kopieren",
+    "sizeLabel": "Bildschirmgröße",
+    "sizeTip": "Bildschirmgröße: {{size}}",
+    "size": {
+      "fit": "An das Fenster anpassen",
+      "phone": "Handy",
+      "tablet": "Tablet",
+      "laptop": "Laptop",
+      "desktop": "Desktop",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "Mensch",
@@ -2124,15 +2154,6 @@
     "addedByBoard": "Vom Board hinzugefügt",
     "cannotBeDoneUnsure": "Das Board kann nicht sicher sagen, wem diese Commits gehören, und hat deshalb keine Abhängigkeit hinzugefügt. #{{id}} kann nicht erledigt werden, bis der Branch von #{{need}} in seine Basis gemergt ist."
   },
-  "verdict": {
-    "approve": "Genehmigen",
-    "disapprove": "Ablehnen",
-    "approved": "Genehmigt",
-    "disapproved": "Abgelehnt",
-    "disapproveTip": "Ablehnen: bricht diese Lane ab",
-    "approvedBy": "Genehmigt von {{who}} {{when}}. Klicke, um es zurückzunehmen.",
-    "disapprovedBy": "Abgelehnt von {{who}} {{when}}. Klicke, um es zurückzunehmen (öffnet sie wieder)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} bestätigt · {{plausible}} plausibel · {{unverified}} ungeprüft",
@@ -2489,6 +2510,11 @@
       "revertTip": "Die Anweisungen auf den Stand vor dieser Änderung zurücksetzen",
       "revertBlockedTip": "Die Anweisungen wurden seitdem erneut geändert: Nimm zuerst die spätere Änderung zurück",
       "revert": "Zurücknehmen",
+      "workflowChanged": "Workflow geändert",
+      "workflowRevertTip": "Den Workflow auf den Stand vor dieser Änderung zurücksetzen",
+      "workflowRevertBlockedTip": "Der Workflow wurde seitdem erneut geändert: Zuerst die spätere Änderung rückgängig machen",
+      "workflowReviewed": "Workflow-Änderung als geprüft markiert",
+      "workflowReverted": "Workflow-Änderung rückgängig gemacht",
       "last": "letzte",
       "waitingDays_one": "wartet seit {{count}} Tag",
       "waitingDays_other": "wartet seit {{count}} Tagen"
@@ -2561,9 +2587,6 @@
   "ticketPage": {
     "archivedToast": "Archiviert: vom Board entfernt, unter „Archiviert“",
     "restoredToast": "Im Board wiederhergestellt",
-    "disapprovedToast": "#{{id}} abgelehnt und abgebrochen",
-    "undo": "„Rückgängig“ nimmt die Ablehnung zurück und setzt es nach {{stage}} zurück.",
-    "undoAction": "Rückgängig",
     "summary": "Zusammenfassung",
     "updated": "aktualisiert {{when}}",
     "archivedBy": "Archiviert von {{name}} {{when}}",

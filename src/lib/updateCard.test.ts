@@ -59,7 +59,15 @@ describe('shouldShow', () => {
   it('is false for every state but a fresh offer', () => {
     const states: (UpdatesState | undefined)[] = [
       undefined,
-      { mode: 'checkout' },
+      // A board outside the app has nothing to install: no card, even with a newer release known.
+      {
+        mode: 'checkout',
+        installed: '0.2.0',
+        status: 'available',
+        newest: { version: '0.3.0', date: null, link: 'https://example.invalid/v0.3.0' },
+        checkedAt: null,
+        error: null,
+      },
       ...(
         ['none', 'idle', 'checking', 'downloading', 'installing', 'manual', 'error', 'unsupported'] as const
       ).map((status) => desktop({ status, newest: status === 'unsupported' ? null : available().newest })),

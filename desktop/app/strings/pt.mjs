@@ -35,4 +35,8 @@ export default {
   unreachableHeading: 'Não foi possível acessar o quadro em <code>{{address}}</code>.',
   unreachableBody:
     'O quadro roda em outra máquina: verifique se esta está online e se o quadro está em execução lá. O app tenta de novo sozinho, e {{retry}} tenta na hora.',
+  updateAvailable: '{{name}} {{version}} está disponível',
+  updateNotifyLocal: 'Abra para ver o que mudou e instale em Configurações, Atualizações.',
+  updateNotifyRemote:
+    'Abra a página da versão para ver o que mudou. O quadro que este app mostra é atualizado onde ele roda.',
 }
