@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 
 import type { APIRequestContext, Locator, Page, TestInfo } from '@playwright/test'
@@ -737,6 +738,41 @@ test('keyboard only: Up repeated until the top folder keeps the focus in the pic
 
 test.describe('on a phone and in the dark theme', () => {
   test.use({ viewport: { width: 390, height: 844 } })
+
+  test('the picker scrolls on a phone, so Use this folder is reachable under deep breadcrumbs', async ({
+    page,
+    human,
+  }, testInfo) => {
+    const music = await createMusicProject(human, 'Browser phone deep')
+    const deep = path.join(
+      folderOn(testInfo, 'deep'),
+      ...Array.from({ length: 8 }, (_, i) => `segment-number-${i + 1}-long`),
+    )
+    fs.mkdirSync(deep, { recursive: true })
+    await openFolders(page, music.id)
+    await section(page).getByRole('button', { name: 'Add folder' }).click()
+    await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(deep)
+    await section(page).getByRole('button', { name: 'Browse…' }).click()
+    const dialog = picker(page)
+    await expect(
+      dialog.getByRole('navigation', { name: 'Current folder path' }).locator('[aria-current="page"]'),
+    ).toHaveText('segment-number-8-long')
+    const use = dialog.getByRole('button', { name: 'Use this folder' })
+    await use.scrollIntoViewIfNeeded()
+    await expect(use).toBeEnabled()
+    const box = await use.boundingBox()
+    const view = page.viewportSize()
+    expect(box).not.toBeNull()
+    expect(box!.y).toBeGreaterThanOrEqual(0)
+    expect(box!.y + box!.height).toBeLessThanOrEqual(view!.height)
+    const width = await page.evaluate(() => ({
+      page: document.documentElement.scrollWidth,
+      view: document.documentElement.clientWidth,
+    }))
+    expect(width.page).toBeLessThanOrEqual(width.view)
+    await use.click()
+    await expect(dialog).toBeHidden()
+  })
 
   test('the folder browser fits 390 px with no page scroll, and the dark theme reads', async ({
     page,
