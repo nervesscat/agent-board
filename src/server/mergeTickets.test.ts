@@ -433,7 +433,7 @@ describe('merging tickets as lanes', () => {
 })
 
 describe('the merge tool on the MCP server', () => {
-  async function tool(name: string, args: Record<string, unknown>) {
+  async function call(name: string, args: Record<string, unknown>) {
     const res = await handleMcp(
       new Request('http://localhost/api/mcp', {
         method: 'POST',
@@ -451,13 +451,31 @@ describe('the merge tool on the MCP server', () => {
       }),
       'claude',
     )
-    const body = (await res.json()) as {
+    return (await res.json()) as {
       result?: { isError?: boolean; content: { text: string }[] }
       error?: { message: string }
     }
+  }
+
+  async function tool(name: string, args: Record<string, unknown>) {
+    const body = await call(name, args)
     if (body.error) return { error: body.error.message }
     const text = body.result!.content[0]!.text
     return body.result!.isError ? { error: text } : JSON.parse(text)
+  }
+
+  /** A merge the tool refuses: an error result (isError) whose text names the refusal. */
+  async function expectRefused(args: Record<string, unknown>, message: RegExp) {
+    const body = await call('merge_tickets', { projectId, ...args })
+    expect(body.error).toBeUndefined()
+    expect(body.result?.isError).toBe(true)
+    expect(body.result!.content[0]!.text).toMatch(message)
+  }
+
+  /** A ticket's view over the tool, without what a merge is meant to change. */
+  const withoutParentFields = (view: Record<string, unknown>) => {
+    const { parentId: _p, rank: _r, ancestors: _a, ...rest } = view
+    return rest
   }
 
   it('is listed with its schema, and merges through a call', async () => {
@@ -502,5 +520,157 @@ describe('the merge tool on the MCP server', () => {
     const refused = await tool('merge_tickets', { projectId, parentId: created.id, ticketIds: [a.id] })
     expect(refused.error).toMatch(/already a lane of ticket/)
     expect(features.getTicket(a.id).parentId).toBe(created.id)
+  })
+
+  it('makes tickets the lanes of an existing parent, and the parent lists them', async () => {
+    const parent = features.createTicket(projectId, { title: 'existing parent', repoId: api }, 'me')
+    const a = features.createTicket(projectId, { title: 'existing-a', repoId: api }, 'me')
+    const b = features.createTicket(projectId, { title: 'existing-b', repoId: web }, 'me')
+
+    const reply = await tool('merge_tickets', { projectId, parentId: parent.id, ticketIds: [a.id, b.id] })
+
+    expect(reply.id).toBe(parent.id)
+    expect(features.getTicket(a.id).parentId).toBe(parent.id)
+    expect(features.getTicket(b.id).parentId).toBe(parent.id)
+    const view = await tool('get_ticket', { ticketId: parent.id })
+    expect(view.lanes.map((l: { id: number }) => l.id).sort()).toEqual([a.id, b.id].sort())
+  })
+
+  it('moves a ticket that carries data without changing what get_ticket shows for it', async () => {
+    const parent = features.createTicket(projectId, { title: 'carrier parent', repoId: api }, 'me')
+    const x = features.createTicket(
+      projectId,
+      {
+        title: 'carrying',
+        body: 'Build the **thing**',
+        repoId: api,
+        prNumber: 88,
+        branch: 'feat/carrying',
+        tasks: ['plan', { text: 'build', subtasks: ['api', 'ui'] }],
+      },
+      'me',
+    )
+    const post = features.postUpdate(x.id, 'Progress note', [], 'me')
+    features.addComment({ parentType: 'update', parentId: post.id, body: 'a reply' }, 'enrique')
+    dbm.db
+      .insert(dbm.schema.attachments)
+      .values({
+        ticketId: x.id,
+        name: 'shot.png',
+        mime: 'image/png',
+        size: 4,
+        storedAs: 'shot.png',
+        uploadedBy: 'me',
+      })
+      .run()
+    work.startSpan(projectId, x.id, { phase: 'build', agent: 'claude' }, 'claude')
+    const before = await tool('get_ticket', { ticketId: x.id })
+    expect(before.updates.map((u: { body: string }) => u.body)).toContain('Progress note')
+    expect(before.attachments.map((f: { name: string }) => f.name)).toEqual(['shot.png'])
+    expect(JSON.stringify(before.work)).toContain('"phase":"build"')
+
+    const merged = await tool('merge_tickets', { projectId, parentId: parent.id, ticketIds: [x.id] })
+
+    expect(merged.id).toBe(parent.id)
+    const after = await tool('get_ticket', { ticketId: x.id })
+    expect(after.parentId).toBe(parent.id)
+    expect(after.ancestors).toEqual([{ id: parent.id, title: 'carrier parent' }])
+    expect(withoutParentFields(after)).toEqual(withoutParentFields(before))
+  })
+
+  it('refuses a ticket from another project, changing nothing', async () => {
+    const foreign = features.createTicket(other, { title: 'mcp elsewhere' }, 'me')
+    const mine = features.createTicket(projectId, { title: 'mcp mine', repoId: api }, 'me')
+    const parent = features.createTicket(projectId, { title: 'mcp home', repoId: api }, 'me')
+    const before = ticketsOf(projectId)
+    await expectRefused({ parentId: parent.id, ticketIds: [mine.id, foreign.id] }, /is not in project/)
+    expect(ticketsOf(projectId)).toEqual(before)
+    expect(features.getTicket(foreign.id).parentId).toBeNull()
+  })
+
+  it('refuses a cycle, the parent among the tickets or above one, changing nothing', async () => {
+    const top = features.createTicket(projectId, { title: 'mcp top', repoId: api }, 'me')
+    const lane = features.createTicket(projectId, { title: 'mcp lane', parentId: top.id, repoId: api }, 'me')
+    const before = ticketsOf(projectId)
+    await expectRefused({ parentId: lane.id, ticketIds: [lane.id] }, /cannot be a lane of its own lane/)
+    await expectRefused({ parentId: lane.id, ticketIds: [top.id] }, /cannot be a lane of its own lane/)
+    expect(ticketsOf(projectId)).toEqual(before)
+  })
+
+  it('refuses an archived ticket or an archived parent, changing nothing', async () => {
+    const old = features.createTicket(projectId, { title: 'mcp old', repoId: api }, 'me')
+    const gone = features.createTicket(projectId, { title: 'mcp gone', repoId: api }, 'me')
+    const live = features.createTicket(projectId, { title: 'mcp live', repoId: api }, 'me')
+    for (const t of [old, gone]) {
+      dbm.db
+        .update(dbm.schema.tickets)
+        .set({ archivedAt: new Date().toISOString() })
+        .where(eq(dbm.schema.tickets.id, t.id))
+        .run()
+    }
+    const before = ticketsOf(projectId)
+    await expectRefused({ parentId: live.id, ticketIds: [old.id] }, /is archived/)
+    await expectRefused({ parentId: gone.id, ticketIds: [live.id] }, /is archived/)
+    expect(ticketsOf(projectId)).toEqual(before)
+  })
+
+  it('refuses a PR ticket, changing nothing', async () => {
+    const pr = dbm.db
+      .insert(dbm.schema.prs)
+      .values({
+        projectId,
+        repoId: api,
+        number: 901,
+        title: 'mcp pr',
+        url: '',
+        author: '',
+        headRef: 'pr-901',
+        baseRef: 'main',
+        headSha: SHA,
+        updatedAt: new Date().toISOString(),
+        fetchedAt: new Date().toISOString(),
+      })
+      .returning()
+      .get()
+    const prTicket = features.createTicket(projectId, { title: 'mcp pr ticket', repoId: api }, 'me')
+    dbm.db.update(dbm.schema.tickets).set({ prId: pr.id }).where(eq(dbm.schema.tickets.id, prTicket.id)).run()
+    const parent = features.createTicket(projectId, { title: 'mcp pr home', repoId: api }, 'me')
+    const before = ticketsOf(projectId)
+    await expectRefused({ parentId: parent.id, ticketIds: [prTicket.id] }, /is a PR's own ticket/)
+    expect(ticketsOf(projectId)).toEqual(before)
+    expect(features.getTicket(prTicket.id).parentId).toBeNull()
+  })
+
+  it('refuses a merged ticket that has lanes, or is already a lane of another parent, changing nothing', async () => {
+    const p1 = features.createTicket(projectId, { title: 'mcp p1', repoId: api }, 'me')
+    const withLanes = features.createTicket(projectId, { title: 'mcp has-lanes', repoId: api }, 'me')
+    features.createTicket(projectId, { title: 'mcp its-lane', parentId: withLanes.id }, 'me')
+    const owned = features.createTicket(projectId, { title: 'mcp owned', parentId: p1.id, repoId: api }, 'me')
+    const target = features.createTicket(projectId, { title: 'mcp target', repoId: api }, 'me')
+    const before = ticketsOf(projectId)
+    await expectRefused({ parentId: target.id, ticketIds: [withLanes.id] }, /has lanes of its own/)
+    await expectRefused({ parentId: target.id, ticketIds: [owned.id] }, /already a lane of ticket/)
+    expect(ticketsOf(projectId)).toEqual(before)
+    expect(features.getTicket(owned.id).parentId).toBe(p1.id)
+  })
+
+  it('refuses an empty list at the tool schema, changing nothing', async () => {
+    const parent = features.createTicket(projectId, { title: 'mcp empty-parent', repoId: api }, 'me')
+    const before = ticketsOf(projectId)
+    // The tool's schema wants one or more ids, so the call is refused before the merge runs.
+    await expectRefused({ parentId: parent.id, ticketIds: [] }, /ticketIds/)
+    expect(ticketsOf(projectId)).toEqual(before)
+  })
+
+  it('refuses a repeated id, an unknown id, and a bad parent or title choice, changing nothing', async () => {
+    const a = features.createTicket(projectId, { title: 'mcp valid-a', repoId: api }, 'me')
+    const parent = features.createTicket(projectId, { title: 'mcp valid-parent', repoId: api }, 'me')
+    const before = ticketsOf(projectId)
+    await expectRefused({ parentId: parent.id, ticketIds: [a.id, a.id] }, /given once/)
+    await expectRefused({ parentId: parent.id, ticketIds: [a.id, 999999] }, /ticket 999999 does not exist/)
+    await expectRefused({ ticketIds: [a.id] }, /not both and not neither/)
+    await expectRefused({ parentId: parent.id, title: 'both', ticketIds: [a.id] }, /not both and not neither/)
+    expect(ticketsOf(projectId)).toEqual(before)
+    expect(features.getTicket(a.id).parentId).toBeNull()
   })
 })
