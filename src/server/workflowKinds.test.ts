@@ -470,6 +470,18 @@ describe('the saved order of a mixed project (criteria 93, 94, 100)', () => {
     expect(stepIds(await overviewOf(pid), 'standard')).toEqual(order)
   })
 
+  it("states in a level's card only what its steps are, the git steps of a software secondary included (C3)", async () => {
+    const pid = await newProject(['writing', 'software'])
+    await call('PATCH', `/api/projects/${pid}`, { principalKind: 'writing' })
+    const standard = (await overviewOf(pid)).presets.find((p: { id: string }) => p.id === 'standard')
+    // The steps carry the git steps the software secondary brings, so the card does not claim there are none.
+    expect(standard.order).toEqual(expect.arrayContaining(['preview', 'push', 'pr', 'ci']))
+    expect(standard.description).not.toMatch(/no .*git/i)
+    // What the card does say is true of the steps: no spec or review step.
+    expect(standard.description).toContain('No spec or review steps.')
+    expect(standard.order).not.toEqual(expect.arrayContaining(['spec', 'review']))
+  })
+
   it("has no review for a mixed default: its rounds are the principal's Standard, whatever the secondary", async () => {
     const { resolveFor } = await import('./workflow')
     const pid = await newProject(['music', 'software'])

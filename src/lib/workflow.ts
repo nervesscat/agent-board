@@ -1022,7 +1022,7 @@ const KIND_WORDS: Readonly<Record<NonSoftwareKind, KindWords>> = {
   writing: {
     work: 'the document',
     description:
-      "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec, review or git steps.",
+      "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec or review steps.",
     text: {
       deliver: {
         what: 'The ticket agent attaches the finished document to the ticket, by its absolute path, with its format and version in the post.',
