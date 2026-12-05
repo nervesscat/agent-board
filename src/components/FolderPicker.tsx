@@ -19,7 +19,7 @@ import { Input } from '#/components/ui/input'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { ApiError, errorMessage, get, post, type DirListing } from '#/lib/api'
-import { crumbsOf, windowsPath } from '#/lib/folderCrumbs'
+import { crumbsOf } from '#/lib/folderCrumbs'
 import { lastFolder, nativeFolderPicker, rememberFolder } from '#/lib/folderPick'
 
 /** `checkout`: a git checkout is picked (repository dialog). `folder`: any folder is (project folders). */
@@ -190,8 +190,10 @@ export function FolderPicker({
   }
 
   // The crumbs of the folder on screen, kept while the next one loads; of the requested folder when it is
-  // refused, if it is absolute (a relative one has no place to start from, so no crumbs and no Up).
-  const crumbs = data ? crumbsOf(data.path) : error && absolutePath(dir) ? crumbsOf(dir) : []
+  // refused, unless the board names it relative (no place to start from, so no crumbs and no Up). The board
+  // decides what is relative: its own platform, not this page.
+  const relative = error instanceof ApiError && error.code === 'relative'
+  const crumbs = data ? crumbsOf(data.path) : error && !relative ? crumbsOf(dir) : []
   // Up goes to the folder above the one on screen, or above the requested one when it is refused.
   const refusedUp = error ? crumbs[crumbs.length - 2]?.path : undefined
   const up = data?.parent ?? refusedUp ?? null
@@ -484,6 +486,3 @@ export function BrowseButton({
     </>
   )
 }
-
-/** An absolute path: from the root of its own style (`/`, or a Windows drive or UNC prefix). */
-const absolutePath = (p: string) => p.startsWith('/') || windowsPath(p)

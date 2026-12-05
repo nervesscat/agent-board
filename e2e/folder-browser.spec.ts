@@ -494,6 +494,26 @@ test('a relative path typed in the browser is refused with no crumbs and no Up, 
   await expect(dialog.getByRole('button', { name: 'Up one folder' })).toBeEnabled()
 })
 
+test('a drive path typed in the browser is refused as relative on this machine, with no crumbs and no Up', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser drive path')
+  const root = library(testInfo)
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(root)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  // The board decides what is absolute: a drive path is relative on this (Linux) board, whatever the page thinks.
+  await address.fill('C:\\Users')
+  await address.press('Enter')
+  await expect(dialog.getByRole('alert')).toHaveText('Give an absolute path, from the root of this machine.')
+  await expect(dialog.getByRole('navigation', { name: 'Current folder path' })).toHaveCount(0)
+  await expect(dialog.getByRole('button', { name: 'Up one folder' })).toBeDisabled()
+})
+
 test('a path typed in the browser and not submitted stays when the hidden folders are shown', async ({
   page,
   human,
