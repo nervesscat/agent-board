@@ -337,3 +337,40 @@ test('after the add form closes, by Cancel or by a saved folder, keyboard focus 
   await expect(section.getByRole('listitem', { name: 'Focused' })).toBeVisible()
   await expect(addButton).toBeFocused()
 })
+
+test('after the edit form closes, by Cancel or by a saved change, keyboard focus returns to that folder Edit button', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Focus edit folders')
+  const masters = folderOn(testInfo, 'masters')
+  await ok(human.post(`/api/projects/${music.id}/folders`, { data: { name: 'Masters', path: masters } }))
+  await openFolders(page, music.id)
+  const section = page.getByRole('region', { name: 'Folders' })
+  const editButton = section.getByRole('button', { name: 'Edit Masters' })
+
+  // Tab from the top of the page until the Edit button of Masters has focus, then open the form with Enter.
+  for (let i = 0; i < 80 && !(await editButton.evaluate((el) => el === document.activeElement)); i++) {
+    await page.keyboard.press('Tab')
+  }
+  await expect(editButton).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(section.getByRole('textbox', { name: 'Name' })).toBeFocused()
+
+  // Cancel, reached by Tab from the form, closes it and gives focus back to the Edit button of Masters.
+  const cancel = section.getByRole('button', { name: 'Cancel' })
+  for (let i = 0; i < 10 && !(await cancel.evaluate((el) => el === document.activeElement)); i++) {
+    await page.keyboard.press('Tab')
+  }
+  await expect(cancel).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(section.getByRole('textbox', { name: 'Name' })).toHaveCount(0)
+  await expect(editButton).toBeFocused()
+
+  // A saved change closes the form the same way: the focus lands on the same folder's Edit button.
+  await page.keyboard.press('Enter')
+  await section.getByRole('textbox', { name: 'Name' }).fill('Renamed')
+  await section.getByRole('textbox', { name: 'Name' }).press('Enter')
+  await expect(section.getByRole('listitem', { name: 'Renamed' })).toBeVisible()
+  await expect(section.getByRole('button', { name: 'Edit Renamed' })).toBeFocused()
+})

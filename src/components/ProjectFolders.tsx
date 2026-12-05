@@ -38,12 +38,19 @@ export function ProjectFolders({ projectId, folders }: { projectId: string; fold
   // The add form leaves the page's focus with the button that opened it, once it has closed.
   const addButton = useRef<HTMLButtonElement>(null)
   const [focusAdd, setFocusAdd] = useState(false)
+  // The Edit button of each folder, so the focus goes back to the one whose form has closed.
+  const editButtons = useRef(new Map<number, HTMLButtonElement>())
+  const [focusEdit, setFocusEdit] = useState<number | null>(null)
   useEffect(() => {
     if (focusAdd && editing === null) {
       addButton.current?.focus()
       setFocusAdd(false)
     }
-  }, [focusAdd, editing])
+    if (focusEdit !== null && editing === null) {
+      editButtons.current.get(focusEdit)?.focus()
+      setFocusEdit(null)
+    }
+  }, [focusAdd, focusEdit, editing])
   const remove = useMutation({
     mutationFn: (folderId: number) => del(`/api/projects/${projectId}/folders/${folderId}`),
     onSuccess: async () => {
@@ -61,7 +68,14 @@ export function ProjectFolders({ projectId, folders }: { projectId: string; fold
         {folders.map((f) =>
           editing === f.id ? (
             <li key={f.id}>
-              <FolderForm projectId={projectId} folder={f} onDone={() => setEditing(null)} />
+              <FolderForm
+                projectId={projectId}
+                folder={f}
+                onDone={() => {
+                  setEditing(null)
+                  setFocusEdit(f.id)
+                }}
+              />
             </li>
           ) : (
             <li key={f.id} className="flex items-start gap-2 text-sm" aria-label={f.name}>
@@ -71,6 +85,10 @@ export function ProjectFolders({ projectId, folders }: { projectId: string; fold
               </div>
               <Tip content={t('projectSettings.folders.edit')}>
                 <Button
+                  ref={(el) => {
+                    if (el) editButtons.current.set(f.id, el)
+                    else editButtons.current.delete(f.id)
+                  }}
                   variant="ghost"
                   size="icon-sm"
                   aria-label={t('projectSettings.folders.editFolder', { name: f.name })}
