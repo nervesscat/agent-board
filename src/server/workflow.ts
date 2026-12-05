@@ -204,15 +204,16 @@ const labelOf = (w: ProjectWorkflow, id: string) =>
 export function resolveFor(projectId: number, id: string, complexity: Complexity | null = null) {
   const w = projectWorkflow(projectId)
   const found = findWorkflow(w, id) ?? findWorkflow(w, DEFAULT_WORKFLOW_PRESET)!
-  return resolveWorkflow(found.source, found.tweak, complexity, teamNames(projectId))
+  return resolveWorkflow(found.source, found.tweak, complexity, teamNames(projectId), w.tweaks.holders)
 }
 
 /**
  * The workflows of the project: every preset with its tweaks, its rounds and its steps as a tree (resolved with
  * no complexity: nothing is dropped for being low; `skipsOnLow` says what is), then the project's own, each node
  * with the Team agent that runs it, `active` (the id the tickets follow, `fellBack` the deleted one it stood
- * for) and `team`: the names of the project's Team agents, for the picker of a node. An entry with `custom`
- * set is a project's own workflow and says which preset it descends from.
+ * for) and `team`: the names of the project's Team agents, for the picker of a node, and `holders`: the
+ * default-role holders (see `TeamHolders`). An entry with `custom` set is a project's own workflow and says
+ * which preset it descends from.
  */
 export function workflowOverview(projectId: number) {
   softwareProject(projectId)
@@ -220,7 +221,7 @@ export function workflowOverview(projectId: number) {
   const team = teamNames(projectId)
   const entry = (id: string) => {
     const found = findWorkflow(w, id)!
-    const r = resolveWorkflow(found.source, found.tweak, null, team)
+    const r = resolveWorkflow(found.source, found.tweak, null, team, w.tweaks.holders)
     return {
       id,
       label: r.label,
@@ -240,6 +241,7 @@ export function workflowOverview(projectId: number) {
     active: w.active,
     fellBack: w.fellBack,
     team,
+    holders: w.tweaks.holders ?? {},
     tags: w.tags,
     presets: validIds(w).map(entry),
   }
@@ -392,7 +394,7 @@ export function createCustom(projectId: number, input: unknown, actor: string) {
   if (!name.ok) throw new HttpError(400, name.error)
   const from = typeof body.from === 'string' ? findWorkflow(w, body.from) : null
   if (!from) throw unknownWorkflow('from', w)
-  const resolved = resolveWorkflow(from.source, from.tweak, null, teamNames(projectId))
+  const resolved = resolveWorkflow(from.source, from.tweak, null, teamNames(projectId), w.tweaks.holders)
   const id = newCustomId()
   const source = customSource({ id, name: name.name, base: resolved.base })
   const tweak = normalizeTweaks(source, { ...resolved.tweak, order: resolved.order })!
@@ -528,7 +530,13 @@ export function effectiveWorkflow(
     }
   }
   const found = findWorkflow(w, id)!
-  const workflow = resolveWorkflow(found.source, found.tweak, complexity, teamNames(projectId))
+  const workflow = resolveWorkflow(
+    found.source,
+    found.tweak,
+    complexity,
+    teamNames(projectId),
+    w.tweaks.holders,
+  )
   const context = {
     source,
     tag,
@@ -562,7 +570,13 @@ export function ticketWorkflow(ticket: {
     project: w.active,
   })
   const found = findWorkflow(w, pick.id)!
-  return resolveWorkflow(found.source, found.tweak, ticket.complexity, teamNames(ticket.projectId))
+  return resolveWorkflow(
+    found.source,
+    found.tweak,
+    ticket.complexity,
+    teamNames(ticket.projectId),
+    w.tweaks.holders,
+  )
 }
 
 // --- the text an agent follows ---

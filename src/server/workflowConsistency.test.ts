@@ -391,7 +391,7 @@ describe('the served workflow text for every preset, complexity and tweak', () =
     expect(flat(render(kept))).toContain('the intent check at the end of the round matches')
   })
 
-  it('has the intent hand-off of a ticket with no review go back to the build step and the gate, then the check again (C3)', () => {
+  it('has the intent hand-off of a ticket with no review go back to the build step and the gate, then the check again', () => {
     for (const preset of presetsWith('intent'))
       for (const complexity of ['low', 'mid'] as const) {
         const w = resolveWorkflow(

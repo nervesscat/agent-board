@@ -323,7 +323,7 @@ describe('which Team agent runs a node (B4)', () => {
     })
   })
 
-  it('reads the picks a rename rewrote as picked under the new name, and the renamed default holder as picked too', () => {
+  it('reads the picks a rename rewrote as picked under the new name', () => {
     const renamed = renameTeamAgentInTweaks(
       { tweaks: { standard: { agents: { build: 'acme-dev' } } }, customs: [] },
       'acme-dev',
@@ -336,15 +336,19 @@ describe('which Team agent runs a node (B4)', () => {
       picked: 'acme-prime',
       missing: false,
     })
+  })
+
+  it('runs the renamed default holder through the project record, not a pick, and falls back once it is gone', () => {
     const holder = renameTeamAgentInTweaks({ tweaks: {}, customs: [] }, 'builder', 'builder-x')
+    const build = (w: ReturnType<typeof resolveWorkflow>) => w.steps.find((s) => s.id === 'build')!.teamAgent
+    expect(holder.tweaks.standard).toBeUndefined()
     expect(
-      resolveWorkflow('standard', holder.tweaks.standard, 'mid', ['builder-x']).steps.find(
-        (s) => s.id === 'build',
-      )!.teamAgent,
-    ).toEqual({
-      name: 'builder-x',
-      source: 'picked',
-      picked: 'builder-x',
+      build(resolveWorkflow('standard', holder.tweaks.standard, 'mid', ['builder-x'], holder.tweaks.holders)),
+    ).toEqual({ name: 'builder-x', source: 'role', picked: null, missing: false })
+    expect(build(resolveWorkflow('standard', undefined, 'mid', [], holder.tweaks.holders))).toEqual({
+      name: 'builder',
+      source: 'default',
+      picked: null,
       missing: false,
     })
   })

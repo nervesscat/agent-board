@@ -28,13 +28,13 @@ function workflowsOf(tweaks: ProjectTweaks, customs: CustomWorkflow[], team: str
     key: id,
     steps: WORKFLOW_PRESET_DEFS[id].steps,
     ref: id,
-    resolved: resolveWorkflow(id, tweaks[id], null, team),
+    resolved: resolveWorkflow(id, tweaks[id], null, team, tweaks.holders),
   }))
   const own = customs.map((c) => ({
     key: c.id,
     steps: c.tweak.order ?? STANDARD,
     ref: customSource(c),
-    resolved: resolveWorkflow(customSource(c), c.tweak, null, team),
+    resolved: resolveWorkflow(customSource(c), c.tweak, null, team, tweaks.holders),
   }))
   return [...presets, ...own]
 }
@@ -67,36 +67,60 @@ const nodesWithRole = (
     .filter((n) => n.agent === role)
     .map((n) => n.id)
 
-describe('renaming a default role holder pins its nodes', () => {
+describe('renaming a default role holder records it on the project', () => {
   const team = ['builder-x']
   const input = { tweaks: {}, customs: [custom('custom-aaaaaaaaaa')] }
   const renamed = renameTeamAgentInTweaks(input, 'builder', 'builder-x')
+  const holder = { name: 'builder-x', source: 'role', picked: null, missing: false }
 
-  it('pins the build node of every preset and every custom workflow to the new name', () => {
+  it('records the holder and pins no node: the presets and the custom workflows keep no agent for it', () => {
     expect(renamed.changed).toBe(true)
+    expect(renamed.tweaks).toEqual({ holders: { builder: 'builder-x' } })
+    expect(renamed.customs).toEqual(input.customs)
+  })
+
+  it('runs the build node of every preset and every custom workflow with the new name', () => {
     for (const w of workflowsOf(renamed.tweaks, renamed.customs, team)) {
       const nodes = nodesWithRole(w.ref, w.steps, 'builder')
       expect(nodes).toContain('build')
-      for (const id of nodes)
-        expect(agentsOf(w.resolved)[id]).toEqual({
-          name: 'builder-x',
-          source: 'picked',
-          picked: 'builder-x',
-          missing: false,
-        })
+      for (const id of nodes) expect(agentsOf(w.resolved)[id]).toEqual(holder)
     }
   })
 
-  it('keeps the other nodes unpinned, and no node of any workflow runs the old name', () => {
-    const builders = Object.fromEntries(
-      nodesWithRole('standard', STANDARD, 'builder').map((id) => [id, 'builder-x']),
+  it('runs a builder step removed and added back after the rename with the new name', () => {
+    const THOROUGH = WORKFLOW_PRESET_DEFS.thorough.steps
+    const ref = customSource({ id: 'custom-ffffffffff', name: 'Mine', base: 'thorough' })
+    const without = resolveWorkflow(
+      ref,
+      { order: THOROUGH.filter((id) => id !== 'tests') },
+      null,
+      team,
+      renamed.tweaks.holders,
     )
-    expect(renamed.tweaks.standard?.agents).toEqual(builders)
-    expect(renamed.customs[0]!.tweak).toEqual({ order: [...STANDARD], agents: builders })
-    expect(renamed.customs[0]!.seed).toEqual({ order: [...STANDARD], agents: builders })
-    expect(Object.keys(builders)).not.toContain('spec')
-    for (const w of workflowsOf(renamed.tweaks, renamed.customs, team))
-      for (const agent of Object.values(agentsOf(w.resolved))) expect(agent.name).not.toBe('builder')
+    expect(without.order).not.toContain('tests')
+    const readded = resolveWorkflow(ref, { order: [...THOROUGH] }, null, team, renamed.tweaks.holders)
+    expect(readded.order).toContain('tests')
+    expect(agentsOf(readded).tests).toEqual(holder)
+  })
+
+  it('runs the holder for a build node with no pick, which is what a Default pick leaves', () => {
+    const resolved = resolveWorkflow('standard', undefined, null, team, renamed.tweaks.holders)
+    expect(agentsOf(resolved).build).toEqual(holder)
+  })
+
+  it('moves the record when the holder is renamed again', () => {
+    const again = renameTeamAgentInTweaks(renamed, 'builder-x', 'builder-y')
+    expect(again.tweaks).toEqual({ holders: { builder: 'builder-y' } })
+  })
+
+  it('falls back to the built-in default once the holder is deleted', () => {
+    const resolved = resolveWorkflow('standard', undefined, null, [], renamed.tweaks.holders)
+    expect(agentsOf(resolved).build).toEqual({
+      name: 'builder',
+      source: 'default',
+      picked: null,
+      missing: false,
+    })
   })
 })
 
@@ -141,7 +165,7 @@ describe('renaming and renaming back', () => {
   const tweaks: ProjectTweaks = { standard: { agents: { build: 'acme-dev' }, rounds: { mid: 2 } } }
   const customs = [custom('custom-dddddddddd', { order: [...STANDARD], agents: { intent: 'sec-hunter' } })]
 
-  it('ends with no pin to the new name and the saved tweaks exactly as before', () => {
+  it('ends with no holder record and the saved tweaks exactly as before', () => {
     const out = renameTeamAgentInTweaks({ tweaks, customs }, 'builder', 'builder-x')
     const back = renameTeamAgentInTweaks(out, 'builder-x', 'builder')
     expect(back.changed).toBe(true)
@@ -149,19 +173,21 @@ describe('renaming and renaming back', () => {
     expect(back.customs).toEqual(customs)
   })
 
-  it('removes a preset entry that held nothing but the pin', () => {
+  it('clears the holder record and writes no preset entry for it', () => {
     const out = renameTeamAgentInTweaks({ tweaks: {}, customs: [] }, 'builder', 'builder-x')
-    expect(out.tweaks.standard).toBeDefined()
+    expect(out.tweaks).toEqual({ holders: { builder: 'builder-x' } })
     const back = renameTeamAgentInTweaks(out, 'builder-x', 'builder')
     expect(back.tweaks).toEqual({})
+    expect(back.changed).toBe(true)
   })
 })
 
 describe('a node picked for another agent of the renamed role', () => {
-  it('keeps that pick when the default holder is renamed, and pins the rest of the role', () => {
+  it('keeps that pick when the default holder is renamed', () => {
     const tweaks: ProjectTweaks = { standard: { agents: { build: 'acme-dev' } } }
     const renamed = renameTeamAgentInTweaks({ tweaks, customs: [] }, 'builder', 'builder-x')
-    expect(renamed.tweaks.standard?.agents?.build).toBe('acme-dev')
+    expect(renamed.tweaks.standard?.agents).toEqual({ build: 'acme-dev' })
+    expect(renamed.tweaks.holders).toEqual({ builder: 'builder-x' })
     const standard = workflowsOf(renamed.tweaks, [], ['builder-x', 'acme-dev']).find(
       (w) => w.key === 'standard',
     )!
@@ -171,8 +197,6 @@ describe('a node picked for another agent of the renamed role', () => {
       picked: 'acme-dev',
       missing: false,
     })
-    const pinned = nodesWithRole('standard', STANDARD, 'builder').filter((id) => id !== 'build')
-    for (const id of pinned) expect(renamed.tweaks.standard?.agents?.[id]).toBe('builder-x')
   })
 })
 

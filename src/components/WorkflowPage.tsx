@@ -157,8 +157,9 @@ export function WorkflowPage({
   const current = data?.presets.find((p) => p.id === viewed)
   // The graph is the workflow and its saved tweaks resolved for the complexity: the board's own function.
   const workflow = useMemo(
-    () => (current ? resolveWorkflow(refOf(current), current.tweaks, complexity, data?.team) : null),
-    [current, complexity, data?.team],
+    () =>
+      current ? resolveWorkflow(refOf(current), current.tweaks, complexity, data?.team, data?.holders) : null,
+    [current, complexity, data?.team, data?.holders],
   )
   const node = workflow ? findNode(workflow, selected) : null
   // A node another preset does not have is not selected any more.

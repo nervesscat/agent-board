@@ -1107,7 +1107,7 @@ describe('the Team agent of a node (B1 to B4, B6 to B8, B10, B13)', () => {
     expect((await call('GET', `/api/projects/${pid}`)).body.workflowTweaks).toBeNull()
   })
 
-  it("carries a pick along a rename, and keeps a deleted agent's pick missing, runs the node as its default and says so (B7)", async () => {
+  it("carries a pick along a rename, and keeps a deleted agent's pick missing, runs the node as its default and says so", async () => {
     const pid = await newProject()
     const id = await agent(pid, 'acme-dev')
     await agent(pid, 'builder')
@@ -1495,19 +1495,38 @@ describe('a Team agent renamed over HTTP', () => {
     const after = await overview(pid)
     expect(buildAgent(after)).toEqual({
       name: 'builder-x',
-      source: 'picked',
-      picked: 'builder-x',
+      source: 'role',
+      picked: null,
       missing: false,
     })
-    expect(after.presets.find((p: { id: string }) => p.id === 'standard').tweaks.agents.build).toBe(
-      'builder-x',
-    )
+    // The holder is recorded on the project, not pinned on the Build step.
+    expect(after.holders).toEqual({ builder: 'builder-x' })
+    expect(after.presets.find((p: { id: string }) => p.id === 'standard').tweaks?.agents).toBeUndefined()
     const served = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body
     expect(nodeOf(served, 'build').teamAgent.name).toBe('builder-x')
     expect(served.text).toContain('## 3. Build [locked] - Team agent `builder-x` (role `builder`)')
     expect(served.text).not.toContain('## 3. Build [locked] - Team agent `builder` (role')
     expect(served.text).not.toContain('built-in `builder`')
     expect(served.text).not.toContain('so this runs as the built-in `builder` role')
+  })
+
+  it('a Default pick on the Build step of a renamed holder runs the holder', async () => {
+    const pid = await newProject()
+    const id = await agent(pid, 'builder')
+    await agent(pid, 'acme-dev')
+    expect((await call('PATCH', `/api/agents/${id}`, { name: 'builder-x' })).status).toBe(200)
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/standard`, { agents: { build: 'acme-dev' } })).status,
+    ).toBe(200)
+    expect(buildAgent(await overview(pid))).toMatchObject({ name: 'acme-dev', source: 'picked' })
+    // Default is the Build step with no pick stored: the page saves the preset without it.
+    expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, {})).status).toBe(200)
+    expect(buildAgent(await overview(pid))).toEqual({
+      name: 'builder-x',
+      source: 'role',
+      picked: null,
+      missing: false,
+    })
   })
 
   it('an explicit pick renamed follows: the stored pick and the Build step name the new name', async () => {
@@ -1543,6 +1562,10 @@ describe('a Team agent renamed over HTTP', () => {
     const id = await agent(pid, 'builder')
     const t = ticket(pid, 'mid')
     expect((await call('PATCH', `/api/agents/${id}`, { name: 'builder-x' })).status).toBe(200)
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/standard`, { agents: { build: 'builder-x' } }))
+        .status,
+    ).toBe(200)
     const deleted = await call('DELETE', `/api/agents/${id}`)
     expect(deleted.status).toBe(200)
     expect(buildAgent(await overview(pid))).toEqual({
