@@ -423,11 +423,11 @@ test('Enter in the picker address field browses there and does not save the Add 
   await expect(page.locator('#folder-name')).toHaveValue('Enter walk')
 })
 
-test('a path typed with spaces around it in the picker address field still opens that folder', async ({
+test('a path typed with spaces around it in the picker address field is asked for exactly, so it does not exist', async ({
   page,
   human,
 }, testInfo) => {
-  const music = await createMusicProject(human, 'Browser trimmed address')
+  const music = await createMusicProject(human, 'Browser exact address')
   const root = library(testInfo)
   await openFolders(page, music.id)
   await section(page).getByRole('button', { name: 'Add folder' }).click()
@@ -435,14 +435,13 @@ test('a path typed with spaces around it in the picker address field still opens
   await section(page).getByRole('button', { name: 'Browse…' }).click()
   const dialog = picker(page)
   const address = dialog.getByRole('textbox', { name: 'Folder path' })
-  // The spaces are typed around the path: the field trims them before it asks the board.
-  await address.fill(`   ${path.join(root, 'Drafts')}  `)
+  // The spaces are part of the path: a folder named "Drafts " is not "Drafts", so the path is not there.
+  const typed = `${path.join(root, 'Drafts')}  `
+  await address.fill(typed)
   await address.press('Enter')
-  await expect(
-    dialog.getByRole('navigation', { name: 'Current folder path' }).getByRole('button', { name: 'Drafts' }),
-  ).toHaveAttribute('aria-current', 'page')
-  await expect(address).toHaveValue(path.join(root, 'Drafts'))
-  await expect(dialog.getByRole('button', { name: 'Use this folder' })).toBeEnabled()
+  await expect(dialog.getByRole('alert')).toHaveText('This folder does not exist on this machine.')
+  await expect(address).toHaveValue(typed)
+  await expect(dialog.getByRole('button', { name: 'Use this folder' })).toBeDisabled()
 })
 
 test('Enter in the New folder name field does not save the Add folder form behind the picker', async ({

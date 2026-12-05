@@ -56,15 +56,15 @@ const cleanName = (raw: string) => {
   return name
 }
 
-/** A folder's path as given: an absolute one is resolved (its `.`, `..`, doubled and trailing slashes go). */
+/**
+ * A folder's path as given, exactly: a space at either end is part of the name (a folder may end in one).
+ * An absolute path is resolved (its `.`, `..`, doubled and trailing slashes go).
+ */
 const cleanPath = (raw: string) => {
-  const folderPath = raw.trim()
-  if (!folderPath) throw new HttpError(400, "give the folder's absolute path")
-  if (hasControl(folderPath))
-    throw new HttpError(400, "the folder's path is one line, with no control characters")
-  if (!path.isAbsolute(folderPath))
-    throw new HttpError(400, `give the folder's absolute path, not ${folderPath}`)
-  return path.resolve(folderPath)
+  if (!raw.trim()) throw new HttpError(400, "give the folder's absolute path")
+  if (hasControl(raw)) throw new HttpError(400, "the folder's path is one line, with no control characters")
+  if (!path.isAbsolute(raw)) throw new HttpError(400, `give the folder's absolute path, not ${raw}`)
+  return path.resolve(raw)
 }
 
 /** Why `folderPath` is not an existing folder on this machine; null when it is. */

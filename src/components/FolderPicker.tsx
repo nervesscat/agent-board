@@ -65,7 +65,8 @@ export function FolderPicker({
   const focusFilterAfterCreate = useRef(false)
   useEffect(() => {
     if (!open) return
-    const chain = [start?.trim(), lastFolder()].filter((p): p is string => !!p)
+    // A blank field opens the last folder, as it did before: only a path with text in it is asked for as it is.
+    const chain = [start?.trim() ? start : undefined, lastFolder()].filter((p): p is string => !!p)
     const [first, ...rest] = [...chain, '']
     fallbacks.current = rest
     setDir(first ?? '')
@@ -225,7 +226,7 @@ export function FolderPicker({
             e.stopPropagation()
             // A path the human submits is the one asked for: a refusal of it shows, and no fallback replaces it.
             fallbacks.current = []
-            setDir(typed.trim())
+            setDir(typed)
           }}
         >
           {/* On a wrapper: at the top folder the button is disabled, and a disabled button gets no hover. */}

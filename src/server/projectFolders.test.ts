@@ -78,6 +78,27 @@ describe('adding a folder to a project with no software kind', () => {
     ])
   })
 
+  it('keeps a path exactly: a folder whose name ends in a space is stored with it, not its sibling', () => {
+    const p = musicProject('spaced')
+    const spaced = p.dir('x ')
+    const sibling = p.dir('x')
+    const row = folders.createFolder(p.id, { name: 'Spaced', path: spaced }, HUMAN)
+    expect(row.path).toBe(spaced)
+    expect(listed(p.id).map((f) => f.path)).toEqual([spaced])
+    expect(listed(p.id).map((f) => f.path)).not.toContain(sibling)
+  })
+
+  it('refuses a path with a space in front of it as the relative path it is', () => {
+    const p = musicProject('leading')
+    const dir = p.dir('lead')
+    expectHttp(
+      () => folders.createFolder(p.id, { name: 'Lead', path: ` ${dir}` }, HUMAN),
+      400,
+      /absolute path/,
+    )
+    expect(listed(p.id)).toEqual([])
+  })
+
   it('refuses a relative path with 400 and stores nothing', () => {
     const p = musicProject('relative')
     expectHttp(

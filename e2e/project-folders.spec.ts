@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import path from 'node:path'
 
 import type { APIRequestContext, Page, TestInfo } from '@playwright/test'
 
@@ -373,4 +374,32 @@ test('after the edit form closes, by Cancel or by a saved change, keyboard focus
   await section.getByRole('textbox', { name: 'Name' }).press('Enter')
   await expect(section.getByRole('listitem', { name: 'Renamed' })).toBeVisible()
   await expect(section.getByRole('button', { name: 'Edit Renamed' })).toBeFocused()
+})
+
+test('a folder whose name ends in a space is picked in the browser and saved with its exact path', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Trailing space folder')
+  const root = folderOn(testInfo, 'library')
+  const spaced = path.join(root, 'trail-space ')
+  fs.mkdirSync(spaced, { recursive: true })
+  await openFolders(page, music.id)
+  const section = page.getByRole('region', { name: 'Folders' })
+
+  await section.getByRole('button', { name: 'Add folder' }).click()
+  await section.getByRole('button', { name: 'Browse…' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Choose a folder' })
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  await address.fill(root)
+  await address.press('Enter')
+  await dialog.getByRole('button', { name: 'trail-space', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Use this folder' }).click()
+  await expect(section.getByRole('textbox', { name: 'Absolute path' })).toHaveValue(spaced)
+  await section.getByRole('textbox', { name: 'Name' }).fill('Trail')
+  await section.getByRole('button', { name: 'Add folder' }).click()
+
+  await expect(section.getByRole('listitem', { name: 'Trail' })).toBeVisible()
+  const saved = (await ok<Project>(human.get(`/api/projects/${music.id}`))).folders
+  expect(saved.map((f) => f.path)).toEqual([spaced])
 })
