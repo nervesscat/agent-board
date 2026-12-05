@@ -584,6 +584,9 @@ test('the type, day and archived filters live in the URL, survive a reload, and 
   await page.reload()
   await expect(archived).toBeChecked()
   await expect(tiles(page)).toHaveCount(4)
+  // The switch is kept for the project, so it goes off again before the plain visits below.
+  await archived.click()
+  await expect(tiles(page)).toHaveCount(3)
 
   // Oldest first, from the URL. The tiles come once the list has loaded: wait for them, in order.
   await gallery(page, project.id, '?sort=oldest')

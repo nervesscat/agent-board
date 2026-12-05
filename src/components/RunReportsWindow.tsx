@@ -1,6 +1,7 @@
 import { ArrowLeft, ClipboardList } from 'lucide-react'
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { z } from 'zod'
 
 import { RunReportRowButton, RunReportView, runReportLabel } from '#/components/RunReport'
 import { Button } from '#/components/ui/button'
@@ -20,6 +21,7 @@ import {
   roundOptions,
   sortReports,
 } from '#/lib/reportFilter'
+import { forget, recallJson, rememberJson } from '#/lib/remembered'
 import type { RunReport } from '#/lib/runReports'
 import { useNow, useServerOffset } from '#/lib/useNow'
 import { onServerClock } from '#/lib/workStatus'
@@ -215,10 +217,28 @@ function ReportList({
  * lists every report with filters and a sort; a row opens the whole report in the same window, and Back
  * returns to the list as it was left. Full-screen on a phone.
  */
+/** The filters and the sort a project's report list keeps (see RunReportsWindow); whatever is not whole is no choice. */
+const SAVED_REPORT_VIEW = z.object({
+  filters: z.object({
+    agent: z.string().nullable(),
+    round: z.union([z.number(), z.literal('none')]).nullable(),
+    time: z.enum(['any', 'hour', 'today', 'week']),
+    difficulty: z.union([z.number(), z.literal('unrated')]).nullable(),
+    duration: z.enum(['any', 'reported', 'unreported']),
+  }),
+  sort: z.enum(['newest', 'oldest', 'longest', 'difficulty']),
+})
+const savedReportView = (raw: unknown) => {
+  const saved = SAVED_REPORT_VIEW.safeParse(raw)
+  return saved.success ? saved.data : undefined
+}
+
 export function RunReportsWindow({
+  projectId,
   reports,
   serverNow,
 }: {
+  projectId: number | string
   reports: RunReport[]
   serverNow?: string | null
 }) {
@@ -227,14 +247,31 @@ export function RunReportsWindow({
   const [openId, setOpenId] = useState<number | null>(null)
   const [filters, setFilters] = useState(NO_REPORT_FILTERS)
   const [sort, setSort] = useState<ReportSort>('newest')
+  // The filters and the sort the project's report list last had are kept per project, in this browser, and
+  // read after mount (the server has no storage). An opening shows the list as they left it.
+  const storedKey = `run-reports.view.${projectId}`
+  useEffect(() => {
+    const saved = recallJson(storedKey, savedReportView)
+    if (!saved) return
+    setFilters(saved.filters)
+    setSort(saved.sort)
+  }, [storedKey])
+  const keep = (nextFilters: ReportFilters, nextSort: ReportSort) => {
+    if (!hasFilters(nextFilters) && nextSort === 'newest') forget(storedKey)
+    else rememberJson(storedKey, { filters: nextFilters, sort: nextSort })
+  }
+  const pickFilters = (next: ReportFilters) => {
+    setFilters(next)
+    keep(next, sort)
+  }
+  const pickSort = (next: ReportSort) => {
+    setSort(next)
+    keep(filters, next)
+  }
   const report = reports.find((r) => r.id === openId) ?? null
   const show = (next: boolean) => {
-    // Each opening starts from the whole list, newest first.
-    if (next) {
-      setOpenId(null)
-      setFilters(NO_REPORT_FILTERS)
-      setSort('newest')
-    }
+    // Each opening starts at the list, not at the report it last showed.
+    if (next) setOpenId(null)
     setOpen(next)
   }
   return (
@@ -285,9 +322,9 @@ export function RunReportsWindow({
             <ReportList
               reports={reports}
               filters={filters}
-              onFilters={setFilters}
+              onFilters={pickFilters}
               sort={sort}
-              onSort={setSort}
+              onSort={pickSort}
               onOpen={(r) => setOpenId(r.id)}
               serverNow={serverNow}
             />
