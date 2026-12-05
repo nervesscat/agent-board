@@ -346,3 +346,29 @@ describe('paths the file system cannot answer for are refused with 400, and the 
     expect(fs.readdirSync(parent)).toEqual([])
   })
 })
+
+describe('a folder whose name ends in a space is used under its exact path', () => {
+  // A folder "x " (trailing space) next to a folder "x": the listing names "x ", so its path must be "x ".
+  const root = dir('trailing-space')
+  fs.mkdirSync(path.join(root, 'x '), { recursive: true })
+  fs.mkdirSync(path.join(root, 'x'), { recursive: true })
+  fs.mkdirSync(path.join(root, 'x ', 'inner'))
+  fs.mkdirSync(path.join(root, 'x', 'other'))
+
+  it('lists the exact path of the folder with a trailing space, its own entries and not its sibling', async () => {
+    const exact = path.join(root, 'x ')
+    const { status, body } = await list(`?path=${encodeURIComponent(exact)}`)
+    expect(status).toBe(200)
+    expect(body.path).toBe(exact)
+    expect(names(body)).toEqual(['inner'])
+  })
+
+  it('creates a folder in the exact parent with a trailing space, and not in the sibling', async () => {
+    const exact = path.join(root, 'x ')
+    const { status, body } = await call('POST', '/api/fs/dirs', { parent: exact, name: 'child' })
+    expect(status).toBe(201)
+    expect(body).toEqual({ name: 'child', path: path.join(exact, 'child'), parent: exact })
+    expect(fs.existsSync(path.join(exact, 'child'))).toBe(true)
+    expect(fs.existsSync(path.join(root, 'x', 'child'))).toBe(false)
+  })
+})

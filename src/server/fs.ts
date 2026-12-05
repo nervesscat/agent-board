@@ -60,8 +60,8 @@ const loops = () => new HttpError(400, 'this folder is a link that loops back on
 const tooLong = () => new HttpError(400, 'the path is too long for this machine', 'too-long')
 
 export function listDirs(requested?: string, options: { hidden?: boolean } = {}) {
-  const trimmed = requested?.trim()
-  const dir = trimmed ? absolute(trimmed) : os.homedir()
+  // The path is used exactly as given: a folder's name may end in a space, and the listing shows that name.
+  const dir = requested ? absolute(requested) : os.homedir()
   let stat: fs.Stats
   try {
     stat = fs.statSync(dir)
@@ -124,7 +124,8 @@ function nameProblem(name: string) {
 
 /** Creates one folder named `name` inside `parent`, which must be an existing folder the board's user can write to. */
 export function createDir(parent: string, name: string) {
-  const dir = absolute(parent.trim())
+  // The parent is used exactly as given, as the listing names it (a folder's name may end in a space).
+  const dir = absolute(parent)
   const folderName = name.trim()
   if (nameProblem(folderName)) throw new HttpError(400, NAME_PROBLEM, 'invalid-name')
   let stat: fs.Stats
