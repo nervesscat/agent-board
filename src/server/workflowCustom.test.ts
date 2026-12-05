@@ -1078,6 +1078,24 @@ describe('the steps of a custom workflow', () => {
     expect(pass).toContain('It changes no file of the work')
   })
 
+  it('names the ticket, not the brief, in the test-writing pass of a music Light custom with no git step (round 13, C1)', async () => {
+    // Light has no brief step, so its pass checks the ticket's points; software is listed after the custom is made.
+    // "briefed" and the built-in role's "brief its subagent" are verbs of the shared text, not the brief the step names.
+    const pid = await newProject(['music'])
+    const w = await duplicate(pid, 'Light with tests', 'light')
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    const order = await orderOf(pid, w)
+    const at = order.indexOf('build') + 1
+    const withTests = [...order.slice(0, at), 'tests', ...order.slice(at)]
+    expect((await call('PUT', `/api/projects/${pid}/workflow/${w}`, { order: withTests })).status).toBe(200)
+    const text = (await effective(pid, `?preset=${w}&complexity=mid`)).text as string
+    const start = text.search(/## \d+\. Test-writing pass/)
+    expect(start).toBeGreaterThanOrEqual(0)
+    const pass = text.slice(start, text.indexOf('\n## ', start + 1))
+    expect(pass).not.toMatch(/\bthe brief\b/i)
+    expect(pass).toContain('The change to the ticket:')
+  })
+
   it('refuses a copy of a workflow the project does not offer, naming the offered ones (C1)', async () => {
     const pid = await newProject(['music'])
     const refused = await call('POST', `/api/projects/${pid}/workflow/custom`, {
