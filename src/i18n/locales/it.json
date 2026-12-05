@@ -144,7 +144,8 @@
       "skillCopied": "SKILL.md copiato",
       "copySkill": "Copia SKILL.md",
       "previewSkill": "Anteprima di SKILL.md",
-      "session": "Installa anche <code>/session</code>, la skill che apre una sessione con la bacheca: ti dà un breve riepilogo, delega ogni ticket che nomini e mantiene un unico formato di messaggio con ciò che serve a te."
+      "session": "Installa anche <code>/session</code>, la skill che apre una sessione con la bacheca: ti dà un breve riepilogo, delega ogni ticket che nomini e mantiene un unico formato di messaggio con ciò che serve a te.",
+      "goldenRules": "Installa anche <code>/golden-rules</code>, le regole che gli agenti seguono quando costruiscono o rivedono qualsiasi cosa una persona veda o usi. «Installa la skill» scrive anche questo file."
     },
     "step3": {
       "title": "3. Installa le skill di revisione (Claude Code)"
@@ -332,7 +333,7 @@
       "outdated": "obsoleto",
       "missing": "mancante"
     },
-    "intro": "<code>/todo-review</code> porta i ticket To do fino alla consegna e <code>/review-queue</code> rivede la coda delle PR, entrambi delegando a questi agenti. <code>/feature-review</code> è la revisione che eseguono su ogni modifica. Una sola riga installa tutte e tre, con i loro agenti, in <code>~/.claude</code> (Claude Code; anche OpenCode ne legge le skill), sostituendo i file con lo stesso nome.",
+    "intro": "<code>/todo-review</code> porta i ticket To do fino alla consegna e <code>/review-queue</code> rivede la coda delle PR, entrambi delegando a questi agenti. <code>/feature-review</code> è la revisione che eseguono su ogni modifica. Una sola riga installa tutte e tre, con i loro agenti, in <code>~/.claude</code> (Claude Code; anche OpenCode ne legge le skill), sostituendo i file con lo stesso nome. Contiene anche <code>/golden-rules</code>, le regole con cui costruiscono e rivedono le interfacce.",
     "placeholderNote": "Contiene <code>{{placeholder}}</code> finché non copi una riga: allora la bacheca genera un token di download, valido circa dieci minuti, per ogni riga di installazione di questa pagina.",
     "filesInstalled_one": "{{count}} file che installa",
     "filesInstalled_other": "{{count}} file che installa",
@@ -355,8 +356,8 @@
     "globalText": "La copia in <code>~/.claude</code> sul computer su cui gira la bacheca, che Claude Code usa in ogni repository senza una copia propria. La riga qui sopra la aggiorna.",
     "globalHomeText": "La copia nella cartella indicata da <code>CLAUDE_HOME</code> sul computer su cui gira la bacheca, al posto di <code>~/.claude</code>. La riga qui sopra installa in <code>~/.claude</code>: questa copia ha una riga propria che installa i file in quella cartella.",
     "claudeOnMachine": "~/.claude su questo computer",
-    "noneGlobal": "Nessuno di questi file è ancora presente: la riga qui sopra li installa.",
-    "noneHome": "Nessuno di questi file è ancora presente: questa riga li installa.",
+    "noneGlobal": "Le skill di revisione non sono ancora installate qui: la riga qui sopra le installa.",
+    "noneHome": "Le skill di revisione non sono ancora installate qui: questa riga le installa.",
     "inRepos": "Nei tuoi repository",
     "reposText": "Un repository può avere una copia propria nella cartella <code>.claude</code>, che Claude Code usa lì al posto di quella in <code>~/.claude</code>. Una copia obsoleta ha una riga che installa questi file nella <code>.claude</code> di quel repository, sostituendo i file con lo stesso nome e lasciando gli altri.",
     "noReposProject": "Ancora nessun repository in questo progetto.",

@@ -16,6 +16,7 @@ import { ReviewSkills, useShell, useSkillsStatus } from '#/components/ReviewSkil
 import { AGENTS, SHELLS, type Shell, mcpSetup, sessionSkillInstall, skillInstall } from '#/lib/agents'
 import { errorMessage, get, post } from '#/lib/api'
 import type { AgentClient } from '#/lib/constants'
+import { goldenRulesSkillInstall } from '#/lib/agents'
 import { stamp } from '#/lib/format'
 import { useAnchor, useReveal } from '#/lib/reveal'
 import type { Settings } from '#/server/agents'
@@ -182,6 +183,16 @@ function ConnectAgents() {
         <CopyBlock
           text={sessionSkillInstall(client, shell, setup.boardUrl, skillTokenValue)}
           onCopy={() => copyLine((tok) => sessionSkillInstall(client, shell, setup.boardUrl, tok))}
+        />
+        <p className="text-xs text-muted-foreground">
+          <Trans
+            i18nKey="connect.step2.goldenRules"
+            components={{ code: <code className="rounded bg-muted px-1" /> }}
+          />
+        </p>
+        <CopyBlock
+          text={goldenRulesSkillInstall(client, shell, setup.boardUrl, skillTokenValue)}
+          onCopy={() => copyLine((tok) => goldenRulesSkillInstall(client, shell, setup.boardUrl, tok))}
         />
       </section>
 

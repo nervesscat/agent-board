@@ -144,7 +144,8 @@
       "skillCopied": "SKILL.md copiado",
       "copySkill": "Copiar SKILL.md",
       "previewSkill": "Ver SKILL.md",
-      "session": "Também instala <code>/session</code>, a skill que abre uma sessão com o quadro: ela dá um breve resumo, delega cada ticket que você citar e mantém uma única forma de mensagem com o que precisa de você."
+      "session": "Também instala <code>/session</code>, a skill que abre uma sessão com o quadro: ela dá um breve resumo, delega cada ticket que você citar e mantém uma única forma de mensagem com o que precisa de você.",
+      "goldenRules": "Também instala <code>/golden-rules</code>, as regras que os agentes seguem ao construir ou revisar qualquer coisa que uma pessoa vê ou usa. “Instalar skill” também o grava."
     },
     "step3": {
       "title": "3. Instalar as skills de revisão (Claude Code)"
@@ -332,7 +333,7 @@
       "outdated": "desatualizado",
       "missing": "ausente"
     },
-    "intro": "<code>/todo-review</code> leva os tickets de To do até a entrega e <code>/review-queue</code> revisa a fila de PRs, ambos delegando a estes agentes. <code>/feature-review</code> é a revisão que eles executam em cada alteração. Uma linha instala as três, com seus agentes, em <code>~/.claude</code> (Claude Code; o OpenCode também lê as skills dele), substituindo arquivos de mesmo nome.",
+    "intro": "<code>/todo-review</code> leva os tickets de To do até a entrega e <code>/review-queue</code> revisa a fila de PRs, ambos delegando a estes agentes. <code>/feature-review</code> é a revisão que eles executam em cada alteração. Uma linha instala as três, com seus agentes, em <code>~/.claude</code> (Claude Code; o OpenCode também lê as skills dele), substituindo arquivos de mesmo nome. Também traz <code>/golden-rules</code>, as regras pelas quais eles constroem e revisam interfaces.",
     "placeholderNote": "Ela leva <code>{{placeholder}}</code> até uma linha ser copiada: o quadro então gera um token de download, válido por cerca de dez minutos, para todas as linhas de instalação desta página.",
     "filesInstalled_one": "{{count}} arquivo que ela instala",
     "filesInstalled_other": "{{count}} arquivos que ela instala",
@@ -355,8 +356,8 @@
     "globalText": "A cópia em <code>~/.claude</code> na máquina em que o quadro roda, que o Claude Code usa em todo repositório sem cópia própria. A linha acima a atualiza.",
     "globalHomeText": "A cópia na pasta que <code>CLAUDE_HOME</code> indica, na máquina em que o quadro roda, no lugar de <code>~/.claude</code>. A linha acima instala em <code>~/.claude</code>: esta cópia tem uma linha própria que instala os arquivos nessa pasta.",
     "claudeOnMachine": "~/.claude nesta máquina",
-    "noneGlobal": "Nenhum destes arquivos está lá ainda: a linha acima os instala.",
-    "noneHome": "Nenhum destes arquivos está lá ainda: esta linha os instala.",
+    "noneGlobal": "As skills de revisão ainda não estão instaladas aqui: a linha acima as instala.",
+    "noneHome": "As skills de revisão ainda não estão instaladas aqui: esta linha as instala.",
     "inRepos": "Nos seus repositórios",
     "reposText": "Um repositório pode ter a própria cópia na pasta <code>.claude</code>, que o Claude Code usa ali no lugar da de <code>~/.claude</code>. Uma cópia desatualizada tem uma linha que instala estes arquivos na <code>.claude</code> desse repositório, substituindo arquivos de mesmo nome e mantendo o resto.",
     "noReposProject": "Nenhum repositório neste projeto ainda.",

@@ -144,7 +144,8 @@
       "skillCopied": "SKILL.md copied",
       "copySkill": "Copy SKILL.md",
       "previewSkill": "Preview SKILL.md",
-      "session": "Also installs <code>/session</code>, the skill that opens a session with the board: it gives you a short brief, delegates every ticket you name, and keeps one message shape with what needs you."
+      "session": "Also installs <code>/session</code>, the skill that opens a session with the board: it gives you a short brief, delegates every ticket you name, and keeps one message shape with what needs you.",
+      "goldenRules": "Also installs <code>/golden-rules</code>, the rules agents follow when they build or review anything a person sees or uses. Install skill writes it too."
     },
     "step3": {
       "title": "3. Install the review skills (Claude Code)"
@@ -332,7 +333,7 @@
       "outdated": "outdated",
       "missing": "missing"
     },
-    "intro": "<code>/todo-review</code> works the To do tickets to hand-off and <code>/review-queue</code> reviews the PR queue, both delegating to these agents. <code>/feature-review</code> is the review they run on each change. One line installs all three, with their agents, into <code>~/.claude</code> (Claude Code; OpenCode reads its skills too), replacing files of the same name.",
+    "intro": "<code>/todo-review</code> works the To do tickets to hand-off and <code>/review-queue</code> reviews the PR queue, both delegating to these agents. <code>/feature-review</code> is the review they run on each change. One line installs all three, with their agents, into <code>~/.claude</code> (Claude Code; OpenCode reads its skills too), replacing files of the same name. It also carries <code>/golden-rules</code>, the rules they build and review interfaces by.",
     "placeholderNote": "It carries <code>{{placeholder}}</code> until a line is copied: the board then mints a download token, good for about ten minutes, for every install line on this page.",
     "filesInstalled_one": "{{count}} files it installs",
     "filesInstalled_other": "{{count}} files it installs",
@@ -355,8 +356,8 @@
     "globalText": "The copy in <code>~/.claude</code> on the machine the board runs on, which Claude Code uses in every repo without a copy of its own. The line above brings it up to date.",
     "globalHomeText": "The copy in the folder <code>CLAUDE_HOME</code> names on the machine the board runs on, in place of <code>~/.claude</code>. The line above installs into <code>~/.claude</code>: this copy has a line of its own that installs the files into that folder.",
     "claudeOnMachine": "~/.claude on this machine",
-    "noneGlobal": "None of these files are there yet: the line above installs them.",
-    "noneHome": "None of these files are there yet: this line installs them.",
+    "noneGlobal": "The review skills are not installed here yet: the line above installs them.",
+    "noneHome": "The review skills are not installed here yet: this line installs them.",
     "inRepos": "In your repos",
     "reposText": "A repo can carry its own copy in its <code>.claude</code> folder, which Claude Code uses there instead of the one in <code>~/.claude</code>. An outdated copy has a line that installs these files into that repo's <code>.claude</code>, replacing files of the same name and keeping the rest.",
     "noReposProject": "No repos in this project yet.",

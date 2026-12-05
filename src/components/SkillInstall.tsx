@@ -84,6 +84,8 @@ export function SkillInstallButton({
     mutationFn: () => post<InstallResult>('/api/agent-setup/skill/install', { client, kind }),
     onMutate: () => setFailure(null),
     onSuccess: (r) => {
+      // The board skill's install writes the golden rules skill too, a review skills file in ~/.claude.
+      if (kind === 'skill') qc.invalidateQueries({ queryKey: ['review-skills-status'] })
       setResult(r)
       setPressed(true)
       // The review skills' status is what tells Install from Update: read it again.

@@ -12,6 +12,7 @@ import {
   skillInstall,
   TOKEN_PLACEHOLDER,
 } from './agents'
+import { goldenRulesSkillInstall } from './agents'
 import { AGENT_CLIENTS } from './constants'
 
 const board = 'http://localhost:47100'
@@ -194,6 +195,46 @@ http_headers = { Authorization = "Bearer ${token}" }`,
       )
       for (const shell of ['bash', 'powershell'] as const)
         expect(skillInstall(client, shell, board, ''), client).toContain(`Bearer ${TOKEN_PLACEHOLDER}`)
+    }
+  })
+})
+
+describe('the golden rules skill install line', () => {
+  it('goes to each CLI skills folder as golden-rules/SKILL.md, in either shell, with the token or its placeholder', () => {
+    const url = `${board}/api/agent-setup/golden-rules-skill`
+    const folders = {
+      claude: { unix: '~/.claude/skills/golden-rules', windows: '$HOME\\.claude\\skills\\golden-rules' },
+      codex: { unix: '~/.agents/skills/golden-rules', windows: '$HOME\\.agents\\skills\\golden-rules' },
+      opencode: {
+        unix: '~/.config/opencode/skills/golden-rules',
+        windows: '$HOME\\.config\\opencode\\skills\\golden-rules',
+      },
+    }
+    for (const client of AGENT_CLIENTS) {
+      // Each CLI's own skills folder, the board skill's beside it, with `golden-rules` for its name.
+      const dir = AGENTS[client].goldenRulesSkillDir
+      expect(dir, client).toEqual(folders[client])
+      expect(dir.unix, client).toBe(AGENTS[client].skillDir.unix.replace(/board$/, 'golden-rules'))
+      expect(dir.windows, client).toBe(AGENTS[client].skillDir.windows.replace(/board$/, 'golden-rules'))
+      expect(goldenRulesSkillInstall(client, 'bash', board, 'Xy-9_tok'), client).toBe(
+        `mkdir -p ${dir.unix} && curl -fsS -H "Authorization: Bearer Xy-9_tok" "${url}" -o ${dir.unix}/SKILL.md`,
+      )
+      expect(goldenRulesSkillInstall(client, 'powershell', board, 'Xy-9_tok'), client).toBe(
+        `New-Item -ItemType Directory -Force "${dir.windows}" | Out-Null; ` +
+          `Invoke-WebRequest -UseBasicParsing -Headers @{ Authorization = 'Bearer Xy-9_tok' } '${url}' -OutFile "${dir.windows}\\SKILL.md"`,
+      )
+      for (const shell of ['bash', 'powershell'] as const) {
+        const placeholder = goldenRulesSkillInstall(client, shell, board, '')
+        expect(placeholder, `${client} ${shell}`).toContain(`Bearer ${TOKEN_PLACEHOLDER}`)
+        expect(placeholder, `${client} ${shell}`).toContain(url)
+        // The same line as the session skill's, for its own route and folder.
+        expect(placeholder, `${client} ${shell}`).toBe(
+          sessionSkillInstall(client, shell, board, '')
+            .replace('/api/agent-setup/session-skill', '/api/agent-setup/golden-rules-skill')
+            .replaceAll(AGENTS[client].sessionSkillDir.unix, dir.unix)
+            .replaceAll(AGENTS[client].sessionSkillDir.windows, dir.windows),
+        )
+      }
     }
   })
 })
