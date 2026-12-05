@@ -440,7 +440,14 @@ export function saveTweaks(projectId: number, requested: string, input: unknown,
         400,
         `order: "${gitStep}" is a git step: the project has no software kind, so it has no git side`,
       )
-    const tweak = normalizeTweaks(source, checked.tweak)!
+    // The page sends back the order it was served, which has the git steps taken out while the project has no software
+    // kind. An unchanged order is not a new one: the stored order is kept as it is, git steps and all.
+    const stored = rawCustomsOf(projectId).find((c) => c.id === id)?.tweak?.order
+    const unchanged = JSON.stringify(checked.tweak.order) === JSON.stringify(custom.tweak.order)
+    const tweak = normalizeTweaks(source, {
+      ...checked.tweak,
+      ...(unchanged && stored && { order: stored }),
+    })!
     writeCustoms(
       projectId,
       rawCustomsOf(projectId).map((c) => (c.id === id ? { ...c, tweak } : c)),

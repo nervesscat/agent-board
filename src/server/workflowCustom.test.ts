@@ -724,6 +724,35 @@ describe('the steps of a custom workflow', () => {
     expect(pushed.body.error).toContain('"push" is a git step')
   })
 
+  it('keeps the stored git steps when an edit sends back the order it was served without them (C1)', async () => {
+    const GIT = ['preview', 'push', 'pr', 'ci']
+    const pid = await newProject(['music', 'software'])
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })).status).toBe(200)
+    const w = await duplicate(pid, 'Stale', 'standard')
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })).status).toBe(200)
+    const storedOrder = () =>
+      (
+        dbm.db
+          .select()
+          .from(dbm.schema.projects)
+          .all()
+          .find((p) => p.id === pid)!.workflowCustom as { id: string; tweak: { order: string[] } }[]
+      ).find((c) => c.id === w)!.tweak.order
+    // The page saves an effort and sends back the order it was served, which has no git step.
+    const served = entry((await call('GET', `/api/projects/${pid}/workflow`)).body, w).order as string[]
+    expect(served.some((id) => GIT.includes(id))).toBe(false)
+    const tweaked = await call('PUT', `/api/projects/${pid}/workflow/${w}`, {
+      order: served,
+      steps: { build: { effort: 'high' } },
+    })
+    expect(tweaked.status).toBe(200)
+    expect(storedOrder()).toEqual(expect.arrayContaining(GIT))
+    // With software listed again, the workflow is served with its git steps, as it was made.
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    const shown = entry((await call('GET', `/api/projects/${pid}/workflow`)).body, w).order as string[]
+    expect(shown).toEqual(expect.arrayContaining(GIT))
+  })
+
   it('makes a copy of a stale custom with git steps that has none, as the workflow is served (C2)', async () => {
     const pid = await newProject(['music', 'software'])
     expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })).status).toBe(200)
