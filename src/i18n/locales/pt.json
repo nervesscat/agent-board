@@ -90,6 +90,24 @@
         "light": "Claro",
         "dark": "Escuro"
       },
+      "look": {
+        "title": "Aparência",
+        "text": "O quadro em uma das suas aparências. A padrão é o quadro como sempre foi; uma aparência muda as cores, a tipografia e as animações em todo o quadro neste navegador. A escolha fica neste navegador, não no quadro.",
+        "default": "Padrão",
+        "defaultText": "O quadro como ele é por padrão.",
+        "current": "Atual",
+        "colour": "Cor principal",
+        "colourDefault": "A cor própria da aparência",
+        "colourReset": "Usar a cor da aparência",
+        "colourText": "Botões e selos usam esta cor em todas as aparências, e também na padrão.",
+        "sample": {
+          "todo": "A fazer",
+          "progress": "Em andamento",
+          "ticket": "Título do cartão",
+          "badge": "Selo",
+          "button": "Botão"
+        }
+      },
       "language": {
         "title": "Idioma",
         "text": "O idioma de toda a interface, com datas e números. Fica salvo no quadro, então acompanha você em cada dispositivo em que entrar. O que pessoas e agentes escrevem permanece como foi escrito.",

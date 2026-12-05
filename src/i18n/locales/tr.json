@@ -90,6 +90,24 @@
         "light": "Açık",
         "dark": "Koyu"
       },
+      "look": {
+        "title": "Görünüm",
+        "text": "Pano görünümlerinden biriyle gösterilir. Varsayılan, panonun her zamanki hali; bir görünüm bu tarayıcıdaki tüm panonun renklerini, yazı tipini ve hareketini değiştirir. Seçim bu tarayıcıda tutulur, panoda değil.",
+        "default": "Varsayılan",
+        "defaultText": "Varsayılan haliyle pano.",
+        "current": "Geçerli",
+        "colour": "Ana renk",
+        "colourDefault": "Görünümün kendi rengi",
+        "colourReset": "Görünümün rengini kullan",
+        "colourText": "Düğmeler ve rozetler her görünümde bu rengi alır, varsayılan görünümde de.",
+        "sample": {
+          "todo": "Yapılacak",
+          "progress": "Devam ediyor",
+          "ticket": "Kart başlığı",
+          "badge": "Rozet",
+          "button": "Düğme"
+        }
+      },
       "language": {
         "title": "Dil",
         "text": "Tarih ve sayılar dahil tüm arayüzün dili. Panoda saklanır, böylece oturum açtığın her cihazda seni izler. İnsanların ve ajanların yazdıkları olduğu gibi kalır.",

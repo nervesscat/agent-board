@@ -90,6 +90,24 @@
         "light": "Light",
         "dark": "Dark"
       },
+      "look": {
+        "title": "Look",
+        "text": "The board in one of its looks. The default is the board as it always was; a look changes its colours, type and motion everywhere on this browser. The choice is kept in this browser, not on the board.",
+        "default": "Default",
+        "defaultText": "The board as it is by default.",
+        "current": "Current",
+        "colour": "Primary colour",
+        "colourDefault": "The look’s own colour",
+        "colourReset": "Use the look’s colour",
+        "colourText": "Buttons, badges and the marks of the board take this colour in every look that has a primary colour. The default look takes it as well.",
+        "sample": {
+          "todo": "To do",
+          "progress": "In progress",
+          "ticket": "Ticket title",
+          "badge": "Badge",
+          "button": "Button"
+        }
+      },
       "language": {
         "title": "Language",
         "text": "The language of the whole interface, dates and numbers included. It is kept on the board, so it follows you to every device you sign in from. What people and agents write stays as it was written.",

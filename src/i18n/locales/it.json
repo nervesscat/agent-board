@@ -90,6 +90,24 @@
         "light": "Chiaro",
         "dark": "Scuro"
       },
+      "look": {
+        "title": "Aspetto",
+        "text": "La bacheca in uno dei suoi aspetti. Il predefinito è la bacheca com’è sempre stata; un aspetto cambia colori, caratteri e animazioni di tutta la bacheca in questo browser. La scelta resta in questo browser, non sulla bacheca.",
+        "default": "Predefinito",
+        "defaultText": "La bacheca così com’è per impostazione predefinita.",
+        "current": "Attuale",
+        "colour": "Colore principale",
+        "colourDefault": "Il colore proprio dell’aspetto",
+        "colourReset": "Usa il colore dell’aspetto",
+        "colourText": "Pulsanti ed etichette prendono questo colore in ogni aspetto, e anche in quello predefinito.",
+        "sample": {
+          "todo": "Da fare",
+          "progress": "In corso",
+          "ticket": "Titolo della scheda",
+          "badge": "Etichetta",
+          "button": "Pulsante"
+        }
+      },
       "language": {
         "title": "Lingua",
         "text": "La lingua di tutta l'interfaccia, date e numeri compresi. Viene salvata sulla bacheca, quindi ti segue su ogni dispositivo da cui accedi. Ciò che scrivono persone e agenti resta com'è stato scritto.",

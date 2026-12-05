@@ -90,6 +90,24 @@
         "light": "Claro",
         "dark": "Oscuro"
       },
+      "look": {
+        "title": "Aspecto",
+        "text": "El tablero en uno de sus aspectos. El predeterminado es el tablero como siempre fue; un aspecto cambia sus colores, tipografía y animaciones en todo el tablero de este navegador. La elección se guarda en este navegador, no en el tablero.",
+        "default": "Predeterminado",
+        "defaultText": "El tablero tal como es por defecto.",
+        "current": "Actual",
+        "colour": "Color principal",
+        "colourDefault": "El color propio del aspecto",
+        "colourReset": "Usar el color del aspecto",
+        "colourText": "Los botones y las insignias toman este color en todos los aspectos, y también en el predeterminado.",
+        "sample": {
+          "todo": "Por hacer",
+          "progress": "En curso",
+          "ticket": "Título de la tarjeta",
+          "badge": "Insignia",
+          "button": "Botón"
+        }
+      },
       "language": {
         "title": "Idioma",
         "text": "El idioma de toda la interfaz, con fechas y números. Se guarda en el tablero, así que te sigue a cada dispositivo desde el que inicies sesión. Lo que escriben las personas y los agentes se queda como se escribió.",

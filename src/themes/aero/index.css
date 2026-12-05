@@ -1,0 +1,9 @@
+/*
+ * Aero: a full theme. Glass panes against a sky that takes the user's colour; deep water in dark mode.
+ * Everything is scoped under [data-theme='aero'] on the root, so other themes can sit beside it.
+ */
+@import './fonts.css';
+@import './tokens.css';
+@import './surfaces.css';
+@import './controls.css';
+@import './motion.css';

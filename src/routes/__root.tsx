@@ -32,6 +32,7 @@ import { Tip, TooltipProvider } from '#/components/ui/tooltip'
 import { useLanguageOf } from '#/i18n/react'
 import { LanguageSync } from '#/i18n/LanguageSync'
 import { get, type Me } from '#/lib/api'
+import { LOOK_BOOT } from '#/lib/look'
 import { KEY_ENTRIES } from '#/lib/reveal'
 import { followTheme } from '#/lib/theme'
 import { useHydrated } from '#/lib/useHydrated'
@@ -79,10 +80,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             the head. Without one, the link stays where it is written. TanStack Start's own dev stylesheet
             would come first too: vite.config.ts turns it off. */}
         <ScriptOnce>{KEY_ENTRIES}</ScriptOnce>
-        {/* Both schemes, in RootDocument rather than head(): HeadContent keeps one meta per name. These
-            tint the phone's status bar and overscroll area; each matches --background. */}
-        <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+        {/* The stored scheme, look and primary colour go on <html> here, before the stylesheet paints: no flash of
+            the default look or of the light scheme. src/lib/look.ts. */}
+        <ScriptOnce>{LOOK_BOOT}</ScriptOnce>
         <link rel="stylesheet" href={appCss} />
         <HeadContent />
       </head>
