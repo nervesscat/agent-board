@@ -102,6 +102,9 @@ function openChannel(): BroadcastChannel | undefined {
   try {
     if (typeof BroadcastChannel === 'undefined') return undefined
     const open = new BroadcastChannel(CHANNEL)
+    // A listener refs the channel: a server that loaded this module would stay alive after SIGTERM, once
+    // its HTTP server has closed. Messages still arrive while the process runs.
+    ;(open as { unref?: () => void }).unref?.()
     open.addEventListener('message', (event: MessageEvent<unknown>) => {
       const key = (event.data as { key?: unknown } | null)?.key
       if (typeof key === 'string') heard(key)
