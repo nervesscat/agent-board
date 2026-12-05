@@ -1,0 +1,470 @@
+/*
+ * Synthwave: everything that moves. The app's own animations and transitions are all replaced here by
+ * the theme's, under [data-theme='synthwave'] and only while motion is welcome.
+ *
+ * The vocabulary is a neon tube's:
+ *   strike    something that opens comes on over-bright, a little small, and settles; its rim flares once.
+ *   power-off something that closes dims and is gone, quicker than it came.
+ *   pulse     one ring of light outward, for a thing just done.
+ *   breathe   a slow glow, for a thing still working or still loading.
+ * Nothing slides in from a side, nothing bounces, and nothing behind the page moves after it has opened.
+ *
+ * Durations: 120 ms for pointer feedback, 180 ms in, 120 ms out, 240 ms where something changes size.
+ * Easing: --sw-ease in, --sw-ease-exit out (theme.css).
+ *
+ * With reduced motion (the end of this file) none of it runs, and the default theme's own zooms and
+ * fades are off too: things appear and change at once. Two things are left as the app has them: a
+ * spinner keeps turning, plainly, because a still one reads as stuck, and the sideways scrollers keep
+ * their edge fade, which is a mask and not motion.
+ */
+
+/* How far below its place the sun still is while the page opens. */
+@property --sw-sunrise {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+/* How far a tick's pulse has travelled: 0 off, 1 on. */
+@property --sw-pulse {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes sw-sunrise {
+  from {
+    --sw-sunrise: 1.25rem;
+  }
+}
+@keyframes sw-power-on {
+  from {
+    opacity: 0;
+  }
+}
+/* Strike: over-bright and a little small, then settled. */
+@keyframes sw-open {
+  0% {
+    opacity: 0;
+    scale: 0.97;
+    filter: brightness(1.5);
+  }
+  45% {
+    opacity: 1;
+    filter: brightness(1.15);
+  }
+}
+/* The rim's flare. Each surface names its own flare in --sw-strike. */
+@keyframes sw-strike {
+  35% {
+    box-shadow: var(--sw-strike);
+  }
+}
+/* Power-off. */
+@keyframes sw-close {
+  to {
+    opacity: 0;
+    scale: 0.985;
+    filter: brightness(0.6);
+  }
+}
+/* A small thing coming on: two quick dips, as a tube catches. */
+@keyframes sw-flicker-on {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  32% {
+    opacity: 0.35;
+  }
+  48% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.7;
+  }
+}
+@keyframes sw-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+/* A toast's light as it arrives. */
+@keyframes sw-toast-on {
+  0% {
+    filter: brightness(1.7);
+  }
+  30% {
+    filter: brightness(0.9);
+  }
+  55% {
+    filter: brightness(1.2);
+  }
+}
+/* Pulse, for a surface: its rim in the counter colour, and a ring that leaves it. */
+@keyframes sw-success {
+  0% {
+    box-shadow:
+      0 0 0 1px var(--sw-counter),
+      0 0 0 0 color-mix(in oklch, var(--sw-counter) 60%, transparent);
+  }
+  100% {
+    box-shadow:
+      0 0 0 1px transparent,
+      0 0 0 14px transparent;
+  }
+}
+/* Breathe, for an icon. */
+@keyframes sw-live {
+  50% {
+    opacity: 0.75;
+    filter: drop-shadow(0 0 5px currentColor);
+  }
+}
+/* Breathe, for a placeholder: it warms toward the primary and back. It never fades out. */
+@keyframes sw-skeleton {
+  50% {
+    background-color: color-mix(in oklch, var(--sw-neon) 18%, var(--muted));
+    box-shadow: 0 0 14px -5px color-mix(in oklch, var(--sw-neon) 65%, transparent);
+  }
+}
+/* The loading bar: one light running from end to end and back. */
+@keyframes sw-scan {
+  from {
+    translate: -15% 0;
+  }
+  to {
+    translate: 215% 0;
+  }
+}
+/* A spinner: it leans into each turn instead of turning evenly. */
+@keyframes sw-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+/* What a link landed on: it catches twice, holds, and goes out. */
+@keyframes sw-revealed {
+  0%,
+  7% {
+    background-color: var(--revealed);
+    box-shadow:
+      0 0 0 2px var(--sw-counter),
+      0 0 18px 1px color-mix(in oklch, var(--sw-counter) 55%, transparent);
+  }
+  10% {
+    background-color: transparent;
+    box-shadow:
+      0 0 0 2px transparent,
+      0 0 0 0 transparent;
+  }
+  15%,
+  50% {
+    background-color: var(--revealed);
+    box-shadow:
+      0 0 0 2px var(--sw-counter),
+      0 0 18px 1px color-mix(in oklch, var(--sw-counter) 55%, transparent);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow:
+      0 0 0 2px transparent,
+      0 0 0 0 transparent;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ------------------------------------------------------------ The page opening */
+
+  /* Once: the sun comes up the last of its way and the floor's lines come on. */
+  [data-theme='synthwave'] body::before {
+    animation: sw-sunrise 900ms var(--sw-ease) backwards;
+  }
+  [data-theme='synthwave'] body::after {
+    animation: sw-power-on 700ms var(--sw-ease) backwards;
+  }
+
+  /* ------------------------------------------------------------ Every transition */
+
+  /* The theme's curve for whatever the app eases, and its timings by kind below. */
+  [data-theme='synthwave'] :where([class*='transition'], [data-slot]) {
+    transition-timing-function: var(--sw-ease);
+  }
+  /* Pointer feedback: hover, focus, press. */
+  [data-theme='synthwave']
+    :where(button, a, [role='button'], [role='tab'], input, textarea, [data-slot='select-trigger']) {
+    transition-duration: 120ms;
+  }
+  /* A tab's lit edge comes on as it is picked; a strip's own line likewise. */
+  [data-theme='synthwave'] :where([role='tab']) {
+    transition:
+      color 120ms var(--sw-ease),
+      background-color 180ms var(--sw-ease),
+      border-color 180ms var(--sw-ease),
+      box-shadow 180ms var(--sw-ease);
+  }
+  [data-theme='synthwave'] :where([role='tab'])::after {
+    transition: opacity 180ms var(--sw-ease);
+  }
+  /* A switch: the knob crosses in 160 ms, and the track lights with it. */
+  [data-theme='synthwave'] :where([data-slot='switch']) {
+    transition:
+      background-color 160ms var(--sw-ease),
+      border-color 160ms var(--sw-ease);
+  }
+  [data-theme='synthwave'] :where([data-slot='switch-thumb']) {
+    transition:
+      translate 160ms var(--sw-ease),
+      background-color 160ms var(--sw-ease);
+  }
+  /* A box being ticked: its fill in 120 ms (the ring is under Pulse). */
+  [data-theme='synthwave'] :where([data-slot='checkbox']) {
+    transition:
+      background-color 120ms var(--sw-ease),
+      border-color 120ms var(--sw-ease);
+  }
+  /* A level glides to its new reading. */
+  [data-theme='synthwave'] :where([data-slot='progress-indicator'], div.h-full.bg-primary) {
+    transition:
+      width 420ms var(--sw-ease),
+      translate 420ms var(--sw-ease);
+  }
+  /* What opens in place (an accordion's panel, the project menu folding): 240 ms, and a panel's
+     content comes up with it. */
+  [data-theme='synthwave'] :where([data-slot='accordion-content']) {
+    transition:
+      height 240ms var(--sw-ease),
+      opacity 240ms var(--sw-ease);
+  }
+  [data-theme='synthwave'] :where([data-slot='accordion-content'])[data-starting-style],
+  [data-theme='synthwave'] :where([data-slot='accordion-content'])[data-ending-style] {
+    opacity: 0;
+  }
+  [data-theme='synthwave'] :where([data-slot='accordion-trigger-icon']) {
+    transition: rotate 240ms var(--sw-ease);
+  }
+  [data-theme='synthwave']
+    :where([class*='transition-[width'], [class*='transition-[padding'], [class*='transition-[max-width']) {
+    transition-duration: 240ms;
+  }
+  /* The picture in the gallery, zooming. */
+  [data-theme='synthwave'] :where(img.transition-transform) {
+    transition-duration: 220ms;
+  }
+  /* The delete button's can: its colour in 120 ms, the lid snapping up. */
+  [data-theme='synthwave'] .trash-icon {
+    transition:
+      color 120ms var(--sw-ease),
+      filter 120ms var(--sw-ease);
+  }
+  [data-theme='synthwave'] .trash-icon .trash-icon-lid {
+    transition: transform 160ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  /* Dragging a card: the column's rim comes on in 160 ms. */
+  [data-theme='synthwave'] :where(.transition-colors[class*='md:w-72']) {
+    transition:
+      background-color 160ms var(--sw-ease),
+      box-shadow 160ms var(--sw-ease);
+  }
+
+  /* ------------------------------------------------------------ Strike and power-off */
+
+  /* Dialogs, popovers, menus and lists: each grows from where it is anchored, never from a side. */
+  [data-theme='synthwave']
+    :where(
+      [data-slot='dialog-content'],
+      [data-slot='alert-dialog-content'],
+      [data-slot='popover-content'],
+      [data-slot='select-content'],
+      [data-slot='combobox-content']
+    ) {
+    --sw-strike: var(--sw-overlay-strike);
+  }
+  [data-theme='synthwave']
+    :where(
+      [data-slot='dialog-content'],
+      [data-slot='alert-dialog-content'],
+      [data-slot='popover-content'],
+      [data-slot='select-content'],
+      [data-slot='combobox-content']
+    )[data-open] {
+    animation:
+      sw-open 180ms var(--sw-ease),
+      sw-strike 480ms ease-out;
+  }
+  [data-theme='synthwave']
+    :where(
+      [data-slot='dialog-content'],
+      [data-slot='alert-dialog-content'],
+      [data-slot='popover-content'],
+      [data-slot='select-content'],
+      [data-slot='combobox-content']
+    )[data-closed] {
+    animation: sw-close 120ms var(--sw-ease-exit) forwards;
+  }
+  /* A list that opens over its own button does not change size (the app asks for that): only its rim. */
+  [data-theme='synthwave'] :where([data-slot='select-content'])[data-align-trigger='true'][data-open] {
+    animation: sw-strike 480ms ease-out;
+  }
+  [data-theme='synthwave'] :where([data-slot='select-content'])[data-align-trigger='true'][data-closed] {
+    animation: none;
+  }
+  /* The floating windows that are not dialogs flare the same way as they appear. */
+  [data-theme='synthwave'] :where(.shadow-xl, .shadow-2xl) {
+    --sw-strike: var(--sw-overlay-strike);
+    animation: sw-strike 480ms ease-out;
+  }
+
+  /* Tips: the same strike, smaller and quicker, since they come and go all day. One that follows
+     another at once (the pointer moving along a row) is simply there. */
+  [data-theme='synthwave'] :where([data-slot='tooltip-content']) {
+    --sw-strike: var(--sw-tip-strike);
+  }
+  [data-theme='synthwave'] :where([data-slot='tooltip-content'])[data-open] {
+    animation:
+      sw-open 140ms var(--sw-ease),
+      sw-strike 320ms ease-out;
+  }
+  [data-theme='synthwave'] :where([data-slot='tooltip-content'])[data-closed] {
+    animation: sw-close 90ms var(--sw-ease-exit) forwards;
+  }
+  [data-theme='synthwave'] :where([data-slot='tooltip-content'])[data-instant] {
+    animation: none;
+  }
+
+  /* What dims the page behind a dialog, and behind the gallery: its light comes up, and goes. */
+  [data-theme='synthwave']
+    :where([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay'])[data-open],
+  [data-theme='synthwave'] :where([class~='data-open:animate-in']:not([data-slot]))[data-open] {
+    animation: sw-power-on 240ms var(--sw-ease);
+  }
+  [data-theme='synthwave']
+    :where([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay'])[data-closed],
+  [data-theme='synthwave'] :where([class~='data-closed:animate-out']:not([data-slot]))[data-closed] {
+    animation: sw-fade-out 140ms var(--sw-ease-exit) forwards;
+  }
+
+  /* A row that has just been added to a list (a new tag) catches like a tube. */
+  [data-theme='synthwave'] :where(.animate-in:not([data-slot$='-content'], [data-slot$='-overlay'])) {
+    animation: sw-flicker-on 320ms linear;
+  }
+  /* The line that shows where a dragged card will land comes on the same way, quicker. */
+  [data-theme='synthwave'] [data-drop-indicator] {
+    animation: sw-flicker-on 200ms linear;
+  }
+
+  /* Toasts. The toaster moves them into place itself; the theme gives that move its own pace and
+     curve, and each toast its light as it arrives: bright, a dip, settled, with the rim's flare.
+     Written to outweigh the sheet the toaster injects. */
+  [data-theme='synthwave'] [data-sonner-toaster] [data-sonner-toast] {
+    --sw-strike: var(--sw-overlay-strike);
+    transition:
+      transform 260ms var(--sw-ease),
+      opacity 180ms var(--sw-ease),
+      height 260ms var(--sw-ease),
+      box-shadow 180ms var(--sw-ease);
+    animation:
+      sw-toast-on 420ms ease-out,
+      sw-strike 480ms ease-out;
+  }
+  [data-theme='synthwave'] [data-sonner-toaster] [data-sonner-toast] > * {
+    transition: opacity 180ms var(--sw-ease);
+  }
+  [data-theme='synthwave'] [data-sonner-toaster] [data-sonner-toast][data-removed='true'],
+  [data-theme='synthwave']
+    [data-sonner-toaster]
+    [data-sonner-toast][data-removed='true'][data-front='false'][data-swipe-out='false'][data-expanded='false'] {
+    transition:
+      transform 200ms var(--sw-ease-exit),
+      opacity 120ms var(--sw-ease-exit);
+  }
+  [data-theme='synthwave'] [data-sonner-toaster] [data-sonner-toast][data-swiping='true'] {
+    transition: none;
+  }
+
+  /* ------------------------------------------------------------ Pulse */
+
+  /* Ticking a box or switching a switch on sends one ring of light outward. A transition, so it runs
+     when the state changes and never for those that were already on when the page drew them. */
+  [data-theme='synthwave'] :where([data-slot='checkbox'], [data-slot='switch']) {
+    position: relative;
+  }
+  [data-theme='synthwave'] :where([data-slot='checkbox'], [data-slot='switch'])::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: 0 0 0 calc(var(--sw-pulse) * 9px)
+      color-mix(in oklch, var(--sw-counter) calc(var(--sw-pulse) * (1 - var(--sw-pulse)) * 320%), transparent);
+  }
+  [data-theme='synthwave'] :where([data-slot='checkbox'], [data-slot='switch'])[data-checked]::before {
+    --sw-pulse: 1;
+    transition: --sw-pulse 600ms ease-out;
+  }
+  /* A success toast arrives with the same ring, in place of the rim's flare. */
+  [data-theme='synthwave'] [data-sonner-toaster] [data-sonner-toast][data-type='success'] {
+    animation:
+      sw-toast-on 420ms ease-out,
+      sw-success 700ms ease-out;
+  }
+
+  /* ------------------------------------------------------------ Breathe */
+
+  /* An agent at work. */
+  [data-theme='synthwave'] .motion-safe\:animate-pulse:where(svg) {
+    animation: sw-live 2.4s ease-in-out infinite;
+  }
+  /* A placeholder for what is loading. */
+  [data-theme='synthwave'] :where([data-slot='skeleton']) {
+    animation: sw-skeleton 1.8s ease-in-out infinite;
+  }
+  /* The bar across the top while the next page loads. */
+  [data-theme='synthwave'] .motion-safe\:animate-pulse:where(div:not([data-slot])) {
+    animation: sw-scan 1.1s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+    box-shadow: 0 0 8px 1px color-mix(in oklch, var(--sw-neon) 70%, transparent);
+  }
+  /* A spinner. */
+  [data-theme='synthwave'] :where(.animate-spin, .motion-safe\:animate-spin) {
+    animation: sw-spin 0.9s cubic-bezier(0.6, 0.1, 0.4, 0.9) infinite;
+  }
+  [data-theme='synthwave'].dark :where(.animate-spin, .motion-safe\:animate-spin) {
+    filter: drop-shadow(0 0 3px color-mix(in oklch, currentColor 65%, transparent));
+  }
+
+  /* ------------------------------------------------------------ Where a link landed */
+
+  [data-theme='synthwave'] [data-revealed] {
+    animation: sw-revealed 2.2s linear;
+  }
+}
+
+/* Without motion: no load sequence, no strike, no pulse, no breathing; overlays, tips and rows appear
+   and go at once (the default theme's zooms and fades are off too), and states change at once. */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='synthwave']
+    :where(
+      [data-slot='dialog-content'],
+      [data-slot='alert-dialog-content'],
+      [data-slot='dialog-overlay'],
+      [data-slot='alert-dialog-overlay'],
+      [data-slot='popover-content'],
+      [data-slot='select-content'],
+      [data-slot='combobox-content'],
+      [data-slot='tooltip-content'],
+      [class~='data-open:animate-in'],
+      [class~='data-closed:animate-out'],
+      .animate-in,
+      .animate-out
+    ) {
+    animation: none;
+  }
+  [data-theme='synthwave']
+    :where([class*='transition'], [data-slot], [role='tab'], .trash-icon, .trash-icon-lid) {
+    transition: none;
+  }
+  [data-theme='synthwave'] :where([role='tab'])::after {
+    transition: none;
+  }
+}

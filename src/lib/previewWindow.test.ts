@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest'
 import {
   activeTab,
   closeTab,
+  DEVICE_WIDTH,
+  deviceSizeOf,
+  fitScale,
   NO_PREVIEW_WINDOW,
   openTab,
   previewBrowserUrl,
@@ -11,6 +14,7 @@ import {
   previewNotice,
   previewTab,
   reloadTabs,
+  setDeviceSize,
   showTab,
   toggleMaximized,
   type PreviewTab,
@@ -181,6 +185,7 @@ describe('the window state', () => {
       active: null,
       maximized: false,
       loads: {},
+      sizes: {},
     })
     // A tab that is not active leaves the one showing.
     expect(closeTab(state, 'ws:3:9').tabs.map((t) => t.key)).toEqual(['ws:3:10'])
@@ -250,5 +255,43 @@ describe('whether the preview still runs', () => {
     expect(previewNotice('blocked', { through: false })).toBe(
       'This preview will not be shown inside the board: it refuses to be framed.',
     )
+  })
+})
+
+describe('the screen size a preview is shown at', () => {
+  it('is Fit by default, and the four device widths', () => {
+    expect(DEVICE_WIDTH).toEqual({ fit: null, phone: 390, tablet: 768, laptop: 1280, desktop: 1920 })
+    const opened = openTab(NO_PREVIEW_WINDOW, tab('4'))
+    expect(deviceSizeOf(opened, 'ws:3:4')).toBe('fit')
+  })
+
+  it('is set per tab, and only for a tab that is open', () => {
+    const one = openTab(openTab(NO_PREVIEW_WINDOW, tab('4')), tab('5'))
+    const phone = setDeviceSize(one, 'ws:3:4', 'phone')
+    expect(deviceSizeOf(phone, 'ws:3:4')).toBe('phone')
+    expect(deviceSizeOf(phone, 'ws:3:5')).toBe('fit')
+    expect(setDeviceSize(one, 'ws:3:9', 'tablet')).toBe(one)
+  })
+
+  it('is kept when another tab is shown, and forgotten when its own tab closes', () => {
+    const one = setDeviceSize(openTab(openTab(NO_PREVIEW_WINDOW, tab('4')), tab('5')), 'ws:3:4', 'laptop')
+    expect(deviceSizeOf(showTab(one, 'ws:3:5'), 'ws:3:4')).toBe('laptop')
+    const closed = closeTab(one, 'ws:3:4')
+    expect(closed.sizes).toEqual({})
+    const reopened = openTab(closed, tab('4'))
+    expect(deviceSizeOf(reopened, 'ws:3:4')).toBe('fit')
+  })
+})
+
+describe('the scale a device-width page is drawn at', () => {
+  it('is 1 when the area is at least as wide, or not measured yet', () => {
+    expect(fitScale(390, 1000)).toBe(1)
+    expect(fitScale(390, 390)).toBe(1)
+    expect(fitScale(390, 0)).toBe(1)
+  })
+
+  it('is the area over the device width when it is narrower', () => {
+    expect(fitScale(1920, 960)).toBe(0.5)
+    expect(fitScale(768, 384)).toBe(0.5)
   })
 })

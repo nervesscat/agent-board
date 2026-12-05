@@ -86,6 +86,24 @@
         "light": "라이트",
         "dark": "다크"
       },
+      "look": {
+        "title": "모양",
+        "text": "보드를 모양 중 하나로 표시합니다. 기본은 늘 보던 보드이며, 모양을 고르면 이 브라우저의 보드 전체 색, 글꼴, 움직임이 바뀝니다. 선택은 보드가 아니라 이 브라우저에 저장됩니다.",
+        "default": "기본",
+        "defaultText": "기본 모양의 보드입니다.",
+        "current": "현재",
+        "colour": "기본 색상",
+        "colourDefault": "모양 고유의 색",
+        "colourReset": "모양의 색 사용",
+        "colourText": "버튼과 배지는 모든 모양에서 이 색을 쓰며, 기본 모양에서도 마찬가지입니다.",
+        "sample": {
+          "todo": "할 일",
+          "progress": "진행 중",
+          "ticket": "카드 제목",
+          "badge": "배지",
+          "button": "버튼"
+        }
+      },
       "language": {
         "title": "언어",
         "text": "날짜와 숫자를 포함한 인터페이스 전체의 언어예요. 보드에 저장되므로 로그인하는 모든 기기에서 그대로 적용돼요. 사람과 에이전트가 쓴 글은 작성된 그대로 유지돼요.",
@@ -253,7 +271,9 @@
     "badgeAria": "업데이트 사용 가능",
     "badge": "업데이트",
     "title": "업데이트",
-    "checkout": "이 보드는 체크아웃에서 실행 중이라 업데이터가 없어요. 업데이트하려면 해당 체크아웃의 <code>main</code>에서 <code>git pull</code>을 실행한 뒤 <code>pnpm start</code>를 실행하세요(README: “Running it”). 여기서 새 버전을 확인하고 설치하는 것은 데스크톱 앱뿐이에요.",
+    "server": "이 보드는 데스크톱 앱 안에서 실행되지 않으므로 업데이트를 직접 설치하지 않습니다. 업데이트하려면 체크아웃의 <code>main</code>에서 <code>git pull</code>을 실행한 다음 <code>pnpm start</code>를 실행하세요. 서버에서는 새 릴리스를 빌드하고 서버를 다시 시작하세요(README: \"Running it\").",
+    "checkOff": "이 보드는 새 릴리스를 확인하지 않습니다: <code>AGENT_BOARD_UPDATE_CHECK=off</code>가 설정되어 있거나 <code>AGENT_BOARD_UPDATE_FEED</code>가 없는 테스트 또는 개발 보드입니다.",
+    "releasePage": "릴리스 페이지",
     "installed": "설치됨",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "최신 릴리스",
@@ -1404,7 +1424,17 @@
     "close": "미리보기 창 닫기",
     "url": "미리보기 URL",
     "copyTip": "미리보기 링크 복사",
-    "copy": "미리보기 링크 복사"
+    "copy": "미리보기 링크 복사",
+    "sizeLabel": "화면 크기",
+    "sizeTip": "화면 크기: {{size}}",
+    "size": {
+      "fit": "창에 맞추기",
+      "phone": "휴대폰",
+      "tablet": "태블릿",
+      "laptop": "노트북",
+      "desktop": "데스크톱",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "사람",
@@ -2083,15 +2113,6 @@
     "addedByBoard": "보드가 추가함",
     "cannotBeDoneUnsure": "보드가 이 커밋들이 누구 것인지 확실히 알 수 없어서 선행 필요를 추가하지 않았어요. #{{id}} 티켓은 #{{need}} 티켓의 브랜치가 기본 브랜치에 병합되기 전에는 완료할 수 없어요."
   },
-  "verdict": {
-    "approve": "승인",
-    "disapprove": "반려",
-    "approved": "승인됨",
-    "disapproved": "반려됨",
-    "disapproveTip": "반려: 이 레인을 취소해요",
-    "approvedBy": "{{who}} {{when}} 승인. 클릭하면 취소해요.",
-    "disapprovedBy": "{{who}} {{when}} 반려. 클릭하면 취소해요(다시 열어요)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "확인됨 {{confirmed}} · 가능성 있음 {{plausible}} · 미검증 {{unverified}}",
@@ -2441,6 +2462,11 @@
       "revertTip": "이 변경 이전의 지침으로 되돌려요",
       "revertBlockedTip": "그 후 지침이 다시 바뀌었어요. 나중 변경을 먼저 되돌리세요",
       "revert": "되돌리기",
+      "workflowChanged": "워크플로가 변경됐어요",
+      "workflowRevertTip": "이 변경 전의 워크플로로 되돌려요",
+      "workflowRevertBlockedTip": "이후 워크플로가 다시 변경됐어요. 나중 변경을 먼저 되돌리세요",
+      "workflowReviewed": "워크플로 변경을 검토됨으로 표시했어요",
+      "workflowReverted": "워크플로 변경을 되돌렸어요",
       "last": "마지막",
       "waitingDays_other": "{{count}}일째 대기 중"
     },
@@ -2510,9 +2536,6 @@
   "ticketPage": {
     "archivedToast": "보관됨: 보드에서 빠지고 보관됨에 있어요",
     "restoredToast": "보드로 복원됨",
-    "disapprovedToast": "#{{id}} 반려 및 취소됨",
-    "undo": "실행 취소하면 반려가 취소되고 {{stage}} 단계로 돌아가요.",
-    "undoAction": "실행 취소",
     "summary": "요약",
     "updated": "업데이트 {{when}}",
     "archivedBy": "보관: {{name}}, {{when}}",

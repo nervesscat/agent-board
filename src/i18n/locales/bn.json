@@ -90,6 +90,24 @@
         "light": "হালকা",
         "dark": "গাঢ়"
       },
+      "look": {
+        "title": "চেহারা",
+        "text": "বোর্ড তার একটি চেহারায় দেখা যাবে। ডিফল্ট হলো বোর্ড যেমন ছিল তেমন; একটি চেহারা এই ব্রাউজারে বোর্ডের রং, অক্ষর ও গতি বদলে দেয়। পছন্দটি এই ব্রাউজারে থাকে, বোর্ডে নয়।",
+        "default": "ডিফল্ট",
+        "defaultText": "ডিফল্ট চেহারায় বোর্ড যেমন থাকে।",
+        "current": "বর্তমান",
+        "colour": "প্রধান রং",
+        "colourDefault": "চেহারার নিজের রং",
+        "colourReset": "চেহারার রং ব্যবহার করুন",
+        "colourText": "বোতাম ও ব্যাজ প্রতিটি চেহারায় এই রং নেয়, ডিফল্ট চেহারাতেও।",
+        "sample": {
+          "todo": "করণীয়",
+          "progress": "চলমান",
+          "ticket": "কার্ডের শিরোনাম",
+          "badge": "ব্যাজ",
+          "button": "বোতাম"
+        }
+      },
       "language": {
         "title": "ভাষা",
         "text": "তারিখ ও সংখ্যাসহ পুরো ইন্টারফেসের ভাষা। এটি বোর্ডে সংরক্ষিত থাকে, তাই যে ডিভাইসেই সাইন ইন করুন সেখানে সাথে যায়। মানুষ ও এজেন্টের লেখা যেমন ছিল তেমনই থাকে।",
@@ -259,7 +277,9 @@
     "badgeAria": "আপডেট পাওয়া যাচ্ছে",
     "badge": "আপডেট",
     "title": "আপডেট",
-    "checkout": "এই বোর্ড একটি checkout থেকে চলছে, যার কোনো আপডেটার নেই। আপডেট করতে ওই checkout-এর <code>main</code>-এ <code>git pull</code> চালান, তারপর <code>pnpm start</code> (README: \"Running it\")। শুধু ডেস্কটপ অ্যাপ এখান থেকে নতুন সংস্করণ খোঁজে ও ইনস্টল করে।",
+    "server": "এই বোর্ডটি ডেস্কটপ অ্যাপের ভেতরে চলে না, তাই এটি নিজে আপডেট ইনস্টল করে না। এটি আপডেট করতে এর checkout-এ <code>main</code>-এ <code>git pull</code> চালান, তারপর <code>pnpm start</code>; সার্ভারে নতুন রিলিজ বিল্ড করে সার্ভার আবার চালু করুন (README: \"Running it\")।",
+    "checkOff": "এই বোর্ড নতুন রিলিজ খোঁজে না: <code>AGENT_BOARD_UPDATE_CHECK=off</code> সেট করা আছে, অথবা এটি <code>AGENT_BOARD_UPDATE_FEED</code> ছাড়া একটি টেস্ট বা ডেভেলপমেন্ট বোর্ড।",
+    "releasePage": "রিলিজ পেজ",
     "installed": "ইনস্টল করা",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "সর্বশেষ রিলিজ",
@@ -1448,7 +1468,17 @@
     "close": "preview উইন্ডো বন্ধ করুন",
     "url": "Preview URL",
     "copyTip": "preview-এর লিংক কপি করুন",
-    "copy": "preview লিংক কপি"
+    "copy": "preview লিংক কপি",
+    "sizeLabel": "স্ক্রিনের আকার",
+    "sizeTip": "স্ক্রিনের আকার: {{size}}",
+    "size": {
+      "fit": "উইন্ডোর মাপে",
+      "phone": "ফোন",
+      "tablet": "ট্যাবলেট",
+      "laptop": "ল্যাপটপ",
+      "desktop": "ডেস্কটপ",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "মানুষ",
@@ -2146,15 +2176,6 @@
     "addedByBoard": "বোর্ড যোগ করেছে",
     "cannotBeDoneUnsure": "এই commit-গুলো কার, বোর্ড নিশ্চিত বলতে পারে না, তাই কোনো নির্ভরতা যোগ করেনি। #{{need}}-এর branch তার base-এ merge না হওয়া পর্যন্ত #{{id}} সম্পন্ন হতে পারে না।"
   },
-  "verdict": {
-    "approve": "অনুমোদন",
-    "disapprove": "অননুমোদন",
-    "approved": "অনুমোদিত",
-    "disapproved": "অননুমোদিত",
-    "disapproveTip": "অননুমোদন: এই lane বাতিল করে",
-    "approvedBy": "{{who}} অনুমোদন করেছে {{when}}। ফিরিয়ে নিতে ক্লিক করুন।",
-    "disapprovedBy": "{{who}} অননুমোদন করেছে {{when}}। ফিরিয়ে নিতে ক্লিক করুন (আবার খোলে)।"
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}}টি নিশ্চিত · {{plausible}}টি সম্ভাব্য · {{unverified}}টি অযাচাই",
@@ -2511,6 +2532,11 @@
       "revertTip": "নির্দেশনা এই বদলের আগের অবস্থায় ফিরিয়ে দিন",
       "revertBlockedTip": "এরপর নির্দেশনা আবার বদলেছে: আগে পরের বদলটি ফেরান",
       "revert": "ফেরান",
+      "workflowChanged": "ওয়ার্কফ্লো বদলেছে",
+      "workflowRevertTip": "এই পরিবর্তনের আগের অবস্থায় ওয়ার্কফ্লো ফিরিয়ে আনুন",
+      "workflowRevertBlockedTip": "এরপর ওয়ার্কফ্লো আবার বদলেছে: আগে পরের পরিবর্তনটি ফিরিয়ে নিন",
+      "workflowReviewed": "ওয়ার্কফ্লো পরিবর্তন পর্যালোচিত হিসেবে চিহ্নিত",
+      "workflowReverted": "ওয়ার্কফ্লো পরিবর্তন ফিরিয়ে নেওয়া হয়েছে",
       "last": "শেষ",
       "waitingDays_one": "{{count}} দিন ধরে অপেক্ষায়",
       "waitingDays_other": "{{count}} দিন ধরে অপেক্ষায়"
@@ -2583,9 +2609,6 @@
   "ticketPage": {
     "archivedToast": "আর্কাইভ হয়েছে: বোর্ড থেকে সরে আর্কাইভে",
     "restoredToast": "বোর্ডে ফিরিয়ে আনা হয়েছে",
-    "disapprovedToast": "#{{id}} অননুমোদিত ও বাতিল হয়েছে",
-    "undo": "পূর্বাবস্থা: অননুমোদন ফিরিয়ে নিয়ে এটি {{stage}}-এ ফেরত দেয়।",
-    "undoAction": "পূর্বাবস্থা",
     "summary": "সারাংশ",
     "updated": "আপডেট {{when}}",
     "archivedBy": "{{name}} আর্কাইভ করেছে {{when}}",

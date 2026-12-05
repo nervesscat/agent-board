@@ -460,6 +460,7 @@ const needsDigest: AlertType = {
       [n.humanWaits.length, 'agent wait', 'agent waits'],
       [n.stalled.length, 'stalled ticket', 'stalled tickets'],
       [n.instructionChanges.length, 'instruction change', 'instruction changes'],
+      [n.workflowChanges.length, 'workflow change', 'workflow changes'],
     ]
     const parts = counts
       .filter(([c]) => c > 0)

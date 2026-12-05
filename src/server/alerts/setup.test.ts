@@ -2,10 +2,10 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { AGENTS } from '#/lib/agents'
-import type { DesktopUpdates, UpdatesState } from '#/lib/updates'
+import type { CheckoutUpdates, DesktopUpdates, UpdatesState } from '#/lib/updates'
 import type { HostTools } from '../hostTools'
 import type { AlertActionContext, AlertCandidate, AlertContext, AlertType } from './registry'
 import type { SetupEdges } from './setup'
@@ -100,9 +100,22 @@ const desktop = (over: Partial<DesktopUpdates> = {}): DesktopUpdates => ({
   ...over,
 })
 
+/** A board outside the app, as its own release check leaves it (releaseCheck.ts). */
+const server = (over: Partial<CheckoutUpdates> = {}): CheckoutUpdates => ({
+  mode: 'checkout',
+  installed: '1.0.0',
+  status: 'none',
+  newest: null,
+  checkedAt: null,
+  error: null,
+  ...over,
+})
+
 interface Fakes {
   home: string
   inside: boolean
+  /** Whether the board's own release check is on (outside the app). */
+  serverCheck: boolean
   state: UpdatesState
   tools: HostTools | null
   checked: HostTools | null
@@ -113,6 +126,7 @@ const edges = (): SetupEdges => ({
   home: () => fakes.home,
   updates: {
     inside: () => fakes.inside,
+    checks: () => fakes.inside || fakes.serverCheck,
     state: async () => fakes.state,
     check: async () => {
       fakes.calls.push('check')
@@ -146,7 +160,8 @@ beforeEach(() => {
   fakes = {
     home: folder('home'),
     inside: true,
-    state: { mode: 'checkout' },
+    serverCheck: false,
+    state: server({ status: 'off' }),
     tools: null,
     checked: null,
     calls: [],
@@ -313,24 +328,180 @@ describe('idea 2: a board update is available', () => {
     })
   })
 
-  it('is silent when none is offered, while one downloads, and on a checkout', async () => {
+  it('is silent when none is offered, while one downloads or installs, and when the check is off', async () => {
     const t = typeOf(types(), 'board-update-available')
     fakes.state = desktop({ status: 'none' })
     expect(await check(t)).toEqual([])
     fakes.state = desktop({ status: 'downloading', newest })
     expect(await check(t)).toEqual([])
-    fakes.state = { mode: 'checkout' }
+    fakes.state = desktop({ status: 'installing', newest })
+    expect(await check(t)).toEqual([])
+    // The automatic check off and nothing found by hand: nothing will come, so nothing is kept.
+    fakes.state = desktop({ status: 'idle', settings: { autoCheck: false, prereleases: false } })
+    expect(await check(t)).toEqual([])
+    fakes.state = server({ status: 'off' })
+    expect(await check(t)).toEqual([])
+    fakes.state = server({ status: 'none', checkedAt: '2030-06-15T00:00:00.000Z' })
     expect(await check(t)).toEqual([])
   })
 
-  it('applies only inside the desktop app, and the button starts the install', async () => {
+  it('applies inside the desktop app, and outside it while the release check is on; the button starts the install', async () => {
     const t = typeOf(types(), 'board-update-available')
     fakes.inside = false
     expect(t.applies!()).toBe(false)
+    fakes.serverCheck = true
+    expect(t.applies!()).toBe(true)
+    fakes.serverCheck = false
     fakes.inside = true
     expect(t.applies!()).toBe(true)
     expect(await action(t, 'install')).toEqual({ message: 'Downloading the update' })
     expect(fakes.calls).toEqual(['install'])
+  })
+
+  it('is raised on a board outside the app with a newer release: a link to Settings, no install', async () => {
+    fakes.inside = false
+    fakes.serverCheck = true
+    fakes.state = server({
+      status: 'available',
+      newest: { ...newest, link: 'https://github.com/nervesscat/agent-board/releases/tag/v1.2.0' },
+    })
+    const t = typeOf(types(), 'board-update-available')
+    expect(t.scope).toBe('board')
+    const [alert, ...more] = await check(t)
+    expect(more).toEqual([])
+    expect(alert).toMatchObject({
+      subject: '1.2.0',
+      severity: 'info',
+      title: 'CrossBoard 1.2.0 is available',
+    })
+    expect(alert!.body).toContain('This board runs 1.0.0. Released 2030-06-10.')
+    expect(alert!.body).toContain('git pull on main')
+    expect(alert!.buttons).toEqual([{ id: 'open', label: 'Open', kind: 'link', href: '/settings#updates' }])
+  })
+
+  describe('through the evaluator', () => {
+    const rowsOfType = () =>
+      db.select().from(schema.alerts).where(eq(schema.alerts.type, 'board-update-available')).all()
+    let remove: (() => void) | null = null
+    /** Puts this test's type in the registry in place of the real one, for the evaluator. */
+    const evaluateWith = async () => {
+      const t = typeOf(types(), 'board-update-available')
+      return evaluate.evaluateAlerts({ type: t.type, now: () => NOW })
+    }
+    beforeEach(async () => {
+      db.delete(schema.alerts).where(eq(schema.alerts.type, 'board-update-available')).run()
+      // The registry's own copy runs over the real edges: swap its check for this test's edges.
+      const registry = await import('./registry')
+      const real = registry.findAlertType('board-update-available')!
+      const fake = typeOf(types(), 'board-update-available')
+      const saved = { applies: real.applies, check: real.check, actions: real.actions }
+      Object.assign(real, { applies: fake.applies, check: fake.check, actions: fake.actions })
+      remove = () => Object.assign(real, saved)
+      fakes.inside = false
+      fakes.serverCheck = true
+    })
+    afterEach(() => remove?.())
+
+    const available = (version: string, over: Partial<CheckoutUpdates> = {}) =>
+      server({
+        status: 'available',
+        newest: {
+          version,
+          date: null,
+          link: `https://github.com/nervesscat/agent-board/releases/tag/v${version}`,
+        },
+        ...over,
+      })
+
+    it('keeps the alert as it is while the check has not answered yet, runs, or fails: no resolve, no new start', async () => {
+      fakes.state = available('1.2.0')
+      const first = await evaluateWith()
+      expect(first.started).toHaveLength(1)
+      const id = first.started[0]!.id
+      // Seen and dismissed by the human.
+      db.update(schema.alerts)
+        .set({ seenAt: '2030-06-15T12:00:00.000Z', dismissedAt: '2030-06-15T12:00:00.000Z' })
+        .where(eq(schema.alerts.id, id))
+        .run()
+      const before = rowsOfType()
+      for (const state of [
+        // A restart: nothing checked yet.
+        server({ status: 'idle' }),
+        server({ status: 'checking' }),
+        server({ status: 'error', error: 'offline', checkedAt: '2030-06-15T12:00:00.000Z' }),
+        // A check that runs or fails after the release was found keeps it.
+        available('1.2.0', { status: 'checking' }),
+        available('1.2.0', { status: 'error', error: 'offline' }),
+      ]) {
+        fakes.state = state
+        const r = await evaluateWith()
+        expect(r, state.status).toMatchObject({ started: [], resolved: [], failed: [] })
+        expect(rowsOfType(), state.status).toEqual(before)
+      }
+      // And the same under the app: idle after a restart, checking, a failed check.
+      fakes.inside = true
+      for (const status of ['idle', 'checking', 'error'] as const) {
+        fakes.state = desktop({ status })
+        expect(await evaluateWith(), status).toMatchObject({ started: [], resolved: [], failed: [] })
+        expect(rowsOfType(), status).toEqual(before)
+      }
+      fakes.inside = false
+      fakes.state = available('1.2.0')
+      expect(await evaluateWith()).toMatchObject({ started: [], resolved: [] })
+      expect(rowsOfType()[0]).toMatchObject({ resolvedAt: null, dismissedAt: '2030-06-15T12:00:00.000Z' })
+    })
+
+    it('a dismissal holds for that version for good; a newer version is a new alert; the board on that version resolves it', async () => {
+      fakes.state = available('1.2.0')
+      const started = (await evaluateWith()).started
+      expect(started).toHaveLength(1)
+      const id = started[0]!.id
+      db.update(schema.alerts)
+        .set({ dismissedAt: '2030-06-15T12:00:00.000Z' })
+        .where(eq(schema.alerts.id, id))
+        .run()
+      // Gone for a while (nothing newer offered: a pre-release setting, a rollback of the feed), then back.
+      fakes.state = server({ status: 'none' })
+      expect((await evaluateWith()).resolved).toHaveLength(1)
+      fakes.state = available('1.2.0')
+      expect((await evaluateWith()).started).toHaveLength(1)
+      const back = rowsOfType().find((r) => r.subject === '1.2.0')!
+      expect(back.resolvedAt).toBeNull()
+      expect(back.dismissedAt).not.toBeNull()
+      expect(
+        feed
+          .notificationFeed(newProject('bell'), {}, NOW)
+          .some((i) => i.title === 'CrossBoard 1.2.0 is available'),
+      ).toBe(false)
+
+      // A newer release: a row of its own, shown.
+      fakes.state = available('1.3.0')
+      const newer = await evaluateWith()
+      expect(newer.started.map((r) => r.subject)).toEqual(['1.3.0'])
+      expect(newer.resolved.map((r) => r.subject)).toEqual(['1.2.0'])
+      const row = rowsOfType().find((r) => r.subject === '1.3.0')!
+      expect(row).toMatchObject({ dismissedAt: null, seenAt: null, resolvedAt: null, projectId: null })
+
+      // Shown in every project's bell: it is board-wide.
+      for (const projectId of [newProject('one'), newProject('two')])
+        expect(
+          feed
+            .notificationFeed(projectId, {}, NOW)
+            .filter((i) => i.title === 'CrossBoard 1.3.0 is available'),
+        ).toHaveLength(1)
+
+      // The board now runs 1.3.0: nothing newer, the alert resolves.
+      fakes.state = server({ installed: '1.3.0', status: 'none' })
+      expect((await evaluateWith()).resolved.map((r) => r.subject)).toEqual(['1.3.0'])
+    })
+
+    it('inside the app follows its updater: available raises it, with Download and install', async () => {
+      fakes.inside = true
+      fakes.state = desktop({ status: 'available', newest })
+      expect((await evaluateWith()).started.map((r) => r.subject)).toEqual(['1.2.0'])
+      fakes.state = desktop({ status: 'none', installed: '1.2.0' })
+      expect((await evaluateWith()).resolved.map((r) => r.subject)).toEqual(['1.2.0'])
+    })
   })
 })
 
@@ -504,7 +675,7 @@ describe('idea 17: an update stuck in the desktop app', () => {
       fakes.state = desktop({ status })
       expect(await check(t), status).toEqual([])
     }
-    fakes.state = { mode: 'checkout' }
+    fakes.state = server({ status: 'error', error: 'offline' })
     expect(await check(t)).toEqual([])
     fakes.inside = false
     expect(t.applies!()).toBe(false)

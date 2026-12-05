@@ -1,5 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { toast } from 'sonner'
 import {
   AlertTriangle,
   ArrowRight,
@@ -16,6 +17,7 @@ import {
   MessageSquare,
   Play,
   Scale,
+  Workflow,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -41,6 +43,7 @@ import type { AreaId } from '#/lib/layout'
 import {
   errorMessage,
   get,
+  post,
   type CarryOver,
   type ProjectSummary,
   type SummaryPayload as Payload,
@@ -166,6 +169,31 @@ function ProjectBlock({ p, now, dismiss }: CardProps) {
 }
 
 // --- building blocks ---
+
+/**
+ * Reviewed and Revert, the human's two answers to an orchestrator's change of a workflow (workflowHistory.ts):
+ * either one refreshes Needs you, the project and its summary.
+ */
+function useSettleWorkflow(projectId: string) {
+  const { t } = useTranslation()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, action }: { id: number; action: 'review' | 'revert' }) =>
+      post(`/api/workflow/changes/${id}/${action}`),
+    onSuccess: (_, { action }) => {
+      toast.success(
+        action === 'review'
+          ? t('overview.needsYou.workflowReviewed')
+          : t('overview.needsYou.workflowReverted'),
+      )
+      void qc.invalidateQueries({ queryKey: ['project', projectId] })
+      void qc.invalidateQueries({ queryKey: ['projects'] })
+      void qc.invalidateQueries({ queryKey: ['summary'] })
+      void qc.invalidateQueries({ queryKey: ['workflow', projectId] })
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  })
+}
 
 function Section({
   icon: Icon,
@@ -394,11 +422,13 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
     waitingLong,
     blockedTasks,
     instructionChanges,
+    workflowChanges,
     stalled,
     total,
   } = p.needsYou
   const pid = String(p.project.id)
   const settle = useSettleInstructions(pid)
+  const settleWorkflow = useSettleWorkflow(pid)
   return (
     <Section
       icon={Inbox}
@@ -627,6 +657,67 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                           size="xs"
                           disabled={settle.isPending || !c.revertable}
                           onClick={() => settle.mutate({ id: c.changeId, action: 'revert' })}
+                        >
+                          {tr('overview.needsYou.revert')}
+                        </Button>
+                      </span>
+                    </Tip>
+                  </span>
+                </>
+              }
+            />
+          ))}
+          {workflowChanges.map((c) => (
+            <Row
+              key={`w${c.changeId}`}
+              icon={<Workflow className="text-amber-600 dark:text-amber-400" />}
+              title={
+                <span>
+                  <Link
+                    to="/projects/$id/workflow"
+                    params={{ id: pid }}
+                    className="hover:underline"
+                    onClick={() => dismiss(needKeys.workflowChange(c))}
+                  >
+                    {tr(
+                      c.reviewed ? 'overview.needsYou.workflowReviewed' : 'overview.needsYou.workflowChanged',
+                    )}
+                  </Link>{' '}
+                  <Trans
+                    i18nKey="overview.needsYou.changedBy"
+                    components={{ actor: <Actor name={c.changedBy} /> }}
+                  />
+                </span>
+              }
+              meta={
+                <>
+                  <span className="shrink-0">{ago(c.createdAt)}</span>
+                  <span className="flex shrink-0 gap-1.5">
+                    {!c.reviewed && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        disabled={settleWorkflow.isPending}
+                        onClick={() => settleWorkflow.mutate({ id: c.changeId, action: 'review' })}
+                      >
+                        {tr('overview.needsYou.reviewed')}
+                      </Button>
+                    )}
+                    <Tip
+                      content={
+                        c.revertable
+                          ? tr('overview.needsYou.workflowRevertTip')
+                          : tr('overview.needsYou.workflowRevertBlockedTip')
+                      }
+                    >
+                      <span className="inline-flex">
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="xs"
+                          disabled={settleWorkflow.isPending || !c.revertable}
+                          onClick={() => settleWorkflow.mutate({ id: c.changeId, action: 'revert' })}
                         >
                           {tr('overview.needsYou.revert')}
                         </Button>

@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-workflow-custom-'))
+process.env.BOARD_ENV = 'test'
 
 const HUMAN = 'tester'
 const AGENT = 'claude'
@@ -21,19 +22,26 @@ beforeAll(async () => {
   ;(await import('./actors')).noteActor(HUMAN, 'human')
   const { api } = await import('./api')
   const { api: guard } = await import('./http')
-  const guarded = guard(({ request }: { request: Request }) =>
-    api.handle(request, request.headers.has('authorization') ? AGENT : HUMAN),
-  )
+  const { callerOf } = await import('./auth')
+  // Who calls is X-Test-Actor, as the middleware reads it: the human, a worker or an orchestrator.
+  const guarded = guard(async ({ request }: { request: Request }) => {
+    const caller = await callerOf(request)
+    return api.handle(request, caller!.name)
+  })
   handle = (request) => guarded({ request })
 })
 
-async function call(method: string, pathname: string, body?: unknown, as: 'human' | 'agent' = 'human') {
+type Who = 'human' | 'agent' | 'orchestrator'
+const whoHeader = (as: Who) =>
+  as === 'human' ? `human:${HUMAN}` : as === 'agent' ? `agent:${AGENT}` : `orchestrator:${AGENT}`
+
+async function call(method: string, pathname: string, body?: unknown, as: Who = 'human') {
   const res = await handle(
     new Request(`http://localhost${pathname}`, {
       method,
       headers: {
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-        ...(as === 'agent' ? { authorization: 'Bearer gate_test' } : {}),
+        'x-test-actor': whoHeader(as),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
@@ -42,25 +50,25 @@ async function call(method: string, pathname: string, body?: unknown, as: 'human
 }
 
 let rpcId = 0
-async function tool(name: string, args: Record<string, unknown>) {
+async function tool(name: string, args: Record<string, unknown>, as: 'agent' | 'orchestrator' = 'agent') {
   const { handleMcp } = await import('./mcp')
-  const res = await handleMcp(
-    new Request('http://localhost/api/mcp', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        accept: 'application/json, text/event-stream',
-        authorization: 'Bearer gate_test',
-      },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: ++rpcId,
-        method: 'tools/call',
-        params: { name, arguments: args },
-      }),
+  const { callerOf } = await import('./auth')
+  const request = new Request('http://localhost/api/mcp', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      'x-test-actor': whoHeader(as),
+    },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: ++rpcId,
+      method: 'tools/call',
+      params: { name, arguments: args },
     }),
-    AGENT,
-  )
+  })
+  await callerOf(request)
+  const res = await handleMcp(request, AGENT)
   const result = ((await res.json()) as { result: any }).result as {
     isError?: boolean
     content: { text: string }[]
@@ -149,7 +157,7 @@ describe('making, renaming and deleting a custom workflow', () => {
     // Another project has none of it.
     const other = await newProject()
     expect((await call('GET', `/api/projects/${other}/workflow`)).body.presets).toHaveLength(5)
-    // An agent reads but does not write.
+    // A worker reads but does not write.
     for (const [method, url, body] of [
       ['POST', `/api/projects/${pid}/workflow/custom`, { name: 'Agent', from: 'light' }],
       ['PATCH', `/api/projects/${pid}/workflow/custom/${mine.id}`, { name: 'Agent' }],
@@ -157,6 +165,31 @@ describe('making, renaming and deleting a custom workflow', () => {
     ] as const)
       expect((await call(method, url, body, 'agent')).status).toBe(403)
     expect((await call('GET', `/api/projects/${pid}/workflow`, undefined, 'agent')).status).toBe(200)
+    // An orchestrator makes, renames and deletes the project's own workflows, as the human does.
+    expect(
+      (
+        await call(
+          'POST',
+          `/api/projects/${pid}/workflow/custom`,
+          { name: 'Orch', from: 'light' },
+          'orchestrator',
+        )
+      ).status,
+    ).toBe(201)
+    expect(
+      (
+        await call(
+          'PATCH',
+          `/api/projects/${pid}/workflow/custom/${mine.id}`,
+          { name: 'Renamed' },
+          'orchestrator',
+        )
+      ).status,
+    ).toBe(200)
+    expect(
+      (await call('DELETE', `/api/projects/${pid}/workflow/custom/${mine.id}`, undefined, 'orchestrator'))
+        .status,
+    ).toBe(200)
   })
 
   it('copies what the page shows: a preset with the project’s tweaks on it, and another custom workflow', async () => {
@@ -714,13 +747,19 @@ describe('using a custom workflow', () => {
       ).toBe(400)
     }
     expect(
-      (await tool('update_ticket', { ticketId: plain.id, workflowPreset: null })).workflowPreset,
+      (await tool('update_ticket', { ticketId: plain.id, workflowPreset: null }, 'orchestrator'))
+        .workflowPreset,
     ).toBeNull()
-    expect((await tool('update_ticket', { ticketId: plain.id, workflowPreset: w })).workflowPreset).toBe(w)
     expect(
-      (await tool('create_ticket', { projectId: pid, title: 'd', workflowPreset: w })).workflowPreset,
+      (await tool('update_ticket', { ticketId: plain.id, workflowPreset: w }, 'orchestrator')).workflowPreset,
     ).toBe(w)
-    expect((await tool('update_ticket', { ticketId: plain.id, workflowPreset: foreign })).error).toBeTruthy()
+    expect(
+      (await tool('create_ticket', { projectId: pid, title: 'd', workflowPreset: w }, 'orchestrator'))
+        .workflowPreset,
+    ).toBe(w)
+    expect(
+      (await tool('update_ticket', { ticketId: plain.id, workflowPreset: foreign }, 'orchestrator')).error,
+    ).toBeTruthy()
     // A lane copies its parent's.
     const lane = (
       await call('POST', `/api/projects/${pid}/tickets`, { title: 'lane', parentId: made.body.id })

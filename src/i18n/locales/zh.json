@@ -86,6 +86,24 @@
         "light": "浅色",
         "dark": "深色"
       },
+      "look": {
+        "title": "外观",
+        "text": "在其中一种外观中显示看板。默认外观是看板原来的样子；外观会改变此浏览器中看板的颜色、字体和动效。此选择保存在本浏览器中，而不是看板上。",
+        "default": "默认",
+        "defaultText": "看板默认的样子。",
+        "current": "当前",
+        "colour": "主色",
+        "colourDefault": "外观自身的颜色",
+        "colourReset": "使用外观的颜色",
+        "colourText": "按钮和徽章会在每种外观中采用此颜色，默认外观也会采用。",
+        "sample": {
+          "todo": "待办",
+          "progress": "进行中",
+          "ticket": "卡片标题",
+          "badge": "徽章",
+          "button": "按钮"
+        }
+      },
       "language": {
         "title": "语言",
         "text": "整个界面的语言，包括日期和数字。它保存在看板上，所以你在任何登录的设备上都会沿用。人和智能体写下的内容保持原样。",
@@ -253,7 +271,9 @@
     "badgeAria": "有可用更新",
     "badge": "更新",
     "title": "更新",
-    "checkout": "此看板从 checkout 运行，没有更新器。要更新，请在该 checkout 的 <code>main</code> 上运行 <code>git pull</code>，然后运行 <code>pnpm start</code>（README：\"Running it\"）。只有桌面应用能在这里检查并安装新版本。",
+    "server": "此看板不在桌面应用中运行,因此不会自行安装更新。要更新它,请在其检出目录的 <code>main</code> 上运行 <code>git pull</code>,然后运行 <code>pnpm start</code>;在服务器上,请构建新版本并重启服务器(README:“Running it”)。",
+    "checkOff": "此看板不检查新版本:已设置 <code>AGENT_BOARD_UPDATE_CHECK=off</code>,或者它是没有 <code>AGENT_BOARD_UPDATE_FEED</code> 的测试或开发看板。",
+    "releasePage": "版本页面",
     "installed": "已安装",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "最新发布版",
@@ -1404,7 +1424,17 @@
     "close": "关闭 preview 窗口",
     "url": "Preview URL",
     "copyTip": "复制 preview 链接",
-    "copy": "复制 preview 链接"
+    "copy": "复制 preview 链接",
+    "sizeLabel": "屏幕尺寸",
+    "sizeTip": "屏幕尺寸：{{size}}",
+    "size": {
+      "fit": "适应窗口",
+      "phone": "手机",
+      "tablet": "平板",
+      "laptop": "笔记本",
+      "desktop": "台式机",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "人类",
@@ -2083,15 +2113,6 @@
     "addedByBoard": "由看板添加",
     "cannotBeDoneUnsure": "看板无法确定这些 commit 属于谁，所以没有添加依赖。在 #{{need}} 的分支合并到其基础分支之前，#{{id}} 无法完成。"
   },
-  "verdict": {
-    "approve": "批准",
-    "disapprove": "驳回",
-    "approved": "已批准",
-    "disapproved": "已驳回",
-    "disapproveTip": "驳回：取消此 lane",
-    "approvedBy": "{{when}}由 {{who}} 批准。点击撤回。",
-    "disapprovedBy": "{{when}}由 {{who}} 驳回。点击撤回（重新打开）。"
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "已确认{{confirmed}} · 可能{{plausible}} · 未验证{{unverified}}",
@@ -2441,6 +2462,11 @@
       "revertTip": "把说明恢复成此次更改之前的样子",
       "revertBlockedTip": "说明此后又被更改：请先还原之后的更改",
       "revert": "还原",
+      "workflowChanged": "工作流已更改",
+      "workflowRevertTip": "把工作流恢复到此更改之前的样子",
+      "workflowRevertBlockedTip": "工作流之后又有更改：请先撤销之后的更改",
+      "workflowReviewed": "工作流更改已标记为已审阅",
+      "workflowReverted": "工作流更改已撤销",
       "last": "最后",
       "waitingDays_other": "等待 {{count}} 天"
     },
@@ -2510,9 +2536,6 @@
   "ticketPage": {
     "archivedToast": "已归档：已移出看板，在“已归档”下",
     "restoredToast": "已恢复到看板",
-    "disapprovedToast": "#{{id}} 已驳回并取消",
-    "undo": "撤销会收回驳回，并把它放回 {{stage}}。",
-    "undoAction": "撤销",
     "summary": "摘要",
     "updated": "更新于{{when}}",
     "archivedBy": "{{when}}由 {{name}} 归档",

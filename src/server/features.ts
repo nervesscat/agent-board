@@ -82,6 +82,8 @@ import { ANSWERED_CHAT, captureSession, resumeAfterAnswer, resumeAfterMove, sett
 import { BOARD_MOVE, noteBoardEvent, noteStageMove, ticketTimeline } from './workTimeline'
 import { isSendBack, recordSendBack } from './stageHistory'
 import { assertWorkflowId } from './workflow'
+import { assertMayChangeWorkflow, recordWorkflowWrite, snapshotOf } from './workflowHistory'
+import type { Changer } from './instructionsHistory'
 
 // --- tickets ---
 
@@ -649,7 +651,11 @@ export function createTicket(
     repos?: TicketRepoInput[]
   },
   actor: string,
-  opts: { agent?: boolean } = {},
+  opts: {
+    agent?: boolean
+    /** Who creates it: a worker may not name a workflow (assertMayChangeWorkflow). */
+    who?: Changer
+  } = {},
 ) {
   input = newTicketPrimary(input)
   const { parent, repo, baseBranch } = placement(projectId, input)
@@ -668,6 +674,7 @@ export function createTicket(
     )
   if (parent?.prId) throw new HttpError(400, `ticket ${parent.id} is a PR's: it has no lanes`)
   // Likewise the workflow it names: a preset, or one of this project's own.
+  if (input.workflowPreset !== undefined && opts.who) assertMayChangeWorkflow(opts.who)
   assertWorkflowId(projectId, input.workflowPreset)
   assertFolderOfProject(projectId, folderId)
   // Checked before the ticket exists, so a bad file does not leave a ticket behind without its files.
@@ -720,6 +727,13 @@ export function createTicket(
           .returning()
           .get()
         syncPrimaryRow(row)
+        if (input.workflowPreset !== undefined && opts.who)
+          recordWorkflowWrite(
+            { projectId, ticketId: row.id },
+            JSON.stringify({ workflowPreset: null }),
+            opts.who,
+            `set the workflow of ticket ${row.id} to ${row.workflowPreset ?? "the project's"}`,
+          )
         if (input.repos) writeOtherRepos(row.id, resolveTicketRepos(row, input.repos))
         if (row.prNumber || row.branch || input.repos) stampLinkedMerges(row)
         noteStageMove(row.id, null, row.status, { by: actor, how: opts.agent ? 'agent' : 'drag' })
@@ -859,6 +873,8 @@ export function updateTicket(
     agent?: boolean
     /** The human's reason for a send-back this move makes (a review stage back to work). */
     sendBackReason?: SendBackReason
+    /** Who makes the change: a worker may not set the ticket's workflow, an orchestrator's is kept as a change. */
+    who?: Changer
   } = {},
 ) {
   const before = getTicket(id)
@@ -888,7 +904,12 @@ export function updateTicket(
   if (patch.repoId) resolveRepo(before.projectId, patch.repoId)
   assertFolderOfProject(before.projectId, patch.folderId)
   assertNoFolderInSoftware(before.projectId, patch.folderId)
+  if (patch.workflowPreset !== undefined && opts.who) assertMayChangeWorkflow(opts.who)
   if (patch.workflowPreset !== undefined) assertWorkflowId(before.projectId, patch.workflowPreset)
+  const workflowBefore =
+    patch.workflowPreset !== undefined && opts.who
+      ? snapshotOf({ projectId: before.projectId, ticketId: id })
+      : null
   if (patch.tags) patch = { ...patch, tags: cleanTags(patch.tags) }
   const stages = listStages(before.projectId)
   if (patch.status)
@@ -934,6 +955,13 @@ export function updateTicket(
       by: actor,
       reason: opts.sendBackReason,
     })
+  if (workflowBefore !== null && opts.who)
+    recordWorkflowWrite(
+      { projectId: before.projectId, ticketId: id },
+      workflowBefore,
+      opts.who,
+      `set the workflow of ticket ${id} to ${row.workflowPreset ?? "the project's"}`,
+    )
   if (row.prNumber !== null && row.prNumber !== before.prNumber)
     noteBoardEvent(id, 'pr', { note: `PR #${row.prNumber}` })
   const changes: string[] = []
