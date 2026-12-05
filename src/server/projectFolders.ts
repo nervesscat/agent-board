@@ -63,7 +63,7 @@ const cleanName = (raw: string) => {
 const cleanPath = (raw: string) => {
   if (!raw.trim()) throw new HttpError(400, "give the folder's absolute path")
   if (hasControl(raw)) throw new HttpError(400, "the folder's path is one line, with no control characters")
-  if (!path.isAbsolute(raw)) throw new HttpError(400, `give the folder's absolute path, not ${raw}`)
+  if (!path.isAbsolute(raw)) throw new HttpError(400, `give the folder's absolute path, not "${raw}"`)
   return path.resolve(raw)
 }
 

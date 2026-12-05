@@ -81,8 +81,15 @@ describe('GET /api/fs/dirs lists names and flags only', () => {
   it('refuses a relative path with 400 and resolves nothing against the working directory', async () => {
     const { status, body } = await list('?path=music')
     expect(status).toBe(400)
-    expect(body.error).toBe('give an absolute path, not music')
+    expect(body.error).toBe('give an absolute path, not "music"')
     expect(body.code).toBe('relative')
+  })
+
+  it('quotes a path with a space in front of it in its refusal, so the space shows', async () => {
+    const { status, body } = await list(`?path=${encodeURIComponent(` ${fixture}`)}`)
+    expect(status).toBe(400)
+    expect(body.code).toBe('relative')
+    expect(body.error).toBe(`give an absolute path, not " ${fixture}"`)
   })
 
   it('refuses a relative path that holds a tab with the relative code, not control-character', async () => {
@@ -240,7 +247,7 @@ describe('POST /api/fs/dirs creates one folder in a writable parent', () => {
   it('refuses a relative parent with 400 and creates nothing', async () => {
     const { status, body } = await call('POST', '/api/fs/dirs', { parent: 'music', name: 'Album' })
     expect(status).toBe(400)
-    expect(body.error).toBe('give an absolute path, not music')
+    expect(body.error).toBe('give an absolute path, not "music"')
     expect(fs.existsSync(path.join(process.cwd(), 'music'))).toBe(false)
   })
 

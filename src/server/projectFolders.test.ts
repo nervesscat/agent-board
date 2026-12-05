@@ -91,11 +91,15 @@ describe('adding a folder to a project with no software kind', () => {
   it('refuses a path with a space in front of it as the relative path it is', () => {
     const p = musicProject('leading')
     const dir = p.dir('lead')
-    expectHttp(
-      () => folders.createFolder(p.id, { name: 'Lead', path: ` ${dir}` }, HUMAN),
-      400,
-      /absolute path/,
-    )
+    let message = ''
+    try {
+      folders.createFolder(p.id, { name: 'Lead', path: ` ${dir}` }, HUMAN)
+    } catch (err) {
+      expect((err as { status?: number }).status).toBe(400)
+      message = (err as Error).message
+    }
+    expect(message).toContain('absolute path')
+    expect(message).toContain(`not " ${dir}"`)
     expect(listed(p.id)).toEqual([])
   })
 

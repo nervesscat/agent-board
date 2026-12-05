@@ -101,7 +101,7 @@ export function repoRequestProblem(req: schema.RepoRequest, origin: string | nul
  */
 function checkoutProblem(repoPath: string, githubRepo: string, origin: string | null): HttpError | null {
   if (!path.isAbsolute(repoPath))
-    return new HttpError(400, `give the checkout's absolute path, not ${repoPath}`)
+    return new HttpError(400, `give the checkout's absolute path, not "${repoPath}"`)
   try {
     assertRepo(repoPath)
   } catch (err) {
