@@ -60,6 +60,8 @@ export function FolderPicker({
   // Set by Cancel: the New folder button takes the focus once the form has gone.
   const returnToNewFolder = useRef(false)
   const newFolderButton = useRef<HTMLButtonElement>(null)
+  // Set by Create: the filter takes the focus once the form has gone (its input was focused and is removed).
+  const focusFilterAfterCreate = useRef(false)
   useEffect(() => {
     if (!open) return
     const chain = [start?.trim(), lastFolder()].filter((p): p is string => !!p)
@@ -100,9 +102,14 @@ export function FolderPicker({
   }, [data, error, isPlaceholderData])
   // F4: once the New folder form has gone (Cancel), the focus goes back to the button that opened it.
   useEffect(() => {
-    if (!creating && returnToNewFolder.current) {
+    if (creating) return
+    if (returnToNewFolder.current) {
       returnToNewFolder.current = false
       newFolderButton.current?.focus()
+    }
+    if (focusFilterAfterCreate.current) {
+      focusFilterAfterCreate.current = false
+      filterRef.current?.focus()
     }
   }, [creating])
 
@@ -155,6 +162,7 @@ export function FolderPicker({
       setNewName('')
       setCreateError('')
       openedFromList.current = true
+      focusFilterAfterCreate.current = true
       setDir(made.path)
     },
     onError: (err) => setCreateError(refusalText(err)),
