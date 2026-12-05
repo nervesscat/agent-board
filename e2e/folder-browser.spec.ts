@@ -1,0 +1,376 @@
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+
+import type { APIRequestContext, Locator, Page, TestInfo } from '@playwright/test'
+
+import type { Project } from '#/lib/api'
+import { expect, ok, test } from './fixtures'
+
+/** A project with no software kind, whose Folders page the folder picker is opened from. */
+async function createMusicProject(human: APIRequestContext, name: string) {
+  return ok<Project>(human.post('/api/projects', { data: { name, kinds: ['music'] } }))
+}
+
+/** The project's Folders page, by its address (the sidebar is not shown on a phone). */
+async function openFolders(page: Page, projectId: number) {
+  await page.goto(`/projects/${projectId}/folders`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Folders' })).toBeVisible()
+}
+
+/** A real folder under the test's output folder, made with its parents. */
+function folderOn(testInfo: TestInfo, name: string) {
+  const dir = testInfo.outputPath(name)
+  fs.mkdirSync(dir, { recursive: true })
+  return dir
+}
+
+/**
+ * A folder with the listing the tests walk: `album`, `Drafts`, `Masters` (and a hidden `.cache`) and a
+ * file, which the picker never lists.
+ */
+function library(testInfo: TestInfo) {
+  const root = folderOn(testInfo, 'library')
+  for (const name of ['Masters', 'Drafts', 'album', '.cache']) fs.mkdirSync(path.join(root, name))
+  fs.writeFileSync(path.join(root, 'notes.txt'), 'not a folder\n')
+  return root
+}
+
+const section = (page: Page) => page.getByRole('region', { name: 'Folders' })
+const picker = (page: Page) => page.getByRole('dialog', { name: 'Choose a folder' })
+const entries = (dialog: Locator) => dialog.getByRole('list', { name: 'Folders' }).getByRole('button')
+
+test('Browse opens the folder browser at the path in the field and walks it by breadcrumb, keyboard, filter and hidden folders', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser walk')
+  const root = library(testInfo)
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  const browse = section(page).getByRole('button', { name: 'Browse…' })
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(path.join(root, 'album'))
+  await browse.click()
+
+  // Opens at the folder the field names, with the hidden folders off.
+  const dialog = picker(page)
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('textbox', { name: 'Folder path' })).toHaveValue(path.join(root, 'album'))
+  await expect(
+    dialog.getByRole('navigation', { name: 'Current folder path' }).getByRole('button', { name: 'album' }),
+  ).toHaveAttribute('aria-current', 'page')
+  await expect(entries(dialog)).toHaveCount(0)
+  await expect(dialog.getByRole('checkbox', { name: 'Show hidden folders' })).not.toBeChecked()
+
+  // Breadcrumbs open the folder they name.
+  await dialog
+    .getByRole('navigation', { name: 'Current folder path' })
+    .getByRole('button', { name: 'library' })
+    .click()
+  await expect(entries(dialog)).toHaveText(['album', 'Drafts', 'Masters'])
+
+  // The hidden folders appear behind the toggle, and only then.
+  await dialog.getByRole('checkbox', { name: 'Show hidden folders' }).click()
+  await expect(entries(dialog)).toHaveText(['.cache', 'album', 'Drafts', 'Masters'])
+  await dialog.getByRole('checkbox', { name: 'Show hidden folders' }).click()
+  await expect(entries(dialog)).toHaveText(['album', 'Drafts', 'Masters'])
+
+  // The filter narrows by name in any casing, and says when nothing matches.
+  const filter = dialog.getByRole('searchbox', { name: 'Filter folders by name' })
+  await filter.fill('MAS')
+  await expect(entries(dialog)).toHaveText(['Masters'])
+  await filter.fill('zzz')
+  await expect(dialog.getByText('No folders match this filter.')).toBeVisible()
+  await filter.fill('')
+
+  // Keyboard: the filter is focused on open; Down moves into the list, Up and Down step between folders,
+  // Enter opens the highlighted one, and Escape closes and gives the focus back to Browse.
+  await expect(filter).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(entries(dialog).nth(0)).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(entries(dialog).nth(1)).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  await expect(entries(dialog).nth(0)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(dialog.getByRole('textbox', { name: 'Folder path' })).toHaveValue(path.join(root, 'album'))
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(browse).toBeFocused()
+})
+
+test('New folder creates a folder in the browser, and the chosen folder fills the path and an empty name', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser create')
+  const root = library(testInfo)
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(root)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+
+  // A name that exists is refused with the reason, and nothing is made.
+  await dialog.getByRole('button', { name: 'New folder' }).click()
+  await dialog.getByRole('textbox', { name: 'New folder name' }).fill('Masters')
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('A folder with that name is already here.')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+
+  // Created on disk, and the browser is now inside it.
+  await dialog.getByRole('button', { name: 'New folder' }).click()
+  await dialog.getByRole('textbox', { name: 'New folder name' }).fill('Finals')
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(dialog.getByRole('textbox', { name: 'Folder path' })).toHaveValue(path.join(root, 'Finals'))
+  expect(fs.statSync(path.join(root, 'Finals')).isDirectory()).toBe(true)
+
+  // Chosen: the path fills the field and the empty name takes the folder's name.
+  await dialog.getByRole('button', { name: 'Use this folder' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(section(page).getByRole('textbox', { name: 'Absolute path' })).toHaveValue(
+    path.join(root, 'Finals'),
+  )
+  await expect(section(page).getByRole('textbox', { name: 'Name' })).toHaveValue('Finals')
+})
+
+test('a name typed by the human stays when a folder is chosen', async ({ page, human }, testInfo) => {
+  const music = await createMusicProject(human, 'Browser keeps name')
+  const root = library(testInfo)
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(root)
+  await section(page).getByRole('textbox', { name: 'Name' }).fill('Final')
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  await entries(dialog)
+    .filter({ hasText: /^Masters$/ })
+    .click()
+  await dialog.getByRole('button', { name: 'Use this folder' }).click()
+  await expect(section(page).getByRole('textbox', { name: 'Absolute path' })).toHaveValue(
+    path.join(root, 'Masters'),
+  )
+  await expect(section(page).getByRole('textbox', { name: 'Name' })).toHaveValue('Final')
+})
+
+test('a path that does not exist, or is not a folder, is refused in the browser', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser refusals')
+  const root = library(testInfo)
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  await address.fill(path.join(root, 'no-such-folder'))
+  await address.press('Enter')
+  await expect(dialog.getByRole('alert')).toHaveText('This folder does not exist on this machine.')
+  await expect(dialog.getByRole('button', { name: 'Use this folder' })).toBeDisabled()
+
+  await address.fill(path.join(root, 'notes.txt'))
+  await address.press('Enter')
+  await expect(dialog.getByRole('alert')).toHaveText(
+    'This is not a folder on this machine. Give an absolute path to a folder.',
+  )
+})
+
+test('a folder the board cannot read is refused with the reason, and cannot be chosen', async ({
+  page,
+  human,
+}, testInfo) => {
+  // Root reads every folder, so the refusal cannot be made for it.
+  test.skip(process.getuid?.() === 0, 'running as root: every folder is readable')
+  const music = await createMusicProject(human, 'Browser unreadable')
+  const root = library(testInfo)
+  const sealed = path.join(root, 'Masters')
+  fs.chmodSync(sealed, 0o000)
+  try {
+    await openFolders(page, music.id)
+    await section(page).getByRole('button', { name: 'Add folder' }).click()
+    await section(page).getByRole('button', { name: 'Browse…' }).click()
+    const dialog = picker(page)
+    const address = dialog.getByRole('textbox', { name: 'Folder path' })
+    await address.fill(sealed)
+    await address.press('Enter')
+    await expect(dialog.getByRole('alert')).toHaveText("The board's user cannot read this folder.")
+    await expect(dialog.getByRole('button', { name: 'Use this folder' })).toBeDisabled()
+  } finally {
+    fs.chmodSync(sealed, 0o755)
+  }
+})
+
+test('a stored last folder that no longer exists opens the browser at home, without an error', async ({
+  page,
+  human,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('agent-board.folderPicker.last', '/no/such/folder/anywhere'),
+  )
+  const music = await createMusicProject(human, 'Browser last used')
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  await expect(dialog.getByRole('navigation', { name: 'Current folder path' })).toBeVisible()
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+  await expect(dialog.getByRole('textbox', { name: 'Folder path' })).not.toHaveValue(
+    '/no/such/folder/anywhere',
+  )
+})
+
+test('the Repositories dialog keeps Browse in checkout mode: Choose waits for a git checkout, and the field path opens the browser', async ({
+  page,
+  project,
+}, testInfo) => {
+  const root = library(testInfo)
+  const checkout = path.join(root, 'Masters')
+  execFileSync('git', ['init', '-q', checkout])
+  await page.goto(`/projects/${project.id}/repositories`)
+  await page.getByRole('button', { name: 'New repository' }).click()
+  const add = page.getByRole('dialog', { name: 'New repository' })
+  await add.getByLabel('Repository path').fill(root)
+  await add.getByRole('button', { name: 'Browse…' }).click()
+
+  // Opened at the folder the field names: a plain folder, so Choose waits.
+  const dialog = page.getByRole('dialog', { name: 'Choose the checkout' })
+  await expect(
+    dialog.getByRole('navigation', { name: 'Current folder path' }).getByRole('button', { name: 'library' }),
+  ).toHaveAttribute('aria-current', 'page')
+  await expect(dialog.getByRole('button', { name: 'Use this folder' })).toBeDisabled()
+  await expect(dialog.getByText('Not a git checkout.')).toBeVisible()
+
+  // A checkout: Choose is enabled, and the picked path and the name fill the dialog.
+  await entries(dialog)
+    .filter({ hasText: /^Masters/ })
+    .click()
+  await expect(dialog.getByText('This folder is a git checkout.')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Use this folder' }).click()
+  await expect(add.getByLabel('Repository path')).toHaveValue(checkout)
+  await expect(add.getByLabel('Name')).toHaveValue('Masters')
+})
+
+test('a native folder dialog in the desktop app fills the field; a cancel changes nothing; a failure says so and opens the browser', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser native')
+  const root = library(testInfo)
+  const picked = path.join(root, 'Drafts')
+  // The bridge the desktop app's preload offers: it answers with the picked folder, and records the start.
+  await page.addInitScript((answer: string) => {
+    const w = window as unknown as Record<string, unknown>
+    w.lastStart = null
+    w.agentBoardDesktop = {
+      pickFolder: async (start: string) => {
+        w.lastStart = start
+        return answer
+      },
+    }
+  }, picked)
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  const form = section(page)
+  const pathField = form.getByRole('textbox', { name: 'Absolute path' })
+  await pathField.fill(root)
+
+  // Picked: the field and the empty name fill, and the in-app browser does not open.
+  await form.getByRole('button', { name: 'Browse…' }).click()
+  await expect(pathField).toHaveValue(picked)
+  await expect(form.getByRole('textbox', { name: 'Name' })).toHaveValue('Drafts')
+  await expect(picker(page)).toHaveCount(0)
+  expect(await page.evaluate(() => (window as unknown as Record<string, unknown>).lastStart)).toBe(root)
+
+  // Cancelled: nothing changes and no message.
+  await page.evaluate(() => {
+    ;(
+      window as unknown as { agentBoardDesktop: { pickFolder: () => Promise<null> } }
+    ).agentBoardDesktop.pickFolder = async () => null
+  })
+  await pathField.fill(root)
+  await form.getByRole('button', { name: 'Browse…' }).click()
+  await expect(pathField).toHaveValue(root)
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
+
+  // Failed: a message says the system dialog failed, and the board's own browser opens.
+  await page.evaluate(() => {
+    ;(
+      window as unknown as { agentBoardDesktop: { pickFolder: () => Promise<never> } }
+    ).agentBoardDesktop.pickFolder = async () => {
+      throw new Error('dialog crashed')
+    }
+  })
+  await form.getByRole('button', { name: 'Browse…' }).click()
+  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'could not open' })).toBeVisible()
+  await expect(picker(page)).toBeVisible()
+})
+
+test('a folder with more than 1000 entries says so at the list, which keeps its height', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser long')
+  const big = folderOn(testInfo, 'big')
+  for (let i = 0; i < 1001; i++) fs.mkdirSync(path.join(big, `folder-${String(i).padStart(4, '0')}`))
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(big)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  await expect(dialog.getByText('Showing the first 1000 folders; type to filter.')).toBeVisible()
+  await expect(entries(dialog)).toHaveCount(1000)
+  const box = await dialog.getByRole('list', { name: 'Folders' }).boundingBox()
+  expect(box?.height).toBeGreaterThan(280)
+  expect(box?.height).toBeLessThan(296)
+})
+
+test.describe('on a phone and in the dark theme', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('the folder browser fits 390 px with no page scroll, and the dark theme reads', async ({
+    page,
+    human,
+  }, testInfo) => {
+    const music = await createMusicProject(human, 'Browser phone')
+    const root = library(testInfo)
+    await openFolders(page, music.id)
+    await section(page).getByRole('button', { name: 'Add folder' }).click()
+    await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(root)
+    await section(page).getByRole('button', { name: 'Browse…' }).click()
+    const dialog = picker(page)
+    await expect(entries(dialog)).toHaveCount(3)
+    const width = await page.evaluate(() => ({
+      page: document.documentElement.scrollWidth,
+      view: document.documentElement.clientWidth,
+      dialog: document.querySelector('[data-slot="dialog-content"]')?.scrollWidth ?? 0,
+      dialogBox: document.querySelector('[data-slot="dialog-content"]')?.clientWidth ?? 0,
+    }))
+    expect(width.page).toBeLessThanOrEqual(width.view)
+    expect(width.dialog).toBeLessThanOrEqual(width.dialogBox)
+    expect(width.dialogBox).toBeLessThanOrEqual(width.view)
+    await testInfo.attach('folder-browser-390px.png', {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    })
+  })
+})
+
+test.describe('dark theme', () => {
+  test.use({ colorScheme: 'dark' })
+
+  test('the folder browser reads in the dark theme', async ({ page, human }, testInfo) => {
+    const music = await createMusicProject(human, 'Browser dark')
+    const root = library(testInfo)
+    await openFolders(page, music.id)
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+    await section(page).getByRole('button', { name: 'Add folder' }).click()
+    await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(root)
+    await section(page).getByRole('button', { name: 'Browse…' }).click()
+    await expect(entries(picker(page))).toHaveCount(3)
+    await testInfo.attach('folder-browser-dark.png', {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    })
+  })
+})

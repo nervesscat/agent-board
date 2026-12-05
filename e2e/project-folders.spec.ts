@@ -178,6 +178,43 @@ test('Add folder opens its form with the name field focused, for the keyboard', 
   await expect(section.getByRole('textbox', { name: 'Name' })).toBeFocused()
 })
 
+test('the Add and Edit folder forms show Browse beside the path field, and a chosen folder fills the path', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browse beside the path')
+  const masters = folderOn(testInfo, 'masters')
+  const drafts = folderOn(testInfo, 'drafts')
+  await openFolders(page, music.id)
+  const section = page.getByRole('region', { name: 'Folders' })
+
+  // Add: Browse sits in the same row as the path field.
+  await section.getByRole('button', { name: 'Add folder' }).click()
+  const field = section.getByRole('textbox', { name: 'Absolute path' })
+  const browse = section.getByRole('button', { name: 'Browse…' })
+  await expect(browse).toBeVisible()
+  const [fieldBox, browseBox] = [await field.boundingBox(), await browse.boundingBox()]
+  expect(Math.abs((fieldBox?.y ?? 0) - (browseBox?.y ?? 0))).toBeLessThan(12)
+  await field.fill(masters)
+  await section.getByRole('button', { name: 'Cancel' }).click()
+
+  // Edit: the same button; the picker opens at the folder the field names, and a chosen folder fills it.
+  await section.getByRole('button', { name: 'Add folder' }).click()
+  await section.getByRole('textbox', { name: 'Name' }).fill('Masters')
+  await section.getByRole('textbox', { name: 'Absolute path' }).fill(masters)
+  await section.getByRole('button', { name: 'Add folder' }).click()
+  await expect(section.getByRole('listitem', { name: 'Masters' })).toContainText(masters)
+  await section.getByRole('button', { name: 'Edit Masters' }).click()
+  await section.getByRole('button', { name: 'Browse…' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Choose a folder' })
+  await expect(dialog.getByRole('textbox', { name: 'Folder path' })).toHaveValue(masters)
+  await dialog.getByRole('button', { name: 'Up one folder' }).click()
+  await dialog.getByRole('button', { name: 'drafts', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Use this folder' }).click()
+  await expect(section.getByRole('textbox', { name: 'Absolute path' })).toHaveValue(drafts)
+  await expect(section.getByRole('textbox', { name: 'Name' })).toHaveValue('Masters')
+})
+
 test('a ticket of a project with no software kind names its folder from its page, and the agent reads it', async ({
   page,
   human,
