@@ -164,25 +164,36 @@ const reviewFilesChanged = (files: { path: string; status: string }[]) =>
 type GlobalReviewSkills = Awaited<ReturnType<typeof agents.reviewSkillsStatus>>['global']
 
 /**
- * The outdated skills that are not files of the review skills installed in `review`'s folder. With
- * CLAUDE_HOME at this home's `.claude`, Claude Code's own golden rules file is the review skills' copy
- * at the same path: one file, named once (as the review skills' file) and written once. The two are
- * compared as files, so a `~/.claude` that links to the folder CLAUDE_HOME names is that folder.
+ * The outdated skills that are not files of the review skills installed in `review`'s folder.
+ *
+ * One rule says when a CLI's own skill is the review skills' own file: its folder is the folder of that
+ * bundle file (the two folders compared through `fs.realpath`; a folder that is not there is compared as
+ * its resolved path) and the two file names are equal. A link at the file itself is never followed: two
+ * files in two folders are two installs, each named and each written. What the rule gives:
+ *
+ * - CLAUDE_HOME at this home's `.claude`: Claude Code's own golden rules file is the review skills' copy,
+ *   one file, named once (as the review skills' file) and written once.
+ * - A `~/.claude` that links to the folder CLAUDE_HOME names: the same folder, so one file again.
+ * - CLAUDE_HOME elsewhere: two folders, two files, each named.
+ * - A review skills' file that is a link to another CLI's copy: two folders, both named, both written.
+ * - The review skills not installed, or their folder unreachable: every CLI's own copy is named by itself.
  */
 async function besideReviewSkills(
   skills: InstalledSkill[],
   review: GlobalReviewSkills,
 ): Promise<InstalledSkill[]> {
   if (review.status === 'none' || review.status === 'unreachable') return skills
-  // The file itself, through any link on its way; a path that is not there stays as written.
-  const real = (file: string) => fs.realpath(file).catch(() => path.resolve(file))
+  const inFolder = async (file: string) => {
+    const dir = path.resolve(path.dirname(file))
+    return { dir: await fs.realpath(dir).catch(() => dir), name: path.basename(file) }
+  }
   const bundle = await Promise.all(
-    review.files.map((f) => real(path.resolve(review.path, ...f.path.split('/')))),
+    review.files.map((f) => inFolder(path.resolve(review.path, ...f.path.split('/')))),
   )
   const beside: InstalledSkill[] = []
   for (const s of skills) {
-    const file = await real(s.file)
-    if (!bundle.some((b) => path.relative(b, file) === '')) beside.push(s)
+    const own = await inFolder(s.file)
+    if (!bundle.some((b) => path.relative(b.dir, own.dir) === '' && b.name === own.name)) beside.push(s)
   }
   return beside
 }

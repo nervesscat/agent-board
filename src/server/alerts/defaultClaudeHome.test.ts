@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AlertActionContext, AlertCandidate, AlertContext, AlertType } from './registry'
 import type { SetupEdges } from './setup'
@@ -192,6 +192,99 @@ describe('a ~/.claude that is a link to the folder CLAUDE_HOME names, with an ou
     expect(alert!.details).toEqual([`Golden rules skill for Claude Code: ${own}`])
     expect(await update()).toMatchObject({ message: 'Updated: Golden rules skill for Claude Code' })
     expect(fs.readFileSync(shared, 'utf8')).toBe(agents.goldenRulesSkill())
+  })
+})
+
+// The rule of the skills alert: a CLI's own skill is the review skills' own file only when the two are in
+// the same folder (through any link on the way to it) under the same name. A link at the file is not followed.
+describe("which golden rules file is the review skills' own: the five layouts", () => {
+  const codex = () => agents.goldenRulesSkillFile('codex', home)
+  const REVIEW = `Review skills: ${IN_BUNDLE} (outdated)`
+  const layouts: {
+    layout: string
+    /** Lays it out with every golden rules file outdated, and answers the details the alert names. */
+    arrange: () => Promise<string[]>
+    updated: string
+  }[] = [
+    {
+      layout: 'CLAUDE_HOME at ~/.claude: one file, named once as the review skills',
+      arrange: async () => {
+        await agents.installReviewSkills()
+        write(shared, 'changed\n')
+        return [REVIEW]
+      },
+      updated: 'Updated: Review skills',
+    },
+    {
+      layout: 'a ~/.claude that links to the folder CLAUDE_HOME names: one file, named once',
+      arrange: async () => {
+        await agents.installReviewSkills()
+        fs.mkdirSync(linkedHome, { recursive: true })
+        fs.symlinkSync(path.join(home, '.claude'), path.join(linkedHome, '.claude'), 'junction')
+        boardHome = linkedHome
+        write(shared, 'changed\n')
+        return [REVIEW]
+      },
+      updated: 'Updated: Review skills',
+    },
+    {
+      layout: 'CLAUDE_HOME elsewhere than ~/.claude: two files, each named',
+      arrange: async () => {
+        await agents.installReviewSkills()
+        // The board runs as another home with a `.claude` of its own: CLAUDE_HOME is not that folder.
+        boardHome = linkedHome
+        const own = agents.goldenRulesSkillFile('claude', linkedHome)
+        write(own, '# old golden rules\n')
+        write(shared, 'changed\n')
+        return [`Golden rules skill for Claude Code: ${own}`, REVIEW]
+      },
+      updated: 'Updated: Golden rules skill for Claude Code, Review skills',
+    },
+    {
+      layout: "a link at the review skills' file to another CLI's copy: both named",
+      arrange: async () => {
+        await agents.installReviewSkills()
+        write(codex(), 'changed\n')
+        fs.rmSync(shared)
+        fs.symlinkSync(codex(), shared, 'file')
+        return [`Golden rules skill for Codex: ${codex()}`, REVIEW]
+      },
+      updated: 'Updated: Golden rules skill for Codex, Review skills',
+    },
+    {
+      layout: 'the review skills not installed: the copy of the CLI named by itself',
+      arrange: async () => {
+        write(shared, '# old golden rules\n')
+        return [`Golden rules skill for Claude Code: ${shared}`]
+      },
+      updated: 'Updated: Golden rules skill for Claude Code',
+    },
+  ]
+
+  it.each(layouts)('$layout', async ({ arrange, updated }) => {
+    const details = await arrange()
+    const [alert, ...others] = await check('skills-outdated')
+    expect(others).toEqual([])
+    expect(alert!.details).toEqual(details)
+    // One Update writes every file the alert named, and nothing is outdated after it.
+    expect(await update()).toMatchObject({ message: updated })
+    expect(await check('skills-outdated')).toEqual([])
+  })
+
+  it('names the copy of a CLI by itself when the folder of the review skills cannot be read', async () => {
+    // The fifth layout's other half: `unreachable` is a status the review skills give, not a layout of files.
+    const spy = vi.spyOn(agents, 'reviewSkillsStatus').mockResolvedValue({
+      global: { path: path.join(home, '.claude'), status: 'unreachable', files: [] },
+      repos: [],
+    } as never)
+    try {
+      write(shared, '# old golden rules\n')
+      const [alert] = await check('skills-outdated')
+      expect(alert!.details).toEqual([`Golden rules skill for Claude Code: ${shared}`])
+      expect(spy).toHaveBeenCalled()
+    } finally {
+      spy.mockRestore()
+    }
   })
 })
 
