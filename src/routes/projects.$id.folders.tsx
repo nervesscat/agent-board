@@ -5,6 +5,7 @@ import { DelayedLoading } from '#/components/Loading'
 import { ProjectFolders } from '#/components/ProjectFolders'
 import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
+import { errorMessage } from '#/lib/api'
 import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { useHydrated } from '#/lib/useHydrated'
@@ -18,7 +19,7 @@ export const Route = createFileRoute('/projects/$id/folders')({ component: Folde
 function Folders() {
   const { t } = useTranslation()
   const { id } = Route.useParams()
-  const { data: project, isLoading } = useProject(id)
+  const { data: project, isLoading, isError, error } = useProject(id)
   const hydrated = useHydrated()
   return (
     <div className="max-w-3xl space-y-6">
@@ -47,6 +48,8 @@ function Folders() {
         </div>
       ) : project ? (
         <ProjectFolders key={`folders-${id}`} projectId={id} folders={project.folders} />
+      ) : isError ? (
+        <p className="text-sm text-destructive">{errorMessage(error)}</p>
       ) : null}
     </div>
   )

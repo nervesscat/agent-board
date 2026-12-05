@@ -249,3 +249,18 @@ test('a folder name is up to 80 characters as the server counts them: 80 emoji a
   await section.getByRole('button', { name: 'Cancel' }).click()
   expect(await folders()).toHaveLength(1)
 })
+
+test('a project that cannot be read says so on its Folders page, instead of an empty page', async ({
+  page,
+  human,
+}) => {
+  const music = await createMusicProject(human, 'Unreadable folders')
+  await page.route(`**/api/projects/${music.id}`, (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ status: 500, json: { error: 'the project could not be read' } })
+      : route.fallback(),
+  )
+  await page.goto(`/projects/${music.id}/folders`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Folders' })).toBeVisible()
+  await expect(page.getByText('the project could not be read')).toBeVisible()
+})
