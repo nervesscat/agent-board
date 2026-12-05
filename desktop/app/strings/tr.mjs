@@ -7,6 +7,7 @@ export default {
   quit: 'Çık',
   openSettings: 'Ayar dosyasını aç',
   openLogs: 'Günlük klasörünü aç',
+  chooseFolder: 'Bir klasör seç',
   openHome: 'Uygulama klasörünü aç',
   startAtLoginFailed: 'Oturum açılınca başlatma ayarı değiştirilemedi.',
   cannotStart: 'Pano başlatılamıyor.',

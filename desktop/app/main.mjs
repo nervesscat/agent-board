@@ -29,6 +29,7 @@ import {
   app,
   BrowserWindow,
   dialog,
+  ipcMain,
   Menu,
   nativeImage,
   Notification,
@@ -76,6 +77,7 @@ import {
   writeNotifiedVersion,
   writeUpdateSettings,
 } from './updates.mjs'
+import { pickAllowed, pickResult } from './folderPick.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const LINUX = process.platform === 'linux'
@@ -759,6 +761,30 @@ function loopbackOrigin(/** @type {string} */ url) {
   }
 }
 
+// The native folder dialog behind the board's Browse button (preload.cjs). Refused unless the window runs in local
+// mode and the request comes from the board's own origin; a refusal answers null and is logged once.
+let pickRefusalLogged = false
+ipcMain.handle('board:pick-folder', async (event, start) => {
+  const senderUrl = event.senderFrame?.url ?? event.sender.getURL()
+  if (!pickAllowed({ mode: settings.mode, senderUrl, boardUrl: settings.url })) {
+    if (!pickRefusalLogged) {
+      pickRefusalLogged = true
+      console.error(
+        `agent-board desktop: a folder pick was refused (mode ${settings.mode}, from ${senderUrl})`,
+      )
+    }
+    return null
+  }
+  /** @type {import('electron').OpenDialogOptions} */
+  const options = {
+    title: t('chooseFolder'),
+    defaultPath: typeof start === 'string' && start ? start : undefined,
+    properties: ['openDirectory'],
+  }
+  const answer = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+  return pickResult(answer)
+})
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1440,
@@ -769,7 +795,14 @@ function createWindow() {
     autoHideMenuBar: true,
     // webviewTag: the board's embedded preview window (PreviewWindow.tsx) shows a running preview in a
     // real browser view of that tag in the desktop app, where the web build frames it instead.
-    webPreferences: { contextIsolation: true, sandbox: true, webviewTag: true },
+    // preload: the native folder dialog's bridge, offered only in local mode (--agent-board-local); sandbox stays on.
+    webPreferences: {
+      contextIsolation: true,
+      sandbox: true,
+      webviewTag: true,
+      preload: path.join(here, 'preload.cjs'),
+      additionalArguments: settings.mode === 'local' ? ['--agent-board-local'] : [],
+    },
   })
   // A preview is embedded only from the board's own origin (its proxy path) or from a loopback server
   // on this machine: a page anywhere else opens in the browser. The guest gets no preload and no Node.

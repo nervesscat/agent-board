@@ -453,6 +453,24 @@
       "title": "Zu lange wartend",
       "description": "Braucht dich listet ein Ticket, das länger als diese Anzahl Tage in einer Review-Phase oder in To do liegt, das älteste zuerst, mit seiner Wartezeit und der letzten Zeile seiner Zusammenfassung. Ein Ticket mit dem Tag Bug oder Security in To do erscheint nach einem Tag, egal welcher Wert hier steht.",
       "label": "Erscheint nach (Tagen)"
+    },
+    "folders": {
+      "title": "Ordner",
+      "description": "Die einfachen Ordner, in denen die Arbeit dieses Projekts liegt: Dateien auf diesem Rechner, ohne Git. Ein Ticket nennt den Ordner, in dem es arbeitet; Agenten lesen diese Liste über get_project und arbeiten im Ordner ihres Tickets, sonst im ersten. Ein Projekt mit einer Software-Art behält stattdessen seine Repositories.",
+      "empty": "Noch keine Ordner: Agenten legen ihre Arbeit im verwalteten Arbeitsordner des Projekts ab, bis du einen hinzufügst.",
+      "add": "Ordner hinzufügen",
+      "name": "Name",
+      "namePlaceholder": "Masters",
+      "path": "Absoluter Pfad",
+      "pathPlaceholder": "/home/ich/Musik/album",
+      "edit": "Bearbeiten",
+      "editFolder": "{{name}} bearbeiten",
+      "delete": "Entfernen",
+      "deleteFolder": "{{name}} entfernen",
+      "deleteTitle": "Den Ordner {{name}} entfernen?",
+      "deleteDescription": "Er verschwindet aus der Liste. Tickets, die ihn nannten, nennen ihn nicht mehr. Die Dateien darin bleiben, wo sie sind.",
+      "cancel": "Abbrechen",
+      "removed": "Entfernt"
     }
   },
   "kinds": {
@@ -644,7 +662,8 @@
         "cleanup": "Aufräumen",
         "repositories": "Repositories",
         "instructions": "Anweisungen",
-        "workflow": "Workflow"
+        "workflow": "Workflow",
+        "folders": "Ordner"
       },
       "overview": {
         "needsYou": "Braucht dich",
@@ -690,7 +709,6 @@
     "moves": "Seine PRs, Tickets und Review-Ergebnisse ziehen mit um.",
     "path": "Repository-Pfad",
     "pathPlaceholder": "/home/du/code/… oder C:\\code\\…",
-    "browse": "Durchsuchen…",
     "name": "Name",
     "namePlaceholder": "von GitHub oder dem Ordner",
     "baseBranch": "Basis-Branch",
@@ -714,7 +732,32 @@
     "git": "git",
     "isRepo": "Dieser Ordner ist ein git-Checkout.",
     "notRepo": "Kein git-Checkout.",
-    "use": "Diesen Ordner verwenden"
+    "use": "Diesen Ordner verwenden",
+    "pressEnter": "Zuerst Enter drücken, um diesen Ordner zu öffnen",
+    "browse": "Durchsuchen…",
+    "titleFolder": "Einen Ordner wählen",
+    "descriptionFolder": "Ordner auf dem Rechner, auf dem das Board läuft. Wähle den, in dem dieses Projekt seine Dateien ablegt.",
+    "nativeFailed": "Der Ordnerdialog des Systems konnte nicht geöffnet werden, daher wurde der eigene Ordnerbrowser des Boards geöffnet.",
+    "crumbs": "Pfad des aktuellen Ordners",
+    "filter": "Ordner nach Namen filtern",
+    "filterPlaceholder": "Zum Filtern tippen",
+    "noMatch": "Kein Ordner passt zu diesem Filter.",
+    "truncated": "Die ersten 1000 Ordner werden angezeigt; tippe zum Filtern.",
+    "showHidden": "Versteckte Ordner anzeigen",
+    "newFolder": "Neuer Ordner",
+    "newFolderName": "Name des neuen Ordners",
+    "create": "Erstellen",
+    "readOnly": "Der Benutzer des Boards kann hier keine Ordner anlegen.",
+    "missing": "Dieser Ordner existiert auf diesem Rechner nicht.",
+    "noAccess": "Der Benutzer des Boards kann diesen Ordner nicht lesen.",
+    "notFolder": "Das ist auf diesem Rechner kein Ordner. Gib einen absoluten Pfad zu einem Ordner an.",
+    "badName": "Verwende einen einzelnen Namen ohne Schrägstrich oder Backslash, nicht . oder .., höchstens 255 Byte (UTF-8).",
+    "noWrite": "Der Benutzer des Boards kann in diesem Ordner keinen Ordner anlegen.",
+    "exists": "Ein Ordner mit diesem Namen ist hier schon vorhanden.",
+    "loop": "Dieser Ordner ist ein Link, der auf sich selbst zurückverweist.",
+    "tooLong": "Der Pfad ist für diesen Rechner zu lang.",
+    "controlCharacter": "Der Pfad enthält ein Zeichen, das in einem Ordnernamen nicht vorkommen kann.",
+    "notAbsolute": "Gib einen absoluten Pfad an, ausgehend von der Wurzel dieses Rechners."
   },
   "instructions": {
     "state": {
@@ -762,6 +805,9 @@
     "new": "Neues Repository",
     "baseLine": "Basis {{branch}} · <path>{{path}}</path>",
     "empty": "Noch keine Repositories in diesem Projekt. Füge eins hinzu: den Pfad eines lokalen git-Checkouts."
+  },
+  "folders": {
+    "software": "Dieses Projekt hat die Art Software, daher liegt seine Arbeit in Repositories statt in Ordnern."
   },
   "reports": {
     "status": {
@@ -2618,6 +2664,8 @@
     "otherReposTip": "Die Arbeit des Tickets in anderen Repos des Projekts, je auf eigenem Branch: Sie erscheinen unter Branch und Runs",
     "otherRepos": "Weitere Repositories",
     "repositoryNamed": "Repository {{name}}",
+    "folder": "Ordner",
+    "noFolder": "Kein Ordner",
     "takeOffTip": "{{name}} vom Ticket nehmen (seine Runs für das Ticket stoppen)",
     "addRepo": "Repository hinzufügen",
     "addRepoPlaceholder": "Repository hinzufügen…",

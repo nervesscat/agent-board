@@ -445,6 +445,24 @@
       "title": "Chờ quá lâu",
       "description": "Cần bạn liệt kê ticket đã nằm ở giai đoạn đánh giá hoặc To do lâu hơn số ngày này, cũ nhất trước, kèm thời gian đã chờ và dòng tóm tắt cuối. Ticket gắn thẻ Bug hoặc Security trong To do được liệt kê sau một ngày, bất kể cài đặt này.",
       "label": "Hiện sau (ngày)"
+    },
+    "folders": {
+      "title": "Thư mục",
+      "description": "Các thư mục đơn giản nơi lưu công việc của dự án này: tệp trên máy này, không dùng git. Một ticket nêu thư mục nó làm việc; tác nhân đọc danh sách này trong get_project và làm việc trong thư mục ticket nêu, nếu không thì thư mục đầu tiên. Dự án có loại phần mềm thì giữ kho mã của nó thay thế.",
+      "empty": "Chưa có thư mục nào: tác nhân giữ công việc trong thư mục làm việc được quản lý của dự án cho đến khi bạn thêm một thư mục.",
+      "add": "Thêm thư mục",
+      "name": "Tên",
+      "namePlaceholder": "Masters",
+      "path": "Đường dẫn tuyệt đối",
+      "pathPlaceholder": "/home/toi/Music/album",
+      "edit": "Sửa",
+      "editFolder": "Sửa {{name}}",
+      "delete": "Gỡ",
+      "deleteFolder": "Gỡ {{name}}",
+      "deleteTitle": "Gỡ thư mục {{name}}?",
+      "deleteDescription": "Thư mục rời khỏi danh sách. Các ticket từng nêu nó sẽ không nêu nữa. Các tệp bên trong vẫn ở nguyên chỗ.",
+      "cancel": "Hủy",
+      "removed": "Đã gỡ"
     }
   },
   "kinds": {
@@ -633,7 +651,8 @@
         "cleanup": "Dọn dẹp",
         "repositories": "Repo",
         "instructions": "Hướng dẫn",
-        "workflow": "Quy trình"
+        "workflow": "Quy trình",
+        "folders": "Thư mục"
       },
       "overview": {
         "needsYou": "Cần bạn",
@@ -679,7 +698,6 @@
     "moves": "PR, ticket và kết quả review của nó chuyển theo.",
     "path": "Đường dẫn repo",
     "pathPlaceholder": "/home/you/code/… hoặc C:\\code\\…",
-    "browse": "Duyệt…",
     "name": "Tên",
     "namePlaceholder": "từ GitHub hoặc tên thư mục",
     "baseBranch": "Branch gốc",
@@ -703,7 +721,32 @@
     "git": "git",
     "isRepo": "Thư mục này là một checkout git.",
     "notRepo": "Không phải checkout git.",
-    "use": "Dùng thư mục này"
+    "use": "Dùng thư mục này",
+    "pressEnter": "Nhấn Enter để mở thư mục này trước",
+    "browse": "Duyệt…",
+    "titleFolder": "Chọn một thư mục",
+    "descriptionFolder": "Thư mục trên máy chạy bảng. Hãy chọn thư mục mà dự án này lưu tệp của mình.",
+    "nativeFailed": "Không mở được hộp thoại thư mục của hệ thống, nên đã mở trình duyệt thư mục của bảng.",
+    "crumbs": "Đường dẫn thư mục hiện tại",
+    "filter": "Lọc thư mục theo tên",
+    "filterPlaceholder": "Nhập để lọc",
+    "noMatch": "Không có thư mục nào khớp bộ lọc này.",
+    "truncated": "Đang hiển thị 1000 thư mục đầu tiên; nhập để lọc.",
+    "showHidden": "Hiện thư mục ẩn",
+    "newFolder": "Thư mục mới",
+    "newFolderName": "Tên thư mục mới",
+    "create": "Tạo",
+    "readOnly": "Người dùng bảng không thể tạo thư mục ở đây.",
+    "missing": "Thư mục này không có trên máy này.",
+    "noAccess": "Người dùng bảng không thể đọc thư mục này.",
+    "notFolder": "Đây không phải thư mục trên máy này. Hãy nhập đường dẫn tuyệt đối tới một thư mục.",
+    "badName": "Dùng một tên, không có dấu gạch chéo hay gạch chéo ngược, không phải . hoặc .., tối đa 255 byte (UTF-8).",
+    "noWrite": "Người dùng bảng không thể tạo thư mục trong thư mục này.",
+    "exists": "Đã có thư mục cùng tên ở đây.",
+    "loop": "Thư mục này là một liên kết vòng lại chính nó.",
+    "tooLong": "Đường dẫn quá dài đối với máy này.",
+    "controlCharacter": "Đường dẫn có ký tự mà tên thư mục không thể có.",
+    "notAbsolute": "Hãy nhập đường dẫn tuyệt đối, từ thư mục gốc của máy này."
   },
   "instructions": {
     "state": {
@@ -751,6 +794,9 @@
     "new": "Repo mới",
     "baseLine": "gốc {{branch}} · <path>{{path}}</path>",
     "empty": "Dự án này chưa có repo. Hãy thêm một repo: đường dẫn của một checkout git cục bộ."
+  },
+  "folders": {
+    "software": "Dự án này có loại Phần mềm nên công việc được lưu trong kho mã thay vì thư mục."
   },
   "reports": {
     "status": {
@@ -2544,6 +2590,8 @@
     "otherReposTip": "Công việc của ticket ở các repo khác của dự án, mỗi repo một branch: hiện trong Branch và Lượt chạy",
     "otherRepos": "Các repo khác",
     "repositoryNamed": "Repo {{name}}",
+    "folder": "Thư mục",
+    "noFolder": "Không có thư mục",
     "takeOffTip": "Gỡ {{name}} khỏi ticket (các lượt chạy của nó cho ticket sẽ dừng)",
     "addRepo": "Thêm repo",
     "addRepoPlaceholder": "Thêm repo…",

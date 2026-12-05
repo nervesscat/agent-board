@@ -453,6 +453,24 @@
       "title": "Esperando há tempo demais",
       "description": "Precisa de você lista um ticket parado há mais do que este número de dias numa etapa de revisão ou em To do, o mais antigo primeiro, com há quanto tempo espera e a última linha do seu resumo. Um ticket com a tag Bug ou Security em To do aparece após um dia, seja qual for este valor.",
       "label": "Aparece após (dias)"
+    },
+    "folders": {
+      "title": "Pastas",
+      "description": "As pastas simples onde fica o trabalho deste projeto: arquivos nesta máquina, sem git. Um ticket indica a pasta em que trabalha; os agentes leem esta lista em get_project e trabalham na pasta que o ticket indica, senão na primeira. Um projeto com um tipo de software mantém os seus repositórios.",
+      "empty": "Ainda não há pastas: os agentes guardam o trabalho na pasta de trabalho gerida do projeto até você adicionar uma.",
+      "add": "Adicionar pasta",
+      "name": "Nome",
+      "namePlaceholder": "Masters",
+      "path": "Caminho absoluto",
+      "pathPlaceholder": "/home/eu/Música/album",
+      "edit": "Editar",
+      "editFolder": "Editar {{name}}",
+      "delete": "Remover",
+      "deleteFolder": "Remover {{name}}",
+      "deleteTitle": "Remover a pasta {{name}}?",
+      "deleteDescription": "Ela sai da lista. Os tickets que a indicavam deixam de a indicar. Os arquivos dentro dela continuam onde estão.",
+      "cancel": "Cancelar",
+      "removed": "Removida"
     }
   },
   "kinds": {
@@ -644,7 +662,8 @@
         "cleanup": "Limpeza",
         "repositories": "Repositórios",
         "instructions": "Instruções",
-        "workflow": "Workflow"
+        "workflow": "Workflow",
+        "folders": "Pastas"
       },
       "overview": {
         "needsYou": "Precisa de você",
@@ -690,7 +709,6 @@
     "moves": "Seus PRs, tickets e resultados de revisão vão junto.",
     "path": "Caminho do repositório",
     "pathPlaceholder": "/home/voce/code/… ou C:\\code\\…",
-    "browse": "Procurar…",
     "name": "Nome",
     "namePlaceholder": "do GitHub ou da pasta",
     "baseBranch": "Branch base",
@@ -714,7 +732,32 @@
     "git": "git",
     "isRepo": "Esta pasta é um checkout git.",
     "notRepo": "Não é um checkout git.",
-    "use": "Usar esta pasta"
+    "use": "Usar esta pasta",
+    "pressEnter": "Pressione Enter para abrir esta pasta primeiro",
+    "browse": "Procurar…",
+    "titleFolder": "Escolher uma pasta",
+    "descriptionFolder": "Pastas da máquina onde o quadro roda. Escolha a pasta onde este projeto guarda os seus arquivos.",
+    "nativeFailed": "Não foi possível abrir a janela de pastas do sistema, por isso abriu-se o navegador de pastas do quadro.",
+    "crumbs": "Caminho da pasta atual",
+    "filter": "Filtrar pastas pelo nome",
+    "filterPlaceholder": "Escreva para filtrar",
+    "noMatch": "Nenhuma pasta corresponde a este filtro.",
+    "truncated": "Mostrando as primeiras 1000 pastas; escreva para filtrar.",
+    "showHidden": "Mostrar pastas ocultas",
+    "newFolder": "Nova pasta",
+    "newFolderName": "Nome da nova pasta",
+    "create": "Criar",
+    "readOnly": "O utilizador do quadro não pode criar pastas aqui.",
+    "missing": "Esta pasta não existe nesta máquina.",
+    "noAccess": "O utilizador do quadro não pode ler esta pasta.",
+    "notFolder": "Isto não é uma pasta desta máquina. Indique um caminho absoluto para uma pasta.",
+    "badName": "Use um único nome, sem barra nem barra invertida, diferente de . e .., com até 255 bytes (UTF-8).",
+    "noWrite": "O utilizador do quadro não pode criar uma pasta nesta pasta.",
+    "exists": "Já existe aqui uma pasta com esse nome.",
+    "loop": "Esta pasta é um link que volta para ela mesma.",
+    "tooLong": "O caminho é longo demais para esta máquina.",
+    "controlCharacter": "O caminho tem um caractere que um nome de pasta não pode ter.",
+    "notAbsolute": "Informe um caminho absoluto, a partir da raiz desta máquina."
   },
   "instructions": {
     "state": {
@@ -762,6 +805,9 @@
     "new": "Novo repositório",
     "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "Nenhum repositório neste projeto ainda. Adicione um: o caminho de um checkout git local."
+  },
+  "folders": {
+    "software": "Este projeto tem o tipo Software, então o trabalho fica em repositórios e não em pastas."
   },
   "reports": {
     "status": {
@@ -2618,6 +2664,8 @@
     "otherReposTip": "O trabalho do ticket em outros repositórios do projeto, cada um em seu branch: aparecem em Branch e Execuções",
     "otherRepos": "Outros repositórios",
     "repositoryNamed": "Repositório {{name}}",
+    "folder": "Pasta",
+    "noFolder": "Nenhuma pasta",
     "takeOffTip": "Tire {{name}} do ticket (as execuções dele para o ticket são paradas)",
     "addRepo": "Adicionar um repositório",
     "addRepoPlaceholder": "Adicionar um repositório…",

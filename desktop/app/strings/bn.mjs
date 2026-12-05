@@ -7,6 +7,7 @@ export default {
   quit: 'বন্ধ করুন',
   openSettings: 'সেটিংস ফাইল খুলুন',
   openLogs: 'লগ ফোল্ডার খুলুন',
+  chooseFolder: 'একটি ফোল্ডার বেছে নিন',
   openHome: 'অ্যাপ ফোল্ডার খুলুন',
   startAtLoginFailed: 'লগইনে চালু করার সেটিং বদলানো যায়নি।',
   cannotStart: 'বোর্ড চালু হতে পারছে না।',

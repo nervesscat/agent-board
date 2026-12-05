@@ -7,6 +7,7 @@ export default {
   quit: 'बंद करें',
   openSettings: 'सेटिंग्स फ़ाइल खोलें',
   openLogs: 'लॉग फ़ोल्डर खोलें',
+  chooseFolder: 'फ़ोल्डर चुनें',
   openHome: 'ऐप फ़ोल्डर खोलें',
   startAtLoginFailed: 'लॉगिन पर शुरू करने की सेटिंग बदली नहीं जा सकी।',
   cannotStart: 'बोर्ड शुरू नहीं हो सकता।',

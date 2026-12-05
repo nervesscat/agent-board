@@ -453,6 +453,24 @@
       "title": "In attesa da troppo",
       "description": "Serve a te elenca un ticket fermo da più di questo numero di giorni in una fase di revisione o in To do, dal più vecchio, con da quanto attende e l'ultima riga del riepilogo. Un ticket con tag Bug o Security in To do compare dopo un giorno, qualunque sia questo valore.",
       "label": "Compare dopo (giorni)"
+    },
+    "folders": {
+      "title": "Cartelle",
+      "description": "Le cartelle semplici in cui si conserva il lavoro di questo progetto: file su questa macchina, senza git. Un ticket indica la cartella in cui lavora; gli agenti leggono questo elenco con get_project e lavorano nella cartella indicata dal loro ticket, altrimenti nella prima. Un progetto con un tipo software mantiene invece i suoi repository.",
+      "empty": "Nessuna cartella ancora: gli agenti conservano il lavoro nella cartella di lavoro gestita del progetto finché non ne aggiungi una.",
+      "add": "Aggiungi cartella",
+      "name": "Nome",
+      "namePlaceholder": "Masters",
+      "path": "Percorso assoluto",
+      "pathPlaceholder": "/home/io/Musica/album",
+      "edit": "Modifica",
+      "editFolder": "Modifica {{name}}",
+      "delete": "Rimuovi",
+      "deleteFolder": "Rimuovi {{name}}",
+      "deleteTitle": "Rimuovere la cartella {{name}}?",
+      "deleteDescription": "Esce dall'elenco. I ticket che la indicavano smettono di indicarla. I file al suo interno restano dove sono.",
+      "cancel": "Annulla",
+      "removed": "Rimossa"
     }
   },
   "kinds": {
@@ -644,7 +662,8 @@
         "cleanup": "Pulizia",
         "repositories": "Repository",
         "instructions": "Istruzioni",
-        "workflow": "Workflow"
+        "workflow": "Workflow",
+        "folders": "Cartelle"
       },
       "overview": {
         "needsYou": "Serve a te",
@@ -690,7 +709,6 @@
     "moves": "Le sue PR, i suoi ticket e i risultati delle revisioni si spostano con lui.",
     "path": "Percorso del repository",
     "pathPlaceholder": "/home/tu/code/… o C:\\code\\…",
-    "browse": "Sfoglia…",
     "name": "Nome",
     "namePlaceholder": "da GitHub o dalla cartella",
     "baseBranch": "Branch di base",
@@ -714,7 +732,32 @@
     "git": "git",
     "isRepo": "Questa cartella è un checkout git.",
     "notRepo": "Non è un checkout git.",
-    "use": "Usa questa cartella"
+    "use": "Usa questa cartella",
+    "pressEnter": "Premi Invio per aprire prima questa cartella",
+    "browse": "Sfoglia…",
+    "titleFolder": "Scegli una cartella",
+    "descriptionFolder": "Cartelle sul computer su cui gira la board. Scegli quella in cui questo progetto tiene i suoi file.",
+    "nativeFailed": "Impossibile aprire la finestra di selezione delle cartelle del sistema, quindi si è aperto il browser di cartelle della board.",
+    "crumbs": "Percorso della cartella corrente",
+    "filter": "Filtra le cartelle per nome",
+    "filterPlaceholder": "Scrivi per filtrare",
+    "noMatch": "Nessuna cartella corrisponde a questo filtro.",
+    "truncated": "Vengono mostrate le prime 1000 cartelle; scrivi per filtrare.",
+    "showHidden": "Mostra le cartelle nascoste",
+    "newFolder": "Nuova cartella",
+    "newFolderName": "Nome della nuova cartella",
+    "create": "Crea",
+    "readOnly": "L'utente della board non può creare cartelle qui.",
+    "missing": "Questa cartella non esiste su questo computer.",
+    "noAccess": "L'utente della board non può leggere questa cartella.",
+    "notFolder": "Questo non è una cartella di questo computer. Indica un percorso assoluto di una cartella.",
+    "badName": "Usa un solo nome senza barra o barra inversa, diverso da . e .., di al massimo 255 byte (UTF-8).",
+    "noWrite": "L'utente della board non può creare una cartella in questa cartella.",
+    "exists": "Qui esiste già una cartella con questo nome.",
+    "loop": "Questa cartella è un collegamento che rimanda a se stesso.",
+    "tooLong": "Il percorso è troppo lungo per questa macchina.",
+    "controlCharacter": "Il percorso contiene un carattere che un nome di cartella non può avere.",
+    "notAbsolute": "Indica un percorso assoluto, a partire dalla radice di questa macchina."
   },
   "instructions": {
     "state": {
@@ -762,6 +805,9 @@
     "new": "Nuovo repository",
     "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "Ancora nessun repository in questo progetto. Aggiungine uno: il percorso di un checkout git locale."
+  },
+  "folders": {
+    "software": "Questo progetto ha il tipo Software, quindi il suo lavoro è conservato nei repository e non nelle cartelle."
   },
   "reports": {
     "status": {
@@ -2618,6 +2664,8 @@
     "otherReposTip": "Il lavoro del ticket in altri repository del progetto, ciascuno sul proprio branch: compaiono in Branch ed Esecuzioni",
     "otherRepos": "Altri repository",
     "repositoryNamed": "Repository {{name}}",
+    "folder": "Cartella",
+    "noFolder": "Nessuna cartella",
     "takeOffTip": "Togli {{name}} dal ticket (le sue esecuzioni per il ticket si fermano)",
     "addRepo": "Aggiungi un repository",
     "addRepoPlaceholder": "Aggiungi un repository…",

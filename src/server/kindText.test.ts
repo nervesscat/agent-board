@@ -150,6 +150,16 @@ describe('the text a project with no software kind is offered', () => {
     expect(init.instructions).toContain('workFolder')
   })
 
+  it('tells the agent to read its folders from get_project and to work in the one its ticket names', async () => {
+    const init = await rpc(`/api/mcp?project=${music}`, 'initialize', {
+      protocolVersion: '2025-03-26',
+      capabilities: {},
+      clientInfo: { name: 'test', version: '1' },
+    })
+    expect(init.instructions).toContain('get_project lists (folders)')
+    expect(init.instructions).toContain('the folder it names (its folderId)')
+  })
+
   it('lists every stage kind the board has, as the software text does', async () => {
     const init = await rpc(`/api/mcp?project=${music}`, 'initialize', {
       protocolVersion: '2025-03-26',
@@ -200,6 +210,7 @@ describe('the professional kinds have their own text and maker', () => {
       })
       expect(init.instructions).toContain(KIND_WORK[kind])
       expect(init.instructions).toContain('workFolder')
+      expect(init.instructions).toContain('folderId')
       // Never the git words: a professional project has no branches to talk about.
       expect(init.instructions.match(new RegExp(CODE_WORDS, 'gi')) ?? []).toEqual([])
     }
@@ -240,6 +251,7 @@ describe('the professional kinds have their own text and maker', () => {
     }[]
     const maker = agents.find((a) => a.name === 'maker')
     expect(maker?.instructions).toContain(KIND_WORK.lawyer)
+    expect(maker?.instructions).toContain('folderId')
     expect(maker?.instructions).not.toContain(KIND_WORK.music)
   })
 })

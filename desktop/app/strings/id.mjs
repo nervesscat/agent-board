@@ -7,6 +7,7 @@ export default {
   quit: 'Keluar',
   openSettings: 'Buka file pengaturan',
   openLogs: 'Buka folder log',
+  chooseFolder: 'Pilih folder',
   openHome: 'Buka folder aplikasi',
   startAtLoginFailed: 'Pengaturan mulai saat login tidak bisa diubah.',
   cannotStart: 'Papan tidak bisa dimulai.',

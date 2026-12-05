@@ -61,6 +61,12 @@ function Settings() {
       : 'board'
   const correct = resolved?.correct
   const dropHash = resolved?.dropHash === true
+  // The project's folders moved to their own page of its menu: an old #folders link goes there.
+  const foldersProject = ready && hash === 'folders' ? resolved?.project : null
+  useEffect(() => {
+    if (foldersProject != null)
+      void navigate({ to: '/projects/$id/folders', params: { id: String(foldersProject) }, replace: true })
+  }, [foldersProject, navigate])
   // The project the address names is the browser's current one from now on: the Board tab, whose address
   // names none, keeps offering it.
   const named = resolved?.project != null && search.project === resolved.project ? resolved.project : null

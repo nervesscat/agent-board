@@ -453,6 +453,24 @@
       "title": "Esperando demasiado",
       "description": "Te necesita lista un ticket que lleva más de estos días en una etapa de revisión o en To do, del más antiguo al más reciente, con cuánto tiempo ha esperado y la última línea de su resumen. Un ticket con la etiqueta Bug o Security en To do aparece tras un día, sea cual sea este valor.",
       "label": "Aparece tras (días)"
+    },
+    "folders": {
+      "title": "Carpetas",
+      "description": "Las carpetas sencillas donde se guarda el trabajo de este proyecto: archivos en esta máquina, sin git. Un ticket indica la carpeta en la que trabaja; los agentes leen esta lista con get_project y trabajan en la carpeta que nombra su ticket, o si no, en la primera. Un proyecto con un tipo de software mantiene sus repositorios en su lugar.",
+      "empty": "Aún no hay carpetas: los agentes guardan su trabajo en la carpeta de trabajo gestionada del proyecto hasta que añadas una.",
+      "add": "Añadir carpeta",
+      "name": "Nombre",
+      "namePlaceholder": "Masters",
+      "path": "Ruta absoluta",
+      "pathPlaceholder": "/home/yo/Música/album",
+      "edit": "Editar",
+      "editFolder": "Editar {{name}}",
+      "delete": "Quitar",
+      "deleteFolder": "Quitar {{name}}",
+      "deleteTitle": "¿Quitar la carpeta {{name}}?",
+      "deleteDescription": "Sale de la lista. Los tickets que la nombraban dejan de nombrarla. Los archivos que contiene se quedan donde están.",
+      "cancel": "Cancelar",
+      "removed": "Quitada"
     }
   },
   "kinds": {
@@ -644,7 +662,8 @@
         "cleanup": "Limpieza",
         "repositories": "Repositorios",
         "instructions": "Instrucciones",
-        "workflow": "Flujo de trabajo"
+        "workflow": "Flujo de trabajo",
+        "folders": "Carpetas"
       },
       "overview": {
         "needsYou": "Te necesita",
@@ -690,7 +709,6 @@
     "moves": "Sus PR, tickets y resultados de revisión se mueven con él.",
     "path": "Ruta del repositorio",
     "pathPlaceholder": "/home/tu/code/… o C:\\code\\…",
-    "browse": "Examinar…",
     "name": "Nombre",
     "namePlaceholder": "de GitHub o de la carpeta",
     "baseBranch": "Branch base",
@@ -714,7 +732,32 @@
     "git": "git",
     "isRepo": "Esta carpeta es un checkout de git.",
     "notRepo": "No es un checkout de git.",
-    "use": "Usar esta carpeta"
+    "use": "Usar esta carpeta",
+    "pressEnter": "Pulsa Intro para abrir primero esta carpeta",
+    "browse": "Examinar…",
+    "titleFolder": "Elige una carpeta",
+    "descriptionFolder": "Carpetas de la máquina donde corre el tablero. Elige la que este proyecto usa para sus archivos.",
+    "nativeFailed": "No se pudo abrir el diálogo de carpetas del sistema, así que se abrió el explorador de carpetas del tablero.",
+    "crumbs": "Ruta de la carpeta actual",
+    "filter": "Filtrar carpetas por nombre",
+    "filterPlaceholder": "Escribe para filtrar",
+    "noMatch": "Ninguna carpeta coincide con este filtro.",
+    "truncated": "Se muestran las primeras 1000 carpetas; escribe para filtrar.",
+    "showHidden": "Mostrar carpetas ocultas",
+    "newFolder": "Nueva carpeta",
+    "newFolderName": "Nombre de la nueva carpeta",
+    "create": "Crear",
+    "readOnly": "El usuario del tablero no puede crear carpetas aquí.",
+    "missing": "Esta carpeta no existe en esta máquina.",
+    "noAccess": "El usuario del tablero no puede leer esta carpeta.",
+    "notFolder": "Esto no es una carpeta de esta máquina. Indica una ruta absoluta a una carpeta.",
+    "badName": "Usa un solo nombre sin barra ni barra invertida, que no sea . ni .., de 255 bytes como máximo (UTF-8).",
+    "noWrite": "El usuario del tablero no puede crear una carpeta dentro de esta carpeta.",
+    "exists": "Ya hay una carpeta con ese nombre aquí.",
+    "loop": "Esta carpeta es un enlace que apunta de nuevo a sí mismo.",
+    "tooLong": "La ruta es demasiado larga para este equipo.",
+    "controlCharacter": "La ruta tiene un carácter que un nombre de carpeta no puede tener.",
+    "notAbsolute": "Indica una ruta absoluta, desde la raíz de este equipo."
   },
   "instructions": {
     "state": {
@@ -762,6 +805,9 @@
     "new": "Nuevo repositorio",
     "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "Aún no hay repositorios en este proyecto. Añade uno: la ruta de un checkout local de git."
+  },
+  "folders": {
+    "software": "Este proyecto tiene el tipo Software, así que guarda su trabajo en repositorios y no en carpetas."
   },
   "reports": {
     "status": {
@@ -2620,6 +2666,8 @@
     "otherReposTip": "El trabajo del ticket en otros repositorios del proyecto, cada uno en su propio branch: aparecen en Branch y Ejecuciones",
     "otherRepos": "Otros repositorios",
     "repositoryNamed": "Repositorio {{name}}",
+    "folder": "Carpeta",
+    "noFolder": "Ninguna carpeta",
     "takeOffTip": "Quita {{name}} del ticket (sus ejecuciones para el ticket se detienen)",
     "addRepo": "Añadir un repositorio",
     "addRepoPlaceholder": "Añadir un repositorio…",

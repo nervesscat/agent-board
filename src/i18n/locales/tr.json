@@ -453,6 +453,24 @@
       "title": "Çok uzun süredir bekliyor",
       "description": "Seni bekliyor, bir inceleme aşamasında ya da To do'da bu gün sayısından uzun süredir duran ticket'ları, en eskisi önce, ne kadar beklediğiyle ve özetinin son satırıyla listeler. To do'da Bug ya da Security etiketli bir ticket, bu ayar ne olursa olsun bir gün sonra listelenir.",
       "label": "Şu kadar gün sonra listelenir (gün)"
+    },
+    "folders": {
+      "title": "Klasörler",
+      "description": "Bu projenin işinin tutulduğu düz klasörler: bu makinedeki dosyalar, git olmadan. Bir kart, üzerinde çalıştığı klasörü adıyla belirtir; ajanlar bu listeyi get_project ile okur ve kendi kartlarının adını verdiği klasörde, yoksa ilkinde çalışır. Bir yazılım türü olan proje bunun yerine depolarını tutar.",
+      "empty": "Henüz klasör yok: siz bir tane ekleyene kadar ajanlar işlerini projenin yönetilen çalışma klasöründe tutar.",
+      "add": "Klasör ekle",
+      "name": "Ad",
+      "namePlaceholder": "Masters",
+      "path": "Mutlak yol",
+      "pathPlaceholder": "/home/ben/Müzik/album",
+      "edit": "Düzenle",
+      "editFolder": "{{name}} adını düzenle",
+      "delete": "Kaldır",
+      "deleteFolder": "{{name}} klasörünü kaldır",
+      "deleteTitle": "{{name}} klasörü kaldırılsın mı?",
+      "deleteDescription": "Listeden çıkar. Adını veren kartlar artık onu anmaz. İçindeki dosyalar olduğu yerde kalır.",
+      "cancel": "İptal",
+      "removed": "Kaldırıldı"
     }
   },
   "kinds": {
@@ -644,7 +662,8 @@
         "cleanup": "Temizlik",
         "repositories": "Repolar",
         "instructions": "Talimatlar",
-        "workflow": "İş akışı"
+        "workflow": "İş akışı",
+        "folders": "Klasörler"
       },
       "overview": {
         "needsYou": "Seni bekliyor",
@@ -690,7 +709,6 @@
     "moves": "PR'ları, ticket'ları ve inceleme sonuçları onunla taşınır.",
     "path": "Repo yolu",
     "pathPlaceholder": "/home/you/code/… ya da C:\\code\\…",
-    "browse": "Gözat…",
     "name": "Ad",
     "namePlaceholder": "GitHub'dan ya da klasörden",
     "baseBranch": "Ana branch",
@@ -714,7 +732,32 @@
     "git": "git",
     "isRepo": "Bu klasör bir git checkout'u.",
     "notRepo": "Git checkout'u değil.",
-    "use": "Bu klasörü kullan"
+    "use": "Bu klasörü kullan",
+    "pressEnter": "Bu klasörü önce açmak için Enter'a basın",
+    "browse": "Gözat…",
+    "titleFolder": "Bir klasör seç",
+    "descriptionFolder": "Panonun çalıştığı makinedeki klasörler. Bu projenin dosyalarını tuttuğu klasörü seçin.",
+    "nativeFailed": "Sistemin klasör penceresi açılamadı; bunun yerine panonun kendi klasör tarayıcısı açıldı.",
+    "crumbs": "Geçerli klasörün yolu",
+    "filter": "Klasörleri ada göre filtrele",
+    "filterPlaceholder": "Filtrelemek için yazın",
+    "noMatch": "Bu filtreyle eşleşen klasör yok.",
+    "truncated": "İlk 1000 klasör gösteriliyor; filtrelemek için yazın.",
+    "showHidden": "Gizli klasörleri göster",
+    "newFolder": "Yeni klasör",
+    "newFolderName": "Yeni klasör adı",
+    "create": "Oluştur",
+    "readOnly": "Pano kullanıcısı burada klasör oluşturamaz.",
+    "missing": "Bu klasör bu makinede yok.",
+    "noAccess": "Pano kullanıcısı bu klasörü okuyamaz.",
+    "notFolder": "Bu makinede bir klasör değil. Bir klasörün mutlak yolunu verin.",
+    "badName": "Eğik çizgi ya da ters eğik çizgi içermeyen, . ya da .. olmayan, en çok 255 baytlık (UTF-8) tek bir ad kullanın.",
+    "noWrite": "Pano kullanıcısı bu klasörün içinde klasör oluşturamaz.",
+    "exists": "Bu adla bir klasör zaten burada var.",
+    "loop": "Bu klasör, kendi üzerine dönen bir bağlantı.",
+    "tooLong": "Yol bu makine için çok uzun.",
+    "controlCharacter": "Yolda, klasör adında bulunamayacak bir karakter var.",
+    "notAbsolute": "Bu makinenin kökünden başlayan mutlak bir yol verin."
   },
   "instructions": {
     "state": {
@@ -762,6 +805,9 @@
     "new": "Yeni repo",
     "baseLine": "ana {{branch}} · <path>{{path}}</path>",
     "empty": "Bu projede henüz repo yok. Birini ekle: yerel bir git checkout'unun yolu."
+  },
+  "folders": {
+    "software": "Bu projenin Yazılım türü var, bu yüzden işi klasörler yerine depolarda tutulur."
   },
   "reports": {
     "status": {
@@ -2618,6 +2664,8 @@
     "otherReposTip": "Ticket'ın projenin diğer repolarındaki işi, her biri kendi branch'inde: Branch ve Çalıştırmalar'da görünür",
     "otherRepos": "Diğer repolar",
     "repositoryNamed": "Repo: {{name}}",
+    "folder": "Klasör",
+    "noFolder": "Klasör yok",
     "takeOffTip": "{{name}} reposunu ticket'tan çıkar (ticket için çalıştırmaları durur)",
     "addRepo": "Repo ekle",
     "addRepoPlaceholder": "Repo ekle…",

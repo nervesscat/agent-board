@@ -48,6 +48,12 @@ export const GIT_SIDE_PAGES = [
 ] as const
 
 /**
+ * The menu pages that only make sense without git: the plain folders a project with no software kind
+ * keeps its work in. Hidden for a project with a software kind, which keeps its repositories instead.
+ */
+export const FOLDER_SIDE_PAGES = ['nav.folders'] as const
+
+/**
  * The top-level phases a ticket of a project with no software kind starts with: the work, then its
  * summary. The git phases (Pushed, PR, CI, Preview, Merged) are facts the board reads from git, so a
  * project without git has none of them.
@@ -77,13 +83,15 @@ export function presetPhases(kinds: readonly string[] | null | undefined): strin
   return hasGitSide(kinds) ? null : [...NON_SOFTWARE_PHASES]
 }
 
-/** Keeps the menu pages a project shows: its git-side pages only when it has a software kind. */
+/**
+ * Keeps the menu pages a project shows: its git-side pages only when it has a software kind, and its
+ * folders page only when it has none.
+ */
 export function visibleNavPages<T extends string>(
   pages: readonly T[],
   kinds: readonly string[] | null | undefined,
 ): T[] {
-  if (hasGitSide(kinds)) return [...pages]
-  const hidden = new Set<string>(GIT_SIDE_PAGES)
+  const hidden = new Set<string>(hasGitSide(kinds) ? FOLDER_SIDE_PAGES : GIT_SIDE_PAGES)
   return pages.filter((page) => !hidden.has(page))
 }
 

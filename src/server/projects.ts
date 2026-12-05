@@ -26,6 +26,7 @@ import { assertMayChangeInstructions, type Changer, setInstructions } from './in
 import { HttpError, notFound } from './http'
 import { listNotes } from './notes'
 import { listAgents } from './projectAgents'
+import { listFolders, firstFolder } from './projectFolders'
 import { listRepos, unlinkRepoLessPrs } from './repos'
 import { listStages } from './stages'
 import { ensureProjectWorkFolder } from './workFolder'
@@ -112,7 +113,9 @@ export function getProject(id: number) {
  * too), most used first, each once in the casing used most: the ones to reuse. `tagWeek` counts the
  * tickets updated in the last week per tag (`recentTagCounts`): the order the tags field offers them.
  * `hostTools` is the last check of the tools on this machine the board runs (null before the first
- * one ends).
+ * one ends). `folders` are the plain folders of a project with no software kind (none for a project with
+ * one: its repos are its work). `workFolder` is the first folder, else the managed work folder, for a
+ * project with no software kind.
  */
 export function getProjectFull(id: number, agent = false) {
   const project = getProject(id)
@@ -120,8 +123,9 @@ export function getProjectFull(id: number, agent = false) {
   return seenBy(
     {
       ...project,
-      // Where the work of a project with no git side is kept: a plain folder, no repo.
-      workFolder: hasGitSide(project.kinds) ? null : ensureProjectWorkFolder(id),
+      // Where the work of a project with no git side is kept: its first folder, else the managed one.
+      workFolder: hasGitSide(project.kinds) ? null : (firstFolder(id)?.path ?? ensureProjectWorkFolder(id)),
+      folders: hasGitSide(project.kinds) ? [] : listFolders(id),
       usedTags: usedTags(tickets.map((t) => t.tags)),
       // The tag map that picks a ticket's workflow by its tags (set by agents: set_workflow_tags).
       workflowTags: readWorkflowTags(project.workflowTags),
