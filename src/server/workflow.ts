@@ -23,9 +23,11 @@ import {
   readProjectTweaks,
   readWorkflowTags,
   resolveWorkflow,
+  servedCustomWorkflows,
   validateTweaks,
   type CustomWorkflow,
   type FlowState,
+  type PresetTweak,
   type ProjectTweaks,
   type ResolvedStep,
   type ResolvedSubStep,
@@ -182,8 +184,9 @@ export const teamNames = (projectId: number): string[] => listAgents(projectId).
 export function projectWorkflow(projectId: number) {
   const row = projectRow(projectId)
   const principal = principalOf(row.kinds, row.principalKind)
-  // A project's own workflows, whatever its kinds: the page lists them, so its owner can rename or delete them.
-  const storedCustoms = readCustomWorkflows(row.workflowCustom, principal)
+  // A project's own workflows, whatever its kinds: the page lists them, so its owner can rename or delete them. A project
+  // with no software kind is served them without the git steps a copy made while software was listed still stores.
+  const storedCustoms = servedCustomWorkflows(row.workflowCustom, principal, hasGitSide(row.kinds))
   // The levels the kinds offer, then the project's own workflows: what a ticket or the project may name.
   const valid: string[] = [...offeredPresets(row.kinds), ...storedCustoms.map((c) => c.id)]
   const stored = presetIdAsRead(row.workflowPreset) as string
@@ -297,6 +300,8 @@ export function workflowOverview(projectId: number) {
     tags: w.tags,
     presets: [
       ...validIds(w),
+      // Content the project followed and no longer offers (no software kind) is listed as not offered, so its page says so.
+      ...(w.fellBack?.id === 'content' ? ['content'] : []),
       ...w.storedCustoms.map((c) => c.id).filter((id) => !validIds(w).includes(id)),
     ].map(entry),
   }
@@ -371,6 +376,15 @@ function storedTweaks(projectId: number, level: WorkflowPresetId): Record<string
   return out
 }
 
+/**
+ * The project's own workflows as they are stored, each entry as it was written. A write that changes one of them writes
+ * the others back as they are: read for the principal kind they are normalised, and a principal round trip would then
+ * lose what the read drops (a software-only tweak while the principal is not software).
+ */
+const rawCustomsOf = (projectId: number): CustomWorkflow[] => [
+  ...((projectRow(projectId).workflowCustom ?? []) as CustomWorkflow[]),
+]
+
 /** The project's own workflows as stored, read for its principal kind. */
 const storedCustomsOf = (projectId: number) => {
   const row = projectRow(projectId)
@@ -429,7 +443,7 @@ export function saveTweaks(projectId: number, requested: string, input: unknown,
     const tweak = normalizeTweaks(source, checked.tweak)!
     writeCustoms(
       projectId,
-      w.customs.map((c) => (c.id === id ? { ...c, tweak } : c)),
+      rawCustomsOf(projectId).map((c) => (c.id === id ? { ...c, tweak } : c)),
     )
     logWrite(projectId, who, before, `changed the ${custom.name} workflow`)
     return workflowOverview(projectId)
@@ -460,7 +474,7 @@ export function resetTweaks(projectId: number, requested: string, who: Changer) 
   if (custom) {
     writeCustoms(
       projectId,
-      w.customs.map((c) => (c.id === id ? { ...c, tweak: structuredClone(c.seed) } : c)),
+      rawCustomsOf(projectId).map((c) => (c.id === id ? { ...c, tweak: structuredClone(custom.seed) } : c)),
     )
     note(projectId, who.name, `reset the ${custom.name} workflow`)
     return workflowOverview(projectId)
@@ -512,7 +526,7 @@ export function createCustom(projectId: number, input: unknown, who: Changer) {
     tweak,
     seed: structuredClone(tweak),
   }
-  writeCustoms(projectId, [...w.customs, custom])
+  writeCustoms(projectId, [...rawCustomsOf(projectId), custom])
   logWrite(projectId, who, before, `made the workflow ${custom.name} from ${resolved.label}`)
   return { ...workflowOverview(projectId), created: id }
 }
@@ -537,11 +551,27 @@ export function renameCustom(projectId: number, id: string, input: unknown, who:
   if (name.name !== custom.name) {
     writeCustoms(
       projectId,
-      stored.map((c) => (c.id === id ? { ...c, name: name.name } : c)),
+      rawCustomsOf(projectId).map((c) => (c.id === id ? { ...c, name: name.name } : c)),
     )
     logWrite(projectId, who, before, `renamed the workflow ${custom.name} to ${name.name}`)
   }
   return workflowOverview(projectId)
+}
+
+/**
+ * A stored tweak as an edit of a custom workflow starts from it, for the order the edit gives: the rounds go with the
+ * review and the settings and Team agents with the steps and phases the order leaves out, as the page's remove does, so
+ * a body that takes a step out is not refused for values nobody sent. With no order given, the tweak as it is.
+ */
+function tweakKeptBy(tweak: PresetTweak | undefined, order: unknown): PresetTweak {
+  if (!Array.isArray(order)) return { ...tweak }
+  const named = (node: string) => order.includes(node.split('.')[0])
+  const kept: PresetTweak = { ...tweak }
+  if (!named('review')) delete kept.rounds
+  if (kept.steps) kept.steps = Object.fromEntries(Object.entries(kept.steps).filter(([node]) => named(node)))
+  if (kept.agents)
+    kept.agents = Object.fromEntries(Object.entries(kept.agents).filter(([node]) => named(node)))
+  return kept
 }
 
 /**
@@ -562,7 +592,7 @@ export function editCustom(projectId: number, id: string, input: unknown, who: C
       const custom = projectWorkflow(projectId).customs.find((c) => c.id === id)
       if (!custom && isWorkflowPreset(id))
         throw new HttpError(403, 'only the human changes the steps of a preset')
-      overview = saveTweaks(projectId, id, { ...custom?.tweak, ...keys }, who)
+      overview = saveTweaks(projectId, id, { ...tweakKeptBy(custom?.tweak, keys.order), ...keys }, who)
     }
     return overview
   })
@@ -585,7 +615,7 @@ export function deleteCustom(projectId: number, id: string, who: Changer) {
   }
   writeCustoms(
     projectId,
-    stored.filter((c) => c.id !== id),
+    rawCustomsOf(projectId).filter((c) => c.id !== id),
   )
   logWrite(projectId, who, before, `deleted the workflow ${custom.name}`)
   return workflowOverview(projectId)

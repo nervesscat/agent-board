@@ -7,8 +7,9 @@ import { db, schema } from '#/db'
 import {
   DEFAULT_WORKFLOW_PRESET,
   presetIdAsRead,
-  readCustomWorkflows,
+  readProjectTweaks,
   readWorkflowTags,
+  servedCustomWorkflows,
 } from '#/lib/workflow'
 import {
   cleanKinds,
@@ -19,7 +20,7 @@ import {
   presetPhases,
   principalOf,
 } from '#/lib/kinds'
-import { offeredPresets } from '#/lib/workflowKinds'
+import { levelSource, offeredPresets } from '#/lib/workflowKinds'
 import { LAYOUT_AREAS, LAYOUT_ELEMENTS, mergeLayout } from '#/lib/layout'
 import {
   MAX_TAG_LENGTH,
@@ -65,18 +66,34 @@ export const BUILT_IN_PHASES: readonly string[] = [
 function withPhases<
   T extends Pick<
     schema.Project,
-    'defaultPhases' | 'layout' | 'kinds' | 'principalKind' | 'workflowPreset' | 'workflowCustom'
+    | 'defaultPhases'
+    | 'layout'
+    | 'kinds'
+    | 'principalKind'
+    | 'workflowPreset'
+    | 'workflowCustom'
+    | 'workflowTweaks'
   >,
 >(p: T) {
   // A retired kind id reads as Standard (the migration rewrites the column; the read covers a row it has not reached).
   const stored = presetIdAsRead(p.workflowPreset) as string
+  const principal = principalOf(p.kinds, p.principalKind)
+  const customs = servedCustomWorkflows(p.workflowCustom, principal, hasGitSide(p.kinds))
   const stands =
-    (offeredPresets(p.kinds) as string[]).includes(stored) ||
-    readCustomWorkflows(p.workflowCustom, principalOf(p.kinds, p.principalKind)).some((c) => c.id === stored)
+    (offeredPresets(p.kinds) as string[]).includes(stored) || customs.some((c) => c.id === stored)
+  // The JSON columns as the workflow reads them (a retired kind id reads as Standard, a git step a kind without git
+  // has is not served), so the project and the workflow page show the same thing; null for none, as before.
+  const tweaks = readProjectTweaks(
+    p.workflowTweaks,
+    (id) => levelSource(p.kinds, p.principalKind, id),
+    principal,
+  )
   return {
     ...p,
     workflowPreset: stands ? stored : DEFAULT_WORKFLOW_PRESET,
     workflowFellBack: stands ? null : { id: stored },
+    workflowCustom: customs.length ? customs : null,
+    workflowTweaks: Object.keys(tweaks).length ? tweaks : null,
     defaultPhases: p.defaultPhases ?? presetPhases(p.kinds) ?? [...BUILT_IN_PHASES],
     layout: mergeLayout(p.layout),
   }

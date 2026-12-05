@@ -191,6 +191,73 @@ describe('the principal kind (criteria 3, 5, 18, 102)', () => {
     expect((row.workflowTweaks as { standard?: { order?: string[] } }).standard?.order).toEqual(order)
   })
 
+  it('keeps a software custom’s rounds tweak through a principal round trip and another custom’s write (C6)', async () => {
+    const pid = await newProject(['music', 'software'])
+    const first = (
+      await call('POST', `/api/projects/${pid}/workflow/custom`, { name: 'Ours', from: 'standard' })
+    ).body.created as string
+    expect((await call('PUT', `/api/projects/${pid}/workflow/${first}`, { rounds: { mid: 2 } })).status).toBe(
+      200,
+    )
+    await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })
+    const sibling = await call('POST', `/api/projects/${pid}/workflow/custom`, {
+      name: 'Other',
+      from: 'light',
+    })
+    expect(sibling.status).toBe(201)
+    await call('PATCH', `/api/projects/${pid}`, { principalKind: 'software' })
+    const ours = (await overviewOf(pid)).presets.find((p: { id: string }) => p.id === first)
+    expect([ours.rounds.mid, ours.tweaked]).toEqual([2, true])
+  })
+
+  it('reads a retired id in a project’s stored custom base and tweak keys as Standard, and standard wins a collision (C8)', async () => {
+    const pid = await newProject(['software'])
+    const set = (workflowTweaks: unknown) =>
+      dbm.db
+        .update(dbm.schema.projects)
+        .set({
+          workflowCustom: [
+            { id: 'custom-abcdef1234', name: 'Old', base: 'music', tweak: {}, seed: {} },
+          ] as never,
+          workflowTweaks: workflowTweaks as never,
+        })
+        .where(eq(dbm.schema.projects.id, pid))
+        .run()
+    set({ music: { rounds: { mid: 3 } } })
+    const read = (await call('GET', `/api/projects/${pid}`)).body
+    expect(read.workflowCustom[0].base).toBe('standard')
+    expect(Object.keys(read.workflowTweaks)).toEqual(['standard'])
+    expect(read.workflowTweaks.standard.rounds.mid).toBe(3)
+    // Both keys stored: standard's own is the one read.
+    set({ music: { rounds: { mid: 3 } }, standard: { rounds: { mid: 5 } } })
+    const both = (await call('GET', `/api/projects/${pid}`)).body
+    expect(both.workflowTweaks.standard.rounds.mid).toBe(5)
+    expect(both.workflowTweaks.music).toBeUndefined()
+    // The stored JSON is not rewritten.
+    const row = dbm.db
+      .select()
+      .from(dbm.schema.projects)
+      .all()
+      .find((p) => p.id === pid)!
+    expect(Object.keys(row.workflowTweaks as object)).toEqual(['music', 'standard'])
+  })
+
+  it('lists Content as not offered once a project that followed it has no software kind (C9)', async () => {
+    const pid = await newProject(['software'])
+    expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'content' })).status).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })).status).toBe(200)
+    const overview = await overviewOf(pid)
+    expect(overview.fellBack).toEqual({ id: 'content' })
+    expect(overview.active).toBe('standard')
+    const content = overview.presets.find((p: { id: string }) => p.id === 'content')
+    expect(content).toMatchObject({ id: 'content', offered: false })
+    expect(overview.presets.find((p: { id: string }) => p.id === 'standard').offered).toBe(true)
+    // Offered only where software is: a project that still has it lists Content as offered.
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    const back = (await overviewOf(pid)).presets.find((p: { id: string }) => p.id === 'content')
+    expect(back.offered).toBe(true)
+  })
+
   it('refuses a create whose principal is not one of its kinds, as a PATCH does', async () => {
     const made = await call('POST', '/api/projects', {
       name: 'wk-create',

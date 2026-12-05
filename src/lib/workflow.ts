@@ -2188,6 +2188,35 @@ export function readCustomWorkflows(saved: unknown, kind: KindId = 'software'): 
   return out
 }
 
+/**
+ * A custom workflow with its git steps taken out (its order, its seed's and their settings): a copy made while software
+ * was listed still stores them, and a project with no software kind is not served them.
+ */
+function withoutGitSteps(c: CustomWorkflow): CustomWorkflow {
+  const strip = (tweak: PresetTweak): PresetTweak => {
+    const steps = tweak.steps
+      ? Object.fromEntries(
+          Object.entries(tweak.steps).filter(([id]) => !GIT_STEP_IDS.includes(id as WorkflowStepId)),
+        )
+      : undefined
+    return {
+      ...tweak,
+      ...(tweak.order && { order: tweak.order.filter((id) => !GIT_STEP_IDS.includes(id)) }),
+      ...(steps && { steps }),
+    }
+  }
+  return { ...c, tweak: strip(c.tweak), seed: strip(c.seed) }
+}
+
+/**
+ * The custom workflows of a project as it serves them: as `readCustomWorkflows` reads them, and for a project with no
+ * software kind (`software` false) without the git steps. The stored JSON is not rewritten.
+ */
+export function servedCustomWorkflows(saved: unknown, kind: KindId, software: boolean): CustomWorkflow[] {
+  const customs = readCustomWorkflows(saved, kind)
+  return software ? customs : customs.map(withoutGitSteps)
+}
+
 /** JSON with the keys of every object sorted, so two tweaks with the same content read the same in any key order. */
 function stableJson(value: unknown): string {
   return JSON.stringify(value, (_key, v) =>

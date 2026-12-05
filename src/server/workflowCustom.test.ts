@@ -686,6 +686,87 @@ describe('the steps of a custom workflow', () => {
     expect(entry(saved.body, w).rounds.mid).toBe(4)
   })
 
+  it('serves a custom with git steps stored in a project that lost software without them, and takes an edit (C1, C4, C5)', async () => {
+    const GIT = ['preview', 'push', 'pr', 'ci']
+    // Made under a music principal with software as a secondary: its Standard has the git steps after the rounds.
+    const pid = await newProject(['music', 'software'])
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })).status).toBe(200)
+    const w = await duplicate(pid, 'Stale', 'standard')
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })).status).toBe(200)
+    // Stored with its git steps, as it was made while software was listed; the stored JSON keeps them.
+    const row = dbm.db
+      .select()
+      .from(dbm.schema.projects)
+      .all()
+      .find((p) => p.id === pid)!
+    const stored = (row.workflowCustom as { id: string; tweak: { order: string[] } }[]).find(
+      (c) => c.id === w,
+    )!
+    expect(stored.tweak.order).toEqual(expect.arrayContaining(GIT))
+    // The overview and the text serve it without them, and carry no software wording.
+    const served = entry((await call('GET', `/api/projects/${pid}/workflow`)).body, w)
+    expect(served.order.filter((id: string) => GIT.includes(id))).toEqual([])
+    const text = (await effective(pid, `?preset=${w}&complexity=mid`)).text as string
+    for (const words of ['installs', 'never pushes', 'worktree', 'pull request'])
+      expect(text).not.toContain(words)
+    // The page's edits are accepted: a steps-only body, and an empty one.
+    const tweaked = await call('PUT', `/api/projects/${pid}/workflow/${w}`, {
+      steps: { build: { effort: 'high' } },
+    })
+    expect(tweaked.status).toBe(200)
+    expect(entry(tweaked.body, w).order.filter((id: string) => GIT.includes(id))).toEqual([])
+    expect((await call('PUT', `/api/projects/${pid}/workflow/${w}`, {})).status).toBe(200)
+    // A git step a body adds is still refused, naming it.
+    const pushed = await call('PUT', `/api/projects/${pid}/workflow/${w}`, {
+      order: [...served.order.slice(0, -1), 'push', served.order.at(-1)],
+    })
+    expect(pushed.status).toBe(400)
+    expect(pushed.body.error).toContain('"push" is a git step')
+  })
+
+  it('makes a copy of a stale custom with git steps that has none, as the workflow is served (C2)', async () => {
+    const pid = await newProject(['music', 'software'])
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })).status).toBe(200)
+    const w = await duplicate(pid, 'Stale', 'standard')
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })).status).toBe(200)
+    const copy = await call('POST', `/api/projects/${pid}/workflow/custom`, { name: 'Copy', from: w })
+    expect(copy.status).toBe(201)
+    const served = await orderOf(pid, w)
+    expect(served.filter((id) => ['preview', 'push', 'pr', 'ci'].includes(id))).toEqual([])
+    expect(await orderOf(pid, copy.body.created)).toEqual(served)
+  })
+
+  it('does not carry the review rounds, steps or Team agents of a review into an edit that takes the review out (C3)', async () => {
+    const pid = await newProject()
+    await call('POST', `/api/projects/${pid}/agents`, { name: 'Sharp', instructions: 'Hunt.' })
+    const w = await duplicate(pid, 'Ours', 'standard')
+    const set = await call('PUT', `/api/projects/${pid}/workflow/${w}`, {
+      rounds: { mid: 4 },
+      agents: { 'review.hunt-a': 'Sharp' },
+      steps: { preview: { enabled: false } },
+    })
+    expect(set.status).toBe(200)
+    // The edit gives the order without the review and the preview, and sends no settings: nothing of the stored ones is refused.
+    const without = STANDARD.filter((id) => id !== 'review' && id !== 'preview')
+    const edited = await tool(
+      'edit_workflow',
+      { projectId: pid, workflowId: w, order: without },
+      'orchestrator',
+    )
+    expect(edited.error).toBeUndefined()
+    expect(entry(edited, w).order).toEqual(without)
+    expect(entry(edited, w).tweaks.rounds).toBeUndefined()
+    expect(entry(edited, w).tweaks.agents).toBeUndefined()
+    expect(entry(edited, w).tweaks.steps).toBeUndefined()
+    // The caller's own rounds for a workflow with no review are still refused, and saved nothing.
+    const refused = await tool(
+      'edit_workflow',
+      { projectId: pid, workflowId: w, order: without, rounds: { max: 9 } },
+      'orchestrator',
+    )
+    expect(refused.error).toContain('rounds: this workflow has no review step')
+  })
+
   it('gives a custom copy of Content with an intent check the flow’s intent words, and a copy of Standard its own (C1)', async () => {
     const pid = await newProject()
     const content = await duplicate(pid, 'Content with intent', 'content')
