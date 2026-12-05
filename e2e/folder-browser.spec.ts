@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import type { APIRequestContext, Locator, Page, TestInfo } from '@playwright/test'
 
-import type { Project } from '#/lib/api'
+import type { Project, Repo } from '#/lib/api'
 import { expect, ok, test } from './fixtures'
 
 /** A project with no software kind, whose Folders page the folder picker is opened from. */
@@ -323,6 +323,120 @@ test('a folder with more than 1000 entries says so at the list, which keeps its 
   const box = await dialog.getByRole('list', { name: 'Folders' }).boundingBox()
   expect(box?.height).toBeGreaterThan(280)
   expect(box?.height).toBeLessThan(296)
+})
+
+test('Enter in the picker address field browses there and does not save the Add folder form behind it', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser enter address')
+  const root = library(testInfo)
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Name' }).fill('Enter walk')
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(root)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  await address.fill(path.join(root, 'Drafts'))
+  await address.press('Enter')
+  await expect(
+    dialog.getByRole('navigation', { name: 'Current folder path' }).getByRole('button', { name: 'Drafts' }),
+  ).toHaveAttribute('aria-current', 'page')
+  await expect(address).toHaveValue(path.join(root, 'Drafts'))
+  await expect(dialog).toBeVisible()
+  // Nothing was saved, and the form behind is still open with what was typed in it.
+  expect((await ok<Project>(human.get(`/api/projects/${music.id}`))).folders).toEqual([])
+  await expect(section(page).getByRole('textbox', { name: 'Name' })).toHaveValue('Enter walk')
+})
+
+test('Enter in the New folder name field does not save the Add folder form behind the picker', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser enter create')
+  const root = library(testInfo)
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Name' }).fill('Enter create')
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(root)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  await dialog.getByRole('button', { name: 'New folder' }).click()
+  await dialog.getByRole('textbox', { name: 'New folder name' }).fill('Enters')
+  await dialog.getByRole('textbox', { name: 'New folder name' }).press('Enter')
+  // Enter in the picker's own field is its Create, as the button is; the form behind is not saved.
+  await expect(dialog.getByRole('textbox', { name: 'Folder path' })).toHaveValue(path.join(root, 'Enters'))
+  await expect(dialog).toBeVisible()
+  expect((await ok<Project>(human.get(`/api/projects/${music.id}`))).folders).toEqual([])
+  await expect(section(page).getByRole('textbox', { name: 'Name' })).toHaveValue('Enter create')
+})
+
+test('Enter in the Repositories dialog picker does not save the repository dialog behind it', async ({
+  page,
+  human,
+  project,
+}, testInfo) => {
+  const root = library(testInfo)
+  const checkout = path.join(root, 'Masters')
+  execFileSync('git', ['init', '-q', checkout])
+  const reposOf = async () =>
+    (await ok<Repo[]>(human.get('/api/repos'))).filter((r) => r.projectId === project.id).length
+  const before = await reposOf()
+  await page.goto(`/projects/${project.id}/repositories`)
+  await page.getByRole('button', { name: 'New repository' }).click()
+  const add = page.getByRole('dialog', { name: 'New repository' })
+  await add.getByLabel('Repository path').fill(root)
+  await add.getByRole('button', { name: 'Browse…' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Choose the checkout' })
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  await address.fill(checkout)
+  await address.press('Enter')
+  await expect(address).toHaveValue(checkout)
+  await expect(dialog.getByText('This folder is a git checkout.')).toBeVisible()
+  expect(await reposOf()).toBe(before)
+  await expect(add).toBeVisible()
+})
+
+test('choosing a checkout with an empty name in the Repositories dialog names the repository after the folder', async ({
+  page,
+  project,
+}, testInfo) => {
+  const root = library(testInfo)
+  const checkout = path.join(root, 'Masters')
+  execFileSync('git', ['init', '-q', checkout])
+  await page.goto(`/projects/${project.id}/repositories`)
+  await page.getByRole('button', { name: 'New repository' }).click()
+  const add = page.getByRole('dialog', { name: 'New repository' })
+  await add.getByLabel('Repository path').fill(root)
+  await add.getByRole('button', { name: 'Browse…' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Choose the checkout' })
+  await entries(dialog)
+    .filter({ hasText: /^Masters/ })
+    .click()
+  await dialog.getByRole('button', { name: 'Use this folder' }).click()
+  await expect(add.getByLabel('Repository path')).toHaveValue(checkout)
+  await expect(add.getByLabel('Name')).toHaveValue('Masters')
+})
+
+test('Browse, Escape and focus, keyboard only: Escape closes the picker and gives the focus back to Browse', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser escape')
+  const root = library(testInfo)
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(root)
+  const browse = section(page).getByRole('button', { name: 'Browse…' })
+  await browse.focus()
+  await page.keyboard.press('Enter')
+  const dialog = picker(page)
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('searchbox', { name: 'Filter folders by name' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(browse).toBeFocused()
 })
 
 test.describe('on a phone and in the dark theme', () => {
