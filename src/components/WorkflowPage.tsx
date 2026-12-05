@@ -32,8 +32,8 @@ import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { del, errorMessage, get, patch, post, put, type WorkflowOverview } from '#/lib/api'
 import type { Complexity } from '#/lib/constants'
-import { hasGitSide } from '#/lib/kinds'
-import { entryReviewFor, followedAfterDelete } from '#/lib/workflowKinds'
+import { principalOf } from '#/lib/kinds'
+import { levelDefFor } from '#/lib/workflowKinds'
 import { useProject } from '#/lib/project'
 import {
   addStep,
@@ -69,15 +69,22 @@ type Entry = WorkflowOverview['presets'][number]
  * What the model resolves an entry of the overview from: a custom workflow's source, or a preset's with the steps the
  * project's default carries (a mixed project's principal kind has its other kinds' steps too), as the server saves it.
  */
-const refOf = (entry: Entry, review: WorkflowPresetId | undefined): WorkflowRef =>
+const refOf = (
+  entry: Entry,
+  kinds: readonly string[] | null | undefined,
+  principal: string | null | undefined,
+): WorkflowRef =>
   entry.custom
-    ? customSource({
-        id: entry.id,
-        name: entry.label,
-        base: entry.custom.base,
-        seed: { order: entry.defaultOrder },
-      })
-    : presetSourceWith(entry.id as WorkflowPresetId, entry.defaultOrder, review)
+    ? customSource(
+        {
+          id: entry.id,
+          name: entry.label,
+          base: entry.custom.base,
+          seed: { order: entry.defaultOrder },
+        },
+        principalOf(kinds, principal),
+      )
+    : presetSourceWith(levelDefFor(kinds, principal, entry.id as WorkflowPresetId), entry.defaultOrder)
 
 /** Whether the page is wide enough for the settings to sit beside the graph (else they open as a sheet over it). */
 const WIDE = '(min-width: 1024px)'
@@ -121,12 +128,7 @@ export function WorkflowPage({
     queryKey: key,
     queryFn: () => get<WorkflowOverview>(`/api/projects/${projectId}/workflow`),
   })
-  // Custom workflows are software-only (the server refuses them for any other project), so the button is shown for those.
   const { data: project } = useProject(projectId)
-  const customs = hasGitSide(project?.kinds)
-  // A mixed project's default follows the project's review (a software secondary's Standard review), as the server
-  // resolves it; every other entry keeps its own.
-  const reviewOf = (entry: Entry) => entryReviewFor(project?.kinds, project?.principalKind, entry.id)
   // Saves wait for each other: the next is built from what the one before it saved, never from older data.
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   // The answer is the reason a save failed, or null once it was kept: an editor stays open on a refusal.
@@ -170,10 +172,17 @@ export function WorkflowPage({
   const viewed = missing ? active : (pickedPreset ?? active)
   const current = data?.presets.find((p) => p.id === viewed)
   // The graph is the workflow and its saved tweaks resolved for the complexity: the board's own function.
-  const review = current ? reviewOf(current) : undefined
   const workflow = useMemo(
-    () => (current ? resolveWorkflow(refOf(current, review), current.tweaks, complexity, data?.team) : null),
-    [current, complexity, data?.team, review],
+    () =>
+      current
+        ? resolveWorkflow(
+            refOf(current, project?.kinds, project?.principalKind),
+            current.tweaks,
+            complexity,
+            data?.team,
+          )
+        : null,
+    [current, complexity, data?.team, project?.kinds, project?.principalKind],
   )
   const node = workflow ? findNode(workflow, selected) : null
   // A node another preset does not have is not selected any more.
@@ -194,7 +203,8 @@ export function WorkflowPage({
       )
     })
   // The steps the workflow has with `t` saved on it, in order.
-  const stepsOf = (t: PresetTweak | null) => resolveWorkflow(refOf(current, review), t, null).order
+  const stepsOf = (t: PresetTweak | null) =>
+    resolveWorkflow(refOf(current, project?.kinds, project?.principalKind), t, null).order
   const edits: WorkflowEdits = {
     setEnabled: (id, enabled) => edit((t) => withEnabled(t, id, enabled)),
     setEffort: (id, effort) => edit((t) => withEffort(t, id, effort)),
@@ -202,7 +212,12 @@ export function WorkflowPage({
     setRounds: (level, rounds) => edit((t) => withRounds(t, level, rounds)),
     move: (id, direction) =>
       edit((t) => {
-        const moved = moveStep(refOf(current, review), stepsOf(t), id, direction)
+        const moved = moveStep(
+          refOf(current, project?.kinds, project?.principalKind),
+          stepsOf(t),
+          id,
+          direction,
+        )
         if (!moved.ok) throw new Error(moved.reason)
         return withOrder(t, moved.order)
       }),
@@ -335,13 +350,11 @@ export function WorkflowPage({
         viewed={viewed}
         onView={onView}
         extra={
-          customs ? (
-            <NewWorkflowDialog
-              choices={data.presets.map((p) => ({ id: p.id, label: p.label }))}
-              from={viewed}
-              onCreate={create}
-            />
-          ) : undefined
+          <NewWorkflowDialog
+            choices={data.presets.map((p) => ({ id: p.id, label: p.label }))}
+            from={viewed}
+            onCreate={create}
+          />
         }
       />
 
@@ -367,9 +380,7 @@ export function WorkflowPage({
           {current.custom && (
             <DeleteWorkflowButton
               name={current.label}
-              followed={tr(
-                `workflowPresets.${followedAfterDelete(project?.kinds, project?.principalKind)}.label`,
-              )}
+              followed={tr('workflowPresets.standard.label')}
               onDelete={removeWorkflow}
             />
           )}

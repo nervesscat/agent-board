@@ -16,20 +16,23 @@ async function createWith(human: APIRequestContext, name: string, kinds: string[
 const overview = (human: APIRequestContext, projectId: number) =>
   ok<WorkflowOverview>(human.get(`/api/projects/${projectId}/workflow`))
 
-test('a project with only music keeps the Workflow page, which offers the music workflow (criterion 1)', async ({
+test('a project with only music keeps the Workflow page, which offers the four levels of its kind (criterion 1)', async ({
   page,
   human,
 }) => {
   const created = await createWith(human, `Music ${Date.now()}`, ['music'])
   const offered = await overview(human, created.id)
-  expect(offered.presets.map((p) => p.id)).toEqual(['music'])
+  expect(offered.presets.map((p) => p.id)).toEqual(['light', 'standard', 'thorough', 'maximum'])
 
   await page.goto(`/projects/${created.id}/workflow`)
   const cards = page.getByRole('group', { name: 'Workflow presets' })
-  await expect(cards.getByRole('button')).toHaveCount(1)
-  await expect(cards.getByRole('button')).toContainText('Music')
-  // No software preset is offered for it.
-  await expect(cards.getByRole('button', { name: /Standard/ })).toHaveCount(0)
+  await expect(cards.getByRole('button')).toHaveCount(4)
+  for (const label of ['Light', 'Standard', 'Thorough', 'Maximum'])
+    await expect(cards.getByRole('button', { name: new RegExp(label) })).toHaveCount(1)
+  // Content is software's: no software-only card is offered for it.
+  await expect(cards.getByRole('button', { name: /Content/ })).toHaveCount(0)
+  // The page offers a new workflow of its own, as every project does.
+  await expect(page.locator('[data-new-workflow]')).toBeVisible()
 })
 
 test('the principal kind is a radio among the kinds checked in the settings (criterion 24)', async ({
@@ -56,23 +59,22 @@ test('the principal kind is a radio among the kinds checked in the settings (cri
     .toBe('music')
 })
 
-test('a music-only project whose stored workflow was software keeps its notice on music, and keeping it saves music', async ({
+test('a software project that followed Content, then turned to music, keeps its notice on Standard, and keeping it saves Standard', async ({
   page,
   human,
 }) => {
   const created = await createWith(human, `Fell ${Date.now()}`, ['software'])
-  await ok(human.put(`/api/projects/${created.id}/workflow`, { data: { preset: 'thorough' } }))
+  await ok(human.put(`/api/projects/${created.id}/workflow`, { data: { preset: 'content' } }))
   await ok(human.patch(`/api/projects/${created.id}`, { data: { kinds: ['music'] } }))
   const before = await overview(human, created.id)
-  expect([before.active, before.fellBack]).toEqual(['music', { id: 'thorough' }])
+  expect([before.active, before.fellBack]).toEqual(['standard', { id: 'content' }])
 
   await page.goto(`/projects/${created.id}/workflow`)
   const notice = page.locator('[data-workflow-notice]')
-  await expect(notice).toContainText('follows Music now')
-  await expect(notice).not.toContainText('Standard')
-  await expect(page.locator('[data-keep-standard]')).toHaveText('Keep Music')
+  await expect(notice).toContainText('Standard')
+  await expect(page.locator('[data-keep-standard]')).toHaveText('Keep Standard')
   await page.locator('[data-keep-standard]').click()
   await expect(notice).toHaveCount(0)
   const after = await overview(human, created.id)
-  expect([after.active, after.fellBack]).toEqual(['music', null])
+  expect([after.active, after.fellBack]).toEqual(['standard', null])
 })

@@ -19,12 +19,20 @@ import { MAX_TAG_LENGTH, normalizeTag } from './tags'
 
 // --- ids ---
 
-export const WORKFLOW_PRESETS = ['light', 'standard', 'thorough', 'maximum', 'content'] as const
 /**
- * The default presets of the kinds without git (each kind's own steps, `#/lib/workflowKinds`). They are not among
- * WORKFLOW_PRESETS, which is the software cycle and the Content preset as they always were.
+ * The levels: what every project offers, Light to Maximum, and Content, which only a project with software offers.
+ * A level is the software cycle for a project with software as its principal kind, and that kind's own version of
+ * the level otherwise (`levelDef`).
  */
-export const KIND_WORKFLOW_PRESETS = [
+export const WORKFLOW_PRESETS = ['light', 'standard', 'thorough', 'maximum', 'content'] as const
+export type WorkflowPresetId = (typeof WORKFLOW_PRESETS)[number]
+
+/**
+ * The nine default workflows of the kinds without git, retired: they are levels no longer. A stored one reads as
+ * Standard (the migration rewrites the table columns; the JSON columns read it so), and an API request naming one is
+ * stored as Standard. The kinds' own versions of the levels are what the kinds get instead (`levelDef`).
+ */
+export const RETIRED_KIND_PRESET_IDS = [
   'writing',
   'music',
   'art',
@@ -35,13 +43,36 @@ export const KIND_WORKFLOW_PRESETS = [
   'cybersecurity',
   'life',
 ] as const
-export const ALL_WORKFLOW_PRESETS: readonly string[] = [...WORKFLOW_PRESETS, ...KIND_WORKFLOW_PRESETS]
-export type WorkflowPresetId = (typeof WORKFLOW_PRESETS)[number] | (typeof KIND_WORKFLOW_PRESETS)[number]
+export type RetiredKindPresetId = (typeof RETIRED_KIND_PRESET_IDS)[number]
+
+/** A kind of the project (`#/lib/kinds`): software, or one of the kinds without git. */
+export type KindId = 'software' | RetiredKindPresetId
+
+/** The name of each kind without git, as the Kinds settings and the default workflows name it. */
+const KIND_NAMES: Readonly<Record<RetiredKindPresetId, string>> = {
+  writing: 'Writing',
+  music: 'Music',
+  art: 'Art',
+  video: 'Video',
+  research: 'Research',
+  lawyer: 'Lawyer',
+  accountant: 'Accountant',
+  cybersecurity: 'Cybersecurity',
+  life: 'Life',
+}
+
 /** The preset of a project that never chose one, and of every project stored before presets existed. */
 export const DEFAULT_WORKFLOW_PRESET: WorkflowPresetId = 'standard'
 
 export const isWorkflowPreset = (value: unknown): value is WorkflowPresetId =>
-  typeof value === 'string' && ALL_WORKFLOW_PRESETS.includes(value)
+  typeof value === 'string' && (WORKFLOW_PRESETS as readonly string[]).includes(value)
+
+export const isRetiredKindPreset = (value: unknown): value is RetiredKindPresetId =>
+  typeof value === 'string' && (RETIRED_KIND_PRESET_IDS as readonly string[]).includes(value)
+
+/** A preset id as it reads now: a retired kind id reads as Standard, anything else as it is given. */
+export const presetIdAsRead = (value: unknown): unknown =>
+  isRetiredKindPreset(value) ? DEFAULT_WORKFLOW_PRESET : value
 
 /** A project's own workflow has an id of this shape: never one of the presets' ids, never reused. */
 export const CUSTOM_ID_PREFIX = 'custom-'
@@ -486,6 +517,8 @@ export interface ReviewPlanDef {
 
 export interface WorkflowPresetDef {
   id: WorkflowPresetId
+  /** The kind whose level this is: software for the software cycle and Content, a kind without git for its own version. */
+  kind: KindId
   label: string
   description: string
   /** Offered in a ticket's Workflow picker (the create dialog and the ticket page). A preset that is not is shown only as a ticket's current pick. */
@@ -664,8 +697,6 @@ const STANDARD_STEPS: WorkflowStepId[] = [
   'handoff',
 ]
 
-/** The rounds and effort of a kind without git: no review, the human rounds only. */
-const NO_ROUNDS: Readonly<Record<Complexity, number>> = { low: 0, mid: 0, high: 0, max: 0 }
 const NO_REVIEW: ReviewPlanDef = {
   phases: [],
   between: [],
@@ -678,7 +709,7 @@ const KIND_ROUNDS =
 
 /**
  * The words every kind without git shares, step by step: its steps the work\'s, never a branch, a PR, a CI run or a
- * preview. A kind whose words differ sets them in its own preset (`workPreset`).
+ * preview. A kind whose words differ sets them in its own level (`kindLevel`).
  */
 const WORK_TEXT: Readonly<Partial<Record<WorkflowStepId, { what?: string; handoff?: string }>>> = {
   claim: {
@@ -724,32 +755,10 @@ const WORK_TEXT: Readonly<Partial<Record<WorkflowStepId, { what?: string; handof
 
 type WorkText = Partial<Record<WorkflowStepId, { what?: string; handoff?: string }>>
 
-/** A preset of a kind without git: its steps, the maker that builds, and the words of its own where they differ. */
-function workPreset(
-  def: Pick<WorkflowPresetDef, 'id' | 'label' | 'description' | 'steps'>,
-  own: { text?: WorkText; roles?: WorkflowPresetDef['roles'] } = {},
-): WorkflowPresetDef {
-  const text: WorkText = { ...WORK_TEXT }
-  for (const [id, words] of Object.entries(own.text ?? {}) as [
-    WorkflowStepId,
-    { what?: string; handoff?: string },
-  ][])
-    text[id] = { ...text[id], ...words }
-  return {
-    ...def,
-    pickable: true,
-    ownWording: true,
-    rounds: NO_ROUNDS,
-    effort: { intent: 'low' },
-    review: NO_REVIEW,
-    roles: { build: 'maker', ...own.roles },
-    text,
-  }
-}
-
 export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPresetDef>> = {
   light: {
     id: 'light',
+    kind: 'software',
     label: 'Light',
     pickable: true,
     ownWording: false,
@@ -783,6 +792,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
   },
   standard: {
     id: 'standard',
+    kind: 'software',
     label: 'Standard',
     pickable: true,
     ownWording: false,
@@ -801,6 +811,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
   },
   thorough: {
     id: 'thorough',
+    kind: 'software',
     label: 'Thorough',
     pickable: true,
     ownWording: false,
@@ -836,6 +847,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
   },
   maximum: {
     id: 'maximum',
+    kind: 'software',
     label: 'Maximum',
     pickable: true,
     ownWording: false,
@@ -911,6 +923,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
   },
   content: {
     id: 'content',
+    kind: 'software',
     label: 'Content',
     pickable: false,
     ownWording: true,
@@ -959,165 +972,246 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
       },
     },
   },
-  writing: workPreset(
-    {
-      id: 'writing',
-      label: 'Writing',
-      description:
-        "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec, review or git steps.",
-      steps: ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff'],
-    },
-    {
-      text: {
-        deliver: {
-          what: 'The ticket agent attaches the finished document to the ticket, by its absolute path, with its format and version in the post.',
-        },
-      },
-    },
-  ),
-  music: workPreset(
-    {
-      id: 'music',
-      label: 'Music',
-      description:
-        'The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off.',
-      steps: ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff'],
-    },
-    {
-      text: {
-        deliver: {
-          what: 'The ticket agent attaches the finished tracks to the ticket, each by its absolute path, with a line on each: its length, its mix or version, and what the human should listen for. Any score or stems go with them the same way.',
-        },
-      },
-    },
-  ),
-  art: workPreset(
-    {
-      id: 'art',
-      label: 'Art',
-      description:
-        'The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off.',
-      steps: ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff'],
-    },
-    {
-      text: {
-        deliver: {
-          what: "The ticket agent attaches the finished images to the ticket, each by its absolute path, with a line on each: what it shows and which point of the brief it meets. It marks the images that are to go to the project's Gallery, and the human adds them there.",
-        },
-      },
-    },
-  ),
-  video: workPreset(
-    {
-      id: 'video',
-      label: 'Video',
-      description:
-        "The cut: a cut spec, a first cut built and checked, the human's words checked against it, the cut attached, human rounds, the summary and the hand-off.",
-      steps: ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff'],
-    },
-    {
-      text: {
-        brief: {
-          what: "The ticket agent writes the cut spec the build works from: the length, the shots or sections and their order, the footage and sources the human gave, the sound and the captions, and what is out of scope. Every point the human's words leave open goes on a decision card before the build starts.",
-        },
-        deliver: {
-          what: 'The ticket agent attaches the finished cut, and any export it needs, to the ticket, each by its absolute path, with its length and format.',
-        },
-      },
-    },
-  ),
-  research: workPreset(
-    {
-      id: 'research',
-      label: 'Research',
-      description:
-        "The findings: a brief, the research built and checked against its sources, the human's words checked against it, the report attached, human rounds, the summary and the hand-off.",
-      steps: ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff'],
-    },
-    {
-      text: {
-        deliver: {
-          what: 'The ticket agent attaches the report and its list of sources to the ticket, each by its absolute path, with the question it answers.',
-        },
-      },
-    },
-  ),
-  lawyer: workPreset(
-    {
-      id: 'lawyer',
-      label: 'Lawyer',
-      description:
-        "Documents marked not for sending: a brief with the decisions on the readings, the draft built and checked, the human's words checked against it, the lawyer signs off in the rounds, then the summary.",
-      steps: ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff'],
-    },
-    {
-      text: {
-        deliver: {
-          what: 'The ticket agent attaches each document to the ticket, by its absolute path, marked "Not for sending" in its first line and in the post: a draft for the lawyer\'s review, never sent to anyone.',
-        },
-        rounds: {
-          what: "Human rounds: the lawyer reads the documents on the ticket and answers each one. Each round takes the lawyer's words, revises the document, runs the gate again and posts what changed, until the lawyer signs off.",
-          handoff:
-            'Each revised document goes to the lawyer with what changed. The version the lawyer signed off is the one the summary and the hand-off describe.',
-        },
-      },
-    },
-  ),
-  accountant: workPreset(
-    {
-      id: 'accountant',
-      label: 'Accountant',
-      description:
-        "The spreadsheets and the memo: a brief, the figures built and checked, the human's words checked against them, the human checks every figure in the rounds, then the summary.",
-      steps: ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff'],
-    },
-    {
-      text: {
-        deliver: {
-          what: 'The ticket agent attaches the spreadsheets, each with its formulas kept, and the memo that rests on them, to the ticket, each by its absolute path.',
-        },
-        rounds: {
-          what: "Human rounds: the human checks every figure on the ticket against its books and answers each one. Each round takes the human's words, revises the figures, runs the gate again and posts what changed, until the human has no more to ask.",
-        },
-      },
-    },
-  ),
-  cybersecurity: workPreset(
-    {
-      id: 'cybersecurity',
-      label: 'Cybersecurity',
-      description:
-        "The report: a brief (a decision card if the scope is unclear), the assessment built and checked, the human's words checked against it, the report attached, rounds and the summary. Nothing is tested against a system without approval.",
-      steps: ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff'],
-    },
-    {
-      text: {
-        build: {
-          what: "The build step writes the assessment in the ticket's own files, checking each point the brief asks for. It tests nothing against any system, account or network unless the human has approved it on the ticket; where a point needs that approval, the step asks for it on a decision card and leaves the point open.",
-        },
-        deliver: {
-          what: 'The ticket agent attaches the report to the ticket, by its absolute path, with the scope it covers and the evidence for each finding.',
-        },
-      },
-    },
-  ),
-  life: workPreset(
-    {
-      id: 'life',
-      label: 'Life',
-      description:
-        'A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary.',
-      steps: ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff'],
-    },
-    {
-      text: {
-        rounds: {
-          what: "Human rounds: the human decides between the options the draft gives and answers each round. Each round takes the human's words, revises the draft, runs the gate again and posts what changed, until the human has decided.",
-        },
-      },
-    },
-  ),
 }
+
+// --- the kinds without git: each kind's own levels ---
+
+/** A kind without git: every kind but software. */
+type NonSoftwareKind = RetiredKindPresetId
+
+/** The levels a kind without git has its own version of: Content is software's alone. */
+type KindLevel = Exclude<WorkflowPresetId, 'content'>
+
+/** The words a kind without git has of its levels: its work, its Standard description and the steps' own words. */
+interface KindWords {
+  /** The work the kind makes, named in the descriptions of its levels. */
+  work: string
+  /** Standard's description: the kind's own. */
+  description: string
+  /** The steps' own words where they differ from WORK_TEXT's. */
+  text: WorkText
+}
+
+const KIND_WORDS: Readonly<Record<NonSoftwareKind, KindWords>> = {
+  music: {
+    work: 'the tracks',
+    description:
+      'The tracks: a brief, a first version built and checked, the tracks attached, human rounds on the mix, the summary and the hand-off.',
+    text: {
+      deliver: {
+        what: 'The ticket agent attaches the finished tracks to the ticket, each by its absolute path, with a line on each: its length, its mix or version, and what the human should listen for. Any score or stems go with them the same way.',
+      },
+    },
+  },
+  art: {
+    work: 'the images',
+    description:
+      'The images: a brief, a first set built and checked against it, the images attached and marked for the Gallery where they belong, human rounds on them, the summary and the hand-off.',
+    text: {
+      deliver: {
+        what: "The ticket agent attaches the finished images to the ticket, each by its absolute path, with a line on each: what it shows and which point of the brief it meets. It marks the images that are to go to the project's Gallery, and the human adds them there.",
+      },
+    },
+  },
+  writing: {
+    work: 'the document',
+    description:
+      "A draft the human reads and answers: a brief, the first draft built and self-checked, the human's words checked against it, the document attached, human rounds on it, the summary and the hand-off. No spec, review or git steps.",
+    text: {
+      deliver: {
+        what: 'The ticket agent attaches the finished document to the ticket, by its absolute path, with its format and version in the post.',
+      },
+    },
+  },
+  video: {
+    work: 'the cut',
+    description:
+      "The cut: a cut spec, a first cut built and checked, the human's words checked against it, the cut attached, human rounds, the summary and the hand-off.",
+    text: {
+      brief: {
+        what: "The ticket agent writes the cut spec the build works from: the length, the shots or sections and their order, the footage and sources the human gave, the sound and the captions, and what is out of scope. Every point the human's words leave open goes on a decision card before the build starts.",
+      },
+      deliver: {
+        what: 'The ticket agent attaches the finished cut, and any export it needs, to the ticket, each by its absolute path, with its length and format.',
+      },
+    },
+  },
+  research: {
+    work: 'the report',
+    description:
+      "The findings: a brief, the research built and checked against its sources, the human's words checked against it, the report attached, human rounds, the summary and the hand-off.",
+    text: {
+      deliver: {
+        what: 'The ticket agent attaches the report and its list of sources to the ticket, each by its absolute path, with the question it answers.',
+      },
+    },
+  },
+  lawyer: {
+    work: 'the documents',
+    description:
+      "Documents marked not for sending: a brief with the decisions on the readings, the draft built and checked, the human's words checked against it, the lawyer signs off in the rounds, then the summary.",
+    text: {
+      deliver: {
+        what: 'The ticket agent attaches each document to the ticket, by its absolute path, marked "Not for sending" in its first line and in the post: a draft for the lawyer\'s review, never sent to anyone.',
+      },
+      rounds: {
+        what: "Human rounds: the lawyer reads the documents on the ticket and answers each one. Each round takes the lawyer's words, revises the document, runs the gate again and posts what changed, until the lawyer signs off.",
+        handoff:
+          'Each revised document goes to the lawyer with what changed. The version the lawyer signed off is the one the summary and the hand-off describe.',
+      },
+    },
+  },
+  accountant: {
+    work: 'the spreadsheets and the memo',
+    description:
+      "The spreadsheets and the memo: a brief, the figures built and checked, the human's words checked against them, the human checks every figure in the rounds, then the summary.",
+    text: {
+      deliver: {
+        what: 'The ticket agent attaches the spreadsheets, each with its formulas kept, and the memo that rests on them, to the ticket, each by its absolute path.',
+      },
+      rounds: {
+        what: "Human rounds: the human checks every figure on the ticket against its books and answers each one. Each round takes the human's words, revises the figures, runs the gate again and posts what changed, until the human has no more to ask.",
+      },
+    },
+  },
+  cybersecurity: {
+    work: 'the report',
+    description:
+      "The report: a brief (a decision card if the scope is unclear), the assessment built and checked, the human's words checked against it, the report attached, rounds and the summary. Nothing is tested against a system without approval.",
+    text: {
+      build: {
+        what: "The build step writes the assessment in the ticket's own files, checking each point the brief asks for. It tests nothing against any system, account or network unless the human has approved it on the ticket; where a point needs that approval, the step asks for it on a decision card and leaves the point open.",
+      },
+      deliver: {
+        what: 'The ticket agent attaches the report to the ticket, by its absolute path, with the scope it covers and the evidence for each finding.',
+      },
+    },
+  },
+  life: {
+    work: 'the plan or document',
+    description:
+      'A plan or a document for a personal matter: a brief, the draft built and checked, the files attached, the human decides in the rounds, then the summary.',
+    text: {
+      rounds: {
+        what: "Human rounds: the human decides between the options the draft gives and answers each round. Each round takes the human's words, revises the draft, runs the gate again and posts what changed, until the human has decided.",
+      },
+    },
+  },
+}
+
+/** The steps of Standard for a kind without git: the kind's whole cycle, its brief included. */
+const KIND_STEPS: readonly WorkflowStepId[] = [
+  'claim',
+  'brief',
+  'build',
+  'gate',
+  'intent',
+  'deliver',
+  'rounds',
+  'summary',
+  'handoff',
+]
+
+/** The human rounds of each level per complexity (low, mid, high, max): the budget the rounds step states. */
+const KIND_LEVEL_ROUNDS: Readonly<Record<KindLevel, Readonly<Record<Complexity, number>>>> = {
+  light: { low: 0, mid: 1, high: 2, max: 3 },
+  standard: { low: 0, mid: 1, high: 3, max: 10 },
+  thorough: { low: 0, mid: 2, high: 4, max: 11 },
+  maximum: { low: 0, mid: 3, high: 5, max: 12 },
+}
+
+const KIND_EFFORT: Readonly<Record<KindLevel, Partial<Record<WorkflowStepId, WorkflowEffort>>>> = {
+  light: { intent: 'low' },
+  standard: { intent: 'low' },
+  thorough: { intent: 'low' },
+  maximum: { intent: 'low', brief: 'high', build: 'high' },
+}
+
+/** The intent check that runs after each human round (Thorough and Maximum), as the rounds step's own words. */
+const ROUND_INTENT_SENTENCE =
+  'After each round the intent check runs on the work as the round left it, against the human\'s own words (its step above): a "does not match" goes back to the build step and the gate, and the round is checked again.'
+
+/**
+ * The words Light's steps say without a brief: it has none, so what names the brief names what the ticket asks for,
+ * the ticket's own words.
+ */
+const WITHOUT_BRIEF: readonly (readonly [string, string])[] = [
+  ['checks each point the brief asks for', 'checks each point the ticket asks for'],
+  ['checking each point the brief asks for', 'checking each point the ticket asks for'],
+  ['each thing the brief asks for', 'each thing the ticket asks for'],
+  ['what each covers in the brief', 'what each covers in the ticket'],
+  ['which point of the brief it meets', 'which point of the ticket it meets'],
+  ['never the plan, the brief or the findings', 'never the plan or the findings'],
+]
+
+const withoutBrief = (text: string) =>
+  WITHOUT_BRIEF.reduce((out, [from, to]) => out.replaceAll(from, to), text)
+
+/** One kind's level: the steps and words of the level, its rounds, efforts and the maker that builds. */
+function kindLevel(kind: NonSoftwareKind, level: KindLevel): WorkflowPresetDef {
+  const words = KIND_WORDS[kind]
+  const light = level === 'light'
+  const text: WorkText = { ...WORK_TEXT }
+  for (const [id, own] of Object.entries(words.text) as [
+    WorkflowStepId,
+    { what?: string; handoff?: string },
+  ][])
+    text[id] = { ...text[id], ...own }
+  if (light)
+    for (const [id, own] of Object.entries(text) as [WorkflowStepId, { what?: string; handoff?: string }][])
+      text[id] = {
+        ...(own.what !== undefined && { what: withoutBrief(own.what) }),
+        ...(own.handoff !== undefined && { handoff: withoutBrief(own.handoff) }),
+      }
+  if (level === 'thorough' || level === 'maximum')
+    text.rounds = { ...text.rounds, what: `${text.rounds?.what ?? ''} ${ROUND_INTENT_SENTENCE}` }
+  const { work } = words
+  const description =
+    level === 'light'
+      ? `Claim, a first version of ${work} built and checked against the ticket, the intent check, ${work} attached, human rounds, the summary and the hand-off: no brief step.`
+      : level === 'standard'
+        ? words.description
+        : level === 'thorough'
+          ? 'Standard, with the intent check after each human round and more human rounds for each complexity.'
+          : 'Thorough, with high effort on the brief and the build, and the most human rounds for each complexity.'
+  return {
+    id: level,
+    kind,
+    label: WORKFLOW_PRESET_DEFS[level].label,
+    pickable: true,
+    ownWording: true,
+    description,
+    steps: light ? KIND_STEPS.filter((id) => id !== 'brief') : KIND_STEPS,
+    rounds: KIND_LEVEL_ROUNDS[level],
+    effort: KIND_EFFORT[level],
+    review: NO_REVIEW,
+    roles: { build: 'maker' },
+    text,
+  }
+}
+
+/** Every kind without git's four levels, built once. */
+const KIND_LEVEL_DEFS = Object.fromEntries(
+  (Object.keys(KIND_WORDS) as NonSoftwareKind[]).map((kind) => [
+    kind,
+    Object.fromEntries(
+      (['light', 'standard', 'thorough', 'maximum'] as const).map((level) => [level, kindLevel(kind, level)]),
+    ),
+  ]),
+) as Readonly<Record<NonSoftwareKind, Readonly<Record<KindLevel, WorkflowPresetDef>>>>
+
+/**
+ * The definition of a level for a project's kind: software's own for software (and Content, which is software's
+ * whatever the kind), that kind's version of the level otherwise. A level id means this whatever else the project
+ * has, so the same level is the same variant wherever it is served.
+ */
+export function levelDef(kind: KindId, level: WorkflowPresetId): WorkflowPresetDef {
+  if (kind === 'software' || level === 'content') return WORKFLOW_PRESET_DEFS[level]
+  return KIND_LEVEL_DEFS[kind][level]
+}
+
+/** The names of the retired kind presets' labels, which no custom workflow may take (the kinds' own names). */
+export const RETIRED_KIND_LABELS: readonly string[] = RETIRED_KIND_PRESET_IDS.map((id) => KIND_NAMES[id])
 
 /** The presets in the order they are offered: the four built-in ones lightest to heaviest, then Content. */
 export const WORKFLOW_PRESET_LIST: readonly WorkflowPresetDef[] = WORKFLOW_PRESETS.map(
@@ -1230,31 +1324,33 @@ function wordingFor(def: WorkflowPresetDef, steps: readonly WorkflowStepId[]): W
 }
 
 /**
- * The source of a preset whose steps are the given ones (a project's default, mixed from its kinds). Its review
- * and rounds are `review`'s: a mixed default's review step is software's, whatever kind the preset is.
+ * The source of a level whose steps are the given ones (a project's, from its kinds: a git step a software secondary
+ * brings is among them). The level's own definition supplies its review, rounds and words.
  */
 export function presetSourceWith(
-  id: WorkflowPresetId,
-  steps: readonly WorkflowStepId[],
-  review: WorkflowPresetId = id,
+  def: WorkflowPresetDef,
+  steps: readonly WorkflowStepId[] = def.steps,
 ): WorkflowSource {
-  const def = WORKFLOW_PRESET_DEFS[id]
-  const from = WORKFLOW_PRESET_DEFS[review]
-  const text = wordingFor(def, steps)
-  return presetSource({ ...def, text, rounds: from.rounds, review: from.review }, steps)
+  return presetSource({ ...def, text: wordingFor(def, steps) }, steps)
 }
 
 /** The steps that work with git: a branch, a push, a PR, a CI run and a preview. */
 const GIT_STEP_IDS: readonly WorkflowStepId[] = ['preview', 'push', 'pr', 'ci']
 
-/** The source of a custom workflow: its base preset's review and wording, its created order as the default. */
-export function customSource(custom: {
-  id: string
-  name: string
-  base: WorkflowPresetId
-  seed?: PresetTweak | null
-}): WorkflowSource {
-  const base = workflowPreset(custom.base)
+/**
+ * The source of a custom workflow: its base level's review and wording (the level of the project's kind), its created
+ * order as the default.
+ */
+export function customSource(
+  custom: {
+    id: string
+    name: string
+    base: WorkflowPresetId
+    seed?: PresetTweak | null
+  },
+  kind: KindId = 'software',
+): WorkflowSource {
+  const base = levelDef(kind, isWorkflowPreset(custom.base) ? custom.base : DEFAULT_WORKFLOW_PRESET)
   const seedOrder = custom.seed?.order
   return {
     id: custom.id,
@@ -1518,6 +1614,8 @@ export function customOrderProblem(
   for (const id of order as readonly WorkflowStepId[]) {
     for (const dep of WORKFLOW_STEPS[id].after) {
       if (!seen.has(dep)) continue
+      // A git step a kind's level does not have may come before a step that follows it (see MERGED_ORDER_EXCEPTIONS).
+      if (!base.includes(dep) && MERGED_ORDER_EXCEPTIONS.some(([a, b]) => a === id && b === dep)) continue
       if (order.indexOf(dep) > order.indexOf(id)) return `${id} must come after ${dep}`
     }
   }
@@ -1752,7 +1850,8 @@ export function customNameProblem(
   if (trimmed.length > CUSTOM_NAME_MAX)
     return { ok: false, error: `name: at most ${CUSTOM_NAME_MAX} characters` }
   const taken = [
-    ...ALL_WORKFLOW_PRESETS.map((id) => WORKFLOW_PRESET_DEFS[id as WorkflowPresetId].label),
+    ...WORKFLOW_PRESET_LIST.map((def) => def.label),
+    ...RETIRED_KIND_LABELS,
     ...others.map((o) => o.name),
   ]
   if (taken.some((t) => key(t) === key(trimmed)))
@@ -1974,23 +2073,24 @@ function readSaved(ref: WorkflowRef, saved: unknown): PresetTweak | null {
     const known = isRecord(saved) && Array.isArray(saved.order) ? saved.order.filter(isWorkflowStep) : []
     tweak.order = known.length && !customOrderProblem(known, source.base.steps) ? known : [...source.steps]
   } else if (isRecord(saved) && Array.isArray(saved.order)) {
-    const known = saved.order.filter(
-      (id): id is WorkflowStepId => isWorkflowStep(id) && source.steps.includes(id),
-    )
-    // The order rules are checked when an order is saved. Read back, the stored steps must still hold their own rules
-    // (the preset's steps, not the ones a kind added since), and the steps added since (a software secondary's) go
-    // where the default has them, after their neighbours in the stored order. Only the own steps are checked: a
-    // merged order read again (the overview and the effective workflow both read the tweak) keeps the same steps.
-    const own = known.filter((id) => source.base.steps.includes(id))
-    const holds =
-      own[0] === 'claim' &&
-      own.at(-1) === 'handoff' &&
+    // A saved order is kept when it lists exactly the steps the level has (its own, and a git step a software secondary
+    // brings), each once, and holds the rules. One the level's steps would break (a step it no longer has, a step
+    // missing, a rule broken) reads as the level's default order.
+    const known = saved.order.filter(isWorkflowStep)
+    // The level's own steps are required, each once, and nothing outside the level's steps; a git step a software
+    // secondary brings and the order lacks is placed where the level has it (after the rounds), as it always was.
+    const sane =
       new Set(known).size === known.length &&
-      !dependencyProblem(source.base, own)
-    // The merged order must hold too: a step the kinds added since is placed before the steps that must follow it,
-    // and that placement can put it before a step it must follow (a review before its gate). Such an order is dropped.
-    const merged = holds ? mergeSteps(known, source.steps, true) : null
-    if (merged && !dependencyProblem(source.base, merged)) tweak.order = merged
+      source.base.steps.every((id) => known.includes(id)) &&
+      known.every((id) => source.steps.includes(id))
+    const merged = sane ? mergeSteps(known, source.steps, true) : null
+    if (
+      merged &&
+      merged[0] === 'claim' &&
+      merged.at(-1) === 'handoff' &&
+      !dependencyProblem(source.base, merged)
+    )
+      tweak.order = merged
   }
   if (!isRecord(saved)) return source.custom ? normalizeTweaks(source, tweak) : null
   const own: readonly WorkflowStepId[] = tweak.order ?? source.steps
@@ -2029,8 +2129,9 @@ function readSaved(ref: WorkflowRef, saved: unknown): PresetTweak | null {
 }
 
 /**
- * The tweaks of a project as stored: what is not a known preset's tweak is dropped, each one cleaned. `refOf` is the
- * source each preset is read against (a project's principal kind's default carries its other kinds' steps).
+ * The tweaks of a project as stored: what is not a level's tweak is dropped, each one cleaned. `refOf` is the source each
+ * level is read against (the principal kind's version of it). A retired kind id's tweak reads as Standard's, when Standard
+ * has none of its own (the first one in KINDS order); the stored JSON is not rewritten.
  */
 export function readProjectTweaks(
   saved: unknown,
@@ -2038,8 +2139,14 @@ export function readProjectTweaks(
 ): ProjectTweaks {
   const out: ProjectTweaks = {}
   if (!isRecord(saved)) return out
-  for (const id of [...WORKFLOW_PRESETS, ...KIND_WORKFLOW_PRESETS]) {
-    const tweak = readSaved(refOf(id), saved[id])
+  // A retired kind id reads as Standard: its tweak is Standard's when Standard has none of its own (the kinds in KINDS order).
+  const stored = (id: WorkflowPresetId): unknown => {
+    if (id !== DEFAULT_WORKFLOW_PRESET) return saved[id]
+    if (saved[id] !== undefined) return saved[id]
+    return saved[RETIRED_KIND_PRESET_IDS.find((retired) => saved[retired] !== undefined) ?? id]
+  }
+  for (const id of WORKFLOW_PRESETS) {
+    const tweak = readSaved(refOf(id), stored(id))
     if (tweak) out[id] = tweak
   }
   return out
@@ -2049,7 +2156,7 @@ export function readProjectTweaks(
  * The custom workflows of a project as stored, each cleaned: an entry with no valid id or name is dropped, a
  * base that is not a preset reads as Standard, and its tweak and seed are read as any saved tweak is. Never throws.
  */
-export function readCustomWorkflows(saved: unknown): CustomWorkflow[] {
+export function readCustomWorkflows(saved: unknown, kind: KindId = 'software'): CustomWorkflow[] {
   if (!Array.isArray(saved)) return []
   const out: CustomWorkflow[] = []
   const seen = new Set<string>()
@@ -2059,8 +2166,8 @@ export function readCustomWorkflows(saved: unknown): CustomWorkflow[] {
     if (!name) continue
     seen.add(entry.id)
     const base = isWorkflowPreset(entry.base) ? entry.base : DEFAULT_WORKFLOW_PRESET
-    const seed = readSaved(customSource({ id: entry.id, name, base }), entry.seed)!
-    const tweak = readSaved(customSource({ id: entry.id, name, base, seed }), entry.tweak)!
+    const seed = readSaved(customSource({ id: entry.id, name, base }, kind), entry.seed)!
+    const tweak = readSaved(customSource({ id: entry.id, name, base, seed }, kind), entry.tweak)!
     out.push({ id: entry.id, name, base, tweak, seed })
   }
   return out
@@ -2167,8 +2274,10 @@ export interface ResolvedStep {
 export interface ResolvedWorkflow {
   /** The workflow's id: a preset's, or a custom workflow's. */
   preset: string
-  /** The built-in preset that supplies the review plan and the wording: the preset itself for a preset. */
+  /** The built-in level that supplies the review plan and the wording: the level itself for a level. */
   base: WorkflowPresetId
+  /** The kind the level is the version of: software, or the kind without git whose steps and words it has. */
+  kind: KindId
   /** A project's own workflow, not one of the presets. */
   custom: boolean
   label: string
@@ -2439,6 +2548,7 @@ export function resolveWorkflow(
   return {
     preset: id,
     base: preset.id,
+    kind: preset.kind,
     custom: source.custom,
     label: source.label,
     description: source.description,
@@ -2488,7 +2598,7 @@ export function readWorkflowTags(saved: unknown): WorkflowTags {
   const out: WorkflowTags = {}
   if (!isRecord(saved)) return out
   for (const [tag, id] of Object.entries(saved))
-    if (normalizeTag(tag) !== '' && typeof id === 'string') out[tag] = id
+    if (normalizeTag(tag) !== '' && typeof id === 'string') out[tag] = presetIdAsRead(id) as string
   return out
 }
 
@@ -2528,14 +2638,15 @@ export function applyTagPatch(
       continue
     }
     sent.add(key)
-    if (value !== null && !(typeof value === 'string' && valid.includes(value))) {
+    const target = typeof value === 'string' ? (presetIdAsRead(value) as string) : value
+    if (target !== null && !(typeof target === 'string' && valid.includes(target))) {
       errors.push(`tags: "${tag}" maps to ${JSON.stringify(value)}: give null or one of ${valid.join(', ')}`)
       continue
     }
     const existing = Object.keys(tags).find((k) => normalizeTag(k).toLowerCase() === key)
     if (value === null) {
       if (existing !== undefined) delete tags[existing]
-    } else tags[existing ?? tag] = value
+    } else tags[existing ?? tag] = target as string
   }
   if (!errors.length && Object.keys(tags).length > WORKFLOW_TAGS_MAX)
     errors.push(`tags: a project has at most ${WORKFLOW_TAGS_MAX} tags`)

@@ -285,18 +285,25 @@ describe('making, renaming and deleting a custom workflow', () => {
     expect([a, b]).not.toContain(c)
   })
 
-  it('is refused a create for a project with no software kind, and a stored one can still be renamed or deleted', async () => {
+  it('creates, renames, tweaks and deletes a custom workflow for a project with no software kind', async () => {
     const pid = await newProject(['research'])
-    const { WORKFLOW_SOFTWARE_ONLY } = await import('./workflow')
-    const created = await call('POST', `/api/projects/${pid}/workflow/custom`, { name: 'x', from: 'light' })
-    expect([created.status, created.body.error]).toEqual([400, WORKFLOW_SOFTWARE_ONLY])
-    // No stored workflow has that id: there is nothing to rename or delete.
-    for (const [method, url, body] of [
-      ['PATCH', `/api/projects/${pid}/workflow/custom/custom-abcdef0123`, { name: 'x' }],
-      ['DELETE', `/api/projects/${pid}/workflow/custom/custom-abcdef0123`, undefined],
-    ] as const) {
-      expect((await call(method, url, body)).status).toBe(404)
-    }
+    const created = await call('POST', `/api/projects/${pid}/workflow/custom`, {
+      name: 'Ours',
+      from: 'standard',
+    })
+    expect(created.status).toBe(201)
+    const w = created.body.created as string
+    expect(
+      (await call('PATCH', `/api/projects/${pid}/workflow/custom/${w}`, { name: 'Renamed' })).status,
+    ).toBe(200)
+    const tweaked = await call('PUT', `/api/projects/${pid}/workflow/${w}`, {
+      steps: { build: { effort: 'high' } },
+    })
+    expect(tweaked.status).toBe(200)
+    expect(entry(tweaked.body, w).tweaked).toBe(true)
+    const deleted = await call('DELETE', `/api/projects/${pid}/workflow/custom/${w}`)
+    expect(deleted.status).toBe(200)
+    expect(deleted.body.presets.map((p: { id: string }) => p.id)).not.toContain(w)
   })
 })
 
@@ -474,14 +481,14 @@ describe('the steps of a custom workflow', () => {
     await call('PUT', `/api/projects/${pid}/workflow`, { preset: w })
     const deleted = await call('DELETE', `/api/projects/${pid}/workflow/custom/${w}`)
     expect([deleted.body.fellBack, deleted.body.followedDeleted]).toEqual([{ id: w }, true])
-    // A kinds change takes away the preset the project followed: nothing was deleted.
+    // A kinds change takes away the level the project followed (Content, which only software offers): nothing was deleted.
     const other = await newProject()
-    await call('PUT', `/api/projects/${other}/workflow`, { preset: 'thorough' })
+    await call('PUT', `/api/projects/${other}/workflow`, { preset: 'content' })
     expect((await call('PATCH', `/api/projects/${other}`, { kinds: ['music'] })).status).toBe(200)
     const moved = await call('GET', `/api/projects/${other}/workflow`)
     expect([moved.body.active, moved.body.fellBack, moved.body.followedDeleted]).toEqual([
-      'music',
-      { id: 'thorough' },
+      'standard',
+      { id: 'content' },
       false,
     ])
   })
@@ -520,49 +527,63 @@ describe('the steps of a custom workflow', () => {
     expect(refused.body.error).toContain('intent must come after preview')
   })
 
-  it('copies a mixed default with its merged steps and the software review, and refuses a copy of a project with no software kind (C4)', async () => {
+  it('copies a mixed default with the git steps a software secondary brings, and copies a project with no software kind too (C4)', async () => {
     const pid = await newProject(['music'])
     expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
-    const copy = await duplicate(pid, 'Mixed copy', 'music')
+    const copy = await duplicate(pid, 'Mixed copy', 'standard')
     const made = entry((await call('GET', `/api/projects/${pid}/workflow`)).body, copy)
-    expect(made.defaultOrder.length).toBe(15)
-    // Its seed is valid under a custom workflow's rules: the intent check comes after the preview.
-    expect(made.defaultOrder.indexOf('intent')).toBeGreaterThan(made.defaultOrder.indexOf('preview'))
+    // Standard's steps, and the git steps after the rounds: no spec and no review step.
+    expect(made.defaultOrder).toEqual([
+      'claim',
+      'brief',
+      'build',
+      'gate',
+      'intent',
+      'deliver',
+      'rounds',
+      'preview',
+      'push',
+      'pr',
+      'ci',
+      'summary',
+      'handoff',
+    ])
     expect([made.rounds.mid, made.rounds.high]).toEqual([1, 3])
     // The order it serves is a valid save.
     expect(
       (await call('PUT', `/api/projects/${pid}/workflow/${copy}`, { order: made.defaultOrder })).status,
     ).toBe(200)
-    // A save without a locked step is refused, as the music preset refuses it.
+    // A save without a locked step is refused, as the standard level refuses it.
     const without = made.defaultOrder.filter((id: string) => id !== 'deliver')
     const copyRefusal = await call('PUT', `/api/projects/${pid}/workflow/${copy}`, { order: without })
-    const presetRefusal = await call('PUT', `/api/projects/${pid}/workflow/music`, { order: without })
+    const presetRefusal = await call('PUT', `/api/projects/${pid}/workflow/standard`, { order: without })
     expect(copyRefusal.status).toBe(400)
     expect(presetRefusal.status).toBe(400)
     expect(copyRefusal.body.error).toContain('deliver')
-    // A project with no software kind has no copies: its default is not copied.
+    // A project with no software kind has copies of its levels too.
     const music = await newProject(['music'])
-    const refused = await call('POST', `/api/projects/${music}/workflow/custom`, {
+    const copied = await call('POST', `/api/projects/${music}/workflow/custom`, {
       name: 'Copy',
-      from: 'music',
+      from: 'standard',
     })
-    expect(refused.status).toBe(400)
+    expect(copied.status).toBe(201)
   })
 
-  it('seeds a copy of a mixed default with the order the project serves when it holds, so the copy reads back as that default (C1)', async () => {
+  it('seeds a copy of a mixed default with the order the project serves, so the copy reads back as that default (C1)', async () => {
     const pid = await newProject(['music'])
     expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
-    const order = entry((await call('GET', `/api/projects/${pid}/workflow`)).body, 'music').steps.map(
+    const order = entry((await call('GET', `/api/projects/${pid}/workflow`)).body, 'standard').steps.map(
       (s: { id: string }) => s.id,
     ) as string[]
-    // Push above the preview: the default's own rules accept it, a custom workflow's do not.
+    // Push above the preview: both come after the rounds, and their own rules hold in either order.
     const push = order.indexOf('push')
     const preview = order.indexOf('preview')
     ;[order[push], order[preview]] = [order[preview]!, order[push]!]
-    expect((await call('PUT', `/api/projects/${pid}/workflow/music`, { order })).status).toBe(200)
-    const copy = await duplicate(pid, 'Mixed copy', 'music')
+    expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, { order })).status).toBe(200)
+    const copy = await duplicate(pid, 'Mixed copy', 'standard')
     const made = entry((await call('GET', `/api/projects/${pid}/workflow`)).body, copy)
-    expect(made.defaultOrder.length).toBe(15)
+    expect(made.defaultOrder).toEqual(order)
+    expect(made.defaultOrder.length).toBe(13)
     expect([made.rounds.mid, made.rounds.high]).toEqual([1, 3])
     expect(
       (await call('PUT', `/api/projects/${pid}/workflow/${copy}`, { order: made.defaultOrder })).status,
@@ -582,11 +603,11 @@ describe('the steps of a custom workflow', () => {
     }
   })
 
-  it('gives a custom copy of a kind preset with a git step the software wording, and a copy without one its own (C1)', async () => {
+  it('gives a custom copy of a kind level with a git step the software wording, and a copy without one its own (C1)', async () => {
     const { WORKFLOW_STEPS } = await import('#/lib/workflow')
-    const pid = await newProject(['software', 'music'])
-    const plain = await duplicate(pid, 'Plain copy', 'music')
-    const withPush = await duplicate(pid, 'Push copy', 'music')
+    const pid = await newProject(['music'])
+    const plain = await duplicate(pid, 'Plain copy', 'standard')
+    const withPush = await duplicate(pid, 'Push copy', 'standard')
     const order = await orderOf(pid, withPush)
     const at = order.indexOf('summary')
     const pushed = [...order.slice(0, at), 'push', ...order.slice(at)]
@@ -692,33 +713,35 @@ describe('the steps of a custom workflow', () => {
 
   it('refuses a copy of a workflow the project does not offer, naming the offered ones (C1)', async () => {
     const pid = await newProject(['music'])
-    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
     const refused = await call('POST', `/api/projects/${pid}/workflow/custom`, {
-      name: 'Writing copy',
-      from: 'writing',
+      name: 'Content copy',
+      from: 'content',
     })
     expect(refused.status).toBe(400)
     expect(refused.body.error).toContain('from: one of')
-    expect(refused.body.error).toContain('music')
-    expect(refused.body.error).toContain('standard')
-    expect(refused.body.error).not.toContain('writing')
+    expect(refused.body.error).toContain('light, standard, thorough, maximum')
+    expect(refused.body.error).not.toContain('content')
   })
 
-  it('renames and deletes a stored custom workflow after the project has no software kind, and refuses a create or a tweak (C2)', async () => {
+  it('renames, tweaks and deletes a stored custom workflow after the project has no software kind (C2)', async () => {
     const pid = await newProject()
     const w = await duplicate(pid, 'Ours', 'standard')
     expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })).status).toBe(200)
-    // The overview lists it, so the page can show its rename and delete controls.
+    // The overview lists it, and the four levels, which every project offers.
     const listed = await call('GET', `/api/projects/${pid}/workflow`)
     expect(listed.body.presets.map((p: { id: string }) => p.id)).toContain(w)
-    // Listed, but not offered: its owner can rename or delete it, and the presets its kinds offer are offered.
-    expect([entry(listed.body, w).offered, entry(listed.body, 'music').offered]).toEqual([false, true])
+    expect([entry(listed.body, w).offered, entry(listed.body, 'standard').offered]).toEqual([true, true])
     const renamed = await call('PATCH', `/api/projects/${pid}/workflow/custom/${w}`, { name: 'Renamed' })
     expect(renamed.status).toBe(200)
-    const created = await call('POST', `/api/projects/${pid}/workflow/custom`, { name: 'New', from: 'music' })
-    expect(created.status).toBe(400)
-    const tweaked = await call('PUT', `/api/projects/${pid}/workflow/${w}`, { rounds: { mid: 2 } })
-    expect(tweaked.status).toBe(400)
+    const created = await call('POST', `/api/projects/${pid}/workflow/custom`, {
+      name: 'New',
+      from: 'standard',
+    })
+    expect(created.status).toBe(201)
+    const tweaked = await call('PUT', `/api/projects/${pid}/workflow/${w}`, {
+      steps: { build: { effort: 'high' } },
+    })
+    expect(tweaked.status).toBe(200)
     const deleted = await call('DELETE', `/api/projects/${pid}/workflow/custom/${w}`)
     expect(deleted.status).toBe(200)
     expect(deleted.body.presets.map((p: { id: string }) => p.id)).not.toContain(w)

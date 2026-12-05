@@ -4,7 +4,12 @@ import { and, asc, count, eq, isNull, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db, schema } from '#/db'
-import { readCustomWorkflows, readWorkflowTags } from '#/lib/workflow'
+import {
+  DEFAULT_WORKFLOW_PRESET,
+  presetIdAsRead,
+  readCustomWorkflows,
+  readWorkflowTags,
+} from '#/lib/workflow'
 import {
   cleanKinds,
   DEFAULT_KINDS,
@@ -14,7 +19,7 @@ import {
   presetPhases,
   principalOf,
 } from '#/lib/kinds'
-import { KIND_PRESET, offeredPresets } from '#/lib/workflowKinds'
+import { offeredPresets } from '#/lib/workflowKinds'
 import { LAYOUT_AREAS, LAYOUT_ELEMENTS, mergeLayout } from '#/lib/layout'
 import {
   MAX_TAG_LENGTH,
@@ -63,13 +68,14 @@ function withPhases<
     'defaultPhases' | 'layout' | 'kinds' | 'principalKind' | 'workflowPreset' | 'workflowCustom'
   >,
 >(p: T) {
-  const stored = p.workflowPreset
+  // A retired kind id reads as Standard (the migration rewrites the column; the read covers a row it has not reached).
+  const stored = presetIdAsRead(p.workflowPreset) as string
   const stands =
     (offeredPresets(p.kinds) as string[]).includes(stored) ||
-    (hasGitSide(p.kinds) && readCustomWorkflows(p.workflowCustom).some((c) => c.id === stored))
+    readCustomWorkflows(p.workflowCustom, principalOf(p.kinds, p.principalKind)).some((c) => c.id === stored)
   return {
     ...p,
-    workflowPreset: stands ? stored : KIND_PRESET[principalOf(p.kinds, p.principalKind)],
+    workflowPreset: stands ? stored : DEFAULT_WORKFLOW_PRESET,
     workflowFellBack: stands ? null : { id: stored },
     defaultPhases: p.defaultPhases ?? presetPhases(p.kinds) ?? [...BUILT_IN_PHASES],
     layout: mergeLayout(p.layout),
@@ -267,7 +273,7 @@ export function createProject(
         instructions: '',
         kinds,
         principalKind,
-        workflowPreset: KIND_PRESET[principalKind],
+        workflowPreset: DEFAULT_WORKFLOW_PRESET,
       })
       .returning()
       .get()
@@ -364,9 +370,6 @@ export function updateProject(
     throw new HttpError(400, `principalKind: ${principalKind} is not one of the project's kinds`)
   // The principal is the first of the kinds unless the human names one of them; a kind removed hands it on.
   const nextPrincipal = principalOf(nextKinds, principalKind ?? before.principalKind)
-  // The active workflow moves with the principal only where it was the old principal's default: a preset the human chose stays.
-  const movesWorkflow =
-    nextPrincipal !== before.principalKind && before.workflowPreset === KIND_PRESET[before.principalKind]
   if (rest.workStage != null) {
     const stage = listStages(id).find((s) => s.key === rest.workStage)
     if (stage?.kind !== 'active')
@@ -382,7 +385,6 @@ export function updateProject(
     ...(layout !== undefined && { layout: layout && mergeLayout(layout) }),
     ...(kinds !== undefined && { kinds: nextKinds }),
     ...((kinds !== undefined || principalKind !== undefined) && { principalKind: nextPrincipal }),
-    ...(movesWorkflow && { workflowPreset: KIND_PRESET[nextPrincipal] }),
   }
   return db.transaction(() => {
     if (instructions !== undefined) setInstructions(id, instructions, who)

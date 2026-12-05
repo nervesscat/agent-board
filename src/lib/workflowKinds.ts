@@ -1,139 +1,80 @@
-import { KINDS, type Kind, principalOf, secondaryKinds } from './kinds'
+import { principalOf, secondaryKinds } from './kinds'
 import {
-  KIND_WORKFLOW_PRESETS,
-  mergeSteps,
-  WORKFLOW_PRESET_DEFS,
+  DEFAULT_WORKFLOW_PRESET,
+  levelDef,
+  presetSourceWith,
+  type WorkflowPresetDef,
   type WorkflowPresetId,
+  type WorkflowSource,
   type WorkflowStepId,
 } from './workflow'
 
 /**
- * The workflows of a project by its kinds (`#/lib/kinds`): which presets the kinds offer, the default preset of each
- * kind, and the steps a project's default workflow runs when it has more than one kind. Pure, like `#/lib/workflow`.
+ * The workflows of a project by its kinds (`#/lib/kinds`): the levels it offers, and the steps each level runs. Pure,
+ * like `#/lib/workflow`. A level is the software cycle for a project whose principal kind is software, and that
+ * kind's own version of the level otherwise; a secondary kind adds no steps, except a software secondary of a kind
+ * without git, which adds the git steps after the human rounds.
  */
 
-/** The four presets of the software cycle, the order they are offered in. */
-export const SOFTWARE_PRESETS: readonly WorkflowPresetId[] = ['light', 'standard', 'thorough', 'maximum']
+/** The four levels every project offers, lightest first. */
+export const LEVEL_PRESETS: readonly WorkflowPresetId[] = ['light', 'standard', 'thorough', 'maximum']
+
+/** The git steps a software secondary of a kind without git brings: they follow the human rounds, in this order. */
+const GIT_STEPS: readonly WorkflowStepId[] = ['preview', 'push', 'pr', 'ci']
 
 /**
- * The default preset of each kind: Standard for software, Writing for writing (Content stays the preset it was,
- * offered with software), and each other kind its own.
- */
-export const KIND_PRESET: Readonly<Record<Kind, WorkflowPresetId>> = {
-  software: 'standard',
-  music: 'music',
-  art: 'art',
-  writing: 'writing',
-  video: 'video',
-  research: 'research',
-  lawyer: 'lawyer',
-  accountant: 'accountant',
-  cybersecurity: 'cybersecurity',
-  life: 'life',
-}
-
-/** The presets of the kinds without git: Content and each kind's own default. */
-export const NON_SOFTWARE_PRESETS: readonly WorkflowPresetId[] = ['content', ...KIND_WORKFLOW_PRESETS]
-
-/**
- * The presets a project's kinds offer, in order: the software presets and Content when software is one of them, then
- * each other kind's default. A project with no software kind offers only its kinds' presets.
+ * The presets a project offers, in order: the four levels, then Content when software is one of its kinds (Content is
+ * the software cycle's own, so it is offered only with software). A project with no kinds given is software.
  */
 export function offeredPresets(kinds: readonly string[] | null | undefined): WorkflowPresetId[] {
   const list = kinds ?? ['software']
-  const out: WorkflowPresetId[] = []
-  for (const kind of KINDS) {
-    if (!list.includes(kind)) continue
-    const ids: WorkflowPresetId[] =
-      kind === 'software' ? [...SOFTWARE_PRESETS, 'content'] : [KIND_PRESET[kind]]
-    for (const id of ids) if (!out.includes(id)) out.push(id)
-  }
-  return out
+  return list.includes('software') ? [...LEVEL_PRESETS, 'content'] : [...LEVEL_PRESETS]
 }
 
 /**
- * Places `ids` (those `out` lacks) after `anchor`, in their order; before the summary and the hand-off when `anchor`
- * is not in `out`.
+ * The steps a level runs for a project: its principal kind's version of the level, and with a software secondary of a
+ * kind without git, the git steps inserted after the human rounds. Content and a software principal take no additions.
  */
-function placeAfter(out: WorkflowStepId[], anchor: WorkflowStepId, ids: readonly WorkflowStepId[]) {
-  const fresh = ids.filter((id) => !out.includes(id))
-  if (fresh.length === 0) return
-  const at = out.indexOf(anchor)
-  const trailing = out.findIndex((x) => x === 'summary' || x === 'handoff')
-  const pos = at !== -1 ? at + 1 : trailing === -1 ? out.length : trailing
-  out.splice(pos, 0, ...fresh)
-}
-
-/**
- * Adds to a non-software principal's steps what a software secondary brings: the spec step after the brief (or the
- * claim), the review step after the gate, and the git steps (preview, push, PR, CI) after the rounds, so the changes
- * the human's rounds ask for ship and get CI. Nothing else of the software preset is added.
- */
-function addSoftwareSteps(base: readonly WorkflowStepId[]): WorkflowStepId[] {
-  const out = [...base]
-  placeAfter(out, out.includes('brief') ? 'brief' : 'claim', ['spec'])
-  placeAfter(out, 'gate', ['review'])
-  placeAfter(out, 'rounds', ['preview', 'push', 'pr', 'ci'])
-  return out
-}
-
-/**
- * The preset whose review and rounds a project's default workflow takes: its principal kind's, except that a software
- * secondary brings the review step, and that review is software's (Standard's rounds and review), not the principal's
- * (a kind without git has none).
- */
-export function reviewPresetFor(
+export function levelStepsFor(
   kinds: readonly string[] | null | undefined,
   principal: string | null | undefined,
-): WorkflowPresetId {
+  level: WorkflowPresetId,
+): WorkflowStepId[] {
   const lead = principalOf(kinds, principal)
-  return secondaryKinds(kinds, lead).includes('software') ? 'standard' : KIND_PRESET[lead]
+  const base = [...levelDef(lead, level).steps]
+  if (lead === 'software' || level === 'content') return base
+  if (!secondaryKinds(kinds, lead).includes('software')) return base
+  const at = base.indexOf('rounds')
+  base.splice(at === -1 ? base.length : at + 1, 0, ...GIT_STEPS.filter((id) => !base.includes(id)))
+  return base
 }
 
-/**
- * The preset a project's tickets follow once its followed workflow is deleted (or no longer offered): its principal
- * kind's preset, which is Standard for a software project.
- */
-export function followedAfterDelete(
-  kinds: readonly string[] | null | undefined,
-  principal: string | null | undefined,
-): WorkflowPresetId {
-  return KIND_PRESET[principalOf(kinds, principal)]
-}
-
-/**
- * The review an entry of a workflow page is resolved with: a mixed project's default (its principal kind's preset, when
- * the project has other kinds) takes the project's review (`reviewPresetFor`); every other entry keeps its own (undefined).
- */
-export function entryReviewFor(
-  kinds: readonly string[] | null | undefined,
-  principal: string | null | undefined,
-  entryId: string,
-): WorkflowPresetId | undefined {
-  const lead = principalOf(kinds, principal)
-  if (!secondaryKinds(kinds, lead).length) return undefined
-  return KIND_PRESET[lead] === entryId ? reviewPresetFor(kinds, principal) : undefined
-}
-
-/**
- * The steps a project's default workflow runs (`#/lib/kinds` for the kinds): its principal kind's preset, with each
- * secondary kind's steps it lacks added in KINDS order. A software principal keeps Standard unchanged, and a
- * non-software secondary of it adds nothing. Software as a secondary adds its spec, review and git steps (see
- * `addSoftwareSteps`).
- */
+/** The steps a project's default workflow runs: Standard for its principal kind, with the git steps of a software secondary. */
 export function defaultStepsFor(
   kinds: readonly string[] | null | undefined,
   principal: string | null | undefined,
 ): WorkflowStepId[] {
+  return levelStepsFor(kinds, principal, DEFAULT_WORKFLOW_PRESET)
+}
+
+/**
+ * The source a level of a project is resolved from: the principal kind's definition of the level, with the steps the
+ * project gives it (`levelStepsFor`).
+ */
+export function levelSource(
+  kinds: readonly string[] | null | undefined,
+  principal: string | null | undefined,
+  level: WorkflowPresetId,
+): WorkflowSource {
   const lead = principalOf(kinds, principal)
-  const base = WORKFLOW_PRESET_DEFS[KIND_PRESET[lead]].steps
-  if (lead === 'software') return [...base]
-  let out = [...base]
-  for (const kind of secondaryKinds(kinds, lead)) {
-    out =
-      kind === 'software'
-        ? addSoftwareSteps(out)
-        : mergeSteps(out, WORKFLOW_PRESET_DEFS[KIND_PRESET[kind]].steps)
-  }
-  return out
+  return presetSourceWith(levelDef(lead, level), levelStepsFor(kinds, principal, level))
+}
+
+/** The definition of a level for a project's principal kind, as the Workflow page draws the level's cards. */
+export function levelDefFor(
+  kinds: readonly string[] | null | undefined,
+  principal: string | null | undefined,
+  level: WorkflowPresetId,
+): WorkflowPresetDef {
+  return levelDef(principalOf(kinds, principal), level)
 }

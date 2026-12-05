@@ -2,17 +2,19 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { KINDS } from '#/lib/kinds'
-import { KIND_WORKFLOW_PRESETS, resolveWorkflow } from '#/lib/workflow'
-import { KIND_PRESET } from '#/lib/workflowKinds'
+import { levelDef, resolveWorkflow } from '#/lib/workflow'
+import { levelSource, LEVEL_PRESETS } from '#/lib/workflowKinds'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-workflow-kinds-'))
 
 const HUMAN = 'tester'
 const AGENT = 'claude'
+const NON_SOFTWARE_KINDS = KINDS.filter((k) => k !== 'software')
 
 let dbm: typeof import('#/db')
 let handle: (request: Request) => Promise<Response>
@@ -45,6 +47,11 @@ const newProject = async (kinds?: string[]) =>
 
 const presetIds = async (pid: number) =>
   ((await call('GET', `/api/projects/${pid}/workflow`)).body.presets as { id: string }[]).map((p) => p.id)
+
+const overviewOf = async (pid: number) => (await call('GET', `/api/projects/${pid}/workflow`)).body
+
+const stepIds = (overview: any, id: string) =>
+  (overview.presets.find((p: { id: string }) => p.id === id).steps as { id: string }[]).map((s) => s.id)
 
 let rpcId = 0
 /** An MCP tool call as the agent: its parsed result, or `{error}` with the message of a refused call. */
@@ -82,47 +89,56 @@ describe('a project with kinds other than software', () => {
     expect(project.principalKind).toBe('art')
   })
 
-  it('is served its own kind presets, not a 400 (criterion 2)', async () => {
+  it('is offered the four levels, not a 400, whatever its kinds (criterion 88)', async () => {
     const pid = await newProject(['music'])
     const res = await call('GET', `/api/projects/${pid}/workflow`)
     expect(res.status).toBe(200)
-    expect(res.body.presets.map((p: { id: string }) => p.id)).toEqual(['music'])
-    expect(res.body.active).toBe('music')
-  })
-
-  it('refuses a ticket workflow preset the project does not offer, naming the offered ids', async () => {
-    const pid = await newProject(['music'])
-    const made = await call('POST', `/api/projects/${pid}/tickets`, {
-      title: 'a',
-      workflowPreset: 'thorough',
-    })
-    expect(made.status).toBe(400)
-    expect(made.body.error).toContain('workflowPreset: one of music')
-    const offered = await call('POST', `/api/projects/${pid}/tickets`, {
-      title: 'b',
-      workflowPreset: 'music',
-    })
-    expect(offered.status).toBe(201)
-    const patch = await call('PATCH', `/api/tickets/${offered.body.id}`, { workflowPreset: 'thorough' })
-    expect(patch.status).toBe(400)
-    expect(patch.body.error).toContain('workflowPreset: one of music')
-  })
-
-  it('is offered the presets of every kind it has, and software ones only with software', async () => {
-    expect(await presetIds(await newProject(['writing', 'life']))).toEqual(['writing', 'life'])
-    expect(await presetIds(await newProject(['software', 'art']))).toEqual([
+    expect(res.body.presets.map((p: { id: string }) => p.id)).toEqual([
       'light',
       'standard',
       'thorough',
       'maximum',
-      'content',
-      'art',
     ])
+    expect(res.body.active).toBe('standard')
+  })
+
+  it('refuses a ticket workflow preset the project does not offer, naming the offered ids (Content, software only)', async () => {
+    const pid = await newProject(['music'])
+    const made = await call('POST', `/api/projects/${pid}/tickets`, {
+      title: 'a',
+      workflowPreset: 'content',
+    })
+    expect(made.status).toBe(400)
+    expect(made.body.error).toContain('workflowPreset: one of light, standard, thorough, maximum')
+    const offered = await call('POST', `/api/projects/${pid}/tickets`, {
+      title: 'b',
+      workflowPreset: 'thorough',
+    })
+    expect(offered.status).toBe(201)
+    const patch = await call('PATCH', `/api/tickets/${offered.body.id}`, { workflowPreset: 'content' })
+    expect(patch.status).toBe(400)
+    expect(patch.body.error).toContain('workflowPreset: one of light, standard, thorough, maximum')
+  })
+
+  it('stores a retired kind id on a ticket or a project as Standard (criterion 96, the API)', async () => {
+    const pid = await newProject(['music'])
+    const made = await call('POST', `/api/projects/${pid}/tickets`, { title: 'old', workflowPreset: 'music' })
+    expect(made.status).toBe(201)
+    expect(made.body.workflowPreset).toBe('standard')
+    const put = await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'music' })
+    expect(put.status).toBe(200)
+    expect(put.body.active).toBe('standard')
+  })
+
+  it('is offered the four levels of every kind it has, and Content only with software', async () => {
+    const levels = ['light', 'standard', 'thorough', 'maximum']
+    expect(await presetIds(await newProject(['writing', 'life']))).toEqual(levels)
+    expect(await presetIds(await newProject(['software', 'art']))).toEqual([...levels, 'content'])
   })
 })
 
-describe('the principal kind (criteria 3, 5, 18)', () => {
-  it('defaults to the first kind in KINDS order, and its default workflow is the active one', async () => {
+describe('the principal kind (criteria 3, 5, 18, 102)', () => {
+  it('defaults to the first kind in KINDS order, and its Standard is the active level', async () => {
     const pid = await newProject(['writing', 'music'])
     const row = dbm.db
       .select()
@@ -130,7 +146,7 @@ describe('the principal kind (criteria 3, 5, 18)', () => {
       .all()
       .find((p) => p.id === pid)!
     expect(row.principalKind).toBe('music')
-    expect(row.workflowPreset).toBe(KIND_PRESET.music)
+    expect(row.workflowPreset).toBe('standard')
   })
 
   it('is a kind of the project: a PATCH naming another kind is a 400, and a valid one is stored and returned', async () => {
@@ -142,17 +158,14 @@ describe('the principal kind (criteria 3, 5, 18)', () => {
     expect(ok.body.principalKind).toBe('writing')
   })
 
-  it('moves the active workflow with the principal only where it was the old default', async () => {
+  it("keeps the level the project follows when the principal changes, and the level's steps follow the new principal (criterion 102)", async () => {
     const pid = await newProject(['music', 'writing', 'art'])
-    expect((await call('GET', `/api/projects/${pid}/workflow`)).body.active).toBe('music')
+    await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'thorough' })
+    expect((await overviewOf(pid)).active).toBe('thorough')
     await call('PATCH', `/api/projects/${pid}`, { principalKind: 'writing' })
-    expect((await call('GET', `/api/projects/${pid}/workflow`)).body.active).toBe('writing')
-
-    // A preset the human chose is kept when the principal changes.
-    const chosen = await newProject(['music', 'writing', 'art'])
-    await call('PUT', `/api/projects/${chosen}/workflow`, { preset: 'art' })
-    await call('PATCH', `/api/projects/${chosen}`, { principalKind: 'writing' })
-    expect((await call('GET', `/api/projects/${chosen}/workflow`)).body.active).toBe('art')
+    const after = await overviewOf(pid)
+    expect(after.active).toBe('thorough')
+    expect(stepIds(after, 'thorough')).toEqual(levelDef('writing', 'thorough').steps)
   })
 
   it('refuses a create whose principal is not one of its kinds, as a PATCH does', async () => {
@@ -193,134 +206,137 @@ describe('the principal kind (criteria 3, 5, 18)', () => {
     const res = await call('PATCH', `/api/projects/${pid}`, { kinds: ['writing'] })
     expect(res.status).toBe(200)
     expect(res.body.principalKind).toBe('writing')
-    expect((await call('GET', `/api/projects/${pid}/workflow`)).body.active).toBe('writing')
+    expect((await call('GET', `/api/projects/${pid}/workflow`)).body.active).toBe('standard')
   })
 })
 
-describe('the default workflow of a kind, as the text an agent follows (criteria 7, 9, 10, 22)', () => {
+describe('the default workflow of each kind, as the text an agent follows (criteria 7, 9, 10, 22, 91, 92)', () => {
   const GIT_WORDS = /\b(branch(es)?|PRs?|pull requests?|CI|previews?|commits?|push(ed|es)?)\b/i
+  const MID_ROUNDS: Record<string, number> = { light: 1, standard: 1, thorough: 2, maximum: 3 }
 
-  it('renders each kind preset with a delivery by post_update and absolute paths, no review, no git word', async () => {
+  it('renders each level of each kind with a delivery by post_update and absolute paths, its rounds count, and no git word', async () => {
     const { renderWorkflowText } = await import('./workflow')
-    for (const kind of KINDS.filter((k) => k !== 'software')) {
-      const id = KIND_PRESET[kind]
-      const text = renderWorkflowText(resolveWorkflow(id, undefined, 'mid', ['maker']), {
+    for (const kind of NON_SOFTWARE_KINDS)
+      for (const level of LEVEL_PRESETS) {
+        const text = renderWorkflowText(
+          resolveWorkflow(levelSource([kind], kind, level), undefined, 'mid', ['maker']),
+          { source: 'project', projectPreset: level, ticketId: null },
+        )
+        const at = `${kind} ${level}`
+        expect(text, at).toContain('post_update')
+        expect(text, at).toContain('absolute path')
+        expect(text, at).toContain(`Human rounds: up to ${MID_ROUNDS[level]} round`)
+        expect(text, at).not.toMatch(/\/feature-review|refute|runner|merge check/i)
+        expect(GIT_WORDS.exec(text)?.[0] ?? null, at).toBeNull()
+        if (level === 'light') expect(text, at).not.toContain('## 2. Brief')
+      }
+  })
+
+  it('states the rounds of every complexity in the default text of a kind with no ticket complexity', async () => {
+    const { renderWorkflowText } = await import('./workflow')
+    const text = renderWorkflowText(
+      resolveWorkflow(levelSource(['research'], 'research', 'maximum'), undefined, null),
+      {
         source: 'project',
-        projectPreset: id,
+        projectPreset: 'maximum',
         ticketId: null,
-      })
-      expect(text, kind).toContain('post_update')
-      expect(text, kind).toContain('absolute path')
-      expect(text, kind).toContain('Review: none.')
-      expect(text, kind).not.toMatch(/\/feature-review|refute|runner|merge check/i)
-      expect(GIT_WORDS.exec(text)?.[0] ?? null, kind).toBeNull()
-      if (kind === 'writing') continue
-      expect(text, kind).not.toContain('Team agent `builder`')
-    }
-    expect(KIND_WORKFLOW_PRESETS).toContain('music')
+      },
+    )
+    expect(text).toContain('Human rounds: low 0, mid 3, high 5, max 12')
   })
 })
 
-describe('the saved workflow of a kind', () => {
-  it('reads a tweak saved on its kind preset back, as a software preset does', async () => {
+describe('the levels of a kind, tweaked and served the same in every place (criteria 96 to 99)', () => {
+  it('reads a tweak saved on its Standard level back, as a software level does', async () => {
     const pid = await newProject(['music'])
-    const saved = await call('PUT', `/api/projects/${pid}/workflow/music`, {
+    const saved = await call('PUT', `/api/projects/${pid}/workflow/standard`, {
       steps: { build: { effort: 'high' } },
     })
     expect(saved.status).toBe(200)
-    const music = (overview: any) => overview.presets.find((p: { id: string }) => p.id === 'music')
-    expect(music(saved.body).tweaks).toEqual({ steps: { build: { effort: 'high' } } })
-    const read = await call('GET', `/api/projects/${pid}/workflow`)
-    expect(music(read.body).tweaks).toEqual({ steps: { build: { effort: 'high' } } })
-    expect(music(read.body).tweaked).toBe(true)
+    const standard = (overview: any) => overview.presets.find((p: { id: string }) => p.id === 'standard')
+    expect(standard(saved.body).tweaks).toEqual({ steps: { build: { effort: 'high' } } })
+    const read = await overviewOf(pid)
+    expect(standard(read).tweaks).toEqual({ steps: { build: { effort: 'high' } } })
+    expect(standard(read).tweaked).toBe(true)
   })
-})
 
-describe('the saved order of a mixed project', () => {
-  it("keeps the principal kind's merged steps when the order is saved (what the Workflow page sends)", async () => {
-    const pid = await newProject(['music', 'software'])
-    await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })
-    const music = (overview: any) => overview.presets.find((p: { id: string }) => p.id === 'music')
-    const before = music((await call('GET', `/api/projects/${pid}/workflow`)).body)
-    expect(before.defaultOrder).toContain('spec')
-    // The music steps alone leave out the software steps the merged default has: refused, naming them.
-    const alone = ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff']
-    const refused = await call('PUT', `/api/projects/${pid}/workflow/music`, { order: alone })
-    expect(refused.status).toBe(400)
-    expect(refused.body.error).toContain('missing: spec')
-    // The merged default with two steps swapped is kept and read back.
-    const order = [...before.defaultOrder]
-    const [i, j] = [order.indexOf('deliver'), order.indexOf('rounds')]
-    ;[order[i], order[j]] = [order[j]!, order[i]!]
-    const saved = await call('PUT', `/api/projects/${pid}/workflow/music`, { order })
-    expect(saved.status).toBe(200)
-    expect(music(saved.body).order).toEqual(order)
-    expect(music((await call('GET', `/api/projects/${pid}/workflow`)).body).order).toEqual(order)
+  it('serves a reorder saved on a Light level of a research project, and its reset returns the default (criterion 98)', async () => {
+    const pid = await newProject(['research'])
+    const light = levelDef('research', 'light').steps
+    const order = [...light]
+    ;[order[4], order[5]] = [order[5]!, order[4]!]
+    expect((await call('PUT', `/api/projects/${pid}/workflow/light`, { order })).status).toBe(200)
+    expect(stepIds(await overviewOf(pid), 'light')).toEqual(order)
+    const reset = await call('DELETE', `/api/projects/${pid}/workflow/light`)
+    expect(reset.status).toBe(200)
+    expect(stepIds(reset.body, 'light')).toEqual(light)
   })
-})
 
-describe('the review of a mixed project (software secondary)', () => {
-  it("runs software's review rounds for its ticket: none at low, Standard's at mid and high", async () => {
-    const { resolveFor } = await import('./workflow')
-    const pid = await newProject(['music', 'software'])
-    await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })
-    const review = (complexity: 'low' | 'mid' | 'high') => {
-      const step = resolveFor(pid, 'music', complexity).steps.find((s) => s.id === 'review')!
-      return { skipped: step.skipped?.reason ?? null, rounds: step.review?.rounds ?? null }
-    }
-    expect(review('low')).toEqual({ skipped: 'low', rounds: 0 })
-    expect(review('mid')).toEqual({ skipped: null, rounds: 1 })
-    expect(review('high')).toEqual({ skipped: null, rounds: 3 })
+  it('serves a ticket that follows a level the same steps as the overview and the effective workflow (criterion 97)', async () => {
+    const pid = await newProject(['research'])
+    await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'thorough' })
+    const t = await call('POST', `/api/projects/${pid}/tickets`, { title: 't', complexity: 'mid' })
+    const overview = stepIds(await overviewOf(pid), 'thorough')
+    const effective = await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.body.id}`)
+    expect(effective.body.steps.map((s: { id: string }) => s.id)).toEqual(overview)
+    expect(effective.body.steps.map((s: { id: string }) => s.id)).toEqual(
+      levelDef('research', 'thorough').steps,
+    )
+    const byLevel = await call(
+      'GET',
+      `/api/projects/${pid}/workflow/effective?preset=thorough&complexity=mid`,
+    )
+    expect(byLevel.body.steps.map((s: { id: string }) => s.id)).toEqual(overview)
   })
-})
 
-describe('the saved order of a project when a kind is added', () => {
-  it('keeps a saved order of its music preset when software is added, placing the software steps', async () => {
+  it('stores a retired kind id read from the JSON columns as Standard, and a Standard tweak wins over a retired key (criterion 96)', async () => {
     const pid = await newProject(['music'])
-    const alone = (await call('GET', `/api/projects/${pid}/workflow`)).body.presets[0]
-      .defaultOrder as string[]
-    const order = [...alone]
-    const [i, j] = [order.indexOf('deliver'), order.indexOf('rounds')]
-    ;[order[i], order[j]] = [order[j]!, order[i]!]
-    expect((await call('PUT', `/api/projects/${pid}/workflow/music`, { order })).status).toBe(200)
-    const added = await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })
-    expect(added.status).toBe(200)
-    const music = ((await call('GET', `/api/projects/${pid}/workflow`)).body.presets as any[]).find(
-      (p) => p.id === 'music',
-    )
-    expect(music.order.filter((id: string) => alone.includes(id))).toEqual(
-      order.filter((id) => alone.includes(id)),
-    )
-    expect(music.order).toEqual(expect.arrayContaining(['spec', 'review', 'preview', 'push', 'pr', 'ci']))
-    expect(music.order.length).toBe(music.defaultOrder.length)
-    expect(music.tweaked).toBe(true)
+    const row = () =>
+      dbm.db
+        .select()
+        .from(dbm.schema.projects)
+        .all()
+        .find((p) => p.id === pid)!
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({
+        workflowPreset: 'music',
+        workflowTweaks: { music: { steps: { build: { effort: 'high' } } } } as any,
+      })
+      .where(eq(dbm.schema.projects.id, pid))
+      .run()
+    const read = await overviewOf(pid)
+    expect(read.active).toBe('standard')
+    expect(read.presets.find((p: { id: string }) => p.id === 'standard').tweaks).toEqual({
+      steps: { build: { effort: 'high' } },
+    })
+    // The stored JSON is not rewritten.
+    expect(row().workflowTweaks).toEqual({ music: { steps: { build: { effort: 'high' } } } })
+
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({
+        workflowTweaks: {
+          standard: { steps: { build: { effort: 'low' } } },
+          music: { steps: { build: { effort: 'high' } } },
+        } as any,
+      })
+      .where(eq(dbm.schema.projects.id, pid))
+      .run()
+    const collided = await overviewOf(pid)
+    expect(collided.presets.find((p: { id: string }) => p.id === 'standard').tweaks).toEqual({
+      steps: { build: { effort: 'low' } },
+    })
   })
-})
 
-describe('the order of a mixed project checks the steps a software secondary brings', () => {
-  it('refuses push before gate, keeps the merged default and a valid reorder, and keeps intent before preview', async () => {
-    const pid = await newProject(['music', 'software'])
-    await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })
-    const music = (overview: any) => overview.presets.find((p: { id: string }) => p.id === 'music')
-    const defaults = music((await call('GET', `/api/projects/${pid}/workflow`)).body).defaultOrder as string[]
-    expect(defaults.indexOf('intent')).toBeLessThan(defaults.indexOf('preview'))
-    expect((await call('PUT', `/api/projects/${pid}/workflow/music`, { order: defaults })).status).toBe(200)
-
-    const early = defaults.filter((id) => id !== 'push')
-    early.splice(early.indexOf('gate'), 0, 'push')
-    const refused = await call('PUT', `/api/projects/${pid}/workflow/music`, { order: early })
-    expect(refused.status).toBe(400)
-    expect(refused.body.error).toContain('push must come after')
-
-    const swapped = [...defaults]
-    const [i, j] = [swapped.indexOf('deliver'), swapped.indexOf('rounds')]
-    ;[swapped[i], swapped[j]] = [swapped[j]!, swapped[i]!]
-    expect((await call('PUT', `/api/projects/${pid}/workflow/music`, { order: swapped })).status).toBe(200)
+  it('reads a tag that names a retired kind id as Standard', async () => {
+    const pid = await newProject(['music'])
+    const tags = await call('PUT', `/api/projects/${pid}/workflow-tags`, { tags: { bug: 'music' } })
+    expect(tags.status).toBe(200)
+    expect(tags.body).toEqual({ bug: 'standard' })
   })
-})
 
-describe('the custom workflows of a project with no software kind', () => {
-  it('lists it for its owner, but offers it to no ticket, once software is switched off', async () => {
+  it('offers a custom workflow of a project with no software kind to its tickets too (criterion 99)', async () => {
     const pid = await newProject(['software'])
     const made = await call('POST', `/api/projects/${pid}/workflow/custom`, {
       name: 'Our cycle',
@@ -328,17 +344,100 @@ describe('the custom workflows of a project with no software kind', () => {
     })
     expect(made.status).toBe(201)
     const customId = made.body.created as string
+    expect(await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })).toMatchObject({ status: 200 })
     expect((await presetIds(pid)).includes(customId)).toBe(true)
-
-    const switched = await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })
-    expect(switched.status).toBe(200)
-    // Listed, so its owner can rename or delete it; no ticket may name it.
-    expect((await presetIds(pid)).includes(customId)).toBe(true)
-    const refused = await call('POST', `/api/projects/${pid}/tickets`, {
+    const ticket = await call('POST', `/api/projects/${pid}/tickets`, {
       title: 'c',
       workflowPreset: customId,
     })
+    expect(ticket.status).toBe(201)
+    expect(ticket.body.workflowPreset).toBe(customId)
+  })
+})
+
+describe('the saved order of a mixed project (criteria 93, 94, 100)', () => {
+  it('serves the git steps a software secondary brings after the rounds, and refuses a saved order without them', async () => {
+    const pid = await newProject(['music', 'software'])
+    await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })
+    const before = await overviewOf(pid)
+    const standard = stepIds(before, 'standard')
+    const at = standard.indexOf('rounds') + 1
+    expect(standard.slice(at, at + 4)).toEqual(['preview', 'push', 'pr', 'ci'])
+    expect(standard).not.toContain('spec')
+    expect(standard).not.toContain('review')
+    // The Standard steps alone leave out the git steps the software secondary brings: refused, naming them.
+    const alone = levelDef('music', 'standard').steps
+    const refused = await call('PUT', `/api/projects/${pid}/workflow/standard`, { order: alone })
     expect(refused.status).toBe(400)
-    expect(refused.body.error).toContain('workflowPreset: one of music')
+    expect(refused.body.error).toContain('missing: preview')
+    // The served order with two steps swapped is kept and read back.
+    const order = [...standard]
+    const [i, j] = [order.indexOf('deliver'), order.indexOf('rounds')]
+    ;[order[i], order[j]] = [order[j]!, order[i]!]
+    const saved = await call('PUT', `/api/projects/${pid}/workflow/standard`, { order })
+    expect(saved.status).toBe(200)
+    expect(stepIds(saved.body, 'standard')).toEqual(order)
+    expect(stepIds(await overviewOf(pid), 'standard')).toEqual(order)
+  })
+
+  it("has no review for a mixed default: its rounds are the principal's Standard, whatever the secondary", async () => {
+    const { resolveFor } = await import('./workflow')
+    const pid = await newProject(['music', 'software'])
+    await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })
+    const rounds = (complexity: 'low' | 'mid' | 'high') =>
+      resolveFor(pid, 'standard', complexity).rounds[complexity]
+    expect([rounds('low'), rounds('mid'), rounds('high')]).toEqual([
+      levelDef('music', 'standard').rounds.low,
+      levelDef('music', 'standard').rounds.mid,
+      levelDef('music', 'standard').rounds.high,
+    ])
+    expect(resolveFor(pid, 'standard', 'mid').steps.some((s) => s.id === 'review')).toBe(false)
+  })
+
+  it('keeps a saved order of its Standard level when software is added, placing the git steps after the rounds', async () => {
+    const pid = await newProject(['music'])
+    const alone = stepIds(await overviewOf(pid), 'standard')
+    const order = [...alone]
+    const [i, j] = [order.indexOf('deliver'), order.indexOf('rounds')]
+    ;[order[i], order[j]] = [order[j]!, order[i]!]
+    expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, { order })).status).toBe(200)
+    const added = await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })
+    expect(added.status).toBe(200)
+    const standard = (await overviewOf(pid)).presets.find((p: { id: string }) => p.id === 'standard')
+    expect(standard.order.filter((id: string) => alone.includes(id))).toEqual(
+      order.filter((id) => alone.includes(id)),
+    )
+    expect(standard.order).toEqual(expect.arrayContaining(['preview', 'push', 'pr', 'ci']))
+    expect(standard.order.length).toBe(standard.defaultOrder.length)
+    expect(standard.tweaked).toBe(true)
+  })
+
+  it('refuses push before gate, keeps the served default and a valid reorder', async () => {
+    const pid = await newProject(['music', 'software'])
+    await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })
+    const defaults = stepIds(await overviewOf(pid), 'standard')
+    expect(defaults.indexOf('intent')).toBeLessThan(defaults.indexOf('preview'))
+    expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, { order: defaults })).status).toBe(
+      200,
+    )
+
+    const early = defaults.filter((id) => id !== 'push')
+    early.splice(early.indexOf('gate'), 0, 'push')
+    const refused = await call('PUT', `/api/projects/${pid}/workflow/standard`, { order: early })
+    expect(refused.status).toBe(400)
+    expect(refused.body.error).toContain('push must come after')
+
+    const swapped = [...defaults]
+    const [i, j] = [swapped.indexOf('deliver'), swapped.indexOf('rounds')]
+    ;[swapped[i], swapped[j]] = [swapped[j]!, swapped[i]!]
+    expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, { order: swapped })).status).toBe(200)
+  })
+
+  it('serves the same steps for each level in every place, whatever the kind (criterion 97)', async () => {
+    const pid = await newProject(['writing'])
+    for (const level of LEVEL_PRESETS) {
+      const overview = stepIds(await overviewOf(pid), level)
+      expect(overview, level).toEqual(levelDef('writing', level).steps)
+    }
   })
 })

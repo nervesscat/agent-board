@@ -382,7 +382,7 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     const pid = await newProject(['music'])
     const idsOf = (steps: { id: string }[]) => steps.map((s) => s.id)
     const music = (await call('GET', `/api/projects/${pid}/workflow`)).body.presets.find(
-      (p: { id: string }) => p.id === 'music',
+      (p: { id: string }) => p.id === 'standard',
     )
     const order = idsOf(music.steps)
     // Rounds before deliver, and build before brief: both kept once software is added.
@@ -393,10 +393,10 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     }
     swap('rounds', 'deliver')
     swap('brief', 'build')
-    expect((await call('PUT', `/api/projects/${pid}/workflow/music`, { order })).status).toBe(200)
+    expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, { order })).status).toBe(200)
     expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
     // The project's workflow is music, and a ticket follows it (a ticket of a software project needs a repo).
-    expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'music' })).status).toBe(200)
+    expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'standard' })).status).toBe(200)
     dbm.db
       .insert(dbm.schema.repos)
       .values({ projectId: pid, name: 'app', repoPath: `/r/wf${pid}`, githubRepo: 'acme/app' })
@@ -405,7 +405,7 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     const overview = async () =>
       idsOf(
         (await call('GET', `/api/projects/${pid}/workflow`)).body.presets.find(
-          (p: { id: string }) => p.id === 'music',
+          (p: { id: string }) => p.id === 'standard',
         ).steps,
       )
     const effective = async () =>
@@ -419,8 +419,9 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     for (const read of [first, effFirst]) {
       expect(read.indexOf('rounds')).toBeLessThan(read.indexOf('deliver'))
       expect(read.indexOf('build')).toBeLessThan(read.indexOf('brief'))
-      // The build step needs the spec: the spec the software kind added goes before the build it is for.
-      expect(read.indexOf('spec')).toBeLessThan(read.indexOf('build'))
+      // A software secondary adds its git steps only, after the rounds: no spec step, which the build would need.
+      expect(read).not.toContain('spec')
+      expect(read.indexOf('rounds')).toBeLessThan(read.indexOf('preview'))
     }
     // A mid ticket skips no step, so the effective workflow lists the order the overview does.
     expect(effFirst).toEqual(first)
@@ -477,36 +478,32 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     expect(alone).not.toContain('worktree')
   })
 
-  it('serves the default for a stored order that fails its dependencies once software is added, and accepts a save of it (C1)', async () => {
+  it('serves a stored order with the git steps a software secondary brings placed after the rounds, and accepts a save of it (C1)', async () => {
     const pid = await newProject(['writing'])
     const idsOf = (steps: { id: string }[]) => steps.map((s) => s.id)
-    const writing = (await call('GET', `/api/projects/${pid}/workflow`)).body.presets.find(
-      (p: { id: string }) => p.id === 'writing',
+    const standard = (await call('GET', `/api/projects/${pid}/workflow`)).body.presets.find(
+      (p: { id: string }) => p.id === 'standard',
     )
-    const order = idsOf(writing.steps)
-    // Intent before the gate: valid for a writing project on its own.
+    const order = idsOf(standard.steps)
+    // Intent before the gate: valid for a kind without git on its own, and with a software secondary too.
     const i = order.indexOf('intent')
     const g = order.indexOf('gate')
     ;[order[g], order[i]] = [order[i]!, order[g]!]
-    expect((await call('PUT', `/api/projects/${pid}/workflow/writing`, { order })).status).toBe(200)
+    expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, { order })).status).toBe(200)
     expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['writing', 'software'] })).status).toBe(200)
-    const served = async (id: number) =>
+    const served = async () =>
       idsOf(
-        (await call('GET', `/api/projects/${id}/workflow`)).body.presets.find(
-          (p: { id: string }) => p.id === 'writing',
+        (await call('GET', `/api/projects/${pid}/workflow`)).body.presets.find(
+          (p: { id: string }) => p.id === 'standard',
         ).steps,
       )
-    // The same kinds with nothing stored: the default the stored order falls back to.
-    const fresh = await newProject(['writing'])
-    expect((await call('PATCH', `/api/projects/${fresh}`, { kinds: ['writing', 'software'] })).status).toBe(
-      200,
-    )
-    const defaultOrder = await served(fresh)
-    const first = await served(pid)
-    expect(first).toEqual(defaultOrder)
-    expect(await served(pid)).toEqual(first)
+    const first = await served()
+    // The stored order, with the git steps where the software secondary has them: after the rounds, before the summary.
+    const at = order.indexOf('rounds') + 1
+    expect(first).toEqual([...order.slice(0, at), 'preview', 'push', 'pr', 'ci', ...order.slice(at)])
+    expect(await served()).toEqual(first)
     // The served order is a valid save.
-    expect((await call('PUT', `/api/projects/${pid}/workflow/writing`, { order: first })).status).toBe(200)
+    expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, { order: first })).status).toBe(200)
   })
 
   it('says the preview link goes to the intent check only where the intent check comes after the preview (C2)', async () => {
@@ -541,7 +538,7 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     const gateOf = async (kinds: string[]) => {
       const pid = await newProject(['writing'])
       if (kinds.length > 1) expect((await call('PATCH', `/api/projects/${pid}`, { kinds })).status).toBe(200)
-      expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'writing' })).status).toBe(200)
+      expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'standard' })).status).toBe(200)
       dbm.db
         .insert(dbm.schema.repos)
         .values({ projectId: pid, name: 'app', repoPath: `/r/wf${pid}`, githubRepo: 'acme/app' })
@@ -553,8 +550,9 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
       return text.slice(at, text.indexOf('\n## ', at + 1))
     }
     const mixed = await gateOf(['writing', 'software'])
-    expect(mixed).toContain(`Does: ${WORKFLOW_STEPS.gate.what}`)
-    expect(mixed).toContain(`Hand-off: ${WORKFLOW_STEPS.gate.handoff}`)
+    // A kind without git has no review, so the software gate reads as its flow says: a pass goes on, no review round.
+    expect(mixed).toContain("Does: The ticket agent's own check before the change goes on")
+    expect(mixed).toContain('Hand-off: A pass goes on with the head SHA and a note of what ran.')
     expect(flat(mixed)).not.toContain('It runs no build and no test suite')
     const alone = flat(await gateOf(['writing']))
     expect(alone).toContain('It runs no build and no test suite')
@@ -565,7 +563,7 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     const gateOf = async (kinds: string[]) => {
       const pid = await newProject(['writing'])
       if (kinds.length > 1) expect((await call('PATCH', `/api/projects/${pid}`, { kinds })).status).toBe(200)
-      expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'writing' })).status).toBe(200)
+      expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'standard' })).status).toBe(200)
       dbm.db
         .insert(dbm.schema.repos)
         .values({ projectId: pid, name: 'app', repoPath: `/r/wf${pid}`, githubRepo: 'acme/app' })
@@ -827,20 +825,23 @@ describe('the ticket’s own workflow (C8, G3)', () => {
 describe('a project with no software kind (D5)', () => {
   // Superseded: the Workflow page is every kind's, so a music project is served its own kind's presets. Only the
   // software presets (and Content) are refused for it, with the presets it does offer named.
-  it('is served its own kind presets and refuses the software ones with the offered ids named', async () => {
+  it('is served the four levels in its own version, refuses Content, and stores a retired kind id as Standard', async () => {
     const pid = await newProject(['music'])
     const t = ticket(pid, 'low')
     for (const [method, route, body, status] of [
       ['GET', `/api/projects/${pid}/workflow`, undefined, 200],
       ['GET', `/api/projects/${pid}/workflow/effective`, undefined, 200],
       ['GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`, undefined, 200],
-      ['PUT', `/api/projects/${pid}/workflow`, { preset: 'light' }, 400],
+      ['PUT', `/api/projects/${pid}/workflow`, { preset: 'content' }, 400],
+      ['PUT', `/api/projects/${pid}/workflow`, { preset: 'light' }, 200],
       ['PUT', `/api/projects/${pid}/workflow`, { preset: 'music' }, 200],
     ] as const) {
       const res = await call(method, route, body)
       expect(res.status, route).toBe(status)
-      if (status === 400) expect(res.body.error).toContain('one of music')
+      if (status === 400) expect(res.body.error).toContain('one of light, standard, thorough, maximum')
     }
+    // A retired id is stored as Standard: the project follows the level it reads as.
+    expect((await call('GET', `/api/projects/${pid}/workflow`)).body.active).toBe('standard')
     expect((await tool('get_workflow', { projectId: pid })).error).toBeUndefined()
   })
 
@@ -1449,11 +1450,11 @@ describe('the Team agent of a node (B1 to B4, B6 to B8, B10, B13)', () => {
 
   // Superseded: a project with no software kind is served its own kind's presets, so a pick is kept on those (the
   // software Standard is not one it offers, so a pick on it is refused as an unknown workflow).
-  it('refuses a pick on a preset a project with no software kind does not offer (B13)', async () => {
+  it('refuses a pick on a level a project with no software kind does not offer (B13)', async () => {
     const pid = await newProject(['music'])
-    const res = await put(pid, 'standard', { agents: { build: 'acme-dev' } })
+    const res = await put(pid, 'content', { agents: { build: 'acme-dev' } })
     expect(res.status).toBe(400)
-    expect(res.body.error).toContain('one of music')
+    expect(res.body.error).toContain('one of light, standard, thorough, maximum')
   })
 })
 

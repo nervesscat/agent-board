@@ -4,7 +4,10 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { COMPLEXITIES, type Complexity } from './constants'
+import { KINDS, type Kind } from './kinds'
 import {
+  levelDef,
+  presetSourceWith,
   WORKFLOW_PRESETS,
   WORKFLOW_PRESET_DEFS,
   WORKFLOW_STEPS,
@@ -1021,5 +1024,101 @@ describe('the preset and step text names no Team agent (criteria 1 and 2)', () =
       'verification',
     ])
       expect(agentNameIn(word), word).toBeNull()
+  })
+})
+
+// --- the levels of a kind without git (criteria 90 to 92) ---
+
+const NO_GIT_KINDS = KINDS.filter((k): k is Exclude<Kind, 'software'> => k !== 'software')
+const KIND_STANDARD = ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff']
+const KIND_LIGHT = ['claim', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff']
+const KIND_ROUND_TABLE: Record<WorkflowPresetId, Record<Complexity, number>> = {
+  light: { low: 0, mid: 1, high: 2, max: 3 },
+  standard: { low: 0, mid: 1, high: 3, max: 10 },
+  thorough: { low: 0, mid: 2, high: 4, max: 11 },
+  maximum: { low: 0, mid: 3, high: 5, max: 12 },
+  content: { low: 0, mid: 0, high: 0, max: 0 },
+}
+const GIT_WORDS = /\b(branch(es)?|PRs?|pull requests?|CI|previews?|commits?|push(ed|es)?)\b/i
+const NO_GIT_STEPS = ['spec', 'spec2', 'review', 'tests', 'preview', 'push', 'pr', 'ci']
+
+describe('the levels of every kind without git (criteria 90 to 92)', () => {
+  it('gives every kind the same step list for each level (90)', () => {
+    for (const kind of NO_GIT_KINDS) {
+      expect(levelDef(kind, 'light').steps, kind).toEqual(KIND_LIGHT)
+      expect(levelDef(kind, 'standard').steps, kind).toEqual(KIND_STANDARD)
+      expect(levelDef(kind, 'thorough').steps, kind).toEqual(KIND_STANDARD)
+      expect(levelDef(kind, 'maximum').steps, kind).toEqual(KIND_STANDARD)
+    }
+  })
+
+  it('puts the intent check after the gate and before the first human round, in every level', () => {
+    for (const kind of NO_GIT_KINDS)
+      for (const level of ['light', 'standard', 'thorough', 'maximum'] as const) {
+        const steps = levelDef(kind, level).steps
+        expect(steps.indexOf('intent'), `${kind} ${level}`).toBe(steps.indexOf('gate') + 1)
+        expect(steps.indexOf('rounds'), `${kind} ${level}`).toBeGreaterThan(steps.indexOf('intent'))
+      }
+  })
+
+  it('states the human-round count per complexity for each level, and locks the rounds step (91)', () => {
+    for (const kind of NO_GIT_KINDS)
+      for (const level of ['light', 'standard', 'thorough', 'maximum'] as const) {
+        const w = resolveWorkflow(presetSourceWith(levelDef(kind, level)), undefined, null)
+        expect(w.rounds, `${kind} ${level}`).toEqual(KIND_ROUND_TABLE[level])
+        const rounds = resolveWorkflow(presetSourceWith(levelDef(kind, level)), undefined, 'mid').steps.find(
+          (s) => s.id === 'rounds',
+        )!
+        expect(rounds.lock, kind).toBe('always')
+      }
+  })
+
+  it('has no spec, review, test, preview, push, PR or CI step, and no text that names a PR, CI, branch, preview or commit (92)', () => {
+    for (const kind of NO_GIT_KINDS)
+      for (const level of ['light', 'standard', 'thorough', 'maximum'] as const) {
+        const def = levelDef(kind, level)
+        for (const id of NO_GIT_STEPS) expect(def.steps, `${kind} ${level}`).not.toContain(id)
+        const texts = [
+          def.description,
+          ...Object.values(def.text).flatMap((words) => [words?.what, words?.handoff]),
+        ]
+        for (const text of texts)
+          if (text !== undefined)
+            expect(GIT_WORDS.exec(text)?.[0] ?? null, `${kind} ${level}: ${text}`).toBeNull()
+      }
+  })
+
+  it('has no brief in Light, and its text names no brief', () => {
+    for (const kind of NO_GIT_KINDS) {
+      const def = levelDef(kind, 'light')
+      expect(def.steps, kind).not.toContain('brief')
+      // The words of the steps Light has: its brief-less steps name no brief.
+      for (const [id, words] of Object.entries(def.text))
+        for (const text of [words?.what, words?.handoff])
+          if (text !== undefined && def.steps.includes(id as WorkflowStepId))
+            expect(text, `${kind} ${id}`).not.toMatch(/\bthe brief\b/)
+    }
+  })
+
+  it('has Thorough and Maximum check intent after each human round, as the rounds step says', () => {
+    for (const kind of NO_GIT_KINDS) {
+      expect(levelDef(kind, 'standard').text.rounds?.what ?? '', kind).not.toMatch(/after each round/)
+      for (const level of ['thorough', 'maximum'] as const)
+        expect(levelDef(kind, level).text.rounds?.what, `${kind} ${level}`).toMatch(
+          /After each round the intent check runs/,
+        )
+    }
+  })
+
+  it('has Maximum at high effort on the brief and the build, and every other level at the intent check only', () => {
+    for (const kind of NO_GIT_KINDS) {
+      expect(levelDef(kind, 'maximum').effort, kind).toMatchObject({
+        brief: 'high',
+        build: 'high',
+        intent: 'low',
+      })
+      for (const level of ['light', 'standard', 'thorough'] as const)
+        expect(levelDef(kind, level).effort, `${kind} ${level}`).toEqual({ intent: 'low' })
+    }
   })
 })
