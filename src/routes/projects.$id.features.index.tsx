@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import { cn } from 'cn'
 import {
   Archive,
@@ -68,25 +68,6 @@ import {
 const VIEWS = ['board', 'list', 'archived'] as const
 type View = (typeof VIEWS)[number]
 
-// ?view= is the view picked (none: the one this browser remembers, else board). ?q= searches the List
-// and the Archived tickets; the Board shows them all. A query that reads as a number (`?q=84`) comes in
-// as one. ?tag= keeps the Board and the List to the tickets carrying that tag, in any casing. ?state= keeps
-// them to the tickets whose work-state line is one of the states listed (comma-separated); none, every one.
-export const Route = createFileRoute('/projects/$id/features/')({
-  component: Features,
-  validateSearch: z.object({
-    view: z.enum(VIEWS).optional().catch(undefined),
-    q: z.union([z.string(), z.number()]).transform(String).optional().catch(undefined),
-    tag: z.union([z.string(), z.number()]).transform(String).optional().catch(undefined),
-    state: z.string().optional().catch(undefined),
-  }),
-})
-
-// The last of board and list picked is remembered in this browser, for a visit whose URL names none
-// (the archive is a visit, not a view to come back to).
-const VIEW_KEY = 'features.view'
-const REMEMBERED_VIEWS = ['board', 'list'] as const
-
 // The tag and the states the project's page last had, per project, for a visit whose URL names neither. The
 // search is not kept: it is transient, and Reset clears it with the rest.
 const filtersKey = (projectId: string) => `features.filters.${projectId}`
@@ -101,6 +82,39 @@ function keepFilters(projectId: string, tag: string, state: string) {
   if (tag || state) rememberJson(filtersKey(projectId), { tag, state })
   else forget(filtersKey(projectId))
 }
+
+// ?view= is the view picked (none: the one this browser remembers, else board). ?q= searches the List
+// and the Archived tickets; the Board shows them all. A query that reads as a number (`?q=84`) comes in
+// as one. ?tag= keeps the Board and the List to the tickets carrying that tag, in any casing. ?state= keeps
+// them to the tickets whose work-state line is one of the states listed (comma-separated); none, every one.
+export const Route = createFileRoute('/projects/$id/features/')({
+  component: Features,
+  validateSearch: z.object({
+    view: z.enum(VIEWS).optional().catch(undefined),
+    q: z.union([z.string(), z.number()]).transform(String).optional().catch(undefined),
+    tag: z.union([z.string(), z.number()]).transform(String).optional().catch(undefined),
+    state: z.string().optional().catch(undefined),
+  }),
+  // A visit whose URL names no tag and no state takes the ones this project last had, before the page draws:
+  // the first list drawn is the filtered one. Replaced, so Back does not return to the plain address. The
+  // server has no storage: it draws the plain address, and the browser's own visit corrects it.
+  beforeLoad: ({ params, search }) => {
+    if (typeof window === 'undefined' || search.tag || search.state) return
+    const saved = recallJson(filtersKey(params.id), savedFilters)
+    if (saved)
+      throw redirect({
+        to: '/projects/$id/features',
+        params,
+        search: (s) => ({ ...s, tag: saved.tag || undefined, state: saved.state || undefined }),
+        replace: true,
+      })
+  },
+})
+
+// The last of board and list picked is remembered in this browser, for a visit whose URL names none
+// (the archive is a visit, not a view to come back to).
+const VIEW_KEY = 'features.view'
+const REMEMBERED_VIEWS = ['board', 'list'] as const
 
 function Features() {
   const { t } = useTranslation()
@@ -221,7 +235,8 @@ function Features() {
     navigate({ search: (s) => ({ ...s, tag: next || undefined }), replace: true })
     keepFilters(id, next, state)
   }
-  // A visit whose URL names no tag and no state takes the ones this project last had.
+  // A page loaded from the server (a full load of the address) is not redirected by beforeLoad: the same
+  // restore runs once the page has arrived, for that visit.
   useRestoreOnArrival(id, !tag && !state, () => {
     const saved = recallJson(filtersKey(id), savedFilters)
     if (saved)
