@@ -254,7 +254,11 @@ export function FolderPicker({
               variant="outline"
               size="icon-sm"
               aria-label={t('folderPicker.home')}
-              onClick={() => setDir('')}
+              onClick={() => {
+                // Home may be on screen already (no listing change): the field goes back to the folder on screen.
+                setTyped(data?.path ?? '')
+                setDir('')
+              }}
             >
               <Home />
             </Button>
@@ -278,6 +282,8 @@ export function FolderPicker({
                     onClick={() => {
                       // A crumb opens its folder: the focus goes to its listing, as after an entry.
                       if (c.path !== dir) openedFromList.current = true
+                      // The field goes back to the folder the crumb opens, even when it is the folder on screen.
+                      setTyped(c.path)
                       setDir(c.path)
                     }}
                     className="max-w-40 truncate rounded px-1 py-0.5 font-mono hover:bg-muted aria-[current=page]:font-semibold"

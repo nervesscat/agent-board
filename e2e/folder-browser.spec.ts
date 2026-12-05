@@ -1,11 +1,10 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 
 import type { APIRequestContext, Locator, Page, TestInfo } from '@playwright/test'
 
-import type { Project, Repo } from '#/lib/api'
+import type { DirListing, Project, Repo } from '#/lib/api'
 import { expect, ok, test } from './fixtures'
 
 /** A project with no software kind, whose Folders page the folder picker is opened from. */
@@ -513,6 +512,35 @@ test('a drive path typed in the browser is refused as relative on this machine, 
   await expect(dialog.getByRole('alert')).toHaveText('Give an absolute path, from the root of this machine.')
   await expect(dialog.getByRole('navigation', { name: 'Current folder path' })).toHaveCount(0)
   await expect(dialog.getByRole('button', { name: 'Up one folder' })).toBeDisabled()
+})
+
+test('Home and a crumb of the folder on screen put the folder back in the field, over a path typed and not submitted', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser home typed')
+  const root = library(testInfo)
+  // The board's home, as its own listing names it (the e2e board has its own home folder).
+  const { home: homeDir } = await ok<DirListing>(human.get('/api/fs/dirs'))
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  const home = dialog.getByRole('button', { name: 'Home', exact: true })
+  await home.click()
+  await expect(address).toHaveValue(homeDir)
+  // Home is on screen: a path typed and not submitted goes, and Home puts the folder on screen back in the field.
+  await address.fill(path.join(root, 'album'))
+  await home.click()
+  await expect(address).toHaveValue(homeDir)
+  // The same for a crumb of the folder on screen (the last one).
+  await address.fill(path.join(root, 'album'))
+  await dialog
+    .getByRole('navigation', { name: 'Current folder path' })
+    .locator('[aria-current="page"]')
+    .click()
+  await expect(address).toHaveValue(homeDir)
 })
 
 test('a path typed in the browser and not submitted stays when the hidden folders are shown', async ({
