@@ -287,6 +287,18 @@ test('the gallery keeps its order and archived switch per project, and its dates
   await fresh.close()
 })
 
+test('the unfiltered check flags a plain visit whose list draws its tickets, so the palette check can fail', async ({
+  page,
+  project,
+  api,
+}) => {
+  await seedTickets(api)
+  await watchUnfiltered(page, project.id)
+  await page.goto(featuresOf(project.id))
+  await expect(listed(page, 'Plain three')).toBeVisible()
+  expect(await drewUnfiltered(page)).toBe(true)
+})
+
 test('a sidebar link to Ongoing features opens with the remembered tag, and a tag in the address wins', async ({
   page,
   project,
@@ -383,13 +395,18 @@ async function pickFirstState(page: Page) {
   await page.keyboard.press('Escape')
 }
 
-/** Records, in the page, whether a ticket link of the project was ever drawn with no tag in the address. */
+/**
+ * Records, in the page, whether the features list itself drew a ticket row with no tag in the address. A row counts
+ * only while the features page is mounted (its tag filter is in the DOM): during a navigation to the plain features
+ * address, the page being left still has its own ticket links drawn for an instant, and those are not the list.
+ */
 async function watchUnfiltered(page: Page, projectId: number) {
   await page.addInitScript((id) => {
     const w = window as unknown as { __drewUnfiltered?: boolean }
     w.__drewUnfiltered = false
     const check = () => {
       if (location.pathname !== `/projects/${id}/features` || location.search.includes('tag=')) return
+      if (!document.querySelector('[aria-label="Filter by tag"]')) return
       if (document.querySelector(`a[href^="/projects/${id}/features/"]`)) w.__drewUnfiltered = true
     }
     new MutationObserver(check).observe(document, { subtree: true, childList: true, attributes: true })
