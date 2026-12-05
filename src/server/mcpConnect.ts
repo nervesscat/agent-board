@@ -179,6 +179,26 @@ async function readConfig(
   }
 }
 
+/** A table under the board's table in Codex: `[mcp_servers.board.http_headers]` and the like. */
+const CODEX_BOARD_SUB = /^\s*\[\s*mcp_servers\s*\.\s*(?:board|"board"|'board')\s*\.[^\]]*\]/
+
+/** Whether the board's headers are in a table of their own, which the board does not rewrite. */
+function codexHasBoardSubtable(text: string): boolean {
+  return text.split('\n').some((line) => CODEX_BOARD_SUB.test(line))
+}
+
+/** The board's table and every table under it, as text: where its keys and headers are. */
+function codexBoardAll(text: string): string | null {
+  if (codexBoardRange(text.split('\n')) === null) return null
+  const out: string[] = []
+  let inBoard = false
+  for (const line of text.split('\n')) {
+    if (/^\s*\[/.test(line)) inBoard = CODEX_BOARD_HEADER.test(line) || CODEX_BOARD_SUB.test(line)
+    if (inBoard) out.push(line)
+  }
+  return out.join('\n')
+}
+
 /** The bearer token the board's entry in a CLI's file carries, or null when it carries none. */
 function entryBearer(
   client: 'codex' | 'opencode',
@@ -186,8 +206,9 @@ function entryBearer(
   doc: Record<string, unknown> | null,
 ): string | null {
   if (client === 'codex') {
-    const table = codexBoardTable(text)
-    const found = table === null ? null : /Authorization\s*=\s*["']Bearer\s+([^"']+)["']/.exec(table)
+    const table = codexBoardAll(text)
+    const found =
+      table === null ? null : /["']?Authorization["']?\s*=\s*["']Bearer\s+([^"']+)["']/.exec(table)
     return found ? found[1] : null
   }
   const board = doc ? opencodeBoard(doc) : null
@@ -274,30 +295,45 @@ async function writeWhole(file: string, text: string) {
  * new) or appended when there is none. The rest of the file, and the table's other keys, are kept as they are.
  */
 function withCodexEntry(text: string, url: string, token: string): string {
-  const table = `[mcp_servers.${NAME}]\nurl = "${url}"\nhttp_headers = { Authorization = "Bearer ${token}" }`
   const lines = text.split('\n')
   const range = codexBoardRange(lines)
   if (range) {
-    // Its own lines go; the header stays where it was.
-    const kept = lines
-      .slice(range.start + 1, range.end)
-      .filter((line) => !/^\s*["']?(?:url|enabled|http_headers)["']?\s*=/.test(line))
-    return [...lines.slice(0, range.start), ...table.split('\n'), ...kept, ...lines.slice(range.end)].join(
-      '\n',
-    )
+    const body = lines.slice(range.start + 1, range.end)
+    // The headers the entry had besides Authorization are kept, and so are its other keys.
+    const old = body.join('\n').match(/^\s*["']?http_headers["']?\s*=\s*\{([^}]*)\}/m)
+    const others = old
+      ? [...old[1].matchAll(/["']?[A-Za-z0-9_.-]+["']?\s*=\s*(?:"[^"]*"|'[^']*')/g)]
+          .map((m) => m[0])
+          .filter((pair) => !/^["']?Authorization["']?\s*=/.test(pair))
+      : []
+    const headers = [`Authorization = "Bearer ${token}"`, ...others].join(', ')
+    const table = [`[mcp_servers.${NAME}]`, `url = "${url}"`, `http_headers = { ${headers} }`]
+    const kept = body.filter((line) => !/^\s*["']?(?:url|enabled|http_headers)["']?\s*=/.test(line))
+    return [...lines.slice(0, range.start), ...table, ...kept, ...lines.slice(range.end)].join('\n')
   }
+  const table = `[mcp_servers.${NAME}]\nurl = "${url}"\nhttp_headers = { Authorization = "Bearer ${token}" }`
   return text.trim() === '' ? `${table}\n` : `${text.replace(/\s*$/, '')}\n\n${table}\n`
 }
 
 /** OpenCode's document with the board's remote entry set (turned on), the rest of it kept. */
 function withOpencodeEntry(doc: Record<string, unknown>, url: string, token: string): string {
   const mcp = isRecord(doc.mcp) ? doc.mcp : {}
+  // The entry keeps its own other keys (a timeout, say) and its other headers; the address, the type, the switch
+  // and the token are set.
+  const old = opencodeBoard(doc) ?? {}
+  const oldHeaders = isRecord(old.headers) ? old.headers : {}
   const next = {
     $schema: 'https://opencode.ai/config.json',
     ...doc,
     mcp: {
       ...mcp,
-      [NAME]: { type: 'remote', url, enabled: true, headers: { Authorization: `Bearer ${token}` } },
+      [NAME]: {
+        ...old,
+        type: 'remote',
+        url,
+        enabled: true,
+        headers: { ...oldHeaders, Authorization: `Bearer ${token}` },
+      },
     },
   }
   return `${JSON.stringify(next, null, 2)}\n`
@@ -408,6 +444,13 @@ async function connectFile(
   if (entry === 'connected' && entryTokenLive(client, read.text, read.doc))
     return { status: 'already', at, file }
   if (entry === 'other') return { status: 'failed', at, reason: OTHER_ADDRESS(client, file), file }
+  if (client === 'codex' && codexHasBoardSubtable(read.text))
+    return {
+      status: 'failed',
+      at,
+      file,
+      reason: `${file} has the board's headers in a table of their own, which the board does not rewrite, so it did not change it. Set its Authorization to a live token there, or remove that table, then press Connect again.`,
+    }
   const missing = await cliStarts(client)
   if (missing) return { status: 'failed', at, reason: missing }
   // The CLI check took a moment: a file that changed meanwhile is not written over with the text read before.
@@ -423,12 +466,16 @@ async function connectFile(
   const token = minted.token
   const text =
     client === 'codex' ? withCodexEntry(read.text, url, token) : withOpencodeEntry(read.doc ?? {}, url, token)
+  // The token the entry carried is replaced by this one: a live one is revoked, so the entry has one live token.
+  const previous = entryBearer(client, read.text, read.doc)
   try {
     await writeWhole(file, text)
   } catch (err) {
     revokeAgentToken(minted.id)
     throw err
   }
+  const replaced = previous === null ? null : agentTokenOf(db.$client, previous)
+  if (replaced) revokeAgentToken(replaced.id)
   return { status: 'connected', at, file }
 }
 

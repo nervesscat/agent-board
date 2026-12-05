@@ -737,3 +737,76 @@ describe('the review round 3 fixes', () => {
 const tableCountOf = (text: string) =>
   text.split('\n').filter((line) => /^\s*\[\s*mcp_servers\s*\.\s*(?:board|"board"|'board')\s*\]/.test(line))
     .length
+
+describe('the review round 4 fixes', () => {
+  it('finds a live token in the headers table of the board, and leaves the file alone', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('subtable-live').token
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    const original = `[mcp_servers.board]\nurl = "${URL}"\n\n[mcp_servers.board.http_headers]\nAuthorization = "Bearer ${live}"\n`
+    fs.writeFileSync(codexFile(home), original)
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('already')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(original)
+  })
+
+  it('does not rewrite a headers table of the board whose token is dead, and says where', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    const original = `[mcp_servers.board]\nurl = "${URL}"\n\n[mcp_servers.board.http_headers]\nAuthorization = "Bearer dead-token-value-000000"\n`
+    fs.writeFileSync(codexFile(home), original)
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('a table of their own')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(original)
+  })
+
+  it('keeps the other headers of a Codex entry when its token is replaced, and revokes the replaced token', async () => {
+    installed(true)
+    const home = freshHome()
+    const old = tokens.mintAgentToken('replace-live').token
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nenabled = false\nhttp_headers = { Authorization = "Bearer ${old}", "X-Org" = "team-7" }\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text).toContain('"X-Org" = "team-7"')
+    expect(text).not.toContain(old)
+    expect(tokens.listAgentTokens().some((t) => t.name === 'replace-live')).toBe(false)
+  })
+
+  it('reads a quoted Authorization key as the live token it is', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('quoted-auth').token
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    const original = `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { "Authorization" = "Bearer ${live}" }\n`
+    fs.writeFileSync(codexFile(home), original)
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('already')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(original)
+  })
+
+  it('keeps the other keys and headers of an OpenCode board entry that is switched off', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(
+      opencodeFile(home),
+      JSON.stringify({
+        mcp: {
+          board: { type: 'remote', url: URL, enabled: false, timeout: 60000, headers: { 'X-Org': 'acme' } },
+        },
+      }),
+    )
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const board = JSON.parse(fs.readFileSync(opencodeFile(home), 'utf8')).mcp.board
+    expect(board).toMatchObject({
+      enabled: true,
+      timeout: 60000,
+      headers: { 'X-Org': 'acme', Authorization: expect.stringMatching(/^Bearer /) },
+    })
+  })
+})
