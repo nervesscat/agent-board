@@ -756,6 +756,11 @@ test('a Team agent renamed on the Team page is the agent the Build step runs on 
   await ok(
     human.post(`/api/projects/${project.id}/agents`, { data: { name: 'builder', instructions: 'Build.' } }),
   )
+  await ok(
+    human.post(`/api/projects/${project.id}/agents`, {
+      data: { name: 'acme-dev', instructions: 'Build well.' },
+    }),
+  )
   await page.goto(`/projects/${project.id}/agents`)
   const card = page.locator('li').filter({ has: page.getByText('builder', { exact: true }) })
   await card.getByRole('button', { name: 'Edit', exact: true }).click()
@@ -768,7 +773,19 @@ test('a Team agent renamed on the Team page is the agent the Build step runs on 
   await expect(node(page, 'build')).not.toContainText(/builder(?!-x)/)
   await expect(node(page, 'build')).toHaveAccessibleName(/agent builder-x/)
   const side = await select(page, 'build')
-  await expect(side.getByRole('combobox', { name: 'Team agent' })).toContainText('builder-x')
+  const picker = side.getByRole('combobox', { name: 'Team agent' })
+  await expect(picker).toContainText('builder-x')
+  // Another agent picked, then Default again: the Build step runs the renamed holder once more.
+  await picker.click()
+  await page.getByRole('option', { name: 'acme-dev', exact: true }).click()
+  await saved(page)
+  await expect(node(page, 'build')).toContainText('acme-dev')
+  await picker.click()
+  await page.getByRole('option', { name: 'Default', exact: true }).click()
+  await saved(page)
+  await expect(node(page, 'build')).toContainText('builder-x')
+  await expect(node(page, 'build')).not.toContainText('acme-dev')
+  await expect(picker).toContainText('builder-x')
 })
 
 test('a Team agent picked for a step survives an effort saved after it, and a pick the Team lost is marked missing and can be cleared (B1, C6)', async ({
