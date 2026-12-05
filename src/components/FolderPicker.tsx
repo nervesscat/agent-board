@@ -80,7 +80,8 @@ export function FolderPicker({
     humanTyped.current = false
     pendingMove.current = null
     // Browse opens the field's path as Enter does: the listing that answers takes the field's path as the board names
-    // it (a trailing slash, a `..`). A reopen of the same folder lists no new path; the flag then waits for the next one.
+    // it (a trailing slash, a `..`). A reopen of the same folder lists no new path: the listing on screen then answers
+    // below, and the flag waits for the next one only while that listing is not there (a refusal, or a loading one).
     submitted.current = true
     setDir(first ?? '')
     setTyped(first ?? '')
@@ -89,6 +90,11 @@ export function FolderPicker({
     setCreating(false)
     setNewName('')
     setCreateError('')
+    // The folder on screen is the one opened: no listing names a new path, so the field takes the path it lists now.
+    if (first === dir && data && !error && !isPlaceholderData) {
+      submitted.current = false
+      setTyped(data.path)
+    }
   }, [open, start])
   const { data, error, isFetching, isPending, isPlaceholderData, refetch } = useQuery({
     queryKey: ['fs-dirs', dir, hidden],
@@ -174,6 +180,8 @@ export function FolderPicker({
     if (p) setTyped(p)
     // The folder on screen is already listed: nothing loads, so there is no move to wait for.
     pendingMove.current = p !== dir ? p : null
+    // The folder on screen is refused: it is asked again, as Enter asks it again (its refusal may be over).
+    if (p === dir && error) void refetch()
     setDir(p)
   }
   const pick = (p: string) => {

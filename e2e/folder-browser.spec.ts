@@ -877,6 +877,35 @@ test('Browse again after Escape on a field holding the home folder with a traili
   await expect(dialog.getByText('Press Enter to open this folder first')).toHaveCount(0)
 })
 
+test('Browse again after Escape on a field holding a folder with a trailing slash, the folder on screen: the field shows the folder without it, and Use is enabled', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser reopen same slash')
+  const album = path.join(library(testInfo), 'album')
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  const absolute = section(page).getByRole('textbox', { name: 'Absolute path' })
+  const browse = section(page).getByRole('button', { name: 'Browse…' })
+  // Browse opens the field's folder with its trailing slash: the listing names it without the slash.
+  await absolute.fill(`${album}/`)
+  await browse.click()
+  const dialog = picker(page)
+  await expect(dialog.getByRole('textbox', { name: 'Folder path' })).toHaveValue(album)
+  await expect(dialog.getByRole('button', { name: 'Use this folder' })).toBeEnabled()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(browse).toBeFocused()
+
+  // Escape does not write the field, so it still holds the slash, and the folder on screen is the same: Browse again
+  // lists nothing new, and the field still takes the path the board names, as it does on a fresh open.
+  await browse.click()
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('textbox', { name: 'Folder path' })).toHaveValue(album)
+  await expect(dialog.getByRole('button', { name: 'Use this folder' })).toBeEnabled()
+  await expect(dialog.getByText('Press Enter to open this folder first')).toHaveCount(0)
+})
+
 test('Enter on a refused path asks the board again: a folder made since the refusal opens, and Use is enabled', async ({
   page,
   human,
@@ -910,6 +939,40 @@ test('Enter on a refused path asks the board again: a folder made since the refu
     await expect(use).toBeEnabled()
     await use.click()
     await expect(section(page).getByRole('textbox', { name: 'Absolute path' })).toHaveValue(late)
+  } finally {
+    fs.rmSync(late, { recursive: true, force: true })
+  }
+})
+
+test('a crumb of a refused folder asks the board again: a folder made since the refusal opens, and Use is enabled', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser crumb retry refusal')
+  const root = library(testInfo)
+  const late = path.join(root, 'Made for crumb')
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(root)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  const use = dialog.getByRole('button', { name: 'Use this folder' })
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  await address.fill(late)
+  await address.press('Enter')
+  await expect(dialog.getByRole('alert')).toHaveText('This folder does not exist on this machine.')
+  await expect(use).toBeDisabled()
+
+  // The folder is made after the refusal: the crumb of the refused folder (the last one) asks the board again, as Enter does.
+  fs.mkdirSync(late)
+  try {
+    await dialog
+      .getByRole('navigation', { name: 'Current folder path' })
+      .locator('[aria-current="page"]')
+      .click()
+    await expect(dialog.getByRole('alert')).toHaveCount(0)
+    await expect(address).toHaveValue(late)
+    await expect(use).toBeEnabled()
   } finally {
     fs.rmSync(late, { recursive: true, force: true })
   }
