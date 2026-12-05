@@ -694,6 +694,105 @@ test('Enter on the folder already on screen opens it: a trailing slash or the sa
   await expect(use).toBeEnabled()
 })
 
+test('Enter on a folder still loading, then a suffix typed before it arrives: the typed text stays, and Use waits for it to be listed', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser typed while loading')
+  const root = library(testInfo)
+  const drafts = path.join(root, 'Drafts')
+  const typed = path.join(drafts, 'Inner')
+  fs.mkdirSync(typed)
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(root)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  const use = dialog.getByRole('button', { name: 'Use this folder' })
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  await expect(entries(dialog)).toHaveText(['album', 'Drafts', 'Masters'])
+
+  // The listing of Drafts is held back until the test lets it through.
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/fs/dirs**', async (route) => {
+    if (new URL(route.request().url()).searchParams.get('path') === drafts) await held
+    await route.continue()
+  })
+
+  // Enter on Drafts: it is still loading, so Use waits. The human types a suffix before the listing arrives.
+  await address.fill(drafts)
+  await address.press('Enter')
+  await expect(use).toBeDisabled()
+  await address.press('End')
+  await address.pressSequentially('/Inner')
+  await expect(address).toHaveValue(typed)
+
+  // Drafts arrives: it is on screen, and the field keeps what was typed. Use stays disabled, and the hint says
+  // the typed path is not opened yet.
+  release()
+  await expect(entries(dialog)).toHaveText(['Inner'])
+  await expect(
+    dialog.getByRole('navigation', { name: 'Current folder path' }).getByRole('button', { name: 'Drafts' }),
+  ).toHaveAttribute('aria-current', 'page')
+  // The listing's effects run after it is on screen: a short settle before the field is read again.
+  await page.waitForTimeout(300)
+  await expect(address).toHaveValue(typed)
+  await expect(use).toBeDisabled()
+  await expect(dialog.getByText('Press Enter to open this folder first')).toBeVisible()
+
+  // Enter opens the typed path: it is listed, the field shows it, and Use is enabled for it.
+  await address.press('Enter')
+  await expect(
+    dialog.getByRole('navigation', { name: 'Current folder path' }).getByRole('button', { name: 'Inner' }),
+  ).toHaveAttribute('aria-current', 'page')
+  await expect(address).toHaveValue(typed)
+  await expect(use).toBeEnabled()
+  await expect(dialog.getByText('Press Enter to open this folder first')).toHaveCount(0)
+  await use.click()
+  await expect(section(page).getByRole('textbox', { name: 'Absolute path' })).toHaveValue(typed)
+})
+
+test('Enter on a refused path asks the board again: a folder made since the refusal opens, and Use is enabled', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser retry refusal')
+  const root = library(testInfo)
+  const late = path.join(root, 'Made later')
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(root)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  const use = dialog.getByRole('button', { name: 'Use this folder' })
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  await address.fill(late)
+  await address.press('Enter')
+  await expect(dialog.getByRole('alert')).toHaveText('This folder does not exist on this machine.')
+  await expect(use).toBeDisabled()
+
+  // The folder is made after the refusal: Enter on the same path asks the board again, and the folder opens.
+  fs.mkdirSync(late)
+  try {
+    await address.press('Enter')
+    await expect(dialog.getByRole('alert')).toHaveCount(0)
+    await expect(
+      dialog
+        .getByRole('navigation', { name: 'Current folder path' })
+        .getByRole('button', { name: 'Made later' }),
+    ).toHaveAttribute('aria-current', 'page')
+    await expect(address).toHaveValue(late)
+    await expect(use).toBeEnabled()
+    await use.click()
+    await expect(section(page).getByRole('textbox', { name: 'Absolute path' })).toHaveValue(late)
+  } finally {
+    fs.rmSync(late, { recursive: true, force: true })
+  }
+})
+
 test('a POSIX folder whose name has a backslash gets its own crumbs, and the crumb above it opens its folder', async ({
   page,
   human,

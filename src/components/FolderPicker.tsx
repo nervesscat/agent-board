@@ -56,6 +56,9 @@ export function FolderPicker({
   const fallbacks = useRef<string[]>([])
   // Set by Enter in the address field: the field takes the path the listing names once it is listed.
   const submitted = useRef(false)
+  // Set by typing in the address field, cleared by Enter and by any move to another folder: while it is set, a listing
+  // that arrives names its folder but does not replace the text the human typed after Enter.
+  const humanTyped = useRef(false)
   const filterRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   // Set by an entry: the folder it opens takes the focus once its listing is on screen.
@@ -71,6 +74,7 @@ export function FolderPicker({
     const chain = [start?.trim() ? start : undefined, lastFolder()].filter((p): p is string => !!p)
     const [first, ...rest] = [...chain, '']
     fallbacks.current = rest
+    humanTyped.current = false
     setDir(first ?? '')
     setTyped(first ?? '')
     setHidden(false)
@@ -79,7 +83,7 @@ export function FolderPicker({
     setNewName('')
     setCreateError('')
   }, [open, start])
-  const { data, error, isFetching, isPending, isPlaceholderData } = useQuery({
+  const { data, error, isFetching, isPending, isPlaceholderData, refetch } = useQuery({
     queryKey: ['fs-dirs', dir, hidden],
     queryFn: () =>
       get<DirListing>(`/api/fs/dirs?path=${encodeURIComponent(dir)}${hidden ? '&hidden=1' : ''}`),
@@ -94,17 +98,18 @@ export function FolderPicker({
   useEffect(() => {
     if (data) {
       fallbacks.current = []
-      setTyped(data.path)
+      if (!humanTyped.current) setTyped(data.path)
     }
   }, [data?.path])
   // Enter opened the typed path: once it is listed, the field shows the folder the board named for it (a trailing
-  // slash, a `..`, or the same folder as before, which lists no new path). A refusal leaves the field as typed.
+  // slash, a `..`, or the same folder as before, which lists no new path), unless the human has typed since. A
+  // refusal leaves the field as typed.
   useEffect(() => {
     if (!submitted.current || isPlaceholderData) return
     if (error) submitted.current = false
     else if (data) {
       submitted.current = false
-      setTyped(data.path)
+      if (!humanTyped.current) setTyped(data.path)
     }
   }, [data, error, isPlaceholderData])
   useEffect(() => {
@@ -141,6 +146,11 @@ export function FolderPicker({
   // it waits until the field's path is opened, and says why.
   const notOpened = !!listing && typed !== listing.path
 
+  // A move to another folder (an entry, Up, a crumb, Home, a new folder): the field follows its listing again.
+  const goTo = (p: string) => {
+    humanTyped.current = false
+    setDir(p)
+  }
   const pick = (p: string) => {
     onPick(p)
     onOpenChange(false)
@@ -183,7 +193,7 @@ export function FolderPicker({
       setCreateError('')
       openedFromList.current = true
       focusFilterAfterCreate.current = true
-      setDir(made.path)
+      goTo(made.path)
     },
     onError: (err) => setCreateError(refusalText(err)),
   })
@@ -241,11 +251,19 @@ export function FolderPicker({
             e.stopPropagation()
             // A path the human submits is the one asked for: a refusal of it shows, and no fallback replaces it.
             fallbacks.current = []
+            // Enter opens what is typed: the text is the human's again, and the listing that answers takes the field.
+            humanTyped.current = false
             // The folder on screen is the one typed: nothing is listed again, so Enter is handled here: the field
-            // takes the listed path now. A refusal on screen stays; a listing still loading takes the field when it arrives.
+            // takes the listed path now. A refusal on screen is asked again (the folder may exist now); a listing
+            // still loading takes the field when it arrives, unless the human has typed since.
             if (typed === dir && (listing || error)) {
-              submitted.current = false
-              if (listing) setTyped(listing.path)
+              if (listing) {
+                submitted.current = false
+                setTyped(listing.path)
+              } else {
+                submitted.current = true
+                void refetch()
+              }
               return
             }
             submitted.current = true
@@ -265,7 +283,7 @@ export function FolderPicker({
                   if (!up) return
                   // The folder above takes the focus once listed: Up is disabled at the top, and a disabled button drops it.
                   openedFromList.current = true
-                  setDir(up)
+                  goTo(up)
                 }}
               >
                 <ArrowUp />
@@ -281,7 +299,7 @@ export function FolderPicker({
               onClick={() => {
                 // Home may be on screen already (no listing change): the field goes back to the folder on screen.
                 setTyped(data?.path ?? '')
-                setDir('')
+                goTo('')
               }}
             >
               <Home />
@@ -289,7 +307,10 @@ export function FolderPicker({
           </Tip>
           <Input
             value={typed}
-            onChange={(e) => setTyped(e.target.value)}
+            onChange={(e) => {
+              humanTyped.current = true
+              setTyped(e.target.value)
+            }}
             className="h-7 min-w-0 flex-1 font-mono text-xs"
             aria-label={t('folderPicker.path')}
           />
@@ -308,7 +329,7 @@ export function FolderPicker({
                       if (c.path !== dir) openedFromList.current = true
                       // The field goes back to the folder the crumb opens, even when it is the folder on screen.
                       setTyped(c.path)
-                      setDir(c.path)
+                      goTo(c.path)
                     }}
                     className="max-w-40 truncate rounded px-1 py-0.5 font-mono hover:bg-muted aria-[current=page]:font-semibold"
                   >
@@ -374,7 +395,7 @@ export function FolderPicker({
                 data-entry
                 onClick={() => {
                   openedFromList.current = true
-                  setDir(e.path)
+                  goTo(e.path)
                 }}
                 className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
