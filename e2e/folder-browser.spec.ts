@@ -755,6 +755,128 @@ test('Enter on a folder still loading, then a suffix typed before it arrives: th
   await expect(section(page).getByRole('textbox', { name: 'Absolute path' })).toHaveValue(typed)
 })
 
+test('a folder picked while its listing loads: a suffix typed before it arrives does not stay, and the field shows the folder listed', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser picked while loading')
+  const root = library(testInfo)
+  const drafts = path.join(root, 'Drafts')
+  fs.mkdirSync(path.join(drafts, 'Inner'))
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(root)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  const use = dialog.getByRole('button', { name: 'Use this folder' })
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  await expect(entries(dialog)).toHaveText(['album', 'Drafts', 'Masters'])
+
+  // The listing of Drafts is held back until the test lets it through.
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/fs/dirs**', async (route) => {
+    if (new URL(route.request().url()).searchParams.get('path') === drafts) await held
+    await route.continue()
+  })
+
+  // A click on Drafts: the field shows Drafts while it loads, and the human types a suffix before it arrives.
+  await dialog
+    .getByRole('list', { name: 'Folders' })
+    .getByRole('button', { name: 'Drafts', exact: true })
+    .click()
+  await expect(address).toHaveValue(drafts)
+  await address.press('End')
+  await address.pressSequentially('/Inner')
+  await expect(address).toHaveValue(`${drafts}/Inner`)
+
+  // Drafts arrives: the field shows the folder listed, not the old folder with the suffix. Use is enabled for it.
+  release()
+  await expect(entries(dialog)).toHaveText(['Inner'])
+  await expect(
+    dialog.getByRole('navigation', { name: 'Current folder path' }).getByRole('button', { name: 'Drafts' }),
+  ).toHaveAttribute('aria-current', 'page')
+  await expect(address).toHaveValue(drafts)
+  await expect(use).toBeEnabled()
+  await expect(dialog.getByText('Press Enter to open this folder first')).toHaveCount(0)
+  await use.click()
+  await expect(section(page).getByRole('textbox', { name: 'Absolute path' })).toHaveValue(drafts)
+})
+
+test('Up with its listing loading, then a suffix typed before it arrives: the field shows the folder above, and Use is enabled for it', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser up while loading')
+  const root = library(testInfo)
+  const drafts = path.join(root, 'Drafts')
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(drafts)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  const use = dialog.getByRole('button', { name: 'Use this folder' })
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  await expect(address).toHaveValue(drafts)
+
+  // The listing of the folder above, library, is held back until the test lets it through.
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/fs/dirs**', async (route) => {
+    if (new URL(route.request().url()).searchParams.get('path') === root) await held
+    await route.continue()
+  })
+
+  // Up: the field shows the folder above while it loads, and the human types a suffix before it arrives.
+  await dialog.getByRole('button', { name: 'Up one folder' }).click()
+  await expect(address).toHaveValue(root)
+  await address.press('End')
+  await address.pressSequentially('/Masters')
+  await expect(address).toHaveValue(`${root}/Masters`)
+
+  // The folder above arrives: the field shows it, not the suffix, and Use is enabled for it.
+  release()
+  await expect(entries(dialog)).toHaveText(['album', 'Drafts', 'Masters'])
+  await expect(address).toHaveValue(root)
+  await expect(use).toBeEnabled()
+  await expect(dialog.getByText('Press Enter to open this folder first')).toHaveCount(0)
+})
+
+test('Browse again after Escape on a field holding the home folder with a trailing slash: the field shows the folder without it, and Use is enabled', async ({
+  page,
+  human,
+}) => {
+  const music = await createMusicProject(human, 'Browser reopen slash')
+  // The board's home, as its own listing names it.
+  const { home: homeDir } = await ok<DirListing>(human.get('/api/fs/dirs'))
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  const absolute = section(page).getByRole('textbox', { name: 'Absolute path' })
+  const browse = section(page).getByRole('button', { name: 'Browse…' })
+  await absolute.fill(homeDir)
+  await browse.click()
+  const dialog = picker(page)
+  await expect(dialog.getByRole('textbox', { name: 'Folder path' })).toHaveValue(homeDir)
+  await expect(dialog.getByRole('button', { name: 'Use this folder' })).toBeEnabled()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(browse).toBeFocused()
+
+  // Browse again on the same folder typed with a trailing slash: the picker lists the same folder, and the field
+  // takes the path the board names, as it does on a fresh open.
+  await absolute.fill(`${homeDir}/`)
+  await browse.click()
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  await expect(dialog).toBeVisible()
+  await expect(address).toHaveValue(homeDir)
+  await expect(dialog.getByRole('button', { name: 'Use this folder' })).toBeEnabled()
+  await expect(dialog.getByText('Press Enter to open this folder first')).toHaveCount(0)
+})
+
 test('Enter on a refused path asks the board again: a folder made since the refusal opens, and Use is enabled', async ({
   page,
   human,

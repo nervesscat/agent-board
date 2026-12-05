@@ -59,6 +59,9 @@ export function FolderPicker({
   // Set by typing in the address field, cleared by Enter and by any move to another folder: while it is set, a listing
   // that arrives names its folder but does not replace the text the human typed after Enter.
   const humanTyped = useRef(false)
+  // Set by a move to another folder: the path of the folder moved to, until its listing (or its refusal) answers.
+  // Unlike humanTyped, the listing takes the field even if the human typed while it loaded.
+  const pendingMove = useRef<string | null>(null)
   const filterRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   // Set by an entry: the folder it opens takes the focus once its listing is on screen.
@@ -75,6 +78,10 @@ export function FolderPicker({
     const [first, ...rest] = [...chain, '']
     fallbacks.current = rest
     humanTyped.current = false
+    pendingMove.current = null
+    // Browse opens the field's path as Enter does: the listing that answers takes the field's path as the board names
+    // it (a trailing slash, a `..`). A reopen of the same folder lists no new path; the flag then waits for the next one.
+    submitted.current = true
     setDir(first ?? '')
     setTyped(first ?? '')
     setHidden(false)
@@ -112,6 +119,16 @@ export function FolderPicker({
       if (!humanTyped.current) setTyped(data.path)
     }
   }, [data, error, isPlaceholderData])
+  // A move to another folder: the listing that answers (or the refusal) sets the field to the folder moved to, even if
+  // the human typed while it loaded, so the text typed after the move goes on that folder, not the one left.
+  useEffect(() => {
+    const target = pendingMove.current
+    if (target === null || isPlaceholderData || (!data && !error)) return
+    pendingMove.current = null
+    humanTyped.current = false
+    if (data && !error) setTyped(data.path)
+    else if (target) setTyped(target)
+  }, [data, error, isPlaceholderData])
   useEffect(() => {
     if (!openedFromList.current || isPlaceholderData) return
     openedFromList.current = false
@@ -146,9 +163,13 @@ export function FolderPicker({
   // it waits until the field's path is opened, and says why.
   const notOpened = !!listing && typed !== listing.path
 
-  // A move to another folder (an entry, Up, a crumb, Home, a new folder): the field follows its listing again.
+  // A move to another folder (an entry, Up, a crumb, Home, a new folder): the field shows the folder moved to while
+  // its listing loads, and the listing then sets it (see pendingMove). Home (p = '') names no folder until it is listed.
   const goTo = (p: string) => {
     humanTyped.current = false
+    if (p) setTyped(p)
+    // The folder on screen is already listed: nothing loads, so there is no move to wait for.
+    pendingMove.current = p !== dir ? p : null
     setDir(p)
   }
   const pick = (p: string) => {
@@ -253,6 +274,8 @@ export function FolderPicker({
             fallbacks.current = []
             // Enter opens what is typed: the text is the human's again, and the listing that answers takes the field.
             humanTyped.current = false
+            // A move still loading gives way to what is typed: its listing does not take the field.
+            pendingMove.current = null
             // The folder on screen is the one typed: nothing is listed again, so Enter is handled here: the field
             // takes the listed path now. A refusal on screen is asked again (the folder may exist now); a listing
             // still loading takes the field when it arrives, unless the human has typed since.
@@ -327,8 +350,6 @@ export function FolderPicker({
                     onClick={() => {
                       // A crumb opens its folder: the focus goes to its listing, as after an entry.
                       if (c.path !== dir) openedFromList.current = true
-                      // The field goes back to the folder the crumb opens, even when it is the folder on screen.
-                      setTyped(c.path)
                       goTo(c.path)
                     }}
                     className="max-w-40 truncate rounded px-1 py-0.5 font-mono hover:bg-muted aria-[current=page]:font-semibold"
