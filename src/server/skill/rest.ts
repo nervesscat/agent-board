@@ -45,6 +45,7 @@ export const TOOL_ROUTES: Record<string, string> = {
   list_tickets: 'GET /api/projects/:id/tickets?status=&assignee=&q=&tag=&parent=',
   get_ticket: 'GET /api/tickets/:id',
   create_ticket: 'POST /api/projects/:id/tickets',
+  merge_tickets: 'POST /api/projects/:id/tickets/merge',
   update_ticket: 'PATCH /api/tickets/:id',
   claim_ticket: 'POST /api/tickets/:id/claim `{branch?, as?}`',
   add_tasks: 'POST /api/tickets/:id/tasks `{tasks[], parentTaskId?}`',
