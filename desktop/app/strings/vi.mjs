@@ -34,4 +34,8 @@ export default {
   unreachableHeading: 'Không kết nối được board tại <code>{{address}}</code>.',
   unreachableBody:
     'Board chạy trên máy khác: hãy kiểm tra máy này đã online và board đang chạy ở đó. Ứng dụng tự thử lại, và {{retry}} thử ngay.',
+  updateAvailable: '{{name}} {{version}} đã có',
+  updateNotifyLocal: 'Mở để xem có gì thay đổi, và cài đặt từ Cài đặt, Cập nhật.',
+  updateNotifyRemote:
+    'Mở trang phát hành để xem có gì thay đổi. Bảng mà ứng dụng này hiển thị được cập nhật ở nơi nó chạy.',
 }

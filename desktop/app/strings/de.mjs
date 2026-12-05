@@ -35,4 +35,8 @@ export default {
   unreachableHeading: 'Das Board unter <code>{{address}}</code> ist nicht erreichbar.',
   unreachableBody:
     'Das Board läuft auf einem anderen Rechner: Prüfe, ob dieser online ist und das Board dort läuft. Die App versucht es von selbst erneut, und {{retry}} versucht es sofort.',
+  updateAvailable: '{{name}} {{version}} ist verfügbar',
+  updateNotifyLocal: 'Öffne es, um zu sehen, was neu ist, und installiere es unter Einstellungen, Updates.',
+  updateNotifyRemote:
+    'Öffne die Release-Seite, um zu sehen, was neu ist. Das Board, das diese App zeigt, wird dort aktualisiert, wo es läuft.',
 }
