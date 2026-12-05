@@ -6,6 +6,7 @@ import { eq, sql } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import type { MergeInput } from './features'
+import { HttpError } from './http'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-merge-'))
@@ -406,6 +407,26 @@ describe('merging tickets as lanes', () => {
     expect(() =>
       needs.mergeTickets({ projectId, title: 'never', status: 'approved', ticketIds: [a.id] }, 'claude'),
     ).toThrow(/only the human puts a ticket in Approved/)
+    expect(ticketsOf(projectId)).toEqual(before)
+    expect(features.getTicket(a.id).parentId).toBe(null)
+  })
+
+  it('refuses a list longer than the per-request bound with a 400, changing nothing', () => {
+    const a = features.createTicket(projectId, { title: 'bound-a', repoId: api }, 'me')
+    const parent = features.createTicket(projectId, { title: 'bound-parent', repoId: api }, 'me')
+    const before = ticketsOf(projectId)
+    // One id past the bound: the ids need not exist, the list is refused before any read.
+    const ids = [a.id, ...Array.from({ length: features.MAX_ARCHIVE_REQUEST }, (_, i) => 1_000_000 + i)]
+    expect(ids.length).toBe(features.MAX_ARCHIVE_REQUEST + 1)
+    let caught: unknown
+    try {
+      features.mergeTickets({ projectId, parentId: parent.id, ticketIds: ids }, 'claude')
+    } catch (error) {
+      caught = error
+    }
+    expect(caught).toBeInstanceOf(HttpError)
+    expect((caught as HttpError).status).toBe(400)
+    expect((caught as Error).message).toContain(`at most ${features.MAX_ARCHIVE_REQUEST} tickets`)
     expect(ticketsOf(projectId)).toEqual(before)
     expect(features.getTicket(a.id).parentId).toBe(null)
   })

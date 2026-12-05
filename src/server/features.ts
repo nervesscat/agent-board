@@ -1319,6 +1319,8 @@ export function mergeTickets(input: MergeInput, actor: string) {
   const { projectId, ticketIds } = input
   getProject(projectId)
   if (!ticketIds.length) throw new HttpError(400, 'ticketIds: give one or more tickets')
+  if (ticketIds.length > MAX_ARCHIVE_REQUEST)
+    throw new HttpError(400, `ticketIds: merge at most ${MAX_ARCHIVE_REQUEST} tickets at once`)
   if (new Set(ticketIds).size !== ticketIds.length)
     throw new HttpError(400, 'ticketIds: a ticket is given once')
   if ((input.parentId === undefined) === (input.title === undefined))
