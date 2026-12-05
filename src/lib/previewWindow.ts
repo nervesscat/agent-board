@@ -40,6 +40,31 @@ export interface PreviewTab {
   through: boolean
 }
 
+/**
+ * The screen sizes the window can show a preview at: Fit fills the window (as it always did); the others
+ * render the page at that width, centred, and scaled down when the window is narrower than it.
+ */
+export const DEVICE_SIZES = ['fit', 'phone', 'tablet', 'laptop', 'desktop'] as const
+export type DeviceSize = (typeof DEVICE_SIZES)[number]
+
+/** The width in CSS pixels each device size renders the page at; null for Fit. */
+export const DEVICE_WIDTH: Record<DeviceSize, number | null> = {
+  fit: null,
+  phone: 390,
+  tablet: 768,
+  laptop: 1280,
+  desktop: 1920,
+}
+
+/**
+ * The scale a device-width page is drawn at inside the window's frame area: 1 when the area is at least
+ * as wide (or not measured yet), else the area's width over the device's, so the whole width fits.
+ */
+export function fitScale(deviceWidth: number, areaWidth: number): number {
+  if (!(areaWidth > 0) || areaWidth >= deviceWidth) return 1
+  return areaWidth / deviceWidth
+}
+
 /** The window: its tabs, the one showing, whether it is maximized, and how often each tab reloaded. */
 export interface PreviewWindowsState {
   tabs: PreviewTab[]
@@ -47,6 +72,8 @@ export interface PreviewWindowsState {
   maximized: boolean
   /** Per tab, the reload it is at: a new one makes the frame load again. */
   loads: Record<string, number>
+  /** Per tab, the screen size it shows at (Fit when none is set). Kept while the tab is open. */
+  sizes: Record<string, DeviceSize>
 }
 
 export const NO_PREVIEW_WINDOW: PreviewWindowsState = {
@@ -54,6 +81,22 @@ export const NO_PREVIEW_WINDOW: PreviewWindowsState = {
   active: null,
   maximized: false,
   loads: {},
+  sizes: {},
+}
+
+/** The screen size a tab shows at. */
+export function deviceSizeOf(state: PreviewWindowsState, key: string): DeviceSize {
+  return state.sizes[key] ?? 'fit'
+}
+
+/** The window with a tab showing at that screen size. */
+export function setDeviceSize(
+  state: PreviewWindowsState,
+  key: string,
+  size: DeviceSize,
+): PreviewWindowsState {
+  if (!state.tabs.some((t) => t.key === key)) return state
+  return { ...state, sizes: { ...state.sizes, [key]: size } }
 }
 
 /** Whether the page is opened on this machine (localhost, 127.0.0.1 or [::1]); true when there is no page. */
@@ -183,9 +226,11 @@ export function closeTab(state: PreviewWindowsState, key: string): PreviewWindow
   const tabs = state.tabs.filter((t) => t.key !== key)
   const loads = { ...state.loads }
   delete loads[key]
-  if (state.active !== key) return { ...state, tabs, loads }
+  const sizes = { ...state.sizes }
+  delete sizes[key]
+  if (state.active !== key) return { ...state, tabs, loads, sizes }
   const next = tabs[Math.min(at, tabs.length - 1)] ?? null
-  return { ...state, tabs, loads, active: next?.key ?? null }
+  return { ...state, tabs, loads, sizes, active: next?.key ?? null }
 }
 
 /** The window with that tab showing, if it is open. */

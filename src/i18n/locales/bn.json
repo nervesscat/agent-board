@@ -1446,7 +1446,17 @@
     "close": "preview উইন্ডো বন্ধ করুন",
     "url": "Preview URL",
     "copyTip": "preview-এর লিংক কপি করুন",
-    "copy": "preview লিংক কপি"
+    "copy": "preview লিংক কপি",
+    "sizeLabel": "স্ক্রিনের আকার",
+    "sizeTip": "স্ক্রিনের আকার: {{size}}",
+    "size": {
+      "fit": "উইন্ডোর মাপে",
+      "phone": "ফোন",
+      "tablet": "ট্যাবলেট",
+      "laptop": "ল্যাপটপ",
+      "desktop": "ডেস্কটপ",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "মানুষ",

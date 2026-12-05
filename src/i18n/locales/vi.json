@@ -1402,7 +1402,17 @@
     "close": "Đóng cửa sổ preview",
     "url": "URL preview",
     "copyTip": "Sao chép liên kết của preview",
-    "copy": "Sao chép liên kết preview"
+    "copy": "Sao chép liên kết preview",
+    "sizeLabel": "Kích thước màn hình",
+    "sizeTip": "Kích thước màn hình: {{size}}",
+    "size": {
+      "fit": "Vừa cửa sổ",
+      "phone": "Điện thoại",
+      "tablet": "Máy tính bảng",
+      "laptop": "Laptop",
+      "desktop": "Máy tính để bàn",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "Con người",

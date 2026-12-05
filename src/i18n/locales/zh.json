@@ -1402,7 +1402,17 @@
     "close": "关闭 preview 窗口",
     "url": "Preview URL",
     "copyTip": "复制 preview 链接",
-    "copy": "复制 preview 链接"
+    "copy": "复制 preview 链接",
+    "sizeLabel": "屏幕尺寸",
+    "sizeTip": "屏幕尺寸：{{size}}",
+    "size": {
+      "fit": "适应窗口",
+      "phone": "手机",
+      "tablet": "平板",
+      "laptop": "笔记本",
+      "desktop": "台式机",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "人类",

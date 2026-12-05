@@ -1446,7 +1446,17 @@
     "close": "Fechar janela de preview",
     "url": "URL do preview",
     "copyTip": "Copie o link do preview",
-    "copy": "Copiar link do preview"
+    "copy": "Copiar link do preview",
+    "sizeLabel": "Tamanho da tela",
+    "sizeTip": "Tamanho da tela: {{size}}",
+    "size": {
+      "fit": "Ajustar à janela",
+      "phone": "Celular",
+      "tablet": "Tablet",
+      "laptop": "Notebook",
+      "desktop": "Desktop",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "Pessoa",

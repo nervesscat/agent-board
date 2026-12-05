@@ -1446,7 +1446,17 @@
     "close": "preview विंडो बंद करा",
     "url": "Preview URL",
     "copyTip": "preview ची लिंक कॉपी करा",
-    "copy": "preview लिंक कॉपी करा"
+    "copy": "preview लिंक कॉपी करा",
+    "sizeLabel": "स्क्रीनचा आकार",
+    "sizeTip": "स्क्रीनचा आकार: {{size}}",
+    "size": {
+      "fit": "विंडोमध्ये बसवा",
+      "phone": "फोन",
+      "tablet": "टॅबलेट",
+      "laptop": "लॅपटॉप",
+      "desktop": "डेस्कटॉप",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "माणूस",

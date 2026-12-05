@@ -1402,7 +1402,17 @@
     "close": "미리보기 창 닫기",
     "url": "미리보기 URL",
     "copyTip": "미리보기 링크 복사",
-    "copy": "미리보기 링크 복사"
+    "copy": "미리보기 링크 복사",
+    "sizeLabel": "화면 크기",
+    "sizeTip": "화면 크기: {{size}}",
+    "size": {
+      "fit": "창에 맞추기",
+      "phone": "휴대폰",
+      "tablet": "태블릿",
+      "laptop": "노트북",
+      "desktop": "데스크톱",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "사람",

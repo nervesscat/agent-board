@@ -1402,7 +1402,17 @@
     "close": "プレビューウィンドウを閉じる",
     "url": "プレビューのURL",
     "copyTip": "プレビューのリンクをコピーします",
-    "copy": "プレビューのリンクをコピー"
+    "copy": "プレビューのリンクをコピー",
+    "sizeLabel": "画面サイズ",
+    "sizeTip": "画面サイズ: {{size}}",
+    "size": {
+      "fit": "ウィンドウに合わせる",
+      "phone": "スマートフォン",
+      "tablet": "タブレット",
+      "laptop": "ノートPC",
+      "desktop": "デスクトップ",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "人間",

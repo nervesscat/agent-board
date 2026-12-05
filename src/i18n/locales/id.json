@@ -1402,7 +1402,17 @@
     "close": "Tutup jendela preview",
     "url": "URL preview",
     "copyTip": "Salin tautan preview",
-    "copy": "Salin tautan preview"
+    "copy": "Salin tautan preview",
+    "sizeLabel": "Ukuran layar",
+    "sizeTip": "Ukuran layar: {{size}}",
+    "size": {
+      "fit": "Sesuaikan dengan jendela",
+      "phone": "Ponsel",
+      "tablet": "Tablet",
+      "laptop": "Laptop",
+      "desktop": "Desktop",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "Manusia",
