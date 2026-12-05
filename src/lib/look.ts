@@ -1,0 +1,160 @@
+import { LOOK_SLUGS, LOOKS, lookOf } from '#/themes'
+
+/**
+ * The look of the board: the default one, or one of the themes in src/themes. It is kept in this browser
+ * under one key and applied as `data-theme` on <html>. The colour the person picks for the simple kind of
+ * look is kept under its own key and set on <html> as `--user-primary` (and `--user-primary-foreground`,
+ * the ink that reads on it). Nothing else is written for a look: switching is `data-theme` alone.
+ */
+
+/** The stored look: a theme's slug, or nothing for the default. */
+export const LOOK_KEY = 'look'
+/** The stored primary colour: a `#rrggbb`, or nothing for the look's own. */
+export const PRIMARY_KEY = 'primary'
+/** The scheme key of src/lib/theme.ts, read before first paint too. */
+const SCHEME_KEY = 'theme'
+
+const HEX = /^#[0-9a-f]{6}$/i
+
+/**
+ * The ink that reads on a colour: white-ish or near-black, whichever has the higher WCAG contrast. It is
+ * self-contained because the boot script below carries its source into the page.
+ */
+export function inkFor(hex: string): string {
+  const n = parseInt(hex.slice(1), 16)
+  const channel = (shift: number) => {
+    const c = ((n >> shift) & 255) / 255
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+  }
+  const luminance = 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
+  const onWhite = 1.05 / (luminance + 0.05)
+  const onBlack = (luminance + 0.05) / 0.05
+  return onWhite >= onBlack ? '#fafafa' : '#171717'
+}
+
+/** The look stored in this browser, or '' for the default: an unknown or missing value is the default. */
+export function readLook(): string {
+  try {
+    const saved = localStorage.getItem(LOOK_KEY)
+    if (saved !== null && LOOK_SLUGS.includes(saved)) return saved
+  } catch {}
+  return ''
+}
+
+/** The primary colour stored in this browser, or null when the look's own is used. */
+export function readPrimary(): string | null {
+  try {
+    const saved = localStorage.getItem(PRIMARY_KEY)
+    if (saved !== null && HEX.test(saved)) return saved.toLowerCase()
+  } catch {}
+  return null
+}
+
+/** Puts a look on the page now: `data-theme` for a known slug, none for the default. Nothing else changes. */
+export function applyLook(slug: string): void {
+  const root = document.documentElement
+  if (LOOK_SLUGS.includes(slug)) root.dataset.theme = slug
+  else delete root.dataset.theme
+  syncChrome()
+}
+
+/** Picks a look for this browser and applies it at once. An unknown slug picks the default. */
+export function setLook(slug: string): void {
+  const known = LOOK_SLUGS.includes(slug)
+  try {
+    if (known) localStorage.setItem(LOOK_KEY, slug)
+    else localStorage.removeItem(LOOK_KEY)
+  } catch {}
+  applyLook(known ? slug : '')
+}
+
+/** Puts the picked primary colour on the page now (or the look's own, for null). */
+export function applyPrimary(hex: string | null): void {
+  const root = document.documentElement
+  if (hex !== null && HEX.test(hex)) {
+    root.style.setProperty('--user-primary', hex)
+    root.style.setProperty('--user-primary-foreground', inkFor(hex))
+  } else {
+    root.style.removeProperty('--user-primary')
+    root.style.removeProperty('--user-primary-foreground')
+  }
+}
+
+/** Picks the primary colour for this browser and applies it at once. */
+export function setPrimary(hex: string | null): void {
+  try {
+    if (hex !== null && HEX.test(hex)) localStorage.setItem(PRIMARY_KEY, hex.toLowerCase())
+    else localStorage.removeItem(PRIMARY_KEY)
+  } catch {}
+  applyPrimary(hex !== null && HEX.test(hex) ? hex.toLowerCase() : null)
+}
+
+/**
+ * The phone's status bar and overscroll colour: the look's page colour in the scheme on the page, or the
+ * default's. Called whenever the look or the scheme changes, so the `theme-color` tag always matches.
+ */
+export function syncChrome(): void {
+  const root = document.documentElement
+  const dark = root.classList.contains('dark')
+  const look = lookOf(root.dataset.theme)
+  const colour = look ? look.themeColor[dark ? 'dark' : 'light'] : dark ? '#0a0a0a' : '#ffffff'
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  if (!meta) {
+    meta = document.createElement('meta')
+    meta.name = 'theme-color'
+    document.head.appendChild(meta)
+  }
+  meta.content = colour
+}
+
+/**
+ * Runs in the head, before the stylesheet, so the first paint already has the stored scheme, look and
+ * colour (no flash of the default look). It must stay self-contained: its source is written into the page.
+ */
+function bootLook(
+  data: {
+    looks: Record<string, { light: string; dark: string }>
+    look: string
+    scheme: string
+    primary: string
+  },
+  ink: (hex: string) => string,
+) {
+  var root = document.documentElement
+  try {
+    var saved = localStorage.getItem(data.scheme)
+    var dark =
+      saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+    if (dark) root.classList.add('dark')
+    var look = localStorage.getItem(data.look)
+    if (look !== null && Object.prototype.hasOwnProperty.call(data.looks, look))
+      root.setAttribute('data-theme', look)
+    var colour = localStorage.getItem(data.primary)
+    if (colour !== null && /^#[0-9a-f]{6}$/i.test(colour)) {
+      root.style.setProperty('--user-primary', colour.toLowerCase())
+      root.style.setProperty('--user-primary-foreground', ink(colour))
+    }
+    var meta = document.querySelector('meta[name="theme-color"]')
+    if (!meta) {
+      meta = document.createElement('meta')
+      meta.setAttribute('name', 'theme-color')
+      document.head.appendChild(meta)
+    }
+    var current = root.getAttribute('data-theme')
+    var page =
+      current !== null && data.looks[current]
+        ? data.looks[current][dark ? 'dark' : 'light']
+        : dark
+          ? '#0a0a0a'
+          : '#ffffff'
+    meta.setAttribute('content', page)
+  } catch {}
+}
+
+/** The boot script's source, with the looks' page colours and the storage keys in it. */
+export const LOOK_BOOT = `(${bootLook.toString()})(${JSON.stringify({
+  looks: Object.fromEntries(LOOKS.map((look) => [look.slug, look.themeColor])),
+  look: LOOK_KEY,
+  scheme: SCHEME_KEY,
+  primary: PRIMARY_KEY,
+})}, ${inkFor.toString()});`

@@ -141,6 +141,9 @@ export default defineConfig(({ mode }) => {
         // Loaded from node_modules, not bundled: its certificate code (@peculiar/x509, tsyringe) needs
         // reflect-metadata to run first, an order bundling breaks.
         traceDeps: ['@simplewebauthn/server'],
+        // The look stylesheet is one file of about 460 KB, every look in it: pre-compressed here, the static
+        // handler sends the gzip or brotli copy to a browser that takes it (about 82 KB gzip instead of 459 KB).
+        compressPublicAssets: { gzip: true, brotli: true },
         // The e2e suite builds into its own folder, so the live board's .output is never touched.
         ...(process.env.BOARD_BUILD_DIR && { output: { dir: process.env.BOARD_BUILD_DIR } }),
       }),

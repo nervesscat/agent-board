@@ -86,6 +86,24 @@
         "light": "Sáng",
         "dark": "Tối"
       },
+      "look": {
+        "title": "Giao diện",
+        "text": "Bảng công việc hiển thị theo một trong các giao diện của nó. Mặc định là bảng như vẫn có; một giao diện đổi màu, phông chữ và chuyển động của toàn bảng trong trình duyệt này. Lựa chọn được lưu trong trình duyệt này, không lưu trên bảng.",
+        "default": "Mặc định",
+        "defaultText": "Bảng như hiện có theo mặc định.",
+        "current": "Hiện tại",
+        "colour": "Màu chính",
+        "colourDefault": "Màu riêng của giao diện",
+        "colourReset": "Dùng màu của giao diện",
+        "colourText": "Nút và huy hiệu nhận màu này trong mọi giao diện, kể cả giao diện mặc định.",
+        "sample": {
+          "todo": "Cần làm",
+          "progress": "Đang làm",
+          "ticket": "Tiêu đề thẻ",
+          "badge": "Huy hiệu",
+          "button": "Nút"
+        }
+      },
       "language": {
         "title": "Ngôn ngữ",
         "text": "Ngôn ngữ của toàn bộ giao diện, gồm cả ngày tháng và số. Lựa chọn được lưu trên board nên đi theo bạn trên mọi thiết bị đăng nhập. Nội dung do người và agent viết giữ nguyên như đã viết.",
