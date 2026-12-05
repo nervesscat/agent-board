@@ -161,6 +161,15 @@ function tomlInlinePairs(
 }
 
 /** A table of another MCP server in Codex: `[mcp_servers.other]`, a simple name. */
+/** A table header whose first name is mcp_servers (quoted or not): another server's, or the board's. */
+const MCP_SERVERS_HEADER = /^\s*\[\s*["']?mcp_servers["']?\s*[.\]]/
+
+/** The brackets a line opens less the ones it closes, outside strings and after a comment. */
+function bracketBalance(line: string): number {
+  const bare = line.replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, '""').replace(/#.*$/, '')
+  return (bare.match(/\[/g) ?? []).length - (bare.match(/\]/g) ?? []).length
+}
+
 const CODEX_OTHER_HEADER =
   /^\s*\[\s*mcp_servers\s*\.\s*(?!(?:board|"board"|'board')\s*[.\]])(?:[A-Za-z0-9_-]+|"[^"]*"|'[^']*')(?:\s*\.\s*(?:[A-Za-z0-9_-]+|"[^"]*"|'[^']*'))*\s*\](?:\s*#[^\r\n]*)?\r?$/
 
@@ -177,22 +186,32 @@ function codexShapeProblem(text: string): string | null {
   const lines = text.split('\n').map((line) => line.replace(/\r$/, ''))
   if (lines.filter((line) => CODEX_BOARD_HEADER.test(line)).length > 1) return 'has two tables for the board.'
   let inBoard = false
+  // The brackets of a multi-line array still open: its lines are value, never a table header.
+  let open = 0
   for (const line of lines) {
+    if (open > 0) {
+      if (inBoard) return 'has a multi-line value in the board table the board does not read.'
+      open += bracketBalance(line)
+      continue
+    }
     if (line.trim() === '' || /^\s*#/.test(line)) continue
     if (TABLE_HEADER_LINE.test(line)) {
-      // The board's table, and its own headers table (its key = value lines are read the same way).
       inBoard = CODEX_BOARD_HEADER.test(line) || CODEX_BOARD_SUB.test(line)
-      if (!inBoard && /mcp_servers/.test(line) && !CODEX_OTHER_HEADER.test(line))
+      if (!inBoard && MCP_SERVERS_HEADER.test(line) && !CODEX_OTHER_HEADER.test(line))
         return 'names the board in a table header the board does not read.'
       continue
     }
     if (inBoard) {
       if (!/^\s*(?:"[^"]*"|'[^']*'|[A-Za-z0-9_-]+)\s*=/.test(line))
         return 'has a value in the board table the board does not read.'
+      if (bracketBalance(line) !== 0)
+        return 'has a multi-line value in the board table the board does not read.'
       continue
     }
-    if (/mcp_servers/.test(line) || /^\s*["']?board["']?\s*\./.test(line))
+    // Outside the board's table, only a key that names the board is the board's: mcp_servers as the key, or the board dotted.
+    if (/^\s*["']?mcp_servers["']?\s*[.=]/.test(line) || /^\s*["']?board["']?\s*\./.test(line))
       return 'names the board in a key the board does not read.'
+    open += bracketBalance(line)
   }
   return null
 }
@@ -346,7 +365,8 @@ function entryTokenLive(
   doc: Record<string, unknown> | null,
 ): boolean {
   const bearer = entryBearer(client, text, doc)
-  return bearer !== null && agentTokenOf(db.$client, bearer) !== null
+  const hit = bearer === null ? null : agentTokenOf(db.$client, bearer)
+  return hit !== null && hit.scope === 'full'
 }
 
 /** The state of the board's entry in a Codex or OpenCode file. */
@@ -431,7 +451,8 @@ function withCodexEntry(text: string, url: string, token: string): string | null
       others = read.pairs.filter((pair) => pair.key !== 'Authorization').map((pair) => pair.raw)
     }
     const headers = [`Authorization = "Bearer ${token}"`, ...others].join(', ')
-    const table = [`[mcp_servers.${NAME}]`, `url = "${url}"`, `http_headers = { ${headers} }`]
+    // The header line stays as it was, its comment included.
+    const table = [lines[range.start].replace(/\r$/, ''), `url = "${url}"`, `http_headers = { ${headers} }`]
     const kept = body.filter((line) => !/^\s*["']?(?:url|enabled|http_headers)["']?\s*=/.test(line))
     return [...lines.slice(0, range.start), ...table, ...kept, ...lines.slice(range.end)].join('\n')
   }
@@ -514,20 +535,30 @@ async function claudeEntry(url: string): Promise<McpEntry> {
   const got = await runClaudeCommand(['mcp', 'get', NAME])
   if (got.code !== 0) return 'none'
   if (!got.stdout.includes(url)) return 'other'
-  // claude prints the headers of the entry: a token that no longer signs in makes the entry stale.
+  // claude prints the headers of the entry: without an agent token that signs in, the entry cannot sign in either.
   const bearer = /Authorization:\s*Bearer\s+(\S+)/.exec(got.stdout)
-  if (bearer && agentTokenOf(db.$client, bearer[1]) === null) return 'stale'
-  return 'connected'
+  const hit = bearer ? agentTokenOf(db.$client, bearer[1]) : null
+  return hit !== null && hit.scope === 'full' ? 'connected' : 'stale'
 }
 
 async function connectClaude(url: string, name: string, at: string): Promise<McpConnectResult> {
   const entry = await claudeEntry(url)
   if (entry === 'connected') return { status: 'already', at }
   if (entry === 'other') return { status: 'failed', at, reason: OTHER_ADDRESS('claude') }
-  // Its token no longer signs in: the entry is removed, and added again below with a new token.
-  if (entry === 'stale') await runClaudeCommand(['mcp', 'remove', NAME, '--scope', 'user'])
+  // The token is minted first: a name the board refuses leaves the entry it found.
   const minted = mintAgentToken(name)
   const token = minted.token
+  let removed = false
+  if (entry === 'stale') {
+    // Its token no longer signs in: the entry is removed, and added again below with the new token.
+    try {
+      await runClaudeCommand(['mcp', 'remove', NAME, '--scope', 'user'])
+    } catch (err) {
+      revokeAgentToken(minted.id)
+      throw err
+    }
+    removed = true
+  }
   const added = await runClaudeCommand([
     'mcp',
     'add',
@@ -553,7 +584,10 @@ async function connectClaude(url: string, name: string, at: string): Promise<Mcp
     // Nothing went in with that token: it is revoked rather than left signing in.
     revokeAgentToken(minted.id)
     const said = `claude mcp add exited with ${added.code ?? added.signal}: ${added.stderr.trim()}`
-    return { status: 'failed', at, reason: redactToken(said, token) }
+    const note = removed
+      ? ' The entry that was at this address was removed first, because its token no longer signed in: press Connect again to add it.'
+      : ''
+    return { status: 'failed', at, reason: redactToken(said, token) + note }
   }
   return { status: 'connected', at }
 }
@@ -615,7 +649,7 @@ async function connectFile(
     throw err
   }
   const replaced = previous === null ? null : agentTokenOf(db.$client, previous)
-  if (replaced) revokeAgentToken(replaced.id)
+  if (replaced && replaced.scope === 'full') revokeAgentToken(replaced.id)
   return { status: 'connected', at, file }
 }
 

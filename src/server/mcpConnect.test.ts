@@ -154,7 +154,7 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
   })
 
   it('finds the server already registered at this address: changes nothing and mints nothing', async () => {
-    setState({ registered: URL })
+    setState({ registered: URL, header: `Bearer ${tokens.mintAgentToken('claude-live').token}` })
     const before = tokens.listAgentTokens().length
     const value = await connectMcp('claude', NAME, BOARD)
     expect(value.status).toBe('already')
@@ -959,5 +959,61 @@ describe('the review round 7 fixes', () => {
     expect(calls).toContain('mcp remove')
     expect(calls).toContain('mcp add')
     expect(calls.indexOf('mcp remove')).toBeLessThan(calls.lastIndexOf('mcp add'))
+  })
+})
+
+describe('the review round 8 fixes', () => {
+  it('refuses a multi-line array in the board table whose element is a bracketed line with no comma', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    const text = `[mcp_servers.board]\nurl = "${URL}"\nargs = [\n  ["x"]\n]\nhttp_headers = { Authorization = "Bearer dead-token-value-000000" }\n`
+    fs.writeFileSync(codexFile(home), text)
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('failed')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(text)
+  })
+
+  it('reads mcp_servers in a value or a quoted project name as no part of the board', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[projects."/home/u/mcp_servers"]\ntrust_level = "trusted"\n\n[tui]\nnotes = "see the mcp_servers docs"\n\n[mcp_servers.docs]\nargs = ["/srv/mcp_servers/docs.js"]\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(tableCountOf(fs.readFileSync(codexFile(home), 'utf8'))).toBe(1)
+  })
+
+  it('counts a skill download credential in the entry as no live token', async () => {
+    installed(true)
+    const home = freshHome()
+    const skillTokens = await import('./skillTokens')
+    const skill = skillTokens.mintSkillToken().token
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer ${skill}" }\n`,
+    )
+    expect((await mcpStatus('codex', BOARD, home)).entry).toBe('stale')
+  })
+
+  it('keeps the header line of the board table, its comment included, when the entry is rewritten', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board] # mine\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer dead-token-value-000000" }\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toContain('[mcp_servers.board] # mine')
+  })
+
+  it('treats a Claude Code entry with no Authorization header as stale', async () => {
+    setState({ registered: URL })
+    expect((await mcpStatus('claude', BOARD)).entry).toBe('stale')
+    expect((await connectMcp('claude', NAME, BOARD)).status).toBe('connected')
+    expect(runs().map((c) => c.slice(0, 2).join(' '))).toContain('mcp remove')
   })
 })
