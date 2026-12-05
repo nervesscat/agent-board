@@ -140,7 +140,8 @@
       "skillCopied": "Đã sao chép SKILL.md",
       "copySkill": "Sao chép SKILL.md",
       "previewSkill": "Xem trước SKILL.md",
-      "session": "Cũng cài <code>/session</code>, skill mở một phiên làm việc với board: đưa cho bạn bản tóm lược ngắn, giao từng ticket bạn nêu tên, và giữ một khuôn thông điệp duy nhất với những việc cần bạn."
+      "session": "Cũng cài <code>/session</code>, skill mở một phiên làm việc với board: đưa cho bạn bản tóm lược ngắn, giao từng ticket bạn nêu tên, và giữ một khuôn thông điệp duy nhất với những việc cần bạn.",
+      "goldenRules": "Cũng cài <code>/golden-rules</code>, các quy tắc agent tuân theo khi xây dựng hoặc review bất cứ thứ gì con người nhìn thấy hoặc sử dụng. Các skill review bên dưới mang cùng tệp đó cho Claude Code."
     },
     "step3": {
       "title": "3. Cài các skill review (Claude Code)"
@@ -326,7 +327,7 @@
       "outdated": "cũ",
       "missing": "thiếu"
     },
-    "intro": "<code>/todo-review</code> xử lý các ticket To do đến khi bàn giao và <code>/review-queue</code> review hàng đợi PR, cả hai đều giao việc cho các agent này. <code>/feature-review</code> là review chúng chạy trên từng thay đổi. Một dòng lệnh cài cả ba, cùng các agent, vào <code>~/.claude</code> (Claude Code; OpenCode cũng đọc skill của nó), ghi đè tệp cùng tên.",
+    "intro": "<code>/todo-review</code> xử lý các ticket To do đến khi bàn giao và <code>/review-queue</code> review hàng đợi PR, cả hai đều giao việc cho các agent này. <code>/feature-review</code> là review chúng chạy trên từng thay đổi. Một dòng lệnh cài cả ba, cùng các agent, vào <code>~/.claude</code> (Claude Code; OpenCode cũng đọc skill của nó), ghi đè tệp cùng tên. Dòng lệnh này cũng mang theo <code>/golden-rules</code>, các quy tắc chúng dùng để xây dựng và review giao diện.",
     "placeholderNote": "Nó mang <code>{{placeholder}}</code> cho đến khi một dòng được sao chép: khi đó board tạo token tải xuống, dùng được khoảng mười phút, cho mọi dòng cài đặt trên trang này.",
     "filesInstalled_other": "{{count}} tệp được cài",
     "track": "Theo dõi",

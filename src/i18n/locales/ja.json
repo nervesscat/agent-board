@@ -140,7 +140,8 @@
       "skillCopied": "SKILL.mdをコピーしました",
       "copySkill": "SKILL.mdをコピー",
       "previewSkill": "SKILL.mdをプレビュー",
-      "session": "<code>/session</code> もインストールします。ボードとのセッションを開始するスキルで、短い概要を表示し、指定したチケットをすべて委任し、要対応の内容を同じ形式のメッセージにまとめます。"
+      "session": "<code>/session</code> もインストールします。ボードとのセッションを開始するスキルで、短い概要を表示し、指定したチケットをすべて委任し、要対応の内容を同じ形式のメッセージにまとめます。",
+      "goldenRules": "<code>/golden-rules</code> もインストールします。人が見たり使ったりするものをエージェントが作成・レビューするときに従うルールです。下のレビュースキルにも、Claude Code用に同じファイルが含まれています。"
     },
     "step3": {
       "title": "3. レビュー用スキルをインストール(Claude Code)"
@@ -326,7 +327,7 @@
       "outdated": "古い",
       "missing": "なし"
     },
-    "intro": "<code>/todo-review</code> はTo doのチケットを引き渡しまで進め、<code>/review-queue</code> はPRキューをレビューします。どちらもこれらのエージェントに委任します。<code>/feature-review</code> は、各変更に対して実行されるレビューです。1行のコマンドで、この3つをエージェントごと <code>~/.claude</code> にインストールします(Claude Code用。OpenCodeもスキルを読みます)。同名のファイルは置き換えられます。",
+    "intro": "<code>/todo-review</code> はTo doのチケットを引き渡しまで進め、<code>/review-queue</code> はPRキューをレビューします。どちらもこれらのエージェントに委任します。<code>/feature-review</code> は、各変更に対して実行されるレビューです。1行のコマンドで、この3つをエージェントごと <code>~/.claude</code> にインストールします(Claude Code用。OpenCodeもスキルを読みます)。同名のファイルは置き換えられます。画面を作成・レビューするときに従うルールである <code>/golden-rules</code> も含まれます。",
     "placeholderNote": "コマンドをコピーするまでは <code>{{placeholder}}</code> が入っています。コピーすると、ボードがこのページのすべてのインストール用コマンドに、約10分間有効なダウンロードトークンを発行します。",
     "filesInstalled_other": "インストールされるファイル {{count}}件",
     "track": "追跡",

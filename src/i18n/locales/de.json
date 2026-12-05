@@ -144,7 +144,8 @@
       "skillCopied": "SKILL.md kopiert",
       "copySkill": "SKILL.md kopieren",
       "previewSkill": "SKILL.md ansehen",
-      "session": "Installiert auch <code>/session</code>, den Skill, der eine Sitzung mit dem Board eröffnet: Er gibt dir ein kurzes Briefing, delegiert jedes genannte Ticket und hält eine feste Nachrichtenform mit dem, was dich braucht."
+      "session": "Installiert auch <code>/session</code>, den Skill, der eine Sitzung mit dem Board eröffnet: Er gibt dir ein kurzes Briefing, delegiert jedes genannte Ticket und hält eine feste Nachrichtenform mit dem, was dich braucht.",
+      "goldenRules": "Installiert auch <code>/golden-rules</code>, die Regeln, denen Agents folgen, wenn sie etwas bauen oder prüfen, das ein Mensch sieht oder benutzt. Die Review-Skills unten enthalten dieselbe Datei für Claude Code."
     },
     "step3": {
       "title": "3. Review-Skills installieren (Claude Code)"
@@ -332,7 +333,7 @@
       "outdated": "veraltet",
       "missing": "fehlt"
     },
-    "intro": "<code>/todo-review</code> arbeitet die To-do-Tickets bis zur Übergabe ab und <code>/review-queue</code> prüft die PR-Warteschlange, beide delegieren an diese Agents. <code>/feature-review</code> ist das Review, das sie für jede Änderung ausführen. Eine Zeile installiert alle drei samt ihren Agents nach <code>~/.claude</code> (Claude Code; OpenCode liest seine Skills ebenfalls) und ersetzt gleichnamige Dateien.",
+    "intro": "<code>/todo-review</code> arbeitet die To-do-Tickets bis zur Übergabe ab und <code>/review-queue</code> prüft die PR-Warteschlange, beide delegieren an diese Agents. <code>/feature-review</code> ist das Review, das sie für jede Änderung ausführen. Eine Zeile installiert alle drei samt ihren Agents nach <code>~/.claude</code> (Claude Code; OpenCode liest seine Skills ebenfalls) und ersetzt gleichnamige Dateien. Dabei ist auch <code>/golden-rules</code>, die Regeln, nach denen sie Oberflächen bauen und prüfen.",
     "placeholderNote": "Sie enthält <code>{{placeholder}}</code>, bis eine Zeile kopiert wird: Das Board erzeugt dann für jede Installationszeile auf dieser Seite einen Download-Token, gültig etwa zehn Minuten.",
     "filesInstalled_one": "{{count}} Datei, die er installiert",
     "filesInstalled_other": "{{count}} Dateien, die er installiert",

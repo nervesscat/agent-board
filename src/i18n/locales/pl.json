@@ -152,7 +152,8 @@
       "skillCopied": "Skopiowano SKILL.md",
       "copySkill": "Kopiuj SKILL.md",
       "previewSkill": "Podgląd SKILL.md",
-      "session": "Instaluje też <code>/session</code>, skill, który otwiera sesję z tablicą: daje krótki skrót sytuacji, przekazuje każde wskazane zgłoszenie dalej i trzyma jeden układ wiadomości z tym, co czeka na ciebie."
+      "session": "Instaluje też <code>/session</code>, skill, który otwiera sesję z tablicą: daje krótki skrót sytuacji, przekazuje każde wskazane zgłoszenie dalej i trzyma jeden układ wiadomości z tym, co czeka na ciebie.",
+      "goldenRules": "Instaluje też <code>/golden-rules</code>, zasady, których agenci trzymają się, gdy budują lub recenzują cokolwiek, co człowiek widzi lub czego używa. Skille recenzji poniżej zawierają ten sam plik dla Claude Code."
     },
     "step3": {
       "title": "3. Zainstaluj skille recenzji (Claude Code)"
@@ -344,7 +345,7 @@
       "outdated": "nieaktualny",
       "missing": "brak"
     },
-    "intro": "<code>/todo-review</code> prowadzi zgłoszenia z To do aż do przekazania, a <code>/review-queue</code> recenzuje kolejkę PR; oba delegują pracę do tych agentów. <code>/feature-review</code> to recenzja, którą uruchamiają dla każdej zmiany. Jedno polecenie instaluje wszystkie trzy, razem z agentami, w <code>~/.claude</code> (Claude Code; OpenCode też czyta jego skille), zastępując pliki o tej samej nazwie.",
+    "intro": "<code>/todo-review</code> prowadzi zgłoszenia z To do aż do przekazania, a <code>/review-queue</code> recenzuje kolejkę PR; oba delegują pracę do tych agentów. <code>/feature-review</code> to recenzja, którą uruchamiają dla każdej zmiany. Jedno polecenie instaluje wszystkie trzy, razem z agentami, w <code>~/.claude</code> (Claude Code; OpenCode też czyta jego skille), zastępując pliki o tej samej nazwie. Zawiera też <code>/golden-rules</code>, zasady, według których budują i recenzują interfejsy.",
     "placeholderNote": "Zawiera <code>{{placeholder}}</code>, dopóki nie skopiujesz polecenia: wtedy tablica tworzy token pobierania, ważny przez około dziesięć minut, dla każdego polecenia instalacji na tej stronie.",
     "filesInstalled_one": "{{count}} instalowany plik",
     "filesInstalled_other": "{{count}} instalowanego pliku",

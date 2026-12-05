@@ -499,3 +499,29 @@ export async function installReviewSkills(): Promise<InstallResult> {
   }
   return { at, files }
 }
+
+// --- the golden rules skill (`/golden-rules`): a file of the review bundle, also installed per CLI ---
+
+/** Where the bundle keeps the golden rules skill: the one copy of the file, served from here too. */
+const GOLDEN_RULES_PATH = 'skills/golden-rules/SKILL.md'
+
+/**
+ * The golden rules skill (`/golden-rules`): the rules for anything a person sees or uses. The review
+ * bundle's own file with LF line endings, the same text for every client, so the copy a CLI installs by
+ * its own line and the one the bundle carries never differ.
+ */
+export const goldenRulesSkill = () => lf(served(GOLDEN_RULES_PATH))
+
+/** Where `client`'s golden rules skill goes: its own folder, beside the board skill's. */
+export const goldenRulesSkillFile = (client: AgentClient, home = os.homedir()): string =>
+  path.join(skillDir(client, home).replace(/board$/, 'golden-rules'), 'SKILL.md')
+
+/** Writes the golden rules skill for `client` into its own folder under `home` on this machine, as served. */
+export async function installGoldenRulesSkill(
+  client: AgentClient,
+  home = os.homedir(),
+): Promise<InstallResult> {
+  const at = new Date().toISOString()
+  const file = goldenRulesSkillFile(client, home)
+  return { at, files: [{ path: file, action: await installFile(file, goldenRulesSkill()) }] }
+}

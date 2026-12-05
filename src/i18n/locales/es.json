@@ -144,7 +144,8 @@
       "skillCopied": "SKILL.md copiado",
       "copySkill": "Copiar SKILL.md",
       "previewSkill": "Ver SKILL.md",
-      "session": "También instala <code>/session</code>, la skill que abre una sesión con el tablero: te da un breve resumen, delega cada ticket que nombres y mantiene un único formato de mensaje con lo que te necesita."
+      "session": "También instala <code>/session</code>, la skill que abre una sesión con el tablero: te da un breve resumen, delega cada ticket que nombres y mantiene un único formato de mensaje con lo que te necesita.",
+      "goldenRules": "También instala <code>/golden-rules</code>, las reglas que siguen los agentes cuando construyen o revisan cualquier cosa que una persona ve o usa. Las skills de revisión de abajo llevan el mismo archivo para Claude Code."
     },
     "step3": {
       "title": "3. Instala las skills de revisión (Claude Code)"
@@ -332,7 +333,7 @@
       "outdated": "obsoleto",
       "missing": "falta"
     },
-    "intro": "<code>/todo-review</code> trabaja los tickets de To do hasta la entrega y <code>/review-queue</code> revisa la cola de PR, ambos delegando en estos agentes. <code>/feature-review</code> es la revisión que ejecutan sobre cada cambio. Una línea instala las tres, con sus agentes, en <code>~/.claude</code> (Claude Code; OpenCode también lee sus skills), reemplazando los archivos del mismo nombre.",
+    "intro": "<code>/todo-review</code> trabaja los tickets de To do hasta la entrega y <code>/review-queue</code> revisa la cola de PR, ambos delegando en estos agentes. <code>/feature-review</code> es la revisión que ejecutan sobre cada cambio. Una línea instala las tres, con sus agentes, en <code>~/.claude</code> (Claude Code; OpenCode también lee sus skills), reemplazando los archivos del mismo nombre. También incluye <code>/golden-rules</code>, las reglas con las que construyen y revisan interfaces.",
     "placeholderNote": "Lleva <code>{{placeholder}}</code> hasta que se copia una línea: entonces el tablero crea un token de descarga, válido unos diez minutos, para todas las líneas de instalación de esta página.",
     "filesInstalled_one": "{{count}} archivo que instala",
     "filesInstalled_other": "{{count}} archivos que instala",

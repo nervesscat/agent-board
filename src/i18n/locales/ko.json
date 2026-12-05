@@ -140,7 +140,8 @@
       "skillCopied": "SKILL.md 복사됨",
       "copySkill": "SKILL.md 복사",
       "previewSkill": "SKILL.md 미리보기",
-      "session": "보드와 세션을 여는 스킬인 <code>/session</code>도 함께 설치돼요. 짧은 브리핑을 주고, 지정한 모든 티켓을 위임하며, 확인이 필요한 항목을 한 가지 형식의 메시지로 정리해요."
+      "session": "보드와 세션을 여는 스킬인 <code>/session</code>도 함께 설치돼요. 짧은 브리핑을 주고, 지정한 모든 티켓을 위임하며, 확인이 필요한 항목을 한 가지 형식의 메시지로 정리해요.",
+      "goldenRules": "<code>/golden-rules</code>도 함께 설치돼요. 사람이 보거나 쓰는 것을 에이전트가 만들거나 리뷰할 때 따르는 규칙이에요. 아래 리뷰 스킬에도 Claude Code용으로 같은 파일이 들어 있어요."
     },
     "step3": {
       "title": "3. 리뷰 스킬 설치(Claude Code)"
@@ -326,7 +327,7 @@
       "outdated": "오래됨",
       "missing": "없음"
     },
-    "intro": "<code>/todo-review</code>는 할 일 티켓을 인계까지 처리하고 <code>/review-queue</code>는 PR 대기열을 리뷰하며, 둘 다 이 에이전트들에게 위임해요. <code>/feature-review</code>는 이들이 각 변경에 실행하는 리뷰예요. 한 줄로 세 가지를 에이전트와 함께 <code>~/.claude</code>에 설치하며(Claude Code. OpenCode도 이 스킬을 읽어요) 같은 이름의 파일은 바뀌어요.",
+    "intro": "<code>/todo-review</code>는 할 일 티켓을 인계까지 처리하고 <code>/review-queue</code>는 PR 대기열을 리뷰하며, 둘 다 이 에이전트들에게 위임해요. <code>/feature-review</code>는 이들이 각 변경에 실행하는 리뷰예요. 한 줄로 세 가지를 에이전트와 함께 <code>~/.claude</code>에 설치하며(Claude Code. OpenCode도 이 스킬을 읽어요) 같은 이름의 파일은 바뀌어요. 인터페이스를 만들고 리뷰할 때 따르는 규칙인 <code>/golden-rules</code>도 들어 있어요.",
     "placeholderNote": "명령줄을 복사하기 전에는 <code>{{placeholder}}</code> 자리 표시자가 들어 있어요. 복사하면 보드가 이 페이지의 모든 설치 명령에 쓸 다운로드 토큰(약 10분간 유효)을 발급해요.",
     "filesInstalled_other": "설치되는 파일 {{count}}개",
     "track": "추적",

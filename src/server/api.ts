@@ -281,6 +281,12 @@ api.get('/api/agent-setup/session-skill', () => {
     headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'no-store' },
   })
 })
+// The golden rules skill (`/golden-rules`): the review bundle's own file, the same text for every client.
+api.get('/api/agent-setup/golden-rules-skill', () => {
+  return new Response(agents.goldenRulesSkill(), {
+    headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'no-store' },
+  })
+})
 // The stdio MCP bridge (scripts/board-mcp.mjs) a cloud session saves as board-mcp.mjs and runs with node.
 api.get('/api/agent-setup/board-mcp', () => {
   return new Response(agents.boardMcpBridge(), {

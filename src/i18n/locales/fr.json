@@ -144,7 +144,8 @@
       "skillCopied": "SKILL.md copié",
       "copySkill": "Copier SKILL.md",
       "previewSkill": "Aperçu de SKILL.md",
-      "session": "Installe aussi <code>/session</code>, le skill qui ouvre une session avec le tableau : il vous donne un court récapitulatif, délègue chaque ticket que vous nommez et garde un seul format de message avec ce qui est à traiter."
+      "session": "Installe aussi <code>/session</code>, le skill qui ouvre une session avec le tableau : il vous donne un court récapitulatif, délègue chaque ticket que vous nommez et garde un seul format de message avec ce qui est à traiter.",
+      "goldenRules": "Installe aussi <code>/golden-rules</code>, les règles que suivent les agents quand ils construisent ou passent en revue tout ce qu’une personne voit ou utilise. Les skills de revue ci-dessous contiennent le même fichier pour Claude Code."
     },
     "step3": {
       "title": "3. Installer les skills de revue (Claude Code)"
@@ -332,7 +333,7 @@
       "outdated": "obsolète",
       "missing": "manquant"
     },
-    "intro": "<code>/todo-review</code> traite les tickets À faire jusqu’à la remise et <code>/review-queue</code> passe en revue la file des PR, tous deux en déléguant à ces agents. <code>/feature-review</code> est la revue qu’ils lancent sur chaque changement. Une seule ligne installe les trois, avec leurs agents, dans <code>~/.claude</code> (Claude Code ; OpenCode lit aussi ses skills), en remplaçant les fichiers du même nom.",
+    "intro": "<code>/todo-review</code> traite les tickets À faire jusqu’à la remise et <code>/review-queue</code> passe en revue la file des PR, tous deux en déléguant à ces agents. <code>/feature-review</code> est la revue qu’ils lancent sur chaque changement. Une seule ligne installe les trois, avec leurs agents, dans <code>~/.claude</code> (Claude Code ; OpenCode lit aussi ses skills), en remplaçant les fichiers du même nom. Elle contient aussi <code>/golden-rules</code>, les règles selon lesquelles ils construisent et passent en revue les interfaces.",
     "placeholderNote": "Elle contient <code>{{placeholder}}</code> jusqu’à la copie d’une ligne : le tableau génère alors un token de téléchargement, valable environ dix minutes, pour chaque ligne d’installation de cette page.",
     "filesInstalled_one": "{{count}} fichier qu’il installe",
     "filesInstalled_other": "{{count}} fichiers qu’il installe",

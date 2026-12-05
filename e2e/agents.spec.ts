@@ -14,6 +14,7 @@ import {
   sessionSkillInstall,
   skillInstall,
 } from '#/lib/agents'
+import { goldenRulesSkillInstall } from '#/lib/agents'
 import { AGENT_CLIENTS } from '#/lib/constants'
 import { inDatabase } from './db'
 import { e2eEnv } from './env'
@@ -165,7 +166,8 @@ test('the session skill installs from its own line in section 2, which keeps one
   await expect(install.getByRole('tab')).toHaveCount(2)
   await expect(install.getByText('/session', { exact: true })).toBeVisible()
   const blocks = install.locator(':scope > div.space-y-1').filter({ has: page.locator('pre') })
-  await expect(blocks).toHaveCount(2)
+  // The board skill's line, the session skill's and the golden rules skill's.
+  await expect(blocks).toHaveCount(3)
   const lines = blocks.locator('pre')
   await expect(lines.nth(0)).toHaveText(skillInstall('claude', 'bash', boardUrl, ''))
   await expect(lines.nth(1)).toHaveText(sessionSkillInstall('claude', 'bash', boardUrl, ''))
@@ -392,6 +394,91 @@ test('an agent can neither mint the download credential nor install the skills',
     expect(install.status()).toBe(403)
     expect((await install.json()).error).toMatch(/only the human/)
   }
+})
+
+test('the golden rules skill installs from its own line in section 2 for each CLI, and the review skills carry it', async ({
+  page,
+  human,
+  agent,
+}) => {
+  const servedResponse = await human.get('/api/agent-setup/golden-rules-skill')
+  expect(servedResponse.ok()).toBe(true)
+  expect(servedResponse.headers()['content-type']).toBe('text/markdown; charset=utf-8')
+  const served = await servedResponse.text()
+  expect(served).toMatch(/^---\nname: golden-rules\n/)
+  // An agent gets the same bytes, whatever client it names.
+  expect(await (await agent.get('/api/agent-setup/golden-rules-skill')).text()).toBe(served)
+  expect(await (await agent.get('/api/agent-setup/golden-rules-skill?client=codex')).text()).toBe(served)
+  const { boardUrl } = await ok<{ boardUrl: string }>(human.get('/api/agent-setup'))
+  const folders = {
+    claude: ['.claude', 'skills', 'golden-rules'],
+    codex: ['.agents', 'skills', 'golden-rules'],
+    opencode: ['.config', 'opencode', 'skills', 'golden-rules'],
+  }
+
+  await page.goto('/agents?shell=bash')
+  const install = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: '2. Install the skill' }) })
+  // Still one shell picker for the section, and the new line right after the session skill's.
+  await expect(install.getByRole('tab')).toHaveCount(2)
+  await expect(install.getByText('/golden-rules', { exact: true })).toBeVisible()
+  await expect(
+    install.getByText(
+      'the rules agents follow when they build or review anything a person sees or uses. The review skills below carry the same file for Claude Code.',
+    ),
+  ).toBeVisible()
+  const blocks = install.locator(':scope > div.space-y-1').filter({ has: page.locator('pre') })
+  await expect(blocks).toHaveCount(3)
+  const lines = blocks.locator('pre')
+  await page.getByRole('tab', { name: AGENTS.claude.label }).click()
+  await expect(lines.nth(0)).toHaveText(skillInstall('claude', 'bash', boardUrl, ''))
+  await expect(lines.nth(1)).toHaveText(sessionSkillInstall('claude', 'bash', boardUrl, ''))
+  await expect(lines.nth(2)).toHaveText(goldenRulesSkillInstall('claude', 'bash', boardUrl, ''))
+
+  // The section's picker switches it with the other two, and it carries no credential before a copy.
+  await install.getByRole('tab', { name: 'PowerShell' }).click()
+  await expect(lines.nth(2)).toHaveText(goldenRulesSkillInstall('claude', 'powershell', boardUrl, ''))
+  await expect(lines.nth(1)).toHaveText(sessionSkillInstall('claude', 'powershell', boardUrl, ''))
+  await install.getByRole('tab', { name: 'bash / zsh' }).click()
+  await expect(lines.nth(2)).toHaveText(goldenRulesSkillInstall('claude', 'bash', boardUrl, ''))
+  // Copying its own line mints the short-lived credential, which all three lines then carry.
+  const { token } = await copyInstallLine(page, blocks.nth(2))
+  await expect(lines.nth(0)).toHaveText(skillInstall('claude', 'bash', boardUrl, token))
+  await expect(lines.nth(1)).toHaveText(sessionSkillInstall('claude', 'bash', boardUrl, token))
+  await expect(lines.nth(2)).toHaveText(goldenRulesSkillInstall('claude', 'bash', boardUrl, token))
+
+  // It follows the CLI picked, and run as shown, into a home of its own, it writes the served bytes at
+  // that CLI's <skills>/golden-rules/SKILL.md and nothing else.
+  // PowerShell's line writes to $HOME, which this run cannot redirect; its shape is checked above.
+  for (const client of AGENT_CLIENTS) {
+    await page.getByRole('tab', { name: AGENTS[client].label }).click()
+    await expect(blocks).toHaveCount(3)
+    await expect(lines.nth(2)).toHaveText(goldenRulesSkillInstall(client, 'bash', boardUrl, token))
+    if (process.platform !== 'win32') {
+      const scratch = await runShownLine(page, blocks.nth(2))
+      const file = path.join(scratch, ...folders[client], 'SKILL.md')
+      expect(fs.readFileSync(file, 'utf8'), client).toBe(served)
+      const written = fs
+        .readdirSync(scratch, { recursive: true, withFileTypes: true })
+        .filter((e) => e.isFile())
+        .map((e) => path.join(e.parentPath, e.name))
+      expect(written, client).toEqual([file])
+    }
+  }
+
+  // The review skills, below, say they carry it and name its file among those they install.
+  const review = page.locator('section#review-skills')
+  await expect(
+    review.getByText('the rules they build and review interfaces by.', { exact: false }),
+  ).toBeVisible()
+  await expect(review.getByText('/golden-rules', { exact: true })).toBeVisible()
+  const paths = await ok<string[]>(human.get('/api/agent-setup/review-skills?list'))
+  expect(paths).toContain('skills/golden-rules/SKILL.md')
+  await review.getByText(`${paths.length} files it installs`, { exact: true }).click()
+  await expect(review.getByText('~/.claude/skills/golden-rules/SKILL.md', { exact: true })).toBeVisible()
+  // The bundle's copy is the same text the line downloads.
+  expect((await servedBundle(human))['skills/golden-rules/SKILL.md']!.replace(/\r\n/g, '\n')).toBe(served)
 })
 
 // Which copy the Connect an agent page tracks is one setting for the whole board, and the user-wide .claude is one

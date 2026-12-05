@@ -140,6 +140,14 @@ export async function outdatedAgentSkills(home: string): Promise<InstalledSkill[
         file: agents.sessionSkillFile(client, home),
         write: () => agents.installSessionSkill(client, home),
       })
+    // The golden rules skill a CLI installed by its own line, as the session skill above.
+    const goldenRules = await readText(agents.goldenRulesSkillFile(client, home))
+    if (goldenRules !== null && lf(goldenRules) !== lf(agents.goldenRulesSkill()))
+      out.push({
+        what: `Golden rules skill for ${label}`,
+        file: agents.goldenRulesSkillFile(client, home),
+        write: () => agents.installGoldenRulesSkill(client, home),
+      })
   }
   return out
 }

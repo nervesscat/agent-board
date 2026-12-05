@@ -140,7 +140,8 @@
       "skillCopied": "SKILL.md tersalin",
       "copySkill": "Salin SKILL.md",
       "previewSkill": "Preview SKILL.md",
-      "session": "Memasang juga <code>/session</code>, skill yang membuka sesi dengan papan: memberi Anda ringkasan singkat, mendelegasikan setiap tiket yang Anda sebut, dan menjaga satu bentuk pesan berisi hal yang perlu Anda."
+      "session": "Memasang juga <code>/session</code>, skill yang membuka sesi dengan papan: memberi Anda ringkasan singkat, mendelegasikan setiap tiket yang Anda sebut, dan menjaga satu bentuk pesan berisi hal yang perlu Anda.",
+      "goldenRules": "Memasang juga <code>/golden-rules</code>, aturan yang diikuti agen saat membangun atau meninjau apa pun yang dilihat atau dipakai orang. Skill tinjauan di bawah membawa file yang sama untuk Claude Code."
     },
     "step3": {
       "title": "3. Pasang skill tinjauan (Claude Code)"
@@ -326,7 +327,7 @@
       "outdated": "usang",
       "missing": "hilang"
     },
-    "intro": "<code>/todo-review</code> mengerjakan tiket To do sampai serah terima dan <code>/review-queue</code> meninjau antrean PR, keduanya mendelegasikan ke agen-agen ini. <code>/feature-review</code> adalah tinjauan yang mereka jalankan pada setiap perubahan. Satu baris memasang ketiganya, beserta agennya, ke <code>~/.claude</code> (Claude Code; OpenCode juga membaca skill-nya), menimpa file bernama sama.",
+    "intro": "<code>/todo-review</code> mengerjakan tiket To do sampai serah terima dan <code>/review-queue</code> meninjau antrean PR, keduanya mendelegasikan ke agen-agen ini. <code>/feature-review</code> adalah tinjauan yang mereka jalankan pada setiap perubahan. Satu baris memasang ketiganya, beserta agennya, ke <code>~/.claude</code> (Claude Code; OpenCode juga membaca skill-nya), menimpa file bernama sama. Baris itu juga membawa <code>/golden-rules</code>, aturan yang mereka pakai untuk membangun dan meninjau antarmuka.",
     "placeholderNote": "Ini membawa <code>{{placeholder}}</code> sampai satu baris disalin: papan lalu membuat token unduhan, berlaku sekitar sepuluh menit, untuk setiap baris pemasangan di halaman ini.",
     "filesInstalled_other": "{{count}} file yang dipasangnya",
     "track": "Lacak",

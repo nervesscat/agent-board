@@ -200,6 +200,323 @@ describe('the session skill', () => {
   })
 })
 
+describe('the golden rules skill', () => {
+  const inBundle = 'skills/golden-rules/SKILL.md'
+  const file = path.join(import.meta.dirname, 'skill', 'review', ...inBundle.split('/'))
+  const onDisk = () => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
+  /** The text of rule `n`: from its heading to the next heading. */
+  const rule = (n: number) => {
+    const skill = agents.goldenRulesSkill()
+    const start = skill.search(new RegExp(`^### ${n}\\. `, 'm'))
+    expect(start, `rule ${n}`).toBeGreaterThan(-1)
+    const rest = skill.slice(start + 4)
+    const end = rest.search(/^##+ /m)
+    return end === -1 ? rest : rest.slice(0, end)
+  }
+  const section = (heading: string) => {
+    const skill = agents.goldenRulesSkill()
+    const start = skill.indexOf(`\n## ${heading}\n`)
+    expect(start, heading).toBeGreaterThan(-1)
+    return start
+  }
+
+  it('is one file with its frontmatter, names /golden-rules and can be typed as a command', () => {
+    const skill = agents.goldenRulesSkill()
+    expect(skill).toMatch(/^---\nname: golden-rules\ndescription: ".+"\nuser-invocable: true\n---\n/)
+    expect(skill).not.toContain('\r')
+    expect(skill).not.toMatch(/\{\{[A-Z_]+\}\}/)
+    // Served as it is on disk: the bundle's file is the one copy in the repo.
+    expect(skill).toBe(onDisk())
+    const copies = fs
+      .readdirSync(path.join(import.meta.dirname, '..'), { recursive: true, withFileTypes: true })
+      .filter((e) => e.isFile() && e.name === 'SKILL.md' && path.basename(e.parentPath) === 'golden-rules')
+    expect(copies.map((e) => path.join(e.parentPath, e.name))).toEqual([file])
+  })
+
+  it('opens with the four rules that come first, each with its reason and what not to do', () => {
+    const skill = agents.goldenRulesSkill()
+    const four = [
+      '### 1. Many items to choose from: one dropdown with search, loaded as it scrolls, at a fixed height',
+      '### 2. Little text: a button is an icon with a tooltip',
+      '### 3. Simple and direct: few elements, the rest shown when needed',
+      '### 4. Remember state: the page is as the person left it',
+    ]
+    const first = section('The four that come first')
+    const experience = section('Experience')
+    let at = first
+    for (const [i, heading] of four.entries()) {
+      const found = skill.indexOf(`\n${heading}\n`)
+      expect(found, heading).toBeGreaterThan(at)
+      expect(found, heading).toBeLessThan(experience)
+      at = found
+      const text = rule(i + 1)
+      expect(text, heading).toContain('- **Why:**')
+      expect(text, heading).toContain("- **Don't:**")
+      // The do is its bullets: at least three besides the reason and the don't.
+      expect(text.match(/^- (?!\*\*)/gm)!.length, heading).toBeGreaterThanOrEqual(3)
+    }
+    expect(rule(1)).toContain('A search field')
+    expect(rule(1)).toContain('fixed maximum height')
+    expect(rule(2)).toContain('`aria-label`')
+    expect(rule(4)).toContain('lives in the URL')
+  })
+
+  it("marks the exceptions to the button rule as the agent's own suggestions, two and no other", () => {
+    const text = rule(2)
+    const at = text.indexOf(
+      "- **Suggested exceptions** (the agent's own, for the human to keep or strike; use no other):",
+    )
+    expect(at).toBeGreaterThan(-1)
+    const exceptions = text.slice(at).match(/^ {2}\d\. /gm)
+    expect(exceptions).toEqual(['  1. ', '  2. '])
+    expect(text.slice(at)).toContain('The button that confirms what cannot be undone says it in words')
+    expect(text.slice(at)).toContain('Words stay where they are the content, not a button')
+  })
+
+  it('numbers its rules 1 to 20 with no gap, in its four sections', () => {
+    const skill = agents.goldenRulesSkill()
+    const numbers = [...skill.matchAll(/^### (\d+)\. /gm)].map((m) => Number(m[1]))
+    expect(numbers).toEqual(Array.from({ length: 20 }, (_, i) => i + 1))
+    const sections = [...skill.matchAll(/^## (.+)$/gm)].map((m) => m[1])
+    expect(sections).toEqual([
+      'The four that come first',
+      'Experience',
+      'Engineering that keeps it reliable',
+      'Done',
+      'The check',
+    ])
+    const starts = sections.map((s) => section(s))
+    const within = (n: number) => {
+      const at = skill.search(new RegExp(`^### ${n}\\. `, 'm'))
+      return sections[starts.filter((s) => s < at).length - 1]
+    }
+    for (let n = 1; n <= 4; n++) expect(within(n), String(n)).toBe('The four that come first')
+    for (let n = 5; n <= 14; n++) expect(within(n), String(n)).toBe('Experience')
+    for (let n = 15; n <= 19; n++) expect(within(n), String(n)).toBe('Engineering that keeps it reliable')
+    expect(within(20)).toBe('Done')
+    // Every rule is a list of statements to check, not prose alone.
+    for (let n = 1; n <= 20; n++) expect(rule(n), String(n)).toMatch(/^- /m)
+  })
+
+  it('covers each area a complete set needs with a rule of its own', () => {
+    const titles = [...agents.goldenRulesSkill().matchAll(/^### (\d+)\. (.+)$/gm)].map((m) => m[2]!)
+    for (const [area, n] of [
+      ['Every state is designed: empty, loading, done, failed', 5],
+      ['Defaults do the work; automatic means no manual step', 6],
+      ['Same thing, same look, same place', 7],
+      ['Answer every action at once; undo beats "are you sure?"', 8],
+      ['Keyboard, focus and screen readers', 9],
+      ['A phone, both themes, less motion', 10],
+      ['Speed a person can feel', 11],
+      ["Words: plain, short, the person's own", 12],
+      ['Errors a person can act on', 13],
+      ['Never lose what a person typed', 14],
+      ['Done means seen working', 20],
+    ] as const)
+      expect(titles[n - 1], String(n)).toBe(area)
+    expect(rule(10)).toContain('390 px')
+    expect(rule(10)).toContain('`prefers-reduced-motion`')
+    expect(rule(20)).toContain('screenshots')
+    expect(rule(20)).toContain('a preview the human can open')
+    expect(rule(20)).toContain('**Rules I bent**')
+    expect(rule(20)).toContain('**Extras I added**')
+  })
+
+  it('ends in a check of yes or no questions, each naming the rules it checks, and names a finding GR-n', () => {
+    const skill = agents.goldenRulesSkill()
+    const check = skill.slice(section('The check'))
+    expect(check).toContain('Each line is yes or no.')
+    const rows = [...check.matchAll(/^\| (\d+) +\| (.+?) +\| ([\d, ]+?) +\|$/gm)]
+    expect(rows.map((r) => Number(r[1]))).toEqual(Array.from({ length: 15 }, (_, i) => i + 1))
+    const named = new Set<number>()
+    for (const [, n, question, rules] of rows) {
+      expect(question, n).toMatch(/\?$/)
+      for (const r of rules!.split(',').map((x) => Number(x.trim()))) {
+        expect(r, `row ${n}`).toBeGreaterThanOrEqual(1)
+        expect(r, `row ${n}`).toBeLessThanOrEqual(20)
+        named.add(r)
+      }
+    }
+    // Rules 16 and 19 are the how of rows 4 and 13 to 15, with no row of their own.
+    expect([...named].sort((a, b) => a - b)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 20,
+    ])
+    expect(skill).toContain(
+      'A broken rule is a finding:\n  `GR-<number>`, the page, the steps, what the person sees.',
+    )
+  })
+
+  it('names only components, files and commands this repo has', () => {
+    const skill = agents.goldenRulesSkill()
+    const repo = path.join(import.meta.dirname, '..', '..')
+    const source = (p: string) => fs.readFileSync(path.join(repo, ...p.split('/')), 'utf8')
+    const defined: [string, string, RegExp][] = [
+      ['`TagFilter`', 'src/routes/projects.$id.features.index.tsx', /function TagFilter\(/],
+      ['`ComboboxContent`', 'src/components/ui/combobox.tsx', /function ComboboxContent\(/],
+      [
+        '`max-h-[min(20rem,var(--available-height))]`',
+        'src/components/ui/combobox.tsx',
+        /max-h-\[min\(20rem,var\(--available-height\)\)\]/,
+      ],
+      ['`Tip`', 'src/components/ui/tooltip.tsx', /\bTip\b/],
+      ['`Empty`', 'src/components/Empty.tsx', /export function Empty\(/],
+      ['`CopyBlock`', 'src/components/AgentPicker.tsx', /export function CopyBlock\(/],
+      ['`DelayedLoading`', 'src/components/Loading.tsx', /export function DelayedLoading\(/],
+      ['`Loading`', 'src/components/Loading.tsx', /export function Loading\(/],
+      ['`TicketSkeleton`', 'src/components/TicketSkeleton.tsx', /export function TicketSkeleton\(/],
+      [
+        '`useRestoreRemembered` (`src/lib/remembered.ts`)',
+        'src/lib/remembered.ts',
+        /export function useRestoreRemembered\b/,
+      ],
+      ['`stamp`', 'src/lib/format.ts', /export (function|const) stamp\b/],
+      ['`e2e/phone.spec.ts`', 'e2e/phone.spec.ts', /width: 390, height: 844/],
+      ['`pnpm bench`', 'package.json', /"bench": /],
+      ['`pnpm check:i18n`', 'package.json', /"check:i18n": /],
+    ]
+    for (const [name, where, definition] of defined) {
+      expect(skill, name).toContain(name)
+      expect(source(where), `${name} in ${where}`).toMatch(definition)
+    }
+  })
+
+  it('is in the review bundle, its list and its tar, with the bytes served', async () => {
+    expect(agents.reviewBundlePaths()).toContain(inBundle)
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'golden-rules-'))
+    fs.writeFileSync(path.join(out, 'b.tar'), agents.reviewBundle())
+    execFileSync('tar', ['-xf', 'b.tar'], { cwd: out })
+    expect(fs.readFileSync(path.join(out, inBundle)).equals(fs.readFileSync(file))).toBe(true)
+
+    const { api } = await import('./api')
+    const list = await api.handle(
+      new Request('http://localhost/api/agent-setup/review-skills?list'),
+      'claude',
+    )
+    expect(list.status).toBe(200)
+    expect(await list.text()).toContain(inBundle)
+    const tar = await api.handle(new Request('http://localhost/api/agent-setup/review-skills'), 'claude')
+    expect(Buffer.from(await tar.arrayBuffer()).equals(agents.reviewBundle())).toBe(true)
+  })
+
+  it('is served to the human and to agents alike, verbatim and never cached, with no parameters', async () => {
+    const { api } = await import('./api')
+    const route = 'http://localhost/api/agent-setup/golden-rules-skill'
+    const want = onDisk()
+    const read = async (url: string, headers: Record<string, string> = {}) => {
+      const res = await api.handle(new Request(url, { headers }), 'claude')
+      expect(res.status).toBe(200)
+      expect(res.headers.get('content-type')).toBe('text/markdown; charset=utf-8')
+      expect(res.headers.get('cache-control')).toBe('no-store')
+      const text = await res.text()
+      expect(text).not.toContain('\r')
+      return text
+    }
+    expect(await read(route)).toBe(want)
+    expect(await read(route, { authorization: 'Bearer token-of-agent' })).toBe(want)
+    // No parameter changes it: the same text for every client and without one.
+    for (const client of AGENT_CLIENTS) expect(await read(`${route}?client=${client}`), client).toBe(want)
+    expect(await read(route, { 'x-test-actor': 'human:enrique' })).toBe(want)
+    // One source: what the route answers is what the bundle carries.
+    expect(want).toBe(agents.goldenRulesSkill())
+  })
+
+  it("goes into each CLI's own skills folder under the home: created, unchanged, then updated", async () => {
+    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-golden-'))
+    try {
+      const folders = {
+        claude: ['.claude', 'skills', 'golden-rules'],
+        codex: ['.agents', 'skills', 'golden-rules'],
+        opencode: ['.config', 'opencode', 'skills', 'golden-rules'],
+      }
+      for (const client of AGENT_CLIENTS) {
+        const target = path.join(scratch, ...folders[client], 'SKILL.md')
+        expect(agents.goldenRulesSkillFile(client, scratch), client).toBe(target)
+        const first = await agents.installGoldenRulesSkill(client, scratch)
+        expect(Date.parse(first.at), client).not.toBeNaN()
+        expect(first.files, client).toEqual([{ path: target, action: 'created' }])
+        expect(fs.readFileSync(target, 'utf8'), client).toBe(agents.goldenRulesSkill())
+        expect((await agents.installGoldenRulesSkill(client, scratch)).files, client).toEqual([
+          { path: target, action: 'unchanged' },
+        ])
+        // A copy with CRLF line endings holds the same text.
+        fs.writeFileSync(target, agents.goldenRulesSkill().replace(/\n/g, '\r\n'))
+        expect((await agents.installGoldenRulesSkill(client, scratch)).files[0]!.action, client).toBe(
+          'unchanged',
+        )
+        fs.writeFileSync(target, 'An older rule.\n')
+        expect((await agents.installGoldenRulesSkill(client, scratch)).files, client).toEqual([
+          { path: target, action: 'updated' },
+        ])
+        expect(fs.readFileSync(target, 'utf8'), client).toBe(agents.goldenRulesSkill())
+        // Written beside and renamed over: no temporary file stays in the folder.
+        expect(fs.readdirSync(path.dirname(target)), client).toEqual(['SKILL.md'])
+        // The board skill's and the session skill's folders are not touched.
+        expect(fs.existsSync(agents.skillDir(client, scratch)), client).toBe(false)
+        expect(fs.existsSync(agents.sessionSkillFile(client, scratch)), client).toBe(false)
+      }
+    } finally {
+      fs.rmSync(scratch, { recursive: true, force: true })
+    }
+  })
+
+  it('resolves its file from the home, a Windows home with its backslashes', () => {
+    expect(agents.goldenRulesSkillFile('codex', '/home/me')).toBe(
+      path.join('/home/me', '.agents', 'skills', 'golden-rules', 'SKILL.md'),
+    )
+    const windows = {
+      claude: 'C:\\Users\\me\\.claude\\skills\\golden-rules',
+      codex: 'C:\\Users\\me\\.agents\\skills\\golden-rules',
+      opencode: 'C:\\Users\\me\\.config\\opencode\\skills\\golden-rules',
+    }
+    for (const client of AGENT_CLIENTS) {
+      const got = agents.goldenRulesSkillFile(client, 'C:\\Users\\me')
+      expect(path.dirname(got), client).toBe(windows[client])
+      expect(path.basename(got), client).toBe('SKILL.md')
+      expect(got, client).not.toMatch(/~|\$HOME/)
+    }
+    const homedir = vi.spyOn(os, 'homedir').mockReturnValue('/home/someone')
+    try {
+      expect(agents.goldenRulesSkillFile('claude')).toBe(
+        path.join('/home/someone', '.claude', 'skills', 'golden-rules', 'SKILL.md'),
+      )
+    } finally {
+      homedir.mockRestore()
+    }
+  })
+
+  it('is written by the review skills install into CLAUDE_HOME, and a changed copy shows, diffs and is put back', async () => {
+    const claude = process.env.CLAUDE_HOME!
+    const target = path.join(claude, 'skills', 'golden-rules', 'SKILL.md')
+    const entry = (r: { files: { path: string; action: string }[] }) => r.files.find((f) => f.path === target)
+    homeWith()
+    try {
+      expect(entry(await agents.installReviewSkills())).toEqual({ path: target, action: 'created' })
+      expect(fs.readFileSync(target, 'utf8').replace(/\r\n/g, '\n')).toBe(agents.goldenRulesSkill())
+      expect(fs.readFileSync(target).equals(fs.readFileSync(file))).toBe(true)
+      expect(entry(await agents.installReviewSkills())).toEqual({ path: target, action: 'unchanged' })
+      const status = async () =>
+        (await agents.reviewSkillsStatus()).global.files.find((f) => f.path === inBundle)
+      expect((await status())!.status).toBe('current')
+
+      fs.appendFileSync(target, '\n### 21. A rule of my own\n')
+      expect((await status())!.status).toBe('outdated')
+      const diff = await agents.reviewSkillDiff(inBundle)
+      const removed = diff.hunks.flatMap((h) => h.lines.filter((l) => l.kind === 'del').map((l) => l.text))
+      expect(removed).toContain('### 21. A rule of my own')
+      expect(diff.hunks.flatMap((h) => h.lines).filter((l) => l.kind === 'add')).toEqual([])
+
+      const again = await agents.installReviewSkills()
+      expect(again.files.filter((f) => f.action !== 'unchanged')).toEqual([
+        { path: target, action: 'updated' },
+      ])
+      expect((await status())!.status).toBe('current')
+    } finally {
+      // The home as the tests after this one find it: no .claude in it.
+      homeWith()
+    }
+  })
+})
+
 describe('settings', () => {
   it('default to Claude Code and the global copy of the review skills, and keep what is picked', () => {
     expect(agents.getSettings()).toEqual({

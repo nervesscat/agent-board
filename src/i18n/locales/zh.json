@@ -140,7 +140,8 @@
       "skillCopied": "SKILL.md 已复制",
       "copySkill": "复制 SKILL.md",
       "previewSkill": "预览 SKILL.md",
-      "session": "同时安装 <code>/session</code>，即用来与看板开启会话的 skill：它会给你一份简短说明，把你点名的每个 ticket 分派出去，并用统一的消息格式列出待你处理的事项。"
+      "session": "同时安装 <code>/session</code>，即用来与看板开启会话的 skill：它会给你一份简短说明，把你点名的每个 ticket 分派出去，并用统一的消息格式列出待你处理的事项。",
+      "goldenRules": "同时安装 <code>/golden-rules</code>，即智能体在构建或评审任何供人查看或使用的内容时所遵循的规则。下方的评审 skill 也为 Claude Code 带有同一份文件。"
     },
     "step3": {
       "title": "3. 安装评审 skill（Claude Code）"
@@ -326,7 +327,7 @@
       "outdated": "已过时",
       "missing": "缺失"
     },
-    "intro": "<code>/todo-review</code> 会把“待办”ticket 一路处理到交接，<code>/review-queue</code> 会评审 PR 队列，二者都会委派给这些智能体。<code>/feature-review</code> 是它们对每项变更所运行的评审。一行命令即可把这三个 skill 连同其智能体一并装入 <code>~/.claude</code>（Claude Code；OpenCode 也会读取其 skill），并覆盖同名文件。",
+    "intro": "<code>/todo-review</code> 会把“待办”ticket 一路处理到交接，<code>/review-queue</code> 会评审 PR 队列，二者都会委派给这些智能体。<code>/feature-review</code> 是它们对每项变更所运行的评审。一行命令即可把这三个 skill 连同其智能体一并装入 <code>~/.claude</code>（Claude Code；OpenCode 也会读取其 skill），并覆盖同名文件。其中还包含 <code>/golden-rules</code>，即它们构建和评审界面时所依据的规则。",
     "placeholderNote": "复制命令之前它显示为 <code>{{placeholder}}</code>：复制时看板会生成一个下载 token，有效期约十分钟，供本页所有安装命令使用。",
     "filesInstalled_other": "它会安装{{count}}个文件",
     "track": "跟踪",

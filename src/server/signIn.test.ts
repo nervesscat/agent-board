@@ -1238,6 +1238,7 @@ describe('the skill download credential', () => {
       '/api/agent-setup/skill?client=opencode',
       '/api/agent-setup/skill?client=claude&transport=rest',
       '/api/agent-setup/session-skill',
+      '/api/agent-setup/golden-rules-skill',
       '/api/agent-setup/review-skills',
       '/api/agent-setup/review-skills?list',
     ]) {
@@ -1285,6 +1286,28 @@ describe('the skill download credential', () => {
         .all()
         .filter((a) => a.name === 'skill-download'),
     ).toEqual([])
+  })
+
+  it('reaches the golden rules skill as the human and an agent token do, and nobody without a credential', async () => {
+    const target = '/api/agent-setup/golden-rules-skill'
+    const { token } = await json(mint())
+    const theirs = await send('GET', target, { cookie: hostSession })
+    expect(theirs.status).toBe(200)
+    expect(theirs.headers.get('content-type')).toBe('text/markdown; charset=utf-8')
+    const text = await theirs.text()
+    expect(text).toMatch(/^---\nname: golden-rules\n/)
+    for (const [who, o] of [
+      ['skill credential', { token }],
+      ['agent token', { token: AGENT_TOKEN }],
+    ] as const) {
+      const res = await send('GET', target, o)
+      expect(res.status, who).toBe(200)
+      expect(await res.text(), who).toBe(text)
+    }
+    expect((await send('GET', target, {})).status).toBe(401)
+    expect((await send('GET', target, { token: 'not-a-token' })).status).toBe(401)
+    // The credential still reaches nothing beside the downloads: a route next to this one stays shut.
+    expect((await send('GET', '/api/agent-setup', { token })).status).toBe(401)
   })
 
   it('is refused from its expiresAt on either download, without a revocation', async () => {

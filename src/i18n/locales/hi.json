@@ -144,7 +144,8 @@
       "skillCopied": "SKILL.md कॉपी हुई",
       "copySkill": "SKILL.md कॉपी करें",
       "previewSkill": "SKILL.md देखें",
-      "session": "<code>/session</code> भी इंस्टॉल करता है, वह skill जो बोर्ड के साथ सत्र खोलती है: यह छोटा ब्रीफ़ देती है, आपके बताए हर ticket को सौंपती है, और जिस पर आपकी बारी है उसे एक ही संदेश-रूप में रखती है।"
+      "session": "<code>/session</code> भी इंस्टॉल करता है, वह skill जो बोर्ड के साथ सत्र खोलती है: यह छोटा ब्रीफ़ देती है, आपके बताए हर ticket को सौंपती है, और जिस पर आपकी बारी है उसे एक ही संदेश-रूप में रखती है।",
+      "goldenRules": "<code>/golden-rules</code> भी इंस्टॉल करता है: वे नियम जिनका एजेंट तब पालन करते हैं जब वे ऐसा कुछ बनाते या रिव्यू करते हैं जिसे कोई व्यक्ति देखता या इस्तेमाल करता है। नीचे की रिव्यू skills में Claude Code के लिए यही फ़ाइल है।"
     },
     "step3": {
       "title": "3. रिव्यू skills इंस्टॉल करें (Claude Code)"
@@ -332,7 +333,7 @@
       "outdated": "पुरानी",
       "missing": "गायब"
     },
-    "intro": "<code>/todo-review</code> To do ticket को hand-off तक चलाती है और <code>/review-queue</code> PR कतार का रिव्यू करती है, दोनों इन एजेंट को सौंपती हैं। <code>/feature-review</code> वह रिव्यू है जो वे हर बदलाव पर चलाती हैं। एक लाइन तीनों को उनके एजेंट सहित <code>~/.claude</code> में इंस्टॉल करती है (Claude Code; OpenCode भी इसकी skills पढ़ता है), और उसी नाम की फ़ाइलें बदल देती है।",
+    "intro": "<code>/todo-review</code> To do ticket को hand-off तक चलाती है और <code>/review-queue</code> PR कतार का रिव्यू करती है, दोनों इन एजेंट को सौंपती हैं। <code>/feature-review</code> वह रिव्यू है जो वे हर बदलाव पर चलाती हैं। एक लाइन तीनों को उनके एजेंट सहित <code>~/.claude</code> में इंस्टॉल करती है (Claude Code; OpenCode भी इसकी skills पढ़ता है), और उसी नाम की फ़ाइलें बदल देती है। इसमें <code>/golden-rules</code> भी है: वे नियम जिनके अनुसार वे इंटरफ़ेस बनाती और रिव्यू करती हैं।",
     "placeholderNote": "लाइन कॉपी होने तक इसमें <code>{{placeholder}}</code> रहता है: तब बोर्ड इस पेज की हर इंस्टॉल लाइन के लिए लगभग दस मिनट वाला डाउनलोड token बनाता है।",
     "filesInstalled_one": "{{count}} फ़ाइलें इंस्टॉल होती हैं",
     "filesInstalled_other": "{{count}} फ़ाइलें इंस्टॉल होती हैं",

@@ -144,7 +144,8 @@
       "skillCopied": "SKILL.md kopyalandı",
       "copySkill": "SKILL.md'yi kopyala",
       "previewSkill": "SKILL.md önizle",
-      "session": "Ayrıca panoyla oturum açan skill'i, <code>/session</code>'ı kurar: sana kısa bir özet verir, andığın her ticket'ı devreder ve seni bekleyenleri hep aynı biçimde bildirir."
+      "session": "Ayrıca panoyla oturum açan skill'i, <code>/session</code>'ı kurar: sana kısa bir özet verir, andığın her ticket'ı devreder ve seni bekleyenleri hep aynı biçimde bildirir.",
+      "goldenRules": "Ayrıca <code>/golden-rules</code>'u kurar: ajanların, bir insanın gördüğü veya kullandığı her şeyi yaparken ya da incelerken uyduğu kurallar. Aşağıdaki inceleme skill'leri aynı dosyayı Claude Code için taşır."
     },
     "step3": {
       "title": "3. İnceleme skill'lerini kur (Claude Code)"
@@ -332,7 +333,7 @@
       "outdated": "eski",
       "missing": "eksik"
     },
-    "intro": "<code>/todo-review</code> To do ticket'larını devre kadar yürütür, <code>/review-queue</code> PR kuyruğunu inceler; ikisi de bu ajanlara devreder. <code>/feature-review</code> ise her değişiklikte çalıştırdıkları incelemedir. Tek satır üçünü de ajanlarıyla birlikte <code>~/.claude</code> içine kurar (Claude Code; OpenCode da skill'lerini okur), aynı adlı dosyaların üzerine yazar.",
+    "intro": "<code>/todo-review</code> To do ticket'larını devre kadar yürütür, <code>/review-queue</code> PR kuyruğunu inceler; ikisi de bu ajanlara devreder. <code>/feature-review</code> ise her değişiklikte çalıştırdıkları incelemedir. Tek satır üçünü de ajanlarıyla birlikte <code>~/.claude</code> içine kurar (Claude Code; OpenCode da skill'lerini okur), aynı adlı dosyaların üzerine yazar. <code>/golden-rules</code>'u da içerir: arayüzleri yaparken ve incelerken uydukları kurallar.",
     "placeholderNote": "Bir satır kopyalanana kadar <code>{{placeholder}}</code> taşır: pano o zaman bu sayfadaki her kurulum satırı için yaklaşık on dakika geçerli bir indirme token'ı üretir.",
     "filesInstalled_one": "Kurduğu {{count}} dosya",
     "filesInstalled_other": "Kurduğu {{count}} dosya",
