@@ -30,6 +30,7 @@ import {
   type FlowState,
   type PresetTweak,
   type ProjectTweaks,
+  type RetiredKindPresetId,
   type ResolvedStep,
   type ResolvedSubStep,
   type TeamAgentRef,
@@ -372,27 +373,39 @@ function writeCustoms(projectId: number, customs: readonly CustomWorkflow[]) {
  * Standard reads them as its own.
  */
 function storedTweaks(projectId: number, level: WorkflowPresetId): Record<string, unknown> {
-  const raw = projectRow(projectId).workflowTweaks
-  const out: Record<string, unknown> =
-    typeof raw === 'object' && raw !== null && !Array.isArray(raw)
-      ? { ...(raw as Record<string, unknown>) }
-      : {}
+  const out = rawTweaksOf(projectId)
   if (level === DEFAULT_WORKFLOW_PRESET) for (const retired of RETIRED_KIND_PRESET_IDS) delete out[retired]
   return out
 }
 
+/** The saved tweaks as they are stored, every entry kept: a copy the caller may change. */
+function rawTweaksOf(projectId: number): Record<string, unknown> {
+  const raw = projectRow(projectId).workflowTweaks
+  return typeof raw === 'object' && raw !== null && !Array.isArray(raw)
+    ? { ...(raw as Record<string, unknown>) }
+    : {}
+}
+
 /**
- * The stored entry Standard reads as its own when it has none (the principal kind's, when that kind is one without git:
- * `readProjectTweaks`), as stored. storedTweaks takes it away, so a write for Standard reads it here: its settings of the
- * steps the level does not show are not in the tweak the level reads. Undefined for any other level.
+ * The retired kind whose stored entry Standard reads as its own when it has none: the principal kind, when that kind is
+ * one without git (`readProjectTweaks`). Undefined for any other level, and for a software principal.
  */
-function retiredEntryOf(projectId: number, id: WorkflowPresetId): PresetTweak | undefined {
+function retiredKeyOf(projectId: number, id: WorkflowPresetId): RetiredKindPresetId | undefined {
   if (id !== DEFAULT_WORKFLOW_PRESET) return undefined
   const row = projectRow(projectId)
   const principal = principalOf(row.kinds, row.principalKind)
-  const raw = row.workflowTweaks
-  if (principal === 'software' || typeof raw !== 'object' || raw === null) return undefined
-  return (raw as Record<string, PresetTweak | undefined>)[principal]
+  return principal === 'software' ? undefined : principal
+}
+
+/**
+ * The stored entry of `retiredKeyOf`, as stored. storedTweaks takes it away, so a write for Standard reads it here: its
+ * settings of the steps the level does not show are not in the tweak the level reads.
+ */
+function retiredEntryOf(projectId: number, id: WorkflowPresetId): PresetTweak | undefined {
+  const key = retiredKeyOf(projectId, id)
+  const raw = projectRow(projectId).workflowTweaks
+  if (key === undefined || typeof raw !== 'object' || raw === null) return undefined
+  return (raw as Record<string, PresetTweak | undefined>)[key]
 }
 
 /**
@@ -553,12 +566,15 @@ export function resetTweaks(projectId: number, requested: string, who: Changer) 
     return workflowOverview(projectId)
   }
   if (!isWorkflowPreset(id)) throw unknownWorkflow('preset', w)
-  const tweaks = storedTweaks(projectId, id)
+  // Every other entry is written back as it is stored, a retired kind's included: storedTweaks would take those away for
+  // Standard, and a reset clears only this level's entry.
+  const tweaks = rawTweaksOf(projectId)
+  const retired = retiredKeyOf(projectId, id)
   // The stored tweak goes whole, the settings of the steps this kind does not show included, and the retired kind's entry
-  // Standard reads as its own too (storedTweaks has taken it away, so it is read here): a reset that left them would bring
-  // them back when a kind that has those steps is added again.
+  // Standard reads as its own too: a reset that left them would bring them back when a kind that has those steps is added again.
   if (w.tweaks[id] || tweaks[id] !== undefined || retiredEntryOf(projectId, id) !== undefined) {
     delete tweaks[id]
+    if (retired !== undefined) delete tweaks[retired]
     writeTweaks(projectId, tweaks)
     note(projectId, who.name, `reset the ${WORKFLOW_PRESET_DEFS[id].label} workflow`)
   }
