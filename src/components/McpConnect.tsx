@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { CheckCircle2, Plug, RefreshCw, TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Button } from '#/components/ui/button'
@@ -66,6 +66,9 @@ export function McpConnectButton({
   const valid = AGENT_TOKEN_NAME.test(name.trim())
   const [result, setResult] = useState<McpConnectResult | null>(null)
   const [failure, setFailure] = useState<{ message: string; status: number } | null>(null)
+  // A second press before the first answer comes back is not a second connect.
+  const pressing = useRef(false)
+  const failureBox = useRef<HTMLDivElement>(null)
   const connect = useMutation({
     mutationFn: () => post<McpConnectResult>('/api/agent-setup/mcp/connect', { client, name: name.trim() }),
     onMutate: () => setFailure(null),
@@ -88,12 +91,24 @@ export function McpConnectButton({
       />
     </p>
   ) : null
+  const press = () => {
+    if (pressing.current || !valid) return
+    pressing.current = true
+    connect.mutate(undefined, { onSettled: () => (pressing.current = false) })
+  }
+  // A failure takes the focus, so a keyboard user hears it and goes on from it (the button they pressed is gone).
+  useEffect(() => {
+    if (result?.status === 'failed' || failure) failureBox.current?.focus()
+  }, [result, failure])
   return (
     <div className="space-y-2">
       {!result && !failure && (
-        <Button size="sm" disabled={connect.isPending || !valid} onClick={() => connect.mutate()}>
-          <Plug data-icon="inline-start" /> {t('connect.mcp.connect')}
-        </Button>
+        <>
+          <Button size="sm" disabled={connect.isPending || !valid} onClick={press}>
+            <Plug data-icon="inline-start" /> {t('connect.mcp.connect')}
+          </Button>
+          {!valid && <p className="text-xs text-destructive">{t('connect.generate.nameInvalid')}</p>}
+        </>
       )}
       {result?.status === 'connected' && (
         <div
@@ -132,6 +147,8 @@ export function McpConnectButton({
       )}
       {(result?.status === 'failed' || failure) && (
         <div
+          ref={failureBox}
+          tabIndex={-1}
           role="alert"
           aria-label={t('connect.mcp.failedAria')}
           className="flex items-start gap-2 rounded-md border border-rose-300/60 bg-rose-50 p-3 text-rose-950 dark:border-rose-400/20 dark:bg-rose-950/40 dark:text-rose-100"
@@ -141,12 +158,7 @@ export function McpConnectButton({
             <p className="text-sm font-medium">{t('connect.mcp.failed')}</p>
             <p className="text-xs [overflow-wrap:anywhere]">{failure?.message ?? result?.reason}</p>
             <p className="text-xs">{t('connect.mcp.failedHint')}</p>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={connect.isPending || !valid}
-              onClick={() => connect.mutate()}
-            >
+            <Button variant="outline" size="sm" disabled={connect.isPending || !valid} onClick={press}>
               <RefreshCw data-icon="inline-start" className={connect.isPending ? 'animate-spin' : ''} />{' '}
               {t('connect.mcp.retry')}
             </Button>

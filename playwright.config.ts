@@ -55,6 +55,8 @@ const boardEnv = (port: number, baseURL: string, dataDir: string) => ({
   CLAUDE_HOME: env.claudeHome,
   // OpenCode's config sources this run controls: its global folder, and no $OPENCODE_CONFIG of the shell.
   XDG_CONFIG_HOME: env.opencodeConfigHome,
+  // Codex's config folder follows CODEX_HOME: none of the shell's, so the run's home is the one it writes.
+  CODEX_HOME: '',
   OPENCODE_CONFIG: '',
   STORAGE: 'local',
   // claude is a stand-in that reads the prompt from stdin and answers with a report.

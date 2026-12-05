@@ -105,7 +105,14 @@ export function SkillInstallButton({
   const [result, setResult] = useState<InstallResult | null>(null)
   const [failure, setFailure] = useState<{ message: string; status: number } | null>(null)
   const [pressed, setPressed] = useState(false)
+  // A second press before the first answer comes back is not a second install.
+  const pressing = useRef(false)
   const keys = MESSAGES[kind]
+  const press = () => {
+    if (pressing.current) return
+    pressing.current = true
+    install.mutate(undefined, { onSettled: () => (pressing.current = false) })
+  }
   const install = useMutation({
     mutationFn: () => post<InstallResult>('/api/agent-setup/skill/install', { client, kind }),
     onMutate: () => setFailure(null),
@@ -126,7 +133,7 @@ export function SkillInstallButton({
   })
   return (
     <div className="space-y-2">
-      <Button variant="outline" size="sm" disabled={install.isPending} onClick={() => install.mutate()}>
+      <Button variant="outline" size="sm" disabled={install.isPending} onClick={press}>
         <Download data-icon="inline-start" />{' '}
         {installed || pressed ? t('skills.update') : t('skills.install')}
       </Button>
@@ -172,7 +179,7 @@ export function SkillInstallButton({
             <p className="text-sm font-medium">{t(keys.failed, { status: failure.status })}</p>
             <p className="text-xs [overflow-wrap:anywhere]">{failure.message}</p>
             <p className="text-xs">{t('skills.failedHint')}</p>
-            <Button variant="outline" size="sm" disabled={install.isPending} onClick={() => install.mutate()}>
+            <Button variant="outline" size="sm" disabled={install.isPending} onClick={press}>
               <RefreshCw data-icon="inline-start" className={install.isPending ? 'animate-spin' : ''} />{' '}
               {t('skills.retry')}
             </Button>

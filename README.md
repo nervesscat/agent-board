@@ -55,8 +55,9 @@ pnpm start             # the board on http://localhost:47100, in the background;
 3. **Create a project** from the project menu in the top bar, then **add a repository** (the path of
    a local checkout) on the project's **Repositories** page, in its menu. A project can hold several
    repos; editing one there moves it to another project.
-4. **Connect your agents**: on Connect an agent (`/agents`) pick the CLI and press **Connect** (Claude Code), or
-   copy its line in Command mode and run it in your terminal: it adds the board's MCP server with a token of its own
+4. **Connect your agents**: on Connect an agent (`/agents`) pick the CLI and press **Connect**: the board sets up its
+   MCP server on this machine (Claude Code, Codex and OpenCode alike), with a token of its own. Command mode shows the
+   line to run in your terminal instead
    (`claude mcp add --transport http board http://localhost:47100/api/mcp --header "Authorization: Bearer <token>"`).
    **Install skill** writes the board skill and the review skills on the board's machine; the copy lines
    stay for other machines, and carry a short-lived download token.
@@ -135,8 +136,8 @@ checkout) on its **Repositories** page, and you are on. A project can hold sever
 modules show them all together. `/repositories`, the board-wide page it replaces, leads home.
 
 Agents: each one connects with an agent token (its name is the agent's name on the board) and
-follows `AGENTS.md`. Connect an agent (`/agents`) makes the token: pick the CLI, press **Generate
-commands**, and run the MCP setup line, which carries it
+follows `AGENTS.md`. Connect an agent (`/agents`) makes the token: pick the CLI and press **Connect**, or copy
+its MCP line in Command mode, which carries it
 (`claude mcp add --transport http board http://localhost:47100/api/mcp --header "Authorization: Bearer <token>"`).
 **Install skill** on the same page writes the board skill and the review skills on this machine; the
 install lines, for another machine, carry a short-lived download token minted when one is copied.

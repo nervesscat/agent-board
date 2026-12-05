@@ -507,3 +507,131 @@ describe('the MCP connect route, for each CLI', () => {
     expect(tokens.listAgentTokens().length).toBe(before)
   })
 })
+
+// --- the review's findings: each has a test that failed before its fix ---
+
+describe('the review fixes: files Connect writes', () => {
+  const tableCount = (text: string) =>
+    text.split('\n').filter((line) => /^\s*\[\s*mcp_servers\s*\.\s*(?:board|"board"|'board')\s*\]/.test(line))
+      .length
+
+  it('finds the board table however its header is written, and never appends a second one', async () => {
+    installed(true)
+    for (const header of [
+      '[mcp_servers.board] # the board',
+      '[ mcp_servers . "board" ]',
+      "[mcp_servers.'board']",
+    ]) {
+      const home = freshHome()
+      fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+      fs.writeFileSync(codexFile(home), `${header}\nurl = "${URL}"\n`)
+      const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+      expect(value.status, header).toBe('already')
+      expect(tableCount(fs.readFileSync(codexFile(home), 'utf8')), header).toBe(1)
+    }
+  })
+
+  it('turns a board table that is off back on, in place, and keeps one table', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `model = "x"\n\n[mcp_servers.board] # off\nurl = "${URL}"\nenabled = false\nhttp_headers = { Authorization = "Bearer old-token-value" }\n\n[other]\nk = 1\n`,
+    )
+    expect((await mcpStatus('codex', BOARD, home)).entry).toBe('disabled')
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(tableCount(text)).toBe(1)
+    expect(text).not.toContain('enabled = false')
+    expect(text).not.toContain('old-token-value')
+    expect(text).toContain('[other]\nk = 1')
+    expect(text.startsWith('model = "x"')).toBe(true)
+  })
+
+  it('writes through a symlink to the file it points at, and keeps the link', async () => {
+    installed(true)
+    const home = freshHome()
+    const target = path.join(home, 'dotfiles', 'opencode.json')
+    fs.mkdirSync(path.dirname(target), { recursive: true })
+    fs.writeFileSync(target, JSON.stringify({ theme: 'dark' }))
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.symlinkSync(target, opencodeFile(home))
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(fs.lstatSync(opencodeFile(home)).isSymbolicLink()).toBe(true)
+    const written = JSON.parse(fs.readFileSync(target, 'utf8'))
+    expect(written.theme).toBe('dark')
+    expect(written.mcp.board.url).toBe(URL)
+  })
+
+  it('reads a UTF-8 byte order mark as no comment', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(opencodeFile(home), '\uFEFF{"theme":"x"}')
+    const value = await connectMcp('opencode', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('connected')
+    expect(JSON.parse(fs.readFileSync(opencodeFile(home), 'utf8')).theme).toBe('x')
+  })
+
+  it('turns on an OpenCode board entry that is switched off', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(
+      opencodeFile(home),
+      JSON.stringify({ mcp: { board: { type: 'remote', url: URL, enabled: false } } }),
+    )
+    expect((await mcpStatus('opencode', BOARD, home)).entry).toBe('disabled')
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(JSON.parse(fs.readFileSync(opencodeFile(home), 'utf8')).mcp.board.enabled).toBe(true)
+  })
+
+  it('answers the second of two presses as already connected: one entry, one token', async () => {
+    installed(true)
+    const home = freshHome()
+    const named = tokenNamed('lone-press')
+    const [first, second] = await Promise.all([
+      connectMcp('codex', 'lone-press', BOARD, new Date(), home),
+      connectMcp('codex', 'lone-press', BOARD, new Date(), home),
+    ])
+    expect([first.status, second.status].sort()).toEqual(['already', 'connected'])
+    expect(tokenNamed('lone-press')).toBe(named + 1)
+    expect(tableCount(fs.readFileSync(codexFile(home), 'utf8'))).toBe(1)
+  })
+
+  it('writes nothing when the file changed while the board checked the CLI', async () => {
+    const touch = path.join(tmp, 'touch-during-check.mjs')
+    fs.writeFileSync(
+      touch,
+      "import fs from 'node:fs'\nfs.appendFileSync(process.env.TOUCH_CONFIG, '# added during the check\\n')\nprocess.exit(0)\n",
+    )
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(codexFile(home), 'model = "x"\n')
+    process.env.TOUCH_CONFIG = codexFile(home)
+    Object.assign(config, { codexBin: process.execPath, codexArgs: [touch] })
+    try {
+      const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+      expect(value.status).toBe('failed')
+      expect(value.reason).toContain('changed while the board checked Codex')
+      expect(fs.readFileSync(codexFile(home), 'utf8')).toBe('model = "x"\n# added during the check\n')
+    } finally {
+      delete process.env.TOUCH_CONFIG
+    }
+  })
+
+  it('cuts the token out of a reason in whole or in part', async () => {
+    const { redactToken } = await import('./mcpConnect')
+    const token = 'Abc123xyz_TokenPart0123456789'
+    expect(redactToken(`header Authorization: Bearer ${token} rest`, token)).toBe(
+      'header Authorization: Bearer <token> rest',
+    )
+    // The tail of stderr starts inside the token: the part that is there goes too.
+    const cut = token.slice(9)
+    expect(redactToken(`…${cut} and more`, token)).toBe('…<token> and more')
+    // A short fragment is not a token: it stays.
+    expect(redactToken('ok 0123', token)).toBe('ok 0123')
+  })
+})

@@ -7,7 +7,7 @@ import type { AgentClient } from '#/lib/constants'
 import { config } from './config'
 import { runClaudeCommand } from './claude'
 import { parseJsonc } from './opencodeConfig'
-import { mintAgentToken } from './tokens'
+import { mintAgentToken, revokeAgentToken } from './tokens'
 
 /**
  * Registers the board's MCP server with the agent CLI the Connect an agent page picked, on this machine, the
@@ -32,8 +32,11 @@ export interface McpConnectResult {
   file?: string
 }
 
-/** What the board's entry is in this CLI's setup: none, one at this address, or one at another address. */
-export type McpEntry = 'connected' | 'other' | 'none'
+/**
+ * What the board's entry is in this CLI's setup: none, one at this address, one at another address, or one at
+ * this address that is turned off (Connect turns it on again).
+ */
+export type McpEntry = 'connected' | 'other' | 'none' | 'disabled'
 
 /** The state of a CLI's MCP setup on this machine, read without changing anything. */
 export interface McpStatus {
@@ -89,19 +92,28 @@ export function opencodeConfigFile(home = os.homedir()): string {
   return path.join(base, 'opencode', 'opencode.json')
 }
 
-/** The `[mcp_servers.board]` table of a Codex config, from its header to the next table; null when absent. */
-function codexBoardTable(text: string): string | null {
-  const lines = text.split('\n')
-  const at = lines.findIndex((line) => line.trim() === `[mcp_servers.${NAME}]`)
-  if (at < 0) return null
+/** The header of the board's table in TOML: the bare key, a quoted one, spaces, and a comment after it. */
+const CODEX_BOARD_HEADER = /^\s*\[\s*mcp_servers\s*\.\s*(?:board|"board"|'board')\s*\]\s*(?:#.*)?$/
+
+/** The line range of the board's table in a Codex config (header to the next table), or null when there is none. */
+function codexBoardRange(lines: string[]): { start: number; end: number } | null {
+  const start = lines.findIndex((line) => CODEX_BOARD_HEADER.test(line))
+  if (start < 0) return null
   let end = lines.length
-  for (let i = at + 1; i < lines.length; i++) {
+  for (let i = start + 1; i < lines.length; i++) {
     if (/^\s*\[/.test(lines[i])) {
       end = i
       break
     }
   }
-  return lines.slice(at + 1, end).join('\n')
+  return { start, end }
+}
+
+/** The board's table in a Codex config, from its header to the next table; null when absent. */
+function codexBoardTable(text: string): string | null {
+  const lines = text.split('\n')
+  const range = codexBoardRange(lines)
+  return range ? lines.slice(range.start + 1, range.end).join('\n') : null
 }
 
 /** The url a table sets, quoted either way. */
@@ -134,9 +146,11 @@ async function readConfig(
       }
   }
   if (client === 'codex') return { text, doc: null }
-  if (text.trim() === '') return { text, doc: {} }
+  // A UTF-8 byte order mark is not a comment, and not part of the JSON.
+  const bare = text.replace(/^﻿/, '')
+  if (bare.trim() === '') return { text, doc: {} }
   try {
-    const doc = JSON.parse(text) as unknown
+    const doc = JSON.parse(bare) as unknown
     if (!isRecord(doc))
       return {
         text,
@@ -146,7 +160,7 @@ async function readConfig(
     return { text, doc }
   } catch {
     try {
-      parseJsonc(text)
+      parseJsonc(bare)
       // Valid JSONC with comments: writing it back would lose them, so the board leaves the file alone.
       return {
         text,
@@ -173,41 +187,62 @@ function entryIn(
   if (client === 'codex') {
     const table = codexBoardTable(text)
     if (table === null) return 'none'
-    return urlOf(table) === url ? 'connected' : 'other'
+    if (urlOf(table) !== url) return 'other'
+    return /^\s*enabled\s*=\s*false\b/m.test(table) ? 'disabled' : 'connected'
   }
   const board = doc ? opencodeBoard(doc) : null
   if (!board) return 'none'
-  return board.url === url && board.type === 'remote' ? 'connected' : 'other'
+  if (board.url !== url || board.type !== 'remote') return 'other'
+  return board.enabled === false ? 'disabled' : 'connected'
 }
 
-/** Writes a file whole: a temporary name beside it, renamed over, its mode kept (0600 for a new one). */
+/**
+ * Writes a file whole: a temporary name beside its target, renamed over it. A symlink is followed, so the file it
+ * points at is the one written and the link stays. The file keeps its mode; a new one is private to its owner,
+ * as it holds a token.
+ */
 async function writeWhole(file: string, text: string) {
-  await fs.mkdir(path.dirname(file), { recursive: true })
+  const target = await fs.realpath(file).catch(() => file)
+  await fs.mkdir(path.dirname(target), { recursive: true })
   let mode = 0o600
   try {
-    mode = (await fs.stat(file)).mode & 0o777
+    mode = (await fs.stat(target)).mode & 0o777
   } catch {
-    // A new file: private to its owner, as it holds a token.
+    // A new file: private to its owner.
   }
-  const temp = path.join(path.dirname(file), `.${path.basename(file)}.${process.pid}.${Date.now()}.tmp`)
+  const temp = path.join(path.dirname(target), `.${path.basename(target)}.${process.pid}.${Date.now()}.tmp`)
   try {
     await fs.writeFile(temp, text, { encoding: 'utf8', mode })
-    await fs.rename(temp, file)
+    await fs.rename(temp, target)
   } catch (err) {
     await fs.rm(temp, { force: true }).catch(() => {})
     throw new Error(
-      `could not write ${file}: ${(err as NodeJS.ErrnoException).code ?? (err as Error).message}`,
+      `could not write ${target}: ${(err as NodeJS.ErrnoException).code ?? (err as Error).message}`,
     )
   }
 }
 
-/** Codex's table for the board, appended to its config (the rest of the file is kept as it is). */
+/**
+ * Codex's config with the board's table set: the table replaced where it is (a disabled one turned on, its token
+ * new) or appended when there is none. The rest of the file, and the table's other keys, are kept as they are.
+ */
 function withCodexEntry(text: string, url: string, token: string): string {
-  const table = `[mcp_servers.${NAME}]\nurl = "${url}"\nhttp_headers = { Authorization = "Bearer ${token}" }\n`
-  return text.trim() === '' ? table : `${text.replace(/\s*$/, '')}\n\n${table}`
+  const table = `[mcp_servers.${NAME}]\nurl = "${url}"\nhttp_headers = { Authorization = "Bearer ${token}" }`
+  const lines = text.split('\n')
+  const range = codexBoardRange(lines)
+  if (range) {
+    // Its own lines go; the header stays where it was.
+    const kept = lines
+      .slice(range.start + 1, range.end)
+      .filter((line) => !/^\s*(?:url|enabled|http_headers)\s*=/.test(line))
+    return [...lines.slice(0, range.start), ...table.split('\n'), ...kept, ...lines.slice(range.end)].join(
+      '\n',
+    )
+  }
+  return text.trim() === '' ? `${table}\n` : `${text.replace(/\s*$/, '')}\n\n${table}\n`
 }
 
-/** OpenCode's document with the board's remote entry set, the rest of it kept. */
+/** OpenCode's document with the board's remote entry set (turned on), the rest of it kept. */
 function withOpencodeEntry(doc: Record<string, unknown>, url: string, token: string): string {
   const mcp = isRecord(doc.mcp) ? doc.mcp : {}
   const next = {
@@ -219,6 +254,19 @@ function withOpencodeEntry(doc: Record<string, unknown>, url: string, token: str
     },
   }
   return `${JSON.stringify(next, null, 2)}\n`
+}
+
+/**
+ * The reason with the token cut out of it, in whole or in part: claude's stderr is kept as its last characters,
+ * so the token can begin there, cut short. Any tail of the token of at least 8 characters goes too.
+ */
+export function redactToken(said: string, token: string): string {
+  let out = said.split(token).join('<token>')
+  for (let k = token.length - 1; k >= 8; k--) {
+    const tail = token.slice(-k)
+    if (out.includes(tail)) out = out.split(tail).join('<token>')
+  }
+  return out
 }
 
 /**
@@ -248,7 +296,8 @@ async function connectClaude(url: string, name: string, at: string): Promise<Mcp
   const entry = await claudeEntry(url)
   if (entry === 'connected') return { status: 'already', at }
   if (entry === 'other') return { status: 'failed', at, reason: OTHER_ADDRESS('claude') }
-  const token = mintAgentToken(name).token
+  const minted = mintAgentToken(name)
+  const token = minted.token
   const added = await runClaudeCommand([
     'mcp',
     'add',
@@ -262,9 +311,10 @@ async function connectClaude(url: string, name: string, at: string): Promise<Mcp
     `Authorization: Bearer ${token}`,
   ])
   if (added.code !== 0) {
+    // Nothing went in with that token: it is revoked rather than left signing in.
+    revokeAgentToken(minted.id)
     const said = `claude mcp add exited with ${added.code ?? added.signal}: ${added.stderr.trim()}`
-    // The header carries the token: cut it out of what claude said.
-    return { status: 'failed', at, reason: said.split(token).join('<token>') }
+    return { status: 'failed', at, reason: redactToken(said, token) }
   }
   return { status: 'connected', at }
 }
@@ -286,33 +336,55 @@ async function connectFile(
   if (entry === 'other') return { status: 'failed', at, reason: OTHER_ADDRESS(client, file), file }
   const missing = await cliStarts(client)
   if (missing) return { status: 'failed', at, reason: missing }
-  const token = mintAgentToken(name).token
+  // The CLI check took a moment: a file that changed meanwhile is not written over with the text read before.
+  const again = await readConfig(file, client)
+  if (again.text !== read.text)
+    return {
+      status: 'failed',
+      at,
+      file,
+      reason: `${file} changed while the board checked ${CLI_LABEL[client]}, so it was not written. Press Connect again.`,
+    }
+  const minted = mintAgentToken(name)
+  const token = minted.token
   const text =
     client === 'codex' ? withCodexEntry(read.text, url, token) : withOpencodeEntry(read.doc ?? {}, url, token)
-  await writeWhole(file, text)
+  try {
+    await writeWhole(file, text)
+  } catch (err) {
+    revokeAgentToken(minted.id)
+    throw err
+  }
   return { status: 'connected', at, file }
 }
+
+/** The connects of this process, one after another: a second press finds the first one's entry, not a second write. */
+let inLine: Promise<unknown> = Promise.resolve()
 
 /**
  * Registers the board's MCP server with `client`'s CLI on this machine, its token named `name`. Answers connected,
  * already, or failed with the reason and the next step.
  */
-export async function connectMcp(
+export function connectMcp(
   client: AgentClient,
   name: string,
   boardUrl: string = config.boardUrl,
   now = new Date(),
   home = os.homedir(),
 ): Promise<McpConnectResult> {
-  const at = now.toISOString()
-  const url = `${boardUrl}/api/mcp`
-  try {
-    if (client === 'claude') return await connectClaude(url, name, at)
-    return await connectFile(client, name, url, at, home)
-  } catch (err) {
-    // A claude that cannot start, or outlives its timeout: the runner's own message, which names no token.
-    return { status: 'failed', at, reason: (err as Error).message }
-  }
+  const run = inLine.then(async (): Promise<McpConnectResult> => {
+    const at = now.toISOString()
+    const url = `${boardUrl}/api/mcp`
+    try {
+      if (client === 'claude') return await connectClaude(url, name, at)
+      return await connectFile(client, name, url, at, home)
+    } catch (err) {
+      // A claude that cannot start, or outlives its timeout: the runner's own message, which names no token.
+      return { status: 'failed', at, reason: (err as Error).message }
+    }
+  })
+  inLine = run.catch(() => {})
+  return run
 }
 
 /**
@@ -330,7 +402,15 @@ export async function mcpStatus(
     try {
       return { client, at, cli: 'found', entry: await claudeEntry(url) }
     } catch (err) {
-      return { client, at, cli: 'missing', entry: 'unknown', reason: (err as Error).message }
+      const reason = (err as Error).message
+      // A claude that did not answer in time is there but unread; one that cannot start is not installed.
+      return {
+        client,
+        at,
+        cli: /did not answer/.test(reason) ? 'unknown' : 'missing',
+        entry: 'unknown',
+        reason,
+      }
     }
   }
   const file = client === 'codex' ? codexConfigFile(home) : opencodeConfigFile(home)
