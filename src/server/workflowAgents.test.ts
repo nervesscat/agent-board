@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { and, eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
@@ -560,6 +560,28 @@ describe('the human sees and reverts an orchestrator’s change', () => {
     expect(after[0]).toMatchObject({ revertable: true, reviewed: false })
     expect((await rest('POST', `/api/workflow/changes/${first!.id}/revert`, HUM)).status).toBe(200)
     expect(getSummary(p).projects[0]!.needsYou.workflowChanges).toEqual([])
+  })
+})
+
+describe('a change kept under a retired preset id', () => {
+  it('is revertable once the migration has rewritten its column, while the workflow is what it set (C7)', async () => {
+    const p = await newProject()
+    expect((await rest('PATCH', `/api/projects/${p}`, HUM, { kinds: ['music'] })).status).toBe(200)
+    // Before the migration the project followed music, and the orchestrator's change was kept under it.
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ workflowPreset: 'music' })
+      .where(eq(dbm.schema.projects.id, p))
+      .run()
+    await madeByOrchestrator(p, 'Kept')
+    const [change] = changesOf(p)
+    // The migration's UPDATE (drizzle/20261205085605_retired_kind_presets.sql) runs on the row.
+    dbm.db.run(sql`UPDATE projects SET workflow_preset = 'standard' WHERE workflow_preset IN ('music')`)
+    const listed = (await rest('GET', `/api/projects/${p}/workflow/changes`, HUM)).body
+    expect(listed.find((c: { id: number }) => c.id === change!.id)).toMatchObject({ revertable: true })
+    const back = await rest('POST', `/api/workflow/changes/${change!.id}/revert`, HUM)
+    expect([back.status, back.body.error]).toEqual([200, undefined])
+    expect(back.body.change.state).toBe('reverted')
   })
 })
 

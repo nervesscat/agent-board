@@ -2,6 +2,7 @@ import { and, desc, eq, gt, isNull, ne, or } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import type { WorkflowChange } from '#/db/schema'
+import { presetIdAsRead } from '#/lib/workflow'
 import { logActivity } from './activity'
 import { HttpError, notFound } from './http'
 import type { Changer } from './instructionsHistory'
@@ -143,6 +144,16 @@ export interface PendingWorkflowChange extends WorkflowChange {
   revertable: boolean
 }
 
+/**
+ * A snapshot as it reads now: a retired kind id in its preset column reads as Standard. A change recorded before the
+ * migration that rewrote the column holds the retired id, so it is compared as read, not as written.
+ */
+const readAs = (snapshot: string): string => {
+  const row = JSON.parse(snapshot) as Record<string, unknown>
+  if ('workflowPreset' in row) row.workflowPreset = presetIdAsRead(row.workflowPreset)
+  return JSON.stringify(row)
+}
+
 /** Why the change cannot be reverted now, or null when it can: a later change stands, or the workflow holds something else than it set. */
 function revertRefused(change: WorkflowChange, current: string): string | null {
   const later = db
@@ -150,7 +161,7 @@ function revertRefused(change: WorkflowChange, current: string): string | null {
     .from(t)
     .where(and(sameScope(change), gt(t.id, change.id), ne(t.state, 'reverted'), isNull(t.revertOf)))
     .get()
-  if (later || current !== change.newValue)
+  if (later || readAs(current) !== readAs(change.newValue))
     return 'the workflow changed again since: revert the later change first, or edit it on the Workflow page'
   return null
 }
