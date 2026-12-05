@@ -22,6 +22,7 @@ import {
   type Step,
   steps as stepsOf,
 } from '#/lib/onboarding'
+import { hasGitSide } from '#/lib/kinds'
 import { useProjects } from '#/lib/project'
 import { useHydrated } from '#/lib/useHydrated'
 import { cn } from 'cn'
@@ -273,6 +274,7 @@ interface Actions {
 function StepBody({ step, o, onGo, onNewProject }: { step: Step; o: Onboarding } & Actions) {
   const { t } = useTranslation()
   const first = o.projects[0]
+  const gitFirst = o.projects.find((p) => hasGitSide(p.kinds))
   const withRepo = o.projects.find((p) => p.repos.length > 0)
   switch (step.id) {
     case 'tools':
@@ -304,7 +306,11 @@ function StepBody({ step, o, onGo, onNewProject }: { step: Step; o: Onboarding }
               variant="outline"
               size="sm"
               render={
-                <Link to="/projects/$id/repositories" params={{ id: String(first.id) }} onClick={onGo} />
+                <Link
+                  to="/projects/$id/repositories"
+                  params={{ id: String((gitFirst ?? first)!.id) }}
+                  onClick={onGo}
+                />
               }
             >
               {t('gettingStarted.project.addRepo', { name: first.name })}

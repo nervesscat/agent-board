@@ -12,6 +12,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import {
   BRIDGE,
   CHECK_EVERY_MS,
+  compareVersions,
+  createReleaseNotice,
   createUpdates,
   DEFAULT_UPDATE_SETTINGS,
   findCommand,
@@ -22,11 +24,19 @@ import {
   notesText,
   packageManager,
   packageType,
+  NOTICE_FILE,
+  readNotifiedVersion,
   readUpdateSettings,
   RELAUNCH_READY_MS,
+  releasePage,
+  RETRY_FIRST_MS,
+  RETRY_MAX_MS,
   shellQuote,
+  TICK_MS,
   UPDATES_FILE,
   updateError,
+  updateMenuEntry,
+  writeNotifiedVersion,
   writeUpdateSettings,
 } from './app/updates.mjs'
 
@@ -190,7 +200,8 @@ function recordingLog() {
  * @param {{ updater: any, type: import('./app/updates.mjs').PackageType | null, installed?: string,
  *   settings?: import('./app/updates.mjs').UpdateSettings, commands?: Record<string, string>,
  *   pkexec?: (args: string[]) => { status: number | null, error?: Error, stderr?: string },
- *   probe?: () => Promise<boolean>, log?: import('./app/updates.mjs').Logger }} o
+ *   probe?: () => Promise<boolean>, log?: import('./app/updates.mjs').Logger, checkOnly?: boolean,
+ *   onOffer?: (offer: any) => void }} o
  */
 function setup({
   updater,
@@ -201,6 +212,8 @@ function setup({
   pkexec,
   probe,
   log = quiet,
+  checkOnly,
+  onOffer,
 }) {
   const order = /** @type {string[]} */ ([])
   let clock = 0
@@ -232,9 +245,13 @@ function setup({
     now: () => new Date(clock),
     timers,
     log,
+    checkOnly,
+    onOffer,
     ...edges,
   })
-  return { updates, edges, timers, order, clock: () => clock }
+  /** Moves the wall clock on, as a sleep does: no timer fires. @param {number} ms */
+  const advance = (ms) => void (clock += ms)
+  return { updates, edges, timers, order, clock: () => clock, advance }
 }
 
 describe('the update settings', () => {
@@ -710,15 +727,31 @@ describe('the automatic check', () => {
     return updater
   }
 
-  it('checks as the board comes up and then every six hours; quitting clears the timer', async () => {
+  /** The automatic check's tick, as start() handed it to setInterval. @param {any} timers */
+  const tickOf = (timers) => /** @type {() => void} */ (timers.setInterval.mock.calls[0][0])
+  /** Lets a check that was started finish. @param {any} updates */
+  const settle = async (updates) => {
+    await vi.waitFor(() => expect(updates.state().status).not.toBe('checking'))
+  }
+
+  it('checks as the board comes up, then whenever six hours of wall time have passed; quitting clears the timer', async () => {
     const updater = counting()
-    const { updates, timers } = setup({ updater, type: 'deb' })
+    const { updates, timers, advance } = setup({ updater, type: 'deb' })
     updates.start()
     expect(updater.checkForUpdates).toHaveBeenCalledTimes(1)
-    expect(timers.setInterval).toHaveBeenCalledWith(expect.any(Function), CHECK_EVERY_MS)
+    expect(timers.setInterval).toHaveBeenCalledWith(expect.any(Function), TICK_MS)
+    expect(TICK_MS).toBeLessThanOrEqual(60_000)
     expect(CHECK_EVERY_MS).toBe(6 * 60 * 60 * 1000)
-    const tick = /** @type {() => void} */ (/** @type {any} */ (timers.setInterval.mock.calls[0])[0])
-    await updates.check()
+    const tick = tickOf(timers)
+    await settle(updates)
+    tick()
+    expect(updater.checkForUpdates).toHaveBeenCalledTimes(1)
+    // Asleep for five hours, then a tick: not due yet.
+    advance(5 * 60 * 60_000)
+    tick()
+    expect(updater.checkForUpdates).toHaveBeenCalledTimes(1)
+    // Six hours of wall time with no timer of six hours: the next tick checks.
+    advance(60 * 60_000)
     tick()
     expect(updater.checkForUpdates).toHaveBeenCalledTimes(2)
     // Started once only.
@@ -728,24 +761,230 @@ describe('the automatic check', () => {
     expect(timers.clearInterval).toHaveBeenCalledWith('timer')
   })
 
-  it('with the setting off checks neither at start nor on the timer; Check now still does', async () => {
+  it('tries a failed check again after minutes, waiting longer each time up to an hour; a success goes back to six hours', async () => {
+    let fail = true
+    const updater = Object.assign(new EventEmitter(), {
+      checkForUpdates: vi.fn(async () => {
+        if (fail) throw new Error('net::ERR_INTERNET_DISCONNECTED')
+        return { isUpdateAvailable: false, updateInfo: { version: '0.2.0' } }
+      }),
+    })
+    const { updates, timers, advance } = setup({ updater, type: 'deb' })
+    updates.start()
+    await settle(updates)
+    expect(updates.state().status).toBe('error')
+    const tick = tickOf(timers)
+    /** Minutes of ticks until the next check. */
+    const nextAfter = async () => {
+      const before = updater.checkForUpdates.mock.calls.length
+      for (let waited = TICK_MS; waited <= 2 * RETRY_MAX_MS; waited += TICK_MS) {
+        advance(TICK_MS)
+        tick()
+        if (updater.checkForUpdates.mock.calls.length > before) {
+          await settle(updates)
+          return waited
+        }
+      }
+      throw new Error('no retry')
+    }
+    const waits = [await nextAfter(), await nextAfter(), await nextAfter()]
+    expect(waits[0]).toBe(RETRY_FIRST_MS)
+    expect(waits[0]).toBeLessThanOrEqual(5 * 60_000)
+    expect(waits[1]).toBeGreaterThan(waits[0])
+    expect(waits[2]).toBeGreaterThan(waits[1])
+    for (let i = 0; i < 6; i++) await nextAfter()
+    expect(await nextAfter()).toBe(RETRY_MAX_MS)
+    // Back online: one success, then nothing until six hours later.
+    fail = false
+    await nextAfter()
+    expect(updates.state().status).toBe('none')
+    const after = updater.checkForUpdates.mock.calls.length
+    advance(CHECK_EVERY_MS - TICK_MS)
+    tick()
+    expect(updater.checkForUpdates).toHaveBeenCalledTimes(after)
+    advance(TICK_MS)
+    tick()
+    expect(updater.checkForUpdates).toHaveBeenCalledTimes(after + 1)
+  })
+
+  it('with the setting off checks neither at start, nor on the timer, nor again after a failure; Check now still does', async () => {
     const updater = counting()
-    const { updates, timers } = setup({
+    const { updates, timers, advance } = setup({
       updater,
       type: 'deb',
       settings: { autoCheck: false, prereleases: false },
     })
     updates.start()
-    const tick = /** @type {() => void} */ (/** @type {any} */ (timers.setInterval.mock.calls[0])[0])
-    tick()
+    const tick = tickOf(timers)
+    for (let i = 0; i < 48; i++) {
+      advance(60 * 60_000)
+      tick()
+      updates.resume()
+    }
     expect(updater.checkForUpdates).not.toHaveBeenCalled()
     await updates.check()
     expect(updater.checkForUpdates).toHaveBeenCalledTimes(1)
-    // Turned on again, the next tick checks; a change of it alone does not check.
+    // Turned on again, a tick checks once one is due; a change of it alone does not check.
     updates.setSettings({ autoCheck: true })
     expect(updater.checkForUpdates).toHaveBeenCalledTimes(1)
     tick()
+    expect(updater.checkForUpdates).toHaveBeenCalledTimes(1)
+    advance(CHECK_EVERY_MS)
+    tick()
     expect(updater.checkForUpdates).toHaveBeenCalledTimes(2)
+  })
+
+  it('back from sleep checks when one is due or the last one failed, and never two at once', async () => {
+    /** @type {(() => void)[]} */
+    const answer = []
+    let fail = false
+    const updater = Object.assign(new EventEmitter(), {
+      checkForUpdates: vi.fn(async () => {
+        await new Promise((resolve) => answer.push(() => resolve(undefined)))
+        if (fail) throw new Error('offline')
+        return { isUpdateAvailable: false, updateInfo: { version: '0.2.0' } }
+      }),
+    })
+    const { updates, advance } = setup({ updater, type: 'deb' })
+    updates.start()
+    // The first check is still under way: a resume adds none.
+    updates.resume()
+    expect(updater.checkForUpdates).toHaveBeenCalledTimes(1)
+    answer.shift()?.()
+    await settle(updates)
+    // Not due: nothing.
+    updates.resume()
+    expect(updater.checkForUpdates).toHaveBeenCalledTimes(1)
+    // Due by the wall clock after the sleep: one.
+    advance(CHECK_EVERY_MS)
+    fail = true
+    updates.resume()
+    expect(updater.checkForUpdates).toHaveBeenCalledTimes(2)
+    answer.shift()?.()
+    await settle(updates)
+    expect(updates.state().status).toBe('error')
+    // The last one failed: a resume tries again at once, the retry's wait notwithstanding.
+    fail = false
+    updates.resume()
+    expect(updater.checkForUpdates).toHaveBeenCalledTimes(3)
+    answer.shift()?.()
+    await settle(updates)
+    expect(updates.state().status).toBe('none')
+  })
+})
+
+describe('remote mode and the notice of a release', () => {
+  it('a check-only updater finds the release and tells of it, but never downloads or installs', async () => {
+    release({ version: '0.3.0', files: linuxFiles('0.3.0') })
+    const { updater } = realUpdater('DebUpdater')
+    const download = vi.spyOn(updater, 'downloadUpdate')
+    const offers = /** @type {any[]} */ ([])
+    const { updates, timers, edges } = setup({
+      updater,
+      type: 'deb',
+      checkOnly: true,
+      onOffer: (offer) => offers.push(offer),
+    })
+    updates.start()
+    await vi.waitFor(() => expect(updates.state().status).toBe('available'))
+    expect(timers.setInterval).toHaveBeenCalledWith(expect.any(Function), TICK_MS)
+    expect(offers).toEqual([expect.objectContaining({ version: '0.3.0' })])
+    expect(() => updates.install()).toThrow(/only checks for updates/)
+    expect(handleBridgeMessage(updates, { channel: BRIDGE, id: 'x', op: 'install' })).toMatchObject({
+      ok: false,
+      status: 409,
+    })
+    expect(download).not.toHaveBeenCalled()
+    expect(edges.stopServer).not.toHaveBeenCalled()
+    expect(edges.spawnSync).not.toHaveBeenCalled()
+  })
+
+  it('tells of each newer version once, across restarts, and never of the installed one or an older one', () => {
+    const dir = fs.mkdtempSync(path.join(tmp, 'notice-'))
+    const told = /** @type {string[]} */ ([])
+    const notice = () =>
+      createReleaseNotice({
+        installed: '0.2.8',
+        read: () => readNotifiedVersion(dir),
+        write: (v) => writeNotifiedVersion(dir, v),
+        notify: (v) => told.push(v),
+        log: quiet,
+      })
+    expect(readNotifiedVersion(dir)).toBeNull()
+    const first = notice()
+    expect(first.offer('0.2.9')).toBe(true)
+    // Every later check that finds it: quiet.
+    expect(first.offer('0.2.9')).toBe(false)
+    // A restart of the app: still quiet for 0.2.9, saved beside updates.json.
+    expect(JSON.parse(fs.readFileSync(path.join(dir, NOTICE_FILE), 'utf8'))).toEqual({ version: '0.2.9' })
+    const again = notice()
+    expect(again.offer('0.2.9')).toBe(false)
+    // A newer one is told of; the installed one and older ones never are.
+    expect(again.offer('0.2.10')).toBe(true)
+    expect(again.offer('0.2.9')).toBe(false)
+    expect(notice().offer('0.2.8')).toBe(false)
+    expect(told).toEqual(['0.2.9', '0.2.10'])
+    expect(compareVersions('0.2.10', '0.2.9')).toBeGreaterThan(0)
+  })
+
+  it('a notice that cannot be saved is still shown', () => {
+    const told = /** @type {string[]} */ ([])
+    const notice = createReleaseNotice({
+      installed: '0.2.8',
+      read: () => null,
+      write: () => {
+        throw new Error('read-only folder')
+      },
+      notify: (v) => told.push(v),
+      log: quiet,
+    })
+    expect(notice.offer('0.2.9')).toBe(true)
+    expect(told).toEqual(['0.2.9'])
+  })
+
+  it('the tray entry names the release: the release page in remote mode, Settings, Updates in local mode', () => {
+    const state = {
+      mode: /** @type {const} */ ('desktop'),
+      installed: '0.2.8',
+      packageType: /** @type {const} */ ('appimage'),
+      status: /** @type {const} */ ('available'),
+      newest: { version: '0.2.9', notes: '', notesMarkdown: '', date: null },
+      progress: null,
+      error: null,
+      manual: null,
+      checkedAt: null,
+      settings: DEFAULT_UPDATE_SETTINGS,
+    }
+    expect(updateMenuEntry(state, 'remote')).toEqual({
+      version: '0.2.9',
+      open: 'release',
+      url: 'https://github.com/nervesscat/agent-board/releases/tag/v0.2.9',
+    })
+    expect(releasePage('0.2.9')).toBe('https://github.com/nervesscat/agent-board/releases/tag/v0.2.9')
+    expect(updateMenuEntry(state, 'local')).toEqual({
+      version: '0.2.9',
+      open: 'settings',
+      url: '/settings#updates',
+    })
+    // A check that failed after finding it keeps the entry; none newer, or none found, has none.
+    expect(updateMenuEntry({ ...state, status: 'error' }, 'remote')).not.toBeNull()
+    expect(updateMenuEntry({ ...state, status: 'none', newest: null }, 'remote')).toBeNull()
+    expect(updateMenuEntry(null, 'local')).toBeNull()
+  })
+
+  it('main.mjs starts a check-only updater in remote mode, and tells of a release in both modes', () => {
+    const source = fs.readFileSync(path.join(import.meta.dirname, 'app', 'main.mjs'), 'utf8')
+    const connect = source.slice(source.indexOf('async function startConnect()'))
+    const body = connect.slice(0, connect.indexOf('\n}\n'))
+    expect(body).toContain('updates = startUpdates({ checkOnly: true })')
+    expect(body).toContain('updates.start()')
+    // One notice for both modes, made where every updater is (startUpdates), and the menus' entry.
+    const start = source.slice(source.indexOf('function startUpdates('))
+    expect(start.slice(0, start.indexOf('\n}\n'))).toContain('notice.offer(offer.version)')
+    expect(source).toMatch(
+      /function trayMenu\(\) \{\n  return Menu\.buildFromTemplate\(\[\n    \.\.\.updateItems\(\),/,
+    )
+    expect(source).toContain("powerMonitor.on('resume', () => updates?.resume())")
   })
 })
 

@@ -90,6 +90,24 @@
         "light": "Light",
         "dark": "Dark"
       },
+      "look": {
+        "title": "Look",
+        "text": "The board in one of its looks. The default is the board as it always was; a look changes its colours, type and motion everywhere on this browser. The choice is kept in this browser, not on the board.",
+        "default": "Default",
+        "defaultText": "The board as it is by default.",
+        "current": "Current",
+        "colour": "Primary colour",
+        "colourDefault": "The look’s own colour",
+        "colourReset": "Use the look’s colour",
+        "colourText": "Buttons, badges and the marks of the board take this colour in every look that has a primary colour. The default look takes it as well.",
+        "sample": {
+          "todo": "To do",
+          "progress": "In progress",
+          "ticket": "Ticket title",
+          "badge": "Badge",
+          "button": "Button"
+        }
+      },
       "language": {
         "title": "Language",
         "text": "The language of the whole interface, dates and numbers included. It is kept on the board, so it follows you to every device you sign in from. What people and agents write stays as it was written.",
@@ -259,7 +277,9 @@
     "badgeAria": "Update available",
     "badge": "Update",
     "title": "Updates",
-    "checkout": "This board runs from a checkout, which has no updater. To update it, run <code>git pull</code> on <code>main</code> in that checkout, then <code>pnpm start</code> (README: \"Running it\"). Only the desktop app checks for and installs new versions from here.",
+    "server": "This board does not run inside the desktop app, so it does not install updates itself. To update it, run <code>git pull</code> on <code>main</code> in its checkout, then <code>pnpm start</code>; on a server, build the new release and restart the server (README: \"Running it\").",
+    "checkOff": "This board does not check for new releases: <code>AGENT_BOARD_UPDATE_CHECK=off</code> is set, or it is a test or development board without <code>AGENT_BOARD_UPDATE_FEED</code>.",
+    "releasePage": "Release page",
     "installed": "Installed",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Newest release",
@@ -1431,7 +1451,17 @@
     "close": "Close preview window",
     "url": "Preview URL",
     "copyTip": "Copy the preview's link",
-    "copy": "Copy preview link"
+    "copy": "Copy preview link",
+    "sizeLabel": "Screen size",
+    "sizeTip": "Screen size: {{size}}",
+    "size": {
+      "fit": "Fit to window",
+      "phone": "Phone",
+      "tablet": "Tablet",
+      "laptop": "Laptop",
+      "desktop": "Desktop",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "Human",
@@ -2129,15 +2159,6 @@
     "addedByBoard": "Added by the board",
     "cannotBeDoneUnsure": "The board cannot tell for sure whose these commits are, so it added no need. #{{id}} cannot be done until #{{need}}'s branch is merged into its base."
   },
-  "verdict": {
-    "approve": "Approve",
-    "disapprove": "Disapprove",
-    "approved": "Approved",
-    "disapproved": "Disapproved",
-    "disapproveTip": "Disapprove: cancels this lane",
-    "approvedBy": "Approved by {{who}} {{when}}. Click to take it back.",
-    "disapprovedBy": "Disapproved by {{who}} {{when}}. Click to take it back (reopens it)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} confirmed · {{plausible}} plausible · {{unverified}} unverified",
@@ -2494,6 +2515,11 @@
       "revertTip": "Put the instructions back as they were before this change",
       "revertBlockedTip": "The instructions changed again since: revert the later change first",
       "revert": "Revert",
+      "workflowChanged": "Workflow changed",
+      "workflowRevertTip": "Put the workflow back as it was before this change",
+      "workflowRevertBlockedTip": "The workflow changed again since: revert the later change first",
+      "workflowReviewed": "Workflow change marked reviewed",
+      "workflowReverted": "Workflow change reverted",
       "last": "last",
       "waitingDays_one": "waiting {{count}} day",
       "waitingDays_other": "waiting {{count}} days"
@@ -2566,9 +2592,6 @@
   "ticketPage": {
     "archivedToast": "Archived: off the board, under Archived",
     "restoredToast": "Restored to the board",
-    "disapprovedToast": "#{{id}} disapproved and cancelled",
-    "undo": "Undo takes back the disapproval and returns it to {{stage}}.",
-    "undoAction": "Undo",
     "summary": "Summary",
     "updated": "updated {{when}}",
     "archivedBy": "Archived by {{name}} {{when}}",

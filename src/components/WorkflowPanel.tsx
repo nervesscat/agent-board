@@ -72,7 +72,7 @@ export function SidePanel({
     <aside
       data-panel="side"
       aria-labelledby={PANEL_TITLE}
-      className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto rounded-xl border bg-card p-4 shadow-xs"
+      className="flex max-h-[calc(100dvh-var(--top-bar)-2rem)] flex-col overflow-y-auto rounded-xl border bg-card p-4 shadow-xs"
     >
       <PanelBody
         node={node}

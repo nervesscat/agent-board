@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-workflow-'))
+process.env.BOARD_ENV = 'test'
 
 const HUMAN = 'tester'
 const AGENT = 'claude'
@@ -22,20 +23,27 @@ beforeAll(async () => {
   ;(await import('./actors')).noteActor(HUMAN, 'human')
   const { api } = await import('./api')
   const { api: guard } = await import('./http')
-  // As the server answers: an HttpError becomes its status with `{error}`. A bearer token is an agent.
-  const guarded = guard(({ request }: { request: Request }) =>
-    api.handle(request, request.headers.has('authorization') ? AGENT : HUMAN),
-  )
+  const { callerOf } = await import('./auth')
+  // As the server answers: an HttpError becomes its status with `{error}`. Who calls is X-Test-Actor, as the middleware reads it.
+  const guarded = guard(async ({ request }: { request: Request }) => {
+    const caller = await callerOf(request)
+    return api.handle(request, caller!.name)
+  })
   handle = (request) => guarded({ request })
 })
 
-async function call(method: string, pathname: string, body?: unknown, as: 'human' | 'agent' = 'human') {
+/** Who calls, as X-Test-Actor names them: the human, a worker (agent) or an orchestrator. */
+type Who = 'human' | 'agent' | 'orchestrator'
+const whoHeader = (as: Who) =>
+  as === 'human' ? `human:${HUMAN}` : as === 'agent' ? `agent:${AGENT}` : `orchestrator:${AGENT}`
+
+async function call(method: string, pathname: string, body?: unknown, as: Who = 'human') {
   const res = await handle(
     new Request(`http://localhost${pathname}`, {
       method,
       headers: {
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-        ...(as === 'agent' ? { authorization: 'Bearer gate_test' } : {}),
+        'x-test-actor': whoHeader(as),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
@@ -45,25 +53,25 @@ async function call(method: string, pathname: string, body?: unknown, as: 'human
 
 let rpcId = 0
 /** An MCP tool call as the agent: its parsed result, or `{error}` with the message of a refused call. */
-async function tool(name: string, args: Record<string, unknown>) {
+async function tool(name: string, args: Record<string, unknown>, as: 'agent' | 'orchestrator' = 'agent') {
   const { handleMcp } = await import('./mcp')
-  const res = await handleMcp(
-    new Request('http://localhost/api/mcp', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        accept: 'application/json, text/event-stream',
-        authorization: 'Bearer gate_test',
-      },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: ++rpcId,
-        method: 'tools/call',
-        params: { name, arguments: args },
-      }),
+  const { callerOf } = await import('./auth')
+  const request = new Request('http://localhost/api/mcp', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      'x-test-actor': whoHeader(as),
+    },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: ++rpcId,
+      method: 'tools/call',
+      params: { name, arguments: args },
     }),
-    AGENT,
-  )
+  })
+  await callerOf(request)
+  const res = await handleMcp(request, AGENT)
   const result = ((await res.json()) as { result: any }).result as {
     isError?: boolean
     content: { text: string }[]
@@ -783,12 +791,31 @@ describe('the ticket’s own workflow (C8, G3)', () => {
         (await call('POST', `/api/projects/${pid}/tickets`, { title: 'c', workflowPreset: bad })).status,
       ).toBe(400)
     }
-    // An agent may set it on a ticket, as it may the complexity.
-    const viaMcp = await tool('update_ticket', { ticketId: plain.id, workflowPreset: 'thorough' })
+    // A worker may not name a ticket's workflow, by the route or the tool: an orchestrator (or the human) may.
+    const refused = await tool('update_ticket', { ticketId: plain.id, workflowPreset: 'thorough' })
+    expect(refused.error).toMatch(/ask your orchestrator \(you are claude, a worker\)/)
+    expect(
+      (await call('PATCH', `/api/tickets/${plain.id}`, { workflowPreset: 'light' }, 'agent')).status,
+    ).toBe(403)
+    expect(
+      (await call('POST', `/api/projects/${pid}/tickets`, { title: 'e', workflowPreset: 'light' }, 'agent'))
+        .status,
+    ).toBe(403)
+    const viaMcp = await tool(
+      'update_ticket',
+      { ticketId: plain.id, workflowPreset: 'thorough' },
+      'orchestrator',
+    )
     expect(viaMcp.workflowPreset).toBe('thorough')
-    const created = await tool('create_ticket', { projectId: pid, title: 'd', workflowPreset: 'light' })
+    const created = await tool(
+      'create_ticket',
+      { projectId: pid, title: 'd', workflowPreset: 'light' },
+      'orchestrator',
+    )
     expect(created.workflowPreset).toBe('light')
-    expect((await tool('update_ticket', { ticketId: plain.id, workflowPreset: 'mega' })).error).toBeTruthy()
+    expect(
+      (await tool('update_ticket', { ticketId: plain.id, workflowPreset: 'mega' }, 'orchestrator')).error,
+    ).toBeTruthy()
   })
 
   it('is copied by a lane created without one, and not by one that names its own (C8)', async () => {
@@ -1511,13 +1538,17 @@ describe("the tag map and the rule that picks a ticket's workflow", () => {
   it('refuses a tag named __proto__ on the route and the tool, and saves nothing', async () => {
     const pid = await newProject()
     const body = JSON.parse('{"tags":{"__proto__":"light","Brand":"content"}}')
-    const res = await call('PUT', tagsUrl(pid), body, 'agent')
+    const res = await call('PUT', tagsUrl(pid), body, 'orchestrator')
     expect(res.status).toBe(400)
     expect(projectRow(pid).workflowTags).toBeNull()
-    const viaTool = await tool('set_workflow_tags', {
-      projectId: pid,
-      tags: JSON.parse('{"__proto__":"light"}'),
-    })
+    const viaTool = await tool(
+      'set_workflow_tags',
+      {
+        projectId: pid,
+        tags: JSON.parse('{"__proto__":"light"}'),
+      },
+      'orchestrator',
+    )
     expect(viaTool.error).toContain('"__proto__" is not a tag name')
     expect(projectRow(pid).workflowTags).toBeNull()
   })
@@ -1530,11 +1561,16 @@ describe("the tag map and the rule that picks a ticket's workflow", () => {
       'PUT',
       tagsUrl(pid),
       { tags: { Brand: 'light', LinkedIn: 'light', Implementation: 'standard' } },
-      'agent',
+      'orchestrator',
     )
     expect(set.status).toBe(200)
     expect(set.body).toEqual({ Brand: 'light', LinkedIn: 'light', Implementation: 'standard' })
-    const next = await call('PUT', tagsUrl(pid), { tags: { brand: 'content', LinkedIn: null } }, 'agent')
+    const next = await call(
+      'PUT',
+      tagsUrl(pid),
+      { tags: { brand: 'content', LinkedIn: null } },
+      'orchestrator',
+    )
     expect(next.body).toEqual({ Brand: 'content', Implementation: 'standard' })
     expect((await call('GET', `/api/projects/${pid}`)).body.workflowTags).toEqual(next.body)
     // The overview carries the map for the Workflow page.
@@ -1543,7 +1579,7 @@ describe("the tag map and the rule that picks a ticket's workflow", () => {
 
   it('refuses each patch that breaks a rule with a 400, and saves none of it (A3)', async () => {
     const pid = await newProject()
-    await call('PUT', tagsUrl(pid), { tags: { Brand: 'light' } }, 'agent')
+    await call('PUT', tagsUrl(pid), { tags: { Brand: 'light' } }, 'orchestrator')
     const fifty = Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`tag${i}`, 'light']))
     const bad: unknown[] = [
       { tags: { '   ': 'light' } },
@@ -1556,7 +1592,7 @@ describe("the tag map and the rule that picks a ticket's workflow", () => {
       {},
     ]
     for (const body of bad) {
-      const res = await call('PUT', tagsUrl(pid), body, 'agent')
+      const res = await call('PUT', tagsUrl(pid), body, 'orchestrator')
       expect(res.status, JSON.stringify(body).slice(0, 80)).toBe(400)
     }
     expect((await call('GET', `/api/projects/${pid}`)).body.workflowTags).toEqual({ Brand: 'light' })
@@ -1570,15 +1606,17 @@ describe("the tag map and the rule that picks a ticket's workflow", () => {
       name: 'Theirs',
       from: 'light',
     })
-    expect((await call('PUT', tagsUrl(pid), { tags: { UI: made.body.created } }, 'agent')).status).toBe(200)
-    const refused = await call('PUT', tagsUrl(pid), { tags: { UI: foreign.body.created } }, 'agent')
+    expect(
+      (await call('PUT', tagsUrl(pid), { tags: { UI: made.body.created } }, 'orchestrator')).status,
+    ).toBe(200)
+    const refused = await call('PUT', tagsUrl(pid), { tags: { UI: foreign.body.created } }, 'orchestrator')
     expect(refused.status).toBe(400)
     expect(refused.body.error).toContain('give null or one of light, standard, thorough, maximum, content')
   })
 
   it('accepts no other field: each is a 400 and the stored project columns stay as they were (A4)', async () => {
     const pid = await newProject()
-    await call('PUT', tagsUrl(pid), { tags: { Brand: 'light' } }, 'agent')
+    await call('PUT', tagsUrl(pid), { tags: { Brand: 'light' } }, 'orchestrator')
     const keys = [
       'workflowPreset',
       'workflowTweaks',
@@ -1588,15 +1626,33 @@ describe("the tag map and the rule that picks a ticket's workflow", () => {
     ] as const
     const before = JSON.stringify(keys.map((k) => projectRow(pid)[k]))
     for (const extra of ['workflowPreset', 'defaultPhases', 'stages', 'resumeCommand', 'workflowTweaks']) {
-      const res = await call('PUT', tagsUrl(pid), { tags: { UI: 'content' }, [extra]: 'light' }, 'agent')
+      const res = await call(
+        'PUT',
+        tagsUrl(pid),
+        { tags: { UI: 'content' }, [extra]: 'light' },
+        'orchestrator',
+      )
       expect(res.status, extra).toBe(400)
     }
     expect(JSON.stringify(keys.map((k) => projectRow(pid)[k]))).toBe(before)
     expect(projectRow(pid).workflowTags).toEqual({ Brand: 'light' })
   })
 
-  it("leaves the project's own workflow, its tweaks and its custom workflows to the human routes (A5)", async () => {
+  it('a worker is refused the tag map, by the route and the tool, and nothing is saved', async () => {
     const pid = await newProject()
+    const res = await call('PUT', tagsUrl(pid), { tags: { Brand: 'light' } }, 'agent')
+    expect(res.status).toBe(403)
+    expect(res.body.error).toMatch(
+      /only an orchestrator or the human changes the project's workflow: ask your orchestrator \(you are claude, a worker\)/,
+    )
+    const viaTool = await tool('set_workflow_tags', { projectId: pid, tags: { Brand: 'light' } })
+    expect(viaTool.error).toMatch(/ask your orchestrator/)
+    expect(projectRow(pid).workflowTags).toBeNull()
+  })
+
+  it("leaves a preset's steps and the project's default to the human, and a worker out of all of it (A5)", async () => {
+    const pid = await newProject()
+    // A worker is refused every write of the workflow.
     expect((await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'light' }, 'agent')).status).toBe(
       403,
     )
@@ -1607,18 +1663,44 @@ describe("the tag map and the rule that picks a ticket's workflow", () => {
       (await call('POST', `/api/projects/${pid}/workflow/custom`, { name: 'Agent', from: 'light' }, 'agent'))
         .status,
     ).toBe(403)
+    // An orchestrator sets the default and copies a preset, but a preset's steps stay the human's.
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'light' }, 'orchestrator')).status,
+    ).toBe(200)
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/standard`, { rounds: { mid: 2 } }, 'orchestrator'))
+        .status,
+    ).toBe(403)
+    expect(
+      (
+        await call(
+          'POST',
+          `/api/projects/${pid}/workflow/custom`,
+          { name: 'Orch', from: 'light' },
+          'orchestrator',
+        )
+      ).status,
+    ).toBe(201)
   })
 
   it('serves the tool and the route with the same map, and the tool changes only the map (A2, A4, A8)', async () => {
     const pid = await newProject()
     await call('PUT', `/api/projects/${pid}/workflow`, { preset: 'light' })
-    const viaTool = await tool('set_workflow_tags', {
-      projectId: pid,
-      tags: { Design: 'light', Security: 'standard' },
-    })
+    const viaTool = await tool(
+      'set_workflow_tags',
+      {
+        projectId: pid,
+        tags: { Design: 'light', Security: 'standard' },
+      },
+      'orchestrator',
+    )
     expect(viaTool).toEqual({ Design: 'light', Security: 'standard' })
     // An argument the tool does not take is left out: the project's own workflow stays.
-    await tool('set_workflow_tags', { projectId: pid, tags: { UI: 'content' }, workflowPreset: 'maximum' })
+    await tool(
+      'set_workflow_tags',
+      { projectId: pid, tags: { UI: 'content' }, workflowPreset: 'maximum' },
+      'orchestrator',
+    )
     expect(projectRow(pid).workflowPreset).toBe('light')
     expect(projectRow(pid).workflowTags).toEqual({ Design: 'light', Security: 'standard', UI: 'content' })
     const tools = await listTools()
@@ -1629,7 +1711,7 @@ describe("the tag map and the rule that picks a ticket's workflow", () => {
 
   it('resolves a ticket by its own workflow, then its first matching tag, then the project, and says which (A6, A8)', async () => {
     const pid = await newProject()
-    await call('PUT', tagsUrl(pid), { tags: { Brand: 'light', UI: 'maximum' } }, 'agent')
+    await call('PUT', tagsUrl(pid), { tags: { Brand: 'light', UI: 'maximum' } }, 'orchestrator')
     const byTag = await ticket(pid, 'mid', { tags: ['ui', 'Brand'] })
     const plain = await ticket(pid, 'mid', { tags: ['Implementation'] })
     const own = await ticket(pid, 'mid', { tags: ['Brand'], workflowPreset: 'thorough' })
@@ -1650,7 +1732,7 @@ describe("the tag map and the rule that picks a ticket's workflow", () => {
       .set({ workflowPreset: 'custom-deadbeef00' })
       .where(eq(dbm.schema.tickets.id, plain.id))
       .run()
-    await call('PUT', tagsUrl(pid), { tags: { Implementation: 'light' } }, 'agent')
+    await call('PUT', tagsUrl(pid), { tags: { Implementation: 'light' } }, 'orchestrator')
     const stale = (await effective(pid, plain.id)).body
     expect([stale.source, stale.preset, stale.fellBack]).toEqual([
       'tag',
@@ -1664,7 +1746,7 @@ describe("the tag map and the rule that picks a ticket's workflow", () => {
   it("falls through a tag whose custom workflow the human deleted, to the project's (A6)", async () => {
     const pid = await newProject()
     const made = await call('POST', `/api/projects/${pid}/workflow/custom`, { name: 'Gone', from: 'light' })
-    await call('PUT', tagsUrl(pid), { tags: { UI: made.body.created } }, 'agent')
+    await call('PUT', tagsUrl(pid), { tags: { UI: made.body.created } }, 'orchestrator')
     const t = await ticket(pid, 'mid', { tags: ['UI'] })
     expect((await effective(pid, t.id)).body).toMatchObject({ source: 'tag', preset: made.body.created })
     await call('DELETE', `/api/projects/${pid}/workflow/custom/${made.body.created}`)

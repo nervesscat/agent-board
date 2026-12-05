@@ -1,0 +1,8 @@
+/*
+ * Pixel arcade: a full theme, on while the root carries data-theme="pixel". Everything in this folder
+ * is scoped under that attribute, so other themes can sit beside it.
+ */
+@import './fonts.css';
+@import './palette.css';
+@import './tokens.css';
+@import './skin.css';

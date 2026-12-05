@@ -462,24 +462,29 @@ export function WorkflowPage({
           // Escape closes the settings, unless a list open on top of them is the one it is meant for. Decided
           // as the key goes down, before a control under the settings takes it.
           onKeyDownCapture={(e) => {
-            if (e.key === 'Escape' && wide && selected !== null && !listOpen()) close()
+            // The read-only text under the graph is not the settings: Escape in it leaves them open.
+            const inReads = e.target instanceof Element && e.target.closest('details') !== null
+            if (e.key === 'Escape' && wide && selected !== null && !inReads && !listOpen()) close()
           }}
         >
           <div className="min-w-0 rounded-xl border bg-muted/20 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:18px_18px] p-3 sm:p-4">
             <WorkflowGraph workflow={workflow} selected={node ? selected : null} onSelect={select} />
           </div>
+          {/* Spans the graph's row and the read-only text's below it: a sticky element holds only within its grid
+              area, so the area has to run to the page's end, or the panel is pushed up under the top bar there. */}
           {wide && current.offered && (
-            <div className="sticky top-4 min-w-0">
+            <div className="sticky top-[calc(var(--top-bar)+1rem)] row-span-2 min-w-0">
               {panel ? <SidePanel {...panel} focusToken={focusToken} /> : <IdlePanel />}
+            </div>
+          )}
+          {current.offered && (
+            <div className="mt-2 min-w-0">
+              <WhatAgentsRead projectId={projectId} preset={current.id} complexity={complexity} />
             </div>
           )}
         </div>
         {!wide && panel && <SheetPanel {...panel} />}
       </section>
-
-      {current.offered && (
-        <WhatAgentsRead projectId={projectId} preset={current.id} complexity={complexity} />
-      )}
     </div>
   )
 }

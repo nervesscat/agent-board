@@ -86,6 +86,24 @@
         "light": "Sáng",
         "dark": "Tối"
       },
+      "look": {
+        "title": "Giao diện",
+        "text": "Bảng công việc hiển thị theo một trong các giao diện của nó. Mặc định là bảng như vẫn có; một giao diện đổi màu, phông chữ và chuyển động của toàn bảng trong trình duyệt này. Lựa chọn được lưu trong trình duyệt này, không lưu trên bảng.",
+        "default": "Mặc định",
+        "defaultText": "Bảng như hiện có theo mặc định.",
+        "current": "Hiện tại",
+        "colour": "Màu chính",
+        "colourDefault": "Màu riêng của giao diện",
+        "colourReset": "Dùng màu của giao diện",
+        "colourText": "Nút và huy hiệu nhận màu này trong mọi giao diện, kể cả giao diện mặc định.",
+        "sample": {
+          "todo": "Cần làm",
+          "progress": "Đang làm",
+          "ticket": "Tiêu đề thẻ",
+          "badge": "Huy hiệu",
+          "button": "Nút"
+        }
+      },
       "language": {
         "title": "Ngôn ngữ",
         "text": "Ngôn ngữ của toàn bộ giao diện, gồm cả ngày tháng và số. Lựa chọn được lưu trên board nên đi theo bạn trên mọi thiết bị đăng nhập. Nội dung do người và agent viết giữ nguyên như đã viết.",
@@ -253,7 +271,9 @@
     "badgeAria": "Có bản cập nhật",
     "badge": "Cập nhật",
     "title": "Cập nhật",
-    "checkout": "Board này chạy từ một checkout, không có trình cập nhật. Để cập nhật, hãy chạy <code>git pull</code> trên <code>main</code> trong checkout đó, rồi <code>pnpm start</code> (README: \"Running it\"). Chỉ ứng dụng desktop mới kiểm tra và cài phiên bản mới từ đây.",
+    "server": "Bảng này không chạy trong ứng dụng desktop nên không tự cài bản cập nhật. Để cập nhật, chạy <code>git pull</code> trên <code>main</code> trong checkout của nó, rồi <code>pnpm start</code>; trên máy chủ, build bản phát hành mới và khởi động lại máy chủ (README: \"Running it\").",
+    "checkOff": "Bảng này không kiểm tra bản phát hành mới: đã đặt <code>AGENT_BOARD_UPDATE_CHECK=off</code>, hoặc đây là bảng thử nghiệm hay phát triển không có <code>AGENT_BOARD_UPDATE_FEED</code>.",
+    "releasePage": "Trang phát hành",
     "installed": "Đã cài",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Bản phát hành mới nhất",
@@ -1387,7 +1407,17 @@
     "close": "Đóng cửa sổ preview",
     "url": "URL preview",
     "copyTip": "Sao chép liên kết của preview",
-    "copy": "Sao chép liên kết preview"
+    "copy": "Sao chép liên kết preview",
+    "sizeLabel": "Kích thước màn hình",
+    "sizeTip": "Kích thước màn hình: {{size}}",
+    "size": {
+      "fit": "Vừa cửa sổ",
+      "phone": "Điện thoại",
+      "tablet": "Máy tính bảng",
+      "laptop": "Laptop",
+      "desktop": "Máy tính để bàn",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "Con người",
@@ -2066,15 +2096,6 @@
     "addedByBoard": "Board tự thêm",
     "cannotBeDoneUnsure": "Board không chắc các commit này là của ai, nên không thêm yêu cầu nào. #{{id}} chưa thể xong cho đến khi branch của #{{need}} được merge vào branch gốc."
   },
-  "verdict": {
-    "approve": "Duyệt",
-    "disapprove": "Không duyệt",
-    "approved": "Đã duyệt",
-    "disapproved": "Không duyệt",
-    "disapproveTip": "Không duyệt: hủy lane này",
-    "approvedBy": "Được {{who}} duyệt {{when}}. Bấm để thu hồi.",
-    "disapprovedBy": "Bị {{who}} không duyệt {{when}}. Bấm để thu hồi (mở lại nó)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} đã xác nhận · {{plausible}} có khả năng · {{unverified}} chưa kiểm chứng",
@@ -2424,6 +2445,11 @@
       "revertTip": "Đưa hướng dẫn về như trước thay đổi này",
       "revertBlockedTip": "Hướng dẫn đã đổi lại từ đó: hãy hoàn tác thay đổi sau trước",
       "revert": "Hoàn tác",
+      "workflowChanged": "Quy trình đã thay đổi",
+      "workflowRevertTip": "Đưa quy trình về như trước thay đổi này",
+      "workflowRevertBlockedTip": "Quy trình đã thay đổi lại: hoàn tác thay đổi sau đó trước",
+      "workflowReviewed": "Đã đánh dấu thay đổi quy trình là đã xem",
+      "workflowReverted": "Đã hoàn tác thay đổi quy trình",
       "last": "cuối",
       "waitingDays_other": "chờ {{count}} ngày"
     },
@@ -2493,9 +2519,6 @@
   "ticketPage": {
     "archivedToast": "Đã lưu trữ: rời board, nằm trong Đã lưu trữ",
     "restoredToast": "Đã khôi phục về board",
-    "disapprovedToast": "#{{id}} bị không duyệt và đã hủy",
-    "undo": "Hoàn tác sẽ thu hồi việc không duyệt và đưa nó về {{stage}}.",
-    "undoAction": "Hoàn tác",
     "summary": "Tóm tắt",
     "updated": "cập nhật {{when}}",
     "archivedBy": "Được {{name}} lưu trữ {{when}}",

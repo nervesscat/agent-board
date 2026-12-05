@@ -84,7 +84,6 @@ import { ReachBadge } from '#/components/ReachBadge'
 import { ReviewResultButton } from '#/components/ReviewResult'
 import { ActionButton, EditBox, Edited, PostActions } from '#/components/PostTools'
 import { Thread } from '#/components/Thread'
-import { type Verdict, VerdictButtons, verdictOf } from '#/components/Verdict'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -130,7 +129,6 @@ import {
   NO_FILTER,
   effectiveFilter,
   isFiltering,
-  judgedByStage,
   laneFilter,
   laneNeighbours,
   laneSearch,
@@ -243,22 +241,6 @@ function TicketPage() {
     },
     onError,
   })
-  const judge = useMutation({
-    mutationFn: (v: { ticketId: number; verdict: Verdict; reopenTo?: string; force?: boolean }) =>
-      put(`/api/tickets/${v.ticketId}/approval`, {
-        verdict: v.verdict,
-        reopenTo: v.reopenTo,
-        force: v.force,
-      }),
-    onSuccess: (_d, v) => {
-      invalidate()
-      qc.invalidateQueries({ queryKey: ['ticket', String(v.ticketId)] })
-      // The parent's lanes list shows the same call.
-      if (t?.parentId) qc.invalidateQueries({ queryKey: ['ticket', String(t.parentId)] })
-    },
-    // Approving a PR review moves it to done, held to its needs like any move there.
-    onError: (err, v) => toastRefusal(err, () => judge.mutate({ ...v, force: true })),
-  })
   // On a lane: the parent's lanes, for previous / next under the same filter. Same query as the
   // parent's own page, so it is usually cached already.
   const { data: parent } = useQuery({
@@ -345,36 +327,6 @@ function TicketPage() {
   if (slow) return <TicketSkeleton layout={layout ?? defaultLayout()} />
   if (!t) return null
 
-  /**
-   * Record the human's call on this ticket. Disapproving cancels it, and a toast offers to undo: the
-   * ticket gets back its stage and earlier call.
-   */
-  const decide = (
-    ticket: Pick<
-      TicketFull,
-      'id' | 'status' | 'approvedAt' | 'approvedBy' | 'disapprovedAt' | 'disapprovedBy'
-    >,
-    verdict: Verdict,
-  ) => {
-    if (verdict !== 'disapproved') return judge.mutate({ ticketId: ticket.id, verdict })
-    const before = { verdict: verdictOf(ticket), status: ticket.status }
-    judge.mutate(
-      { ticketId: ticket.id, verdict },
-      {
-        onSuccess: () => {
-          toast(tr('ticketPage.disapprovedToast', { id: ticket.id }), {
-            description: tr('ticketPage.undo', { stage: stageOf(stages, before.status).name }),
-            duration: 10_000,
-            action: {
-              label: tr('ticketPage.undoAction'),
-              onClick: () =>
-                judge.mutate({ ticketId: ticket.id, verdict: before.verdict, reopenTo: before.status }),
-            },
-          })
-        },
-      },
-    )
-  }
   const kind = stageOf(stages, t.status).kind
   // null: a section with nothing to show on this ticket. It is left out of its column, so a column
   // with nothing left to show is not drawn and the other one takes the page's width.
@@ -485,11 +437,6 @@ function TicketPage() {
               <Scale className="size-3.5" /> {tr('ticketPage.decisionNeeded')}
             </span>
           )}
-          {/* Without a git side the human's approval is the hand-off. A lane has none: its stage is the call. A PR review (a lane tagged PR) keeps it, with or without a git side. */}
-          {!judgedByStage(t) &&
-            (t.parentId || verdictOf(t) || (!gitSide && (kind === 'review' || kind === 'approved'))) && (
-              <VerdictButtons t={t} disabled={judge.isPending} onSet={(verdict) => decide(t, verdict)} />
-            )}
           <StatusSelect
             stages={stages}
             value={t.status}

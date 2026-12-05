@@ -36,7 +36,9 @@ import {
 import { levelSource, offeredPresets } from '#/lib/workflowKinds'
 import { logActivity } from './activity'
 import { HttpError, notFound } from './http'
+import type { Changer } from './instructionsHistory'
 import { listAgents } from './projectAgents'
+import { assertMayChangeWorkflow, recordWorkflowWrite, snapshotOf } from './workflowHistory'
 
 /**
  * A project's workflow: which preset its tickets' agents follow (`projects.workflowPreset`), what the
@@ -300,7 +302,9 @@ export function workflowOverview(projectId: number) {
  * workflow: not a step, the project's own workflow, its tweaks or its custom workflows. A patch that breaks a
  * rule is a 400 naming the problems, and nothing is saved. Returns the map as stored.
  */
-export function setWorkflowTags(projectId: number, input: unknown, actor: string): WorkflowTags {
+export function setWorkflowTags(projectId: number, input: unknown, who: Changer): WorkflowTags {
+  assertMayChangeWorkflow(who)
+  const before = snapshotOf({ projectId, ticketId: null })
   const w = projectWorkflow(projectId)
   const body = (typeof input === 'object' && input !== null ? input : {}) as { tags?: unknown }
   const checked = applyTagPatch(w.tags, body.tags, validIds(w))
@@ -311,27 +315,22 @@ export function setWorkflowTags(projectId: number, input: unknown, actor: string
       .where(eq(schema.projects.id, projectId))
       .run()
     const named = Object.keys(body.tags as Record<string, unknown>).join(', ')
-    note(projectId, actor, `set the workflow tags: ${named}`)
+    logWrite(projectId, who, before, `set the workflow tags: ${named}`)
   }
   return checked.tags
 }
 
-/** The human sets which workflow (a preset or one of the project's own) the project's tickets follow. */
-export function setActivePreset(projectId: number, requested: string, actor: string) {
+/** Sets which workflow (a preset or one of the project's own) the project's tickets follow: the human's or an orchestrator's. */
+export function setActivePreset(projectId: number, requested: string, who: Changer) {
+  assertMayChangeWorkflow(who)
+  const before = snapshotOf({ projectId, ticketId: null })
   const w = projectWorkflow(projectId)
   // A retired kind id is stored as Standard.
   const preset = presetIdAsRead(requested) as string
   if (!known(w.valid, preset)) throw unknownWorkflow('preset', w)
   if (projectRow(projectId).workflowPreset !== preset) {
     db.update(schema.projects).set({ workflowPreset: preset }).where(eq(schema.projects.id, projectId)).run()
-    logActivity({
-      projectId,
-      actor,
-      kind: 'project',
-      text: `set the project's workflow to ${labelOf(w, preset)}`,
-      refType: 'project',
-      refId: projectId,
-    })
+    logWrite(projectId, who, before, `set the project's workflow to ${labelOf(w, preset)}`)
   }
   return workflowOverview(projectId)
 }
@@ -360,6 +359,15 @@ const note = (projectId: number, actor: string, text: string) =>
   logActivity({ projectId, actor, kind: 'project', text, refType: 'project', refId: projectId })
 
 /**
+ * The line a write leaves: the human's as it always was (an activity line), an orchestrator's as a change kept
+ * with the snapshot before it (workflowHistory.ts), pending in the human's Needs you.
+ */
+function logWrite(projectId: number, who: Changer, before: string, text: string) {
+  if (who.role === 'human') note(projectId, who.name, text)
+  else recordWorkflowWrite({ projectId, ticketId: null }, before, who, text)
+}
+
+/**
  * Replaces one workflow's saved tweaks with `input` (no merge with what was saved; the others are untouched).
  * A body the rules refuse is a 400 with the first problem's words and nothing is saved: a Team agent picked
  * for a node must be one of the project's, though a pick already saved for the node whose agent has since
@@ -367,13 +375,20 @@ const note = (projectId: number, actor: string, text: string) =>
  * nothing resets a preset. A custom workflow's `order` is its step list: a step left out of it is removed, a
  * kind it did not have is added, and a locked step cannot go; a body with no `order` keeps the stored one.
  */
-export function saveTweaks(projectId: number, requested: string, input: unknown, actor: string) {
+export function saveTweaks(projectId: number, requested: string, input: unknown, who: Changer) {
+  assertMayChangeWorkflow(who)
+  const before = snapshotOf({ projectId, ticketId: null })
   // A retired kind id is stored as Standard.
   const id = presetIdAsRead(requested) as string
   const w = projectWorkflow(projectId)
   const team = teamNames(projectId)
   const custom = w.customs.find((c) => c.id === id)
   if (!custom && !known(w.valid, id)) throw unknownWorkflow('workflow', w)
+  if (!custom && who.role !== 'human' && isWorkflowPreset(id))
+    throw new HttpError(
+      403,
+      'only the human changes the steps of a preset: copy it with create_workflow instead',
+    )
   if (custom) {
     const source = customSource(custom, w.principal)
     const checked = validateTweaks(source, input, {
@@ -387,7 +402,7 @@ export function saveTweaks(projectId: number, requested: string, input: unknown,
       projectId,
       w.customs.map((c) => (c.id === id ? { ...c, tweak } : c)),
     )
-    note(projectId, actor, `changed the ${custom.name} workflow`)
+    logWrite(projectId, who, before, `changed the ${custom.name} workflow`)
     return workflowOverview(projectId)
   }
   if (!isWorkflowPreset(id)) throw unknownWorkflow('preset', w)
@@ -399,7 +414,7 @@ export function saveTweaks(projectId: number, requested: string, input: unknown,
   if (kept) tweaks[id] = kept
   else delete tweaks[id]
   writeTweaks(projectId, tweaks)
-  note(projectId, actor, `changed the ${WORKFLOW_PRESET_DEFS[id].label} workflow`)
+  logWrite(projectId, who, before, `changed the ${WORKFLOW_PRESET_DEFS[id].label} workflow`)
   return workflowOverview(projectId)
 }
 
@@ -407,7 +422,9 @@ export function saveTweaks(projectId: number, requested: string, input: unknown,
  * Takes one workflow back to where it started: a preset to what ships (its saved tweaks removed; a preset with
  * none is left as it is), a custom workflow to the state it was created in, name and all.
  */
-export function resetTweaks(projectId: number, requested: string, actor: string) {
+export function resetTweaks(projectId: number, requested: string, who: Changer) {
+  // Reset stays the human's: an orchestrator changes a workflow's steps, not its way back to what it was made as.
+  if (who.role !== 'human') throw new HttpError(403, "only the human resets a project's workflow")
   const id = presetIdAsRead(requested) as string
   const w = projectWorkflow(projectId)
   const custom = w.customs.find((c) => c.id === id)
@@ -416,7 +433,7 @@ export function resetTweaks(projectId: number, requested: string, actor: string)
       projectId,
       w.customs.map((c) => (c.id === id ? { ...c, tweak: structuredClone(c.seed) } : c)),
     )
-    note(projectId, actor, `reset the ${custom.name} workflow`)
+    note(projectId, who.name, `reset the ${custom.name} workflow`)
     return workflowOverview(projectId)
   }
   if (!isWorkflowPreset(id)) throw unknownWorkflow('preset', w)
@@ -424,7 +441,7 @@ export function resetTweaks(projectId: number, requested: string, actor: string)
   if (tweaks[id]) {
     delete tweaks[id]
     writeTweaks(projectId, tweaks)
-    note(projectId, actor, `reset the ${WORKFLOW_PRESET_DEFS[id].label} workflow`)
+    note(projectId, who.name, `reset the ${WORKFLOW_PRESET_DEFS[id].label} workflow`)
   }
   return workflowOverview(projectId)
 }
@@ -439,7 +456,9 @@ const newCustomId = () => `${CUSTOM_ID_PREFIX}${randomUUID().replace(/-/g, '').s
  * from the same level of the project's kind, so it keeps its review, and is changed on its own from here. Its id is new
  * and never used again. A copy is seeded with the order the project serves for its source.
  */
-export function createCustom(projectId: number, input: unknown, actor: string) {
+export function createCustom(projectId: number, input: unknown, who: Changer) {
+  assertMayChangeWorkflow(who)
+  const before = snapshotOf({ projectId, ticketId: null })
   const body = (typeof input === 'object' && input !== null ? input : {}) as {
     name?: unknown
     from?: unknown
@@ -465,12 +484,14 @@ export function createCustom(projectId: number, input: unknown, actor: string) {
     seed: structuredClone(tweak),
   }
   writeCustoms(projectId, [...w.customs, custom])
-  note(projectId, actor, `made the workflow ${custom.name} from ${resolved.label}`)
+  logWrite(projectId, who, before, `made the workflow ${custom.name} from ${resolved.label}`)
   return { ...workflowOverview(projectId), created: id }
 }
 
 /** Renames one of the project's own workflows; a preset cannot be renamed. */
-export function renameCustom(projectId: number, id: string, input: unknown, actor: string) {
+export function renameCustom(projectId: number, id: string, input: unknown, who: Changer) {
+  assertMayChangeWorkflow(who)
+  const before = snapshotOf({ projectId, ticketId: null })
   // A stored custom workflow is renamed whatever the project's kinds now are: its owner can always clean it up.
   const stored = storedCustomsOf(projectId)
   const custom = stored.find((c) => c.id === id)
@@ -489,9 +510,33 @@ export function renameCustom(projectId: number, id: string, input: unknown, acto
       projectId,
       stored.map((c) => (c.id === id ? { ...c, name: name.name } : c)),
     )
-    note(projectId, actor, `renamed the workflow ${custom.name} to ${name.name}`)
+    logWrite(projectId, who, before, `renamed the workflow ${custom.name} to ${name.name}`)
   }
   return workflowOverview(projectId)
+}
+
+/**
+ * Edits one of the project's own workflows in one call, as an orchestrator's edit: a new `name` (renameCustom) and
+ * the tweak keys given (order, steps, agents, rounds: saveTweaks, checked as the page checks them). The keys left
+ * out keep what they are now, so a call that names one key changes only that. A preset cannot be edited this way.
+ */
+export function editCustom(projectId: number, id: string, input: unknown, who: Changer) {
+  assertMayChangeWorkflow(who)
+  const body = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>
+  const { name, ...given } = body
+  const keys = Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined))
+  // One call, one answer: a rename and a tweak that the rules refuse are saved together or not at all.
+  return db.transaction(() => {
+    let overview = workflowOverview(projectId)
+    if (name !== undefined) overview = renameCustom(projectId, id, { name }, who)
+    if (Object.keys(keys).length) {
+      const custom = projectWorkflow(projectId).customs.find((c) => c.id === id)
+      if (!custom && isWorkflowPreset(id))
+        throw new HttpError(403, 'only the human changes the steps of a preset')
+      overview = saveTweaks(projectId, id, { ...custom?.tweak, ...keys }, who)
+    }
+    return overview
+  })
 }
 
 /**
@@ -499,7 +544,9 @@ export function renameCustom(projectId: number, id: string, input: unknown, acto
  * named it are left as they are and follow the project's default when read (Standard for the project's own
  * pick, the project's workflow for a ticket's), which the Workflow page and the ticket say.
  */
-export function deleteCustom(projectId: number, id: string, actor: string) {
+export function deleteCustom(projectId: number, id: string, who: Changer) {
+  assertMayChangeWorkflow(who)
+  const before = snapshotOf({ projectId, ticketId: null })
   // A stored custom workflow is deleted whatever the project's kinds now are: its owner can always clean it up.
   const stored = storedCustomsOf(projectId)
   const custom = stored.find((c) => c.id === id)
@@ -511,7 +558,7 @@ export function deleteCustom(projectId: number, id: string, actor: string) {
     projectId,
     stored.filter((c) => c.id !== id),
   )
-  note(projectId, actor, `deleted the workflow ${custom.name}`)
+  logWrite(projectId, who, before, `deleted the workflow ${custom.name}`)
   return workflowOverview(projectId)
 }
 

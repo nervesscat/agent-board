@@ -66,6 +66,12 @@ export const FILES_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   'get_ticket_git',
   // the workflow orders the build-and-review cycle of code
   'set_workflow_tags',
+  // a workflow is the build-and-review cycle of code, so its tools are not offered either
+  'list_workflows',
+  'create_workflow',
+  'edit_workflow',
+  'delete_workflow',
+  'set_project_workflow',
   'list_prs',
   'set_pr_hold',
   'post_review_result',

@@ -31,7 +31,7 @@ import { Input } from '#/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Tip } from '#/components/ui/tooltip'
 import { del, errorMessage, patch, post, type Project, type ProjectRow } from '#/lib/api'
-import { type Kind, DEFAULT_KINDS, principalOf } from '#/lib/kinds'
+import { type Kind, DEFAULT_KINDS, hasGitSide, principalOf } from '#/lib/kinds'
 import { rememberCurrentProject, useProjects, useSelectedProject } from '#/lib/project'
 import { projectTabSearch, validateSettingsSearch } from '#/lib/settingsTabs'
 import { useHydrated } from '#/lib/useHydrated'
@@ -339,9 +339,9 @@ function ProjectRowEditor({ p, onDeleted }: { p: ProjectRow; onDeleted: () => vo
               </span>
             </Tip>
           ))
-        ) : (
+        ) : hasGitSide(p.kinds) ? (
           <span>{t('projectSwitcher.noRepos')}</span>
-        )}
+        ) : null}
         <span className="ml-auto">{t('projectSwitcher.counts', { tickets, openPrs })}</span>
       </div>
     </li>
