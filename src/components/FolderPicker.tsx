@@ -1,10 +1,12 @@
-import { useQuery } from '@tanstack/react-query'
-import { ArrowUp, Folder, FolderGit2, Home } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowUp, ChevronRight, Folder, FolderGit2, FolderOpen, FolderPlus, Home } from 'lucide-react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 import { DelayedLoading } from '#/components/Loading'
 import { Button } from '#/components/ui/button'
+import { Checkbox } from '#/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -16,61 +18,154 @@ import {
 import { Input } from '#/components/ui/input'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
-import { errorMessage, get, type DirListing } from '#/lib/api'
+import { ApiError, errorMessage, get, post, type DirListing } from '#/lib/api'
+import { lastFolder, nativeFolderPicker, rememberFolder } from '#/lib/folderPick'
+
+/** `checkout`: a git checkout is picked (repository dialog). `folder`: any folder is (project folders). */
+export type PickMode = 'checkout' | 'folder'
 
 /**
- * Browse folders on the board's machine and pick one. Git checkouts are marked; double-click one
- * to take it straight away.
+ * Browse folders on the board's machine and pick one. Git checkouts are marked; in checkout mode only a
+ * checkout can be chosen, in folder mode any folder can.
  */
 export function FolderPicker({
   open,
   onOpenChange,
   start,
+  mode = 'checkout',
   onPick,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Where to open: the path already in the field when it is a folder, else the last one chosen, else home. */
   start?: string
+  mode?: PickMode
   onPick: (path: string) => void
 }) {
   const { t } = useTranslation()
+  const qc = useQueryClient()
   const [dir, setDir] = useState('')
   const [typed, setTyped] = useState('')
+  const [hidden, setHidden] = useState(false)
+  const [filter, setFilter] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [newName, setNewName] = useState('')
+  const [createError, setCreateError] = useState('')
+  // The places to try after a failed opening, in order: the field's folder, the last one chosen, home.
+  const fallbacks = useRef<string[]>([])
+  const filterRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
   useEffect(() => {
-    if (open) setDir(start ?? '')
+    if (!open) return
+    const chain = [start?.trim(), lastFolder()].filter((p): p is string => !!p)
+    const [first, ...rest] = [...chain, '']
+    fallbacks.current = rest
+    setDir(first ?? '')
+    setTyped(first ?? '')
+    setHidden(false)
+    setFilter('')
+    setCreating(false)
+    setNewName('')
+    setCreateError('')
   }, [open, start])
-  const { data, error, isFetching, isPending } = useQuery({
-    queryKey: ['fs-dirs', dir],
-    queryFn: () => get<DirListing>(`/api/fs/dirs?path=${encodeURIComponent(dir)}`),
+  const { data, error, isFetching, isPending, isPlaceholderData } = useQuery({
+    queryKey: ['fs-dirs', dir, hidden],
+    queryFn: () =>
+      get<DirListing>(`/api/fs/dirs?path=${encodeURIComponent(dir)}${hidden ? '&hidden=1' : ''}`),
     enabled: open,
     retry: false,
     placeholderData: (prev) => prev,
   })
   useEffect(() => {
-    if (data) setTyped(data.path)
+    if (error && fallbacks.current.length) setDir(fallbacks.current.shift() ?? '')
+  }, [error])
+  useEffect(() => {
+    if (data) {
+      fallbacks.current = []
+      setTyped(data.path)
+    }
   }, [data])
+
+  // The listing of the folder on screen: none while the next one loads or when it failed, so Choose never
+  // picks the folder before it.
+  const listing = isPlaceholderData || error ? undefined : data
+  const entries = error ? [] : (data?.entries ?? [])
+  const needle = filter.trim().toLowerCase()
+  const shown = needle ? entries.filter((e) => e.name.toLowerCase().includes(needle)) : entries
+  const canChoose = !!listing && (mode === 'folder' || listing.isRepo)
+
   const pick = (p: string) => {
     onPick(p)
     onOpenChange(false)
   }
+  const listingProblem = (err: unknown) => {
+    if (err instanceof ApiError && err.status === 404) return t('folderPicker.missing')
+    if (err instanceof ApiError && err.status === 403) return t('folderPicker.noAccess')
+    if (err instanceof ApiError && err.status === 400) return t('folderPicker.notFolder')
+    return errorMessage(err)
+  }
+  const create = useMutation({
+    mutationFn: (name: string) =>
+      post<{ path: string }>('/api/fs/dirs', { parent: listing?.path ?? '', name }),
+    onSuccess: (made) => {
+      qc.invalidateQueries({ queryKey: ['fs-dirs'] })
+      setCreating(false)
+      setNewName('')
+      setCreateError('')
+      setDir(made.path)
+    },
+    onError: (err) => {
+      if (err instanceof ApiError && err.status === 400) setCreateError(t('folderPicker.badName'))
+      else if (err instanceof ApiError && err.status === 403) setCreateError(t('folderPicker.noWrite'))
+      else if (err instanceof ApiError && err.status === 409) setCreateError(t('folderPicker.exists'))
+      else setCreateError(errorMessage(err))
+    },
+  })
+
+  // Up and Down move between the folders of the list; Home and End go to its first and last.
+  const focusEntry = (index: number) => {
+    const items = listRef.current?.querySelectorAll<HTMLButtonElement>('button[data-entry]') ?? []
+    if (items.length) items[Math.max(0, Math.min(items.length - 1, index))]?.focus()
+  }
+  const onListKey = (e: KeyboardEvent<HTMLUListElement>) => {
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button[data-entry]'))
+    const at = items.indexOf(document.activeElement as HTMLButtonElement)
+    if (at < 0) return
+    if (e.key === 'ArrowDown') focusEntry(at + 1)
+    else if (e.key === 'ArrowUp') focusEntry(at - 1)
+    else if (e.key === 'Home') focusEntry(0)
+    else if (e.key === 'End') focusEntry(items.length - 1)
+    else return
+    e.preventDefault()
+  }
+
+  const crumbs = listing ? crumbsOf(listing.path) : []
+  const title = mode === 'folder' ? t('folderPicker.titleFolder') : t('folderPicker.title')
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent
+        className="max-sm:inset-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none sm:max-w-xl"
+        initialFocus={filterRef}
+      >
         <DialogHeader>
-          <DialogTitle>{t('folderPicker.title')}</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            <Trans
-              i18nKey="folderPicker.description"
-              components={{ repo: <FolderGit2 className="inline size-3.5" /> }}
-            />
+            {mode === 'folder' ? (
+              t('folderPicker.descriptionFolder')
+            ) : (
+              <Trans
+                i18nKey="folderPicker.description"
+                components={{ repo: <FolderGit2 className="inline size-3.5" /> }}
+              />
+            )}
           </DialogDescription>
         </DialogHeader>
         <form
           className="flex gap-1.5"
           onSubmit={(e) => {
             e.preventDefault()
-            setDir(typed)
+            setDir(typed.trim())
           }}
         >
           {/* On a wrapper: at the top folder the button is disabled, and a disabled button gets no hover. */}
@@ -102,12 +197,58 @@ export function FolderPicker({
           <Input
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
-            className="h-7 flex-1 font-mono text-xs"
+            className="h-7 min-w-0 flex-1 font-mono text-xs"
             aria-label={t('folderPicker.path')}
           />
         </form>
-        {error && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
+        {crumbs.length > 0 && (
+          <nav aria-label={t('folderPicker.crumbs')}>
+            <ol className="flex flex-wrap items-center gap-0.5 text-xs">
+              {crumbs.map((c, i) => (
+                <li key={c.path} className="flex min-w-0 items-center gap-0.5">
+                  {i > 0 && <ChevronRight className="size-3 shrink-0 text-muted-foreground" aria-hidden />}
+                  <button
+                    type="button"
+                    aria-current={i === crumbs.length - 1 ? 'page' : undefined}
+                    onClick={() => setDir(c.path)}
+                    className="max-w-40 truncate rounded px-1 py-0.5 font-mono hover:bg-muted aria-[current=page]:font-semibold"
+                  >
+                    {c.label}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+        <div className="flex items-center gap-2">
+          <Input
+            ref={filterRef}
+            type="search"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') {
+                e.preventDefault()
+                focusEntry(0)
+              }
+            }}
+            placeholder={t('folderPicker.filterPlaceholder')}
+            aria-label={t('folderPicker.filter')}
+            className="h-7 min-w-0 flex-1 text-xs"
+          />
+          <label className="flex shrink-0 items-center gap-1.5 text-xs">
+            <Checkbox checked={hidden} onCheckedChange={(v) => setHidden(v)} />
+            {t('folderPicker.showHidden')}
+          </label>
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {listingProblem(error)}
+          </p>
+        )}
         <ul
+          ref={listRef}
+          onKeyDown={onListKey}
           className={`h-72 overflow-y-auto rounded-md border p-1 ${isFetching ? 'opacity-60' : ''}`}
           aria-label={t('folderPicker.folders')}
         >
@@ -121,16 +262,20 @@ export function FolderPicker({
               ))}
             </DelayedLoading>
           )}
-          {data?.entries.length === 0 && (
+          {!error && data && entries.length === 0 && (
             <li className="p-2 text-sm text-muted-foreground">{t('folderPicker.none')}</li>
           )}
-          {data?.entries.map((e) => (
+          {!error && data && entries.length > 0 && shown.length === 0 && (
+            <li className="p-2 text-sm text-muted-foreground">{t('folderPicker.noMatch')}</li>
+          )}
+          {shown.map((e) => (
             <li key={e.path}>
               <button
                 type="button"
+                data-entry
                 onClick={() => setDir(e.path)}
-                onDoubleClick={() => e.isRepo && pick(e.path)}
-                className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-muted"
+                onDoubleClick={() => mode === 'checkout' && e.isRepo && pick(e.path)}
+                className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
                 {e.isRepo ? (
                   <FolderGit2 className="size-4 shrink-0 text-primary" />
@@ -139,21 +284,144 @@ export function FolderPicker({
                 )}
                 <span className="truncate">{e.name}</span>
                 {e.isRepo && (
-                  <span className="ml-auto text-xs text-muted-foreground">{t('folderPicker.git')}</span>
+                  <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                    {t('folderPicker.git')}
+                  </span>
                 )}
               </button>
             </li>
           ))}
         </ul>
+        {!error && data?.truncated && (
+          <p className="text-xs text-muted-foreground">{t('folderPicker.truncated')}</p>
+        )}
+        <div className="space-y-2">
+          {creating ? (
+            <form
+              className="flex items-start gap-1.5"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (!create.isPending) create.mutate(newName.trim())
+              }}
+            >
+              <div className="min-w-0 flex-1 space-y-1">
+                <Input
+                  autoFocus
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  aria-label={t('folderPicker.newFolderName')}
+                  placeholder={t('folderPicker.newFolderName')}
+                  aria-invalid={!!createError}
+                  aria-describedby={createError ? 'new-folder-error' : undefined}
+                  className="h-7 text-xs"
+                />
+                {createError && (
+                  <p id="new-folder-error" role="alert" className="text-xs text-destructive">
+                    {createError}
+                  </p>
+                )}
+              </div>
+              <Button type="submit" size="sm" disabled={!newName.trim() || create.isPending}>
+                {t('folderPicker.create')}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setCreating(false)
+                  setCreateError('')
+                }}
+              >
+                {t('projectSettings.folders.cancel')}
+              </Button>
+            </form>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!listing?.writable}
+                onClick={() => setCreating(true)}
+              >
+                <FolderPlus /> {t('folderPicker.newFolder')}
+              </Button>
+              {listing && !listing.writable && (
+                <span className="text-xs text-muted-foreground">{t('folderPicker.readOnly')}</span>
+              )}
+            </div>
+          )}
+        </div>
         <DialogFooter className="items-center">
           <span className="mr-auto text-xs text-muted-foreground">
-            {data && (data.isRepo ? t('folderPicker.isRepo') : t('folderPicker.notRepo'))}
+            {mode === 'checkout' &&
+              listing &&
+              (listing.isRepo ? t('folderPicker.isRepo') : t('folderPicker.notRepo'))}
           </span>
-          <Button type="button" disabled={!data?.isRepo} onClick={() => data && pick(data.path)}>
+          <Button type="button" disabled={!canChoose} onClick={() => listing && pick(listing.path)}>
             {t('folderPicker.use')}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   )
+}
+
+/**
+ * The Browse button beside a folder path field. In the desktop app (local mode) it opens the system's
+ * folder dialog; a native failure says so and opens the in-app browser; cancelling does nothing. Elsewhere
+ * it opens the in-app browser. Either way the chosen path is remembered as the last folder used.
+ */
+export function BrowseButton({
+  mode,
+  start,
+  onPick,
+}: {
+  mode: PickMode
+  /** The path in the field: where the picker opens when it is a folder. */
+  start: string
+  onPick: (path: string) => void
+}) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const choose = (path: string) => {
+    rememberFolder(path)
+    onPick(path)
+  }
+  const browse = async () => {
+    const native = nativeFolderPicker()
+    if (native) {
+      try {
+        const picked = await native(start)
+        if (picked) choose(picked)
+        return
+      } catch {
+        toast.error(t('folderPicker.nativeFailed'))
+      }
+    }
+    setOpen(true)
+  }
+  return (
+    <>
+      <Button type="button" variant="outline" className="shrink-0" onClick={browse}>
+        <FolderOpen data-icon="inline-start" /> {t('folderPicker.browse')}
+      </Button>
+      <FolderPicker open={open} onOpenChange={setOpen} start={start} mode={mode} onPick={choose} />
+    </>
+  )
+}
+
+/** The folder's path as breadcrumbs, from the root, each with the path it opens. */
+export function crumbsOf(dir: string) {
+  const windows = /^[A-Za-z]:/.test(dir) || dir.includes('\\')
+  const sep = windows ? '\\' : '/'
+  const names = dir.split(/[\\/]/).filter(Boolean)
+  const crumbs = names.map((label, i) => ({
+    label,
+    path: windows
+      ? names.slice(0, i + 1).join(sep) + (i === 0 ? sep : '')
+      : `/${names.slice(0, i + 1).join('/')}`,
+  }))
+  return windows ? crumbs : [{ label: '/', path: '/' }, ...crumbs]
 }

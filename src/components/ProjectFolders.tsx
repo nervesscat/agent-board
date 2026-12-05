@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { BrowseButton } from '#/components/FolderPicker'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -21,6 +22,7 @@ import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { Tip } from '#/components/ui/tooltip'
 import { del, errorMessage, patch, post, type Project } from '#/lib/api'
+import { folderName } from '#/lib/folderPick'
 
 export type Folder = Project['folders'][number]
 
@@ -186,14 +188,25 @@ function FolderForm({
         </div>
         <div className="space-y-2">
           <Label htmlFor="folder-path">{t('projectSettings.folders.path')}</Label>
-          <Input
-            id="folder-path"
-            value={folderPath}
-            onChange={(e) => setFolderPath(e.target.value)}
-            placeholder={t('projectSettings.folders.pathPlaceholder')}
-            className="font-mono"
-            required
-          />
+          <div className="flex gap-2">
+            <Input
+              id="folder-path"
+              value={folderPath}
+              onChange={(e) => setFolderPath(e.target.value)}
+              placeholder={t('projectSettings.folders.pathPlaceholder')}
+              className="min-w-0 font-mono"
+              required
+            />
+            <BrowseButton
+              mode="folder"
+              start={folderPath}
+              onPick={(picked) => {
+                setFolderPath(picked)
+                // The name comes from the folder only when the human has not typed one.
+                setName((current) => current.trim() || folderName(picked))
+              }}
+            />
+          </div>
         </div>
       </div>
       <div className="flex justify-end gap-2">
