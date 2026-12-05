@@ -643,6 +643,57 @@ test('a path typed in the browser and not submitted stays when the hidden folder
   await expect(address).toHaveValue(typed)
 })
 
+test('Enter on the folder already on screen opens it: a trailing slash or the same path, and a path typed after it is not reset', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser same folder')
+  const musicDir = folderOn(testInfo, 'Music')
+  fs.mkdirSync(path.join(musicDir, 'Trail Mix'), { recursive: true })
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(musicDir)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  const use = dialog.getByRole('button', { name: 'Use this folder' })
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  await expect(
+    dialog.getByRole('navigation', { name: 'Current folder path' }).getByRole('button', { name: 'Music' }),
+  ).toHaveAttribute('aria-current', 'page')
+
+  // (a) The folder on screen, typed with a trailing slash, then Enter: the field takes the listed path, so Use
+  // this folder is enabled and the hint is gone.
+  await address.fill(`${musicDir}/`)
+  await expect(use).toBeDisabled()
+  await address.press('Enter')
+  await expect(address).toHaveValue(musicDir)
+  await expect(use).toBeEnabled()
+  await expect(dialog.getByText('Press Enter to open this folder first')).toHaveCount(0)
+
+  // (b) Enter on the same folder already on screen, then a path typed after it and not opened: the field keeps
+  // the typed text when the hidden folders are shown, and the hint still says it is not opened.
+  await address.fill(musicDir)
+  await address.press('Enter')
+  await expect(address).toHaveValue(musicDir)
+  const notOpened = path.join(musicDir, 'Trail Mix')
+  await address.fill(notOpened)
+  await expect(use).toBeDisabled()
+  await dialog.getByRole('checkbox', { name: 'Show hidden folders' }).click()
+  await expect(dialog.getByRole('checkbox', { name: 'Show hidden folders' })).toBeChecked()
+  await expect(address).toHaveValue(notOpened)
+  await expect(use).toBeDisabled()
+  await expect(dialog.getByText('Press Enter to open this folder first')).toBeVisible()
+  // Enter opens it: the field shows the folder listed, and Use this folder is enabled.
+  await address.press('Enter')
+  await expect(
+    dialog
+      .getByRole('navigation', { name: 'Current folder path' })
+      .getByRole('button', { name: 'Trail Mix' }),
+  ).toHaveAttribute('aria-current', 'page')
+  await expect(address).toHaveValue(notOpened)
+  await expect(use).toBeEnabled()
+})
+
 test('a POSIX folder whose name has a backslash gets its own crumbs, and the crumb above it opens its folder', async ({
   page,
   human,

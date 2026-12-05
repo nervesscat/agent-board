@@ -241,6 +241,13 @@ export function FolderPicker({
             e.stopPropagation()
             // A path the human submits is the one asked for: a refusal of it shows, and no fallback replaces it.
             fallbacks.current = []
+            // The folder on screen is the one typed: nothing is listed again, so Enter is handled here: the field
+            // takes the listed path now. A refusal on screen stays; a listing still loading takes the field when it arrives.
+            if (typed === dir && (listing || error)) {
+              submitted.current = false
+              if (listing) setTyped(listing.path)
+              return
+            }
             submitted.current = true
             setDir(typed)
           }}
