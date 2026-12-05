@@ -62,14 +62,14 @@ function restoreSnapshot(scope: Scope, value: string) {
   const saved = JSON.parse(value) as Record<string, unknown>
   if (scope.ticketId !== null) {
     db.update(schema.tickets)
-      .set({ workflowPreset: saved.workflowPreset as string | null })
+      .set({ workflowPreset: presetIdAsRead(saved.workflowPreset) as string | null })
       .where(eq(schema.tickets.id, scope.ticketId))
       .run()
     return
   }
   db.update(schema.projects)
     .set({
-      workflowPreset: saved.workflowPreset as string,
+      workflowPreset: presetIdAsRead(saved.workflowPreset) as string,
       workflowTweaks: saved.workflowTweaks as schema.Project['workflowTweaks'],
       workflowCustom: saved.workflowCustom as schema.Project['workflowCustom'],
       workflowTags: saved.workflowTags as schema.Project['workflowTags'],

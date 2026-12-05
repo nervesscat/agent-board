@@ -583,6 +583,27 @@ describe('a change kept under a retired preset id', () => {
     expect([back.status, back.body.error]).toEqual([200, undefined])
     expect(back.body.change.state).toBe('reverted')
   })
+
+  it("restores a ticket's column to Standard, not the retired id, when a revert brings the kept value back (C5)", async () => {
+    const p = await newProject()
+    const t = (await rest('POST', `/api/projects/${p}/tickets`, HUM, { title: 'Kept under music' })).body
+      .id as number
+    // Before the migration the ticket followed music, and the orchestrator's change to it was kept under that.
+    dbm.db
+      .update(dbm.schema.tickets)
+      .set({ workflowPreset: 'music' })
+      .where(eq(dbm.schema.tickets.id, t))
+      .run()
+    expect((await rest('PATCH', `/api/tickets/${t}`, ORCHESTRATOR, { workflowPreset: 'light' })).status).toBe(
+      200,
+    )
+    const change = changesOf(p).find((c) => c.ticketId === t)!
+    const back = await rest('POST', `/api/workflow/changes/${change.id}/revert`, HUM)
+    expect([back.status, back.body.error]).toEqual([200, undefined])
+    // The column holds the id the ticket reads as now, and the ticket follows Standard, its own.
+    expect(ticketWorkflowOf(t)).toBe('standard')
+    expect((await rest('GET', `/api/tickets/${t}`, HUM)).body.workflowPreset).toBe('standard')
+  })
 })
 
 describe('the board skill documents the new tools', () => {
