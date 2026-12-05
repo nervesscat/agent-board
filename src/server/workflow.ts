@@ -24,6 +24,7 @@ import {
   readWorkflowTags,
   resolveWorkflow,
   servedCustomWorkflows,
+  SOFTWARE_ONLY_STEP_IDS,
   validateTweaks,
   type CustomWorkflow,
   type FlowState,
@@ -433,12 +434,15 @@ export function saveTweaks(projectId: number, requested: string, input: unknown,
       order: custom.tweak.order,
     })
     if (!checked.ok) throw new HttpError(400, checked.error)
-    // A project with no software kind has no git side, so its own workflow takes no git step (a level takes none either).
-    const gitStep = (checked.tweak.order ?? []).find((step) => GIT_STEP_IDS.includes(step))
-    if (!w.software && gitStep)
+    // A project with no software kind has no git side, so its own workflow takes no git step, and none of the software
+    // cycle's steps (spec, review, tests: a level takes none of them either).
+    const softwareStep = (checked.tweak.order ?? []).find((step) => SOFTWARE_ONLY_STEP_IDS.includes(step))
+    if (!w.software && softwareStep)
       throw new HttpError(
         400,
-        `order: "${gitStep}" is a git step: the project has no software kind, so it has no git side`,
+        GIT_STEP_IDS.includes(softwareStep)
+          ? `order: "${softwareStep}" is a git step: the project has no software kind, so it has no git side`
+          : `order: "${softwareStep}" is a software step: the project has no software kind`,
       )
     // The page sends back the order it was served, which has the git steps taken out while the project has no software
     // kind. An unchanged order is not a new one: the stored order is kept as it is, git steps and all.

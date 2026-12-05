@@ -664,6 +664,43 @@ describe('the steps of a custom workflow', () => {
     expect(mixedText).not.toContain('It runs no build and no test suite')
   })
 
+  it('refuses a spec or review step in a custom of a project with no software kind, and serves a stored one without it (C4)', async () => {
+    const music = await newProject(['music'])
+    const plain = await duplicate(music, 'Music only', 'standard')
+    const order = await orderOf(music, plain)
+    const withSpec = [order[0]!, 'spec', ...order.slice(1)]
+    const specRefused = await call('PUT', `/api/projects/${music}/workflow/${plain}`, { order: withSpec })
+    expect(specRefused.status).toBe(400)
+    expect(specRefused.body.error).toContain('"spec" is a software step')
+    const at = order.indexOf('intent')
+    const withReview = [...order.slice(0, at), 'review', ...order.slice(at)]
+    const reviewRefused = await call('PUT', `/api/projects/${music}/workflow/${plain}`, { order: withReview })
+    expect(reviewRefused.status).toBe(400)
+    expect(reviewRefused.body.error).toContain('"review" is a software step')
+    expect(await orderOf(music, plain)).toEqual(order)
+    // Made while software was listed, a custom stores spec and review; a project with no software kind is served it without.
+    const pid = await newProject(['music', 'software'])
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })).status).toBe(200)
+    const w = await duplicate(pid, 'Stored', 'standard')
+    const own = await orderOf(pid, w)
+    const intentAt = own.indexOf('intent')
+    const stored = [own[0]!, 'spec', ...own.slice(1, intentAt), 'review', ...own.slice(intentAt)]
+    expect((await call('PUT', `/api/projects/${pid}/workflow/${w}`, { order: stored })).status).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })).status).toBe(200)
+    const served = await orderOf(pid, w)
+    expect(served).not.toContain('spec')
+    expect(served).not.toContain('review')
+    const text = (await effective(pid, `?preset=${w}&complexity=mid`)).text as string
+    expect(text).not.toContain('/feature-review')
+    // The page sends back the order it was served, and that is accepted; a spec it adds is refused, naming it.
+    expect((await call('PUT', `/api/projects/${pid}/workflow/${w}`, { order: served })).status).toBe(200)
+    const added = await call('PUT', `/api/projects/${pid}/workflow/${w}`, {
+      order: [served[0]!, 'spec', ...served.slice(1)],
+    })
+    expect(added.status).toBe(400)
+    expect(added.body.error).toContain('"spec" is a software step')
+  })
+
   it('refuses a rounds count where the workflow has no review step, and saves nothing (C2)', async () => {
     const music = await newProject(['music'])
     const light = await call('PUT', `/api/projects/${music}/workflow/light`, { rounds: { mid: 4 } })

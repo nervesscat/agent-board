@@ -1344,6 +1344,18 @@ export function presetSourceWith(
 export const GIT_STEP_IDS: readonly WorkflowStepId[] = ['preview', 'push', 'pr', 'ci']
 
 /**
+ * The steps of the software cycle that a project with no software kind has none of (a level takes none): its spec,
+ * its second spec, its tests and its review, and the git steps.
+ */
+export const SOFTWARE_ONLY_STEP_IDS: readonly WorkflowStepId[] = [
+  'spec',
+  'spec2',
+  'tests',
+  'review',
+  ...GIT_STEP_IDS,
+]
+
+/**
  * The source of a custom workflow: its base level's review and wording (the level of the project's kind), its created
  * order as the default.
  */
@@ -2189,19 +2201,22 @@ export function readCustomWorkflows(saved: unknown, kind: KindId = 'software'): 
 }
 
 /**
- * A custom workflow with its git steps taken out (its order, its seed's and their settings): a copy made while software
- * was listed still stores them, and a project with no software kind is not served them.
+ * A custom workflow with the software-only steps taken out (its order, its seed's and their settings): the git steps and
+ * the software cycle's spec, review and tests. A copy made while software was listed still stores them, and a project with
+ * no software kind is not served them.
  */
-function withoutGitSteps(c: CustomWorkflow): CustomWorkflow {
+function withoutSoftwareSteps(c: CustomWorkflow): CustomWorkflow {
   const strip = (tweak: PresetTweak): PresetTweak => {
     const steps = tweak.steps
       ? Object.fromEntries(
-          Object.entries(tweak.steps).filter(([id]) => !GIT_STEP_IDS.includes(id as WorkflowStepId)),
+          Object.entries(tweak.steps).filter(
+            ([id]) => !SOFTWARE_ONLY_STEP_IDS.includes(id as WorkflowStepId),
+          ),
         )
       : undefined
     return {
       ...tweak,
-      ...(tweak.order && { order: tweak.order.filter((id) => !GIT_STEP_IDS.includes(id)) }),
+      ...(tweak.order && { order: tweak.order.filter((id) => !SOFTWARE_ONLY_STEP_IDS.includes(id)) }),
       ...(steps && { steps }),
     }
   }
@@ -2210,11 +2225,11 @@ function withoutGitSteps(c: CustomWorkflow): CustomWorkflow {
 
 /**
  * The custom workflows of a project as it serves them: as `readCustomWorkflows` reads them, and for a project with no
- * software kind (`software` false) without the git steps. The stored JSON is not rewritten.
+ * software kind (`software` false) without the software-only steps. The stored JSON is not rewritten.
  */
 export function servedCustomWorkflows(saved: unknown, kind: KindId, software: boolean): CustomWorkflow[] {
   const customs = readCustomWorkflows(saved, kind)
-  return software ? customs : customs.map(withoutGitSteps)
+  return software ? customs : customs.map(withoutSoftwareSteps)
 }
 
 /** JSON with the keys of every object sorted, so two tweaks with the same content read the same in any key order. */
