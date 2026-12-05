@@ -1,11 +1,13 @@
-import { execFile } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
+import { db } from '#/db'
 import type { AgentClient } from '#/lib/constants'
 import { config } from './config'
 import { runClaudeCommand } from './claude'
+import { agentTokenOf } from './credentials'
 import { parseJsonc } from './opencodeConfig'
 import { mintAgentToken, revokeAgentToken } from './tokens'
 
@@ -177,6 +179,36 @@ async function readConfig(
   }
 }
 
+/** The bearer token the board's entry in a CLI's file carries, or null when it carries none. */
+function entryBearer(
+  client: 'codex' | 'opencode',
+  text: string,
+  doc: Record<string, unknown> | null,
+): string | null {
+  if (client === 'codex') {
+    const table = codexBoardTable(text)
+    const found = table === null ? null : /Authorization\s*=\s*["']Bearer\s+([^"']+)["']/.exec(table)
+    return found ? found[1] : null
+  }
+  const board = doc ? opencodeBoard(doc) : null
+  const headers = board && isRecord(board.headers) ? board.headers : null
+  const found =
+    headers && typeof headers.Authorization === 'string'
+      ? /^Bearer\s+(.+)$/.exec(headers.Authorization)
+      : null
+  return found ? found[1] : null
+}
+
+/** Whether the board's entry carries a token that still signs in: a revoked, expired or missing one does not. */
+function entryTokenLive(
+  client: 'codex' | 'opencode',
+  text: string,
+  doc: Record<string, unknown> | null,
+): boolean {
+  const bearer = entryBearer(client, text, doc)
+  return bearer !== null && agentTokenOf(db.$client, bearer) !== null
+}
+
 /** The state of the board's entry in a Codex or OpenCode file. */
 function entryIn(
   client: AgentClient,
@@ -188,7 +220,7 @@ function entryIn(
     const table = codexBoardTable(text)
     if (table === null) return 'none'
     if (urlOf(table) !== url) return 'other'
-    return /^\s*enabled\s*=\s*false\b/m.test(table) ? 'disabled' : 'connected'
+    return /^\s*["']?enabled["']?\s*=\s*false\b/m.test(table) ? 'disabled' : 'connected'
   }
   const board = doc ? opencodeBoard(doc) : null
   if (!board) return 'none'
@@ -207,7 +239,9 @@ async function targetOf(file: string): Promise<string> {
     return await fs.realpath(file)
   } catch {
     try {
-      return path.resolve(path.dirname(file), await fs.readlink(file))
+      // A relative link is read from the folder it really is in (a symlinked folder is followed first).
+      const folder = await fs.realpath(path.dirname(file)).catch(() => path.dirname(file))
+      return path.resolve(folder, await fs.readlink(file))
     } catch {
       return file
     }
@@ -290,15 +324,27 @@ function cliStarts(client: AgentClient): Promise<string | null> {
   const bin = client === 'codex' ? config.codexBin : config.opencodeBin
   const args = client === 'codex' ? config.codexArgs : config.opencodeArgs
   return new Promise((resolve) => {
-    execFile(
-      bin,
-      [...args, '--version'],
-      { timeout: 15_000, killSignal: 'SIGKILL', windowsHide: true },
-      (err) => {
-        if (err && (err as NodeJS.ErrnoException).code === 'ENOENT') resolve(NOT_INSTALLED(client, bin))
-        else resolve(null)
-      },
-    )
+    const posix = process.platform !== 'win32'
+    const child = spawn(bin, [...args, '--version'], { stdio: 'ignore', windowsHide: true, detached: posix })
+    const timer = setTimeout(() => {
+      // Its own process group goes with it, so what the check started does not outlive it.
+      if (posix && child.pid !== undefined) {
+        try {
+          process.kill(-child.pid, 'SIGKILL')
+        } catch {
+          // Already gone.
+        }
+      } else child.kill('SIGKILL')
+      resolve(null)
+    }, 15_000)
+    child.on('error', (err) => {
+      clearTimeout(timer)
+      resolve((err as NodeJS.ErrnoException).code === 'ENOENT' ? NOT_INSTALLED(client, bin) : null)
+    })
+    child.on('exit', () => {
+      clearTimeout(timer)
+      resolve(null)
+    })
   })
 }
 
@@ -327,12 +373,17 @@ async function connectClaude(url: string, name: string, at: string): Promise<Mcp
     url,
     '--header',
     `Authorization: Bearer ${token}`,
-  ]).catch((err: unknown) => {
-    // The add did not run to an answer: the token it was given is revoked, not left signing in.
+  ]).catch(async (err: unknown) => {
+    // The add did not run to an answer. If the entry is there, it went in with this token and signs in: it stays.
+    if ((await claudeEntry(url).catch(() => 'none' as const)) === 'connected') return null
     revokeAgentToken(minted.id)
     throw err
   })
+  if (added === null) return { status: 'connected', at }
   if (added.code !== 0) {
+    // The entry may have gone in all the same; if it did, it signs in with this token and stays.
+    if ((await claudeEntry(url).catch(() => 'none' as const)) === 'connected')
+      return { status: 'connected', at }
     // Nothing went in with that token: it is revoked rather than left signing in.
     revokeAgentToken(minted.id)
     const said = `claude mcp add exited with ${added.code ?? added.signal}: ${added.stderr.trim()}`
@@ -354,7 +405,8 @@ async function connectFile(
   const read = await readConfig(file, client)
   if (read.reason) return { status: 'failed', at, reason: read.reason, file }
   const entry = entryIn(client, url, read.text, read.doc)
-  if (entry === 'connected') return { status: 'already', at, file }
+  if (entry === 'connected' && entryTokenLive(client, read.text, read.doc))
+    return { status: 'already', at, file }
   if (entry === 'other') return { status: 'failed', at, reason: OTHER_ADDRESS(client, file), file }
   const missing = await cliStarts(client)
   if (missing) return { status: 'failed', at, reason: missing }

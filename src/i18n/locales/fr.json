@@ -202,7 +202,8 @@
       "connected": "Connecté : le serveur MCP du tableau est configuré pour {{agent}} sur cette machine.",
       "connectedIn": "Connecté : le serveur MCP du tableau est dans <code>{{file}}</code>.",
       "not": "Pas encore connecté. Cliquez sur Connecter pour le configurer sur cette machine.",
-      "other": "Une autre entrée du tableau est configurée à une autre adresse. Elle reste inchangée : retirez-la pour connecter ici."
+      "other": "Une autre entrée du tableau est configurée à une autre adresse. Elle reste inchangée : retirez-la pour connecter ici.",
+      "disabled": "Configuré ici, mais désactivé. Cliquez sur Connecter pour l'activer."
     }
   },
   "tokens": {

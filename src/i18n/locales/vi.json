@@ -198,7 +198,8 @@
       "connected": "Đã kết nối: máy chủ MCP của bảng đã được thiết lập cho {{agent}} trên máy này.",
       "connectedIn": "Đã kết nối: máy chủ MCP của bảng nằm trong <code>{{file}}</code>.",
       "not": "Chưa kết nối. Bấm Kết nối để thiết lập trên máy này.",
-      "other": "Có một mục bảng khác đã được thiết lập ở địa chỉ khác. Mục đó được giữ nguyên: hãy xóa nó để kết nối ở đây."
+      "other": "Có một mục bảng khác đã được thiết lập ở địa chỉ khác. Mục đó được giữ nguyên: hãy xóa nó để kết nối ở đây.",
+      "disabled": "Đã thiết lập ở đây nhưng đang tắt. Bấm Kết nối để bật lại."
     }
   },
   "tokens": {

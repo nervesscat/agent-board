@@ -198,7 +198,8 @@
       "connected": "Terhubung: server MCP papan sudah diatur untuk {{agent}} di mesin ini.",
       "connectedIn": "Terhubung: server MCP papan ada di <code>{{file}}</code>.",
       "not": "Belum terhubung. Tekan Hubungkan untuk mengaturnya di mesin ini.",
-      "other": "Ada entri papan lain yang diatur di alamat lain. Entri itu dibiarkan: hapus untuk menghubungkan di sini."
+      "other": "Ada entri papan lain yang diatur di alamat lain. Entri itu dibiarkan: hapus untuk menghubungkan di sini.",
+      "disabled": "Sudah diatur di sini, tetapi dimatikan. Tekan Hubungkan untuk menyalakannya."
     }
   },
   "tokens": {

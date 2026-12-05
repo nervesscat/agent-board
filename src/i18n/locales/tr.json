@@ -202,7 +202,8 @@
       "connected": "Bağlandı: panonun MCP sunucusu bu makinedeki {{agent}} için ayarlı.",
       "connectedIn": "Bağlandı: panonun MCP sunucusu <code>{{file}}</code> dosyasında.",
       "not": "Henüz bağlı değil. Bu makinede ayarlamak için Bağlan'a basın.",
-      "other": "Başka bir adreste ayarlanmış başka bir pano girişi var. Olduğu gibi bırakıldı: burada bağlamak için onu kaldırın."
+      "other": "Başka bir adreste ayarlanmış başka bir pano girişi var. Olduğu gibi bırakıldı: burada bağlamak için onu kaldırın.",
+      "disabled": "Burada ayarlı, ama kapalı. Açmak için Bağlan'a basın."
     }
   },
   "tokens": {

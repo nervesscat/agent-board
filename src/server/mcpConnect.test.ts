@@ -527,7 +527,11 @@ describe('the review fixes: files Connect writes', () => {
     ]) {
       const home = freshHome()
       fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
-      fs.writeFileSync(codexFile(home), `${header}\nurl = "${URL}"\n`)
+      const live = tokens.mintAgentToken('header-check').token
+      fs.writeFileSync(
+        codexFile(home),
+        `${header}\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer ${live}" }\n`,
+      )
       const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
       expect(value.status, header).toBe('already')
       expect(tableCount(fs.readFileSync(codexFile(home), 'utf8')), header).toBe(1)
@@ -676,7 +680,11 @@ describe('the review round 2 fixes', () => {
     installed(true)
     const home = freshHome()
     fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
-    fs.writeFileSync(codexFile(home), `[mcp_servers.board]\n"url" = "${URL}"\n`)
+    const live = tokens.mintAgentToken('quoted-url').token
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\n"url" = "${URL}"\nhttp_headers = { Authorization = "Bearer ${live}" }\n`,
+    )
     const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
     expect(value.status).toBe('already')
   })
@@ -692,3 +700,40 @@ describe('the review round 2 fixes', () => {
     expect(JSON.parse(fs.readFileSync(target, 'utf8')).mcp.board.url).toBe(URL)
   })
 })
+
+describe('the review round 3 fixes', () => {
+  it('reads a quoted "enabled" key as switched off, and turns it on', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('quoted-enabled').token
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\n"enabled" = false\nhttp_headers = { Authorization = "Bearer ${live}" }\n`,
+    )
+    expect((await mcpStatus('codex', BOARD, home)).entry).toBe('disabled')
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text).not.toMatch(/enabled.*false/)
+    expect(tableCountOf(text)).toBe(1)
+  })
+
+  it('replaces an entry whose token was revoked, so the server signs in again', async () => {
+    installed(true)
+    const home = freshHome()
+    const first = await connectMcp('codex', 'revoked-entry', BOARD, new Date(), home)
+    expect(first.status).toBe('connected')
+    const before = fs.readFileSync(codexFile(home), 'utf8')
+    const token = /Bearer ([^"]+)"/.exec(before)![1]
+    const row = tokens.listAgentTokens().find((t) => t.name === 'revoked-entry')!
+    tokens.revokeAgentToken(row.id)
+    expect((await connectMcp('codex', 'revoked-entry', BOARD, new Date(), home)).status).toBe('connected')
+    const after = fs.readFileSync(codexFile(home), 'utf8')
+    expect(after).not.toContain(token)
+    expect(tableCountOf(after)).toBe(1)
+  })
+})
+
+const tableCountOf = (text: string) =>
+  text.split('\n').filter((line) => /^\s*\[\s*mcp_servers\s*\.\s*(?:board|"board"|'board')\s*\]/.test(line))
+    .length

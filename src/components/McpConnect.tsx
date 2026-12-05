@@ -30,10 +30,11 @@ export function McpStatusLine({ status, agent }: { status: McpStatus | undefined
             components={{ code: <code className="rounded bg-muted px-1" /> }}
           />
         ) : (
-          t('connect.status.connected')
+          t('connect.status.connected', { agent })
         )}
       </p>
     )
+  if (status.entry === 'disabled') return <p className={box}>{t('connect.status.disabled')}</p>
   if (status.entry === 'other') return <p className={box}>{t('connect.status.other')}</p>
   if (status.entry === 'none') return <p className={box}>{t('connect.status.not')}</p>
   // The config file cannot be read as config: the reason says which, and what to do.

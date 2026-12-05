@@ -202,7 +202,8 @@
       "connected": "Conectado: o servidor MCP do quadro está configurado para o {{agent}} desta máquina.",
       "connectedIn": "Conectado: o servidor MCP do quadro está em <code>{{file}}</code>.",
       "not": "Ainda não conectado. Clique em Conectar para configurar nesta máquina.",
-      "other": "Há outra entrada do quadro configurada em outro endereço. Ela fica como está: remova-a para conectar aqui."
+      "other": "Há outra entrada do quadro configurada em outro endereço. Ela fica como está: remova-a para conectar aqui.",
+      "disabled": "Configurado aqui, mas desligado. Clique em Conectar para ligá-lo."
     }
   },
   "tokens": {

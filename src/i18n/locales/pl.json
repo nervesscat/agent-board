@@ -210,7 +210,8 @@
       "connected": "Połączono: serwer MCP tablicy jest skonfigurowany dla {{agent}} na tym komputerze.",
       "connectedIn": "Połączono: serwer MCP tablicy jest w <code>{{file}}</code>.",
       "not": "Jeszcze niepołączone. Naciśnij Połącz, aby skonfigurować go na tym komputerze.",
-      "other": "Jest inny wpis tablicy, skonfigurowany pod innym adresem. Zostaje bez zmian: usuń go, aby połączyć tutaj."
+      "other": "Jest inny wpis tablicy, skonfigurowany pod innym adresem. Zostaje bez zmian: usuń go, aby połączyć tutaj.",
+      "disabled": "Ustawione tutaj, ale wyłączone. Naciśnij Połącz, aby włączyć."
     }
   },
   "tokens": {

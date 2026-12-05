@@ -202,7 +202,8 @@
       "connected": "Conectado: el servidor MCP del tablero está configurado para {{agent}} en esta máquina.",
       "connectedIn": "Conectado: el servidor MCP del tablero está en <code>{{file}}</code>.",
       "not": "Aún no conectado. Pulsa Conectar para configurarlo en esta máquina.",
-      "other": "Hay otra entrada del tablero configurada en otra dirección. Se deja como está: quítala para conectar aquí."
+      "other": "Hay otra entrada del tablero configurada en otra dirección. Se deja como está: quítala para conectar aquí.",
+      "disabled": "Configurado aquí, pero apagado. Pulsa Conectar para activarlo."
     }
   },
   "tokens": {
