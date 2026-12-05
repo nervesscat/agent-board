@@ -53,7 +53,7 @@ import { WAIT_MAX_SECONDS, waitAndReport } from './answerWait'
 import * as features from './features'
 import * as stageHistory from './stageHistory'
 import { GalleryQuery, listGallery } from './gallery'
-import { listDirs } from './fs'
+import { createDir, listDirs } from './fs'
 import { assertRepo, listBranches } from './git'
 import { checkHostTools, readyHostTools } from './hostTools'
 import { presetTools, retryResume, templateTools, ticketResume } from './resume'
@@ -832,8 +832,20 @@ api.get('/api/branches', async ({ url }) => {
 api.get('/api/repos/:id/branches', async ({ params }) =>
   json(await listBranches(repos.getRepo(id(params)).repoPath)),
 )
-// Subfolders of a folder on the board's machine (default: home), for the repo path picker.
-api.get('/api/fs/dirs', ({ url }) => json(listDirs(url.searchParams.get('path') ?? undefined)))
+// Subfolders of a folder on the board's machine (default: home), for the folder pickers. The human's alone:
+// names and flags only. `hidden=1` adds the dot folders.
+api.get('/api/fs/dirs', ({ request, url }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human browses folders on this machine')
+  return json(
+    listDirs(url.searchParams.get('path') ?? undefined, { hidden: url.searchParams.get('hidden') === '1' }),
+  )
+})
+// One new folder inside a writable folder of the board's machine: the human's alone.
+api.post('/api/fs/dirs', async ({ request }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human creates folders here')
+  const { parent, name } = await readJson(request, z.object({ parent: z.string(), name: z.string() }))
+  return json(createDir(parent, name), 201)
+})
 
 // --- PR queue ---
 api.get('/api/projects/:id/prs', async ({ params, url }) =>
