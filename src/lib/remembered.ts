@@ -81,18 +81,21 @@ function arrived(router: Moving) {
 /**
  * The choices whose last write to storage failed (storage full or blocked), kept in this page until a
  * write of theirs succeeds, they are forgotten, or another tab changes the key (its storage event), so
- * the page still shows them; they last until reload. Storage is read first: a value there wins, and
- * memory answers only a null read.
+ * the page still shows them; they last until reload. Memory is read first: a failed write of this page
+ * is the latest choice made here, and storage may still hold an older one. Another tab's write or reset
+ * of the key removes that copy (see subscribe), so storage wins once another tab has changed it.
  */
 const memory = new Map<string, string>()
 const listeners = new Set<() => void>()
 
 function read(key: string): string | null {
+  const kept = memory.get(key)
+  if (kept !== undefined) return kept
   try {
-    const saved = localStorage.getItem(key)
-    if (saved !== null) return saved
-  } catch {}
-  return memory.get(key) ?? null
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
 }
 
 /** The choice this browser remembers, if it is one of `allowed`. Only after mount (see above). */

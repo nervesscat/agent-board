@@ -94,6 +94,21 @@ describe('remember and recall with storage that fails to write', () => {
     forget(key)
   })
 
+  it('serves the choice whose write failed over an older value in storage', () => {
+    const store = new Map<string, string>([['test-f4-older-value', 'Other']])
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: () => {
+        throw new DOMException('quota', 'QuotaExceededError')
+      },
+      removeItem: (key: string) => store.delete(key),
+    })
+    const key = 'test-f4-older-value'
+    remember(key, 'Retired')
+    expect(recall(key, ['Retired', 'Other'])).toBe('Retired')
+    forget(key)
+  })
+
   it('serves nothing for a choice another tab removed when the last write worked', () => {
     stubStorage('works')
     const key = 'test-f4-write-works'
