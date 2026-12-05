@@ -17,7 +17,6 @@ export const SETTINGS_SECTIONS: Record<SettingsTab, readonly string[]> = {
   board: ['default-agent', 'theme', 'language', 'previews', 'updates', 'agent-roles', 'tailnet', 'devices'],
   project: [
     'kinds',
-    'folders',
     'default-phases',
     'tag-suggestions',
     'stalled-tickets',

@@ -20,6 +20,7 @@ import { Route as ProjectsIdIndexRouteImport } from './routes/projects.$id.index
 import { Route as ProjectsIdAgentsRouteImport } from './routes/projects.$id.agents'
 import { Route as ProjectsIdCleanupRouteImport } from './routes/projects.$id.cleanup'
 import { Route as ProjectsIdDailyRouteImport } from './routes/projects.$id.daily'
+import { Route as ProjectsIdFoldersRouteImport } from './routes/projects.$id.folders'
 import { Route as ProjectsIdGalleryRouteImport } from './routes/projects.$id.gallery'
 import { Route as ProjectsIdInstructionsRouteImport } from './routes/projects.$id.instructions'
 import { Route as ProjectsIdPreviewsRouteImport } from './routes/projects.$id.previews'
@@ -86,6 +87,11 @@ const ProjectsIdCleanupRoute = ProjectsIdCleanupRouteImport.update({
 const ProjectsIdDailyRoute = ProjectsIdDailyRouteImport.update({
   id: '/daily',
   path: '/daily',
+  getParentRoute: () => ProjectsIdRoute,
+} as any)
+const ProjectsIdFoldersRoute = ProjectsIdFoldersRouteImport.update({
+  id: '/folders',
+  path: '/folders',
   getParentRoute: () => ProjectsIdRoute,
 } as any)
 const ProjectsIdGalleryRoute = ProjectsIdGalleryRouteImport.update({
@@ -161,6 +167,7 @@ export interface FileRoutesByFullPath {
   '/projects/$id/agents': typeof ProjectsIdAgentsRoute
   '/projects/$id/cleanup': typeof ProjectsIdCleanupRoute
   '/projects/$id/daily': typeof ProjectsIdDailyRoute
+  '/projects/$id/folders': typeof ProjectsIdFoldersRoute
   '/projects/$id/gallery': typeof ProjectsIdGalleryRoute
   '/projects/$id/instructions': typeof ProjectsIdInstructionsRoute
   '/projects/$id/previews': typeof ProjectsIdPreviewsRoute
@@ -185,6 +192,7 @@ export interface FileRoutesByTo {
   '/projects/$id/agents': typeof ProjectsIdAgentsRoute
   '/projects/$id/cleanup': typeof ProjectsIdCleanupRoute
   '/projects/$id/daily': typeof ProjectsIdDailyRoute
+  '/projects/$id/folders': typeof ProjectsIdFoldersRoute
   '/projects/$id/gallery': typeof ProjectsIdGalleryRoute
   '/projects/$id/instructions': typeof ProjectsIdInstructionsRoute
   '/projects/$id/previews': typeof ProjectsIdPreviewsRoute
@@ -211,6 +219,7 @@ export interface FileRoutesById {
   '/projects/$id/agents': typeof ProjectsIdAgentsRoute
   '/projects/$id/cleanup': typeof ProjectsIdCleanupRoute
   '/projects/$id/daily': typeof ProjectsIdDailyRoute
+  '/projects/$id/folders': typeof ProjectsIdFoldersRoute
   '/projects/$id/gallery': typeof ProjectsIdGalleryRoute
   '/projects/$id/instructions': typeof ProjectsIdInstructionsRoute
   '/projects/$id/previews': typeof ProjectsIdPreviewsRoute
@@ -238,6 +247,7 @@ export interface FileRouteTypes {
     | '/projects/$id/agents'
     | '/projects/$id/cleanup'
     | '/projects/$id/daily'
+    | '/projects/$id/folders'
     | '/projects/$id/gallery'
     | '/projects/$id/instructions'
     | '/projects/$id/previews'
@@ -262,6 +272,7 @@ export interface FileRouteTypes {
     | '/projects/$id/agents'
     | '/projects/$id/cleanup'
     | '/projects/$id/daily'
+    | '/projects/$id/folders'
     | '/projects/$id/gallery'
     | '/projects/$id/instructions'
     | '/projects/$id/previews'
@@ -287,6 +298,7 @@ export interface FileRouteTypes {
     | '/projects/$id/agents'
     | '/projects/$id/cleanup'
     | '/projects/$id/daily'
+    | '/projects/$id/folders'
     | '/projects/$id/gallery'
     | '/projects/$id/instructions'
     | '/projects/$id/previews'
@@ -391,6 +403,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsIdDailyRouteImport
       parentRoute: typeof ProjectsIdRoute
     }
+    '/projects/$id/folders': {
+      id: '/projects/$id/folders'
+      path: '/folders'
+      fullPath: '/projects/$id/folders'
+      preLoaderRoute: typeof ProjectsIdFoldersRouteImport
+      parentRoute: typeof ProjectsIdRoute
+    }
     '/projects/$id/gallery': {
       id: '/projects/$id/gallery'
       path: '/gallery'
@@ -482,6 +501,7 @@ interface ProjectsIdRouteChildren {
   ProjectsIdAgentsRoute: typeof ProjectsIdAgentsRoute
   ProjectsIdCleanupRoute: typeof ProjectsIdCleanupRoute
   ProjectsIdDailyRoute: typeof ProjectsIdDailyRoute
+  ProjectsIdFoldersRoute: typeof ProjectsIdFoldersRoute
   ProjectsIdGalleryRoute: typeof ProjectsIdGalleryRoute
   ProjectsIdInstructionsRoute: typeof ProjectsIdInstructionsRoute
   ProjectsIdPreviewsRoute: typeof ProjectsIdPreviewsRoute
@@ -501,6 +521,7 @@ const ProjectsIdRouteChildren: ProjectsIdRouteChildren = {
   ProjectsIdAgentsRoute: ProjectsIdAgentsRoute,
   ProjectsIdCleanupRoute: ProjectsIdCleanupRoute,
   ProjectsIdDailyRoute: ProjectsIdDailyRoute,
+  ProjectsIdFoldersRoute: ProjectsIdFoldersRoute,
   ProjectsIdGalleryRoute: ProjectsIdGalleryRoute,
   ProjectsIdInstructionsRoute: ProjectsIdInstructionsRoute,
   ProjectsIdPreviewsRoute: ProjectsIdPreviewsRoute,
@@ -532,3 +553,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

@@ -1,0 +1,192 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Pencil, Plus } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+
+import { TrashIcon } from '#/components/TrashIcon'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '#/components/ui/alert-dialog'
+import { Button } from '#/components/ui/button'
+import { Input } from '#/components/ui/input'
+import { Label } from '#/components/ui/label'
+import { Tip } from '#/components/ui/tooltip'
+import { del, errorMessage, patch, post, type Project } from '#/lib/api'
+
+export type Folder = Project['folders'][number]
+
+/**
+ * The plain folders a project with no software kind keeps its work in, by name: a ticket names one of
+ * them, and agents read the list in get_project. The project's Folders page shows it (a project with a
+ * software kind has none: its repositories are its work).
+ */
+export function ProjectFolders({ projectId, folders }: { projectId: string; folders: Folder[] }) {
+  const { t } = useTranslation()
+  const qc = useQueryClient()
+  const [editing, setEditing] = useState<number | 'new' | null>(null)
+  const remove = useMutation({
+    mutationFn: (folderId: number) => del(`/api/projects/${projectId}/folders/${folderId}`),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['project', projectId] })
+      toast.success(t('projectSettings.folders.removed'))
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  })
+  return (
+    <section aria-label={t('projectSettings.folders.title')} className="space-y-3">
+      {folders.length === 0 && editing !== 'new' && (
+        <p className="text-sm text-muted-foreground">{t('projectSettings.folders.empty')}</p>
+      )}
+      <ul className="space-y-2">
+        {folders.map((f) =>
+          editing === f.id ? (
+            <li key={f.id}>
+              <FolderForm projectId={projectId} folder={f} onDone={() => setEditing(null)} />
+            </li>
+          ) : (
+            <li key={f.id} className="flex items-start gap-2 text-sm" aria-label={f.name}>
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="break-words font-medium">{f.name}</div>
+                <div className="truncate font-mono text-xs text-muted-foreground">{f.path}</div>
+              </div>
+              <Tip content={t('projectSettings.folders.edit')}>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t('projectSettings.folders.editFolder', { name: f.name })}
+                  disabled={editing !== null}
+                  onClick={() => setEditing(f.id)}
+                >
+                  <Pencil />
+                </Button>
+              </Tip>
+              <AlertDialog>
+                <Tip content={t('projectSettings.folders.delete')}>
+                  <AlertDialogTrigger
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={t('projectSettings.folders.deleteFolder', { name: f.name })}
+                      />
+                    }
+                  >
+                    <TrashIcon />
+                  </AlertDialogTrigger>
+                </Tip>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      {t('projectSettings.folders.deleteTitle', { name: f.name })}
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      {t('projectSettings.folders.deleteDescription')}
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>{t('projectSettings.folders.cancel')}</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => remove.mutate(f.id)}>
+                      {t('projectSettings.folders.delete')}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </li>
+          ),
+        )}
+      </ul>
+      {editing === 'new' ? (
+        <FolderForm projectId={projectId} onDone={() => setEditing(null)} />
+      ) : (
+        <Button variant="outline" size="sm" disabled={editing !== null} onClick={() => setEditing('new')}>
+          <Plus /> {t('projectSettings.folders.add')}
+        </Button>
+      )}
+    </section>
+  )
+}
+
+/** A folder's name and absolute path, added (no folder) or changed; the server checks the path exists. */
+function FolderForm({
+  projectId,
+  folder,
+  onDone,
+}: {
+  projectId: string
+  folder?: Folder
+  onDone: () => void
+}) {
+  const { t } = useTranslation()
+  const qc = useQueryClient()
+  const [name, setName] = useState(folder?.name ?? '')
+  const [folderPath, setFolderPath] = useState(folder?.path ?? '')
+  const save = useMutation({
+    mutationFn: () => {
+      const body = { name, path: folderPath }
+      return folder
+        ? patch(`/api/projects/${projectId}/folders/${folder.id}`, body)
+        : post(`/api/projects/${projectId}/folders`, body)
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['project', projectId] })
+      toast.success(t('common.saved'))
+      onDone()
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  })
+  return (
+    <form
+      className="space-y-3 rounded-lg border p-3"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!save.isPending) save.mutate()
+      }}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="folder-name">{t('projectSettings.folders.name')}</Label>
+          <Input
+            id="folder-name"
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t('projectSettings.folders.namePlaceholder')}
+            required
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="folder-path">{t('projectSettings.folders.path')}</Label>
+          <Input
+            id="folder-path"
+            value={folderPath}
+            onChange={(e) => setFolderPath(e.target.value)}
+            placeholder={t('projectSettings.folders.pathPlaceholder')}
+            className="font-mono"
+            required
+          />
+        </div>
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" size="sm" disabled={save.isPending} onClick={onDone}>
+          {t('projectSettings.folders.cancel')}
+        </Button>
+        <Button type="submit" size="sm" disabled={save.isPending || !name.trim() || !folderPath.trim()}>
+          {save.isPending
+            ? t('projectSettings.saving')
+            : folder
+              ? t('projectSettings.save')
+              : t('projectSettings.folders.add')}
+        </Button>
+      </div>
+    </form>
+  )
+}

@@ -36,6 +36,11 @@ describe('tabOwning', () => {
     expect(tabOwning('waiting-too-long')).toBe('project')
   })
 
+  it('has no folders section any more: the folders live on their own page', () => {
+    expect(SETTINGS_SECTIONS.project).not.toContain('folders')
+    expect(tabOwning('folders')).toBeUndefined()
+  })
+
   it('has no section on both tabs', () => {
     const all = [...SETTINGS_SECTIONS.board, ...SETTINGS_SECTIONS.project]
     expect(new Set(all).size).toBe(all.length)
