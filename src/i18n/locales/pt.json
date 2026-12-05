@@ -642,7 +642,8 @@
         "cleanup": "Limpeza",
         "repositories": "Repositórios",
         "instructions": "Instruções",
-        "workflow": "Workflow"
+        "workflow": "Workflow",
+        "folders": "Pastas"
       },
       "overview": {
         "needsYou": "Precisa de você",
@@ -760,6 +761,9 @@
     "new": "Novo repositório",
     "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "Nenhum repositório neste projeto ainda. Adicione um: o caminho de um checkout git local."
+  },
+  "folders": {
+    "software": "Este projeto tem o tipo Software, então o trabalho fica em repositórios e não em pastas."
   },
   "reports": {
     "status": {

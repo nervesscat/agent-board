@@ -642,7 +642,8 @@
         "cleanup": "Temizlik",
         "repositories": "Repolar",
         "instructions": "Talimatlar",
-        "workflow": "İş akışı"
+        "workflow": "İş akışı",
+        "folders": "Klasörler"
       },
       "overview": {
         "needsYou": "Seni bekliyor",
@@ -760,6 +761,9 @@
     "new": "Yeni repo",
     "baseLine": "ana {{branch}} · <path>{{path}}</path>",
     "empty": "Bu projede henüz repo yok. Birini ekle: yerel bir git checkout'unun yolu."
+  },
+  "folders": {
+    "software": "Bu projenin Yazılım türü var, bu yüzden işi klasörler yerine depolarda tutulur."
   },
   "reports": {
     "status": {

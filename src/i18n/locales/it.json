@@ -642,7 +642,8 @@
         "cleanup": "Pulizia",
         "repositories": "Repository",
         "instructions": "Istruzioni",
-        "workflow": "Workflow"
+        "workflow": "Workflow",
+        "folders": "Cartelle"
       },
       "overview": {
         "needsYou": "Serve a te",
@@ -760,6 +761,9 @@
     "new": "Nuovo repository",
     "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "Ancora nessun repository in questo progetto. Aggiungine uno: il percorso di un checkout git locale."
+  },
+  "folders": {
+    "software": "Questo progetto ha il tipo Software, quindi il suo lavoro è conservato nei repository e non nelle cartelle."
   },
   "reports": {
     "status": {

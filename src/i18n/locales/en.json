@@ -642,7 +642,8 @@
         "cleanup": "Cleanup",
         "repositories": "Repositories",
         "instructions": "Instructions",
-        "workflow": "Workflow"
+        "workflow": "Workflow",
+        "folders": "Folders"
       },
       "overview": {
         "needsYou": "Needs you",
@@ -760,6 +761,9 @@
     "new": "New repository",
     "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "No repositories in this project yet. Add one: the path of a local git checkout."
+  },
+  "folders": {
+    "software": "This project has a software kind, so its work is kept in repositories, not folders."
   },
   "reports": {
     "status": {

@@ -662,7 +662,8 @@
         "cleanup": "Очищення",
         "repositories": "Репозиторії",
         "instructions": "Інструкції",
-        "workflow": "Воркфлоу"
+        "workflow": "Воркфлоу",
+        "folders": "Папки"
       },
       "overview": {
         "needsYou": "Чекає на вас",
@@ -782,6 +783,9 @@
     "new": "Новий репозиторій",
     "baseLine": "основна {{branch}} · <path>{{path}}</path>",
     "empty": "У цьому проєкті ще немає репозиторіїв. Додайте один: шлях до локального git checkout."
+  },
+  "folders": {
+    "software": "Цей проєкт має вид «Software», тому його робота зберігається в репозиторіях, а не в папках."
   },
   "reports": {
     "status": {

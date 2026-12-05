@@ -631,7 +631,8 @@
         "cleanup": "Pembersihan",
         "repositories": "Repositori",
         "instructions": "Instruksi",
-        "workflow": "Alur kerja"
+        "workflow": "Alur kerja",
+        "folders": "Folder"
       },
       "overview": {
         "needsYou": "Perlu Anda",
@@ -749,6 +750,9 @@
     "new": "Repositori baru",
     "baseLine": "dasar {{branch}} · <path>{{path}}</path>",
     "empty": "Belum ada repositori di proyek ini. Tambahkan satu: path checkout git lokal."
+  },
+  "folders": {
+    "software": "Proyek ini memiliki jenis Software, jadi pekerjaannya disimpan di repositori, bukan folder."
   },
   "reports": {
     "status": {

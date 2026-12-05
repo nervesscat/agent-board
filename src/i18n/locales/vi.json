@@ -631,7 +631,8 @@
         "cleanup": "Dọn dẹp",
         "repositories": "Repo",
         "instructions": "Hướng dẫn",
-        "workflow": "Quy trình"
+        "workflow": "Quy trình",
+        "folders": "Thư mục"
       },
       "overview": {
         "needsYou": "Cần bạn",
@@ -749,6 +750,9 @@
     "new": "Repo mới",
     "baseLine": "gốc {{branch}} · <path>{{path}}</path>",
     "empty": "Dự án này chưa có repo. Hãy thêm một repo: đường dẫn của một checkout git cục bộ."
+  },
+  "folders": {
+    "software": "Dự án này có loại Phần mềm nên công việc được lưu trong kho mã thay vì thư mục."
   },
   "reports": {
     "status": {

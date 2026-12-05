@@ -642,7 +642,8 @@
         "cleanup": "Aufräumen",
         "repositories": "Repositories",
         "instructions": "Anweisungen",
-        "workflow": "Workflow"
+        "workflow": "Workflow",
+        "folders": "Ordner"
       },
       "overview": {
         "needsYou": "Braucht dich",
@@ -760,6 +761,9 @@
     "new": "Neues Repository",
     "baseLine": "Basis {{branch}} · <path>{{path}}</path>",
     "empty": "Noch keine Repositories in diesem Projekt. Füge eins hinzu: den Pfad eines lokalen git-Checkouts."
+  },
+  "folders": {
+    "software": "Dieses Projekt hat die Art Software, daher liegt seine Arbeit in Repositories statt in Ordnern."
   },
   "reports": {
     "status": {

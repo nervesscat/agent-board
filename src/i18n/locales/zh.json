@@ -631,7 +631,8 @@
         "cleanup": "清理",
         "repositories": "仓库",
         "instructions": "说明",
-        "workflow": "工作流"
+        "workflow": "工作流",
+        "folders": "文件夹"
       },
       "overview": {
         "needsYou": "待你处理",
@@ -749,6 +750,9 @@
     "new": "新仓库",
     "baseLine": "基础分支 {{branch}} · <path>{{path}}</path>",
     "empty": "此项目还没有仓库。添加一个：本地 git checkout 的路径。"
+  },
+  "folders": {
+    "software": "此项目包含“软件”类型，因此其工作保存在仓库中，而不是文件夹中。"
   },
   "reports": {
     "status": {

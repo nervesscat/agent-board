@@ -642,7 +642,8 @@
         "cleanup": "Cleanup",
         "repositories": "রিপোজিটরি",
         "instructions": "নির্দেশনা",
-        "workflow": "ওয়ার্কফ্লো"
+        "workflow": "ওয়ার্কফ্লো",
+        "folders": "ফোল্ডার"
       },
       "overview": {
         "needsYou": "আপনার অপেক্ষায়",
@@ -760,6 +761,9 @@
     "new": "নতুন রিপোজিটরি",
     "baseLine": "বেস {{branch}} · <path>{{path}}</path>",
     "empty": "এই প্রজেক্টে এখনও কোনো রিপোজিটরি নেই। একটি যোগ করুন: একটি লোকাল git checkout-এর পাথ।"
+  },
+  "folders": {
+    "software": "এই প্রকল্পে সফ্টওয়্যার ধরন আছে, তাই এর কাজ ফোল্ডারের বদলে রিপোজিটরিতে থাকে।"
   },
   "reports": {
     "status": {

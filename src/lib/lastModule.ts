@@ -27,6 +27,7 @@ const SEGMENTS: Record<string, AreaId<'nav'>> = {
   daily: 'nav.daily',
   cleanup: 'nav.cleanup',
   repositories: 'nav.repositories',
+  folders: 'nav.folders',
   instructions: 'nav.instructions',
 }
 

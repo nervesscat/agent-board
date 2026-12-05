@@ -642,7 +642,8 @@
         "cleanup": "साफसफाई",
         "repositories": "रिपॉझिटरी",
         "instructions": "निर्देश",
-        "workflow": "वर्कफ्लो"
+        "workflow": "वर्कफ्लो",
+        "folders": "फोल्डर"
       },
       "overview": {
         "needsYou": "तुमच्यासाठी",
@@ -760,6 +761,9 @@
     "new": "नवीन रिपॉझिटरी",
     "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "या प्रोजेक्टमध्ये अजून रिपॉझिटरी नाहीत. एक जोडा: स्थानिक git checkout चा पाथ."
+  },
+  "folders": {
+    "software": "या प्रकल्पात सॉफ्टवेअर प्रकार आहे, म्हणून त्याचे काम फोल्डरऐवजी रेपॉझिटरीमध्ये ठेवले जाते."
   },
   "reports": {
     "status": {

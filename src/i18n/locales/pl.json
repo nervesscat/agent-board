@@ -662,7 +662,8 @@
         "cleanup": "Porządki",
         "repositories": "Repozytoria",
         "instructions": "Instrukcje",
-        "workflow": "Przepływ pracy"
+        "workflow": "Przepływ pracy",
+        "folders": "Foldery"
       },
       "overview": {
         "needsYou": "Czeka na ciebie",
@@ -782,6 +783,9 @@
     "new": "Nowe repozytorium",
     "baseLine": "baza {{branch}} · <path>{{path}}</path>",
     "empty": "Ten projekt nie ma jeszcze repozytoriów. Dodaj jedno: ścieżkę lokalnego checkoutu gita."
+  },
+  "folders": {
+    "software": "Ten projekt ma rodzaj Oprogramowanie, więc jego praca jest zapisywana w repozytoriach, a nie w folderach."
   },
   "reports": {
     "status": {

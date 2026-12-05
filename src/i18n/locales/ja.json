@@ -631,7 +631,8 @@
         "cleanup": "クリーンアップ",
         "repositories": "リポジトリ",
         "instructions": "指示",
-        "workflow": "ワークフロー"
+        "workflow": "ワークフロー",
+        "folders": "フォルダー"
       },
       "overview": {
         "needsYou": "要対応",
@@ -749,6 +750,9 @@
     "new": "新しいリポジトリ",
     "baseLine": "ベース {{branch}} · <path>{{path}}</path>",
     "empty": "このプロジェクトにはまだリポジトリがありません。ローカルのgitチェックアウトのパスを指定して追加してください。"
+  },
+  "folders": {
+    "software": "このプロジェクトは種類に「ソフトウェア」を含むため、作業はフォルダーではなくリポジトリに保存されます。"
   },
   "reports": {
     "status": {
