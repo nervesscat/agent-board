@@ -1581,8 +1581,9 @@ export function validateTweaks(
 
 /**
  * A tweak reduced to what differs from the preset: values equal to the default (the default order, an
- * enabled step, the preset's effort, the Team agent named like the node's role, the preset's rounds) are dropped, and
- * a tweak with nothing left is null. Expects a tweak `validateTweaks` accepted.
+ * enabled step, the preset's effort, the preset's rounds) are dropped, and a tweak with nothing left is null.
+ * A Team agent pick is always an explicit choice, even one named like its node's role: the picker's Default
+ * sends no pick for the node, which clears it. Expects a tweak `validateTweaks` accepted.
  */
 export function normalizeTweaks(ref: WorkflowRef, tweak: PresetTweak | null | undefined): PresetTweak | null {
   if (!tweak) return null
@@ -1602,12 +1603,10 @@ export function normalizeTweaks(ref: WorkflowRef, tweak: PresetTweak | null | un
     if (Object.keys(kept).length) steps[id] = kept
   }
   if (Object.keys(steps).length) out.steps = steps
-  const roles = new Map(bindableNodes(source, own).map((n) => [n.id, n.agent]))
+  const bindable = new Set(bindableNodes(source, own).map((n) => n.id))
   const agents: Record<string, string> = {}
-  for (const [id, name] of Object.entries(tweak.agents ?? {})) {
-    const role = roles.get(id)
-    if (role !== undefined && name.trim() && !sameName(name, role)) agents[id] = name.trim()
-  }
+  for (const [id, name] of Object.entries(tweak.agents ?? {}))
+    if (bindable.has(id) && name.trim()) agents[id] = name.trim()
   if (Object.keys(agents).length) out.agents = agents
   // The rounds belong to the review step: a workflow without it keeps none, so adding it back starts from the preset's.
   const rounds: Partial<Record<Complexity, number>> = {}

@@ -1108,14 +1108,16 @@ describe('the Team agent of a node (B1 to B4, B6 to B8, B10, B13)', () => {
     expect(nodeOf(standard, 'spec').teamAgent.source).toBe('default')
   })
 
-  it('does not store a pick equal to the default, and the reset clears every pick of the preset only (B6)', async () => {
+  it('keeps a pick named like its role, since only the Default option clears a pick; the reset clears every pick of the preset only', async () => {
     const pid = await newProject()
     await agent(pid, 'hunt')
     await agent(pid, 'acme-dev')
     const same = await put(pid, 'standard', { agents: { 'review.hunt-a': 'hunt', 'review.hunt-b': 'HUNT' } })
     expect(same.status).toBe(200)
-    expect((await preset(pid)).tweaked).toBe(false)
-    expect((await call('GET', `/api/projects/${pid}`)).body.workflowTweaks).toBeNull()
+    expect((await preset(pid)).tweaked).toBe(true)
+    expect((await call('GET', `/api/projects/${pid}`)).body.workflowTweaks).toEqual({
+      standard: { agents: { 'review.hunt-a': 'hunt', 'review.hunt-b': 'hunt' } },
+    })
     await put(pid, 'standard', { agents: { build: 'acme-dev' }, rounds: { mid: 2 } })
     await put(pid, 'thorough', { agents: { tests: 'acme-dev' } })
     const reset = await call('DELETE', `/api/projects/${pid}/workflow/standard`)
@@ -1639,6 +1641,62 @@ describe('a Team agent renamed over HTTP', () => {
     expect((await call('PATCH', `/api/agents/${id}`, { name: 'builder-x' })).status).toBe(200)
     expect((await call('PATCH', `/api/agents/${id}`, { name: 'builder' })).status).toBe(200)
     expect(await overview(pid)).toEqual(before)
+  })
+
+  it('keeps a pick renamed to the role of a holder under another name, and runs it (the rename carries it)', async () => {
+    // acme-dev is picked for Build; builder-x holds the builder role; acme-dev is then renamed to builder.
+    const pid = await newProject()
+    const holder = await agent(pid, 'builder')
+    const id = await agent(pid, 'acme-dev')
+    expect((await call('PATCH', `/api/agents/${holder}`, { name: 'builder-x' })).status).toBe(200)
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/standard`, { agents: { build: 'acme-dev' } })).status,
+    ).toBe(200)
+    const renamed = await call('PATCH', `/api/agents/${id}`, { name: 'builder' })
+    expect(renamed.status).toBe(200)
+    const after = await overview(pid)
+    expect(after.holders).toEqual({ builder: 'builder-x' })
+    expect(after.presets.find((p: { id: string }) => p.id === 'standard').tweaks.agents).toEqual({
+      build: 'builder',
+    })
+    expect(buildAgent(after)).toEqual({
+      name: 'builder',
+      source: 'picked',
+      picked: 'builder',
+      missing: false,
+    })
+    const t = ticket(pid, 'mid')
+    const served = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body
+    expect(nodeOf(served, 'build').teamAgent).toMatchObject({ name: 'builder', source: 'picked' })
+  })
+
+  it('saves a pick named like the role while a holder of the role has another name, and runs the picked agent', async () => {
+    // The human picks the agent named builder for Build while builder-x holds the builder role.
+    const pid = await newProject()
+    const holder = await agent(pid, 'builder')
+    await agent(pid, 'acme-dev')
+    expect((await call('PATCH', `/api/agents/${holder}`, { name: 'builder-x' })).status).toBe(200)
+    await agent(pid, 'builder')
+    const t = ticket(pid, 'mid')
+    const saved = await call('PUT', `/api/projects/${pid}/workflow/standard`, {
+      agents: { build: 'builder' },
+    })
+    expect(saved.status).toBe(200)
+    expect((await call('GET', `/api/projects/${pid}`)).body.workflowTweaks).toEqual({
+      standard: { agents: { build: 'builder' } },
+      holders: { builder: 'builder-x' },
+    })
+    expect(buildAgent(await overview(pid))).toEqual({
+      name: 'builder',
+      source: 'picked',
+      picked: 'builder',
+      missing: false,
+    })
+    const served = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body
+    expect(nodeOf(served, 'build').teamAgent).toMatchObject({ name: 'builder', source: 'picked' })
+    // Default (no pick for the node) clears it, and the holder runs again.
+    expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, {})).status).toBe(200)
+    expect(buildAgent(await overview(pid))).toMatchObject({ name: 'builder-x', source: 'role', holder: true })
   })
 
   it('deleted: the pick reads missing, the built-in default is served, and the status is 200', async () => {

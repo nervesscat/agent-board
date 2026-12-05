@@ -318,8 +318,9 @@ function logWrite(projectId: number, who: Changer, before: string, text: string)
  * Replaces one workflow's saved tweaks with `input` (no merge with what was saved; the others are untouched).
  * A body the rules refuse is a 400 with the first problem's words and nothing is saved: a Team agent picked
  * for a node must be one of the project's, though a pick already saved for the node whose agent has since
- * left the Team may be sent back as it is. What equals the preset's defaults is not kept: a body that changes
- * nothing resets a preset. A custom workflow's `order` is its step list: a step left out of it is removed, a
+ * left the Team may be sent back as it is. What equals the preset's defaults is not kept, except a Team agent pick
+ * (even one named like its role: the picker's Default sends no pick for the node): a body that changes nothing
+ * resets a preset. A custom workflow's `order` is its step list: a step left out of it is removed, a
  * kind it did not have is added, and a locked step cannot go; a body with no `order` keeps the stored one.
  */
 export function saveTweaks(projectId: number, id: string, input: unknown, who: Changer) {
