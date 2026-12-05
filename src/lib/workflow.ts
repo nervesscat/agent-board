@@ -1548,6 +1548,7 @@ export function teamAgentFor(
 export const DEFAULT_TEAM_ROLES = [
   'spec',
   'builder',
+  'maker',
   'env',
   'verify',
   'hunt',
