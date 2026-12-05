@@ -37,6 +37,7 @@ import {
   parseKinds,
 } from '#/lib/fileKinds'
 import { isDay } from '#/lib/reports'
+import { forget, recallJson, rememberJson, useRestoreOnArrival } from '#/lib/remembered'
 
 const Day = z
   .string()
@@ -57,6 +58,24 @@ export const Route = createFileRoute('/projects/$id/gallery')({
     archived: z.enum(['include']).optional().catch(undefined),
   }),
 })
+
+// What a project's gallery remembers of its filters (see GalleryPage): none left, nothing is kept.
+const SAVED_GALLERY = z.object({
+  type: z.string().optional(),
+  sort: z.enum(GALLERY_SORTS).optional(),
+  archived: z.literal('include').optional(),
+})
+function savedGallery(raw: unknown) {
+  const saved = SAVED_GALLERY.safeParse(raw)
+  if (!saved.success) return undefined
+  const { type, sort, archived } = saved.data
+  return type || sort || archived ? { type, sort, archived } : undefined
+}
+function keepGallery(key: string, filters: { type?: string; sort?: GallerySort; archived?: 'include' }) {
+  const { type, sort, archived } = filters
+  if (type || (sort && sort !== 'newest') || archived) rememberJson(key, { type, sort, archived })
+  else forget(key)
+}
 
 const SORT_ICON: Record<GallerySort, LucideIcon> = {
   newest: ClockArrowDown,
@@ -88,8 +107,23 @@ function GalleryPage() {
   const navigate = Route.useNavigate()
   const kinds = parseKinds(search.type)
   const sort = search.sort ?? 'newest'
-  const set = (patch: Partial<typeof search>) =>
+  // The kind, the order and the archived switch are kept per project; the dates are not (a day picked
+  // goes stale, and hides new uploads). Reset clears them all, here too.
+  const storedKey = `gallery.filters.${id}`
+  const set = (patch: Partial<typeof search>) => {
+    const next = { ...search, ...patch }
     navigate({ search: (s) => ({ ...s, ...patch }), replace: true })
+    keepGallery(storedKey, next)
+  }
+  // A visit whose URL names none of them takes the ones this project last had.
+  useRestoreOnArrival(id, !search.type && !search.sort && !search.archived, () => {
+    const saved = recallJson(storedKey, savedGallery)
+    if (saved)
+      navigate({
+        search: (s) => ({ ...s, type: saved.type, sort: saved.sort, archived: saved.archived }),
+        replace: true,
+      })
+  })
   const toggleKind = (kind: FileKind, on: boolean) => {
     const next = FILE_KINDS.filter((k) => (k === kind ? on : kinds.includes(k)))
     set({ type: next.length ? next.join(',') : undefined })
@@ -102,7 +136,9 @@ function GalleryPage() {
   if (sort !== 'newest') params.set('sort', sort)
   if (search.archived) params.set('archived', search.archived)
   const filters = params.toString()
-  const filtered = Boolean(kinds.length || search.from || search.to)
+  const filtered = Boolean(
+    kinds.length || search.from || search.to || (search.sort && search.sort !== 'newest') || search.archived,
+  )
 
   const { data, error, isPending, isPlaceholderData, hasNextPage, fetchNextPage, isFetchingNextPage } =
     useInfiniteQuery({
@@ -186,7 +222,9 @@ function GalleryPage() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => set({ type: undefined, from: undefined, to: undefined })}
+            onClick={() =>
+              set({ type: undefined, from: undefined, to: undefined, sort: undefined, archived: undefined })
+            }
           >
             <X data-icon="inline-start" /> {t('gallery.page.clearFilters')}
           </Button>

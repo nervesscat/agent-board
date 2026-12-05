@@ -2129,6 +2129,8 @@
     "tickets_other": "{{count}} ticket",
     "showEveryTag": "Tüm etiketleri göster",
     "clearTag": "Etiket filtresini temizle",
+    "resetFilters": "Filtreleri sıfırla",
+    "resetFiltersTip": "Etiketi, durumu ve aramayı temizler ve bu proje için unutur",
     "loadingTags": "Etiketler yükleniyor…",
     "couldNotLoadTags": "Etiketler yüklenemedi.",
     "retry": "Yeniden dene",

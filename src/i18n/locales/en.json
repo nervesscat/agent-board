@@ -2129,6 +2129,8 @@
     "tickets_other": "{{count}} tickets",
     "showEveryTag": "Show every tag",
     "clearTag": "Clear the tag filter",
+    "resetFilters": "Reset filters",
+    "resetFiltersTip": "Clears the tag, state and search, and forgets them for this project",
     "loadingTags": "Loading tags…",
     "couldNotLoadTags": "Couldn't load tags.",
     "retry": "Retry",

@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import { cn } from 'cn'
 import {
   Archive,
@@ -46,7 +46,14 @@ import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, patch, post, type TicketRow } from '#/lib/api'
 import { rowWorkLine } from '#/lib/activityTimeline'
 import { useProject, useStages } from '#/lib/project'
-import { remember, useRestoreRemembered } from '#/lib/remembered'
+import {
+  forget,
+  recallJson,
+  remember,
+  rememberJson,
+  useRestoreOnArrival,
+  useRestoreRemembered,
+} from '#/lib/remembered'
 import { positionBy, stageColumn, withPlacement } from '#/lib/stages'
 import { MAX_TAG_LENGTH, matchTags, tagChoices } from '#/lib/tags'
 import { type TicketsScope, keepSearchRows, ticketsKey, ticketsQuery } from '#/lib/tickets'
@@ -61,6 +68,21 @@ import {
 const VIEWS = ['board', 'list', 'archived'] as const
 type View = (typeof VIEWS)[number]
 
+// The tag and the states the project's page last had, per project, for a visit whose URL names neither. The
+// search is not kept: it is transient, and Reset clears it with the rest.
+const filtersKey = (projectId: string) => `features.filters.${projectId}`
+const SAVED_FILTERS = z.object({ tag: z.string().optional(), state: z.string().optional() })
+function savedFilters(raw: unknown) {
+  const saved = SAVED_FILTERS.safeParse(raw)
+  if (!saved.success || (!saved.data.tag && !saved.data.state)) return undefined
+  return { tag: saved.data.tag ?? '', state: saved.data.state ?? '' }
+}
+/** Remembers the tag and the states of the project's page as they now are; none left, nothing is kept. */
+function keepFilters(projectId: string, tag: string, state: string) {
+  if (tag || state) rememberJson(filtersKey(projectId), { tag, state })
+  else forget(filtersKey(projectId))
+}
+
 // ?view= is the view picked (none: the one this browser remembers, else board). ?q= searches the List
 // and the Archived tickets; the Board shows them all. A query that reads as a number (`?q=84`) comes in
 // as one. ?tag= keeps the Board and the List to the tickets carrying that tag, in any casing. ?state= keeps
@@ -73,6 +95,20 @@ export const Route = createFileRoute('/projects/$id/features/')({
     tag: z.union([z.string(), z.number()]).transform(String).optional().catch(undefined),
     state: z.string().optional().catch(undefined),
   }),
+  // A visit whose URL names no tag and no state takes the ones this project last had, before the page draws:
+  // the first list drawn is the filtered one. Replaced, so Back does not return to the plain address. The
+  // server has no storage: it draws the plain address, and the browser's own visit corrects it.
+  beforeLoad: ({ params, search }) => {
+    if (typeof window === 'undefined' || search.tag || search.state) return
+    const saved = recallJson(filtersKey(params.id), savedFilters)
+    if (saved)
+      throw redirect({
+        to: '/projects/$id/features',
+        params,
+        search: (s) => ({ ...s, tag: saved.tag || undefined, state: saved.state || undefined }),
+        replace: true,
+      })
+  },
 })
 
 // The last of board and list picked is remembered in this browser, for a visit whose URL names none
@@ -195,15 +231,49 @@ function Features() {
   // The tag picked narrows the Board and the List, searched or not; the archive shows them all.
   const tagged = (t: TicketRow) =>
     !tag || view === 'archived' || t.tags.some((x) => x.toLowerCase() === tag.toLowerCase())
-  const filterTag = (next: string) =>
+  const filterTag = (next: string) => {
     navigate({ search: (s) => ({ ...s, tag: next || undefined }), replace: true })
+    keepFilters(id, next, state)
+  }
+  // A page loaded from the server (a full load of the address) is not redirected by beforeLoad: the same
+  // restore runs once the page has arrived, for that visit.
+  useRestoreOnArrival(id, !tag && !state, () => {
+    const saved = recallJson(filtersKey(id), savedFilters)
+    if (saved)
+      navigate({
+        search: (s) => ({ ...s, tag: saved.tag || undefined, state: saved.state || undefined }),
+        replace: true,
+      })
+  })
+  // A tag no live ticket carries, and the project does not offer, is dropped quietly once the list has
+  // loaded: it would show an empty list. A tag the project offers stays, so a suggestion picked before
+  // any ticket carries it still filters.
+  const { data: project } = useProject(id)
+  useEffect(() => {
+    if (isLoading || !data || !project || !tag) return
+    const lower = tag.toLowerCase()
+    if (data.some((t) => t.tags.some((x) => x.toLowerCase() === lower))) return
+    if (project.tagSuggestions.some((x) => x.toLowerCase() === lower)) return
+    navigate({ search: (s) => ({ ...s, tag: undefined }), replace: true })
+    keepFilters(id, '', state)
+  }, [isLoading, data, project, tag, id, state, navigate])
+  // Reset clears the tag, the states and the search, and what the project remembers of them.
+  // A state the page does not know is no filter: the list shows every ticket, and Reset is not offered.
+  const filtered = Boolean(tag || parseWorkStates(state).length || searching)
+  const resetFilters = () => {
+    forget(filtersKey(id))
+    navigate({ search: (s) => ({ ...s, tag: undefined, state: undefined, q: undefined }), replace: true })
+  }
   // The State filter keeps the rows whose work-state line is one of the chosen states, with the Tags filter.
   const stages = useStages(id)
   const chosen = parseWorkStates(state)
   const stateOf = (t: TicketRow) => rowWorkLine(t, stages)?.state ?? null
   const stated = (t: TicketRow) => view === 'archived' || stateMatches(stateOf(t), chosen)
-  const filterStates = (next: WorkLineState[]) =>
-    navigate({ search: (s) => ({ ...s, state: next.length ? next.join(',') : undefined }), replace: true })
+  const filterStates = (next: WorkLineState[]) => {
+    const joined = next.join(',')
+    navigate({ search: (s) => ({ ...s, state: joined || undefined }), replace: true })
+    keepFilters(id, tag, joined)
+  }
   // How many of the rows the Tags filter leaves are in each state, so the State filter can say.
   const inTag = (searching ? (found.data ?? []) : (data ?? [])).filter(tagged)
   const counts = Object.fromEntries(
@@ -229,6 +299,13 @@ function Features() {
               value={tag}
               onChange={filterTag}
             />
+          )}
+          {filtered && (
+            <Tip content={t('ticketList.resetFiltersTip')}>
+              <Button variant="ghost" size="sm" onClick={resetFilters}>
+                {t('ticketList.resetFilters')}
+              </Button>
+            </Tip>
           )}
           <Tabs value={view} onValueChange={(v) => pickView(v as View)}>
             <TabsList>

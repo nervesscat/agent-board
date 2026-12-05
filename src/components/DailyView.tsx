@@ -1,6 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { DatePicker } from '#/components/DatePicker'
@@ -17,11 +16,19 @@ import { localDate, shiftDate } from '#/lib/format'
 
 /**
  * One day of a project: its report for the period first (with its calendar, its settings and its
- * shift), then what got done that day, hour by hour.
+ * shift), then what got done that day, hour by hour. The day is the page's (its URL's `date`, see
+ * projects.$id.daily.tsx): `onDate` asks for another one.
  */
-export function DailyView({ projectId }: { projectId: number }) {
+export function DailyView({
+  projectId,
+  date,
+  onDate,
+}: {
+  projectId: number
+  date: string
+  onDate: (date: string) => void
+}) {
   const { t } = useTranslation()
-  const [date, setDate] = useState(localDate())
   const { data, error, isPlaceholderData } = useQuery({
     queryKey: ['daily', date, projectId],
     queryFn: () => get<DailyPayload>(`/api/daily?date=${date}&projectId=${projectId}`),
@@ -49,16 +56,16 @@ export function DailyView({ projectId }: { projectId: number }) {
             variant="ghost"
             size="icon-sm"
             aria-label={t('daily.previousDay')}
-            onClick={() => setDate(shiftDate(date, -1))}
+            onClick={() => onDate(shiftDate(date, -1))}
           >
             <ChevronLeft />
           </Button>
-          <DatePicker value={date} onChange={setDate} />
+          <DatePicker value={date} onChange={onDate} />
           <Button
             variant="ghost"
             size="icon-sm"
             aria-label={t('daily.nextDay')}
-            onClick={() => setDate(shiftDate(date, 1))}
+            onClick={() => onDate(shiftDate(date, 1))}
             disabled={date >= localDate()}
           >
             <ChevronRight />
@@ -70,7 +77,7 @@ export function DailyView({ projectId }: { projectId: number }) {
       {/* The report beside its calendar; stacked on a phone. */}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <ReportCard projectId={projectId} date={date} />
-        <ReportCalendar projectId={projectId} date={date} onDate={setDate} />
+        <ReportCalendar projectId={projectId} date={date} onDate={onDate} />
       </div>
       <ReportSettingsPanel projectId={projectId} />
 

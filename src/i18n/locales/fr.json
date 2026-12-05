@@ -2129,6 +2129,8 @@
     "tickets_other": "{{count}} tickets",
     "showEveryTag": "Afficher tous les tags",
     "clearTag": "Effacer le filtre de tag",
+    "resetFilters": "Réinitialiser les filtres",
+    "resetFiltersTip": "Efface le tag, l’état et la recherche, et les oublie pour ce projet",
     "loadingTags": "Chargement des tags…",
     "couldNotLoadTags": "Impossible de charger les tags.",
     "retry": "Réessayer",
