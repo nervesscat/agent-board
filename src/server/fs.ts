@@ -137,6 +137,7 @@ export function createDir(parent: string, name: string) {
   } catch (err) {
     const code = errorCode(err)
     if (code === 'EEXIST') throw new HttpError(409, `${folderName} already exists in ${dir}`)
+    if (code === 'ENAMETOOLONG') throw new HttpError(400, 'the path is too long for this machine')
     if (code === 'EACCES' || code === 'EPERM')
       throw new HttpError(403, `the board's user cannot write to ${dir}`)
     throw err

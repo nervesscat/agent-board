@@ -272,4 +272,19 @@ describe('paths the file system cannot answer for are refused with 400, and the 
     expect(made.status).toBe(400)
     expect(made.body.error).toBe('the path is too long for this machine')
   })
+
+  it('answers 400 for a new folder whose full path is over the system limit, and creates nothing', async () => {
+    // A parent of 3900 characters exists; with a 255-character name the full path is past the 4096 limit.
+    let parent = dir('long-parent')
+    while (parent.length < 3900) {
+      const segment = Math.min(200, 3900 - parent.length - 1)
+      parent = path.join(parent, 'd'.repeat(segment))
+      fs.mkdirSync(parent)
+    }
+    const name = 'n'.repeat(255)
+    const { status, body } = await call('POST', '/api/fs/dirs', { parent, name })
+    expect(status).toBe(400)
+    expect(body.error).toBe('the path is too long for this machine')
+    expect(fs.readdirSync(parent)).toEqual([])
+  })
 })
