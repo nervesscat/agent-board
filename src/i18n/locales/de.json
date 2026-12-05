@@ -156,21 +156,33 @@
       "label": "Einrichtung: automatisch oder Befehl"
     },
     "mcp": {
-      "intro": "Registriert den MCP-Server des Boards in Claude Code auf diesem Rechner, mit einem Token, das das Board dafür erstellt. Nichts zum Kopieren.",
+      "intro": "Registriert den MCP-Server des Boards bei {{agent}} auf diesem Rechner, mit einem Token, das das Board dafür erstellt. Nichts zu kopieren.",
       "connect": "Verbinden",
-      "connected": "Verbunden: Claude Code auf diesem Rechner hat den MCP-Server des Boards.",
-      "already": "Schon verbunden: Claude Code auf diesem Rechner hat den MCP-Server des Boards unter dieser Adresse. Nichts wurde geändert.",
+      "connected": "Verbunden: {{agent}} auf diesem Rechner hat den MCP-Server des Boards.",
+      "already": "Schon verbunden: {{agent}} auf diesem Rechner hat den MCP-Server des Boards unter dieser Adresse. Nichts geändert.",
       "at": "Antwort um {{at}}",
       "connectedAria": "MCP-Server verbunden",
       "alreadyAria": "MCP-Server war schon verbunden",
       "failed": "MCP-Server konnte nicht verbunden werden",
       "failedAria": "MCP-Server konnte nicht verbunden werden",
-      "failedHint": "Prüfe, ob claude auf dem Rechner des Boards installiert ist (CLAUDE_BIN), und versuche es dann erneut. Die Befehlszeile macht dasselbe von Hand.",
-      "retry": "Erneut versuchen"
+      "failedHint": "Behebe den Grund oben, dann drücke Erneut versuchen.",
+      "retry": "Erneut versuchen",
+      "where": "Eingetragen in <code>{{file}}</code>.",
+      "restart": "Starte eine neue {{agent}}-Sitzung, damit sie ihn lädt."
     },
     "install": {
       "title": "2. Skills installieren",
-      "text": "Installiert auf diesem Rechner, wo das Board läuft: den Board-Skill und den <code>/session</code>-Skill für {{agent}} sowie die Review-Skills in <code>~/.claude</code>. Dateien mit demselben Namen werden ersetzt."
+      "text": "Installiert auf diesem Rechner, wo das Board läuft: den Board-Skill und den <code>/session</code>-Skill für {{agent}} sowie die Review-Skills in <code>~/.claude</code>. Dateien mit demselben Namen werden ersetzt.",
+      "textCodex": "Installiert auf diesem Rechner, wo das Board läuft: den Board-Skill und den Skill <code>/session</code> nach <code>~/.agents/skills</code> für {{agent}}, dazu die Review-Skills dort und das Review-Paket nach <code>~/.claude</code>. Dateien mit gleichem Namen werden ersetzt.",
+      "textOpencode": "Installiert auf diesem Rechner, wo das Board läuft: den Board-Skill und den Skill <code>/session</code> nach <code>~/.config/opencode/skills</code> für {{agent}}, und die Review-Skills nach <code>~/.claude</code>, das {{agent}} ebenfalls liest. Dateien mit gleichem Namen werden ersetzt."
+    },
+    "status": {
+      "checking": "{{agent}} auf diesem Rechner wird geprüft…",
+      "missing": "{{agent}} ist auf diesem Rechner noch nicht installiert: installiere es hier, dann verbinde es.",
+      "connected": "Verbunden: Der MCP-Server des Boards ist für {{agent}} auf diesem Rechner eingerichtet.",
+      "connectedIn": "Verbunden: Der MCP-Server des Boards steht in <code>{{file}}</code>.",
+      "not": "Noch nicht verbunden. Drücke Verbinden, um ihn auf diesem Rechner einzurichten.",
+      "other": "Ein anderer Board-Eintrag ist unter einer anderen Adresse eingerichtet. Er bleibt unverändert: entferne ihn, um hier zu verbinden."
     }
   },
   "tokens": {

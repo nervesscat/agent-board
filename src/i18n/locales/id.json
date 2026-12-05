@@ -152,21 +152,33 @@
       "label": "Mode penyiapan: otomatis atau perintah"
     },
     "mcp": {
-      "intro": "Mendaftarkan server MCP papan ke Claude Code di mesin ini, dengan token yang dibuat papan untuknya. Tidak ada yang perlu disalin.",
+      "intro": "Mendaftarkan server MCP papan ke {{agent}} di mesin ini, dengan token yang dibuat papan untuknya. Tidak ada yang perlu disalin.",
       "connect": "Hubungkan",
-      "connected": "Terhubung: Claude Code di mesin ini memiliki server MCP papan.",
-      "already": "Sudah terhubung: Claude Code di mesin ini memiliki server MCP papan di alamat ini. Tidak ada yang berubah.",
+      "connected": "Terhubung: {{agent}} di mesin ini sudah punya server MCP papan.",
+      "already": "Sudah terhubung: {{agent}} di mesin ini sudah punya server MCP papan di alamat ini. Tidak ada yang diubah.",
       "at": "Dijawab pada {{at}}",
       "connectedAria": "Server MCP terhubung",
       "alreadyAria": "Server MCP sudah terhubung",
       "failed": "Server MCP tidak dapat dihubungkan",
       "failedAria": "Server MCP tidak dapat dihubungkan",
-      "failedHint": "Periksa apakah claude terpasang di mesin papan (CLAUDE_BIN), lalu coba lagi. Baris perintah melakukan hal yang sama secara manual.",
-      "retry": "Coba lagi"
+      "failedHint": "Perbaiki penyebab di atas, lalu tekan Coba lagi.",
+      "retry": "Coba lagi",
+      "where": "Ditulis di <code>{{file}}</code>.",
+      "restart": "Mulai sesi {{agent}} yang baru untuk memuatnya."
     },
     "install": {
       "title": "2. Pasang skill",
-      "text": "Memasang di mesin ini, tempat papan berjalan: skill papan dan skill <code>/session</code> untuk {{agent}}, serta skill tinjauan ke <code>~/.claude</code>. Berkas dengan nama sama akan diganti."
+      "text": "Memasang di mesin ini, tempat papan berjalan: skill papan dan skill <code>/session</code> untuk {{agent}}, serta skill tinjauan ke <code>~/.claude</code>. Berkas dengan nama sama akan diganti.",
+      "textCodex": "Dipasang di mesin ini, tempat papan berjalan: skill papan dan skill <code>/session</code> ke <code>~/.agents/skills</code> untuk {{agent}}, skill review juga di sana, dan paket review ke <code>~/.claude</code>. Berkas dengan nama sama diganti.",
+      "textOpencode": "Dipasang di mesin ini, tempat papan berjalan: skill papan dan skill <code>/session</code> ke <code>~/.config/opencode/skills</code> untuk {{agent}}, dan skill review ke <code>~/.claude</code>, yang juga dibaca {{agent}}. Berkas dengan nama sama diganti."
+    },
+    "status": {
+      "checking": "Memeriksa {{agent}} di mesin ini…",
+      "missing": "{{agent}} belum terpasang di mesin ini: pasang di sini, lalu hubungkan.",
+      "connected": "Terhubung: server MCP papan sudah diatur untuk {{agent}} di mesin ini.",
+      "connectedIn": "Terhubung: server MCP papan ada di <code>{{file}}</code>.",
+      "not": "Belum terhubung. Tekan Hubungkan untuk mengaturnya di mesin ini.",
+      "other": "Ada entri papan lain yang diatur di alamat lain. Entri itu dibiarkan: hapus untuk menghubungkan di sini."
     }
   },
   "tokens": {

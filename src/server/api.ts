@@ -28,7 +28,7 @@ import { notificationFeed } from './alerts/feed'
 import { registerForTest } from './alerts/registry'
 import * as agents from './agents'
 import * as language from './language'
-import { connectClaudeMcp } from './mcpConnect'
+import { connectMcp, mcpStatus } from './mcpConnect'
 import { roadmap } from './roadmap'
 import * as runConfig from './runConfig'
 import {
@@ -360,13 +360,27 @@ api.post('/api/agent-setup/skill/install', async ({ request }) => {
   }
   return json(await agents.installReviewSkills())
 })
-// Registers the board's MCP server with Claude Code on this machine (Connect step 1, Automatic mode): the
-// human's alone, since it runs the claude CLI here and the token it mints is the agent's, named as the page's
-// name field says.
+// Registers the board's MCP server with the CLI the page picked (Connect step 1, Automatic mode), on this
+// machine: the human's alone, since it writes the CLI's setup here and the token it mints is the agent's, named as
+// the page's name field says.
 api.post('/api/agent-setup/mcp/connect', async ({ request }) => {
   if (isAgent(request)) throw new HttpError(403, 'only the human connects the MCP server on this machine')
-  const { name } = await readJson(request, z.object({ name: TokenName }))
-  return json(await connectClaudeMcp(name))
+  const { client, name } = await readJson(
+    request,
+    z.object({ client: z.enum(AGENT_CLIENTS).default('claude'), name: TokenName }),
+  )
+  return json(await connectMcp(client, name))
+})
+// The state of the board's MCP server and of the board skill in the CLI the page shows, on this machine: read
+// only, so the page says what is set up before and after Connect and Install.
+api.get('/api/agent-setup/status', async ({ request }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human reads the setup status of this machine')
+  const client = z
+    .enum(AGENT_CLIENTS)
+    .catch('claude')
+    .parse(new URL(request.url).searchParams.get('client') ?? 'claude')
+  const [mcp, skill] = await Promise.all([mcpStatus(client), agents.boardSkillInstalled(client)])
+  return json({ mcp, skills: { installed: skill } })
 })
 api.get('/api/settings', () => json(agents.getSettings()))
 api.patch('/api/settings', async ({ request }) => {

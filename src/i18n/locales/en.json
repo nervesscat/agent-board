@@ -156,21 +156,33 @@
       "label": "Setup mode: automatic or command"
     },
     "mcp": {
-      "intro": "Registers the board's MCP server with Claude Code on this machine, with a token the board makes for it. Nothing to copy.",
+      "intro": "Registers the board's MCP server with {{agent}} on this machine, with a token the board makes for it. Nothing to copy.",
       "connect": "Connect",
-      "connected": "Connected: Claude Code on this machine has the board's MCP server.",
-      "already": "Already connected: Claude Code on this machine has the board's MCP server at this address. Nothing changed.",
+      "connected": "Connected: {{agent}} on this machine has the board's MCP server.",
+      "already": "Already connected: {{agent}} on this machine has the board's MCP server at this address. Nothing changed.",
       "at": "Answered at {{at}}",
       "connectedAria": "Connected the MCP server",
       "alreadyAria": "The MCP server was already connected",
       "failed": "Could not connect the MCP server",
       "failedAria": "Could not connect the MCP server",
-      "failedHint": "Check that claude is installed on the board's machine (CLAUDE_BIN), then try again. The Command line does the same by hand.",
-      "retry": "Retry"
+      "failedHint": "Fix the reason above, then press Retry.",
+      "retry": "Retry",
+      "where": "Written to <code>{{file}}</code>.",
+      "restart": "Start a new {{agent}} session to load it."
     },
     "install": {
       "title": "2. Install the skills",
-      "text": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill for {{agent}}, and the review skills, into <code>~/.claude</code>. Files of the same name are replaced."
+      "text": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill for {{agent}}, and the review skills, into <code>~/.claude</code>. Files of the same name are replaced.",
+      "textCodex": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill into <code>~/.agents/skills</code> for {{agent}}, the review skills there too, and the review bundle into <code>~/.claude</code>. Files of the same name are replaced.",
+      "textOpencode": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill into <code>~/.config/opencode/skills</code> for {{agent}}, and the review skills into <code>~/.claude</code>, which {{agent}} reads too. Files of the same name are replaced."
+    },
+    "status": {
+      "checking": "Checking {{agent}} on this machine…",
+      "missing": "{{agent}} is not installed on this machine yet: install it here, then connect.",
+      "connected": "Connected: the board's MCP server is set up for {{agent}} on this machine.",
+      "connectedIn": "Connected: the board's MCP server is in <code>{{file}}</code>.",
+      "not": "Not connected yet. Press Connect to set it up on this machine.",
+      "other": "Another board entry is set up at another address. It is left alone: remove it to connect here."
     }
   },
   "tokens": {

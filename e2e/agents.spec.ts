@@ -1291,11 +1291,11 @@ test('Connect registers the board MCP server with Claude Code through the claude
     .split('\n')
     .filter(Boolean)
     .map((line) => (JSON.parse(line) as { argv: string[] }).argv)
-  expect(runs.map((argv) => argv.slice(0, 3))).toEqual([
-    ['mcp', 'get', 'board'],
-    ['mcp', 'add', '--transport'],
-  ])
-  expect(runs[1]).toEqual([
+  // The page reads the state too (one `mcp get` per read, before and after Connect): the Connect is the last
+  // `mcp add`, with the `mcp get` that checked for an entry just before it.
+  const added = runs.map((argv) => argv[1]).lastIndexOf('add')
+  expect(runs[added - 1].slice(0, 3)).toEqual(['mcp', 'get', 'board'])
+  expect(runs[added]).toEqual([
     'mcp',
     'add',
     '--transport',
@@ -1307,4 +1307,80 @@ test('Connect registers the board MCP server with Claude Code through the claude
     '--header',
     expect.stringMatching(/^Authorization: Bearer .+/),
   ])
+})
+
+test('Automatic sets each CLI up on this machine with nothing to copy: its MCP server and its skills, and the page says where', async ({
+  page,
+  human,
+}) => {
+  const { boardUrl } = await ok<{ boardUrl: string }>(human.get('/api/agent-setup'))
+  const { home, opencodeConfigDir } = e2eEnv()
+  const configs = {
+    codex: path.join(home, '.codex', 'config.toml'),
+    opencode: path.join(opencodeConfigDir, 'opencode.json'),
+  } as const
+  // Nothing of the board is set up for Codex or OpenCode yet.
+  for (const file of Object.values(configs)) expect(fs.existsSync(file)).toBe(false)
+  // Where each CLI keeps the board's board skill, under the run's home.
+  const boardSkill = {
+    claude: path.join(home, '.claude', 'skills', 'board', 'SKILL.md'),
+    codex: path.join(home, '.agents', 'skills', 'board', 'SKILL.md'),
+    opencode: path.join(home, '.config', 'opencode', 'skills', 'board', 'SKILL.md'),
+  } as const
+
+  await page.goto('/agents?shell=bash')
+  await expect(page.getByRole('heading', { name: 'Connect an agent' })).toBeVisible()
+  for (const client of AGENT_CLIENTS) {
+    const label = AGENTS[client].label
+    await page.getByRole('tab', { name: label }).click()
+    // Automatic: no line to copy for this CLI, and its state read on the page before anything is pressed.
+    await expect(page.getByText(/^(claude mcp add|mkdir -p|\[mcp_servers\.board\])/)).toHaveCount(0)
+    await expect(
+      page.getByText('Not connected yet. Press Connect to set it up on this machine.'),
+    ).toBeVisible()
+
+    await page.getByRole('button', { name: 'Connect', exact: true }).click()
+    const connected = page.getByRole('status', { name: 'Connected the MCP server' })
+    await expect(connected).toContainText(`Connected: ${label} on this machine has the board's MCP server`)
+    await expect(connected).toContainText(`Start a new ${label} session to load it.`)
+    if (client !== 'claude') {
+      // The file the entry went into is named, and it holds the board's entry with a token of its own.
+      await expect(connected).toContainText(configs[client])
+      const text = fs.readFileSync(configs[client], 'utf8')
+      expect(text).toContain(boardUrl + '/api/mcp')
+      expect(text).toMatch(/Bearer [A-Za-z0-9_-]{20,}/)
+      expect(await page.locator('main').textContent()).not.toMatch(/Bearer [A-Za-z0-9_-]{20,}/)
+    }
+
+    // One card installs the board skill, the session skill and the review skills, and lists each file.
+    const install = page.getByRole('button', { name: /^(Install|Update) skill$/ })
+    await install.click()
+    const result = page.getByRole('status', { name: 'Installed the skills' })
+    await expect(result).toBeVisible()
+    const files = result.getByRole('list', { name: 'Installed files' }).getByRole('listitem')
+    await expect(files.filter({ hasText: boardSkill[client] })).toHaveCount(1)
+    await expect(
+      files.filter({
+        hasText: path.join(path.dirname(path.dirname(boardSkill[client])), 'session', 'SKILL.md'),
+      }),
+    ).toHaveCount(1)
+    if (client === 'codex')
+      await expect(
+        files.filter({ hasText: path.join(home, '.agents', 'skills', 'feature-review', 'SKILL.md') }),
+      ).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Update skill' })).toBeVisible()
+
+    // A reload reads the state again: Codex and OpenCode show their file, and the skill is Update.
+    await page.reload()
+    await page.getByRole('tab', { name: label }).click()
+    await expect(page.getByRole('button', { name: 'Update skill' })).toBeVisible()
+    if (client !== 'claude') await expect(page.getByText(configs[client]).first()).toBeVisible()
+  }
+
+  // Command mode keeps a copy line for every CLI, as before.
+  await command(page)
+  for (const client of AGENT_CLIENTS) {
+    await page.getByRole('tab', { name: AGENTS[client].label }).click()
+    await expect(page.getByText(mcpSetup(client, boardUrl, '').text, { exact: true })).toBeVisible()
+  }
 })

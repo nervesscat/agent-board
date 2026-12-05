@@ -152,21 +152,33 @@
       "label": "设置方式：自动或命令"
     },
     "mcp": {
-      "intro": "在本机的 Claude Code 中注册看板的 MCP 服务器，使用看板为它生成的令牌。无需复制任何内容。",
+      "intro": "在本机的 {{agent}} 中注册看板的 MCP 服务器，并使用看板为其生成的 token。无需复制任何内容。",
       "connect": "连接",
-      "connected": "已连接：本机的 Claude Code 已有看板的 MCP 服务器。",
-      "already": "已经连接：本机的 Claude Code 已有此地址的看板 MCP 服务器。未做任何更改。",
+      "connected": "已连接：本机的 {{agent}} 已有看板的 MCP 服务器。",
+      "already": "已连接：本机的 {{agent}} 在此地址已有看板的 MCP 服务器。未作更改。",
       "at": "于 {{at}} 返回",
       "connectedAria": "MCP 服务器已连接",
       "alreadyAria": "MCP 服务器已经连接",
       "failed": "无法连接 MCP 服务器",
       "failedAria": "无法连接 MCP 服务器",
-      "failedHint": "请检查看板所在机器上是否安装了 claude（CLAUDE_BIN），然后重试。命令行可以手动完成同样的操作。",
-      "retry": "重试"
+      "failedHint": "请先解决上方的原因，然后点击重试。",
+      "retry": "重试",
+      "where": "已写入 <code>{{file}}</code>。",
+      "restart": "请开启一个新的 {{agent}} 会话以加载它。"
     },
     "install": {
       "title": "2. 安装技能",
-      "text": "在看板运行的这台机器上安装：{{agent}} 的看板技能和 <code>/session</code> 技能，以及审查技能，放入 <code>~/.claude</code>。同名文件会被替换。"
+      "text": "在看板运行的这台机器上安装：{{agent}} 的看板技能和 <code>/session</code> 技能，以及审查技能，放入 <code>~/.claude</code>。同名文件会被替换。",
+      "textCodex": "安装到看板所在的本机：看板 skill 与 <code>/session</code> skill 装入 {{agent}} 的 <code>~/.agents/skills</code>，审查类 skill 也装在那里，审查套件装入 <code>~/.claude</code>。同名文件会被替换。",
+      "textOpencode": "安装到看板所在的本机：看板 skill 与 <code>/session</code> skill 装入 {{agent}} 的 <code>~/.config/opencode/skills</code>，审查类 skill 装入 <code>~/.claude</code>（{{agent}} 也会读取）。同名文件会被替换。"
+    },
+    "status": {
+      "checking": "正在检查本机的 {{agent}}…",
+      "missing": "本机尚未安装 {{agent}}：请先在此安装，然后再连接。",
+      "connected": "已连接：本机的 {{agent}} 已配置看板的 MCP 服务器。",
+      "connectedIn": "已连接：看板的 MCP 服务器位于 <code>{{file}}</code>。",
+      "not": "尚未连接。点击“连接”即可在本机配置。",
+      "other": "已在另一地址配置了看板条目，该条目保持不变：要在此连接，请先删除它。"
     }
   },
   "tokens": {

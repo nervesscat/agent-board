@@ -156,21 +156,33 @@
       "label": "Modo de configuración: automático o comando"
     },
     "mcp": {
-      "intro": "Registra el servidor MCP del board en Claude Code de este equipo, con un token que el board crea para él. Nada que copiar.",
+      "intro": "Registra el servidor MCP del tablero en {{agent}} en esta máquina, con un token que el tablero crea para él. Nada que copiar.",
       "connect": "Conectar",
-      "connected": "Conectado: Claude Code de este equipo tiene el servidor MCP del board.",
-      "already": "Ya estaba conectado: Claude Code de este equipo tiene el servidor MCP del board en esta dirección. No se cambió nada.",
+      "connected": "Conectado: {{agent}} en esta máquina tiene el servidor MCP del tablero.",
+      "already": "Ya conectado: {{agent}} en esta máquina tiene el servidor MCP del tablero en esta dirección. No se cambió nada.",
       "at": "Respondido a las {{at}}",
       "connectedAria": "Servidor MCP conectado",
       "alreadyAria": "El servidor MCP ya estaba conectado",
       "failed": "No se pudo conectar el servidor MCP",
       "failedAria": "No se pudo conectar el servidor MCP",
-      "failedHint": "Comprueba que claude esté instalado en el equipo del board (CLAUDE_BIN) y vuelve a intentarlo. La línea de comando hace lo mismo a mano.",
-      "retry": "Reintentar"
+      "failedHint": "Corrige el motivo de arriba y después pulsa Reintentar.",
+      "retry": "Reintentar",
+      "where": "Escrito en <code>{{file}}</code>.",
+      "restart": "Abre una sesión nueva de {{agent}} para que lo cargue."
     },
     "install": {
       "title": "2. Instalar las skills",
-      "text": "Se instala en este equipo, donde corre el board: la skill del board y la skill <code>/session</code> para {{agent}}, y las skills de revisión en <code>~/.claude</code>. Los archivos con el mismo nombre se reemplazan."
+      "text": "Se instala en este equipo, donde corre el board: la skill del board y la skill <code>/session</code> para {{agent}}, y las skills de revisión en <code>~/.claude</code>. Los archivos con el mismo nombre se reemplazan.",
+      "textCodex": "Se instala en esta máquina, donde corre el tablero: la skill del tablero y la de <code>/session</code> en <code>~/.agents/skills</code> para {{agent}}, las skills de revisión allí también y el paquete de revisión en <code>~/.claude</code>. Los archivos con el mismo nombre se reemplazan.",
+      "textOpencode": "Se instala en esta máquina, donde corre el tablero: la skill del tablero y la de <code>/session</code> en <code>~/.config/opencode/skills</code> para {{agent}}, y las skills de revisión en <code>~/.claude</code>, que {{agent}} también lee. Los archivos con el mismo nombre se reemplazan."
+    },
+    "status": {
+      "checking": "Comprobando {{agent}} en esta máquina…",
+      "missing": "{{agent}} aún no está instalado en esta máquina: instálalo aquí y después conéctalo.",
+      "connected": "Conectado: el servidor MCP del tablero está configurado para {{agent}} en esta máquina.",
+      "connectedIn": "Conectado: el servidor MCP del tablero está en <code>{{file}}</code>.",
+      "not": "Aún no conectado. Pulsa Conectar para configurarlo en esta máquina.",
+      "other": "Hay otra entrada del tablero configurada en otra dirección. Se deja como está: quítala para conectar aquí."
     }
   },
   "tokens": {

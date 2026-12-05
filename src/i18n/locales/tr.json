@@ -156,21 +156,33 @@
       "label": "Kurulum kipi: otomatik veya komut"
     },
     "mcp": {
-      "intro": "Tahtanın MCP sunucusunu bu makinedeki Claude Code'a, tahtanın onun için oluşturduğu bir belirteçle kaydeder. Kopyalanacak bir şey yok.",
+      "intro": "Bu makinedeki {{agent}} için panonun MCP sunucusunu kaydeder; pano onun için bir belirteç oluşturur. Kopyalanacak bir şey yok.",
       "connect": "Bağlan",
-      "connected": "Bağlandı: bu makinedeki Claude Code'da tahtanın MCP sunucusu var.",
-      "already": "Zaten bağlı: bu makinedeki Claude Code'da bu adreste tahtanın MCP sunucusu var. Hiçbir şey değişmedi.",
+      "connected": "Bağlandı: bu makinedeki {{agent}}, panonun MCP sunucusuna sahip.",
+      "already": "Zaten bağlı: bu makinedeki {{agent}}, bu adreste panonun MCP sunucusuna sahip. Hiçbir şey değişmedi.",
       "at": "{{at}} itibarıyla yanıtlandı",
       "connectedAria": "MCP sunucusu bağlandı",
       "alreadyAria": "MCP sunucusu zaten bağlıydı",
       "failed": "MCP sunucusu bağlanamadı",
       "failedAria": "MCP sunucusu bağlanamadı",
-      "failedHint": "claude'un tahtanın makinesinde kurulu olduğunu denetleyin (CLAUDE_BIN), sonra yeniden deneyin. Komut satırı aynı işi elle yapar.",
-      "retry": "Yeniden dene"
+      "failedHint": "Yukarıdaki nedeni düzeltin, sonra Yeniden dene'ye basın.",
+      "retry": "Yeniden dene",
+      "where": "<code>{{file}}</code> dosyasına yazıldı.",
+      "restart": "Yüklemek için {{agent}} için yeni bir oturum başlatın."
     },
     "install": {
       "title": "2. Becerileri kur",
-      "text": "Tahtanın çalıştığı bu makineye kurar: {{agent}} için tahta becerisini ve <code>/session</code> becerisini, ayrıca inceleme becerilerini <code>~/.claude</code> içine. Aynı adlı dosyaların yerine yazılır."
+      "text": "Tahtanın çalıştığı bu makineye kurar: {{agent}} için tahta becerisini ve <code>/session</code> becerisini, ayrıca inceleme becerilerini <code>~/.claude</code> içine. Aynı adlı dosyaların yerine yazılır.",
+      "textCodex": "Panonun çalıştığı bu makineye kurulur: pano becerisi ve <code>/session</code> becerisi {{agent}} için <code>~/.agents/skills</code> içine, inceleme becerileri de oraya, inceleme paketi <code>~/.claude</code> içine. Aynı adlı dosyalar değiştirilir.",
+      "textOpencode": "Panonun çalıştığı bu makineye kurulur: pano becerisi ve <code>/session</code> becerisi {{agent}} için <code>~/.config/opencode/skills</code> içine, inceleme becerileri <code>~/.claude</code> içine ({{agent}} de okur). Aynı adlı dosyalar değiştirilir."
+    },
+    "status": {
+      "checking": "Bu makinedeki {{agent}} kontrol ediliyor…",
+      "missing": "{{agent}} bu makinede henüz kurulu değil: burada kurun, sonra bağlayın.",
+      "connected": "Bağlandı: panonun MCP sunucusu bu makinedeki {{agent}} için ayarlı.",
+      "connectedIn": "Bağlandı: panonun MCP sunucusu <code>{{file}}</code> dosyasında.",
+      "not": "Henüz bağlı değil. Bu makinede ayarlamak için Bağlan'a basın.",
+      "other": "Başka bir adreste ayarlanmış başka bir pano girişi var. Olduğu gibi bırakıldı: burada bağlamak için onu kaldırın."
     }
   },
   "tokens": {

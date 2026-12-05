@@ -156,21 +156,33 @@
       "label": "Modalità di configurazione: automatica o comando"
     },
     "mcp": {
-      "intro": "Registra il server MCP della board in Claude Code su questa macchina, con un token che la board crea per lui. Niente da copiare.",
+      "intro": "Registra il server MCP della bacheca in {{agent}} su questa macchina, con un token che la bacheca crea per lui. Niente da copiare.",
       "connect": "Connetti",
-      "connected": "Connesso: Claude Code su questa macchina ha il server MCP della board.",
-      "already": "Già connesso: Claude Code su questa macchina ha il server MCP della board a questo indirizzo. Non è cambiato nulla.",
+      "connected": "Connesso: {{agent}} su questa macchina ha il server MCP della bacheca.",
+      "already": "Già connesso: {{agent}} su questa macchina ha il server MCP della bacheca a questo indirizzo. Non è cambiato nulla.",
       "at": "Risposta alle {{at}}",
       "connectedAria": "Server MCP connesso",
       "alreadyAria": "Il server MCP era già connesso",
       "failed": "Impossibile connettere il server MCP",
       "failedAria": "Impossibile connettere il server MCP",
-      "failedHint": "Verifica che claude sia installato sulla macchina della board (CLAUDE_BIN), poi riprova. La riga di comando fa lo stesso a mano.",
-      "retry": "Riprova"
+      "failedHint": "Risolvi la causa qui sopra, poi premi Riprova.",
+      "retry": "Riprova",
+      "where": "Scritto in <code>{{file}}</code>.",
+      "restart": "Apri una nuova sessione di {{agent}} per caricarlo."
     },
     "install": {
       "title": "2. Installa le skill",
-      "text": "Installa su questa macchina, dove gira la board: la skill della board e la skill <code>/session</code> per {{agent}}, e le skill di revisione in <code>~/.claude</code>. I file con lo stesso nome vengono sostituiti."
+      "text": "Installa su questa macchina, dove gira la board: la skill della board e la skill <code>/session</code> per {{agent}}, e le skill di revisione in <code>~/.claude</code>. I file con lo stesso nome vengono sostituiti.",
+      "textCodex": "Installato su questa macchina, dove gira la bacheca: la skill della bacheca e quella di <code>/session</code> in <code>~/.agents/skills</code> per {{agent}}, le skill di revisione anche lì, e il pacchetto di revisione in <code>~/.claude</code>. I file con lo stesso nome vengono sostituiti.",
+      "textOpencode": "Installato su questa macchina, dove gira la bacheca: la skill della bacheca e quella di <code>/session</code> in <code>~/.config/opencode/skills</code> per {{agent}}, e le skill di revisione in <code>~/.claude</code>, che {{agent}} legge anche. I file con lo stesso nome vengono sostituiti."
+    },
+    "status": {
+      "checking": "Verifica di {{agent}} su questa macchina…",
+      "missing": "{{agent}} non è ancora installato su questa macchina: installalo qui, poi connettilo.",
+      "connected": "Connesso: il server MCP della bacheca è configurato per {{agent}} su questa macchina.",
+      "connectedIn": "Connesso: il server MCP della bacheca è in <code>{{file}}</code>.",
+      "not": "Non ancora connesso. Premi Connetti per configurarlo su questa macchina.",
+      "other": "C'è un'altra voce della bacheca configurata a un altro indirizzo. Resta com'è: rimuovila per connettere qui."
     }
   },
   "tokens": {

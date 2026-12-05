@@ -14,7 +14,7 @@ import { Button } from '#/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Switch } from '#/components/ui/switch'
 import { ReviewSkills, useShell, useSkillsStatus } from '#/components/ReviewSkills'
-import { McpConnectButton } from '#/components/McpConnect'
+import { McpConnectButton, McpStatusLine } from '#/components/McpConnect'
 import {
   AGENTS,
   SHELLS,
@@ -31,6 +31,7 @@ import { useAnchor, useReveal } from '#/lib/reveal'
 import { recall, remember } from '#/lib/remembered'
 import type { Settings } from '#/server/agents'
 import type { OpencodeConfig } from '#/server/opencodeConfig'
+import type { McpStatus } from '#/server/mcpConnect'
 
 // ?shell= is the shell the install lines are for (none: the one this browser remembers, else bash).
 export const Route = createFileRoute('/agents')({
@@ -39,6 +40,15 @@ export const Route = createFileRoute('/agents')({
 })
 
 type Setup = { boardUrl: string; settings: Settings; opencode: OpencodeConfig }
+/** The setup of one CLI on this machine, as the status route reads it. */
+type SetupStatus = { mcp: McpStatus; skills: { installed: boolean } }
+
+/** The install card's text for each CLI: where its skills go, and which of them it reads for the review skills. */
+const INSTALL_TEXT = {
+  claude: 'connect.install.text',
+  codex: 'connect.install.textCodex',
+  opencode: 'connect.install.textOpencode',
+} as const
 
 /**
  * Automatic (the default): the board does the MCP connect and the installs with buttons. Command: the lines to
@@ -85,6 +95,13 @@ function ConnectAgents() {
   useEffect(() => {
     if (setup && !client) setClient(setup.settings.defaultAgent)
   }, [setup, client])
+  // What is set up for the picked CLI on this machine: read when the page opens, the CLI changes and an action ends.
+  const setupStatus = useQuery({
+    queryKey: ['agent-setup-status', client],
+    queryFn: () => get<SetupStatus>(`/api/agent-setup/status?client=${client}`),
+    enabled: Boolean(client),
+  })
+  const readSetup = () => setupStatus.refetch()
   const skill = useQuery({
     queryKey: ['agent-skill', client],
     queryFn: async () => {
@@ -146,10 +163,18 @@ function ConnectAgents() {
 
       <section className="space-y-2">
         <h2 className="text-sm font-medium">{t('connect.step1.title')}</h2>
-        {mode === 'automatic' && client === 'claude' ? (
+        {mode === 'automatic' ? (
           <>
-            <p className="text-xs text-muted-foreground">{t('connect.mcp.intro')}</p>
-            <McpConnectButton name={name} />
+            <p className="text-xs text-muted-foreground">{t('connect.mcp.intro', { agent: agent.label })}</p>
+            <McpStatusLine status={setupStatus.data?.mcp} agent={agent.label} />
+            {/* Keyed by the CLI: another CLI's answer is never shown for this one. */}
+            <McpConnectButton
+              key={client}
+              client={client}
+              name={name}
+              agent={agent.label}
+              onDone={readSetup}
+            />
           </>
         ) : (
           <>
@@ -174,12 +199,18 @@ function ConnectAgents() {
           <h2 className="text-sm font-medium">{t('connect.install.title')}</h2>
           <p className="text-xs text-muted-foreground">
             <Trans
-              i18nKey="connect.install.text"
+              i18nKey={INSTALL_TEXT[client]}
               values={{ agent: agent.label }}
               components={{ code: <code className="rounded bg-muted px-1" /> }}
             />
           </p>
-          <SkillInstallButton kind="all" client={client} installed={reviewInstalled} />
+          <SkillInstallButton
+            key={client}
+            kind="all"
+            client={client}
+            installed={setupStatus.data?.skills.installed ?? false}
+            onDone={readSetup}
+          />
         </section>
       ) : (
         <>

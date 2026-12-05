@@ -156,21 +156,33 @@
       "label": "Modo de configuração: automático ou comando"
     },
     "mcp": {
-      "intro": "Registra o servidor MCP do board no Claude Code desta máquina, com um token que o board cria para ele. Nada para copiar.",
+      "intro": "Registra o servidor MCP do quadro no {{agent}} desta máquina, com um token que o quadro cria para ele. Nada para copiar.",
       "connect": "Conectar",
-      "connected": "Conectado: o Claude Code desta máquina tem o servidor MCP do board.",
-      "already": "Já estava conectado: o Claude Code desta máquina tem o servidor MCP do board neste endereço. Nada mudou.",
+      "connected": "Conectado: o {{agent}} desta máquina tem o servidor MCP do quadro.",
+      "already": "Já conectado: o {{agent}} desta máquina tem o servidor MCP do quadro neste endereço. Nada mudou.",
       "at": "Respondido às {{at}}",
       "connectedAria": "Servidor MCP conectado",
       "alreadyAria": "O servidor MCP já estava conectado",
       "failed": "Não foi possível conectar o servidor MCP",
       "failedAria": "Não foi possível conectar o servidor MCP",
-      "failedHint": "Confira se o claude está instalado na máquina do board (CLAUDE_BIN) e tente de novo. A linha de comando faz o mesmo à mão.",
-      "retry": "Tentar de novo"
+      "failedHint": "Corrija o motivo acima e depois clique em Tentar de novo.",
+      "retry": "Tentar de novo",
+      "where": "Escrito em <code>{{file}}</code>.",
+      "restart": "Abra uma nova sessão do {{agent}} para carregá-lo."
     },
     "install": {
       "title": "2. Instalar as skills",
-      "text": "Instala nesta máquina, onde o board roda: a skill do board e a skill <code>/session</code> para {{agent}}, e as skills de revisão em <code>~/.claude</code>. Arquivos com o mesmo nome são substituídos."
+      "text": "Instala nesta máquina, onde o board roda: a skill do board e a skill <code>/session</code> para {{agent}}, e as skills de revisão em <code>~/.claude</code>. Arquivos com o mesmo nome são substituídos.",
+      "textCodex": "Instala nesta máquina, onde o quadro roda: a skill do quadro e a de <code>/session</code> em <code>~/.agents/skills</code> para o {{agent}}, as skills de revisão lá também, e o pacote de revisão em <code>~/.claude</code>. Arquivos com o mesmo nome são substituídos.",
+      "textOpencode": "Instala nesta máquina, onde o quadro roda: a skill do quadro e a de <code>/session</code> em <code>~/.config/opencode/skills</code> para o {{agent}}, e as skills de revisão em <code>~/.claude</code>, que o {{agent}} também lê. Arquivos com o mesmo nome são substituídos."
+    },
+    "status": {
+      "checking": "Verificando o {{agent}} desta máquina…",
+      "missing": "O {{agent}} ainda não está instalado nesta máquina: instale-o aqui e depois conecte.",
+      "connected": "Conectado: o servidor MCP do quadro está configurado para o {{agent}} desta máquina.",
+      "connectedIn": "Conectado: o servidor MCP do quadro está em <code>{{file}}</code>.",
+      "not": "Ainda não conectado. Clique em Conectar para configurar nesta máquina.",
+      "other": "Há outra entrada do quadro configurada em outro endereço. Ela fica como está: remova-a para conectar aqui."
     }
   },
   "tokens": {

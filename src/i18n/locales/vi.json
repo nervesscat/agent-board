@@ -152,21 +152,33 @@
       "label": "Chế độ thiết lập: tự động hoặc lệnh"
     },
     "mcp": {
-      "intro": "Đăng ký máy chủ MCP của bảng với Claude Code trên máy này, bằng một token mà bảng tạo cho nó. Không cần sao chép gì.",
+      "intro": "Đăng ký máy chủ MCP của bảng với {{agent}} trên máy này, kèm token mà bảng tạo cho nó. Không cần sao chép gì.",
       "connect": "Kết nối",
-      "connected": "Đã kết nối: Claude Code trên máy này có máy chủ MCP của bảng.",
-      "already": "Đã kết nối trước đó: Claude Code trên máy này có máy chủ MCP của bảng ở địa chỉ này. Không có gì thay đổi.",
+      "connected": "Đã kết nối: {{agent}} trên máy này đã có máy chủ MCP của bảng.",
+      "already": "Đã kết nối từ trước: {{agent}} trên máy này đã có máy chủ MCP của bảng ở địa chỉ này. Không có gì thay đổi.",
       "at": "Trả lời lúc {{at}}",
       "connectedAria": "Đã kết nối máy chủ MCP",
       "alreadyAria": "Máy chủ MCP đã được kết nối trước đó",
       "failed": "Không thể kết nối máy chủ MCP",
       "failedAria": "Không thể kết nối máy chủ MCP",
-      "failedHint": "Kiểm tra claude đã được cài trên máy của bảng (CLAUDE_BIN), rồi thử lại. Dòng lệnh cũng làm việc này bằng tay.",
-      "retry": "Thử lại"
+      "failedHint": "Sửa nguyên nhân ở trên, rồi bấm Thử lại.",
+      "retry": "Thử lại",
+      "where": "Đã ghi vào <code>{{file}}</code>.",
+      "restart": "Hãy mở một phiên {{agent}} mới để nạp nó."
     },
     "install": {
       "title": "2. Cài đặt kỹ năng",
-      "text": "Cài trên máy này, nơi bảng chạy: kỹ năng của bảng và kỹ năng <code>/session</code> cho {{agent}}, cùng các kỹ năng rà soát vào <code>~/.claude</code>. Tệp trùng tên sẽ được thay thế."
+      "text": "Cài trên máy này, nơi bảng chạy: kỹ năng của bảng và kỹ năng <code>/session</code> cho {{agent}}, cùng các kỹ năng rà soát vào <code>~/.claude</code>. Tệp trùng tên sẽ được thay thế.",
+      "textCodex": "Cài trên máy này, nơi bảng chạy: skill của bảng và skill <code>/session</code> vào <code>~/.agents/skills</code> cho {{agent}}, các skill review cũng ở đó, và gói review vào <code>~/.claude</code>. Tệp trùng tên sẽ được thay thế.",
+      "textOpencode": "Cài trên máy này, nơi bảng chạy: skill của bảng và skill <code>/session</code> vào <code>~/.config/opencode/skills</code> cho {{agent}}, và các skill review vào <code>~/.claude</code>, nơi {{agent}} cũng đọc. Tệp trùng tên sẽ được thay thế."
+    },
+    "status": {
+      "checking": "Đang kiểm tra {{agent}} trên máy này…",
+      "missing": "{{agent}} chưa được cài trên máy này: hãy cài ở đây, rồi kết nối.",
+      "connected": "Đã kết nối: máy chủ MCP của bảng đã được thiết lập cho {{agent}} trên máy này.",
+      "connectedIn": "Đã kết nối: máy chủ MCP của bảng nằm trong <code>{{file}}</code>.",
+      "not": "Chưa kết nối. Bấm Kết nối để thiết lập trên máy này.",
+      "other": "Có một mục bảng khác đã được thiết lập ở địa chỉ khác. Mục đó được giữ nguyên: hãy xóa nó để kết nối ở đây."
     }
   },
   "tokens": {

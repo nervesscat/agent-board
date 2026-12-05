@@ -7,6 +7,10 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-mcp-'))
 process.env.DATA_DIR = path.join(tmp, 'data')
+// The board's home for the tests: the Codex and OpenCode files a route call writes land here, never the real ones.
+const HOME = path.join(tmp, 'home')
+process.env.HOME = HOME
+process.env.USERPROFILE = HOME
 
 const BOARD = 'http://board.test:47100'
 const URL = `${BOARD}/api/mcp`
@@ -35,7 +39,10 @@ if (argv[0] === 'mcp' && argv[1] === 'get') {
 } else { process.stderr.write('unknown ' + argv.join(' ') + '\\n'); process.exit(9) }
 `
 
-let connectClaudeMcp: typeof import('./mcpConnect').connectClaudeMcp
+let connectMcp: typeof import('./mcpConnect').connectMcp
+let mcpStatus: typeof import('./mcpConnect').mcpStatus
+let codexConfigFile: typeof import('./mcpConnect').codexConfigFile
+let opencodeConfigFile: typeof import('./mcpConnect').opencodeConfigFile
 let tokens: typeof import('./tokens')
 let config: typeof import('./config').config
 let api: typeof import('./api').api
@@ -60,7 +67,7 @@ const clearRuns = () => fs.rmSync(logFile, { force: true })
 
 beforeAll(async () => {
   fs.writeFileSync(script, FAKE)
-  ;({ connectClaudeMcp } = await import('./mcpConnect'))
+  ;({ connectMcp, mcpStatus, codexConfigFile, opencodeConfigFile } = await import('./mcpConnect'))
   tokens = await import('./tokens')
   ;({ config } = await import('./config'))
   ;({ api } = await import('./api'))
@@ -107,7 +114,7 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
   it('registers the server with a minted token, and never shows the token', async () => {
     setState({ registered: null })
     const before = tokens.listAgentTokens().length
-    const { value, logged } = await captured(() => connectClaudeMcp(NAME, BOARD))
+    const { value, logged } = await captured(() => connectMcp('claude', NAME, BOARD))
     expect(value.status).toBe('connected')
     expect(Date.parse(value.at)).not.toBeNaN()
     expect(value).not.toHaveProperty('reason')
@@ -142,7 +149,7 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
   it('finds the server already registered at this address: changes nothing and mints nothing', async () => {
     setState({ registered: URL })
     const before = tokens.listAgentTokens().length
-    const value = await connectClaudeMcp(NAME, BOARD)
+    const value = await connectMcp('claude', NAME, BOARD)
     expect(value.status).toBe('already')
     expect(runs().map((c) => c.slice(0, 2))).toEqual([['mcp', 'get']])
     expect(tokens.listAgentTokens().length).toBe(before)
@@ -152,7 +159,7 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
     const other = 'http://old.example:47100/api/mcp'
     setState({ registered: other })
     const before = tokens.listAgentTokens().length
-    const value = await connectClaudeMcp(NAME, BOARD)
+    const value = await connectMcp('claude', NAME, BOARD)
     expect(value.status).toBe('failed')
     expect(value.reason).toBe(
       'Claude Code already has a board entry at another address, so it was not changed. Remove it with: claude mcp remove board --scope user, then connect again.',
@@ -166,7 +173,7 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
 
   it('answers failed with claude stderr, the token cut out of it, when mcp add exits non-zero', async () => {
     setState({ registered: null, addFails: true })
-    const { value, logged } = await captured(() => connectClaudeMcp(NAME, BOARD))
+    const { value, logged } = await captured(() => connectMcp('claude', NAME, BOARD))
     expect(value.status).toBe('failed')
     expect(value.reason).toContain('claude mcp add exited with 2')
     expect(value.reason).toContain('could not write')
@@ -181,7 +188,7 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
     const bin = config.claudeBin
     config.claudeBin = path.join(tmp, 'no-such-claude-binary')
     try {
-      const value = await connectClaudeMcp(NAME, BOARD)
+      const value = await connectMcp('claude', NAME, BOARD)
       expect(value.status).toBe('failed')
       expect(value.reason).toMatch(/claude/i)
     } finally {
@@ -224,5 +231,279 @@ describe('the MCP connect route', () => {
     expect(tokens.listAgentTokens().map((t) => t.name)).toContain('steam-engine')
     const token = headerOf(runs()[1]).replace(/^Authorization: Bearer /, '')
     expect(answer).not.toContain(token)
+  })
+})
+
+// --- Codex and OpenCode: a fake CLI that starts (answers --version), and the files they keep ---
+
+const FAKE_STARTS = path.join(tmp, 'fake-cli-starts.mjs')
+const NO_SUCH_CLI = path.join(tmp, 'no-such-cli')
+let savedCodex: { bin: string; args: string[] }
+let savedOpencode: { bin: string; args: string[] }
+let freshHomes = 0
+/** A home of its own for one test: nothing of an earlier one is there. */
+const freshHome = () => path.join(tmp, `home-${++freshHomes}`)
+const codexFile = (home: string) => path.join(home, '.codex', 'config.toml')
+const opencodeFile = (home: string) => path.join(home, '.config', 'opencode', 'opencode.json')
+
+beforeAll(() => {
+  fs.writeFileSync(FAKE_STARTS, 'process.exit(0)\n')
+  savedCodex = { bin: config.codexBin, args: config.codexArgs }
+  savedOpencode = { bin: config.opencodeBin, args: config.opencodeArgs }
+})
+
+afterEach(() => {
+  Object.assign(config, { codexBin: savedCodex.bin, codexArgs: savedCodex.args })
+  Object.assign(config, { opencodeBin: savedOpencode.bin, opencodeArgs: savedOpencode.args })
+  delete process.env.CODEX_HOME
+  delete process.env.XDG_CONFIG_HOME
+})
+
+/** The CLI starts here (codex and opencode both), or it is not installed. */
+const installed = (on: boolean) => {
+  Object.assign(config, {
+    codexBin: on ? process.execPath : NO_SUCH_CLI,
+    codexArgs: on ? [FAKE_STARTS] : [],
+    opencodeBin: on ? process.execPath : NO_SUCH_CLI,
+    opencodeArgs: on ? [FAKE_STARTS] : [],
+  })
+}
+
+const tokenNamed = (name: string) => tokens.listAgentTokens().filter((t) => t.name === name).length
+
+describe('Codex: the board entry in its config.toml', () => {
+  it('writes the entry with a minted token under the name, keeps the rest of the file, and says where', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      'model = "gpt-5"\n\n[mcp_servers.other]\nurl = "https://other.example/mcp"\n',
+    )
+    const before = tokens.listAgentTokens().length
+    const named = tokenNamed(NAME)
+    const { value, logged } = await captured(() => connectMcp('codex', NAME, BOARD, new Date(), home))
+    expect(value.status).toBe('connected')
+    expect(value.file).toBe(codexFile(home))
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text.startsWith('model = "gpt-5"')).toBe(true)
+    expect(text).toContain('[mcp_servers.other]')
+    const token = /Authorization = "Bearer ([^"]+)"/.exec(text)![1]
+    expect(text).toContain(
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer ${token}" }`,
+    )
+    expect(tokens.listAgentTokens().length).toBe(before + 1)
+    expect(tokenNamed(NAME)).toBe(named + 1)
+    expect(JSON.stringify(value)).not.toContain(token)
+    expect(logged).not.toContain(token)
+    // A file that was there keeps its own mode.
+    if (process.platform !== 'win32') expect(fs.statSync(codexFile(home)).mode & 0o777).toBe(0o644)
+  })
+
+  it('creates the config folder and file when Codex has never run here', async () => {
+    installed(true)
+    const home = freshHome()
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toContain('[mcp_servers.board]')
+    // A file the board makes is private to its owner: it holds a token.
+    if (process.platform !== 'win32') expect(fs.statSync(codexFile(home)).mode & 0o777).toBe(0o600)
+  })
+
+  it('honours CODEX_HOME, the folder Codex reads', async () => {
+    installed(true)
+    const home = freshHome()
+    const elsewhere = path.join(tmp, 'codex-elsewhere')
+    process.env.CODEX_HOME = elsewhere
+    expect(codexConfigFile(home)).toBe(path.join(elsewhere, 'config.toml'))
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).file).toBe(
+      path.join(elsewhere, 'config.toml'),
+    )
+    expect(fs.existsSync(path.join(elsewhere, 'config.toml'))).toBe(true)
+  })
+
+  it('finds the board already connected at this address: changes nothing and mints nothing', async () => {
+    installed(true)
+    const home = freshHome()
+    await connectMcp('codex', NAME, BOARD, new Date(), home)
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    const before = tokens.listAgentTokens().length
+    const value = await connectMcp('codex', 'another-name', BOARD, new Date(), home)
+    expect(value.status).toBe('already')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(text)
+    expect(tokens.listAgentTokens().length).toBe(before)
+  })
+
+  it('leaves a board entry at another address alone: fails with the file and the next step, mints nothing', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    const original = '[mcp_servers.board]\nurl = "http://old.example:47100/api/mcp"\n'
+    fs.writeFileSync(codexFile(home), original)
+    const before = tokens.listAgentTokens().length
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain(codexFile(home))
+    expect(value.reason).toContain('Remove that entry')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(original)
+    expect(tokens.listAgentTokens().length).toBe(before)
+  })
+
+  it('fails with the install step, and writes nothing, when Codex is not installed here', async () => {
+    installed(false)
+    const home = freshHome()
+    const before = tokens.listAgentTokens().length
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('Codex is not installed on this machine')
+    expect(value.reason).toContain('press Connect again')
+    expect(fs.existsSync(codexFile(home))).toBe(false)
+    expect(tokens.listAgentTokens().length).toBe(before)
+  })
+
+  it('reads the state without changing anything', async () => {
+    installed(true)
+    const home = freshHome()
+    expect((await mcpStatus('codex', BOARD, home)).entry).toBe('none')
+    await connectMcp('codex', NAME, BOARD, new Date(), home)
+    const status = await mcpStatus('codex', BOARD, home)
+    expect(status).toMatchObject({ client: 'codex', cli: 'found', entry: 'connected', file: codexFile(home) })
+    expect((await mcpStatus('codex', 'http://elsewhere.example', home)).entry).toBe('other')
+    installed(false)
+    expect(await mcpStatus('codex', BOARD, home)).toMatchObject({
+      cli: 'missing',
+      reason: expect.stringContaining('not installed'),
+    })
+  })
+})
+
+describe('OpenCode: the board entry in its global opencode.json', () => {
+  it('writes mcp.board with a minted token, keeps the rest of the document, and says where', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(
+      opencodeFile(home),
+      JSON.stringify({ model: 'x/y', mcp: { other: { type: 'local', command: ['echo'] } } }, null, 2),
+    )
+    const before = tokens.listAgentTokens().length
+    const named = tokenNamed(NAME)
+    const { value, logged } = await captured(() => connectMcp('opencode', NAME, BOARD, new Date(), home))
+    expect(value.status).toBe('connected')
+    expect(value.file).toBe(opencodeFile(home))
+    const doc = JSON.parse(fs.readFileSync(opencodeFile(home), 'utf8'))
+    expect(doc.model).toBe('x/y')
+    expect(doc.mcp.other).toEqual({ type: 'local', command: ['echo'] })
+    expect(doc.mcp.board).toEqual({
+      type: 'remote',
+      url: URL,
+      enabled: true,
+      headers: { Authorization: expect.stringMatching(/^Bearer .+$/) },
+    })
+    const token = doc.mcp.board.headers.Authorization.replace(/^Bearer /, '')
+    expect(tokens.listAgentTokens().length).toBe(before + 1)
+    expect(tokenNamed(NAME)).toBe(named + 1)
+    expect(JSON.stringify(value)).not.toContain(token)
+    expect(logged).not.toContain(token)
+  })
+
+  it('honours XDG_CONFIG_HOME, where OpenCode reads its global config', async () => {
+    installed(true)
+    const home = freshHome()
+    const xdg = path.join(tmp, 'xdg-config')
+    process.env.XDG_CONFIG_HOME = xdg
+    expect(opencodeConfigFile(home)).toBe(path.join(xdg, 'opencode', 'opencode.json'))
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(fs.existsSync(path.join(xdg, 'opencode', 'opencode.json'))).toBe(true)
+  })
+
+  it('finds the board already connected at this address: changes nothing and mints nothing', async () => {
+    installed(true)
+    const home = freshHome()
+    await connectMcp('opencode', NAME, BOARD, new Date(), home)
+    const text = fs.readFileSync(opencodeFile(home), 'utf8')
+    const before = tokens.listAgentTokens().length
+    expect((await connectMcp('opencode', 'other-name', BOARD, new Date(), home)).status).toBe('already')
+    expect(fs.readFileSync(opencodeFile(home), 'utf8')).toBe(text)
+    expect(tokens.listAgentTokens().length).toBe(before)
+  })
+
+  it('leaves a board entry at another address alone, and says where it is', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    const original = JSON.stringify({ mcp: { board: { type: 'remote', url: 'http://old.example/api/mcp' } } })
+    fs.writeFileSync(opencodeFile(home), original)
+    const value = await connectMcp('opencode', NAME, BOARD, new Date(), home)
+    expect(value).toMatchObject({ status: 'failed', file: opencodeFile(home) })
+    expect(value.reason).toContain('Remove that entry')
+    expect(fs.readFileSync(opencodeFile(home), 'utf8')).toBe(original)
+  })
+
+  it('does not rewrite a file that is not JSON, or one whose comments it would lose', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(opencodeFile(home), '{ "model": ')
+    const broken = await connectMcp('opencode', NAME, BOARD, new Date(), home)
+    expect(broken.status).toBe('failed')
+    expect(broken.reason).toContain('not valid JSON')
+    expect(fs.readFileSync(opencodeFile(home), 'utf8')).toBe('{ "model": ')
+    const commented = '// the model I use\n{ "model": "x/y" }\n'
+    fs.writeFileSync(opencodeFile(home), commented)
+    const withComments = await connectMcp('opencode', NAME, BOARD, new Date(), home)
+    expect(withComments.status).toBe('failed')
+    expect(withComments.reason).toContain('has comments')
+    expect(fs.readFileSync(opencodeFile(home), 'utf8')).toBe(commented)
+  })
+
+  it('fails with the install step, and writes nothing, when OpenCode is not installed here', async () => {
+    installed(false)
+    const home = freshHome()
+    const value = await connectMcp('opencode', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('OpenCode is not installed on this machine')
+    expect(fs.existsSync(opencodeFile(home))).toBe(false)
+  })
+
+  it('reads the state without changing anything', async () => {
+    installed(true)
+    const home = freshHome()
+    expect(await mcpStatus('opencode', BOARD, home)).toMatchObject({ cli: 'found', entry: 'none' })
+    await connectMcp('opencode', NAME, BOARD, new Date(), home)
+    expect(await mcpStatus('opencode', BOARD, home)).toMatchObject({ cli: 'found', entry: 'connected' })
+    fs.writeFileSync(opencodeFile(home), '{ broken')
+    expect(await mcpStatus('opencode', BOARD, home)).toMatchObject({
+      entry: 'unknown',
+      reason: expect.stringContaining('not valid JSON'),
+    })
+  })
+})
+
+describe('the MCP connect route, for each CLI', () => {
+  const post = (body: unknown, headers: Record<string, string> = {}) =>
+    guard(({ request }: { request: Request }) => api.handle(request, 'enrique'))({
+      request: new Request('http://localhost/api/agent-setup/mcp/connect', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...headers },
+        body: JSON.stringify(body),
+      }),
+    })
+
+  it('connects the CLI the page sent, under the name it sent', async () => {
+    installed(true)
+    const named = tokenNamed('steam-engine')
+    const res = await post({ client: 'opencode', name: 'steam-engine' })
+    expect(res.status).toBe(200)
+    const answer = await res.text()
+    expect(JSON.parse(answer)).toMatchObject({ status: 'connected' })
+    expect(tokenNamed('steam-engine')).toBe(named + 1)
+    expect(fs.existsSync(opencodeConfigFile(HOME))).toBe(true)
+  })
+
+  it('refuses a client it does not know, and a name no agent can go by: nothing runs', async () => {
+    const before = tokens.listAgentTokens().length
+    expect((await post({ client: 'cursor', name: NAME })).status).toBe(400)
+    expect((await post({ client: 'codex', name: 'two words' })).status).toBe(400)
+    expect(tokens.listAgentTokens().length).toBe(before)
   })
 })

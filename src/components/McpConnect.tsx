@@ -1,34 +1,93 @@
 import { useMutation } from '@tanstack/react-query'
 import { CheckCircle2, Plug, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { Button } from '#/components/ui/button'
-import { ApiError, errorMessage, post } from '#/lib/api'
-import { stamp } from '#/lib/format'
 import { AGENT_TOKEN_NAME } from '#/lib/agents'
-import type { McpConnectResult } from '#/server/mcpConnect'
+import { ApiError, errorMessage, post } from '#/lib/api'
+import type { AgentClient } from '#/lib/constants'
+import { stamp } from '#/lib/format'
+import type { McpConnectResult, McpStatus } from '#/server/mcpConnect'
 
 /**
- * Connect step 1 in Automatic mode: the board registers its MCP server with Claude Code on the board's
- * machine (POST /api/agent-setup/mcp/connect), so no line is copied. The token it makes is named `name`, the
- * page's name field. The answer says connected, already connected, or failed with why; a failed answer is a
- * box with the reason and a retry.
+ * Where the board's MCP server is set up in this CLI on the board's machine, read when the page opens and after
+ * each change: connected (and the file it is in), not connected yet, another entry at another address, or the CLI
+ * not installed. It changes nothing; Connect does.
  */
-export function McpConnectButton({ name }: { name: string }) {
+export function McpStatusLine({ status, agent }: { status: McpStatus | undefined; agent: string }) {
+  const { t } = useTranslation()
+  const box = 'text-xs text-muted-foreground [overflow-wrap:anywhere]'
+  if (!status) return <p className={box}>{t('connect.status.checking', { agent })}</p>
+  if (status.cli === 'missing') return <p className={box}>{t('connect.status.missing', { agent })}</p>
+  if (status.entry === 'connected')
+    return (
+      <p className={box}>
+        {status.file ? (
+          <Trans
+            i18nKey="connect.status.connectedIn"
+            values={{ file: status.file }}
+            components={{ code: <code className="rounded bg-muted px-1" /> }}
+          />
+        ) : (
+          t('connect.status.connected')
+        )}
+      </p>
+    )
+  if (status.entry === 'other') return <p className={box}>{t('connect.status.other')}</p>
+  if (status.entry === 'none') return <p className={box}>{t('connect.status.not')}</p>
+  // The config file cannot be read as config: the reason says which, and what to do.
+  return (
+    <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">
+      {status.reason}
+    </p>
+  )
+}
+
+/**
+ * Connect step 1 in Automatic mode: the board registers its MCP server with the CLI the page picked, on the
+ * board's machine (POST /api/agent-setup/mcp/connect), so no line is copied. The token it makes is named `name`,
+ * the page's name field. The answer says connected (where, and to start a new session), already connected, or
+ * failed with why and what to do next; a failed answer is a box with the reason and a retry.
+ */
+export function McpConnectButton({
+  client,
+  name,
+  agent,
+  onDone,
+}: {
+  client: AgentClient
+  name: string
+  agent: string
+  /** Called once an answer came back, so the status line reads the machine again. */
+  onDone?: () => void
+}) {
   const { t } = useTranslation()
   const valid = AGENT_TOKEN_NAME.test(name.trim())
   const [result, setResult] = useState<McpConnectResult | null>(null)
   const [failure, setFailure] = useState<{ message: string; status: number } | null>(null)
   const connect = useMutation({
-    mutationFn: () => post<McpConnectResult>('/api/agent-setup/mcp/connect', { name: name.trim() }),
+    mutationFn: () => post<McpConnectResult>('/api/agent-setup/mcp/connect', { client, name: name.trim() }),
     onMutate: () => setFailure(null),
-    onSuccess: (r) => setResult(r),
+    onSuccess: (r) => {
+      setResult(r)
+      onDone?.()
+    },
     onError: (err) => {
       setResult(null)
       setFailure({ message: errorMessage(err), status: err instanceof ApiError ? err.status : 0 })
+      onDone?.()
     },
   })
+  const where = result?.file ? (
+    <p className="text-xs opacity-80 [overflow-wrap:anywhere]">
+      <Trans
+        i18nKey="connect.mcp.where"
+        values={{ file: result.file }}
+        components={{ code: <code className="rounded bg-black/10 px-1 dark:bg-white/10" /> }}
+      />
+    </p>
+  ) : null
   return (
     <div className="space-y-2">
       {!result && !failure && (
@@ -47,7 +106,9 @@ export function McpConnectButton({ name }: { name: string }) {
             aria-hidden
           />
           <div className="min-w-0 flex-1 space-y-1">
-            <p className="text-sm font-medium">{t('connect.mcp.connected')}</p>
+            <p className="text-sm font-medium">{t('connect.mcp.connected', { agent })}</p>
+            {where}
+            <p className="text-xs">{t('connect.mcp.restart', { agent })}</p>
             <p className="text-xs opacity-80">{t('connect.mcp.at', { at: stamp(result.at) })}</p>
           </div>
         </div>
@@ -63,7 +124,8 @@ export function McpConnectButton({ name }: { name: string }) {
             aria-hidden
           />
           <div className="min-w-0 flex-1 space-y-1">
-            <p className="text-sm font-medium">{t('connect.mcp.already')}</p>
+            <p className="text-sm font-medium">{t('connect.mcp.already', { agent })}</p>
+            {where}
             <p className="text-xs opacity-80">{t('connect.mcp.at', { at: stamp(result.at) })}</p>
           </div>
         </div>

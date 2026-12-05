@@ -164,21 +164,33 @@
       "label": "Tryb konfiguracji: automatyczny lub polecenie"
     },
     "mcp": {
-      "intro": "Rejestruje serwer MCP tablicy w Claude Code na tym komputerze, z tokenem, który tablica dla niego tworzy. Nic nie trzeba kopiować.",
+      "intro": "Rejestruje serwer MCP tablicy w {{agent}} na tym komputerze, z tokenem, który tablica dla niego tworzy. Nic do kopiowania.",
       "connect": "Połącz",
-      "connected": "Połączono: Claude Code na tym komputerze ma serwer MCP tablicy.",
-      "already": "Już połączono: Claude Code na tym komputerze ma serwer MCP tablicy pod tym adresem. Nic nie zmieniono.",
+      "connected": "Połączono: {{agent}} na tym komputerze ma serwer MCP tablicy.",
+      "already": "Już połączono: {{agent}} na tym komputerze ma serwer MCP tablicy pod tym adresem. Nic nie zmieniono.",
       "at": "Odpowiedziano o {{at}}",
       "connectedAria": "Serwer MCP połączony",
       "alreadyAria": "Serwer MCP był już połączony",
       "failed": "Nie udało się połączyć serwera MCP",
       "failedAria": "Nie udało się połączyć serwera MCP",
-      "failedHint": "Sprawdź, czy claude jest zainstalowany na komputerze tablicy (CLAUDE_BIN), i spróbuj ponownie. Wiersz poleceń robi to samo ręcznie.",
-      "retry": "Ponów"
+      "failedHint": "Popraw przyczynę powyżej, potem naciśnij Ponów.",
+      "retry": "Ponów",
+      "where": "Zapisano w <code>{{file}}</code>.",
+      "restart": "Aby go wczytać, uruchom nową sesję: {{agent}}."
     },
     "install": {
       "title": "2. Zainstaluj umiejętności",
-      "text": "Instaluje na tym komputerze, na którym działa tablica: umiejętność tablicy i umiejętność <code>/session</code> dla {{agent}} oraz umiejętności przeglądu w <code>~/.claude</code>. Pliki o tej samej nazwie są zastępowane."
+      "text": "Instaluje na tym komputerze, na którym działa tablica: umiejętność tablicy i umiejętność <code>/session</code> dla {{agent}} oraz umiejętności przeglądu w <code>~/.claude</code>. Pliki o tej samej nazwie są zastępowane.",
+      "textCodex": "Instaluje się na tym komputerze, gdzie działa tablica: skill tablicy i skill <code>/session</code> do <code>~/.agents/skills</code> dla {{agent}}, skille recenzji tam też, a pakiet recenzji do <code>~/.claude</code>. Pliki o tej samej nazwie są zastępowane.",
+      "textOpencode": "Instaluje się na tym komputerze, gdzie działa tablica: skill tablicy i skill <code>/session</code> do <code>~/.config/opencode/skills</code> dla {{agent}}, a skille recenzji do <code>~/.claude</code>, które {{agent}} też czyta. Pliki o tej samej nazwie są zastępowane."
+    },
+    "status": {
+      "checking": "Sprawdzanie {{agent}} na tym komputerze…",
+      "missing": "{{agent}} nie jest jeszcze zainstalowany na tym komputerze: zainstaluj go tutaj, potem połącz.",
+      "connected": "Połączono: serwer MCP tablicy jest skonfigurowany dla {{agent}} na tym komputerze.",
+      "connectedIn": "Połączono: serwer MCP tablicy jest w <code>{{file}}</code>.",
+      "not": "Jeszcze niepołączone. Naciśnij Połącz, aby skonfigurować go na tym komputerze.",
+      "other": "Jest inny wpis tablicy, skonfigurowany pod innym adresem. Zostaje bez zmian: usuń go, aby połączyć tutaj."
     }
   },
   "tokens": {

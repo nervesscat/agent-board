@@ -60,6 +60,11 @@ const boardEnv = (port: number, baseURL: string, dataDir: string) => ({
   // claude is a stand-in that reads the prompt from stdin and answers with a report.
   CLAUDE_BIN: process.execPath,
   CLAUDE_ARGS: JSON.stringify([path.resolve('e2e/fake-claude.mjs')]),
+  // codex and opencode stand-ins: they start (for the Connect an agent page's check), and the board writes their setup itself.
+  CODEX_BIN: process.execPath,
+  CODEX_ARGS: JSON.stringify([path.resolve('e2e/fake-cli.mjs')]),
+  OPENCODE_BIN: process.execPath,
+  OPENCODE_ARGS: JSON.stringify([path.resolve('e2e/fake-cli.mjs')]),
   // Where the fake logs the `claude mcp` runs of Connect (Automatic mode on the Connect an agent page).
   FAKE_CLAUDE_MCP_LOG: env.fakeClaudeMcpLog,
 })

@@ -90,12 +90,15 @@ export function SkillInstallButton({
   kind,
   client,
   installed = false,
+  onDone,
 }: {
   kind: 'skill' | 'review-skills' | 'all'
   /** The CLI whose board skill is written: needed for `kind: 'skill'` and `'all'`. */
   client?: AgentClient
   /** Whether the copy is there already, as the page reads it: Update skill rather than Install skill. */
   installed?: boolean
+  /** Called once an answer came back, so the page reads what is installed again. */
+  onDone?: () => void
 }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
@@ -111,6 +114,7 @@ export function SkillInstallButton({
       setPressed(true)
       // The review skills' status is what tells Install from Update: read it again.
       if (kind !== 'skill') qc.invalidateQueries({ queryKey: ['review-skills-status'] })
+      onDone?.()
     },
     onError: (err) => {
       setResult(null)
