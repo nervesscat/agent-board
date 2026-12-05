@@ -403,3 +403,33 @@ test('a folder whose name ends in a space is picked in the browser and saved wit
   const saved = (await ok<Project>(human.get(`/api/projects/${music.id}`))).folders
   expect(saved.map((f) => f.path)).toEqual([spaced])
 })
+
+test('a folder removed by keyboard, with its confirmation, leaves the focus on Add folder', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Focus removed folder')
+  const masters = folderOn(testInfo, 'masters')
+  await ok(human.post(`/api/projects/${music.id}/folders`, { data: { name: 'Masters', path: masters } }))
+  await openFolders(page, music.id)
+  const section = page.getByRole('region', { name: 'Folders' })
+  const addButton = section.getByRole('button', { name: 'Add folder' })
+  const deleteButton = section.getByRole('button', { name: 'Remove Masters' })
+
+  // Tab from the top of the page until the Remove button of Masters has focus, then open its confirmation with Enter.
+  for (let i = 0; i < 80 && !(await deleteButton.evaluate((el) => el === document.activeElement)); i++) {
+    await page.keyboard.press('Tab')
+  }
+  await expect(deleteButton).toBeFocused()
+  await page.keyboard.press('Enter')
+  // Tab inside the confirmation until its Remove button has focus, then confirm with Enter.
+  const confirm = page.getByRole('alertdialog').getByRole('button', { name: 'Remove', exact: true })
+  for (let i = 0; i < 10 && !(await confirm.evaluate((el) => el === document.activeElement)); i++) {
+    await page.keyboard.press('Tab')
+  }
+  await expect(confirm).toBeFocused()
+  await page.keyboard.press('Enter')
+
+  await expect(section.getByRole('listitem', { name: 'Masters' })).toHaveCount(0)
+  await expect(addButton).toBeFocused()
+})
