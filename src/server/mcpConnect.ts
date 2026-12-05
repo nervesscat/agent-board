@@ -175,6 +175,17 @@ function bracketBalance(line: string): number {
   return (bare.match(/\[/g) ?? []).length - (bare.match(/\]/g) ?? []).length
 }
 
+/**
+ * Whether a JSON document holds a number JSON would not keep exactly: more than 15 digits, or an exponent. Strings
+ * are not numbers and are left out of the test.
+ */
+function lossyNumber(json: string): boolean {
+  const outside = json.replace(/"(?:\\.|[^"\\])*"/g, '""')
+  return [...outside.matchAll(/(?<![\w.])[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?(?![\w.])/g)].some(
+    (m) => /[eE]/.test(m[0]) || m[0].replace(/\D/g, '').length > 15,
+  )
+}
+
 /** A bare TOML value: a boolean, a number (decimal, hex, octal, binary, float, inf, nan), or a date or time. */
 const BARE_VALUE =
   /^(?:true|false|[+-]?(?:inf|nan)|[+-]?\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d[\d_]*)?|0x[0-9a-fA-F_]+|0o[0-7_]+|0b[01_]+|\d{4}-\d{2}-\d{2}(?:[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})?)?|\d{2}:\d{2}:\d{2}(?:\.\d+)?)$/
@@ -312,6 +323,10 @@ function tomlScan(text: string): TomlScan {
     return BARE_VALUE.test(bareValue)
   }
   let table: string[] = []
+  const seenTables = new Set<string>()
+  const seenKeys = new Set<string>()
+  // Each header starts its own section: an array of tables repeats its keys, one set per entry.
+  let section = 0
   while (i < n) {
     const c = text[i]
     if (c === ' ' || c === '\t' || c === '\r' || c === '\n') {
@@ -335,7 +350,11 @@ function tomlScan(text: string): TomlScan {
         if (text[i] !== ']') return { ...out, ok: false }
         i++
       }
+      const headerKey = path.join('\u0000')
+      if (!array && seenTables.has(headerKey)) return { ...out, ok: false }
+      if (!array) seenTables.add(headerKey)
       out.headers.push({ path, array })
+      section++
       table = path
       if (!endOfLine()) return { ...out, ok: false }
       continue
@@ -346,6 +365,9 @@ function tomlScan(text: string): TomlScan {
     if (text[i] !== '=') return { ...out, ok: false }
     i++
     spaces()
+    const keyId = [String(section), ...table, '\u0001', ...key].join('\u0000')
+    if (seenKeys.has(keyId)) return { ...out, ok: false }
+    seenKeys.add(keyId)
     out.keys.push({ table, key })
     if (!value()) return { ...out, ok: false }
     if (!endOfLine()) return { ...out, ok: false }
@@ -405,7 +427,7 @@ function codexShapeProblem(text: string): string | null {
       if (
         !inBoard &&
         MCP_SERVERS_HEADER.test(line) &&
-        (unescapedBoard(line) || /^\s*\[\[/.test(line) || !CODEX_OTHER_HEADER.test(line))
+        (unescapedBoard(line) || (!/^\s*\[\[/.test(line) && !CODEX_OTHER_HEADER.test(line)))
       )
         return 'names the board in a table header the board does not read.'
       continue
@@ -494,7 +516,7 @@ async function readConfig(
   const bare = text.replace(/^﻿/, '')
   if (bare.trim() === '') return { text, doc: {} }
   // A JSON number longer than a double keeps no exact value: the document is not rewritten from it.
-  if (/\d{16,}/.test(bare))
+  if (lossyNumber(bare))
     return {
       text,
       doc: null,

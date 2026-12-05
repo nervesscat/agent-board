@@ -1275,3 +1275,49 @@ describe('the review round 12 fixes', () => {
     expect(text).toContain('X = "y"')
   })
 })
+
+describe('the review round 13 fixes', () => {
+  it('reads a long digit run inside a string as a string, not a number', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(opencodeFile(home), '{"GUILD":"1234567890123456"}')
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('connected')
+  })
+
+  it('does not rewrite an OpenCode document with a number JSON would round, as an exponent', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    const text = '{"timeout": 1e309, "keep": 1}'
+    fs.writeFileSync(opencodeFile(home), text)
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('failed')
+    expect(fs.readFileSync(opencodeFile(home), 'utf8')).toBe(text)
+  })
+
+  it('refuses a key or a table defined twice, which TOML does not allow', async () => {
+    installed(true)
+    for (const body of [
+      '[mcp_servers.other]\ncommand = "a"\ncommand = "b"\n',
+      '[mcp_servers.other]\ncommand = "a"\n\n[mcp_servers.other]\ncommand = "b"\n',
+    ]) {
+      const home = freshHome()
+      fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+      fs.writeFileSync(codexFile(home), body)
+      expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status, body).toBe('failed')
+      expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(body)
+    }
+  })
+
+  it("reads another server's array of tables as another server", async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      '[[mcp_servers.other.tools]]\nname = "x"\n\n[[mcp_servers.other.tools]]\nname = "y"\n',
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(tableCountOf(fs.readFileSync(codexFile(home), 'utf8'))).toBe(1)
+  })
+})

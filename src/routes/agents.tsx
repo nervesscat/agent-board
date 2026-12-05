@@ -339,7 +339,8 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
     onSuccess: (r) => {
       setReason(r.reason ?? null)
       setTurnedOn(true)
-      check.mutate()
+      // A refusal changed nothing: the card keeps its reason and its focus, and is not read again.
+      if (r.changed || !r.reason) check.mutate()
     },
     onError: (err) => setReason(errorMessage(err)),
   })
