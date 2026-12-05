@@ -794,4 +794,26 @@ describe('the merge over REST', () => {
     expect(ticketsOf(projectId)).toEqual(before)
     expect(features.getTicket(a.id).parentId).toBeNull()
   })
+
+  it('records a new parent made by a human merge over REST as the human drag, not an agent move', async () => {
+    const { api: router } = await import('./api')
+    const { api: guard } = await import('./http')
+    const { stageHistoryOf } = await import('./stageHistory')
+    const serve = guard(({ request }: { request: Request }) => router.handle(request, 'enrique'))
+    const a = features.createTicket(projectId, { title: 'rest human history lane', repoId: api }, 'me')
+    const res = await serve({
+      request: new Request(`http://localhost/api/projects/${projectId}/tickets/merge`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-test-actor': 'human:enrique' },
+        body: JSON.stringify({ title: 'rest human history parent', ticketIds: [a.id] }),
+      }),
+    })
+    expect(res.status).toBe(201)
+    const parent = features.getTicket((await res.json()).id)
+    expect(stageHistoryOf(parent.id).at(-1)).toMatchObject({
+      to: parent.status,
+      by: 'enrique',
+      how: 'drag',
+    })
+  })
 })

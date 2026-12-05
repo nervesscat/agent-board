@@ -1343,7 +1343,7 @@ export type MergeInput = {
  * written; the moves, the new parent and the post on the parent land in one transaction, so a failure
  * part way leaves nothing behind. Each merged ticket gets an activity line naming the parent.
  */
-export function mergeTickets(input: MergeInput, actor: string) {
+export function mergeTickets(input: MergeInput, actor: string, opts: { agent?: boolean } = { agent: true }) {
   const { projectId, ticketIds } = input
   getProject(projectId)
   if (!ticketIds.length) throw new HttpError(400, 'ticketIds: give one or more tickets')
@@ -1403,7 +1403,7 @@ export function mergeTickets(input: MergeInput, actor: string) {
               tasks: getProject(projectId).defaultPhases,
             },
             actor,
-            { agent: true },
+            { agent: opts.agent ?? true },
           )
         for (const id of ticketIds) {
           const t = mergedById.get(id)!

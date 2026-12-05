@@ -1003,7 +1003,7 @@ export function mergeTickets(
     refuseAgentApproved(input.projectId, input.status)
     refuseAgentDone(input.projectId, input.status)
   }
-  return features.mergeTickets(input, actor)
+  return features.mergeTickets(input, actor, opts)
 }
 
 /**
