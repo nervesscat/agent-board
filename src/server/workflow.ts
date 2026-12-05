@@ -500,10 +500,12 @@ export function saveTweaks(projectId: number, requested: string, input: unknown,
   const stored = tweaks[id] as PresetTweak | undefined
   const hiddenSteps = unshown(stored?.steps, shown)
   const hiddenAgents = unshown(stored?.agents, shown)
-  // A save that sends no order (the served order is the preset's default under this principal) keeps the stored one.
+  // A save that sends no order keeps the order in force: the stored one, or the one a retired kind's entry reads as
+  // Standard's (a project whose principal is that kind), which the save would otherwise erase.
+  const keptOrder = stored?.order ?? w.tweaks[id]?.order
   const merged: PresetTweak = {
     ...kept,
-    ...(checked.tweak.order === undefined && stored?.order && { order: stored.order }),
+    ...(checked.tweak.order === undefined && keptOrder && { order: keptOrder }),
     ...(Object.keys(hiddenSteps).length > 0 && { steps: { ...hiddenSteps, ...kept?.steps } }),
     ...(Object.keys(hiddenAgents).length > 0 && { agents: { ...hiddenAgents, ...kept?.agents } }),
     ...(!shown.has('review') && stored?.rounds && { rounds: stored.rounds }),
@@ -535,7 +537,9 @@ export function resetTweaks(projectId: number, requested: string, who: Changer) 
   }
   if (!isWorkflowPreset(id)) throw unknownWorkflow('preset', w)
   const tweaks = storedTweaks(projectId, id)
-  if (w.tweaks[id]) {
+  // The stored tweak goes whole, the settings of the steps this kind does not show included: a reset that left them
+  // would bring them back when a kind that has those steps is added again.
+  if (w.tweaks[id] || tweaks[id] !== undefined) {
     delete tweaks[id]
     writeTweaks(projectId, tweaks)
     note(projectId, who.name, `reset the ${WORKFLOW_PRESET_DEFS[id].label} workflow`)

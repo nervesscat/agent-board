@@ -232,6 +232,47 @@ describe('the principal kind (criteria 3, 5, 18, 102)', () => {
     expect(standard.tweaks.steps).toEqual({ build: { effort: 'low' } })
   })
 
+  it('keeps the order a retired kind’s stored entry serves as Standard when a save sends none (round 6, C1)', async () => {
+    const pid = await newProject(['music'])
+    const served = levelDef('music', 'standard').steps as string[]
+    const at = served.indexOf('brief')
+    const swapped = [...served]
+    swapped[at] = served[at + 1]!
+    swapped[at + 1] = 'brief'
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ workflowTweaks: { music: { order: swapped } } as any })
+      .where(eq(dbm.schema.projects.id, pid))
+      .run()
+    const standardOf = async () =>
+      (await overviewOf(pid)).presets.find((p: { id: string }) => p.id === 'standard')
+    expect((await standardOf()).order).toEqual(swapped)
+    // A steps-only save sends no order: the order Standard is served under music stays, and the effort is saved.
+    const saved = await call('PUT', `/api/projects/${pid}/workflow/standard`, {
+      steps: { build: { effort: 'low' } },
+    })
+    expect(saved.status).toBe(200)
+    const standard = await standardOf()
+    expect(standard.order).toEqual(swapped)
+    expect(standard.tweaks.steps).toEqual({ build: { effort: 'low' } })
+  })
+
+  it('clears the stored settings of a step the level does not show when its preset is reset, so they do not come back with the kind (round 6, C2)', async () => {
+    const pid = await newProject(['software', 'music'])
+    await call('PATCH', `/api/projects/${pid}`, { principalKind: 'software' })
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/standard`, { steps: { ci: { enabled: false } } }))
+        .status,
+    ).toBe(200)
+    // Without software the music Standard has no CI step, so its setting is stored but not shown: a reset still clears it.
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })).status).toBe(200)
+    expect((await call('DELETE', `/api/projects/${pid}/workflow/standard`)).status).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    const standard = (await overviewOf(pid)).presets.find((p: { id: string }) => p.id === 'standard')
+    expect(standard.tweaked).toBe(false)
+    expect(standard.tweaks?.steps).toBeUndefined()
+  })
+
   it('answers the effective workflow for a retired kind id as Standard, as the write routes store it (round 4, C8)', async () => {
     const pid = await newProject(['music'])
     const effective = await call(
