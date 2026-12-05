@@ -95,9 +95,11 @@ export function FolderPicker({
   useEffect(() => {
     if (!openedFromList.current || isPlaceholderData) return
     openedFromList.current = false
-    // The first folder of the new listing; with none to show or a refusal, the filter, so the focus is not lost.
+    // The first folder of the new listing; at the top folder (nothing above it), with none to show or a
+    // refusal, the filter, so the focus stays in the picker (Up is disabled there, and would lose it).
     const target =
-      listRef.current?.querySelector<HTMLButtonElement>('button[data-entry]') ?? filterRef.current
+      (data?.parent ? listRef.current?.querySelector<HTMLButtonElement>('button[data-entry]') : null) ??
+      filterRef.current
     target?.focus()
   }, [data, error, isPlaceholderData])
   // F4: once the New folder form has gone (Cancel), the focus goes back to the button that opened it.
@@ -228,7 +230,12 @@ export function FolderPicker({
                 size="icon-sm"
                 aria-label={t('folderPicker.up')}
                 disabled={!up}
-                onClick={() => up && setDir(up)}
+                onClick={() => {
+                  if (!up) return
+                  // The folder above takes the focus once listed: Up is disabled at the top, and a disabled button drops it.
+                  openedFromList.current = true
+                  setDir(up)
+                }}
               >
                 <ArrowUp />
               </Button>

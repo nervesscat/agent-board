@@ -637,6 +637,37 @@ test('keyboard only: the crumbs stay while the next folder loads, and Enter on a
   await expect(dialog.getByRole('textbox', { name: 'Folder path' })).toHaveValue(base)
 })
 
+test('keyboard only: Up repeated until the top folder keeps the focus in the picker, and Escape still closes it', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser up to top')
+  const base = folderOn(testInfo, 'up-top')
+  const deep = path.join(base, 'one', 'two')
+  fs.mkdirSync(deep, { recursive: true })
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(deep)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  const up = dialog.getByRole('button', { name: 'Up one folder' })
+
+  // Up, from the keyboard, folder by folder: each time the focus goes back to Up, until the top folder (/).
+  for (let i = 0; i < 64 && (await up.isEnabled()); i++) {
+    const before = await address.inputValue()
+    await up.focus()
+    await page.keyboard.press('Enter')
+    await expect(address).not.toHaveValue(before)
+  }
+  await expect(up).toBeDisabled()
+  await expect(address).toHaveValue('/')
+  // Up is disabled with nothing above, and the focus is on a control in the picker, not on the page.
+  await expect(dialog.getByRole('searchbox', { name: 'Filter folders by name' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+})
+
 test.describe('on a phone and in the dark theme', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
