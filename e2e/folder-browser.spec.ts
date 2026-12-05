@@ -372,6 +372,31 @@ test('a folder with more than 1000 entries says so at the list, which keeps its 
   expect(box?.height).toBeLessThan(296)
 })
 
+test('a double-click on a checkout in the Repositories dialog does not pick a checkout nested in it', async ({
+  page,
+  project,
+}, testInfo) => {
+  const base = folderOn(testInfo, 'nested')
+  const outer = path.join(base, 'Outer')
+  execFileSync('git', ['init', '-q', outer])
+  execFileSync('git', ['init', '-q', path.join(outer, 'Inner')])
+  await page.goto(`/projects/${project.id}/repositories`)
+  await page.getByRole('button', { name: 'New repository' }).click()
+  const add = page.getByRole('dialog', { name: 'New repository' })
+  await add.getByLabel('Repository path').fill(base)
+  await add.getByRole('button', { name: 'Browse…' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Choose the checkout' })
+  // The first click opens Outer and the second lands on its child Inner: neither is picked by the double-click.
+  await entries(dialog)
+    .filter({ hasText: /^Outer/ })
+    .dblclick()
+  // A pick would close the picker: it stays open, and the form behind it keeps its path.
+  await expect(dialog).toBeVisible()
+  await dialog.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(add.getByLabel('Repository path')).toHaveValue(base)
+})
+
 test('Enter in the picker address field browses there and does not save the Add folder form behind it', async ({
   page,
   human,

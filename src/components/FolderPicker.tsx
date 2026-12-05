@@ -352,7 +352,6 @@ export function FolderPicker({
                   openedFromList.current = true
                   setDir(e.path)
                 }}
-                onDoubleClick={() => mode === 'checkout' && e.isRepo && pick(e.path)}
                 className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
                 {e.isRepo ? (
