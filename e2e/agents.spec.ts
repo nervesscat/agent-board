@@ -689,7 +689,9 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     await expect(entry.getByText('Not installed', { exact: true })).toBeVisible()
     await expect(entry).not.toContainText('in the repo')
     await expect(entry).not.toContainText('Uses the ~/.claude install')
-    await expect(entry.getByText('None of these files are there yet: this line installs them.')).toBeVisible()
+    await expect(
+      entry.getByText('The review skills are not installed here yet: this line installs them.'),
+    ).toBeVisible()
     await expect(entry.getByRole('button')).toHaveCount(1)
     expect(fs.existsSync(claude)).toBe(false)
     await runShownLine(page, entry)
