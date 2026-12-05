@@ -84,9 +84,9 @@ const listeners = new Set<() => void>()
 
 function read(key: string): string | null {
   try {
-    const saved = localStorage.getItem(key)
-    if (saved !== null) return saved
+    return localStorage.getItem(key)
   } catch {}
+  // Storage unavailable: the choices made in this page last until reload.
   return memory.get(key) ?? null
 }
 

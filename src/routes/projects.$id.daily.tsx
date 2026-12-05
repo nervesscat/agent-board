@@ -5,8 +5,11 @@ import { DailyView } from '#/components/DailyView'
 import { localDate } from '#/lib/format'
 
 // ?date=YYYY-MM-DD is the day shown; absent (or not a day), today. Today is left out of the URL.
-const isDay = (value: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value)
+const isDay = (value: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const at = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(value)
+}
 
 export const Route = createFileRoute('/projects/$id/daily')({
   component: ProjectDaily,

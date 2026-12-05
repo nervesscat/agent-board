@@ -256,7 +256,13 @@ function useLanesOpen(projectId: string, ticketId: number): [boolean, (open: boo
     }
   }, [key])
   const set = (open: boolean) => {
-    const next = folded.filter((x) => x !== ticketId)
+    // Read the stored folds now: every row holds its own copy, and a row's copy would drop the others' folds.
+    let saved: unknown = []
+    try {
+      saved = JSON.parse(sessionStorage.getItem(key) ?? '[]')
+    } catch {}
+    const current = Array.isArray(saved) ? saved.filter((x): x is number => typeof x === 'number') : []
+    const next = current.filter((x) => x !== ticketId)
     const value = open ? next : [...next, ticketId]
     setFolded(value)
     try {
