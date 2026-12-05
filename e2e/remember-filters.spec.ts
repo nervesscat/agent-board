@@ -416,6 +416,22 @@ test('the PR queue remembers its filter for the next visit, in every project', a
   await expect(page.getByRole('tab', { name: /^Waiting on others/ })).toHaveAttribute('aria-selected', 'true')
 })
 
+test('a PR queue stage picked on one project does not show on another project reached in-app', async ({
+  page,
+  project,
+  human,
+}) => {
+  const other = await seedProject(human, `${project.name} prs stage other`)
+  const escaped = other.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  await page.goto(`/projects/${project.id}/prs`)
+  await page.getByRole('tab', { name: /^Done/ }).click()
+  await expect(page.getByRole('tab', { name: /^Done/ })).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('button', { name: 'Project', exact: true }).click()
+  await page.getByRole('button', { name: new RegExp(`^${escaped}`) }).click()
+  await expect(page).toHaveURL(new RegExp(`/projects/${other.id}/prs$`))
+  await expect(page.getByRole('tab', { name: /^Pending/ })).toHaveAttribute('aria-selected', 'true')
+})
+
 const stateTrigger = (page: Page) => page.getByRole('button', { name: /^State/ })
 const stateBoxes = (page: Page) => page.locator('[data-slot="popover-content"]').getByRole('checkbox')
 
