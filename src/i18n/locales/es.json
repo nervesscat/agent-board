@@ -2129,6 +2129,8 @@
     "tickets_other": "{{count}} tickets",
     "showEveryTag": "Mostrar todas las etiquetas",
     "clearTag": "Quitar el filtro de etiqueta",
+    "resetFilters": "Restablecer filtros",
+    "resetFiltersTip": "Quita la etiqueta, el estado y la búsqueda, y los olvida en este proyecto",
     "loadingTags": "Cargando etiquetas…",
     "couldNotLoadTags": "No se pudieron cargar las etiquetas.",
     "retry": "Reintentar",

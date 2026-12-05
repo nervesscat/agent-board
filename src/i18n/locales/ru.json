@@ -2251,6 +2251,8 @@
     "tickets_other": "{{count}} тикета",
     "showEveryTag": "Показать все теги",
     "clearTag": "Сбросить фильтр тега",
+    "resetFilters": "Сбросить фильтры",
+    "resetFiltersTip": "Убирает тег, статус и поиск и забывает их для этого проекта",
     "loadingTags": "Загрузка тегов…",
     "couldNotLoadTags": "Не удалось загрузить теги.",
     "retry": "Повторить",

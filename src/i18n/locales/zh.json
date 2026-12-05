@@ -2066,6 +2066,8 @@
     "tickets_other": "{{count}}个 ticket",
     "showEveryTag": "显示所有标签",
     "clearTag": "清除标签筛选",
+    "resetFilters": "重置筛选",
+    "resetFiltersTip": "清除标签、状态和搜索，并且不再为此项目记住它们",
     "loadingTags": "正在加载标签…",
     "couldNotLoadTags": "无法加载标签。",
     "retry": "重试",

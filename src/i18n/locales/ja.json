@@ -2066,6 +2066,8 @@
     "tickets_other": "{{count}}件のチケット",
     "showEveryTag": "すべてのタグを表示",
     "clearTag": "タグのフィルターをクリア",
+    "resetFilters": "フィルターをリセット",
+    "resetFiltersTip": "タグ、状態、検索を外し、このプロジェクトでは覚えないようにします",
     "loadingTags": "タグを読み込み中…",
     "couldNotLoadTags": "タグを読み込めませんでした。",
     "retry": "再試行",

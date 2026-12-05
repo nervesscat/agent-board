@@ -46,7 +46,14 @@ import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, patch, post, type TicketRow } from '#/lib/api'
 import { rowWorkLine } from '#/lib/activityTimeline'
 import { useProject, useStages } from '#/lib/project'
-import { remember, useRestoreRemembered } from '#/lib/remembered'
+import {
+  forget,
+  recallJson,
+  remember,
+  rememberJson,
+  useRestoreOnArrival,
+  useRestoreRemembered,
+} from '#/lib/remembered'
 import { positionBy, stageColumn, withPlacement } from '#/lib/stages'
 import { MAX_TAG_LENGTH, matchTags, tagChoices } from '#/lib/tags'
 import { type TicketsScope, keepSearchRows, ticketsKey, ticketsQuery } from '#/lib/tickets'
@@ -79,6 +86,21 @@ export const Route = createFileRoute('/projects/$id/features/')({
 // (the archive is a visit, not a view to come back to).
 const VIEW_KEY = 'features.view'
 const REMEMBERED_VIEWS = ['board', 'list'] as const
+
+// The tag and the states the project's page last had, per project, for a visit whose URL names neither. The
+// search is not kept: it is transient, and Reset clears it with the rest.
+const filtersKey = (projectId: string) => `features.filters.${projectId}`
+const SAVED_FILTERS = z.object({ tag: z.string().optional(), state: z.string().optional() })
+function savedFilters(raw: unknown) {
+  const saved = SAVED_FILTERS.safeParse(raw)
+  if (!saved.success || (!saved.data.tag && !saved.data.state)) return undefined
+  return { tag: saved.data.tag ?? '', state: saved.data.state ?? '' }
+}
+/** Remembers the tag and the states of the project's page as they now are; none left, nothing is kept. */
+function keepFilters(projectId: string, tag: string, state: string) {
+  if (tag || state) rememberJson(filtersKey(projectId), { tag, state })
+  else forget(filtersKey(projectId))
+}
 
 function Features() {
   const { t } = useTranslation()
@@ -195,15 +217,47 @@ function Features() {
   // The tag picked narrows the Board and the List, searched or not; the archive shows them all.
   const tagged = (t: TicketRow) =>
     !tag || view === 'archived' || t.tags.some((x) => x.toLowerCase() === tag.toLowerCase())
-  const filterTag = (next: string) =>
+  const filterTag = (next: string) => {
     navigate({ search: (s) => ({ ...s, tag: next || undefined }), replace: true })
+    keepFilters(id, next, state)
+  }
+  // A visit whose URL names no tag and no state takes the ones this project last had.
+  useRestoreOnArrival(id, !tag && !state, () => {
+    const saved = recallJson(filtersKey(id), savedFilters)
+    if (saved)
+      navigate({
+        search: (s) => ({ ...s, tag: saved.tag || undefined, state: saved.state || undefined }),
+        replace: true,
+      })
+  })
+  // A tag no live ticket carries, and the project does not offer, is dropped quietly once the list has
+  // loaded: it would show an empty list. A tag the project offers stays, so a suggestion picked before
+  // any ticket carries it still filters.
+  const { data: project } = useProject(id)
+  useEffect(() => {
+    if (isLoading || !data || !project || !tag) return
+    const lower = tag.toLowerCase()
+    if (data.some((t) => t.tags.some((x) => x.toLowerCase() === lower))) return
+    if (project.tagSuggestions.some((x) => x.toLowerCase() === lower)) return
+    navigate({ search: (s) => ({ ...s, tag: undefined }), replace: true })
+    keepFilters(id, '', state)
+  }, [isLoading, data, project, tag, id, state, navigate])
+  // Reset clears the tag, the states and the search, and what the project remembers of them.
+  const filtered = Boolean(tag || state || searching)
+  const resetFilters = () => {
+    forget(filtersKey(id))
+    navigate({ search: (s) => ({ ...s, tag: undefined, state: undefined, q: undefined }), replace: true })
+  }
   // The State filter keeps the rows whose work-state line is one of the chosen states, with the Tags filter.
   const stages = useStages(id)
   const chosen = parseWorkStates(state)
   const stateOf = (t: TicketRow) => rowWorkLine(t, stages)?.state ?? null
   const stated = (t: TicketRow) => view === 'archived' || stateMatches(stateOf(t), chosen)
-  const filterStates = (next: WorkLineState[]) =>
-    navigate({ search: (s) => ({ ...s, state: next.length ? next.join(',') : undefined }), replace: true })
+  const filterStates = (next: WorkLineState[]) => {
+    const joined = next.join(',')
+    navigate({ search: (s) => ({ ...s, state: joined || undefined }), replace: true })
+    keepFilters(id, tag, joined)
+  }
   // How many of the rows the Tags filter leaves are in each state, so the State filter can say.
   const inTag = (searching ? (found.data ?? []) : (data ?? [])).filter(tagged)
   const counts = Object.fromEntries(
@@ -229,6 +283,13 @@ function Features() {
               value={tag}
               onChange={filterTag}
             />
+          )}
+          {filtered && (
+            <Tip content={t('ticketList.resetFiltersTip')}>
+              <Button variant="ghost" size="sm" onClick={resetFilters}>
+                {t('ticketList.resetFilters')}
+              </Button>
+            </Tip>
           )}
           <Tabs value={view} onValueChange={(v) => pickView(v as View)}>
             <TabsList>

@@ -1,5 +1,5 @@
 import { type AnyRouter, useRouter } from '@tanstack/react-router'
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 /**
  * A choice a page keeps in its URL (so the server renders it, a link shares it and a reload keeps
@@ -24,6 +24,21 @@ export function useRestoreRemembered<T extends string>(
     })
     // Once per visit without a value in the URL: `allowed` is a constant and `restore` only navigates.
   }, [key, current])
+}
+
+/**
+ * Runs `restore` once per visit to the page (per `key`), once the move to it has finished, when `needed`
+ * holds as the page mounts: a visit whose URL names none of the page's choices takes the remembered ones.
+ * Later changes of the URL do not run it again, so a choice the reader clears stays cleared.
+ */
+export function useRestoreOnArrival(key: string, needed: boolean, restore: () => void) {
+  const router = useRouter()
+  const latest = useRef({ needed, restore })
+  latest.current = { needed, restore }
+  useEffect(() => {
+    if (!latest.current.needed) return
+    return whenArrived(router, () => latest.current.restore())
+  }, [key])
 }
 
 /** What whenArrived reads of the router. */
@@ -79,6 +94,88 @@ function read(key: string): string | null {
 export function recall<T extends string>(key: string, allowed: readonly T[]): T | undefined {
   const saved = read(key)
   return allowed.find((v) => v === saved)
+}
+
+/** The router's key of the history entry the page is on: a Back or a reload comes back to the same one. */
+function entryKey(): string {
+  const state = window.history.state as { __TSR_key?: unknown } | null
+  return typeof state?.__TSR_key === 'string' ? state.__TSR_key : ''
+}
+
+function sessionRecall<T extends string>(key: string, allowed: readonly T[]): T | undefined {
+  try {
+    const saved = sessionStorage.getItem(key)
+    return allowed.find((v) => v === saved)
+  } catch {
+    return undefined
+  }
+}
+
+function sessionRemember(key: string, value: string) {
+  try {
+    sessionStorage.setItem(key, value)
+  } catch {}
+}
+
+/**
+ * A choice a page keeps for one visit to it in this tab (sessionStorage, under `key` and the history
+ * entry it is shown on): a Back or a reload shows it again, a new visit starts from `initial`. Read after
+ * mount, as the server has no storage.
+ */
+export function useEntryChoice<T extends string>(
+  key: string,
+  initial: T,
+  allowed: readonly T[],
+): [T, (next: T) => void] {
+  const [kept, setKept] = useState<T | undefined>(undefined)
+  useEffect(() => {
+    setKept(sessionRecall(`${key}#${entryKey()}`, allowed))
+    // Read again only when the page is another one: `allowed` is a constant of the page.
+  }, [key])
+  const set = (next: T) => {
+    sessionRemember(`${key}#${entryKey()}`, next)
+    setKept(next)
+  }
+  return [kept ?? initial, set]
+}
+
+const OPEN_CLOSED = ['closed', 'open'] as const
+
+/** Whether a part of a page is open, kept as `useEntryChoice` keeps a choice. */
+export function useEntryFlag(key: string): [boolean, (open: boolean) => void] {
+  const [value, set] = useEntryChoice<(typeof OPEN_CLOSED)[number]>(key, 'closed', OPEN_CLOSED)
+  return [value === 'open', (open) => set(open ? 'open' : 'closed')]
+}
+
+/** Forgets a choice in this browser, in storage and in memory. */
+export function forget(key: string) {
+  memory.delete(key)
+  try {
+    localStorage.removeItem(key)
+  } catch {}
+  for (const notify of listeners) notify()
+}
+
+/**
+ * A choice of several fields, kept as one JSON value. Read like `recall`, and `parse` says whether what
+ * is stored is one (undefined: it is not, or holds nothing). A value that does not parse is removed.
+ */
+export function recallJson<T>(key: string, parse: (raw: unknown) => T | undefined): T | undefined {
+  const saved = read(key)
+  if (saved === null) return undefined
+  let value: T | undefined
+  try {
+    value = parse(JSON.parse(saved))
+  } catch {
+    value = undefined
+  }
+  if (value === undefined) forget(key)
+  return value
+}
+
+/** Remembers a choice of several fields as one JSON value (see recallJson). */
+export function rememberJson(key: string, value: unknown) {
+  remember(key, JSON.stringify(value))
 }
 
 /** Remembers a choice in this browser; storage can be unavailable, and then it lasts until reload. */
