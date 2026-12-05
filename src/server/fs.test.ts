@@ -232,3 +232,44 @@ describe('POST /api/fs/dirs creates one folder in a writable parent', () => {
     expect(fs.existsSync(path.join(parent, 'Album'))).toBe(false)
   })
 })
+
+describe('paths the file system cannot answer for are refused with 400, and the board stays up', () => {
+  it('refuses a path with a NUL byte to listing and to creation, before touching the file system', async () => {
+    const parent = dir('nul-path')
+    const withNul = `${parent}\0`
+    const listed = await list(`?path=${encodeURIComponent(withNul)}`)
+    expect(listed.status).toBe(400)
+    expect(listed.body.error).toBe('the path has a character a folder name cannot have')
+    const made = await call('POST', '/api/fs/dirs', { parent: withNul, name: 'Album' })
+    expect(made.status).toBe(400)
+    expect(made.body.error).toBe('the path has a character a folder name cannot have')
+    expect(fs.readdirSync(parent)).toEqual([])
+  })
+
+  it('answers 400 for a folder that is a symlink loop, to listing and to creation', async () => {
+    const parent = dir('loop-links')
+    const loop = path.join(parent, 'self')
+    fs.symlinkSync(loop, loop)
+    try {
+      const listed = await list(`?path=${encodeURIComponent(loop)}`)
+      expect(listed.status).toBe(400)
+      expect(listed.body.error).toBe('this folder is a link that loops back on itself')
+      const made = await call('POST', '/api/fs/dirs', { parent: loop, name: 'Album' })
+      expect(made.status).toBe(400)
+      expect(made.body.error).toBe('this folder is a link that loops back on itself')
+    } finally {
+      fs.unlinkSync(loop)
+    }
+  })
+
+  it('answers 400 for a path whose one name is over the system limit, to listing and to creation', async () => {
+    const parent = dir('long-names')
+    const long = path.join(parent, 'n'.repeat(4096))
+    const listed = await list(`?path=${encodeURIComponent(long)}`)
+    expect(listed.status).toBe(400)
+    expect(listed.body.error).toBe('the path is too long for this machine')
+    const made = await call('POST', '/api/fs/dirs', { parent: long, name: 'Album' })
+    expect(made.status).toBe(400)
+    expect(made.body.error).toBe('the path is too long for this machine')
+  })
+})

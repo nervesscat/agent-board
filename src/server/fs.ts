@@ -43,6 +43,8 @@ const errorCode = (err: unknown) => (err as NodeJS.ErrnoException).code
 
 /** A path the board can resolve: absolute. A relative one would resolve against the board's own folder. */
 function absolute(requested: string) {
+  if (/[\x00-\x1f\x7f]/.test(requested))
+    throw new HttpError(400, 'the path has a character a folder name cannot have')
   if (!path.isAbsolute(requested)) throw new HttpError(400, `give an absolute path, not ${requested}`)
   return path.resolve(requested)
 }
@@ -60,6 +62,8 @@ export function listDirs(requested?: string, options: { hidden?: boolean } = {})
     const code = errorCode(err)
     if (code === 'ENOENT' || code === 'ENOTDIR') throw missing(dir)
     if (code === 'EACCES' || code === 'EPERM') throw unreadable(dir)
+    if (code === 'ELOOP') throw new HttpError(400, 'this folder is a link that loops back on itself')
+    if (code === 'ENAMETOOLONG') throw new HttpError(400, 'the path is too long for this machine')
     throw err
   }
   if (!stat.isDirectory()) throw new HttpError(400, `${dir} is not a folder`)
@@ -120,6 +124,8 @@ export function createDir(parent: string, name: string) {
     const code = errorCode(err)
     if (code === 'ENOENT' || code === 'ENOTDIR') throw missing(dir)
     if (code === 'EACCES' || code === 'EPERM') throw unreadable(dir)
+    if (code === 'ELOOP') throw new HttpError(400, 'this folder is a link that loops back on itself')
+    if (code === 'ENAMETOOLONG') throw new HttpError(400, 'the path is too long for this machine')
     throw err
   }
   if (!stat.isDirectory()) throw new HttpError(400, `${dir} is not a folder`)
