@@ -124,4 +124,14 @@ describe('resolveSettings', () => {
     expect(resolveSettings(projectTabSearch(999), 'theme', 2, ids).dropHash).toBeUndefined()
     expect(resolveSettings({}, 'stages', 2, ids)).toMatchObject({ tab: 'project', project: 2 })
   })
+
+  it('drops the old folders hash with an unknown project, so the remembered project is not opened from it', () => {
+    const first = resolveSettings(projectTabSearch(999), 'folders', 2, ids)
+    expect(first).toEqual({ tab: 'board', project: null, correct: {}, dropHash: true })
+    expect(resolveSettings({ tab: 'project', project: 999 }, 'folders', 2, ids)).toMatchObject({
+      project: null,
+      dropHash: true,
+    })
+    expect(resolveSettings(first.correct!, '', 2, ids)).toMatchObject({ tab: 'board', correct: null })
+  })
 })
