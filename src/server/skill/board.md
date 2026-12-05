@@ -129,6 +129,11 @@ Lanes of a ticket you are working are yours to create (next section).
 
 ## 3. While working
 
+- Anything a person sees or uses (a page, a component, a form, a flow, a message) is built and
+  reviewed by the golden rules (the `golden-rules` skill: `skills/golden-rules/SKILL.md` in the review
+  bundle, `~/.claude/skills/golden-rules/SKILL.md` once installed, or
+  `GET {{BOARD_URL}}/api/agent-setup/golden-rules-skill`): read them before you design, name a broken one
+  as `GR-<n>`, and list **Rules I bent** and **Extras I added** in the hand-off.
 - `set_task_done` as each step finishes. The board ticks the phases Pushed, PR, CI, Preview, Summary
   and Merged itself, from git, GitHub, the previews and the ticket's posts, and unticks one when its
   fact stops holding:

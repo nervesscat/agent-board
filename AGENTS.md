@@ -70,6 +70,15 @@ short message shape with the numbered list of what needs the human. Its line is
 `mkdir -p ~/.claude/skills/session && curl -fsS -H "Authorization: Bearer <token>" "http://localhost:47100/api/agent-setup/session-skill" -o ~/.claude/skills/session/SKILL.md`
 (the Connect an agent page shows it for each CLI and shell).
 
+Anything a person sees or uses (a page, a component, a form, a flow, a message) is built and
+reviewed by the golden rules (the `golden-rules` skill: `skills/golden-rules/SKILL.md` in the review
+bundle, `~/.claude/skills/golden-rules/SKILL.md` once installed, or
+`GET http://localhost:47100/api/agent-setup/golden-rules-skill`): read them before you design, name a broken one
+as `GR-<n>`, and list **Rules I bent** and **Extras I added** in the hand-off. The
+review skills carry the file for Claude Code; its own line for a CLI is
+`mkdir -p ~/.claude/skills/golden-rules && curl -fsS -H "Authorization: Bearer <token>" "http://localhost:47100/api/agent-setup/golden-rules-skill" -o ~/.claude/skills/golden-rules/SKILL.md`
+(the Connect an agent page shows it for each CLI and shell).
+
 ## The rhythm
 
 1. **Before touching a project**: `get_project` — its `instructions` are the rules for its repos

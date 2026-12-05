@@ -75,6 +75,10 @@ result as a reading taken. It never answers a decision (`answer_decision`).
   criterion and save or copy the file to `WORKDIR/shots/<criterion number>-<short-slug>.png`;
   put that path in the Evidence column. These pictures go into the final report.
   Otherwise `UNVERIFIED` with the reason `browser not available to this review`.
+- A `ui` criterion that names a golden rule (`GR-<n>`; the `golden-rules` skill: `skills/golden-rules/SKILL.md` in the review bundle, `~/.claude/skills/golden-rules/SKILL.md` once installed,
+  or `GET <board>/api/agent-setup/golden-rules-skill`) is run in a browser
+  as that rule's own check says (its **Check** line, or its line in "The check" table), on the pages
+  the change touched: `PASS` only when the answer there is yes.
 - Data you create through the app (records, users, files) carries your prefix in its
   name so it can be told apart from the other agents' data.
 - Probe files: only inside the worktree, only named with your prefix (for example

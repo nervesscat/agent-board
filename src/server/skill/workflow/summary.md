@@ -15,6 +15,11 @@ none unless the builder took them){{end}}{{end}}.
 readings with visibly different results (the spec's, the build's or a late one), the reading taken, the other
 reading and the spec line it touched; `none` when there was none. It is what the intent check accepts.
 
+For a change a person sees or uses, built by the golden rules (the `golden-rules` skill: `skills/golden-rules/SKILL.md` in the review bundle, `~/.claude/skills/golden-rules/SKILL.md` once installed, or `GET <board>/api/agent-setup/golden-rules-skill`),
+the summary also carries, before Readings I chose, **Rules I bent** (each rule the change bent: the rule as
+`GR-<n>`, where, why) and **Extras I added** (what the cycle added beyond the human's words, for the human to
+keep or send back), each `none` when there is none.
+
 "How it was tested" names the level (`low`, `mid`, `high` or `max`) and the workflow's preset. {{if review}}With a
 review it also says which review depth ran and why: the depth, and the measure that put the change there
 (lines and files, the classes that decided it), or that the human chose it (`DEPTH`).{{else}}It names the gate's

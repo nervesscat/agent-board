@@ -23,6 +23,11 @@ released right after it). Done when: every criterion has its check, the scoped c
 is committed on the branch, never pushed. Return: the commits, what changed per criterion or finding, the
 checks run with their results.
 
+**A change a person sees or uses** (a page, a component, a form, a flow, a message): the brief's Known
+also names the golden rules (the `golden-rules` skill: `skills/golden-rules/SKILL.md` in the review bundle, `~/.claude/skills/golden-rules/SKILL.md` once installed, or `GET <board>/api/agent-setup/golden-rules-skill`). The builder reads them
+before it designs and follows them, and its return also lists **Rules I bent** (the rule, where, why) and
+**Extras I added** (what it added beyond the ticket's words), each `none` when there is none.
+
 On a later round{{if review}} (the fix pass, after a review round or after an intent return: run by the agent the review's
 `Between rounds` line names for it, which may be another Team agent than this step's){{end}} the brief carries the findings and failed criteria to fix, each with its scenario,{{if review}} the patch each
 confirmed or plausible finding has (the path the review gives in its `review.md`, or `none: <reason>`),

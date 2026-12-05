@@ -1849,6 +1849,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
     'Dark mode',
     'Keyboard focus',
     'Slow or failed saves',
+    "The golden rules' check",
   ]
 
   it('defines the two kinds of ticket once, in the claim step, and the later steps point at it', async () => {
@@ -2017,7 +2018,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
     expect(flat(section)).toContain(
       'drive a browser against the changed pages, not only the code and unit probes',
     )
-    // All five in one numbered list, in order.
+    // All six in one numbered list, in order.
     const list = [...section.matchAll(/^(\d)\. \*\*([^*]+)\*\*/gm)].map((m) => [m[1], m[2]])
     expect(list).toEqual(PROBES.map((name, i) => [String(i + 1), name]))
     expect(flat(section)).toContain(
@@ -2164,5 +2165,152 @@ describe('the early look and the browser probes for a ticket that touches UI or 
       'run-reports/hunt.md',
     ])
       for (const pattern of banned) expect(review(file), `${file}: ${pattern}`).not.toMatch(pattern)
+  })
+})
+
+describe('the golden rules are named wherever an agent is told how to build or review what a person sees', () => {
+  // The board's default address, as AGENTS.md and the README write it; from parts, as this file names no host.
+  const address = `http://localhost:${'47'}100`
+  const step = (text: string, label: string) =>
+    flat(text.split(/^## \d+\. /m).find((part) => part.startsWith(`${label} `)) ?? '')
+  /** Where the skill is, as the first mention in each text says it; `board` is how that text names the board. */
+  const where = (board = '<board>') =>
+    '(the `golden-rules` skill: `skills/golden-rules/SKILL.md` in the review bundle, ' +
+    '`~/.claude/skills/golden-rules/SKILL.md` once installed, or ' +
+    `\`GET ${board}/api/agent-setup/golden-rules-skill\`)`
+  /** The first mention of the rules in `text` says where the skill is. */
+  const firstMentionSaysWhere = (text: string, name: string, board?: string) => {
+    const at = flat(text).search(/golden rules?\b/i)
+    expect(at, name).toBeGreaterThan(-1)
+    const from = flat(text).slice(at)
+    const mention = from.indexOf(where(board).replace('(the ', 'the ').replace(/\)$/, ''))
+    expect(mention, name).toBeGreaterThan(-1)
+    // In the sentence that first names them, not somewhere further down.
+    expect(mention, name).toBeLessThan(80)
+  }
+  const defaultBuilder = async () => {
+    const { DEFAULT_AGENTS } = await import('./defaultAgents')
+    return DEFAULT_AGENTS.find((a) => a.name === 'builder')!.instructions
+  }
+
+  it('has the build step put them in the brief of a change a person sees, in every workflow that builds', async () => {
+    for (const preset of WORKFLOW_PRESETS.filter((p) => p !== 'content'))
+      for (const complexity of COMPLEXITIES) {
+        const build = step(await workflowText(preset, complexity), 'Build')
+        const name = `${preset}/${complexity}`
+        expect(build, name).toContain(
+          `**A change a person sees or uses** (a page, a component, a form, a flow, a message): the brief's Known also names the golden rules ${where()}.`,
+        )
+        expect(build, name).toContain(
+          "The builder reads them before it designs and follows them, and its return also lists **Rules I bent** (the rule, where, why) and **Extras I added** (what it added beyond the ticket's words), each `none` when there is none.",
+        )
+      }
+  })
+
+  it("says the same in the default builder's rules, for a new project", async () => {
+    const builder = await defaultBuilder()
+    const rules = flat(builder.split('\n## Rules\n')[1]!.split('\n## ')[0]!)
+    expect(rules).toContain(
+      `- A change a person sees or uses (a page, a component, a form, a flow, a message) follows the golden rules ${where()}: read them before you design, and list **Rules I bent** (the rule, where, why) and **Extras I added** in your return, each \`none\` when there is none.`,
+    )
+    firstMentionSaysWhere(builder, 'the default builder')
+  })
+
+  it('has the review judge a UI change by them: the spec, the checklist, the hunt, verify and the intent check', () => {
+    const spec = flat(review('agents/feature-review-spec.md'))
+    expect(spec).toContain(
+      `A change classified \`ui\` also gets, as acceptance criteria, the golden rules that apply to its surfaces ${where()}: source \`ticket\` when the ticket names that experience, else listed by rule number (\`GR-<n>\`) under the criteria as the project's standing rules. Each is tagged \`browser\`: it is verified in a browser, as the rule's own check says.`,
+    )
+    const ui = flat(review('skills/feature-review/checklists.md').split('\n## ui\n')[1]!.split('\n## ')[0]!)
+    expect(ui).toContain(
+      `9. The change follows the golden rules ${where()}: each rule broken in what the change touched is a candidate named \`GR-<n>\`, with the page, the steps and what the person sees.`,
+    )
+    const probes = flat(
+      review('agents/feature-review-hunt.md')
+        .split('## Browser probes on a UI change')[1]!
+        .split('\n## ')[0]!,
+    )
+    expect(probes).toContain(
+      `6. **The golden rules' check**: walk "The check" table of the golden rules ${where()} on the changed pages, every line that applies to what the change touched; a line answered no is a candidate named by its rule, \`GR-<n>\`.`,
+    )
+    expect(flat(review('agents/feature-review-verify.md'))).toContain(
+      `- A \`ui\` criterion that names a golden rule (\`GR-<n>\`; ${where().slice(1, -1)}) is run in a browser as that rule's own check says (its **Check** line, or its line in "The check" table), on the pages the change touched: \`PASS\` only when the answer there is yes.`,
+    )
+    expect(flat(review('agents/feature-review-intent.md'))).toContain(
+      `4. On a change that touches UI, the human's standing design rules are part of the human's words: the golden rules ${where()}, which the brief names. A result that visibly breaks one in the part the ticket changed is \`done differently (GR-<n>)\`, unless the ticket's own words ask for it or the hand-off lists it under **Rules I bent**`,
+    )
+    expect(flat(review('agents/todo-review-ticket.md'))).toContain(
+      `The briefs of a UI change (the builder's, the review's, the intent check's) name the golden rules ${where()}, as the workflow's steps say.`,
+    )
+    for (const file of [
+      'agents/feature-review-spec.md',
+      'skills/feature-review/checklists.md',
+      'agents/feature-review-hunt.md',
+      'agents/feature-review-verify.md',
+      'agents/feature-review-intent.md',
+      'agents/todo-review-ticket.md',
+    ])
+      firstMentionSaysWhere(review(file), file)
+    // The table the hunt walks and the name a finding takes are the skill's own.
+    const skill = agents.goldenRulesSkill()
+    expect(skill).toContain('\n## The check\n')
+    expect(skill).toContain('`GR-<number>`')
+    expect(skill).toContain('- **Check:**')
+  })
+
+  it('has the intent step, the gate of a ticket with no review and the summary step name them', async () => {
+    for (const preset of WORKFLOW_PRESETS.filter((p) => p !== 'content')) {
+      const text = await workflowText(preset, 'mid')
+      expect(step(text, 'Intent check'), preset).toContain(
+        `- On a change that touches UI, the human's standing design rules are part of the human's words: the golden rules ${where()}. The brief names them, and gives the hand-off's **Rules I bent** list when there is one. A result that visibly breaks a rule in the part the ticket changed is \`done differently (GR-<n>)\`, unless the ticket's own words ask for it or the hand-off lists it under Rules I bent.`,
+      )
+      expect(flat(text), preset).toContain(
+        `For a change a person sees or uses, built by the golden rules ${where()}, the summary also carries, before Readings I chose, **Rules I bent** (each rule the change bent: the rule as \`GR-<n>\`, where, why) and **Extras I added** (what the cycle added beyond the human's words, for the human to keep or send back), each \`none\` when there is none.`,
+      )
+    }
+    for (const preset of ['light', 'standard'] as const) {
+      const gate = step(await workflowText(preset, 'low'), 'Gate')
+      expect(gate, preset).toContain('**A browser probe for a ticket that touches UI**')
+      expect(gate, preset).toContain(
+        `Then walk "The check" of the golden rules ${where()} on the changed pages: a line answered no goes back naming its rule (\`GR-<n>\`), unless the builder's return lists it under **Rules I bent**.`,
+      )
+    }
+    for (const file of ['build.md', 'intent.md', 'gate.md', 'summary.md'])
+      firstMentionSaysWhere(read(skillDir, 'workflow', file), file)
+  })
+
+  it('has the board skill, on both transports and for every CLI, and AGENTS.md say what is built and reviewed by them', async () => {
+    const sentence = (board: string) =>
+      `Anything a person sees or uses (a page, a component, a form, a flow, a message) is built and reviewed by the golden rules ${where(board)}: read them before you design, name a broken one as \`GR-<n>\`, and list **Rules I bent** and **Extras I added** in the hand-off.`
+    for (const client of ['claude', 'codex', 'opencode'])
+      for (const transport of ['', '&transport=rest']) {
+        const res = await asAgent(`/api/agent-setup/skill?client=${client}${transport}`)
+        expect(res.status).toBe(200)
+        const skill = await res.text()
+        const working = flat(skill.slice(skill.indexOf('\n## 3. While working\n')))
+        expect(working, `${client}${transport}`).toContain(sentence(address))
+        firstMentionSaysWhere(skill, `${client}${transport}`, address)
+      }
+    const doc = read(root, 'AGENTS.md')
+    expect(flat(doc)).toContain(sentence(address))
+    firstMentionSaysWhere(doc, 'AGENTS.md', address)
+    // Its own line beside the session skill's: the one the Connect an agent page shows for Claude Code.
+    const { goldenRulesSkillInstall } = await import('#/lib/agents')
+    const line = `\`${goldenRulesSkillInstall('claude', 'bash', address, '')}\``
+    expect(doc).toContain(`\n${line}\n`)
+    expect(doc.indexOf(line)).toBeGreaterThan(doc.indexOf('/api/agent-setup/session-skill'))
+    expect(doc.indexOf(line)).toBeLessThan(doc.indexOf('\n## The rhythm\n'))
+  })
+
+  it('has the README give its install line and its route', async () => {
+    const readme = read(root, 'README.md')
+    const { goldenRulesSkillInstall } = await import('#/lib/agents')
+    expect(readme).toContain(`\`${goldenRulesSkillInstall('claude', 'bash', address, '')}\``)
+    expect(readme).toMatch(
+      /^\| GET +\| `\/api\/agent-setup\/golden-rules-skill` +\| the golden rules skill \(`\/golden-rules`\)/m,
+    )
+    expect(flat(readme)).toContain(
+      'the board skill, the session skill, the golden rules skill and the review bundle accept it',
+    )
   })
 })

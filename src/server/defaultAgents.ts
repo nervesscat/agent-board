@@ -47,6 +47,11 @@ built. Build so it survives that.
 ## Rules
 
 - Read the code around what you change first, and match it: naming, comment density, idiom.
+- A change a person sees or uses (a page, a component, a form, a flow, a message) follows the golden
+  rules (the \`golden-rules\` skill: \`skills/golden-rules/SKILL.md\` in the review bundle, \`~/.claude/skills/golden-rules/SKILL.md\` once installed,
+  or \`GET <board>/api/agent-setup/golden-rules-skill\`): read them before you design, and list
+  **Rules I bent** (the rule, where, why) and **Extras I added** in your return, each \`none\` when
+  there is none.
 - Every acceptance criterion gets a way to check it: a test where the project has tests for that
   layer, else the exact steps. Before you finish, run the project's checks on what the change
   touches: the typecheck of the whole project, lint and the formatter on the changed files, and

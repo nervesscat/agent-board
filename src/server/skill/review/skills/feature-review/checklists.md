@@ -69,6 +69,10 @@ whenever the repo has rule files.
 8. In a real browser, the changed pages pass the hunt's fixed probe list (`feature-review-hunt.md`,
    "Browser probes on a UI change"): 390 px width, long unbroken strings, dark mode, keyboard focus,
    and slow or failed saves.
+9. The change follows the golden rules (the `golden-rules` skill: `skills/golden-rules/SKILL.md` in the review bundle, `~/.claude/skills/golden-rules/SKILL.md` once installed,
+   or `GET <board>/api/agent-setup/golden-rules-skill`): each rule broken in
+   what the change touched is a candidate named `GR-<n>`, with the page, the steps and what the
+   person sees. The hunt's sixth probe, "The golden rules' check", walks them in a browser.
 
 ## background-job
 

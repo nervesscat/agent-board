@@ -45,6 +45,12 @@ decision (`answer_decision`).
 3. Give each ask its line (below). Anything built that nobody asked for is noted after the lines
    as `unasked`, one line each; it is not a reason for `does not match` unless it changes what
    the human asked for.
+4. On a change that touches UI, the human's standing design rules are part of the human's words:
+   the golden rules (the `golden-rules` skill: `skills/golden-rules/SKILL.md` in the review bundle, `~/.claude/skills/golden-rules/SKILL.md` once installed,
+   or `GET <board>/api/agent-setup/golden-rules-skill`), which the brief names. A
+   result that visibly breaks one in the part the ticket changed is `done differently (GR-<n>)`,
+   unless the ticket's own words ask for it or the hand-off lists it under **Rules I bent** (the
+   brief gives that list when there is one).
 
 ## Output
 
