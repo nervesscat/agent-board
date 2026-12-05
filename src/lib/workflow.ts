@@ -1036,6 +1036,84 @@ export function teamAgentFor(
   return { ...defaultTeamAgent(role, team), picked: pick, missing: true }
 }
 
+/** The built-in roles a Team agent of the same name stands for (`runner` is not one: no node names a Team agent for it). */
+export const DEFAULT_TEAM_ROLES = [
+  'spec',
+  'builder',
+  'env',
+  'verify',
+  'hunt',
+  'refute',
+  'merge',
+  'intent',
+] as const satisfies readonly Exclude<WorkflowAgent, 'you' | 'runner'>[]
+
+export interface TeamAgentRenameInput {
+  tweaks: ProjectTweaks
+  customs: CustomWorkflow[]
+}
+
+export interface TeamAgentRename extends TeamAgentRenameInput {
+  /** Whether any stored pick or pin was rewritten. */
+  changed: boolean
+}
+
+/**
+ * The stored tweaks after a Team agent is renamed from `from` to `to` (names compared as `teamAgentFor` does).
+ * Every stored pick of the old name follows the rename, in the presets' tweaks and in each custom workflow's tweak
+ * and seed. Renaming a default role's holder also pins every node of that role that has no pick to the new name,
+ * so the node keeps running that agent; a node picked for another agent keeps its pick. Renaming back to the role
+ * itself pins nothing, and the pins equal to the role are dropped as `normalizeTweaks` drops them. Pure: the inputs
+ * are not changed, and `changed` says whether anything was rewritten.
+ */
+export function renameTeamAgentInTweaks(
+  input: TeamAgentRenameInput,
+  from: string,
+  to: string,
+): TeamAgentRename {
+  const name = to.trim()
+  const role = DEFAULT_TEAM_ROLES.find((r) => sameName(r, from))
+  const pinRole = role !== undefined && !sameName(name, role) ? role : undefined
+  /** The tweak with the rename carried in, or the same object when nothing in it changes. */
+  const carry = (ref: WorkflowRef, steps: readonly WorkflowStepId[], tweak: PresetTweak | undefined) => {
+    const agents: Record<string, string> = { ...tweak?.agents }
+    let touched = false
+    for (const [id, picked] of Object.entries(agents))
+      if (sameName(picked, from) && picked !== name) {
+        agents[id] = name
+        touched = true
+      }
+    if (pinRole !== undefined)
+      for (const node of bindableNodes(ref, steps))
+        if (node.agent === pinRole && agents[node.id] === undefined) {
+          agents[node.id] = name
+          touched = true
+        }
+    return touched ? normalizeTweaks(ref, { ...tweak, agents }) : tweak
+  }
+  let changed = false
+  const tweaks: ProjectTweaks = { ...input.tweaks }
+  for (const id of WORKFLOW_PRESETS) {
+    const before = input.tweaks[id]
+    const after = carry(id, workflowPreset(id).steps, before)
+    if (after === before) continue
+    changed = true
+    if (after) tweaks[id] = after
+    else delete tweaks[id]
+  }
+  const customs = input.customs.map((c): CustomWorkflow => {
+    const tweakRef = customSource(c)
+    const seedRef = customSource({ id: c.id, name: c.name, base: c.base })
+    const tweak = carry(tweakRef, c.tweak.order ?? tweakRef.steps, c.tweak)
+    const seed = carry(seedRef, c.seed.order ?? seedRef.steps, c.seed)
+    if (tweak === c.tweak && seed === c.seed) return c
+    changed = true
+    // A custom workflow's tweak keeps its order, so normalizing it never leaves nothing.
+    return { ...c, tweak: tweak ?? c.tweak, seed: seed ?? c.seed }
+  })
+  return { tweaks, customs, changed }
+}
+
 /** The text of what a step does for the preset: its own wording, else the catalogue's. */
 export const stepWhat = (ref: WorkflowRef, id: WorkflowStepId) =>
   sourceOf(ref).base.text[id]?.what ?? WORKFLOW_STEPS[id].what

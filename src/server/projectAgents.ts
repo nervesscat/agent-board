@@ -7,6 +7,7 @@ import { HttpError, notFound } from './http'
 import { getProject } from './projects'
 import commonReportTemplate from './skill/review/run-reports/common.md?raw'
 import { attachmentUrl, getAttachment } from './uploads'
+import { carryAgentRename } from './workflowAgents'
 
 /**
  * A project's agents: personas the human defines (name, picture, instructions). A connected agent (a
@@ -152,6 +153,7 @@ export function updateAgent(
       .set({ assignee: name })
       .where(and(eq(schema.tickets.projectId, before.projectId), eq(schema.tickets.assignee, before.name)))
       .run()
+  if (name && name !== before.name) carryAgentRename(before.projectId, before.name, name)
   logActivity({
     projectId: before.projectId,
     actor,

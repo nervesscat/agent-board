@@ -13,6 +13,7 @@ import {
   defaultTeamAgent,
   normalizeTweaks,
   readProjectTweaks,
+  renameTeamAgentInTweaks,
   resolveWorkflow,
   teamAgentFor,
   validateTweaks,
@@ -318,6 +319,32 @@ describe('which Team agent runs a node (B4)', () => {
       name: 'acme-prime',
       source: 'picked',
       picked: 'acme-prime',
+      missing: false,
+    })
+  })
+
+  it('reads the picks a rename rewrote as picked under the new name, and the renamed default holder as picked too', () => {
+    const renamed = renameTeamAgentInTweaks(
+      { tweaks: { standard: { agents: { build: 'acme-dev' } } }, customs: [] },
+      'acme-dev',
+      'acme-prime',
+    )
+    const picked = resolveWorkflow('standard', renamed.tweaks.standard, 'mid', ['acme-prime'])
+    expect(picked.steps.find((s) => s.id === 'build')!.teamAgent).toEqual({
+      name: 'acme-prime',
+      source: 'picked',
+      picked: 'acme-prime',
+      missing: false,
+    })
+    const holder = renameTeamAgentInTweaks({ tweaks: {}, customs: [] }, 'builder', 'builder-x')
+    expect(
+      resolveWorkflow('standard', holder.tweaks.standard, 'mid', ['builder-x']).steps.find(
+        (s) => s.id === 'build',
+      )!.teamAgent,
+    ).toEqual({
+      name: 'builder-x',
+      source: 'picked',
+      picked: 'builder-x',
       missing: false,
     })
   })

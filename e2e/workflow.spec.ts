@@ -748,6 +748,29 @@ test('a Team agent is picked for a step in its panel, shown on the node, saved, 
   expect(cleared.tweaks).toBeNull()
 })
 
+test('a Team agent renamed on the Team page is the agent the Build step runs on the Workflow page', async ({
+  page,
+  project,
+  human,
+}) => {
+  await ok(
+    human.post(`/api/projects/${project.id}/agents`, { data: { name: 'builder', instructions: 'Build.' } }),
+  )
+  await page.goto(`/projects/${project.id}/agents`)
+  const card = page.locator('li').filter({ has: page.getByText('builder', { exact: true }) })
+  await card.getByRole('button', { name: 'Edit', exact: true }).click()
+  await page.locator('#agent-name').fill('builder-x')
+  await page.locator('form').getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.locator('li').filter({ has: page.getByText('builder-x', { exact: true }) })).toBeVisible()
+
+  await open(page, project.id)
+  await expect(node(page, 'build')).toContainText('builder-x')
+  await expect(node(page, 'build')).not.toContainText(/builder(?!-x)/)
+  await expect(node(page, 'build')).toHaveAccessibleName(/agent builder-x/)
+  const side = await select(page, 'build')
+  await expect(side.getByRole('combobox', { name: 'Team agent' })).toContainText('builder-x')
+})
+
 test('a Team agent picked for a step survives an effort saved after it, and a pick the Team lost is marked missing and can be cleared (B1, C6)', async ({
   page,
   project,
