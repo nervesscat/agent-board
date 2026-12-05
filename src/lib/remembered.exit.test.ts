@@ -16,24 +16,34 @@ process.on('SIGTERM', () => {
 process.kill(process.pid, 'SIGTERM')
 `
 
+// SIGTERM is a POSIX signal. The check is about POSIX signal delivery: on Windows a killed child
+// runs no SIGTERM handler, so there is nothing equivalent to test there. Skipped on win32.
+const onWindows = process.platform === 'win32'
+
 describe('a server that loaded the module', () => {
-  it('exits once its HTTP server closes on SIGTERM', async () => {
-    const child = spawn(process.execPath, ['--input-type=module', '-e', CHILD], {
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
-    let stdout = ''
-    child.stdout.on('data', (chunk: Buffer) => (stdout += chunk))
-    const result = await new Promise<{ code: number | null; signal: string | null } | 'stuck'>((resolve) => {
-      const stuck = setTimeout(() => {
-        child.kill('SIGKILL')
-        resolve('stuck')
-      }, 10_000)
-      child.on('exit', (code, signal) => {
-        clearTimeout(stuck)
-        resolve({ code, signal })
+  it.skipIf(onWindows)(
+    'exits once its HTTP server closes on SIGTERM',
+    async () => {
+      const child = spawn(process.execPath, ['--input-type=module', '-e', CHILD], {
+        stdio: ['ignore', 'pipe', 'pipe'],
       })
-    })
-    expect(stdout).toContain('closed')
-    expect(result).toEqual({ code: 0, signal: null })
-  }, 30_000)
+      let stdout = ''
+      child.stdout.on('data', (chunk: Buffer) => (stdout += chunk))
+      const result = await new Promise<{ code: number | null; signal: string | null } | 'stuck'>(
+        (resolve) => {
+          const stuck = setTimeout(() => {
+            child.kill('SIGKILL')
+            resolve('stuck')
+          }, 10_000)
+          child.on('exit', (code, signal) => {
+            clearTimeout(stuck)
+            resolve({ code, signal })
+          })
+        },
+      )
+      expect(stdout).toContain('closed')
+      expect(result).toEqual({ code: 0, signal: null })
+    },
+    30_000,
+  )
 })
