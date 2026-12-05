@@ -85,6 +85,12 @@ describe('GET /api/fs/dirs lists names and flags only', () => {
     expect(body.code).toBe('relative')
   })
 
+  it('refuses a relative path that holds a tab with the relative code, not control-character', async () => {
+    const { status, body } = await list(`?path=${encodeURIComponent('music\tx')}`)
+    expect(status).toBe(400)
+    expect(body.code).toBe('relative')
+  })
+
   it('refuses a file with 400 "is not a folder"', async () => {
     const { status, body } = await list(`?path=${encodeURIComponent(path.join(fixture, 'notes.txt'))}`)
     expect(status).toBe(400)
@@ -284,6 +290,13 @@ describe('paths the file system cannot answer for are refused with 400, and the 
     expect(made.body.error).toBe('the path has a character a folder name cannot have')
     expect(made.body.code).toBe('control-character')
     expect(fs.readdirSync(parent)).toEqual([])
+  })
+
+  it('keeps control-character for an absolute path that holds a tab', async () => {
+    const withTab = `${dir('tab-path')}/music\tx`
+    const { status, body } = await list(`?path=${encodeURIComponent(withTab)}`)
+    expect(status).toBe(400)
+    expect(body.code).toBe('control-character')
   })
 
   it('answers 400 for a folder that is a symlink loop, to listing and to creation', async () => {

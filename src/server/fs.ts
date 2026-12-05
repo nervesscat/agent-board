@@ -47,10 +47,10 @@ const hasControl = (text: string) => CONTROL.test(text)
 
 /** A path the board can resolve: absolute. A relative one would resolve against the board's own folder. */
 function absolute(requested: string) {
-  if (hasControl(requested))
-    throw new HttpError(400, 'the path has a character a folder name cannot have', 'control-character')
   if (!path.isAbsolute(requested))
     throw new HttpError(400, `give an absolute path, not ${requested}`, 'relative')
+  if (hasControl(requested))
+    throw new HttpError(400, 'the path has a character a folder name cannot have', 'control-character')
   return path.resolve(requested)
 }
 
