@@ -2761,7 +2761,7 @@
     },
     "workflowHint": "Niedrig: keine Spec und kein Review im Workflow Standard. Mittel, Hoch und Max: die Review-Runden, die der Workflow des Projekts festlegt (Standard: eine, drei, bis zu zehn). Max ist für Arbeit, die von Grund auf entsteht; ein Feature in einer bestehenden Codebasis ist nie Max, egal wie schwierig.",
     "levelHint": {
-      "low": "Niedrig: die Review-Runden, die der Workflow des Projekts festlegt (Standard: keine). Der Builder prüft es selbst.",
+      "low": "Niedrig: die Review-Runden, die der Workflow des Projekts festlegt (Standard: keine).",
       "mid": "Mittel: die Review-Runden, die der Workflow des Projekts festlegt (Standard: eine).",
       "high": "Hoch: die Review-Runden, die der Workflow des Projekts festlegt (Standard: bis zu drei).",
       "max": "Max: die Review-Runden, die der Workflow des Projekts festlegt (Standard: bis zu zehn), für eine ganze Website oder App von Grund auf, ein neues Produkt oder einen eigenständigen Dienst; es endet bei der ersten Runde, die besteht. Ein Feature in einer bestehenden Codebasis ist höchstens Hoch, egal wie schwierig."
@@ -2811,12 +2811,10 @@
   "workflowChips": {
     "selfTip": "Das erledigt der Ticket-Agent selbst",
     "agentTip": {
-      "picked": "Der dafür gewählte Team-Agent. Seine Anweisungen stehen auf der Team-Seite. Die Rolle ({{agent}}) benennt Spans und Run-Berichte.",
-      "role": "Der Team-Agent, der wie seine Rolle heißt ({{agent}}). Seine Anweisungen stehen auf der Team-Seite. Die Rolle ({{agent}}) benennt Spans und Run-Berichte.",
-      "default": "Kein Team-Agent heißt {{agent}}: Der Schritt läuft als eingebaute Rolle {{agent}}. Die Anweisungen stehen auf der Team-Seite. Die Rolle ({{agent}}) benennt Spans und Run-Berichte."
+      "picked": "Der dafür gewählte Team-Agent. Seine Anweisungen stehen auf der Team-Seite."
     },
     "agentMissing": "Agent fehlt",
-    "missingTip": "{{picked}} wurde dafür gewählt, aber das Team hat jetzt keinen Agent dieses Namens: Der Schritt läuft als {{name}}, bis der Agent zurück ist oder ein anderer gewählt wird.",
+    "missingTip": "{{picked}} wurde dafür gewählt, aber das Team hat jetzt keinen Agenten dieses Namens: Der Schritt läuft mit dem Standard-Agenten, bis dieser Agent zurück ist oder ein anderer gewählt wird.",
     "locked": "Fest",
     "lockedAboveLow": "Fest über Niedrig",
     "skippedOnLow": "Bei Niedrig übersprungen",
@@ -2861,11 +2859,11 @@
     "result": "Ergebnis",
     "team": {
       "title": "Team-Agent",
-      "default": "Standard ({{name}})",
+      "default": "Standard",
       "notInTeam": "{{name}} (nicht im Team)",
-      "missing": "{{picked}} wurde dafür gewählt, aber das Team hat jetzt keinen Agent dieses Namens. Der Schritt läuft als {{name}}, bis der Agent zurück ist oder ein anderer gewählt wird. Wähle Standard, um die Wahl zu löschen.",
-      "runsAs": "Läuft als {{name}}. Die Anweisungen stehen auf der Team-Seite; die Rolle ({{role}}) benennt Spans und Run-Berichte.",
-      "runsAsDefault": "Läuft als {{name}} (der eingebaute Agent: Das Team hat keinen dieses Namens). Die Anweisungen stehen auf der Team-Seite; die Rolle ({{role}}) benennt Spans und Run-Berichte."
+      "missing": "{{picked}} wurde dafür gewählt, aber das Team hat jetzt keinen Agenten dieses Namens. Der Schritt läuft mit dem Standard-Agenten, bis dieser Agent zurück ist oder ein anderer gewählt wird. Wähle Standard, um die Auswahl zu löschen.",
+      "runsAs": "Läuft mit dem dafür gewählten Team-Agenten. Seine Anweisungen stehen auf der Team-Seite.",
+      "runsAsDefault": "Läuft mit dem Standard-Agenten. Seine Anweisungen stehen auf der Team-Seite."
     },
     "placeInOrder": "Platz in der Reihenfolge",
     "moveUp": "Nach oben",
@@ -2922,15 +2920,15 @@
     "stats_other": "{{count}} Schritte · Review-Runden {{rounds}}",
     "light": {
       "label": "Leicht",
-      "description": "Build, Gate, ein Reviewer, die Absichtsprüfung und die Übergabe: kein Spec-Agent, keine Umgebung, keine getrennten Hunts."
+      "description": "Build, Gate, ein Review-Durchgang, die Absichtsprüfung und die Übergabe: kein Spec-Schritt, keine Laufzeit-Vorbereitung, keine getrennten Durchgänge."
     },
     "standard": {
       "label": "Standard",
-      "description": "Der volle Zyklus: Spec, Build, Gate, Review-Runden mit Spec, Umgebung, Verify, zwei unabhängigen Hunts, Refute und einem Merge-Check, danach die Absichtsprüfung, PR, CI, Preview und Übergabe."
+      "description": "Der volle Zyklus: Spec, Build, Gate, dann Review-Runden mit Vorbereitung, Kriterienprüfung, zwei unabhängigen Durchgängen, einer Widerlegung und einer Basisprüfung; danach die Absichtsprüfung, PR, CI, Preview und Übergabe."
     },
     "thorough": {
       "label": "Gründlich",
-      "description": "Standard plus ein eigener Durchgang zum Schreiben von Tests, ein dritter Hunt mit der Sicherheits-Checkliste, die Absichtsprüfung am Ende jeder Review-Runde und eine Review-Runde mehr auf jeder Stufe über Niedrig."
+      "description": "Standard plus ein eigener Durchgang zum Schreiben von Tests, ein dritter Durchgang mit der Sicherheits-Checkliste, die Absichtsprüfung am Ende jeder Review-Runde und eine Review-Runde mehr auf jeder Stufe über Niedrig."
     },
     "maximum": {
       "label": "Maximal",
@@ -3014,7 +3012,7 @@
       "always": "Fest: Ohne diesen Schritt kann das Ticket nicht übergeben werden."
     },
     "survival": {
-      "light": "der Reviewer keinen Befund reproduzieren konnte und die Belege des Builders jedes Akzeptanzkriterium abdecken",
+      "light": "der Review-Durchgang keinen Befund reproduzieren konnte und die Belege des Build-Schritts jedes Akzeptanzkriterium abdecken",
       "standard": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt, die Basisprüfung NO ergibt und jedes Akzeptanzkriterium durch Ausführung PASS ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war)",
       "thoroughIntent": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt, die Basisprüfung NO ergibt und jedes Akzeptanzkriterium durch Ausführung PASS ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war) und die Absichtsprüfung am Ende der Runde übereinstimmt",
       "maximum": "beide Reviews bestehen ({{standard}}) und der Abgleich keinen Befund offen lässt",

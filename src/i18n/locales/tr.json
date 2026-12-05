@@ -2761,7 +2761,7 @@
     },
     "workflowHint": "Düşük: Standart iş akışında spec ve inceleme yok. Orta, Yüksek ve Maks: projenin iş akışının belirlediği inceleme turları (Standart: bir, üç, en fazla on). Maks, sıfırdan yazılan işler içindir; mevcut bir kod tabanındaki özellik ne kadar zor olursa olsun asla maks değildir.",
     "levelHint": {
-      "low": "Düşük: projenin iş akışının belirlediği inceleme turları (Standart: yok). Builder bunu kendisi doğrular.",
+      "low": "Düşük: projenin iş akışının belirlediği inceleme turları (Standart: yok).",
       "mid": "Orta: projenin iş akışının belirlediği inceleme turları (Standart: bir).",
       "high": "Yüksek: projenin iş akışının belirlediği inceleme turları (Standart: en fazla üç).",
       "max": "Maks: projenin iş akışının belirlediği inceleme turları (Standart: en fazla on); sıfırdan yazılan bir site ya da uygulama, yeni bir ürün ya da bağımsız bir servis için; geçen ilk turda durur. Mevcut bir kod tabanındaki özellik ne kadar zor olursa olsun en fazla yüksektir."
@@ -2811,12 +2811,10 @@
   "workflowChips": {
     "selfTip": "Ticket ajanı bunu kendisi yapar",
     "agentTip": {
-      "picked": "Bunun için seçilen Ekip ajanı. Talimatları Ekip sayfasında yazılı. Rol ({{agent}}) span'lerini ve çalıştırma raporlarını adlandırır.",
-      "role": "Rolüyle ({{agent}}) aynı adı taşıyan Ekip ajanı. Talimatları Ekip sayfasında yazılı. Rol ({{agent}}) span'lerini ve çalıştırma raporlarını adlandırır.",
-      "default": "{{agent}} adında bir Ekip ajanı yok: yerleşik {{agent}} rolü olarak çalışır. Talimatları Ekip sayfasında yazılı. Rol ({{agent}}) span'lerini ve çalıştırma raporlarını adlandırır."
+      "picked": "Bu adım için seçilen ekip ajanı. Talimatları Ekip sayfasında yazılıdır."
     },
     "agentMissing": "ajan yok",
-    "missingTip": "Bunun için {{picked}} seçilmişti ama Ekip'te artık bu adda bir ajan yok: ajan geri gelene ya da başkası seçilene kadar {{name}} olarak çalışır.",
+    "missingTip": "Bu adım için {{picked}} seçilmişti, ama ekipte artık bu adda bir ajan yok: bu ajan geri gelene ya da başka biri seçilene kadar adım varsayılan ajanla çalışır.",
     "locked": "Kilitli",
     "lockedAboveLow": "Düşükten yukarıda kilitli",
     "skippedOnLow": "Düşükte atlanır",
@@ -2861,11 +2859,11 @@
     "result": "Sonuç",
     "team": {
       "title": "Ekip ajanı",
-      "default": "Varsayılan ({{name}})",
+      "default": "Varsayılan",
       "notInTeam": "{{name}} (Ekip'te yok)",
-      "missing": "Bunun için {{picked}} seçilmişti ama Ekip'te artık bu adda bir ajan yok. Ajan geri gelene ya da başkası seçilene kadar {{name}} olarak çalışır. Seçimi temizlemek için Varsayılan'ı seç.",
-      "runsAs": "{{name}} olarak çalışır. Talimatları Ekip sayfasında yazılı; rol ({{role}}) span'lerini ve çalıştırma raporlarını adlandırır.",
-      "runsAsDefault": "{{name}} olarak çalışır (yerleşik ajan: Ekip'te bu adda ajan yok). Talimatları Ekip sayfasında yazılı; rol ({{role}}) span'lerini ve çalıştırma raporlarını adlandırır."
+      "missing": "Bu adım için {{picked}} seçilmişti, ama ekipte artık bu adda bir ajan yok. Bu ajan geri gelene ya da başka biri seçilene kadar adım varsayılan ajanla çalışır. Seçimi kaldırmak için Varsayılan'ı seçin.",
+      "runsAs": "Bu adım için seçilen ekip ajanıyla çalışır. Talimatları Ekip sayfasında yazılıdır.",
+      "runsAsDefault": "Varsayılan ajanla çalışır. Talimatları Ekip sayfasında yazılıdır."
     },
     "placeInOrder": "Sıradaki yeri",
     "moveUp": "Yukarı taşı",
@@ -2922,15 +2920,15 @@
     "stats_other": "{{count}} adım · inceleme turları {{rounds}}",
     "light": {
       "label": "Hafif",
-      "description": "Yapım, kontrol, tek inceleyen, niyet kontrolü ve devir: spec ajanı, ortam ve ayrı hata avları yok."
+      "description": "Yapım, kontrol, tek inceleme geçişi, niyet kontrolü ve devir: spec adımı, çalışma hazırlığı ve ayrı geçiş yok."
     },
     "standard": {
       "label": "Standart",
-      "description": "Tam döngü: spec, yapım, kontrol; spec, ortam, doğrulama, iki bağımsız hata avı, çürütme ve merge kontrolünden oluşan inceleme turları; ardından niyet kontrolü, PR, CI, preview ve devir."
+      "description": "Tam döngü: spec, yapım, kontrol; ardından çalışma hazırlığı, kriter kontrolü, iki bağımsız geçiş, çürütme ve taban kontrolünden oluşan inceleme turları; sonra niyet kontrolü, PR, CI, preview ve devir."
     },
     "thorough": {
       "label": "Kapsamlı",
-      "description": "Standart, artı özel bir test yazma geçişi, güvenlik kontrol listesiyle üçüncü bir hata avı, her inceleme turunun sonunda niyet kontrolü ve düşükten yukarıdaki her seviyede bir inceleme turu daha."
+      "description": "Standart, artı özel bir test yazma geçişi, güvenlik kontrol listesiyle üçüncü bir geçiş, her inceleme turunun sonunda niyet kontrolü ve düşükten yukarıdaki her seviyede bir inceleme turu daha."
     },
     "maximum": {
       "label": "Maksimum",
@@ -3014,7 +3012,7 @@
       "always": "Kilitli: ticket onsuz devredilemez."
     },
     "survival": {
-      "light": "inceleyen hiçbir bulguyu yeniden üretemedi ve builder'ın kanıtları her kabul ölçütünü kapsıyor",
+      "light": "inceleme geçişi hiçbir bulguyu yeniden üretemedi ve yapım adımının kanıtları her kabul ölçütünü kapsıyor",
       "standard": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için)",
       "thoroughIntent": "karar SHIP, çalışıyor kontrolü YES, base kontrolü NO ve her kabul ölçütü çalıştırılarak PASS (UNVERIFIED yalnızca, aşılamayan ve yükseltme kurallarında adı geçen bir neden için) ve turun sonundaki niyet kontrolü örtüşüyor",
       "maximum": "iki inceleme de geçiyor ({{standard}}) ve uzlaştırma hiçbir bulguyu açık bırakmıyor",

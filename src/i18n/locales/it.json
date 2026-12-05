@@ -2761,7 +2761,7 @@
     },
     "workflowHint": "Bassa: nessuna specifica né revisione nel workflow Standard. Media, Alta e Massima: i round di revisione stabiliti dal workflow del progetto (Standard: uno, tre, fino a dieci). Massima è per il lavoro costruito da zero; una funzionalità in una codebase esistente non è mai massima, per quanto difficile.",
     "levelHint": {
-      "low": "Bassa: i round di revisione stabiliti dal workflow del progetto (Standard: nessuno). Chi implementa lo verifica da sé.",
+      "low": "Bassa: i round di revisione stabiliti dal workflow del progetto (Standard: nessuno).",
       "mid": "Media: i round di revisione stabiliti dal workflow del progetto (Standard: uno).",
       "high": "Alta: i round di revisione stabiliti dal workflow del progetto (Standard: fino a tre).",
       "max": "Massima: i round di revisione stabiliti dal workflow del progetto (Standard: fino a dieci), per un intero sito o app costruiti da zero, un nuovo prodotto o un servizio autonomo; si ferma al primo round superato. Una funzionalità in una codebase esistente è al massimo alta, per quanto difficile."
@@ -2811,12 +2811,10 @@
   "workflowChips": {
     "selfTip": "L'agente del ticket lo fa da sé",
     "agentTip": {
-      "picked": "L'agente del Team scelto per questo passaggio. Le sue istruzioni sono scritte nella pagina Team. Il ruolo ({{agent}}) dà il nome ai suoi span e ai suoi report dell'esecuzione.",
-      "role": "L'agente del Team con il nome del suo ruolo ({{agent}}). Le sue istruzioni sono scritte nella pagina Team. Il ruolo ({{agent}}) dà il nome ai suoi span e ai suoi report dell'esecuzione.",
-      "default": "Nessun agente del Team si chiama {{agent}}: viene eseguito come il ruolo integrato {{agent}}. Le sue istruzioni sono scritte nella pagina Team. Il ruolo ({{agent}}) dà il nome ai suoi span e ai suoi report dell'esecuzione."
+      "picked": "L'agente del team scelto per lui. Le sue istruzioni sono scritte nella pagina Team."
     },
     "agentMissing": "agente mancante",
-    "missingTip": "Era stato scelto {{picked}}, ma ora nel Team non c'è nessun agente con questo nome: viene eseguito come {{name}} finché l'agente non torna o se ne sceglie un altro.",
+    "missingTip": "{{picked}} era stato scelto per questo passo, ma il team non ha più un agente con quel nome: il passo usa l'agente predefinito finché quell'agente non torna o non ne viene scelto un altro.",
     "locked": "Bloccato",
     "lockedAboveLow": "Bloccato sopra bassa",
     "skippedOnLow": "Saltato su bassa",
@@ -2861,11 +2859,11 @@
     "result": "Risultato",
     "team": {
       "title": "Agente del Team",
-      "default": "Predefinito ({{name}})",
+      "default": "Predefinito",
       "notInTeam": "{{name}} (non nel Team)",
-      "missing": "Era stato scelto {{picked}}, ma ora nel Team non c'è nessun agente con questo nome. Viene eseguito come {{name}} finché l'agente non torna o se ne sceglie un altro. Scegli Predefinito per annullare la scelta.",
-      "runsAs": "Viene eseguito come {{name}}. Le sue istruzioni sono scritte nella pagina Team; il ruolo ({{role}}) dà il nome ai suoi span e ai suoi report dell'esecuzione.",
-      "runsAsDefault": "Viene eseguito come {{name}} (l'agente integrato: nel Team non ce n'è uno con questo nome). Le sue istruzioni sono scritte nella pagina Team; il ruolo ({{role}}) dà il nome ai suoi span e ai suoi report dell'esecuzione."
+      "missing": "{{picked}} era stato scelto per questo passo, ma il team non ha più un agente con quel nome. Il passo usa l'agente predefinito finché quell'agente non torna o non ne viene scelto un altro. Scegli Predefinito per togliere la scelta.",
+      "runsAs": "Viene eseguito con l'agente del team scelto per lui. Le sue istruzioni sono scritte nella pagina Team.",
+      "runsAsDefault": "Viene eseguito con l'agente predefinito. Le sue istruzioni sono scritte nella pagina Team."
     },
     "placeInOrder": "Posizione nell'ordine",
     "moveUp": "Sposta su",
@@ -2922,15 +2920,15 @@
     "stats_other": "{{count}} passaggi · round di revisione {{rounds}}",
     "light": {
       "label": "Leggero",
-      "description": "Implementazione, verifica, un revisore, il controllo dell'intento e la consegna: niente agente per la specifica, niente ambiente, niente ricerche di difetti separate."
+      "description": "Implementazione, controllo, un passaggio di revisione, il controllo dell'intento e la consegna: niente passo di specifica, niente preparazione dell'esecuzione, niente passaggi separati."
     },
     "standard": {
       "label": "Standard",
-      "description": "Il ciclo completo: specifica, implementazione, verifica, round di revisione con specifica, ambiente, verifica, due ricerche di difetti indipendenti, confutazione e controllo del merge, poi il controllo dell'intento, PR, CI, preview e consegna."
+      "description": "Il ciclo completo: specifica, implementazione, controllo, poi round di revisione con preparazione dell'esecuzione, controllo dei criteri, due passaggi indipendenti, confutazione e controllo di base; quindi il controllo dell'intento, PR, CI, preview e consegna."
     },
     "thorough": {
       "label": "Accurato",
-      "description": "Standard più una fase dedicata alla scrittura dei test, una terza ricerca di difetti con la checklist di sicurezza, il controllo dell'intento alla fine di ogni round di revisione e un round di revisione in più a ogni livello sopra bassa."
+      "description": "Standard più una fase dedicata alla scrittura dei test, un terzo passaggio con la checklist di sicurezza, il controllo dell'intento alla fine di ogni round di revisione e un round di revisione in più a ogni livello sopra basso."
     },
     "maximum": {
       "label": "Massimo",
@@ -3014,7 +3012,7 @@
       "always": "Bloccato: il ticket non può essere consegnato senza."
     },
     "survival": {
-      "light": "il revisore non ha riprodotto nessun problema e le prove di chi ha implementato coprono ogni criterio di accettazione",
+      "light": "il passaggio di revisione non ha riprodotto nessun problema e le prove della fase di implementazione coprono ogni criterio di accettazione",
       "standard": "il verdetto è SHIP, il controllo works è YES, il controllo base è NO e ogni criterio di accettazione è PASS per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare)",
       "thoroughIntent": "il verdetto è SHIP, il controllo works è YES, il controllo base è NO e ogni criterio di accettazione è PASS per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare), e il controllo dell'intento a fine round corrisponde",
       "maximum": "entrambe le revisioni sono superate ({{standard}}) e la riconciliazione non lascia aperto nessun problema",
