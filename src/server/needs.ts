@@ -994,8 +994,12 @@ export async function newTicket(
  * `mergeTickets` with the agent rules a new parent is held to: no Approved, and no Done in a project
  * with no software kind (as `newTicket`). An existing parent's stage is not changed.
  */
-export function mergeTickets(input: features.MergeInput, actor: string) {
-  if (input.title !== undefined) {
+export function mergeTickets(
+  input: features.MergeInput,
+  actor: string,
+  opts: { agent: boolean } = { agent: true },
+) {
+  if (input.title !== undefined && opts.agent) {
     refuseAgentApproved(input.projectId, input.status)
     refuseAgentDone(input.projectId, input.status)
   }

@@ -740,7 +740,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   )
   tool(
     'merge_tickets',
-    "Make existing tickets of one project the lanes of one parent in a single call. Give parentId (an existing ticket) or title (with body, status, complexity and tags, a new parent is created in the same call, with the project's default phases). Nothing is copied or deleted: each ticket in ticketIds keeps its id and everything on it, and only its parent is set. Refused, with nothing changed, when a ticket is in another project, archived, already a lane, has lanes of its own, is the ticket of a change under review, or when the parent is one of them or inside one. The parent gets a post naming the tickets, and each ticket an activity line naming the parent.",
+    "Make existing tickets of one project the lanes of one parent in a single call. Give parentId (an existing ticket) or title (with body, status, complexity and tags, a new parent is created in the same call, with the project's default phases). Nothing is copied or deleted: each ticket in ticketIds keeps its id and everything on it, and only its parent is set (its place in its column is cleared). Refused, with nothing changed, when a ticket is in another project, archived, already a lane, has lanes of its own, is the ticket of a change under review, or when the parent is one of them or inside one. The parent gets a post naming the tickets, and each ticket an activity line naming the parent.",
     {
       projectId: z.number().int(),
       parentId: z

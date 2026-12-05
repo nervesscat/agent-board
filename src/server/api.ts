@@ -882,7 +882,7 @@ api.post('/api/projects/:id/tickets/merge', async ({ request, params, actor }) =
     }),
   )
   return json(
-    needs.mergeTickets({ projectId: id(params), ...body }, actor),
+    needs.mergeTickets({ projectId: id(params), ...body }, actor, { agent: isAgent(request) }),
     body.title === undefined ? 200 : 201,
   )
 })

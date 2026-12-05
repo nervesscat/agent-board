@@ -757,4 +757,41 @@ describe('the merge over REST', () => {
     expect(features.getTicket(a.id).parentId).toBe(parent.id)
     expect(features.getTicket(b.id).parentId).toBe(parent.id)
   })
+
+  it('lets the human merge into a new parent in Approved over REST', async () => {
+    const { api: router } = await import('./api')
+    const { api: guard } = await import('./http')
+    const serve = guard(({ request }: { request: Request }) => router.handle(request, 'enrique'))
+    const a = features.createTicket(projectId, { title: 'rest human approved lane', repoId: api }, 'me')
+    const res = await serve({
+      request: new Request(`http://localhost/api/projects/${projectId}/tickets/merge`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-test-actor': 'human:enrique' },
+        body: JSON.stringify({ title: 'rest human approved parent', status: 'approved', ticketIds: [a.id] }),
+      }),
+    })
+    expect(res.status).toBe(201)
+    const parent = features.getTicket((await res.json()).id)
+    expect(parent.status).toBe('approved')
+    expect(features.getTicket(a.id).parentId).toBe(parent.id)
+  })
+
+  it('refuses an agent a new parent in Approved over REST, changing nothing', async () => {
+    const { api: router } = await import('./api')
+    const { api: guard } = await import('./http')
+    const serve = guard(({ request }: { request: Request }) => router.handle(request, 'claude'))
+    const a = features.createTicket(projectId, { title: 'rest agent approved lane', repoId: api }, 'me')
+    const before = ticketsOf(projectId)
+    const res = await serve({
+      request: new Request(`http://localhost/api/projects/${projectId}/tickets/merge`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-test-actor': 'agent:claude' },
+        body: JSON.stringify({ title: 'rest agent approved parent', status: 'approved', ticketIds: [a.id] }),
+      }),
+    })
+    expect(res.status).toBe(403)
+    expect((await res.json()).error).toContain('only the human puts a ticket in Approved')
+    expect(ticketsOf(projectId)).toEqual(before)
+    expect(features.getTicket(a.id).parentId).toBeNull()
+  })
 })

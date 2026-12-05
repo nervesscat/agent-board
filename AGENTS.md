@@ -160,7 +160,7 @@ short message shape with the numbered list of what needs the human. Its line is
    `assignee`. A lane is worked like any ticket (tasks, updates, review) and can have lanes of its
    own; its repo and base branch default to the parent's repo and branch. Tickets that already exist
    go under one parent with `merge_tickets` (one call, `parentId` or `title`, `ticketIds`): they keep
-   their ids and data, and only their parent is set. Give each lane `tags` the
+   their ids and data, and only their parent is set (their place in the column is cleared). Give each lane `tags` the
    human can filter by (severity such as `High` or `Cosmetic`, area, kind), the same words across
    sibling lanes and never in the title. Tag every ticket too with the module it touches, a short
    name (`Auth`, `Board`, `MCP`): check `get_project`'s `tagSuggestions` and `usedTags` (or the
