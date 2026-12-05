@@ -86,12 +86,13 @@ export function FolderPicker({
   useEffect(() => {
     if (error && fallbacks.current.length) setDir(fallbacks.current.shift() ?? '')
   }, [error])
+  // Keyed on the folder, not the listing: the same folder listed again (the hidden toggle) keeps what is typed.
   useEffect(() => {
     if (data) {
       fallbacks.current = []
       setTyped(data.path)
     }
-  }, [data])
+  }, [data?.path])
   useEffect(() => {
     if (!openedFromList.current || isPlaceholderData) return
     openedFromList.current = false

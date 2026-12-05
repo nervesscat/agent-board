@@ -494,6 +494,26 @@ test('a relative path typed in the browser is refused with no crumbs and no Up, 
   await expect(dialog.getByRole('button', { name: 'Up one folder' })).toBeEnabled()
 })
 
+test('a path typed in the browser and not submitted stays when the hidden folders are shown', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser typed kept')
+  const root = library(testInfo)
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(root)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  const typed = path.join(root, 'album')
+  await address.fill(typed)
+  // No Enter: the listing is the same folder, listed again with the hidden folders, so the field keeps the text.
+  await dialog.getByRole('checkbox', { name: 'Show hidden folders' }).click()
+  await expect(entries(dialog)).toHaveText(['.cache', 'album', 'Drafts', 'Masters'])
+  await expect(address).toHaveValue(typed)
+})
+
 test('a POSIX folder whose name has a backslash gets its own crumbs, and the crumb above it opens its folder', async ({
   page,
   human,
