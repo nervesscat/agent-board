@@ -187,8 +187,9 @@ export function FolderPicker({
     e.preventDefault()
   }
 
-  // The crumbs of the folder on screen, kept while the next one loads; of the requested folder when it is refused.
-  const crumbs = data ? crumbsOf(data.path) : error ? crumbsOf(dir) : []
+  // The crumbs of the folder on screen, kept while the next one loads; of the requested folder when it is
+  // refused, if it is absolute (a relative one has no place to start from, so no crumbs and no Up).
+  const crumbs = data ? crumbsOf(data.path) : error && absolutePath(dir) ? crumbsOf(dir) : []
   // Up goes to the folder above the one on screen, or above the requested one when it is refused.
   const refusedUp = error ? crumbs[crumbs.length - 2]?.path : undefined
   const up = data?.parent ?? refusedUp ?? null
@@ -218,6 +219,8 @@ export function FolderPicker({
           onSubmit={(e) => {
             e.preventDefault()
             e.stopPropagation()
+            // A path the human submits is the one asked for: a refusal of it shows, and no fallback replaces it.
+            fallbacks.current = []
             setDir(typed.trim())
           }}
         >
@@ -482,6 +485,9 @@ export function BrowseButton({
 
 /** A Windows path: a drive letter and a separator (`C:\` or `C:/`), or a UNC prefix (`\\`). */
 const windowsPath = (p: string) => /^(?:[A-Za-z]:[\\/]|\\\\)/.test(p)
+
+/** An absolute path: from the root of its own style (`/`, or a Windows drive or UNC prefix). */
+const absolutePath = (p: string) => p.startsWith('/') || windowsPath(p)
 
 /** The folder's path as breadcrumbs, from the root, each with the path it opens. A `\` in a POSIX name is a character. */
 export function crumbsOf(dir: string) {

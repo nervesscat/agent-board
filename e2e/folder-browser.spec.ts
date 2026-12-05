@@ -467,6 +467,33 @@ test('choosing a checkout with an empty name in the Repositories dialog names th
   await expect(add.getByLabel('Name')).toHaveValue('Masters')
 })
 
+test('a relative path typed in the browser is refused with no crumbs and no Up, and an absolute one works after it', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser relative')
+  const root = library(testInfo)
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(root)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  const crumbs = dialog.getByRole('navigation', { name: 'Current folder path' })
+  await address.fill('Code/nothere')
+  await address.press('Enter')
+  await expect(dialog.getByRole('alert')).toHaveText('Give an absolute path, from the root of this machine.')
+  // No breadcrumbs for the typed path, which would send Up and the crumbs to an absolute path nobody named.
+  await expect(crumbs).toHaveCount(0)
+  await expect(dialog.getByRole('button', { name: 'Up one folder' })).toBeDisabled()
+
+  await address.fill(root)
+  await address.press('Enter')
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+  await expect(entries(dialog)).toHaveText(['album', 'Drafts', 'Masters'])
+  await expect(dialog.getByRole('button', { name: 'Up one folder' })).toBeEnabled()
+})
+
 test('a POSIX folder whose name has a backslash gets its own crumbs, and the crumb above it opens its folder', async ({
   page,
   human,
