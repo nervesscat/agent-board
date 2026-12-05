@@ -1321,3 +1321,63 @@ describe('the review round 13 fixes', () => {
     expect(tableCountOf(fs.readFileSync(codexFile(home), 'utf8'))).toBe(1)
   })
 })
+
+describe('the review round 14 fixes', () => {
+  it('reads a lower-case authorization header as the entry token, for Codex and OpenCode', async () => {
+    installed(true)
+    const live = tokens.mintAgentToken('lower-case-codex').token
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { authorization = "Bearer ${live}" }\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('already')
+    const homeOc = freshHome()
+    const liveOc = tokens.mintAgentToken('lower-case-opencode').token
+    fs.mkdirSync(path.dirname(opencodeFile(homeOc)), { recursive: true })
+    fs.writeFileSync(
+      opencodeFile(homeOc),
+      JSON.stringify({
+        mcp: { board: { type: 'remote', url: URL, headers: { authorization: `Bearer ${liveOc}` } } },
+      }),
+    )
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), homeOc)).status).toBe('already')
+  })
+
+  it('reads a sub-table repeated in each entry of an array of tables as valid', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      '[[mcp_servers.other.tools]]\nname = "x"\n\n[mcp_servers.other.tools.schema]\nkind = "a"\n\n[[mcp_servers.other.tools]]\nname = "y"\n\n[mcp_servers.other.tools.schema]\nkind = "b"\n',
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+  })
+
+  it('refuses a table extended after a dotted key or an inline value defined it', async () => {
+    installed(true)
+    for (const body of [
+      '[mcp_servers.other]\nenv.A = "1"\n\n[mcp_servers.other.env]\nB = "2"\n',
+      '[mcp_servers.other]\nenv = { A = "1" }\n\n[mcp_servers.other.env.B]\nC = "2"\n',
+    ]) {
+      const home = freshHome()
+      fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+      fs.writeFileSync(codexFile(home), body)
+      expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status, body).toBe('failed')
+      expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(body)
+    }
+  })
+
+  it('answers a CLI path that is present but cannot be run as not started, with nothing written', async () => {
+    const home = freshHome()
+    const dir = path.join(tmp, 'a-folder-not-a-program')
+    fs.mkdirSync(dir, { recursive: true })
+    Object.assign(config, { codexBin: dir, codexArgs: [] })
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('could not be started')
+    expect(fs.existsSync(codexFile(home))).toBe(false)
+  })
+})

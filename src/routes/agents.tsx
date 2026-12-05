@@ -416,6 +416,11 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
           {config.ignoredDeprecated && (
             <IgnoredDeprecated source={config.ignoredDeprecated} className="text-muted-foreground" />
           )}
+          {reason && (
+            <p role="status" className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+              {reason}
+            </p>
+          )}
         </div>
         {again}
       </section>

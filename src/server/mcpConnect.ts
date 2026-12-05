@@ -69,6 +69,9 @@ const OTHER_ADDRESS = (client: AgentClient, file?: string) =>
     : `Claude Code already has a board entry at another address, so it was not changed. ` +
       `Remove it with: claude mcp remove ${NAME} --scope user, then connect again.`
 
+const CANNOT_RUN = (client: AgentClient, bin: string, code: string) =>
+  `${CLI_LABEL[client]} could not be started from ${bin} (${code}). Check that it is the program, and runnable, then press Connect again.`
+
 const NOT_INSTALLED = (client: AgentClient, bin: string) =>
   `${CLI_LABEL[client]} is not installed on this machine: ${bin} did not start. ` +
   `Install ${CLI_LABEL[client]} on the board's machine, then press Connect again.` +
@@ -213,13 +216,19 @@ function decodeBasic(raw: string): string {
 /**
  * Scans a TOML document the way the TOML rules read it: strings (basic, literal, and their multi-line forms with
  * escapes), comments, table headers, dotted keys and values. It answers the table and key paths, whether a
- * multi-line string is in it, and whether it reads whole (`ok`). Used to check a Codex file before and after a write.
+ * multi-line string is in it, and whether it reads whole (`ok`): a table or a key defined twice, a table extended
+ * after a value or a dotted key defined it, and a bare value that is not a TOML value make it not whole.
  */
 function tomlScan(text: string): TomlScan {
   const out: TomlScan = { ok: true, headers: [], keys: [], multiline: false }
   const n = text.length
   // A byte order mark is not part of the document.
   let i = text.charCodeAt(0) === 0xfeff ? 1 : 0
+  // What each path is defined as: a table header, a dotted key's implicit table, an array of tables, or a value.
+  const defined = new Map<string, 'header' | 'dotted' | 'array' | 'value'>()
+  const id = (path: string[]) => path.join('\u0000')
+  let section = 0
+  const seenKeys = new Set<string>()
   const spaces = () => {
     while (i < n && (text[i] === ' ' || text[i] === '\t')) i++
   }
@@ -319,14 +328,22 @@ function tomlScan(text: string): TomlScan {
     }
     const start = i
     while (i < n && !/[\n\r#,\]}]/.test(text[i])) i++
-    const bareValue = text.slice(start, i).trim()
-    return BARE_VALUE.test(bareValue)
+    return BARE_VALUE.test(text.slice(start, i).trim())
+  }
+  /** Defines `path` as `kind`: a path already defined that way (or under a value) is not TOML. */
+  const define = (path: string[], kind: 'header' | 'dotted' | 'array' | 'value'): boolean => {
+    for (let k = 1; k < path.length; k++) if (defined.get(id(path.slice(0, k))) === 'value') return false
+    const was = defined.get(id(path))
+    if (
+      was !== undefined &&
+      !(kind === 'dotted' && was === 'dotted') &&
+      !(kind === 'array' && was === 'array')
+    )
+      return false
+    defined.set(id(path), kind)
+    return true
   }
   let table: string[] = []
-  const seenTables = new Set<string>()
-  const seenKeys = new Set<string>()
-  // Each header starts its own section: an array of tables repeats its keys, one set per entry.
-  let section = 0
   while (i < n) {
     const c = text[i]
     if (c === ' ' || c === '\t' || c === '\r' || c === '\n') {
@@ -350,12 +367,14 @@ function tomlScan(text: string): TomlScan {
         if (text[i] !== ']') return { ...out, ok: false }
         i++
       }
-      const headerKey = path.join('\u0000')
-      if (!array && seenTables.has(headerKey)) return { ...out, ok: false }
-      if (!array) seenTables.add(headerKey)
+      // An array of tables starts a new entry: the tables under it are defined afresh for that entry.
+      if (array) {
+        for (const k of defined.keys()) if (k.startsWith(id(path) + '\u0000')) defined.delete(k)
+        if (!define(path, 'array')) return { ...out, ok: false }
+      } else if (!define(path, 'header')) return { ...out, ok: false }
       out.headers.push({ path, array })
-      section++
       table = path
+      section++
       if (!endOfLine()) return { ...out, ok: false }
       continue
     }
@@ -365,9 +384,14 @@ function tomlScan(text: string): TomlScan {
     if (text[i] !== '=') return { ...out, ok: false }
     i++
     spaces()
-    const keyId = [String(section), ...table, '\u0001', ...key].join('\u0000')
+    const full = [...table, ...key]
+    // The implicit tables of a dotted key, then the key itself.
+    for (let k = 1; k < key.length; k++)
+      if (!define([...table, ...key.slice(0, k)], 'dotted')) return { ...out, ok: false }
+    const keyId = [String(section), ...full].join('\u0000')
     if (seenKeys.has(keyId)) return { ...out, ok: false }
     seenKeys.add(keyId)
+    if (!define(full, 'value')) return { ...out, ok: false }
     out.keys.push({ table, key })
     if (!value()) return { ...out, ok: false }
     if (!endOfLine()) return { ...out, ok: false }
@@ -586,15 +610,15 @@ function entryBearer(
   if (client === 'codex') {
     const table = codexBoardAll(text)
     const found =
-      table === null ? null : /["']?Authorization["']?\s*=\s*["']Bearer\s+([^"']+)["']/.exec(table)
+      table === null ? null : /["']?authorization["']?\s*=\s*["']Bearer\s+([^"']+)["']/i.exec(table)
     return found ? found[1] : null
   }
   const board = doc ? opencodeBoard(doc) : null
   const headers = board && isRecord(board.headers) ? board.headers : null
-  const found =
-    headers && typeof headers.Authorization === 'string'
-      ? /^Bearer\s+(.+)$/.exec(headers.Authorization)
-      : null
+  const value = headers
+    ? Object.entries(headers).find(([name]) => /^authorization$/i.test(name))?.[1]
+    : undefined
+  const found = typeof value === 'string' ? /^Bearer\s+(.+)$/.exec(value) : null
   return found ? found[1] : null
 }
 
@@ -689,7 +713,7 @@ function withCodexEntry(text: string, url: string, token: string): string | null
       const open = at.index + at[0].length - 1
       const read = tomlInlinePairs(bodyText, open)
       if (read === null) return null
-      others = read.pairs.filter((pair) => pair.key !== 'Authorization').map((pair) => pair.raw)
+      others = read.pairs.filter((pair) => !/^authorization$/i.test(pair.key)).map((pair) => pair.raw)
     }
     const headers = [`Authorization = "Bearer ${token}"`, ...others].join(', ')
     // The header line stays as it was, its comment included.
@@ -727,7 +751,12 @@ function withOpencodeEntry(doc: Record<string, unknown>, url: string, token: str
         type: 'remote',
         url,
         enabled: true,
-        headers: { ...oldHeaders, Authorization: `Bearer ${token}` },
+        headers: {
+          ...Object.fromEntries(
+            Object.entries(oldHeaders).filter(([name]) => !/^authorization$/i.test(name)),
+          ),
+          Authorization: `Bearer ${token}`,
+        },
       },
     },
   }
@@ -770,7 +799,8 @@ function cliStarts(client: AgentClient): Promise<string | null> {
     }, 15_000)
     child.on('error', (err) => {
       clearTimeout(timer)
-      resolve((err as NodeJS.ErrnoException).code === 'ENOENT' ? NOT_INSTALLED(client, bin) : null)
+      const code = (err as NodeJS.ErrnoException).code
+      resolve(code === 'ENOENT' ? NOT_INSTALLED(client, bin) : code ? CANNOT_RUN(client, bin, code) : null)
     })
     child.on('exit', () => {
       clearTimeout(timer)
@@ -814,7 +844,7 @@ async function connectClaude(url: string, name: string, at: string): Promise<Mcp
       return {
         status: 'failed',
         at,
-        reason: `claude could not remove the stale board entry (${gone.stderr.trim() || 'exit ' + gone.code}). Remove it with claude mcp remove ${NAME} --scope <the scope claude mcp get ${NAME} shows>, then press Connect again.`,
+        reason: `claude could not remove the stale board entry (${redactToken(gone.stderr.trim(), token) || 'exit ' + gone.code}). Remove it with claude mcp remove ${NAME} --scope <the scope claude mcp get ${NAME} shows>, then press Connect again.`,
       }
     }
     removed = true
