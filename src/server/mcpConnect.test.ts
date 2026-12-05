@@ -1123,3 +1123,88 @@ describe('the review round 10 fixes', () => {
     ).toBe(true)
   })
 })
+
+describe('the review round 11 fixes', () => {
+  const plainBoard = (body = '') =>
+    `${body}[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer dead-token-value-000000" }\n`
+
+  it('reads a server named dashboard, or a comment with the word board, as no part of the board', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      '[mcp_servers.dashboard]\ncommand = "node"\n\n[mcp_servers.other] # board notes\ncommand = "npx"\n',
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(tableCountOf(fs.readFileSync(codexFile(home), 'utf8'))).toBe(1)
+  })
+
+  it('refuses a board header whose name is written with a \\U escape, when it is another address', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    const text = String.raw`[mcp_servers."\U00000062oard"]` + `\nurl = "http://other.example/api/mcp"\n`
+    fs.writeFileSync(codexFile(home), text)
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('failed')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(text)
+  })
+
+  it('does not end a CRLF file with a lone CR when its board table is last without a newline', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      'model = "x"\r\n[mcp_servers.board]\r\nurl = "' +
+        URL +
+        '"\r\nhttp_headers = { Authorization = "Bearer dead-token-value-000000" }',
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text.endsWith('\r')).toBe(false)
+    expect(tableCountOf(text)).toBe(1)
+  })
+
+  it('appends a board table to a CRLF file with CRLF lines', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(codexFile(home), 'model = "x"\r\n')
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(
+      text
+        .split('\n')
+        .slice(0, -1)
+        .every((line) => line.endsWith('\r')),
+    ).toBe(true)
+  })
+
+  it('reads a triple quote in a comment, or inside a single-line string, as no multi-line string', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(codexFile(home), `# x = """\n[tui]\nk = "a = '''"\n\n` + plainBoard())
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+  })
+
+  it('refuses a multi-line string inside an array, which hides a board table from the shape check', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    const text = 'args = ["""\nx\n"""]\n\n[mcp_servers.board]\ncommand = "npx"\n'
+    fs.writeFileSync(codexFile(home), text)
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('failed')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(text)
+  })
+
+  it("reads an escaped quote in another server's name as no board", async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(codexFile(home), String.raw`[mcp_servers."a\"b"]` + '\ncommand = "node"\n')
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(tableCountOf(fs.readFileSync(codexFile(home), 'utf8'))).toBe(1)
+  })
+})

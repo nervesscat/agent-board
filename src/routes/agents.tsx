@@ -337,7 +337,7 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
       post<{ file: string; changed: boolean; reason?: string }>('/api/agent-setup/opencode-delegation'),
     onSuccess: (r) => {
       setReason(r.reason ?? null)
-      setTurnedOn(!r.reason)
+      setTurnedOn(true)
       check.mutate()
     },
     onError: (err) => setReason(errorMessage(err)),

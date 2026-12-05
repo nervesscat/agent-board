@@ -163,10 +163,7 @@ function tomlInlinePairs(
 /** A table of another MCP server in Codex: `[mcp_servers.other]`, a simple name. */
 /** Whether a header's text names the board once its \uXXXX escapes are read. */
 function unescapedBoard(line: string): boolean {
-  const decoded = line.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) =>
-    String.fromCharCode(parseInt(hex, 16)),
-  )
-  return /board/.test(decoded)
+  return /^\s*\[\[?\s*mcp_servers\s*\.\s*board\s*[.\]]/.test(decodeBasic(line))
 }
 
 /** A table header whose first name is mcp_servers (quoted or not): another server's, or the board's. */
@@ -179,10 +176,198 @@ function bracketBalance(line: string): number {
 }
 
 const CODEX_OTHER_HEADER =
-  /^\s*\[\s*mcp_servers\s*\.\s*(?!(?:board|"board"|'board')\s*[.\]])(?:[A-Za-z0-9_-]+|"[^"]*"|'[^']*')(?:\s*\.\s*(?:[A-Za-z0-9_-]+|"[^"]*"|'[^']*'))*\s*\](?:\s*#[^\r\n]*)?\r?$/
+  /^\s*\[\s*mcp_servers\s*\.\s*(?!(?:board|"board"|'board')\s*[.\]])(?:[A-Za-z0-9_-]+|"(?:\\.|[^"\\])*"|'[^']*')(?:\s*\.\s*(?:[A-Za-z0-9_-]+|"(?:\\.|[^"\\])*"|'[^']*'))*\s*\](?:\s*#[^\r\n]*)?\r?$/
 
 /** A table header line, and only that: a nested array's element (`["x"],`) is not one. */
 const TABLE_HEADER_LINE = /^\s*\[\[?(?:"(?:\\.|[^"\\])*"|'[^']*'|[^[\]"'])+\]\]?\s*(?:#[^\r\n]*)?\r?$/
+
+/** One TOML value, key or header as the scanner reads it: the decoded segments of a dotted name. */
+type TomlHeader = { path: string[]; array: boolean }
+type TomlKey = { table: string[]; key: string[] }
+type TomlScan = { ok: boolean; headers: TomlHeader[]; keys: TomlKey[]; multiline: boolean }
+
+/** A basic string's raw text decoded with TOML's escapes (\b \t \n \f \r \" \\ \uXXXX \UXXXXXXXX). */
+function decodeBasic(raw: string): string {
+  return raw.replace(/\\(u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|.)/g, (_, esc: string) => {
+    if (esc[0] === 'u' || esc[0] === 'U') return String.fromCodePoint(parseInt(esc.slice(1), 16))
+    const map: Record<string, string> = { b: '\b', t: '\t', n: '\n', f: '\f', r: '\r', '"': '"', '\\': '\\' }
+    return map[esc] ?? esc
+  })
+}
+
+/**
+ * Scans a TOML document the way the TOML rules read it: strings (basic, literal, and their multi-line forms with
+ * escapes), comments, table headers, dotted keys and values. It answers the table and key paths, whether a
+ * multi-line string is in it, and whether it reads whole (`ok`). Used to check a Codex file before and after a write.
+ */
+function tomlScan(text: string): TomlScan {
+  const out: TomlScan = { ok: true, headers: [], keys: [], multiline: false }
+  const n = text.length
+  let i = 0
+  const spaces = () => {
+    while (i < n && (text[i] === ' ' || text[i] === '\t')) i++
+  }
+  const endOfLine = (): boolean => {
+    spaces()
+    if (text[i] === '#') while (i < n && text[i] !== '\n') i++
+    return i >= n || text[i] === '\n' || text[i] === '\r'
+  }
+  /** The string that opens at `at`: the index after its closing delimiter, or -1 when it does not close. */
+  const stringEnd = (at: number): number => {
+    const q = text[at]
+    if (text.startsWith(q.repeat(3), at)) {
+      out.multiline = true
+      for (let j = at + 3; j < n; j++) {
+        if (q === '"' && text[j] === '\\') {
+          j++
+          continue
+        }
+        if (text.startsWith(q.repeat(3), j)) {
+          // Up to two more quotes are content: the closing three are the last of the run.
+          let end = j + 3
+          while (text[end] === q && end - j < 5) end++
+          return end
+        }
+      }
+      return -1
+    }
+    for (let j = at + 1; j < n; j++) {
+      if (q === '"' && text[j] === '\\') {
+        j++
+        continue
+      }
+      if (text[j] === q) return j + 1
+      if (text[j] === '\n' || text[j] === '\r') return -1
+    }
+    return -1
+  }
+  /** A dotted key at i: its decoded segments, or null when it is not a key. */
+  const keyPath = (): string[] | null => {
+    const segs: string[] = []
+    for (;;) {
+      spaces()
+      if (text[i] === '"' || text[i] === "'") {
+        const end = stringEnd(i)
+        if (end < 0 || text.startsWith(text[i].repeat(3), i)) return null
+        const raw = text.slice(i + 1, end - 1)
+        segs.push(text[i] === '"' ? decodeBasic(raw) : raw)
+        i = end
+      } else {
+        const bare = /^[A-Za-z0-9_-]+/.exec(text.slice(i, i + 256))
+        if (!bare) return null
+        segs.push(bare[0])
+        i += bare[0].length
+      }
+      spaces()
+      if (text[i] !== '.') return segs
+      i++
+    }
+  }
+  /** A value at i: a string, an array or an inline table (which may span lines in an array), or a bare value. */
+  const value = (): boolean => {
+    const c = text[i]
+    if (c === '"' || c === "'") {
+      const end = stringEnd(i)
+      if (end < 0) return false
+      i = end
+      return true
+    }
+    if (c === '[' || c === '{') {
+      let depth = 0
+      while (i < n) {
+        const d = text[i]
+        if (d === '"' || d === "'") {
+          const end = stringEnd(i)
+          if (end < 0) return false
+          i = end
+          continue
+        }
+        if (d === '#') {
+          while (i < n && text[i] !== '\n') i++
+          continue
+        }
+        if (d === '\n' && c === '{') return false
+        if (d === '[' || d === '{') depth++
+        if (d === ']' || d === '}') {
+          depth--
+          if (depth === 0) {
+            i++
+            return true
+          }
+        }
+        i++
+      }
+      return false
+    }
+    while (i < n && !/[\n\r#,\]}]/.test(text[i])) i++
+    return true
+  }
+  let table: string[] = []
+  while (i < n) {
+    const c = text[i]
+    if (c === ' ' || c === '\t' || c === '\r' || c === '\n') {
+      i++
+      continue
+    }
+    if (c === '#') {
+      while (i < n && text[i] !== '\n') i++
+      continue
+    }
+    if (c === '[') {
+      const array = text[i + 1] === '['
+      i += array ? 2 : 1
+      const path = keyPath()
+      if (path === null) return { ...out, ok: false }
+      spaces()
+      if (array) {
+        if (text[i] !== ']' || text[i + 1] !== ']') return { ...out, ok: false }
+        i += 2
+      } else {
+        if (text[i] !== ']') return { ...out, ok: false }
+        i++
+      }
+      out.headers.push({ path, array })
+      table = path
+      if (!endOfLine()) return { ...out, ok: false }
+      continue
+    }
+    const key = keyPath()
+    if (key === null) return { ...out, ok: false }
+    spaces()
+    if (text[i] !== '=') return { ...out, ok: false }
+    i++
+    spaces()
+    out.keys.push({ table, key })
+    if (!value()) return { ...out, ok: false }
+    if (!endOfLine()) return { ...out, ok: false }
+  }
+  return out
+}
+
+/**
+ * Whether a Codex document, as the board would write it, has exactly one board table (plain, with its url and its
+ * headers once each) and nothing else that names the board's entry. Used before a write: a file that does not
+ * come out this way is not written.
+ */
+function codexStructureOk(text: string): boolean {
+  const scan = tomlScan(text)
+  if (!scan.ok || scan.multiline) return false
+  const board = (path: string[]) => path.length === 2 && path[0] === 'mcp_servers' && path[1] === NAME
+  const boardHeaders = scan.headers.filter((h) => h.path[0] === 'mcp_servers' && h.path[1] === NAME)
+  if (boardHeaders.length !== 1 || boardHeaders[0].array || !board(boardHeaders[0].path)) return false
+  let urls = 0
+  let headers = 0
+  for (const { table, key } of scan.keys) {
+    const full = [...table, ...key]
+    if (full[0] === 'mcp_servers' && full[1] === NAME && !board(table)) return false
+    if (board(table)) {
+      if (key.length !== 1) return false
+      if (key[0] === 'url') urls++
+      if (key[0] === 'http_headers') headers++
+    }
+  }
+  return urls === 1 && headers === 1
+}
 
 /**
  * Whether a Codex config is in a shape the board reads and rewrites: the board's entry is one plain table (a
@@ -191,7 +376,9 @@ const TABLE_HEADER_LINE = /^\s*\[\[?(?:"(?:\\.|[^"\\])*"|'[^']*'|[^[\]"'])+\]\]?
  * otherwise what the board found. Other servers' plain tables and the rest of the file are not looked at.
  */
 function codexShapeProblem(text: string): string | null {
-  if (/=\s*(?:"""|''')/.test(text)) return 'has a multi-line string the board does not read.'
+  const scan = tomlScan(text)
+  if (!scan.ok) return 'is not valid TOML the board can read.'
+  if (scan.multiline) return 'has a multi-line string the board does not read.'
   const lines = text.split('\n').map((line) => line.replace(/\r$/, ''))
   if (lines.filter((line) => CODEX_BOARD_HEADER.test(line)).length > 1) return 'has two tables for the board.'
   let inBoard = false
@@ -473,7 +660,8 @@ function withCodexEntry(text: string, url: string, token: string): string | null
       (line) => line + (eol === '\r\n' ? '\r' : ''),
     )
     const kept = body.filter((line) => !/^\s*["']?(?:url|enabled|http_headers)["']?\s*=/.test(line))
-    return [...lines.slice(0, range.start), ...table, ...kept, ...lines.slice(range.end)].join('\n')
+    const out = [...lines.slice(0, range.start), ...table, ...kept, ...lines.slice(range.end)].join('\n')
+    return out.endsWith('\r') ? out.slice(0, -1) : out
   }
   const table = [
     `[mcp_servers.${NAME}]`,
@@ -481,7 +669,7 @@ function withCodexEntry(text: string, url: string, token: string): string | null
     `http_headers = { Authorization = "Bearer ${token}" }`,
   ]
   const block = table.map((line) => line + (eol === '\r\n' ? '\r' : '')).join('\n')
-  return text.trim() === '' ? `${block}\n` : `${text.replace(/\s*$/, '')}\n\n${block}\n`
+  return text.trim() === '' ? `${block}${eol}` : `${text.replace(/\s*$/, '')}${eol}${eol}${block}${eol}`
 }
 
 /** OpenCode's document with the board's remote entry set (turned on), the rest of it kept. */
@@ -608,7 +796,11 @@ async function connectClaude(url: string, name: string, at: string): Promise<Mcp
     // The add did not run to an answer. If the entry is there, it went in with this token and signs in: it stays.
     if ((await claudeEntry(url).catch(() => 'none' as const)) === 'connected') return null
     revokeAgentToken(minted.id)
-    throw err
+    throw removed
+      ? new Error(
+          `${(err as Error).message} The entry that was at this address was removed first, because its token no longer signed in: press Connect again to add it.`,
+        )
+      : err
   })
   if (added === null) return { status: 'connected', at }
   if (added.code !== 0) {
@@ -672,6 +864,15 @@ async function connectFile(
       at,
       file,
       reason: `The board's entry in ${file} has headers this board cannot read safely, so it did not change the file. Edit its http_headers there, or remove the entry, then press Connect again.`,
+    }
+  }
+  if (client === 'codex' && !codexStructureOk(text ?? '')) {
+    revokeAgentToken(minted.id)
+    return {
+      status: 'failed',
+      at,
+      file,
+      reason: `The board could not check its change to ${file} as one board entry, so it did not change the file. Edit the board's MCP entry there, or remove it, then press Connect again.`,
     }
   }
   // The token the entry carried is replaced by this one: a live one is revoked, so the entry has one live token.
