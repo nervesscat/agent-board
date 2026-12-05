@@ -141,7 +141,7 @@
       "copySkill": "Sao chép SKILL.md",
       "previewSkill": "Xem trước SKILL.md",
       "session": "Cũng cài <code>/session</code>, skill mở một phiên làm việc với board: đưa cho bạn bản tóm lược ngắn, giao từng ticket bạn nêu tên, và giữ một khuôn thông điệp duy nhất với những việc cần bạn.",
-      "goldenRules": "Cũng cài <code>/golden-rules</code>, các quy tắc agent tuân theo khi xây dựng hoặc review bất cứ thứ gì con người nhìn thấy hoặc sử dụng. Các skill review bên dưới mang cùng tệp đó cho Claude Code."
+      "goldenRules": "Cũng cài <code>/golden-rules</code>, các quy tắc agent tuân theo khi xây dựng hoặc review bất cứ thứ gì con người nhìn thấy hoặc sử dụng. Nút “Cài skill” cũng ghi tệp này."
     },
     "step3": {
       "title": "3. Cài các skill review (Claude Code)"

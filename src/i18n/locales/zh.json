@@ -141,7 +141,7 @@
       "copySkill": "复制 SKILL.md",
       "previewSkill": "预览 SKILL.md",
       "session": "同时安装 <code>/session</code>，即用来与看板开启会话的 skill：它会给你一份简短说明，把你点名的每个 ticket 分派出去，并用统一的消息格式列出待你处理的事项。",
-      "goldenRules": "同时安装 <code>/golden-rules</code>，即智能体在构建或评审任何供人查看或使用的内容时所遵循的规则。下方的评审 skill 也为 Claude Code 带有同一份文件。"
+      "goldenRules": "同时安装 <code>/golden-rules</code>，即智能体在构建或评审任何供人查看或使用的内容时所遵循的规则。“安装 skill”也会写入它。"
     },
     "step3": {
       "title": "3. 安装评审 skill（Claude Code）"

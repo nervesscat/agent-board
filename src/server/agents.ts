@@ -250,6 +250,9 @@ async function fileStatus(file: string, want: string): Promise<SkillFileStatus> 
   return statusOf(await readInstalled(file), want)
 }
 
+/** Where the bundle keeps the golden rules skill: the one copy of the file, served from here too. */
+const GOLDEN_RULES_PATH = 'skills/golden-rules/SKILL.md'
+
 /** The bundle as found in one `.claude` folder: only the bundle's paths are read, never a write. */
 async function claudeSkills(claudeDir: string): Promise<{ status: RepoSkillsStatus; files: SkillFiles }> {
   const files = await Promise.all(
@@ -258,7 +261,9 @@ async function claudeSkills(claudeDir: string): Promise<{ status: RepoSkillsStat
       status: await fileStatus(path.join(claudeDir, ...p.split('/')), served(p)),
     })),
   )
-  const status = files.every((f) => f.status === 'missing')
+  // The golden rules skill has an install line of its own (Connect an agent, step 2), which for Claude Code
+  // writes this folder's `skills/golden-rules/SKILL.md`: that file alone is not the bundle installed.
+  const status = files.every((f) => f.status === 'missing' || f.path === GOLDEN_RULES_PATH)
     ? 'none'
     : files.every((f) => f.status === 'current')
       ? 'current'
@@ -502,9 +507,6 @@ export async function installReviewSkills(): Promise<InstallResult> {
 
 // --- the golden rules skill (`/golden-rules`): a file of the review bundle, also installed per CLI ---
 
-/** Where the bundle keeps the golden rules skill: the one copy of the file, served from here too. */
-const GOLDEN_RULES_PATH = 'skills/golden-rules/SKILL.md'
-
 /**
  * The golden rules skill (`/golden-rules`): the rules for anything a person sees or uses. The review
  * bundle's own file with LF line endings, the same text for every client, so the copy a CLI installs by
@@ -524,4 +526,17 @@ export async function installGoldenRulesSkill(
   const at = new Date().toISOString()
   const file = goldenRulesSkillFile(client, home)
   return { at, files: [{ path: file, action: await installFile(file, goldenRulesSkill()) }] }
+}
+
+/**
+ * What the Install skill button writes for `client`: its board skill and the golden rules skill beside
+ * it, in one result, the board skill first.
+ */
+export async function installSkillWithRules(
+  client: AgentClient,
+  home = os.homedir(),
+): Promise<InstallResult> {
+  const board = await installSkill(client, home)
+  const rules = await installGoldenRulesSkill(client, home)
+  return { at: board.at, files: [...board.files, ...rules.files] }
 }

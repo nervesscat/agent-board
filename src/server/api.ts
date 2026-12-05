@@ -359,7 +359,7 @@ api.post('/api/agent-setup/skill/install', async ({ request }) => {
   const { client, kind } = await readJson(request, InstallBody)
   if (kind === 'skill') {
     if (!client) throw new HttpError(400, 'client is required to install the board skill')
-    return json(await agents.installSkill(client))
+    return json(await agents.installSkillWithRules(client))
   }
   return json(await agents.installReviewSkills())
 })

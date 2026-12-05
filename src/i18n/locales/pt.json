@@ -145,7 +145,7 @@
       "copySkill": "Copiar SKILL.md",
       "previewSkill": "Ver SKILL.md",
       "session": "Também instala <code>/session</code>, a skill que abre uma sessão com o quadro: ela dá um breve resumo, delega cada ticket que você citar e mantém uma única forma de mensagem com o que precisa de você.",
-      "goldenRules": "Também instala <code>/golden-rules</code>, as regras que os agentes seguem ao construir ou revisar qualquer coisa que uma pessoa vê ou usa. As skills de revisão abaixo trazem o mesmo arquivo para o Claude Code."
+      "goldenRules": "Também instala <code>/golden-rules</code>, as regras que os agentes seguem ao construir ou revisar qualquer coisa que uma pessoa vê ou usa. “Instalar skill” também o grava."
     },
     "step3": {
       "title": "3. Instalar as skills de revisão (Claude Code)"

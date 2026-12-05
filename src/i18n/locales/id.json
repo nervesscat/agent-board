@@ -141,7 +141,7 @@
       "copySkill": "Salin SKILL.md",
       "previewSkill": "Preview SKILL.md",
       "session": "Memasang juga <code>/session</code>, skill yang membuka sesi dengan papan: memberi Anda ringkasan singkat, mendelegasikan setiap tiket yang Anda sebut, dan menjaga satu bentuk pesan berisi hal yang perlu Anda.",
-      "goldenRules": "Memasang juga <code>/golden-rules</code>, aturan yang diikuti agen saat membangun atau meninjau apa pun yang dilihat atau dipakai orang. Skill tinjauan di bawah membawa file yang sama untuk Claude Code."
+      "goldenRules": "Memasang juga <code>/golden-rules</code>, aturan yang diikuti agen saat membangun atau meninjau apa pun yang dilihat atau dipakai orang. Tombol “Pasang skill” juga menulisnya."
     },
     "step3": {
       "title": "3. Pasang skill tinjauan (Claude Code)"

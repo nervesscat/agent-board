@@ -153,7 +153,7 @@
       "copySkill": "Kopiuj SKILL.md",
       "previewSkill": "Podgląd SKILL.md",
       "session": "Instaluje też <code>/session</code>, skill, który otwiera sesję z tablicą: daje krótki skrót sytuacji, przekazuje każde wskazane zgłoszenie dalej i trzyma jeden układ wiadomości z tym, co czeka na ciebie.",
-      "goldenRules": "Instaluje też <code>/golden-rules</code>, zasady, których agenci trzymają się, gdy budują lub recenzują cokolwiek, co człowiek widzi lub czego używa. Skille recenzji poniżej zawierają ten sam plik dla Claude Code."
+      "goldenRules": "Instaluje też <code>/golden-rules</code>, zasady, których agenci trzymają się, gdy budują lub recenzują cokolwiek, co człowiek widzi lub czego używa. Przycisk „Zainstaluj skill” też je zapisuje."
     },
     "step3": {
       "title": "3. Zainstaluj skille recenzji (Claude Code)"

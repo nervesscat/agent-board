@@ -145,7 +145,7 @@
       "copySkill": "SKILL.md'yi kopyala",
       "previewSkill": "SKILL.md önizle",
       "session": "Ayrıca panoyla oturum açan skill'i, <code>/session</code>'ı kurar: sana kısa bir özet verir, andığın her ticket'ı devreder ve seni bekleyenleri hep aynı biçimde bildirir.",
-      "goldenRules": "Ayrıca <code>/golden-rules</code>'u kurar: ajanların, bir insanın gördüğü veya kullandığı her şeyi yaparken ya da incelerken uyduğu kurallar. Aşağıdaki inceleme skill'leri aynı dosyayı Claude Code için taşır."
+      "goldenRules": "Ayrıca <code>/golden-rules</code>'u kurar: ajanların, bir insanın gördüğü veya kullandığı her şeyi yaparken ya da incelerken uyduğu kurallar. “Skill'i kur” düğmesi bunu da yazar."
     },
     "step3": {
       "title": "3. İnceleme skill'lerini kur (Claude Code)"

@@ -1377,32 +1377,42 @@ describe('installing the skills on the board’s machine', () => {
     }
   })
 
-  it('writes the board skill under the home, and the bundle into CLAUDE_HOME, saying what each file took', async () => {
+  it('writes the board skill and the golden rules skill under the home, and the bundle into CLAUDE_HOME, saying what each file took', async () => {
     const home = fs.mkdtempSync(path.join(tmp, 'home-'))
     const homedir = vi.spyOn(os, 'homedir').mockReturnValue(home)
     fs.rmSync(claudeHome, { recursive: true, force: true })
     try {
       const human = { cookie: hostSession }
       const skillFile = path.join(home, '.claude', 'skills', 'board', 'SKILL.md')
+      const rulesFile = path.join(home, '.claude', 'skills', 'golden-rules', 'SKILL.md')
       const first = await install({ client: 'claude', kind: 'skill' }, human)
       expect(first.status).toBe(200)
       const made = await first.json()
       expect(Date.parse(made.at)).not.toBeNaN()
       expect(made).toEqual({
         at: expect.any(String),
-        files: [{ path: skillFile, action: 'created' }],
+        files: [
+          { path: skillFile, action: 'created' },
+          { path: rulesFile, action: 'created' },
+        ],
       })
       expect(fs.readFileSync(skillFile, 'utf8')).toBe(
         await (await send('GET', '/api/agent-setup/skill?client=claude', human)).text(),
       )
-      expect((await (await install({ client: 'claude', kind: 'skill' }, human)).json()).files[0].action).toBe(
-        'unchanged',
+      expect(fs.readFileSync(rulesFile, 'utf8')).toBe(
+        await (await send('GET', '/api/agent-setup/golden-rules-skill', human)).text(),
       )
+      const actions = async () =>
+        (await (await install({ client: 'claude', kind: 'skill' }, human)).json()).files.map(
+          (f: { action: string }) => f.action,
+        )
+      expect(await actions()).toEqual(['unchanged', 'unchanged'])
       fs.appendFileSync(skillFile, '\nAn older line.\n')
-      expect((await (await install({ client: 'claude', kind: 'skill' }, human)).json()).files[0].action).toBe(
-        'updated',
-      )
+      expect(await actions()).toEqual(['updated', 'unchanged'])
       expect(fs.readFileSync(skillFile, 'utf8')).not.toContain('An older line.')
+      fs.appendFileSync(rulesFile, '\nA rule of my own.\n')
+      expect(await actions()).toEqual(['unchanged', 'updated'])
+      expect(fs.readFileSync(rulesFile, 'utf8')).not.toContain('A rule of my own.')
       // The CLI is needed for its own skill, not for the bundle.
       expect((await install({ kind: 'skill' }, human)).status).toBe(400)
 

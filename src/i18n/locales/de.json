@@ -145,7 +145,7 @@
       "copySkill": "SKILL.md kopieren",
       "previewSkill": "SKILL.md ansehen",
       "session": "Installiert auch <code>/session</code>, den Skill, der eine Sitzung mit dem Board eröffnet: Er gibt dir ein kurzes Briefing, delegiert jedes genannte Ticket und hält eine feste Nachrichtenform mit dem, was dich braucht.",
-      "goldenRules": "Installiert auch <code>/golden-rules</code>, die Regeln, denen Agents folgen, wenn sie etwas bauen oder prüfen, das ein Mensch sieht oder benutzt. Die Review-Skills unten enthalten dieselbe Datei für Claude Code."
+      "goldenRules": "Installiert auch <code>/golden-rules</code>, die Regeln, denen Agents folgen, wenn sie etwas bauen oder prüfen, das ein Mensch sieht oder benutzt. „Skill installieren“ schreibt sie mit."
     },
     "step3": {
       "title": "3. Review-Skills installieren (Claude Code)"

@@ -145,7 +145,7 @@
       "copySkill": "Copy SKILL.md",
       "previewSkill": "Preview SKILL.md",
       "session": "Also installs <code>/session</code>, the skill that opens a session with the board: it gives you a short brief, delegates every ticket you name, and keeps one message shape with what needs you.",
-      "goldenRules": "Also installs <code>/golden-rules</code>, the rules agents follow when they build or review anything a person sees or uses. The review skills below carry the same file for Claude Code."
+      "goldenRules": "Also installs <code>/golden-rules</code>, the rules agents follow when they build or review anything a person sees or uses. Install skill writes it too."
     },
     "step3": {
       "title": "3. Install the review skills (Claude Code)"

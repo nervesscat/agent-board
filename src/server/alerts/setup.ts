@@ -155,6 +155,20 @@ export async function outdatedAgentSkills(home: string): Promise<InstalledSkill[
 const reviewFilesChanged = (files: { path: string; status: string }[]) =>
   files.filter((f) => f.status !== 'current').map((f) => `${f.path} (${f.status})`)
 
+type GlobalReviewSkills = Awaited<ReturnType<typeof agents.reviewSkillsStatus>>['global']
+
+/**
+ * The outdated skills that are not files of the review skills installed in `review`'s folder. With
+ * CLAUDE_HOME at this home's `.claude`, Claude Code's own golden rules file is the review skills' copy
+ * at the same path: one file, named once (as the review skills' file) and written once.
+ */
+function besideReviewSkills(skills: InstalledSkill[], review: GlobalReviewSkills): InstalledSkill[] {
+  if (review.status === 'none' || review.status === 'unreachable') return skills
+  const inBundle = (file: string) =>
+    review.files.some((f) => path.relative(path.resolve(review.path, ...f.path.split('/')), file) === '')
+  return skills.filter((s) => !inBundle(path.resolve(s.file)))
+}
+
 function skillsOutdatedType(edges: SetupEdges): AlertType {
   return {
     type: 'skills-outdated',
@@ -165,8 +179,8 @@ function skillsOutdatedType(edges: SetupEdges): AlertType {
       'The board, session or review skills installed on this machine differ from what the board serves',
     scope: 'board',
     async check() {
-      const agentSkills = await outdatedAgentSkills(edges.home())
       const review = (await agents.reviewSkillsStatus()).global
+      const agentSkills = besideReviewSkills(await outdatedAgentSkills(edges.home()), review)
       const reviewOutdated = review.status === 'outdated'
       if (!agentSkills.length && !reviewOutdated) return []
       const details = [
@@ -190,11 +204,12 @@ function skillsOutdatedType(edges: SetupEdges): AlertType {
       /** What the Install skill buttons do (api.ts), for the copies that are outdated. */
       async update() {
         const written: string[] = []
-        for (const s of await outdatedAgentSkills(edges.home())) {
+        const review = (await agents.reviewSkillsStatus()).global
+        for (const s of besideReviewSkills(await outdatedAgentSkills(edges.home()), review)) {
           await s.write()
           written.push(s.what)
         }
-        if ((await agents.reviewSkillsStatus()).global.status === 'outdated') {
+        if (review.status === 'outdated') {
           await agents.installReviewSkills()
           written.push('Review skills')
         }

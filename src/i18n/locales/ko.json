@@ -141,7 +141,7 @@
       "copySkill": "SKILL.md 복사",
       "previewSkill": "SKILL.md 미리보기",
       "session": "보드와 세션을 여는 스킬인 <code>/session</code>도 함께 설치돼요. 짧은 브리핑을 주고, 지정한 모든 티켓을 위임하며, 확인이 필요한 항목을 한 가지 형식의 메시지로 정리해요.",
-      "goldenRules": "<code>/golden-rules</code>도 함께 설치돼요. 사람이 보거나 쓰는 것을 에이전트가 만들거나 리뷰할 때 따르는 규칙이에요. 아래 리뷰 스킬에도 Claude Code용으로 같은 파일이 들어 있어요."
+      "goldenRules": "<code>/golden-rules</code>도 함께 설치돼요. 사람이 보거나 쓰는 것을 에이전트가 만들거나 리뷰할 때 따르는 규칙이에요. ‘스킬 설치’ 버튼도 이 파일을 함께 써요."
     },
     "step3": {
       "title": "3. 리뷰 스킬 설치(Claude Code)"
