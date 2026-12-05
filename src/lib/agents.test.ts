@@ -3,9 +3,11 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import {
+  AGENT_NAME_WORDS,
   AGENT_TOKEN_NAME,
   AGENTS,
   mcpSetup,
+  randomAgentName,
   repoClaudeDir,
   reviewSkillsInstall,
   sessionSkillInstall,
@@ -159,7 +161,7 @@ describe('the review skills install line', () => {
   })
 })
 
-describe('the commands Generate commands fills in', () => {
+describe('the commands the agent token is copied with', () => {
   const token = 'Xy-9_tok'
 
   it("carries the token in every CLI's MCP setup, and the placeholder until there is one", () => {
@@ -234,10 +236,51 @@ describe('the session skill install line', () => {
 })
 
 describe("an agent token's name", () => {
-  it('is the CLI by default, or any name an agent can go by on the board', () => {
-    for (const name of [...AGENT_CLIENTS, 'review-bot', 'builder_2', 'a.b', 'x'.repeat(40)])
+  it('is a random two-word name, a CLI name or any name an agent can go by on the board', () => {
+    for (const name of [
+      'green-whale',
+      'steam-engine',
+      'emergent-emotion',
+      ...AGENT_CLIENTS,
+      'review-bot',
+      'builder_2',
+      'a.b',
+      'x'.repeat(40),
+    ])
       expect(AGENT_TOKEN_NAME.test(name), name).toBe(true)
     for (const name of ['', ' claude', 'two words', '-x', '.x', 'a/b', 'é', 'x'.repeat(41)])
       expect(AGENT_TOKEN_NAME.test(name), name).toBe(false)
+  })
+})
+
+describe('the random name the page starts the agent token with', () => {
+  it('is two words in kebab case that pass the agent token name rule', () => {
+    for (let i = 0; i < 2000; i++) {
+      const name = randomAgentName()
+      expect(name, name).toMatch(/^[a-z]+-[a-z]+$/)
+      expect(AGENT_TOKEN_NAME.test(name), name).toBe(true)
+      expect(name.length, name).toBeLessThanOrEqual(40)
+    }
+  })
+
+  it('picks each word from its own list, and never a CLI name by default', () => {
+    // The first and the last word of each list, at the ends of the random range.
+    const { adjectives, nouns } = AGENT_NAME_WORDS
+    expect(randomAgentName(() => 0)).toBe(`${adjectives[0]}-${nouns[0]}`)
+    expect(randomAgentName(() => 0.999999)).toBe(
+      `${adjectives[adjectives.length - 1]}-${nouns[nouns.length - 1]}`,
+    )
+    const drawn = new Set(Array.from({ length: 500 }, () => randomAgentName()))
+    expect(drawn.size).toBeGreaterThan(400)
+    for (const client of AGENT_CLIENTS) expect(drawn.has(client)).toBe(false)
+  })
+
+  it('has word lists of lowercase letters only, with no repeats, so every pair is a valid name', () => {
+    const { adjectives, nouns } = AGENT_NAME_WORDS
+    for (const list of [adjectives, nouns]) {
+      expect(new Set(list).size).toBe(list.length)
+      for (const word of list) expect(word, word).toMatch(/^[a-z]+$/)
+    }
+    expect(adjectives.length * nouns.length).toBeGreaterThanOrEqual(3000)
   })
 })

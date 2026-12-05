@@ -55,8 +55,9 @@ pnpm start             # the board on http://localhost:47100, in the background;
 3. **Create a project** from the project menu in the top bar, then **add a repository** (the path of
    a local checkout) on the project's **Repositories** page, in its menu. A project can hold several
    repos; editing one there moves it to another project.
-4. **Connect your agents**: on Connect an agent (`/agents`) pick the CLI and press **Generate commands**,
-   then run the line it shows in your terminal: it adds the board's MCP server with a token of its own
+4. **Connect your agents**: on Connect an agent (`/agents`) pick the CLI and press **Connect**: the board sets up its
+   MCP server on this machine (Claude Code, Codex and OpenCode alike), with a token of its own. Command mode shows the
+   line to run in your terminal instead
    (`claude mcp add --transport http board http://localhost:47100/api/mcp --header "Authorization: Bearer <token>"`).
    **Install skill** writes the board skill and the review skills on the board's machine; the copy lines
    stay for other machines, and carry a short-lived download token.
@@ -120,7 +121,7 @@ ticked by itself once the board sees it done:
    `pnpm` only for previews), each missing one with its fix and **Check again**.
 2. **Create a project and add its first repository**: **New project**, then **New repository** on
    its Repositories page (the checkout's folder, its GitHub repo, its base branch).
-3. **Connect an agent**: **Generate commands** on Connect an agent, run the line in your terminal, and
+3. **Connect an agent**: **Connect** on Connect an agent (or copy its line and run it in your terminal), and
    press **Install skill** there to write the skills on this machine.
 4. **Write a first ticket and hand it to the agent**: a ticket on the project's Features page, then
    in your repo run `claude` and say `/board pick up the next ticket`.
@@ -135,8 +136,8 @@ checkout) on its **Repositories** page, and you are on. A project can hold sever
 modules show them all together. `/repositories`, the board-wide page it replaces, leads home.
 
 Agents: each one connects with an agent token (its name is the agent's name on the board) and
-follows `AGENTS.md`. Connect an agent (`/agents`) makes the token: pick the CLI, press **Generate
-commands**, and run the MCP setup line, which carries it
+follows `AGENTS.md`. Connect an agent (`/agents`) makes the token: pick the CLI and press **Connect**, or copy
+its MCP line in Command mode, which carries it
 (`claude mcp add --transport http board http://localhost:47100/api/mcp --header "Authorization: Bearer <token>"`).
 **Install skill** on the same page writes the board skill and the review skills on this machine; the
 install lines, for another machine, carry a short-lived download token minted when one is copied.
@@ -161,16 +162,15 @@ install lines, for another machine, carry a short-lived download token minted wh
   passkey signs its browsers out at their next request; the last passkey of this machine cannot be
   revoked, so you are never locked out.
 - **Agents** send `Authorization: Bearer <token>` on REST and `/api/mcp`. The board issues the tokens:
-  **Generate commands** on Connect an agent makes one, named after the CLI unless you type another name,
-  and fills it into the MCP setup line. Only the signed-in human makes, lists and revokes them. The board keeps only a hash of each
+  Connect an agent makes one the first time you copy the agent's MCP line (or press **Connect**), named with a random
+  two-word name unless you type another, and the copied line carries it. Only the signed-in human makes, lists and revokes them. The board keeps only a hash of each
   token, with its name (the agent's name on the board), when it was made and last used, and when it
-  expires (a year after it was made) or was revoked, so a token is shown once and each press makes a
-  new one. Connect an agent lists them with **Revoke**; an unknown, revoked or expired token gets 401.
+  expires (a year after it was made) or was revoked, so a token is shown once, and a new name or CLI makes a new one. Connect an agent lists them with **Revoke**; an unknown, revoked or expired token gets 401.
   The skill install lines do not carry that token: copying one mints a **download credential**, good for
   about ten minutes, that only downloads the board skill and the review bundle (never `/api/mcp` or a
   board route). **Install skill** on Connect an agent writes both on the machine the board runs on, with
   no token at all.
-- **Roles.** An agent token made by **Generate commands** on Connect an agent is an **orchestrator**
+- **Roles.** An agent token made on Connect an agent is an **orchestrator**
   by default: the token in those commands runs the work and delegates it. An orchestrator may also change
   a project's instructions; each change is kept with the text before it and waits in Needs you until
   you mark it **Reviewed** or **Revert** it (the project's settings have the whole history, with a diff).
@@ -629,7 +629,7 @@ means the host is not the entrance.
   (a session's node goes when it disconnects), pre-approved when device approval is on, **tagged**
   `tag:cloud-agent`, with an expiry you renew. An untagged key joins as you and can reach every device
   of yours.
-- A **board agent token** (`<token>`): Connect an agent, **Generate commands**.
+- A **board agent token** (`<token>`): Connect an agent, copy an MCP line (or **Connect**).
 
 Rotate both when the work is done. Never put a key or token in a prompt, a repo, a post or a setup
 script.

@@ -28,6 +28,7 @@ import { notificationFeed } from './alerts/feed'
 import { registerForTest } from './alerts/registry'
 import * as agents from './agents'
 import * as language from './language'
+import { connectMcp, mcpStatus, turnOnOpencodeDelegation } from './mcpConnect'
 import { roadmap } from './roadmap'
 import * as runConfig from './runConfig'
 import {
@@ -262,6 +263,22 @@ api.get('/api/agent-setup', () => json(agents.agentSetup(repos.listRepos().map((
 api.post('/api/agent-setup/opencode-check', () =>
   json(checkOpencodeConfig(repos.listRepos().map((r) => r.repoPath))),
 )
+// Turns OpenCode's multilevel delegation on in its global config (Automatic mode): the human's alone, as it writes a
+// file on this machine. The answer names the file and the reason when it could not change it.
+api.post('/api/agent-setup/opencode-delegation', ({ request }) => {
+  if (isAgent(request))
+    throw new HttpError(403, 'only the human turns OpenCode delegation on on this machine')
+  return turnOnOpencodeDelegation().then((r) => {
+    // A later config document may set its own depth, which OpenCode reads instead: say so, rather than report success.
+    const effective = checkOpencodeConfig(repos.listRepos().map((repo) => repo.repoPath))
+    if (!r.reason && (!effective.set || effective.depth !== 2))
+      return json({
+        ...r,
+        reason: `${r.file} ${r.changed ? 'is written' : 'already sets it'}, but OpenCode reads its depth as ${effective.depth} from ${effective.source}, so delegation is ${effective.set ? 'on' : 'off'} at that depth until that file is changed.`,
+      })
+    return json(r)
+  })
+})
 // The board skill as a SKILL.md (no projects in it: agents call find_project); the install commands curl this.
 api.get('/api/agent-setup/skill', ({ request, url }) => {
   const client = z.enum(AGENT_CLIENTS).catch('claude').parse(url.searchParams.get('client'))
@@ -346,7 +363,7 @@ api.post('/api/agent-setup/skill-token', ({ request }) => {
 // CLAUDE_HOME (the review bundle): no shell, and the human's alone.
 const InstallBody = z.object({
   client: z.enum(AGENT_CLIENTS).optional(),
-  kind: z.enum(['skill', 'review-skills']),
+  kind: z.enum(['skill', 'review-skills', 'all']),
 })
 api.post('/api/agent-setup/skill/install', async ({ request }) => {
   if (isAgent(request)) throw new HttpError(403, 'only the human installs the skills on this machine')
@@ -355,7 +372,33 @@ api.post('/api/agent-setup/skill/install', async ({ request }) => {
     if (!client) throw new HttpError(400, 'client is required to install the board skill')
     return json(await agents.installSkill(client))
   }
+  if (kind === 'all') {
+    if (!client) throw new HttpError(400, 'client is required to install the skills')
+    return json(await agents.installAllSkills(client))
+  }
   return json(await agents.installReviewSkills())
+})
+// Registers the board's MCP server with the CLI the page picked (Connect step 1, Automatic mode), on this
+// machine: the human's alone, since it writes the CLI's setup here and the token it mints is the agent's, named as
+// the page's name field says.
+api.post('/api/agent-setup/mcp/connect', async ({ request }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human connects the MCP server on this machine')
+  const { client, name } = await readJson(
+    request,
+    z.object({ client: z.enum(AGENT_CLIENTS).default('claude'), name: TokenName }),
+  )
+  return json(await connectMcp(client, name))
+})
+// The state of the board's MCP server and of the board skill in the CLI the page shows, on this machine: read
+// only, so the page says what is set up before and after Connect and Install.
+api.get('/api/agent-setup/status', async ({ request }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human reads the setup status of this machine')
+  const client = z
+    .enum(AGENT_CLIENTS)
+    .catch('claude')
+    .parse(new URL(request.url).searchParams.get('client') ?? 'claude')
+  const [mcp, skill] = await Promise.all([mcpStatus(client), agents.boardSkillInstalled(client)])
+  return json({ mcp, skills: { installed: skill } })
 })
 api.get('/api/settings', () => json(agents.getSettings()))
 api.patch('/api/settings', async ({ request }) => {

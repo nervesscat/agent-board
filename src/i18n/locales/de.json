@@ -128,7 +128,7 @@
     "turnOff": "Ausschalten",
     "checkAgain": "Erneut prüfen",
     "title": "Agent verbinden",
-    "intro": "Verbinde eine CLI: <strong>Befehle erzeugen</strong> erstellt ihren MCP-Token, und der Skill wird per Button auf diesem Rechner installiert (auf einem anderen per Zeile). Die Standard-CLI legst du in den <goto>Einstellungen</goto> fest.",
+    "intro": "Verbinde eine CLI: Das Board erstellt sein Token, sobald du einen seiner Befehle kopierst. Der Skill wird per Button auf diesem Rechner installiert (auf einem anderen per Zeile). Die Standard-CLI legst du in den <goto>Einstellungen</goto> fest.",
     "step1": {
       "title": "1. MCP-Server verbinden",
       "command": "Einmal im Terminal ausführen; registriert den Server für alle Repos.",
@@ -159,14 +159,52 @@
       "off": "Mehrstufige Delegation ist aus: Subagents können keine Subagents starten",
       "offText": "Füge das zu <code>{{source}}</code> hinzu (in den <code>experimental</code>-Block, falls vorhanden) und starte OpenCode neu. Die letzte Konfigurationsdatei, die einen <code>experimental</code>-Block definiert, entscheidet; die systemweite Konfiguration hat Vorrang vor globalen und Projektdateien, daher kann eine spätere eine frühere Tiefe überschreiben. Das Board liest Dateien nur.",
       "copySnippet": "Snippet kopieren",
-      "deprecated": "Das <code>subagent_depth</code> auf oberster Ebene in <code>{{source}}</code> liest OpenCode nicht mehr; nur <code>experimental.subagent_depth</code> zählt."
+      "deprecated": "Das <code>subagent_depth</code> auf oberster Ebene in <code>{{source}}</code> liest OpenCode nicht mehr; nur <code>experimental.subagent_depth</code> zählt.",
+      "autoText": "Subagents können keine Subagents starten. Das Board schaltet das in OpenCodes globaler Konfiguration ein und lässt den Rest dieser Datei unverändert. Starte danach eine neue OpenCode-Sitzung.",
+      "turnOn": "Einschalten"
     },
     "generate": {
       "agentName": "Agent-Name",
-      "button": "Befehle erzeugen",
-      "newOrchestrator": "Die Befehle unten enthalten einen neuen Orchestrator-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Er wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist er weg; erneutes Drücken erzeugt einen weiteren.",
-      "newWorker": "Die Befehle unten enthalten einen neuen Worker-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Er wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist er weg; erneutes Drücken erzeugt einen weiteren.",
-      "intro": "Erstellt einen Token für diesen Agent und trägt ihn in jeden Befehl auf dieser Seite ein. Standardmäßig ist er ein <strong>Orchestrator</strong> und kann damit auch die Anweisungen der Projekte ändern; mache ihn in den Einstellungen unter Agent-Tokens zum Worker. Der Name ist der Name des Agents im Board. Ein Token meldet 1 Jahr lang an, sofern nicht widerrufen, und wird nur einmal gezeigt."
+      "nameInvalid": "Benenne den Agent zuerst: ein Buchstabe oder eine Ziffer, dann Buchstaben, Ziffern, „.“, „_“ oder „-“, höchstens 40 Zeichen.",
+      "newOrchestrator": "Die Befehle tragen ein neues Orchestrator-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Es wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist es weg; Kopieren unter einem anderen Namen erzeugt ein weiteres.",
+      "newWorker": "Die Befehle tragen ein neues Worker-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Es wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist es weg; Kopieren unter einem anderen Namen erzeugt ein weiteres.",
+      "intro": "Der Name ist der Name des Agents im Board: Ein zufälliger wird eingetragen, oder du tippst deinen eigenen. Das Board erstellt das Token, sobald du die MCP-Zeile dieses Agents kopierst oder „Verbinden“ drückst; jede weitere Kopie trägt dasselbe Token. Standardmäßig ist es ein <strong>Orchestrator</strong>, der auch die Anweisungen der Projekte ändern kann; unter Einstellungen, Agent-Tokens machst du ihn zum Worker. Ein Token meldet 1 Jahr lang an, sofern nicht widerrufen, und wird nur einmal gezeigt."
+    },
+    "mode": {
+      "automatic": "Automatisch",
+      "command": "Befehl",
+      "label": "Einrichtung: automatisch oder Befehl"
+    },
+    "mcp": {
+      "intro": "Registriert den MCP-Server des Boards bei {{agent}} auf diesem Rechner, mit einem Token, das das Board dafür erstellt. Nichts zu kopieren.",
+      "connect": "Verbinden",
+      "connected": "Verbunden: {{agent}} auf diesem Rechner hat den MCP-Server des Boards.",
+      "already": "Schon verbunden: {{agent}} auf diesem Rechner hat den MCP-Server des Boards unter dieser Adresse. Nichts geändert.",
+      "at": "Antwort um {{at}}",
+      "connectedAria": "MCP-Server verbunden",
+      "alreadyAria": "MCP-Server war schon verbunden",
+      "failed": "MCP-Server konnte nicht verbunden werden",
+      "failedAria": "MCP-Server konnte nicht verbunden werden",
+      "failedHint": "Behebe den Grund oben, dann drücke Erneut versuchen.",
+      "retry": "Erneut versuchen",
+      "where": "Eingetragen in <code>{{file}}</code>.",
+      "restart": "Starte eine neue {{agent}}-Sitzung, damit sie ihn lädt."
+    },
+    "install": {
+      "title": "2. Skills installieren",
+      "text": "Installiert auf diesem Rechner, wo das Board läuft: den Board-Skill und den <code>/session</code>-Skill für {{agent}} sowie die Review-Skills in <code>~/.claude</code>. Dateien mit demselben Namen werden ersetzt.",
+      "textCodex": "Installiert auf diesem Rechner, wo das Board läuft: den Board-Skill und den Skill <code>/session</code> nach <code>~/.agents/skills</code> für {{agent}}, dazu die Review-Skills dort und das Review-Paket nach <code>~/.claude</code>. Dateien mit gleichem Namen werden ersetzt.",
+      "textOpencode": "Installiert auf diesem Rechner, wo das Board läuft: den Board-Skill und den Skill <code>/session</code> nach <code>~/.config/opencode/skills</code> für {{agent}}, und die Review-Skills nach <code>~/.claude</code>, das {{agent}} ebenfalls liest. Dateien mit gleichem Namen werden ersetzt."
+    },
+    "status": {
+      "checking": "{{agent}} auf diesem Rechner wird geprüft…",
+      "missing": "{{agent}} ist auf diesem Rechner noch nicht installiert: installiere es hier, dann verbinde es.",
+      "connected": "Verbunden: Der MCP-Server des Boards ist für {{agent}} auf diesem Rechner eingerichtet.",
+      "connectedIn": "Verbunden: Der MCP-Server des Boards steht in <code>{{file}}</code>.",
+      "not": "Noch nicht verbunden. Drücke Verbinden, um ihn auf diesem Rechner einzurichten.",
+      "other": "Ein anderer Board-Eintrag ist unter einer anderen Adresse eingerichtet. Er bleibt unverändert: entferne ihn, um hier zu verbinden.",
+      "disabled": "Hier eingerichtet, aber ausgeschaltet. Drücke Verbinden, um ihn einzuschalten.",
+      "stale": "Hier eingerichtet, aber sein Token meldet nicht mehr an. Drücke Verbinden, um es zu ersetzen."
     }
   },
   "tokens": {
@@ -179,7 +217,7 @@
     "neverUsed": "nie genutzt",
     "revokeAria": "{{name}} widerrufen, erstellt {{when}}",
     "revokeTitle": "Token von {{name}} widerrufen?",
-    "revokeText": "Der Agent, der ihn nutzt, wird ab seiner nächsten Anfrage abgewiesen. Erzeuge die Befehle erneut, um ihn mit einem neuen zu verbinden.",
+    "revokeText": "Der Agent, der es nutzt, wird ab seiner nächsten Anfrage abgewiesen. Kopiere eine seiner Zeilen erneut, um ihn mit einem neuen zu verbinden.",
     "identities": {
       "text": "Wer ist wer: Jeder Agent-Token ist eine Identität im Board, ein Orchestrator, solange du ihn nicht zum Worker machst. Seine Subagents, die sich unter ihm melden, stehen bei ihm, immer als Worker; eine lange Liste ist anfangs eingeklappt, mit einem Augen-Button für den Rest.",
       "empty": "Noch keine Agent-Tokens: „Agent verbinden“ erstellt sie.",
@@ -190,7 +228,7 @@
       "nowOrchestrator": "{{name}} ist ein Orchestrator",
       "nowWorker": "{{name}} ist ein Worker",
       "revokeAria": "{{name}} widerrufen",
-      "revokeText": "Der Agent, der ihn nutzt, und jeder Subagent unter ihm werden ab der nächsten Anfrage abgewiesen. Erzeuge die Befehle erneut unter „Agent verbinden“, um ihn mit einem neuen zu verbinden.",
+      "revokeText": "Der Agent, der es nutzt, und jeder Subagent unter ihm werden ab der nächsten Anfrage abgewiesen. Kopiere eine seiner Zeilen erneut unter „Agent verbinden“, um ihn mit einem neuen zu verbinden.",
       "hide": "Agents ausblenden",
       "show_one": "{{count}} Agent anzeigen",
       "show_other": "{{count}} Agents anzeigen",
@@ -365,7 +403,11 @@
     "usesGlobal": "Nutzt die Installation in <code>~/.claude</code>.",
     "differ_one": "{{count}} von {{total}} Dateien weicht ab oder fehlt",
     "differ_other": "{{count}} von {{total}} Dateien weichen ab oder fehlen",
-    "notUpToDate": "Dateien nicht aktuell"
+    "notUpToDate": "Dateien nicht aktuell",
+    "installedAll": "Skills installiert am <time>{{at}}</time>",
+    "installedAllAria": "Skills installiert",
+    "failedAll": "Die Skills konnten nicht installiert werden (HTTP {{status}})",
+    "failedAllAria": "Die Skills konnten nicht installiert werden"
   },
   "skillDiff": {
     "description": "Was die Installationszeile ändern würde: Mit - markierte Zeilen stehen in der installierten Kopie und fallen weg, mit + markierte kommen aus der Kopie, die das Board bereitstellt. Zeilenenden ausgenommen.",
@@ -1602,7 +1644,7 @@
       "new": "Neues Projekt"
     },
     "agent": {
-      "hint": "Unter „Agent verbinden“ erzeugt „Befehle erzeugen“ den Token des Agents und die Befehle für dein Terminal: den MCP-Server des Boards verbinden und den Board-Skill installieren."
+      "hint": "Unter „Agent verbinden“ wird das Token des Agents erstellt, sobald du seine MCP-Zeile kopierst oder „Verbinden“ drückst; die Befehle führst du in deinem Terminal aus: den MCP-Server des Boards verbinden und den Board-Skill installieren."
     },
     "ticket": {
       "hint": "Schreibe, was zu tun ist, als Ticket auf der Features-Seite des Projekts. Führe dann in deinem Repo <code>claude</code> aus und sage <code>/board pick up the next ticket</code>.",
