@@ -245,7 +245,9 @@ function TeamPicker({
 }) {
   const { t } = useTranslation()
   const ref = view.team!
-  const value = ref.picked ?? DEFAULT_PICK
+  // A Team agent that holds the node's role under another name runs the node with no pick: the picker names it.
+  const holder = ref.picked === null && ref.holder === true
+  const value = ref.picked ?? (holder ? ref.name : DEFAULT_PICK)
   const items: Record<string, string> = {
     [DEFAULT_PICK]: t('workflowPanel.team.default'),
   }

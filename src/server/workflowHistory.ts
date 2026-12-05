@@ -161,8 +161,10 @@ function revertRefused(change: WorkflowChange, current: string): string | null {
     .from(t)
     .where(and(sameScope(change), gt(t.id, change.id), ne(t.state, 'reverted'), isNull(t.revertOf)))
     .get()
-  if (later || readAs(current) !== readAs(change.newValue))
+  if (later)
     return 'the workflow changed again since: revert the later change first, or edit it on the Workflow page'
+  if (readAs(current) !== readAs(change.newValue))
+    return 'the workflow changed since this change (its Team agent was renamed or the workflow was edited): revert it by hand on the Workflow page'
   return null
 }
 

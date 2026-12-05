@@ -1248,8 +1248,14 @@ export interface PresetTweak {
   rounds?: Partial<Record<Complexity, number>>
 }
 
-/** A project's saved tweaks: one per preset it changed. */
-export type ProjectTweaks = Partial<Record<WorkflowPresetId, PresetTweak>>
+/**
+ * Per default role, the Team agent that holds it under another name: set when that agent is renamed to a name
+ * that is not the role's (`renameTeamAgentInTweaks`). A role with no entry is held by the Team agent named like it.
+ */
+export type TeamHolders = Partial<Record<Exclude<WorkflowAgent, 'you'>, string>>
+
+/** A project's saved tweaks: one per preset it changed, and the default-role holders under `holders`. */
+export type ProjectTweaks = Partial<Record<WorkflowPresetId, PresetTweak>> & { holders?: TeamHolders }
 
 /**
  * A project's own workflow: a copy of a preset (or of another custom workflow) that is then changed on its
@@ -1498,32 +1504,121 @@ export interface TeamAgentRef {
   picked: string | null
   /** A pick is stored and no Team agent has that name any more: the node runs as if none were stored. */
   missing: boolean
+  /** With no pick, the Team agent that holds the node's role under another name (a renamed default holder). */
+  holder?: boolean
 }
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
-/** What a node runs with no pick: the Team agent named like its role, else the role's built-in agent. */
+/**
+ * What a node runs with no pick: the role's holder when the Team has it (`holders`), else the Team agent named
+ * like its role, else the role's built-in agent.
+ */
 export function defaultTeamAgent(
   role: Exclude<WorkflowAgent, 'you'>,
   team: readonly string[] = [],
-): Pick<TeamAgentRef, 'name' | 'source'> {
+  holders: TeamHolders = {},
+): Pick<TeamAgentRef, 'name' | 'source' | 'holder'> {
+  const held = holders[role]
+  const holder = held === undefined ? undefined : team.find((name) => sameName(name, held))
+  if (holder !== undefined) return { name: holder, source: 'role', holder: true }
   const own = team.find((name) => sameName(name, role))
   return own === undefined ? { name: role, source: 'default' } : { name: own, source: 'role' }
 }
 
 /**
- * The Team agent a node runs, from its role, the pick stored for it and the names of the project's Team. With
- * no Team given nothing is in it: every node runs the built-in agent of its role, and a stored pick is missing.
+ * The Team agent a node runs, from its role, the pick stored for it, the names of the project's Team and its
+ * default-role holders. With no Team given nothing is in it: every node runs the built-in agent of its role, and
+ * a stored pick is missing. A pick whose agent is gone runs as if no holder existed (only deleting the agent
+ * makes a step fall back): the Team agent named like the role, else the built-in agent.
  */
 export function teamAgentFor(
   role: Exclude<WorkflowAgent, 'you'>,
   pick: string | undefined,
   team: readonly string[] = [],
+  holders: TeamHolders = {},
 ): TeamAgentRef {
-  if (pick === undefined) return { ...defaultTeamAgent(role, team), picked: null, missing: false }
+  if (pick === undefined) return { ...defaultTeamAgent(role, team, holders), picked: null, missing: false }
   const own = team.find((name) => sameName(name, pick))
   if (own !== undefined) return { name: own, source: 'picked', picked: own, missing: false }
   return { ...defaultTeamAgent(role, team), picked: pick, missing: true }
+}
+
+/** The built-in roles a Team agent of the same name stands for (`runner` is not one: no node names a Team agent for it). */
+export const DEFAULT_TEAM_ROLES = [
+  'spec',
+  'builder',
+  'env',
+  'verify',
+  'hunt',
+  'refute',
+  'merge',
+  'intent',
+] as const satisfies readonly Exclude<WorkflowAgent, 'you' | 'runner'>[]
+
+export interface TeamAgentRenameInput {
+  tweaks: ProjectTweaks
+  customs: CustomWorkflow[]
+}
+
+export interface TeamAgentRename extends TeamAgentRenameInput {
+  /** Whether any stored pick or pin was rewritten. */
+  changed: boolean
+}
+
+/**
+ * The stored tweaks after a Team agent is renamed from `from` to `to` (names compared as `teamAgentFor` does).
+ * Every stored pick of the old name follows the rename, in the presets' tweaks and in each custom workflow's tweak
+ * and seed; a pick for another agent stays. A default role's holder is recorded in `holders` under the new name,
+ * so every node of that role runs it, including nodes added later; renaming it back to the role clears the record,
+ * and renaming it again moves it. Nothing is pinned per node. Pure: the inputs are not changed, and `changed` says
+ * whether anything was rewritten.
+ */
+export function renameTeamAgentInTweaks(
+  input: TeamAgentRenameInput,
+  from: string,
+  to: string,
+): TeamAgentRename {
+  const name = to.trim()
+  const holders: TeamHolders = { ...input.tweaks.holders }
+  for (const role of DEFAULT_TEAM_ROLES) {
+    // The holder of a role is the agent its record names, else the Team agent named like the role.
+    if (!sameName(holders[role] ?? role, from)) continue
+    if (sameName(name, role)) delete holders[role]
+    else holders[role] = name
+  }
+  let changed = JSON.stringify(holders) !== JSON.stringify(input.tweaks.holders ?? {})
+  /** The tweak with the rename carried in, or the same object when nothing in it changes. */
+  const carry = (ref: WorkflowRef, tweak: PresetTweak | undefined) => {
+    const agents: Record<string, string> = { ...tweak?.agents }
+    let touched = false
+    for (const [id, picked] of Object.entries(agents))
+      if (sameName(picked, from) && picked !== name) {
+        agents[id] = name
+        touched = true
+      }
+    return touched ? normalizeTweaks(ref, { ...tweak, agents }) : tweak
+  }
+  const tweaks: ProjectTweaks = { ...input.tweaks }
+  if (Object.keys(holders).length) tweaks.holders = holders
+  else delete tweaks.holders
+  for (const id of WORKFLOW_PRESETS) {
+    const before = input.tweaks[id]
+    const after = carry(id, before)
+    if (after === before) continue
+    changed = true
+    if (after) tweaks[id] = after
+    else delete tweaks[id]
+  }
+  const customs = input.customs.map((c): CustomWorkflow => {
+    const tweak = carry(customSource(c), c.tweak)
+    const seed = carry(customSource({ id: c.id, name: c.name, base: c.base }), c.seed)
+    if (tweak === c.tweak && seed === c.seed) return c
+    changed = true
+    // A custom workflow's tweak keeps its order, so normalizing it never leaves nothing.
+    return { ...c, tweak: tweak ?? c.tweak, seed: seed ?? c.seed }
+  })
+  return { tweaks, customs, changed }
 }
 
 /** The text of what a step does for the preset: its own wording, else the catalogue's. */
@@ -2084,8 +2179,9 @@ export function validateTweaks(
 
 /**
  * A tweak reduced to what differs from the preset: values equal to the default (the default order, an
- * enabled step, the preset's effort, the Team agent named like the node's role, the preset's rounds) are dropped, and
- * a tweak with nothing left is null. Expects a tweak `validateTweaks` accepted.
+ * enabled step, the preset's effort, the preset's rounds) are dropped, and a tweak with nothing left is null.
+ * A Team agent pick is always an explicit choice, even one named like its node's role: the picker's Default
+ * sends no pick for the node, which clears it. Expects a tweak `validateTweaks` accepted.
  */
 export function normalizeTweaks(ref: WorkflowRef, tweak: PresetTweak | null | undefined): PresetTweak | null {
   if (!tweak) return null
@@ -2105,12 +2201,10 @@ export function normalizeTweaks(ref: WorkflowRef, tweak: PresetTweak | null | un
     if (Object.keys(kept).length) steps[id] = kept
   }
   if (Object.keys(steps).length) out.steps = steps
-  const roles = new Map(bindableNodes(source, own).map((n) => [n.id, n.agent]))
+  const bindable = new Set(bindableNodes(source, own).map((n) => n.id))
   const agents: Record<string, string> = {}
-  for (const [id, name] of Object.entries(tweak.agents ?? {})) {
-    const role = roles.get(id)
-    if (role !== undefined && name.trim() && !sameName(name, role)) agents[id] = name.trim()
-  }
+  for (const [id, name] of Object.entries(tweak.agents ?? {}))
+    if (bindable.has(id) && name.trim()) agents[id] = name.trim()
   if (Object.keys(agents).length) out.agents = agents
   // The rounds belong to the review step: a workflow without it keeps none, so adding it back starts from the preset's.
   const rounds: Partial<Record<Complexity, number>> = {}
@@ -2218,6 +2312,13 @@ export function readProjectTweaks(
     const tweak = readSaved(refOf(id), stored(id))
     if (tweak) out[id] = tweak
   }
+  const holders: TeamHolders = {}
+  if (isRecord(saved.holders))
+    for (const role of DEFAULT_TEAM_ROLES) {
+      const name = saved.holders[role]
+      if (typeof name === 'string' && name.trim() && !sameName(name, role)) holders[role] = name.trim()
+    }
+  if (Object.keys(holders).length) out.holders = holders
   return out
 }
 
@@ -2515,8 +2616,9 @@ const DELTA_TOKENS = new Set(['verify', 'refute', 'merge'])
  * `tweak` is the preset's own tweak as stored (`projectTweaks[preset]`); it is read leniently, never
  * thrown on: what the catalogue no longer has is ignored and a broken order falls back to the default.
  * `team` is the names of the project's Team agents, which only the caller knows (this module reads no
- * database): each node's `teamAgent` is the stored pick when the Team has that agent, else the Team agent
- * named like the node's role, else the built-in agent of that role. With no `team` nothing is in the Team.
+ * database): each node's `teamAgent` is the stored pick when the Team has that agent, else the role's holder
+ * (`holders`, see `TeamHolders`) when the Team has it, else the Team agent named like the node's role, else the
+ * built-in agent of that role. With no `team` nothing is in the Team.
  */
 /** The preview's hand-off where the intent check does not come after it: the link goes to the human's review. */
 const PREVIEW_TO_REVIEW_HANDOFF =
@@ -2527,6 +2629,7 @@ export function resolveWorkflow(
   tweak?: unknown,
   complexity: Complexity | null = null,
   team: readonly string[] = [],
+  holders: TeamHolders = {},
 ): ResolvedWorkflow {
   const source = sourceOf(ref)
   const preset = source.base
@@ -2536,7 +2639,7 @@ export function resolveWorkflow(
   const defaultOrder = [...source.steps]
   const rounds = { ...preset.rounds, ...saved?.rounds }
   const teamOf: TeamOf = (nodeId, role) =>
-    role === 'you' ? null : teamAgentFor(role, saved?.agents?.[nodeId], team)
+    role === 'you' ? null : teamAgentFor(role, saved?.agents?.[nodeId], team, holders)
   const skipOf = (stepId: WorkflowStepId): ResolvedStep['skipped'] => {
     const def = WORKFLOW_STEPS[stepId]
     const own = saved?.steps?.[stepId]

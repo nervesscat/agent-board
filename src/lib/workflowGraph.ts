@@ -122,7 +122,7 @@ function readAs(view: Omit<NodeView, 'name'>, numbered: boolean): string {
 
 /** The Team agent the human picked for a node, by the name it is shown by; null with no pick. */
 export const pickedName = (team: TeamAgentRef): string | null =>
-  team.picked === null ? null : team.missing ? team.picked : team.name
+  team.picked === null ? (team.holder ? team.name : null) : team.missing ? team.picked : team.name
 
 /** Who runs a node when no Team agent does: `you` is the ticket agent (a word), a role (`/feature-review`) is a name. */
 const agentLabelText = (node: Pick<ResolvedStep, 'agent' | 'agentLabel'>): string =>

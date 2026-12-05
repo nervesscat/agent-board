@@ -181,9 +181,10 @@ export function WorkflowPage({
             current.tweaks,
             complexity,
             data?.team,
+            data?.holders,
           )
         : null,
-    [current, complexity, data?.team, project?.kinds, project?.principalKind],
+    [current, complexity, data?.team, data?.holders, project?.kinds, project?.principalKind],
   )
   const node = workflow ? findNode(workflow, selected) : null
   // A node another preset does not have is not selected any more.

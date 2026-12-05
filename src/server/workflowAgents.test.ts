@@ -26,6 +26,8 @@ let handleMcp: typeof import('./mcp').handleMcp
 let callerOf: typeof import('./auth').callerOf
 let getSummary: typeof import('./summary').getSummary
 let skill: typeof import('./skill/rest')
+let carryAgentDelete: typeof import('./workflowAgents').carryAgentDelete
+let carryAgentRename: typeof import('./workflowAgents').carryAgentRename
 /** The router as the server answers: an HttpError becomes its status with `{error}`. */
 let answer: (request: Request) => Promise<Response>
 
@@ -42,6 +44,7 @@ beforeAll(async () => {
   ;({ callerOf } = await import('./auth'))
   ;({ getSummary } = await import('./summary'))
   skill = await import('./skill/rest')
+  ;({ carryAgentDelete, carryAgentRename } = await import('./workflowAgents'))
   ;(await import('./actors')).noteActor(HUMAN, 'human')
 })
 
@@ -433,6 +436,74 @@ describe('a worker is refused every write of the workflow', () => {
     const mcp = await tool('create_workflow', { projectId: p, name: 'Sub', from: 'light' }, SUB)
     expect(mcp.error).toMatch(REFUSAL(`${ORCH}/builder`))
     expect(changesOf(p)).toHaveLength(0)
+  })
+})
+
+describe('a Team agent removed or renamed leaves the project’s records', () => {
+  it('carryAgentDelete drops the holder record of the deleted agent and keeps the other holders', async () => {
+    const p = await newProject()
+    const tweaksOf = () =>
+      dbm.db.select().from(dbm.schema.projects).where(eq(dbm.schema.projects.id, p)).get()!.workflowTweaks
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ workflowTweaks: { holders: { builder: 'builder-x', intent: 'sec-intent' } } })
+      .where(eq(dbm.schema.projects.id, p))
+      .run()
+    carryAgentDelete(p, 'Builder-X')
+    expect(tweaksOf()).toEqual({ holders: { intent: 'sec-intent' } })
+    carryAgentDelete(p, 'sec-intent')
+    expect(tweaksOf()).toBeNull()
+  })
+
+  it('carryAgentRename moves the picks and the holder of the old name and writes every other stored entry back as it was', async () => {
+    const p = await newProject()
+    const tweaksOf = () =>
+      dbm.db.select().from(dbm.schema.projects).where(eq(dbm.schema.projects.id, p)).get()!.workflowTweaks
+    // A retired kind's entry is not in the typed column, so the stored JSON is written as it is.
+    const stored: Record<string, unknown> = {
+      standard: { agents: { 'review-hunt': 'Old-Name', build: 'other' }, rounds: { high: 2 } },
+      writing: { agents: { build: 'Old-Name' } },
+      holders: { builder: 'Old-Name' },
+    }
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ workflowTweaks: stored as never })
+      .where(eq(dbm.schema.projects.id, p))
+      .run()
+    carryAgentRename(p, 'Old-Name', 'New-Name')
+    expect(tweaksOf()).toEqual({
+      standard: { agents: { 'review-hunt': 'New-Name', build: 'other' }, rounds: { high: 2 } },
+      writing: { agents: { build: 'New-Name' } },
+      holders: { builder: 'New-Name' },
+    })
+  })
+})
+
+describe('a change whose Team agent was renamed by the human', () => {
+  it('a Team agent renamed after the change, with no later change, refuses the revert and says the workflow changed since it', async () => {
+    const p = await newProject()
+    const created = await rest('POST', `/api/projects/${p}/agents`, HUM, {
+      name: 'acme-dev',
+      instructions: 'x',
+    })
+    expect(created.status).toBe(201)
+    expect(
+      (await rest('PUT', `/api/projects/${p}/workflow/standard`, HUM, { agents: { build: 'acme-dev' } }))
+        .status,
+    ).toBe(200)
+    expect(
+      (await rest('PUT', `/api/projects/${p}/workflow`, ORCHESTRATOR, { preset: 'thorough' })).status,
+    ).toBe(200)
+    const [change] = changesOf(p)
+    expect(change).toMatchObject({ role: 'orchestrator', state: 'pending' })
+    expect((await rest('PATCH', `/api/agents/${created.body.id}`, HUM, { name: 'acme-prime' })).status).toBe(
+      200,
+    )
+    const revert = await rest('POST', `/api/workflow/changes/${change!.id}/revert`, HUM)
+    expect(revert.status).toBe(409)
+    expect(revert.body.error).toMatch(/^the workflow changed since this change/)
+    expect(revert.body.error).toMatch(/revert it by hand on the Workflow page/)
+    expect(revert.body.error).not.toMatch(/later change/)
   })
 })
 
