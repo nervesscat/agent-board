@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { forget, recall, remember, whenArrived } from './remembered'
+import { forget, recall, remember, subscribe, whenArrived } from './remembered'
 
 describe('whenArrived', () => {
   /** A router moving from the Overview to the PR queue: what whenArrived reads of it. */
@@ -101,5 +101,67 @@ describe('remember and recall with storage that fails to write', () => {
     // Storage now reads null (another tab reset the choice), and no write of this page failed.
     expect(recall(key, ['Retired', 'Other'])).toBeUndefined()
     forget(key)
+  })
+})
+
+describe('a choice this page failed to write, after another tab changed it', () => {
+  const store = new Map<string, string>()
+  let unsubscribe = () => {}
+
+  beforeEach(() => {
+    store.clear()
+    // This page's writes throw (quota full); another tab writes the store directly below.
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: () => {
+        throw new DOMException('quota', 'QuotaExceededError')
+      },
+      removeItem: (key: string) => store.delete(key),
+    })
+    // The window's storage event, as a subscriber of the page hears it.
+    vi.stubGlobal('window', new EventTarget())
+    vi.stubGlobal(
+      'StorageEvent',
+      class extends Event {
+        key: string | null
+        constructor(type: string, init: { key: string | null }) {
+          super(type)
+          this.key = init.key
+        }
+      },
+    )
+    unsubscribe = subscribe(() => {})
+  })
+
+  afterEach(() => {
+    unsubscribe()
+    vi.unstubAllGlobals()
+  })
+
+  it('shows what another tab wrote to the key, not the choice this page failed to write', () => {
+    const key = 'test-c1-other-written'
+    remember(key, 'Retired')
+    expect(recall(key, ['Retired', 'Other'])).toBe('Retired')
+    store.set(key, 'Other')
+    window.dispatchEvent(new StorageEvent('storage', { key }))
+    expect(recall(key, ['Retired', 'Other'])).toBe('Other')
+    forget(key)
+  })
+
+  it('shows nothing once another tab reset the key', () => {
+    const key = 'test-c1-other-reset'
+    remember(key, 'Retired')
+    store.delete(key)
+    window.dispatchEvent(new StorageEvent('storage', { key }))
+    expect(recall(key, ['Retired', 'Other'])).toBeUndefined()
+    forget(key)
+  })
+
+  it('drops every copy this page holds when another tab cleared the storage', () => {
+    const key = 'test-c1-other-cleared'
+    remember(key, 'Retired')
+    store.clear()
+    window.dispatchEvent(new StorageEvent('storage', { key: null }))
+    expect(recall(key, ['Retired', 'Other'])).toBeUndefined()
   })
 })

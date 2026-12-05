@@ -80,19 +80,19 @@ function arrived(router: Moving) {
 
 /**
  * The choices whose last write to storage failed (storage full or blocked), kept in this page until a
- * write of theirs succeeds or they are forgotten, so the page still shows them; they last until reload.
- * Storage is the source for every other key: a null read there with no failed write means none is kept.
+ * write of theirs succeeds, they are forgotten, or another tab changes the key (its storage event), so
+ * the page still shows them; they last until reload. Storage is read first: a value there wins, and
+ * memory answers only a null read.
  */
 const memory = new Map<string, string>()
 const listeners = new Set<() => void>()
 
 function read(key: string): string | null {
-  if (memory.has(key)) return memory.get(key) ?? null
   try {
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
+    const saved = localStorage.getItem(key)
+    if (saved !== null) return saved
+  } catch {}
+  return memory.get(key) ?? null
 }
 
 /** The choice this browser remembers, if it is one of `allowed`. Only after mount (see above). */
@@ -194,13 +194,20 @@ export function remember(key: string, value: string) {
   for (const notify of listeners) notify()
 }
 
-function subscribe(notify: () => void) {
+/** Exported for the unit tests: a subscriber hears another tab's changes through the storage event. */
+export function subscribe(notify: () => void) {
   listeners.add(notify)
-  // Another tab of this browser changed what it remembers.
-  window.addEventListener('storage', notify)
+  // Another tab of this browser changed what it remembers: its write (or reset) of that key is newer
+  // than this page's copy of a failed write, so the copy goes (all of them when storage was cleared).
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null) memory.clear()
+    else memory.delete(event.key)
+    notify()
+  }
+  window.addEventListener('storage', onStorage)
   return () => {
     listeners.delete(notify)
-    window.removeEventListener('storage', notify)
+    window.removeEventListener('storage', onStorage)
   }
 }
 
