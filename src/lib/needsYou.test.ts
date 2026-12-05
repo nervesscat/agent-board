@@ -19,6 +19,7 @@ type Review = NeedsYou['reviews'][number]
 type WaitingLong = NeedsYou['waitingLong'][number]
 type BlockedTask = NeedsYou['blockedTasks'][number]
 type InstructionChange = NeedsYou['instructionChanges'][number]
+type WorkflowChange = NeedsYou['workflowChanges'][number]
 type Stalled = NeedsYou['stalled'][number]
 
 const decision = (postId: number) => ({ postId }) as Decision
@@ -29,6 +30,7 @@ const review = (id: number, updatedAt = '2026-01-01T00:00:00.000Z') => ({ id, up
 const waitingLong = (ticketId: number, since: string) => ({ ticketId, since }) as WaitingLong
 const blockedTask = (taskId: number) => ({ taskId }) as BlockedTask
 const instructionChange = (changeId: number) => ({ changeId }) as InstructionChange
+const workflowChange = (changeId: number) => ({ changeId }) as WorkflowChange
 const stalled = (ticketId: number, lastSignalAt: string) => ({ ticketId, lastSignalAt }) as Stalled
 
 /** A project summary holding exactly these entries: what the card reads, and nothing else. */
@@ -42,6 +44,7 @@ function project(needs: Partial<Omit<NeedsYou, 'total'>>): ProjectSummary {
     waitingLong: [],
     blockedTasks: [],
     instructionChanges: [],
+    workflowChanges: [],
     stalled: [],
     ...needs,
   }
@@ -136,6 +139,7 @@ describe('what is hidden', () => {
       reviews: [review(42)],
       blockedTasks: [blockedTask(1556)],
       instructionChanges: [instructionChange(3)],
+      workflowChanges: [workflowChange(4)],
     })
     const all = new Set([
       needKeys.pr(pr(7)),
@@ -143,6 +147,7 @@ describe('what is hidden', () => {
       needKeys.review(review(42)),
       needKeys.blockedTask(blockedTask(1556)),
       needKeys.instructionChange(instructionChange(3)),
+      needKeys.workflowChange(workflowChange(4)),
     ])
     const shown = undismissed(p, all).needsYou
     expect(shown).toEqual({
@@ -154,6 +159,7 @@ describe('what is hidden', () => {
       waitingLong: [],
       blockedTasks: [],
       instructionChanges: [],
+      workflowChanges: [],
       stalled: [],
       total: 0,
     })

@@ -90,6 +90,24 @@
         "light": "हल्की",
         "dark": "गहरी"
       },
+      "look": {
+        "title": "रूप",
+        "text": "बोर्ड अपने किसी एक रूप में दिखे। डिफ़ॉल्ट वही है जैसा बोर्ड हमेशा था; कोई रूप इस ब्राउज़र में बोर्ड के रंग, फ़ॉन्ट और गति बदल देता है। यह चुनाव इसी ब्राउज़र में रहता है, बोर्ड पर नहीं।",
+        "default": "डिफ़ॉल्ट",
+        "defaultText": "जैसा बोर्ड डिफ़ॉल्ट रूप में है।",
+        "current": "वर्तमान",
+        "colour": "मुख्य रंग",
+        "colourDefault": "रूप का अपना रंग",
+        "colourReset": "रूप का रंग इस्तेमाल करें",
+        "colourText": "बटन और बैज हर रूप में यही रंग लेते हैं, और डिफ़ॉल्ट रूप भी।",
+        "sample": {
+          "todo": "करने हैं",
+          "progress": "प्रगति में",
+          "ticket": "कार्ड का शीर्षक",
+          "badge": "बैज",
+          "button": "बटन"
+        }
+      },
       "language": {
         "title": "भाषा",
         "text": "पूरे इंटरफ़ेस की भाषा, तारीख़ें और संख्याएँ भी। यह बोर्ड पर सहेजी जाती है, इसलिए आप जिस भी डिवाइस से साइन इन करें, साथ चलती है। लोगों और एजेंटों का लिखा वैसा ही रहता है।",
@@ -293,7 +311,9 @@
     "badgeAria": "अपडेट उपलब्ध है",
     "badge": "अपडेट",
     "title": "अपडेट",
-    "checkout": "यह बोर्ड checkout से चलता है, जिसमें अपडेटर नहीं होता। इसे अपडेट करने के लिए उस checkout में <code>main</code> पर <code>git pull</code> चलाएँ, फिर <code>pnpm start</code> (README: \"Running it\")। यहाँ से नए संस्करण सिर्फ़ डेस्कटॉप ऐप जाँचता और इंस्टॉल करता है।",
+    "server": "यह बोर्ड डेस्कटॉप ऐप के अंदर नहीं चलता, इसलिए यह अपडेट खुद इंस्टॉल नहीं करता। इसे अपडेट करने के लिए इसके checkout में <code>main</code> पर <code>git pull</code> चलाएँ, फिर <code>pnpm start</code>; सर्वर पर नई रिलीज़ बिल्ड करें और सर्वर फिर से शुरू करें (README: \"Running it\")।",
+    "checkOff": "यह बोर्ड नई रिलीज़ नहीं जाँचता: <code>AGENT_BOARD_UPDATE_CHECK=off</code> सेट है, या यह <code>AGENT_BOARD_UPDATE_FEED</code> के बिना टेस्ट या डेवलपमेंट बोर्ड है।",
+    "releasePage": "रिलीज़ पेज",
     "installed": "इंस्टॉल है",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "नवीनतम रिलीज़",
@@ -1464,7 +1484,17 @@
     "close": "preview विंडो बंद करें",
     "url": "Preview URL",
     "copyTip": "preview का लिंक कॉपी करें",
-    "copy": "preview लिंक कॉपी करें"
+    "copy": "preview लिंक कॉपी करें",
+    "sizeLabel": "स्क्रीन का आकार",
+    "sizeTip": "स्क्रीन का आकार: {{size}}",
+    "size": {
+      "fit": "विंडो में फ़िट करें",
+      "phone": "फ़ोन",
+      "tablet": "टैबलेट",
+      "laptop": "लैपटॉप",
+      "desktop": "डेस्कटॉप",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "इंसान",
@@ -2162,15 +2192,6 @@
     "addedByBoard": "बोर्ड ने जोड़ा",
     "cannotBeDoneUnsure": "बोर्ड पक्का नहीं बता सकता कि ये commit किसके हैं, इसलिए उसने कोई निर्भरता नहीं जोड़ी। #{{id}} तब तक पूर्ण नहीं हो सकता जब तक #{{need}} की branch अपने बेस में merge नहीं हो जाती।"
   },
-  "verdict": {
-    "approve": "मंज़ूर करें",
-    "disapprove": "नामंज़ूर करें",
-    "approved": "मंज़ूर",
-    "disapproved": "नामंज़ूर",
-    "disapproveTip": "नामंज़ूर: यह lane रद्द हो जाती है",
-    "approvedBy": "{{who}} ने {{when}} मंज़ूर किया। वापस लेने के लिए क्लिक करें।",
-    "disapprovedBy": "{{who}} ने {{when}} नामंज़ूर किया। वापस लेने के लिए क्लिक करें (फिर खुल जाती है)।"
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} पुष्ट · {{plausible}} संभावित · {{unverified}} असत्यापित",
@@ -2527,6 +2548,11 @@
       "revertTip": "निर्देशों को इस बदलाव से पहले जैसा कर दें",
       "revertBlockedTip": "निर्देश तब से फिर बदले हैं: पहले बाद का बदलाव वापस करें",
       "revert": "वापस करें",
+      "workflowChanged": "वर्कफ़्लो बदला गया",
+      "workflowRevertTip": "वर्कफ़्लो को इस बदलाव से पहले की स्थिति में लौटाएँ",
+      "workflowRevertBlockedTip": "वर्कफ़्लो इसके बाद फिर बदला गया: पहले बाद का बदलाव लौटाएँ",
+      "workflowReviewed": "वर्कफ़्लो बदलाव को समीक्षित चिह्नित किया गया",
+      "workflowReverted": "वर्कफ़्लो बदलाव लौटाया गया",
       "last": "आख़िरी",
       "waitingDays_one": "{{count}} दिन से प्रतीक्षा",
       "waitingDays_other": "{{count}} दिनों से प्रतीक्षा"
@@ -2599,9 +2625,6 @@
   "ticketPage": {
     "archivedToast": "आर्काइव हुआ: बोर्ड से हटा, आर्काइव्ड में",
     "restoredToast": "बोर्ड पर वापस आया",
-    "disapprovedToast": "#{{id}} नामंज़ूर और रद्द",
-    "undo": "पूर्ववत करने पर नामंज़ूरी वापस होती है और यह {{stage}} में लौटता है।",
-    "undoAction": "पूर्ववत करें",
     "summary": "सारांश",
     "updated": "अपडेट हुआ {{when}}",
     "archivedBy": "{{name}} ने {{when}} आर्काइव किया",

@@ -90,6 +90,24 @@
         "light": "Chiaro",
         "dark": "Scuro"
       },
+      "look": {
+        "title": "Aspetto",
+        "text": "La bacheca in uno dei suoi aspetti. Il predefinito è la bacheca com’è sempre stata; un aspetto cambia colori, caratteri e animazioni di tutta la bacheca in questo browser. La scelta resta in questo browser, non sulla bacheca.",
+        "default": "Predefinito",
+        "defaultText": "La bacheca così com’è per impostazione predefinita.",
+        "current": "Attuale",
+        "colour": "Colore principale",
+        "colourDefault": "Il colore proprio dell’aspetto",
+        "colourReset": "Usa il colore dell’aspetto",
+        "colourText": "Pulsanti ed etichette prendono questo colore in ogni aspetto, e anche in quello predefinito.",
+        "sample": {
+          "todo": "Da fare",
+          "progress": "In corso",
+          "ticket": "Titolo della scheda",
+          "badge": "Etichetta",
+          "button": "Pulsante"
+        }
+      },
       "language": {
         "title": "Lingua",
         "text": "La lingua di tutta l'interfaccia, date e numeri compresi. Viene salvata sulla bacheca, quindi ti segue su ogni dispositivo da cui accedi. Ciò che scrivono persone e agenti resta com'è stato scritto.",
@@ -293,7 +311,9 @@
     "badgeAria": "Aggiornamento disponibile",
     "badge": "Aggiorna",
     "title": "Aggiornamenti",
-    "checkout": "Questa bacheca è eseguita da un checkout, che non ha un aggiornatore. Per aggiornarla, esegui <code>git pull</code> su <code>main</code> in quel checkout, poi <code>pnpm start</code> (README: \"Running it\"). Solo l'app desktop controlla e installa da qui le nuove versioni.",
+    "server": "Questa bacheca non gira dentro l’app desktop, quindi non installa gli aggiornamenti da sola. Per aggiornarla, esegui <code>git pull</code> su <code>main</code> nel suo checkout, poi <code>pnpm start</code>; su un server, compila la nuova versione e riavvia il server (README: \"Running it\").",
+    "checkOff": "Questa bacheca non cerca nuove versioni: è impostato <code>AGENT_BOARD_UPDATE_CHECK=off</code>, oppure è una bacheca di test o di sviluppo senza <code>AGENT_BOARD_UPDATE_FEED</code>.",
+    "releasePage": "Pagina della versione",
     "installed": "Installata",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Ultima release",
@@ -1464,7 +1484,17 @@
     "close": "Chiudi finestra della preview",
     "url": "URL della preview",
     "copyTip": "Copia il link della preview",
-    "copy": "Copia link della preview"
+    "copy": "Copia link della preview",
+    "sizeLabel": "Dimensione schermo",
+    "sizeTip": "Dimensione schermo: {{size}}",
+    "size": {
+      "fit": "Adatta alla finestra",
+      "phone": "Telefono",
+      "tablet": "Tablet",
+      "laptop": "Laptop",
+      "desktop": "Desktop",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "Umano",
@@ -2162,15 +2192,6 @@
     "addedByBoard": "Aggiunta dalla bacheca",
     "cannotBeDoneUnsure": "La bacheca non sa dire con certezza di chi siano questi commit, quindi non ha aggiunto alcuna dipendenza. #{{id}} non può essere fatto finché il branch di #{{need}} non è integrato nella sua base."
   },
-  "verdict": {
-    "approve": "Approva",
-    "disapprove": "Disapprova",
-    "approved": "Approvato",
-    "disapproved": "Disapprovato",
-    "disapproveTip": "Disapprova: annulla questa lane",
-    "approvedBy": "Approvato da {{who}} {{when}}. Clicca per ritirare.",
-    "disapprovedBy": "Disapprovato da {{who}} {{when}}. Clicca per ritirare (la riapre)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} confermati · {{plausible}} plausibili · {{unverified}} non verificati",
@@ -2527,6 +2548,11 @@
       "revertTip": "Riporta le istruzioni com'erano prima di questa modifica",
       "revertBlockedTip": "Le istruzioni sono cambiate di nuovo da allora: annulla prima la modifica successiva",
       "revert": "Annulla modifica",
+      "workflowChanged": "Flusso di lavoro modificato",
+      "workflowRevertTip": "Riporta il flusso di lavoro com'era prima di questa modifica",
+      "workflowRevertBlockedTip": "Il flusso di lavoro è cambiato di nuovo: annulla prima la modifica successiva",
+      "workflowReviewed": "Modifica del flusso segnata come rivista",
+      "workflowReverted": "Modifica del flusso di lavoro annullata",
       "last": "ultima",
       "waitingDays_one": "in attesa da {{count}} giorno",
       "waitingDays_other": "in attesa da {{count}} giorni"
@@ -2599,9 +2625,6 @@
   "ticketPage": {
     "archivedToast": "Archiviato: fuori dalla bacheca, in Archiviati",
     "restoredToast": "Ripristinato sulla bacheca",
-    "disapprovedToast": "#{{id}} disapprovato e annullato",
-    "undo": "Annulla ritira la disapprovazione e lo riporta in {{stage}}.",
-    "undoAction": "Annulla",
     "summary": "Riepilogo",
     "updated": "aggiornato {{when}}",
     "archivedBy": "Archiviato da {{name}} {{when}}",

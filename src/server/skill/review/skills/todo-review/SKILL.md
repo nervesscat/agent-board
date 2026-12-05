@@ -274,8 +274,8 @@ them.
   just moved: an answer, a comment that moved it back to In progress, or a reply asking for one more
   review round, relaunches its agent (`RETRY`), briefed with it.
 - The orchestrator never changes a ticket's complexity: it passes the level on, and the ticket agent
-  never changes its own. Neither changes a ticket's workflow preset either: the project's human sets
-  the workflow, and the ticket agent follows it.
+  never changes its own. The ticket's workflow preset is set by the human or an orchestrator
+  (`update_ticket` with `workflowPreset`); the ticket agent never changes it and follows the workflow it names.
 - Where posts go on a ticket: progress posts and anything posted `as` one of the project's agents
   (spec, builder, the review phases) land in its Agents tab, the agents' working record; Main is
   the human's and stays short and to the point: their posts, decision cards, questions to them,

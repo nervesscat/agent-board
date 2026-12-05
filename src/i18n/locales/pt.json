@@ -90,6 +90,24 @@
         "light": "Claro",
         "dark": "Escuro"
       },
+      "look": {
+        "title": "Aparência",
+        "text": "O quadro em uma das suas aparências. A padrão é o quadro como sempre foi; uma aparência muda as cores, a tipografia e as animações em todo o quadro neste navegador. A escolha fica neste navegador, não no quadro.",
+        "default": "Padrão",
+        "defaultText": "O quadro como ele é por padrão.",
+        "current": "Atual",
+        "colour": "Cor principal",
+        "colourDefault": "A cor própria da aparência",
+        "colourReset": "Usar a cor da aparência",
+        "colourText": "Botões e selos usam esta cor em todas as aparências, e também na padrão.",
+        "sample": {
+          "todo": "A fazer",
+          "progress": "Em andamento",
+          "ticket": "Título do cartão",
+          "badge": "Selo",
+          "button": "Botão"
+        }
+      },
       "language": {
         "title": "Idioma",
         "text": "O idioma de toda a interface, com datas e números. Fica salvo no quadro, então acompanha você em cada dispositivo em que entrar. O que pessoas e agentes escrevem permanece como foi escrito.",
@@ -293,7 +311,9 @@
     "badgeAria": "Atualização disponível",
     "badge": "Atualizar",
     "title": "Atualizações",
-    "checkout": "Este quadro roda de um checkout, que não tem atualizador. Para atualizá-lo, execute <code>git pull</code> em <code>main</code> nesse checkout e depois <code>pnpm start</code> (README: \"Running it\"). Só o app desktop verifica e instala novas versões a partir daqui.",
+    "server": "Este quadro não roda dentro do app de desktop, então não instala atualizações sozinho. Para atualizá-lo, execute <code>git pull</code> em <code>main</code> no checkout dele e depois <code>pnpm start</code>; em um servidor, compile a nova versão e reinicie o servidor (README: \"Running it\").",
+    "checkOff": "Este quadro não procura novas versões: <code>AGENT_BOARD_UPDATE_CHECK=off</code> está definido, ou é um quadro de teste ou de desenvolvimento sem <code>AGENT_BOARD_UPDATE_FEED</code>.",
+    "releasePage": "Página da versão",
     "installed": "Instalada",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Release mais recente",
@@ -1464,7 +1484,17 @@
     "close": "Fechar janela de preview",
     "url": "URL do preview",
     "copyTip": "Copie o link do preview",
-    "copy": "Copiar link do preview"
+    "copy": "Copiar link do preview",
+    "sizeLabel": "Tamanho da tela",
+    "sizeTip": "Tamanho da tela: {{size}}",
+    "size": {
+      "fit": "Ajustar à janela",
+      "phone": "Celular",
+      "tablet": "Tablet",
+      "laptop": "Notebook",
+      "desktop": "Desktop",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "Pessoa",
@@ -2162,15 +2192,6 @@
     "addedByBoard": "Adicionada pelo quadro",
     "cannotBeDoneUnsure": "O quadro não sabe ao certo de quem são esses commits, então não adicionou nenhuma dependência. #{{id}} não pode ser concluído até o branch de #{{need}} ser mesclado na base."
   },
-  "verdict": {
-    "approve": "Aprovar",
-    "disapprove": "Reprovar",
-    "approved": "Aprovado",
-    "disapproved": "Reprovado",
-    "disapproveTip": "Reprovar: cancela esta lane",
-    "approvedBy": "Aprovado por {{who}} {{when}}. Clique para desfazer.",
-    "disapprovedBy": "Reprovado por {{who}} {{when}}. Clique para desfazer (reabre)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} confirmados · {{plausible}} plausíveis · {{unverified}} não verificados",
@@ -2527,6 +2548,11 @@
       "revertTip": "Devolva as instruções ao que eram antes desta alteração",
       "revertBlockedTip": "As instruções mudaram de novo desde então: reverta primeiro a alteração posterior",
       "revert": "Reverter",
+      "workflowChanged": "Fluxo de trabalho alterado",
+      "workflowRevertTip": "Devolver o fluxo de trabalho ao que era antes desta alteração",
+      "workflowRevertBlockedTip": "O fluxo de trabalho foi alterado de novo: reverta primeiro a alteração posterior",
+      "workflowReviewed": "Alteração do fluxo marcada como revisada",
+      "workflowReverted": "Alteração do fluxo de trabalho revertida",
       "last": "última",
       "waitingDays_one": "esperando há {{count}} dia",
       "waitingDays_other": "esperando há {{count}} dias"
@@ -2599,9 +2625,6 @@
   "ticketPage": {
     "archivedToast": "Arquivado: fora do quadro, em Arquivados",
     "restoredToast": "Restaurado no quadro",
-    "disapprovedToast": "#{{id}} reprovado e cancelado",
-    "undo": "Desfazer cancela a reprovação e o devolve a {{stage}}.",
-    "undoAction": "Desfazer",
     "summary": "Resumo",
     "updated": "atualizado {{when}}",
     "archivedBy": "Arquivado por {{name}} {{when}}",

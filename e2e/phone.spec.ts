@@ -321,13 +321,8 @@ test('the top bar and the page paint the theme background, so the phone status b
   // a matching root canvas and body, and a theme-colour per scheme for the browsers that use it.
   await page.goto('/')
   await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=cover/)
-  const themeColors = await page
-    .locator('meta[name="theme-color"]')
-    .evaluateAll((metas) => metas.map((m) => [m.getAttribute('content'), m.getAttribute('media')]))
-  expect(themeColors).toEqual([
-    ['#ffffff', '(prefers-color-scheme: light)'],
-    ['#0a0a0a', '(prefers-color-scheme: dark)'],
-  ])
+  // One theme-colour tag, owned by the look (src/lib/look.ts): it follows the scheme on the page, not the system.
+  await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1)
 
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
@@ -347,6 +342,11 @@ test('the top bar and the page paint the theme background, so the phone status b
     expect(colors.bar, colorScheme).toBe(colors.body)
     // Opaque: a translucent bar leaves the canvas behind it to show through.
     expect(colors.bar, colorScheme).not.toMatch(/\//)
+    // The status-bar colour is the default look's page colour for the scheme on the page.
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      colorScheme === 'dark' ? '#0a0a0a' : '#ffffff',
+    )
   }
 })
 

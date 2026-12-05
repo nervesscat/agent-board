@@ -86,6 +86,24 @@
         "light": "Terang",
         "dark": "Gelap"
       },
+      "look": {
+        "title": "Tampilan",
+        "text": "Papan dalam salah satu tampilannya. Bawaan adalah papan seperti biasanya; sebuah tampilan mengubah warna, huruf, dan animasi papan di peramban ini. Pilihan disimpan di peramban ini, bukan di papan.",
+        "default": "Bawaan",
+        "defaultText": "Papan seperti adanya secara bawaan.",
+        "current": "Saat ini",
+        "colour": "Warna utama",
+        "colourDefault": "Warna milik tampilan",
+        "colourReset": "Pakai warna tampilan",
+        "colourText": "Tombol dan lencana memakai warna ini di setiap tampilan, dan juga di tampilan bawaan.",
+        "sample": {
+          "todo": "Dikerjakan",
+          "progress": "Sedang dikerjakan",
+          "ticket": "Judul kartu",
+          "badge": "Lencana",
+          "button": "Tombol"
+        }
+      },
       "language": {
         "title": "Bahasa",
         "text": "Bahasa seluruh antarmuka, termasuk tanggal dan angka. Disimpan di papan, jadi ikut ke setiap perangkat tempat Anda masuk. Tulisan manusia dan agen tetap seperti aslinya.",
@@ -287,7 +305,9 @@
     "badgeAria": "Pembaruan tersedia",
     "badge": "Pembaruan",
     "title": "Pembaruan",
-    "checkout": "Papan ini berjalan dari checkout, yang tidak punya pembaru. Untuk memperbaruinya, jalankan <code>git pull</code> di <code>main</code> pada checkout itu, lalu <code>pnpm start</code> (README: \"Running it\"). Hanya aplikasi desktop yang memeriksa dan memasang versi baru dari sini.",
+    "server": "Papan ini tidak berjalan di dalam aplikasi desktop, jadi tidak memasang pembaruan sendiri. Untuk memperbaruinya, jalankan <code>git pull</code> di <code>main</code> pada checkout-nya, lalu <code>pnpm start</code>; di server, build rilis baru lalu mulai ulang servernya (README: \"Running it\").",
+    "checkOff": "Papan ini tidak memeriksa rilis baru: <code>AGENT_BOARD_UPDATE_CHECK=off</code> disetel, atau ini papan uji atau pengembangan tanpa <code>AGENT_BOARD_UPDATE_FEED</code>.",
+    "releasePage": "Halaman rilis",
     "installed": "Terpasang",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Rilis terbaru",
@@ -1420,7 +1440,17 @@
     "close": "Tutup jendela preview",
     "url": "URL preview",
     "copyTip": "Salin tautan preview",
-    "copy": "Salin tautan preview"
+    "copy": "Salin tautan preview",
+    "sizeLabel": "Ukuran layar",
+    "sizeTip": "Ukuran layar: {{size}}",
+    "size": {
+      "fit": "Sesuaikan dengan jendela",
+      "phone": "Ponsel",
+      "tablet": "Tablet",
+      "laptop": "Laptop",
+      "desktop": "Desktop",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "Manusia",
@@ -2099,15 +2129,6 @@
     "addedByBoard": "Ditambahkan oleh papan",
     "cannotBeDoneUnsure": "Papan tidak bisa memastikan milik siapa commit ini, jadi tidak menambahkan kebutuhan. #{{id}} tidak bisa selesai sampai branch #{{need}} di-merge ke dasarnya."
   },
-  "verdict": {
-    "approve": "Setujui",
-    "disapprove": "Tolak",
-    "approved": "Disetujui",
-    "disapproved": "Ditolak",
-    "disapproveTip": "Tolak: membatalkan lane ini",
-    "approvedBy": "Disetujui oleh {{who}} {{when}}. Klik untuk menariknya kembali.",
-    "disapprovedBy": "Ditolak oleh {{who}} {{when}}. Klik untuk menariknya kembali (membukanya lagi)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} terkonfirmasi · {{plausible}} masuk akal · {{unverified}} belum diverifikasi",
@@ -2457,6 +2478,11 @@
       "revertTip": "Kembalikan instruksi seperti sebelum perubahan ini",
       "revertBlockedTip": "Instruksi berubah lagi sejak itu: batalkan perubahan yang lebih baru dulu",
       "revert": "Batalkan",
+      "workflowChanged": "Alur kerja berubah",
+      "workflowRevertTip": "Kembalikan alur kerja seperti sebelum perubahan ini",
+      "workflowRevertBlockedTip": "Alur kerja berubah lagi: batalkan perubahan yang lebih baru dulu",
+      "workflowReviewed": "Perubahan alur kerja ditandai sudah ditinjau",
+      "workflowReverted": "Perubahan alur kerja dibatalkan",
       "last": "terakhir",
       "waitingDays_other": "menunggu {{count}} hari"
     },
@@ -2526,9 +2552,6 @@
   "ticketPage": {
     "archivedToast": "Diarsipkan: keluar dari papan, ada di Diarsipkan",
     "restoredToast": "Dipulihkan ke papan",
-    "disapprovedToast": "#{{id}} ditolak dan dibatalkan",
-    "undo": "Urungkan menarik kembali penolakan dan mengembalikannya ke {{stage}}.",
-    "undoAction": "Urungkan",
     "summary": "Ringkasan",
     "updated": "diperbarui {{when}}",
     "archivedBy": "Diarsipkan oleh {{name}} {{when}}",

@@ -44,7 +44,15 @@ import { getSummary } from './summary'
 import * as unanswered from './unanswered'
 import * as uploads from './uploads'
 import * as work from './workTimeline'
-import { effectiveWorkflow, setWorkflowTags } from './workflow'
+import {
+  createCustom,
+  deleteCustom,
+  editCustom,
+  effectiveWorkflow,
+  setActivePreset,
+  setWorkflowTags,
+  workflowOverview,
+} from './workflow'
 
 /**
  * The same board, as MCP tools. Stateless streamable HTTP: one server per request, closed over the
@@ -91,7 +99,7 @@ The rhythm:
 
 Notifications: the notification center is not a place to report your work. Open a tracked card (start_tracked_request, tracked_request_progress, finish_tracked_request) only when the human explicitly asked to see the progress of, or to be told about the completion of, one named thing ("show me progress", "let me know when", "notify me when", "tell me once it is ready"): one request, one card, and never for starting a ticket, running tests in normal work, a long build nobody asked about or a finished ticket. Use post_notice only for something very important the human must know and would otherwise miss (data lost or at risk, production or the host broken, a secret exposed, the wrong thing done and needing undo, a deadline missed), never for routine work: when in doubt, post on the ticket.
 
-Who is who: every caller has a name, a role and maybe a parent (whoami). The human is the human. An agent token made by Connect is an orchestrator by default; the human can make it a worker. A subagent you delegate to that shares your connection is your worker: brief it to pass agentName: "<your whoami name>/<its name>" (e.g. orch/builder-1) on every board call, so its posts, claims and comments show under its own name with you as its parent; a worker session configured on its own sends the header X-Agent-Name: <token name>/<its name> instead (or gets its own worker token, the hard boundary). A sub-identity is always a worker. Only the human and an orchestrator change a project's instructions (set_project_instructions), create a project with instructions or move a repo to another project; a worker asks its orchestrator, and every change shows in the human's Needs you until they review it.
+Who is who: every caller has a name, a role and maybe a parent (whoami). The human is the human. An agent token made by Connect is an orchestrator by default; the human can make it a worker. A subagent you delegate to that shares your connection is your worker: brief it to pass agentName: "<your whoami name>/<its name>" (e.g. orch/builder-1) on every board call, so its posts, claims and comments show under its own name with you as its parent; a worker session configured on its own sends the header X-Agent-Name: <token name>/<its name> instead (or gets its own worker token, the hard boundary). A sub-identity is always a worker. Only the human and an orchestrator change a project's instructions (set_project_instructions), create a project with instructions or move a repo to another project; a worker asks its orchestrator, and every change shows in the human's Needs you until they review it. The same holds for a project's workflow (list_workflows, create_workflow, edit_workflow, delete_workflow, set_project_workflow, a ticket's workflowPreset, set_workflow_tags): an orchestrator may, a worker is refused (ask your orchestrator), and each change waits in the human's Needs you.
 
 The project's agents: get_project lists them (agents: name, instructions, delegation notes, picture). They are personas the human defined on the project's Team page (the roles agents work as in this project), not connected tools; you work for them. A ticket assigned to one (reserved: true; get_ticket's agent has its instructions) is that agent's alone: claim_ticket with as: <its name>, brief a subagent with its instructions (and the ticket's), and post that work with post_update and comment using as: <its name>, so it shows under the agent's name, via you. Never take a reserved ticket as yourself, reassign it, or work it without the agent's instructions; only the human reassigns it. A thread can wait on an agent too: when someone @mentions it, or replies on its ticket or post, list_my_threads returns that thread with as: <its name>; answer it with comment as: <its name>, in that agent's voice and instructions. Orchestrating: each agent's delegation notes say when to call it, what to give it, what it returns and what comes next. With them you can work a ticket as its orchestrator instead of doing the work yourself: run each step as a subagent briefed with that agent's instructions, the project's instructions and the ticket (except the intent agent: it gets only the human's own words and attachments (the instructions, every post and reply by the human, and the human's own answer on a decision card) and the result, never the spec, the plan, the review's findings or the options an agent put on a card, and it may not read the rest of the ticket's posts itself); post what it returns on the ticket as that agent (as: <its name>, progress: true: it goes to the Agents tab), and keep the ticket's summary current with what the human needs from it; go where its notes say next. For each step that runs an agent, the project's workflow (get_workflow) names the Team agent that runs it: the human's pick on the Workflow page, else the agent named like the step's role, else the built-in role; brief that agent with its own instructions (they are written on the Team page only, the workflow carries none), and name the step's spans, run reports and agentName by the step's role, never by that agent's name. The default set (spec, builder, runner, and the review phases env, verify, hunt, refute, merge, and the intent check) is the build-and-review cycle, and which of them run, in what order, how many review rounds a ticket gets and at what effort is the project's workflow: get_workflow with the ticket's id serves it, and you run exactly the steps it lists. Rules that hold in every workflow: a fix pass by the builder takes the review's confirmed findings, each with the project's checks and a new review; a review round that does not survive goes back to the builder, and a round that confirms bugs is fixed and re-reviewed whatever the round count (the review never asks); a ticket the workflow gives no review has its checks return the build after each return, with no card and no cap, until they pass and every criterion has evidence; the build goes to hand-off only with evidence for every criterion; the intent check runs at its workflow step's effort (low by default in every preset) before the hand-off. The /review-queue skill runs it (/feature-review is its review). Max is for work built from scratch (a whole site or app, a new product or standalone service); a feature in an existing codebase is at most high, however difficult. The agents' thinking effort is each workflow step's effort, auto unless the human set one: low for a low ticket, medium for mid and high, high for max; the orchestrator passes it as the Agent tool's effort on every agent it starts for the ticket (the ticket agent, the spec agent, the builder and the review's phase agents; the intent agent too, at the effort its own step gives, low by default in every preset). Ask the human with ask_decision instead of guessing, in the spec step or the build only: review, its fix passes and the intent check never ask; never run two builders on one branch, never delegate to an agent without delegation notes, and a persona never answers a decision. The board skill has the full routine.
 
@@ -103,7 +111,12 @@ const STATUS = `a stage key from get_project, a stage name, or a kind (open, act
 const COMPLEXITY =
   "how much review the ticket gets: the review rounds its project's workflow sets for the level (get_workflow with the ticket's id; the Standard workflow gives low none, the builder verifying itself, mid one, high three, max up to ten), max being for work built from scratch (a whole site or app, a new product or standalone service; a feature in an existing codebase is never max, however difficult). Mid when left out; a lane without one copies its parent's."
 const WORKFLOW_PRESET =
-  "the workflow this ticket follows instead of its project's (get_project's workflowPreset): light, standard, thorough, maximum or content, or the id of one of the project's own workflows (get_project's workflowCustom: id, name); any other id is refused. null follows the project's again, and so does an id whose workflow the human deleted. A lane created without one copies its parent's. get_workflow with the ticket's id answers the steps it has to follow"
+  "the workflow this ticket follows instead of its project's (get_project's workflowPreset): light, standard, thorough, maximum or content, or the id of one of the project's own workflows (get_project's workflowCustom: id, name); any other id is refused. null follows the project's again, and so does an id whose workflow was deleted. A lane created without one copies its parent's. get_workflow with the ticket's id answers the steps it has to follow. Only the human and an orchestrator may name one: a worker is refused (ask your orchestrator)"
+const WORKFLOW_TWEAK = (what: string) =>
+  z
+    .unknown()
+    .optional()
+    .describe(`${what}, in the shape the Workflow page sends (list_workflows shows the current one)`)
 const AS = z
   .string()
   .optional()
@@ -256,7 +269,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   )
   tool(
     'get_project',
-    "One project with its repos, its stages (the board's columns in order: key, name, kind), its agents (personas with a name, instructions, delegation notes saying when the orchestrator should call them, a reportTemplate each run fills in before it hands back, and a picture; tickets can be reserved for them), notes (the project's short shared facts, each {id, label, body, createdBy, createdAt, updatedAt, position} in order: a pinned note first; read them before starting and add one for anything a future session must not rediscover; list_notes, add_note, update_note and delete_note), defaultPhases (the top-level phases every new ticket starts with, in order; built in: Implementation, Pushed, PR, CI, Preview, Summary, Merged; [] when the project seeds none; only the human changes the list; a top-level task named Pushed, PR, CI, Preview, Summary or Merged is ticked by the board, never by hand), tagSuggestions (the tags the human offers for tickets; built in: Bug, UI, Implementation, Report), usedTags (the tags its tickets carry, most used first, each in the casing to reuse), stallMinutes (how many minutes an active ticket may go without a work-timeline event before it reads as stalled; only the human changes it), workStage (the key of the active stage claim_ticket and a status of in_progress or active go to; null for the first active stage; only the human changes it), workflowPreset (the workflow the project's tickets follow: light, standard, thorough, maximum or content, or the id of one of the project's own workflows; a ticket may name another; only the human changes it; an id whose workflow was deleted reads as standard, and workflowFellBack then names the deleted id), workflowCustom (the project's own workflows, copies of a preset the human changed on their own: id, name, base (the preset it descends from, which supplies its review), tweak (its steps in order as order, and what is changed on them), seed; null when none; only the human makes, renames and deletes them) and workflowTweaks (what the human changed in each preset: order, steps' switches and efforts, the Team agent picked for a node (agents) and the review rounds; null for none) and workflowTags (the tag map: each tag to the workflow id a ticket carrying that tag and no workflow of its own follows; {} for none; set by an agent with set_workflow_tags, so read it here before changing it): read get_workflow for the steps a ticket's agent has to follow, in order, hostTools (the board's last check of the tools on its machine: checkedAt, and for each of git, gh, claude, node and pnpm its name, found, version, signedIn for gh, ok and optional; one not ok also says what it breaks, the problem and the fix: a feature that needs it fails until the human fixes it; optional is true for claude, which only the board's own report generation needs, never ticket or project agents; null before the first check ends) and the instructions agents must follow when working on it (only the human and an orchestrator change them: set_project_instructions; a worker asks its orchestrator). Read this before touching a project.",
+    "One project with its repos, its stages (the board's columns in order: key, name, kind), its agents (personas with a name, instructions, delegation notes saying when the orchestrator should call them, a reportTemplate each run fills in before it hands back, and a picture; tickets can be reserved for them), notes (the project's short shared facts, each {id, label, body, createdBy, createdAt, updatedAt, position} in order: a pinned note first; read them before starting and add one for anything a future session must not rediscover; list_notes, add_note, update_note and delete_note), defaultPhases (the top-level phases every new ticket starts with, in order; built in: Implementation, Pushed, PR, CI, Preview, Summary, Merged; [] when the project seeds none; only the human changes the list; a top-level task named Pushed, PR, CI, Preview, Summary or Merged is ticked by the board, never by hand), tagSuggestions (the tags the human offers for tickets; built in: Bug, UI, Implementation, Report), usedTags (the tags its tickets carry, most used first, each in the casing to reuse), stallMinutes (how many minutes an active ticket may go without a work-timeline event before it reads as stalled; only the human changes it), workStage (the key of the active stage claim_ticket and a status of in_progress or active go to; null for the first active stage; only the human changes it), workflowPreset (the workflow the project's tickets follow: light, standard, thorough, maximum or content, or the id of one of the project's own workflows; a ticket may name another; only the human or an orchestrator changes it (set_project_workflow); an id whose workflow was deleted reads as standard, and workflowFellBack then names the deleted id), workflowCustom (the project's own workflows, copies of a preset the human changed on their own: id, name, base (the preset it descends from, which supplies its review), tweak (its steps in order as order, and what is changed on them), seed; null when none; the human or an orchestrator makes, edits and deletes them: list_workflows, create_workflow, edit_workflow, delete_workflow) and workflowTweaks (what the human changed in each preset: order, steps' switches and efforts, the Team agent picked for a node (agents) and the review rounds; null for none) and workflowTags (the tag map: each tag to the workflow id a ticket carrying that tag and no workflow of its own follows; {} for none; set by the human or an orchestrator with set_workflow_tags, so read it here before changing it): read get_workflow for the steps a ticket's agent has to follow, in order, hostTools (the board's last check of the tools on its machine: checkedAt, and for each of git, gh, claude, node and pnpm its name, found, version, signedIn for gh, ok and optional; one not ok also says what it breaks, the problem and the fix: a feature that needs it fails until the human fixes it; optional is true for claude, which only the board's own report generation needs, never ticket or project agents; null before the first check ends) and the instructions agents must follow when working on it (only the human and an orchestrator change them: set_project_instructions; a worker asks its orchestrator). Read this before touching a project.",
     { projectId: z.number().int() },
     ({ projectId }) => projects.getProjectFull(projectId, agent),
   )
@@ -311,10 +324,62 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
 
   tool(
     'set_workflow_tags',
-    "Set the project's tag map (get_project's workflowTags): which workflow a ticket follows when it names none of its own and carries one of the tags. tags is a patch: each key is a tag (trimmed, 1 to 40 characters, one entry per tag in any casing) set to a workflow id (light, standard, thorough, maximum, content, or one of the project's own workflows' ids, get_project's workflowCustom) or to null to remove it; the tags it does not name are left as they are, and a map holds at most 50 tags (a patch names at most 50 too: a larger change goes in two calls). A ticket's own workflow still wins; else the first of its tags, in the ticket's own order, that the map names decides; else the project's workflow. Only the tag map changes: not the steps, the project's own workflow, the tweaks or the custom workflows, and a key other than tags is ignored. Returns the map as stored. Read get_project's workflowTags first and change only what the human asked for.",
+    "Set the project's tag map (get_project's workflowTags): which workflow a ticket follows when it names none of its own and carries one of the tags. Only the human or an orchestrator may: a worker is refused (ask your orchestrator); every change waits in the human's Needs you until reviewed or reverted. tags is a patch: each key is a tag (trimmed, 1 to 40 characters, one entry per tag in any casing) set to a workflow id (light, standard, thorough, maximum, content, or one of the project's own workflows' ids, get_project's workflowCustom) or to null to remove it; the tags it does not name are left as they are, and a map holds at most 50 tags (a patch names at most 50 too: a larger change goes in two calls). A ticket's own workflow still wins; else the first of its tags, in the ticket's own order, that the map names decides; else the project's workflow. Only the tag map changes: not the steps, the project's own workflow, the tweaks or the custom workflows, and a key other than tags is ignored. Returns the map as stored. Read get_project's workflowTags first and change only what the human asked for.",
     // Checked whole by the workflow module: a record schema would drop a key such as __proto__ before the check.
     { projectId: z.number().int(), tags: z.unknown() },
-    ({ projectId, tags }) => setWorkflowTags(projectId, { tags }, actor),
+    ({ projectId, tags }) => setWorkflowTags(projectId, { tags }, caller),
+  )
+  tool(
+    'list_workflows',
+    "The project's workflows, the Workflow page's read: every preset (light, standard, thorough, maximum, content) and the project's own (copies made with create_workflow), each with its id, label, base (the preset it is or descends from), custom, its steps in order (number, agent, Team agent, effort), its review rounds per complexity, its tweaks, and the active one: active (the id a ticket with no workflow of its own follows) and fellBack (the deleted id it stood for, or null), with the Team agent names and the tag map. Any caller may read it.",
+    { projectId: z.number().int() },
+    ({ projectId }) => workflowOverview(projectId),
+  )
+  tool(
+    'create_workflow',
+    "Make a new workflow of the project, a copy of another: name (a name the project's workflows do not already use, as the Workflow page checks it) and from, the id of a preset (light, standard, thorough, maximum, content) or one of the project's own workflows (from a custom id, this duplicates it). The copy keeps its source's steps, Team agents and review, and is changed on its own from here: edit_workflow. Only an orchestrator (or the human) may: a worker, any sub-identity included, is refused (ask your orchestrator). Every change is kept with the one before it, your name and role, shows in the project's activity, and waits in the human's Needs you until they review or revert it. A bad name or an unknown from is a 400 and nothing is saved. Returns list_workflows' answer, with created: the new workflow's id.",
+    {
+      projectId: z.number().int(),
+      name: z.string().max(200).describe("the new workflow's name"),
+      from: z
+        .string()
+        .max(60)
+        .describe("the id of the workflow it copies: a preset, or one of the project's own"),
+    },
+    ({ projectId, name, from }) => createCustom(projectId, { name, from }, caller),
+  )
+  tool(
+    'edit_workflow',
+    "Change one of the project's own workflows (its id from create_workflow or list_workflows; a preset cannot be edited this way, only the human changes a preset's steps): name (rename it) and any of the tweak keys order (its steps in order: a step left out is removed, a kind it did not have is added, a locked step cannot go), steps, agents (the Team agent picked for a step) and rounds (its review rounds). A key you give replaces that part; a key you leave out keeps what it is. A value the rules refuse is a 400 with the reason, and nothing is saved. Only an orchestrator (or the human) may: a worker is refused (ask your orchestrator). Every change is kept with the one before it, your name and role, shows in the project's activity, and waits in the human's Needs you until they review or revert it. Returns list_workflows' answer.",
+    {
+      projectId: z.number().int(),
+      workflowId: z.string().max(60).describe("the project's own workflow to change"),
+      name: z.string().max(200).optional().describe('a new name'),
+      order: WORKFLOW_TWEAK('its steps in order'),
+      steps: WORKFLOW_TWEAK('the switches and efforts of its steps'),
+      agents: WORKFLOW_TWEAK('the Team agent picked for each step'),
+      rounds: WORKFLOW_TWEAK('its review rounds'),
+    },
+    ({ projectId, workflowId, name, ...keys }) =>
+      editCustom(projectId, workflowId, { ...(name !== undefined ? { name } : {}), ...keys }, caller),
+  )
+  tool(
+    'delete_workflow',
+    "Delete one of the project's own workflows (a preset cannot be deleted). As the Workflow page does, the project's workflow falls back to Standard if it was that one, and a ticket that named it follows the project's workflow (get_workflow says fellBack). Only an orchestrator (or the human) may: a worker is refused (ask your orchestrator). Every change is kept and waits in the human's Needs you until they review it or revert it (a revert brings the workflow back). Returns list_workflows' answer.",
+    {
+      projectId: z.number().int(),
+      workflowId: z.string().max(60).describe("the project's own workflow to delete"),
+    },
+    ({ projectId, workflowId }) => deleteCustom(projectId, workflowId, caller),
+  )
+  tool(
+    'set_project_workflow',
+    "Set the workflow the project's tickets follow (get_project's workflowPreset), when a ticket names none of its own: a preset (light, standard, thorough, maximum, content) or one of the project's own workflows (its id). Only an orchestrator (or the human) may: a worker is refused (ask your orchestrator). Every change is kept with the one before it, your name and role, shows in the project's activity, and waits in the human's Needs you until they review or revert it. Returns list_workflows' answer.",
+    {
+      projectId: z.number().int(),
+      preset: z.string().max(60).describe("a preset id, or one of the project's own workflows"),
+    },
+    ({ projectId, preset }) => setActivePreset(projectId, preset, caller),
   )
 
   // The project's notes: the short facts every session must not rediscover.
@@ -671,7 +736,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
         `${REPOS_TEXT} The first replaces repoId, branch, baseBranch and prNumber when those are left out.`,
       ),
     },
-    ({ projectId, ...rest }) => needs.newTicket(projectId, rest, actor, { agent: true }),
+    ({ projectId, ...rest }) => needs.newTicket(projectId, rest, actor, { agent: true, who: caller }),
   )
   tool(
     'update_ticket',
@@ -720,7 +785,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
           "1-based place in its stage's column (its siblings in that stage; the board's column at the top level), 1 the top; past the end puts it last. With status, in the new stage. In a review or approved stage: the merge order, top first",
         ),
     },
-    ({ ticketId, ...patch }) => needs.changeTicket(ticketId, patch, actor, { agent: true }),
+    ({ ticketId, ...patch }) => needs.changeTicket(ticketId, patch, actor, { agent: true, who: caller }),
   )
   tool(
     'claim_ticket',

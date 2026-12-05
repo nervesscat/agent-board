@@ -35,4 +35,8 @@ export default {
   unreachableHeading: 'Le tableau sur <code>{{address}}</code> est injoignable.',
   unreachableBody:
     'Le tableau tourne sur une autre machine : vérifiez que celle-ci est en ligne et que le tableau y est lancé. L’application réessaie d’elle-même, et {{retry}} réessaie tout de suite.',
+  updateAvailable: '{{name}} {{version}} est disponible',
+  updateNotifyLocal: 'Ouvrez-le pour voir ce qui a changé, et installez-le depuis Réglages, Mises à jour.',
+  updateNotifyRemote:
+    'Ouvrez la page de la version pour voir ce qui a changé. Le tableau que montre cette application se met à jour là où il tourne.',
 }

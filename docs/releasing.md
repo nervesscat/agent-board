@@ -73,6 +73,31 @@ and start an installed app with `AGENT_BOARD_UPDATE_FEED=http://127.0.0.1:8120/`
 it then checks that folder instead of GitHub. `desktop/updates.test.mjs` does the same against a feed it
 serves itself on `127.0.0.1`, for each kind of install, the refusal of a wrong sha512 among them.
 
+A board not inside the app (a server, a checkout) takes the same variable: it reads `latest-linux.yml`
+(or `latest.yml`) from that folder instead of GitHub, and with it set even a test or development board
+checks, which none does otherwise. To see an old build learn of a newer release without a release:
+
+1. Serve a folder whose `latest-linux.yml` names a higher version than `desktop/app/package.json`:
+
+   ```
+   mkdir -p /tmp/feed && printf "version: 9.9.9\nfiles:\n  - url: agent-board-9.9.9-x86_64.AppImage\n    sha512: x\n    size: 1\npath: agent-board-9.9.9-x86_64.AppImage\nsha512: x\nreleaseDate: '2030-01-01T00:00:00.000Z'\n" > /tmp/feed/latest-linux.yml
+   python3 -m http.server 8120 --bind 127.0.0.1 --directory /tmp/feed
+   ```
+
+2. Build the board (`pnpm build`) and start it on a free port with a throwaway data folder, sign-in off
+   so `curl` needs no passkey:
+   `BOARD_ENV=development AUTH=off DATA_DIR=/tmp/board-data HOST=127.0.0.1 PORT=8121 NITRO_HOST=127.0.0.1 NITRO_PORT=8121 AGENT_BOARD_UPDATE_FEED=http://127.0.0.1:8120/ node .output/server/index.mjs`.
+3. About half a minute later its log says `updates: 9.9.9 is the newest release, <installed> installed`,
+   `curl -s http://127.0.0.1:8121/api/updates` answers `status: "available"` with `newest.version`
+   `9.9.9`, and once the alerts have run (a minute) `curl -s http://127.0.0.1:8121/api/projects/<id>/notifications`
+   lists "CrossBoard 9.9.9 is available" for every project (make one first with
+   `curl -s -X POST -H 'content-type: application/json' -d '{"name":"Feed"}' http://127.0.0.1:8121/api/projects`).
+   Settings, Updates shows it, with the Update badge in the top bar.
+
+The app's side, its check by the wall clock, its retries and its notice once per version, is covered by
+`desktop/updates.test.mjs` with a stand-in clock; an installed older app started with the variable set
+shows the notification and the tray entry for the folder's version.
+
 **Checking the pacman install by hand.** The suite stands in at the package manager and the relaunch;
 the real `pacman -U` is checked here, on a machine where replacing the installed app is fine (it installs
 a real package, with a polkit prompt):

@@ -493,6 +493,7 @@ describe('needs you by stage kind', () => {
         s.waitingLong.length +
         s.blockedTasks.length +
         s.instructionChanges.length +
+        s.workflowChanges.length +
         s.stalled.length,
     )
   })
@@ -733,6 +734,7 @@ describe('blocked tasks', () => {
         before.needsYou.reviews.length +
         before.needsYou.blockedTasks.length +
         before.needsYou.instructionChanges.length +
+        before.needsYou.workflowChanges.length +
         before.needsYou.stalled.length,
     )
 
@@ -1253,6 +1255,7 @@ describe('waiting long: the Needs you list of work that has sat in review or in 
         s.waitingLong.length +
         s.blockedTasks.length +
         s.instructionChanges.length +
+        s.workflowChanges.length +
         s.stalled.length,
     )
     expect(s.total).toBe(3)
