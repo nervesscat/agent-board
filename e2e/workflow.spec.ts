@@ -762,7 +762,11 @@ test('a Team agent renamed on the Team page is the agent the Build step runs on 
     }),
   )
   await page.goto(`/projects/${project.id}/agents`)
-  const card = page.locator('li').filter({ has: page.getByText('builder', { exact: true }) })
+  // The card of the agent named builder: its handle is shown as `@builder`, and only the card has an Edit button.
+  const card = page
+    .locator('li')
+    .filter({ has: page.getByRole('button', { name: 'Edit', exact: true }) })
+    .filter({ hasText: '@builder' })
   await card.getByRole('button', { name: 'Edit', exact: true }).click()
   await page.locator('#agent-name').fill('builder-x')
   await page.locator('form').getByRole('button', { name: 'Save', exact: true }).click()
