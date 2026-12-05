@@ -118,7 +118,7 @@
     "turnOff": "Wyłącz",
     "checkAgain": "Sprawdź ponownie",
     "title": "Połącz agenta",
-    "intro": "Połącz CLI: <strong>Wygeneruj polecenia</strong> tworzy jego token MCP, a skill instaluje się na tym komputerze przyciskiem (na innym komputerze poleceniem). Domyślne CLI ustawia się w <goto>Ustawieniach</goto>.",
+    "intro": "Połącz CLI: tablica tworzy swój token, gdy skopiujesz jedno z jej poleceń, a skill instaluje się na tym komputerze przyciskiem (albo linią, na innym komputerze). Domyślne CLI ustawia się w <goto>Ustawieniach</goto>.",
     "step1": {
       "title": "1. Połącz serwer MCP",
       "command": "Uruchom raz w terminalu; rejestruje serwer dla każdego repozytorium.",
@@ -153,10 +153,10 @@
     },
     "generate": {
       "agentName": "Nazwa agenta",
-      "button": "Wygeneruj polecenia",
-      "newOrchestrator": "Poniższe polecenia zawierają nowy token orkiestratora dla <strong>{{name}}</strong>, ważny do {{until}}. Jest pokazany tylko ten jeden raz: skopiuj teraz, co trzeba. Opuszczenie strony go gubi; ponowne naciśnięcie tworzy kolejny.",
-      "newWorker": "Poniższe polecenia zawierają nowy token workera dla <strong>{{name}}</strong>, ważny do {{until}}. Jest pokazany tylko ten jeden raz: skopiuj teraz, co trzeba. Opuszczenie strony go gubi; ponowne naciśnięcie tworzy kolejny.",
-      "intro": "Tworzy token dla tego agenta i wstawia go do każdego polecenia na tej stronie. Domyślnie jest <strong>orkiestratorem</strong>, więc może też zmieniać instrukcje projektów; zmień go na workera w Ustawieniach, Tokeny agentów. Nazwa to nazwa agenta na tablicy. Token loguje na 1 rok, dopóki nie zostanie unieważniony, i jest pokazany tylko raz."
+      "nameInvalid": "Najpierw nazwij agenta: litera lub cyfra, potem litery, cyfry, „.”, „_” lub „-”, najwyżej 40 znaków.",
+      "newOrchestrator": "Polecenia zawierają nowy token orkiestratora dla <strong>{{name}}</strong>, ważny do {{until}}. Pokazuje się tylko raz: skopiuj teraz, czego potrzebujesz. Opuszczenie strony go gubi; kopiowanie pod inną nazwą tworzy kolejny.",
+      "newWorker": "Polecenia zawierają nowy token workera dla <strong>{{name}}</strong>, ważny do {{until}}. Pokazuje się tylko raz: skopiuj teraz, czego potrzebujesz. Opuszczenie strony go gubi; kopiowanie pod inną nazwą tworzy kolejny.",
+      "intro": "Nazwa to nazwa agenta na tablicy: wpisywana jest losowa albo wpisz własną. Tablica tworzy jego token przy pierwszym skopiowaniu linii MCP tego agenta albo po naciśnięciu Połącz; każde kolejne kopiowanie zawiera ten sam token. Domyślnie to <strong>orkiestrator</strong>, który może też zmieniać instrukcje projektów; w Ustawieniach, Tokeny agentów można go zmienić na workera. Token loguje przez 1 rok, chyba że zostanie unieważniony, i pokazuje się tylko raz."
     },
     "mode": {
       "automatic": "Automatycznie",
@@ -191,7 +191,7 @@
     "neverUsed": "nigdy nie użyty",
     "revokeAria": "Unieważnij {{name}}, utworzony {{when}}",
     "revokeTitle": "Unieważnić token {{name}}?",
-    "revokeText": "Agent, który go używa, będzie odrzucany od następnego żądania. Wygeneruj polecenia ponownie, aby połączyć go z nowym tokenem.",
+    "revokeText": "Agent, który go używa, będzie odrzucany od następnego żądania. Skopiuj ponownie jedną z jego linii, aby połączyć go z nowym.",
     "identities": {
       "text": "Kto jest kim: każdy token agenta to tożsamość na tablicy, orkiestrator, dopóki nie zmienisz go na workera. Jego subagenci, którzy podpisują się pod nim, są wymienieni razem z nim, zawsze jako workerzy; długa lista zaczyna się zwinięta, z przyciskiem oka na resztę.",
       "empty": "Brak tokenów agentów: tworzy je Połącz agenta.",
@@ -202,7 +202,7 @@
       "nowOrchestrator": "{{name}} jest orkiestratorem",
       "nowWorker": "{{name}} jest workerem",
       "revokeAria": "Unieważnij {{name}}",
-      "revokeText": "Agent, który go używa, i każdy subagent pracujący pod nim, będą odrzucani od następnego żądania. Wygeneruj polecenia ponownie w Połącz agenta, aby połączyć go z nowym tokenem.",
+      "revokeText": "Agent, który go używa, i każdy subagent pracujący pod nim będą odrzucani od następnego żądania. Skopiuj ponownie jedną z jego linii w Połącz agenta, aby połączyć go z nowym.",
       "hide": "Ukryj agentów",
       "show_one": "Pokaż {{count}} agenta",
       "show_other": "Pokaż {{count}} agentów",
@@ -1690,7 +1690,7 @@
       "new": "Nowy projekt"
     },
     "agent": {
-      "hint": "W Połącz agenta przycisk Wygeneruj polecenia tworzy token agenta i polecenia do uruchomienia w terminalu: połącz serwer MCP tablicy i zainstaluj skill tablicy."
+      "hint": "W Połącz agenta token agenta tworzy się przy skopiowaniu jego linii MCP lub po naciśnięciu Połącz, a polecenia uruchamiasz w terminalu: połącz serwer MCP tablicy i zainstaluj skill tablicy."
     },
     "ticket": {
       "hint": "Napisz, co zrobić, jako zgłoszenie na stronie Funkcje projektu. Potem w swoim repozytorium uruchom <code>claude</code> i powiedz <code>/board pick up the next ticket</code>.",

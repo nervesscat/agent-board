@@ -110,7 +110,7 @@
     "turnOff": "Ausschalten",
     "checkAgain": "Erneut prüfen",
     "title": "Agent verbinden",
-    "intro": "Verbinde eine CLI: <strong>Befehle erzeugen</strong> erstellt ihren MCP-Token, und der Skill wird per Button auf diesem Rechner installiert (auf einem anderen per Zeile). Die Standard-CLI legst du in den <goto>Einstellungen</goto> fest.",
+    "intro": "Verbinde eine CLI: Das Board erstellt sein Token, sobald du einen seiner Befehle kopierst. Der Skill wird per Button auf diesem Rechner installiert (auf einem anderen per Zeile). Die Standard-CLI legst du in den <goto>Einstellungen</goto> fest.",
     "step1": {
       "title": "1. MCP-Server verbinden",
       "command": "Einmal im Terminal ausführen; registriert den Server für alle Repos.",
@@ -145,10 +145,10 @@
     },
     "generate": {
       "agentName": "Agent-Name",
-      "button": "Befehle erzeugen",
-      "newOrchestrator": "Die Befehle unten enthalten einen neuen Orchestrator-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Er wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist er weg; erneutes Drücken erzeugt einen weiteren.",
-      "newWorker": "Die Befehle unten enthalten einen neuen Worker-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Er wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist er weg; erneutes Drücken erzeugt einen weiteren.",
-      "intro": "Erstellt einen Token für diesen Agent und trägt ihn in jeden Befehl auf dieser Seite ein. Standardmäßig ist er ein <strong>Orchestrator</strong> und kann damit auch die Anweisungen der Projekte ändern; mache ihn in den Einstellungen unter Agent-Tokens zum Worker. Der Name ist der Name des Agents im Board. Ein Token meldet 1 Jahr lang an, sofern nicht widerrufen, und wird nur einmal gezeigt."
+      "nameInvalid": "Benenne den Agent zuerst: ein Buchstabe oder eine Ziffer, dann Buchstaben, Ziffern, „.“, „_“ oder „-“, höchstens 40 Zeichen.",
+      "newOrchestrator": "Die Befehle tragen ein neues Orchestrator-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Es wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist es weg; Kopieren unter einem anderen Namen erzeugt ein weiteres.",
+      "newWorker": "Die Befehle tragen ein neues Worker-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Es wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist es weg; Kopieren unter einem anderen Namen erzeugt ein weiteres.",
+      "intro": "Der Name ist der Name des Agents im Board: Ein zufälliger wird eingetragen, oder du tippst deinen eigenen. Das Board erstellt das Token, sobald du die MCP-Zeile dieses Agents kopierst oder „Verbinden“ drückst; jede weitere Kopie trägt dasselbe Token. Standardmäßig ist es ein <strong>Orchestrator</strong>, der auch die Anweisungen der Projekte ändern kann; unter Einstellungen, Agent-Tokens machst du ihn zum Worker. Ein Token meldet 1 Jahr lang an, sofern nicht widerrufen, und wird nur einmal gezeigt."
     },
     "mode": {
       "automatic": "Automatisch",
@@ -183,7 +183,7 @@
     "neverUsed": "nie genutzt",
     "revokeAria": "{{name}} widerrufen, erstellt {{when}}",
     "revokeTitle": "Token von {{name}} widerrufen?",
-    "revokeText": "Der Agent, der ihn nutzt, wird ab seiner nächsten Anfrage abgewiesen. Erzeuge die Befehle erneut, um ihn mit einem neuen zu verbinden.",
+    "revokeText": "Der Agent, der es nutzt, wird ab seiner nächsten Anfrage abgewiesen. Kopiere eine seiner Zeilen erneut, um ihn mit einem neuen zu verbinden.",
     "identities": {
       "text": "Wer ist wer: Jeder Agent-Token ist eine Identität im Board, ein Orchestrator, solange du ihn nicht zum Worker machst. Seine Subagents, die sich unter ihm melden, stehen bei ihm, immer als Worker; eine lange Liste ist anfangs eingeklappt, mit einem Augen-Button für den Rest.",
       "empty": "Noch keine Agent-Tokens: „Agent verbinden“ erstellt sie.",
@@ -194,7 +194,7 @@
       "nowOrchestrator": "{{name}} ist ein Orchestrator",
       "nowWorker": "{{name}} ist ein Worker",
       "revokeAria": "{{name}} widerrufen",
-      "revokeText": "Der Agent, der ihn nutzt, und jeder Subagent unter ihm werden ab der nächsten Anfrage abgewiesen. Erzeuge die Befehle erneut unter „Agent verbinden“, um ihn mit einem neuen zu verbinden.",
+      "revokeText": "Der Agent, der es nutzt, und jeder Subagent unter ihm werden ab der nächsten Anfrage abgewiesen. Kopiere eine seiner Zeilen erneut unter „Agent verbinden“, um ihn mit einem neuen zu verbinden.",
       "hide": "Agents ausblenden",
       "show_one": "{{count}} Agent anzeigen",
       "show_other": "{{count}} Agents anzeigen",
@@ -1598,7 +1598,7 @@
       "new": "Neues Projekt"
     },
     "agent": {
-      "hint": "Unter „Agent verbinden“ erzeugt „Befehle erzeugen“ den Token des Agents und die Befehle für dein Terminal: den MCP-Server des Boards verbinden und den Board-Skill installieren."
+      "hint": "Unter „Agent verbinden“ wird das Token des Agents erstellt, sobald du seine MCP-Zeile kopierst oder „Verbinden“ drückst; die Befehle führst du in deinem Terminal aus: den MCP-Server des Boards verbinden und den Board-Skill installieren."
     },
     "ticket": {
       "hint": "Schreibe, was zu tun ist, als Ticket auf der Features-Seite des Projekts. Führe dann in deinem Repo <code>claude</code> aus und sage <code>/board pick up the next ticket</code>.",

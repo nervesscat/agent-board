@@ -110,7 +110,7 @@
     "turnOff": "Desativar",
     "checkAgain": "Verificar de novo",
     "title": "Conectar um agente",
-    "intro": "Conecte um CLI: <strong>Gerar comandos</strong> cria o token MCP dele, e a skill é instalada nesta máquina com um botão (ou com a linha, em outra máquina). O CLI padrão é definido em <goto>Configurações</goto>.",
+    "intro": "Conecte uma CLI: o quadro cria o token dela quando você copia um dos comandos, e a skill é instalada nesta máquina com um botão (ou com a linha, em outra máquina). A CLI padrão é definida em <goto>Configurações</goto>.",
     "step1": {
       "title": "1. Conectar o servidor MCP",
       "command": "Execute uma vez em um terminal; ele registra o servidor para todos os repositórios.",
@@ -145,10 +145,10 @@
     },
     "generate": {
       "agentName": "Nome do agente",
-      "button": "Gerar comandos",
-      "newOrchestrator": "Os comandos abaixo levam um novo token de orquestrador para <strong>{{name}}</strong>, válido até {{until}}. Ele aparece só desta vez: copie agora o que precisar. Sair da página o perde; clicar de novo gera outro.",
-      "newWorker": "Os comandos abaixo levam um novo token de executor para <strong>{{name}}</strong>, válido até {{until}}. Ele aparece só desta vez: copie agora o que precisar. Sair da página o perde; clicar de novo gera outro.",
-      "intro": "Cria um token para este agente e o coloca em todos os comandos desta página. Por padrão ele é um <strong>orquestrador</strong>, então também pode alterar as instruções dos projetos; torne-o executor em Configurações, Tokens de agente. O nome é o nome do agente no quadro. Um token vale por 1 ano, salvo se revogado, e aparece só uma vez."
+      "nameInvalid": "Dê um nome ao agente primeiro: uma letra ou dígito, depois letras, dígitos, «.», «_» ou «-», no máximo 40.",
+      "newOrchestrator": "Os comandos levam um novo token de orquestrador para <strong>{{name}}</strong>, válido até {{until}}. Ele é mostrado só desta vez: copie agora o que precisa. Sair da página o perde; copiar com outro nome cria outro.",
+      "newWorker": "Os comandos levam um novo token de worker para <strong>{{name}}</strong>, válido até {{until}}. Ele é mostrado só desta vez: copie agora o que precisa. Sair da página o perde; copiar com outro nome cria outro.",
+      "intro": "O nome é o do agente no quadro: um aleatório é preenchido, ou digite o seu. O quadro cria o token na primeira vez que você copia a linha MCP deste agente ou clica em Conectar; cada cópia seguinte leva o mesmo token. Por padrão é um <strong>orquestrador</strong>, que também pode mudar as instruções dos projetos; em Configurações, Tokens de agente, dá para torná-lo um worker. Um token entra por 1 ano, salvo revogação, e é mostrado uma só vez."
     },
     "mode": {
       "automatic": "Automático",
@@ -183,7 +183,7 @@
     "neverUsed": "nunca usado",
     "revokeAria": "Revogar {{name}}, criado {{when}}",
     "revokeTitle": "Revogar o token de {{name}}?",
-    "revokeText": "O agente que o usa é recusado a partir da próxima requisição. Gere os comandos de novo para conectá-lo com um novo token.",
+    "revokeText": "O agente que o usa é recusado a partir da próxima requisição. Copie de novo uma das linhas dele para conectá-lo com um novo.",
     "identities": {
       "text": "Quem é quem: cada token de agente é uma identidade no quadro, orquestrador a menos que você o torne executor. Os subagentes que se identificam sob ele aparecem com ele, sempre como executores; uma lista longa começa recolhida, com um botão de olho para o resto.",
       "empty": "Nenhum token de agente ainda: Conectar um agente os cria.",
@@ -194,7 +194,7 @@
       "nowOrchestrator": "{{name}} agora é orquestrador",
       "nowWorker": "{{name}} agora é executor",
       "revokeAria": "Revogar {{name}}",
-      "revokeText": "O agente que o usa, e todo subagente que trabalha sob ele, é recusado a partir da próxima requisição. Gere os comandos de novo em Conectar um agente para conectá-lo com um novo token.",
+      "revokeText": "O agente que o usa, e cada subagente que trabalha sob ele, são recusados a partir da próxima requisição. Copie de novo uma das linhas dele em Conectar um agente para conectá-lo com um novo.",
       "hide": "Ocultar os agentes",
       "show_one": "Mostrar os {{count}} agentes",
       "show_other": "Mostrar os {{count}} agentes",
@@ -1598,7 +1598,7 @@
       "new": "Novo projeto"
     },
     "agent": {
-      "hint": "Em Conectar um agente, Gerar comandos cria o token do agente e os comandos para executar no terminal: conectar o servidor MCP do quadro e instalar a skill do quadro."
+      "hint": "Em Conectar um agente, o token do agente é criado quando você copia a linha MCP dele ou clica em Conectar, e os comandos rodam no seu terminal: conectar o servidor MCP do quadro e instalar a skill do quadro."
     },
     "ticket": {
       "hint": "Escreva o que fazer como um ticket na página Funcionalidades do projeto. Depois, no seu repositório, execute <code>claude</code> e diga <code>/board pick up the next ticket</code>.",

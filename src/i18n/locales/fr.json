@@ -110,7 +110,7 @@
     "turnOff": "Désactiver",
     "checkAgain": "Revérifier",
     "title": "Connecter un agent",
-    "intro": "Connectez un CLI : <strong>Générer les commandes</strong> crée son token MCP, et le skill s’installe sur cette machine d’un clic (ou avec la ligne de commande, sur une autre machine). Le CLI par défaut se choisit dans les <goto>Paramètres</goto>.",
+    "intro": "Connecter une CLI : le tableau crée son jeton quand vous copiez l'une de ses commandes, et le skill s'installe sur cette machine avec un bouton (ou avec la ligne, sur une autre machine). La CLI par défaut se règle dans <goto>Paramètres</goto>.",
     "step1": {
       "title": "1. Connecter le serveur MCP",
       "command": "À exécuter une fois dans un terminal ; il enregistre le serveur pour tous les dépôts.",
@@ -145,10 +145,10 @@
     },
     "generate": {
       "agentName": "Nom de l’agent",
-      "button": "Générer les commandes",
-      "newOrchestrator": "Les commandes ci-dessous contiennent un nouveau token d’orchestrateur pour <strong>{{name}}</strong>, valable jusqu’au {{until}}. Il n’est affiché qu’une fois : copiez maintenant ce qu’il vous faut. Quitter la page le perd ; appuyer de nouveau en crée un autre.",
-      "newWorker": "Les commandes ci-dessous contiennent un nouveau token de worker pour <strong>{{name}}</strong>, valable jusqu’au {{until}}. Il n’est affiché qu’une fois : copiez maintenant ce qu’il vous faut. Quitter la page le perd ; appuyer de nouveau en crée un autre.",
-      "intro": "Crée un token pour cet agent et l’insère dans chaque commande de cette page. C’est un <strong>orchestrateur</strong> par défaut, il peut donc aussi modifier les instructions des projets ; faites-en un worker dans Paramètres, Tokens d’agent. Le nom est celui de l’agent sur le tableau. Un token connecte pendant 1 an, sauf révocation, et n’est affiché qu’une fois."
+      "nameInvalid": "Nommez d'abord l'agent : une lettre ou un chiffre, puis des lettres, chiffres, « . », « _ » ou « - », 40 caractères au plus.",
+      "newOrchestrator": "Les commandes portent un nouveau jeton d'orchestrateur pour <strong>{{name}}</strong>, valide jusqu'au {{until}}. Il n'est affiché qu'une fois : copiez maintenant ce dont vous avez besoin. Quitter la page le perd ; copier sous un autre nom en crée un autre.",
+      "newWorker": "Les commandes portent un nouveau jeton de worker pour <strong>{{name}}</strong>, valide jusqu'au {{until}}. Il n'est affiché qu'une fois : copiez maintenant ce dont vous avez besoin. Quitter la page le perd ; copier sous un autre nom en crée un autre.",
+      "intro": "Le nom est celui de l'agent sur le tableau : un nom aléatoire est proposé, ou tapez le vôtre. Le tableau crée son jeton la première fois que vous copiez la ligne MCP de cet agent ou cliquez sur Connecter ; chaque copie suivante porte ce même jeton. Par défaut, c'est un <strong>orchestrateur</strong>, qui peut aussi modifier les consignes des projets ; dans Paramètres, Jetons d'agent, vous pouvez en faire un worker. Un jeton ouvre une session pendant 1 an, sauf révocation, et n'est affiché qu'une fois."
     },
     "mode": {
       "automatic": "Automatique",
@@ -183,7 +183,7 @@
     "neverUsed": "jamais utilisé",
     "revokeAria": "Révoquer {{name}}, créé {{when}}",
     "revokeTitle": "Révoquer le token de {{name}} ?",
-    "revokeText": "L’agent qui l’utilise est refusé dès sa prochaine requête. Générez de nouveau les commandes pour le connecter avec un nouveau token.",
+    "revokeText": "L'agent qui l'utilise est refusé dès sa prochaine requête. Recopiez une de ses lignes pour le connecter avec un nouveau.",
     "identities": {
       "text": "Qui est qui : chaque token d’agent est une identité sur le tableau, un orchestrateur sauf si vous en faites un worker. Ses sous-agents qui se nomment sous lui sont listés avec lui, toujours comme workers ; une longue liste démarre repliée, avec un bouton œil pour le reste.",
       "empty": "Aucun token d’agent pour l’instant : Connecter un agent en crée.",
@@ -194,7 +194,7 @@
       "nowOrchestrator": "{{name}} est un orchestrateur",
       "nowWorker": "{{name}} est un worker",
       "revokeAria": "Révoquer {{name}}",
-      "revokeText": "L’agent qui l’utilise, et chaque sous-agent qui travaille sous lui, est refusé dès sa prochaine requête. Générez de nouveau les commandes dans Connecter un agent pour le connecter avec un nouveau token.",
+      "revokeText": "L'agent qui l'utilise, et chaque sous-agent qui travaille sous lui, sont refusés dès leur prochaine requête. Recopiez une de ses lignes sur Connecter un agent pour le connecter avec un nouveau.",
       "hide": "Masquer les agents",
       "show_one": "Afficher {{count}} agent",
       "show_other": "Afficher les {{count}} agents",
@@ -1598,7 +1598,7 @@
       "new": "Nouveau projet"
     },
     "agent": {
-      "hint": "Dans Connecter un agent, Générer les commandes crée le token de l’agent et les commandes à lancer dans votre terminal : connecter le serveur MCP du tableau et installer le skill du tableau."
+      "hint": "Sur Connecter un agent, le jeton de l'agent est créé quand vous copiez sa ligne MCP ou cliquez sur Connecter ; les commandes s'exécutent dans votre terminal : connecter le serveur MCP du tableau et installer le skill du tableau."
     },
     "ticket": {
       "hint": "Écrivez ce qu’il faut faire sous forme de ticket sur la page Fonctionnalités du projet. Puis, dans votre dépôt, lancez <code>claude</code> et dites <code>/board pick up the next ticket</code>.",

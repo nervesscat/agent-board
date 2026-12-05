@@ -8,14 +8,22 @@ import { z } from 'zod'
 
 import { BackToModule } from '#/components/BackToModule'
 import { AgentPicker, CopyBlock, copyText } from '#/components/AgentPicker'
-import { AgentTokenList, GenerateCommands } from '#/components/AgentTokens'
+import { AgentNameField, AgentTokenList, useAgentToken } from '#/components/AgentTokens'
 import { SkillInstallButton, useSkillToken } from '#/components/SkillInstall'
 import { Button } from '#/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Switch } from '#/components/ui/switch'
 import { ReviewSkills, useShell, useSkillsStatus } from '#/components/ReviewSkills'
 import { McpConnectButton } from '#/components/McpConnect'
-import { AGENTS, SHELLS, type Shell, mcpSetup, sessionSkillInstall, skillInstall } from '#/lib/agents'
+import {
+  AGENTS,
+  SHELLS,
+  type Shell,
+  mcpSetup,
+  randomAgentName,
+  sessionSkillInstall,
+  skillInstall,
+} from '#/lib/agents'
 import { errorMessage, get, post } from '#/lib/api'
 import type { AgentClient } from '#/lib/constants'
 import { stamp } from '#/lib/format'
@@ -23,7 +31,6 @@ import { useAnchor, useReveal } from '#/lib/reveal'
 import { recall, remember } from '#/lib/remembered'
 import type { Settings } from '#/server/agents'
 import type { OpencodeConfig } from '#/server/opencodeConfig'
-import type { NewAgentToken } from '#/server/tokens'
 
 // ?shell= is the shell the install lines are for (none: the one this browser remembers, else bash).
 export const Route = createFileRoute('/agents')({
@@ -64,9 +71,11 @@ function ConnectAgents() {
   const [client, setClient] = useState<AgentClient | null>(null)
   const [shell, pickShell] = useShell()
   const [mode, pickMode] = useMode()
-  // The token "Generate commands" made: shown once, in the MCP setup line on this page, never stored here.
-  const [made, setMade] = useState<NewAgentToken | null>(null)
-  const token = made?.token ?? ''
+  // The agent's name, the token's name: a random one on each open and each CLI change, whatever is typed wins.
+  const [name, setName] = useState(randomAgentName)
+  // The agent token the first copy of an MCP line made under this name: shown once, never stored here.
+  const agentToken = useAgentToken(name)
+  const token = agentToken.shown?.token ?? ''
   // The install lines' own credential: short-lived, minted by the first copy, carried by every line after.
   const { made: skillToken, copyLine } = useSkillToken()
   const skillTokenValue = skillToken?.token ?? ''
@@ -90,6 +99,7 @@ function ConnectAgents() {
   if (!setup || !client) return null
   const agent = AGENTS[client]
   const mcp = mcpSetup(client, setup.boardUrl, token)
+  const mcpCopy = () => agentToken.copyLine((tok) => mcpSetup(client, setup.boardUrl, tok).text)
   return (
     <div className="max-w-3xl space-y-6">
       <div className="space-y-2">
@@ -109,16 +119,16 @@ function ConnectAgents() {
       <AgentPicker
         value={client}
         onChange={(c) => {
-          // A token is one agent's: another CLI starts again from its own name, with no token.
+          // A token is one agent's: another CLI starts again from a new name, with no token.
           setClient(c)
-          setMade(null)
+          agentToken.reset()
+          setName(randomAgentName())
         }}
       />
 
       {client === 'opencode' && <OpencodeDelegation config={setup.opencode} />}
 
-      {/* Keyed by the CLI: another CLI's field is a new one, and a press of the old one hands over nothing. */}
-      <GenerateCommands key={client} defaultName={client} token={made} onToken={setMade} />
+      <AgentNameField name={name} onName={setName} token={agentToken.shown} />
 
       <div className="flex flex-wrap items-center gap-3">
         <span className={`text-sm ${mode === 'automatic' ? 'font-medium' : 'text-muted-foreground'}`}>
@@ -139,7 +149,7 @@ function ConnectAgents() {
         {mode === 'automatic' && client === 'claude' ? (
           <>
             <p className="text-xs text-muted-foreground">{t('connect.mcp.intro')}</p>
-            <McpConnectButton />
+            <McpConnectButton name={name} />
           </>
         ) : (
           <>
@@ -154,7 +164,7 @@ function ConnectAgents() {
                 />
               )}
             </p>
-            <CopyBlock text={mcp.text} />
+            <CopyBlock text={mcp.text} onCopy={mcpCopy} />
           </>
         )}
       </section>

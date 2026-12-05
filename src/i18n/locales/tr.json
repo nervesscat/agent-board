@@ -110,7 +110,7 @@
     "turnOff": "Kapat",
     "checkAgain": "Yeniden kontrol et",
     "title": "Ajan bağla",
-    "intro": "Bir CLI bağla: <strong>Komut üret</strong> onun MCP token'ını üretir; skill bu makineye bir düğmeyle (başka makinede satırla) kurulur. Varsayılan CLI <goto>Ayarlar</goto>'da seçilir.",
+    "intro": "Bir CLI bağlayın: pano, komutlarından birini kopyaladığınızda kendi belirtecini oluşturur; beceri bu makineye bir düğmeyle (başka bir makinedeyse satırla) kurulur. Varsayılan CLI <goto>Ayarlar</goto> bölümünde seçilir.",
     "step1": {
       "title": "1. MCP sunucusunu bağla",
       "command": "Terminalde bir kez çalıştır; sunucuyu tüm repolar için kaydeder.",
@@ -145,10 +145,10 @@
     },
     "generate": {
       "agentName": "Ajan adı",
-      "button": "Komut üret",
-      "newOrchestrator": "Aşağıdaki komutlar, <strong>{{name}}</strong> için {{until}} tarihine kadar geçerli yeni bir orchestrator token'ı taşır. Yalnızca bu kez gösterilir: gerekeni şimdi kopyala. Sayfadan ayrılırsan kaybolur; yeniden basarsan bir tane daha üretilir.",
-      "newWorker": "Aşağıdaki komutlar, <strong>{{name}}</strong> için {{until}} tarihine kadar geçerli yeni bir worker token'ı taşır. Yalnızca bu kez gösterilir: gerekeni şimdi kopyala. Sayfadan ayrılırsan kaybolur; yeniden basarsan bir tane daha üretilir.",
-      "intro": "Bu ajan için bir token üretir ve bu sayfadaki her komuta yerleştirir. Varsayılan olarak bir <strong>orchestrator</strong>'dır, yani projelerin talimatlarını da değiştirebilir; Ayarlar, Ajan token'ları bölümünden worker yapabilirsin. Ad, ajanın panodaki adıdır. Token 1 yıl oturum açar (iptal edilmedikçe) ve yalnızca bir kez gösterilir."
+      "nameInvalid": "Önce ajana ad verin: bir harf ya da rakam, sonra harfler, rakamlar, «.», «_» veya «-»; en fazla 40 karakter.",
+      "newOrchestrator": "Komutlar <strong>{{name}}</strong> için yeni bir orkestratör belirteci taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacınız olanı şimdi kopyalayın. Sayfadan ayrılırsanız kaybolur; başka bir adla kopyalamak yeni bir tane oluşturur.",
+      "newWorker": "Komutlar <strong>{{name}}</strong> için yeni bir işçi belirteci taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacınız olanı şimdi kopyalayın. Sayfadan ayrılırsanız kaybolur; başka bir adla kopyalamak yeni bir tane oluşturur.",
+      "intro": "Ad, panodaki ajanın adıdır: rastgele bir ad doldurulur ya da kendi adınızı yazın. Pano, bu ajanın MCP satırını ilk kopyaladığınızda ya da Bağlan'a bastığınızda belirteci oluşturur; sonraki her kopya aynı belirteci taşır. Varsayılan olarak bir <strong>orkestratördür</strong>; proje talimatlarını da değiştirebilir. Ayarlar, Ajan belirteçleri bölümünde işçiye çevrilebilir. Belirteç iptal edilmedikçe 1 yıl oturum açar ve yalnızca bir kez gösterilir."
     },
     "mode": {
       "automatic": "Otomatik",
@@ -183,7 +183,7 @@
     "neverUsed": "hiç kullanılmadı",
     "revokeAria": "Geçersiz kıl: {{name}}, {{when}} oluşturuldu",
     "revokeTitle": "{{name}} için token geçersiz kılınsın mı?",
-    "revokeText": "Onu kullanan ajan bir sonraki isteğinden itibaren reddedilir. Yeni bir token ile bağlamak için komutları yeniden üret.",
+    "revokeText": "Onu kullanan ajanın sonraki isteği reddedilir. Yenisiyle bağlamak için satırlarından birini yeniden kopyalayın.",
     "identities": {
       "text": "Kim kim: her ajan token'ı panoda bir kimliktir; worker yapmazsan orchestrator'dır. Onun altında kendini tanıtan alt ajanları da onunla birlikte listelenir, hep worker olarak; uzun liste kapalı başlar, kalanı için göz düğmesi vardır.",
       "empty": "Henüz ajan token'ı yok: Ajan bağla sayfası üretir.",
@@ -194,7 +194,7 @@
       "nowOrchestrator": "{{name}} artık orchestrator",
       "nowWorker": "{{name}} artık worker",
       "revokeAria": "Geçersiz kıl: {{name}}",
-      "revokeText": "Onu kullanan ajan ve altında çalışan her alt ajan bir sonraki isteğinden itibaren reddedilir. Yeni bir token ile bağlamak için Ajan bağla sayfasında komutları yeniden üret.",
+      "revokeText": "Onu kullanan ajan ve altında çalışan her alt ajan sonraki isteklerinden itibaren reddedilir. Yenisiyle bağlamak için Ajan bağla bölümünde satırlarından birini yeniden kopyalayın.",
       "hide": "Ajanları gizle",
       "show_one": "{{count}} ajanı göster",
       "show_other": "{{count}} ajanı göster",
@@ -1598,7 +1598,7 @@
       "new": "Yeni proje"
     },
     "agent": {
-      "hint": "Ajan bağla sayfasında Komut üret, ajanın token'ını ve terminalinde çalıştıracağın komutları üretir: panonun MCP sunucusunu bağla ve pano skill'ini kur."
+      "hint": "Ajan bağla bölümünde ajanın belirteci, MCP satırı kopyalandığında ya da Bağlan'a basıldığında oluşturulur; komutları terminalinizde çalıştırın: panonun MCP sunucusunu bağlayın ve pano becerisini kurun."
     },
     "ticket": {
       "hint": "Yapılacakları projenin Özellikler sayfasında bir ticket olarak yaz. Sonra reponda <code>claude</code> çalıştır ve <code>/board pick up the next ticket</code> de.",

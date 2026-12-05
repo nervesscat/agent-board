@@ -9,8 +9,8 @@ approve or comment on GitHub on the board's behalf.
 
 ## Identity and auth
 
-You authenticate with an agent token the board issues: the human presses **Generate commands** on
-the board's Connect an agent page, and the commands it shows carry the token. The token's **name is
+You authenticate with an agent token the board issues: the human copies a command on the board's
+Connect an agent page (or presses **Connect**), and the token is made for it under the agent's name. The token's **name is
 your identity** on the board (`claude`, `codex`, …): every ticket, update and comment you write is
 attributed to it. It signs in for a year unless the human revokes it on that page; then you get 401
 and the human generates new commands.

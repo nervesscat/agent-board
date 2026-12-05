@@ -10,6 +10,8 @@ process.env.DATA_DIR = path.join(tmp, 'data')
 
 const BOARD = 'http://board.test:47100'
 const URL = `${BOARD}/api/mcp`
+// The name the page's name field gives the token (a random two-word one, never a CLI's name).
+const NAME = 'green-whale'
 
 // A fake `claude` CLI: it logs its argv (one JSON line per run) to LOG and answers `mcp get|add|remove` from
 // STATE, a JSON file { registered: url | null, addFails: boolean }. It never touches a real configuration.
@@ -105,7 +107,7 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
   it('registers the server with a minted token, and never shows the token', async () => {
     setState({ registered: null })
     const before = tokens.listAgentTokens().length
-    const { value, logged } = await captured(() => connectClaudeMcp(BOARD))
+    const { value, logged } = await captured(() => connectClaudeMcp(NAME, BOARD))
     expect(value.status).toBe('connected')
     expect(Date.parse(value.at)).not.toBeNaN()
     expect(value).not.toHaveProperty('reason')
@@ -129,8 +131,9 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
       expect.stringMatching(/^Authorization: Bearer .+$/),
     ])
     const token = headerOf(add).replace(/^Authorization: Bearer /, '')
-    // The token is a real one the board issued, for the agent named claude.
-    expect(tokens.listAgentTokens().map((t) => t.name)).toContain('claude')
+    // The token is a real one the board issued, for the agent named as the page's field said.
+    expect(tokens.listAgentTokens().map((t) => t.name)).toContain(NAME)
+    expect(tokens.listAgentTokens().map((t) => t.name)).not.toContain('claude')
     expect(tokens.listAgentTokens().length).toBe(before + 1)
     expect(JSON.stringify(value)).not.toContain(token)
     expect(logged).not.toContain(token)
@@ -139,7 +142,7 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
   it('finds the server already registered at this address: changes nothing and mints nothing', async () => {
     setState({ registered: URL })
     const before = tokens.listAgentTokens().length
-    const value = await connectClaudeMcp(BOARD)
+    const value = await connectClaudeMcp(NAME, BOARD)
     expect(value.status).toBe('already')
     expect(runs().map((c) => c.slice(0, 2))).toEqual([['mcp', 'get']])
     expect(tokens.listAgentTokens().length).toBe(before)
@@ -149,7 +152,7 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
     const other = 'http://old.example:47100/api/mcp'
     setState({ registered: other })
     const before = tokens.listAgentTokens().length
-    const value = await connectClaudeMcp(BOARD)
+    const value = await connectClaudeMcp(NAME, BOARD)
     expect(value.status).toBe('failed')
     expect(value.reason).toBe(
       'Claude Code already has a board entry at another address, so it was not changed. Remove it with: claude mcp remove board --scope user, then connect again.',
@@ -163,7 +166,7 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
 
   it('answers failed with claude stderr, the token cut out of it, when mcp add exits non-zero', async () => {
     setState({ registered: null, addFails: true })
-    const { value, logged } = await captured(() => connectClaudeMcp(BOARD))
+    const { value, logged } = await captured(() => connectClaudeMcp(NAME, BOARD))
     expect(value.status).toBe('failed')
     expect(value.reason).toContain('claude mcp add exited with 2')
     expect(value.reason).toContain('could not write')
@@ -178,7 +181,7 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
     const bin = config.claudeBin
     config.claudeBin = path.join(tmp, 'no-such-claude-binary')
     try {
-      const value = await connectClaudeMcp(BOARD)
+      const value = await connectClaudeMcp(NAME, BOARD)
       expect(value.status).toBe('failed')
       expect(value.reason).toMatch(/claude/i)
     } finally {
@@ -188,9 +191,13 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
 })
 
 describe('the MCP connect route', () => {
-  const call = (headers: Record<string, string> = {}) =>
+  const call = (headers: Record<string, string> = {}, body: unknown = { name: NAME }) =>
     guard(({ request }: { request: Request }) => api.handle(request, 'enrique'))({
-      request: new Request('http://localhost/api/agent-setup/mcp/connect', { method: 'POST', headers }),
+      request: new Request('http://localhost/api/agent-setup/mcp/connect', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...headers },
+        body: JSON.stringify(body),
+      }),
     })
 
   it('is the human alone: an agent caller gets 403 and nothing runs', async () => {
@@ -198,5 +205,24 @@ describe('the MCP connect route', () => {
     const res = await call({ authorization: 'Bearer some-agent-token' })
     expect(res.status).toBe(403)
     expect(runs()).toEqual([])
+  })
+  it('names the token as the page sent it, and refuses a name no agent can go by: nothing runs', async () => {
+    setState({ registered: null })
+    const before = tokens.listAgentTokens().length
+    const res = await call({}, { name: 'two words' })
+    expect(res.status).toBe(400)
+    expect(runs()).toEqual([])
+    expect(tokens.listAgentTokens().length).toBe(before)
+  })
+
+  it('makes the token under the name it was sent, and answers the result without the token', async () => {
+    setState({ registered: null })
+    const res = await call({}, { name: 'steam-engine' })
+    expect(res.status).toBe(200)
+    const answer = await res.text()
+    expect(JSON.parse(answer).status).toBe('connected')
+    expect(tokens.listAgentTokens().map((t) => t.name)).toContain('steam-engine')
+    const token = headerOf(runs()[1]).replace(/^Authorization: Bearer /, '')
+    expect(answer).not.toContain(token)
   })
 })

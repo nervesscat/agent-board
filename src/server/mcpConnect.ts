@@ -8,6 +8,9 @@ import { mintAgentToken } from './tokens'
  * token the board mints for it. Runs the claude CLI with argv (no shell). Nothing changes when the server is
  * already registered at that address; an entry named `board` at another address is left alone and reported,
  * so the user removes it themselves.
+ *
+ * The token is named `name`, the name the Connect an agent page shows (a random one until the person types
+ * another), so the agent is that name on the board, not a fixed one.
  */
 
 export type McpConnectStatus = 'connected' | 'already' | 'failed'
@@ -27,6 +30,7 @@ const OTHER_ADDRESS =
   `Remove it with: claude mcp remove ${NAME} --scope user, then connect again.`
 
 export async function connectClaudeMcp(
+  name: string,
   boardUrl: string = config.boardUrl,
   now = new Date(),
 ): Promise<McpConnectResult> {
@@ -45,7 +49,7 @@ export async function connectClaudeMcp(
       if (got.stdout.includes(url)) return { status: 'already', at }
       return failed(OTHER_ADDRESS)
     }
-    token = mintAgentToken('claude').token
+    token = mintAgentToken(name).token
     const added = await runClaudeCommand([
       'mcp',
       'add',

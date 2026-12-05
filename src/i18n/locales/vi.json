@@ -106,7 +106,7 @@
     "turnOff": "Tắt",
     "checkAgain": "Kiểm tra lại",
     "title": "Kết nối agent",
-    "intro": "Kết nối một CLI: <strong>Tạo lệnh</strong> sẽ tạo token MCP cho nó, còn skill được cài trên máy này bằng một nút (hoặc bằng dòng lệnh, trên máy khác). CLI mặc định đặt trong <goto>Cài đặt</goto>.",
+    "intro": "Kết nối một CLI: bảng tạo token cho nó khi bạn sao chép một trong các lệnh của nó; skill được cài trên máy này bằng nút (hoặc bằng dòng lệnh, trên máy khác). CLI mặc định đặt trong <goto>Cài đặt</goto>.",
     "step1": {
       "title": "1. Kết nối máy chủ MCP",
       "command": "Chạy một lần trong terminal; lệnh đăng ký máy chủ cho mọi repo.",
@@ -141,10 +141,10 @@
     },
     "generate": {
       "agentName": "Tên agent",
-      "button": "Tạo lệnh",
-      "newOrchestrator": "Các lệnh bên dưới mang token orchestrator mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiện một lần này: hãy sao chép những gì cần ngay bây giờ. Rời trang là mất; bấm lại sẽ tạo token khác.",
-      "newWorker": "Các lệnh bên dưới mang token worker mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiện một lần này: hãy sao chép những gì cần ngay bây giờ. Rời trang là mất; bấm lại sẽ tạo token khác.",
-      "intro": "Tạo token cho agent này và điền vào mọi lệnh trên trang. Mặc định nó là <strong>orchestrator</strong>, nên cũng có thể đổi hướng dẫn của dự án; hãy đặt thành worker trong Cài đặt, Token agent. Tên là tên của agent trên board. Token cho phép đăng nhập trong 1 năm, trừ khi bị thu hồi, và chỉ hiện một lần."
+      "nameInvalid": "Hãy đặt tên cho agent trước: một chữ cái hoặc số, sau đó là chữ, số, «.», «_» hoặc «-», tối đa 40 ký tự.",
+      "newOrchestrator": "Các lệnh mang một token orchestrator mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiển thị một lần: hãy sao chép phần cần dùng ngay. Rời trang sẽ mất; sao chép với tên khác sẽ tạo token khác.",
+      "newWorker": "Các lệnh mang một token worker mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiển thị một lần: hãy sao chép phần cần dùng ngay. Rời trang sẽ mất; sao chép với tên khác sẽ tạo token khác.",
+      "intro": "Tên là tên của agent trên bảng: một tên ngẫu nhiên được điền sẵn, hoặc bạn tự nhập. Bảng tạo token lần đầu bạn sao chép dòng MCP của agent này hoặc bấm Kết nối; mỗi lần sao chép sau đó đều mang cùng token. Mặc định đó là một <strong>orchestrator</strong>, có thể cả đổi chỉ dẫn của dự án; trong Cài đặt, Token agent có thể đổi thành worker. Token đăng nhập được 1 năm, trừ khi bị thu hồi, và chỉ được hiển thị một lần."
     },
     "mode": {
       "automatic": "Tự động",
@@ -179,7 +179,7 @@
     "neverUsed": "chưa dùng",
     "revokeAria": "Thu hồi {{name}}, tạo {{when}}",
     "revokeTitle": "Thu hồi token của {{name}}?",
-    "revokeText": "Agent đang dùng nó sẽ bị từ chối từ yêu cầu kế tiếp. Hãy tạo lệnh lại để kết nối bằng token mới.",
+    "revokeText": "Agent đang dùng nó sẽ bị từ chối từ yêu cầu kế tiếp. Để kết nối lại bằng token mới, hãy sao chép lại một dòng của nó.",
     "identities": {
       "text": "Ai là ai: mỗi token agent là một danh tính trên board, là orchestrator trừ khi bạn đặt thành worker. Các subagent tự xưng danh dưới nó được liệt kê cùng, luôn là worker; danh sách dài sẽ được thu gọn, với nút hình con mắt để xem phần còn lại.",
       "empty": "Chưa có token agent: Kết nối agent sẽ tạo chúng.",
@@ -190,7 +190,7 @@
       "nowOrchestrator": "{{name}} là orchestrator",
       "nowWorker": "{{name}} là worker",
       "revokeAria": "Thu hồi {{name}}",
-      "revokeText": "Agent đang dùng nó, cùng mọi subagent làm việc dưới nó, bị từ chối từ yêu cầu kế tiếp. Hãy tạo lệnh lại ở Kết nối agent để kết nối bằng token mới.",
+      "revokeText": "Agent đang dùng nó, và mọi subagent làm việc dưới nó, sẽ bị từ chối từ yêu cầu kế tiếp. Để kết nối lại bằng token mới, hãy sao chép lại một dòng của nó trong Kết nối agent.",
       "hide": "Ẩn các agent",
       "show_other": "Hiện {{count}} agent",
       "workingUnder": "Làm việc dưới {{token}}",
@@ -1552,7 +1552,7 @@
       "new": "Dự án mới"
     },
     "agent": {
-      "hint": "Ở Kết nối agent, Tạo lệnh sẽ tạo token của agent và các lệnh để chạy trong terminal: kết nối máy chủ MCP của board và cài skill của board."
+      "hint": "Trong Kết nối agent, token của agent được tạo khi bạn sao chép dòng MCP của nó hoặc bấm Kết nối; các lệnh chạy trong terminal của bạn: kết nối máy chủ MCP của bảng và cài skill của bảng."
     },
     "ticket": {
       "hint": "Viết việc cần làm thành một ticket trên trang Tính năng của dự án. Rồi, trong repo của bạn, chạy <code>claude</code> và nói <code>/board pick up the next ticket</code>.",

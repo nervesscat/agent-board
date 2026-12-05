@@ -192,10 +192,15 @@ test('a fresh board walks the steps to 4 of 4, and the entry stays gone after', 
   await stepState(page, 'Create a project and add its first repository', 'Done')
   await shot(page, '2-midway-desktop')
 
-  // 3. Connect an agent: Generate commands makes its token.
+  // 3. Connect an agent: copying its MCP line (Command mode) makes its token.
   await checklist(page).getByRole('link', { name: 'Connect an agent' }).click()
   await expect(page).toHaveURL(/\/agents$/)
-  await page.getByRole('button', { name: 'Generate commands' }).click()
+  await page.getByRole('switch', { name: 'Setup mode: automatic or command' }).click()
+  await page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: '1. Connect the MCP server' }) })
+    .getByRole('button', { name: 'Copy', exact: true })
+    .click()
   await expect(entry(page)).toHaveAccessibleName('Getting started, 3 of 4 done')
 
   // On a phone the entry is an item of the Pages menu, leading to Home's card; the page keeps its width.

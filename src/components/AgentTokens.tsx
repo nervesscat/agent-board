@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound, Sparkles } from 'lucide-react'
-import { useState } from 'react'
+import { KeyRound } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -27,57 +27,95 @@ import type { AgentTokenRow, NewAgentToken } from '#/server/tokens'
 const TOKENS = ['agent-tokens']
 
 /**
- * The name field and "Generate commands": the board makes a token named after the agent (`defaultName`,
- * the CLI, until the human types another) and `onToken` fills it into the page's commands. Nothing is
- * made until the button is pressed; each press makes a new token. The board keeps only its hash, so the
- * token is in these commands once, and leaving the page loses it.
+ * The agent's token for the commands on this page, made by the first copy of one of its MCP lines and carried
+ * by every copy after it, under the name the name field holds. A copy under another name makes another; a
+ * CLI switch calls `reset`, so the next one starts with no token. Nothing is made on load, and the token is
+ * shown on the page only once it exists (`shown`): the line keeps its placeholder until then, but the text a
+ * copy puts on the clipboard always carries the real token. The board keeps only its hash.
  */
-export function GenerateCommands({
-  defaultName,
-  token,
-  onToken,
-}: {
-  defaultName: string
-  token: NewAgentToken | null
-  onToken: (token: NewAgentToken) => void
-}) {
+export function useAgentToken(name: string) {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const [typed, setTyped] = useState<string | null>(null)
-  const name = typed ?? defaultName
-  const valid = AGENT_TOKEN_NAME.test(name.trim())
+  const [made, setMade] = useState<NewAgentToken | null>(null)
+  // The same, for a copy pressed before the page has re-rendered with the answer.
+  const current = useRef<NewAgentToken | null>(null)
+  const inFlight = useRef<{ name: string; promise: Promise<NewAgentToken> } | null>(null)
   const mint = useMutation({
-    mutationFn: () => post<NewAgentToken>('/api/agent-tokens', { name: name.trim() }),
-    // The list shows a new token whatever happens to this field.
+    mutationFn: (agentName: string) => post<NewAgentToken>('/api/agent-tokens', { name: agentName }),
+    onSuccess: (token) => {
+      current.current = token
+      setMade(token)
+    },
+    // The list shows a new token whatever happens to this page.
     onSettled: () => qc.invalidateQueries({ queryKey: TOKENS }),
     onError: (err) => toast.error(errorMessage(err)),
   })
+  const { mutateAsync } = mint
+  /**
+   * The text of one MCP line to put on the clipboard, built with this page's token: made now when the page has
+   * none under this name. Null when the name is no agent's name (nothing is copied) or the token could not be made.
+   */
+  const copyLine = async (build: (token: string) => string): Promise<string | null> => {
+    const agentName = name.trim()
+    if (!AGENT_TOKEN_NAME.test(agentName)) {
+      toast.error(t('connect.generate.nameInvalid'))
+      return null
+    }
+    if (current.current?.name === agentName) return build(current.current.token)
+    try {
+      if (inFlight.current?.name !== agentName) {
+        const entry = {
+          name: agentName,
+          promise: mutateAsync(agentName).finally(() => {
+            if (inFlight.current === entry) inFlight.current = null
+          }),
+        }
+        inFlight.current = entry
+      }
+      return build((await inFlight.current.promise).token)
+    } catch {
+      return null
+    }
+  }
+  const reset = () => {
+    current.current = null
+    inFlight.current = null
+    setMade(null)
+  }
+  // Only a token under the name the field holds now is the page's (a renamed one is not shown).
+  const shown = made && made.name === name.trim() ? made : null
+  return { shown, copyLine, reset }
+}
+
+/**
+ * The agent's name: the field the token is made under, editable. It starts with a random two-word name each
+ * time the page opens or the CLI changes (the page picks it), and whatever the person types wins. `token` is
+ * the token a copy made under this name, shown once.
+ */
+export function AgentNameField({
+  name,
+  onName,
+  token,
+}: {
+  name: string
+  onName: (name: string) => void
+  token: NewAgentToken | null
+}) {
+  const { t } = useTranslation()
+  const valid = AGENT_TOKEN_NAME.test(name.trim())
   return (
     <div className="space-y-2">
       <Label htmlFor="agent-token-name">{t('connect.generate.agentName')}</Label>
-      <form
-        className="flex items-center gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          // Handed over only while this field is still on the page: a token that answers after the
-          // page moved to another agent (which remounts it) never fills that agent's commands.
-          if (valid) mint.mutate(undefined, { onSuccess: onToken })
-        }}
-      >
-        <Input
-          id="agent-token-name"
-          autoComplete="off"
-          spellCheck={false}
-          value={name}
-          maxLength={40}
-          onChange={(e) => setTyped(e.target.value)}
-          className="max-w-48 font-mono text-xs"
-          aria-invalid={!valid}
-        />
-        <Button type="submit" disabled={!valid || mint.isPending}>
-          <Sparkles data-icon="inline-start" /> {t('connect.generate.button')}
-        </Button>
-      </form>
+      <Input
+        id="agent-token-name"
+        autoComplete="off"
+        spellCheck={false}
+        value={name}
+        maxLength={40}
+        onChange={(e) => onName(e.target.value)}
+        className="max-w-48 font-mono text-xs"
+        aria-invalid={!valid}
+      />
       <p className="text-xs text-muted-foreground" role={token ? 'status' : undefined}>
         {token ? (
           <Trans

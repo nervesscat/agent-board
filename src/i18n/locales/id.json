@@ -106,7 +106,7 @@
     "turnOff": "Matikan",
     "checkAgain": "Periksa lagi",
     "title": "Hubungkan agen",
-    "intro": "Hubungkan sebuah CLI: <strong>Buat perintah</strong> membuat token MCP-nya, dan skill dipasang di mesin ini dengan satu tombol (atau dengan barisnya, di mesin lain). CLI bawaan diatur di <goto>Pengaturan</goto>.",
+    "intro": "Hubungkan CLI: papan membuat tokennya saat Anda menyalin salah satu perintahnya, dan skill dipasang di mesin ini dengan tombol (atau dengan baris itu, di mesin lain). CLI bawaan diatur di <goto>Pengaturan</goto>.",
     "step1": {
       "title": "1. Hubungkan server MCP",
       "command": "Jalankan sekali di terminal; ini mendaftarkan server untuk semua repo.",
@@ -141,10 +141,10 @@
     },
     "generate": {
       "agentName": "Nama agen",
-      "button": "Buat perintah",
-      "newOrchestrator": "Perintah di bawah membawa token orkestrator baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token hanya ditampilkan sekali ini: salin yang Anda perlukan sekarang. Meninggalkan halaman menghilangkannya; menekan lagi membuat yang lain.",
-      "newWorker": "Perintah di bawah membawa token pekerja baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token hanya ditampilkan sekali ini: salin yang Anda perlukan sekarang. Meninggalkan halaman menghilangkannya; menekan lagi membuat yang lain.",
-      "intro": "Membuat token untuk agen ini dan mengisinya ke setiap perintah di halaman ini. Secara bawaan ia <strong>orkestrator</strong>, jadi bisa juga mengubah instruksi proyek; jadikan pekerja di Pengaturan, Token agen. Nama adalah nama agen di papan. Token berlaku 1 tahun untuk masuk, kecuali dicabut, dan hanya ditampilkan sekali."
+      "nameInvalid": "Beri nama agen dulu: huruf atau angka, lalu huruf, angka, «.», «_» atau «-», maksimal 40.",
+      "newOrchestrator": "Perintah membawa token orkestrator baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token ini hanya ditampilkan sekali: salin yang Anda butuhkan sekarang. Meninggalkan halaman menghilangkannya; menyalin dengan nama lain membuat token lain.",
+      "newWorker": "Perintah membawa token worker baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token ini hanya ditampilkan sekali: salin yang Anda butuhkan sekarang. Meninggalkan halaman menghilangkannya; menyalin dengan nama lain membuat token lain.",
+      "intro": "Nama adalah nama agen di papan: nama acak diisi, atau ketik nama sendiri. Papan membuat tokennya saat pertama kali Anda menyalin baris MCP agen ini atau menekan Hubungkan; setiap salinan berikutnya membawa token yang sama. Secara bawaan ini <strong>orkestrator</strong>, yang juga dapat mengubah instruksi proyek; di Pengaturan, Token agen, bisa dijadikan worker. Token berlaku 1 tahun, kecuali dicabut, dan hanya ditampilkan sekali."
     },
     "mode": {
       "automatic": "Otomatis",
@@ -179,7 +179,7 @@
     "neverUsed": "belum pernah dipakai",
     "revokeAria": "Cabut {{name}}, dibuat {{when}}",
     "revokeTitle": "Cabut token {{name}}?",
-    "revokeText": "Agen yang memakainya ditolak mulai permintaan berikutnya. Buat perintah lagi untuk menghubungkannya dengan token baru.",
+    "revokeText": "Agen yang memakainya ditolak mulai permintaan berikutnya. Salin salah satu barisnya lagi untuk menghubungkannya dengan yang baru.",
     "identities": {
       "text": "Siapa adalah siapa: setiap token agen adalah identitas di papan, orkestrator kecuali Anda menjadikannya pekerja. Subagennya yang menyebut dirinya di bawahnya dicantumkan bersamanya, selalu sebagai pekerja; daftar panjang dimulai terlipat, dengan tombol mata untuk sisanya.",
       "empty": "Belum ada token agen: Hubungkan agen membuatnya.",
@@ -190,7 +190,7 @@
       "nowOrchestrator": "{{name}} adalah orkestrator",
       "nowWorker": "{{name}} adalah pekerja",
       "revokeAria": "Cabut {{name}}",
-      "revokeText": "Agen yang memakainya, dan setiap subagen yang bekerja di bawahnya, ditolak mulai permintaan berikutnya. Buat perintah lagi di Hubungkan agen untuk menghubungkannya dengan token baru.",
+      "revokeText": "Agen yang memakainya, dan setiap subagen yang bekerja di bawahnya, ditolak mulai permintaan berikutnya. Salin salah satu barisnya di Hubungkan agen lagi untuk menghubungkannya dengan yang baru.",
       "hide": "Sembunyikan agen",
       "show_other": "Tampilkan {{count}} agen",
       "workingUnder": "Bekerja di bawah {{token}}",
@@ -1552,7 +1552,7 @@
       "new": "Proyek baru"
     },
     "agent": {
-      "hint": "Di Hubungkan agen, Buat perintah membuat token agen dan perintah untuk dijalankan di terminal Anda: hubungkan server MCP papan dan pasang skill papan."
+      "hint": "Di Hubungkan agen, token agen dibuat saat Anda menyalin baris MCP-nya atau menekan Hubungkan, dan perintah dijalankan di terminal Anda: hubungkan server MCP papan dan pasang skill papan."
     },
     "ticket": {
       "hint": "Tulis yang harus dikerjakan sebagai tiket di halaman Fitur proyek. Lalu, di repo Anda, jalankan <code>claude</code> dan ketik <code>/board pick up the next ticket</code>.",

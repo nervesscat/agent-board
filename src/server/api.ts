@@ -361,10 +361,12 @@ api.post('/api/agent-setup/skill/install', async ({ request }) => {
   return json(await agents.installReviewSkills())
 })
 // Registers the board's MCP server with Claude Code on this machine (Connect step 1, Automatic mode): the
-// human's alone, since it runs the claude CLI here and the token it mints is the agent's.
+// human's alone, since it runs the claude CLI here and the token it mints is the agent's, named as the page's
+// name field says.
 api.post('/api/agent-setup/mcp/connect', async ({ request }) => {
   if (isAgent(request)) throw new HttpError(403, 'only the human connects the MCP server on this machine')
-  return json(await connectClaudeMcp())
+  const { name } = await readJson(request, z.object({ name: TokenName }))
+  return json(await connectClaudeMcp(name))
 })
 api.get('/api/settings', () => json(agents.getSettings()))
 api.patch('/api/settings', async ({ request }) => {

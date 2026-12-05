@@ -21,6 +21,8 @@ import { expect, ok, test } from './fixtures'
 
 /** The setup mode switch on the page (Automatic is the default): its name in English. */
 const MODE = 'Setup mode: automatic or command'
+/** A random agent name: two words in kebab case (green-whale). */
+const RANDOM_NAME = /^[a-z]+-[a-z]+$/
 
 /**
  * Sets the page to Command, where the copy-and-paste lines and the review skills panel are; a no-op when it is
@@ -84,10 +86,12 @@ test('the shell picked for the install lines is kept in the URL, remembered, and
   expect(hydration).toEqual([])
 })
 
-test('Generate commands makes a token per agent, fills it into the MCP setup line, lists it and revokes it', async ({
+test('the agent token is made by the first copy of its MCP line, under the name the field holds, listed and revoked', async ({
+  context,
   page,
   human,
 }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: e2eEnv().baseURL })
   const { boardUrl } = await ok<{ boardUrl: string }>(human.get('/api/agent-setup'))
   const mints: string[] = []
   page.on('request', (r) => {
@@ -95,31 +99,40 @@ test('Generate commands makes a token per agent, fills it into the MCP setup lin
   })
   const shown = (text: string) => page.getByText(text, { exact: true })
   const tokens = page.getByRole('list', { name: 'Agent tokens' })
+  const name = page.getByLabel('Agent name')
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
 
   await page.goto('/agents?shell=bash')
   await command(page)
   await expect(page.getByRole('heading', { name: 'Connect an agent' })).toBeVisible()
-  // Nothing is made on load, and there is no field to paste a token into.
-  await expect(page.getByLabel('Agent token', { exact: true })).toHaveCount(0)
-  await expect(page.getByText('Makes a token for this agent')).toContainText('1 year')
-  await expect(page.getByText('Makes a token for this agent')).toContainText('shown only once')
-  await expect(page.getByText('Makes a token for this agent')).toContainText('orchestrator')
+  // Nothing is made on load, and there is no button to make one: the name is a random two-word one.
+  expect(mints).toHaveLength(0)
+  await expect(page.getByRole('button', { name: 'Generate commands' })).toHaveCount(0)
+  await expect(name).toHaveValue(RANDOM_NAME)
+  await expect(page.getByText('The name is the agent')).toContainText('1 year')
+  await expect(page.getByText('The name is the agent')).toContainText('shown only once')
+  await expect(page.getByText('The name is the agent')).toContainText('orchestrator')
   await expect(page.locator('main')).not.toContainText(/gate_|gate token|passkey gate/i)
 
+  const names: string[] = []
   for (const client of AGENT_CLIENTS) {
     await page.getByRole('tab', { name: AGENTS[client].label }).click()
-    // The commands carry the placeholder until Generate commands is pressed, named after the CLI.
+    // A fresh random name on each CLI, and the line keeps its placeholder until the first copy.
+    await expect(name).toHaveValue(RANDOM_NAME)
+    names.push(await name.inputValue())
     await expect(shown(mcpSetup(client, boardUrl, '').text)).toBeVisible()
-    await expect(page.getByLabel('Agent name')).toHaveValue(client)
-    const made = await generateCommands(page)
-    expect(made.name).toBe(client)
-    // The token those commands carry runs and delegates: Connect makes it an orchestrator.
+    const made = await copyMcpLine(page)
+    expect(made.name).toBe(names[names.length - 1])
+    // The token those commands carry runs and delegates: a copy makes it an orchestrator.
     expect(made.role).toBe('orchestrator')
-    await expect(page.getByRole('status').filter({ hasText: 'shown this once' })).toContainText(client)
+    expect(mints).toHaveLength(names.length)
+    // The copied text carries the token, and so does the line on the page.
+    await expect.poll(clipboard).toBe(mcpSetup(client, boardUrl, made.token).text)
+    await expect(shown(mcpSetup(client, boardUrl, made.token).text)).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'shown this once' })).toContainText(made.name)
     await expect(page.getByRole('status').filter({ hasText: 'shown this once' })).toContainText(
       'orchestrator',
     )
-    await expect(shown(mcpSetup(client, boardUrl, made.token).text)).toBeVisible()
     // The install lines are not the MCP token's: they wait for a copy, which mints their own.
     for (const line of [
       skillInstall(client, 'bash', boardUrl, ''),
@@ -131,24 +144,33 @@ test('Generate commands makes a token per agent, fills it into the MCP setup lin
       reviewSkillsInstall('bash', boardUrl, made.token),
     ])
       await expect(shown(line)).toHaveCount(0)
-    const listed = tokens.getByRole('listitem').filter({ hasText: client }).first()
+    const listed = tokens.getByRole('listitem').filter({ hasText: made.name }).first()
     await expect(listed).toContainText('never used')
     await expect(listed.getByText('Orchestrator', { exact: true })).toBeVisible()
+    // Another copy of the same line carries the same token: no new mint.
+    await copyStep1(page).click()
+    await expect.poll(clipboard).toBe(mcpSetup(client, boardUrl, made.token).text)
+    expect(mints).toHaveLength(names.length)
   }
-  expect(mints).toHaveLength(AGENT_CLIENTS.length)
+  // Every CLI started under its own name.
+  expect(new Set(names).size).toBe(names.length)
 
-  // Renamed: the token is that name's, and so is its row.
-  const renamed = await generateCommands(page, 'review-bot')
+  // Renamed: the next copy makes a token under that name, and its row is that name's.
+  await name.fill('review-bot')
+  const renamed = await copyMcpLine(page)
   expect(renamed.name).toBe('review-bot')
-  await expect(shown(mcpSetup('opencode', boardUrl, renamed.token).text)).toBeVisible()
+  await expect.poll(clipboard).toBe(mcpSetup('opencode', boardUrl, renamed.token).text)
   const row = tokens.getByRole('listitem').filter({ hasText: 'review-bot' })
   await expect(row).toContainText('expires')
   await expect(tokens).not.toContainText(renamed.token)
-  // A name no agent can go by is not sent.
-  await page.getByLabel('Agent name').fill('two words')
-  await expect(page.getByRole('button', { name: 'Generate commands' })).toBeDisabled()
+  // A name no agent can go by is not sent: the copy says why and makes nothing.
+  await name.fill('two words')
+  await copyStep1(page).click()
+  await expect(page.getByText('Name the agent first')).toBeVisible()
+  expect(mints).toHaveLength(names.length + 1)
 
   // Revoked: gone from the list here and on the board.
+  await name.fill('review-bot')
   await row.getByRole('button', { name: /^Revoke review-bot/ }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click()
   await expect(row).toHaveCount(0)
@@ -160,7 +182,7 @@ test('Generate commands makes a token per agent, fills it into the MCP setup lin
   await page.reload()
   await expect(page.getByText(/Bearer <token>/).first()).toBeVisible()
   await expect(page.getByText(renamed.token)).toHaveCount(0)
-  expect(mints).toHaveLength(AGENT_CLIENTS.length + 1)
+  expect(mints).toHaveLength(names.length + 1)
 })
 
 test('the session skill installs from its own line in section 2, which keeps one pair of shell tabs', async ({
@@ -212,9 +234,11 @@ test('the session skill installs from its own line in section 2, which keeps one
 })
 
 test("a token that answers after the page moved to another CLI never fills that CLI's commands", async ({
+  context,
   page,
   human,
 }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: e2eEnv().baseURL })
   const { boardUrl } = await ok<{ boardUrl: string }>(human.get('/api/agent-setup'))
   const shown = (text: string) => page.getByText(text, { exact: true })
   // The POST is held until the page has moved on to Codex.
@@ -232,30 +256,22 @@ test("a token that answers after the page moved to another CLI never fills that 
   await page.goto('/agents?shell=bash')
   await command(page)
   await page.getByRole('tab', { name: AGENTS.claude.label }).click()
-  await expect(page.getByLabel('Agent name')).toHaveValue('claude')
+  await expect(page.getByLabel('Agent name')).toHaveValue(RANDOM_NAME)
   const answered = page.waitForResponse(
     (r) => new URL(r.url()).pathname === '/api/agent-tokens' && r.request().method() === 'POST',
   )
-  await page.getByRole('button', { name: 'Generate commands' }).click()
+  await copyStep1(page).click()
   await atBoard
   await page.getByRole('tab', { name: AGENTS.codex.label }).click()
-  await expect(page.getByLabel('Agent name')).toHaveValue('codex')
+  await expect(page.getByLabel('Agent name')).toHaveValue(RANDOM_NAME)
   release()
   const made = (await (await answered).json()) as { name: string; token: string }
-  expect(made.name).toBe('claude')
 
-  // The board made claude's token (the list shows it), but Codex's commands still wait for their own.
-  await expect(
-    page
-      .getByRole('list', { name: 'Agent tokens' })
-      .getByRole('listitem')
-      .filter({ hasText: 'claude' })
-      .first(),
-  ).toBeVisible()
+  // What was copied is Claude's line, with its token; the page moved on, so nothing of it shows for Codex.
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe(mcpSetup('claude', boardUrl, made.token).text)
   await expect(shown(mcpSetup('codex', boardUrl, '').text)).toBeVisible()
-  await expect(shown(skillInstall('codex', 'bash', boardUrl, ''))).toBeVisible()
-  await expect(shown(reviewSkillsInstall('bash', boardUrl, ''))).toBeVisible()
-  await expect(page.getByLabel('Agent name')).toHaveValue('codex')
   await expect(page.getByText(made.token)).toHaveCount(0)
   await expect(page.getByRole('status').filter({ hasText: 'shown this once' })).toHaveCount(0)
 })
@@ -305,19 +321,22 @@ function emptyHome() {
   return claudeHome
 }
 
+/** The MCP line's Copy button: the first copy of it makes the page's agent token. */
+const copyStep1 = (page: Page) =>
+  page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: '1. Connect the MCP server' }) })
+    .getByRole('button', { name: 'Copy', exact: true })
+
 /**
- * Presses Generate commands (after naming the agent `name`, when given) and returns the token the board
- * made: the commands on the page carry it from then on.
+ * Copies the MCP line (Command mode) and returns the token the copy made under the name the field holds: the
+ * commands on the page carry it from then on.
  */
-async function generateCommands(
-  page: Page,
-  name?: string,
-): Promise<{ name: string; token: string; role: string }> {
-  if (name !== undefined) await page.getByLabel('Agent name').fill(name)
+async function copyMcpLine(page: Page): Promise<{ name: string; token: string; role: string }> {
   const minted = page.waitForResponse(
     (r) => new URL(r.url()).pathname === '/api/agent-tokens' && r.request().method() === 'POST',
   )
-  await page.getByRole('button', { name: 'Generate commands' }).click()
+  await copyStep1(page).click()
   const res = await minted
   expect(res.status()).toBe(201)
   return (await res.json()) as { name: string; token: string; role: string }
@@ -1126,7 +1145,6 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     await expect(cycle).toContainText('The build and review cycle:')
     // No install surface of its own: no name field, no token, no install line, no Track toggle.
     await expect(page.getByLabel('Agent name')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Generate commands' })).toHaveCount(0)
     await expect(page.getByRole('tablist', { name: 'Track' })).toHaveCount(0)
     await expect(page.getByText(/mkdir -p|Join-Path/)).toHaveCount(0)
     await expect(cycle.getByRole('link', { name: 'Connect an agent' })).toHaveAttribute('href', '/agents')
