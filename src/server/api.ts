@@ -271,10 +271,10 @@ api.post('/api/agent-setup/opencode-delegation', ({ request }) => {
   return turnOnOpencodeDelegation().then((r) => {
     // A later config document may set its own depth, which OpenCode reads instead: say so, rather than report success.
     const effective = checkOpencodeConfig(repos.listRepos().map((repo) => repo.repoPath))
-    if (!r.reason && !effective.set)
+    if (!r.reason && (!effective.set || effective.depth !== 2))
       return json({
         ...r,
-        reason: `${r.file} ${r.changed ? 'is written' : 'already sets it'}, but OpenCode reads its depth from ${effective.source}, which sets another value, so delegation stays off until that setting is changed.`,
+        reason: `${r.file} ${r.changed ? 'is written' : 'already sets it'}, but OpenCode reads its depth as ${effective.depth} from ${effective.source}, so delegation is ${effective.set ? 'on' : 'off'} at that depth until that file is changed.`,
       })
     return json(r)
   })

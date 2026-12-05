@@ -1064,3 +1064,62 @@ describe('the review round 9 fixes', () => {
     expect(fs.readFileSync(codexFile(home), 'utf8')).toContain('[mcp_servers."x]y"]\ncommand = "node"')
   })
 })
+
+describe('the review round 10 fixes', () => {
+  it('refuses a stdio board table whose command key is quoted', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    const text = '[mcp_servers.board]\n"command" = "npx"\n'
+    fs.writeFileSync(codexFile(home), text)
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('failed')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(text)
+  })
+
+  it('reads triple quotes inside a single-line string or a comment as no multi-line string', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `# use """ here\n[tui]\nnote = "it'''s"\n\n[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer dead-token-value-000000" }\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+  })
+
+  it('reads an escaped quote in a header name, and another server with an escaped backslash, as no board', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      String.raw`[mcp_servers."a\\b"]` +
+        '\ncommand = "node"\n\n' +
+        String.raw`[projects."a\"b"]` +
+        '\ntrust_level = "trusted"\n\n' +
+        `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer dead-token-value-000000" }\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(tableCountOf(fs.readFileSync(codexFile(home), 'utf8'))).toBe(1)
+  })
+
+  it('writes the board table with the line endings the file already has', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      'model = "x"\r\n[mcp_servers.board]\r\nurl = "' +
+        URL +
+        '"\r\nhttp_headers = { Authorization = "Bearer dead-token-value-000000" }\r\n',
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(
+      text
+        .split('\n')
+        .slice(0, -1)
+        .every((line) => line.endsWith('\r')),
+    ).toBe(true)
+  })
+})

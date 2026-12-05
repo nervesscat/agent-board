@@ -161,6 +161,14 @@ function tomlInlinePairs(
 }
 
 /** A table of another MCP server in Codex: `[mcp_servers.other]`, a simple name. */
+/** Whether a header's text names the board once its \uXXXX escapes are read. */
+function unescapedBoard(line: string): boolean {
+  const decoded = line.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) =>
+    String.fromCharCode(parseInt(hex, 16)),
+  )
+  return /board/.test(decoded)
+}
+
 /** A table header whose first name is mcp_servers (quoted or not): another server's, or the board's. */
 const MCP_SERVERS_HEADER = /^\s*\[\[?\s*["']?mcp_servers["']?\s*[.\]]/
 
@@ -174,7 +182,7 @@ const CODEX_OTHER_HEADER =
   /^\s*\[\s*mcp_servers\s*\.\s*(?!(?:board|"board"|'board')\s*[.\]])(?:[A-Za-z0-9_-]+|"[^"]*"|'[^']*')(?:\s*\.\s*(?:[A-Za-z0-9_-]+|"[^"]*"|'[^']*'))*\s*\](?:\s*#[^\r\n]*)?\r?$/
 
 /** A table header line, and only that: a nested array's element (`["x"],`) is not one. */
-const TABLE_HEADER_LINE = /^\s*\[\[?(?:"[^"]*"|'[^']*'|[^[\]"'])+\]\]?\s*(?:#[^\r\n]*)?\r?$/
+const TABLE_HEADER_LINE = /^\s*\[\[?(?:"(?:\\.|[^"\\])*"|'[^']*'|[^[\]"'])+\]\]?\s*(?:#[^\r\n]*)?\r?$/
 
 /**
  * Whether a Codex config is in a shape the board reads and rewrites: the board's entry is one plain table (a
@@ -183,7 +191,7 @@ const TABLE_HEADER_LINE = /^\s*\[\[?(?:"[^"]*"|'[^']*'|[^[\]"'])+\]\]?\s*(?:#[^\
  * otherwise what the board found. Other servers' plain tables and the rest of the file are not looked at.
  */
 function codexShapeProblem(text: string): string | null {
-  if (/"""|'''/.test(text)) return 'has a multi-line string the board does not read.'
+  if (/=\s*(?:"""|''')/.test(text)) return 'has a multi-line string the board does not read.'
   const lines = text.split('\n').map((line) => line.replace(/\r$/, ''))
   if (lines.filter((line) => CODEX_BOARD_HEADER.test(line)).length > 1) return 'has two tables for the board.'
   let inBoard = false
@@ -201,7 +209,7 @@ function codexShapeProblem(text: string): string | null {
       if (
         !inBoard &&
         MCP_SERVERS_HEADER.test(line) &&
-        (line.includes('\\') || /^\s*\[\[/.test(line) || !CODEX_OTHER_HEADER.test(line))
+        (unescapedBoard(line) || /^\s*\[\[/.test(line) || !CODEX_OTHER_HEADER.test(line))
       )
         return 'names the board in a table header the board does not read.'
       continue
@@ -209,7 +217,7 @@ function codexShapeProblem(text: string): string | null {
     if (inBoard) {
       if (!/^\s*(?:"[^"]*"|'[^']*'|[A-Za-z0-9_-]+)\s*=/.test(line))
         return 'has a value in the board table the board does not read.'
-      if (/^\s*(?:command|args|env|cwd)\s*=/.test(line))
+      if (/^\s*["']?(?:command|args|env|cwd)["']?\s*=/.test(line))
         return "has a command for the board, so it is not this board's entry, and the board leaves it alone."
       if (bracketBalance(line) !== 0)
         return 'has a multi-line value in the board table the board does not read.'
@@ -443,6 +451,7 @@ async function writeWhole(file: string, text: string) {
  * new) or appended when there is none. The rest of the file, and the table's other keys, are kept as they are.
  */
 function withCodexEntry(text: string, url: string, token: string): string | null {
+  const eol = text.includes('\r\n') ? '\r\n' : '\n'
   const lines = text.split('\n')
   const range = codexBoardRange(lines)
   if (range) {
@@ -459,12 +468,20 @@ function withCodexEntry(text: string, url: string, token: string): string | null
     }
     const headers = [`Authorization = "Bearer ${token}"`, ...others].join(', ')
     // The header line stays as it was, its comment included.
-    const table = [lines[range.start].replace(/\r$/, ''), `url = "${url}"`, `http_headers = { ${headers} }`]
+    const header = lines[range.start].replace(/\r$/, '')
+    const table = [header, `url = "${url}"`, `http_headers = { ${headers} }`].map(
+      (line) => line + (eol === '\r\n' ? '\r' : ''),
+    )
     const kept = body.filter((line) => !/^\s*["']?(?:url|enabled|http_headers)["']?\s*=/.test(line))
     return [...lines.slice(0, range.start), ...table, ...kept, ...lines.slice(range.end)].join('\n')
   }
-  const table = `[mcp_servers.${NAME}]\nurl = "${url}"\nhttp_headers = { Authorization = "Bearer ${token}" }`
-  return text.trim() === '' ? `${table}\n` : `${text.replace(/\s*$/, '')}\n\n${table}\n`
+  const table = [
+    `[mcp_servers.${NAME}]`,
+    `url = "${url}"`,
+    `http_headers = { Authorization = "Bearer ${token}" }`,
+  ]
+  const block = table.map((line) => line + (eol === '\r\n' ? '\r' : '')).join('\n')
+  return text.trim() === '' ? `${block}\n` : `${text.replace(/\s*$/, '')}\n\n${block}\n`
 }
 
 /** OpenCode's document with the board's remote entry set (turned on), the rest of it kept. */
@@ -571,7 +588,7 @@ async function connectClaude(url: string, name: string, at: string): Promise<Mcp
       return {
         status: 'failed',
         at,
-        reason: `claude could not remove the stale board entry (${gone.stderr.trim() || 'exit ' + gone.code}). Remove it with claude mcp remove ${NAME} in the scope it was added in, then press Connect again.`,
+        reason: `claude could not remove the stale board entry (${gone.stderr.trim() || 'exit ' + gone.code}). Remove it with claude mcp remove ${NAME} --scope <the scope claude mcp get ${NAME} shows>, then press Connect again.`,
       }
     }
     removed = true
