@@ -741,7 +741,11 @@
     "notFolder": "Đây không phải thư mục trên máy này. Hãy nhập đường dẫn tuyệt đối tới một thư mục.",
     "badName": "Dùng một tên, không có dấu gạch chéo hay gạch chéo ngược, không phải . hoặc .., tối đa 255 ký tự.",
     "noWrite": "Người dùng bảng không thể tạo thư mục trong thư mục này.",
-    "exists": "Đã có thư mục cùng tên ở đây."
+    "exists": "Đã có thư mục cùng tên ở đây.",
+    "loop": "Thư mục này là một liên kết vòng lại chính nó.",
+    "tooLong": "Đường dẫn quá dài đối với máy này.",
+    "controlCharacter": "Đường dẫn có ký tự mà tên thư mục không thể có.",
+    "notAbsolute": "Hãy nhập đường dẫn tuyệt đối, từ thư mục gốc của máy này."
   },
   "instructions": {
     "state": {

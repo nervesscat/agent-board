@@ -752,7 +752,11 @@
     "notFolder": "Bu makinede bir klasör değil. Bir klasörün mutlak yolunu verin.",
     "badName": "Eğik çizgi ya da ters eğik çizgi içermeyen, . ya da .. olmayan, en çok 255 karakterlik tek bir ad kullanın.",
     "noWrite": "Pano kullanıcısı bu klasörün içinde klasör oluşturamaz.",
-    "exists": "Bu adla bir klasör zaten burada var."
+    "exists": "Bu adla bir klasör zaten burada var.",
+    "loop": "Bu klasör, kendi üzerine dönen bir bağlantı.",
+    "tooLong": "Yol bu makine için çok uzun.",
+    "controlCharacter": "Yolda, klasör adında bulunamayacak bir karakter var.",
+    "notAbsolute": "Bu makinenin kökünden başlayan mutlak bir yol verin."
   },
   "instructions": {
     "state": {

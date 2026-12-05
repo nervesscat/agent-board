@@ -752,7 +752,11 @@
     "notFolder": "Esto no es una carpeta de esta máquina. Indica una ruta absoluta a una carpeta.",
     "badName": "Usa un solo nombre sin barra ni barra invertida, que no sea . ni .., de 255 caracteres como máximo.",
     "noWrite": "El usuario del tablero no puede crear una carpeta dentro de esta carpeta.",
-    "exists": "Ya hay una carpeta con ese nombre aquí."
+    "exists": "Ya hay una carpeta con ese nombre aquí.",
+    "loop": "Esta carpeta es un enlace que apunta de nuevo a sí mismo.",
+    "tooLong": "La ruta es demasiado larga para este equipo.",
+    "controlCharacter": "La ruta tiene un carácter que un nombre de carpeta no puede tener.",
+    "notAbsolute": "Indica una ruta absoluta, desde la raíz de este equipo."
   },
   "instructions": {
     "state": {

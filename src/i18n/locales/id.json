@@ -741,7 +741,11 @@
     "notFolder": "Ini bukan folder di mesin ini. Berikan jalur absolut ke sebuah folder.",
     "badName": "Gunakan satu nama tanpa garis miring atau garis miring terbalik, bukan . atau .., maksimal 255 karakter.",
     "noWrite": "Pengguna papan tidak bisa membuat folder di dalam folder ini.",
-    "exists": "Folder dengan nama itu sudah ada di sini."
+    "exists": "Folder dengan nama itu sudah ada di sini.",
+    "loop": "Folder ini adalah tautan yang kembali ke dirinya sendiri.",
+    "tooLong": "Jalur terlalu panjang untuk mesin ini.",
+    "controlCharacter": "Jalur berisi karakter yang tidak boleh ada dalam nama folder.",
+    "notAbsolute": "Berikan jalur absolut, dimulai dari root mesin ini."
   },
   "instructions": {
     "state": {

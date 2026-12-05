@@ -752,7 +752,11 @@
     "notFolder": "Isto não é uma pasta desta máquina. Indique um caminho absoluto para uma pasta.",
     "badName": "Use um único nome, sem barra nem barra invertida, diferente de . e .., com até 255 caracteres.",
     "noWrite": "O utilizador do quadro não pode criar uma pasta nesta pasta.",
-    "exists": "Já existe aqui uma pasta com esse nome."
+    "exists": "Já existe aqui uma pasta com esse nome.",
+    "loop": "Esta pasta é um link que volta para ela mesma.",
+    "tooLong": "O caminho é longo demais para esta máquina.",
+    "controlCharacter": "O caminho tem um caractere que um nome de pasta não pode ter.",
+    "notAbsolute": "Informe um caminho absoluto, a partir da raiz desta máquina."
   },
   "instructions": {
     "state": {

@@ -82,12 +82,14 @@ describe('GET /api/fs/dirs lists names and flags only', () => {
     const { status, body } = await list('?path=music')
     expect(status).toBe(400)
     expect(body.error).toBe('give an absolute path, not music')
+    expect(body.code).toBe('relative')
   })
 
   it('refuses a file with 400 "is not a folder"', async () => {
     const { status, body } = await list(`?path=${encodeURIComponent(path.join(fixture, 'notes.txt'))}`)
     expect(status).toBe(400)
     expect(body.error).toContain('is not a folder')
+    expect(body.code).toBe('not-folder')
   })
 
   it('answers a missing path with 404 that says it does not exist on this machine', async () => {
@@ -95,6 +97,7 @@ describe('GET /api/fs/dirs lists names and flags only', () => {
     const { status, body } = await list(`?path=${encodeURIComponent(missing)}`)
     expect(status).toBe(404)
     expect(body.error).toBe(`${missing} does not exist on this machine`)
+    expect(body.code).toBe('missing')
   })
 
   it('does not list a symlink to a file, nor a broken one', async () => {
@@ -112,6 +115,7 @@ describe('GET /api/fs/dirs lists names and flags only', () => {
         const { status, body } = await list(`?path=${encodeURIComponent(locked)}`)
         expect(status).toBe(403)
         expect(body.error).toBe(`the board's user cannot read ${locked}`)
+        expect(body.code).toBe('unreadable')
       } finally {
         fs.chmodSync(locked, 0o755)
       }
@@ -185,6 +189,7 @@ describe('POST /api/fs/dirs creates one folder in a writable parent', () => {
       const { status, body } = await call('POST', '/api/fs/dirs', { parent, name })
       expect(status, JSON.stringify(name)).toBe(400)
       expect(body.error).toMatch(/^a folder name is one name/)
+      expect(body.code).toBe('invalid-name')
     }
     expect(fs.readdirSync(parent)).toEqual([])
   })
@@ -201,6 +206,7 @@ describe('POST /api/fs/dirs creates one folder in a writable parent', () => {
     const { status, body } = await call('POST', '/api/fs/dirs', { parent, name: 'Taken' })
     expect(status).toBe(409)
     expect(body.error).toBe(`Taken already exists in ${parent}`)
+    expect(body.code).toBe('exists')
   })
 
   it('refuses a relative parent with 400 and creates nothing', async () => {
@@ -215,6 +221,7 @@ describe('POST /api/fs/dirs creates one folder in a writable parent', () => {
     const { status, body } = await call('POST', '/api/fs/dirs', { parent, name: 'x' })
     expect(status).toBe(404)
     expect(body.error).toBe(`${parent} does not exist on this machine`)
+    expect(body.code).toBe('missing')
   })
 
   itUnlessRoot('unwritable parent', 'the test process runs as root, which writes every folder')(
@@ -226,6 +233,7 @@ describe('POST /api/fs/dirs creates one folder in a writable parent', () => {
         const { status, body } = await call('POST', '/api/fs/dirs', { parent, name: 'Album' })
         expect(status).toBe(403)
         expect(body.error).toBe(`the board's user cannot write to ${parent}`)
+        expect(body.code).toBe('not-writable')
       } finally {
         fs.chmodSync(parent, 0o755)
       }
@@ -248,9 +256,11 @@ describe('paths the file system cannot answer for are refused with 400, and the 
     const listed = await list(`?path=${encodeURIComponent(withNul)}`)
     expect(listed.status).toBe(400)
     expect(listed.body.error).toBe('the path has a character a folder name cannot have')
+    expect(listed.body.code).toBe('control-character')
     const made = await call('POST', '/api/fs/dirs', { parent: withNul, name: 'Album' })
     expect(made.status).toBe(400)
     expect(made.body.error).toBe('the path has a character a folder name cannot have')
+    expect(made.body.code).toBe('control-character')
     expect(fs.readdirSync(parent)).toEqual([])
   })
 
@@ -262,9 +272,11 @@ describe('paths the file system cannot answer for are refused with 400, and the 
       const listed = await list(`?path=${encodeURIComponent(loop)}`)
       expect(listed.status).toBe(400)
       expect(listed.body.error).toBe('this folder is a link that loops back on itself')
+      expect(listed.body.code).toBe('loop')
       const made = await call('POST', '/api/fs/dirs', { parent: loop, name: 'Album' })
       expect(made.status).toBe(400)
       expect(made.body.error).toBe('this folder is a link that loops back on itself')
+      expect(made.body.code).toBe('loop')
     } finally {
       fs.unlinkSync(loop)
     }
@@ -276,9 +288,11 @@ describe('paths the file system cannot answer for are refused with 400, and the 
     const listed = await list(`?path=${encodeURIComponent(long)}`)
     expect(listed.status).toBe(400)
     expect(listed.body.error).toBe('the path is too long for this machine')
+    expect(listed.body.code).toBe('too-long')
     const made = await call('POST', '/api/fs/dirs', { parent: long, name: 'Album' })
     expect(made.status).toBe(400)
     expect(made.body.error).toBe('the path is too long for this machine')
+    expect(made.body.code).toBe('too-long')
   })
 
   it('answers 400 for a new folder whose full path is over the system limit, and creates nothing', async () => {
@@ -293,6 +307,7 @@ describe('paths the file system cannot answer for are refused with 400, and the 
     const { status, body } = await call('POST', '/api/fs/dirs', { parent, name })
     expect(status).toBe(400)
     expect(body.error).toBe('the path is too long for this machine')
+    expect(body.code).toBe('too-long')
     expect(fs.readdirSync(parent)).toEqual([])
   })
 })

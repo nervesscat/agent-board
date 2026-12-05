@@ -45,13 +45,17 @@ const hasControl = (text: string) => [...text].some((c) => c.charCodeAt(0) < 0x2
 
 /** A path the board can resolve: absolute. A relative one would resolve against the board's own folder. */
 function absolute(requested: string) {
-  if (hasControl(requested)) throw new HttpError(400, 'the path has a character a folder name cannot have')
-  if (!path.isAbsolute(requested)) throw new HttpError(400, `give an absolute path, not ${requested}`)
+  if (hasControl(requested))
+    throw new HttpError(400, 'the path has a character a folder name cannot have', 'control-character')
+  if (!path.isAbsolute(requested))
+    throw new HttpError(400, `give an absolute path, not ${requested}`, 'relative')
   return path.resolve(requested)
 }
 
-const missing = (dir: string) => new HttpError(404, `${dir} does not exist on this machine`)
-const unreadable = (dir: string) => new HttpError(403, `the board's user cannot read ${dir}`)
+const missing = (dir: string) => new HttpError(404, `${dir} does not exist on this machine`, 'missing')
+const unreadable = (dir: string) => new HttpError(403, `the board's user cannot read ${dir}`, 'unreadable')
+const loops = () => new HttpError(400, 'this folder is a link that loops back on itself', 'loop')
+const tooLong = () => new HttpError(400, 'the path is too long for this machine', 'too-long')
 
 export function listDirs(requested?: string, options: { hidden?: boolean } = {}) {
   const trimmed = requested?.trim()
@@ -63,11 +67,11 @@ export function listDirs(requested?: string, options: { hidden?: boolean } = {})
     const code = errorCode(err)
     if (code === 'ENOENT' || code === 'ENOTDIR') throw missing(dir)
     if (code === 'EACCES' || code === 'EPERM') throw unreadable(dir)
-    if (code === 'ELOOP') throw new HttpError(400, 'this folder is a link that loops back on itself')
-    if (code === 'ENAMETOOLONG') throw new HttpError(400, 'the path is too long for this machine')
+    if (code === 'ELOOP') throw loops()
+    if (code === 'ENAMETOOLONG') throw tooLong()
     throw err
   }
-  if (!stat.isDirectory()) throw new HttpError(400, `${dir} is not a folder`)
+  if (!stat.isDirectory()) throw new HttpError(400, `${dir} is not a folder`, 'not-folder')
   let names: fs.Dirent[]
   try {
     names = fs.readdirSync(dir, { withFileTypes: true })
@@ -119,7 +123,7 @@ function nameProblem(name: string) {
 export function createDir(parent: string, name: string) {
   const dir = absolute(parent.trim())
   const folderName = name.trim()
-  if (nameProblem(folderName)) throw new HttpError(400, NAME_PROBLEM)
+  if (nameProblem(folderName)) throw new HttpError(400, NAME_PROBLEM, 'invalid-name')
   let stat: fs.Stats
   try {
     stat = fs.statSync(dir)
@@ -127,21 +131,21 @@ export function createDir(parent: string, name: string) {
     const code = errorCode(err)
     if (code === 'ENOENT' || code === 'ENOTDIR') throw missing(dir)
     if (code === 'EACCES' || code === 'EPERM') throw unreadable(dir)
-    if (code === 'ELOOP') throw new HttpError(400, 'this folder is a link that loops back on itself')
-    if (code === 'ENAMETOOLONG') throw new HttpError(400, 'the path is too long for this machine')
+    if (code === 'ELOOP') throw loops()
+    if (code === 'ENAMETOOLONG') throw tooLong()
     throw err
   }
-  if (!stat.isDirectory()) throw new HttpError(400, `${dir} is not a folder`)
-  if (!writable(dir)) throw new HttpError(403, `the board's user cannot write to ${dir}`)
+  if (!stat.isDirectory()) throw new HttpError(400, `${dir} is not a folder`, 'not-folder')
+  if (!writable(dir)) throw new HttpError(403, `the board's user cannot write to ${dir}`, 'not-writable')
   const target = path.join(dir, folderName)
   try {
     fs.mkdirSync(target)
   } catch (err) {
     const code = errorCode(err)
-    if (code === 'EEXIST') throw new HttpError(409, `${folderName} already exists in ${dir}`)
-    if (code === 'ENAMETOOLONG') throw new HttpError(400, 'the path is too long for this machine')
+    if (code === 'EEXIST') throw new HttpError(409, `${folderName} already exists in ${dir}`, 'exists')
+    if (code === 'ENAMETOOLONG') throw tooLong()
     if (code === 'EACCES' || code === 'EPERM')
-      throw new HttpError(403, `the board's user cannot write to ${dir}`)
+      throw new HttpError(403, `the board's user cannot write to ${dir}`, 'not-writable')
     throw err
   }
   return { name: folderName, path: target, parent: dir }

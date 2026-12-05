@@ -98,11 +98,33 @@ export function FolderPicker({
     onPick(p)
     onOpenChange(false)
   }
-  const listingProblem = (err: unknown) => {
-    if (err instanceof ApiError && err.status === 404) return t('folderPicker.missing')
-    if (err instanceof ApiError && err.status === 403) return t('folderPicker.noAccess')
-    if (err instanceof ApiError && err.status === 400) return t('folderPicker.notFolder')
-    return errorMessage(err)
+  // The words for a refusal of the server, by the code it names, so each refusal says its own reason.
+  const refusalText = (err: unknown) => {
+    if (!(err instanceof ApiError)) return errorMessage(err)
+    switch (err.code) {
+      case 'missing':
+        return t('folderPicker.missing')
+      case 'unreadable':
+        return t('folderPicker.noAccess')
+      case 'not-folder':
+        return t('folderPicker.notFolder')
+      case 'relative':
+        return t('folderPicker.notAbsolute')
+      case 'loop':
+        return t('folderPicker.loop')
+      case 'too-long':
+        return t('folderPicker.tooLong')
+      case 'control-character':
+        return t('folderPicker.controlCharacter')
+      case 'invalid-name':
+        return t('folderPicker.badName')
+      case 'exists':
+        return t('folderPicker.exists')
+      case 'not-writable':
+        return t('folderPicker.noWrite')
+      default:
+        return errorMessage(err)
+    }
   }
   const create = useMutation({
     mutationFn: (name: string) =>
@@ -114,12 +136,7 @@ export function FolderPicker({
       setCreateError('')
       setDir(made.path)
     },
-    onError: (err) => {
-      if (err instanceof ApiError && err.status === 400) setCreateError(t('folderPicker.badName'))
-      else if (err instanceof ApiError && err.status === 403) setCreateError(t('folderPicker.noWrite'))
-      else if (err instanceof ApiError && err.status === 409) setCreateError(t('folderPicker.exists'))
-      else setCreateError(errorMessage(err))
-    },
+    onError: (err) => setCreateError(refusalText(err)),
   })
 
   // Up and Down move between the folders of the list; Home and End go to its first and last.
@@ -244,7 +261,7 @@ export function FolderPicker({
         </div>
         {error && (
           <p role="alert" className="text-sm text-destructive">
-            {listingProblem(error)}
+            {refusalText(error)}
           </p>
         )}
         <ul

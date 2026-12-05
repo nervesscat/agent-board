@@ -176,6 +176,29 @@ test('a path that does not exist, or is not a folder, is refused in the browser'
   )
 })
 
+test('a symlink loop typed in the browser says it loops back, not that it is not a folder', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser loop')
+  const root = library(testInfo)
+  const loop = path.join(root, 'loop')
+  fs.symlinkSync(loop, loop)
+  try {
+    await openFolders(page, music.id)
+    await section(page).getByRole('button', { name: 'Add folder' }).click()
+    await section(page).getByRole('button', { name: 'Browse…' }).click()
+    const dialog = picker(page)
+    const address = dialog.getByRole('textbox', { name: 'Folder path' })
+    await address.fill(loop)
+    await address.press('Enter')
+    await expect(dialog.getByRole('alert')).toHaveText('This folder is a link that loops back on itself.')
+    await expect(dialog.getByRole('button', { name: 'Use this folder' })).toBeDisabled()
+  } finally {
+    fs.unlinkSync(loop)
+  }
+})
+
 test('a folder the board cannot read is refused with the reason, and cannot be chosen', async ({
   page,
   human,

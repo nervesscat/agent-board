@@ -752,7 +752,11 @@
     "notFolder": "Questo non è una cartella di questo computer. Indica un percorso assoluto di una cartella.",
     "badName": "Usa un solo nome senza barra o barra inversa, diverso da . e .., di al massimo 255 caratteri.",
     "noWrite": "L'utente della board non può creare una cartella in questa cartella.",
-    "exists": "Qui esiste già una cartella con questo nome."
+    "exists": "Qui esiste già una cartella con questo nome.",
+    "loop": "Questa cartella è un collegamento che rimanda a se stesso.",
+    "tooLong": "Il percorso è troppo lungo per questa macchina.",
+    "controlCharacter": "Il percorso contiene un carattere che un nome di cartella non può avere.",
+    "notAbsolute": "Indica un percorso assoluto, a partire dalla radice di questa macchina."
   },
   "instructions": {
     "state": {

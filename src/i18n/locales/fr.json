@@ -752,7 +752,11 @@
     "notFolder": "Ce n'est pas un dossier de cette machine. Indiquez un chemin absolu vers un dossier.",
     "badName": "Utilisez un nom simple, sans barre oblique ni antislash, différent de . et .., de 255 caractères au plus.",
     "noWrite": "L'utilisateur du tableau ne peut pas créer de dossier dans ce dossier.",
-    "exists": "Un dossier portant ce nom existe déjà ici."
+    "exists": "Un dossier portant ce nom existe déjà ici.",
+    "loop": "Ce dossier est un lien qui boucle sur lui-même.",
+    "tooLong": "Le chemin est trop long pour cette machine.",
+    "controlCharacter": "Le chemin contient un caractère qu'un nom de dossier ne peut pas avoir.",
+    "notAbsolute": "Indiquez un chemin absolu, depuis la racine de cette machine."
   },
   "instructions": {
     "state": {

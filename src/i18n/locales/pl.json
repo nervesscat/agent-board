@@ -774,7 +774,11 @@
     "notFolder": "To nie jest folder na tym komputerze. Podaj bezwzględną ścieżkę do folderu.",
     "badName": "Użyj jednej nazwy bez ukośnika i odwrotnego ukośnika, innej niż . i .., do 255 znaków.",
     "noWrite": "Użytkownik tablicy nie może utworzyć folderu w tym folderze.",
-    "exists": "Folder o tej nazwie już tu istnieje."
+    "exists": "Folder o tej nazwie już tu istnieje.",
+    "loop": "Ten folder jest linkiem, który zapętla się sam w sobie.",
+    "tooLong": "Ścieżka jest za długa dla tego komputera.",
+    "controlCharacter": "Ścieżka zawiera znak, którego nie może mieć nazwa folderu.",
+    "notAbsolute": "Podaj ścieżkę bezwzględną, od katalogu głównego tego komputera."
   },
   "instructions": {
     "state": {
