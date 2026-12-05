@@ -473,11 +473,14 @@ export function BrowseButton({
   )
 }
 
-/** The folder's path as breadcrumbs, from the root, each with the path it opens. */
+/** A Windows path: a drive letter and a separator (`C:\` or `C:/`), or a UNC prefix (`\\`). */
+const windowsPath = (p: string) => /^(?:[A-Za-z]:[\\/]|\\\\)/.test(p)
+
+/** The folder's path as breadcrumbs, from the root, each with the path it opens. A `\` in a POSIX name is a character. */
 export function crumbsOf(dir: string) {
-  const windows = /^[A-Za-z]:/.test(dir) || dir.includes('\\')
+  const windows = windowsPath(dir)
   const sep = windows ? '\\' : '/'
-  const names = dir.split(/[\\/]/).filter(Boolean)
+  const names = dir.split(windows ? /[\\/]/ : '/').filter(Boolean)
   const crumbs = names.map((label, i) => ({
     label,
     path: windows

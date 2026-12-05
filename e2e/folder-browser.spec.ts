@@ -467,6 +467,29 @@ test('choosing a checkout with an empty name in the Repositories dialog names th
   await expect(add.getByLabel('Name')).toHaveValue('Masters')
 })
 
+test('a POSIX folder whose name has a backslash gets its own crumbs, and the crumb above it opens its folder', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser backslash')
+  const base = folderOn(testInfo, 'backslash')
+  const odd = path.join(base, 'a\\b')
+  fs.mkdirSync(path.join(odd, 'inside'), { recursive: true })
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(odd)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  const crumbs = dialog.getByRole('navigation', { name: 'Current folder path' })
+  await expect(entries(dialog)).toHaveText(['inside'])
+  // The crumbs are the POSIX segments of the path: the root, then the folders down to `a\b`.
+  await expect(crumbs.getByRole('button', { name: 'a\\b', exact: true })).toBeVisible()
+  await expect(crumbs.getByRole('button', { name: path.basename(base), exact: true })).toBeVisible()
+  await crumbs.getByRole('button', { name: path.basename(base), exact: true }).click()
+  await expect(dialog.getByRole('textbox', { name: 'Folder path' })).toHaveValue(base)
+  await expect(entries(dialog)).toHaveText(['a\\b'])
+})
+
 test('Browse, Escape and focus, keyboard only: Escape closes the picker and gives the focus back to Browse', async ({
   page,
   human,
