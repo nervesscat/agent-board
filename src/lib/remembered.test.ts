@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { whenArrived } from './remembered'
+import { forget, recall, remember, whenArrived } from './remembered'
 
 describe('whenArrived', () => {
   /** A router moving from the Overview to the PR queue: what whenArrived reads of it. */
@@ -64,5 +64,42 @@ describe('whenArrived', () => {
     expect(listeners.size).toBe(0)
     resolve(queue)
     expect(then).not.toHaveBeenCalled()
+  })
+})
+
+describe('remember and recall with storage that fails to write', () => {
+  /** A localStorage whose reads answer null and whose writes can be made to throw (quota full). */
+  function stubStorage(writes: 'works' | 'throws') {
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      setItem: (key: string, value: string) => {
+        if (writes === 'throws') throw new DOMException('quota', 'QuotaExceededError')
+        store.set(key, value)
+      },
+      removeItem: (key: string) => store.delete(key),
+    })
+    return store
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('serves the choice made on the page when the write fails', () => {
+    stubStorage('throws')
+    const key = 'test-f4-write-fails'
+    remember(key, 'Retired')
+    expect(recall(key, ['Retired', 'Other'])).toBe('Retired')
+    forget(key)
+  })
+
+  it('serves nothing for a choice another tab removed when the last write worked', () => {
+    stubStorage('works')
+    const key = 'test-f4-write-works'
+    remember(key, 'Retired')
+    // Storage now reads null (another tab reset the choice), and no write of this page failed.
+    expect(recall(key, ['Retired', 'Other'])).toBeUndefined()
+    forget(key)
   })
 })

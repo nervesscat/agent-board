@@ -2,7 +2,7 @@ import type { APIRequestContext, Page } from '@playwright/test'
 
 import type { Project } from '#/lib/api'
 import { inDatabase } from './db'
-import { expect, ok, openFeedTab, seedProject, test } from './fixtures'
+import { expect, expectTooltip, ok, openFeedTab, seedProject, test } from './fixtures'
 import { png } from './files'
 import { look, ownRepo } from './repos'
 import { writeReport } from './runReports'
@@ -173,6 +173,19 @@ test('Reset filters clears the tag, the search and the remembered choice, and ke
   await page.goto(featuresOf(project.id))
   await expect(page).not.toHaveURL(/tag=/)
   await expect(listed(page, 'Plain three')).toBeVisible()
+})
+
+test('Reset filters shows its hint on hover, in light and dark', async ({ page, project, api }, testInfo) => {
+  const dir = process.env.SHOTS_DIR ?? testInfo.outputPath()
+  await seedTickets(api)
+  await page.goto(`${featuresOf(project.id)}?view=list&tag=Retired`)
+  const reset = page.getByRole('button', { name: 'Reset filters' })
+  await expect(reset).toBeVisible()
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await expectTooltip(reset, 'Clears the tag, state and search, and forgets them for this project')
+    await page.screenshot({ path: `${dir}/hint-reset-${colorScheme}.png` })
+  }
 })
 
 test('with a tag set, the header wraps at 390 px and the page does not scroll sideways', async ({
@@ -936,9 +949,10 @@ test('unknown values in the address are dropped quietly: each page shows its def
   await noError()
 
   // PR queue: a tab that is not one shows the tab a plain visit shows.
-  await page.goto(`/projects/${project.id}/prs`)
   const selectedTabs = () => page.getByRole('tab', { selected: true }).allTextContents()
   await page.goto(`/projects/${project.id}/prs`)
+  // The stage tabs and the To review switch are drawn once the queue has loaded: wait for them first.
+  await expect(page.getByRole('tab', { name: /^Pending/ })).toHaveAttribute('aria-selected', 'true')
   const plain = await selectedTabs()
   await page.goto(`/projects/${project.id}/prs?tab=nope`)
   await expect.poll(selectedTabs).toEqual(plain)

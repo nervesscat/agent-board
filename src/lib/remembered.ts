@@ -78,16 +78,21 @@ function arrived(router: Moving) {
   )
 }
 
-/** Choices kept in memory too, for a browser whose storage is unavailable (they last until reload). */
+/**
+ * The choices whose last write to storage failed (storage full or blocked), kept in this page until a
+ * write of theirs succeeds or they are forgotten, so the page still shows them; they last until reload.
+ * Storage is the source for every other key: a null read there with no failed write means none is kept.
+ */
 const memory = new Map<string, string>()
 const listeners = new Set<() => void>()
 
 function read(key: string): string | null {
+  if (memory.has(key)) return memory.get(key) ?? null
   try {
     return localStorage.getItem(key)
-  } catch {}
-  // Storage unavailable: the choices made in this page last until reload.
-  return memory.get(key) ?? null
+  } catch {
+    return null
+  }
 }
 
 /** The choice this browser remembers, if it is one of `allowed`. Only after mount (see above). */
@@ -180,10 +185,12 @@ export function rememberJson(key: string, value: unknown) {
 
 /** Remembers a choice in this browser; storage can be unavailable, and then it lasts until reload. */
 export function remember(key: string, value: string) {
-  memory.set(key, value)
   try {
     localStorage.setItem(key, value)
-  } catch {}
+    memory.delete(key)
+  } catch {
+    memory.set(key, value)
+  }
   for (const notify of listeners) notify()
 }
 
