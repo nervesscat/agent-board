@@ -102,12 +102,14 @@ export function FolderPicker({
     if (error && fallbacks.current.length) setDir(fallbacks.current.shift() ?? '')
   }, [error])
   // Keyed on the folder, not the listing: the same folder listed again (the hidden toggle) keeps what is typed.
+  // A placeholder (the previous folder's listing while the next one loads) is not the folder on screen: it does not
+  // write the field, so a typed path that is refused keeps its text.
   useEffect(() => {
-    if (data) {
+    if (data && !isPlaceholderData) {
       fallbacks.current = []
       if (!humanTyped.current) setTyped(data.path)
     }
-  }, [data?.path])
+  }, [data?.path, isPlaceholderData])
   // Enter opened the typed path: once it is listed, the field shows the folder the board named for it (a trailing
   // slash, a `..`, or the same folder as before, which lists no new path), unless the human has typed since. A
   // refusal leaves the field as typed.
@@ -167,6 +169,8 @@ export function FolderPicker({
   // its listing loads, and the listing then sets it (see pendingMove). Home (p = '') names no folder until it is listed.
   const goTo = (p: string) => {
     humanTyped.current = false
+    // A move the human makes is the one asked for: a refusal of it shows, and no fallback of the opening replaces it.
+    fallbacks.current = []
     if (p) setTyped(p)
     // The folder on screen is already listed: nothing loads, so there is no move to wait for.
     pendingMove.current = p !== dir ? p : null

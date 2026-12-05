@@ -915,6 +915,78 @@ test('Enter on a refused path asks the board again: a folder made since the refu
   }
 })
 
+test('Browse again after a folder vanished: clicking it says it does not exist, and the home folder is not shown in its place', async ({
+  page,
+  human,
+}) => {
+  const music = await createMusicProject(human, 'Browser reopen vanished')
+  const { home: homeDir } = await ok<DirListing>(human.get('/api/fs/dirs'))
+  // A folder of the test's own under the board's home, with one folder in it that is removed between the two Browses.
+  const parent = fs.mkdtempSync(path.join(homeDir, 'browse-vanished-'))
+  const gone = path.join(parent, 'Vanished')
+  fs.mkdirSync(gone)
+  try {
+    await openFolders(page, music.id)
+    await section(page).getByRole('button', { name: 'Add folder' }).click()
+    await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(parent)
+    await section(page).getByRole('button', { name: 'Browse…' }).click()
+    const first = picker(page)
+    await expect(entries(first)).toHaveText(['Vanished'])
+    await page.keyboard.press('Escape')
+    await expect(first).toHaveCount(0)
+
+    fs.rmdirSync(gone)
+    await section(page).getByRole('button', { name: 'Browse…' }).click()
+    const dialog = picker(page)
+    // The folder is clicked as listed before: the board refuses it (404), and the picker stays on it.
+    await dialog.getByRole('button', { name: 'Vanished', exact: true }).click()
+    await expect(dialog.getByRole('alert')).toHaveText('This folder does not exist on this machine.')
+    await expect(dialog.getByRole('textbox', { name: 'Folder path' })).toHaveValue(gone)
+    await expect(
+      dialog.getByRole('navigation', { name: 'Current folder path' }).getByRole('button', {
+        name: 'Vanished',
+        exact: true,
+      }),
+    ).toHaveAttribute('aria-current', 'page')
+    await expect(dialog.getByRole('button', { name: 'Use this folder' })).toBeDisabled()
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true })
+  }
+})
+
+test('a missing path typed after a refused entry keeps the typed text, and the alert says it does not exist', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser typed after refusal')
+  const base = folderOn(testInfo, 'typed-after-refusal')
+  fs.mkdirSync(path.join(base, 'Gone'))
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(base)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  await expect(entries(dialog)).toHaveText(['Gone'])
+
+  // The folder is listed, then removed: the entry is refused (404), so no listing is on screen.
+  fs.rmSync(path.join(base, 'Gone'), { recursive: true })
+  await dialog.getByRole('button', { name: 'Gone', exact: true }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('This folder does not exist on this machine.')
+
+  // A missing path typed under it, and Enter: the field keeps the typed text, and the alert names it as missing.
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  const typed = path.join(base, 'no-such-folder')
+  await address.fill(typed)
+  const answered = page.waitForResponse((r) =>
+    r.url().includes(`/api/fs/dirs?path=${encodeURIComponent(typed)}`),
+  )
+  await address.press('Enter')
+  await answered
+  await expect(dialog.getByRole('alert')).toHaveText('This folder does not exist on this machine.')
+  await expect(address).toHaveValue(typed)
+  await expect(dialog.getByRole('button', { name: 'Use this folder' })).toBeDisabled()
+})
+
 test('a POSIX folder whose name has a backslash gets its own crumbs, and the crumb above it opens its folder', async ({
   page,
   human,
