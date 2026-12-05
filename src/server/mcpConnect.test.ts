@@ -842,3 +842,50 @@ describe('the review round 5 fixes', () => {
     expect(text).not.toContain('dead-token-value-000000')
   })
 })
+
+describe('the review round 6 shapes: refused, never rewritten', () => {
+  const shapes: [string, string][] = [
+    [
+      'a dotted header key in the board table',
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers.Authorization = "Bearer dead-token-value-000000"\n`,
+    ],
+    [
+      'the board under [mcp_servers] as dotted keys',
+      `[mcp_servers]\nboard.url = "${URL}"\nboard.http_headers = { Authorization = "Bearer live-token-value-00000000" }\n`,
+    ],
+    ['the board as a root inline table', `mcp_servers = { board = { url = "${URL}" } }\n`],
+    ['a nested array in the board table', `[mcp_servers.board]\nargs = [\n  ["x"],\n]\nurl = "${URL}"\n`],
+    [
+      'a quoted first segment in the header',
+      `["mcp_servers".board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer dead-token-value-000000" }\n`,
+    ],
+  ]
+  for (const [what, text] of shapes) {
+    it(`refuses ${what}: the file is left as it is and nothing is minted`, async () => {
+      installed(true)
+      const home = freshHome()
+      fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+      fs.writeFileSync(codexFile(home), text)
+      const before = tokens.listAgentTokens().length
+      const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+      expect(value.status).toBe('failed')
+      expect(value.reason).toContain(codexFile(home))
+      expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(text)
+      expect(tokens.listAgentTokens().length).toBe(before)
+    })
+  }
+
+  it('still rewrites a plain board table beside another server table', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.other]\ncommand = "node"\n\n[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer dead-token-value-000000" }\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text).toContain('[mcp_servers.other]\ncommand = "node"')
+    expect(tableCountOf(text)).toBe(1)
+  })
+})

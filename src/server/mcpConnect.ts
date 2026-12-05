@@ -71,7 +71,10 @@ const OTHER_ADDRESS = (client: AgentClient, file?: string) =>
 
 const NOT_INSTALLED = (client: AgentClient, bin: string) =>
   `${CLI_LABEL[client]} is not installed on this machine: ${bin} did not start. ` +
-  `Install ${CLI_LABEL[client]} on the board's machine, then press Connect again.`
+  `Install ${CLI_LABEL[client]} on the board's machine, then press Connect again.` +
+  (process.platform === 'win32'
+    ? ` An npm install is a .cmd shim the board cannot start: set ${client === 'codex' ? 'CODEX_BIN' : 'OPENCODE_BIN'} to the full path of its .exe.`
+    : '')
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -157,6 +160,40 @@ function tomlInlinePairs(
   }
 }
 
+/** A table of another MCP server in Codex: `[mcp_servers.other]`, a simple name. */
+const CODEX_OTHER_HEADER =
+  /^\s*\[\s*mcp_servers\s*\.\s*(?:[A-Za-z0-9_-]+|"[^"]*"|'[^']*')\s*\]\s*(?:#[^\r\n]*)?\r?$/
+
+/**
+ * Whether a Codex config is in a shape the board reads and rewrites: the board's entry is one plain table (a
+ * header, then key = value lines), and nothing else in the file names the board or `mcp_servers` in a form the
+ * board does not read (a dotted key, an inline table, a quoted segment, a multi-line value). Null when it is;
+ * otherwise what the board found. Other servers' plain tables and the rest of the file are not looked at.
+ */
+function codexShapeProblem(text: string): string | null {
+  const lines = text.split('\n').map((line) => line.replace(/\r$/, ''))
+  if (lines.filter((line) => CODEX_BOARD_HEADER.test(line)).length > 1) return 'has two tables for the board.'
+  let inBoard = false
+  for (const line of lines) {
+    if (line.trim() === '' || /^\s*#/.test(line)) continue
+    if (/^\s*\[/.test(line)) {
+      // The board's table, and its own headers table (its key = value lines are read the same way).
+      inBoard = CODEX_BOARD_HEADER.test(line) || CODEX_BOARD_SUB.test(line)
+      if (!inBoard && /mcp_servers|\bboard\b/.test(line) && !CODEX_OTHER_HEADER.test(line))
+        return 'names the board in a table header the board does not read.'
+      continue
+    }
+    if (inBoard) {
+      if (!/^\s*(?:"[^"]*"|'[^']*'|[A-Za-z0-9_-]+)\s*=/.test(line))
+        return 'has a value in the board table the board does not read.'
+      continue
+    }
+    if (/mcp_servers/.test(line) || /^\s*["']?board["']?\s*\./.test(line))
+      return 'names the board in a key the board does not read.'
+  }
+  return null
+}
+
 /** The header of the board's table in TOML: the bare key, a quoted one, spaces, and a comment after it. */
 const CODEX_BOARD_HEADER = /^\s*\[\s*mcp_servers\s*\.\s*(?:board|"board"|'board')\s*\]\s*(?:#[^\r\n]*)?\r?$/
 
@@ -210,7 +247,16 @@ async function readConfig(
         reason: `could not read ${file}: ${(err as NodeJS.ErrnoException).code ?? (err as Error).message}`,
       }
   }
-  if (client === 'codex') return { text, doc: null }
+  if (client === 'codex') {
+    const problem = codexShapeProblem(text)
+    return problem
+      ? {
+          text,
+          doc: null,
+          reason: `${file} ${problem} The board did not change it. Edit the board's MCP entry there, or remove it, then press Connect again.`,
+        }
+      : { text, doc: null }
+  }
   // A UTF-8 byte order mark is not a comment, and not part of the JSON.
   const bare = text.replace(/^﻿/, '')
   if (bare.trim() === '') return { text, doc: {} }

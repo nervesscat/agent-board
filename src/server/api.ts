@@ -268,7 +268,16 @@ api.post('/api/agent-setup/opencode-check', () =>
 api.post('/api/agent-setup/opencode-delegation', ({ request }) => {
   if (isAgent(request))
     throw new HttpError(403, 'only the human turns OpenCode delegation on on this machine')
-  return turnOnOpencodeDelegation().then((r) => json(r))
+  return turnOnOpencodeDelegation().then((r) => {
+    // A later config document may set its own depth, which OpenCode reads instead: say so, rather than report success.
+    const effective = checkOpencodeConfig(repos.listRepos().map((repo) => repo.repoPath))
+    if (r.changed && !effective.set)
+      return json({
+        ...r,
+        reason: `${r.file} is written, but OpenCode reads its depth from ${effective.source}, which sets another value, so delegation stays off until that setting is changed.`,
+      })
+    return json(r)
+  })
 })
 // The board skill as a SKILL.md (no projects in it: agents call find_project); the install commands curl this.
 api.get('/api/agent-setup/skill', ({ request, url }) => {
