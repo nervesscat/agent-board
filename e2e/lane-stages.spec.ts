@@ -29,7 +29,7 @@ test('a lane is judged by its stage: no approve or disapprove on it or on its pa
   expect(res.status()).toBe(409)
 })
 
-test('a PR review lane keeps Approve and Disapprove on its page, and approving it finishes it', async ({
+test('a PR review lane has no Approve or Disapprove on its page either: its stage is the call', async ({
   page,
   project,
   human,
@@ -51,10 +51,5 @@ test('a PR review lane keeps Approve and Disapprove on its page, and approving i
 
   await page.goto(`/projects/${project.id}/features/${prLane.id}`)
   await expect(page.getByText('PR review lane').first()).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Disapprove/ })).toBeVisible()
-  await page.getByRole('button', { name: /^Approve/ }).click()
-
-  await expect
-    .poll(async () => (await ok<TicketFull>(human.get(`/api/tickets/${prLane.id}`))).status)
-    .toBe('done')
+  await expect(page.getByRole('button', { name: /^(Approve|Disapprove)/ })).toHaveCount(0)
 })

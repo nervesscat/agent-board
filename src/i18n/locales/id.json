@@ -2081,15 +2081,6 @@
     "addedByBoard": "Ditambahkan oleh papan",
     "cannotBeDoneUnsure": "Papan tidak bisa memastikan milik siapa commit ini, jadi tidak menambahkan kebutuhan. #{{id}} tidak bisa selesai sampai branch #{{need}} di-merge ke dasarnya."
   },
-  "verdict": {
-    "approve": "Setujui",
-    "disapprove": "Tolak",
-    "approved": "Disetujui",
-    "disapproved": "Ditolak",
-    "disapproveTip": "Tolak: membatalkan lane ini",
-    "approvedBy": "Disetujui oleh {{who}} {{when}}. Klik untuk menariknya kembali.",
-    "disapprovedBy": "Ditolak oleh {{who}} {{when}}. Klik untuk menariknya kembali (membukanya lagi)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} terkonfirmasi · {{plausible}} masuk akal · {{unverified}} belum diverifikasi",
@@ -2513,9 +2504,6 @@
   "ticketPage": {
     "archivedToast": "Diarsipkan: keluar dari papan, ada di Diarsipkan",
     "restoredToast": "Dipulihkan ke papan",
-    "disapprovedToast": "#{{id}} ditolak dan dibatalkan",
-    "undo": "Urungkan menarik kembali penolakan dan mengembalikannya ke {{stage}}.",
-    "undoAction": "Urungkan",
     "summary": "Ringkasan",
     "updated": "diperbarui {{when}}",
     "archivedBy": "Diarsipkan oleh {{name}} {{when}}",

@@ -2144,15 +2144,6 @@
     "addedByBoard": "बोर्ड ने जोड़ा",
     "cannotBeDoneUnsure": "बोर्ड पक्का नहीं बता सकता कि ये commit किसके हैं, इसलिए उसने कोई निर्भरता नहीं जोड़ी। #{{id}} तब तक पूर्ण नहीं हो सकता जब तक #{{need}} की branch अपने बेस में merge नहीं हो जाती।"
   },
-  "verdict": {
-    "approve": "मंज़ूर करें",
-    "disapprove": "नामंज़ूर करें",
-    "approved": "मंज़ूर",
-    "disapproved": "नामंज़ूर",
-    "disapproveTip": "नामंज़ूर: यह lane रद्द हो जाती है",
-    "approvedBy": "{{who}} ने {{when}} मंज़ूर किया। वापस लेने के लिए क्लिक करें।",
-    "disapprovedBy": "{{who}} ने {{when}} नामंज़ूर किया। वापस लेने के लिए क्लिक करें (फिर खुल जाती है)।"
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} पुष्ट · {{plausible}} संभावित · {{unverified}} असत्यापित",
@@ -2586,9 +2577,6 @@
   "ticketPage": {
     "archivedToast": "आर्काइव हुआ: बोर्ड से हटा, आर्काइव्ड में",
     "restoredToast": "बोर्ड पर वापस आया",
-    "disapprovedToast": "#{{id}} नामंज़ूर और रद्द",
-    "undo": "पूर्ववत करने पर नामंज़ूरी वापस होती है और यह {{stage}} में लौटता है।",
-    "undoAction": "पूर्ववत करें",
     "summary": "सारांश",
     "updated": "अपडेट हुआ {{when}}",
     "archivedBy": "{{name}} ने {{when}} आर्काइव किया",

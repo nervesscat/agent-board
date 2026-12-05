@@ -2144,15 +2144,6 @@
     "addedByBoard": "Added by the board",
     "cannotBeDoneUnsure": "The board cannot tell for sure whose these commits are, so it added no need. #{{id}} cannot be done until #{{need}}'s branch is merged into its base."
   },
-  "verdict": {
-    "approve": "Approve",
-    "disapprove": "Disapprove",
-    "approved": "Approved",
-    "disapproved": "Disapproved",
-    "disapproveTip": "Disapprove: cancels this lane",
-    "approvedBy": "Approved by {{who}} {{when}}. Click to take it back.",
-    "disapprovedBy": "Disapproved by {{who}} {{when}}. Click to take it back (reopens it)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} confirmed · {{plausible}} plausible · {{unverified}} unverified",
@@ -2586,9 +2577,6 @@
   "ticketPage": {
     "archivedToast": "Archived: off the board, under Archived",
     "restoredToast": "Restored to the board",
-    "disapprovedToast": "#{{id}} disapproved and cancelled",
-    "undo": "Undo takes back the disapproval and returns it to {{stage}}.",
-    "undoAction": "Undo",
     "summary": "Summary",
     "updated": "updated {{when}}",
     "archivedBy": "Archived by {{name}} {{when}}",

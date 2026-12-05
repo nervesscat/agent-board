@@ -2144,15 +2144,6 @@
     "addedByBoard": "Ajoutée par le tableau",
     "cannotBeDoneUnsure": "Le tableau ne peut pas déterminer avec certitude à qui sont ces commits : il n’a donc ajouté aucune dépendance. #{{id}} ne peut pas être terminé tant que la branche de #{{need}} n’est pas fusionnée dans sa base."
   },
-  "verdict": {
-    "approve": "Approuver",
-    "disapprove": "Désapprouver",
-    "approved": "Approuvé",
-    "disapproved": "Désapprouvé",
-    "disapproveTip": "Désapprouver : annule cette lane",
-    "approvedBy": "Approuvé par {{who}} {{when}}. Cliquez pour le retirer.",
-    "disapprovedBy": "Désapprouvé par {{who}} {{when}}. Cliquez pour le retirer (la rouvre)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} confirmés · {{plausible}} plausibles · {{unverified}} non vérifiés",
@@ -2588,9 +2579,6 @@
   "ticketPage": {
     "archivedToast": "Archivé : retiré du tableau, sous Archivés",
     "restoredToast": "Remis sur le tableau",
-    "disapprovedToast": "#{{id}} désapprouvé et annulé",
-    "undo": "Annuler retire la désapprobation et le remet dans {{stage}}.",
-    "undoAction": "Annuler",
     "summary": "Résumé",
     "updated": "mis à jour {{when}}",
     "archivedBy": "Archivé par {{name}} {{when}}",

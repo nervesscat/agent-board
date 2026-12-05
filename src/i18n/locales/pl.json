@@ -2270,15 +2270,6 @@
     "addedByBoard": "Dodane przez tablicę",
     "cannotBeDoneUnsure": "Tablica nie może ustalić z pewnością, czyje są te commity, więc nie dodała zależności. #{{id}} nie może być gotowe, dopóki gałąź #{{need}} nie zostanie scalona do swojej bazy."
   },
-  "verdict": {
-    "approve": "Zatwierdź",
-    "disapprove": "Odrzuć",
-    "approved": "Zatwierdzone",
-    "disapproved": "Odrzucone",
-    "disapproveTip": "Odrzuć: anuluje tę ścieżkę",
-    "approvedBy": "Zatwierdzone przez {{who}} {{when}}. Kliknij, aby cofnąć.",
-    "disapprovedBy": "Odrzucone przez {{who}} {{when}}. Kliknij, aby cofnąć (otwiera ponownie)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "potwierdzone: {{confirmed}} · prawdopodobne: {{plausible}} · niezweryfikowane: {{unverified}}",
@@ -2735,9 +2726,6 @@
   "ticketPage": {
     "archivedToast": "Zarchiwizowano: zniknęło z tablicy, jest w Zarchiwizowanych",
     "restoredToast": "Przywrócono na tablicę",
-    "disapprovedToast": "#{{id}} odrzucone i anulowane",
-    "undo": "Cofnięcie anuluje odrzucenie i zwraca do {{stage}}.",
-    "undoAction": "Cofnij",
     "summary": "Podsumowanie",
     "updated": "zaktualizowano {{when}}",
     "archivedBy": "Zarchiwizowane przez {{name}} {{when}}",

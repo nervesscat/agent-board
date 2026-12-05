@@ -2144,15 +2144,6 @@
     "addedByBoard": "বোর্ড যোগ করেছে",
     "cannotBeDoneUnsure": "এই commit-গুলো কার, বোর্ড নিশ্চিত বলতে পারে না, তাই কোনো নির্ভরতা যোগ করেনি। #{{need}}-এর branch তার base-এ merge না হওয়া পর্যন্ত #{{id}} সম্পন্ন হতে পারে না।"
   },
-  "verdict": {
-    "approve": "অনুমোদন",
-    "disapprove": "অননুমোদন",
-    "approved": "অনুমোদিত",
-    "disapproved": "অননুমোদিত",
-    "disapproveTip": "অননুমোদন: এই lane বাতিল করে",
-    "approvedBy": "{{who}} অনুমোদন করেছে {{when}}। ফিরিয়ে নিতে ক্লিক করুন।",
-    "disapprovedBy": "{{who}} অননুমোদন করেছে {{when}}। ফিরিয়ে নিতে ক্লিক করুন (আবার খোলে)।"
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}}টি নিশ্চিত · {{plausible}}টি সম্ভাব্য · {{unverified}}টি অযাচাই",
@@ -2586,9 +2577,6 @@
   "ticketPage": {
     "archivedToast": "আর্কাইভ হয়েছে: বোর্ড থেকে সরে আর্কাইভে",
     "restoredToast": "বোর্ডে ফিরিয়ে আনা হয়েছে",
-    "disapprovedToast": "#{{id}} অননুমোদিত ও বাতিল হয়েছে",
-    "undo": "পূর্বাবস্থা: অননুমোদন ফিরিয়ে নিয়ে এটি {{stage}}-এ ফেরত দেয়।",
-    "undoAction": "পূর্বাবস্থা",
     "summary": "সারাংশ",
     "updated": "আপডেট {{when}}",
     "archivedBy": "{{name}} আর্কাইভ করেছে {{when}}",
