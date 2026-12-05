@@ -10,6 +10,7 @@ import {
   WORKFLOW_PRESET_DEFS,
   applyTagPatch,
   customNameProblem,
+  customMayHaveStep,
   customSource,
   DEFAULT_WORKFLOW_PRESET,
   GIT_STEP_IDS,
@@ -24,7 +25,6 @@ import {
   readWorkflowTags,
   resolveWorkflow,
   servedCustomWorkflows,
-  SOFTWARE_ONLY_STEP_IDS,
   validateTweaks,
   type CustomWorkflow,
   type FlowState,
@@ -146,7 +146,7 @@ export function stepProcedure(
   if (base === undefined) throw new Error(`the workflow has no procedure file for ${stepId}`)
   // A kind's claim sets up no repository and its build writes into the ticket's files, unless a git step is among its
   // steps: then they are the software claim, build and gate (the gate runs the checks on the code).
-  if (kind !== 'software' && preset !== 'content' && !(GIT_PROCEDURE_STEPS.includes(stepId) && flow.git)) {
+  if (kind !== 'software' && !(GIT_PROCEDURE_STEPS.includes(stepId) && flow.git)) {
     const own = procedureFiles[`./skill/workflow/${stepId}.files.md`]
     if (own !== undefined) return applyFlow(clean(own), flow).trim()
   }
@@ -229,7 +229,11 @@ function findWorkflow(w: ProjectWorkflow, id: string) {
   if (isWorkflowPreset(id)) return { source: levelOf(w, id), tweak: w.tweaks[id] as unknown, custom: null }
   const custom = w.customs.find((c) => c.id === id)
   if (!custom) return null
-  return { source: customSource(custom, w.principal) as WorkflowRef, tweak: custom.tweak as unknown, custom }
+  return {
+    source: customSource(custom, w.principal, w.software) as WorkflowRef,
+    tweak: custom.tweak as unknown,
+    custom,
+  }
 }
 
 /** Which rule picked the workflow a ticket follows (`pickWorkflow`), or `project` for the project's as such. */
@@ -268,7 +272,7 @@ export function workflowOverview(projectId: number) {
       (() => {
         const custom = w.storedCustoms.find((c) => c.id === id)!
         return {
-          source: customSource(custom, w.principal) as WorkflowRef,
+          source: customSource(custom, w.principal, w.software) as WorkflowRef,
           tweak: custom.tweak as unknown,
           custom,
         }
@@ -405,6 +409,14 @@ function logWrite(projectId: number, who: Changer, before: string, text: string)
 }
 
 /**
+ * The stored settings (a step's, or a node's agent) of the nodes a save does not show: a node is shown when its step is
+ * in `shown` (a review phase's node is its step's: `review.hunt-a` is the review's). They are kept as stored.
+ */
+function unshown<V>(stored: Record<string, V> | undefined, shown: ReadonlySet<string>): Record<string, V> {
+  return Object.fromEntries(Object.entries(stored ?? {}).filter(([node]) => !shown.has(node.split('.')[0]!)))
+}
+
+/**
  * Replaces one workflow's saved tweaks with `input` (no merge with what was saved; the others are untouched).
  * A body the rules refuse is a 400 with the first problem's words and nothing is saved: a Team agent picked
  * for a node must be one of the project's, though a pick already saved for the node whose agent has since
@@ -427,7 +439,7 @@ export function saveTweaks(projectId: number, requested: string, input: unknown,
       'only the human changes the steps of a preset: copy it with create_workflow instead',
     )
   if (custom) {
-    const source = customSource(custom, w.principal)
+    const source = customSource(custom, w.principal, w.software)
     const checked = validateTweaks(source, input, {
       team,
       stored: custom.tweak.agents,
@@ -435,21 +447,31 @@ export function saveTweaks(projectId: number, requested: string, input: unknown,
     })
     if (!checked.ok) throw new HttpError(400, checked.error)
     // A project with no software kind has no git side, so its own workflow takes no git step, and none of the software
-    // cycle's steps (spec, review, tests: a level takes none of them either).
-    const softwareStep = (checked.tweak.order ?? []).find((step) => SOFTWARE_ONLY_STEP_IDS.includes(step))
-    if (!w.software && softwareStep)
+    // cycle's steps (spec, review, tests: a level takes none of them either). A base with no review takes no spec or review.
+    const refused = (checked.tweak.order ?? []).find(
+      (step) => !customMayHaveStep(step, source.base.steps, w.software),
+    )
+    if (refused)
       throw new HttpError(
         400,
-        GIT_STEP_IDS.includes(softwareStep)
-          ? `order: "${softwareStep}" is a git step: the project has no software kind, so it has no git side`
-          : `order: "${softwareStep}" is a software step: the project has no software kind`,
+        GIT_STEP_IDS.includes(refused)
+          ? `order: "${refused}" is a git step: the project has no software kind, so it has no git side`
+          : !w.software
+            ? `order: "${refused}" is a software step: the project has no software kind`
+            : `order: "${refused}" is a software step: ${source.base.label} has no review`,
       )
-    // The page sends back the order it was served, which has the git steps taken out while the project has no software
-    // kind. An unchanged order is not a new one: the stored order is kept as it is, git steps and all.
-    const stored = rawCustomsOf(projectId).find((c) => c.id === id)?.tweak?.order
+    // The page sends back only what it shows: the order it was served, which lacks the steps a project with no software
+    // kind is not served. What it does not show keeps its stored settings. The page's order is the one served, so an
+    // unchanged order is not a new one: the stored order is kept as it is, git steps and all.
+    const storedTweak = rawCustomsOf(projectId).find((c) => c.id === id)?.tweak
+    const stored = storedTweak?.order
     const unchanged = JSON.stringify(checked.tweak.order) === JSON.stringify(custom.tweak.order)
+    const shown = new Set<string>(custom.tweak.order ?? [])
     const tweak = normalizeTweaks(source, {
       ...checked.tweak,
+      steps: { ...unshown(storedTweak?.steps, shown), ...checked.tweak.steps },
+      agents: { ...unshown(storedTweak?.agents, shown), ...checked.tweak.agents },
+      ...(!shown.has('review') && storedTweak?.rounds && { rounds: storedTweak.rounds }),
       ...(unchanged && stored && { order: stored }),
     })!
     writeCustoms(
@@ -465,7 +487,19 @@ export function saveTweaks(projectId: number, requested: string, input: unknown,
   const checked = validateTweaks(source, input, { team, stored: w.tweaks[id]?.agents })
   if (!checked.ok) throw new HttpError(400, checked.error)
   const kept = normalizeTweaks(source, checked.tweak)
-  if (kept) tweaks[id] = kept
+  // The page sends back only the level's steps as it shows them: a step or node the level has no more (its principal
+  // changed) keeps its stored settings, so a save does not erase what a later principal would read again.
+  const shown = new Set<string>(levelSource(w.kinds, w.principalKind, id).steps)
+  const stored = tweaks[id] as PresetTweak | undefined
+  const hiddenSteps = unshown(stored?.steps, shown)
+  const hiddenAgents = unshown(stored?.agents, shown)
+  const merged: PresetTweak = {
+    ...kept,
+    ...(Object.keys(hiddenSteps).length > 0 && { steps: { ...hiddenSteps, ...kept?.steps } }),
+    ...(Object.keys(hiddenAgents).length > 0 && { agents: { ...hiddenAgents, ...kept?.agents } }),
+    ...(!shown.has('review') && stored?.rounds && { rounds: stored.rounds }),
+  }
+  if (Object.keys(merged).length) tweaks[id] = merged
   else delete tweaks[id]
   writeTweaks(projectId, tweaks)
   logWrite(projectId, who, before, `changed the ${WORKFLOW_PRESET_DEFS[id].label} workflow`)
@@ -528,7 +562,7 @@ export function createCustom(projectId: number, input: unknown, who: Changer) {
   // The copy is seeded with the order served for its source, and the level it descends from is the source's own.
   const base = resolved.base
   const id = newCustomId()
-  const source = customSource({ id, name: name.name, base }, w.principal)
+  const source = customSource({ id, name: name.name, base }, w.principal, w.software)
   const tweak = normalizeTweaks(source, { ...resolved.tweak, order: resolved.order })!
   const custom: CustomWorkflow = {
     id,
@@ -697,8 +731,10 @@ export function effectiveWorkflow(
         : null
   } else {
     if (view.preset) {
-      if (!known(w.valid, view.preset)) throw unknownWorkflow('preset', w)
-      id = view.preset
+      // A retired kind id reads as Standard, as a ticket's pick and the project's workflow read it.
+      const asRead = presetIdAsRead(view.preset) as string
+      if (!known(w.valid, asRead)) throw unknownWorkflow('preset', w)
+      id = asRead
       if (id !== w.active) source = 'own'
     }
     if (view.complexity) {

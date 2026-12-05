@@ -402,7 +402,7 @@ describe('the pure module (B5)', () => {
   it('imports nothing from the server or the database', () => {
     const source = fs.readFileSync(path.resolve('src/lib/workflow.ts'), 'utf8')
     const imports = [...source.matchAll(/from '([^']+)'/g)].map((m) => m[1])
-    // The tag rules (`./tags`) and the kinds' order (`./kinds`) are pure too: no server, database or node module.
-    expect(imports).toEqual(['./constants', './tags', './kinds'])
+    // The tag rules (`./tags`) are pure too: no server, database or node module.
+    expect(imports).toEqual(['./constants', './tags'])
   })
 })

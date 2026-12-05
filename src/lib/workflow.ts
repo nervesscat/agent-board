@@ -1,6 +1,5 @@
 import { COMPLEXITIES, COMPLEXITY_EFFORT, type Complexity } from './constants'
 import { MAX_TAG_LENGTH, normalizeTag } from './tags'
-import { KINDS } from './kinds'
 
 /**
  * The workflow module: the order in which a ticket's agent delegates the build-and-review cycle (read
@@ -45,11 +44,6 @@ export const RETIRED_KIND_PRESET_IDS = [
   'life',
 ] as const
 export type RetiredKindPresetId = (typeof RETIRED_KIND_PRESET_IDS)[number]
-
-/** The retired kind ids in KINDS order: the order a stored Standard reads them in (the first one the tweaks hold). */
-const RETIRED_IN_KINDS_ORDER: readonly RetiredKindPresetId[] = KINDS.filter(
-  (kind): kind is RetiredKindPresetId => (RETIRED_KIND_PRESET_IDS as readonly string[]).includes(kind),
-)
 
 /** A kind of the project (`#/lib/kinds`): software, or one of the kinds without git. */
 export type KindId = 'software' | RetiredKindPresetId
@@ -1130,7 +1124,8 @@ const KIND_EFFORT: Readonly<Record<KindLevel, Partial<Record<WorkflowStepId, Wor
   light: { intent: 'low' },
   standard: { intent: 'low' },
   thorough: { intent: 'low' },
-  maximum: { intent: 'low', brief: 'high', build: 'high' },
+  // The brief runs as the ticket agent (a `you` step, which has no effort), so Maximum's high effort is the build's.
+  maximum: { intent: 'low', build: 'high' },
 }
 
 /** The intent check that runs after each human round (Thorough and Maximum), as the rounds step's own words. */
@@ -1355,6 +1350,23 @@ export const SOFTWARE_ONLY_STEP_IDS: readonly WorkflowStepId[] = [
   ...GIT_STEP_IDS,
 ]
 
+/** The steps of the review cycle: a base with no review (every kind's level) has none of them. */
+const REVIEW_CYCLE_STEP_IDS: readonly WorkflowStepId[] = ['spec', 'spec2', 'review']
+
+/**
+ * Whether a custom workflow may have a step. A project with no software kind has none of the software cycle's steps
+ * (SOFTWARE_ONLY_STEP_IDS), and a base with no review has none of the review cycle's. `software` is whether the project
+ * has a software kind; the read side passes true, since `servedCustomWorkflows` is what drops the software steps.
+ */
+export const customMayHaveStep = (
+  id: WorkflowStepId,
+  base: readonly WorkflowStepId[],
+  software: boolean,
+): boolean =>
+  software
+    ? base.includes('review') || !REVIEW_CYCLE_STEP_IDS.includes(id)
+    : !SOFTWARE_ONLY_STEP_IDS.includes(id)
+
 /**
  * The source of a custom workflow: its base level's review and wording (the level of the project's kind), its created
  * order as the default.
@@ -1367,8 +1379,12 @@ export function customSource(
     seed?: PresetTweak | null
   },
   kind: KindId = 'software',
+  software = true,
 ): WorkflowSource {
-  const base = levelDef(kind, isWorkflowPreset(custom.base) ? custom.base : DEFAULT_WORKFLOW_PRESET)
+  const level = levelDef(kind, isWorkflowPreset(custom.base) ? custom.base : DEFAULT_WORKFLOW_PRESET)
+  // Content is software's whatever the kind, words and all. A copy of it in a project with no software kind has no git
+  // side, so it is worded as its principal kind's workflows without git are (their files wording), not as software's.
+  const base = !software && level.id === 'content' ? { ...level, kind } : level
   const seedOrder = custom.seed?.order
   return {
     id: custom.id,
@@ -1776,9 +1792,18 @@ export function moveStep(
 export const removableStep = (id: WorkflowStepId): boolean =>
   WORKFLOW_STEPS[id].lock === null && WORKFLOW_STEPS[id].pinned === null
 
-/** The kinds of step a custom workflow does not have yet, in the catalogue's order. */
-export const addableSteps = (order: readonly WorkflowStepId[]): WorkflowStepId[] =>
-  WORKFLOW_STEP_IDS.filter((id) => !order.includes(id) && !PRESET_ONLY_STEPS.includes(id))
+/**
+ * The kinds of step a custom workflow does not have yet, in the catalogue's order: those it may have (`customMayHaveStep`
+ * for its base's steps and the project's software kind), and none the preset-only steps.
+ */
+export const addableSteps = (
+  order: readonly WorkflowStepId[],
+  base: readonly WorkflowStepId[] = WORKFLOW_STEP_IDS,
+  software = true,
+): WorkflowStepId[] =>
+  WORKFLOW_STEP_IDS.filter(
+    (id) => !order.includes(id) && !PRESET_ONLY_STEPS.includes(id) && customMayHaveStep(id, base, software),
+  )
 
 /**
  * The order with a step of a kind the workflow lacks added where it belongs: after the steps that come before
@@ -2096,7 +2121,11 @@ function readSaved(ref: WorkflowRef, saved: unknown): PresetTweak | null {
   const tweak: PresetTweak = {}
   if (source.custom) {
     // A custom workflow keeps its own step list; one that no longer holds is read as the one it was created with.
-    const known = isRecord(saved) && Array.isArray(saved.order) ? saved.order.filter(isWorkflowStep) : []
+    // A step the base has no review for (spec, spec2, review) is not one of its steps, so it is dropped here.
+    const known =
+      isRecord(saved) && Array.isArray(saved.order)
+        ? saved.order.filter((id) => isWorkflowStep(id) && customMayHaveStep(id, source.base.steps, true))
+        : []
     tweak.order = known.length && !customOrderProblem(known, source.base.steps) ? known : [...source.steps]
   } else if (isRecord(saved) && Array.isArray(saved.order)) {
     // A saved order is kept when it lists exactly the steps the level has (its own, and a git step a software secondary
@@ -2157,7 +2186,8 @@ function readSaved(ref: WorkflowRef, saved: unknown): PresetTweak | null {
 /**
  * The tweaks of a project as stored: what is not a level's tweak is dropped, each one cleaned. `refOf` is the source each
  * level is read against (the principal kind's version of it). A retired kind id's tweak reads as Standard's, when Standard
- * has none of its own: the principal's retired key first, then the others in KINDS order. The stored JSON is not rewritten.
+ * has none of its own, and only when that kind is the project's principal: another kind's tweak is not Standard's, so a
+ * software project's Standard reads no retired key. The stored JSON is not rewritten.
  */
 export function readProjectTweaks(
   saved: unknown,
@@ -2166,11 +2196,11 @@ export function readProjectTweaks(
 ): ProjectTweaks {
   const out: ProjectTweaks = {}
   if (!isRecord(saved)) return out
-  const retiredInOrder = [...(principal === 'software' ? [] : [principal]), ...RETIRED_IN_KINDS_ORDER]
+  const ownRetired = principal === 'software' ? null : principal
   const stored = (id: WorkflowPresetId): unknown => {
     if (id !== DEFAULT_WORKFLOW_PRESET) return saved[id]
     if (saved[id] !== undefined) return saved[id]
-    return saved[retiredInOrder.find((retired) => saved[retired] !== undefined) ?? id]
+    return ownRetired === null ? undefined : saved[ownRetired]
   }
   for (const id of WORKFLOW_PRESETS) {
     const tweak = readSaved(refOf(id), stored(id))

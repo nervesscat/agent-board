@@ -191,6 +191,38 @@ describe('the principal kind (criteria 3, 5, 18, 102)', () => {
     expect((row.workflowTweaks as { standard?: { order?: string[] } }).standard?.order).toEqual(order)
   })
 
+  it('keeps the stored setting of a step the level has no more when the level is saved after the software kind is taken away (round 4, C2)', async () => {
+    const pid = await newProject(['software', 'music'])
+    await call('PATCH', `/api/projects/${pid}`, { principalKind: 'software' })
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/standard`, { steps: { ci: { enabled: false } } }))
+        .status,
+    ).toBe(200)
+    // Without software, the music Standard has no CI step: the principal moves to music, and a save of Standard keeps CI's setting.
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })).status).toBe(200)
+    const saved = await call('PUT', `/api/projects/${pid}/workflow/standard`, {
+      steps: { build: { effort: 'low' } },
+    })
+    expect(saved.status).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    const standard = (await overviewOf(pid)).presets.find((p: { id: string }) => p.id === 'standard')
+    expect(standard.tweaks.steps).toEqual({ ci: { enabled: false }, build: { effort: 'low' } })
+  })
+
+  it('answers the effective workflow for a retired kind id as Standard, as the write routes store it (round 4, C8)', async () => {
+    const pid = await newProject(['music'])
+    const effective = await call(
+      'GET',
+      `/api/projects/${pid}/workflow/effective?preset=writing&complexity=mid`,
+    )
+    expect(effective.status).toBe(200)
+    expect(effective.body.preset).toBe('standard')
+    expect(effective.body.steps).toEqual(
+      (await call('GET', `/api/projects/${pid}/workflow/effective?preset=standard&complexity=mid`)).body
+        .steps,
+    )
+  })
+
   it('keeps a software custom’s rounds tweak through a principal round trip and another custom’s write (C6)', async () => {
     const pid = await newProject(['music', 'software'])
     const first = (
@@ -226,8 +258,10 @@ describe('the principal kind (criteria 3, 5, 18, 102)', () => {
     set({ music: { rounds: { mid: 3 } } })
     const read = (await call('GET', `/api/projects/${pid}`)).body
     expect(read.workflowCustom[0].base).toBe('standard')
-    expect(Object.keys(read.workflowTweaks)).toEqual(['standard'])
-    expect(read.workflowTweaks.standard.rounds.mid).toBe(3)
+    // A software project's Standard reads no other kind's retired key (C7, round 4): music's tweak is not Standard's here.
+    expect(read.workflowTweaks ?? {}).toEqual({})
+    set({ standard: { rounds: { mid: 3 } } })
+    expect((await call('GET', `/api/projects/${pid}`)).body.workflowTweaks.standard.rounds.mid).toBe(3)
     // Both keys stored: standard's own is the one read.
     set({ music: { rounds: { mid: 3 } }, standard: { rounds: { mid: 5 } } })
     const both = (await call('GET', `/api/projects/${pid}`)).body

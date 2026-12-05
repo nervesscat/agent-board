@@ -32,7 +32,7 @@ import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { del, errorMessage, get, patch, post, put, type WorkflowOverview } from '#/lib/api'
 import type { Complexity } from '#/lib/constants'
-import { principalOf } from '#/lib/kinds'
+import { hasGitSide, principalOf } from '#/lib/kinds'
 import { levelDefFor } from '#/lib/workflowKinds'
 import { useProject } from '#/lib/project'
 import {
@@ -83,6 +83,7 @@ const refOf = (
           seed: { order: entry.defaultOrder },
         },
         principalOf(kinds, principal),
+        hasGitSide(kinds),
       )
     : presetSourceWith(levelDefFor(kinds, principal, entry.id as WorkflowPresetId), entry.defaultOrder)
 
@@ -443,7 +444,14 @@ export function WorkflowPage({
           </p>
           {current.custom && current.offered && (
             <div className="ml-auto w-full sm:w-auto">
-              <AddStepSelect kinds={addableSteps(workflow.order)} onAdd={addKind} />
+              <AddStepSelect
+                kinds={addableSteps(
+                  workflow.order,
+                  levelDefFor(project?.kinds, project?.principalKind, current.custom.base).steps,
+                  hasGitSide(project?.kinds),
+                )}
+                onAdd={addKind}
+              />
             </div>
           )}
         </div>

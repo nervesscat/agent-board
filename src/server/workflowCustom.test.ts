@@ -680,12 +680,10 @@ describe('the steps of a custom workflow', () => {
     expect(await orderOf(music, plain)).toEqual(order)
     // Made while software was listed, a custom stores spec and review; a project with no software kind is served it without.
     const pid = await newProject(['music', 'software'])
-    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })).status).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'software' })).status).toBe(200)
     const w = await duplicate(pid, 'Stored', 'standard')
-    const own = await orderOf(pid, w)
-    const intentAt = own.indexOf('intent')
-    const stored = [own[0]!, 'spec', ...own.slice(1, intentAt), 'review', ...own.slice(intentAt)]
-    expect((await call('PUT', `/api/projects/${pid}/workflow/${w}`, { order: stored })).status).toBe(200)
+    expect(await orderOf(pid, w)).toEqual(expect.arrayContaining(['spec', 'review']))
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })).status).toBe(200)
     expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })).status).toBe(200)
     const served = await orderOf(pid, w)
     expect(served).not.toContain('spec')
@@ -788,6 +786,67 @@ describe('the steps of a custom workflow', () => {
     expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
     const shown = entry((await call('GET', `/api/projects/${pid}/workflow`)).body, w).order as string[]
     expect(shown).toEqual(expect.arrayContaining(GIT))
+  })
+
+  it('serves a copy of Content made while software was listed with the files wording once the project has no software kind (round 4, C5)', async () => {
+    const pid = await newProject(['music', 'software'])
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })).status).toBe(200)
+    const w = await duplicate(pid, 'Content copy', 'content')
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })).status).toBe(200)
+    const text = (await effective(pid, `?preset=${w}&complexity=mid`)).text as string
+    for (const words of ['worktree', 'its own branch', 'add_workspace', 'pull request'])
+      expect(text, words).not.toContain(words)
+    expect(text).toContain('files the ticket names')
+  })
+
+  it('refuses a spec or review step in a custom of a base with no review, and serves none of them stored (round 4, C6)', async () => {
+    const pid = await newProject(['writing', 'software'])
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'writing' })).status).toBe(200)
+    const w = await duplicate(pid, 'Writing copy', 'standard')
+    const order = await orderOf(pid, w)
+    const at = order.indexOf('intent')
+    const withReview = [...order.slice(0, at), 'review', ...order.slice(at)]
+    const reviewRefused = await call('PUT', `/api/projects/${pid}/workflow/${w}`, { order: withReview })
+    expect(reviewRefused.status).toBe(400)
+    expect(reviewRefused.body.error).toContain('"review" is a software step')
+    const withSpec = [order[0]!, 'spec', ...order.slice(1)]
+    const specRefused = await call('PUT', `/api/projects/${pid}/workflow/${w}`, { order: withSpec })
+    expect(specRefused.status).toBe(400)
+    expect(specRefused.body.error).toContain('"spec" is a software step')
+    expect(await orderOf(pid, w)).toEqual(order)
+    // Made under software's Standard, which has the review, a copy stores it; under the writing principal it is not served.
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'software' })).status).toBe(200)
+    const made = await duplicate(pid, 'Software copy', 'standard')
+    expect(await orderOf(pid, made)).toEqual(expect.arrayContaining(['spec', 'review']))
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'writing' })).status).toBe(200)
+    const served = await orderOf(pid, made)
+    expect(served).not.toContain('spec')
+    expect(served).not.toContain('review')
+    const text = (await effective(pid, `?preset=${made}&complexity=mid`)).text as string
+    expect(text).not.toContain('Each round runs these phases')
+  })
+
+  it('keeps the stored settings of a git step a save does not show, when it sends back the order it was served (round 4, C1)', async () => {
+    const pid = await newProject(['music', 'software'])
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })).status).toBe(200)
+    const w = await duplicate(pid, 'Switched off', 'standard')
+    // Made while software is listed: the CI step is switched off.
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/${w}`, { steps: { ci: { enabled: false } } })).status,
+    ).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music'] })).status).toBe(200)
+    // The page saves an effort on a step it shows, sending back the order it was served (no git step in it).
+    const served = entry((await call('GET', `/api/projects/${pid}/workflow`)).body, w).order as string[]
+    expect(served).not.toContain('ci')
+    const saved = await call('PUT', `/api/projects/${pid}/workflow/${w}`, {
+      order: served,
+      steps: { build: { effort: 'low' } },
+    })
+    expect(saved.status).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    const shown = entry((await call('GET', `/api/projects/${pid}/workflow`)).body, w)
+    expect(shown.tweaks.steps.ci).toEqual({ enabled: false })
+    expect(shown.tweaks.steps.build).toEqual({ effort: 'low' })
   })
 
   it('resets a custom made with software to its seed, git steps included, when software is listed again (C2)', async () => {

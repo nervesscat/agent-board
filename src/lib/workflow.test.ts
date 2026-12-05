@@ -17,6 +17,7 @@ import {
   addableSteps,
   applyTagPatch,
   customOrderProblem,
+  defaultEffort,
   pickWorkflow,
   readWorkflowTags,
   type PresetTweak,
@@ -775,15 +776,21 @@ describe('what the human edited', () => {
     ).not.toContain('instructions')
   })
 
-  it("reads a retired kind's tweak as Standard's, the principal's key first then KINDS order (C1)", () => {
+  it("reads a retired kind's tweak as Standard's for the principal kind only (C1; round 4, C7)", () => {
     const saved = {
       music: { steps: { build: { effort: 'high' } } },
       writing: { steps: { build: { effort: 'low' } } },
     }
     expect(readProjectTweaks(saved, undefined, 'music').standard?.steps?.build?.effort).toBe('high')
     expect(readProjectTweaks(saved, undefined, 'writing').standard?.steps?.build?.effort).toBe('low')
-    // With no principal given, KINDS order decides: music comes before writing there too.
-    expect(readProjectTweaks(saved).standard?.steps?.build?.effort).toBe('high')
+    // Another kind's tweak is not Standard's: a software project's Standard reads neither key (C7).
+    expect(readProjectTweaks(saved).standard).toBeUndefined()
+    expect(
+      readProjectTweaks({ writing: { steps: { build: { effort: 'low' } } } }, undefined, 'software').standard,
+    ).toBeUndefined()
+    expect(
+      readProjectTweaks({ writing: { steps: { build: { effort: 'low' } } } }, undefined, 'music').standard,
+    ).toBeUndefined()
   })
 
   it('is per preset: a tweak of one leaves the others as shipped', () => {
@@ -1121,13 +1128,11 @@ describe('the levels of every kind without git (criteria 90 to 92)', () => {
     }
   })
 
-  it('has Maximum at high effort on the brief and the build, and every other level at the intent check only', () => {
+  it('has Maximum at high effort on the build only (the brief runs as the ticket agent, with no effort), and every other level at the intent check only', () => {
     for (const kind of NO_GIT_KINDS) {
-      expect(levelDef(kind, 'maximum').effort, kind).toMatchObject({
-        brief: 'high',
-        build: 'high',
-        intent: 'low',
-      })
+      expect(levelDef(kind, 'maximum').effort, kind).toEqual({ build: 'high', intent: 'low' })
+      // The brief is a step with no agent of its own: it has no effort to set, so no effort is served on it.
+      expect(defaultEffort(presetSourceWith(levelDef(kind, 'maximum')), 'brief'), kind).toBeNull()
       for (const level of ['light', 'standard', 'thorough'] as const)
         expect(levelDef(kind, level).effort, `${kind} ${level}`).toEqual({ intent: 'low' })
     }
