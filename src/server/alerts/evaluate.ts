@@ -5,6 +5,7 @@ import { getProject, listProjects } from '../projects'
 import {
   applicableAlertTypes,
   findAlertType,
+  isStateUnknown,
   type AlertCandidate,
   type AlertContext,
   type AlertType,
@@ -61,7 +62,8 @@ function withTimeout<T>(run: () => T | Promise<T>, ms: number, what: string): Pr
  * a new candidate becomes a row (not seen), a known one refreshes its words and buttons and keeps what
  * the human did with it, one that is gone is resolved (and hidden), and one that comes back after being
  * resolved starts again as new, its dismissal and snooze cleared unless the type is sticky.
- * A check that throws or hangs is logged and its alerts are left as they are.
+ * A check that throws or hangs is logged and its alerts are left as they are; one that throws
+ * StateUnknown leaves them as they are without a line.
  */
 export async function evaluateAlerts(opts: EvaluateOptions = {}): Promise<EvaluateResult> {
   const now = opts.now ?? Date.now
@@ -90,6 +92,8 @@ export async function evaluateAlerts(opts: EvaluateOptions = {}): Promise<Evalua
       try {
         candidates = await withTimeout(() => type.check(ctx), timeoutMs, `alert check ${type.type}`)
       } catch (err) {
+        // The check cannot tell yet: its alerts stay as they are, and that is no failure.
+        if (isStateUnknown(err)) continue
         const error = err instanceof Error ? err.message : String(err)
         console.error(`alerts: ${type.type}${projectId === null ? '' : ` (project ${projectId})`}: ${error}`)
         result.failed.push({ type: type.type, projectId, error })

@@ -277,7 +277,9 @@
     "badgeAria": "అప్‌డేట్ అందుబాటులో ఉంది",
     "badge": "అప్‌డేట్",
     "title": "అప్‌డేట్‌లు",
-    "checkout": "ఈ బోర్డ్ checkout నుండి నడుస్తోంది, దీనికి అప్‌డేటర్ లేదు. అప్‌డేట్ చేయడానికి, ఆ checkoutలో <code>main</code>పై <code>git pull</code> నడిపి, తర్వాత <code>pnpm start</code> (README: \"Running it\"). కొత్త వెర్షన్‌లను ఇక్కడి నుండి చూసి ఇన్‌స్టాల్ చేసేది డెస్క్‌టాప్ యాప్ మాత్రమే.",
+    "server": "ఈ బోర్డు డెస్క్‌టాప్ యాప్ లోపల నడవదు, కాబట్టి అది అప్‌డేట్‌లను తనంతట తాను ఇన్‌స్టాల్ చేయదు. దాన్ని అప్‌డేట్ చేయడానికి దాని checkout లో <code>main</code> పై <code>git pull</code> నడిపి, తర్వాత <code>pnpm start</code> నడపండి; సర్వర్‌లో కొత్త రిలీజ్‌ను build చేసి సర్వర్‌ను మళ్లీ ప్రారంభించండి (README: \"Running it\").",
+    "checkOff": "ఈ బోర్డు కొత్త రిలీజ్‌లను తనిఖీ చేయదు: <code>AGENT_BOARD_UPDATE_CHECK=off</code> సెట్ చేయబడింది, లేదా ఇది <code>AGENT_BOARD_UPDATE_FEED</code> లేని టెస్ట్ లేదా డెవలప్‌మెంట్ బోర్డు.",
+    "releasePage": "రిలీజ్ పేజీ",
     "installed": "ఇన్‌స్టాల్ అయినది",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "తాజా రిలీజ్",
@@ -1444,7 +1446,17 @@
     "close": "preview విండో మూసివేయి",
     "url": "Preview URL",
     "copyTip": "preview లింక్ కాపీ చేయి",
-    "copy": "preview లింక్ కాపీ"
+    "copy": "preview లింక్ కాపీ",
+    "sizeLabel": "స్క్రీన్ పరిమాణం",
+    "sizeTip": "స్క్రీన్ పరిమాణం: {{size}}",
+    "size": {
+      "fit": "విండోకు సరిపోయేలా",
+      "phone": "ఫోన్",
+      "tablet": "టాబ్లెట్",
+      "laptop": "ల్యాప్‌టాప్",
+      "desktop": "డెస్క్‌టాప్",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "మనిషి",
@@ -2142,15 +2154,6 @@
     "addedByBoard": "బోర్డ్ జోడించింది",
     "cannotBeDoneUnsure": "ఈ commitలు ఎవరివో బోర్డ్ ఖచ్చితంగా చెప్పలేదు, అందుకే అవసరం జోడించలేదు. #{{need}} branch దాని బేస్‌లో merge అయ్యే వరకు #{{id}} పూర్తి కాదు."
   },
-  "verdict": {
-    "approve": "ఆమోదించు",
-    "disapprove": "తిరస్కరించు",
-    "approved": "ఆమోదించబడింది",
-    "disapproved": "తిరస్కరించబడింది",
-    "disapproveTip": "తిరస్కరించు: ఈ lane రద్దవుతుంది",
-    "approvedBy": "{{who}} {{when}} ఆమోదించారు. వెనక్కి తీసుకోవడానికి క్లిక్ చేయండి.",
-    "disapprovedBy": "{{who}} {{when}} తిరస్కరించారు. వెనక్కి తీసుకోవడానికి క్లిక్ చేయండి (మళ్లీ తెరుస్తుంది)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} నిర్ధారణ · {{plausible}} సంభావ్యం · {{unverified}} ధృవీకరణ లేదు",
@@ -2507,6 +2510,11 @@
       "revertTip": "సూచనలను ఈ మార్పుకు ముందున్నట్లు మళ్లీ ఉంచు",
       "revertBlockedTip": "తర్వాత సూచనలు మళ్లీ మారాయి: ముందు ఆ తర్వాతి మార్పును వెనక్కి తిప్పండి",
       "revert": "వెనక్కి తిప్పు",
+      "workflowChanged": "వర్క్‌ఫ్లో మారింది",
+      "workflowRevertTip": "ఈ మార్పుకు ముందు ఉన్నట్లుగా వర్క్‌ఫ్లోను తిరిగి ఉంచండి",
+      "workflowRevertBlockedTip": "ఆ తర్వాత వర్క్‌ఫ్లో మళ్లీ మారింది: ముందు తర్వాతి మార్పును తిరిగి తీసుకోండి",
+      "workflowReviewed": "వర్క్‌ఫ్లో మార్పు సమీక్షించినట్లు గుర్తించబడింది",
+      "workflowReverted": "వర్క్‌ఫ్లో మార్పు తిరిగి తీసుకోబడింది",
       "last": "చివరి",
       "waitingDays_one": "{{count}} రోజులుగా వేచి ఉంది",
       "waitingDays_other": "{{count}} రోజులుగా వేచి ఉంది"
@@ -2579,9 +2587,6 @@
   "ticketPage": {
     "archivedToast": "ఆర్కైవ్ అయింది: బోర్డ్ నుండి తొలగి, ఆర్కైవ్‌లో ఉంది",
     "restoredToast": "బోర్డ్‌కు పునరుద్ధరించబడింది",
-    "disapprovedToast": "#{{id}} తిరస్కరించబడి రద్దయింది",
-    "undo": "రద్దు చేస్తే తిరస్కరణ వెనక్కి వెళ్లి, అది {{stage}}కు తిరిగి వస్తుంది.",
-    "undoAction": "రద్దు చేయి",
     "summary": "సారాంశం",
     "updated": "అప్‌డేట్ {{when}}",
     "archivedBy": "{{name}} {{when}} ఆర్కైవ్ చేశారు",

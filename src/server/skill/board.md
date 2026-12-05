@@ -57,7 +57,7 @@ Then:
    `role` and `parent`. Use the name as the assignee. An `orchestrator` (the human makes a token one,
    in Settings, Agent tokens) also changes the projects' instructions (`set_project_instructions`), creates
    a project with instructions and moves a repo to another project; a `worker` cannot: tell your
-   orchestrator what should change. If you were briefed with an `agentName`
+   orchestrator what should change. The same split holds for the project's workflow: an orchestrator lists, creates, edits, deletes and sets it (`list_workflows`, `create_workflow`, `edit_workflow`, `delete_workflow`, `set_project_workflow`, a ticket's `workflowPreset`, `set_workflow_tags`), and a `worker` is refused with "ask your orchestrator". If you were briefed with an `agentName`
    (`<orchestrator>/<you>`), pass it on **every** board call: it makes your posts, claims and
    comments yours, as a worker under the orchestrator.
 2. `get_project` with your `projectId`. Its `instructions` override
@@ -524,8 +524,8 @@ hand-off or the push, and the summary says it was turned off on the Workflow pag
 **The project's workflow sets the cycle.** The order of the work (spec, build, the gate, the review
 rounds and their phases, the intent check, the push, the PR, the hand-off), the review rounds a ticket
 gets for its complexity and each step's effort are the project's workflow, which the board serves:
-`get_workflow` with the ticket's id. The human sets it on the project's Workflow page; a ticket may
-name its own preset (`workflowPreset`); an agent changes neither. Run exactly the steps it lists, in
+`get_workflow` with the ticket's id. The human sets it on the project's Workflow page, and an orchestrator may too: `list_workflows`, `create_workflow`, `edit_workflow`, `delete_workflow` and `set_project_workflow` (a custom workflow, the project's default), and a ticket's `workflowPreset` on `create_ticket` or `update_ticket`. A worker is refused and asks its orchestrator. A ticket may
+name its own preset (`workflowPreset`); a ticket agent changes none of it. Run exactly the steps it lists, in
 its order, each as its text says; a workflow change made while you work is read at your next
 relaunch. Each step that runs an agent names the Team agent that runs it: brief it with that agent's
 instructions from `get_project` (written on the Team page, never in the workflow). None is skipped because findings look obvious, the change looks small or a finding was

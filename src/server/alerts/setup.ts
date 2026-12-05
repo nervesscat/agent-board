@@ -15,8 +15,8 @@ import { config } from '../config'
 import { checkHostTools, hostTools, type HostTool, type HostTools, type ToolName } from '../hostTools'
 import { listStages, type Stage } from '../stages'
 import { listAgentTokens } from '../tokens'
-import { checkForUpdates, insideDesktopApp, installUpdate, updatesState } from '../updates'
-import type { AlertCandidate, AlertType } from './registry'
+import { checkForUpdates, insideDesktopApp, installUpdate, releaseCheckOn, updatesState } from '../updates'
+import { StateUnknown, type AlertCandidate, type AlertType } from './registry'
 
 /**
  * The alerts about the board's own setup and versions (group `setup`): the skills it serves against the
@@ -30,9 +30,11 @@ import type { AlertCandidate, AlertType } from './registry'
 export interface SetupEdges {
   /** The home the board runs as: where the board and session skills are installed. */
   home: () => string
-  /** The desktop app's updater (`updates.ts`). */
+  /** The desktop app's updater, or the board's own release check outside it (`updates.ts`). */
   updates: {
     inside: () => boolean
+    /** Whether anything on this board learns of new releases: the app's updater, or the check that is on. */
+    checks: () => boolean
     state: () => Promise<UpdatesState>
     check: () => Promise<UpdatesState>
     install: () => Promise<UpdatesState>
@@ -43,7 +45,13 @@ export interface SetupEdges {
 
 export const realEdges: SetupEdges = {
   home: () => os.homedir(),
-  updates: { inside: insideDesktopApp, state: updatesState, check: checkForUpdates, install: installUpdate },
+  updates: {
+    inside: insideDesktopApp,
+    checks: () => insideDesktopApp() || releaseCheckOn(),
+    state: updatesState,
+    check: checkForUpdates,
+    install: installUpdate,
+  },
   tools: { last: hostTools, check: checkHostTools },
 }
 
@@ -229,33 +237,71 @@ function repoSkillsOutdatedType(): AlertType {
 
 // --- 2: a board update is available ---
 
+/**
+ * The newer release the board knows of, from the updater's state: null when there is none to tell of.
+ * The release found stays known while a later check runs or fails (the state keeps it). With none known
+ * yet and the answer still to come (not checked since a restart, checking, a check that failed), the
+ * check cannot tell: StateUnknown keeps the alert as it is, its dismissal included, rather than resolving
+ * it until the next answer raises it again as new.
+ */
+function knownRelease(state: UpdatesState): { version: string; date: string | null } | null {
+  if (state.mode === 'desktop') {
+    // An install under way (or one that needs a manual step, its own alert) was asked for: done here.
+    if (['none', 'unsupported', 'downloading', 'installing', 'manual'].includes(state.status)) return null
+    if (state.newest) return state.newest
+    // With the automatic check off, nothing comes unless the human checks.
+    if (state.status === 'idle' && !state.settings.autoCheck) return null
+    throw new StateUnknown('the desktop app has not found out yet')
+  }
+  if (state.status === 'off' || state.status === 'none') return null
+  if (state.newest) return state.newest
+  throw new StateUnknown('the release check has not found out yet')
+}
+
 function boardUpdateType(edges: SetupEdges): AlertType {
   return {
     type: 'board-update-available',
     idea: 2,
     group: 'setup',
     label: 'Board update available',
-    description: 'The desktop app is offered a newer release',
+    description: 'A newer release of CrossBoard is out',
     scope: 'board',
-    applies: edges.updates.inside,
+    applies: edges.updates.checks,
     /**
-     * Raised for every offered release, whether or not this browser's update card skipped it (that memory
-     * lives in the browser: `lib/updateCard.ts`): the alert is the place a skipped release stays findable.
-     * The human's dismissal is of this release alone; the next one is a new alert.
+     * Raised for every newer release, whether or not this browser's update card skipped it (that memory
+     * lives in the browser: `lib/updateCard.ts`): the alert is the place a release stays findable, in
+     * every project's bell and every browser. The human's dismissal is of this release alone, for good;
+     * the next one is a new alert. Resolved once the board runs that release (nothing newer is found).
      */
+    stickyDismiss: true,
     async check() {
       const state = await edges.updates.state()
-      if (state.mode !== 'desktop' || state.status !== 'available' || !state.newest) return []
+      const newest = knownRelease(state)
+      if (!newest) return []
+      const released = newest.date ? ` Released ${dayOf(newest.date)}.` : ''
+      if (state.mode === 'desktop')
+        return [
+          {
+            subject: newest.version,
+            severity: 'info',
+            title: `CrossBoard ${newest.version} is available`,
+            body: `This board runs ${state.installed}.${released}`,
+            buttons: [
+              { id: 'install', label: 'Download and install', kind: 'action', primary: true },
+              { id: 'open', label: 'Open', kind: 'link', href: SETTINGS },
+            ],
+          },
+        ]
       return [
         {
-          subject: state.newest.version,
+          subject: newest.version,
           severity: 'info',
-          title: `CrossBoard ${state.newest.version} is available`,
-          body: `This board runs ${state.installed}.${state.newest.date ? ` Released ${dayOf(state.newest.date)}.` : ''}`,
-          buttons: [
-            { id: 'install', label: 'Download and install', kind: 'action', primary: true },
-            { id: 'open', label: 'Open', kind: 'link', href: SETTINGS },
-          ],
+          title: `CrossBoard ${newest.version} is available`,
+          body:
+            `This board runs ${state.installed}.${released} It does not run inside the desktop app, so it ` +
+            'does not update itself: update it where it runs (git pull on main in its checkout, then pnpm start; ' +
+            'or build the new release and restart its server).',
+          buttons: [{ id: 'open', label: 'Open', kind: 'link', href: SETTINGS }],
         },
       ]
     },

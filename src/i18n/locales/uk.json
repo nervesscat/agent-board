@@ -289,7 +289,9 @@
     "badgeAria": "Доступне оновлення",
     "badge": "Оновлення",
     "title": "Оновлення",
-    "checkout": "Ця дошка працює з checkout, у якого немає засобу оновлення. Щоб оновити її, виконайте <code>git pull</code> у гілці <code>main</code> цього checkout, потім <code>pnpm start</code> (README: «Running it»). Нові версії звідси перевіряє й встановлює лише застосунок для комп’ютера.",
+    "server": "Ця дошка працює не в настільному застосунку, тож сама оновлення не встановлює. Щоб оновити її, виконайте <code>git pull</code> у <code>main</code> в її checkout, потім <code>pnpm start</code>; на сервері зберіть новий випуск і перезапустіть сервер (README: «Running it»).",
+    "checkOff": "Ця дошка не перевіряє нові випуски: задано <code>AGENT_BOARD_UPDATE_CHECK=off</code>, або це тестова дошка чи дошка для розробки без <code>AGENT_BOARD_UPDATE_FEED</code>.",
+    "releasePage": "Сторінка випуску",
     "installed": "Встановлено",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Найновіший реліз",
@@ -1532,7 +1534,17 @@
     "close": "Закрити вікно прев’ю",
     "url": "URL прев’ю",
     "copyTip": "Копіювати посилання на прев’ю",
-    "copy": "Копіювати посилання на прев’ю"
+    "copy": "Копіювати посилання на прев’ю",
+    "sizeLabel": "Розмір екрана",
+    "sizeTip": "Розмір екрана: {{size}}",
+    "size": {
+      "fit": "Під розмір вікна",
+      "phone": "Телефон",
+      "tablet": "Планшет",
+      "laptop": "Ноутбук",
+      "desktop": "Комп’ютер",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "Людина",
@@ -2268,15 +2280,6 @@
     "addedByBoard": "Додано дошкою",
     "cannotBeDoneUnsure": "Дошка не може напевно визначити, чиї це коміти, тому залежність не додано. #{{id}} не може бути готовим, доки гілку #{{need}} не злито в її базову."
   },
-  "verdict": {
-    "approve": "Схвалити",
-    "disapprove": "Відхилити",
-    "approved": "Схвалено",
-    "disapproved": "Відхилено",
-    "disapproveTip": "Відхилити: скасовує цю доріжку",
-    "approvedBy": "Схвалив {{who}} {{when}}. Натисніть, щоб відкликати.",
-    "disapprovedBy": "Відхилив {{who}} {{when}}. Натисніть, щоб відкликати (відкриє її знову)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "підтверджено: {{confirmed}} · ймовірно: {{plausible}} · не перевірено: {{unverified}}",
@@ -2646,6 +2649,11 @@
       "revertTip": "Повернути інструкції до стану до цієї зміни",
       "revertBlockedTip": "Відтоді інструкції змінилися ще раз: спершу скасуйте пізнішу зміну",
       "revert": "Скасувати",
+      "workflowChanged": "Робочий процес змінено",
+      "workflowRevertTip": "Повернути робочий процес до стану до цієї зміни",
+      "workflowRevertBlockedTip": "Робочий процес знову змінили: спершу скасуйте пізнішу зміну",
+      "workflowReviewed": "Зміну процесу позначено як переглянуту",
+      "workflowReverted": "Зміну робочого процесу скасовано",
       "last": "остання",
       "waitingDays_one": "чекає {{count}} день",
       "waitingDays_few": "чекає {{count}} дні",
@@ -2728,9 +2736,6 @@
   "ticketPage": {
     "archivedToast": "Архівовано: знято з дошки, див. «Архів»",
     "restoredToast": "Повернуто на дошку",
-    "disapprovedToast": "#{{id}} відхилено й скасовано",
-    "undo": "«Скасувати» відкликає відхилення й повертає його в {{stage}}.",
-    "undoAction": "Скасувати",
     "summary": "Підсумок",
     "updated": "оновлено {{when}}",
     "archivedBy": "Архівував {{name}} {{when}}",

@@ -35,4 +35,8 @@ export default {
   unreachableHeading: '<code>{{address}}</code> adresindeki panoya ulaşılamıyor.',
   unreachableBody:
     'Pano başka bir makinede çalışıyor: bu makinenin çevrimiçi olduğunu ve panonun orada çalıştığını kontrol et. Uygulama kendiliğinden yeniden dener; {{retry}} hemen dener.',
+  updateAvailable: '{{name}} {{version}} kullanılabilir',
+  updateNotifyLocal: "Nelerin değiştiğini görmek için açın ve Ayarlar, Güncellemeler'den kurun.",
+  updateNotifyRemote:
+    'Nelerin değiştiğini görmek için sürüm sayfasını açın. Bu uygulamanın gösterdiği pano, çalıştığı yerde güncellenir.',
 }

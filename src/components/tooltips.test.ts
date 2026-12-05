@@ -125,7 +125,6 @@ describe('tooltips', () => {
       'components/TagsInput.tsx',
       'components/Thread.tsx',
       'components/TicketBoard.tsx',
-      'components/Verdict.tsx',
       'components/daily/GenerateReportButton.tsx',
       'components/daily/PushedToday.tsx',
       'components/daily/ReportCalendar.tsx',

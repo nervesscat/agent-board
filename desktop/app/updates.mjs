@@ -2,7 +2,11 @@
 // driven from the board's Settings page through the server's update routes (src/server/updates.ts),
 // which reach this process over the server child's IPC channel (BRIDGE, handleBridgeMessage).
 //
-// It checks at start and every CHECK_EVERY_MS while the automatic check is on, and downloads and
+// It checks at start and then whenever a check is due while the automatic check is on: CHECK_EVERY_MS of
+// wall-clock time after the last check that answered, looked at every TICK_MS, so a machine that slept
+// through the six hours checks at the next tick after it wakes (a six-hour timer runs on the monotonic
+// clock, which stops during sleep), and a failed check is tried again after RETRY_FIRST_MS, then after
+// twice as long each time up to RETRY_MAX_MS. It downloads and
 // installs only when the human asks (install): electron-updater's own autoDownload and
 // autoInstallOnAppQuit are off. The download is checked against the sha512 in the release's
 // latest.yml / latest-linux.yml by electron-updater, and a mismatch ends in the error state with
@@ -32,8 +36,18 @@ import electronUpdater from 'electron-updater'
 export const BRIDGE = 'agent-board:updates'
 /** The update settings, beside config.env in the app's folder. */
 export const UPDATES_FILE = 'updates.json'
-/** How often the automatic check runs once the board is up (and once as it starts). */
+/** How long after a check that answered the next one is due, in wall-clock time. */
 export const CHECK_EVERY_MS = 6 * 60 * 60_000
+/** How often the automatic check looks whether a check is due. */
+export const TICK_MS = 60_000
+/** The wait after the first failed check; it doubles with each further failure, up to RETRY_MAX_MS. */
+export const RETRY_FIRST_MS = 2 * 60_000
+export const RETRY_MAX_MS = 60 * 60_000
+/** The newest version the app has told the human of, beside updates.json: once per version. */
+export const NOTICE_FILE = 'update-notice.json'
+/** The page of one release, which remote mode opens in the browser. @param {string} version */
+export const releasePage = (version) =>
+  `https://github.com/nervesscat/agent-board/releases/tag/v${encodeURIComponent(version)}`
 /**
  * How long the version installed from a package gets to answer on its port before the app says it did
  * not come back: the minute READY_MS gives the app's own start (main.mjs).
@@ -185,6 +199,112 @@ export function manualCommand(type, file, has) {
 
 /** Whether a version is a pre-release (`0.3.0-beta.1`): a suffix after its x.y.z. @param {string} v */
 export const isPrerelease = (v) => /^v?\d+\.\d+\.\d+-/.test(v)
+
+/** @param {string} v */
+function parseVersion(v) {
+  const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(String(v).trim())
+  return m ? { core: [Number(m[1]), Number(m[2]), Number(m[3])], pre: m[4] ? m[4].split('.') : [] } : null
+}
+
+/**
+ * Semver order of two versions (negative, zero, positive), or null when one is not a version.
+ * @param {string} a
+ * @param {string} b
+ * @returns {number | null}
+ */
+export function compareVersions(a, b) {
+  const x = parseVersion(a)
+  const y = parseVersion(b)
+  if (!x || !y) return null
+  for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i] - y.core[i]
+  // A pre-release comes before its release.
+  if (!x.pre.length || !y.pre.length) return y.pre.length - x.pre.length
+  for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {
+    const p = x.pre[i]
+    const q = y.pre[i]
+    if (p === undefined) return -1
+    if (q === undefined) return 1
+    if (p === q) continue
+    const pn = /^\d+$/.test(p)
+    const qn = /^\d+$/.test(q)
+    if (pn && qn) return Number(p) - Number(q)
+    if (pn !== qn) return pn ? -1 : 1
+    return p < q ? -1 : 1
+  }
+  return 0
+}
+
+/** @param {string} a @param {string} b */
+const isNewer = (a, b) => (compareVersions(a, b) ?? 0) > 0
+
+/**
+ * The version the app last told the human of (NOTICE_FILE in `dir`), or null.
+ * @param {string} dir
+ * @returns {string | null}
+ */
+export function readNotifiedVersion(dir) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(path.join(dir, NOTICE_FILE), 'utf8'))
+    return parsed && typeof parsed.version === 'string' ? parsed.version : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Saves the version the app told the human of, through a temporary file.
+ * @param {string} dir
+ * @param {string} version
+ */
+export function writeNotifiedVersion(dir, version) {
+  const file = path.join(dir, NOTICE_FILE)
+  const tmp = `${file}.${process.pid}.tmp`
+  fs.writeFileSync(tmp, `${JSON.stringify({ version }, null, 2)}\n`)
+  fs.renameSync(tmp, file)
+}
+
+/**
+ * The app's own notice of a newer release (a native notification): once per version, kept across
+ * restarts in `read` / `write`. `offer` tells of a version newer than the installed one and than the
+ * last one told of, and answers whether it did.
+ * @param {{ installed: string, read: () => string | null, write: (version: string) => void,
+ *   notify: (version: string) => void, log?: Logger }} o
+ */
+export function createReleaseNotice({ installed, read, write, notify, log = console }) {
+  return {
+    /** @param {string} version */
+    offer(version) {
+      if (!isNewer(version, installed)) return false
+      const told = read()
+      if (told && !isNewer(version, told)) return false
+      try {
+        write(version)
+      } catch (err) {
+        // Told again after a restart rather than not at all.
+        log.warn(`updates: the notice of ${version} could not be saved: ${updateError(err)}`)
+      }
+      notify(version)
+      return true
+    },
+  }
+}
+
+/**
+ * The tray's (and the Linux menu's) entry for a newer release, from the updater's state: what it names
+ * and where it leads. Remote mode opens the release's page in the browser (the board it shows is another
+ * machine's, with its own updates); local mode opens the board's Settings, Updates, in the window.
+ * @param {UpdatesState | null | undefined} state
+ * @param {'local' | 'remote'} mode
+ * @returns {{ version: string, open: 'release' | 'settings', url: string } | null}
+ */
+export function updateMenuEntry(state, mode) {
+  if (!state?.newest || !isNewer(state.newest.version, state.installed)) return null
+  if (['none', 'unsupported', 'installing'].includes(state.status)) return null
+  const version = state.newest.version
+  return mode === 'remote'
+    ? { version, open: 'release', url: releasePage(version) }
+    : { version, open: 'settings', url: '/settings#updates' }
+}
 
 /**
  * Release notes as plain text: GitHub's are HTML, a feed's may be a list per version. Tags go, the
@@ -679,7 +799,11 @@ export function updateError(err) {
  *   timers?: { setInterval: (fn: () => void, ms: number) => unknown, clearInterval: (t: any) => void },
  *   now?: () => Date,
  *   log?: Logger,
+ *   checkOnly?: boolean,
+ *   onOffer?: (offer: Offer) => void,
  * }} o
+ * `checkOnly`: remote mode, where the board is another machine's: checks, and never downloads or installs.
+ * `onOffer`: told of the release each check that finds one offers (the app's notification and tray).
  */
 export function createUpdates({
   updater,
@@ -702,6 +826,8 @@ export function createUpdates({
   timers = { setInterval, clearInterval },
   now = () => new Date(),
   log = console,
+  checkOnly = false,
+  onOffer = () => {},
 }) {
   let settings = { ...initial }
   /** @type {UpdatesState} */
@@ -723,6 +849,11 @@ export function createUpdates({
   let recheckDue = false
   /** @type {unknown} */
   let timer = null
+  /** When the last check that answered ended (wall clock, ms); the failures since, and when the last ended. */
+  /** @type {number | null} */
+  let answeredAt = null
+  let failures = 0
+  let failedAt = 0
 
   // Nothing downloads or installs unless install() asks; never anything older, never a pre-release
   // unless the setting says so (even when the installed version is one: electron-updater would allow
@@ -748,6 +879,33 @@ export function createUpdates({
   /** @param {string} cmd */
   const hasCommand = (cmd) => has(cmd) !== null
 
+  const answered = () => {
+    answeredAt = now().getTime()
+    failures = 0
+  }
+  /** @param {Offer} offer */
+  const tellOffer = (offer) => {
+    try {
+      onOffer(offer)
+    } catch (err) {
+      log.error(`updates: ${updateError(err)}`)
+    }
+  }
+  /** The wait before the next try after `n` failures in a row. @param {number} n */
+  const retryWait = (n) => Math.min(RETRY_FIRST_MS * 2 ** (n - 1), RETRY_MAX_MS)
+  /** Whether a check is due: none answered yet, six hours of wall time since, or a retry's wait over. */
+  function due() {
+    const t = now().getTime()
+    if (failures > 0) return t - failedAt >= retryWait(failures) || t < failedAt
+    if (answeredAt === null) return true
+    // A clock set back is no reason to wait for it to catch up.
+    return t - answeredAt >= CHECK_EVERY_MS || t < answeredAt
+  }
+  /** The automatic check's turn: a check when one is due, while the setting is on. */
+  function tick() {
+    if (settings.autoCheck && !checking && !busy() && due()) void check()
+  }
+
   /** Asks the feed for a newer release; resolves once the state says what it found. */
   function check() {
     if (checking) return checking
@@ -760,6 +918,7 @@ export function createUpdates({
         const info = result?.updateInfo
         if (!result || !info) {
           // electron-updater is not active for this copy (not packaged, or no AppImage around it).
+          answered()
           set({ status: 'unsupported', newest: null, checkedAt: now().toISOString() })
           return
         }
@@ -781,7 +940,11 @@ export function createUpdates({
           progress: null,
           checkedAt: now().toISOString(),
         })
+        answered()
+        if (state.newest) tellOffer(state.newest)
       } catch (err) {
+        failures++
+        failedAt = now().getTime()
         set({ status: 'error', error: updateError(err), checkedAt: now().toISOString() })
       } finally {
         checking = null
@@ -800,6 +963,8 @@ export function createUpdates({
    * has stopped in the error or the manual state.
    */
   function install() {
+    if (checkOnly)
+      throw new UpdateRefused('this app shows a board on another machine, and only checks for updates')
     if (!type) throw new UpdateRefused('this copy of the app cannot update itself')
     if (busy()) throw new UpdateRefused(`an update is already ${state.status}`)
     const offer = state.newest
@@ -1009,13 +1174,19 @@ export function createUpdates({
     check,
     install,
     setSettings,
-    /** The check as the board comes up, then every CHECK_EVERY_MS, each while the setting is on. */
+    /** The check as the board comes up, then a look every TICK_MS whether one is due, while the setting is on. */
     start() {
       if (!type || timer) return
       if (settings.autoCheck) void check()
-      timer = timers.setInterval(() => {
-        if (settings.autoCheck && !busy()) void check()
-      }, CHECK_EVERY_MS)
+      timer = timers.setInterval(tick, TICK_MS)
+    },
+    /**
+     * The machine woke from sleep: a check when one is due, or the last one failed (the network may only
+     * now be back), while the setting is on; never a second one at once.
+     */
+    resume() {
+      if (!type || !timer || !settings.autoCheck || checking || busy()) return
+      if (failures > 0 || due()) void check()
     },
     stop() {
       if (timer) timers.clearInterval(timer)

@@ -277,7 +277,9 @@
     "badgeAria": "Güncelleme var",
     "badge": "Güncelle",
     "title": "Güncellemeler",
-    "checkout": "Bu pano bir checkout'tan çalışıyor; güncelleyicisi yok. Güncellemek için o checkout'ta <code>main</code> üzerinde <code>git pull</code> çalıştır, sonra <code>pnpm start</code> (README: \"Running it\"). Buradan yalnızca masaüstü uygulaması yeni sürümleri denetler ve kurar.",
+    "server": "Bu pano masaüstü uygulamasının içinde çalışmıyor, bu yüzden güncellemeleri kendisi kurmaz. Güncellemek için checkout'unda <code>main</code> üzerinde <code>git pull</code>, ardından <code>pnpm start</code> çalıştırın; bir sunucuda yeni sürümü derleyip sunucuyu yeniden başlatın (README: \"Running it\").",
+    "checkOff": "Bu pano yeni sürümleri denetlemiyor: <code>AGENT_BOARD_UPDATE_CHECK=off</code> ayarlı ya da <code>AGENT_BOARD_UPDATE_FEED</code> olmadan çalışan bir test veya geliştirme panosu.",
+    "releasePage": "Sürüm sayfası",
     "installed": "Kurulu",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "En yeni sürüm",
@@ -1444,7 +1446,17 @@
     "close": "Preview penceresini kapat",
     "url": "Preview URL'si",
     "copyTip": "Preview'ın bağlantısını kopyala",
-    "copy": "Preview bağlantısını kopyala"
+    "copy": "Preview bağlantısını kopyala",
+    "sizeLabel": "Ekran boyutu",
+    "sizeTip": "Ekran boyutu: {{size}}",
+    "size": {
+      "fit": "Pencereye sığdır",
+      "phone": "Telefon",
+      "tablet": "Tablet",
+      "laptop": "Dizüstü",
+      "desktop": "Masaüstü",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "İnsan",
@@ -2142,15 +2154,6 @@
     "addedByBoard": "Pano ekledi",
     "cannotBeDoneUnsure": "Pano bu commit'lerin kime ait olduğundan emin olamadı, bu yüzden bağımlılık eklemedi. #{{id}}, #{{need}} ticket'ının branch'i base'ine merge edilene kadar bitemez."
   },
-  "verdict": {
-    "approve": "Onayla",
-    "disapprove": "Reddet",
-    "approved": "Onaylandı",
-    "disapproved": "Reddedildi",
-    "disapproveTip": "Reddet: bu lane'i iptal eder",
-    "approvedBy": "{{who}} onayladı, {{when}}. Geri almak için tıkla.",
-    "disapprovedBy": "{{who}} reddetti, {{when}}. Geri almak için tıkla (yeniden açar)."
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "{{confirmed}} doğrulandı · {{plausible}} olası · {{unverified}} doğrulanmadı",
@@ -2507,6 +2510,11 @@
       "revertTip": "Talimatları bu değişiklikten önceki hâline döndür",
       "revertBlockedTip": "Talimatlar o zamandan beri yine değişti: önce sonraki değişikliği geri al",
       "revert": "Geri al",
+      "workflowChanged": "İş akışı değişti",
+      "workflowRevertTip": "İş akışını bu değişiklikten önceki haline döndür",
+      "workflowRevertBlockedTip": "İş akışı bundan sonra yeniden değişti: önce sonraki değişikliği geri al",
+      "workflowReviewed": "İş akışı değişikliği incelendi olarak işaretlendi",
+      "workflowReverted": "İş akışı değişikliği geri alındı",
       "last": "son",
       "waitingDays_one": "{{count}} gündür bekliyor",
       "waitingDays_other": "{{count}} gündür bekliyor"
@@ -2579,9 +2587,6 @@
   "ticketPage": {
     "archivedToast": "Arşivlendi: panodan çıktı, Arşivlenen altında",
     "restoredToast": "Panoya geri yüklendi",
-    "disapprovedToast": "#{{id}} reddedildi ve iptal edildi",
-    "undo": "Geri al, reddi geri çeker ve ticket'ı {{stage}} aşamasına döndürür.",
-    "undoAction": "Geri al",
     "summary": "Özet",
     "updated": "güncellendi {{when}}",
     "archivedBy": "Arşivleyen: {{name}}, {{when}}",
