@@ -284,6 +284,25 @@ describe('which Team agent runs a node (B4)', () => {
     })
   })
 
+  it('runs a deleted pick as the built-in agent even when a renamed holder of the role is in the Team', () => {
+    // builder was renamed to builder-x (the holder), then builder was picked for Build and deleted: only the
+    // deletion makes the step fall back, so it runs the built-in builder, not the holder.
+    expect(teamAgentFor('builder', 'builder', ['builder-x'], { builder: 'builder-x' })).toEqual({
+      name: 'builder',
+      source: 'default',
+      picked: 'builder',
+      missing: true,
+    })
+    // With no pick the holder still runs.
+    expect(teamAgentFor('builder', undefined, ['builder-x'], { builder: 'builder-x' })).toEqual({
+      name: 'builder-x',
+      source: 'role',
+      picked: null,
+      missing: false,
+      holder: true,
+    })
+  })
+
   it('resolves every node in every preset: default with no Team, by role with one, picked with a pick', () => {
     const roles = ['spec', 'builder', 'runner', 'env', 'verify', 'hunt', 'refute', 'merge', 'intent']
     for (const preset of WORKFLOW_PRESETS) {

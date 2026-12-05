@@ -1643,6 +1643,37 @@ describe('a Team agent renamed over HTTP', () => {
     expect(await overview(pid)).toEqual(before)
   })
 
+  it('a deleted holder does not hand the role back to a new agent with its old name: Build reads the built-in default', async () => {
+    const pid = await newProject()
+    const id = await agent(pid, 'builder')
+    expect((await call('PATCH', `/api/agents/${id}`, { name: 'builder-x' })).status).toBe(200)
+    expect((await call('DELETE', `/api/agents/${id}`)).status).toBe(200)
+    await agent(pid, 'builder-x')
+    expect(buildAgent(await overview(pid))).toEqual({
+      name: 'builder',
+      source: 'default',
+      picked: null,
+      missing: false,
+    })
+  })
+
+  it('a pick of a deleted agent named like the renamed role falls back to the built-in default, not the holder', async () => {
+    const pid = await newProject()
+    const holder = await agent(pid, 'builder')
+    expect((await call('PATCH', `/api/agents/${holder}`, { name: 'builder-x' })).status).toBe(200)
+    const picked = await agent(pid, 'builder')
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/standard`, { agents: { build: 'builder' } })).status,
+    ).toBe(200)
+    expect((await call('DELETE', `/api/agents/${picked}`)).status).toBe(200)
+    expect(buildAgent(await overview(pid))).toEqual({
+      name: 'builder',
+      source: 'default',
+      picked: 'builder',
+      missing: true,
+    })
+  })
+
   it('keeps a pick renamed to the role of a holder under another name, and runs it (the rename carries it)', async () => {
     // acme-dev is picked for Build; builder-x holds the builder role; acme-dev is then renamed to builder.
     const pid = await newProject()

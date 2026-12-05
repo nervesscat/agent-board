@@ -1039,7 +1039,8 @@ export function defaultTeamAgent(
 /**
  * The Team agent a node runs, from its role, the pick stored for it, the names of the project's Team and its
  * default-role holders. With no Team given nothing is in it: every node runs the built-in agent of its role, and
- * a stored pick is missing.
+ * a stored pick is missing. A pick whose agent is gone runs as if no holder existed (only deleting the agent
+ * makes a step fall back): the Team agent named like the role, else the built-in agent.
  */
 export function teamAgentFor(
   role: Exclude<WorkflowAgent, 'you'>,
@@ -1050,7 +1051,7 @@ export function teamAgentFor(
   if (pick === undefined) return { ...defaultTeamAgent(role, team, holders), picked: null, missing: false }
   const own = team.find((name) => sameName(name, pick))
   if (own !== undefined) return { name: own, source: 'picked', picked: own, missing: false }
-  return { ...defaultTeamAgent(role, team, holders), picked: pick, missing: true }
+  return { ...defaultTeamAgent(role, team), picked: pick, missing: true }
 }
 
 /** The built-in roles a Team agent of the same name stands for (`runner` is not one: no node names a Team agent for it). */

@@ -7,7 +7,7 @@ import { HttpError, notFound } from './http'
 import { getProject } from './projects'
 import commonReportTemplate from './skill/review/run-reports/common.md?raw'
 import { attachmentUrl, getAttachment } from './uploads'
-import { carryAgentRename } from './workflowAgents'
+import { carryAgentDelete, carryAgentRename } from './workflowAgents'
 
 /**
  * A project's agents: personas the human defines (name, picture, instructions). A connected agent (a
@@ -174,5 +174,6 @@ export function deleteAgent(id: number, actor: string) {
     .where(and(eq(schema.tickets.projectId, a.projectId), eq(schema.tickets.assignee, a.name)))
     .run()
   db.delete(schema.agents).where(eq(schema.agents.id, id)).run()
+  carryAgentDelete(a.projectId, a.name)
   logActivity({ projectId: a.projectId, actor, kind: 'agent', text: `removed agent ${a.name}` })
 }
