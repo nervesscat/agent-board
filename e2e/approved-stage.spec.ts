@@ -34,3 +34,26 @@ test('the board has an Approved column after In review, and the human approval m
   await page.reload()
   await expect(page.getByRole('combobox').filter({ hasText: 'In review' })).toBeVisible()
 })
+
+/**
+ * The ticket page has no Approve or Disapprove: the approval is the stage. Moving a ticket to
+ * Approved (the human's verdict or their move) is the only way to approve it.
+ */
+test('a ticket page in Approved shows no Approve or Disapprove, and its stage picker says Approved', async ({
+  page,
+  api,
+  human,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Review ticket with no verdict control', status: 'review' })
+
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await expect(page.getByRole('combobox').filter({ hasText: 'In review' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^(Approve|Disapprove)$/ })).toHaveCount(0)
+
+  await ok(human.put(`/api/tickets/${t.id}/approval`, { data: { verdict: 'approved' } }))
+  await page.reload()
+  await expect(page.getByRole('combobox').filter({ hasText: 'Approved' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^(Approve|Disapprove)$/ })).toHaveCount(0)
+  expect((await api.getTicket(t.id)).approvedAt).not.toBeNull()
+})

@@ -1,11 +1,27 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, Copy, ExternalLink, Loader2, Maximize2, Minimize2, RotateCw, X } from 'lucide-react'
-import { createElement, useEffect, useState, useSyncExternalStore } from 'react'
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  Laptop,
+  Loader2,
+  Maximize,
+  Maximize2,
+  Minimize2,
+  Monitor,
+  RotateCw,
+  Smartphone,
+  Tablet,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
+import { type CSSProperties, createElement, useEffect, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Button, buttonVariants } from '#/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { Tip } from '#/components/ui/tooltip'
 import { get, type RunState, type WorkspacePreview } from '#/lib/api'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
@@ -13,6 +29,11 @@ import { cn } from '#/lib/utils'
 import {
   activeTab,
   closeTab,
+  DEVICE_SIZES,
+  DEVICE_WIDTH,
+  deviceSizeOf,
+  type DeviceSize,
+  fitScale,
   NO_PREVIEW_WINDOW,
   openTab,
   previewHealth,
@@ -21,6 +42,7 @@ import {
   type PreviewTab,
   type PreviewWindowsState,
   reloadTabs,
+  setDeviceSize,
   showTab,
   toggleMaximized,
 } from '#/lib/previewWindow'
@@ -70,6 +92,74 @@ function inDesktop() {
   return typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent)
 }
 
+const DEVICE_ICON: Record<DeviceSize, LucideIcon> = {
+  fit: Maximize,
+  phone: Smartphone,
+  tablet: Tablet,
+  laptop: Laptop,
+  desktop: Monitor,
+}
+
+/**
+ * The screen size the preview is shown at: an icon on the trigger (the chosen size's), and each size
+ * with its name and width in the list. The trigger has no text, so it fits a phone's toolbar.
+ */
+function DeviceSizeSelect({ value, onChange }: { value: DeviceSize; onChange: (size: DeviceSize) => void }) {
+  const { t } = useTranslation()
+  const labels = Object.fromEntries(DEVICE_SIZES.map((s) => [s, t(`previewWindow.size.${s}`)]))
+  return (
+    <Select value={value} onValueChange={(v) => v && onChange(v as DeviceSize)}>
+      <Tip content={t('previewWindow.sizeTip', { size: labels[value] })}>
+        <SelectTrigger
+          size="sm"
+          aria-label={t('previewWindow.sizeLabel')}
+          data-testid="preview-size"
+          className="px-2"
+        >
+          <SelectValue>
+            {(v: DeviceSize) => {
+              const Icon = DEVICE_ICON[v]
+              return <Icon className="size-4" aria-hidden />
+            }}
+          </SelectValue>
+        </SelectTrigger>
+      </Tip>
+      <SelectContent align="end">
+        {DEVICE_SIZES.map((s) => {
+          const Icon = DEVICE_ICON[s]
+          const width = DEVICE_WIDTH[s]
+          return (
+            <SelectItem key={s} value={s} data-testid={`preview-size-${s}`}>
+              <Icon className="size-4" aria-hidden />
+              <span>{labels[s]}</span>
+              {width !== null && (
+                <span className="text-muted-foreground tabular-nums">
+                  {t('previewWindow.size.width', { width })}
+                </span>
+              )}
+            </SelectItem>
+          )
+        })}
+      </SelectContent>
+    </Select>
+  )
+}
+
+/** The size of an element, kept as it is resized (its content box); zero until it is measured. */
+function useBoxSize(element: HTMLElement | null) {
+  const [box, setBox] = useState({ width: 0, height: 0 })
+  useEffect(() => {
+    if (!element) return
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry!.contentRect
+      setBox({ width, height })
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [element])
+  return box
+}
+
 /** The window, over the board's pages; nothing until a preview is opened. */
 export function PreviewWindows() {
   const { t: tr } = useTranslation()
@@ -101,9 +191,15 @@ export function PreviewWindows() {
   const [loadedFrame, setLoadedFrame] = useState('')
   const [copied, setCopied] = useState(false)
   useEffect(() => setCopied(false), [tab?.key])
+  // The frame area, measured so a device-width page can be scaled to fit it.
+  const [frameArea, setFrameArea] = useState<HTMLDivElement | null>(null)
+  const area = useBoxSize(frameArea)
 
   if (!tab) return null
   const health = previewHealth(tab, preview.data)
+  const deviceSize = deviceSizeOf(windows, tab.key)
+  const device = DEVICE_WIDTH[deviceSize]
+  const scale = device === null ? 1 : fitScale(device, area.width)
   const notice = previewNotice(health, tab, preview.data?.managed?.reason, preview.data?.frameBlocked, tr)
   const blocked = health === 'blocked'
   const link =
@@ -111,6 +207,43 @@ export function PreviewWindows() {
   const loads = windows.loads[tab.key] ?? 0
   const frameKey = `${tab.key}:${loads}`
   const frameTitle = tr('previewWindow.frameTitle', { title: tab.title })
+
+  // A device width: the page at that width, scaled to the area when it is narrower. Fit fills the area.
+  const deviceStyle: CSSProperties | undefined =
+    device === null
+      ? undefined
+      : {
+          width: device,
+          height: area.height > 0 ? area.height / scale : '100%',
+          transform: scale < 1 ? `scale(${scale})` : undefined,
+          transformOrigin: 'top left',
+        }
+  const frame = desktop ? (
+    // The desktop app's real browser view; PreviewWindows only asks for it once the page runs
+    // inside the app (main.mjs turns the tag on for the board's own window).
+    createElement('webview', {
+      key: frameKey,
+      src: tab.src,
+      title: frameTitle,
+      'data-testid': 'preview-frame',
+      className: cn('flex h-full w-full', device !== null && 'shadow-md'),
+      style: deviceStyle,
+    })
+  ) : (
+    <iframe
+      key={frameKey}
+      src={tab.src}
+      title={frameTitle}
+      data-testid="preview-frame"
+      // Same origin as the board and its sign-in (the session cookie is what the proxy checks), and
+      // the proxy strips a refusal to be framed. Sandboxed to what a preview needs, when its engine
+      // allows.
+      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
+      className={cn('h-full w-full border-0 bg-white', device !== null && 'shadow-md')}
+      style={deviceStyle}
+      onLoad={() => setLoadedFrame(frameKey)}
+    />
+  )
 
   const copy = async () => {
     try {
@@ -175,6 +308,7 @@ export function PreviewWindows() {
         {(health === 'building' || slowPending) && (
           <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" aria-hidden />
         )}
+        <DeviceSizeSelect value={deviceSize} onChange={(size) => set(setDeviceSize(state, tab.key, size))} />
         <Tip content={tr('previewWindow.reloadTip')}>
           <Button
             variant="ghost"
@@ -244,7 +378,7 @@ export function PreviewWindows() {
           </a>
         )}
       </div>
-      <div className="relative min-h-0 flex-1 bg-muted">
+      <div ref={setFrameArea} className="relative min-h-0 flex-1 bg-muted">
         {notice && !blocked && (
           <p
             role="status"
@@ -275,29 +409,16 @@ export function PreviewWindows() {
               </a>
             )}
           </div>
-        ) : desktop ? (
-          // The desktop app's real browser view; PreviewWindows only asks for it once the page runs
-          // inside the app (main.mjs turns the tag on for the board's own window).
-          createElement('webview', {
-            key: frameKey,
-            src: tab.src,
-            title: frameTitle,
-            'data-testid': 'preview-frame',
-            className: 'flex h-full w-full',
-          })
         ) : (
-          <iframe
-            key={frameKey}
-            src={tab.src}
-            title={frameTitle}
-            data-testid="preview-frame"
-            // Same origin as the board and its sign-in (the session cookie is what the proxy checks), and
-            // the proxy strips a refusal to be framed. Sandboxed to what a preview needs, when its engine
-            // allows.
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
-            className="h-full w-full border-0 bg-white"
-            onLoad={() => setLoadedFrame(frameKey)}
-          />
+          // Centred; a device width sits at its own width, scaled down to the area when narrower.
+          <div className="flex h-full justify-center overflow-hidden" data-testid="preview-canvas">
+            <div
+              className="relative h-full shrink-0"
+              style={{ width: device === null ? '100%' : device * scale }}
+            >
+              {frame}
+            </div>
+          </div>
         )}
         {!blocked && !desktop && loadedFrame !== frameKey && (
           <DelayedLoading

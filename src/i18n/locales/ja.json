@@ -271,7 +271,9 @@
     "badgeAria": "アップデートがあります",
     "badge": "更新",
     "title": "アップデート",
-    "checkout": "このボードはチェックアウトから実行されており、アップデーターがありません。更新するには、そのチェックアウトの <code>main</code> で <code>git pull</code> を実行し、続けて <code>pnpm start</code> を実行してください(README: 「Running it」)。ここから新しいバージョンを確認・インストールできるのは、デスクトップアプリだけです。",
+    "server": "このボードはデスクトップアプリの中で動いていないため、自分で更新をインストールしません。更新するには、そのチェックアウトの <code>main</code> で <code>git pull</code> を実行し、続けて <code>pnpm start</code> を実行してください。サーバーでは新しいリリースをビルドしてサーバーを再起動してください(README: 「Running it」)。",
+    "checkOff": "このボードは新しいリリースを確認しません: <code>AGENT_BOARD_UPDATE_CHECK=off</code> が設定されているか、<code>AGENT_BOARD_UPDATE_FEED</code> のないテスト用または開発用のボードです。",
+    "releasePage": "リリースページ",
     "installed": "インストール済み",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "最新リリース",
@@ -1400,7 +1402,17 @@
     "close": "プレビューウィンドウを閉じる",
     "url": "プレビューのURL",
     "copyTip": "プレビューのリンクをコピーします",
-    "copy": "プレビューのリンクをコピー"
+    "copy": "プレビューのリンクをコピー",
+    "sizeLabel": "画面サイズ",
+    "sizeTip": "画面サイズ: {{size}}",
+    "size": {
+      "fit": "ウィンドウに合わせる",
+      "phone": "スマートフォン",
+      "tablet": "タブレット",
+      "laptop": "ノートPC",
+      "desktop": "デスクトップ",
+      "width": "{{width}} px"
+    }
   },
   "roleLabels": {
     "human": "人間",
@@ -2079,15 +2091,6 @@
     "addedByBoard": "ボードが追加",
     "cannotBeDoneUnsure": "これらのコミットが誰のものか、ボードは確実には判断できないため、依存は追加しませんでした。#{{id}} は、#{{need}} のブランチがベースにマージされるまで完了にできません。"
   },
-  "verdict": {
-    "approve": "承認",
-    "disapprove": "却下",
-    "approved": "承認済み",
-    "disapproved": "却下済み",
-    "disapproveTip": "却下: このレーンを中止します",
-    "approvedBy": "{{who}} が{{when}}に承認しました。クリックで取り消します。",
-    "disapprovedBy": "{{who}} が{{when}}に却下しました。クリックで取り消します(再開されます)。"
-  },
   "reviewResult": {
     "pr": "PR #{{number}}",
     "counts": "確定 {{confirmed}} · 可能性あり {{plausible}} · 未検証 {{unverified}}",
@@ -2437,6 +2440,11 @@
       "revertTip": "この変更の前の指示に戻します",
       "revertBlockedTip": "その後も指示が変更されています。先に後の変更を取り消してください",
       "revert": "取り消す",
+      "workflowChanged": "ワークフローが変更されました",
+      "workflowRevertTip": "この変更の前の状態にワークフローを戻します",
+      "workflowRevertBlockedTip": "その後ワークフローが再び変更されました。先に後の変更を元に戻してください",
+      "workflowReviewed": "ワークフローの変更を確認済みにしました",
+      "workflowReverted": "ワークフローの変更を元に戻しました",
       "last": "最終",
       "waitingDays_other": "{{count}}日間待機中"
     },
@@ -2506,9 +2514,6 @@
   "ticketPage": {
     "archivedToast": "アーカイブしました。ボードから外れ、アーカイブ済みに移りました",
     "restoredToast": "ボードに戻しました",
-    "disapprovedToast": "#{{id}} を却下して中止しました",
-    "undo": "元に戻すと、却下を取り消して {{stage}} に戻します。",
-    "undoAction": "元に戻す",
     "summary": "サマリー",
     "updated": "{{when}}に更新",
     "archivedBy": "{{name}} が{{when}}にアーカイブ",

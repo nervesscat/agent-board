@@ -1702,6 +1702,62 @@ for (const scheme of ['light', 'dark'] as const)
       // No hard-coded white or black: the node's card is the theme's.
       expect(await node(page, 'build').evaluate((el) => el.className)).toMatch(/\bbg-card\b/)
     })
+
+    test(`the details panel is drawn below the top bar at every scroll on the ${scheme} theme, and scrolls inside itself when taller than the window`, async ({
+      page,
+      project,
+    }) => {
+      const bar = page.getByRole('banner')
+      for (const [width, height] of [
+        [1440, 900],
+        [1280, 720],
+        [1024, 768],
+      ]) {
+        await page.setViewportSize({ width, height })
+        await open(page, project.id, '?preset=thorough&complexity=high')
+        const side = await select(page, 'review')
+        const title = side.getByRole('heading', { level: 2 })
+        const b = await box(bar)
+        const edge = b.y + b.height
+        const max = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
+        expect(max, `the page scrolls at ${width}x${height}`).toBeGreaterThan(height)
+        // Past the panel's place in the page it sticks: from the first third of the scroll to the page's end.
+        for (const top of [Math.round(max / 3), Math.round((2 * max) / 3), max]) {
+          await page.evaluate((y) => window.scrollTo(0, y), top)
+          const where = `at ${width}x${height}, scrolled to ${top}`
+          const p = await box(side)
+          const t = await box(title)
+          expect(t.y, `the title is below the top bar ${where}`).toBeGreaterThanOrEqual(edge)
+          expect(t.y + t.height, `the title is in the window ${where}`).toBeLessThanOrEqual(height)
+          expect(p.y, `the panel is below the top bar ${where}`).toBeGreaterThanOrEqual(edge)
+          // The room under the bar, less the gap above and below the panel: a taller panel scrolls inside itself.
+          expect(p.height, `the panel fits under the bar ${where}`).toBeLessThanOrEqual(
+            height - edge - 32 + 1,
+          )
+        }
+        // Taller than that room, the panel scrolls inside itself.
+        expect(await side.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto')
+        const taller = await side.evaluate((el) => el.scrollHeight > el.clientHeight)
+        expect(taller, `the panel is taller than the room at ${width}x${height}`).toBe(true)
+      }
+
+      // Escape in the read-only text under the graph leaves the settings open, as it did before that text moved.
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await open(page, project.id, '?preset=thorough&complexity=high')
+      await select(page, 'review')
+      await page.locator('summary', { hasText: 'What agents read' }).click()
+      await page.keyboard.press('Escape')
+      await expect(panel(page)).toBeVisible()
+
+      // A phone stacks the page: no sideways scroll, no panel beside the graph, and a node's settings open as a sheet.
+      await page.setViewportSize({ width: 390, height: 844 })
+      await open(page, project.id, '?preset=thorough&complexity=high')
+      expect(await scrollsSideways(page)).toBe(false)
+      await expect(page.locator('[data-panel="side"]')).toHaveCount(0)
+      await node(page, 'review').click()
+      await expect(page.getByRole('dialog')).toHaveAttribute('data-panel', 'sheet')
+      expect(await scrollsSideways(page), 'with the sheet open').toBe(false)
+    })
   })
 
 test('the ticket page sets its own workflow, which the project can change under without moving it (G1, G3)', async ({

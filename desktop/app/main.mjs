@@ -13,8 +13,9 @@
 // from desktopName in package.json, which the packages' desktop entry names too (desktop/package.mjs).
 //
 // A REMOTE_BOARD_URL in its settings makes it a window onto a board on another machine instead
-// (startConnect): no server, no data folder, no port of its own, and no updater, which is driven over
-// the local server's IPC channel. A board that cannot be reached is shown in the window with its
+// (startConnect): no server, no data folder, no port of its own. Its updater only checks (the board it
+// shows is updated where it runs), and tells of a newer release itself, as local mode does: a native
+// notification once per version and an entry in the tray (and the Linux menu). A board that cannot be reached is shown in the window with its
 // address and retried by the app (showUnreachable), never in a dialog: the app stays until Quit. One
 // that answered and then goes away is found by a slow check made while its page is shown
 // (liveness.mjs), so it is reported the same way.
@@ -24,7 +25,18 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { app, BrowserWindow, dialog, Menu, nativeImage, Notification, session, shell, Tray } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  Menu,
+  nativeImage,
+  Notification,
+  powerMonitor,
+  session,
+  shell,
+  Tray,
+} from 'electron'
 import electronUpdater from 'electron-updater'
 
 import {
@@ -54,10 +66,14 @@ import { exitLine, logServer, spawnFailedLine, startLine } from './serverLog.mjs
 import { languageOfTag, resolveLanguage, t as translate } from './strings.mjs'
 import {
   BRIDGE,
+  createReleaseNotice,
   createUpdates,
   handleBridgeMessage,
   packageType,
+  readNotifiedVersion,
   readUpdateSettings,
+  updateMenuEntry,
+  writeNotifiedVersion,
   writeUpdateSettings,
 } from './updates.mjs'
 
@@ -215,6 +231,8 @@ if (homeError) {
 async function start() {
   await Promise.race([refreshLanguage(), new Promise((r) => setTimeout(r, 500))])
   watchLanguage()
+  // Back from sleep: a check when one is due or the last one failed (updates.mjs).
+  powerMonitor.on('resume', () => updates?.resume())
   try {
     settings = resolveSettings({
       env: process.env,
@@ -269,26 +287,31 @@ async function start() {
 
 /**
  * Remote mode: the board runs on another machine, so there is nothing to start here. No port check, no
- * login shell's PATH, no data folder, no server and no updater: the updater is driven over the local
- * server's IPC channel, and a remote board keeps its own (its Settings page is the host's). What the app
- * still is: a window on the board, its tray, notifications and Start at login, and a retry while the
- * address does not answer.
+ * login shell's PATH, no data folder and no server. The updater only checks: a remote board is updated
+ * where it runs (its Settings page is the host's), and this app is updated from a local install. What
+ * the app still is: a window on the board, its tray, notifications (a newer release among them) and
+ * Start at login, and a retry while the address does not answer.
  */
 async function startConnect() {
   console.log(`agent-board desktop: the board runs elsewhere; the window opens ${settings.url}`)
+  updates = startUpdates({ checkOnly: true })
   if (LINUX) trayShown = await trayHostPresent()
   createTray()
   if (LINUX) Menu.setApplicationMenu(linuxMenu())
   createWindow()
+  // The check at start, then by the wall clock, with retries (updates.mjs).
+  updates.start()
 }
 
 /**
  * The updater (updates.mjs) over electron-updater's, for the package this copy came in. Its settings
  * are in updates.json beside config.env. AGENT_BOARD_UPDATE_FEED points it at another feed than the
  * repo's GitHub Releases: a folder with latest.yml / latest-linux.yml and the packages they name,
- * served over http(s), to try an update before it is released (docs/releasing.md).
+ * served over http(s), to try an update before it is released (docs/releasing.md). A release it finds
+ * is told of once per version (notifyUpdate), in either mode; `checkOnly` is remote mode's.
+ * @param {{ checkOnly?: boolean }} [o]
  */
-function startUpdates() {
+function startUpdates({ checkOnly = false } = {}) {
   // On Windows and Linux, the platforms the app is packaged for, one of electron-updater's BaseUpdaters.
   const updater =
     /** @type {import('electron-updater').AppUpdater & Pick<import('electron-updater').BaseUpdater, 'install'>} */ (
@@ -301,8 +324,19 @@ function startUpdates() {
   const health = `http://127.0.0.1:${settings.port}/api/health`
   /** @param {unknown} m */
   const line = (m) => `agent-board desktop: ${m instanceof Error ? m.message : String(m)}`
+  const notice = createReleaseNotice({
+    installed: app.getVersion(),
+    read: () => readNotifiedVersion(home),
+    write: (version) => writeNotifiedVersion(home, version),
+    notify: notifyUpdate,
+  })
   return createUpdates({
     updater,
+    checkOnly,
+    onOffer: (offer) => {
+      notice.offer(offer.version)
+      refreshMenus()
+    },
     installed: app.getVersion(),
     type: packageType({
       platform: process.platform,
@@ -354,10 +388,70 @@ function startUpdates() {
       warn: (m) => console.warn(line(m)),
       error: (m) => {
         console.error(line(m))
-        appendLog(path.join(settings.dataDir, 'logs'), line(m))
+        // Remote mode has no data folder of its own.
+        if (settings.mode === 'local') appendLog(path.join(settings.dataDir, 'logs'), line(m))
       },
     },
   })
+}
+
+/**
+ * The release notification shown last, held until it is clicked or the next one replaces it: a
+ * Notification nothing refers to can be garbage collected, and its click handler with it. Not released
+ * on 'close': Windows emits it when the toast times out into the Action Center, where it can still be
+ * clicked.
+ * @type {Notification | null}
+ */
+let updateNote = null
+
+/**
+ * The native notification of a newer release, once per version (updates.mjs: createReleaseNotice):
+ * clicking it does what the tray's entry does.
+ * @param {string} version
+ */
+function notifyUpdate(version) {
+  if (!Notification.isSupported()) return
+  const note = new Notification({
+    title: t('updateAvailable', { name: app.getName(), version }),
+    body: t(settings.mode === 'remote' ? 'updateNotifyRemote' : 'updateNotifyLocal'),
+    icon: icon(),
+  })
+  const release = () => {
+    if (updateNote === note) updateNote = null
+  }
+  note.on('click', () => {
+    release()
+    openUpdate()
+  })
+  updateNote = note
+  note.show()
+}
+
+/**
+ * The tray's entry for a newer release: remote mode opens the release's page in the browser; local
+ * mode the board's Settings, Updates, in the window, where it installs.
+ */
+function openUpdate() {
+  const entry = updateMenuEntry(updates?.state(), settings.mode)
+  if (!entry) return
+  if (entry.open === 'release') {
+    void shell.openExternal(entry.url)
+    return
+  }
+  if (!win || win.isDestroyed()) return
+  showWindow()
+  void win.loadURL(`${settings.url}${entry.url}`).catch(() => {})
+}
+
+/**
+ * The menus' entry for a newer release, while there is one.
+ * @returns {Electron.MenuItemConstructorOptions[]}
+ */
+function updateItems() {
+  const entry = updateMenuEntry(updates?.state(), settings.mode)
+  return entry
+    ? [{ label: t('updateAvailable', { name: app.getName(), version: entry.version }), click: openUpdate }]
+    : []
 }
 
 /**
@@ -836,7 +930,10 @@ function clearRetry() {
   retryTimer = null
 }
 
-/** The tray and the window's own menu offer Retry now only while the board cannot be reached. */
+/**
+ * The tray and the window's own menu offer Retry now only while the board cannot be reached, and a newer
+ * release while there is one.
+ */
 function refreshMenus() {
   if (tray && !tray.isDestroyed()) tray.setContextMenu(trayMenu())
   if (LINUX) Menu.setApplicationMenu(linuxMenu())
@@ -915,6 +1012,7 @@ const retryItem = () => ({ label: t('retryNow'), click: retryNow })
 
 function trayMenu() {
   return Menu.buildFromTemplate([
+    ...updateItems(),
     { label: t('open'), click: showWindow },
     { label: t('openInBrowser'), click: openInBrowser },
     ...(settings.mode === 'remote' && boardUnreachable ? [retryItem()] : []),
@@ -933,6 +1031,7 @@ function linuxMenu() {
     {
       label: app.getName(),
       submenu: [
+        ...updateItems(),
         { label: t('openInBrowser'), click: openInBrowser },
         ...(settings.mode === 'remote' && boardUnreachable ? [retryItem()] : []),
         startAtLoginItem(),

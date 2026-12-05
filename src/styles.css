@@ -111,6 +111,9 @@
   --brand: oklch(0.55 0.2 320);
   /* What a link landed on, for a moment ([data-revealed] below). */
   --revealed: oklch(0.62 0.14 240 / 22%);
+  /* The top bar's height: its row (3rem) and its 1px border, with the phone's safe area above them. A sticky element
+     under the bar starts below this, not at the top of the window. */
+  --top-bar: calc(3rem + 1px + env(safe-area-inset-top));
 }
 
 :where(.dark) {
