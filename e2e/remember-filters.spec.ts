@@ -3,6 +3,8 @@ import type { APIRequestContext, Page } from '@playwright/test'
 import type { Project } from '#/lib/api'
 import { inDatabase } from './db'
 import { expect, ok, openFeedTab, seedProject, test } from './fixtures'
+import { png } from './files'
+import { look, ownRepo } from './repos'
 import { writeReport } from './runReports'
 
 /** The Ongoing features page of a project, at the plain address (no choice in the URL). */
@@ -859,4 +861,134 @@ test('unknown values in the address are dropped quietly: each page shows its def
   await page.goto(`/projects/${project.id}/daily?date=someday`)
   await expect(page.getByRole('button', { name: 'Next day' })).toBeDisabled()
   await noError()
+})
+
+test('a PR queue scrolled down comes back at the same place after a PR ticket and Back', async ({
+  page,
+  project,
+  human,
+}) => {
+  const ids = Array.from({ length: 40 }, (_, i) =>
+    seedReviewedPr(project, `Queued ${String(i).padStart(2, '0')}`),
+  )
+  await ok(human.get(`/api/projects/${project.id}/prs?refresh=1`))
+  await page.goto(`/projects/${project.id}/prs?tab=reviewed`)
+  const row = page.locator(`#pr-${ids[20]}`)
+  await expect(row).toBeVisible()
+  await row.scrollIntoViewIfNeeded()
+  const y = await page.evaluate(() => window.scrollY)
+  expect(y).toBeGreaterThan(200)
+  await row.getByRole('link', { name: 'Open ticket' }).click()
+  await expect(page).toHaveURL(/\/features\/\d+$/)
+  await page.goBack()
+  await expect(page.locator(`#pr-${ids[20]}`)).toBeVisible()
+  await expect
+    .poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - y))
+    .toBeLessThanOrEqual(2)
+})
+
+test('a Gallery scrolled down comes back at the same place after a ticket and Back', async ({
+  page,
+  project,
+  api,
+  agent,
+}) => {
+  // An upload attaches once, so each ticket carries its own picture.
+  for (let i = 0; i < 40; i++) {
+    const image = await ok<{ id: number }>(
+      agent.post('/api/uploads', {
+        data: { name: `scroll-${i}.png`, base64: png(64, [200, 40, i * 6], i).toString('base64') },
+      }),
+    )
+    const t = await api.ticket({ title: `Scroll shot ${String(i).padStart(2, '0')}`, status: 'in_progress' })
+    await ok(
+      agent.post(`/api/tickets/${t.id}/updates`, { data: { body: 'Shot.', attachmentIds: [image.id] } }),
+    )
+  }
+  await page.goto(`/projects/${project.id}/gallery`)
+  const link = page.getByRole('link', { name: 'Open ticket' }).nth(20)
+  await expect(link).toBeAttached()
+  await link.scrollIntoViewIfNeeded()
+  const y = await page.evaluate(() => window.scrollY)
+  expect(y).toBeGreaterThan(200)
+  await link.click()
+  await expect(page).toHaveURL(/\/features\/\d+$/)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/gallery$/)
+  await expect
+    .poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - y))
+    .toBeLessThanOrEqual(2)
+})
+
+test('the Daily day picked is still picked after a ticket opened from its pushed-today list and Back', async ({
+  page,
+  human,
+}, info) => {
+  const repo = await ownRepo(human, `Daily back ${info.workerIndex}.${info.repeatEachIndex}`)
+  const { project } = repo
+  await ok(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Daily back work', status: 'in_progress', branch: 'feat/daily-back' },
+    }),
+  )
+  repo.push('feat/daily-back')
+  await look(human, project)
+
+  const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('en-CA')
+  await page.goto(`/projects/${project.id}/daily`)
+  await page.getByRole('button', { name: 'Previous day' }).click()
+  await expect(page).toHaveURL(new RegExp(`date=${yesterday}`))
+  await page.getByRole('button', { name: /^Pushed today/ }).click()
+  await page.getByRole('link', { name: 'Daily back work' }).click()
+  await expect(page).toHaveURL(/\/features\/\d+$/)
+  await page.goBack()
+  await expect(page).toHaveURL(new RegExp(`date=${yesterday}`))
+})
+
+/**
+ * Screenshots for review, written to SHOTS_DIR (a folder outside the repo) when it is set: the filter set,
+ * the stale tag and Reset in light and dark, the header at 390 px, and the sidebar's restore on arrival.
+ */
+test('screenshots of the filter set, the stale tag and Reset in light and dark, at 390 px, and the restore on arrival', async ({
+  page,
+  project,
+  api,
+}, testInfo) => {
+  const dir = process.env.SHOTS_DIR ?? testInfo.outputPath()
+  await seedTickets(api)
+  await page.goto(`${featuresOf(project.id)}?view=list`)
+  await pickTag(page, 'Retired')
+  await pickFirstState(page)
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await expect(page.getByRole('button', { name: 'Reset filters' })).toBeVisible()
+    await page.screenshot({ path: `${dir}/ac15-features-${colorScheme}.png` })
+  }
+
+  // The stale case: a tag no live ticket carries, dropped quietly once the list has loaded.
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await page.goto(`${featuresOf(project.id)}?view=list&tag=Gone`)
+    await expect(page).not.toHaveURL(/tag=/)
+    await expect(listed(page, 'Bug one')).toBeVisible()
+    await page.screenshot({ path: `${dir}/ac15-stale-${colorScheme}.png` })
+  }
+
+  // The header at 390 px with a tag, a state and Reset.
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`${featuresOf(project.id)}?view=list&tag=Retired&state=waiting`)
+  await expect(page.getByRole('button', { name: 'Reset filters' })).toBeVisible()
+  await page.screenshot({ path: `${dir}/ac14-features-390.png` })
+
+  // The sidebar's link restores the stored tag on arrival.
+  // The stale drop above forgot the tag: pick it again, then the sidebar's link restores it.
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto(`${featuresOf(project.id)}?view=list`)
+  await pickTag(page, 'Retired')
+  await page.goto(`/projects/${project.id}`)
+  await page.getByRole('link', { name: 'Ongoing features' }).first().click()
+  await expect(page).toHaveURL(/tag=Retired/)
+  await expect(listed(page, 'Plain three')).toHaveCount(0)
+  await page.screenshot({ path: `${dir}/ac3-sidebar-restore.png` })
 })
