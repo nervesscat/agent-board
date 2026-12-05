@@ -382,6 +382,20 @@ function storedTweaks(projectId: number, level: WorkflowPresetId): Record<string
 }
 
 /**
+ * The stored entry Standard reads as its own when it has none (the principal kind's, when that kind is one without git:
+ * `readProjectTweaks`), as stored. storedTweaks takes it away, so a write for Standard reads it here: its settings of the
+ * steps the level does not show are not in the tweak the level reads. Undefined for any other level.
+ */
+function retiredEntryOf(projectId: number, id: WorkflowPresetId): PresetTweak | undefined {
+  if (id !== DEFAULT_WORKFLOW_PRESET) return undefined
+  const row = projectRow(projectId)
+  const principal = principalOf(row.kinds, row.principalKind)
+  const raw = row.workflowTweaks
+  if (principal === 'software' || typeof raw !== 'object' || raw === null) return undefined
+  return (raw as Record<string, PresetTweak | undefined>)[principal]
+}
+
+/**
  * The project's own workflows as they are stored, each entry as it was written. A write that changes one of them writes
  * the others back as they are: read for the principal kind they are normalised, and a principal round trip would then
  * lose what the read drops (a software-only tweak while the principal is not software).
@@ -498,8 +512,11 @@ export function saveTweaks(projectId: number, requested: string, input: unknown,
   // changed) keeps its stored settings, so a save does not erase what a later principal would read again.
   const shown = new Set<string>(levelSource(w.kinds, w.principalKind, id).steps)
   const stored = tweaks[id] as PresetTweak | undefined
-  const hiddenSteps = unshown(stored?.steps, shown)
-  const hiddenAgents = unshown(stored?.agents, shown)
+  // The entry Standard reads when it has none of its own is the one the save would otherwise erase with the retired kind's
+  // entries, so its hidden settings are kept from it as they are kept from Standard's own.
+  const readEntry = stored ?? retiredEntryOf(projectId, id)
+  const hiddenSteps = unshown(readEntry?.steps, shown)
+  const hiddenAgents = unshown(readEntry?.agents, shown)
   // A save that sends no order keeps the order in force: the stored one, or the one a retired kind's entry reads as
   // Standard's (a project whose principal is that kind), which the save would otherwise erase.
   const keptOrder = stored?.order ?? w.tweaks[id]?.order
@@ -537,9 +554,10 @@ export function resetTweaks(projectId: number, requested: string, who: Changer) 
   }
   if (!isWorkflowPreset(id)) throw unknownWorkflow('preset', w)
   const tweaks = storedTweaks(projectId, id)
-  // The stored tweak goes whole, the settings of the steps this kind does not show included: a reset that left them
-  // would bring them back when a kind that has those steps is added again.
-  if (w.tweaks[id] || tweaks[id] !== undefined) {
+  // The stored tweak goes whole, the settings of the steps this kind does not show included, and the retired kind's entry
+  // Standard reads as its own too (storedTweaks has taken it away, so it is read here): a reset that left them would bring
+  // them back when a kind that has those steps is added again.
+  if (w.tweaks[id] || tweaks[id] !== undefined || retiredEntryOf(projectId, id) !== undefined) {
     delete tweaks[id]
     writeTweaks(projectId, tweaks)
     note(projectId, who.name, `reset the ${WORKFLOW_PRESET_DEFS[id].label} workflow`)

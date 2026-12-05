@@ -273,6 +273,37 @@ describe('the principal kind (criteria 3, 5, 18, 102)', () => {
     expect(standard.tweaks?.steps).toBeUndefined()
   })
 
+  it('clears the retired kind entry Standard reads as its own when Standard is reset, so its hidden setting does not come back with software', async () => {
+    const pid = await newProject(['music'])
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ workflowTweaks: { music: { steps: { ci: { enabled: false } } } } as any })
+      .where(eq(dbm.schema.projects.id, pid))
+      .run()
+    // Without software the music Standard has no CI step, so the stored setting is not shown: a reset still clears it.
+    expect((await call('DELETE', `/api/projects/${pid}/workflow/standard`)).status).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    const standard = (await overviewOf(pid)).presets.find((p: { id: string }) => p.id === 'standard')
+    expect(standard.tweaked).toBe(false)
+    expect(standard.tweaks?.steps).toBeUndefined()
+  })
+
+  it('keeps the hidden setting of a retired kind entry Standard reads as its own through a steps-only save of Standard', async () => {
+    const pid = await newProject(['music'])
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ workflowTweaks: { music: { steps: { ci: { enabled: false } } } } as any })
+      .where(eq(dbm.schema.projects.id, pid))
+      .run()
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/standard`, { steps: { build: { effort: 'low' } } }))
+        .status,
+    ).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    const standard = (await overviewOf(pid)).presets.find((p: { id: string }) => p.id === 'standard')
+    expect(standard.tweaks.steps).toEqual({ ci: { enabled: false }, build: { effort: 'low' } })
+  })
+
   it('answers the effective workflow for a retired kind id as Standard, as the write routes store it (round 4, C8)', async () => {
     const pid = await newProject(['music'])
     const effective = await call(
