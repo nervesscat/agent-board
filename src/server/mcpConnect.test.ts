@@ -670,3 +670,25 @@ describe('OpenCode multilevel delegation, turned on by the board', () => {
     expect(fs.readFileSync(opencodeFile(home), 'utf8')).toBe(commented)
   })
 })
+
+describe('the review round 2 fixes', () => {
+  it('reads a quoted "url" key in the board table as this address', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(codexFile(home), `[mcp_servers.board]\n"url" = "${URL}"\n`)
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('already')
+  })
+
+  it('writes the target of a dangling symlink, and the link stays a link', async () => {
+    installed(true)
+    const home = freshHome()
+    const target = path.join(home, 'dotfiles', 'not-yet.json')
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.symlinkSync(target, opencodeFile(home))
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(fs.lstatSync(opencodeFile(home)).isSymbolicLink()).toBe(true)
+    expect(JSON.parse(fs.readFileSync(target, 'utf8')).mcp.board.url).toBe(URL)
+  })
+})

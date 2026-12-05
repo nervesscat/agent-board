@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { CheckCircle2, Copy, RefreshCw, TriangleAlert } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -328,15 +328,28 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
   const queryClient = useQueryClient()
   // Automatic: the board writes the setting itself. Its answer names the file, or why it could not.
   const [reason, setReason] = useState<string | null>(null)
+  // A second press before the first answer comes back is not a second write; the on card takes the focus after it.
+  const pressing = useRef(false)
+  const onCard = useRef<HTMLElement>(null)
+  const [turnedOn, setTurnedOn] = useState(false)
   const turnOn = useMutation({
     mutationFn: () =>
       post<{ file: string; changed: boolean; reason?: string }>('/api/agent-setup/opencode-delegation'),
     onSuccess: (r) => {
       setReason(r.reason ?? null)
+      setTurnedOn(!r.reason)
       check.mutate()
     },
     onError: (err) => setReason(errorMessage(err)),
   })
+  const pressTurnOn = () => {
+    if (pressing.current) return
+    pressing.current = true
+    turnOn.mutate(undefined, { onSettled: () => (pressing.current = false) })
+  }
+  useEffect(() => {
+    if (turnedOn && config.set) onCard.current?.focus()
+  }, [turnedOn, config.set])
   const check = useMutation({
     mutationFn: () => post<OpencodeConfig>('/api/agent-setup/opencode-check'),
     onSuccess: (opencode) =>
@@ -377,6 +390,8 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
   if (config.set)
     return (
       <section
+        ref={onCard}
+        tabIndex={-1}
         aria-label={t('connect.opencode.section')}
         className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"
       >
@@ -415,7 +430,15 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
           {automatic ? (
             <>
               <p className="text-xs [overflow-wrap:anywhere]">{t('connect.opencode.autoText')}</p>
-              <Button variant="outline" size="sm" disabled={turnOn.isPending} onClick={() => turnOn.mutate()}>
+              <p className="text-xs [overflow-wrap:anywhere]">
+                <Trans
+                  i18nKey="connect.opencode.readFrom"
+                  values={{ source: config.source }}
+                  components={{ code: <code className="rounded bg-black/10 px-1 dark:bg-white/10" /> }}
+                />
+              </p>
+              {config.ignoredDeprecated && <IgnoredDeprecated source={config.ignoredDeprecated} />}
+              <Button variant="outline" size="sm" disabled={turnOn.isPending} onClick={pressTurnOn}>
                 {t('connect.opencode.turnOn')}
               </Button>
               {reason && (

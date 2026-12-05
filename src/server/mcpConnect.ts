@@ -118,7 +118,7 @@ function codexBoardTable(text: string): string | null {
 
 /** The url a table sets, quoted either way. */
 const urlOf = (table: string): string | null => {
-  const found = /^\s*url\s*=\s*(?:"([^"]*)"|'([^']*)')/m.exec(table)
+  const found = /^\s*["']?url["']?\s*=\s*(?:"([^"]*)"|'([^']*)')/m.exec(table)
   return found ? (found[1] ?? found[2] ?? null) : null
 }
 
@@ -201,8 +201,21 @@ function entryIn(
  * points at is the one written and the link stays. The file keeps its mode; a new one is private to its owner,
  * as it holds a token.
  */
+/** The file a write lands in: a symlink's target, also one that does not exist yet, so the link stays a link. */
+async function targetOf(file: string): Promise<string> {
+  try {
+    return await fs.realpath(file)
+  } catch {
+    try {
+      return path.resolve(path.dirname(file), await fs.readlink(file))
+    } catch {
+      return file
+    }
+  }
+}
+
 async function writeWhole(file: string, text: string) {
-  const target = await fs.realpath(file).catch(() => file)
+  const target = await targetOf(file)
   await fs.mkdir(path.dirname(target), { recursive: true })
   let mode = 0o600
   try {
@@ -234,7 +247,7 @@ function withCodexEntry(text: string, url: string, token: string): string {
     // Its own lines go; the header stays where it was.
     const kept = lines
       .slice(range.start + 1, range.end)
-      .filter((line) => !/^\s*(?:url|enabled|http_headers)\s*=/.test(line))
+      .filter((line) => !/^\s*["']?(?:url|enabled|http_headers)["']?\s*=/.test(line))
     return [...lines.slice(0, range.start), ...table.split('\n'), ...kept, ...lines.slice(range.end)].join(
       '\n',
     )
@@ -277,10 +290,15 @@ function cliStarts(client: AgentClient): Promise<string | null> {
   const bin = client === 'codex' ? config.codexBin : config.opencodeBin
   const args = client === 'codex' ? config.codexArgs : config.opencodeArgs
   return new Promise((resolve) => {
-    execFile(bin, [...args, '--version'], { timeout: 15_000, windowsHide: true }, (err) => {
-      if (err && (err as NodeJS.ErrnoException).code === 'ENOENT') resolve(NOT_INSTALLED(client, bin))
-      else resolve(null)
-    })
+    execFile(
+      bin,
+      [...args, '--version'],
+      { timeout: 15_000, killSignal: 'SIGKILL', windowsHide: true },
+      (err) => {
+        if (err && (err as NodeJS.ErrnoException).code === 'ENOENT') resolve(NOT_INSTALLED(client, bin))
+        else resolve(null)
+      },
+    )
   })
 }
 
@@ -309,7 +327,11 @@ async function connectClaude(url: string, name: string, at: string): Promise<Mcp
     url,
     '--header',
     `Authorization: Bearer ${token}`,
-  ])
+  ]).catch((err: unknown) => {
+    // The add did not run to an answer: the token it was given is revoked, not left signing in.
+    revokeAgentToken(minted.id)
+    throw err
+  })
   if (added.code !== 0) {
     // Nothing went in with that token: it is revoked rather than left signing in.
     revokeAgentToken(minted.id)
@@ -358,8 +380,17 @@ async function connectFile(
   return { status: 'connected', at, file }
 }
 
-/** The connects of this process, one after another: a second press finds the first one's entry, not a second write. */
+/**
+ * The writes of this process, one after another: a second press finds the first one's entry, not a second write,
+ * and a Turn on cannot land between a connect's read and its write.
+ */
 let inLine: Promise<unknown> = Promise.resolve()
+
+function queued<T>(task: () => Promise<T>): Promise<T> {
+  const run = inLine.then(task)
+  inLine = run.catch(() => {})
+  return run
+}
 
 /**
  * Registers the board's MCP server with `client`'s CLI on this machine, its token named `name`. Answers connected,
@@ -372,7 +403,7 @@ export function connectMcp(
   now = new Date(),
   home = os.homedir(),
 ): Promise<McpConnectResult> {
-  const run = inLine.then(async (): Promise<McpConnectResult> => {
+  return queued(async (): Promise<McpConnectResult> => {
     const at = now.toISOString()
     const url = `${boardUrl}/api/mcp`
     try {
@@ -383,8 +414,6 @@ export function connectMcp(
       return { status: 'failed', at, reason: (err as Error).message }
     }
   })
-  inLine = run.catch(() => {})
-  return run
 }
 
 /**
@@ -435,10 +464,16 @@ export const OPENCODE_DELEGATION_DEPTH = 2
  * Turns on OpenCode's multilevel delegation in its global opencode.json: `experimental.subagent_depth` is set, the
  * rest of the file kept. A file the board cannot rewrite (not JSON, or with comments) is left alone, with the reason.
  */
-export async function turnOnOpencodeDelegation(
+type TurnOnResult = { file: string; changed: boolean; reason?: string }
+
+export function turnOnOpencodeDelegation(
   home = os.homedir(),
   depth = OPENCODE_DELEGATION_DEPTH,
-): Promise<{ file: string; changed: boolean; reason?: string }> {
+): Promise<TurnOnResult> {
+  return queued(() => turnOnNow(home, depth))
+}
+
+async function turnOnNow(home: string, depth: number): Promise<TurnOnResult> {
   const file = opencodeConfigFile(home)
   const read = await readConfig(file, 'opencode')
   if (read.reason) return { file, changed: false, reason: read.reason }

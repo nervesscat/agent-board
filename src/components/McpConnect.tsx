@@ -68,7 +68,7 @@ export function McpConnectButton({
   const [failure, setFailure] = useState<{ message: string; status: number } | null>(null)
   // A second press before the first answer comes back is not a second connect.
   const pressing = useRef(false)
-  const failureBox = useRef<HTMLDivElement>(null)
+  const answerBox = useRef<HTMLDivElement>(null)
   const connect = useMutation({
     mutationFn: () => post<McpConnectResult>('/api/agent-setup/mcp/connect', { client, name: name.trim() }),
     onMutate: () => setFailure(null),
@@ -96,9 +96,9 @@ export function McpConnectButton({
     pressing.current = true
     connect.mutate(undefined, { onSettled: () => (pressing.current = false) })
   }
-  // A failure takes the focus, so a keyboard user hears it and goes on from it (the button they pressed is gone).
+  // An answer takes the focus, so a keyboard user hears it and goes on from it (the button they pressed is gone).
   useEffect(() => {
-    if (result?.status === 'failed' || failure) failureBox.current?.focus()
+    if (result || failure) answerBox.current?.focus()
   }, [result, failure])
   return (
     <div className="space-y-2">
@@ -112,6 +112,8 @@ export function McpConnectButton({
       )}
       {result?.status === 'connected' && (
         <div
+          ref={answerBox}
+          tabIndex={-1}
           role="status"
           aria-label={t('connect.mcp.connectedAria')}
           className="flex items-start gap-2 rounded-md border border-emerald-300/60 bg-emerald-50 p-3 text-emerald-950 dark:border-emerald-400/20 dark:bg-emerald-950/40 dark:text-emerald-100"
@@ -130,6 +132,8 @@ export function McpConnectButton({
       )}
       {result?.status === 'already' && (
         <div
+          ref={answerBox}
+          tabIndex={-1}
           role="status"
           aria-label={t('connect.mcp.alreadyAria')}
           className="flex items-start gap-2 rounded-md border p-3"
@@ -147,7 +151,7 @@ export function McpConnectButton({
       )}
       {(result?.status === 'failed' || failure) && (
         <div
-          ref={failureBox}
+          ref={answerBox}
           tabIndex={-1}
           role="alert"
           aria-label={t('connect.mcp.failedAria')}
