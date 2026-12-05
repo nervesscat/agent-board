@@ -347,7 +347,8 @@ test('Enter in the picker address field browses there and does not save the Add 
   await expect(dialog).toBeVisible()
   // Nothing was saved, and the form behind is still open with what was typed in it.
   expect((await ok<Project>(human.get(`/api/projects/${music.id}`))).folders).toEqual([])
-  await expect(section(page).getByRole('textbox', { name: 'Name' })).toHaveValue('Enter walk')
+  // The picker is modal, so the region behind it is hidden from the accessibility tree: its field by id.
+  await expect(page.locator('#folder-name')).toHaveValue('Enter walk')
 })
 
 test('Enter in the New folder name field does not save the Add folder form behind the picker', async ({
@@ -369,7 +370,7 @@ test('Enter in the New folder name field does not save the Add folder form behin
   await expect(dialog.getByRole('textbox', { name: 'Folder path' })).toHaveValue(path.join(root, 'Enters'))
   await expect(dialog).toBeVisible()
   expect((await ok<Project>(human.get(`/api/projects/${music.id}`))).folders).toEqual([])
-  await expect(section(page).getByRole('textbox', { name: 'Name' })).toHaveValue('Enter create')
+  await expect(page.locator('#folder-name')).toHaveValue('Enter create')
 })
 
 test('Enter in the Repositories dialog picker does not save the repository dialog behind it', async ({
@@ -395,7 +396,7 @@ test('Enter in the Repositories dialog picker does not save the repository dialo
   await expect(address).toHaveValue(checkout)
   await expect(dialog.getByText('This folder is a git checkout.')).toBeVisible()
   expect(await reposOf()).toBe(before)
-  await expect(add).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'New repository', includeHidden: true })).toBeAttached()
 })
 
 test('choosing a checkout with an empty name in the Repositories dialog names the repository after the folder', async ({
