@@ -755,6 +755,7 @@
     "isRepo": "Ten folder jest checkoutem gita.",
     "notRepo": "To nie jest checkout gita.",
     "use": "Użyj tego folderu",
+    "pressEnter": "Najpierw naciśnij Enter, aby otworzyć ten folder",
     "browse": "Przeglądaj…",
     "titleFolder": "Wybierz folder",
     "descriptionFolder": "Foldery na komputerze, na którym działa tablica. Wybierz ten, w którym projekt trzyma swoje pliki.",

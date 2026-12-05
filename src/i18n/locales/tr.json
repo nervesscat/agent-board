@@ -733,6 +733,7 @@
     "isRepo": "Bu klasör bir git checkout'u.",
     "notRepo": "Git checkout'u değil.",
     "use": "Bu klasörü kullan",
+    "pressEnter": "Bu klasörü önce açmak için Enter'a basın",
     "browse": "Gözat…",
     "titleFolder": "Bir klasör seç",
     "descriptionFolder": "Panonun çalıştığı makinedeki klasörler. Bu projenin dosyalarını tuttuğu klasörü seçin.",

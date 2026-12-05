@@ -722,6 +722,7 @@
     "isRepo": "Folder ini adalah checkout git.",
     "notRepo": "Bukan checkout git.",
     "use": "Pakai folder ini",
+    "pressEnter": "Tekan Enter untuk membuka folder ini terlebih dahulu",
     "browse": "Jelajahi…",
     "titleFolder": "Pilih folder",
     "descriptionFolder": "Folder di mesin tempat papan berjalan. Pilih folder tempat proyek ini menyimpan berkasnya.",

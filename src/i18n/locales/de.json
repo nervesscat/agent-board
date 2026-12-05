@@ -733,6 +733,7 @@
     "isRepo": "Dieser Ordner ist ein git-Checkout.",
     "notRepo": "Kein git-Checkout.",
     "use": "Diesen Ordner verwenden",
+    "pressEnter": "Zuerst Enter drücken, um diesen Ordner zu öffnen",
     "browse": "Durchsuchen…",
     "titleFolder": "Einen Ordner wählen",
     "descriptionFolder": "Ordner auf dem Rechner, auf dem das Board läuft. Wähle den, in dem dieses Projekt seine Dateien ablegt.",

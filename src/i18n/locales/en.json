@@ -733,6 +733,7 @@
     "isRepo": "This folder is a git checkout.",
     "notRepo": "Not a git checkout.",
     "use": "Use this folder",
+    "pressEnter": "Press Enter to open this folder first",
     "browse": "Browse…",
     "titleFolder": "Choose a folder",
     "descriptionFolder": "Folders on the machine the board runs on. Pick the one this project keeps its files in.",

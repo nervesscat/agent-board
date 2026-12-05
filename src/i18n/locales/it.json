@@ -733,6 +733,7 @@
     "isRepo": "Questa cartella è un checkout git.",
     "notRepo": "Non è un checkout git.",
     "use": "Usa questa cartella",
+    "pressEnter": "Premi Invio per aprire prima questa cartella",
     "browse": "Sfoglia…",
     "titleFolder": "Scegli una cartella",
     "descriptionFolder": "Cartelle sul computer su cui gira la board. Scegli quella in cui questo progetto tiene i suoi file.",

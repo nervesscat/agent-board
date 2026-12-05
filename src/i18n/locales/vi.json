@@ -722,6 +722,7 @@
     "isRepo": "Thư mục này là một checkout git.",
     "notRepo": "Không phải checkout git.",
     "use": "Dùng thư mục này",
+    "pressEnter": "Nhấn Enter để mở thư mục này trước",
     "browse": "Duyệt…",
     "titleFolder": "Chọn một thư mục",
     "descriptionFolder": "Thư mục trên máy chạy bảng. Hãy chọn thư mục mà dự án này lưu tệp của mình.",

@@ -733,6 +733,7 @@
     "isRepo": "Ce dossier est un checkout git.",
     "notRepo": "Pas un checkout git.",
     "use": "Utiliser ce dossier",
+    "pressEnter": "Appuyez sur Entrée pour ouvrir d'abord ce dossier",
     "browse": "Parcourir…",
     "titleFolder": "Choisir un dossier",
     "descriptionFolder": "Dossiers de la machine où tourne le tableau. Choisissez celui où ce projet range ses fichiers.",

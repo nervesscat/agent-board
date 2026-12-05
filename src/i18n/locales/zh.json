@@ -722,6 +722,7 @@
     "isRepo": "此文件夹是 git checkout。",
     "notRepo": "不是 git checkout。",
     "use": "使用此文件夹",
+    "pressEnter": "请先按 Enter 打开此文件夹",
     "browse": "浏览…",
     "titleFolder": "选择文件夹",
     "descriptionFolder": "看板所在机器上的文件夹。请选择本项目存放文件的文件夹。",

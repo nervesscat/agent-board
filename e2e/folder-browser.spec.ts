@@ -423,6 +423,40 @@ test('Enter in the picker address field browses there and does not save the Add 
   await expect(page.locator('#folder-name')).toHaveValue('Enter walk')
 })
 
+test('a path typed in the picker address field is not chosen until Enter opens it: Use this folder waits, and says why', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser open first')
+  const root = library(testInfo)
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(root)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  const use = dialog.getByRole('button', { name: 'Use this folder' })
+  await expect(use).toBeEnabled()
+  await expect(dialog.getByText('Press Enter to open this folder first')).toHaveCount(0)
+
+  // Typed and not opened: the folder on screen is still root, so Use this folder waits and the hint shows.
+  const address = dialog.getByRole('textbox', { name: 'Folder path' })
+  await address.fill(path.join(root, 'Drafts'))
+  await expect(use).toBeDisabled()
+  await expect(dialog.getByText('Press Enter to open this folder first')).toBeVisible()
+
+  // Enter opens it: Use this folder is enabled for the folder on screen, and the hint is gone.
+  await address.press('Enter')
+  await expect(
+    dialog.getByRole('navigation', { name: 'Current folder path' }).getByRole('button', { name: 'Drafts' }),
+  ).toHaveAttribute('aria-current', 'page')
+  await expect(use).toBeEnabled()
+  await expect(dialog.getByText('Press Enter to open this folder first')).toHaveCount(0)
+  await use.click()
+  await expect(section(page).getByRole('textbox', { name: 'Absolute path' })).toHaveValue(
+    path.join(root, 'Drafts'),
+  )
+})
+
 test('a path typed with spaces around it in the picker address field is asked for exactly, so it does not exist', async ({
   page,
   human,

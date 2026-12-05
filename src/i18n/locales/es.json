@@ -733,6 +733,7 @@
     "isRepo": "Esta carpeta es un checkout de git.",
     "notRepo": "No es un checkout de git.",
     "use": "Usar esta carpeta",
+    "pressEnter": "Pulsa Intro para abrir primero esta carpeta",
     "browse": "Examinar…",
     "titleFolder": "Elige una carpeta",
     "descriptionFolder": "Carpetas de la máquina donde corre el tablero. Elige la que este proyecto usa para sus archivos.",

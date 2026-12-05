@@ -733,6 +733,7 @@
     "isRepo": "Esta pasta é um checkout git.",
     "notRepo": "Não é um checkout git.",
     "use": "Usar esta pasta",
+    "pressEnter": "Pressione Enter para abrir esta pasta primeiro",
     "browse": "Procurar…",
     "titleFolder": "Escolher uma pasta",
     "descriptionFolder": "Pastas da máquina onde o quadro roda. Escolha a pasta onde este projeto guarda os seus arquivos.",

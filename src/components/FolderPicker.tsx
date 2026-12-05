@@ -54,6 +54,8 @@ export function FolderPicker({
   const [createError, setCreateError] = useState('')
   // The places to try after a failed opening, in order: the field's folder, the last one chosen, home.
   const fallbacks = useRef<string[]>([])
+  // Set by Enter in the address field: the field takes the path the listing names once it is listed.
+  const submitted = useRef(false)
   const filterRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   // Set by an entry: the folder it opens takes the focus once its listing is on screen.
@@ -95,6 +97,16 @@ export function FolderPicker({
       setTyped(data.path)
     }
   }, [data?.path])
+  // Enter opened the typed path: once it is listed, the field shows the folder the board named for it (a trailing
+  // slash, a `..`, or the same folder as before, which lists no new path). A refusal leaves the field as typed.
+  useEffect(() => {
+    if (!submitted.current || isPlaceholderData) return
+    if (error) submitted.current = false
+    else if (data) {
+      submitted.current = false
+      setTyped(data.path)
+    }
+  }, [data, error, isPlaceholderData])
   useEffect(() => {
     if (!openedFromList.current || isPlaceholderData) return
     openedFromList.current = false
@@ -125,6 +137,9 @@ export function FolderPicker({
   const needle = filter.trim().toLowerCase()
   const shown = needle ? entries.filter((e) => e.name.toLowerCase().includes(needle)) : entries
   const canChoose = !!listing && (mode === 'folder' || listing.isRepo)
+  // The address field holds a path the human has not opened with Enter: Choose takes the folder on screen, so
+  // it waits until the field's path is opened, and says why.
+  const notOpened = !!listing && typed !== listing.path
 
   const pick = (p: string) => {
     onPick(p)
@@ -226,6 +241,7 @@ export function FolderPicker({
             e.stopPropagation()
             // A path the human submits is the one asked for: a refusal of it shows, and no fallback replaces it.
             fallbacks.current = []
+            submitted.current = true
             setDir(typed)
           }}
         >
@@ -440,7 +456,17 @@ export function FolderPicker({
               listing &&
               (listing.isRepo ? t('folderPicker.isRepo') : t('folderPicker.notRepo'))}
           </span>
-          <Button type="button" disabled={!canChoose} onClick={() => listing && pick(listing.path)}>
+          {notOpened && (
+            <span id="folder-open-hint" className="text-xs text-muted-foreground">
+              {t('folderPicker.pressEnter')}
+            </span>
+          )}
+          <Button
+            type="button"
+            disabled={!canChoose || notOpened}
+            aria-describedby={notOpened ? 'folder-open-hint' : undefined}
+            onClick={() => listing && pick(listing.path)}
+          >
             {t('folderPicker.use')}
           </Button>
         </DialogFooter>
