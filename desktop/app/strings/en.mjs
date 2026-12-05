@@ -7,6 +7,7 @@ export default {
   quit: 'Quit',
   openSettings: 'Open the settings file',
   openLogs: 'Open the logs folder',
+  chooseFolder: 'Choose a folder',
   openHome: 'Open the app folder',
   startAtLoginFailed: 'Start at login could not be changed.',
   cannotStart: 'The board cannot start.',

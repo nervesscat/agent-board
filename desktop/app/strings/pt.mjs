@@ -7,6 +7,7 @@ export default {
   quit: 'Sair',
   openSettings: 'Abrir o arquivo de configurações',
   openLogs: 'Abrir a pasta de logs',
+  chooseFolder: 'Escolher uma pasta',
   openHome: 'Abrir a pasta do app',
   startAtLoginFailed: 'Não foi possível alterar o início com o sistema.',
   cannotStart: 'O quadro não consegue iniciar.',
