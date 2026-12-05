@@ -29,9 +29,9 @@ import { cn } from '#/lib/utils'
  * form is the one to hold back its submit meanwhile.
  *
  * `choices` show as chips under the field (`useTagChoices`), those the text being typed soft-matches
- * (`matchTags`): a click adds that tag as it is spelled there, and the chip goes. Pressing one keeps
- * the focus where it is, and one taken from the keyboard gives it back to the text, so the field is
- * not left.
+ * (`matchTags`): a click adds that tag as it is spelled there, and the chip and the typed text go. Pressing
+ * one keeps the focus where it is, and one taken from the keyboard gives it back to the text, so the field
+ * is not left. Tab from the text to a chip does not turn the text into a tag first: the chip takes it.
  */
 export function TagsInput({
   id,
@@ -62,6 +62,7 @@ export function TagsInput({
   const invalid = over.tooMany || over.tooLong
   const offered = matchTags(choices, text)
   const messageId = useId()
+  const chips = useRef<HTMLDivElement>(null)
   // The latest props, for a commit that runs after the render that scheduled it (after a reset too).
   const latest = useRef({ value, text, onChange, onTextChange })
   latest.current = { value, text, onChange, onTextChange }
@@ -166,8 +167,10 @@ export function TagsInput({
           // waits there for the return. A press that takes the focus commits only once it is released
           // and has clicked: a chip can grow the field and move what is under the pointer, so that the
           // release would miss it. If the focus came back (a press on the field's label), nothing left.
-          onBlur={() => {
+          onBlur={(e) => {
             if (!document.hasFocus()) return
+            // Tab on to one of this field's suggestions: that chip takes the typed text, not a tag of its own.
+            if (e.relatedTarget && chips.current?.contains(e.relatedTarget as Node)) return
             if (!pressing.current) return commit()
             pending.current?.()
             pending.current = afterPress(() => {
@@ -185,6 +188,7 @@ export function TagsInput({
         // chip's outline clear of the scroll box's edge; the negative margins give its room back (the
         // bottom one only when nothing follows, so a parent's `space-y` gap below is kept).
         <div
+          ref={chips}
           role="group"
           aria-label={t('tagsInput.suggested')}
           className="-mx-0.5 -mt-0.5 flex max-h-[calc(2*(1rem+0.25rem+2px)+0.25rem+0.25rem)] min-w-0 flex-wrap gap-1 overflow-y-auto p-0.5 last:-mb-0.5"
@@ -196,6 +200,8 @@ export function TagsInput({
               onMouseDown={(e) => e.preventDefault()}
               onClick={(e) => {
                 onChange([...value, tag])
+                // The typed text is the chip's: an accepted suggestion empties it.
+                onTextChange('')
                 // The chip goes once added: from the keyboard, the focus it had goes back to the text
                 // rather than to the page, so the field is not left. A mouse press never gave it the
                 // focus, which stays where it was (in the title being typed, say).
