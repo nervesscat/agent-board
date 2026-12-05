@@ -810,3 +810,35 @@ describe('the review round 4 fixes', () => {
     })
   })
 })
+
+describe('the review round 5 fixes', () => {
+  it('keeps an inline header with an escaped quote and a quoted key with a space exactly as written', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer dead-token-value-000000", "X-Note" = "say \\"hi\\"", "X Org" = "acme" }\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text).toContain('"X-Note" = "say \\"hi\\""')
+    expect(text).toContain('"X Org" = "acme"')
+    expect(text).not.toContain('dead-token-value-000000')
+    expect(tableCountOf(text)).toBe(1)
+  })
+
+  it('rewrites a CRLF config whose board header has a comment, into one table', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `model = "x"\r\n[mcp_servers.board] # mine\r\nurl = "${URL}"\r\nhttp_headers = { Authorization = "Bearer dead-token-value-000000" }\r\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(tableCountOf(text)).toBe(1)
+    expect(text).not.toContain('dead-token-value-000000')
+  })
+})

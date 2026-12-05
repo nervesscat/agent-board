@@ -94,8 +94,71 @@ export function opencodeConfigFile(home = os.homedir()): string {
   return path.join(base, 'opencode', 'opencode.json')
 }
 
+/** The end index (after the closing quote) of the TOML string that opens at `i`, or -1 when it does not close on the line. */
+function tomlStringEnd(s: string, i: number): number {
+  const quote = s[i]
+  for (let j = i + 1; j < s.length; j++) {
+    if (quote === '"' && s[j] === '\\') {
+      j++
+      continue
+    }
+    if (s[j] === quote) return j + 1
+    if (s[j] === '\n' || s[j] === '\r') return -1
+  }
+  return -1
+}
+
+/**
+ * The pairs of a TOML inline table that starts at `open` (its `{`), each as its key and its raw text, read with
+ * TOML's string rules (escapes, literal strings, quoted keys of any characters). Null when a pair is not read whole,
+ * so the table is never rewritten from a guess.
+ */
+function tomlInlinePairs(
+  text: string,
+  open: number,
+): { pairs: { key: string; raw: string }[]; end: number } | null {
+  const pairs: { key: string; raw: string }[] = []
+  let i = open + 1
+  const skip = () => {
+    while (i < text.length && (text[i] === ' ' || text[i] === '\t')) i++
+  }
+  for (;;) {
+    skip()
+    if (text[i] === '}') return { pairs, end: i + 1 }
+    const start = i
+    let key: string
+    if (text[i] === '"' || text[i] === "'") {
+      const end = tomlStringEnd(text, i)
+      if (end < 0) return null
+      key = text.slice(i + 1, end - 1)
+      i = end
+    } else {
+      const bare = /^[A-Za-z0-9_-]+/.exec(text.slice(i))
+      if (!bare) return null
+      key = bare[0]
+      i += key.length
+    }
+    skip()
+    if (text[i] !== '=') return null
+    i++
+    skip()
+    if (text[i] !== '"' && text[i] !== "'") return null
+    const vend = tomlStringEnd(text, i)
+    if (vend < 0) return null
+    i = vend
+    pairs.push({ key, raw: text.slice(start, i).trim() })
+    skip()
+    if (text[i] === ',') {
+      i++
+      continue
+    }
+    if (text[i] === '}') return { pairs, end: i + 1 }
+    return null
+  }
+}
+
 /** The header of the board's table in TOML: the bare key, a quoted one, spaces, and a comment after it. */
-const CODEX_BOARD_HEADER = /^\s*\[\s*mcp_servers\s*\.\s*(?:board|"board"|'board')\s*\]\s*(?:#.*)?$/
+const CODEX_BOARD_HEADER = /^\s*\[\s*mcp_servers\s*\.\s*(?:board|"board"|'board')\s*\]\s*(?:#[^\r\n]*)?\r?$/
 
 /** The line range of the board's table in a Codex config (header to the next table), or null when there is none. */
 function codexBoardRange(lines: string[]): { start: number; end: number } | null {
@@ -294,18 +357,21 @@ async function writeWhole(file: string, text: string) {
  * Codex's config with the board's table set: the table replaced where it is (a disabled one turned on, its token
  * new) or appended when there is none. The rest of the file, and the table's other keys, are kept as they are.
  */
-function withCodexEntry(text: string, url: string, token: string): string {
+function withCodexEntry(text: string, url: string, token: string): string | null {
   const lines = text.split('\n')
   const range = codexBoardRange(lines)
   if (range) {
     const body = lines.slice(range.start + 1, range.end)
-    // The headers the entry had besides Authorization are kept, and so are its other keys.
-    const old = body.join('\n').match(/^\s*["']?http_headers["']?\s*=\s*\{([^}]*)\}/m)
-    const others = old
-      ? [...old[1].matchAll(/["']?[A-Za-z0-9_.-]+["']?\s*=\s*(?:"[^"]*"|'[^']*')/g)]
-          .map((m) => m[0])
-          .filter((pair) => !/^["']?Authorization["']?\s*=/.test(pair))
-      : []
+    // The headers the entry had besides Authorization are kept as written, and so are its other keys.
+    const bodyText = body.join('\n')
+    const at = /^\s*["']?http_headers["']?\s*=\s*\{/m.exec(bodyText)
+    let others: string[] = []
+    if (at) {
+      const open = at.index + at[0].length - 1
+      const read = tomlInlinePairs(bodyText, open)
+      if (read === null) return null
+      others = read.pairs.filter((pair) => pair.key !== 'Authorization').map((pair) => pair.raw)
+    }
     const headers = [`Authorization = "Bearer ${token}"`, ...others].join(', ')
     const table = [`[mcp_servers.${NAME}]`, `url = "${url}"`, `http_headers = { ${headers} }`]
     const kept = body.filter((line) => !/^\s*["']?(?:url|enabled|http_headers)["']?\s*=/.test(line))
@@ -466,6 +532,16 @@ async function connectFile(
   const token = minted.token
   const text =
     client === 'codex' ? withCodexEntry(read.text, url, token) : withOpencodeEntry(read.doc ?? {}, url, token)
+  if (text === null) {
+    // Nothing was minted for a file that was not written.
+    revokeAgentToken(minted.id)
+    return {
+      status: 'failed',
+      at,
+      file,
+      reason: `The board's entry in ${file} has headers this board cannot read safely, so it did not change the file. Edit its http_headers there, or remove the entry, then press Connect again.`,
+    }
+  }
   // The token the entry carried is replaced by this one: a live one is revoked, so the entry has one live token.
   const previous = entryBearer(client, read.text, read.doc)
   try {
