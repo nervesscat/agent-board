@@ -1496,6 +1496,7 @@ describe('a Team agent renamed over HTTP', () => {
     expect(buildAgent(after)).toEqual({
       name: 'builder-x',
       source: 'role',
+      holder: true,
       picked: null,
       missing: false,
     })
@@ -1524,6 +1525,7 @@ describe('a Team agent renamed over HTTP', () => {
     expect(buildAgent(await overview(pid))).toEqual({
       name: 'builder-x',
       source: 'role',
+      holder: true,
       picked: null,
       missing: false,
     })

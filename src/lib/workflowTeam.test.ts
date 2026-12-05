@@ -344,7 +344,7 @@ describe('which Team agent runs a node (B4)', () => {
     expect(holder.tweaks.standard).toBeUndefined()
     expect(
       build(resolveWorkflow('standard', holder.tweaks.standard, 'mid', ['builder-x'], holder.tweaks.holders)),
-    ).toEqual({ name: 'builder-x', source: 'role', picked: null, missing: false })
+    ).toEqual({ name: 'builder-x', source: 'role', picked: null, missing: false, holder: true })
     expect(build(resolveWorkflow('standard', undefined, 'mid', [], holder.tweaks.holders))).toEqual({
       name: 'builder',
       source: 'default',

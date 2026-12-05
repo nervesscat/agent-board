@@ -646,6 +646,8 @@ function agentSource(ref: TeamAgentRef, role: string): string {
     ? ` The workflow names \`${ref.picked}\` for it, but the project's Team has no agent of that name (deleted or renamed), so it runs as if none were picked.`
     : ''
   if (ref.source === 'picked') return `a Team agent picked for this step on the Workflow page: ${brief}`
+  if (ref.source === 'role' && ref.holder)
+    return `the Team agent that holds its role under this name (renamed from the role): ${brief}${gone}`
   if (ref.source === 'role') return `the Team agent named like its role: ${brief}${gone}`
   return `the Team has no agent named \`${role}\`, so this runs as the built-in \`${role}\` role: brief its subagent as that role (the review bundle's agent file for it where there is one, else this step's procedure), with ${role === 'intent' ? 'only what the intent step lists' : "the project's `instructions` and the ticket's context"}.${gone} The human can add the role to the Team or pick another Team agent for it on the Workflow page.`
 }

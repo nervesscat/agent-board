@@ -71,7 +71,7 @@ describe('renaming a default role holder records it on the project', () => {
   const team = ['builder-x']
   const input = { tweaks: {}, customs: [custom('custom-aaaaaaaaaa')] }
   const renamed = renameTeamAgentInTweaks(input, 'builder', 'builder-x')
-  const holder = { name: 'builder-x', source: 'role', picked: null, missing: false }
+  const holder = { name: 'builder-x', source: 'role', picked: null, missing: false, holder: true }
 
   it('records the holder and pins no node: the presets and the custom workflows keep no agent for it', () => {
     expect(renamed.changed).toBe(true)

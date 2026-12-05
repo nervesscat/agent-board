@@ -1014,6 +1014,8 @@ export interface TeamAgentRef {
   picked: string | null
   /** A pick is stored and no Team agent has that name any more: the node runs as if none were stored. */
   missing: boolean
+  /** With no pick, the Team agent that holds the node's role under another name (a renamed default holder). */
+  holder?: boolean
 }
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -1026,10 +1028,10 @@ export function defaultTeamAgent(
   role: Exclude<WorkflowAgent, 'you'>,
   team: readonly string[] = [],
   holders: TeamHolders = {},
-): Pick<TeamAgentRef, 'name' | 'source'> {
+): Pick<TeamAgentRef, 'name' | 'source' | 'holder'> {
   const held = holders[role]
   const holder = held === undefined ? undefined : team.find((name) => sameName(name, held))
-  if (holder !== undefined) return { name: holder, source: 'role' }
+  if (holder !== undefined) return { name: holder, source: 'role', holder: true }
   const own = team.find((name) => sameName(name, role))
   return own === undefined ? { name: role, source: 'default' } : { name: own, source: 'role' }
 }
