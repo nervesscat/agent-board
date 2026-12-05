@@ -279,3 +279,88 @@ test('the gallery keeps its order and archived switch per project, and its dates
   await expect(fresh.getByRole('combobox', { name: 'Sort' })).toContainText('Newest first')
   await fresh.close()
 })
+
+test('a sidebar link to Ongoing features opens with the remembered tag, and a tag in the address wins', async ({
+  page,
+  project,
+  api,
+  context,
+}) => {
+  await seedTickets(api)
+  await page.goto(`${featuresOf(project.id)}?view=list`)
+  await pickTag(page, 'Retired')
+
+  await page.goto(`/projects/${project.id}`)
+  await page.getByRole('link', { name: 'Ongoing features' }).first().click()
+  await expect(page).toHaveURL(/tag=Retired/)
+  await expect(listed(page, 'Plain three')).toHaveCount(0)
+
+  // An address that names another tag shows that tag, and leaves the remembered one for the next plain visit.
+  const other = await context.newPage()
+  await other.goto(`${featuresOf(project.id)}?view=list&tag=UI`)
+  await expect(filter(other).locator('[data-slot="combobox-value"]')).toHaveText('UI')
+  await other.close()
+  await page.goto(featuresOf(project.id))
+  await expect(page).toHaveURL(/tag=Retired/)
+})
+
+test('a list still loading keeps the tag in the address until it has arrived', async ({
+  page,
+  project,
+  api,
+}) => {
+  await seedTickets(api)
+  // The tickets are held back, so the list has not arrived.
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/api/projects/*/tickets?parent=root', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto(`${featuresOf(project.id)}?view=list&tag=Retired`)
+  await expect(page).toHaveURL(/tag=Retired/)
+  await page.waitForTimeout(500)
+  await expect(page).toHaveURL(/tag=Retired/)
+  release()
+  await expect(listed(page, 'Bug one')).toBeVisible()
+  await expect(page).toHaveURL(/tag=Retired/)
+})
+
+test('with storage blocked, the tag still filters and resets within the tab, and no error shows', async ({
+  page,
+  project,
+  api,
+}) => {
+  await seedTickets(api)
+  await page.addInitScript(() => {
+    const blocked = () => {
+      throw new Error('storage blocked')
+    }
+    for (const name of ['localStorage', 'sessionStorage'] as const) {
+      Object.defineProperty(window, name, { configurable: true, get: blocked })
+    }
+  })
+  await page.goto(`${featuresOf(project.id)}?view=list`)
+  await pickTag(page, 'Retired')
+  await expect(listed(page, 'Plain three')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Reset filters' }).click()
+  await expect(page).not.toHaveURL(/tag=/)
+  await expect(listed(page, 'Plain three')).toBeVisible()
+  // No error is announced (the project's name in the page is the test's title, so the text itself is not looked for).
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('the PR queue remembers its filter per project, not for every project', async ({
+  page,
+  project,
+  human,
+}) => {
+  const other = await seedProject(human, `${project.name} prs other`)
+  await page.goto(`/projects/${project.id}/prs`)
+  await page.getByRole('tab', { name: /^Waiting on others/ }).click()
+  await expect(page).toHaveURL(/filter=others/)
+  await page.goto(`/projects/${project.id}/prs`)
+  await expect(page.getByRole('tab', { name: /^Waiting on others/ })).toHaveAttribute('aria-selected', 'true')
+  await page.goto(`/projects/${other.id}/prs`)
+  await expect(page.getByRole('tab', { name: /^To review/ })).toHaveAttribute('aria-selected', 'true')
+})
