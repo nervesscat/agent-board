@@ -14,8 +14,14 @@ const tools = (...bad: string[]) =>
     checkedAt: 'now',
     tools: ['git', 'gh', 'claude', 'node', 'pnpm'].map((n) => tool(n, !bad.includes(n))),
   }) as unknown as HostTools
-const project = (repos: number, tickets: number) =>
-  ({ id: 1, name: 'P', repos: Array.from({ length: repos }, () => ({})), counts: { tickets } }) as ProjectRow
+const project = (repos: number, tickets: number, kinds?: string[]) =>
+  ({
+    id: 1,
+    name: 'P',
+    kinds,
+    repos: Array.from({ length: repos }, () => ({})),
+    counts: { tickets },
+  }) as ProjectRow
 const token = { id: 1, name: 'claude' } as AgentTokenRow
 
 const done = (f: Parameters<typeof steps>[0]) => steps(f).map((s) => [s.id, s.done])
@@ -40,6 +46,29 @@ describe('steps', () => {
       ['agent', true],
       ['ticket', true],
     ])
+  })
+
+  it('ticks the project step for a project with no software kind once it exists', () => {
+    expect(done({ tools: tools(), projects: [project(0, 0, ['music'])], tokens: [] })[1]).toEqual([
+      'project',
+      true,
+    ])
+  })
+
+  it('keeps the project step open for a software project with no repo, also beside a music project', () => {
+    expect(
+      done({ tools: tools(), projects: [project(0, 0), project(0, 0, ['music'])], tokens: [] })[1],
+    ).toEqual(['project', false])
+  })
+
+  it('ticks the project step for a software project with a repo beside a music project', () => {
+    expect(
+      done({
+        tools: tools(),
+        projects: [project(1, 0, ['software']), project(0, 0, ['music'])],
+        tokens: [],
+      })[1],
+    ).toEqual(['project', true])
   })
 
   it('needs only git and gh: claude is optional, node and pnpm are for previews', () => {

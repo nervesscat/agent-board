@@ -24,6 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#
 import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
 import { del, errorMessage, get, patch, post, put, type Repo, type RunConfig } from '#/lib/api'
+import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { RUN_PORTS, type RunConfigInput, type RunType, runConfigProblem } from '#/lib/runs'
 
@@ -37,7 +38,7 @@ import { RUN_PORTS, type RunConfigInput, type RunType, runConfigProblem } from '
 export function RunsSettings({ projectId }: { projectId: string }) {
   const { t } = useTranslation()
   const { data: p } = useProject(projectId)
-  if (!p) return null
+  if (!p || !hasGitSide(p.kinds)) return null
   return (
     <section id="runs" aria-label={t('runsSettings.title')} className="max-w-3xl scroll-mt-16 space-y-3">
       <div>
