@@ -160,13 +160,25 @@ type GlobalReviewSkills = Awaited<ReturnType<typeof agents.reviewSkillsStatus>>[
 /**
  * The outdated skills that are not files of the review skills installed in `review`'s folder. With
  * CLAUDE_HOME at this home's `.claude`, Claude Code's own golden rules file is the review skills' copy
- * at the same path: one file, named once (as the review skills' file) and written once.
+ * at the same path: one file, named once (as the review skills' file) and written once. The two are
+ * compared as files, so a `~/.claude` that links to the folder CLAUDE_HOME names is that folder.
  */
-function besideReviewSkills(skills: InstalledSkill[], review: GlobalReviewSkills): InstalledSkill[] {
+async function besideReviewSkills(
+  skills: InstalledSkill[],
+  review: GlobalReviewSkills,
+): Promise<InstalledSkill[]> {
   if (review.status === 'none' || review.status === 'unreachable') return skills
-  const inBundle = (file: string) =>
-    review.files.some((f) => path.relative(path.resolve(review.path, ...f.path.split('/')), file) === '')
-  return skills.filter((s) => !inBundle(path.resolve(s.file)))
+  // The file itself, through any link on its way; a path that is not there stays as written.
+  const real = (file: string) => fs.realpath(file).catch(() => path.resolve(file))
+  const bundle = await Promise.all(
+    review.files.map((f) => real(path.resolve(review.path, ...f.path.split('/')))),
+  )
+  const beside: InstalledSkill[] = []
+  for (const s of skills) {
+    const file = await real(s.file)
+    if (!bundle.some((b) => path.relative(b, file) === '')) beside.push(s)
+  }
+  return beside
 }
 
 function skillsOutdatedType(edges: SetupEdges): AlertType {
@@ -180,7 +192,7 @@ function skillsOutdatedType(edges: SetupEdges): AlertType {
     scope: 'board',
     async check() {
       const review = (await agents.reviewSkillsStatus()).global
-      const agentSkills = besideReviewSkills(await outdatedAgentSkills(edges.home()), review)
+      const agentSkills = await besideReviewSkills(await outdatedAgentSkills(edges.home()), review)
       const reviewOutdated = review.status === 'outdated'
       if (!agentSkills.length && !reviewOutdated) return []
       const details = [
@@ -205,7 +217,7 @@ function skillsOutdatedType(edges: SetupEdges): AlertType {
       async update() {
         const written: string[] = []
         const review = (await agents.reviewSkillsStatus()).global
-        for (const s of besideReviewSkills(await outdatedAgentSkills(edges.home()), review)) {
+        for (const s of await besideReviewSkills(await outdatedAgentSkills(edges.home()), review)) {
           await s.write()
           written.push(s.what)
         }

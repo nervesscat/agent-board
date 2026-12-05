@@ -17,6 +17,10 @@ process.env.BOARD_ENV = 'test'
 
 const IN_BUNDLE = 'skills/golden-rules/SKILL.md'
 const shared = path.join(home, '.claude', ...IN_BUNDLE.split('/'))
+// A second home whose `.claude` is a link to the first one's: one folder with two names.
+const linkedHome = path.join(tmp, 'linked-home')
+/** The home the board runs as, for the alerts. */
+let boardHome = home
 
 let setup: typeof import('./setup')
 let agents: typeof import('../agents')
@@ -32,10 +36,12 @@ beforeAll(async () => {
 }, 60_000)
 
 beforeEach(() => {
+  fs.rmSync(linkedHome, { recursive: true, force: true })
   fs.rmSync(home, { recursive: true, force: true })
+  boardHome = home
 })
 
-const edges = (): SetupEdges => ({ ...setup.realEdges, home: () => home })
+const edges = (): SetupEdges => ({ ...setup.realEdges, home: () => boardHome })
 const ctxOf = (projectId: number | null): AlertContext => ({
   projectId,
   now: () => Date.now(),
@@ -151,6 +157,41 @@ describe('the review skills in the default ~/.claude, with an outdated golden ru
       resolve: true,
     })
     expect(await check('skills-outdated')).toEqual([])
+  })
+})
+
+describe('a ~/.claude that is a link to the folder CLAUDE_HOME names, with an outdated golden rules file', () => {
+  it('names the one file once, as a review skills file, and Update writes it once', async () => {
+    await agents.installReviewSkills()
+    fs.mkdirSync(linkedHome, { recursive: true })
+    // A junction on Windows, which needs no privilege there (a symlink may); a symlink everywhere else.
+    fs.symlinkSync(path.join(home, '.claude'), path.join(linkedHome, '.claude'), 'junction')
+    boardHome = linkedHome
+    const own = agents.goldenRulesSkillFile('claude', linkedHome)
+    expect(own).not.toBe(shared)
+    expect(fs.realpathSync.native(own)).toBe(fs.realpathSync.native(shared))
+    expect(await check('skills-outdated')).toEqual([])
+    write(shared, 'changed\n')
+
+    const [alert, ...others] = await check('skills-outdated')
+    expect(others).toEqual([])
+    expect(alert!.details).toEqual([`Review skills: ${IN_BUNDLE} (outdated)`])
+    expect(await update()).toEqual({ message: 'Updated: Review skills', resolve: true })
+    expect(fs.readFileSync(own, 'utf8').replace(/\r\n/g, '\n')).toBe(agents.goldenRulesSkill())
+    expect(await check('skills-outdated')).toEqual([])
+  })
+
+  it("still names the linked home's own copy when the review skills are not installed", async () => {
+    fs.mkdirSync(path.join(home, '.claude'), { recursive: true })
+    fs.mkdirSync(linkedHome, { recursive: true })
+    fs.symlinkSync(path.join(home, '.claude'), path.join(linkedHome, '.claude'), 'junction')
+    boardHome = linkedHome
+    const own = agents.goldenRulesSkillFile('claude', linkedHome)
+    write(shared, '# old golden rules\n')
+    const [alert] = await check('skills-outdated')
+    expect(alert!.details).toEqual([`Golden rules skill for Claude Code: ${own}`])
+    expect(await update()).toMatchObject({ message: 'Updated: Golden rules skill for Claude Code' })
+    expect(fs.readFileSync(shared, 'utf8')).toBe(agents.goldenRulesSkill())
   })
 })
 
