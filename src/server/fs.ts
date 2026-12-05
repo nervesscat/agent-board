@@ -41,7 +41,9 @@ const writable = (dir: string) => {
 
 const errorCode = (err: unknown) => (err as NodeJS.ErrnoException).code
 
-const hasControl = (text: string) => [...text].some((c) => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f)
+// Unicode control characters (\p{Cc}): C0, DEL and the C1 range U+0080 to U+009F.
+const CONTROL = /\p{Cc}/u
+const hasControl = (text: string) => CONTROL.test(text)
 
 /** A path the board can resolve: absolute. A relative one would resolve against the board's own folder. */
 function absolute(requested: string) {
@@ -108,12 +110,13 @@ export function listDirs(requested?: string, options: { hidden?: boolean } = {})
 
 export type DirListing = ReturnType<typeof listDirs>
 
-/** A folder name is one path segment with no control characters, at most 255 characters. */
+/** A folder name is one path segment with no control characters, at most 255 bytes (UTF-8). */
 const NAME_PROBLEM =
-  'a folder name is one name: not empty, no / or \\, not . or .., no control characters, 255 characters at most'
+  'a folder name is one name: not empty, no / or \\, not . or .., no control characters, 255 bytes at most'
 
 function nameProblem(name: string) {
-  if (name.length === 0 || name.length > 255) return true
+  // The file system's limit is in bytes: a name of 255 characters can be more than 255 bytes (non-ASCII).
+  if (name.length === 0 || Buffer.byteLength(name) > 255) return true
   if (name === '.' || name === '..') return true
   if (/[/\\]/.test(name)) return true
   return hasControl(name)

@@ -750,7 +750,7 @@
     "missing": "This folder does not exist on this machine.",
     "noAccess": "The board's user cannot read this folder.",
     "notFolder": "This is not a folder on this machine. Give an absolute path to a folder.",
-    "badName": "Use one name with no slash or backslash, not . or .., and 255 characters at most.",
+    "badName": "Use one name with no slash or backslash, not . or .., and 255 bytes at most (UTF-8).",
     "noWrite": "The board's user cannot create a folder in this folder.",
     "exists": "A folder with that name is already here.",
     "loop": "This folder is a link that loops back on itself.",

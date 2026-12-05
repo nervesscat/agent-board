@@ -182,9 +182,22 @@ describe('POST /api/fs/dirs creates one folder in a writable parent', () => {
     expect(fs.statSync(path.join(parent, 'Masters')).isDirectory()).toBe(true)
   })
 
-  it('refuses a name that is empty, has a separator, is . or .., a control character, or is over 255 characters', async () => {
+  it('refuses a name that is empty, has a separator, is . or .., a control character (C0 or C1), or is over 255 bytes', async () => {
     const parent = dir('create-names')
-    const refused = ['', '   ', 'a/b', 'a\\b', '.', '..', 'tab\there', 'new\nline', 'x'.repeat(256)]
+    // 86 CJK characters are 258 bytes: past the file system's 255-byte limit, though only 86 characters.
+    const refused = [
+      '',
+      '   ',
+      'a/b',
+      'a\\b',
+      '.',
+      '..',
+      'tab\there',
+      'new\nline',
+      'C1\u0085here',
+      'x'.repeat(256),
+      '漢'.repeat(86),
+    ]
     for (const name of refused) {
       const { status, body } = await call('POST', '/api/fs/dirs', { parent, name })
       expect(status, JSON.stringify(name)).toBe(400)
@@ -198,6 +211,15 @@ describe('POST /api/fs/dirs creates one folder in a writable parent', () => {
     const parent = dir('create-long')
     const name = 'y'.repeat(255)
     expect((await call('POST', '/api/fs/dirs', { parent, name })).status).toBe(201)
+  })
+
+  it('accepts a name of 85 CJK characters, which is exactly 255 bytes', async () => {
+    const parent = dir('create-cjk')
+    const name = '漢'.repeat(85)
+    const { status, body } = await call('POST', '/api/fs/dirs', { parent, name })
+    expect(status).toBe(201)
+    expect(body.name).toBe(name)
+    expect(fs.existsSync(path.join(parent, name))).toBe(true)
   })
 
   it('answers 409 for a name that exists', async () => {
