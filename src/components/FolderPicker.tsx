@@ -57,6 +57,9 @@ export function FolderPicker({
   const listRef = useRef<HTMLUListElement>(null)
   // Set by an entry: the folder it opens takes the focus once its listing is on screen.
   const openedFromList = useRef(false)
+  // Set by Cancel: the New folder button takes the focus once the form has gone.
+  const returnToNewFolder = useRef(false)
+  const newFolderButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!open) return
     const chain = [start?.trim(), lastFolder()].filter((p): p is string => !!p)
@@ -90,10 +93,18 @@ export function FolderPicker({
   useEffect(() => {
     if (!openedFromList.current || isPlaceholderData) return
     openedFromList.current = false
-    // The first folder of the new listing; with none to show, the filter, so the focus is not lost.
-    const first = listRef.current?.querySelector<HTMLButtonElement>('button[data-entry]')
-    if (data) (first ?? filterRef.current)?.focus()
+    // The first folder of the new listing; with none to show or a refusal, the filter, so the focus is not lost.
+    const target =
+      listRef.current?.querySelector<HTMLButtonElement>('button[data-entry]') ?? filterRef.current
+    target?.focus()
   }, [data, error, isPlaceholderData])
+  // F4: once the New folder form has gone (Cancel), the focus goes back to the button that opened it.
+  useEffect(() => {
+    if (!creating && returnToNewFolder.current) {
+      returnToNewFolder.current = false
+      newFolderButton.current?.focus()
+    }
+  }, [creating])
 
   // The listing of the folder on screen: none while the next one loads or when it failed, so Choose never
   // picks the folder before it.
@@ -143,6 +154,7 @@ export function FolderPicker({
       setCreating(false)
       setNewName('')
       setCreateError('')
+      openedFromList.current = true
       setDir(made.path)
     },
     onError: (err) => setCreateError(refusalText(err)),
@@ -165,7 +177,11 @@ export function FolderPicker({
     e.preventDefault()
   }
 
-  const crumbs = listing ? crumbsOf(listing.path) : []
+  // The crumbs of the folder on screen, kept while the next one loads; of the requested folder when it is refused.
+  const crumbs = data ? crumbsOf(data.path) : error ? crumbsOf(dir) : []
+  // Up goes to the folder above the one on screen, or above the requested one when it is refused.
+  const refusedUp = error ? crumbs[crumbs.length - 2]?.path : undefined
+  const up = data?.parent ?? refusedUp ?? null
   const title = mode === 'folder' ? t('folderPicker.titleFolder') : t('folderPicker.title')
 
   return (
@@ -203,8 +219,8 @@ export function FolderPicker({
                 variant="outline"
                 size="icon-sm"
                 aria-label={t('folderPicker.up')}
-                disabled={!data?.parent}
-                onClick={() => data?.parent && setDir(data.parent)}
+                disabled={!up}
+                onClick={() => up && setDir(up)}
               >
                 <ArrowUp />
               </Button>
@@ -237,7 +253,11 @@ export function FolderPicker({
                   <button
                     type="button"
                     aria-current={i === crumbs.length - 1 ? 'page' : undefined}
-                    onClick={() => setDir(c.path)}
+                    onClick={() => {
+                      // A crumb opens its folder: the focus goes to its listing, as after an entry.
+                      if (c.path !== dir) openedFromList.current = true
+                      setDir(c.path)
+                    }}
                     className="max-w-40 truncate rounded px-1 py-0.5 font-mono hover:bg-muted aria-[current=page]:font-semibold"
                   >
                     {c.label}
@@ -360,6 +380,7 @@ export function FolderPicker({
                 variant="ghost"
                 size="sm"
                 onClick={() => {
+                  returnToNewFolder.current = true
                   setCreating(false)
                   setCreateError('')
                 }}
@@ -370,6 +391,7 @@ export function FolderPicker({
           ) : (
             <div className="flex flex-wrap items-center gap-2">
               <Button
+                ref={newFolderButton}
                 type="button"
                 variant="outline"
                 size="sm"

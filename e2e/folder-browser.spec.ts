@@ -515,6 +515,105 @@ test('keyboard only: Enter opens a folder, and Up and Down then move between the
   )
 })
 
+test('keyboard only: a folder the listing refuses keeps the focus in the picker, Up goes to its parent, and the crumbs stay', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser refused')
+  const base = folderOn(testInfo, 'refused')
+  for (const name of ['Gone', 'Kept']) fs.mkdirSync(path.join(base, name))
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(base)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  const crumbs = dialog.getByRole('navigation', { name: 'Current folder path' })
+  await expect(entries(dialog)).toHaveText(['Gone', 'Kept'])
+
+  // The folder is listed, then removed: Enter on it is refused (404), and the focus stays in the picker.
+  fs.rmSync(path.join(base, 'Gone'), { recursive: true })
+  await page.keyboard.press('ArrowDown')
+  await expect(entries(dialog).nth(0)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  await expect(dialog.getByRole('searchbox', { name: 'Filter folders by name' })).toBeFocused()
+  // The breadcrumbs are those of the folder asked for, and Up goes to the folder above it.
+  await expect(crumbs.getByRole('button', { name: 'Gone', exact: true })).toBeVisible()
+  await expect(crumbs.getByRole('button', { name: path.basename(base), exact: true })).toBeVisible()
+  const up = dialog.getByRole('button', { name: 'Up one folder' })
+  await expect(up).toBeEnabled()
+  await up.click()
+  await expect(dialog.getByRole('textbox', { name: 'Folder path' })).toHaveValue(base)
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+
+  // The list works again: Down reaches a folder, and Escape closes the picker.
+  await dialog.getByRole('searchbox', { name: 'Filter folders by name' }).focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(entries(dialog).nth(0)).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+})
+
+test('keyboard only: Cancel in New folder gives the focus back to New folder, and Create puts it in the picker of the new folder', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser new folder focus')
+  const root = library(testInfo)
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(root)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  const newFolder = dialog.getByRole('button', { name: 'New folder' })
+
+  await newFolder.focus()
+  await page.keyboard.press('Enter')
+  await expect(dialog.getByRole('textbox', { name: 'New folder name' })).toBeFocused()
+  await dialog.getByRole('button', { name: 'Cancel' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(newFolder).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Finals')
+  await page.keyboard.press('Enter')
+  await expect(dialog.getByRole('textbox', { name: 'Folder path' })).toHaveValue(path.join(root, 'Finals'))
+  // The new folder is empty, so the focus goes to the filter above its (empty) listing, inside the picker.
+  await expect(dialog.getByRole('searchbox', { name: 'Filter folders by name' })).toBeFocused()
+})
+
+test('keyboard only: the crumbs stay while the next folder loads, and Enter on a crumb keeps the focus in the picker', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser crumbs')
+  const base = folderOn(testInfo, 'crumbs')
+  for (const name of ['A', 'B']) fs.mkdirSync(path.join(base, 'Outer', name), { recursive: true })
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(base)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  const crumbs = dialog.getByRole('navigation', { name: 'Current folder path' })
+  await expect(entries(dialog)).toHaveText(['Outer'])
+  // Each listing answers slowly, so the crumbs of the folder on screen are seen while the next one loads.
+  await page.route('**/api/fs/dirs**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 800))
+    await route.continue()
+  })
+
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  expect(await crumbs.getByRole('button', { name: path.basename(base), exact: true }).isVisible()).toBe(true)
+  await expect(entries(dialog)).toHaveText(['A', 'B'])
+
+  // Enter on the crumb of the folder above: its listing opens, and the focus goes to its first folder.
+  await crumbs.getByRole('button', { name: path.basename(base), exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await expect(entries(dialog).nth(0)).toBeFocused()
+  await expect(dialog.getByRole('textbox', { name: 'Folder path' })).toHaveValue(base)
+})
+
 test.describe('on a phone and in the dark theme', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
