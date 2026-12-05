@@ -165,6 +165,7 @@ export function FolderPicker({
           className="flex gap-1.5"
           onSubmit={(e) => {
             e.preventDefault()
+            e.stopPropagation()
             setDir(typed.trim())
           }}
         >
@@ -301,6 +302,7 @@ export function FolderPicker({
               className="flex items-start gap-1.5"
               onSubmit={(e) => {
                 e.preventDefault()
+                e.stopPropagation()
                 if (!create.isPending) create.mutate(newName.trim())
               }}
             >
