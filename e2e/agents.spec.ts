@@ -481,6 +481,76 @@ test('the golden rules skill installs from its own line in section 2 for each CL
   expect((await servedBundle(human))['skills/golden-rules/SKILL.md']!.replace(/\r\n/g, '\n')).toBe(served)
 })
 
+// Step 2's Install skill writes Claude Code's golden rules skill too, and with CLAUDE_HOME at ~/.claude that file is one
+// of the review skills' files. This board's CLAUDE_HOME is not its home's .claude, so the test answers the install and
+// the status itself, as that layout would: nothing is written, and the board's own setting is left alone.
+test.describe('the review skills on the Connect an agent page, after step 2 installs the board skill', () => {
+  test('are read again, and their row shows what that reading says', async ({ page, human }) => {
+    const RULES = 'skills/golden-rules/SKILL.md'
+    const HOME = '/home/me'
+    const real = await ok<{ files: string[] }>(human.get('/api/agent-setup/review-skills/status'))
+    expect(real.files).toContain(RULES)
+    let written = false
+    let reads = 0
+    await page.route('**/api/agent-setup/review-skills/status*', (route) => {
+      reads++
+      return route.fulfill({
+        json: {
+          files: real.files,
+          global: {
+            path: `${HOME}/.claude`,
+            installTo: null,
+            status: written ? 'current' : 'outdated',
+            files: real.files.map((file) => ({
+              path: file,
+              status: file === RULES && !written ? 'outdated' : 'current',
+            })),
+          },
+          repos: [],
+        },
+      })
+    })
+    await page.route('**/api/agent-setup/skill/install', (route) => {
+      written = true
+      return route.fulfill({
+        json: {
+          at: new Date().toISOString(),
+          files: [
+            { path: `${HOME}/.claude/skills/board/SKILL.md`, action: 'unchanged' },
+            { path: `${HOME}/.claude/${RULES}`, action: 'updated' },
+          ],
+        },
+      })
+    })
+    // The page tracks the user-wide copy here, whatever another test set on the board.
+    await page.route('**/api/settings', async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback()
+      const response = await route.fetch()
+      return route.fulfill({ response, json: { ...(await response.json()), skillsTracking: 'global' } })
+    })
+
+    await page.goto('/agents?shell=bash')
+    await page.getByRole('tab', { name: 'Claude Code' }).click()
+    const row = page.getByRole('listitem', { name: '~/.claude on this machine' })
+    await expect(row).toContainText('Outdated')
+    await expect(row).toContainText(`1 of ${real.files.length} files differ or are missing`)
+    const before = reads
+
+    const step2 = page
+      .locator('section')
+      .filter({ has: page.getByRole('heading', { name: '2. Install the skill' }) })
+    await step2.getByRole('button', { name: 'Install skill' }).click()
+    const card = step2.getByRole('status', { name: 'Installed the board skill' })
+    await expect(card).toContainText(`${HOME}/.claude/${RULES}`)
+    await expect(card).toContainText('updated')
+
+    await expect.poll(() => reads).toBeGreaterThan(before)
+    await expect(row).toContainText('Up to date')
+    await expect(row).not.toContainText('Outdated')
+    await expect(row).not.toContainText('files differ or are missing')
+  })
+})
+
 // Which copy the Connect an agent page tracks is one setting for the whole board, and the user-wide .claude is one
 // folder: the tests that set either run one after another.
 test.describe('the review skills on the Connect an agent page: the copy it tracks, and installing them', () => {
