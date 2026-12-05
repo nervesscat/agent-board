@@ -67,6 +67,22 @@ describe('what a ticket’s own pick reads as', () => {
     })
   })
 
+  it('reports Content, listed by the overview as not offered, as not offered rather than the ticket’s own (C6)', () => {
+    // The overview lists a preset the project followed and no longer offers with offered false (Content, no software).
+    const lost = {
+      active: 'music',
+      presets: [
+        { id: 'music', label: 'Music', custom: null, pickable: true, offered: true },
+        { id: 'content', label: 'Content', custom: null, pickable: true, offered: false },
+      ],
+    } as unknown as WorkflowOverview
+    const lostChoices = workflowChoices(lost, nameOf)
+    expect(pickOfValue('content', lostChoices, true, presetLabel)).toEqual({
+      kind: 'notOffered',
+      label: 'label of content',
+    })
+  })
+
   it('reports a stored custom the project no longer has as deleted', () => {
     expect(pickOfValue('custom-gone', choices, true, presetLabel)).toEqual({ kind: 'deleted' })
   })

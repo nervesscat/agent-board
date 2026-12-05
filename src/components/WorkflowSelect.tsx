@@ -51,7 +51,7 @@ export function pickOfValue(
   presetLabel: (id: WorkflowPresetId) => string,
 ): PickOf {
   if (value === null) return { kind: 'project' }
-  const label = choices.find((c) => c.id === value)?.label ?? null
+  const label = choices.find((c) => c.id === value && c.offered)?.label ?? null
   if (label !== null) return { kind: 'own', label }
   if (!loaded) return { kind: 'own', label: value }
   return isWorkflowPreset(value) ? { kind: 'notOffered', label: presetLabel(value) } : { kind: 'deleted' }
