@@ -2507,6 +2507,11 @@
       "revertTip": "Die Anweisungen auf den Stand vor dieser Änderung zurücksetzen",
       "revertBlockedTip": "Die Anweisungen wurden seitdem erneut geändert: Nimm zuerst die spätere Änderung zurück",
       "revert": "Zurücknehmen",
+      "workflowChanged": "Workflow geändert",
+      "workflowRevertTip": "Den Workflow auf den Stand vor dieser Änderung zurücksetzen",
+      "workflowRevertBlockedTip": "Der Workflow wurde seitdem erneut geändert: Zuerst die spätere Änderung rückgängig machen",
+      "workflowReviewed": "Workflow-Änderung als geprüft markiert",
+      "workflowReverted": "Workflow-Änderung rückgängig gemacht",
       "last": "letzte",
       "waitingDays_one": "wartet seit {{count}} Tag",
       "waitingDays_other": "wartet seit {{count}} Tagen"

@@ -8,6 +8,7 @@ import { hasGitSide } from '#/lib/kinds'
 import { isClosed } from '#/lib/stages'
 import { activityOf } from '#/lib/workTimeline'
 import { logActivity } from './activity'
+import type { Changer } from './instructionsHistory'
 import {
   baseChain,
   baseRefs,
@@ -888,7 +889,7 @@ export async function changeTicket(
     sendBackReason?: SendBackReason
   },
   actor: string,
-  opts: { agent: boolean },
+  opts: { agent: boolean; who?: Changer },
 ) {
   const { needs, force, position, sendBackReason, ...patch } = input
   const before = features.getTicket(id)
@@ -970,7 +971,7 @@ export async function newTicket(
   projectId: number,
   input: Parameters<typeof features.createTicket>[1] & { needs?: number[]; defaultPhases?: boolean },
   actor: string,
-  opts: { agent: boolean },
+  opts: { agent: boolean; who?: Changer },
 ) {
   const { needs = [], defaultPhases, ...rest } = input
   if (opts.agent) refuseAgentApproved(projectId, rest.status)

@@ -2437,6 +2437,11 @@
       "revertTip": "Kembalikan instruksi seperti sebelum perubahan ini",
       "revertBlockedTip": "Instruksi berubah lagi sejak itu: batalkan perubahan yang lebih baru dulu",
       "revert": "Batalkan",
+      "workflowChanged": "Alur kerja berubah",
+      "workflowRevertTip": "Kembalikan alur kerja seperti sebelum perubahan ini",
+      "workflowRevertBlockedTip": "Alur kerja berubah lagi: batalkan perubahan yang lebih baru dulu",
+      "workflowReviewed": "Perubahan alur kerja ditandai sudah ditinjau",
+      "workflowReverted": "Perubahan alur kerja dibatalkan",
       "last": "terakhir",
       "waitingDays_other": "menunggu {{count}} hari"
     },

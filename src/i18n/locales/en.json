@@ -2507,6 +2507,11 @@
       "revertTip": "Put the instructions back as they were before this change",
       "revertBlockedTip": "The instructions changed again since: revert the later change first",
       "revert": "Revert",
+      "workflowChanged": "Workflow changed",
+      "workflowRevertTip": "Put the workflow back as it was before this change",
+      "workflowRevertBlockedTip": "The workflow changed again since: revert the later change first",
+      "workflowReviewed": "Workflow change marked reviewed",
+      "workflowReverted": "Workflow change reverted",
       "last": "last",
       "waitingDays_one": "waiting {{count}} day",
       "waitingDays_other": "waiting {{count}} days"

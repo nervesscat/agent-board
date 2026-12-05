@@ -2437,6 +2437,11 @@
       "revertTip": "Đưa hướng dẫn về như trước thay đổi này",
       "revertBlockedTip": "Hướng dẫn đã đổi lại từ đó: hãy hoàn tác thay đổi sau trước",
       "revert": "Hoàn tác",
+      "workflowChanged": "Quy trình đã thay đổi",
+      "workflowRevertTip": "Đưa quy trình về như trước thay đổi này",
+      "workflowRevertBlockedTip": "Quy trình đã thay đổi lại: hoàn tác thay đổi sau đó trước",
+      "workflowReviewed": "Đã đánh dấu thay đổi quy trình là đã xem",
+      "workflowReverted": "Đã hoàn tác thay đổi quy trình",
       "last": "cuối",
       "waitingDays_other": "chờ {{count}} ngày"
     },

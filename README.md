@@ -1125,7 +1125,7 @@ answers 400.
   preset and replaces that preset's earlier one; "Reset this workflow" removes it, picked agents
   included. The steps, their sub-steps, the hand-off wording and every procedure are the preset's and
   cannot be edited: **no text is written in the workflow**, and only the human changes any of it (an
-  agent's write gets 403).
+  orchestrator's write to a preset gets 403).
 - **Team agents.** A step that starts an agent (the spec, the build, the test-writing pass and the
   intent check) and each phase of the review round (environment, verify, each hunt, refute, merge
   check, the fix pass and the round's intent check) runs one of the project's Team agents, by name. The
@@ -1158,6 +1158,15 @@ answers 400.
   (`fellBack` on `get_workflow` and on the overview names it), and the Workflow page and the ticket's
   Details card say so. Writes are the human's (an agent gets 403); an agent reads them and names one on
   a ticket.
+- **Changes by an orchestrator.** An orchestrator (a token the human made one) lists the project's workflows
+  (`list_workflows`), creates one as a copy of a preset or of its own (`create_workflow`), edits its own
+  (`edit_workflow`), deletes one (`delete_workflow`), sets the project's default (`set_project_workflow`), a
+  ticket's `workflowPreset` (`create_ticket`, `update_ticket`) and the tag map (`set_workflow_tags`), through MCP
+  or REST, with the checks the page applies. A worker is refused (403, "ask your orchestrator"). Each change
+  applies at once and waits in the human's Needs you as "Workflow changed", where the human marks it reviewed or
+  reverts it: a revert puts the workflow back as it was (a revert of a create removes the workflow, of a delete
+  brings it back) and is refused with 409 while a later change stands. The human's own edits stay activity lines,
+  and reset and a preset's steps stay the human's.
 - **Locked steps** cannot be turned off, and cannot be removed from a custom workflow: claim, build, gate, push, PR, summary and hand-off, and the
   intent check on a ticket above low (it may be switched off for low tickets only). A step cannot be
   moved above one it depends on (build above spec, say), and claim stays first and hand-off last.
@@ -1416,6 +1425,8 @@ one (`\t`, `\n`, `\r`, `\b`, `\f`) the string silently changes. `\u005c` survive
 | POST         | `/api/projects/:id/workflow/custom`                                                                                 | `{name, from}`: duplicates the workflow `from` (a preset or one of the project's own, as the page shows it) into a new one named `name` (1 to 60 characters, not a preset's name or one already in the project, in any casing); answers 201 with the overview and `created`, the new id; the human's |
 | PATCH/DELETE | `/api/projects/:id/workflow/custom/:workflowId`                                                                     | `{name}` renames · deletes one of the project's own workflows (the project and tickets that used it fall back, see Workflow above); a preset's id is a 400, an unknown one 404; the human's |
 |              | `workflowPreset` on GET `/api/projects/:id` (and MCP `get_project`)                              | the active workflow's id, `standard` until the human picks another or when the one it followed was deleted (then `workflowFellBack` is `{id}` of the deleted one; and `workflowCustom`, the project's own workflows); set it with PUT `/api/projects/:id/workflow`, never with PATCH |
+| GET          | `/api/projects/:id/workflow/changes`                                                                                | the orchestrators' changes of the project's workflow, newest first (`state` pending, accepted or reverted; `revertable`)
+| POST         | `/api/workflow/changes/:id/review` · `/api/workflow/changes/:id/revert`                                             | the human's answers to a change in Needs you (403 for an agent); a revert is 409 while a later change stands
 | PUT/DELETE   | `/api/projects/:id/workflow/:preset`                                                                                | `{order?, steps?, agents?, rounds?}` replaces that workflow's saved tweaks (for a custom workflow `order` is its list of steps: leave a step out to remove it, name a kind it lacks to add it; a locked step left out or a kind that is not a step is a 400, and a body without `order` keeps the list) (`steps`: `{enabled?, effort?}` per step id; `agents`: a Team agent's name per step id or review phase id; `rounds`: 0 to 12 per complexity; a locked step switched off, an unknown step or key (an instruction text is one), an agent that is not one of the project's Team agents or a node that runs none, an order breaking a dependency or a value out of range is a 400 that saves nothing) · removes them (the preset as shipped, a custom workflow as it was made; nothing to reset is not an error); the human's (an agent gets 403) |
 | GET          | `/api/projects/:id/workflow/effective?ticketId=`                                                                    | the workflow a ticket's agent follows (MCP `get_workflow`), read by agents too: the ticket's own workflow (`source` own), else the workflow of its first tag the tag map names (`source` tag, `tag` the ticket's spelling of it), else the project's active one (`source` project; `fellBack` names a deleted one the ticket named), resolved for the ticket's complexity, with its `text`; a ticket of another project is refused. With no `ticketId`, `?preset=` and `?complexity=` choose what to show (`complexity` null when none) |
 | GET/POST     | `/api/projects/:id/agents` · PATCH/DELETE `/api/agents/:id`                                                         | the project's agents `{name, instructions, delegation, avatarId}` (writes are the human's); a ticket assigned to one is reserved                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
