@@ -736,3 +736,25 @@ describe('the merge tool on the MCP server', () => {
     expect(features.getTicket(a.id).parentId).toBeNull()
   })
 })
+
+describe('the merge over REST', () => {
+  it('POST /api/projects/:id/tickets/merge makes the tickets lanes of an existing parent', async () => {
+    const { api: router } = await import('./api')
+    const { api: guard } = await import('./http')
+    const serve = guard(({ request }: { request: Request }) => router.handle(request, 'enrique'))
+    const parent = features.createTicket(projectId, { title: 'rest parent', repoId: api }, 'me')
+    const a = features.createTicket(projectId, { title: 'rest lane a', repoId: api }, 'me')
+    const b = features.createTicket(projectId, { title: 'rest lane b', repoId: api }, 'me')
+    const res = await serve({
+      request: new Request(`http://localhost/api/projects/${projectId}/tickets/merge`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ parentId: parent.id, ticketIds: [a.id, b.id] }),
+      }),
+    })
+    expect(res.status).toBe(200)
+    expect((await res.json()).id).toBe(parent.id)
+    expect(features.getTicket(a.id).parentId).toBe(parent.id)
+    expect(features.getTicket(b.id).parentId).toBe(parent.id)
+  })
+})

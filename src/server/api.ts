@@ -866,6 +866,26 @@ api.post('/api/projects/:id/tickets', async ({ request, params, actor }) => {
     201,
   )
 })
+// Makes existing tickets the lanes of one parent (an existing ticket, or a new one with a title): 201
+// when the call creates the parent, else 200. Returns the parent.
+api.post('/api/projects/:id/tickets/merge', async ({ request, params, actor }) => {
+  const body = await readJson(
+    request,
+    z.object({
+      parentId: z.number().int().optional(),
+      title: z.string().max(500).optional(),
+      body: z.string().optional(),
+      status: z.string().optional(),
+      complexity: z.enum(COMPLEXITIES).optional(),
+      tags: z.array(z.string()).optional(),
+      ticketIds: z.array(z.number().int()).min(1),
+    }),
+  )
+  return json(
+    needs.mergeTickets({ projectId: id(params), ...body }, actor),
+    body.title === undefined ? 200 : 201,
+  )
+})
 // ?lanes=1 folds the lanes' updates into the feed.
 api.get('/api/tickets/:id', async ({ request, params, url }) =>
   json(
