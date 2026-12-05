@@ -463,6 +463,34 @@ test('Browse, Escape and focus, keyboard only: Escape closes the picker and give
   await expect(browse).toBeFocused()
 })
 
+test('keyboard only: Enter opens a folder, and Up and Down then move between the folders it shows', async ({
+  page,
+  human,
+}, testInfo) => {
+  const music = await createMusicProject(human, 'Browser keyboard open')
+  const base = folderOn(testInfo, 'keys')
+  for (const name of ['A', 'B', 'C']) fs.mkdirSync(path.join(base, 'Outer', name), { recursive: true })
+  await openFolders(page, music.id)
+  await section(page).getByRole('button', { name: 'Add folder' }).click()
+  await section(page).getByRole('textbox', { name: 'Absolute path' }).fill(base)
+  await section(page).getByRole('button', { name: 'Browse…' }).click()
+  const dialog = picker(page)
+  await expect(entries(dialog)).toHaveText(['Outer'])
+
+  // Down into the list, Enter opens Outer: the first folder inside it has the focus, and Down moves on.
+  await page.keyboard.press('ArrowDown')
+  await expect(entries(dialog).nth(0)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(entries(dialog)).toHaveText(['A', 'B', 'C'])
+  await expect(entries(dialog).nth(0)).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(entries(dialog).nth(1)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(dialog.getByRole('textbox', { name: 'Folder path' })).toHaveValue(
+    path.join(base, 'Outer', 'B'),
+  )
+})
+
 test.describe('on a phone and in the dark theme', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 

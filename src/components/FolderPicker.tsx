@@ -55,6 +55,8 @@ export function FolderPicker({
   const fallbacks = useRef<string[]>([])
   const filterRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
+  // Set by an entry: the folder it opens takes the focus once its listing is on screen.
+  const openedFromList = useRef(false)
   useEffect(() => {
     if (!open) return
     const chain = [start?.trim(), lastFolder()].filter((p): p is string => !!p)
@@ -85,6 +87,13 @@ export function FolderPicker({
       setTyped(data.path)
     }
   }, [data])
+  useEffect(() => {
+    if (!openedFromList.current || isPlaceholderData) return
+    openedFromList.current = false
+    // The first folder of the new listing; with none to show, the filter, so the focus is not lost.
+    const first = listRef.current?.querySelector<HTMLButtonElement>('button[data-entry]')
+    if (data) (first ?? filterRef.current)?.focus()
+  }, [data, error, isPlaceholderData])
 
   // The listing of the folder on screen: none while the next one loads or when it failed, so Choose never
   // picks the folder before it.
@@ -291,7 +300,10 @@ export function FolderPicker({
               <button
                 type="button"
                 data-entry
-                onClick={() => setDir(e.path)}
+                onClick={() => {
+                  openedFromList.current = true
+                  setDir(e.path)
+                }}
                 onDoubleClick={() => mode === 'checkout' && e.isRepo && pick(e.path)}
                 className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
