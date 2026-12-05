@@ -10,6 +10,7 @@ import {
   DeleteWorkflowButton,
   NewWorkflowDialog,
   RenameWorkflowDialog,
+  copyChoices,
 } from '#/components/WorkflowCustom'
 import { ComplexityPicker, PresetSwitcher } from '#/components/WorkflowPresets'
 import { TagMap } from '#/components/WorkflowTags'
@@ -351,13 +352,7 @@ export function WorkflowPage({
         active={data.active}
         viewed={viewed}
         onView={onView}
-        extra={
-          <NewWorkflowDialog
-            choices={data.presets.map((p) => ({ id: p.id, label: p.label }))}
-            from={viewed}
-            onCreate={create}
-          />
-        }
+        extra={<NewWorkflowDialog choices={copyChoices(data.presets)} from={viewed} onCreate={create} />}
       />
 
       <TagMap tags={data.tags} presets={data.presets} />

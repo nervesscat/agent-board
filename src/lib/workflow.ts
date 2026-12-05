@@ -392,7 +392,7 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
     lockReason:
       "Locked above low: every ticket above low is checked against the human's own words before it is handed off.",
     aboveLow: false,
-    after: ['build', 'review', 'preview'],
+    after: ['build', 'gate', 'review', 'preview'],
     pinned: null,
     span: null,
     hasSubSteps: false,

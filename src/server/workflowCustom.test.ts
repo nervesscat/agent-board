@@ -567,6 +567,25 @@ describe('the steps of a custom workflow', () => {
     expect(refused.body.error).toContain('intent must come after preview')
   })
 
+  it('refuses a custom workflow of a kind whose intent check comes before its gate, and serves every level with intent after gate (C4, round 11)', async () => {
+    const pid = await newProject(['research'])
+    const w = await duplicate(pid, 'Ours', 'standard')
+    const order = await orderOf(pid, w)
+    const swapped = [...order]
+    const gate = swapped.indexOf('gate')
+    const intent = swapped.indexOf('intent')
+    expect(gate).toBeLessThan(intent)
+    ;[swapped[gate], swapped[intent]] = [swapped[intent]!, swapped[gate]!]
+    const refused = await call('PUT', `/api/projects/${pid}/workflow/${w}`, { order: swapped })
+    expect(refused.status).toBe(400)
+    expect(refused.body.error).toContain('intent must come after gate')
+    const served = (await call('GET', `/api/projects/${pid}/workflow`)).body
+    for (const id of ['light', 'standard', 'thorough', 'maximum']) {
+      const levelOrder = entry(served, id).order as string[]
+      expect(levelOrder.indexOf('intent')).toBeGreaterThan(levelOrder.indexOf('gate'))
+    }
+  })
+
   it('copies a mixed default with the git steps a software secondary brings, and copies a project with no software kind too (C4)', async () => {
     const pid = await newProject(['music'])
     expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)

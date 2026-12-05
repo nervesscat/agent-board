@@ -14,7 +14,6 @@ import {
   customSource,
   DEFAULT_WORKFLOW_PRESET,
   GIT_STEP_IDS,
-  RETIRED_KIND_PRESET_IDS,
   isWorkflowPreset,
   normalizeTweaks,
   pickWorkflow,
@@ -371,12 +370,13 @@ function writeCustoms(projectId: number, customs: readonly CustomWorkflow[]) {
 /**
  * The saved tweaks as stored, for a write that changes one level: every other level's entry is kept as it is, even one
  * the project's levels no longer read (a principal change can leave a tweak broken until it is read back), so a change
- * to one level does not erase another's. Standard's own entry also takes the retired kind ids' entries away, since
- * Standard reads them as its own.
+ * to one level does not erase another's. Standard's own entry also takes the principal kind's retired entry away, since
+ * Standard reads it as its own; another retired kind's entry is kept as stored, as a reset of Standard keeps it.
  */
 function storedTweaks(projectId: number, level: WorkflowPresetId): Record<string, unknown> {
   const out = rawTweaksOf(projectId)
-  if (level === DEFAULT_WORKFLOW_PRESET) for (const retired of RETIRED_KIND_PRESET_IDS) delete out[retired]
+  const retired = retiredKeyOf(projectId, level)
+  if (retired !== undefined) delete out[retired]
   return out
 }
 

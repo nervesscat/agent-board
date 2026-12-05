@@ -36,6 +36,16 @@ export interface WorkflowChoice {
 }
 
 /**
+ * The workflows a copy may start from: the ones the project offers, as the page lists them. The server refuses a copy
+ * from a preset the project no longer offers (Content, once no software kind is left), so the dialog does not list it.
+ */
+export function copyChoices(
+  presets: readonly { id: string; label: string; offered: boolean }[],
+): WorkflowChoice[] {
+  return presets.filter((p) => p.offered).map((p) => ({ id: p.id, label: p.label }))
+}
+
+/**
  * The form of a workflow's name: a field and the reason the board gave when it refused the name. `onSubmit`
  * answers null once the name was kept, or the reason it was not (which stays under the field).
  */

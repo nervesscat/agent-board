@@ -314,6 +314,44 @@ describe('the principal kind (criteria 3, 5, 18, 102)', () => {
     expect(standard.tweaks.steps).toEqual({ build: { effort: 'low' } })
   })
 
+  it('keeps another retired kind entry through a save of Standard under a principal without git (C1, round 11)', async () => {
+    const pid = await newProject(['music', 'art'])
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })).status).toBe(200)
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ workflowTweaks: { art: { steps: { build: { effort: 'low' } } } } as any })
+      .where(eq(dbm.schema.projects.id, pid))
+      .run()
+    const put = await call('PUT', `/api/projects/${pid}/workflow/standard`, {
+      steps: { build: { effort: 'high' } },
+    })
+    expect(put.status).toBe(200)
+    // The save changes Standard's own entry only: the art entry, another kind's, is kept as it was stored.
+    const stored = dbm.db
+      .select({ tweaks: dbm.schema.projects.workflowTweaks })
+      .from(dbm.schema.projects)
+      .where(eq(dbm.schema.projects.id, pid))
+      .get()
+    const tweaks = stored?.tweaks as Record<string, unknown>
+    expect(tweaks.art).toEqual({ steps: { build: { effort: 'low' } } })
+    expect(tweaks.music).toBeUndefined()
+  })
+
+  it('reads the retired kind entry a save of Standard kept, when the principal changes to that kind (C1, round 11)', async () => {
+    const pid = await newProject(['music', 'art'])
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'music' })).status).toBe(200)
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ workflowTweaks: { art: { steps: { build: { effort: 'low' } } } } as any })
+      .where(eq(dbm.schema.projects.id, pid))
+      .run()
+    // A save with no change leaves Standard with no entry of its own, so the art entry is the one it reads.
+    expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, { steps: {} })).status).toBe(200)
+    expect((await call('PATCH', `/api/projects/${pid}`, { principalKind: 'art' })).status).toBe(200)
+    const standard = (await overviewOf(pid)).presets.find((p: { id: string }) => p.id === 'standard')
+    expect(standard.tweaks.steps).toEqual({ build: { effort: 'low' } })
+  })
+
   it('keeps the hidden setting of a retired kind entry Standard reads as its own through a steps-only save of Standard', async () => {
     const pid = await newProject(['music'])
     dbm.db

@@ -493,10 +493,10 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
       (p: { id: string }) => p.id === 'standard',
     )
     const order = idsOf(standard.steps)
-    // Intent before the gate: valid for a kind without git on its own, and with a software secondary too.
-    const i = order.indexOf('intent')
-    const g = order.indexOf('gate')
-    ;[order[g], order[i]] = [order[i]!, order[g]!]
+    // Deliver before the rounds: a stored order that is not the default, with the intent check still after the gate.
+    const d = order.indexOf('deliver')
+    const r = order.indexOf('rounds')
+    ;[order[d], order[r]] = [order[r]!, order[d]!]
     expect((await call('PUT', `/api/projects/${pid}/workflow/standard`, { order })).status).toBe(200)
     expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['writing', 'software'] })).status).toBe(200)
     const served = async () =>
