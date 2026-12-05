@@ -750,7 +750,7 @@
     "missing": "Questa cartella non esiste su questo computer.",
     "noAccess": "L'utente della board non può leggere questa cartella.",
     "notFolder": "Questo non è una cartella di questo computer. Indica un percorso assoluto di una cartella.",
-    "badName": "Usa un solo nome senza barra o barra inversa, diverso da . e .., di al massimo 255 caratteri.",
+    "badName": "Usa un solo nome senza barra o barra inversa, diverso da . e .., di al massimo 255 byte (UTF-8).",
     "noWrite": "L'utente della board non può creare una cartella in questa cartella.",
     "exists": "Qui esiste già una cartella con questo nome.",
     "loop": "Questa cartella è un collegamento che rimanda a se stesso.",

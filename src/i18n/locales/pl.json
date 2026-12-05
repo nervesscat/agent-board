@@ -772,7 +772,7 @@
     "missing": "Ten folder nie istnieje na tym komputerze.",
     "noAccess": "Użytkownik tablicy nie może odczytać tego folderu.",
     "notFolder": "To nie jest folder na tym komputerze. Podaj bezwzględną ścieżkę do folderu.",
-    "badName": "Użyj jednej nazwy bez ukośnika i odwrotnego ukośnika, innej niż . i .., do 255 znaków.",
+    "badName": "Użyj jednej nazwy bez ukośnika i odwrotnego ukośnika, innej niż . i .., do 255 bajtów (UTF-8).",
     "noWrite": "Użytkownik tablicy nie może utworzyć folderu w tym folderze.",
     "exists": "Folder o tej nazwie już tu istnieje.",
     "loop": "Ten folder jest linkiem, który zapętla się sam w sobie.",

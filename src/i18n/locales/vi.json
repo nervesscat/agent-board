@@ -739,7 +739,7 @@
     "missing": "Thư mục này không có trên máy này.",
     "noAccess": "Người dùng bảng không thể đọc thư mục này.",
     "notFolder": "Đây không phải thư mục trên máy này. Hãy nhập đường dẫn tuyệt đối tới một thư mục.",
-    "badName": "Dùng một tên, không có dấu gạch chéo hay gạch chéo ngược, không phải . hoặc .., tối đa 255 ký tự.",
+    "badName": "Dùng một tên, không có dấu gạch chéo hay gạch chéo ngược, không phải . hoặc .., tối đa 255 byte (UTF-8).",
     "noWrite": "Người dùng bảng không thể tạo thư mục trong thư mục này.",
     "exists": "Đã có thư mục cùng tên ở đây.",
     "loop": "Thư mục này là một liên kết vòng lại chính nó.",

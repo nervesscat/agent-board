@@ -750,7 +750,7 @@
     "missing": "Ce dossier n'existe pas sur cette machine.",
     "noAccess": "L'utilisateur du tableau ne peut pas lire ce dossier.",
     "notFolder": "Ce n'est pas un dossier de cette machine. Indiquez un chemin absolu vers un dossier.",
-    "badName": "Utilisez un nom simple, sans barre oblique ni antislash, différent de . et .., de 255 caractères au plus.",
+    "badName": "Utilisez un nom simple, sans barre oblique ni antislash, différent de . et .., de 255 octets au plus (UTF-8).",
     "noWrite": "L'utilisateur du tableau ne peut pas créer de dossier dans ce dossier.",
     "exists": "Un dossier portant ce nom existe déjà ici.",
     "loop": "Ce dossier est un lien qui boucle sur lui-même.",

@@ -750,7 +750,7 @@
     "missing": "Dieser Ordner existiert auf diesem Rechner nicht.",
     "noAccess": "Der Benutzer des Boards kann diesen Ordner nicht lesen.",
     "notFolder": "Das ist auf diesem Rechner kein Ordner. Gib einen absoluten Pfad zu einem Ordner an.",
-    "badName": "Verwende einen einzelnen Namen ohne Schrägstrich oder Backslash, nicht . oder .., höchstens 255 Zeichen.",
+    "badName": "Verwende einen einzelnen Namen ohne Schrägstrich oder Backslash, nicht . oder .., höchstens 255 Byte (UTF-8).",
     "noWrite": "Der Benutzer des Boards kann in diesem Ordner keinen Ordner anlegen.",
     "exists": "Ein Ordner mit diesem Namen ist hier schon vorhanden.",
     "loop": "Dieser Ordner ist ein Link, der auf sich selbst zurückverweist.",

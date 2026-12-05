@@ -750,7 +750,7 @@
     "missing": "Esta pasta não existe nesta máquina.",
     "noAccess": "O utilizador do quadro não pode ler esta pasta.",
     "notFolder": "Isto não é uma pasta desta máquina. Indique um caminho absoluto para uma pasta.",
-    "badName": "Use um único nome, sem barra nem barra invertida, diferente de . e .., com até 255 caracteres.",
+    "badName": "Use um único nome, sem barra nem barra invertida, diferente de . e .., com até 255 bytes (UTF-8).",
     "noWrite": "O utilizador do quadro não pode criar uma pasta nesta pasta.",
     "exists": "Já existe aqui uma pasta com esse nome.",
     "loop": "Esta pasta é um link que volta para ela mesma.",

@@ -739,7 +739,7 @@
     "missing": "Folder ini tidak ada di mesin ini.",
     "noAccess": "Pengguna papan tidak bisa membaca folder ini.",
     "notFolder": "Ini bukan folder di mesin ini. Berikan jalur absolut ke sebuah folder.",
-    "badName": "Gunakan satu nama tanpa garis miring atau garis miring terbalik, bukan . atau .., maksimal 255 karakter.",
+    "badName": "Gunakan satu nama tanpa garis miring atau garis miring terbalik, bukan . atau .., maksimal 255 byte (UTF-8).",
     "noWrite": "Pengguna papan tidak bisa membuat folder di dalam folder ini.",
     "exists": "Folder dengan nama itu sudah ada di sini.",
     "loop": "Folder ini adalah tautan yang kembali ke dirinya sendiri.",

@@ -750,7 +750,7 @@
     "missing": "Esta carpeta no existe en esta máquina.",
     "noAccess": "El usuario del tablero no puede leer esta carpeta.",
     "notFolder": "Esto no es una carpeta de esta máquina. Indica una ruta absoluta a una carpeta.",
-    "badName": "Usa un solo nombre sin barra ni barra invertida, que no sea . ni .., de 255 caracteres como máximo.",
+    "badName": "Usa un solo nombre sin barra ni barra invertida, que no sea . ni .., de 255 bytes como máximo (UTF-8).",
     "noWrite": "El usuario del tablero no puede crear una carpeta dentro de esta carpeta.",
     "exists": "Ya hay una carpeta con ese nombre aquí.",
     "loop": "Esta carpeta es un enlace que apunta de nuevo a sí mismo.",
