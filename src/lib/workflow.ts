@@ -727,6 +727,11 @@ const WORK_TEXT: Readonly<Partial<Record<WorkflowStepId, { what?: string; handof
     handoff:
       'The files, with what each covers in the brief, go to the gate. The build step\'s "done" is a claim: the gate reads the files itself.',
   },
+  tests: {
+    what: 'A dedicated pass of the build step that writes only checks: one for each point the brief asks for, each reading the work against that point, and a report of what each covers. It changes no file of the work.',
+    handoff:
+      'The checks and their report go to the gate with the build. A check that passes whatever the work says goes back to the build step.',
+  },
   gate: {
     what: "The ticket agent's own check before the human or the intent check sees the work: each thing the brief asks for is in it, nothing is invented beyond the ticket's words, and the names, figures and wording match what the human gave.",
     handoff:
@@ -1143,6 +1148,7 @@ const WITHOUT_BRIEF: readonly (readonly [string, string])[] = [
   ['what each covers in the brief', 'what each covers in the ticket'],
   ['which point of the brief it meets', 'which point of the ticket it meets'],
   ['never the plan, the brief or the findings', 'never the plan or the findings'],
+  ['each point the brief asks for', 'each point the ticket asks for'],
 ]
 
 const withoutBrief = (text: string) =>
@@ -1305,9 +1311,10 @@ const presetSource = (
 })
 
 /**
- * The wording a preset's steps carry when they run as `steps`: a kind's own claim, build and gate say "files" for a kind
- * without git; with a git step among the steps (a software secondary's, or a custom's added one), they are the software
- * claim, build and gate, which set up the worktree and branch, commit the change there and run the checks on the code.
+ * The wording a preset's steps carry when they run as `steps`: a kind's own claim, build, tests and gate say "files" for a
+ * kind without git; with a git step among the steps (a software secondary's, or a custom's added one), they are the
+ * software claim, build, tests and gate, which set up the worktree and branch, commit the change there and run the checks
+ * on the code.
  */
 function wordingFor(def: WorkflowPresetDef, steps: readonly WorkflowStepId[]): WorkText {
   const gitSteps = steps.some((step) => GIT_STEP_IDS.includes(step))
@@ -1319,6 +1326,9 @@ function wordingFor(def: WorkflowPresetDef, steps: readonly WorkflowStepId[]): W
         }),
         ...(def.text.build && {
           build: { what: WORKFLOW_STEPS.build.what, handoff: WORKFLOW_STEPS.build.handoff },
+        }),
+        ...(def.text.tests && {
+          tests: { what: WORKFLOW_STEPS.tests.what, handoff: WORKFLOW_STEPS.tests.handoff },
         }),
         ...(def.text.gate && {
           gate: { what: WORKFLOW_STEPS.gate.what, handoff: WORKFLOW_STEPS.gate.handoff },

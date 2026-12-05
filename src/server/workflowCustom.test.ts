@@ -1060,6 +1060,24 @@ describe('the steps of a custom workflow', () => {
     expect((await effective(musicOnly, '?preset=content&complexity=mid')).error).toBeTruthy()
   })
 
+  it('serves the test-writing pass of a music custom with no git step the files wording, with no branch, worktree or commit word (round 12, C3)', async () => {
+    // The custom is made while the project has no software kind, so it has no git steps; software is listed after.
+    const pid = await newProject(['music'])
+    const w = await duplicate(pid, 'Music with tests', 'standard')
+    expect((await call('PATCH', `/api/projects/${pid}`, { kinds: ['music', 'software'] })).status).toBe(200)
+    const order = await orderOf(pid, w)
+    expect(order.some((id) => ['push', 'pr', 'ci', 'preview'].includes(id))).toBe(false)
+    const at = order.indexOf('build') + 1
+    const withTests = [...order.slice(0, at), 'tests', ...order.slice(at)]
+    expect((await call('PUT', `/api/projects/${pid}/workflow/${w}`, { order: withTests })).status).toBe(200)
+    const text = (await effective(pid, `?preset=${w}&complexity=mid`)).text as string
+    const start = text.search(/## \d+\. Test-writing pass/)
+    expect(start).toBeGreaterThanOrEqual(0)
+    const pass = text.slice(start, text.indexOf('\n## ', start + 1))
+    expect(pass).not.toMatch(/\b(branch(es)?|worktrees?|commits?|committed)\b/i)
+    expect(pass).toContain('It changes no file of the work')
+  })
+
   it('refuses a copy of a workflow the project does not offer, naming the offered ones (C1)', async () => {
     const pid = await newProject(['music'])
     const refused = await call('POST', `/api/projects/${pid}/workflow/custom`, {

@@ -130,11 +130,11 @@ export function applyFlow(text: string, flow: FlowState): string {
  * A step's procedure: its file, then the level's variants of it when there are (`review.light.md`), read against what
  * runs for the ticket. A kind without git (its level's `kind`) shares one `<step>.files.md` per step, which replaces the
  * base file (Content has its own `<step>.content.md` set); a step with no such file (the brief, the delivery) has its base
- * file, which names no git step. A kind without git with a git step among its steps takes the base claim, build, gate and
- * hand-off, which set up and write the worktree.
+ * file, which names no git step. A kind without git with a git step among its steps takes the base claim, build, tests,
+ * gate and hand-off, which set up and write the worktree.
  */
 /** The steps whose procedure a kind without git with a git step takes from software (their files wording is the kind's alone). */
-const GIT_PROCEDURE_STEPS: readonly string[] = ['claim', 'build', 'gate', 'handoff']
+const GIT_PROCEDURE_STEPS: readonly string[] = ['claim', 'build', 'tests', 'gate', 'handoff']
 
 export function stepProcedure(
   stepId: string,
