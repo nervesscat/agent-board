@@ -162,7 +162,7 @@ function tomlInlinePairs(
 
 /** A table of another MCP server in Codex: `[mcp_servers.other]`, a simple name. */
 /** A table header whose first name is mcp_servers (quoted or not): another server's, or the board's. */
-const MCP_SERVERS_HEADER = /^\s*\[\s*["']?mcp_servers["']?\s*[.\]]/
+const MCP_SERVERS_HEADER = /^\s*\[\[?\s*["']?mcp_servers["']?\s*[.\]]/
 
 /** The brackets a line opens less the ones it closes, outside strings and after a comment. */
 function bracketBalance(line: string): number {
@@ -174,7 +174,7 @@ const CODEX_OTHER_HEADER =
   /^\s*\[\s*mcp_servers\s*\.\s*(?!(?:board|"board"|'board')\s*[.\]])(?:[A-Za-z0-9_-]+|"[^"]*"|'[^']*')(?:\s*\.\s*(?:[A-Za-z0-9_-]+|"[^"]*"|'[^']*'))*\s*\](?:\s*#[^\r\n]*)?\r?$/
 
 /** A table header line, and only that: a nested array's element (`["x"],`) is not one. */
-const TABLE_HEADER_LINE = /^\s*\[[^[\]]+\]\s*(?:#[^\r\n]*)?\r?$/
+const TABLE_HEADER_LINE = /^\s*\[\[?(?:"[^"]*"|'[^']*'|[^[\]"'])+\]\]?\s*(?:#[^\r\n]*)?\r?$/
 
 /**
  * Whether a Codex config is in a shape the board reads and rewrites: the board's entry is one plain table (a
@@ -183,6 +183,7 @@ const TABLE_HEADER_LINE = /^\s*\[[^[\]]+\]\s*(?:#[^\r\n]*)?\r?$/
  * otherwise what the board found. Other servers' plain tables and the rest of the file are not looked at.
  */
 function codexShapeProblem(text: string): string | null {
+  if (/"""|'''/.test(text)) return 'has a multi-line string the board does not read.'
   const lines = text.split('\n').map((line) => line.replace(/\r$/, ''))
   if (lines.filter((line) => CODEX_BOARD_HEADER.test(line)).length > 1) return 'has two tables for the board.'
   let inBoard = false
@@ -197,13 +198,19 @@ function codexShapeProblem(text: string): string | null {
     if (line.trim() === '' || /^\s*#/.test(line)) continue
     if (TABLE_HEADER_LINE.test(line)) {
       inBoard = CODEX_BOARD_HEADER.test(line) || CODEX_BOARD_SUB.test(line)
-      if (!inBoard && MCP_SERVERS_HEADER.test(line) && !CODEX_OTHER_HEADER.test(line))
+      if (
+        !inBoard &&
+        MCP_SERVERS_HEADER.test(line) &&
+        (line.includes('\\') || /^\s*\[\[/.test(line) || !CODEX_OTHER_HEADER.test(line))
+      )
         return 'names the board in a table header the board does not read.'
       continue
     }
     if (inBoard) {
       if (!/^\s*(?:"[^"]*"|'[^']*'|[A-Za-z0-9_-]+)\s*=/.test(line))
         return 'has a value in the board table the board does not read.'
+      if (/^\s*(?:command|args|env|cwd)\s*=/.test(line))
+        return "has a command for the board, so it is not this board's entry, and the board leaves it alone."
       if (bracketBalance(line) !== 0)
         return 'has a multi-line value in the board table the board does not read.'
       continue
@@ -551,11 +558,21 @@ async function connectClaude(url: string, name: string, at: string): Promise<Mcp
   let removed = false
   if (entry === 'stale') {
     // Its token no longer signs in: the entry is removed, and added again below with the new token.
+    let gone
     try {
-      await runClaudeCommand(['mcp', 'remove', NAME, '--scope', 'user'])
+      gone = await runClaudeCommand(['mcp', 'remove', NAME, '--scope', 'user'])
     } catch (err) {
       revokeAgentToken(minted.id)
       throw err
+    }
+    if (gone.code !== 0) {
+      // The entry is in another scope (a local one, say): the board cannot remove it, so it says how.
+      revokeAgentToken(minted.id)
+      return {
+        status: 'failed',
+        at,
+        reason: `claude could not remove the stale board entry (${gone.stderr.trim() || 'exit ' + gone.code}). Remove it with claude mcp remove ${NAME} in the scope it was added in, then press Connect again.`,
+      }
     }
     removed = true
   }

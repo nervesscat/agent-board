@@ -1017,3 +1017,50 @@ describe('the review round 8 fixes', () => {
     expect(runs().map((c) => c.slice(0, 2).join(' '))).toContain('mcp remove')
   })
 })
+
+describe('the review round 9 fixes', () => {
+  it('refuses a multi-line string in the file, whose brackets the shape check cannot read', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    const text = `[tui]\nnote = """Use the form [title\n"""\n[mcp_servers.board]\nurl = "${URL}"\nhttp_headers.Authorization = "Bearer dead-token-value-000000"\n`
+    fs.writeFileSync(codexFile(home), text)
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('failed')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(text)
+  })
+
+  it('leaves a stdio board table (a command) alone, as another entry', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    const text = '[mcp_servers.board]\ncommand = "npx"\nargs = ["board-server"]\n'
+    fs.writeFileSync(codexFile(home), text)
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(text)
+  })
+
+  it('refuses an array of tables or an escaped name for the board', async () => {
+    installed(true)
+    for (const header of ['[[mcp_servers.board]]', '[mcp_servers."bo\\u0061rd"]']) {
+      const home = freshHome()
+      fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+      const text = `${header}\nurl = "http://other.example/api/mcp"\n`
+      fs.writeFileSync(codexFile(home), text)
+      expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status, header).toBe('failed')
+      expect(fs.readFileSync(codexFile(home), 'utf8'), header).toBe(text)
+    }
+  })
+
+  it('reads a quoted header segment with a bracket in it as a name, not a value', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer dead-token-value-000000" }\n\n[mcp_servers."x]y"]\ncommand = "node"\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toContain('[mcp_servers."x]y"]\ncommand = "node"')
+  })
+})
