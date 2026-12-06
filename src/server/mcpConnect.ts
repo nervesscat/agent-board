@@ -123,7 +123,8 @@ function lossyNumber(json: string): boolean {
 }
 
 /** The header of the board's table in TOML: the bare key, a quoted one, spaces, and a comment after it. */
-const CODEX_BOARD_HEADER = /^\s*\[\s*mcp_servers\s*\.\s*(?:board|"board"|'board')\s*\]\s*(?:#[^\r\n]*)?\r?$/
+const CODEX_BOARD_HEADER =
+  /^\s*\[\s*(?:mcp_servers|"mcp_servers"|'mcp_servers')\s*\.\s*(?:board|"board"|'board')\s*\]\s*(?:#[^\r\n]*)?\r?$/
 
 /** The line range of the board's table in a Codex config (header to the next table), or null when there is none. */
 function codexBoardRange(lines: string[]): { start: number; end: number } | null {
@@ -253,6 +254,22 @@ function codexBoard(doc: Record<string, unknown> | null): Record<string, unknown
   const servers = doc && isRecord(doc.mcp_servers) ? doc.mcp_servers : null
   const board = servers && isRecord(servers[NAME]) ? servers[NAME] : null
   return board
+}
+
+/**
+ * Why Connect would refuse to rewrite this Codex file, or null when it would write it. The trial uses a placeholder
+ * token: nothing is minted or written, so the status can say the same answer Connect gives.
+ */
+function codexWriteRefusal(
+  file: string,
+  text: string,
+  doc: Record<string, unknown> | null,
+  url: string,
+): string | null {
+  const trial = withCodexEntry(text, url, 'probe-token', doc)
+  if (trial === null)
+    return `The board's entry in ${file} has headers this board cannot read safely, so it did not change the file. Edit its http_headers there, or remove the entry, then press Connect again.`
+  return codexChangeOk(doc ?? {}, trial, url, 'probe-token') ? null : notOneEntry(file)
 }
 
 /** The board's headers in a table of their own (quoted or bare names): the board does not rewrite that shape. */
@@ -787,6 +804,9 @@ async function connectFile(
   // decided before anything is minted or written.
   const headersTable = client === 'codex' ? codexHeadersTableReason(file, read.text, entry, read.doc) : null
   if (headersTable) return { status: 'failed', at, file, reason: headersTable }
+  // The refusal Connect gives for this file's shape is decided before a token is minted, as the status decides it.
+  const shape = client === 'codex' ? codexWriteRefusal(file, read.text, read.doc, url) : null
+  if (shape) return { status: 'failed', at, file, reason: shape }
   const minted = mintAgentToken(name)
   const token = minted.token
   const text =
@@ -922,13 +942,16 @@ export async function mcpStatus(
   if (untyped) return { client, at, cli, entry: 'unknown', file, reason: untyped }
   const headersTable = client === 'codex' ? codexHeadersTableReason(file, read.text, entry, read.doc) : null
   if (headersTable) return { client, at, cli, entry: 'unknown', file, reason: headersTable }
-  // Connect rewrites a stale or disabled entry only as its own table: any other shape is refused there, so the status says so too.
+  // Connect refuses a rewrite of some shapes: the status gives the same refusal, so the page never says "press Connect"
+  // for a file Connect will not change.
   if (
     client === 'codex' &&
-    (entry === 'stale' || entry === 'disabled') &&
-    codexBoardRange(read.text.split('\n')) === null
-  )
-    return { client, at, cli, entry: 'unknown', file, reason: notOneEntry(file) }
+    entry !== 'other' &&
+    !(entry === 'connected' && entryTokenLive(client, read.doc))
+  ) {
+    const refusal = codexWriteRefusal(file, read.text, read.doc, url)
+    if (refusal) return { client, at, cli, entry: 'unknown', file, reason: refusal }
+  }
   // Another address is said with the file, as Connect says it.
   const reason = entry === 'other' ? OTHER_ADDRESS(client, file) : problem?.reason
   return { client, at, cli, entry, file, ...(reason ? { reason } : {}) }

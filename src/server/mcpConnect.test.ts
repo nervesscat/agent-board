@@ -862,10 +862,6 @@ describe('the review round 6 shapes: refused, never rewritten', () => {
     ],
     ['the board as a root inline table', `mcp_servers = { board = { url = "${URL}" } }\n`],
     ['a nested array in the board table', `[mcp_servers.board]\nargs = [\n  ["x"],\n]\nurl = "${URL}"\n`],
-    [
-      'a quoted first segment in the header',
-      `["mcp_servers".board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer dead-token-value-000000" }\n`,
-    ],
   ]
   for (const [what, text] of shapes) {
     it(`refuses ${what}: the file is left as it is and nothing is minted`, async () => {
@@ -2075,5 +2071,34 @@ describe('the review round 28 fixes', () => {
     const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
     expect(value.status).toBe('failed')
     expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(body)
+  })
+})
+
+describe('the review round 29 fix', () => {
+  it('rewrites a board table whose mcp_servers segment is quoted, in place, with the new token', async () => {
+    installed(true)
+    const home = freshHome()
+    const dead = tokens.mintAgentToken('quoted-segment-dead').token
+    tokens.revokeAgentToken(tokens.listAgentTokens().find((t) => t.name === 'quoted-segment-dead')!.id)
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `["mcp_servers".board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer ${dead}" }\n`,
+    )
+    expect((await mcpStatus('codex', BOARD, home)).entry).toBe('stale')
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text.startsWith('["mcp_servers".board]\n')).toBe(true)
+    expect(text).not.toContain(dead)
+    expect(text.match(/\[/g)?.length).toBe(1)
+  })
+
+  it('gives the status of a board table with no url the refusal Connect gives, and nothing for a board it can write', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(codexFile(home), '["mcp_servers".board]\nenabled = true\n')
+    expect((await mcpStatus('codex', BOARD, home)).entry).toBe('none')
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
   })
 })
