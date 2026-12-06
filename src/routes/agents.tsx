@@ -355,8 +355,11 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
   }, [turnedOn, config.set, reason])
   const check = useMutation({
     mutationFn: () => post<OpencodeConfig>('/api/agent-setup/opencode-check'),
-    onSuccess: (opencode) =>
-      queryClient.setQueryData<Setup>(['agent-setup'], (old) => (old ? { ...old, opencode } : old)),
+    onSuccess: (opencode) => {
+      queryClient.setQueryData<Setup>(['agent-setup'], (old) => (old ? { ...old, opencode } : old))
+      // A refusal from Turn on no longer applies once Check again reads the depth as set.
+      if (opencode.set && opencode.depth === 2) setReason(null)
+    },
     onError: (err) => toast.error(errorMessage(err)),
   })
   const again = (

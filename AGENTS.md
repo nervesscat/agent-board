@@ -52,7 +52,7 @@ lines to copy, with the token filled in (installed once: agents find their proje
 
 ```
 # Claude Code
-claude mcp add --transport http board http://localhost:47100/api/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http --scope user board http://localhost:47100/api/mcp --header "Authorization: Bearer <token>"
 
 # Codex (~/.codex/config.toml)
 [mcp_servers.board]

@@ -169,7 +169,7 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
     const value = await connectMcp('claude', NAME, BOARD)
     expect(value.status).toBe('failed')
     expect(value.reason).toBe(
-      'Claude Code already has a board entry at another address, so it was not changed. Remove it with: claude mcp remove board --scope user, then connect again.',
+      'Claude Code already has a board entry at another address, so it was not changed. Remove it with the scope claude mcp get board shows: claude mcp remove board --scope <that scope>, then connect again.',
     )
     expect(runs().map((c) => c.slice(0, 2))).toEqual([['mcp', 'get']])
     expect(runs().some((c) => c.includes('remove'))).toBe(false)
@@ -198,6 +198,7 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
       const value = await connectMcp('claude', NAME, BOARD)
       expect(value.status).toBe('failed')
       expect(value.reason).toMatch(/claude/i)
+      expect(value.reason).toMatch(/press Connect again\.$/)
     } finally {
       config.claudeBin = bin
     }
@@ -1379,5 +1380,58 @@ describe('the review round 14 fixes', () => {
     expect(value.status).toBe('failed')
     expect(value.reason).toContain('could not be started')
     expect(fs.existsSync(codexFile(home))).toBe(false)
+  })
+})
+
+describe('the review round 15 fixes', () => {
+  it('does not read an entry with two Authorization headers as signing in, and revokes every live token it carried', async () => {
+    installed(true)
+    const home = freshHome()
+    const first = tokens.mintAgentToken('two-headers-codex').token
+    const second = tokens.mintAgentToken('two-headers-codex-2').token
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer ${first}", authorization = "Bearer ${second}" }\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text).not.toContain(first)
+    expect(text).not.toContain(second)
+    const names = tokens.listAgentTokens().map((t) => t.name)
+    expect(names).not.toContain('two-headers-codex')
+    expect(names).not.toContain('two-headers-codex-2')
+
+    const homeOc = freshHome()
+    const ocFirst = tokens.mintAgentToken('two-headers-opencode').token
+    const ocSecond = tokens.mintAgentToken('two-headers-opencode-2').token
+    fs.mkdirSync(path.dirname(opencodeFile(homeOc)), { recursive: true })
+    fs.writeFileSync(
+      opencodeFile(homeOc),
+      JSON.stringify({
+        mcp: {
+          board: {
+            type: 'remote',
+            url: URL,
+            headers: { Authorization: `Bearer ${ocFirst}`, authorization: `Bearer ${ocSecond}` },
+          },
+        },
+      }),
+    )
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), homeOc)).status).toBe('connected')
+    const names2 = tokens.listAgentTokens().map((t) => t.name)
+    expect(names2).not.toContain('two-headers-opencode')
+    expect(names2).not.toContain('two-headers-opencode-2')
+    expect(fs.readFileSync(opencodeFile(homeOc), 'utf8')).not.toContain(ocSecond)
+  })
+
+  it('refuses an array of tables over a table an earlier longer header implied, as TOML does', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    const body = '[mcp_servers.other.tools.schema]\nkind = "a"\n\n[[mcp_servers.other.tools]]\nname = "x"\n'
+    fs.writeFileSync(codexFile(home), body)
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('failed')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(body)
   })
 })

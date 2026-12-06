@@ -67,7 +67,7 @@ const OTHER_ADDRESS = (client: AgentClient, file?: string) =>
     ? `${CLI_LABEL[client]} already has a board entry at another address in ${file}, so it was not changed. ` +
       `Remove that entry, then press Connect again.`
     : `Claude Code already has a board entry at another address, so it was not changed. ` +
-      `Remove it with: claude mcp remove ${NAME} --scope user, then connect again.`
+      `Remove it with the scope claude mcp get ${NAME} shows: claude mcp remove ${NAME} --scope <that scope>, then connect again.`
 
 const CANNOT_RUN = (client: AgentClient, bin: string, code: string) =>
   `${CLI_LABEL[client]} could not be started from ${bin} (${code}). Check that it is the program, and runnable, then press Connect again.`
@@ -225,7 +225,7 @@ function tomlScan(text: string): TomlScan {
   // A byte order mark is not part of the document.
   let i = text.charCodeAt(0) === 0xfeff ? 1 : 0
   // What each path is defined as: a table header, a dotted key's implicit table, an array of tables, or a value.
-  const defined = new Map<string, 'header' | 'dotted' | 'array' | 'value'>()
+  const defined = new Map<string, 'header' | 'dotted' | 'array' | 'value' | 'implicit'>()
   const id = (path: string[]) => path.join('\u0000')
   let section = 0
   const seenKeys = new Set<string>()
@@ -334,12 +334,16 @@ function tomlScan(text: string): TomlScan {
   const define = (path: string[], kind: 'header' | 'dotted' | 'array' | 'value'): boolean => {
     for (let k = 1; k < path.length; k++) if (defined.get(id(path.slice(0, k))) === 'value') return false
     const was = defined.get(id(path))
-    if (
-      was !== undefined &&
-      !(kind === 'dotted' && was === 'dotted') &&
-      !(kind === 'array' && was === 'array')
-    )
-      return false
+    // A table a longer header implied is still open to a header, but not to an array of tables or a value.
+    const clash =
+      was === 'implicit'
+        ? kind === 'array' || kind === 'value'
+        : was !== undefined &&
+          !(kind === 'dotted' && was === 'dotted') &&
+          !(kind === 'array' && was === 'array')
+    if (clash) return false
+    for (let k = 1; k < path.length; k++)
+      if (!defined.has(id(path.slice(0, k)))) defined.set(id(path.slice(0, k)), 'implicit')
     defined.set(id(path), kind)
     return true
   }
@@ -601,25 +605,46 @@ function codexBoardAll(text: string): string | null {
   return out.join('\n')
 }
 
-/** The bearer token the board's entry in a CLI's file carries, or null when it carries none. */
+/**
+ * The Authorization header values the board's entry in a CLI's file carries, in file order, each as its Bearer token
+ * (null for a value that is not one). Any letter case of the name counts; another header that only ends in
+ * "authorization" (X-Authorization) does not.
+ */
+function entryAuthorizations(
+  client: 'codex' | 'opencode',
+  text: string,
+  doc: Record<string, unknown> | null,
+): (string | null)[] {
+  const bearerOf = (value: unknown): string | null => {
+    const found = typeof value === 'string' ? /^Bearer\s+(.+)$/.exec(value) : null
+    return found ? found[1] : null
+  }
+  if (client === 'codex') {
+    const table = codexBoardAll(text)
+    if (table === null) return []
+    return [...table.matchAll(/(?<![\w-])["']?authorization["']?\s*=\s*(["'])([^"']*)\1/gi)].map((m) =>
+      bearerOf(m[2]),
+    )
+  }
+  const board = doc ? opencodeBoard(doc) : null
+  const headers = board && isRecord(board.headers) ? board.headers : null
+  if (!headers) return []
+  return Object.entries(headers)
+    .filter(([name]) => /^authorization$/i.test(name))
+    .map(([, value]) => bearerOf(value))
+}
+
+/**
+ * The bearer token the board's entry in a CLI's file carries, or null when it carries none, or more than one
+ * Authorization header: two headers are not one token, so the entry is not read as signing in.
+ */
 function entryBearer(
   client: 'codex' | 'opencode',
   text: string,
   doc: Record<string, unknown> | null,
 ): string | null {
-  if (client === 'codex') {
-    const table = codexBoardAll(text)
-    const found =
-      table === null ? null : /["']?authorization["']?\s*=\s*["']Bearer\s+([^"']+)["']/i.exec(table)
-    return found ? found[1] : null
-  }
-  const board = doc ? opencodeBoard(doc) : null
-  const headers = board && isRecord(board.headers) ? board.headers : null
-  const value = headers
-    ? Object.entries(headers).find(([name]) => /^authorization$/i.test(name))?.[1]
-    : undefined
-  const found = typeof value === 'string' ? /^Bearer\s+(.+)$/.exec(value) : null
-  return found ? found[1] : null
+  const all = entryAuthorizations(client, text, doc)
+  return all.length === 1 ? all[0] : null
 }
 
 /** Whether the board's entry carries a token that still signs in: a revoked, expired or missing one does not. */
@@ -814,7 +839,9 @@ function cliStarts(client: AgentClient): Promise<string | null> {
 async function claudeEntry(url: string): Promise<McpEntry> {
   const got = await runClaudeCommand(['mcp', 'get', NAME])
   if (got.code !== 0) return 'none'
-  if (!got.stdout.includes(url)) return 'other'
+  // The address is the URL line's, whole: a longer address that contains the board's is another one.
+  const address = /^\s*URL:\s*(\S+)/m.exec(got.stdout)?.[1]
+  if (address !== url) return 'other'
   // claude prints the headers of the entry: without an agent token that signs in, the entry cannot sign in either.
   const bearer = /Authorization:\s*Bearer\s+(\S+)/.exec(got.stdout)
   const hit = bearer ? agentTokenOf(db.$client, bearer[1]) : null
@@ -943,16 +970,18 @@ async function connectFile(
       reason: `The board could not check its change to ${file} as one board entry, so it did not change the file. Edit the board's MCP entry there, or remove it, then press Connect again.`,
     }
   }
-  // The token the entry carried is replaced by this one: a live one is revoked, so the entry has one live token.
-  const previous = entryBearer(client, read.text, read.doc)
+  // The tokens the entry carried are replaced by this one: every live one is revoked, so the entry has one live token.
+  const previous = entryAuthorizations(client, read.text, read.doc)
   try {
     await writeWhole(file, text)
   } catch (err) {
     revokeAgentToken(minted.id)
     throw err
   }
-  const replaced = previous === null ? null : agentTokenOf(db.$client, previous)
-  if (replaced && replaced.scope === 'full') revokeAgentToken(replaced.id)
+  for (const bearer of previous) {
+    const replaced = bearer === null ? null : agentTokenOf(db.$client, bearer)
+    if (replaced && replaced.scope === 'full') revokeAgentToken(replaced.id)
+  }
   return { status: 'connected', at, file }
 }
 
@@ -986,8 +1015,12 @@ export function connectMcp(
       if (client === 'claude') return await connectClaude(url, name, at)
       return await connectFile(client, name, url, at, home)
     } catch (err) {
-      // A claude that cannot start, or outlives its timeout: the runner's own message, which names no token.
-      return { status: 'failed', at, reason: (err as Error).message }
+      // A claude that cannot start, or outlives its timeout: the runner's own message, which names no token, and
+      // the step after it, as Codex's and OpenCode's messages already say.
+      const said = (err as Error).message
+      const next =
+        client === 'claude' && !/press Connect again/.test(said) ? ' Then press Connect again.' : ''
+      return { status: 'failed', at, reason: (said.endsWith('.') ? said : `${said}.`) + next }
     }
   })
 }
