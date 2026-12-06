@@ -527,7 +527,7 @@ async function readConfig(
       return {
         text: '',
         doc: null,
-        reason: `could not read ${file}: ${(err as NodeJS.ErrnoException).code ?? (err as Error).message}`,
+        reason: `could not read ${file}: ${(err as NodeJS.ErrnoException).code ?? (err as Error).message}. Fix it so the board can read it, then press Connect again.`,
       }
   }
   if (client === 'codex') {
@@ -548,7 +548,7 @@ async function readConfig(
     return {
       text,
       doc: null,
-      reason: `${file} has a number too long for the board to keep exactly, so it did not change the file.`,
+      reason: `${file} has a number too long for the board to keep exactly, so it did not change the file. Fix that number, then press Connect again.`,
     }
   try {
     const doc = JSON.parse(bare) as unknown
@@ -803,9 +803,9 @@ export function redactToken(said: string, token: string): string {
 
 /**
  * Whether the CLI starts on this machine: null when it does (a CLI that answers `--version` with an error still
- * starts), the reason when it is not installed. Only a missing program counts as not installed.
+ * starts), else the reason and whether the program is missing (not installed) or there but unable to run.
  */
-function cliStarts(client: AgentClient): Promise<string | null> {
+function cliStarts(client: AgentClient): Promise<{ reason: string; missing: boolean } | null> {
   const bin = client === 'codex' ? config.codexBin : config.opencodeBin
   const args = client === 'codex' ? config.codexArgs : config.opencodeArgs
   return new Promise((resolve) => {
@@ -825,7 +825,8 @@ function cliStarts(client: AgentClient): Promise<string | null> {
     child.on('error', (err) => {
       clearTimeout(timer)
       const code = (err as NodeJS.ErrnoException).code
-      resolve(code === 'ENOENT' ? NOT_INSTALLED(client, bin) : code ? CANNOT_RUN(client, bin, code) : null)
+      if (code === 'ENOENT') resolve({ reason: NOT_INSTALLED(client, bin), missing: true })
+      else resolve(code ? { reason: CANNOT_RUN(client, bin, code), missing: false } : null)
     })
     child.on('exit', () => {
       clearTimeout(timer)
@@ -842,6 +843,10 @@ async function claudeEntry(url: string): Promise<McpEntry> {
   // The address is the URL line's, whole: a longer address that contains the board's is another one.
   const address = /^\s*URL:\s*(\S+)/m.exec(got.stdout)?.[1]
   if (address !== url) return 'other'
+  // Only the user scope is the board's to write and to read as connected: a project or local entry at this
+  // address is another one, reported as such (the scope claude prints says which).
+  const scope = /^\s*Scope:\s*(.+)$/m.exec(got.stdout)?.[1]
+  if (scope !== undefined && !/\buser\b/i.test(scope)) return 'other'
   // claude prints the headers of the entry: without an agent token that signs in, the entry cannot sign in either.
   const bearer = /Authorization:\s*Bearer\s+(\S+)/.exec(got.stdout)
   const hit = bearer ? agentTokenOf(db.$client, bearer[1]) : null
@@ -907,7 +912,7 @@ async function connectClaude(url: string, name: string, at: string): Promise<Mcp
     const said = `claude mcp add exited with ${added.code ?? added.signal}: ${added.stderr.trim()}`
     const note = removed
       ? ' The entry that was at this address was removed first, because its token no longer signed in: press Connect again to add it.'
-      : ''
+      : ' Then press Connect again.'
     return { status: 'failed', at, reason: redactToken(said, token) + note }
   }
   return { status: 'connected', at }
@@ -926,6 +931,20 @@ async function connectFile(
   const read = await readConfig(file, client)
   if (read.reason) return { status: 'failed', at, reason: read.reason, file }
   const entry = entryIn(client, url, read.text, read.doc)
+  // OpenCode also reads opencode.jsonc beside this file, and its document wins: a board entry there at another
+  // address is reported here, not left for OpenCode to use.
+  if (client === 'opencode') {
+    const jsonc = file.replace(/\.json$/, '.jsonc')
+    let sibling: unknown = null
+    try {
+      sibling = parseJsonc(await fs.readFile(jsonc, 'utf8'))
+    } catch {
+      sibling = null
+    }
+    const other = isRecord(sibling) ? opencodeBoard(sibling) : null
+    if (other && other.url !== url)
+      return { status: 'failed', at, reason: OTHER_ADDRESS(client, jsonc), file: jsonc }
+  }
   if (entry === 'connected' && entryTokenLive(client, read.text, read.doc))
     return { status: 'already', at, file }
   if (entry === 'other') return { status: 'failed', at, reason: OTHER_ADDRESS(client, file), file }
@@ -936,8 +955,8 @@ async function connectFile(
       file,
       reason: `${file} has the board's headers in a table of their own, which the board does not rewrite, so it did not change it. Set its Authorization to a live token there, or remove that table, then press Connect again.`,
     }
-  const missing = await cliStarts(client)
-  if (missing) return { status: 'failed', at, reason: missing }
+  const problem = await cliStarts(client)
+  if (problem) return { status: 'failed', at, reason: problem.reason }
   // The CLI check took a moment: a file that changed meanwhile is not written over with the text read before.
   const again = await readConfig(file, client)
   if (again.text !== read.text)
@@ -1018,8 +1037,7 @@ export function connectMcp(
       // A claude that cannot start, or outlives its timeout: the runner's own message, which names no token, and
       // the step after it, as Codex's and OpenCode's messages already say.
       const said = (err as Error).message
-      const next =
-        client === 'claude' && !/press Connect again/.test(said) ? ' Then press Connect again.' : ''
+      const next = !/press Connect again/.test(said) ? ' Then press Connect again.' : ''
       return { status: 'failed', at, reason: (said.endsWith('.') ? said : `${said}.`) + next }
     }
   })
@@ -1053,9 +1071,11 @@ export async function mcpStatus(
   }
   const file = client === 'codex' ? codexConfigFile(home) : opencodeConfigFile(home)
   const read = await readConfig(file, client)
-  const missing = await cliStarts(client)
-  const cli = missing ? 'missing' : 'found'
+  const problem = await cliStarts(client)
+  // A CLI that is there but cannot start is not missing: its reason says what to check, as the config's own does.
+  const cli = problem === null ? 'found' : problem.missing ? 'missing' : 'unknown'
   if (read.reason) return { client, at, cli, entry: 'unknown', file, reason: read.reason }
+  if (problem && !problem.missing) return { client, at, cli, entry: 'unknown', file, reason: problem.reason }
   return {
     client,
     at,
@@ -1066,7 +1086,7 @@ export async function mcpStatus(
         ? 'stale'
         : entryIn(client, url, read.text, read.doc),
     file,
-    ...(missing ? { reason: missing } : {}),
+    ...(problem ? { reason: problem.reason } : {}),
   }
 }
 

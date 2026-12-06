@@ -146,7 +146,6 @@ export function McpConnectButton({
           />
           <div className="min-w-0 flex-1 space-y-1">
             <p className="text-sm font-medium">{t('connect.mcp.already', { agent })}</p>
-            {where}
             <p className="text-xs opacity-80">{t('connect.mcp.at', { at: stamp(result.at) })}</p>
           </div>
         </div>

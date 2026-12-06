@@ -31,6 +31,7 @@ if (argv[0] === 'mcp' && argv[1] === 'get') {
   if (state.registered)
     process.stdout.write(
       'board:\\n  Type: http\\n  URL: ' + state.registered + '\\n' +
+        (state.scope ? '  Scope: ' + state.scope + '\\n' : '') +
         (state.header ? '  Headers:\\n    Authorization: ' + state.header + '\\n' : ''),
     )
   else { process.stderr.write('No MCP server found with name: board\\n'); process.exit(1) }
@@ -58,8 +59,12 @@ const script = path.join(tmp, 'fake-claude.mjs')
 const logFile = path.join(tmp, 'claude.log')
 const stateFile = path.join(tmp, 'state.json')
 
-const setState = (state: { registered: string | null; addFails?: boolean; header?: string }) =>
-  fs.writeFileSync(stateFile, JSON.stringify({ addFails: false, ...state }))
+const setState = (state: {
+  registered: string | null
+  addFails?: boolean
+  header?: string
+  scope?: string
+}) => fs.writeFileSync(stateFile, JSON.stringify({ addFails: false, ...state }))
 const runs = (): string[][] =>
   fs.existsSync(logFile)
     ? fs
@@ -183,6 +188,7 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
     const { value, logged } = await captured(() => connectMcp('claude', NAME, BOARD))
     expect(value.status).toBe('failed')
     expect(value.reason).toContain('claude mcp add exited with 2')
+    expect(value.reason).toContain('press Connect again')
     expect(value.reason).toContain('could not write')
     expect(value.reason).toContain('<token>')
     const token = headerOf(runs()[1]).replace(/^Authorization: Bearer /, '')
@@ -1433,5 +1439,43 @@ describe('the review round 15 fixes', () => {
     fs.writeFileSync(codexFile(home), body)
     expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('failed')
     expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(body)
+  })
+})
+
+describe('the review round 16 fixes', () => {
+  it('reports an OpenCode board entry at another address in opencode.jsonc, which OpenCode also reads, and writes nothing', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    const jsonc = opencodeFile(home).replace(/\.json$/, '.jsonc')
+    fs.writeFileSync(
+      jsonc,
+      '{ "mcp": { "board": { "type": "remote", "url": "http://other.example:9/api/mcp" } } }\n',
+    )
+    const value = await connectMcp('opencode', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('another address')
+    expect(fs.existsSync(opencodeFile(home))).toBe(false)
+  })
+
+  it('reports a Claude entry at the board address in project or local scope as another one, and adds nothing', async () => {
+    setState({
+      registered: URL,
+      header: `Bearer ${tokens.mintAgentToken('scope-live').token}`,
+      scope: 'Project config (shared via .mcp.json)',
+    })
+    const value = await connectMcp('claude', NAME, BOARD)
+    expect(value.status).toBe('failed')
+    expect(runs().some((c) => c.includes('add'))).toBe(false)
+  })
+
+  it('shows a CLI that is there but cannot start as unknown, with its reason, not as missing', async () => {
+    const home = freshHome()
+    const dir = path.join(tmp, 'status-folder-not-a-program')
+    fs.mkdirSync(dir, { recursive: true })
+    Object.assign(config, { codexBin: dir, codexArgs: [] })
+    const status = await mcpStatus('codex', BOARD, home)
+    expect(status.cli).toBe('unknown')
+    expect(status.reason).toContain('could not be started')
   })
 })
