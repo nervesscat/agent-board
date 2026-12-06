@@ -71,14 +71,19 @@ const OTHER_ADDRESS = (client: AgentClient, file?: string) =>
       `Remove it with the scope claude mcp get ${NAME} shows: claude mcp remove ${NAME} --scope <that scope>, then connect again.`
 
 const CANNOT_RUN = (client: AgentClient, bin: string, code: string) =>
-  `${CLI_LABEL[client]} could not be started from ${bin} (${code}). Check that it is the program, and runnable, then press Connect again.`
+  `${CLI_LABEL[client]} could not be started from ${bin} (${code}). Check that it is the program, and runnable, then press Connect again.` +
+  SHIM_HINT(client)
+
+/** On Windows an npm install is a .cmd shim the board cannot start: the program's .exe is what it needs. */
+const SHIM_HINT = (client: AgentClient) =>
+  process.platform === 'win32'
+    ? ` An npm install is a .cmd shim the board cannot start: set ${client === 'codex' ? 'CODEX_BIN' : 'OPENCODE_BIN'} to the full path of its .exe.`
+    : ''
 
 const NOT_INSTALLED = (client: AgentClient, bin: string) =>
   `${CLI_LABEL[client]} is not installed on this machine: ${bin} did not start. ` +
   `Install ${CLI_LABEL[client]} on the board's machine, then press Connect again.` +
-  (process.platform === 'win32'
-    ? ` An npm install is a .cmd shim the board cannot start: set ${client === 'codex' ? 'CODEX_BIN' : 'OPENCODE_BIN'} to the full path of its .exe.`
-    : '')
+  SHIM_HINT(client)
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -973,6 +978,17 @@ async function opencodeSibling(file: string, url: string): Promise<OpencodeSibli
   return { state: 'live' }
 }
 
+/** The reason an OpenCode board entry at this address is unusable as it is (no `type: "remote"`), or null. */
+function opencodeUntypedReason(
+  file: string,
+  doc: Record<string, unknown> | null,
+  url: string,
+): string | null {
+  const board = doc ? opencodeBoard(doc) : null
+  if (!board || board.url !== url || board.type === 'remote') return null
+  return `${file} has the board's entry at this address without "type": "remote", so OpenCode would not use it as the board's server. Set its type to "remote", or remove that entry, then press Connect again.`
+}
+
 async function connectFile(
   client: 'codex' | 'opencode',
   name: string,
@@ -983,6 +999,16 @@ async function connectFile(
   const file = client === 'codex' ? codexConfigFile(home) : opencodeConfigFile(home)
   const read = await readConfig(file, client)
   if (read.reason) return { status: 'failed', at, reason: read.reason, file }
+  // An opencode.json whose mcp is not an object is not rewritten: the board would replace that value.
+  if (client === 'opencode' && read.doc && read.doc.mcp !== undefined && !isRecord(read.doc.mcp))
+    return {
+      status: 'failed',
+      at,
+      file,
+      reason: `${file} has an mcp setting that is not an object, so the board did not change it. Fix it, then press Connect again.`,
+    }
+  const untyped = client === 'opencode' ? opencodeUntypedReason(file, read.doc, url) : null
+  if (untyped) return { status: 'failed', at, reason: untyped, file }
   const entry = entryIn(client, url, read.text, read.doc)
   // OpenCode also reads opencode.jsonc beside this file, and its document wins: a board entry there at another
   // address is reported here, not left for OpenCode to use.
@@ -1141,6 +1167,8 @@ export async function mcpStatus(
     entryIn(client, url, read.text, read.doc) === 'connected' && !entryTokenLive(client, read.text, read.doc)
       ? 'stale'
       : entryIn(client, url, read.text, read.doc)
+  const untyped = client === 'opencode' ? opencodeUntypedReason(file, read.doc, url) : null
+  if (untyped) return { client, at, cli, entry: 'unknown', file, reason: untyped }
   // Another address is said with the file, as Connect says it.
   const reason = entry === 'other' ? OTHER_ADDRESS(client, file) : problem?.reason
   return { client, at, cli, entry, file, ...(reason ? { reason } : {}) }

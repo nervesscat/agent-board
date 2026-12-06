@@ -1692,3 +1692,33 @@ describe('the review round 20 fixes', () => {
     expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).reason).toContain(opencodeFile(home))
   })
 })
+
+describe('the review round 21 fixes', () => {
+  it("says an OpenCode entry at this address without type remote is the board's, and what to do", async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(
+      opencodeFile(home),
+      JSON.stringify({ mcp: { board: { url: URL, headers: { Authorization: 'Bearer untyped-000000' } } } }),
+    )
+    const status = await mcpStatus('opencode', BOARD, home)
+    expect(status.reason).toContain('"type": "remote"')
+    expect(status.reason).not.toContain('another address')
+    const value = await connectMcp('opencode', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('"type": "remote"')
+  })
+
+  it('refuses an opencode.json whose mcp is not an object, and does not replace it', async () => {
+    installed(true)
+    const home = freshHome()
+    const body = '{ "mcp": "not an object" }\n'
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(opencodeFile(home), body)
+    const value = await connectMcp('opencode', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('not an object')
+    expect(fs.readFileSync(opencodeFile(home), 'utf8')).toBe(body)
+  })
+})

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, Download, RefreshCw, TriangleAlert } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -107,6 +107,7 @@ export function SkillInstallButton({
   const [pressed, setPressed] = useState(false)
   // A second press before the first answer comes back is not a second install.
   const pressing = useRef(false)
+  const answerBox = useRef<HTMLDivElement>(null)
   const keys = MESSAGES[kind]
   const press = () => {
     if (pressing.current) return
@@ -131,6 +132,10 @@ export function SkillInstallButton({
       })
     },
   })
+  // An answer takes the focus, so a keyboard user hears it and goes on from it (as the Connect answer does).
+  useEffect(() => {
+    if (result || failure) answerBox.current?.focus()
+  }, [result, failure])
   return (
     <div className="space-y-2">
       <Button variant="outline" size="sm" disabled={install.isPending} onClick={press}>
@@ -139,6 +144,8 @@ export function SkillInstallButton({
       </Button>
       {result && (
         <div
+          ref={answerBox}
+          tabIndex={-1}
           role="status"
           aria-label={t(keys.installedAria)}
           className="flex items-start gap-2 rounded-md border border-emerald-300/60 bg-emerald-50 p-3 text-emerald-950 dark:border-emerald-400/20 dark:bg-emerald-950/40 dark:text-emerald-100"
@@ -170,6 +177,8 @@ export function SkillInstallButton({
       )}
       {failure && (
         <div
+          ref={answerBox}
+          tabIndex={-1}
           role="alert"
           aria-label={t(keys.failedAria)}
           className="flex items-start gap-2 rounded-md border border-rose-300/60 bg-rose-50 p-3 text-rose-950 dark:border-rose-400/20 dark:bg-rose-950/40 dark:text-rose-100"
