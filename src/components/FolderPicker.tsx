@@ -63,6 +63,7 @@ export function FolderPicker({
   // Unlike humanTyped, the listing takes the field even if the human typed while it loaded.
   const pendingMove = useRef<string | null>(null)
   const filterRef = useRef<HTMLInputElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   // Set by an entry: the folder it opens takes the focus once its listing is on screen.
   const openedFromList = useRef(false)
@@ -261,8 +262,11 @@ export function FolderPicker({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        ref={dialogRef}
         className="max-sm:inset-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:overflow-y-auto sm:max-w-xl"
-        initialFocus={filterRef}
+        // The picker takes the focus itself on open: not the filter, whose field would raise a phone's keyboard,
+        // nor Up or Home, whose tooltips would open with it. Tab from there reaches Up, then the rest.
+        initialFocus={() => dialogRef.current}
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>

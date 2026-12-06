@@ -83,9 +83,9 @@ test('Browse opens the folder browser at the path in the field and walks it by b
   await expect(dialog.getByText('No folders match this filter.')).toBeVisible()
   await filter.fill('')
 
-  // Keyboard: the filter is focused on open; Down moves into the list, Up and Down step between folders,
-  // Enter opens the highlighted one, and Escape closes and gives the focus back to Browse.
-  await expect(filter).toBeFocused()
+  // Keyboard: Down moves from the filter into the list, Up and Down step between folders, Enter opens the
+  // highlighted one, and Escape closes and gives the focus back to Browse.
+  await filter.focus()
   await page.keyboard.press('ArrowDown')
   await expect(entries(dialog).nth(0)).toBeFocused()
   await page.keyboard.press('ArrowDown')
@@ -1087,7 +1087,7 @@ test('Browse, Escape and focus, keyboard only: Escape closes the picker and give
   await page.keyboard.press('Enter')
   const dialog = picker(page)
   await expect(dialog).toBeVisible()
-  await expect(dialog.getByRole('searchbox', { name: 'Filter folders by name' })).toBeFocused()
+  await expect(dialog).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await expect(browse).toBeFocused()
@@ -1108,6 +1108,8 @@ test('keyboard only: Enter opens a folder, and Up and Down then move between the
   await expect(entries(dialog)).toHaveText(['Outer'])
 
   // Down into the list, Enter opens Outer: the first folder inside it has the focus, and Down moves on.
+  // The picker opens with its own focus: the filter, where Down enters the list, is reached first.
+  await dialog.getByRole('searchbox', { name: 'Filter folders by name' }).focus()
   await page.keyboard.press('ArrowDown')
   await expect(entries(dialog).nth(0)).toBeFocused()
   await page.keyboard.press('Enter')
@@ -1138,6 +1140,7 @@ test('keyboard only: a folder the listing refuses keeps the focus in the picker,
 
   // The folder is listed, then removed: Enter on it is refused (404), and the focus stays in the picker.
   fs.rmSync(path.join(base, 'Gone'), { recursive: true })
+  await dialog.getByRole('searchbox', { name: 'Filter folders by name' }).focus()
   await page.keyboard.press('ArrowDown')
   await expect(entries(dialog).nth(0)).toBeFocused()
   await page.keyboard.press('Enter')
@@ -1208,6 +1211,7 @@ test('keyboard only: the crumbs stay while the next folder loads, and Enter on a
     await route.continue()
   })
 
+  await dialog.getByRole('searchbox', { name: 'Filter folders by name' }).focus()
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Enter')
   expect(await crumbs.getByRole('button', { name: path.basename(base), exact: true }).isVisible()).toBe(true)
@@ -1237,11 +1241,18 @@ test('keyboard only: Up repeated until the top folder keeps the focus in the pic
   const up = dialog.getByRole('button', { name: 'Up one folder' })
 
   // Up, from the keyboard, folder by folder: each time the focus goes back to Up, until the top folder (/).
+  // The field takes the new path at once, but Up is the one of the listing on screen: each press waits for that
+  // listing (its crumb names the folder), so the next Up is never pressed on the folder just left.
+  const current = dialog
+    .getByRole('navigation', { name: 'Current folder path' })
+    .locator('[aria-current="page"]')
   for (let i = 0; i < 64 && (await up.isEnabled()); i++) {
     const before = await address.inputValue()
     await up.focus()
     await page.keyboard.press('Enter')
     await expect(address).not.toHaveValue(before)
+    const now = await address.inputValue()
+    if (now !== path.parse(now).root) await expect(current).toHaveText(path.basename(now))
   }
   await expect(up).toBeDisabled()
   await expect(address).toHaveValue('/')

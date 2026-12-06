@@ -536,7 +536,7 @@ test('the folder picker says why Up is off at the top folder, over its dialog', 
   await expect(up).toBeEnabled()
   await expectTooltip(up.locator('..'), 'Up one folder')
   expect(await onTop(page)).toBe(true)
-  await expectTooltip(picker.getByRole('button', { name: 'Home' }), 'Home')
+  await expectTooltip(picker.getByRole('button', { name: 'Home', exact: true }), 'Home')
   expect(await onTop(page)).toBe(true)
 
   // The top of the drive (the filesystem's root elsewhere): nothing above it.
