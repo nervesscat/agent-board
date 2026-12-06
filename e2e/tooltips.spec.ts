@@ -637,6 +637,30 @@ test.describe('on a touch screen', () => {
   })
 })
 
+test.describe('on a phone, 390 by 664', () => {
+  test.use({ viewport: { width: 390, height: 664 } })
+
+  test('the folder picker opened from the keyboard keeps its focus ring on screen', async ({ page }) => {
+    // At this width the picker covers the whole viewport: its ring must sit inside the edge, not beyond it.
+    await page.goto(`/projects/${seededProject().id}/repositories`)
+    await page.getByRole('button', { name: 'New repository' }).click()
+    const repo = page.getByRole('dialog', { name: 'New repository' })
+    const browse = repo.getByRole('button', { name: 'Browse…' })
+    await tabTo(browse)
+    await page.keyboard.press('Enter')
+    const picker = page.getByRole('dialog', { name: 'Choose the checkout' })
+    await expect(picker).toBeVisible()
+    await page.waitForTimeout(PAST_THE_DELAY)
+    await expect(picker).toBeFocused()
+    const outline = await picker.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return { offset: style.outlineOffset, style: style.outlineStyle }
+    })
+    expect(outline.offset).toBe('-2px')
+    expect(outline.style).not.toBe('none')
+  })
+})
+
 test('a review result opened from the keyboard shows no tooltip, and one Escape closes it', async ({
   page,
   human,

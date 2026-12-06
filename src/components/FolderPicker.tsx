@@ -263,7 +263,7 @@ export function FolderPicker({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         ref={dialogRef}
-        className="max-sm:inset-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:overflow-y-auto sm:max-w-xl focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring"
+        className="max-sm:inset-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:overflow-y-auto sm:max-w-xl focus-visible:outline-solid focus-visible:outline-2 max-sm:outline-offset-[-2px] focus-visible:outline-ring"
         // The picker takes the focus itself on open: not the filter, whose field would raise a phone's keyboard,
         // nor Up or Home, whose tooltips would open with it. Tab from there reaches Up, then the rest.
         initialFocus={() => dialogRef.current}
