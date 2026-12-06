@@ -1639,3 +1639,56 @@ describe('the review round 19 fix', () => {
     expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('already')
   })
 })
+
+describe('the review round 20 fixes', () => {
+  it('does not read a jsonc board entry with two Authorization headers as signed in', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('jsonc-two-headers-live').token
+    const dead = 'dead-second-header-000000'
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    const jsonc = opencodeFile(home).replace(/\.json$/, '.jsonc')
+    fs.writeFileSync(
+      jsonc,
+      JSON.stringify({
+        mcp: {
+          board: {
+            type: 'remote',
+            url: URL,
+            headers: { Authorization: `Bearer ${live}`, authorization: `Bearer ${dead}` },
+          },
+        },
+      }),
+    )
+    expect((await mcpStatus('opencode', BOARD, home)).entry).not.toBe('connected')
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('failed')
+  })
+
+  it('does not read a jsonc board entry without a remote type as signed in', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('jsonc-no-type-live').token
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    const jsonc = opencodeFile(home).replace(/\.json$/, '.jsonc')
+    fs.writeFileSync(
+      jsonc,
+      JSON.stringify({ mcp: { board: { url: URL, headers: { Authorization: `Bearer ${live}` } } } }),
+    )
+    expect((await mcpStatus('opencode', BOARD, home)).entry).not.toBe('connected')
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('failed')
+  })
+
+  it('gives the status of an OpenCode entry at another address the file, as Connect does', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(
+      opencodeFile(home),
+      JSON.stringify({ mcp: { board: { type: 'remote', url: 'http://other.example:9/api/mcp' } } }),
+    )
+    const status = await mcpStatus('opencode', BOARD, home)
+    expect(status.entry).toBe('other')
+    expect(status.reason).toContain(opencodeFile(home))
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).reason).toContain(opencodeFile(home))
+  })
+})

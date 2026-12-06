@@ -518,8 +518,12 @@ function opencodeBoard(doc: Record<string, unknown>): Record<string, unknown> | 
 /** Whether an OpenCode board entry is on, and carries a Bearer token that signs in with full scope. */
 function opencodeEntrySignsIn(board: Record<string, unknown>): boolean {
   if (!isRecord(board.headers)) return false
-  const value = Object.entries(board.headers).find(([name]) => /^authorization$/i.test(name))?.[1]
-  const bearer = typeof value === 'string' ? /^Bearer\s+(.+)$/.exec(value)?.[1] : undefined
+  // One Authorization header, in any letter case: two are not one token, so the entry does not sign in.
+  const values = Object.entries(board.headers)
+    .filter(([name]) => /^authorization$/i.test(name))
+    .map(([, value]) => value)
+  if (values.length !== 1) return false
+  const bearer = typeof values[0] === 'string' ? /^Bearer\s+(.+)$/.exec(values[0])?.[1] : undefined
   const hit = bearer === undefined ? null : agentTokenOf(db.$client, bearer)
   return hit !== null && hit.scope === 'full'
 }
@@ -939,41 +943,34 @@ async function connectClaude(url: string, name: string, at: string): Promise<Mcp
 // --- Codex and OpenCode: their config file, once the CLI starts here ---
 
 /**
- * OpenCode also reads opencode.jsonc beside its JSON file, and its document wins: a board entry there at another
- * address, or one that is switched off or whose token does not sign in, is the one OpenCode uses. Its refusal, or null.
+ * What opencode.jsonc beside `file` says about the board at `url`. OpenCode reads it after opencode.json, so its
+ * board entry is the one in use: `none` (no board entry there), `live` (a remote entry at this address, on, whose
+ * token signs in), or `refused` with the reason and the file, which Connect and the status both give.
  */
-async function opencodeSiblingRefusal(
-  file: string,
-  url: string,
-): Promise<{ reason: string; file: string } | null> {
+type OpencodeSibling =
+  | { state: 'none' }
+  | { state: 'live' }
+  | { state: 'refused'; reason: string; file: string }
+
+async function opencodeSibling(file: string, url: string): Promise<OpencodeSibling> {
   const jsonc = file.replace(/\.json$/, '.jsonc')
   let sibling: unknown = null
   try {
     sibling = parseJsonc(await fs.readFile(jsonc, 'utf8'))
   } catch {
-    sibling = null
-  }
-  const other = isRecord(sibling) ? opencodeBoard(sibling) : null
-  // The same address does not settle it: the file's entry (its token and its switch) is the one OpenCode uses.
-  if (other && other.url !== url) return { reason: OTHER_ADDRESS('opencode', jsonc), file: jsonc }
-  if (other && (other.enabled === false || !opencodeEntrySignsIn(other)))
-    return {
-      reason: `${jsonc} has the board's entry, and it is switched off or its token does not sign in, so it was not changed. Remove that entry, then press Connect again.`,
-      file: jsonc,
-    }
-  return null
-}
-
-/** Whether the opencode.jsonc beside `file` holds a board entry at `url` that is on and signs in: then it is the one in use. */
-async function opencodeSiblingLive(file: string, url: string): Promise<boolean> {
-  let sibling: unknown = null
-  try {
-    sibling = parseJsonc(await fs.readFile(file.replace(/\.json$/, '.jsonc'), 'utf8'))
-  } catch {
-    return false
+    return { state: 'none' }
   }
   const board = isRecord(sibling) ? opencodeBoard(sibling) : null
-  return board !== null && board.url === url && board.enabled !== false && opencodeEntrySignsIn(board)
+  if (!board) return { state: 'none' }
+  // The same address does not settle it: the file's entry (its type, its switch, its token) is the one OpenCode uses.
+  if (board.url !== url) return { state: 'refused', reason: OTHER_ADDRESS('opencode', jsonc), file: jsonc }
+  if (board.type !== 'remote' || board.enabled === false || !opencodeEntrySignsIn(board))
+    return {
+      state: 'refused',
+      reason: `${jsonc} has the board's entry, but it is not a live remote entry (switched off, another type, or a token that does not sign in), so it was not changed. Remove that entry, then press Connect again.`,
+      file: jsonc,
+    }
+  return { state: 'live' }
 }
 
 async function connectFile(
@@ -990,11 +987,11 @@ async function connectFile(
   // OpenCode also reads opencode.jsonc beside this file, and its document wins: a board entry there at another
   // address is reported here, not left for OpenCode to use.
   if (client === 'opencode') {
-    const refusal = await opencodeSiblingRefusal(file, url)
-    if (refusal) return { status: 'failed', at, reason: refusal.reason, file: refusal.file }
-    // A live entry there at this address is the one OpenCode uses already: nothing is written, and no second token is made.
-    if (await opencodeSiblingLive(file, url))
-      return { status: 'already', at, file: file.replace(/\.json$/, '.jsonc') }
+    const sibling = await opencodeSibling(file, url)
+    if (sibling.state === 'refused')
+      return { status: 'failed', at, reason: sibling.reason, file: sibling.file }
+    // A live entry there is the one OpenCode uses already: nothing is written, and no second token is made.
+    if (sibling.state === 'live') return { status: 'already', at, file: file.replace(/\.json$/, '.jsonc') }
   }
   if (entry === 'connected' && entryTokenLive(client, read.text, read.doc))
     return { status: 'already', at, file }
@@ -1127,11 +1124,11 @@ export async function mcpStatus(
   const cli = problem === null ? 'found' : problem.missing ? 'missing' : 'unknown'
   if (read.reason) return { client, at, cli, entry: 'unknown', file, reason: read.reason }
   if (problem && !problem.missing) return { client, at, cli, entry: 'unknown', file, reason: problem.reason }
-  const refusal = client === 'opencode' ? await opencodeSiblingRefusal(file, url) : null
-  if (refusal) return { client, at, cli, entry: 'unknown', file: refusal.file, reason: refusal.reason }
-  // A live entry in opencode.jsonc at this address is the one OpenCode uses, and Connect answers already
-  // for it: the state says connected too.
-  if (client === 'opencode' && (await opencodeSiblingLive(file, url)))
+  // OpenCode's opencode.jsonc, when it holds the board's entry, is the one in use: the state is that entry's.
+  const sibling = client === 'opencode' ? await opencodeSibling(file, url) : { state: 'none' as const }
+  if (sibling.state === 'refused')
+    return { client, at, cli, entry: 'unknown', file: sibling.file, reason: sibling.reason }
+  if (sibling.state === 'live')
     return {
       client,
       at,
@@ -1140,18 +1137,13 @@ export async function mcpStatus(
       file: file.replace(/\.json$/, '.jsonc'),
       ...(problem ? { reason: problem.reason } : {}),
     }
-  return {
-    client,
-    at,
-    cli,
-    entry:
-      entryIn(client, url, read.text, read.doc) === 'connected' &&
-      !entryTokenLive(client, read.text, read.doc)
-        ? 'stale'
-        : entryIn(client, url, read.text, read.doc),
-    file,
-    ...(problem ? { reason: problem.reason } : {}),
-  }
+  const entry =
+    entryIn(client, url, read.text, read.doc) === 'connected' && !entryTokenLive(client, read.text, read.doc)
+      ? 'stale'
+      : entryIn(client, url, read.text, read.doc)
+  // Another address is said with the file, as Connect says it.
+  const reason = entry === 'other' ? OTHER_ADDRESS(client, file) : problem?.reason
+  return { client, at, cli, entry, file, ...(reason ? { reason } : {}) }
 }
 
 /** The `subagent_depth` the board turns OpenCode's multilevel delegation on with (the value the Command snippet shows). */

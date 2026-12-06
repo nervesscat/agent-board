@@ -36,7 +36,8 @@ export function McpStatusLine({ status, agent }: { status: McpStatus | undefined
     )
   if (status.entry === 'stale') return <p className={box}>{t('connect.status.stale')}</p>
   if (status.entry === 'disabled') return <p className={box}>{t('connect.status.disabled')}</p>
-  if (status.entry === 'other') return <p className={box}>{t('connect.status.other')}</p>
+  // The reason names the file, as Connect's does; the generic line is there when no file is known.
+  if (status.entry === 'other') return <p className={box}>{status.reason ?? t('connect.status.other')}</p>
   if (status.entry === 'none') return <p className={box}>{t('connect.status.not')}</p>
   // The config file cannot be read as config: the reason says which, and what to do.
   return (
