@@ -2413,3 +2413,13 @@ describe('the review round 38 fixes', () => {
     expect(value.reason).not.toContain('too long')
   })
 })
+
+describe('the review round 38 number rule', () => {
+  it('does not call the digits of a long string a number, and connects', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(opencodeFile(home), '{"id":"12345678901234567890123","mcp":{}}\n')
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('connected')
+  })
+})

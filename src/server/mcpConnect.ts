@@ -112,22 +112,14 @@ export function opencodeConfigFile(home = os.homedir()): string {
 }
 
 /**
- * Whether a JSON document holds a number JSON would not keep exactly: more than 15 digits, or an exponent. Strings
- * are not numbers and are left out of the test.
+ * Whether a JSON number keeps no exact double: one that overflows or underflows, or has more significant digits than a
+ * double keeps (15). Its own source text is read (the parser gives it to a reviver), so no digit of a string or a
+ * comment counts as a number, and zeros around the digits do not.
  */
-function lossyNumber(json: string): boolean {
-  const outside = json.replace(/"(?:\\.|[^"\\])*"/g, '""')
-  return [...outside.matchAll(/(?<![\w.])[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?(?![\w.])/g)].some((m) => {
-    const value = Number(m[0])
-    // A value the double cannot hold (too large, or rounded to zero) is lossy; an exponent that keeps its value is not.
-    if (!Number.isFinite(value) || (value === 0 && /[1-9]/.test(m[0].split(/[eE]/)[0]))) return true
-    return (
-      m[0]
-        .replace(/[eE].*$/, '')
-        .replace(/\D/g, '')
-        .replace(/^0+|0+$/g, '').length > 15
-    )
-  })
+function numberIsLossy(value: number, source: string): boolean {
+  const digits = source.replace(/[eE].*$/, '').replace(/\D/g, '')
+  const significant = digits.replace(/^0+|0+$/g, '').length
+  return !Number.isFinite(value) || (value === 0 && significant > 0) || significant > 15
 }
 
 /** The line range of the board's table in a Codex config (header to the next table), or null when there is none. */
@@ -299,16 +291,25 @@ async function readConfig(
   const bare = text.replace(/^﻿/, '')
   if (bare.trim() === '') return { text, doc: {} }
   try {
-    const doc = JSON.parse(bare) as unknown
+    // A JSON number a double does not keep exactly: the document is not rewritten from it. Read as the parser reads
+    // it, from a valid document only, so a comment's digits are not called a number.
+    let lossy = false
+    const doc = JSON.parse(bare, (_key, value: unknown, context?: { source?: string }) => {
+      if (
+        typeof value === 'number' &&
+        typeof context?.source === 'string' &&
+        numberIsLossy(value, context.source)
+      )
+        lossy = true
+      return value
+    }) as unknown
     if (!isRecord(doc))
       return {
         text,
         doc: null,
         reason: `${file} is not a JSON object, so the board did not change it. Fix the file, then press Connect again.`,
       }
-    // A JSON number longer than a double keeps no exact value: the document is not rewritten from it. Read only for
-    // a valid document, so a comment's digits are not called a number.
-    if (lossyNumber(bare))
+    if (lossy)
       return {
         text,
         doc: null,
