@@ -2135,3 +2135,84 @@ describe('the review round 30 fix', () => {
     expect(text).not.toContain('enabled = false')
   })
 })
+
+describe('the review round 32 fixes: TOML text is read by its place, not by its characters', () => {
+  const dead = 'dead-token-value-000000'
+  const writeCodex = (home: string, body: string) => {
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(codexFile(home), body)
+  }
+
+  it('keeps a multi-line string in the board table whose line reads like a board key', async () => {
+    installed(true)
+    const home = freshHome()
+    writeCodex(
+      home,
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer ${dead}" }\nnote = """\nurl = "keep"\n"""\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toContain('url = "keep"')
+  })
+
+  it('reads a four-quote run as a closing run with one quote of text, so the board table after it is seen', async () => {
+    installed(true)
+    const home = freshHome()
+    writeCodex(
+      home,
+      `x = ["""a""""]\n\n[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer ${dead}" }\nenabled = false\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+  })
+
+  it('does not close a multi-line string at an escaped triple quote', async () => {
+    installed(true)
+    const home = freshHome()
+    writeCodex(
+      home,
+      `note = """x\\"""y\n"""\n[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer ${dead}" }\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+  })
+
+  it('does not refuse a board whose string holds a headers-table line', async () => {
+    installed(true)
+    const home = freshHome()
+    writeCodex(
+      home,
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer ${dead}" }\nnote = """\n[mcp_servers.board.http_headers]\n"""\n`,
+    )
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.reason ?? '').not.toContain('a table of their own')
+    expect(value.status).toBe('connected')
+  })
+
+  it('finds the board table under an escaped name, and rewrites it in place', async () => {
+    installed(true)
+    const home = freshHome()
+    writeCodex(
+      home,
+      `[mcp_servers."\\u0062oard"]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer ${dead}" }\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(fs.readFileSync(codexFile(home), 'utf8').match(/mcp_servers/g)?.length).toBe(1)
+  })
+
+  it('does not read an array element that names mcp_servers as keys at the top', async () => {
+    installed(true)
+    const home = freshHome()
+    writeCodex(
+      home,
+      `[profiles.x]\nlist = [\n  "mcp_servers.board",\n]\n\n[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer ${dead}" }\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+  })
+
+  it('names the stdio key that is there, not "a command" when it is only env', async () => {
+    installed(true)
+    const home = freshHome()
+    writeCodex(home, `[mcp_servers.board]\nurl = "${URL}"\nenv = { A = "1" }\n`)
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.reason).toContain('env setting')
+    expect(value.reason).not.toContain('a command')
+  })
+})

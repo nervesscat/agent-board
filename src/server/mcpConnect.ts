@@ -122,35 +122,33 @@ function lossyNumber(json: string): boolean {
   )
 }
 
-/** The header of the board's table in TOML: the bare key, a quoted one, spaces, and a comment after it. */
-const CODEX_BOARD_HEADER =
-  /^\s*\[\s*(?:mcp_servers|"mcp_servers"|'mcp_servers')\s*\.\s*(?:board|"board"|'board')\s*\]\s*(?:#[^\r\n]*)?\r?$/
-
 /** The line range of the board's table in a Codex config (header to the next table), or null when there is none. */
-function codexBoardRange(lines: string[]): { start: number; end: number } | null {
-  const headers = tableHeaderLines(lines)
-  const at = headers.findIndex((n) => CODEX_BOARD_HEADER.test(lines[n]))
-  if (at < 0) return null
-  return { start: headers[at], end: headers[at + 1] ?? lines.length }
-}
-
 /**
- * The lines that open a table in a TOML text: a header line at the top level, not inside an array or inline table
- * and not inside a multi-line string, so a nested array's element or a string's text is never read as a table.
+ * Each line of a TOML text, read for its place: `top` when it starts outside any array, inline table and multi-line
+ * string (so a line of their text is not a key or a table), and `header` when it is a table header at that place.
  */
-function tableHeaderLines(lines: string[]): number[] {
-  const out: number[] = []
+function tomlLines(lines: string[]): { top: boolean; header: boolean }[] {
   let depth = 0
   let multi: string | null = null
-  lines.forEach((line, n) => {
-    if (multi === null && depth === 0 && /^\s*\[/.test(line)) out.push(n)
+  return lines.map((line) => {
+    const top = multi === null && depth === 0
+    const header = top && /^\s*\[/.test(line)
     let i = 0
     while (i < line.length) {
       if (multi !== null) {
-        const end = line.indexOf(multi, i)
-        if (end < 0) return
-        i = end + 3
-        multi = null
+        if (multi[0] === '"' && line[i] === '\\') {
+          i += 2
+          continue
+        }
+        if (line.startsWith(multi, i)) {
+          // The closing run is three quotes, or up to five with two of them the string's own.
+          let j = i + 3
+          while (j < line.length && line[j] === multi[0] && j - i < 5) j++
+          multi = null
+          i = j
+          continue
+        }
+        i++
         continue
       }
       const c = line[i]
@@ -173,8 +171,42 @@ function tableHeaderLines(lines: string[]): number[] {
       else if (c === ']' || c === '}') depth = Math.max(0, depth - 1)
       i++
     }
+    return { top, header }
   })
-  return out
+}
+
+/**
+ * The table a header line opens, read by the parser: its key path, and whether it is an array of tables. Null when the
+ * line is not a header the parser reads.
+ */
+function tomlHeaderPath(line: string): { path: string[]; array: boolean } | null {
+  let node: unknown
+  try {
+    node = parseToml(`${line.trim()}\n`)
+  } catch {
+    return null
+  }
+  const path: string[] = []
+  while (isRecord(node) && Object.keys(node).length === 1) {
+    const key = Object.keys(node)[0]
+    path.push(key)
+    node = node[key]
+  }
+  return { path, array: Array.isArray(node) }
+}
+
+/** The line range of the board's table in a Codex config (header to the next table), or null when there is none. */
+function codexBoardRange(lines: string[]): { start: number; end: number } | null {
+  const flags = tomlLines(lines)
+  const headers = flags.flatMap((f, n) => (f.header ? [n] : []))
+  const at = headers.findIndex((n) => {
+    const table = tomlHeaderPath(lines[n])
+    return (
+      table !== null && !table.array && table.path.join('\u0000') === ['mcp_servers', NAME].join('\u0000')
+    )
+  })
+  if (at < 0) return null
+  return { start: headers[at], end: headers[at + 1] ?? lines.length }
 }
 
 /** The OpenCode entry (`mcp.board`) of a parsed config, or null when there is none. */
@@ -216,7 +248,9 @@ async function readConfig(
   if (client === 'codex') {
     // mcp_servers written as keys at the top of the file (an inline table, or dotted keys): the board adds its own
     // table beside them, which TOML does not allow there, so the file is not changed.
-    if (/^\s*["']?mcp_servers["']?\s*[=.]/m.test(text))
+    const lines = text.split('\n')
+    const flags = tomlLines(lines)
+    if (lines.some((line, n) => flags[n].top && /^\s*["']?mcp_servers["']?\s*[=.]/.test(line)))
       return {
         text,
         doc: null,
@@ -309,9 +343,17 @@ function codexWriteRefusal(
   return codexChangeOk(doc ?? {}, trial, url, 'probe-token') ? null : notOneEntry(file)
 }
 
-/** The board's headers in a table of their own (quoted or bare names): the board does not rewrite that shape. */
-const CODEX_HEADERS_TABLE =
-  /^\s*\[\s*(?:mcp_servers|"mcp_servers"|'mcp_servers')\s*\.\s*(?:board|"board"|'board')\s*\.\s*(?:http_headers|"http_headers"|'http_headers')\s*\]/m
+/** Whether the board's headers are in a table of their own: a top-level header that the parser reads as it. */
+function codexHeadersTableIn(text: string): boolean {
+  const lines = text.split('\n')
+  const flags = tomlLines(lines)
+  const want = ['mcp_servers', NAME, 'http_headers'].join('\u0000')
+  return flags.some((f, n) => {
+    if (!f.header) return false
+    const table = tomlHeaderPath(lines[n])
+    return table !== null && !table.array && table.path.join('\u0000') === want
+  })
+}
 
 /**
  * The reason a Codex entry whose headers are in a table of their own is not rewritten, or null when it does not need
@@ -324,7 +366,7 @@ function codexHeadersTableReason(
   entry: McpEntry,
   doc: Record<string, unknown> | null,
 ): string | null {
-  if (!CODEX_HEADERS_TABLE.test(text) || entry === 'other') return null
+  if (entry === 'other' || !codexHeadersTableIn(text)) return null
   if (entry === 'connected' && entryTokenLive('codex', doc)) return null
   if (entry === 'disabled' && entryTokenLive('codex', doc))
     return `${file} has the board's entry switched off (enabled = false), with its headers in a table of their own, which the board does not rewrite. Its token signs in, so set enabled = true there, then press Connect again.`
@@ -346,8 +388,9 @@ function codexShapeProblem(doc: Record<string, unknown>): string | null {
   if (board && board.http_headers !== undefined && !isRecord(board.http_headers))
     return "has the board's http_headers that is not a table."
   // A stdio server (a command) under the board's name is another entry: the board leaves it alone.
-  if (board && ['command', 'args', 'env', 'cwd'].some((key) => board[key] !== undefined))
-    return "has a command for the board, so it is not this board's entry, and the board leaves it alone."
+  const stdio = ['command', 'args', 'env', 'cwd'].filter((key) => board?.[key] !== undefined)
+  if (board && stdio.length > 0)
+    return `has a ${stdio.join(', ')} setting for the board, which is a stdio server, not this board's entry, so the board leaves it alone.`
   return null
 }
 
@@ -529,7 +572,11 @@ function withCodexEntry(
       (line) => line + (eol === '\r\n' ? '\r' : ''),
     )
     // The old url, switch and headers lines (dotted ones too) go; the other keys of the table stay as written.
-    const kept = body.filter((line) => !/^\s*["']?(?:url|enabled|http_headers)["']?\s*[=.]/.test(line))
+    const flags = tomlLines(lines)
+    const kept = body.filter(
+      (line, k) =>
+        !(flags[range.start + 1 + k].top && /^\s*["']?(?:url|enabled|http_headers)["']?\s*[=.]/.test(line)),
+    )
     const out = [...lines.slice(0, range.start), ...table, ...kept, ...lines.slice(range.end)].join('\n')
     return out.endsWith('\r') ? out.slice(0, -1) : out
   }
