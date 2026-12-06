@@ -224,7 +224,7 @@ function opencodeEntrySignsIn(board: Record<string, unknown>): boolean {
     .filter(([name]) => /^authorization$/i.test(name))
     .map(([, value]) => value)
   if (values.length !== 1) return false
-  const bearer = typeof values[0] === 'string' ? /^bearer\s+(.+)$/i.exec(values[0])?.[1] : undefined
+  const bearer = typeof values[0] === 'string' ? /^bearer\s+(\S+)\s*$/i.exec(values[0])?.[1] : undefined
   const hit = bearer === undefined ? null : agentTokenOf(db.$client, bearer)
   return hit !== null && hit.scope === 'full'
 }
@@ -260,7 +260,10 @@ async function readConfig(
           flags[n].top &&
           keyOfLine(line) === 'mcp_servers' &&
           // Dotted keys, or an inline table: a scalar mcp_servers is another refusal (its value is not a table).
-          /^\s*(?:"(?:\\.|[^"\\])*"|'[^']*'|[^"'=\s.])+\s*\.|=\s*\{/.test(line),
+          /^\s*(?:"(?:\\.|[^"\\])*"|'[^']*'|[^"'=\s.])+\s*\.|=\s*\{/.test(
+            // A comment or a string's text is not code: a `= {` in one does not make an inline table.
+            line.replace(/"(?:\\.|[^"\\])*"|'[^']*'|#.*$/g, '""'),
+          ),
       )
     )
       return {
@@ -460,7 +463,7 @@ function entryAuthorizations(
   doc: Record<string, unknown> | null,
 ): (string | null)[] {
   const bearerOf = (value: unknown): string | null => {
-    const found = typeof value === 'string' ? /^bearer\s+(.+)$/i.exec(value) : null
+    const found = typeof value === 'string' ? /^bearer\s+(\S+)\s*$/i.exec(value) : null
     return found ? found[1] : null
   }
   if (client === 'codex') {

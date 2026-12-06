@@ -2423,3 +2423,30 @@ describe('the review round 38 number rule', () => {
     expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('connected')
   })
 })
+
+describe('the review round 39 fixes', () => {
+  it('reads a Bearer value with a trailing space as the token it is, and replaces nothing live', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('trailing-space-live').token
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(
+      opencodeFile(home),
+      JSON.stringify({
+        mcp: { board: { type: 'remote', url: URL, headers: { Authorization: `Bearer ${live} ` } } },
+      }),
+    )
+    expect((await mcpStatus('opencode', BOARD, home)).entry).toBe('connected')
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('already')
+  })
+
+  it('gives a scalar root mcp_servers with = { in a comment the not-a-table reason', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(codexFile(home), 'mcp_servers = 3 # x = {\n')
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.reason).toContain('not a table')
+    expect(value.reason).not.toContain('written as keys')
+  })
+})
