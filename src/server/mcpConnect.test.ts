@@ -174,7 +174,7 @@ describe('connecting the MCP server to Claude Code on this machine', () => {
     const value = await connectMcp('claude', NAME, BOARD)
     expect(value.status).toBe('failed')
     expect(value.reason).toBe(
-      'Claude Code already has a board entry at another address, so it was not changed. Remove it with the scope claude mcp get board shows: claude mcp remove board --scope <that scope>, then connect again.',
+      'Claude Code already has a board entry this board does not change (at another address, or in a scope other than user), so it was not changed. Remove it with the scope claude mcp get board shows: claude mcp remove board --scope <that scope>, then connect again.',
     )
     expect(runs().map((c) => c.slice(0, 2))).toEqual([['mcp', 'get']])
     expect(runs().some((c) => c.includes('remove'))).toBe(false)
@@ -2448,5 +2448,39 @@ describe('the review round 39 fixes', () => {
     const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
     expect(value.reason).toContain('not a table')
     expect(value.reason).not.toContain('written as keys')
+  })
+})
+
+describe('the review round 40 fixes', () => {
+  it('reads a Bearer value with a leading space as the token it is', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('leading-space-live').token
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(
+      opencodeFile(home),
+      JSON.stringify({
+        mcp: { board: { type: 'remote', url: URL, headers: { Authorization: ` Bearer ${live}` } } },
+      }),
+    )
+    expect((await mcpStatus('opencode', BOARD, home)).entry).toBe('connected')
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('already')
+  })
+
+  it('gives a root mcp_servers string with an unclosed triple quote the not-a-table reason', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(codexFile(home), 'mcp_servers = """x = {\n')
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.reason).not.toContain('written as keys')
+  })
+
+  it('gives the Claude status of an entry at another address the reason Connect gives', async () => {
+    installed(true)
+    setState({ registered: 'http://other.example:47100/api/mcp' })
+    const status = await mcpStatus('claude', BOARD)
+    expect(status.entry).toBe('other')
+    expect(status.reason).toContain('another address')
   })
 })

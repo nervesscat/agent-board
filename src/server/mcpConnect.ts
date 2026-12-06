@@ -72,7 +72,7 @@ const OTHER_ADDRESS = (client: AgentClient, file?: string) =>
   file
     ? `${CLI_LABEL[client]} already has a board entry at another address in ${file}, so it was not changed. ` +
       `Remove that entry, then press Connect again.`
-    : `Claude Code already has a board entry at another address, so it was not changed. ` +
+    : `Claude Code already has a board entry this board does not change (at another address, or in a scope other than user), so it was not changed. ` +
       `Remove it with the scope claude mcp get ${NAME} shows: claude mcp remove ${NAME} --scope <that scope>, then connect again.`
 
 const CANNOT_RUN = (client: AgentClient, bin: string, code: string) =>
@@ -224,7 +224,7 @@ function opencodeEntrySignsIn(board: Record<string, unknown>): boolean {
     .filter(([name]) => /^authorization$/i.test(name))
     .map(([, value]) => value)
   if (values.length !== 1) return false
-  const bearer = typeof values[0] === 'string' ? /^bearer\s+(\S+)\s*$/i.exec(values[0])?.[1] : undefined
+  const bearer = typeof values[0] === 'string' ? /^\s*bearer\s+(\S+)\s*$/i.exec(values[0])?.[1] : undefined
   const hit = bearer === undefined ? null : agentTokenOf(db.$client, bearer)
   return hit !== null && hit.scope === 'full'
 }
@@ -262,7 +262,7 @@ async function readConfig(
           // Dotted keys, or an inline table: a scalar mcp_servers is another refusal (its value is not a table).
           /^\s*(?:"(?:\\.|[^"\\])*"|'[^']*'|[^"'=\s.])+\s*\.|=\s*\{/.test(
             // A comment or a string's text is not code: a `= {` in one does not make an inline table.
-            line.replace(/"(?:\\.|[^"\\])*"|'[^']*'|#.*$/g, '""'),
+            line.replace(/"""[\s\S]*$|'''[\s\S]*$|"(?:\\.|[^"\\])*"|'[^']*'|#.*$/g, '""'),
           ),
       )
     )
@@ -463,7 +463,7 @@ function entryAuthorizations(
   doc: Record<string, unknown> | null,
 ): (string | null)[] {
   const bearerOf = (value: unknown): string | null => {
-    const found = typeof value === 'string' ? /^bearer\s+(\S+)\s*$/i.exec(value) : null
+    const found = typeof value === 'string' ? /^\s*bearer\s+(\S+)\s*$/i.exec(value) : null
     return found ? found[1] : null
   }
   if (client === 'codex') {
@@ -1037,7 +1037,14 @@ export async function mcpStatus(
   const url = `${boardUrl}/api/mcp`
   if (client === 'claude') {
     try {
-      return { client, at, cli: 'found', entry: await claudeEntry(url) }
+      const entry = await claudeEntry(url)
+      return {
+        client,
+        at,
+        cli: 'found',
+        entry,
+        ...(entry === 'other' ? { reason: OTHER_ADDRESS('claude') } : {}),
+      }
     } catch (err) {
       const reason = (err as Error).message
       // A claude that did not answer in time is there but unread; one that cannot start is not installed.
