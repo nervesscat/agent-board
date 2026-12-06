@@ -117,9 +117,12 @@ export function opencodeConfigFile(home = os.homedir()): string {
  */
 function lossyNumber(json: string): boolean {
   const outside = json.replace(/"(?:\\.|[^"\\])*"/g, '""')
-  return [...outside.matchAll(/(?<![\w.])[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?(?![\w.])/g)].some(
-    (m) => /[eE]/.test(m[0]) || m[0].replace(/\D/g, '').length > 15,
-  )
+  return [...outside.matchAll(/(?<![\w.])[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?(?![\w.])/g)].some((m) => {
+    const value = Number(m[0])
+    // A value the double cannot hold (too large, or rounded to zero) is lossy; an exponent that keeps its value is not.
+    if (!Number.isFinite(value) || (value === 0 && /[1-9]/.test(m[0].split(/[eE]/)[0]))) return true
+    return m[0].replace(/[eE].*$/, '').replace(/\D/g, '').length > 15
+  })
 }
 
 /** The line range of the board's table in a Codex config (header to the next table), or null when there is none. */
@@ -256,7 +259,11 @@ async function readConfig(
     if (
       lines.some(
         (line, n) =>
-          n < rootEnd && flags[n].top && /^\s*(?:mcp_servers|"mcp_servers"|'mcp_servers')\s*[=.]/.test(line),
+          n < rootEnd &&
+          flags[n].top &&
+          keyOfLine(line) === 'mcp_servers' &&
+          // Dotted keys, or an inline table: a scalar mcp_servers is another refusal (its value is not a table).
+          /^\s*\S+?\s*\.|=\s*\{/.test(line),
       )
     )
       return {

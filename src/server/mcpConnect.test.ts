@@ -2336,3 +2336,36 @@ describe('the review round 36 fix', () => {
     expect(fs.readFileSync(codexFile(home), 'utf8')).not.toContain(dead)
   })
 })
+
+describe('the review round 37 fixes', () => {
+  it('refuses an escaped mcp_servers root key as written as keys, and does not rewrite it', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    const body = '"mcp_servers".other.url = "https://o.example/mcp"\nmodel = "x"\n'
+    fs.writeFileSync(codexFile(home), body)
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('written as keys')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(body)
+  })
+
+  it('gives a scalar root mcp_servers its own reason, not the written-as-keys one', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(codexFile(home), 'mcp_servers = 3\n')
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('not a table')
+    expect(value.reason).not.toContain('written as keys')
+  })
+
+  it('reads an exponent number in opencode.json that is exact, and connects', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(opencodeFile(home), '{"x":1e3,"y":2.5e1,"mcp":{}}\n')
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('connected')
+  })
+})
