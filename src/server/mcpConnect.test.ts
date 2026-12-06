@@ -1807,3 +1807,18 @@ describe('the review round 23 fixes', () => {
     expect(fs.existsSync(opencodeFile(home))).toBe(false)
   })
 })
+
+describe('the review round 24 fix', () => {
+  it('does not read an Authorization that follows a trailing comment on a Codex line as a header', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('trailing-comment-codex').token
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}" # Authorization = "Bearer ${live}"\n`,
+    )
+    expect((await mcpStatus('codex', BOARD, home)).entry).not.toBe('connected')
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+  })
+})

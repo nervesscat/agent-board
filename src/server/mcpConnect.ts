@@ -641,10 +641,22 @@ function entryAuthorizations(
   if (client === 'codex') {
     const table = codexBoardAll(text)
     if (table === null) return []
-    // A commented-out line is not a header the board sends.
+    // A comment (a whole line, or the end of a line after a value) is not a header the board sends: a `#` outside a
+    // quoted string starts one.
     const live = table
       .split('\n')
-      .filter((line) => !/^\s*#/.test(line))
+      .map((line) => {
+        let quote: string | null = null
+        for (let i = 0; i < line.length; i++) {
+          const c = line[i]!
+          if (quote !== null) {
+            if (c === '\\' && quote === '"') i++
+            else if (c === quote) quote = null
+          } else if (c === '"' || c === "'") quote = c
+          else if (c === '#') return line.slice(0, i)
+        }
+        return line
+      })
       .join('\n')
     return [...live.matchAll(/(?<![\w-])["']?authorization["']?\s*=\s*(["'])([^"']*)\1/gi)].map((m) =>
       bearerOf(m[2]),
