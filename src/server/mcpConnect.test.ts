@@ -1822,3 +1822,68 @@ describe('the review round 24 fix', () => {
     expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
   })
 })
+
+describe('the review round 25 fixes: Codex is read as TOML', () => {
+  it('reads an escaped Authorization key as the header it is, and an entry with it as signed in', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('escaped-key-live').token
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { "Author\\u0069zation" = "Bearer ${live}" }\n`,
+    )
+    expect((await mcpStatus('codex', BOARD, home)).entry).toBe('connected')
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('already')
+  })
+
+  it('does not read a top-level Authorization key of the board table as its header', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('top-level-key-live').token
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nAuthorization = "Bearer ${live}"\n`,
+    )
+    expect((await mcpStatus('codex', BOARD, home)).entry).not.toBe('connected')
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+  })
+
+  it('does not read Authorization text inside a string value as a header', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('string-value-live').token
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nnote = "Authorization = \\"Bearer ${live}\\""\n`,
+    )
+    expect((await mcpStatus('codex', BOARD, home)).entry).not.toBe('connected')
+  })
+
+  it('reads the live header of a board table whose other string has the same text, as connected', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('beside-string-live').token
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nnote = "Authorization = \\"Bearer dead-000000\\""\nhttp_headers = { Authorization = "Bearer ${live}" }\n`,
+    )
+    expect((await mcpStatus('codex', BOARD, home)).entry).toBe('connected')
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('already')
+  })
+
+  it('refuses a config that is not valid TOML (a leading-zero integer), and does not write it', async () => {
+    installed(true)
+    const home = freshHome()
+    const body = 'count = 01\n\n[mcp_servers.board]\nurl = "http://other.example/api/mcp"\n'
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(codexFile(home), body)
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('not valid TOML')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(body)
+  })
+})
