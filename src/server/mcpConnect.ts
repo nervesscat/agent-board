@@ -14,6 +14,9 @@ import { parseJsonc } from './opencodeConfig'
 import { mintAgentToken, revokeAgentToken } from './tokens'
 import { parse as parseToml } from 'smol-toml'
 
+/** Integers past a double's exact range are kept as BigInt, so a valid config with one is read, not refused. */
+const TOML_OPTIONS = { integersAsBigInt: 'asNeeded' } as const
+
 /**
  * Registers the board's MCP server with the agent CLI the Connect an agent page picked, on this machine, the
  * way that CLI keeps its MCP servers: Claude Code through its own `claude mcp add` (user scope), Codex through
@@ -144,7 +147,12 @@ function tomlInlinePairs(
     if (text[i] === '"' || text[i] === "'") {
       const end = tomlStringEnd(text, i)
       if (end < 0) return null
-      key = text.slice(i + 1, end - 1)
+      // A basic key is read with its escapes: the key Author\u0069zation is the Authorization header.
+      try {
+        key = text[i] === '"' ? (JSON.parse(text.slice(i, end)) as string) : text.slice(i + 1, end - 1)
+      } catch {
+        return null
+      }
       i = end
     } else {
       const bare = /^[A-Za-z0-9_-]+/.exec(text.slice(i))
@@ -238,7 +246,7 @@ async function readConfig(
   if (client === 'codex') {
     let doc: unknown
     try {
-      doc = parseToml(text.replace(/^\uFEFF/, ''))
+      doc = parseToml(text.replace(/^\uFEFF/, ''), TOML_OPTIONS)
     } catch {
       return {
         text,
@@ -335,7 +343,7 @@ function codexShapeProblem(doc: Record<string, unknown>): string | null {
 function codexChangeOk(before: Record<string, unknown>, text: string, url: string, token: string): boolean {
   let after: Record<string, unknown>
   try {
-    after = parseToml(text) as Record<string, unknown>
+    after = parseToml(text, TOML_OPTIONS) as Record<string, unknown>
   } catch {
     return false
   }
@@ -734,6 +742,9 @@ function opencodeUntypedReason(
   url: string,
 ): string | null {
   const board = doc ? opencodeBoard(doc) : null
+  // A local server (a command) under the board's name is another server, which the board leaves alone.
+  if (board && (board.type === 'local' || board.command !== undefined))
+    return `${file} has a local server (a command) under the board's name, which is not this board's entry, so the board did not change it. Rename or remove it there, then press Connect again.`
   if (!board || board.url !== url || board.type === 'remote') return null
   return `${file} has the board's entry at this address without "type": "remote", so OpenCode would not use it as the board's server. Set its type to "remote", or remove that entry, then press Connect again.`
 }
@@ -792,17 +803,22 @@ async function connectFile(
     }
   }
   // The board's headers in a table of their own are not rewritten by the board: its text says so, where a rewrite would
-  // leave two definitions of them.
+  // leave two definitions of them. Nothing is written, so the token made for it is revoked.
   if (
     client === 'codex' &&
     /^\s*\[\s*mcp_servers\s*\.\s*(?:board|"board")\s*\.\s*http_headers\s*\]/m.test(read.text)
-  )
+  ) {
+    revokeAgentToken(minted.id)
     return {
       status: 'failed',
       at,
       file,
-      reason: `${file} has the board's headers in a table of their own, which the board does not rewrite, so it did not change it. Set its Authorization to a live token there, or remove that table, then press Connect again.`,
+      reason:
+        entry === 'disabled' && entryTokenLive(client, read.doc)
+          ? `${file} has the board's entry switched off (enabled = false), with its headers in a table of their own, which the board does not rewrite. Its token signs in, so set enabled = true there, then press Connect again.`
+          : `${file} has the board's headers in a table of their own, which the board does not rewrite, so it did not change it. Set its Authorization to a live token there, or remove that table, then press Connect again.`,
     }
+  }
   if (client === 'codex' && !codexChangeOk(read.doc ?? {}, text, url, token)) {
     revokeAgentToken(minted.id)
     return {

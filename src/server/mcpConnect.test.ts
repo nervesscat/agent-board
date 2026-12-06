@@ -1887,3 +1887,58 @@ describe('the review round 25 fixes: Codex is read as TOML', () => {
     expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(body)
   })
 })
+
+describe('the review round 26 fixes', () => {
+  it('reads a valid Codex config with an integer past 2^53, and writes it back with the integer', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(codexFile(home), 'big = 9007199254740993\n')
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toContain('big = 9007199254740993')
+  })
+
+  it('replaces a stale Codex token written under an escaped Authorization key', async () => {
+    installed(true)
+    const home = freshHome()
+    const dead = tokens.mintAgentToken('escaped-stale').token
+    tokens.revokeAgentToken(tokens.listAgentTokens().find((t) => t.name === 'escaped-stale')!.id)
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { "Auth\\u006frization" = "Bearer ${dead}" }\n`,
+    )
+    expect((await mcpStatus('codex', BOARD, home)).entry).toBe('stale')
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).not.toContain(dead)
+  })
+
+  it('tells a disabled Codex entry with a live token in its headers table to switch on, and revokes the token it made', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('disabled-headers-live').token
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nenabled = false\n\n[mcp_servers.board.http_headers]\nAuthorization = "Bearer ${live}"\n`,
+    )
+    const before = tokens.listAgentTokens().length
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('set enabled = true')
+    expect(tokens.listAgentTokens().length).toBe(before)
+  })
+
+  it('says an OpenCode local server under the board name is a local server, not an entry at another address', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    const body = JSON.stringify({ mcp: { board: { type: 'local', command: ['npx', 'board-server'] } } })
+    fs.writeFileSync(opencodeFile(home), body)
+    const value = await connectMcp('opencode', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('local server')
+    expect(value.reason).not.toContain('another address')
+    expect(fs.readFileSync(opencodeFile(home), 'utf8')).toBe(body)
+  })
+})
