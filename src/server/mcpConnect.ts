@@ -250,7 +250,10 @@ async function readConfig(
     // table beside them, which TOML does not allow there, so the file is not changed.
     const lines = text.split('\n')
     const flags = tomlLines(lines)
-    if (lines.some((line, n) => flags[n].top && /^\s*["']?mcp_servers["']?\s*[=.]/.test(line)))
+    // Only the root's own keys: a line after the first table header belongs to that table, not to the root.
+    const firstHeader = flags.findIndex((f) => f.header)
+    const rootEnd = firstHeader < 0 ? lines.length : firstHeader
+    if (lines.some((line, n) => n < rootEnd && flags[n].top && /^\s*["']?mcp_servers["']?\s*[=.]/.test(line)))
       return {
         text,
         doc: null,
@@ -544,6 +547,20 @@ function tomlHeaderValue(value: unknown): string | null {
 const notOneEntry = (file: string) =>
   `The board could not check its change to ${file} as one board entry, so it did not change the file. Edit the board's MCP entry there, or remove it, then press Connect again.`
 
+/**
+ * The key a line of a TOML table body sets, with its escapes decoded (`"url" = ...` is `url`). A line the parser
+ * cannot read alone (the first line of a multi-line value) is read by its text.
+ */
+function keyOfLine(line: string): string | null {
+  try {
+    const keys = Object.keys(parseToml(`${line.trim()}\n`))
+    return keys.length === 1 ? keys[0] : null
+  } catch {
+    const raw = /^\s*(["']?)([^"'=\s.]+)\1\s*[=.]/.exec(line)
+    return raw ? raw[2] : null
+  }
+}
+
 /** Writes the board's table: its header line, its url, and one inline http_headers table (Authorization first). */
 function withCodexEntry(
   text: string,
@@ -575,7 +592,9 @@ function withCodexEntry(
     const flags = tomlLines(lines)
     const kept = body.filter(
       (line, k) =>
-        !(flags[range.start + 1 + k].top && /^\s*["']?(?:url|enabled|http_headers)["']?\s*[=.]/.test(line)),
+        !(
+          flags[range.start + 1 + k].top && ['url', 'enabled', 'http_headers'].includes(keyOfLine(line) ?? '')
+        ),
     )
     const out = [...lines.slice(0, range.start), ...table, ...kept, ...lines.slice(range.end)].join('\n')
     return out.endsWith('\r') ? out.slice(0, -1) : out

@@ -2216,3 +2216,33 @@ describe('the review round 32 fixes: TOML text is read by its place, not by its 
     expect(value.reason).not.toContain('a command')
   })
 })
+
+describe('the review round 33 fixes', () => {
+  it('does not refuse a mcp_servers key of another table, as if it were a root key', async () => {
+    installed(true)
+    const home = freshHome()
+    const dead = 'dead-token-value-000000'
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[features]\nmcp_servers = true\n\n[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer ${dead}" }\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+  })
+
+  it('keeps and replaces a board table whose url key is written with an escape', async () => {
+    installed(true)
+    const home = freshHome()
+    const dead = 'dead-token-value-000000'
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\n"\\u0075rl" = "${URL}"\nhttp_headers = { Authorization = "Bearer ${dead}" }\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text).not.toContain('u0075rl')
+    expect(text.match(/url/g)?.length).toBe(1)
+    expect(text).not.toContain(dead)
+  })
+})
