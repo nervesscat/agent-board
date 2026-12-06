@@ -2246,3 +2246,61 @@ describe('the review round 33 fixes', () => {
     expect(text).not.toContain(dead)
   })
 })
+
+describe('the review round 34 fixes', () => {
+  const dead = 'dead-token-value-000000'
+
+  it('does not read a quoted root key with a dot as the mcp_servers key', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `"mcp_servers.x" = 1\n\n[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer ${dead}" }\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+  })
+
+  it('replaces a board entry whose url is a multi-line string', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = """\n${URL}"""\nhttp_headers = { Authorization = "Bearer ${dead}" }\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text).not.toContain(dead)
+    expect(text.match(/url/g)?.length).toBe(1)
+  })
+
+  it('replaces the token of an http_headers inline table spread over several lines', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = {\n  Authorization = "Bearer ${dead}",\n  "X-Trace" = "abc",\n}\nenv_http_headers = { A = "b" }\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text).not.toContain(dead)
+    expect(text).toContain('"X-Trace" = "abc"')
+    expect(text).toContain('env_http_headers = { A = "b" }')
+  })
+
+  it('does not call a live Codex entry connected while the CLI is not installed', async () => {
+    installed(false)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('missing-cli-live').token
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer ${live}" }\n`,
+    )
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('not installed')
+  })
+})

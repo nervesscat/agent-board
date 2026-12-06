@@ -253,7 +253,12 @@ async function readConfig(
     // Only the root's own keys: a line after the first table header belongs to that table, not to the root.
     const firstHeader = flags.findIndex((f) => f.header)
     const rootEnd = firstHeader < 0 ? lines.length : firstHeader
-    if (lines.some((line, n) => n < rootEnd && flags[n].top && /^\s*["']?mcp_servers["']?\s*[=.]/.test(line)))
+    if (
+      lines.some(
+        (line, n) =>
+          n < rootEnd && flags[n].top && /^\s*(?:mcp_servers|"mcp_servers"|'mcp_servers')\s*[=.]/.test(line),
+      )
+    )
       return {
         text,
         doc: null,
@@ -589,13 +594,15 @@ function withCodexEntry(
       (line) => line + (eol === '\r\n' ? '\r' : ''),
     )
     // The old url, switch and headers lines (dotted ones too) go; the other keys of the table stay as written.
+    // A value that runs over several lines (an inline table spread over lines) goes with its key: the lines after
+    // the key's first line are not at the top of a line, so they follow it.
     const flags = tomlLines(lines)
-    const kept = body.filter(
-      (line, k) =>
-        !(
-          flags[range.start + 1 + k].top && ['url', 'enabled', 'http_headers'].includes(keyOfLine(line) ?? '')
-        ),
-    )
+    let dropping = false
+    const kept = body.filter((line, k) => {
+      const flag = flags[range.start + 1 + k]
+      if (flag.top) dropping = ['url', 'enabled', 'http_headers'].includes(keyOfLine(line) ?? '')
+      return !dropping
+    })
     const out = [...lines.slice(0, range.start), ...table, ...kept, ...lines.slice(range.end)].join('\n')
     return out.endsWith('\r') ? out.slice(0, -1) : out
   }
@@ -878,6 +885,9 @@ async function connectFile(
   // An opencode.json whose mcp is not an object is not rewritten: the board would replace that value.
   const notObject = client === 'opencode' ? opencodeMcpNotObject(file, read.doc) : null
   if (notObject) return { status: 'failed', at, reason: notObject, file }
+  // The CLI must start here before its entry is called connected: the status line says the same.
+  const started = await cliStarts(client)
+  if (started) return { status: 'failed', at, reason: started.reason }
   const entry = entryIn(client, url, read.doc)
   // OpenCode also reads opencode.jsonc beside this file, and its document wins: a board entry there at another
   // address is reported here, not left for OpenCode to use.
@@ -893,8 +903,6 @@ async function connectFile(
   }
   if (entry === 'connected' && entryTokenLive(client, read.doc)) return { status: 'already', at, file }
   if (entry === 'other') return { status: 'failed', at, reason: OTHER_ADDRESS(client, file), file }
-  const problem = await cliStarts(client)
-  if (problem) return { status: 'failed', at, reason: problem.reason }
   // The CLI check took a moment: a file that changed meanwhile is not written over with the text read before.
   const again = await readConfig(file, client)
   if (again.text !== read.text)
