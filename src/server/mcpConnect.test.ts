@@ -2369,3 +2369,47 @@ describe('the review round 37 fixes', () => {
     expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('connected')
   })
 })
+
+describe('the review round 38 fixes', () => {
+  it('reads a lowercase bearer scheme as the live token it is, and replaces the old token on Connect', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('lowercase-bearer-live').token
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "bearer ${live}" }\n`,
+    )
+    expect((await mcpStatus('codex', BOARD, home)).entry).toBe('connected')
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('already')
+  })
+
+  it('accepts a decimal with trailing zeros as exact, and connects', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(opencodeFile(home), '{"timeout":0.1000000000000000,"mcp":{}}\n')
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('connected')
+  })
+
+  it('gives an unspaced scalar root mcp_servers the not-a-table reason', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(codexFile(home), 'mcp_servers=3.5\n')
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.reason).toContain('not a table')
+    expect(value.reason).not.toContain('written as keys')
+  })
+
+  it('gives a long number that is only in a comment the comments reason, not the too-long one', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(opencodeFile(home), '// v 1e400\n{"x":1,"mcp":{}}\n')
+    const value = await connectMcp('opencode', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('comments')
+    expect(value.reason).not.toContain('too long')
+  })
+})

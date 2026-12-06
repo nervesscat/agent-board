@@ -121,7 +121,12 @@ function lossyNumber(json: string): boolean {
     const value = Number(m[0])
     // A value the double cannot hold (too large, or rounded to zero) is lossy; an exponent that keeps its value is not.
     if (!Number.isFinite(value) || (value === 0 && /[1-9]/.test(m[0].split(/[eE]/)[0]))) return true
-    return m[0].replace(/[eE].*$/, '').replace(/\D/g, '').length > 15
+    return (
+      m[0]
+        .replace(/[eE].*$/, '')
+        .replace(/\D/g, '')
+        .replace(/^0+|0+$/g, '').length > 15
+    )
   })
 }
 
@@ -227,7 +232,7 @@ function opencodeEntrySignsIn(board: Record<string, unknown>): boolean {
     .filter(([name]) => /^authorization$/i.test(name))
     .map(([, value]) => value)
   if (values.length !== 1) return false
-  const bearer = typeof values[0] === 'string' ? /^Bearer\s+(.+)$/.exec(values[0])?.[1] : undefined
+  const bearer = typeof values[0] === 'string' ? /^bearer\s+(.+)$/i.exec(values[0])?.[1] : undefined
   const hit = bearer === undefined ? null : agentTokenOf(db.$client, bearer)
   return hit !== null && hit.scope === 'full'
 }
@@ -263,7 +268,7 @@ async function readConfig(
           flags[n].top &&
           keyOfLine(line) === 'mcp_servers' &&
           // Dotted keys, or an inline table: a scalar mcp_servers is another refusal (its value is not a table).
-          /^\s*\S+?\s*\.|=\s*\{/.test(line),
+          /^\s*(?:"(?:\\.|[^"\\])*"|'[^']*'|[^"'=\s.])+\s*\.|=\s*\{/.test(line),
       )
     )
       return {
@@ -293,13 +298,6 @@ async function readConfig(
   // A UTF-8 byte order mark is not a comment, and not part of the JSON.
   const bare = text.replace(/^﻿/, '')
   if (bare.trim() === '') return { text, doc: {} }
-  // A JSON number longer than a double keeps no exact value: the document is not rewritten from it.
-  if (lossyNumber(bare))
-    return {
-      text,
-      doc: null,
-      reason: `${file} has a number too long for the board to keep exactly, so it did not change the file. Fix that number, then press Connect again.`,
-    }
   try {
     const doc = JSON.parse(bare) as unknown
     if (!isRecord(doc))
@@ -307,6 +305,14 @@ async function readConfig(
         text,
         doc: null,
         reason: `${file} is not a JSON object, so the board did not change it. Fix the file, then press Connect again.`,
+      }
+    // A JSON number longer than a double keeps no exact value: the document is not rewritten from it. Read only for
+    // a valid document, so a comment's digits are not called a number.
+    if (lossyNumber(bare))
+      return {
+        text,
+        doc: null,
+        reason: `${file} has a number too long for the board to keep exactly, so it did not change the file. Fix that number, then press Connect again.`,
       }
     return { text, doc }
   } catch {
@@ -453,7 +459,7 @@ function entryAuthorizations(
   doc: Record<string, unknown> | null,
 ): (string | null)[] {
   const bearerOf = (value: unknown): string | null => {
-    const found = typeof value === 'string' ? /^Bearer\s+(.+)$/.exec(value) : null
+    const found = typeof value === 'string' ? /^bearer\s+(.+)$/i.exec(value) : null
     return found ? found[1] : null
   }
   if (client === 'codex') {
@@ -731,7 +737,7 @@ async function claudeEntry(url: string): Promise<McpEntry> {
   const scope = /^\s*Scope:\s*(.+)$/m.exec(got.stdout)?.[1]
   if (scope !== undefined && !/\buser\b/i.test(scope)) return 'other'
   // claude prints the headers of the entry: without an agent token that signs in, the entry cannot sign in either.
-  const bearer = /Authorization:\s*Bearer\s+(\S+)/.exec(got.stdout)
+  const bearer = /Authorization:\s*bearer\s+(\S+)/i.exec(got.stdout)
   const hit = bearer ? agentTokenOf(db.$client, bearer[1]) : null
   return hit !== null && hit.scope === 'full' ? 'connected' : 'stale'
 }
