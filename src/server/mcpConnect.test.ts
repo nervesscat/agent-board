@@ -1619,3 +1619,23 @@ describe('the review round 18 fixes', () => {
     expect(tokens.listAgentTokens().length).toBe(before)
   })
 })
+
+describe('the review round 19 fix', () => {
+  it('reports OpenCode connected from a live opencode.jsonc entry at this address, as Connect answers already', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('status-jsonc-only').token
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    const jsonc = opencodeFile(home).replace(/\.json$/, '.jsonc')
+    fs.writeFileSync(
+      jsonc,
+      JSON.stringify({
+        mcp: { board: { type: 'remote', url: URL, headers: { Authorization: `Bearer ${live}` } } },
+      }),
+    )
+    const status = await mcpStatus('opencode', BOARD, home)
+    expect(status.entry).toBe('connected')
+    expect(status.file).toBe(jsonc)
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('already')
+  })
+})

@@ -1129,6 +1129,17 @@ export async function mcpStatus(
   if (problem && !problem.missing) return { client, at, cli, entry: 'unknown', file, reason: problem.reason }
   const refusal = client === 'opencode' ? await opencodeSiblingRefusal(file, url) : null
   if (refusal) return { client, at, cli, entry: 'unknown', file: refusal.file, reason: refusal.reason }
+  // A live entry in opencode.jsonc at this address is the one OpenCode uses, and Connect answers already
+  // for it: the state says connected too.
+  if (client === 'opencode' && (await opencodeSiblingLive(file, url)))
+    return {
+      client,
+      at,
+      cli,
+      entry: 'connected',
+      file: file.replace(/\.json$/, '.jsonc'),
+      ...(problem ? { reason: problem.reason } : {}),
+    }
   return {
     client,
     at,
