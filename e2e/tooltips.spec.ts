@@ -593,6 +593,13 @@ test('the folder picker opened from the keyboard shows no tooltip, and one Escap
   await expect(tooltip(page)).toHaveCount(0)
   // The picker itself has the focus, not Up or Home, nor the path further on.
   await expect(picker).toBeFocused()
+  // And the focus shows on the picker: its outline is drawn, not removed.
+  const outline = await picker.evaluate((el) => {
+    const style = getComputedStyle(el)
+    return { style: style.outlineStyle, width: parseFloat(style.outlineWidth) }
+  })
+  expect(outline.style).not.toBe('none')
+  expect(outline.width).toBeGreaterThan(0)
   await page.keyboard.press('Escape')
   await expect(picker).toHaveCount(0)
   await expect(repo).toBeVisible()
