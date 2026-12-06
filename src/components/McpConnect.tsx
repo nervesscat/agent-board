@@ -122,8 +122,19 @@ export function McpConnectButton({
     <div className="space-y-2">
       {!result && !failure && (
         <>
-          <Button size="sm" disabled={!valid || connect.isPending} onClick={press}>
-            <Plug data-icon="inline-start" /> {t('connect.mcp.connect')}
+          <Button
+            size="sm"
+            disabled={!valid}
+            aria-disabled={connect.isPending || undefined}
+            className={connect.isPending ? 'pointer-events-none opacity-50' : undefined}
+            onClick={press}
+          >
+            {connect.isPending ? (
+              <RefreshCw data-icon="inline-start" className="animate-spin" aria-hidden />
+            ) : (
+              <Plug data-icon="inline-start" />
+            )}{' '}
+            {t('connect.mcp.connect')}
           </Button>
           {!valid && <p className="text-xs text-destructive">{t('connect.generate.nameInvalid')}</p>}
         </>
