@@ -1554,3 +1554,68 @@ describe('the review round 17 Turn on write failure', () => {
     }
   })
 })
+
+describe('the review round 18 fixes', () => {
+  it('reports OpenCode as not connected while opencode.jsonc refuses its board entry', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('status-jsonc-live').token
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(
+      opencodeFile(home),
+      JSON.stringify({
+        mcp: { board: { type: 'remote', url: URL, headers: { Authorization: `Bearer ${live}` } } },
+      }),
+    )
+    const jsonc = opencodeFile(home).replace(/\.json$/, '.jsonc')
+    fs.writeFileSync(
+      jsonc,
+      JSON.stringify({
+        mcp: {
+          board: { type: 'remote', url: URL, enabled: false, headers: { Authorization: `Bearer ${live}` } },
+        },
+      }),
+    )
+    const status = await mcpStatus('opencode', BOARD, home)
+    expect(status.entry).not.toBe('connected')
+    expect(status.reason).toContain('switched off')
+  })
+
+  it('reports a bare CLI name found on PATH, to a script whose interpreter is missing, as unknown', async () => {
+    const home = freshHome()
+    const dir = path.join(tmp, 'path-bin-round-18')
+    fs.mkdirSync(dir, { recursive: true })
+    const script = path.join(dir, 'frh-codex-bare-round-18')
+    fs.writeFileSync(script, '#!/no/such/interpreter-round-18\n', { mode: 0o755 })
+    const savedPath = process.env.PATH
+    process.env.PATH = `${dir}${path.delimiter}${savedPath ?? ''}`
+    Object.assign(config, { codexBin: 'frh-codex-bare-round-18', codexArgs: [] })
+    try {
+      const status = await mcpStatus('codex', BOARD, home)
+      expect(status.cli).toBe('unknown')
+      expect(status.reason).not.toContain('is not installed')
+    } finally {
+      process.env.PATH = savedPath
+    }
+  })
+
+  it('answers already, and writes nothing, for a live opencode.jsonc entry at this address with no opencode.json', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('jsonc-already-live').token
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    const jsonc = opencodeFile(home).replace(/\.json$/, '.jsonc')
+    fs.writeFileSync(
+      jsonc,
+      JSON.stringify({
+        mcp: { board: { type: 'remote', url: URL, headers: { Authorization: `Bearer ${live}` } } },
+      }),
+    )
+    const before = tokens.listAgentTokens().length
+    const value = await connectMcp('opencode', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('already')
+    expect(value.file).toBe(jsonc)
+    expect(fs.existsSync(opencodeFile(home))).toBe(false)
+    expect(tokens.listAgentTokens().length).toBe(before)
+  })
+})
