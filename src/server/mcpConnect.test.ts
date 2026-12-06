@@ -2321,3 +2321,18 @@ describe('the review round 35 fix', () => {
     expect(text.match(/url/g)?.length).toBe(1)
   })
 })
+
+describe('the review round 36 fix', () => {
+  it('keeps a quoted key segment that holds an equals sign whole, so the board table is still rewritten', async () => {
+    installed(true)
+    const home = freshHome()
+    const dead = 'dead-token-value-000000'
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\n"http_headers"."X=Y" = """\nv"""\n"http_headers".Authorization = "Bearer ${dead}"\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).not.toContain(dead)
+  })
+})

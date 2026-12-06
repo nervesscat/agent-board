@@ -563,7 +563,8 @@ function keyOfLine(line: string): string | null {
   } catch {
     // The first line of a multi-line value: its key alone is parsed (with a placeholder value), so an escaped spelling
     // of the key is decoded as well.
-    const key = /^\s*([^=]+?)\s*=/.exec(line)
+    // The key runs to the first `=` outside its quotes (a quoted segment may hold one: `http_headers."X=Y" = ...`).
+    const key = /^\s*((?:"(?:\\.|[^"\\])*"|'[^']*'|[^"'=])+?)\s*=/.exec(line)
     if (!key) return null
     try {
       const keys = Object.keys(parseToml(`${key[1]} = 0\n`))
