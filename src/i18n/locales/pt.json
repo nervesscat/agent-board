@@ -128,7 +128,7 @@
     "turnOff": "Desativar",
     "checkAgain": "Verificar de novo",
     "title": "Conectar um agente",
-    "intro": "Conecte uma CLI: o quadro cria o token dela quando você copia um dos comandos, e a skill é instalada nesta máquina com um botão (ou com a linha, em outra máquina). A CLI padrão é definida em <goto>Configurações</goto>.",
+    "intro": "Conecte uma CLI: o quadro cria o token dela quando você clica em Conectar ou copia um dos comandos, e a skill é instalada nesta máquina com um botão (ou com a linha, em outra máquina). A CLI padrão é definida em <goto>Configurações</goto>.",
     "step1": {
       "title": "1. Conectar o servidor MCP",
       "command": "Execute uma vez em um terminal; ele registra o servidor para todos os repositórios.",
@@ -209,7 +209,7 @@
   },
   "tokens": {
     "title": "Tokens de agente",
-    "listText": "Os tokens que os comandos acima levam, cada um com seu papel: orquestrador, que também altera as instruções dos projetos, ou executor (ambos definidos em Configurações, Tokens de agente; um novo é orquestrador). Revogue um e o agente que o usa é desconectado na próxima requisição.",
+    "listText": "Os tokens que esta página cria, cada um com seu papel: orquestrador, que também altera as instruções dos projetos, ou executor (ambos definidos em Configurações, Tokens de agente; um novo é orquestrador). Revogue um e o agente que o usa é desconectado na próxima requisição.",
     "none": "Nenhum ainda.",
     "meta": "criado {{made}} · {{used}} · expira {{at}}",
     "metaExpired": "criado {{made}} · {{used}} · expirou {{at}}",

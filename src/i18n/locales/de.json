@@ -128,7 +128,7 @@
     "turnOff": "Ausschalten",
     "checkAgain": "Erneut prüfen",
     "title": "Agent verbinden",
-    "intro": "Verbinde eine CLI: Das Board erstellt sein Token, sobald du einen seiner Befehle kopierst. Der Skill wird per Button auf diesem Rechner installiert (auf einem anderen per Zeile). Die Standard-CLI legst du in den <goto>Einstellungen</goto> fest.",
+    "intro": "Verbinde eine CLI: Das Board erstellt sein Token, sobald du Verbinden drückst oder einen seiner Befehle kopierst. Der Skill wird per Button auf diesem Rechner installiert (auf einem anderen per Zeile). Die Standard-CLI legst du in den <goto>Einstellungen</goto> fest.",
     "step1": {
       "title": "1. MCP-Server verbinden",
       "command": "Einmal im Terminal ausführen; registriert den Server für alle Repos.",
@@ -209,7 +209,7 @@
   },
   "tokens": {
     "title": "Agent-Tokens",
-    "listText": "Die Tokens, die die obigen Befehle enthalten, jeweils mit ihrer Rolle: Orchestrator, der auch die Anweisungen der Projekte ändert, oder Worker (beides in den Einstellungen unter Agent-Tokens; ein neuer ist ein Orchestrator). Widerrufst du einen, wird der Agent, der ihn nutzt, bei seiner nächsten Anfrage abgemeldet.",
+    "listText": "Die Tokens, die diese Seite erstellt, jeweils mit ihrer Rolle: Orchestrator, der auch die Anweisungen der Projekte ändert, oder Worker (beides in den Einstellungen unter Agent-Tokens; ein neuer ist ein Orchestrator). Widerrufst du einen, wird der Agent, der ihn nutzt, bei seiner nächsten Anfrage abgemeldet.",
     "none": "Noch keine.",
     "meta": "erstellt {{made}} · {{used}} · läuft ab {{at}}",
     "metaExpired": "erstellt {{made}} · {{used}} · abgelaufen {{at}}",

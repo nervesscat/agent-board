@@ -27,7 +27,7 @@ export function McpStatusLine({
 }) {
   const { t } = useTranslation()
   const box = 'text-xs text-muted-foreground [overflow-wrap:anywhere]'
-  if (!status && error)
+  if (error)
     return (
       <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">
         {error}

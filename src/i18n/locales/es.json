@@ -128,7 +128,7 @@
     "turnOff": "Desactivar",
     "checkAgain": "Comprobar de nuevo",
     "title": "Conectar un agente",
-    "intro": "Conecta una CLI: el tablero genera su token al copiar uno de sus comandos, y la skill se instala en esta máquina con un botón (o con la línea, en otra máquina). La CLI predeterminada se elige en <goto>Ajustes</goto>.",
+    "intro": "Conecta una CLI: el tablero genera su token al pulsar Conectar o copiar uno de sus comandos, y la skill se instala en esta máquina con un botón (o con la línea, en otra máquina). La CLI predeterminada se elige en <goto>Ajustes</goto>.",
     "step1": {
       "title": "1. Conecta el servidor MCP",
       "command": "Ejecútalo una vez en una terminal; registra el servidor para todos los repositorios.",
@@ -209,7 +209,7 @@
   },
   "tokens": {
     "title": "Tokens de agente",
-    "listText": "Los tokens que llevan los comandos de arriba, cada uno con su rol: orquestador, que también cambia las instrucciones de los proyectos, o trabajador (ambos se eligen en Ajustes, Tokens de agente; uno nuevo es orquestador). Revoca uno y el agente que lo usa cierra sesión en su siguiente petición.",
+    "listText": "Los tokens que crea esta página, cada uno con su rol: orquestador, que también cambia las instrucciones de los proyectos, o trabajador (ambos se eligen en Ajustes, Tokens de agente; uno nuevo es orquestador). Revoca uno y el agente que lo usa cierra sesión en su siguiente petición.",
     "none": "Aún no hay ninguno.",
     "meta": "creado {{made}} · {{used}} · caduca {{at}}",
     "metaExpired": "creado {{made}} · {{used}} · caducó {{at}}",

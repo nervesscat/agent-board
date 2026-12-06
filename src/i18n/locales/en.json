@@ -128,7 +128,7 @@
     "turnOff": "Turn off",
     "checkAgain": "Check again",
     "title": "Connect an agent",
-    "intro": "Connect a CLI: the board makes its token when you copy one of its commands, and the skill installs on this machine with a button (or with the line, on another machine). The default CLI is set in <goto>Settings</goto>.",
+    "intro": "Connect a CLI: the board makes its token when you press Connect or copy one of its commands, and the skill installs on this machine with a button (or with the line, on another machine). The default CLI is set in <goto>Settings</goto>.",
     "step1": {
       "title": "1. Connect the MCP server",
       "command": "Run once in a terminal; it registers the server for every repo.",
@@ -209,7 +209,7 @@
   },
   "tokens": {
     "title": "Agent tokens",
-    "listText": "The tokens the commands above carry, each with its role: an orchestrator, which also changes the projects' instructions, or a worker (both set in Settings, Agent tokens; a new one is an orchestrator). Revoke one and the agent using it is signed out at its next request.",
+    "listText": "The tokens this page makes, each with its role: an orchestrator, which also changes the projects' instructions, or a worker (both set in Settings, Agent tokens; a new one is an orchestrator). Revoke one and the agent using it is signed out at its next request.",
     "none": "None yet.",
     "meta": "made {{made}} · {{used}} · expires {{at}}",
     "metaExpired": "made {{made}} · {{used}} · expired {{at}}",

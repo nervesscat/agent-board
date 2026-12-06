@@ -128,7 +128,7 @@
     "turnOff": "Disattiva",
     "checkAgain": "Ricontrolla",
     "title": "Connetti un agente",
-    "intro": "Connetti una CLI: la bacheca crea il suo token quando copi uno dei suoi comandi, e la skill si installa su questa macchina con un pulsante (o con la riga, su un'altra macchina). La CLI predefinita si imposta in <goto>Impostazioni</goto>.",
+    "intro": "Connetti una CLI: la bacheca crea il suo token quando premi Connetti o copi uno dei suoi comandi, e la skill si installa su questa macchina con un pulsante (o con la riga, su un'altra macchina). La CLI predefinita si imposta in <goto>Impostazioni</goto>.",
     "step1": {
       "title": "1. Collega il server MCP",
       "command": "Esegui una volta in un terminale: registra il server per ogni repository.",
@@ -209,7 +209,7 @@
   },
   "tokens": {
     "title": "Token degli agenti",
-    "listText": "I token contenuti nei comandi qui sopra, ciascuno con il suo ruolo: orchestratore, che modifica anche le istruzioni dei progetti, o worker (entrambi si impostano in Impostazioni, Token degli agenti; un nuovo token è un orchestratore). Se ne revochi uno, l'agente che lo usa viene disconnesso alla richiesta successiva.",
+    "listText": "I token creati da questa pagina, ciascuno con il suo ruolo: orchestratore, che modifica anche le istruzioni dei progetti, o worker (entrambi si impostano in Impostazioni, Token degli agenti; un nuovo token è un orchestratore). Se ne revochi uno, l'agente che lo usa viene disconnesso alla richiesta successiva.",
     "none": "Ancora nessuno.",
     "meta": "creato {{made}} · {{used}} · scade {{at}}",
     "metaExpired": "creato {{made}} · {{used}} · scaduto {{at}}",

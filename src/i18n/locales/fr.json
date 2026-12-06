@@ -128,7 +128,7 @@
     "turnOff": "Désactiver",
     "checkAgain": "Revérifier",
     "title": "Connecter un agent",
-    "intro": "Connecter une CLI : le tableau crée son jeton quand vous copiez l'une de ses commandes, et le skill s'installe sur cette machine avec un bouton (ou avec la ligne, sur une autre machine). La CLI par défaut se règle dans <goto>Paramètres</goto>.",
+    "intro": "Connecter une CLI : le tableau crée son jeton quand vous cliquez sur Connecter ou copiez l'une de ses commandes, et le skill s'installe sur cette machine avec un bouton (ou avec la ligne, sur une autre machine). La CLI par défaut se règle dans <goto>Paramètres</goto>.",
     "step1": {
       "title": "1. Connecter le serveur MCP",
       "command": "À exécuter une fois dans un terminal ; il enregistre le serveur pour tous les dépôts.",
@@ -209,7 +209,7 @@
   },
   "tokens": {
     "title": "Tokens d’agent",
-    "listText": "Les tokens contenus dans les commandes ci-dessus, chacun avec son rôle : orchestrateur, qui modifie aussi les instructions des projets, ou worker (les deux se règlent dans Paramètres, Tokens d’agent ; un nouveau est un orchestrateur). Révoquez-en un et l’agent qui l’utilise est déconnecté à sa prochaine requête.",
+    "listText": "Les tokens créés sur cette page, chacun avec son rôle : orchestrateur, qui modifie aussi les instructions des projets, ou worker (les deux se règlent dans Paramètres, Tokens d’agent ; un nouveau est un orchestrateur). Révoquez-en un et l’agent qui l’utilise est déconnecté à sa prochaine requête.",
     "none": "Aucun pour l’instant.",
     "meta": "créé {{made}} · {{used}} · expire {{at}}",
     "metaExpired": "créé {{made}} · {{used}} · expiré {{at}}",

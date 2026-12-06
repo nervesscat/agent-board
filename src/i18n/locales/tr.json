@@ -128,7 +128,7 @@
     "turnOff": "Kapat",
     "checkAgain": "Yeniden kontrol et",
     "title": "Ajan bağla",
-    "intro": "Bir CLI bağlayın: pano, komutlarından birini kopyaladığınızda kendi belirtecini oluşturur; beceri bu makineye bir düğmeyle (başka bir makinedeyse satırla) kurulur. Varsayılan CLI <goto>Ayarlar</goto> bölümünde seçilir.",
+    "intro": "Bir CLI bağlayın: pano, Bağlan düğmesine bastığınızda veya komutlarından birini kopyaladığınızda kendi belirtecini oluşturur; beceri bu makineye bir düğmeyle (başka bir makinedeyse satırla) kurulur. Varsayılan CLI <goto>Ayarlar</goto> bölümünde seçilir.",
     "step1": {
       "title": "1. MCP sunucusunu bağla",
       "command": "Terminalde bir kez çalıştır; sunucuyu tüm repolar için kaydeder.",
@@ -209,7 +209,7 @@
   },
   "tokens": {
     "title": "Ajan token'ları",
-    "listText": "Yukarıdaki komutların taşıdığı token'lar, her biri rolüyle: projelerin talimatlarını da değiştiren bir orchestrator ya da bir worker (ikisi de Ayarlar, Ajan token'ları'ndan seçilir; yeni token orchestrator olur). Birini geçersiz kıl; onu kullanan ajanın oturumu bir sonraki isteğinde kapanır.",
+    "listText": "Bu sayfanın oluşturduğu token'lar, her biri rolüyle: projelerin talimatlarını da değiştiren bir orchestrator ya da bir worker (ikisi de Ayarlar, Ajan token'ları'ndan seçilir; yeni token orchestrator olur). Birini geçersiz kıl; onu kullanan ajanın oturumu bir sonraki isteğinde kapanır.",
     "none": "Henüz yok.",
     "meta": "oluşturma {{made}} · {{used}} · bitiş {{at}}",
     "metaExpired": "oluşturma {{made}} · {{used}} · doldu {{at}}",

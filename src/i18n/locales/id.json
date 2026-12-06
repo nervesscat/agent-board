@@ -124,7 +124,7 @@
     "turnOff": "Matikan",
     "checkAgain": "Periksa lagi",
     "title": "Hubungkan agen",
-    "intro": "Hubungkan CLI: papan membuat tokennya saat Anda menyalin salah satu perintahnya, dan skill dipasang di mesin ini dengan tombol (atau dengan baris itu, di mesin lain). CLI bawaan diatur di <goto>Pengaturan</goto>.",
+    "intro": "Hubungkan CLI: papan membuat tokennya saat Anda menekan Hubungkan atau menyalin salah satu perintahnya, dan skill dipasang di mesin ini dengan tombol (atau dengan baris itu, di mesin lain). CLI bawaan diatur di <goto>Pengaturan</goto>.",
     "step1": {
       "title": "1. Hubungkan server MCP",
       "command": "Jalankan sekali di terminal; ini mendaftarkan server untuk semua repo.",
@@ -205,7 +205,7 @@
   },
   "tokens": {
     "title": "Token agen",
-    "listText": "Token yang dibawa perintah di atas, masing-masing dengan perannya: orkestrator, yang juga mengubah instruksi proyek, atau pekerja (keduanya diatur di Pengaturan, Token agen; yang baru adalah orkestrator). Cabut satu dan agen yang memakainya keluar pada permintaan berikutnya.",
+    "listText": "Token yang dibuat halaman ini, masing-masing dengan perannya: orkestrator, yang juga mengubah instruksi proyek, atau pekerja (keduanya diatur di Pengaturan, Token agen; yang baru adalah orkestrator). Cabut satu dan agen yang memakainya keluar pada permintaan berikutnya.",
     "none": "Belum ada.",
     "meta": "dibuat {{made}} · {{used}} · kedaluwarsa {{at}}",
     "metaExpired": "dibuat {{made}} · {{used}} · kedaluwarsa {{at}}",

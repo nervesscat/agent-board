@@ -136,7 +136,7 @@
     "turnOff": "Wyłącz",
     "checkAgain": "Sprawdź ponownie",
     "title": "Połącz agenta",
-    "intro": "Połącz CLI: tablica tworzy swój token, gdy skopiujesz jedno z jej poleceń, a skill instaluje się na tym komputerze przyciskiem (albo linią, na innym komputerze). Domyślne CLI ustawia się w <goto>Ustawieniach</goto>.",
+    "intro": "Połącz CLI: tablica tworzy swój token, gdy naciśniesz Połącz albo skopiujesz jedno z jej poleceń, a skill instaluje się na tym komputerze przyciskiem (albo linią, na innym komputerze). Domyślne CLI ustawia się w <goto>Ustawieniach</goto>.",
     "step1": {
       "title": "1. Połącz serwer MCP",
       "command": "Uruchom raz w terminalu; rejestruje serwer dla każdego repozytorium.",
@@ -217,7 +217,7 @@
   },
   "tokens": {
     "title": "Tokeny agentów",
-    "listText": "Tokeny z poleceń powyżej, każdy z rolą: orkiestrator, który zmienia też instrukcje projektów, albo worker (oba ustawia się w Ustawieniach, Tokeny agentów; nowy jest orkiestratorem). Unieważnij token, a agent, który go używa, zostanie wylogowany przy następnym żądaniu.",
+    "listText": "Tokeny tworzone na tej stronie, każdy z rolą: orkiestrator, który zmienia też instrukcje projektów, albo worker (oba ustawia się w Ustawieniach, Tokeny agentów; nowy jest orkiestratorem). Unieważnij token, a agent, który go używa, zostanie wylogowany przy następnym żądaniu.",
     "none": "Na razie brak.",
     "meta": "utworzono {{made}} · {{used}} · wygasa {{at}}",
     "metaExpired": "utworzono {{made}} · {{used}} · wygasł {{at}}",
