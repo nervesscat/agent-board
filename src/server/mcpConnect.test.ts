@@ -2014,3 +2014,66 @@ describe('the review round 27 fixes', () => {
     expect(value.reason).toContain('set enabled = true')
   })
 })
+
+describe('the review round 28 fixes', () => {
+  it('recognises a quoted "mcp_servers" spelling of the headers table, for status and Connect alike', async () => {
+    installed(true)
+    const home = freshHome()
+    const dead = tokens.mintAgentToken('quoted-mcp-servers-dead').token
+    tokens.revokeAgentToken(tokens.listAgentTokens().find((t) => t.name === 'quoted-mcp-servers-dead')!.id)
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `["mcp_servers".board]\nurl = "${URL}"\n\n["mcp_servers".board.http_headers]\nAuthorization = "Bearer ${dead}"\n`,
+    )
+    expect((await mcpStatus('codex', BOARD, home)).reason).toContain('a table of their own')
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('a table of their own')
+  })
+
+  it('refuses mcp_servers written inline, and does not write a board table beside it', async () => {
+    installed(true)
+    const home = freshHome()
+    const body = 'mcp_servers = { github = { command = "npx" } }\n'
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(codexFile(home), body)
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('written as keys')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(body)
+  })
+
+  it('gives a headers table with a non-string value the same answer from status and Connect, and mints nothing', async () => {
+    installed(true)
+    const home = freshHome()
+    const dead = tokens.mintAgentToken('datetime-headers-dead').token
+    tokens.revokeAgentToken(tokens.listAgentTokens().find((t) => t.name === 'datetime-headers-dead')!.id)
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\n\n[mcp_servers.board.http_headers]\nAuthorization = "Bearer ${dead}"\nWhen = 1979-05-27\n`,
+    )
+    const status = await mcpStatus('codex', BOARD, home)
+    const before = tokens.listAgentTokens().length
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(status.reason).toContain('a table of their own')
+    expect(value.reason).toBe(status.reason)
+    expect(tokens.listAgentTokens().length).toBe(before)
+  })
+
+  it('says a stale board entry written inline under [mcp_servers] is refused, in the status too', async () => {
+    installed(true)
+    const home = freshHome()
+    const dead = tokens.mintAgentToken('inline-board-dead').token
+    tokens.revokeAgentToken(tokens.listAgentTokens().find((t) => t.name === 'inline-board-dead')!.id)
+    const body = `[mcp_servers]\nboard = { url = "${URL}", http_headers = { Authorization = "Bearer ${dead}" } }\n`
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(codexFile(home), body)
+    const status = await mcpStatus('codex', BOARD, home)
+    expect(status.reason).toBeTruthy()
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(body)
+  })
+})

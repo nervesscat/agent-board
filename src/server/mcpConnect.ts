@@ -176,6 +176,14 @@ async function readConfig(
       }
   }
   if (client === 'codex') {
+    // mcp_servers written as keys at the top of the file (an inline table, or dotted keys): the board adds its own
+    // table beside them, which TOML does not allow there, so the file is not changed.
+    if (/^\s*["']?mcp_servers["']?\s*[=.]/m.test(text))
+      return {
+        text,
+        doc: null,
+        reason: `${file} has mcp_servers written as keys (an inline table, or dotted keys), so the board did not change it. Move the servers into their own [mcp_servers.<name>] tables, then press Connect again.`,
+      }
     let doc: unknown
     try {
       doc = parseToml(text.replace(/^\uFEFF/, ''), TOML_OPTIONS)
@@ -249,7 +257,7 @@ function codexBoard(doc: Record<string, unknown> | null): Record<string, unknown
 
 /** The board's headers in a table of their own (quoted or bare names): the board does not rewrite that shape. */
 const CODEX_HEADERS_TABLE =
-  /^\s*\[\s*mcp_servers\s*\.\s*(?:board|"board"|'board')\s*\.\s*(?:http_headers|"http_headers"|'http_headers')\s*\]/m
+  /^\s*\[\s*(?:mcp_servers|"mcp_servers"|'mcp_servers')\s*\.\s*(?:board|"board"|'board')\s*\.\s*(?:http_headers|"http_headers"|'http_headers')\s*\]/m
 
 /**
  * The reason a Codex entry whose headers are in a table of their own is not rewritten, or null when it does not need
@@ -433,6 +441,10 @@ function tomlHeaderValue(value: unknown): string | null {
   if (typeof value === 'number' && Number.isFinite(value)) return String(value)
   return null
 }
+
+/** The refusal for a Codex entry the board cannot rewrite as one table of its own (a [mcp_servers] inline or dotted one). */
+const notOneEntry = (file: string) =>
+  `The board could not check its change to ${file} as one board entry, so it did not change the file. Edit the board's MCP entry there, or remove it, then press Connect again.`
 
 /** Writes the board's table: its header line, its url, and one inline http_headers table (Authorization first). */
 function withCodexEntry(
@@ -771,6 +783,10 @@ async function connectFile(
       file,
       reason: `${file} changed while the board checked ${CLI_LABEL[client]}, so it was not written. Press Connect again.`,
     }
+  // The board's headers in a table of their own are not rewritten by the board: the same answer as the status gives,
+  // decided before anything is minted or written.
+  const headersTable = client === 'codex' ? codexHeadersTableReason(file, read.text, entry, read.doc) : null
+  if (headersTable) return { status: 'failed', at, file, reason: headersTable }
   const minted = mintAgentToken(name)
   const token = minted.token
   const text =
@@ -787,20 +803,13 @@ async function connectFile(
       reason: `The board's entry in ${file} has headers this board cannot read safely, so it did not change the file. Edit its http_headers there, or remove the entry, then press Connect again.`,
     }
   }
-  // The board's headers in a table of their own are not rewritten by the board: nothing is written, and the token made
-  // for it is revoked.
-  const headersTable = client === 'codex' ? codexHeadersTableReason(file, read.text, entry, read.doc) : null
-  if (headersTable) {
-    revokeAgentToken(minted.id)
-    return { status: 'failed', at, file, reason: headersTable }
-  }
   if (client === 'codex' && !codexChangeOk(read.doc ?? {}, text, url, token)) {
     revokeAgentToken(minted.id)
     return {
       status: 'failed',
       at,
       file,
-      reason: `The board could not check its change to ${file} as one board entry, so it did not change the file. Edit the board's MCP entry there, or remove it, then press Connect again.`,
+      reason: notOneEntry(file),
     }
   }
   // The tokens the entry carried are replaced by this one: every live one is revoked, so the entry has one live token.
@@ -913,6 +922,13 @@ export async function mcpStatus(
   if (untyped) return { client, at, cli, entry: 'unknown', file, reason: untyped }
   const headersTable = client === 'codex' ? codexHeadersTableReason(file, read.text, entry, read.doc) : null
   if (headersTable) return { client, at, cli, entry: 'unknown', file, reason: headersTable }
+  // Connect rewrites a stale or disabled entry only as its own table: any other shape is refused there, so the status says so too.
+  if (
+    client === 'codex' &&
+    (entry === 'stale' || entry === 'disabled') &&
+    codexBoardRange(read.text.split('\n')) === null
+  )
+    return { client, at, cli, entry: 'unknown', file, reason: notOneEntry(file) }
   // Another address is said with the file, as Connect says it.
   const reason = entry === 'other' ? OTHER_ADDRESS(client, file) : problem?.reason
   return { client, at, cli, entry, file, ...(reason ? { reason } : {}) }
