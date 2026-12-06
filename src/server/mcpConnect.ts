@@ -641,7 +641,12 @@ function entryAuthorizations(
   if (client === 'codex') {
     const table = codexBoardAll(text)
     if (table === null) return []
-    return [...table.matchAll(/(?<![\w-])["']?authorization["']?\s*=\s*(["'])([^"']*)\1/gi)].map((m) =>
+    // A commented-out line is not a header the board sends.
+    const live = table
+      .split('\n')
+      .filter((line) => !/^\s*#/.test(line))
+      .join('\n')
+    return [...live.matchAll(/(?<![\w-])["']?authorization["']?\s*=\s*(["'])([^"']*)\1/gi)].map((m) =>
       bearerOf(m[2]),
     )
   }
@@ -839,7 +844,10 @@ function cliStarts(client: AgentClient): Promise<{ reason: string; missing: bool
           // Already gone.
         }
       } else child.kill('SIGKILL')
-      resolve(null)
+      resolve({
+        reason: `${CLI_LABEL[client]} did not answer ${bin} --version within 15 seconds, so the board cannot tell that it runs. Check that it starts from a shell, then press Connect again.`,
+        missing: false,
+      })
     }, 15_000)
     child.on('error', (err) => {
       clearTimeout(timer)
@@ -959,12 +967,34 @@ type OpencodeSibling =
 
 async function opencodeSibling(file: string, url: string): Promise<OpencodeSibling> {
   const jsonc = file.replace(/\.json$/, '.jsonc')
-  let sibling: unknown = null
+  let text: string
   try {
-    sibling = parseJsonc(await fs.readFile(jsonc, 'utf8'))
-  } catch {
-    return { state: 'none' }
+    text = await fs.readFile(jsonc, 'utf8')
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return { state: 'none' }
+    return {
+      state: 'refused',
+      reason: `could not read ${jsonc}: ${(err as NodeJS.ErrnoException).code ?? (err as Error).message}. Fix it so the board can read it, then press Connect again.`,
+      file: jsonc,
+    }
   }
+  let sibling: unknown
+  try {
+    sibling = parseJsonc(text)
+  } catch {
+    // OpenCode reads this file after opencode.json: one it cannot parse may hold the board's entry, so it is not skipped.
+    return {
+      state: 'refused',
+      reason: `${jsonc} is not valid JSON, so the board cannot tell whether it holds the board's entry, and OpenCode reads it. Fix the file, then press Connect again.`,
+      file: jsonc,
+    }
+  }
+  if (isRecord(sibling) && sibling.mcp !== undefined && !isRecord(sibling.mcp))
+    return {
+      state: 'refused',
+      reason: `${jsonc} has an mcp setting that is not an object, so the board did not change it. Fix it, then press Connect again.`,
+      file: jsonc,
+    }
   const board = isRecord(sibling) ? opencodeBoard(sibling) : null
   if (!board) return { state: 'none' }
   // The same address does not settle it: the file's entry (its type, its switch, its token) is the one OpenCode uses.
@@ -980,8 +1010,13 @@ async function opencodeSibling(file: string, url: string): Promise<OpencodeSibli
 
 /** The reason an opencode.json whose mcp is not an object is not used, or null. */
 function opencodeMcpNotObject(file: string, doc: Record<string, unknown> | null): string | null {
-  if (!doc || doc.mcp === undefined || isRecord(doc.mcp)) return null
-  return `${file} has an mcp setting that is not an object, so the board did not change it. Fix it, then press Connect again.`
+  if (!doc || doc.mcp === undefined) return null
+  if (!isRecord(doc.mcp))
+    return `${file} has an mcp setting that is not an object, so the board did not change it. Fix it, then press Connect again.`
+  // The board's own entry that is not an object is a broken shape too: the board would replace that value.
+  if (doc.mcp[NAME] !== undefined && !isRecord(doc.mcp[NAME]))
+    return `${file} has the board's mcp entry that is not an object, so the board did not change it. Fix it, then press Connect again.`
+  return null
 }
 
 /** The reason an OpenCode board entry at this address is unusable as it is (no `type: "remote"`), or null. */

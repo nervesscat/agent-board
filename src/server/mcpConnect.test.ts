@@ -1759,3 +1759,51 @@ describe('the review round 22 fixes', () => {
     expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('already')
   })
 })
+
+describe('the review round 23 fixes', () => {
+  it('refuses an opencode.json whose board entry under mcp is not an object, and does not replace it', async () => {
+    installed(true)
+    const home = freshHome()
+    const body = '{ "mcp": { "board": "my notes" } }\n'
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(opencodeFile(home), body)
+    const value = await connectMcp('opencode', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('not an object')
+    expect(fs.readFileSync(opencodeFile(home), 'utf8')).toBe(body)
+    expect((await mcpStatus('opencode', BOARD, home)).entry).toBe('unknown')
+  })
+
+  it('does not read a commented-out Codex Authorization line as a header that signs in', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('commented-codex-auth').token
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\n# Authorization = "Bearer ${live}"\n`,
+    )
+    expect((await mcpStatus('codex', BOARD, home)).entry).not.toBe('connected')
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    // The comment stays as the person wrote it; the header the board sends is the new one, not the commented token.
+    const live_lines = fs
+      .readFileSync(codexFile(home), 'utf8')
+      .split('\n')
+      .filter((line) => !/^\s*#/.test(line))
+      .join('\n')
+    expect(live_lines).not.toContain(live)
+    expect(live_lines).toContain('http_headers')
+  })
+
+  it('refuses an opencode.jsonc that is not valid JSON, since OpenCode reads it, and writes nothing', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    const jsonc = opencodeFile(home).replace(/\.json$/, '.jsonc')
+    fs.writeFileSync(jsonc, '{ "mcp": { "board": ')
+    const value = await connectMcp('opencode', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('not valid JSON')
+    expect(fs.existsSync(opencodeFile(home))).toBe(false)
+  })
+})
