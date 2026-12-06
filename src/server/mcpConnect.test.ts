@@ -2304,3 +2304,20 @@ describe('the review round 34 fixes', () => {
     expect(value.reason).toContain('not installed')
   })
 })
+
+describe('the review round 35 fix', () => {
+  it('replaces the token of a board value whose first line has an escaped key and runs over several lines', async () => {
+    installed(true)
+    const home = freshHome()
+    const dead = 'dead-token-value-000000'
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\n"\\u0075rl" = """\n${URL}"""\n"\\u0068ttp_headers" = {\n  Authorization = "Bearer ${dead}",\n}\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text).not.toContain(dead)
+    expect(text.match(/url/g)?.length).toBe(1)
+  })
+})

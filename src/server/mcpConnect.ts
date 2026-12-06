@@ -561,8 +561,16 @@ function keyOfLine(line: string): string | null {
     const keys = Object.keys(parseToml(`${line.trim()}\n`))
     return keys.length === 1 ? keys[0] : null
   } catch {
-    const raw = /^\s*(["']?)([^"'=\s.]+)\1\s*[=.]/.exec(line)
-    return raw ? raw[2] : null
+    // The first line of a multi-line value: its key alone is parsed (with a placeholder value), so an escaped spelling
+    // of the key is decoded as well.
+    const key = /^\s*([^=]+?)\s*=/.exec(line)
+    if (!key) return null
+    try {
+      const keys = Object.keys(parseToml(`${key[1]} = 0\n`))
+      return keys.length === 1 ? keys[0] : null
+    } catch {
+      return null
+    }
   }
 }
 
