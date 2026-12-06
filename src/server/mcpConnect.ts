@@ -327,7 +327,8 @@ function codexChangeOk(before: Record<string, unknown>, text: string, url: strin
     return false
   }
   const board = codexBoard(after)
-  if (!board || board.url !== url) return false
+  // A board entry that is switched off after the change is not the one Connect was asked to write.
+  if (!board || board.url !== url || board.enabled === false) return false
   const headers = isRecord(board.http_headers) ? board.http_headers : {}
   const authorizations = Object.entries(headers).filter(([name]) => /^authorization$/i.test(name))
   if (authorizations.length !== 1 || authorizations[0][1] !== `Bearer ${token}`) return false

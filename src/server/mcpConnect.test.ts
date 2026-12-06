@@ -2102,3 +2102,18 @@ describe('the review round 29 fix', () => {
     expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
   })
 })
+
+describe('the review round 30 fix', () => {
+  it('refuses a rewrite that would leave a switched-off board entry switched off, and writes nothing', async () => {
+    installed(true)
+    const home = freshHome()
+    const dead = tokens.mintAgentToken('nested-array-dead').token
+    tokens.revokeAgentToken(tokens.listAgentTokens().find((t) => t.name === 'nested-array-dead')!.id)
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    const body = `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer ${dead}" }\nargs_list = [\n  ["x"],\n]\nenabled = false\n`
+    fs.writeFileSync(codexFile(home), body)
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(body)
+  })
+})
