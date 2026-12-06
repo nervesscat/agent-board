@@ -128,16 +128,53 @@ const CODEX_BOARD_HEADER =
 
 /** The line range of the board's table in a Codex config (header to the next table), or null when there is none. */
 function codexBoardRange(lines: string[]): { start: number; end: number } | null {
-  const start = lines.findIndex((line) => CODEX_BOARD_HEADER.test(line))
-  if (start < 0) return null
-  let end = lines.length
-  for (let i = start + 1; i < lines.length; i++) {
-    if (/^\s*\[/.test(lines[i])) {
-      end = i
-      break
+  const headers = tableHeaderLines(lines)
+  const at = headers.findIndex((n) => CODEX_BOARD_HEADER.test(lines[n]))
+  if (at < 0) return null
+  return { start: headers[at], end: headers[at + 1] ?? lines.length }
+}
+
+/**
+ * The lines that open a table in a TOML text: a header line at the top level, not inside an array or inline table
+ * and not inside a multi-line string, so a nested array's element or a string's text is never read as a table.
+ */
+function tableHeaderLines(lines: string[]): number[] {
+  const out: number[] = []
+  let depth = 0
+  let multi: string | null = null
+  lines.forEach((line, n) => {
+    if (multi === null && depth === 0 && /^\s*\[/.test(line)) out.push(n)
+    let i = 0
+    while (i < line.length) {
+      if (multi !== null) {
+        const end = line.indexOf(multi, i)
+        if (end < 0) return
+        i = end + 3
+        multi = null
+        continue
+      }
+      const c = line[i]
+      if (c === '#') break
+      if (c === '"' || c === "'") {
+        if (line.startsWith(c.repeat(3), i)) {
+          multi = c.repeat(3)
+          i += 3
+          continue
+        }
+        let j = i + 1
+        while (j < line.length && line[j] !== c) {
+          if (c === '"' && line[j] === '\\') j++
+          j++
+        }
+        i = j + 1
+        continue
+      }
+      if (c === '[' || c === '{') depth++
+      else if (c === ']' || c === '}') depth = Math.max(0, depth - 1)
+      i++
     }
-  }
-  return { start, end }
+  })
+  return out
 }
 
 /** The OpenCode entry (`mcp.board`) of a parsed config, or null when there is none. */

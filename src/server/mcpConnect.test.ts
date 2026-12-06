@@ -2104,16 +2104,34 @@ describe('the review round 29 fix', () => {
 })
 
 describe('the review round 30 fix', () => {
-  it('refuses a rewrite that would leave a switched-off board entry switched off, and writes nothing', async () => {
+  it('rewrites a board table with a nested array as one table: the entry is switched on, and the array is kept', async () => {
     installed(true)
     const home = freshHome()
     const dead = tokens.mintAgentToken('nested-array-dead').token
     tokens.revokeAgentToken(tokens.listAgentTokens().find((t) => t.name === 'nested-array-dead')!.id)
     fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
-    const body = `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer ${dead}" }\nargs_list = [\n  ["x"],\n]\nenabled = false\n`
-    fs.writeFileSync(codexFile(home), body)
-    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
-    expect(value.status).toBe('failed')
-    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(body)
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer ${dead}" }\nargs_list = [\n  ["x"],\n]\nenabled = false\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text).toContain('args_list = [\n  ["x"],\n]')
+    expect(text).not.toContain('enabled = false')
+  })
+
+  it('does not read a header-looking line inside a multi-line string as a table', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    const note = 'note = """\n[mcp_servers.other]\ncommand = "x"\n"""\n'
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer dead-token-value-000000" }\n${note}enabled = false\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text).toContain(note)
+    expect(text).not.toContain('enabled = false')
   })
 })
