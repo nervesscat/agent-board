@@ -423,6 +423,10 @@ const windowsHome = /^[A-Za-z]:[\\/]|^\\\\/
  * page shows): `/home/me/.claude/skills/board`, or `C:\Users\me\.claude\skills\board` for a Windows home.
  */
 export function skillDir(client: AgentClient, home = os.homedir()): string {
+  // OpenCode's config is read from XDG_CONFIG_HOME when that is set (mcpConnect's opencodeConfigFile): its skills
+  // are in the same folder, so the board writes them there too.
+  if (client === 'opencode' && process.env.XDG_CONFIG_HOME?.trim())
+    return path.join(path.resolve(process.env.XDG_CONFIG_HOME.trim()), 'opencode', 'skills', 'board')
   const folders = SKILL_FOLDERS[client]
   if (!windowsHome.test(home)) return path.join(home, ...folders)
   const sep = home.includes('\\') ? '\\' : '/'

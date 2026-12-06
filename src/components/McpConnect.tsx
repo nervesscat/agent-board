@@ -122,7 +122,7 @@ export function McpConnectButton({
     <div className="space-y-2">
       {!result && !failure && (
         <>
-          <Button size="sm" disabled={!valid} onClick={press}>
+          <Button size="sm" disabled={!valid || connect.isPending} onClick={press}>
             <Plug data-icon="inline-start" /> {t('connect.mcp.connect')}
           </Button>
           {!valid && <p className="text-xs text-destructive">{t('connect.generate.nameInvalid')}</p>}

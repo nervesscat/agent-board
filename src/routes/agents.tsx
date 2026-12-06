@@ -152,7 +152,7 @@ function ConnectAgents() {
         <OpencodeDelegation config={setup.opencode} automatic={mode === 'automatic'} />
       )}
 
-      <AgentNameField name={name} onName={setName} token={agentToken.shown} />
+      <AgentNameField name={name} onName={setName} token={mode === 'command' ? agentToken.shown : null} />
 
       <div className="flex flex-wrap items-center gap-3">
         <span className={`text-sm ${mode === 'automatic' ? 'font-medium' : 'text-muted-foreground'}`}>

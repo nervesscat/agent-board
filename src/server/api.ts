@@ -267,7 +267,7 @@ api.post('/api/agent-setup/opencode-check', () =>
 // file on this machine. The answer names the file and the reason when it could not change it.
 api.post('/api/agent-setup/opencode-delegation', ({ request }) => {
   if (isAgent(request))
-    throw new HttpError(403, 'only the human turns OpenCode delegation on on this machine')
+    throw new HttpError(403, 'only the human turns on OpenCode delegation on this machine')
   return turnOnOpencodeDelegation().then((r) => {
     // A later config document may set its own depth, which OpenCode reads instead: say so, rather than report success.
     const effective = checkOpencodeConfig(repos.listRepos().map((repo) => repo.repoPath))
