@@ -15,9 +15,24 @@ import type { McpConnectResult, McpStatus } from '#/server/mcpConnect'
  * each change: connected (and the file it is in), not connected yet, another entry at another address, or the CLI
  * not installed. It changes nothing; Connect does.
  */
-export function McpStatusLine({ status, agent }: { status: McpStatus | undefined; agent: string }) {
+export function McpStatusLine({
+  status,
+  agent,
+  error,
+}: {
+  status: McpStatus | undefined
+  agent: string
+  /** The read's failure, when it has one: the line says so rather than that it is still checking. */
+  error?: string
+}) {
   const { t } = useTranslation()
   const box = 'text-xs text-muted-foreground [overflow-wrap:anywhere]'
+  if (!status && error)
+    return (
+      <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">
+        {error}
+      </p>
+    )
   if (!status) return <p className={box}>{t('connect.status.checking', { agent })}</p>
   if (status.cli === 'missing') return <p className={box}>{t('connect.status.missing', { agent })}</p>
   if (status.entry === 'connected')

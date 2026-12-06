@@ -1393,3 +1393,14 @@ test('Automatic sets each CLI up on this machine with nothing to copy: its MCP s
     await expect(page.getByText(mcpSetup(client, boardUrl, '').text, { exact: true })).toBeVisible()
   }
 })
+
+test('a failed status read says so in the Automatic step, with an alert, and does not stay on checking', async ({
+  page,
+}) => {
+  await page.route('**/api/agent-setup/status**', (route) =>
+    route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"status unavailable"}' }),
+  )
+  await page.goto('/agents?shell=bash')
+  await expect(page.getByRole('alert').filter({ hasText: 'status unavailable' })).toBeVisible()
+  await expect(page.getByText(/Checking Claude Code/)).toHaveCount(0)
+})

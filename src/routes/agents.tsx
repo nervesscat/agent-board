@@ -173,7 +173,11 @@ function ConnectAgents() {
         {mode === 'automatic' ? (
           <>
             <p className="text-xs text-muted-foreground">{t('connect.mcp.intro', { agent: agent.label })}</p>
-            <McpStatusLine status={setupStatus.data?.mcp} agent={agent.label} />
+            <McpStatusLine
+              status={setupStatus.data?.mcp}
+              agent={agent.label}
+              error={setupStatus.error ? errorMessage(setupStatus.error) : undefined}
+            />
             {/* Keyed by the CLI: another CLI's answer is never shown for this one. */}
             <McpConnectButton
               key={client}
