@@ -1479,3 +1479,78 @@ describe('the review round 16 fixes', () => {
     expect(status.reason).toContain('could not be started')
   })
 })
+
+describe('the review round 17 fixes', () => {
+  it('shows a Claude binary that exists but cannot run as unknown, not as not installed', async () => {
+    const bin = config.claudeBin
+    const file = path.join(tmp, 'claude-not-executable')
+    fs.writeFileSync(file, 'not a program\n', { mode: 0o644 })
+    config.claudeBin = file
+    try {
+      const status = await mcpStatus('claude', BOARD)
+      expect(status.cli).toBe('unknown')
+      expect(status.reason).toContain('could not run claude')
+    } finally {
+      config.claudeBin = bin
+    }
+  })
+
+  it('shows a CLI script whose interpreter is missing as unknown, not as not installed', async () => {
+    const home = freshHome()
+    const script = path.join(tmp, 'codex-script-no-interpreter')
+    fs.writeFileSync(script, '#!/no/such/interpreter-for-this-test\n', { mode: 0o755 })
+    Object.assign(config, { codexBin: script, codexArgs: [] })
+    const status = await mcpStatus('codex', BOARD, home)
+    expect(status.cli).toBe('unknown')
+    expect(status.reason).not.toContain('is not installed')
+  })
+
+  it('refuses an opencode.jsonc board entry whose token no longer signs in, and changes nothing', async () => {
+    installed(true)
+    const home = freshHome()
+    const dead = 'dead-token-for-jsonc-000000'
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    const jsonc = opencodeFile(home).replace(/\.json$/, '.jsonc')
+    fs.writeFileSync(
+      jsonc,
+      JSON.stringify({
+        mcp: { board: { type: 'remote', url: URL, headers: { Authorization: `Bearer ${dead}` } } },
+      }),
+    )
+    const value = await connectMcp('opencode', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('does not sign in')
+    expect(fs.existsSync(opencodeFile(home))).toBe(false)
+  })
+})
+
+describe('the review round 17 Turn on wording', () => {
+  it('says Turn on again, not Connect again, when the OpenCode file cannot be read for Turn on', async () => {
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(opencodeFile(home), '{ // a comment the board cannot keep\n "mcp": {} }\n')
+    const value = await turnOnOpencodeDelegation(home)
+    expect(value.changed).toBe(false)
+    expect(value.reason).toContain('press Turn on again')
+    expect(value.reason).not.toContain('press Connect again')
+  })
+})
+
+describe('the review round 17 Turn on write failure', () => {
+  it('ends a Turn on write failure with the next step', async () => {
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(opencodeFile(home), '{ "theme": "dark" }\n')
+    const fsp = (await import('node:fs/promises')).default
+    const spy = vi
+      .spyOn(fsp, 'writeFile')
+      .mockRejectedValueOnce(Object.assign(new Error('EACCES'), { code: 'EACCES' }))
+    try {
+      const value = await turnOnOpencodeDelegation(home)
+      expect(value.changed).toBe(false)
+      expect(value.reason).toMatch(/EACCES\. Fix it, then press Turn on again\.$/)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+})

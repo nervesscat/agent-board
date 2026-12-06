@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -514,6 +515,15 @@ function opencodeBoard(doc: Record<string, unknown>): Record<string, unknown> | 
   return mcp[NAME]
 }
 
+/** Whether an OpenCode board entry is on, and carries a Bearer token that signs in with full scope. */
+function opencodeEntrySignsIn(board: Record<string, unknown>): boolean {
+  if (!isRecord(board.headers)) return false
+  const value = Object.entries(board.headers).find(([name]) => /^authorization$/i.test(name))?.[1]
+  const bearer = typeof value === 'string' ? /^Bearer\s+(.+)$/.exec(value)?.[1] : undefined
+  const hit = bearer === undefined ? null : agentTokenOf(db.$client, bearer)
+  return hit !== null && hit.scope === 'full'
+}
+
 /** Reads a CLI's file: its text (empty when missing), its parsed document, and why it cannot be used. */
 async function readConfig(
   file: string,
@@ -825,7 +835,9 @@ function cliStarts(client: AgentClient): Promise<{ reason: string; missing: bool
     child.on('error', (err) => {
       clearTimeout(timer)
       const code = (err as NodeJS.ErrnoException).code
-      if (code === 'ENOENT') resolve({ reason: NOT_INSTALLED(client, bin), missing: true })
+      // ENOENT also comes from a script's missing interpreter: a binary that exists is there, though it cannot run.
+      const there = path.isAbsolute(bin) && existsSync(bin)
+      if (code === 'ENOENT' && !there) resolve({ reason: NOT_INSTALLED(client, bin), missing: true })
       else resolve(code ? { reason: CANNOT_RUN(client, bin, code), missing: false } : null)
     })
     child.on('exit', () => {
@@ -942,8 +954,16 @@ async function connectFile(
       sibling = null
     }
     const other = isRecord(sibling) ? opencodeBoard(sibling) : null
+    // The same address does not settle it: the file's entry (its token and its switch) is the one OpenCode uses.
     if (other && other.url !== url)
       return { status: 'failed', at, reason: OTHER_ADDRESS(client, jsonc), file: jsonc }
+    if (other && (other.enabled === false || !opencodeEntrySignsIn(other)))
+      return {
+        status: 'failed',
+        at,
+        reason: `${jsonc} has the board's entry, and it is switched off or its token does not sign in, so it was not changed. Remove that entry, then press Connect again.`,
+        file: jsonc,
+      }
   }
   if (entry === 'connected' && entryTokenLive(client, read.text, read.doc))
     return { status: 'already', at, file }
@@ -1063,7 +1083,7 @@ export async function mcpStatus(
       return {
         client,
         at,
-        cli: /did not answer/.test(reason) ? 'unknown' : 'missing',
+        cli: /did not answer|could not run claude/.test(reason) ? 'unknown' : 'missing',
         entry: 'unknown',
         reason,
       }
@@ -1109,7 +1129,9 @@ export function turnOnOpencodeDelegation(
 async function turnOnNow(home: string, depth: number): Promise<TurnOnResult> {
   const file = opencodeConfigFile(home)
   const read = await readConfig(file, 'opencode')
-  if (read.reason) return { file, changed: false, reason: read.reason }
+  // The same refusals as Connect's, with the step that applies here: this button is Turn on.
+  if (read.reason)
+    return { file, changed: false, reason: read.reason.replace('press Connect again', 'press Turn on again') }
   const doc = read.doc ?? {}
   if (doc.experimental !== undefined && !isRecord(doc.experimental))
     return {
@@ -1127,7 +1149,12 @@ async function turnOnNow(home: string, depth: number): Promise<TurnOnResult> {
   try {
     await writeWhole(file, `${JSON.stringify(next, null, 2)}\n`)
   } catch (err) {
-    return { file, changed: false, reason: (err as Error).message }
+    const said = (err as Error).message
+    return {
+      file,
+      changed: false,
+      reason: `${said.endsWith('.') ? said : `${said}.`} Fix it, then press Turn on again.`,
+    }
   }
   return { file, changed: true }
 }
