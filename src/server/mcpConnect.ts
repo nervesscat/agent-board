@@ -111,74 +111,6 @@ export function opencodeConfigFile(home = os.homedir()): string {
   return path.join(base, 'opencode', 'opencode.json')
 }
 
-/** The end index (after the closing quote) of the TOML string that opens at `i`, or -1 when it does not close on the line. */
-function tomlStringEnd(s: string, i: number): number {
-  const quote = s[i]
-  for (let j = i + 1; j < s.length; j++) {
-    if (quote === '"' && s[j] === '\\') {
-      j++
-      continue
-    }
-    if (s[j] === quote) return j + 1
-    if (s[j] === '\n' || s[j] === '\r') return -1
-  }
-  return -1
-}
-
-/**
- * The pairs of a TOML inline table that starts at `open` (its `{`), each as its key and its raw text, read with
- * TOML's string rules (escapes, literal strings, quoted keys of any characters). Null when a pair is not read whole,
- * so the table is never rewritten from a guess.
- */
-function tomlInlinePairs(
-  text: string,
-  open: number,
-): { pairs: { key: string; raw: string }[]; end: number } | null {
-  const pairs: { key: string; raw: string }[] = []
-  let i = open + 1
-  const skip = () => {
-    while (i < text.length && (text[i] === ' ' || text[i] === '\t')) i++
-  }
-  for (;;) {
-    skip()
-    if (text[i] === '}') return { pairs, end: i + 1 }
-    const start = i
-    let key: string
-    if (text[i] === '"' || text[i] === "'") {
-      const end = tomlStringEnd(text, i)
-      if (end < 0) return null
-      // A basic key is read with its escapes: the key Author\u0069zation is the Authorization header.
-      try {
-        key = text[i] === '"' ? (JSON.parse(text.slice(i, end)) as string) : text.slice(i + 1, end - 1)
-      } catch {
-        return null
-      }
-      i = end
-    } else {
-      const bare = /^[A-Za-z0-9_-]+/.exec(text.slice(i))
-      if (!bare) return null
-      key = bare[0]
-      i += key.length
-    }
-    skip()
-    if (text[i] !== '=') return null
-    i++
-    skip()
-    if (text[i] !== '"' && text[i] !== "'") return null
-    const vend = tomlStringEnd(text, i)
-    if (vend < 0) return null
-    i = vend
-    pairs.push({ key, raw: text.slice(start, i).trim() })
-    skip()
-    if (text[i] === ',') {
-      i++
-      continue
-    }
-    if (text[i] === '}') return { pairs, end: i + 1 }
-    return null
-  }
-}
-
 /**
  * Whether a JSON document holds a number JSON would not keep exactly: more than 15 digits, or an exponent. Strings
  * are not numbers and are left out of the test.
@@ -315,6 +247,28 @@ function codexBoard(doc: Record<string, unknown> | null): Record<string, unknown
   return board
 }
 
+/** The board's headers in a table of their own (quoted or bare names): the board does not rewrite that shape. */
+const CODEX_HEADERS_TABLE =
+  /^\s*\[\s*mcp_servers\s*\.\s*(?:board|"board"|'board')\s*\.\s*(?:http_headers|"http_headers"|'http_headers')\s*\]/m
+
+/**
+ * The reason a Codex entry whose headers are in a table of their own is not rewritten, or null when it does not need
+ * one. A connected entry whose token signs in is left as it is; a switched-off one whose token signs in is switched
+ * on by hand; any other gets the refusal and the step.
+ */
+function codexHeadersTableReason(
+  file: string,
+  text: string,
+  entry: McpEntry,
+  doc: Record<string, unknown> | null,
+): string | null {
+  if (!CODEX_HEADERS_TABLE.test(text) || entry === 'other') return null
+  if (entry === 'connected' && entryTokenLive('codex', doc)) return null
+  if (entry === 'disabled' && entryTokenLive('codex', doc))
+    return `${file} has the board's entry switched off (enabled = false), with its headers in a table of their own, which the board does not rewrite. Its token signs in, so set enabled = true there, then press Connect again.`
+  return `${file} has the board's headers in a table of their own, which the board does not rewrite, so it did not change it. Set its Authorization to a live token there, or remove that table, then press Connect again.`
+}
+
 /** What in a parsed Codex config the board cannot keep as it is: a table that is not a table, or the board's headers. */
 function codexShapeProblem(doc: Record<string, unknown>): string | null {
   if (doc.mcp_servers !== undefined && !isRecord(doc.mcp_servers))
@@ -358,7 +312,14 @@ function codexChangeOk(before: Record<string, unknown>, text: string, url: strin
     const { url: _url, enabled: _enabled, http_headers: _headers, ...keep } = isRecord(own) ? own : {}
     return { rest, others, keep }
   }
-  return isDeepStrictEqual(parts(before), parts(after))
+  const otherHeaders = (doc: Record<string, unknown>) => {
+    const headers = codexBoard(doc)?.http_headers
+    return isRecord(headers) ? Object.entries(headers).filter(([name]) => !/^authorization$/i.test(name)) : []
+  }
+  return (
+    isDeepStrictEqual(parts(before), parts(after)) &&
+    isDeepStrictEqual(otherHeaders(before), otherHeaders(after))
+  )
 }
 
 /**
@@ -464,29 +425,44 @@ async function writeWhole(file: string, text: string) {
  * Codex's config with the board's table set: the table replaced where it is (a disabled one turned on, its token
  * new) or appended when there is none. The rest of the file, and the table's other keys, are kept as they are.
  */
-function withCodexEntry(text: string, url: string, token: string): string | null {
+/** A header value as TOML writes it: a string, a number or a boolean; another kind is not written back. */
+function tomlHeaderValue(value: unknown): string | null {
+  if (typeof value === 'string') return JSON.stringify(value)
+  if (typeof value === 'boolean') return String(value)
+  if (typeof value === 'bigint') return value.toString()
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  return null
+}
+
+/** Writes the board's table: its header line, its url, and one inline http_headers table (Authorization first). */
+function withCodexEntry(
+  text: string,
+  url: string,
+  token: string,
+  doc: Record<string, unknown> | null,
+): string | null {
   const eol = text.includes('\r\n') ? '\r\n' : '\n'
   const lines = text.split('\n')
   const range = codexBoardRange(lines)
   if (range) {
     const body = lines.slice(range.start + 1, range.end)
-    // The headers the entry had besides Authorization are kept as written, and so are its other keys.
-    const bodyText = body.join('\n')
-    const at = /^\s*["']?http_headers["']?\s*=\s*\{/m.exec(bodyText)
-    let others: string[] = []
-    if (at) {
-      const open = at.index + at[0].length - 1
-      const read = tomlInlinePairs(bodyText, open)
-      if (read === null) return null
-      others = read.pairs.filter((pair) => !/^authorization$/i.test(pair.key)).map((pair) => pair.raw)
+    // The headers the entry had besides Authorization are kept as they were parsed, dotted ones too (folded in).
+    const headers = codexBoard(doc)?.http_headers
+    const others: string[] = []
+    for (const [name, value] of Object.entries(isRecord(headers) ? headers : {})) {
+      if (/^authorization$/i.test(name)) continue
+      const written = tomlHeaderValue(value)
+      if (written === null) return null
+      others.push(`${JSON.stringify(name)} = ${written}`)
     }
-    const headers = [`Authorization = "Bearer ${token}"`, ...others].join(', ')
+    const pairs = [`Authorization = "Bearer ${token}"`, ...others].join(', ')
     // The header line stays as it was, its comment included.
     const header = lines[range.start].replace(/\r$/, '')
-    const table = [header, `url = "${url}"`, `http_headers = { ${headers} }`].map(
+    const table = [header, `url = "${url}"`, `http_headers = { ${pairs} }`].map(
       (line) => line + (eol === '\r\n' ? '\r' : ''),
     )
-    const kept = body.filter((line) => !/^\s*["']?(?:url|enabled|http_headers)["']?\s*=/.test(line))
+    // The old url, switch and headers lines (dotted ones too) go; the other keys of the table stay as written.
+    const kept = body.filter((line) => !/^\s*["']?(?:url|enabled|http_headers)["']?\s*[=.]/.test(line))
     const out = [...lines.slice(0, range.start), ...table, ...kept, ...lines.slice(range.end)].join('\n')
     return out.endsWith('\r') ? out.slice(0, -1) : out
   }
@@ -713,6 +689,13 @@ async function opencodeSibling(file: string, url: string): Promise<OpencodeSibli
     }
   const board = isRecord(sibling) ? opencodeBoard(sibling) : null
   if (!board) return { state: 'none' }
+  // A local server (a command) under the board's name is another server, not an entry at another address.
+  if (board.type === 'local' || board.command !== undefined)
+    return {
+      state: 'refused',
+      reason: `${jsonc} has a local server (a command) under the board's name, which is not this board's entry, so the board did not change it. Rename or remove it there, then press Connect again.`,
+      file: jsonc,
+    }
   // The same address does not settle it: the file's entry (its type, its switch, its token) is the one OpenCode uses.
   if (board.url !== url) return { state: 'refused', reason: OTHER_ADDRESS('opencode', jsonc), file: jsonc }
   if (board.type !== 'remote' || board.enabled === false || !opencodeEntrySignsIn(board))
@@ -791,7 +774,9 @@ async function connectFile(
   const minted = mintAgentToken(name)
   const token = minted.token
   const text =
-    client === 'codex' ? withCodexEntry(read.text, url, token) : withOpencodeEntry(read.doc ?? {}, url, token)
+    client === 'codex'
+      ? withCodexEntry(read.text, url, token, read.doc)
+      : withOpencodeEntry(read.doc ?? {}, url, token)
   if (text === null) {
     // Nothing was minted for a file that was not written.
     revokeAgentToken(minted.id)
@@ -802,22 +787,12 @@ async function connectFile(
       reason: `The board's entry in ${file} has headers this board cannot read safely, so it did not change the file. Edit its http_headers there, or remove the entry, then press Connect again.`,
     }
   }
-  // The board's headers in a table of their own are not rewritten by the board: its text says so, where a rewrite would
-  // leave two definitions of them. Nothing is written, so the token made for it is revoked.
-  if (
-    client === 'codex' &&
-    /^\s*\[\s*mcp_servers\s*\.\s*(?:board|"board")\s*\.\s*http_headers\s*\]/m.test(read.text)
-  ) {
+  // The board's headers in a table of their own are not rewritten by the board: nothing is written, and the token made
+  // for it is revoked.
+  const headersTable = client === 'codex' ? codexHeadersTableReason(file, read.text, entry, read.doc) : null
+  if (headersTable) {
     revokeAgentToken(minted.id)
-    return {
-      status: 'failed',
-      at,
-      file,
-      reason:
-        entry === 'disabled' && entryTokenLive(client, read.doc)
-          ? `${file} has the board's entry switched off (enabled = false), with its headers in a table of their own, which the board does not rewrite. Its token signs in, so set enabled = true there, then press Connect again.`
-          : `${file} has the board's headers in a table of their own, which the board does not rewrite, so it did not change it. Set its Authorization to a live token there, or remove that table, then press Connect again.`,
-    }
+    return { status: 'failed', at, file, reason: headersTable }
   }
   if (client === 'codex' && !codexChangeOk(read.doc ?? {}, text, url, token)) {
     revokeAgentToken(minted.id)
@@ -936,6 +911,8 @@ export async function mcpStatus(
       : entryIn(client, url, read.doc)
   const untyped = client === 'opencode' ? opencodeUntypedReason(file, read.doc, url) : null
   if (untyped) return { client, at, cli, entry: 'unknown', file, reason: untyped }
+  const headersTable = client === 'codex' ? codexHeadersTableReason(file, read.text, entry, read.doc) : null
+  if (headersTable) return { client, at, cli, entry: 'unknown', file, reason: headersTable }
   // Another address is said with the file, as Connect says it.
   const reason = entry === 'other' ? OTHER_ADDRESS(client, file) : problem?.reason
   return { client, at, cli, entry, file, ...(reason ? { reason } : {}) }

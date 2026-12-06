@@ -857,10 +857,6 @@ describe('the review round 5 fixes', () => {
 describe('the review round 6 shapes: refused, never rewritten', () => {
   const shapes: [string, string][] = [
     [
-      'a dotted header key in the board table',
-      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers.Authorization = "Bearer dead-token-value-000000"\n`,
-    ],
-    [
       'the board under [mcp_servers] as dotted keys',
       `[mcp_servers]\nboard.url = "${URL}"\nboard.http_headers = { Authorization = "Bearer live-token-value-00000000" }\n`,
     ],
@@ -1026,14 +1022,32 @@ describe('the review round 8 fixes', () => {
 })
 
 describe('the review round 9 fixes', () => {
-  it('refuses a multi-line string in the file, whose brackets the shape check cannot read', async () => {
+  it('connects a valid config with a multi-line string elsewhere, and keeps the string as it was', async () => {
     installed(true)
     const home = freshHome()
     fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
-    const text = `[tui]\nnote = """Use the form [title\n"""\n[mcp_servers.board]\nurl = "${URL}"\nhttp_headers.Authorization = "Bearer dead-token-value-000000"\n`
-    fs.writeFileSync(codexFile(home), text)
-    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('failed')
-    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(text)
+    const note = '[tui]\nnote = """Use the form [title\n"""\n'
+    fs.writeFileSync(
+      codexFile(home),
+      `${note}[mcp_servers.board]\nurl = "${URL}"\nhttp_headers.Authorization = "Bearer dead-token-value-000000"\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(fs.readFileSync(codexFile(home), 'utf8').startsWith(note)).toBe(true)
+  })
+
+  it('folds a dotted header key of the board table into its one http_headers table, and keeps its value', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers.Authorization = "Bearer dead-token-value-000000"\nhttp_headers.X-Trace = "abc"\n`,
+    )
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text).not.toContain('dead-token-value-000000')
+    expect(text).toContain('"X-Trace" = "abc"')
+    expect(text.match(/http_headers/g)?.length).toBe(1)
   })
 
   it('leaves a stdio board table (a command) alone, as another entry', async () => {
@@ -1279,7 +1293,7 @@ describe('the review round 12 fixes', () => {
     expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
     const text = fs.readFileSync(codexFile(home), 'utf8')
     expect(text.match(/Authorization/g)?.length).toBe(1)
-    expect(text).toContain('X = "y"')
+    expect(text).toContain('"X" = "y"')
   })
 })
 
@@ -1940,5 +1954,63 @@ describe('the review round 26 fixes', () => {
     expect(value.reason).toContain('local server')
     expect(value.reason).not.toContain('another address')
     expect(fs.readFileSync(opencodeFile(home), 'utf8')).toBe(body)
+  })
+})
+
+describe('the review round 27 fixes', () => {
+  it('replaces a stale Codex token written under a \\U-escaped Authorization key', async () => {
+    installed(true)
+    const home = freshHome()
+    const dead = tokens.mintAgentToken('upper-escape-stale').token
+    tokens.revokeAgentToken(tokens.listAgentTokens().find((t) => t.name === 'upper-escape-stale')!.id)
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nhttp_headers = { "\\U00000041uthorization" = "Bearer ${dead}" }\n`,
+    )
+    expect((await mcpStatus('codex', BOARD, home)).entry).toBe('stale')
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).status).toBe('connected')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).not.toContain(dead)
+  })
+
+  it('says an OpenCode local server under the board name in opencode.jsonc is a local server', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    const jsonc = opencodeFile(home).replace(/\.json$/, '.jsonc')
+    fs.writeFileSync(jsonc, JSON.stringify({ mcp: { board: { type: 'local', command: ['npx', 'x'] } } }))
+    const value = await connectMcp('opencode', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('local server')
+    expect(value.reason).not.toContain('another address')
+  })
+
+  it('gives the status of a switched-off Codex entry with a live headers table the hand edit, as Connect does', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('status-disabled-headers').token
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nenabled = false\n\n[mcp_servers.board.http_headers]\nAuthorization = "Bearer ${live}"\n`,
+    )
+    const status = await mcpStatus('codex', BOARD, home)
+    expect(status.entry).toBe('unknown')
+    expect(status.reason).toContain('set enabled = true')
+    expect((await connectMcp('codex', NAME, BOARD, new Date(), home)).reason).toContain('set enabled = true')
+  })
+
+  it('names the hand edit for a quoted board and headers table too, as Connect does', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('quoted-headers-disabled').token
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${URL}"\nenabled = false\n\n[mcp_servers.'board'.http_headers]\nAuthorization = "Bearer ${live}"\n`,
+    )
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('set enabled = true')
   })
 })
