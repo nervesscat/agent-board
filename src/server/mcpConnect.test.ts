@@ -1722,3 +1722,40 @@ describe('the review round 21 fixes', () => {
     expect(fs.readFileSync(opencodeFile(home), 'utf8')).toBe(body)
   })
 })
+
+describe('the review round 22 fixes', () => {
+  it('gives the status of an opencode.json whose mcp is not an object the reason Connect gives', async () => {
+    installed(true)
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(opencodeFile(home), '{ "mcp": "not an object" }\n')
+    const status = await mcpStatus('opencode', BOARD, home)
+    expect(status.entry).toBe('unknown')
+    expect(status.reason).toContain('not an object')
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).reason).toContain('not an object')
+  })
+
+  it('reads a live opencode.jsonc entry as in use even when opencode.json has no type, for Connect and the status alike', async () => {
+    installed(true)
+    const home = freshHome()
+    const live = tokens.mintAgentToken('untyped-json-jsonc-live').token
+    fs.mkdirSync(path.dirname(opencodeFile(home)), { recursive: true })
+    fs.writeFileSync(
+      opencodeFile(home),
+      JSON.stringify({
+        mcp: { board: { url: URL, headers: { Authorization: 'Bearer untyped-json-000000' } } },
+      }),
+    )
+    const jsonc = opencodeFile(home).replace(/\.json$/, '.jsonc')
+    fs.writeFileSync(
+      jsonc,
+      JSON.stringify({
+        mcp: { board: { type: 'remote', url: URL, headers: { Authorization: `Bearer ${live}` } } },
+      }),
+    )
+    const status = await mcpStatus('opencode', BOARD, home)
+    expect(status.entry).toBe('connected')
+    expect(status.file).toBe(jsonc)
+    expect((await connectMcp('opencode', NAME, BOARD, new Date(), home)).status).toBe('already')
+  })
+})

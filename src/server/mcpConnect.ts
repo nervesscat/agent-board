@@ -978,6 +978,12 @@ async function opencodeSibling(file: string, url: string): Promise<OpencodeSibli
   return { state: 'live' }
 }
 
+/** The reason an opencode.json whose mcp is not an object is not used, or null. */
+function opencodeMcpNotObject(file: string, doc: Record<string, unknown> | null): string | null {
+  if (!doc || doc.mcp === undefined || isRecord(doc.mcp)) return null
+  return `${file} has an mcp setting that is not an object, so the board did not change it. Fix it, then press Connect again.`
+}
+
 /** The reason an OpenCode board entry at this address is unusable as it is (no `type: "remote"`), or null. */
 function opencodeUntypedReason(
   file: string,
@@ -1000,15 +1006,8 @@ async function connectFile(
   const read = await readConfig(file, client)
   if (read.reason) return { status: 'failed', at, reason: read.reason, file }
   // An opencode.json whose mcp is not an object is not rewritten: the board would replace that value.
-  if (client === 'opencode' && read.doc && read.doc.mcp !== undefined && !isRecord(read.doc.mcp))
-    return {
-      status: 'failed',
-      at,
-      file,
-      reason: `${file} has an mcp setting that is not an object, so the board did not change it. Fix it, then press Connect again.`,
-    }
-  const untyped = client === 'opencode' ? opencodeUntypedReason(file, read.doc, url) : null
-  if (untyped) return { status: 'failed', at, reason: untyped, file }
+  const notObject = client === 'opencode' ? opencodeMcpNotObject(file, read.doc) : null
+  if (notObject) return { status: 'failed', at, reason: notObject, file }
   const entry = entryIn(client, url, read.text, read.doc)
   // OpenCode also reads opencode.jsonc beside this file, and its document wins: a board entry there at another
   // address is reported here, not left for OpenCode to use.
@@ -1018,6 +1017,9 @@ async function connectFile(
       return { status: 'failed', at, reason: sibling.reason, file: sibling.file }
     // A live entry there is the one OpenCode uses already: nothing is written, and no second token is made.
     if (sibling.state === 'live') return { status: 'already', at, file: file.replace(/\.json$/, '.jsonc') }
+    // Only then, with no live .jsonc entry in use, does the file's own entry have to name the remote type.
+    const untyped = opencodeUntypedReason(file, read.doc, url)
+    if (untyped) return { status: 'failed', at, reason: untyped, file }
   }
   if (entry === 'connected' && entryTokenLive(client, read.text, read.doc))
     return { status: 'already', at, file }
@@ -1150,6 +1152,8 @@ export async function mcpStatus(
   const cli = problem === null ? 'found' : problem.missing ? 'missing' : 'unknown'
   if (read.reason) return { client, at, cli, entry: 'unknown', file, reason: read.reason }
   if (problem && !problem.missing) return { client, at, cli, entry: 'unknown', file, reason: problem.reason }
+  const notObject = client === 'opencode' ? opencodeMcpNotObject(file, read.doc) : null
+  if (notObject) return { client, at, cli, entry: 'unknown', file, reason: notObject }
   // OpenCode's opencode.jsonc, when it holds the board's entry, is the one in use: the state is that entry's.
   const sibling = client === 'opencode' ? await opencodeSibling(file, url) : { state: 'none' as const }
   if (sibling.state === 'refused')
