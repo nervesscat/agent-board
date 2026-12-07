@@ -437,6 +437,45 @@ describe('the PR queue hidden in the layout', () => {
       postId: onPr.id,
     })
   })
+
+  it("keeps a PR ticket's posts out of the recent posts while the PR queue is hidden, and a plain one's in", async () => {
+    const { openPrTickets } = await import('./prTickets')
+    const pid = project('pr queue posts hidden')
+    db()
+      .insert(dbm.schema.prs)
+      .values({
+        projectId: pid,
+        number: 41,
+        title: 'PR 41',
+        url: 'https://github.com/o/r/pull/41',
+        author: 'me',
+        headRef: 'b41',
+        baseRef: 'main',
+        headSha: 'abc1234',
+        updatedAt: iso(ago(60)),
+        fetchedAt: iso(ago(60)),
+        open: true,
+      })
+      .run()
+    openPrTickets(pid, () => 'pending')
+    const prTicket = db()
+      .select()
+      .from(dbm.schema.tickets)
+      .all()
+      .find((t) => t.projectId === pid && t.prId !== null)!
+    post(prTicket.id, 'Ship PR 41 now?', ago(30), { progress: false })
+    const plain = ticket(pid, 'Plain work', { status: 'in_progress' })
+    post(plain.id, 'Cache layer done', ago(20))
+    const lines = () => read(pid).recentPosts.map((p) => p.line)
+    const setLayout = (layout: typeof dbm.schema.projects.$inferInsert.layout) =>
+      db().update(dbm.schema.projects).set({ layout }).where(eq(dbm.schema.projects.id, pid)).run()
+
+    expect(lines()).toEqual(expect.arrayContaining(['Ship PR 41 now?', 'Cache layer done']))
+    setLayout([{ id: 'nav.prs', area: 'nav', hidden: true }])
+    expect(lines()).toEqual(['Cache layer done'])
+    setLayout(null)
+    expect(lines()).toEqual(expect.arrayContaining(['Ship PR 41 now?', 'Cache layer done']))
+  })
 })
 
 describe('in review', () => {

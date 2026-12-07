@@ -472,7 +472,7 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
 
   // --- the last few posts across the project: the thread the last session left ---
   // A PR's own ticket is a ticket of the project too, so its review findings are part of the thread.
-  const posting = [...ids, ...prTickets.map((t) => t.id)]
+  const posting = [...ids, ...(prQueueHidden ? [] : prTickets.map((t) => t.id))]
   const recentPosts: RecentPost[] = (
     posting.length
       ? db
