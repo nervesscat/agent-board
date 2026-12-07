@@ -90,13 +90,14 @@ export async function evaluateAlerts(opts: EvaluateOptions = {}): Promise<Evalua
       if (projectId !== null && !tryProject(projectId)) continue
       const ctx: AlertContext = { ...base, projectId }
       // A module the project's layout hides raises nothing: its check is not run, so its rows resolve.
-      const hiddenModule =
+      const hiddenNow = () =>
         projectId !== null &&
         type.module !== undefined &&
-        hiddenPages(mergeLayout(ctx.projects.get(projectId)?.layout)).has(type.module)
+        hiddenPages(mergeLayout(tryProject(projectId)?.layout)).has(type.module)
+      const wasHidden = hiddenNow()
       let candidates: AlertCandidate[]
       try {
-        candidates = hiddenModule
+        candidates = wasHidden
           ? []
           : await withTimeout(() => type.check(ctx), timeoutMs, `alert check ${type.type}`)
       } catch (err) {
@@ -107,6 +108,10 @@ export async function evaluateAlerts(opts: EvaluateOptions = {}): Promise<Evalua
         result.failed.push({ type: type.type, projectId, error })
         continue
       }
+      // A layout save may have hidden or shown the page while the check ran: the answer is reconciled
+      // with the layout as it is now, so a row a save resolved is not started again by this pass.
+      if (hiddenNow()) candidates = []
+      else if (wasHidden) continue
       reconcile(type, projectId, candidates, new Date(now()).toISOString(), result)
     }
   }

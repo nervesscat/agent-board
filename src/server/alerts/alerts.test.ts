@@ -463,6 +463,35 @@ describe('a menu page the layout hides', () => {
     expect((await feed(projectId)).find((i) => i.key === `alert-${id}`)).toMatchObject({ isNew: true })
   })
 
+  it('keeps a row a save resolved when a check that began before the save answers after it', async () => {
+    const projectId = newProject('check in flight')
+    const { type, state } = typeWith({ module: 'nav.daily' })
+    state.found = [candidate()]
+    const [first] = (await evaluate.evaluateAlerts({ projectId, type: type.type })).started
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    type.check = async () => {
+      await gate
+      return [candidate()]
+    }
+    // A pass starts while the page is shown, and its check is still running when the save hides the page.
+    const inFlight = evaluate.evaluateAlerts({ projectId, type: type.type })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const saved = await rest('PATCH', `/api/projects/${projectId}`, HUMAN, {
+      layout: [{ id: 'nav.daily', area: 'nav', hidden: true }],
+    })
+    expect(saved.status).toBe(200)
+    release()
+    await inFlight
+    const row = db
+      .select()
+      .from(schema.alerts)
+      .all()
+      .find((r) => r.id === first!.id)
+    expect(row!.resolvedAt).not.toBeNull()
+    expect(await shown(projectId)).toEqual([])
+  })
+
   it('keeps a sticky dismissal through the hiding, and a plain one does not outlast the alert', async () => {
     const projectId = newProject('hidden sticky')
     const sticky = typeWith({ module: 'nav.prs', stickyDismiss: true })
