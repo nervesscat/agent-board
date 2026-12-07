@@ -1065,17 +1065,21 @@ test("the Instructions card's tooltip opens at the pointer, follows it and stays
   const cardBox = (await card.boundingBox())!
   const tip = tooltip(page)
 
-  /** Moves the pointer onto the card from outside it and waits for the tooltip, then reads its box. */
+  /**
+   * Moves the pointer onto the card in one jump, so it enters the card where it rests (the bubble starts
+   * at that y), and waits for the tooltip. Then reads its box.
+   */
   async function hoverAt(x: number, y: number) {
     await expect(async () => {
       await page.mouse.move(0, 0)
-      await page.mouse.move(x, y, { steps: 4 })
+      await page.mouse.move(x, y)
       await expect(tip).toHaveText('Click to edit', { timeout: 2000 })
     }).toPass({ timeout: 10_000 })
     return (await tip.boundingBox())!
   }
 
-  // Wherever the pointer rests on the card, the bubble sits just below and to the right of it, never over it.
+  // Wherever the pointer rests on the card, the bubble sits above the pointer, centred on it, never over it.
+  expect(cardBox.width).toBeGreaterThanOrEqual(200)
   for (const [fx, fy] of [
     [0.2, 0],
     [0.5, 0.5],
@@ -1084,22 +1088,30 @@ test("the Instructions card's tooltip opens at the pointer, follows it and stays
     const x = cardBox.x + cardBox.width * fx
     const y = cardBox.y + 20 + fy * 200
     const box = await hoverAt(x, y)
-    expect(box.x).toBeGreaterThanOrEqual(x)
-    expect(box.x).toBeLessThanOrEqual(x + 40)
-    expect(box.y).toBeGreaterThan(y)
-    expect(box.y).toBeLessThanOrEqual(y + 40)
+    expect(Math.abs(box.x + box.width / 2 - x)).toBeLessThanOrEqual(40)
+    expect(box.y + box.height).toBeLessThan(y)
+    expect(box.y + box.height).toBeGreaterThanOrEqual(y - 40)
   }
 
-  // It follows the pointer as it moves over the card, without closing.
+  // It follows the pointer's x as it moves over the card, without closing. Its height stays where the
+  // hover began: it does not follow the pointer up or down.
   const from = (await tip.boundingBox())!
   const moved = { x: cardBox.x + cardBox.width * 0.3, y: cardBox.y + 100 }
   await page.mouse.move(moved.x, moved.y, { steps: 6 })
-  await expect.poll(async () => Math.round((await tip.boundingBox())!.y)).not.toBe(Math.round(from.y))
+  await expect
+    .poll(async () => {
+      const b = (await tip.boundingBox())!
+      return Math.abs(b.x + b.width / 2 - moved.x) <= 40
+    })
+    .toBe(true)
   const after = (await tip.boundingBox())!
-  expect(after.x).toBeGreaterThanOrEqual(moved.x)
-  expect(after.x).toBeLessThanOrEqual(moved.x + 40)
-  expect(after.y).toBeGreaterThan(moved.y)
-  expect(after.y).toBeLessThanOrEqual(moved.y + 40)
+  expect(Math.abs(after.y - from.y)).toBeLessThanOrEqual(1)
+  const underMoved =
+    moved.x >= after.x &&
+    moved.x <= after.x + after.width &&
+    moved.y >= after.y &&
+    moved.y <= after.y + after.height
+  expect(underMoved).toBe(false)
 
   // Near the window's right and bottom edges it flips and shifts to stay fully inside, off the pointer.
   await page.setViewportSize({ width: 1100, height: 500 })
@@ -1132,7 +1144,7 @@ test("the Instructions card's tooltip opens at the pointer, follows it and stays
   expect(Math.max(gapX, gapY)).toBeLessThanOrEqual(12)
 })
 
-test("the Instructions card's tooltip comes back after a scroll, beside the pointer, while the pointer stays on the card", async ({
+test("the Instructions card's tooltip comes back after a scroll, above the pointer, while the pointer stays on the card", async ({
   page,
   api,
   project,
@@ -1159,22 +1171,21 @@ test("the Instructions card's tooltip comes back after a scroll, beside the poin
   const closed = () => page.evaluate(() => (window as unknown as { __tipClosed: boolean }).__tipClosed)
   const cardTop = async () => Math.round((await card.boundingBox())!.y)
 
-  /** Moves the pointer onto the card from outside it and waits for the tooltip. */
+  /** Moves the pointer onto the card in one jump, so it enters where it rests, and waits for the tooltip. */
   async function hoverAt(x: number, y: number) {
     await expect(async () => {
       await page.mouse.move(0, 0)
-      await page.mouse.move(x, y, { steps: 4 })
+      await page.mouse.move(x, y)
       await expect(tip).toHaveText('Click to edit', { timeout: 2000 })
     }).toPass({ timeout: 10_000 })
   }
-  /** The bubble is just below and to the right of the pointer. */
-  async function expectBesidePointer(x: number, y: number) {
+  /** The bubble sits above the pointer, centred on it, and not over it. */
+  async function expectAbovePointer(x: number, y: number) {
     await expect(tip).toHaveText('Click to edit')
     const box = (await tip.boundingBox())!
-    expect(box.x).toBeGreaterThanOrEqual(x)
-    expect(box.x).toBeLessThanOrEqual(x + 40)
-    expect(box.y).toBeGreaterThan(y)
-    expect(box.y).toBeLessThanOrEqual(y + 40)
+    expect(Math.abs(box.x + box.width / 2 - x)).toBeLessThanOrEqual(40)
+    expect(box.y + box.height).toBeLessThan(y)
+    expect(box.y + box.height).toBeGreaterThanOrEqual(y - 40)
   }
 
   const box = (await card.boundingBox())!
@@ -1188,16 +1199,25 @@ test("the Instructions card's tooltip comes back after a scroll, beside the poin
   await expect.poll(cardTop).toBeLessThan(top)
   await expect.poll(closed).toBe(true)
 
-  // Once the scrolling stops, with the pointer still, it is back beside the pointer.
-  await expectBesidePointer(at.x, at.y)
+  // Once the scrolling stops, with the pointer still, it is back above the pointer.
+  await expectAbovePointer(at.x, at.y)
 
-  // Scrolled again: this time the pointer moves a little afterwards, and it is back at its new place.
+  // Scrolled again: it is back at the pointer's place once the scrolling stops. A move afterwards carries
+  // its x along, and its height stays where it reopened: a reopened tip starts again from the pointer's place.
   await watchClose()
   await page.mouse.wheel(0, 120)
   await expect.poll(closed).toBe(true)
-  const moved = { x: at.x + 30, y: at.y + 40 }
+  await expectAbovePointer(at.x, at.y)
+  const reopened = (await tip.boundingBox())!
+  const moved = { x: at.x + 150, y: at.y + 40 }
   await page.mouse.move(moved.x, moved.y)
-  await expectBesidePointer(moved.x, moved.y)
+  await expect
+    .poll(async () => {
+      const b = (await tip.boundingBox())!
+      return Math.abs(b.x + b.width / 2 - moved.x) <= 40
+    })
+    .toBe(true)
+  expect(Math.abs((await tip.boundingBox())!.y - reopened.y)).toBeLessThanOrEqual(1)
 
   // A scroll that takes the card from under the pointer leaves no tooltip floating.
   const edge = (await card.boundingBox())!
@@ -1211,4 +1231,158 @@ test("the Instructions card's tooltip comes back after a scroll, beside the poin
   await page.waitForTimeout(PAST_THE_DELAY * 2)
   await expect(tip).toHaveCount(0)
   expect(await scrollTop()).toBeGreaterThan(0)
+})
+
+/**
+ * Moves the pointer onto (x, y) in one jump, so it enters the element where it rests (a bubble that
+ * follows the pointer starts where the pointer entered), and waits for the open tooltip to say `text`.
+ * Returns its box.
+ */
+async function hoverOn(page: Page, x: number, y: number, text: string) {
+  await expect(async () => {
+    await page.mouse.move(0, 0)
+    await page.mouse.move(x, y)
+    await expect(tooltip(page)).toHaveText(text, { timeout: 2000 })
+  }).toPass({ timeout: 10_000 })
+  return (await tooltip(page).boundingBox())!
+}
+
+/**
+ * As `hoverOn`, with the point picked from the target's box on each try: the page may still be settling
+ * (a banner loading above it moves the target), so the box is read again every time.
+ */
+async function hoverIn(
+  page: Page,
+  target: Locator,
+  at: (box: { x: number; y: number; width: number; height: number }) => { x: number; y: number },
+  text: string | RegExp,
+) {
+  await expect(async () => {
+    const p = at((await target.boundingBox())!)
+    await page.mouse.move(0, 0)
+    await page.mouse.move(p.x, p.y)
+    await expect(tooltip(page)).toHaveText(text, { timeout: 2000 })
+  }).toPass({ timeout: 10_000 })
+  return (await tooltip(page).boundingBox())!
+}
+
+/** Instructions long enough that the ticket page scrolls. */
+const LONG_INSTRUCTIONS = Array.from(
+  { length: 12 },
+  (_, i) => `Paragraph ${i + 1}: ${'words '.repeat(40)}`,
+).join('\n\n')
+
+test("a wide element's tooltip sits above the pointer, centred on it, at its left and right ends, in light and dark", async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Wide tooltip', body: LONG_INSTRUCTIONS })
+  await page.setViewportSize({ width: 1100, height: 700 })
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await page.goto(`/projects/${project.id}/features/${t.id}`)
+    if (colorScheme === 'dark') await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+    const card = page.getByRole('region', { name: 'Instructions' }).locator('[data-tip]').first()
+    await expect(card).toBeVisible()
+    const c = (await card.boundingBox())!
+    expect(c.width).toBeGreaterThanOrEqual(200)
+    for (const x of [c.x + 6, c.x + c.width - 6]) {
+      const y = c.y + 60
+      const bubble = await hoverOn(page, x, y, 'Click to edit')
+      expect(
+        Math.abs(bubble.x + bubble.width / 2 - x),
+        `${colorScheme}, pointer at x ${x}`,
+      ).toBeLessThanOrEqual(40)
+      expect(bubble.y + bubble.height).toBeLessThan(y)
+      expect(bubble.y + bubble.height).toBeGreaterThanOrEqual(y - 40)
+    }
+  }
+})
+
+test('a wide element at a window edge: its bubble shifts in to stay inside the window, at both ends', async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Edge tooltip', body: LONG_INSTRUCTIONS })
+  await page.setViewportSize({ width: 390, height: 664 })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const card = page.getByRole('region', { name: 'Instructions' }).locator('[data-tip]').first()
+  await expect(card).toBeVisible()
+  await card.scrollIntoViewIfNeeded()
+  expect((await card.boundingBox())!.width).toBeGreaterThanOrEqual(200)
+  // The card's ends are a few pixels from the window's sides, where a centred bubble would run off screen.
+  for (const left of [true, false]) {
+    const at = (b: { x: number; y: number; width: number }) => ({
+      x: left ? b.x + 4 : b.x + b.width - 4,
+      y: b.y + 30,
+    })
+    const bubble = await hoverIn(page, card, at, 'Click to edit')
+    expect(bubble.x).toBeGreaterThanOrEqual(0)
+    expect(bubble.x + bubble.width).toBeLessThanOrEqual(390)
+    expect(bubble.y).toBeGreaterThanOrEqual(0)
+    expect(bubble.y + bubble.height).toBeLessThan(at((await card.boundingBox())!).y)
+  }
+})
+
+test('keyboard focus on a wide element opens its tooltip at the element, not at a pointer', async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Focus tooltip', body: LONG_INSTRUCTIONS })
+  await page.setViewportSize({ width: 1100, height: 700 })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const card = page.getByRole('region', { name: 'Instructions' }).locator('[data-tip]').first()
+  await expect(card).toBeVisible()
+  // No pointer on the card: it rests in the window's corner.
+  await page.mouse.move(0, 0)
+  await card.focus()
+  await expect(tooltip(page)).toHaveText('Click to edit')
+  const bubble = (await tooltip(page).boundingBox())!
+  const c = (await card.boundingBox())!
+  // Beside or above the element, within 12 px of it: the placement a focus gets, flipped or shifted as needed.
+  const gapX = Math.max(c.x - (bubble.x + bubble.width), bubble.x - (c.x + c.width), 0)
+  const gapY = Math.max(c.y - (bubble.y + bubble.height), bubble.y - (c.y + c.height), 0)
+  expect(Math.max(gapX, gapY)).toBeLessThanOrEqual(12)
+})
+
+test('a narrow element keeps its tooltip at the element, centred above it', async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Narrow tooltip' })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const actor = page.locator('[data-fact]').first().locator('span[data-slot="tooltip-trigger"]')
+  await expect(actor).toBeVisible()
+  expect((await actor.boundingBox())!.width).toBeLessThan(200)
+  const bubble = await hoverIn(
+    page,
+    actor,
+    (b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 }),
+    /^Opened by .+ on .+/,
+  )
+  const s = (await actor.boundingBox())!
+  expect(Math.abs(bubble.x + bubble.width / 2 - (s.x + s.width / 2))).toBeLessThanOrEqual(2)
+  const gap = s.y - (bubble.y + bubble.height)
+  expect(gap).toBeGreaterThanOrEqual(0)
+  expect(gap).toBeLessThanOrEqual(12)
+})
+
+test("on a 390 px wide screen, a wide element's tooltip stays inside the screen", async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Small screen tooltip', body: LONG_INSTRUCTIONS })
+  await page.setViewportSize({ width: 390, height: 664 })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const card = page.getByRole('region', { name: 'Instructions' }).locator('[data-tip]').first()
+  await expect(card).toBeVisible()
+  await card.scrollIntoViewIfNeeded()
+  expect((await card.boundingBox())!.width).toBeGreaterThanOrEqual(200)
+  await hoverIn(page, card, (b) => ({ x: b.x + b.width / 2, y: b.y + 30 }), 'Click to edit')
+  await expectWrappedOnScreen(page)
 })

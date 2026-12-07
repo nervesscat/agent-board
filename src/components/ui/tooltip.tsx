@@ -2,6 +2,7 @@ import * as React from 'react'
 import type { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip'
 import { cn } from 'cn'
+import { followsPointer, pointerAnchor } from './tooltipPlacement'
 
 function TooltipProvider({ delay = 0, ...props }: TooltipPrimitive.Provider.Props) {
   return <TooltipPrimitive.Provider data-slot="tooltip-provider" delay={delay} {...props} />
@@ -67,28 +68,36 @@ function TooltipContent({
   align = 'center',
   alignOffset = 0,
   arrow = true,
+  anchor,
+  passThrough = false,
   children,
   ...props
 }: TooltipPrimitive.Popup.Props &
   Pick<TooltipPrimitive.Positioner.Props, 'align' | 'alignOffset' | 'side' | 'sideOffset'> & {
     /** The little pointer toward the anchor: off where the anchor is the mouse pointer itself. */
     arrow?: boolean
+    /** What the bubble sits against: its element by default, or a point given as a virtual element. */
+    anchor?: TooltipPrimitive.Positioner.Props['anchor']
+    /** The pointer goes through the bubble, so it never takes the hover from the trigger under it. */
+    passThrough?: boolean
   }) {
   return (
     <TooltipPrimitive.Portal>
       {/* Fixed, so an open tooltip near an edge never makes the page longer or scroll it. */}
       <TooltipPrimitive.Positioner
         positionMethod="fixed"
+        anchor={anchor}
         align={align}
         alignOffset={alignOffset}
         side={side}
         sideOffset={sideOffset}
-        className="isolate z-50"
+        className={cn('isolate z-50', passThrough && 'pointer-events-none')}
       >
         <TooltipPrimitive.Popup
           data-slot="tooltip-content"
           className={cn(
             'z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-xs text-background has-data-[slot=kbd]:pr-1.5 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+            passThrough && 'pointer-events-none',
             className,
           )}
           {...props}
@@ -103,14 +112,21 @@ function TooltipContent({
   )
 }
 
-/** Where a bubble sits against the pointer: below it and to its right, clear of the text under it. */
+/** Where a bubble sits against the pointer: above it and centred on it, clear of the cursor. */
 const POINTER_PLACEMENT = {
-  side: 'bottom',
-  align: 'start',
-  sideOffset: 14,
-  alignOffset: 10,
+  side: 'top',
+  align: 'center',
+  sideOffset: 16,
   arrow: false,
 } as const
+
+type Point = { x: number; y: number }
+
+/** A zero-size box at a point on the screen, for a bubble to be placed against. */
+function atPoint(p: Point) {
+  const rect = { x: p.x, y: p.y, left: p.x, right: p.x, top: p.y, bottom: p.y, width: 0, height: 0 }
+  return { getBoundingClientRect: () => rect as DOMRect }
+}
 
 /**
  * The app's tooltip on one element, where a `title` would go: it shows `content` on hover and on
@@ -120,6 +136,11 @@ const POINTER_PLACEMENT = {
  * closes as the pointer leaves the element, and never catches the pointer itself. Line breaks in the
  * text are kept, and a long path or URL wraps inside the bubble. `open` and `onOpenChange` hold it open
  * from outside, for a surface that opens it on a tap.
+ *
+ * On a wide element (`WIDE_TRIGGER_PX` or more) a hover by mouse or pen opens the bubble at the pointer
+ * instead of at the element's edge: above the pointer, following it along the element, so a wide card's
+ * tooltip is never far from where the pointer is. Keyboard focus has no pointer and opens it at the
+ * element. The bubble flips and shifts to stay in the window.
  */
 function Tip({
   content,
@@ -127,7 +148,6 @@ function Tip({
   open,
   onOpenChange,
   keepOnClick = false,
-  followPointer = false,
 }: {
   content: React.ReactNode
   children: React.ReactElement
@@ -136,26 +156,29 @@ function Tip({
   onOpenChange?: (open: boolean, details: { reason: string }) => void
   /** A click (the one a tap sends) leaves the tip open: the caller opened it, so the click does not dismiss it. */
   keepOnClick?: boolean
-  /**
-   * For an element big enough that its edge is far from where the pointer is (a card of text): the
-   * bubble opens at the pointer, a little below and to the right of it, and follows it over the
-   * element, like a native title, instead of sitting on the element's edge. It flips and shifts to
-   * stay in the window. Keyboard focus has no pointer, so it still opens at the element.
-   */
-  followPointer?: boolean
 }) {
-  // Opened from the keyboard there is no pointer to follow: it sits at the element, as every tip does.
-  const [byKeyboard, setByKeyboard] = React.useState(false)
-  const atPointer = followPointer && !byKeyboard
   const off = content === undefined || content === null || content === false || content === ''
   // The trigger takes the element's own id if it has one: base-ui tells its triggers apart by it.
   const { id } = children.props as { id?: string }
   const tipId = React.useId()
-  // A pointer-following tip is held open from here, so it can open again by itself after a scroll.
+  // Held here, always, so a bubble that sits at the pointer can open again by itself after a scroll.
   const [shown, setShown] = React.useState(false)
   const [scrolledAway, setScrolledAway] = React.useState(false)
-  const held = open ?? (followPointer ? shown : undefined)
-  useReopenAfterScroll(followPointer, scrolledAway, tipId, () => {
+  // Where the bubble sits while it is anchored to the pointer. Null while it sits at its element. It is
+  // kept when the bubble closes, so that its exit does not jump to the element.
+  const [point, setPoint] = React.useState<Point | null>(null)
+  const anchor = React.useMemo(() => (point ? atPoint(point) : undefined), [point])
+  // The hover in progress: its pointer type, its trigger, and the y it started at.
+  const hover = React.useRef<{ pointerType: string; trigger: HTMLElement; startY: number } | null>(null)
+  // Where a mouse or pen pointer was last over the trigger.
+  const pointer = React.useRef<Point | null>(null)
+  // Whether the last hover opened the bubble at the pointer: then the pointer's moves carry its x along.
+  const following = React.useRef(false)
+  const startY = React.useRef(0)
+  useReopenAfterScroll(scrolledAway, tipId, pointer, (at, trigger) => {
+    following.current = true
+    startY.current = at.y
+    setPoint(pointerAnchor({ rect: trigger.getBoundingClientRect(), pointer: at, startY: at.y }))
     setScrolledAway(false)
     setShown(true)
   })
@@ -163,27 +186,75 @@ function Tip({
     <Tooltip
       disabled={off}
       disableHoverablePopup
-      open={held}
+      trackCursorAxis="none"
+      open={open ?? shown}
       onOpenChange={(next, details) => {
-        if (next) setByKeyboard(details.reason === 'trigger-focus')
+        if (next) {
+          const h = hover.current
+          const at = pointer.current
+          const openedBy =
+            details.reason === 'trigger-hover'
+              ? 'hover'
+              : details.reason === 'trigger-focus'
+                ? 'focus'
+                : 'other'
+          const rect = h?.trigger.getBoundingClientRect()
+          if (
+            h &&
+            at &&
+            rect &&
+            followsPointer({ width: rect.width, pointerType: h.pointerType, openedBy })
+          ) {
+            following.current = true
+            startY.current = h.startY
+            setPoint(pointerAnchor({ rect, pointer: at, startY: h.startY }))
+          } else {
+            following.current = false
+            setPoint(null)
+          }
+          setScrolledAway(false)
+        }
         setShown(next)
-        if (next) setScrolledAway(false)
         onOpenChange?.(next, details)
       }}
       onScrollClose={() => {
-        if (atPointer) setScrolledAway(true)
+        if (following.current) setScrolledAway(true)
       }}
-      trackCursorAxis={atPointer ? 'both' : 'none'}
     >
       <TooltipTrigger
         id={id}
         data-tip={off ? undefined : ''}
         data-tip-id={tipId}
         closeOnClick={!keepOnClick}
+        onPointerEnter={(e) => {
+          hover.current = { pointerType: e.pointerType, trigger: e.currentTarget, startY: e.clientY }
+          pointer.current = e.pointerType === 'touch' ? null : { x: e.clientX, y: e.clientY }
+        }}
+        onPointerMove={(e) => {
+          if (e.pointerType === 'touch') return
+          const at = { x: e.clientX, y: e.clientY }
+          pointer.current = at
+          if (!following.current) return
+          const next = pointerAnchor({
+            rect: e.currentTarget.getBoundingClientRect(),
+            pointer: at,
+            startY: startY.current,
+          })
+          setPoint((prev) => (prev && prev.x === next.x && prev.y === next.y ? prev : next))
+        }}
+        onPointerLeave={() => {
+          hover.current = null
+          pointer.current = null
+        }}
         render={children}
       />
       {!off && (
-        <TooltipContent className="whitespace-pre-line wrap-anywhere" {...(atPointer && POINTER_PLACEMENT)}>
+        <TooltipContent
+          className="whitespace-pre-line wrap-anywhere"
+          anchor={anchor}
+          passThrough={point !== null}
+          {...(point !== null && POINTER_PLACEMENT)}
+        >
           {content}
         </TooltipContent>
       )}
@@ -195,70 +266,51 @@ function Tip({
 const SCROLL_STOPPED_MS = 120
 
 /**
- * A scroll closed a pointer-following tip, and the pointer has not left the element: the browser sends
+ * A scroll closed a pointer-anchored tip, and the pointer has not left the element: the browser sends
  * no new enter, so nothing would open it until the pointer left and came back. While `waiting`, it
- * opens again (`reopen`) on the next pointer move over the element, or once the scrolling has stopped,
- * whichever comes first, at the pointer's place then; and not at all when the scroll took the element
- * from under the pointer, so no tip is left floating.
+ * opens again (`reopen`, with the pointer's place and the trigger) on the next pointer move over the
+ * element, or once the scrolling has stopped, whichever comes first, at the pointer's place then; and
+ * not at all when the scroll took the element from under the pointer, so no tip is left floating.
  */
-function useReopenAfterScroll(enabled: boolean, waiting: boolean, tipId: string, reopen: () => void) {
+function useReopenAfterScroll(
+  waiting: boolean,
+  tipId: string,
+  pointer: React.RefObject<Point | null>,
+  reopen: (at: Point, trigger: Element) => void,
+) {
   const reopenRef = React.useRef(reopen)
   reopenRef.current = reopen
-  // Where the mouse pointer was last seen: the scroll that closes the tip comes with no pointer event.
-  const pointer = React.useRef<{ x: number; y: number } | null>(null)
-  const track = (e: PointerEvent) => {
-    if (e.pointerType === 'mouse') pointer.current = { x: e.clientX, y: e.clientY }
-  }
-  React.useEffect(() => {
-    if (!enabled) return
-    window.addEventListener('pointermove', track, { capture: true, passive: true })
-    return () => window.removeEventListener('pointermove', track, { capture: true })
-  }, [enabled])
   React.useEffect(() => {
     if (!waiting) return
     let lastScroll = performance.now()
     let timer: ReturnType<typeof setTimeout> | undefined
-    const settle = () => {
-      const at = pointer.current
+    // The trigger must still be under the pointer's place for the tip to open again.
+    const settle = (at: Point | null) => {
       const el = at && document.elementFromPoint(at.x, at.y)
       const trigger = el?.closest(`[data-tip-id="${tipId}"]`)
-      if (!at || !trigger) return
-      // base-ui places the bubble from the last mouse move it saw, and the scroll has moved the element
-      // since. The trigger takes that move while the tip is closed, with no bubble needed to listen, so
-      // the bubble is already at the pointer in its first frame, not where the pointer was before the scroll.
-      const tell = (p: { x: number; y: number }) =>
-        trigger.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: p.x, clientY: p.y }))
-      tell(at)
-      reopenRef.current()
-      // A pointer move that came between this and the bubble starting to listen is told once more, as
-      // the pointer is by then (never as it was when this ran).
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          const now = pointer.current
-          if (now && (now.x !== at.x || now.y !== at.y) && trigger.isConnected) tell(now)
-        }),
-      )
+      if (at && trigger) reopenRef.current(at, trigger)
     }
     const onScroll = () => {
       lastScroll = performance.now()
       clearTimeout(timer)
-      timer = setTimeout(settle, SCROLL_STOPPED_MS)
+      timer = setTimeout(() => settle(pointer.current), SCROLL_STOPPED_MS)
     }
     // Mid-scroll the next scroll would close it again: the end of the scroll opens it.
-    const onMove = () => {
-      if (performance.now() - lastScroll >= SCROLL_STOPPED_MS) settle()
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch' && performance.now() - lastScroll >= SCROLL_STOPPED_MS)
+        settle({ x: e.clientX, y: e.clientY })
     }
     const options = { capture: true, passive: true } as const
     window.addEventListener('scroll', onScroll, options)
     window.addEventListener('pointermove', onMove, options)
     // The scroll that closed it may be the last one: settle after it if no other comes.
-    timer = setTimeout(settle, SCROLL_STOPPED_MS)
+    timer = setTimeout(() => settle(pointer.current), SCROLL_STOPPED_MS)
     return () => {
       clearTimeout(timer)
       window.removeEventListener('scroll', onScroll, options)
       window.removeEventListener('pointermove', onMove, options)
     }
-  }, [waiting, tipId])
+  }, [waiting, tipId, pointer])
 }
 
 // What the browser would stop at on Tab, before the checks on each element below.

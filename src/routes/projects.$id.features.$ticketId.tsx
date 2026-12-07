@@ -1096,7 +1096,7 @@ function Instructions({
       ) : t.body ? (
         <>
           {/* Clicking the text edits it; a link inside still opens. */}
-          <Tip content={tr('instructions.clickToEdit')} followPointer>
+          <Tip content={tr('instructions.clickToEdit')}>
             <div
               role="button"
               tabIndex={0}
