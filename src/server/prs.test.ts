@@ -1175,6 +1175,22 @@ describe('PRs that involve me not (All PRs)', () => {
       summary.getSummary(projectId, { humans: [] }).projects[0]!.doneToday.prs.map((p) => p.number),
     ).toEqual([1])
   })
+
+  it('counts no open PR while the PR queue is hidden, the rows stay, and the count is back when shown', async () => {
+    const projects = await import('./projects')
+    const { projectId } = await queueProject('all-prs-hidden-count')
+    found = [theirs(1), stranger(2)]
+    await prs.refreshPrs(projectId)
+    const count = () => projects.listProjects().find((p) => p.id === projectId)!.counts.openPrs
+    expect(count()).toBe(1)
+
+    projects.updateProject(projectId, { layout: [{ id: 'nav.prs', area: 'nav', hidden: true }] }, 'human')
+    expect(count()).toBe(0)
+    expect((await storedPr(projectId, 1)).row).toMatchObject({ open: true, involvesMe: true })
+
+    projects.updateProject(projectId, { layout: null }, 'human')
+    expect(count()).toBe(1)
+  })
 })
 
 describe('PR tickets over the API', () => {

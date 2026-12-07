@@ -11,7 +11,7 @@ import {
   readWorkflowTags,
 } from '#/lib/workflow'
 import { cleanKinds, DEFAULT_KINDS, hasGitSide, KINDS, type Kind, presetPhases } from '#/lib/kinds'
-import { LAYOUT_AREAS, LAYOUT_ELEMENTS, mergeLayout } from '#/lib/layout'
+import { hiddenPages, LAYOUT_AREAS, LAYOUT_ELEMENTS, mergeLayout } from '#/lib/layout'
 import {
   MAX_TAG_LENGTH,
   cleanSuggestions,
@@ -86,7 +86,11 @@ export function listProjects(agent = false) {
     .map((p) => ({
       ...seenBy(withPhases(p), agent),
       repos: repos.filter((r) => r.projectId === p.id),
-      counts: { tickets: tickets.get(p.id) ?? 0, openPrs: prs.get(p.id) ?? 0 },
+      // A hidden PR queue counts no PR.
+      counts: {
+        tickets: tickets.get(p.id) ?? 0,
+        openPrs: hiddenPages(mergeLayout(p.layout)).has('nav.prs') ? 0 : (prs.get(p.id) ?? 0),
+      },
     }))
 }
 
