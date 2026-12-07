@@ -140,7 +140,8 @@
       "skillCopied": "SKILL.md 복사됨",
       "copySkill": "SKILL.md 복사",
       "previewSkill": "SKILL.md 미리보기",
-      "session": "보드와 세션을 여는 스킬인 <code>/session</code>도 함께 설치돼요. 짧은 브리핑을 주고, 지정한 모든 티켓을 위임하며, 확인이 필요한 항목을 한 가지 형식의 메시지로 정리해요."
+      "session": "보드와 세션을 여는 스킬인 <code>/session</code>도 함께 설치돼요. 짧은 브리핑을 주고, 지정한 모든 티켓을 위임하며, 확인이 필요한 항목을 한 가지 형식의 메시지로 정리해요.",
+      "goldenRules": "<code>/golden-rules</code>도 함께 설치돼요. 사람이 보거나 쓰는 것을 에이전트가 만들거나 리뷰할 때 따르는 규칙이에요. ‘스킬 설치’ 버튼도 이 파일을 함께 써요."
     },
     "step3": {
       "title": "3. 리뷰 스킬 설치(Claude Code)"
@@ -364,7 +365,7 @@
       "outdated": "오래됨",
       "missing": "없음"
     },
-    "intro": "<code>/todo-review</code>는 할 일 티켓을 인계까지 처리하고 <code>/review-queue</code>는 PR 대기열을 리뷰하며, 둘 다 이 에이전트들에게 위임해요. <code>/feature-review</code>는 이들이 각 변경에 실행하는 리뷰예요. 한 줄로 세 가지를 에이전트와 함께 <code>~/.claude</code>에 설치하며(Claude Code. OpenCode도 이 스킬을 읽어요) 같은 이름의 파일은 바뀌어요.",
+    "intro": "<code>/todo-review</code>는 할 일 티켓을 인계까지 처리하고 <code>/review-queue</code>는 PR 대기열을 리뷰하며, 둘 다 이 에이전트들에게 위임해요. <code>/feature-review</code>는 이들이 각 변경에 실행하는 리뷰예요. 한 줄로 세 가지를 에이전트와 함께 <code>~/.claude</code>에 설치하며(Claude Code. OpenCode도 이 스킬을 읽어요) 같은 이름의 파일은 바뀌어요. 인터페이스를 만들고 리뷰할 때 따르는 규칙인 <code>/golden-rules</code>도 들어 있어요.",
     "placeholderNote": "명령줄을 복사하기 전에는 <code>{{placeholder}}</code> 자리 표시자가 들어 있어요. 복사하면 보드가 이 페이지의 모든 설치 명령에 쓸 다운로드 토큰(약 10분간 유효)을 발급해요.",
     "filesInstalled_other": "설치되는 파일 {{count}}개",
     "track": "추적",
@@ -386,8 +387,8 @@
     "globalText": "보드가 실행되는 컴퓨터의 <code>~/.claude</code>에 있는 사본이에요. 자체 사본이 없는 모든 저장소에서 Claude Code가 이것을 써요. 위의 명령줄로 최신 상태가 돼요.",
     "globalHomeText": "보드가 실행되는 컴퓨터에서 <code>~/.claude</code> 대신 <code>CLAUDE_HOME</code>이 가리키는 폴더에 있는 사본이에요. 위의 명령줄은 <code>~/.claude</code>에 설치해요. 이 사본에는 그 폴더에 파일을 설치하는 별도의 명령줄이 있어요.",
     "claudeOnMachine": "이 컴퓨터의 ~/.claude",
-    "noneGlobal": "이 파일들이 아직 하나도 없어요. 위의 명령줄로 설치하세요.",
-    "noneHome": "이 파일들이 아직 하나도 없어요. 이 명령줄로 설치하세요.",
+    "noneGlobal": "리뷰 스킬이 아직 여기에 설치되지 않았어요. 위의 명령줄로 설치하세요.",
+    "noneHome": "리뷰 스킬이 아직 여기에 설치되지 않았어요. 이 명령줄로 설치하세요.",
     "inRepos": "내 저장소",
     "reposText": "저장소는 <code>.claude</code> 폴더에 자체 사본을 둘 수 있으며, 그 저장소에서는 Claude Code가 <code>~/.claude</code>의 사본 대신 이것을 써요. 오래된 사본에는 이 파일들을 해당 저장소의 <code>.claude</code>에 설치하는 명령줄이 있어요. 같은 이름의 파일은 바뀌고 나머지는 유지돼요.",
     "noReposProject": "이 프로젝트에는 아직 저장소가 없어요.",

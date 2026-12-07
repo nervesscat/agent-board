@@ -75,6 +75,12 @@ result as a reading taken. It never answers a decision (`answer_decision`).
   criterion and save or copy the file to `WORKDIR/shots/<criterion number>-<short-slug>.png`;
   put that path in the Evidence column. These pictures go into the final report.
   Otherwise `UNVERIFIED` with the reason `browser not available to this review`.
+- A `ui` criterion that names a golden rule (`GR-<n>`; the `golden-rules` skill: `golden-rules/SKILL.md` in your CLI's skills folder once installed (`~/.claude/skills`, `~/.agents/skills` or `~/.config/opencode/skills`), `skills/golden-rules/SKILL.md` in the review bundle,
+  or `GET <board>/api/agent-setup/golden-rules-skill`) is run in a browser
+  as its line or lines in "The check" table say (every rule has one; or as the rule's own **Check**
+  line), on the pages the change touched: `PASS` only when the answer there is yes. Lines 4 and 15 are
+  also answered from the diff: rules 16 and 19 are about the code (one home for the state, a check per
+  behaviour).
 - Data you create through the app (records, users, files) carries your prefix in its
   name so it can be told apart from the other agents' data.
 - Probe files: only inside the worktree, only named with your prefix (for example

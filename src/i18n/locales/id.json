@@ -140,7 +140,8 @@
       "skillCopied": "SKILL.md tersalin",
       "copySkill": "Salin SKILL.md",
       "previewSkill": "Preview SKILL.md",
-      "session": "Memasang juga <code>/session</code>, skill yang membuka sesi dengan papan: memberi Anda ringkasan singkat, mendelegasikan setiap tiket yang Anda sebut, dan menjaga satu bentuk pesan berisi hal yang perlu Anda."
+      "session": "Memasang juga <code>/session</code>, skill yang membuka sesi dengan papan: memberi Anda ringkasan singkat, mendelegasikan setiap tiket yang Anda sebut, dan menjaga satu bentuk pesan berisi hal yang perlu Anda.",
+      "goldenRules": "Memasang juga <code>/golden-rules</code>, aturan yang diikuti agen saat membangun atau meninjau apa pun yang dilihat atau dipakai orang. Tombol “Pasang skill” juga menulisnya."
     },
     "step3": {
       "title": "3. Pasang skill tinjauan (Claude Code)"
@@ -364,7 +365,7 @@
       "outdated": "usang",
       "missing": "hilang"
     },
-    "intro": "<code>/todo-review</code> mengerjakan tiket To do sampai serah terima dan <code>/review-queue</code> meninjau antrean PR, keduanya mendelegasikan ke agen-agen ini. <code>/feature-review</code> adalah tinjauan yang mereka jalankan pada setiap perubahan. Satu baris memasang ketiganya, beserta agennya, ke <code>~/.claude</code> (Claude Code; OpenCode juga membaca skill-nya), menimpa file bernama sama.",
+    "intro": "<code>/todo-review</code> mengerjakan tiket To do sampai serah terima dan <code>/review-queue</code> meninjau antrean PR, keduanya mendelegasikan ke agen-agen ini. <code>/feature-review</code> adalah tinjauan yang mereka jalankan pada setiap perubahan. Satu baris memasang ketiganya, beserta agennya, ke <code>~/.claude</code> (Claude Code; OpenCode juga membaca skill-nya), menimpa file bernama sama. Baris itu juga membawa <code>/golden-rules</code>, aturan yang mereka pakai untuk membangun dan meninjau antarmuka.",
     "placeholderNote": "Ini membawa <code>{{placeholder}}</code> sampai satu baris disalin: papan lalu membuat token unduhan, berlaku sekitar sepuluh menit, untuk setiap baris pemasangan di halaman ini.",
     "filesInstalled_other": "{{count}} file yang dipasangnya",
     "track": "Lacak",
@@ -386,8 +387,8 @@
     "globalText": "Salinan di <code>~/.claude</code> pada mesin tempat papan berjalan, yang dipakai Claude Code di setiap repo yang tidak punya salinan sendiri. Baris di atas memperbaruinya.",
     "globalHomeText": "Salinan di folder yang disebut <code>CLAUDE_HOME</code> pada mesin tempat papan berjalan, sebagai ganti <code>~/.claude</code>. Baris di atas memasang ke <code>~/.claude</code>: salinan ini punya baris sendiri yang memasang file ke folder itu.",
     "claudeOnMachine": "~/.claude di mesin ini",
-    "noneGlobal": "Belum ada file ini di sana: baris di atas memasangnya.",
-    "noneHome": "Belum ada file ini di sana: baris ini memasangnya.",
+    "noneGlobal": "Skill tinjauan belum terpasang di sini: baris di atas memasangnya.",
+    "noneHome": "Skill tinjauan belum terpasang di sini: baris ini memasangnya.",
     "inRepos": "Di repo Anda",
     "reposText": "Sebuah repo bisa membawa salinannya sendiri di folder <code>.claude</code>, yang dipakai Claude Code di sana sebagai ganti yang ada di <code>~/.claude</code>. Salinan usang punya baris yang memasang file ini ke <code>.claude</code> repo itu, menimpa file bernama sama dan menyisakan sisanya.",
     "noReposProject": "Belum ada repo di proyek ini.",

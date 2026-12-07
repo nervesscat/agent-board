@@ -114,38 +114,89 @@ const looseAddress = (installed: string): string | null =>
  * is current when it equals the MCP or the REST variant, fetched through any of the board's addresses.
  */
 export async function outdatedAgentSkills(home: string): Promise<InstalledSkill[]> {
-  const out: InstalledSkill[] = []
-  for (const client of AGENT_CLIENTS) {
-    const label = CLIENT_LABEL[client]
-    const board = await readText(path.join(agents.skillDir(client, home), 'SKILL.md'))
-    if (board !== null) {
-      // A copy is current when it equals what the board serves, whatever address it records: a preview
-      // board on this machine shares the home with the live one and serves it at another port.
-      const current = agents.SKILL_TRANSPORTS.some((t) => recordedUrl(client, t, board) !== null)
-      if (!current) {
-        // A copy for a session without the MCP tools stays one.
-        const transport = board.includes('REST API, no MCP tools)') ? 'rest' : 'mcp'
-        out.push({
-          what: `Board skill for ${label}`,
-          file: path.join(agents.skillDir(client, home), 'SKILL.md'),
-          // The address already in the file stays: only what really differs is rewritten.
-          write: () => agents.installSkill(client, home, transport, looseAddress(board) ?? config.boardUrl),
-        })
+  // Every copy is read at once; the list keeps the order of the CLIs, and of the skills in each.
+  const perClient = await Promise.all(
+    AGENT_CLIENTS.map(async (client) => {
+      const out: InstalledSkill[] = []
+      const label = CLIENT_LABEL[client]
+      const [board, session, goldenRules] = await Promise.all([
+        readText(path.join(agents.skillDir(client, home), 'SKILL.md')),
+        readText(agents.sessionSkillFile(client, home)),
+        // The golden rules skill a CLI installed by its own line, as the session skill.
+        readText(agents.goldenRulesSkillFile(client, home)),
+      ])
+      if (board !== null) {
+        // A copy is current when it equals what the board serves, whatever address it records: a preview
+        // board on this machine shares the home with the live one and serves it at another port.
+        const current = agents.SKILL_TRANSPORTS.some((t) => recordedUrl(client, t, board) !== null)
+        if (!current) {
+          // A copy for a session without the MCP tools stays one.
+          const transport = board.includes('REST API, no MCP tools)') ? 'rest' : 'mcp'
+          out.push({
+            what: `Board skill for ${label}`,
+            file: path.join(agents.skillDir(client, home), 'SKILL.md'),
+            // The address already in the file stays: only what really differs is rewritten.
+            write: () => agents.installSkill(client, home, transport, looseAddress(board) ?? config.boardUrl),
+          })
+        }
       }
-    }
-    const session = await readText(agents.sessionSkillFile(client, home))
-    if (session !== null && lf(session) !== lf(agents.sessionSkill()))
-      out.push({
-        what: `Session skill for ${label}`,
-        file: agents.sessionSkillFile(client, home),
-        write: () => agents.installSessionSkill(client, home),
-      })
-  }
-  return out
+      if (session !== null && lf(session) !== lf(agents.sessionSkill()))
+        out.push({
+          what: `Session skill for ${label}`,
+          file: agents.sessionSkillFile(client, home),
+          write: () => agents.installSessionSkill(client, home),
+        })
+      if (goldenRules !== null && lf(goldenRules) !== lf(agents.goldenRulesSkill()))
+        out.push({
+          what: `Golden rules skill for ${label}`,
+          file: agents.goldenRulesSkillFile(client, home),
+          write: () => agents.installGoldenRulesSkill(client, home),
+        })
+      return out
+    }),
+  )
+  return perClient.flat()
 }
 
 const reviewFilesChanged = (files: { path: string; status: string }[]) =>
   files.filter((f) => f.status !== 'current').map((f) => `${f.path} (${f.status})`)
+
+type GlobalReviewSkills = Awaited<ReturnType<typeof agents.reviewSkillsStatus>>['global']
+
+/**
+ * The outdated skills that are not files of the review skills installed in `review`'s folder.
+ *
+ * One rule says when a CLI's own skill is the review skills' own file: its folder is the folder of that
+ * bundle file (the two folders compared through `fs.realpath`; a folder that is not there is compared as
+ * its resolved path) and the two file names are equal. A link at the file itself is never followed: two
+ * files in two folders are two installs, each named and each written. What the rule gives:
+ *
+ * - CLAUDE_HOME at this home's `.claude`: Claude Code's own golden rules file is the review skills' copy,
+ *   one file, named once (as the review skills' file) and written once.
+ * - A `~/.claude` that links to the folder CLAUDE_HOME names: the same folder, so one file again.
+ * - CLAUDE_HOME elsewhere: two folders, two files, each named.
+ * - A review skills' file that is a link to another CLI's copy: two folders, both named, both written.
+ * - The review skills not installed, or their folder unreachable: every CLI's own copy is named by itself.
+ */
+async function besideReviewSkills(
+  skills: InstalledSkill[],
+  review: GlobalReviewSkills,
+): Promise<InstalledSkill[]> {
+  if (review.status === 'none' || review.status === 'unreachable') return skills
+  const inFolder = async (file: string) => {
+    const dir = path.resolve(path.dirname(file))
+    return { dir: await fs.realpath(dir).catch(() => dir), name: path.basename(file) }
+  }
+  const bundle = await Promise.all(
+    review.files.map((f) => inFolder(path.resolve(review.path, ...f.path.split('/')))),
+  )
+  const beside: InstalledSkill[] = []
+  for (const s of skills) {
+    const own = await inFolder(s.file)
+    if (!bundle.some((b) => path.relative(b.dir, own.dir) === '' && b.name === own.name)) beside.push(s)
+  }
+  return beside
+}
 
 function skillsOutdatedType(edges: SetupEdges): AlertType {
   return {
@@ -157,8 +208,11 @@ function skillsOutdatedType(edges: SetupEdges): AlertType {
       'The board, session or review skills installed on this machine differ from what the board serves',
     scope: 'board',
     async check() {
-      const agentSkills = await outdatedAgentSkills(edges.home())
-      const review = (await agents.reviewSkillsStatus()).global
+      const [{ global: review }, outdated] = await Promise.all([
+        agents.reviewSkillsStatus(),
+        outdatedAgentSkills(edges.home()),
+      ])
+      const agentSkills = await besideReviewSkills(outdated, review)
       const reviewOutdated = review.status === 'outdated'
       if (!agentSkills.length && !reviewOutdated) return []
       const details = [
@@ -182,11 +236,15 @@ function skillsOutdatedType(edges: SetupEdges): AlertType {
       /** What the Install skill buttons do (api.ts), for the copies that are outdated. */
       async update() {
         const written: string[] = []
-        for (const s of await outdatedAgentSkills(edges.home())) {
+        const [{ global: review }, outdated] = await Promise.all([
+          agents.reviewSkillsStatus(),
+          outdatedAgentSkills(edges.home()),
+        ])
+        for (const s of await besideReviewSkills(outdated, review)) {
           await s.write()
           written.push(s.what)
         }
-        if ((await agents.reviewSkillsStatus()).global.status === 'outdated') {
+        if (review.status === 'outdated') {
           await agents.installReviewSkills()
           written.push('Review skills')
         }

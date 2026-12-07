@@ -140,7 +140,8 @@
       "skillCopied": "SKILL.md 已复制",
       "copySkill": "复制 SKILL.md",
       "previewSkill": "预览 SKILL.md",
-      "session": "同时安装 <code>/session</code>，即用来与看板开启会话的 skill：它会给你一份简短说明，把你点名的每个 ticket 分派出去，并用统一的消息格式列出待你处理的事项。"
+      "session": "同时安装 <code>/session</code>，即用来与看板开启会话的 skill：它会给你一份简短说明，把你点名的每个 ticket 分派出去，并用统一的消息格式列出待你处理的事项。",
+      "goldenRules": "同时安装 <code>/golden-rules</code>，即智能体在构建或评审任何供人查看或使用的内容时所遵循的规则。“安装 skill”也会写入它。"
     },
     "step3": {
       "title": "3. 安装评审 skill（Claude Code）"
@@ -364,7 +365,7 @@
       "outdated": "已过时",
       "missing": "缺失"
     },
-    "intro": "<code>/todo-review</code> 会把“待办”ticket 一路处理到交接，<code>/review-queue</code> 会评审 PR 队列，二者都会委派给这些智能体。<code>/feature-review</code> 是它们对每项变更所运行的评审。一行命令即可把这三个 skill 连同其智能体一并装入 <code>~/.claude</code>（Claude Code；OpenCode 也会读取其 skill），并覆盖同名文件。",
+    "intro": "<code>/todo-review</code> 会把“待办”ticket 一路处理到交接，<code>/review-queue</code> 会评审 PR 队列，二者都会委派给这些智能体。<code>/feature-review</code> 是它们对每项变更所运行的评审。一行命令即可把这三个 skill 连同其智能体一并装入 <code>~/.claude</code>（Claude Code；OpenCode 也会读取其 skill），并覆盖同名文件。其中还包含 <code>/golden-rules</code>，即它们构建和评审界面时所依据的规则。",
     "placeholderNote": "复制命令之前它显示为 <code>{{placeholder}}</code>：复制时看板会生成一个下载 token，有效期约十分钟，供本页所有安装命令使用。",
     "filesInstalled_other": "它会安装{{count}}个文件",
     "track": "跟踪",
@@ -386,8 +387,8 @@
     "globalText": "看板所在机器上 <code>~/.claude</code> 中的副本，Claude Code 在没有自己副本的每个仓库中都会使用它。上面的命令可将它更新到最新。",
     "globalHomeText": "看板所在机器上 <code>CLAUDE_HOME</code> 所指文件夹中的副本，用来代替 <code>~/.claude</code>。上面的命令安装到 <code>~/.claude</code>：这个副本有自己的一行命令，把文件装入该文件夹。",
     "claudeOnMachine": "本机的 ~/.claude",
-    "noneGlobal": "这些文件都还不在那里：上面的命令会安装它们。",
-    "noneHome": "这些文件都还不在那里：这行命令会安装它们。",
+    "noneGlobal": "评审 skill 还没有安装在这里：上面的命令会安装它们。",
+    "noneHome": "评审 skill 还没有安装在这里：这行命令会安装它们。",
     "inRepos": "你的仓库",
     "reposText": "仓库可以在自己的 <code>.claude</code> 文件夹中带一份副本，Claude Code 在该仓库中会优先使用它，而不是 <code>~/.claude</code> 里的那份。过期的副本有一行命令，可把这些文件装入该仓库的 <code>.claude</code>，覆盖同名文件并保留其余文件。",
     "noReposProject": "此项目还没有仓库。",

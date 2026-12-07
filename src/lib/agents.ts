@@ -8,6 +8,8 @@ export const AGENTS: Record<
     skillDir: { unix: string; windows: string }
     /** Where the session skill (`/session`) goes: its own folder, beside the board skill's. */
     sessionSkillDir: { unix: string; windows: string }
+    /** Where the golden rules skill (`/golden-rules`) goes: its own folder, beside the board skill's. */
+    goldenRulesSkillDir: { unix: string; windows: string }
     mcpFile: string | null
   }
 > = {
@@ -18,6 +20,10 @@ export const AGENTS: Record<
       unix: '~/.claude/skills/session',
       windows: '$HOME\\.claude\\skills\\session',
     },
+    goldenRulesSkillDir: {
+      unix: '~/.claude/skills/golden-rules',
+      windows: '$HOME\\.claude\\skills\\golden-rules',
+    },
     mcpFile: null,
   },
   codex: {
@@ -26,6 +32,10 @@ export const AGENTS: Record<
     sessionSkillDir: {
       unix: '~/.agents/skills/session',
       windows: '$HOME\\.agents\\skills\\session',
+    },
+    goldenRulesSkillDir: {
+      unix: '~/.agents/skills/golden-rules',
+      windows: '$HOME\\.agents\\skills\\golden-rules',
     },
     mcpFile: '~/.codex/config.toml',
   },
@@ -38,6 +48,10 @@ export const AGENTS: Record<
     sessionSkillDir: {
       unix: '~/.config/opencode/skills/session',
       windows: '$HOME\\.config\\opencode\\skills\\session',
+    },
+    goldenRulesSkillDir: {
+      unix: '~/.config/opencode/skills/golden-rules',
+      windows: '$HOME\\.config\\opencode\\skills\\golden-rules',
     },
     mcpFile: '~/.config/opencode/opencode.json',
   },
@@ -298,6 +312,17 @@ export function sessionSkillInstall(client: AgentClient, shell: Shell, boardUrl:
   const src = `${boardUrl}/api/agent-setup/session-skill`
   const auth = `Bearer ${token || TOKEN_PLACEHOLDER}`
   const dir = AGENTS[client].sessionSkillDir
+  return shell === 'bash'
+    ? `mkdir -p ${dir.unix} && curl -fsS -H "Authorization: ${auth}" "${src}" -o ${dir.unix}/SKILL.md`
+    : `New-Item -ItemType Directory -Force "${dir.windows}" | Out-Null; ` +
+        `Invoke-WebRequest -UseBasicParsing -Headers @{ Authorization = '${auth}' } '${src}' -OutFile "${dir.windows}\\SKILL.md"`
+}
+
+/** One line that downloads the golden rules skill (`/golden-rules`) into the CLI's skills folder. */
+export function goldenRulesSkillInstall(client: AgentClient, shell: Shell, boardUrl: string, token: string) {
+  const src = `${boardUrl}/api/agent-setup/golden-rules-skill`
+  const auth = `Bearer ${token || TOKEN_PLACEHOLDER}`
+  const dir = AGENTS[client].goldenRulesSkillDir
   return shell === 'bash'
     ? `mkdir -p ${dir.unix} && curl -fsS -H "Authorization: ${auth}" "${src}" -o ${dir.unix}/SKILL.md`
     : `New-Item -ItemType Directory -Force "${dir.windows}" | Out-Null; ` +

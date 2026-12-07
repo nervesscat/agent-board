@@ -152,7 +152,8 @@
       "skillCopied": "Skopiowano SKILL.md",
       "copySkill": "Kopiuj SKILL.md",
       "previewSkill": "Podgląd SKILL.md",
-      "session": "Instaluje też <code>/session</code>, skill, który otwiera sesję z tablicą: daje krótki skrót sytuacji, przekazuje każde wskazane zgłoszenie dalej i trzyma jeden układ wiadomości z tym, co czeka na ciebie."
+      "session": "Instaluje też <code>/session</code>, skill, który otwiera sesję z tablicą: daje krótki skrót sytuacji, przekazuje każde wskazane zgłoszenie dalej i trzyma jeden układ wiadomości z tym, co czeka na ciebie.",
+      "goldenRules": "Instaluje też <code>/golden-rules</code>, zasady, których agenci trzymają się, gdy budują lub recenzują cokolwiek, co człowiek widzi lub czego używa. Przycisk „Zainstaluj skill” też je zapisuje."
     },
     "step3": {
       "title": "3. Zainstaluj skille recenzji (Claude Code)"
@@ -382,7 +383,7 @@
       "outdated": "nieaktualny",
       "missing": "brak"
     },
-    "intro": "<code>/todo-review</code> prowadzi zgłoszenia z To do aż do przekazania, a <code>/review-queue</code> recenzuje kolejkę PR; oba delegują pracę do tych agentów. <code>/feature-review</code> to recenzja, którą uruchamiają dla każdej zmiany. Jedno polecenie instaluje wszystkie trzy, razem z agentami, w <code>~/.claude</code> (Claude Code; OpenCode też czyta jego skille), zastępując pliki o tej samej nazwie.",
+    "intro": "<code>/todo-review</code> prowadzi zgłoszenia z To do aż do przekazania, a <code>/review-queue</code> recenzuje kolejkę PR; oba delegują pracę do tych agentów. <code>/feature-review</code> to recenzja, którą uruchamiają dla każdej zmiany. Jedno polecenie instaluje wszystkie trzy, razem z agentami, w <code>~/.claude</code> (Claude Code; OpenCode też czyta jego skille), zastępując pliki o tej samej nazwie. Zawiera też <code>/golden-rules</code>, zasady, według których budują i recenzują interfejsy.",
     "placeholderNote": "Zawiera <code>{{placeholder}}</code>, dopóki nie skopiujesz polecenia: wtedy tablica tworzy token pobierania, ważny przez około dziesięć minut, dla każdego polecenia instalacji na tej stronie.",
     "filesInstalled_one": "{{count}} instalowany plik",
     "filesInstalled_other": "{{count}} instalowanego pliku",
@@ -405,8 +406,8 @@
     "globalText": "Kopia w <code>~/.claude</code> na komputerze, na którym działa tablica; Claude Code używa jej w każdym repozytorium bez własnej kopii. Polecenie powyżej aktualizuje ją.",
     "globalHomeText": "Kopia w folderze wskazanym przez <code>CLAUDE_HOME</code> na komputerze, na którym działa tablica, zamiast <code>~/.claude</code>. Polecenie powyżej instaluje do <code>~/.claude</code>: ta kopia ma własne polecenie, które instaluje pliki do tego folderu.",
     "claudeOnMachine": "~/.claude na tym komputerze",
-    "noneGlobal": "Żadnego z tych plików jeszcze tam nie ma: instaluje je polecenie powyżej.",
-    "noneHome": "Żadnego z tych plików jeszcze tam nie ma: instaluje je to polecenie.",
+    "noneGlobal": "Skille recenzji nie są tu jeszcze zainstalowane: instaluje je polecenie powyżej.",
+    "noneHome": "Skille recenzji nie są tu jeszcze zainstalowane: instaluje je to polecenie.",
     "inRepos": "W twoich repozytoriach",
     "reposText": "Repozytorium może mieć własną kopię w folderze <code>.claude</code>, której Claude Code używa tam zamiast tej z <code>~/.claude</code>. Nieaktualna kopia ma polecenie, które instaluje te pliki do <code>.claude</code> tego repozytorium, zastępując pliki o tej samej nazwie i zostawiając resztę.",
     "noReposProject": "Ten projekt nie ma jeszcze repozytoriów.",
