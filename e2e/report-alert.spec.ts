@@ -109,27 +109,34 @@ test('a project that hides its Daily page is not reminded on Home or its Overvie
         data: { layout: hidden ? [{ id: 'nav.daily', area: 'nav', hidden: true }] : null },
       }),
     )
-  /** Loads the page, once its reminders have been asked for. */
-  const open = async (url: string) => {
+  /** Loads the page, once its reminders have been asked for and the page has drawn its heading. */
+  const open = async (url: string, heading: string) => {
     const asked = page.waitForResponse((r) => r.url().endsWith('/api/report-due'))
     await page.goto(url)
     await asked
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible()
   }
 
   await remind(human, project, 'due')
   try {
-    await open('/')
+    await open('/', 'Home')
     await expect(reminder(page, project)).toBeVisible()
 
     await showDaily(true)
-    for (const url of ['/', `/projects/${project.id}`]) {
-      await open(url)
+    for (const [url, heading] of [
+      ['/', 'Home'],
+      [`/projects/${project.id}`, 'Overview'],
+    ]) {
+      await open(url, heading)
       await expect(reminder(page, project), url).toHaveCount(0)
     }
 
     await showDaily(false)
-    for (const url of ['/', `/projects/${project.id}`]) {
-      await open(url)
+    for (const [url, heading] of [
+      ['/', 'Home'],
+      [`/projects/${project.id}`, 'Overview'],
+    ]) {
+      await open(url, heading)
       await expect(reminder(page, project), url).toBeVisible()
     }
   } finally {
