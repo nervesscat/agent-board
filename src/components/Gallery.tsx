@@ -195,7 +195,7 @@ export function Gallery() {
                 )}
                 {many && (
                   <>
-                    <Tip content={t('files.viewer.previous')}>
+                    <Tip content={t('files.viewer.previous')} hoverOnly>
                       <button
                         type="button"
                         aria-label={t('files.viewer.previous')}
@@ -205,7 +205,7 @@ export function Gallery() {
                         <ChevronLeftIcon className="size-6" />
                       </button>
                     </Tip>
-                    <Tip content={t('files.viewer.next')}>
+                    <Tip content={t('files.viewer.next')} hoverOnly>
                       <button
                         type="button"
                         aria-label={t('files.viewer.next')}

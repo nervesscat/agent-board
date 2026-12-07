@@ -1515,3 +1515,36 @@ test('a disabled arrow says what it is on hover and stays disabled; an enabled a
   await expect(right).toBeEnabled()
   await expectTooltip(right.locator('..'), 'Next stage')
 })
+
+test("the viewer's Next arrow, reached from the keyboard, shows no tooltip and one Escape closes the viewer; a hover shows its label", async ({
+  page,
+  api,
+  human,
+  project,
+}) => {
+  // Two pictures, so the viewer has its arrows.
+  const t = await api.ticket({ title: 'Two pictures to page through' })
+  await postWithPicture(human, t.id, 'First picture.')
+  await postWithPicture(human, t.id, 'Second picture.')
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const picture = page.getByRole('link', { name: 'shot.png' }).first()
+  await picture.focus()
+  await page.keyboard.press('Enter')
+  const viewer = page.getByRole('dialog', { name: 'shot.png' })
+  await expect(viewer).toBeVisible()
+  const next = viewer.getByRole('button', { name: 'Next', exact: true })
+  await tabTo(next)
+  await expect(next).toBeFocused()
+  // Keyboard focus opens no tooltip, so the first Escape goes to the viewer.
+  await page.waitForTimeout(PAST_THE_DELAY)
+  await expect(anyTooltip(page)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(viewer).toHaveCount(0)
+
+  // A pointer still shows the label: reopen the viewer from the same picture, then hover its Next arrow.
+  await picture.focus()
+  await page.keyboard.press('Enter')
+  const again = page.getByRole('dialog', { name: 'shot.png' })
+  await expect(again).toBeVisible()
+  await expectTooltip(again.getByRole('button', { name: 'Next', exact: true }), 'Next')
+})
