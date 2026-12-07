@@ -1,18 +1,27 @@
 import { useTranslation } from 'react-i18next'
 
-import { KINDS, type Kind, toggleKind } from '#/lib/kinds'
+import { KINDS, type Kind, principalOf, toggleKind } from '#/lib/kinds'
 
-/** The kinds a project is for, one or more, as checkboxes. Software is the git side of the board. */
+/**
+ * The kinds a project is for, one or more, as checkboxes. Software is the git side of the board. With `onPrincipalChange`
+ * the principal kind (the lead, one of the kinds checked) is picked as well; it is the first kind checked while the one
+ * named is not among them.
+ */
 export function KindPicker({
   value,
   onChange,
   name = 'kinds',
+  principal = null,
+  onPrincipalChange,
 }: {
   value: readonly Kind[]
   onChange: (kinds: Kind[]) => void
   name?: string
+  principal?: Kind | null
+  onPrincipalChange?: (kind: Kind) => void
 }) {
   const { t } = useTranslation()
+  const lead = principalOf(value, principal)
   return (
     <fieldset className="space-y-2">
       <legend className="text-sm font-medium">{t('kinds.legend')}</legend>
@@ -34,6 +43,32 @@ export function KindPicker({
           </label>
         ))}
       </div>
+      {onPrincipalChange && (
+        <div role="radiogroup" aria-label={t('kinds.principal.legend')} className="space-y-2 pt-2">
+          <p className="text-sm font-medium">{t('kinds.principal.legend')}</p>
+          <p className="text-xs text-muted-foreground">{t('kinds.principal.hint')}</p>
+          <div className="flex flex-wrap gap-2">
+            {KINDS.filter((kind) => value.includes(kind)).map((kind) => (
+              <label
+                key={kind}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm has-[:checked]:border-primary has-[:checked]:bg-accent"
+              >
+                <input
+                  type="radio"
+                  name={`${name}-principal`}
+                  value={kind}
+                  checked={lead === kind}
+                  onChange={() => onPrincipalChange(kind)}
+                />
+                {t(`kinds.label.${kind}`)}
+                {lead === kind && (
+                  <span className="text-xs text-muted-foreground">{t('kinds.principal.radio')}</span>
+                )}
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
     </fieldset>
   )
 }

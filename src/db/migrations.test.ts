@@ -53,10 +53,15 @@ const withoutDropped = ({
   ...rest
 }: Record<string, unknown>) => rest
 
+/** The principal kind column (added by 20261203205351_project_principal_kind): older migrations compare rows without it. */
+const withoutPrincipal = (rows: unknown[]) =>
+  (rows as Record<string, unknown>[]).map(({ principal_kind: _p, ...rest }) => rest)
+
 /**
- * Tickets gained closed_by_approval in 0056, workflow_preset in 0065 and merged_at in 0067: no ticket that
- * existed had closed on an approval, named a workflow or had a merge time stored, so the columns are 0 and
- * null on every one, and the other columns are compared as they were.
+ * Tickets gained closed_by_approval in 0056, workflow_preset in 0065, merged_at in 0067 and folder_id in
+ * 20261203165811_project_folders: no ticket that existed had closed on an approval, named a workflow, had a
+ * merge time stored or named a folder, so the columns are 0 and null on every one, and the other columns are
+ * compared as they were.
  */
 function ticketsAsTheyWere(rows: Record<string, unknown>[]) {
   // Before those migrations the table has no such columns: the rows are compared as they are.
@@ -65,7 +70,10 @@ function ticketsAsTheyWere(rows: Record<string, unknown>[]) {
   if ('closed_by_approval' in first) expect(rows.map((r) => r.closed_by_approval)).toEqual(rows.map(() => 0))
   if ('workflow_preset' in first) expect(rows.map((r) => r.workflow_preset)).toEqual(rows.map(() => null))
   if ('merged_at' in first) expect(rows.map((r) => r.merged_at)).toEqual(rows.map(() => null))
-  return rows.map(({ closed_by_approval: _c, workflow_preset: _w, merged_at: _m, ...rest }) => rest)
+  if ('folder_id' in first) expect(rows.map((r) => r.folder_id)).toEqual(rows.map(() => null))
+  return rows.map(
+    ({ closed_by_approval: _c, workflow_preset: _w, merged_at: _m, folder_id: _f, ...rest }) => rest,
+  )
 }
 
 /**
@@ -1686,7 +1694,7 @@ describe('0051_agent_cards', () => {
       .prepare('INSERT INTO updates (ticket_id, author, body) VALUES (?, ?, ?)')
       .run(ticket, 'claude', 'Started.')
     const before = {
-      projects: sqlite.prepare('SELECT * FROM projects ORDER BY id').all(),
+      projects: withoutPrincipal(sqlite.prepare('SELECT * FROM projects ORDER BY id').all()),
       tickets: sqlite.prepare('SELECT * FROM tickets ORDER BY id').all(),
       tasks: sqlite
         .prepare(
@@ -1703,7 +1711,10 @@ describe('0051_agent_cards', () => {
     // The existing tables are exactly what they were. Projects gained columns later (0055 kinds, 0061 the
     // resume command, 0065 the workflow): every project that existed is software now, and every column 0050 had is unchanged.
     expect(before.projects.length).toBeGreaterThan(0)
-    const projects = sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<string, unknown>[]
+    const projects = withoutPrincipal(sqlite.prepare('SELECT * FROM projects ORDER BY id').all()) as Record<
+      string,
+      unknown
+    >[]
     expect(projects.map((row) => row.kinds)).toEqual(before.projects.map(() => '["software"]'))
     // 0065 gave every project the Standard workflow and no tweaks.
     expect(projects.map((row) => [row.workflow_preset, row.workflow_tweaks])).toEqual(
@@ -2007,11 +2018,12 @@ describe('0060_lane_verdicts_to_stages', () => {
         closed_by_approval: 0,
       })
     // Top-level tickets, parents included, and the PR review are as they were: every column.
-    // Later migrations add the workflow column (0065) and the merge time (0067), null on every ticket that existed.
+    // Later migrations add the workflow column (0065), the merge time (0067) and the folder (20261203165811), null on every ticket that existed.
     const asBefore = (id: number) => {
-      const { workflow_preset: workflow, merged_at: mergedAt, ...rest } = read(id)
+      const { workflow_preset: workflow, merged_at: mergedAt, folder_id: folder, ...rest } = read(id)
       expect(workflow).toBeNull()
       expect(mergedAt).toBeNull()
+      expect(folder).toBeNull()
       return rest
     }
     expect([topApproved, topRejected, topClosed, parent, otherParent, prReview].map(asBefore)).toEqual(before)
@@ -2041,7 +2053,10 @@ describe('0065_project_workflow', () => {
     const t = ticket(a, 'one')
     ticket(b, 'two')
     const before = {
-      projects: sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<string, unknown>[],
+      projects: withoutPrincipal(sqlite.prepare('SELECT * FROM projects ORDER BY id').all()) as Record<
+        string,
+        unknown
+      >[],
       tickets: sqlite.prepare('SELECT * FROM tickets ORDER BY id').all() as Record<string, unknown>[],
     }
     expect(columns(sqlite, 'projects')).not.toContain('workflow_preset')
@@ -2053,7 +2068,10 @@ describe('0065_project_workflow', () => {
       expect.arrayContaining(['workflow_preset', 'workflow_tweaks']),
     )
     expect(columns(sqlite, 'tickets')).toContain('workflow_preset')
-    const projects = sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<string, unknown>[]
+    const projects = withoutPrincipal(sqlite.prepare('SELECT * FROM projects ORDER BY id').all()) as Record<
+      string,
+      unknown
+    >[]
     expect(projects.map((p) => [p.workflow_preset, p.workflow_tweaks])).toEqual([
       ['standard', null],
       ['standard', null],
@@ -2188,7 +2206,10 @@ describe('0066_drop_workflow_instruction_edits', () => {
         extra: { steps: 'instructions' },
       }),
     )
-    const before = sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<string, unknown>[]
+    const before = withoutPrincipal(sqlite.prepare('SELECT * FROM projects ORDER BY id').all()) as Record<
+      string,
+      unknown
+    >[]
 
     migrate(drizzle(sqlite), { migrationsFolder: folder })
 
@@ -2222,7 +2243,10 @@ describe('0066_drop_workflow_instruction_edits', () => {
       extra: { steps: 'instructions' },
     })
     // Nothing else of any project changed: not its name, its id, its preset.
-    const after = sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<string, unknown>[]
+    const after = withoutPrincipal(sqlite.prepare('SELECT * FROM projects ORDER BY id').all()) as Record<
+      string,
+      unknown
+    >[]
     const withoutTweaks = ({
       workflow_tweaks: _t,
       workflow_custom: _wc,
@@ -2570,7 +2594,10 @@ describe('0065_project_workflow (from 0063_auto_needs)', () => {
     const t = ticket(a, 'one')
     ticket(b, 'two')
     const before = {
-      projects: sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<string, unknown>[],
+      projects: withoutPrincipal(sqlite.prepare('SELECT * FROM projects ORDER BY id').all()) as Record<
+        string,
+        unknown
+      >[],
       tickets: sqlite.prepare('SELECT * FROM tickets ORDER BY id').all() as Record<string, unknown>[],
     }
     expect(columns(sqlite, 'projects')).not.toContain('workflow_preset')
@@ -2582,7 +2609,10 @@ describe('0065_project_workflow (from 0063_auto_needs)', () => {
       expect.arrayContaining(['workflow_preset', 'workflow_tweaks']),
     )
     expect(columns(sqlite, 'tickets')).toContain('workflow_preset')
-    const projects = sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<string, unknown>[]
+    const projects = withoutPrincipal(sqlite.prepare('SELECT * FROM projects ORDER BY id').all()) as Record<
+      string,
+      unknown
+    >[]
     expect(projects.map((p) => [p.workflow_preset, p.workflow_tweaks])).toEqual([
       ['standard', null],
       ['standard', null],
@@ -2675,7 +2705,9 @@ describe('0067_stage_history_send_backs_merged_at', () => {
     expect(columns(sqlite, 'ticket_events')).toEqual(expect.arrayContaining(['moved_by', 'how']))
     const tickets = sqlite.prepare('SELECT * FROM tickets ORDER BY id').all() as Record<string, unknown>[]
     expect(tickets.map(({ merged_at: m }) => m)).toEqual([null])
-    expect(tickets.map(({ merged_at: _m, ...rest }) => rest)).toEqual(before.tickets)
+    // Tickets gained folder_id in 20261203165811: null on every ticket that existed, so the rows are compared without it.
+    expect(tickets.map((t) => t.folder_id)).toEqual([null])
+    expect(tickets.map(({ merged_at: _m, folder_id: _f, ...rest }) => rest)).toEqual(before.tickets)
     const events = sqlite.prepare('SELECT * FROM ticket_events ORDER BY id').all() as Record<
       string,
       unknown
@@ -3041,7 +3073,10 @@ describe('0066_drop_workflow_instruction_edits (from 0065_project_workflow)', ()
         extra: { steps: 'instructions' },
       }),
     )
-    const before = sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<string, unknown>[]
+    const before = withoutPrincipal(sqlite.prepare('SELECT * FROM projects ORDER BY id').all()) as Record<
+      string,
+      unknown
+    >[]
 
     migrate(drizzle(sqlite), { migrationsFolder: folder })
 
@@ -3075,7 +3110,10 @@ describe('0066_drop_workflow_instruction_edits (from 0065_project_workflow)', ()
       extra: { steps: 'instructions' },
     })
     // Nothing else of any project changed: not its name, its id, its preset.
-    const after = sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<string, unknown>[]
+    const after = withoutPrincipal(sqlite.prepare('SELECT * FROM projects ORDER BY id').all()) as Record<
+      string,
+      unknown
+    >[]
     const withoutTweaks = ({
       workflow_tweaks: _t,
       workflow_custom: _c,
@@ -3129,12 +3167,18 @@ describe('20261202125431_project_custom_workflows', () => {
         .run(b).lastInsertRowid,
     )
     expect(columns(sqlite, 'projects')).not.toContain('workflow_custom')
-    const before = sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<string, unknown>[]
+    const before = withoutPrincipal(sqlite.prepare('SELECT * FROM projects ORDER BY id').all()) as Record<
+      string,
+      unknown
+    >[]
 
     migrate(drizzle(sqlite), { migrationsFolder: folder })
 
     expect(columns(sqlite, 'projects')).toContain('workflow_custom')
-    const after = sqlite.prepare('SELECT * FROM projects ORDER BY id').all() as Record<string, unknown>[]
+    const after = withoutPrincipal(sqlite.prepare('SELECT * FROM projects ORDER BY id').all()) as Record<
+      string,
+      unknown
+    >[]
     expect(after.map((r) => r.workflow_custom)).toEqual([null, null])
     // Later migrations gave projects a resume template (0069): empty on every project that existed.
     expect(after.map((r) => [r.resume_template, r.resume_template_by, r.resume_template_at])).toEqual([
@@ -3240,6 +3284,91 @@ describe('the journal and the workflow migrations after the overview migration',
       title: 't',
       workflow_preset: null,
     })
+    sqlite.close()
+  })
+})
+
+describe('20261203205351_project_principal_kind', () => {
+  it('gives every project a principal among its kinds, and moves only the untouched Standard of a project with no software kind', () => {
+    const sqlite = databaseAt('20261202133212_resume_stopped_state')
+    const add = (kinds: string, preset: string) =>
+      Number(
+        sqlite
+          .prepare('INSERT INTO projects (name, kinds, workflow_preset) VALUES (?, ?, ?)')
+          .run(`p ${kinds}`, kinds, preset).lastInsertRowid,
+      )
+    const music = add('["music"]', 'standard')
+    const mixed = add('["software","music"]', 'standard')
+    const writing = add('["writing"]', 'standard')
+    const chosen = add('["research"]', 'light')
+    const several = add('["life","art"]', 'standard')
+    const software = add('["software"]', 'standard')
+
+    migrate(drizzle(sqlite), { migrationsFolder: migrationsUpTo('20261203205351_project_principal_kind') })
+
+    const rows = sqlite.prepare('SELECT id, principal_kind, workflow_preset FROM projects').all() as {
+      id: number
+      principal_kind: string
+      workflow_preset: string
+    }[]
+    const by = (id: number) => rows.find((r) => r.id === id)!
+    expect(
+      [by(music), by(mixed), by(writing), by(chosen), by(several), by(software)].map((r) => r.principal_kind),
+    ).toEqual(['music', 'software', 'writing', 'research', 'art', 'software'])
+    expect(
+      [by(music), by(mixed), by(writing), by(chosen), by(several), by(software)].map(
+        (r) => r.workflow_preset,
+      ),
+    ).toEqual(['music', 'standard', 'writing', 'light', 'art', 'standard'])
+    sqlite.close()
+  })
+})
+
+describe('20261205085605_retired_kind_presets', () => {
+  it('maps the nine retired kind ids to standard in projects and tickets, and leaves the levels and content alone', () => {
+    const sqlite = databaseAt('20261203205351_project_principal_kind')
+    const retired = [
+      'writing',
+      'music',
+      'art',
+      'video',
+      'research',
+      'lawyer',
+      'accountant',
+      'cybersecurity',
+      'life',
+    ]
+    const kept = ['light', 'standard', 'thorough', 'maximum', 'content']
+    const presets = [...retired, ...kept]
+    const projectIds = presets.map((preset) =>
+      Number(
+        sqlite
+          .prepare('INSERT INTO projects (name, kinds, workflow_preset) VALUES (?, ?, ?)')
+          .run(`p ${preset}`, '["music"]', preset).lastInsertRowid,
+      ),
+    )
+    const ticketIds = presets.map((preset, i) =>
+      Number(
+        sqlite
+          .prepare('INSERT INTO tickets (project_id, title, created_by, workflow_preset) VALUES (?, ?, ?, ?)')
+          .run(projectIds[i], `t ${preset}`, 'claude', preset).lastInsertRowid,
+      ),
+    )
+    // The earlier migration only wrote kind ids for projects that are not software: that is the rows the new one reads.
+    migrate(drizzle(sqlite), { migrationsFolder: migrationsUpTo('20261205085605_retired_kind_presets') })
+
+    const projectPresets = sqlite
+      .prepare(
+        'SELECT id, workflow_preset FROM projects WHERE id IN (' + projectIds.join(',') + ') ORDER BY id',
+      )
+      .all() as { id: number; workflow_preset: string }[]
+    expect(projectPresets.map((r) => r.workflow_preset)).toEqual([...retired.map(() => 'standard'), ...kept])
+    const ticketPresets = sqlite
+      .prepare(
+        'SELECT id, workflow_preset FROM tickets WHERE id IN (' + ticketIds.join(',') + ') ORDER BY id',
+      )
+      .all() as { id: number; workflow_preset: string }[]
+    expect(ticketPresets.map((r) => r.workflow_preset)).toEqual([...retired.map(() => 'standard'), ...kept])
     sqlite.close()
   })
 })

@@ -7,6 +7,7 @@ export default {
   quit: 'Zakończ',
   openSettings: 'Otwórz plik ustawień',
   openLogs: 'Otwórz folder logów',
+  chooseFolder: 'Wybierz folder',
   openHome: 'Otwórz folder aplikacji',
   startAtLoginFailed: 'Nie udało się zmienić uruchamiania przy logowaniu.',
   cannotStart: 'Tablica nie może się uruchomić.',

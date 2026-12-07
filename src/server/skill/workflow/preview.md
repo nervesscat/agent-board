@@ -6,8 +6,8 @@ step's text says when it does), it runs: reuse it, take only the screenshots sti
 nothing. {{end}}{{if review}}The review's `shots/` folder has the verify phase's screenshots. {{end}}For a UI change you also need
 one of the finished thing in that preview at the state the ticket is about. {{if review}}A ticket with no review has no
 review folder, so its screenshots come from the preview.{{else}}This workflow runs no review for the ticket, so its
-screenshots come from the preview.{{end}} {{if intent}}The intent check is given this preview, these
-screenshots and the diff. {{end}}With `BROWSER=no` and a UI change, your always-on `needs-browser` rule applies: you cannot take
+screenshots come from the preview.{{end}} {{if intent}}{{if intentFirst}}The intent check ran before this preview was made, so it is not given this preview. {{else}}The intent check is given this preview, these
+screenshots and the diff. {{end}}{{end}}With `BROWSER=no` and a UI change, your always-on `needs-browser` rule applies: you cannot take
 these screenshots, so stop as it says.
 
 The preview comes before the move to review, never after it: start it first whenever the project has a
@@ -49,6 +49,6 @@ A preview build you start is a heavy run, in a test slot like any other (holder
 preview runs or has failed. The board ticks Preview once it runs; when the change cannot be tried, remove
 the Preview phase instead.
 
-{{if intent}}Before the first intent check and before every re-run (after a `does not match` fix round or any new commit) come
+{{if intent}}{{if !intentFirst}}Before the first intent check and before every re-run (after a `does not match` fix round or any new commit) come
 back here when no preview runs for the head being handed off: the preview for that head runs (build it only
-when none runs for this head) and fresh screenshots of the changed state are taken.{{end}}
+when none runs for this head) and fresh screenshots of the changed state are taken.{{end}}{{end}}

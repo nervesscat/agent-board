@@ -4,26 +4,32 @@ import { eq } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { COMPLEXITIES, type Complexity } from '#/lib/constants'
-import { hasGitSide } from '#/lib/kinds'
+import { hasGitSide, principalOf, type Kind } from '#/lib/kinds'
 import {
   CUSTOM_ID_PREFIX,
-  DEFAULT_WORKFLOW_PRESET,
-  WORKFLOW_PRESETS,
   WORKFLOW_PRESET_DEFS,
-  customNameProblem,
-  customSource,
   applyTagPatch,
+  customNameProblem,
+  customMayHaveStep,
+  customSource,
+  DEFAULT_WORKFLOW_PRESET,
+  GIT_STEP_IDS,
   isWorkflowPreset,
   normalizeTweaks,
   pickWorkflow,
+  isCustomWorkflowId,
+  presetIdAsRead,
   readCustomWorkflows,
   readProjectTweaks,
   readWorkflowTags,
   resolveWorkflow,
+  servedCustomWorkflows,
   validateTweaks,
   type CustomWorkflow,
   type FlowState,
+  type PresetTweak,
   type ProjectTweaks,
+  type RetiredKindPresetId,
   type ResolvedStep,
   type ResolvedSubStep,
   type TeamAgentRef,
@@ -32,10 +38,10 @@ import {
   type WorkflowRef,
   type WorkflowTags,
 } from '#/lib/workflow'
+import { levelSource, offeredPresets } from '#/lib/workflowKinds'
 import { logActivity } from './activity'
 import { HttpError, notFound } from './http'
 import type { Changer } from './instructionsHistory'
-import { getProject } from './projects'
 import { listAgents } from './projectAgents'
 import { assertMayChangeWorkflow, recordWorkflowWrite, snapshotOf } from './workflowHistory'
 
@@ -47,11 +53,11 @@ import { assertMayChangeWorkflow, recordWorkflowWrite, snapshotOf } from './work
  * each step runs is read from the project's agents (`projectAgents`) on every call and handed to the pure
  * module by name, so a rename or a delete shows in the next read.
  *
- * Everything is read from the database on each call, so a change shows in the next read. The module is for
- * projects with a software kind: a project with none has no build-and-review cycle to order.
+ * Everything is read from the database on each call, so a change shows in the next read. A level (light to maximum)
+ * is the variant of the project's principal kind (`levelSource`): software's cycle, or the kind without git's own.
  */
 
-/** The step procedures: one markdown per catalogue step (and per preset variant of the review), served only here. */
+/** The step procedures: one markdown per catalogue step (and per level variant), served only here. */
 const procedureFiles = import.meta.glob<string>('./skill/workflow/*.md', {
   query: '?raw',
   import: 'default',
@@ -66,11 +72,8 @@ const VARIANT_CHAIN: Record<WorkflowPresetId, readonly WorkflowPresetId[]> = {
   standard: [],
   thorough: ['thorough'],
   maximum: ['thorough', 'maximum'],
-  content: ['content'],
+  content: [],
 }
-
-/** The presets whose step variants replace the base procedure of the step rather than add to it: their own wording throughout. */
-const REPLACES_BASE: readonly WorkflowPresetId[] = ['content']
 
 const TAG = /\{\{(if !?\w+|else|end)\}\}/g
 
@@ -123,12 +126,32 @@ export function applyFlow(text: string, flow: FlowState): string {
   return top.out
 }
 
-/** A step's procedure: its file, then the preset's variants of it when there are (`review.light.md`), read against what runs for the ticket. */
-export function stepProcedure(stepId: string, preset: WorkflowPresetId, flow: FlowState): string {
+/**
+ * A step's procedure: its file, then the level's variants of it when there are (`review.light.md`), read against what
+ * runs for the ticket. A kind without git (its level's `kind`) shares one `<step>.files.md` per step, which replaces the
+ * base file (Content has its own `<step>.content.md` set); a step with no such file (the brief, the delivery) has its base
+ * file, which names no git step. A kind without git with a git step among its steps takes the base claim, build, tests,
+ * gate and hand-off, which set up and write the worktree.
+ */
+/** The steps whose procedure a kind without git with a git step takes from software (their files wording is the kind's alone). */
+const GIT_PROCEDURE_STEPS: readonly string[] = ['claim', 'build', 'tests', 'gate', 'handoff']
+
+export function stepProcedure(
+  stepId: string,
+  preset: WorkflowPresetId,
+  flow: FlowState,
+  kind: Kind = 'software',
+): string {
   const base = procedureFiles[`./skill/workflow/${stepId}.md`]
   if (base === undefined) throw new Error(`the workflow has no procedure file for ${stepId}`)
-  if (REPLACES_BASE.includes(preset)) {
-    const own = procedureFiles[`./skill/workflow/${stepId}.${preset}.md`]
+  // A kind's claim sets up no repository and its build writes into the ticket's files, unless a git step is among its
+  // steps: then they are the software claim, build and gate (the gate runs the checks on the code).
+  if (kind !== 'software' && !(GIT_PROCEDURE_STEPS.includes(stepId) && flow.git)) {
+    const own = procedureFiles[`./skill/workflow/${stepId}.files.md`]
+    if (own !== undefined) return applyFlow(clean(own), flow).trim()
+  }
+  if (preset === 'content' && !(GIT_PROCEDURE_STEPS.includes(stepId) && flow.git)) {
+    const own = procedureFiles[`./skill/workflow/${stepId}.content.md`]
     if (own !== undefined) return applyFlow(clean(own), flow).trim()
   }
   const variants = VARIANT_CHAIN[preset].flatMap((id) => {
@@ -141,16 +164,9 @@ export function stepProcedure(stepId: string, preset: WorkflowPresetId, flow: Fl
 export const WORKFLOW_SOFTWARE_ONLY =
   'the workflow module is for software projects: this project has no git side'
 
-/** The project's workflow rows, refused (400) for a project with no software kind. */
-function softwareProject(projectId: number) {
-  const project = getProject(projectId)
-  if (!hasGitSide(project.kinds)) throw new HttpError(400, WORKFLOW_SOFTWARE_ONLY)
-  return project
-}
-
-/** The id (a preset's, or a custom workflow's) of the preset or workflow the id names, when the project has it. */
-const known = (customs: readonly CustomWorkflow[], id: unknown): id is string =>
-  isWorkflowPreset(id) || (typeof id === 'string' && customs.some((c) => c.id === id))
+/** The id (a preset's, or a custom workflow's) of the preset or workflow the id names, when the project offers it. */
+const known = (valid: readonly string[], id: unknown): id is string =>
+  typeof id === 'string' && valid.includes(id)
 
 function projectRow(projectId: number) {
   const row = db.select().from(schema.projects).where(eq(schema.projects.id, projectId)).get()
@@ -162,39 +178,69 @@ function projectRow(projectId: number) {
 export const teamNames = (projectId: number): string[] => listAgents(projectId).map((a) => a.name)
 
 /**
- * The workflow the project's tickets follow (`active`, a preset's id or a custom workflow's; a stored one whose
- * workflow was deleted reads as Standard, and `fellBack` names it), the saved tweaks of each preset as they read
- * today (stale ones cleaned) and the project's own workflows.
+ * The workflow the project's tickets follow (`active`, a level's or a custom workflow's; a stored one whose workflow
+ * was deleted reads as Standard, and `fellBack` names it), the saved tweaks of each level as they read today (stale
+ * ones cleaned) and the project's own workflows. A stored retired kind id reads as Standard.
  */
 export function projectWorkflow(projectId: number) {
   const row = projectRow(projectId)
-  const customs = readCustomWorkflows(row.workflowCustom)
-  const stored = row.workflowPreset
-  const active = known(customs, stored) ? stored : DEFAULT_WORKFLOW_PRESET
+  const principal = principalOf(row.kinds, row.principalKind)
+  // A project's own workflows, whatever its kinds: the page lists them, so its owner can rename or delete them. A project
+  // with no software kind is served them without the git steps a copy made while software was listed still stores.
+  const storedCustoms = servedCustomWorkflows(row.workflowCustom, principal, hasGitSide(row.kinds))
+  // The levels the kinds offer, then the project's own workflows: what a ticket or the project may name.
+  const valid: string[] = [...offeredPresets(row.kinds), ...storedCustoms.map((c) => c.id)]
+  const stored = presetIdAsRead(row.workflowPreset) as string
+  // A stored custom workflow that no row holds any more was deleted; any other stored id the kinds no longer offer.
+  const deleted = isCustomWorkflowId(stored) && !storedCustoms.some((c) => c.id === stored)
   return {
-    active,
-    fellBack: known(customs, stored) ? null : { id: stored },
-    tweaks: readProjectTweaks(row.workflowTweaks),
-    customs,
+    active: known(valid, stored) ? stored : DEFAULT_WORKFLOW_PRESET,
+    fellBack: known(valid, stored) ? null : { id: stored },
+    followedDeleted: deleted,
+    tweaks: readProjectTweaks(
+      row.workflowTweaks,
+      (id) => levelSource(row.kinds, row.principalKind, id),
+      principal,
+    ),
+    customs: storedCustoms,
+    storedCustoms,
     tags: readWorkflowTags(row.workflowTags),
+    valid,
+    principal,
+    kinds: row.kinds,
+    principalKind: row.principalKind,
+    software: hasGitSide(row.kinds),
   }
 }
 
 type ProjectWorkflow = ReturnType<typeof projectWorkflow>
 
+/**
+ * A level of the project as its tickets follow it: the principal kind's version of it, with the steps the project gives
+ * it (its software secondary's git steps). The kinds of the project are read from its row, so a level id means the same
+ * variant wherever it is served.
+ */
+/** A level of the project, as a source: the variant its principal kind gives it. */
+const levelOf = (w: ProjectWorkflow, id: WorkflowPresetId): WorkflowRef =>
+  levelSource(w.kinds, w.principalKind, id)
+
 /** A preset or a custom workflow of the project: what to resolve (`source`) and the tweak saved for it. */
 function findWorkflow(w: ProjectWorkflow, id: string) {
-  if (isWorkflowPreset(id)) return { source: id as WorkflowRef, tweak: w.tweaks[id] as unknown, custom: null }
+  if (isWorkflowPreset(id)) return { source: levelOf(w, id), tweak: w.tweaks[id] as unknown, custom: null }
   const custom = w.customs.find((c) => c.id === id)
   if (!custom) return null
-  return { source: customSource(custom) as WorkflowRef, tweak: custom.tweak as unknown, custom }
+  return {
+    source: customSource(custom, w.principal, w.software) as WorkflowRef,
+    tweak: custom.tweak as unknown,
+    custom,
+  }
 }
 
 /** Which rule picked the workflow a ticket follows (`pickWorkflow`), or `project` for the project's as such. */
 type WorkflowSource = 'own' | 'tag' | 'project'
 
-/** The ids a workflow can be named by in this project: the presets, then its own workflows. */
-const validIds = (w: ProjectWorkflow) => [...WORKFLOW_PRESETS, ...w.customs.map((c) => c.id)]
+/** The ids a workflow can be named by in this project: the presets its kinds offer, then its own workflows. */
+const validIds = (w: ProjectWorkflow) => w.valid
 const unknownWorkflow = (field: string, w: ProjectWorkflow) =>
   new HttpError(400, `${field}: one of ${validIds(w).join(', ')}`)
 
@@ -206,29 +252,43 @@ const labelOf = (w: ProjectWorkflow, id: string) =>
 export function resolveFor(projectId: number, id: string, complexity: Complexity | null = null) {
   const w = projectWorkflow(projectId)
   const found = findWorkflow(w, id) ?? findWorkflow(w, DEFAULT_WORKFLOW_PRESET)!
-  return resolveWorkflow(found.source, found.tweak, complexity, teamNames(projectId))
+  return resolveWorkflow(found.source, found.tweak, complexity, teamNames(projectId), w.tweaks.holders)
 }
 
 /**
  * The workflows of the project: every preset with its tweaks, its rounds and its steps as a tree (resolved with
  * no complexity: nothing is dropped for being low; `skipsOnLow` says what is), then the project's own, each node
  * with the Team agent that runs it, `active` (the id the tickets follow, `fellBack` the deleted one it stood
- * for) and `team`: the names of the project's Team agents, for the picker of a node. An entry with `custom`
- * set is a project's own workflow and says which preset it descends from.
+ * for) and `team`: the names of the project's Team agents, for the picker of a node, and `holders`: the
+ * default-role holders (see `TeamHolders`). An entry with `custom` set is a project's own workflow and says
+ * which preset it descends from.
  */
 export function workflowOverview(projectId: number) {
-  softwareProject(projectId)
   const w = projectWorkflow(projectId)
   const team = teamNames(projectId)
   const entry = (id: string) => {
-    const found = findWorkflow(w, id)!
-    const r = resolveWorkflow(found.source, found.tweak, null, team)
+    // A stored custom workflow of a project with no software kind is listed too, to be renamed or deleted.
+    const found =
+      findWorkflow(w, id) ??
+      (() => {
+        const custom = w.storedCustoms.find((c) => c.id === id)!
+        return {
+          source: customSource(custom, w.principal, w.software) as WorkflowRef,
+          tweak: custom.tweak as unknown,
+          custom,
+        }
+      })()
+    const r = resolveWorkflow(found.source, found.tweak, null, team, w.tweaks.holders)
     return {
       id,
       label: r.label,
       description: r.description,
+      // The kind whose version of the level this is: software's levels keep the Workflow page's own words for them.
+      kind: r.kind,
+      // Offered to the project: its kinds offer the preset, or it is one of the project's own (software).
+      offered: validIds(w).includes(id),
       custom: found.custom ? { base: found.custom.base } : null,
-      pickable: isWorkflowPreset(id) ? WORKFLOW_PRESET_DEFS[id].pickable : true,
+      pickable: isWorkflowPreset(id) ? WORKFLOW_PRESET_DEFS[id].pickable || !w.software : true,
       tweaked: r.tweaked,
       tweaks: r.tweak,
       rounds: r.rounds,
@@ -241,9 +301,16 @@ export function workflowOverview(projectId: number) {
   return {
     active: w.active,
     fellBack: w.fellBack,
+    followedDeleted: w.followedDeleted,
     team,
+    holders: w.tweaks.holders ?? {},
     tags: w.tags,
-    presets: validIds(w).map(entry),
+    presets: [
+      ...validIds(w),
+      // Content the project followed and no longer offers (no software kind) is listed as not offered, so its page says so.
+      ...(w.fellBack?.id === 'content' ? ['content'] : []),
+      ...w.storedCustoms.map((c) => c.id).filter((id) => !validIds(w).includes(id)),
+    ].map(entry),
   }
 }
 
@@ -255,7 +322,6 @@ export function workflowOverview(projectId: number) {
  */
 export function setWorkflowTags(projectId: number, input: unknown, who: Changer): WorkflowTags {
   assertMayChangeWorkflow(who)
-  softwareProject(projectId)
   const before = snapshotOf({ projectId, ticketId: null })
   const w = projectWorkflow(projectId)
   const body = (typeof input === 'object' && input !== null ? input : {}) as { tags?: unknown }
@@ -273,12 +339,13 @@ export function setWorkflowTags(projectId: number, input: unknown, who: Changer)
 }
 
 /** Sets which workflow (a preset or one of the project's own) the project's tickets follow: the human's or an orchestrator's. */
-export function setActivePreset(projectId: number, preset: string, who: Changer) {
+export function setActivePreset(projectId: number, requested: string, who: Changer) {
   assertMayChangeWorkflow(who)
-  softwareProject(projectId)
   const before = snapshotOf({ projectId, ticketId: null })
   const w = projectWorkflow(projectId)
-  if (!known(w.customs, preset)) throw unknownWorkflow('preset', w)
+  // A retired kind id is stored as Standard.
+  const preset = presetIdAsRead(requested) as string
+  if (!known(w.valid, preset)) throw unknownWorkflow('preset', w)
   if (projectRow(projectId).workflowPreset !== preset) {
     db.update(schema.projects).set({ workflowPreset: preset }).where(eq(schema.projects.id, projectId)).run()
     logWrite(projectId, who, before, `set the project's workflow to ${labelOf(w, preset)}`)
@@ -286,9 +353,9 @@ export function setActivePreset(projectId: number, preset: string, who: Changer)
   return workflowOverview(projectId)
 }
 
-function writeTweaks(projectId: number, tweaks: ProjectTweaks) {
+function writeTweaks(projectId: number, tweaks: Record<string, unknown>) {
   db.update(schema.projects)
-    .set({ workflowTweaks: Object.keys(tweaks).length ? tweaks : null })
+    .set({ workflowTweaks: Object.keys(tweaks).length ? (tweaks as ProjectTweaks) : null })
     .where(eq(schema.projects.id, projectId))
     .run()
 }
@@ -298,6 +365,64 @@ function writeCustoms(projectId: number, customs: readonly CustomWorkflow[]) {
     .set({ workflowCustom: customs.length ? [...customs] : null })
     .where(eq(schema.projects.id, projectId))
     .run()
+}
+
+/**
+ * The saved tweaks as stored, for a write that changes one level: every other level's entry is kept as it is, even one
+ * the project's levels no longer read (a principal change can leave a tweak broken until it is read back), so a change
+ * to one level does not erase another's. Standard's own entry also takes the principal kind's retired entry away, since
+ * Standard reads it as its own; another retired kind's entry is kept as stored, as a reset of Standard keeps it.
+ */
+function storedTweaks(projectId: number, level: WorkflowPresetId): Record<string, unknown> {
+  const out = rawTweaksOf(projectId)
+  const retired = retiredKeyOf(projectId, level)
+  if (retired !== undefined) delete out[retired]
+  return out
+}
+
+/** The saved tweaks as they are stored, every entry kept: a copy the caller may change. */
+function rawTweaksOf(projectId: number): Record<string, unknown> {
+  const raw = projectRow(projectId).workflowTweaks
+  return typeof raw === 'object' && raw !== null && !Array.isArray(raw)
+    ? { ...(raw as Record<string, unknown>) }
+    : {}
+}
+
+/**
+ * The retired kind whose stored entry Standard reads as its own when it has none: the principal kind, when that kind is
+ * one without git (`readProjectTweaks`). Undefined for any other level, and for a software principal.
+ */
+function retiredKeyOf(projectId: number, id: WorkflowPresetId): RetiredKindPresetId | undefined {
+  if (id !== DEFAULT_WORKFLOW_PRESET) return undefined
+  const row = projectRow(projectId)
+  const principal = principalOf(row.kinds, row.principalKind)
+  return principal === 'software' ? undefined : principal
+}
+
+/**
+ * The stored entry of `retiredKeyOf`, as stored. storedTweaks takes it away, so a write for Standard reads it here: its
+ * settings of the steps the level does not show are not in the tweak the level reads.
+ */
+function retiredEntryOf(projectId: number, id: WorkflowPresetId): PresetTweak | undefined {
+  const key = retiredKeyOf(projectId, id)
+  const raw = projectRow(projectId).workflowTweaks
+  if (key === undefined || typeof raw !== 'object' || raw === null) return undefined
+  return (raw as Record<string, PresetTweak | undefined>)[key]
+}
+
+/**
+ * The project's own workflows as they are stored, each entry as it was written. A write that changes one of them writes
+ * the others back as they are: read for the principal kind they are normalised, and a principal round trip would then
+ * lose what the read drops (a software-only tweak while the principal is not software).
+ */
+const rawCustomsOf = (projectId: number): CustomWorkflow[] => [
+  ...((projectRow(projectId).workflowCustom ?? []) as CustomWorkflow[]),
+]
+
+/** The project's own workflows as stored, read for its principal kind. */
+const storedCustomsOf = (projectId: number) => {
+  const row = projectRow(projectId)
+  return readCustomWorkflows(row.workflowCustom, principalOf(row.kinds, row.principalKind))
 }
 
 const note = (projectId: number, actor: string, text: string) =>
@@ -313,47 +438,112 @@ function logWrite(projectId: number, who: Changer, before: string, text: string)
 }
 
 /**
+ * The stored settings (a step's, or a node's agent) of the nodes a save does not show: a node is shown when its step is
+ * in `shown` (a review phase's node is its step's: `review.hunt-a` is the review's). They are kept as stored.
+ */
+function unshown<V>(stored: Record<string, V> | undefined, shown: ReadonlySet<string>): Record<string, V> {
+  return Object.fromEntries(Object.entries(stored ?? {}).filter(([node]) => !shown.has(node.split('.')[0]!)))
+}
+
+/**
  * Replaces one workflow's saved tweaks with `input` (no merge with what was saved; the others are untouched).
  * A body the rules refuse is a 400 with the first problem's words and nothing is saved: a Team agent picked
  * for a node must be one of the project's, though a pick already saved for the node whose agent has since
- * left the Team may be sent back as it is. What equals the preset's defaults is not kept: a body that changes
- * nothing resets a preset. A custom workflow's `order` is its step list: a step left out of it is removed, a
+ * left the Team may be sent back as it is. What equals the preset's defaults is not kept, except a Team agent pick
+ * (even one named like its role: the picker's Default sends no pick for the node): a body that changes nothing
+ * resets a preset. A custom workflow's `order` is its step list: a step left out of it is removed, a
  * kind it did not have is added, and a locked step cannot go; a body with no `order` keeps the stored one.
  */
-export function saveTweaks(projectId: number, id: string, input: unknown, who: Changer) {
+export function saveTweaks(projectId: number, requested: string, input: unknown, who: Changer) {
   assertMayChangeWorkflow(who)
-  softwareProject(projectId)
   const before = snapshotOf({ projectId, ticketId: null })
+  // A retired kind id is stored as Standard.
+  const id = presetIdAsRead(requested) as string
   const w = projectWorkflow(projectId)
   const team = teamNames(projectId)
   const custom = w.customs.find((c) => c.id === id)
+  if (!custom && !known(w.valid, id)) throw unknownWorkflow('workflow', w)
   if (!custom && who.role !== 'human' && isWorkflowPreset(id))
     throw new HttpError(
       403,
-      `only the human changes the steps of a preset: copy it with create_workflow instead`,
+      'only the human changes the steps of a preset: copy it with create_workflow instead',
     )
   if (custom) {
-    const source = customSource(custom)
+    const source = customSource(custom, w.principal, w.software)
     const checked = validateTweaks(source, input, {
       team,
       stored: custom.tweak.agents,
       order: custom.tweak.order,
     })
     if (!checked.ok) throw new HttpError(400, checked.error)
-    const tweak = normalizeTweaks(source, checked.tweak)!
+    // A project with no software kind has no git side, so its own workflow takes no git step, and none of the software
+    // cycle's steps (spec, review, tests: a level takes none of them either). A base with no review takes no spec or review.
+    const refused = (checked.tweak.order ?? []).find(
+      (step) => !customMayHaveStep(step, source.base.steps, w.software),
+    )
+    if (refused)
+      throw new HttpError(
+        400,
+        GIT_STEP_IDS.includes(refused)
+          ? `order: "${refused}" is a git step: the project has no software kind, so it has no git side`
+          : !w.software
+            ? `order: "${refused}" is a software step: the project has no software kind`
+            : `order: "${refused}" is a software step: ${source.base.label} has no review`,
+      )
+    // The page sends back only what it shows: the order it was served, which lacks the steps a project with no software
+    // kind is not served. What it does not show keeps its stored settings. The page's order is the one served, so an
+    // unchanged order is not a new one: the stored order is kept as it is, git steps and all.
+    const storedTweak = rawCustomsOf(projectId).find((c) => c.id === id)?.tweak
+    const stored = storedTweak?.order
+    const unchanged = JSON.stringify(checked.tweak.order) === JSON.stringify(custom.tweak.order)
+    const shown = new Set<string>(custom.tweak.order ?? [])
+    const normalized = normalizeTweaks(source, {
+      ...checked.tweak,
+      ...(unchanged && stored && { order: stored }),
+    })!
+    // normalizeTweaks keeps only the steps, agents and rounds the order it is given has, so what the save does not show
+    // is put back after it, as a level's is: a save that changes the order keeps the stored settings of the hidden nodes.
+    const hiddenSteps = unshown(storedTweak?.steps, shown)
+    const hiddenAgents = unshown(storedTweak?.agents, shown)
+    const tweak: PresetTweak = {
+      ...normalized,
+      ...(Object.keys(hiddenSteps).length > 0 && { steps: { ...hiddenSteps, ...normalized.steps } }),
+      ...(Object.keys(hiddenAgents).length > 0 && { agents: { ...hiddenAgents, ...normalized.agents } }),
+      ...(!shown.has('review') && storedTweak?.rounds && { rounds: storedTweak.rounds }),
+    }
     writeCustoms(
       projectId,
-      w.customs.map((c) => (c.id === id ? { ...c, tweak } : c)),
+      rawCustomsOf(projectId).map((c) => (c.id === id ? { ...c, tweak } : c)),
     )
     logWrite(projectId, who, before, `changed the ${custom.name} workflow`)
     return workflowOverview(projectId)
   }
   if (!isWorkflowPreset(id)) throw unknownWorkflow('preset', w)
-  const tweaks = { ...w.tweaks }
-  const checked = validateTweaks(id, input, { team, stored: tweaks[id]?.agents })
+  const source = levelOf(w, id)
+  const tweaks = storedTweaks(projectId, id)
+  const checked = validateTweaks(source, input, { team, stored: w.tweaks[id]?.agents })
   if (!checked.ok) throw new HttpError(400, checked.error)
-  const kept = normalizeTweaks(id, checked.tweak)
-  if (kept) tweaks[id] = kept
+  const kept = normalizeTweaks(source, checked.tweak)
+  // The page sends back only the level's steps as it shows them: a step or node the level has no more (its principal
+  // changed) keeps its stored settings, so a save does not erase what a later principal would read again.
+  const shown = new Set<string>(levelSource(w.kinds, w.principalKind, id).steps)
+  const stored = tweaks[id] as PresetTweak | undefined
+  // The entry Standard reads when it has none of its own is the one the save would otherwise erase with the retired kind's
+  // entries, so its hidden settings are kept from it as they are kept from Standard's own.
+  const readEntry = stored ?? retiredEntryOf(projectId, id)
+  const hiddenSteps = unshown(readEntry?.steps, shown)
+  const hiddenAgents = unshown(readEntry?.agents, shown)
+  // A save that sends no order keeps the order in force: the stored one, or the one a retired kind's entry reads as
+  // Standard's (a project whose principal is that kind), which the save would otherwise erase.
+  const keptOrder = stored?.order ?? w.tweaks[id]?.order
+  const merged: PresetTweak = {
+    ...kept,
+    ...(checked.tweak.order === undefined && keptOrder && { order: keptOrder }),
+    ...(Object.keys(hiddenSteps).length > 0 && { steps: { ...hiddenSteps, ...kept?.steps } }),
+    ...(Object.keys(hiddenAgents).length > 0 && { agents: { ...hiddenAgents, ...kept?.agents } }),
+    ...(!shown.has('review') && stored?.rounds && { rounds: stored.rounds }),
+  }
+  if (Object.keys(merged).length) tweaks[id] = merged
   else delete tweaks[id]
   writeTweaks(projectId, tweaks)
   logWrite(projectId, who, before, `changed the ${WORKFLOW_PRESET_DEFS[id].label} workflow`)
@@ -364,24 +554,30 @@ export function saveTweaks(projectId: number, id: string, input: unknown, who: C
  * Takes one workflow back to where it started: a preset to what ships (its saved tweaks removed; a preset with
  * none is left as it is), a custom workflow to the state it was created in, name and all.
  */
-export function resetTweaks(projectId: number, id: string, who: Changer) {
+export function resetTweaks(projectId: number, requested: string, who: Changer) {
   // Reset stays the human's: an orchestrator changes a workflow's steps, not its way back to what it was made as.
   if (who.role !== 'human') throw new HttpError(403, "only the human resets a project's workflow")
-  softwareProject(projectId)
+  const id = presetIdAsRead(requested) as string
   const w = projectWorkflow(projectId)
   const custom = w.customs.find((c) => c.id === id)
   if (custom) {
     writeCustoms(
       projectId,
-      w.customs.map((c) => (c.id === id ? { ...c, tweak: structuredClone(c.seed) } : c)),
+      rawCustomsOf(projectId).map((c) => (c.id === id ? { ...c, tweak: structuredClone(c.seed) } : c)),
     )
     note(projectId, who.name, `reset the ${custom.name} workflow`)
     return workflowOverview(projectId)
   }
   if (!isWorkflowPreset(id)) throw unknownWorkflow('preset', w)
-  const tweaks = { ...w.tweaks }
-  if (tweaks[id]) {
+  // Every other entry is written back as it is stored, a retired kind's included: storedTweaks would take those away for
+  // Standard, and a reset clears only this level's entry.
+  const tweaks = rawTweaksOf(projectId)
+  const retired = retiredKeyOf(projectId, id)
+  // The stored tweak goes whole, the settings of the steps this kind does not show included, and the retired kind's entry
+  // Standard reads as its own too: a reset that left them would bring them back when a kind that has those steps is added again.
+  if (w.tweaks[id] || tweaks[id] !== undefined || retiredEntryOf(projectId, id) !== undefined) {
     delete tweaks[id]
+    if (retired !== undefined) delete tweaks[retired]
     writeTweaks(projectId, tweaks)
     note(projectId, who.name, `reset the ${WORKFLOW_PRESET_DEFS[id].label} workflow`)
   }
@@ -393,14 +589,13 @@ export function resetTweaks(projectId: number, id: string, who: Changer) {
 const newCustomId = () => `${CUSTOM_ID_PREFIX}${randomUUID().replace(/-/g, '').slice(0, 10)}`
 
 /**
- * Duplicates a workflow of the project (a preset with the project's tweaks on it, or another of its own
- * workflows: whatever the page shows) into a new one named `input.name`; `input.from` is the id of the source.
- * The copy descends from the same built-in preset, so it keeps its review, and is changed on its own from
- * here. Its id is new and never used again.
+ * Duplicates a workflow of the project (a level with the project's tweaks on it, or another of its own workflows:
+ * whatever the page shows) into a new one named `input.name`; `input.from` is the id of the source. The copy descends
+ * from the same level of the project's kind, so it keeps its review, and is changed on its own from here. Its id is new
+ * and never used again. A copy is seeded with the order the project serves for its source.
  */
 export function createCustom(projectId: number, input: unknown, who: Changer) {
   assertMayChangeWorkflow(who)
-  softwareProject(projectId)
   const before = snapshotOf({ projectId, ticketId: null })
   const body = (typeof input === 'object' && input !== null ? input : {}) as {
     name?: unknown
@@ -409,20 +604,24 @@ export function createCustom(projectId: number, input: unknown, who: Changer) {
   const w = projectWorkflow(projectId)
   const name = customNameProblem(body.name, w.customs)
   if (!name.ok) throw new HttpError(400, name.error)
-  const from = typeof body.from === 'string' ? findWorkflow(w, body.from) : null
+  // A copy starts from a workflow the project offers (or one of its own), as the page shows it.
+  const fromId = presetIdAsRead(body.from) as string
+  const from = known(w.valid, fromId) ? findWorkflow(w, fromId) : null
   if (!from) throw unknownWorkflow('from', w)
-  const resolved = resolveWorkflow(from.source, from.tweak, null, teamNames(projectId))
+  const resolved = resolveWorkflow(from.source, from.tweak, null, teamNames(projectId), w.tweaks.holders)
+  // The copy is seeded with the order served for its source, and the level it descends from is the source's own.
+  const base = resolved.base
   const id = newCustomId()
-  const source = customSource({ id, name: name.name, base: resolved.base })
+  const source = customSource({ id, name: name.name, base }, w.principal, w.software)
   const tweak = normalizeTweaks(source, { ...resolved.tweak, order: resolved.order })!
   const custom: CustomWorkflow = {
     id,
     name: name.name,
-    base: resolved.base,
+    base,
     tweak,
     seed: structuredClone(tweak),
   }
-  writeCustoms(projectId, [...w.customs, custom])
+  writeCustoms(projectId, [...rawCustomsOf(projectId), custom])
   logWrite(projectId, who, before, `made the workflow ${custom.name} from ${resolved.label}`)
   return { ...workflowOverview(projectId), created: id }
 }
@@ -430,10 +629,10 @@ export function createCustom(projectId: number, input: unknown, who: Changer) {
 /** Renames one of the project's own workflows; a preset cannot be renamed. */
 export function renameCustom(projectId: number, id: string, input: unknown, who: Changer) {
   assertMayChangeWorkflow(who)
-  softwareProject(projectId)
   const before = snapshotOf({ projectId, ticketId: null })
-  const w = projectWorkflow(projectId)
-  const custom = w.customs.find((c) => c.id === id)
+  // A stored custom workflow is renamed whatever the project's kinds now are: its owner can always clean it up.
+  const stored = storedCustomsOf(projectId)
+  const custom = stored.find((c) => c.id === id)
   if (!custom) {
     if (isWorkflowPreset(id)) throw new HttpError(400, `${id} is one of the presets: it cannot be renamed`)
     throw notFound('workflow')
@@ -441,17 +640,33 @@ export function renameCustom(projectId: number, id: string, input: unknown, who:
   const body = (typeof input === 'object' && input !== null ? input : {}) as { name?: unknown }
   const name = customNameProblem(
     body.name,
-    w.customs.filter((c) => c.id !== id),
+    stored.filter((c) => c.id !== id),
   )
   if (!name.ok) throw new HttpError(400, name.error)
   if (name.name !== custom.name) {
     writeCustoms(
       projectId,
-      w.customs.map((c) => (c.id === id ? { ...c, name: name.name } : c)),
+      rawCustomsOf(projectId).map((c) => (c.id === id ? { ...c, name: name.name } : c)),
     )
     logWrite(projectId, who, before, `renamed the workflow ${custom.name} to ${name.name}`)
   }
   return workflowOverview(projectId)
+}
+
+/**
+ * A stored tweak as an edit of a custom workflow starts from it, for the order the edit gives: the rounds go with the
+ * review and the settings and Team agents with the steps and phases the order leaves out, as the page's remove does, so
+ * a body that takes a step out is not refused for values nobody sent. With no order given, the tweak as it is.
+ */
+function tweakKeptBy(tweak: PresetTweak | undefined, order: unknown): PresetTweak {
+  if (!Array.isArray(order)) return { ...tweak }
+  const named = (node: string) => order.includes(node.split('.')[0])
+  const kept: PresetTweak = { ...tweak }
+  if (!named('review')) delete kept.rounds
+  if (kept.steps) kept.steps = Object.fromEntries(Object.entries(kept.steps).filter(([node]) => named(node)))
+  if (kept.agents)
+    kept.agents = Object.fromEntries(Object.entries(kept.agents).filter(([node]) => named(node)))
+  return kept
 }
 
 /**
@@ -472,7 +687,7 @@ export function editCustom(projectId: number, id: string, input: unknown, who: C
       const custom = projectWorkflow(projectId).customs.find((c) => c.id === id)
       if (!custom && isWorkflowPreset(id))
         throw new HttpError(403, 'only the human changes the steps of a preset')
-      overview = saveTweaks(projectId, id, { ...custom?.tweak, ...keys }, who)
+      overview = saveTweaks(projectId, id, { ...tweakKeptBy(custom?.tweak, keys.order), ...keys }, who)
     }
     return overview
   })
@@ -485,17 +700,17 @@ export function editCustom(projectId: number, id: string, input: unknown, who: C
  */
 export function deleteCustom(projectId: number, id: string, who: Changer) {
   assertMayChangeWorkflow(who)
-  softwareProject(projectId)
   const before = snapshotOf({ projectId, ticketId: null })
-  const w = projectWorkflow(projectId)
-  const custom = w.customs.find((c) => c.id === id)
+  // A stored custom workflow is deleted whatever the project's kinds now are: its owner can always clean it up.
+  const stored = storedCustomsOf(projectId)
+  const custom = stored.find((c) => c.id === id)
   if (!custom) {
     if (isWorkflowPreset(id)) throw new HttpError(400, `${id} is one of the presets: it cannot be deleted`)
     throw notFound('workflow')
   }
   writeCustoms(
     projectId,
-    w.customs.filter((c) => c.id !== id),
+    rawCustomsOf(projectId).filter((c) => c.id !== id),
   )
   logWrite(projectId, who, before, `deleted the workflow ${custom.name}`)
   return workflowOverview(projectId)
@@ -505,10 +720,13 @@ export function deleteCustom(projectId: number, id: string, who: Changer) {
  * A ticket's workflow id checked before it is saved: null (follow the project's), a preset, or one of the
  * ticket's own project's workflows; anything else is a 400 naming the valid ids.
  */
-export function assertWorkflowId(projectId: number, id: string | null | undefined) {
-  if (id === null || id === undefined || isWorkflowPreset(id)) return
+export function assertWorkflowId(projectId: number, id: string | null | undefined): string | null {
+  if (id === null || id === undefined) return null
   const w = projectWorkflow(projectId)
-  if (!known(w.customs, id)) throw unknownWorkflow('workflowPreset', w)
+  // A retired kind id is stored as Standard: the id the ticket keeps is the one returned.
+  const stored = presetIdAsRead(id) as string
+  if (!known(w.valid, stored)) throw unknownWorkflow('workflowPreset', w)
+  return stored
 }
 
 /**
@@ -527,7 +745,6 @@ export function effectiveWorkflow(
   ticketId?: number | null,
   view: { preset?: string | null; complexity?: string | null } = {},
 ) {
-  softwareProject(projectId)
   const w = projectWorkflow(projectId)
   let id = w.active
   let source: WorkflowSource = 'project'
@@ -548,10 +765,10 @@ export function effectiveWorkflow(
       throw new HttpError(403, `#${ticketId} is not a ticket of this project`)
     complexity = ticket.complexity
     const pick = pickWorkflow({
-      own: ticket.workflowPreset,
+      own: presetIdAsRead(ticket.workflowPreset) as string | null,
       tags: ticket.tags,
       tagMap: w.tags,
-      live: (x) => known(w.customs, x),
+      live: (x) => known(w.valid, x),
       project: w.active,
     })
     id = pick.id
@@ -564,8 +781,10 @@ export function effectiveWorkflow(
         : null
   } else {
     if (view.preset) {
-      if (!known(w.customs, view.preset)) throw unknownWorkflow('preset', w)
-      id = view.preset
+      // A retired kind id reads as Standard, as a ticket's pick and the project's workflow read it.
+      const asRead = presetIdAsRead(view.preset) as string
+      if (!known(w.valid, asRead)) throw unknownWorkflow('preset', w)
+      id = asRead
       if (id !== w.active) source = 'own'
     }
     if (view.complexity) {
@@ -575,7 +794,13 @@ export function effectiveWorkflow(
     }
   }
   const found = findWorkflow(w, id)!
-  const workflow = resolveWorkflow(found.source, found.tweak, complexity, teamNames(projectId))
+  const workflow = resolveWorkflow(
+    found.source,
+    found.tweak,
+    complexity,
+    teamNames(projectId),
+    w.tweaks.holders,
+  )
   const context = {
     source,
     tag,
@@ -595,21 +820,29 @@ export function ticketWorkflow(ticket: {
   tags?: readonly string[]
 }): ResolvedWorkflow {
   const w = projectWorkflow(ticket.projectId)
-  const own = db
-    .select({ workflowPreset: schema.tickets.workflowPreset })
-    .from(schema.tickets)
-    .where(eq(schema.tickets.id, ticket.id))
-    .get()?.workflowPreset
+  const own = presetIdAsRead(
+    db
+      .select({ workflowPreset: schema.tickets.workflowPreset })
+      .from(schema.tickets)
+      .where(eq(schema.tickets.id, ticket.id))
+      .get()?.workflowPreset,
+  ) as string | null | undefined
   // The same rule as `effectiveWorkflow`: own, else the first tag the map names, else the project's.
   const pick = pickWorkflow({
     own,
     tags: ticket.tags ?? [],
     tagMap: w.tags,
-    live: (x) => known(w.customs, x),
+    live: (x) => known(w.valid, x),
     project: w.active,
   })
   const found = findWorkflow(w, pick.id)!
-  return resolveWorkflow(found.source, found.tweak, ticket.complexity, teamNames(ticket.projectId))
+  return resolveWorkflow(
+    found.source,
+    found.tweak,
+    ticket.complexity,
+    teamNames(ticket.projectId),
+    w.tweaks.holders,
+  )
 }
 
 // --- the text an agent follows ---
@@ -679,6 +912,8 @@ function agentSource(ref: TeamAgentRef, role: string): string {
     ? ` The workflow names \`${ref.picked}\` for it, but the project's Team has no agent of that name (deleted or renamed), so it runs as if none were picked.`
     : ''
   if (ref.source === 'picked') return `a Team agent picked for this step on the Workflow page: ${brief}`
+  if (ref.source === 'role' && ref.holder)
+    return `the Team agent that holds its role under this name (renamed from the role): ${brief}${gone}`
   if (ref.source === 'role') return `the Team agent named like its role: ${brief}${gone}`
   return `the Team has no agent named \`${role}\`, so this runs as the built-in \`${role}\` role: brief its subagent as that role (the review bundle's agent file for it where there is one, else this step's procedure), with ${role === 'intent' ? 'only what the intent step lists' : "the project's `instructions` and the ticket's context"}.${gone} The human can add the role to the Team or pick another Team agent for it on the Workflow page.`
 }
@@ -753,6 +988,23 @@ function reviewLines(step: ResolvedStep): string[] {
 }
 
 /**
+ * The human rounds a workflow with no review states: its count per complexity, and none for a workflow with no rounds
+ * (Content has none).
+ */
+function humanRoundsBudget(workflow: ResolvedWorkflow): string {
+  if (
+    workflow.kind === 'software' ||
+    !workflow.steps.some((s) => s.id === 'rounds') ||
+    !Object.values(workflow.rounds).some((n) => n > 0)
+  )
+    return 'Review: none.'
+  const count = workflow.complexity
+    ? `up to ${plural(workflow.rounds[workflow.complexity], 'round')} for this ticket`
+    : COMPLEXITIES.map((c) => `${c} ${workflow.rounds[c]}`).join(', ')
+  return `Human rounds: ${count}. The human's first answer is always taken; a round past the count is still answered.`
+}
+
+/**
  * The workflow as the markdown an agent follows: the numbered steps in order (each with who runs it, its
  * Team agent and effort, what it does, the hand-off to pass on and how it runs), the steps this ticket skips
  * with the reason, and the review's phases per round with the Team agent of each. The hand-off is the
@@ -787,12 +1039,12 @@ export function renderWorkflowText(
         : `${own}the project's workflow`
   const complexity = workflow.complexity
   const budget = !review
-    ? 'Review: none.'
+    ? humanRoundsBudget(workflow)
     : review.skipped
       ? 'Review: none for this ticket.'
       : review.review!.rounds === null
         ? "Review: the rounds depend on the ticket's complexity (below)."
-        : `Review: up to ${plural(review.review!.rounds, 'round')}. A round that goes back to the builder is still fixed and re-reviewed once the count is used up.`
+        : `Review: up to ${plural(review.review!.rounds, 'round')}. A round that goes back to the build step is still fixed and re-reviewed once the count is used up.`
   const out: string[] = [
     `# Workflow: ${workflow.label} (${where})`,
     '',
@@ -810,7 +1062,7 @@ export function renderWorkflowText(
     if (line) out.push(line)
     out.push(`Hand-off: ${step.handoff}`)
     if (step.review) out.push(...reviewLines(step))
-    out.push('How it runs:', '', stepProcedure(step.id, workflow.base, workflow.flow), '')
+    out.push('How it runs:', '', stepProcedure(step.id, workflow.base, workflow.flow, workflow.kind), '')
   }
   return `${out.join('\n').trim()}\n`
 }

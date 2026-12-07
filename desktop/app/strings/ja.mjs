@@ -7,6 +7,7 @@ export default {
   quit: '終了',
   openSettings: '設定ファイルを開く',
   openLogs: 'ログフォルダーを開く',
+  chooseFolder: 'フォルダーを選択',
   openHome: 'アプリのフォルダーを開く',
   startAtLoginFailed: 'ログイン時の起動設定を変更できませんでした。',
   cannotStart: 'ボードを起動できません。',

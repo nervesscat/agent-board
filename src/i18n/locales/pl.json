@@ -136,7 +136,7 @@
     "turnOff": "Wyłącz",
     "checkAgain": "Sprawdź ponownie",
     "title": "Połącz agenta",
-    "intro": "Połącz CLI: <strong>Wygeneruj polecenia</strong> tworzy jego token MCP, a skill instaluje się na tym komputerze przyciskiem (na innym komputerze poleceniem). Domyślne CLI ustawia się w <goto>Ustawieniach</goto>.",
+    "intro": "Połącz CLI: tablica tworzy swój token, gdy naciśniesz Połącz albo skopiujesz jedno z jej poleceń, a skill instaluje się na tym komputerze przyciskiem (albo linią, na innym komputerze). Domyślne CLI ustawia się w <goto>Ustawieniach</goto>.",
     "step1": {
       "title": "1. Połącz serwer MCP",
       "command": "Uruchom raz w terminalu; rejestruje serwer dla każdego repozytorium.",
@@ -152,7 +152,8 @@
       "skillCopied": "Skopiowano SKILL.md",
       "copySkill": "Kopiuj SKILL.md",
       "previewSkill": "Podgląd SKILL.md",
-      "session": "Instaluje też <code>/session</code>, skill, który otwiera sesję z tablicą: daje krótki skrót sytuacji, przekazuje każde wskazane zgłoszenie dalej i trzyma jeden układ wiadomości z tym, co czeka na ciebie."
+      "session": "Instaluje też <code>/session</code>, skill, który otwiera sesję z tablicą: daje krótki skrót sytuacji, przekazuje każde wskazane zgłoszenie dalej i trzyma jeden układ wiadomości z tym, co czeka na ciebie.",
+      "goldenRules": "Instaluje też <code>/golden-rules</code>, zasady, których agenci trzymają się, gdy budują lub recenzują cokolwiek, co człowiek widzi lub czego używa. Przycisk „Zainstaluj skill” też je zapisuje."
     },
     "step3": {
       "title": "3. Zainstaluj skille recenzji (Claude Code)"
@@ -167,19 +168,57 @@
       "off": "Wielopoziomowe delegowanie jest wyłączone: subagenci nie mogą uruchamiać subagentów",
       "offText": "Dodaj to do <code>{{source}}</code> (do bloku <code>experimental</code>, jeśli już jest), a potem uruchom OpenCode ponownie. Decyduje ostatni plik konfiguracji, który definiuje blok <code>experimental</code>; konfiguracja systemowa ma pierwszeństwo przed globalną i projektową, więc późniejsza może nadpisać wcześniejszą głębokość. Tablica tylko czyta pliki.",
       "copySnippet": "Kopiuj fragment",
-      "deprecated": "OpenCode nie czyta już <code>subagent_depth</code> na najwyższym poziomie w <code>{{source}}</code>; liczy się tylko <code>experimental.subagent_depth</code>."
+      "deprecated": "OpenCode nie czyta już <code>subagent_depth</code> na najwyższym poziomie w <code>{{source}}</code>; liczy się tylko <code>experimental.subagent_depth</code>.",
+      "autoText": "Subagenci nie mogą uruchamiać subagentów. Tablica włącza to w globalnej konfiguracji OpenCode, zachowując resztę tego pliku. Potem uruchom nową sesję OpenCode.",
+      "turnOn": "Włącz"
     },
     "generate": {
       "agentName": "Nazwa agenta",
-      "button": "Wygeneruj polecenia",
-      "newOrchestrator": "Poniższe polecenia zawierają nowy token orkiestratora dla <strong>{{name}}</strong>, ważny do {{until}}. Jest pokazany tylko ten jeden raz: skopiuj teraz, co trzeba. Opuszczenie strony go gubi; ponowne naciśnięcie tworzy kolejny.",
-      "newWorker": "Poniższe polecenia zawierają nowy token workera dla <strong>{{name}}</strong>, ważny do {{until}}. Jest pokazany tylko ten jeden raz: skopiuj teraz, co trzeba. Opuszczenie strony go gubi; ponowne naciśnięcie tworzy kolejny.",
-      "intro": "Tworzy token dla tego agenta i wstawia go do każdego polecenia na tej stronie. Domyślnie jest <strong>orkiestratorem</strong>, więc może też zmieniać instrukcje projektów; zmień go na workera w Ustawieniach, Tokeny agentów. Nazwa to nazwa agenta na tablicy. Token loguje na 1 rok, dopóki nie zostanie unieważniony, i jest pokazany tylko raz."
+      "nameInvalid": "Najpierw nazwij agenta: litera lub cyfra, potem litery, cyfry, „.”, „_” lub „-”, najwyżej 40 znaków.",
+      "newOrchestrator": "Polecenia zawierają nowy token orkiestratora dla <strong>{{name}}</strong>, ważny do {{until}}. Pokazuje się tylko raz: skopiuj teraz, czego potrzebujesz. Opuszczenie strony go gubi; kopiowanie pod inną nazwą tworzy kolejny.",
+      "newWorker": "Polecenia zawierają nowy token workera dla <strong>{{name}}</strong>, ważny do {{until}}. Pokazuje się tylko raz: skopiuj teraz, czego potrzebujesz. Opuszczenie strony go gubi; kopiowanie pod inną nazwą tworzy kolejny.",
+      "intro": "Nazwa to nazwa agenta na tablicy: wpisywana jest losowa albo wpisz własną. Tablica tworzy jego token przy pierwszym skopiowaniu linii MCP tego agenta albo po naciśnięciu Połącz; każde kolejne kopiowanie zawiera ten sam token. Domyślnie to <strong>orkiestrator</strong>, który może też zmieniać instrukcje projektów; w Ustawieniach, Tokeny agentów można go zmienić na workera. Token loguje przez 1 rok, chyba że zostanie unieważniony, i pokazuje się tylko raz."
+    },
+    "mode": {
+      "automatic": "Automatycznie",
+      "command": "Polecenie",
+      "label": "Tryb konfiguracji: automatyczny lub polecenie"
+    },
+    "mcp": {
+      "intro": "Rejestruje serwer MCP tablicy w {{agent}} na tym komputerze, z tokenem, który tablica dla niego tworzy. Nic do kopiowania.",
+      "connect": "Połącz",
+      "connected": "Połączono: {{agent}} na tym komputerze ma serwer MCP tablicy.",
+      "already": "Już połączono: {{agent}} na tym komputerze ma serwer MCP tablicy pod tym adresem. Nic nie zmieniono.",
+      "at": "Odpowiedziano o {{at}}",
+      "connectedAria": "Serwer MCP połączony",
+      "alreadyAria": "Serwer MCP był już połączony",
+      "failed": "Nie udało się połączyć serwera MCP",
+      "failedAria": "Nie udało się połączyć serwera MCP",
+      "failedHint": "Popraw przyczynę powyżej, potem naciśnij Ponów.",
+      "retry": "Ponów",
+      "where": "Zapisano w <code>{{file}}</code>.",
+      "restart": "Aby go wczytać, uruchom nową sesję: {{agent}}."
+    },
+    "install": {
+      "title": "2. Zainstaluj umiejętności",
+      "text": "Instaluje na tym komputerze, na którym działa tablica: umiejętność tablicy i umiejętność <code>/session</code> dla {{agent}} oraz umiejętności przeglądu w <code>~/.claude</code>. Pliki o tej samej nazwie są zastępowane.",
+      "textCodex": "Instaluje się na tym komputerze, gdzie działa tablica: skill tablicy i skill <code>/session</code> do <code>~/.agents/skills</code> dla {{agent}}, skille recenzji tam też, a pakiet recenzji do <code>~/.claude</code>. Pliki o tej samej nazwie są zastępowane.",
+      "textOpencode": "Instaluje się na tym komputerze, gdzie działa tablica: skill tablicy i skill <code>/session</code> do <code>~/.config/opencode/skills</code> dla {{agent}}, a skille recenzji do <code>~/.claude</code>, które {{agent}} też czyta. Pliki o tej samej nazwie są zastępowane."
+    },
+    "status": {
+      "checking": "Sprawdzanie {{agent}} na tym komputerze…",
+      "missing": "{{agent}} nie jest jeszcze zainstalowany na tym komputerze: zainstaluj go tutaj, potem połącz.",
+      "connected": "Połączono: serwer MCP tablicy jest skonfigurowany dla {{agent}} na tym komputerze.",
+      "connectedIn": "Połączono: serwer MCP tablicy jest w <code>{{file}}</code>.",
+      "not": "Jeszcze niepołączone. Naciśnij Połącz, aby skonfigurować go na tym komputerze.",
+      "other": "Jest inny wpis tablicy, skonfigurowany pod innym adresem. Zostaje bez zmian: usuń go, aby połączyć tutaj.",
+      "disabled": "Ustawione tutaj, ale wyłączone. Naciśnij Połącz, aby włączyć.",
+      "stale": "Ustawione tutaj, ale jego token już się nie loguje. Naciśnij Połącz, aby go wymienić."
     }
   },
   "tokens": {
     "title": "Tokeny agentów",
-    "listText": "Tokeny z poleceń powyżej, każdy z rolą: orkiestrator, który zmienia też instrukcje projektów, albo worker (oba ustawia się w Ustawieniach, Tokeny agentów; nowy jest orkiestratorem). Unieważnij token, a agent, który go używa, zostanie wylogowany przy następnym żądaniu.",
+    "listText": "Tokeny tworzone na tej stronie, każdy z rolą: orkiestrator, który zmienia też instrukcje projektów, albo worker (oba ustawia się w Ustawieniach, Tokeny agentów; nowy jest orkiestratorem). Unieważnij token, a agent, który go używa, zostanie wylogowany przy następnym żądaniu.",
     "none": "Na razie brak.",
     "meta": "utworzono {{made}} · {{used}} · wygasa {{at}}",
     "metaExpired": "utworzono {{made}} · {{used}} · wygasł {{at}}",
@@ -187,7 +226,7 @@
     "neverUsed": "nigdy nie użyty",
     "revokeAria": "Unieważnij {{name}}, utworzony {{when}}",
     "revokeTitle": "Unieważnić token {{name}}?",
-    "revokeText": "Agent, który go używa, będzie odrzucany od następnego żądania. Wygeneruj polecenia ponownie, aby połączyć go z nowym tokenem.",
+    "revokeText": "Agent, który go używa, będzie odrzucany od następnego żądania. Skopiuj ponownie jedną z jego linii, aby połączyć go z nowym.",
     "identities": {
       "text": "Kto jest kim: każdy token agenta to tożsamość na tablicy, orkiestrator, dopóki nie zmienisz go na workera. Jego subagenci, którzy podpisują się pod nim, są wymienieni razem z nim, zawsze jako workerzy; długa lista zaczyna się zwinięta, z przyciskiem oka na resztę.",
       "empty": "Brak tokenów agentów: tworzy je Połącz agenta.",
@@ -198,7 +237,7 @@
       "nowOrchestrator": "{{name}} jest orkiestratorem",
       "nowWorker": "{{name}} jest workerem",
       "revokeAria": "Unieważnij {{name}}",
-      "revokeText": "Agent, który go używa, i każdy subagent pracujący pod nim, będą odrzucani od następnego żądania. Wygeneruj polecenia ponownie w Połącz agenta, aby połączyć go z nowym tokenem.",
+      "revokeText": "Agent, który go używa, i każdy subagent pracujący pod nim będą odrzucani od następnego żądania. Skopiuj ponownie jedną z jego linii w Połącz agenta, aby połączyć go z nowym.",
       "hide": "Ukryj agentów",
       "show_one": "Pokaż {{count}} agenta",
       "show_other": "Pokaż {{count}} agentów",
@@ -344,7 +383,7 @@
       "outdated": "nieaktualny",
       "missing": "brak"
     },
-    "intro": "<code>/todo-review</code> prowadzi zgłoszenia z To do aż do przekazania, a <code>/review-queue</code> recenzuje kolejkę PR; oba delegują pracę do tych agentów. <code>/feature-review</code> to recenzja, którą uruchamiają dla każdej zmiany. Jedno polecenie instaluje wszystkie trzy, razem z agentami, w <code>~/.claude</code> (Claude Code; OpenCode też czyta jego skille), zastępując pliki o tej samej nazwie.",
+    "intro": "<code>/todo-review</code> prowadzi zgłoszenia z To do aż do przekazania, a <code>/review-queue</code> recenzuje kolejkę PR; oba delegują pracę do tych agentów. <code>/feature-review</code> to recenzja, którą uruchamiają dla każdej zmiany. Jedno polecenie instaluje wszystkie trzy, razem z agentami, w <code>~/.claude</code> (Claude Code; OpenCode też czyta jego skille), zastępując pliki o tej samej nazwie. Zawiera też <code>/golden-rules</code>, zasady, według których budują i recenzują interfejsy.",
     "placeholderNote": "Zawiera <code>{{placeholder}}</code>, dopóki nie skopiujesz polecenia: wtedy tablica tworzy token pobierania, ważny przez około dziesięć minut, dla każdego polecenia instalacji na tej stronie.",
     "filesInstalled_one": "{{count}} instalowany plik",
     "filesInstalled_other": "{{count}} instalowanego pliku",
@@ -367,8 +406,8 @@
     "globalText": "Kopia w <code>~/.claude</code> na komputerze, na którym działa tablica; Claude Code używa jej w każdym repozytorium bez własnej kopii. Polecenie powyżej aktualizuje ją.",
     "globalHomeText": "Kopia w folderze wskazanym przez <code>CLAUDE_HOME</code> na komputerze, na którym działa tablica, zamiast <code>~/.claude</code>. Polecenie powyżej instaluje do <code>~/.claude</code>: ta kopia ma własne polecenie, które instaluje pliki do tego folderu.",
     "claudeOnMachine": "~/.claude na tym komputerze",
-    "noneGlobal": "Żadnego z tych plików jeszcze tam nie ma: instaluje je polecenie powyżej.",
-    "noneHome": "Żadnego z tych plików jeszcze tam nie ma: instaluje je to polecenie.",
+    "noneGlobal": "Skille recenzji nie są tu jeszcze zainstalowane: instaluje je polecenie powyżej.",
+    "noneHome": "Skille recenzji nie są tu jeszcze zainstalowane: instaluje je to polecenie.",
     "inRepos": "W twoich repozytoriach",
     "reposText": "Repozytorium może mieć własną kopię w folderze <code>.claude</code>, której Claude Code używa tam zamiast tej z <code>~/.claude</code>. Nieaktualna kopia ma polecenie, które instaluje te pliki do <code>.claude</code> tego repozytorium, zastępując pliki o tej samej nazwie i zostawiając resztę.",
     "noReposProject": "Ten projekt nie ma jeszcze repozytoriów.",
@@ -381,7 +420,11 @@
     "filesInstalled_few": "{{count}} instalowane pliki",
     "filesInstalled_many": "{{count}} instalowanych plików",
     "differ_few": "Różni się lub brakuje: {{count}} z {{total}} plików",
-    "differ_many": "Różni się lub brakuje: {{count}} z {{total}} plików"
+    "differ_many": "Różni się lub brakuje: {{count}} z {{total}} plików",
+    "installedAll": "Umiejętności zainstalowano o <time>{{at}}</time>",
+    "installedAllAria": "Umiejętności zainstalowano",
+    "failedAll": "Nie udało się zainstalować umiejętności (HTTP {{status}})",
+    "failedAllAria": "Nie udało się zainstalować umiejętności"
   },
   "skillDiff": {
     "description": "Co zmieniłoby polecenie instalacji: linie z - są w zainstalowanej kopii i znikną, linie z + pochodzą z kopii serwowanej przez tablicę. Z pominięciem zakończeń linii.",
@@ -469,6 +512,24 @@
       "title": "Czeka zbyt długo",
       "description": "Czeka na ciebie pokazuje zgłoszenia, które dłużej niż tyle dni leżą w etapie przeglądu lub w To do, od najstarszego, z czasem oczekiwania i ostatnią linią podsumowania. Zgłoszenie z tagiem Bug lub Security w To do pojawia się po jednym dniu, niezależnie od tego ustawienia.",
       "label": "Pokaż po (dniach)"
+    },
+    "folders": {
+      "title": "Foldery",
+      "description": "Zwykłe foldery, w których trzymana jest praca tego projektu: pliki na tej maszynie, bez gita. Zadanie wskazuje folder, w którym pracuje; agenci czytają tę listę w get_project i pracują w folderze wskazanym przez zadanie, a jeśli go nie ma, w pierwszym. Projekt z rodzajem oprogramowania zachowuje zamiast tego swoje repozytoria.",
+      "empty": "Brak folderów: agenci trzymają pracę w zarządzanym folderze roboczym projektu, dopóki nie dodasz własnego.",
+      "add": "Dodaj folder",
+      "name": "Nazwa",
+      "namePlaceholder": "Masters",
+      "path": "Ścieżka bezwzględna",
+      "pathPlaceholder": "/home/ja/Muzyka/album",
+      "edit": "Edytuj",
+      "editFolder": "Edytuj {{name}}",
+      "delete": "Usuń",
+      "deleteFolder": "Usuń {{name}}",
+      "deleteTitle": "Usunąć folder {{name}}?",
+      "deleteDescription": "Folder znika z listy. Zadania, które go wskazywały, przestają go wskazywać. Pliki w nim zostają tam, gdzie są.",
+      "cancel": "Anuluj",
+      "removed": "Usunięto"
     }
   },
   "kinds": {
@@ -485,6 +546,11 @@
       "accountant": "Księgowy",
       "cybersecurity": "Cyberbezpieczeństwo",
       "life": "Życie"
+    },
+    "principal": {
+      "legend": "Główny rodzaj",
+      "hint": "Wiodący rodzaj: przepływy pracy, które oferuje, są domyślnymi dla projektu. Wiodący rodzaj inny niż oprogramowanie dodaje do swoich domyślnych kroki pozostałych rodzajów; domyślny przepływ rodzaju oprogramowania pozostaje Standard.",
+      "radio": "Wiodący"
     }
   },
   "lists": {
@@ -664,7 +730,8 @@
         "cleanup": "Porządki",
         "repositories": "Repozytoria",
         "instructions": "Instrukcje",
-        "workflow": "Przepływ pracy"
+        "workflow": "Przepływ pracy",
+        "folders": "Foldery"
       },
       "overview": {
         "needsYou": "Czeka na ciebie",
@@ -712,7 +779,6 @@
     "moves": "Jego PR, zgłoszenia i wyniki recenzji przechodzą razem z nim.",
     "path": "Ścieżka repozytorium",
     "pathPlaceholder": "/home/you/code/… lub C:\\code\\…",
-    "browse": "Przeglądaj…",
     "name": "Nazwa",
     "namePlaceholder": "z GitHuba lub z folderu",
     "baseBranch": "Gałąź bazowa",
@@ -736,7 +802,32 @@
     "git": "git",
     "isRepo": "Ten folder jest checkoutem gita.",
     "notRepo": "To nie jest checkout gita.",
-    "use": "Użyj tego folderu"
+    "use": "Użyj tego folderu",
+    "pressEnter": "Najpierw naciśnij Enter, aby otworzyć ten folder",
+    "browse": "Przeglądaj…",
+    "titleFolder": "Wybierz folder",
+    "descriptionFolder": "Foldery na komputerze, na którym działa tablica. Wybierz ten, w którym projekt trzyma swoje pliki.",
+    "nativeFailed": "Nie udało się otworzyć systemowego okna wyboru folderu, więc otwarto przeglądarkę folderów tablicy.",
+    "crumbs": "Ścieżka bieżącego folderu",
+    "filter": "Filtruj foldery po nazwie",
+    "filterPlaceholder": "Wpisz, aby filtrować",
+    "noMatch": "Żaden folder nie pasuje do tego filtra.",
+    "truncated": "Pokazano pierwsze 1000 folderów; wpisz, aby filtrować.",
+    "showHidden": "Pokaż ukryte foldery",
+    "newFolder": "Nowy folder",
+    "newFolderName": "Nazwa nowego folderu",
+    "create": "Utwórz",
+    "readOnly": "Użytkownik tablicy nie może tutaj tworzyć folderów.",
+    "missing": "Ten folder nie istnieje na tym komputerze.",
+    "noAccess": "Użytkownik tablicy nie może odczytać tego folderu.",
+    "notFolder": "To nie jest folder na tym komputerze. Podaj bezwzględną ścieżkę do folderu.",
+    "badName": "Użyj jednej nazwy bez ukośnika i odwrotnego ukośnika, innej niż . i .., do 255 bajtów (UTF-8).",
+    "noWrite": "Użytkownik tablicy nie może utworzyć folderu w tym folderze.",
+    "exists": "Folder o tej nazwie już tu istnieje.",
+    "loop": "Ten folder jest linkiem, który zapętla się sam w sobie.",
+    "tooLong": "Ścieżka jest za długa dla tego komputera.",
+    "controlCharacter": "Ścieżka zawiera znak, którego nie może mieć nazwa folderu.",
+    "notAbsolute": "Podaj ścieżkę bezwzględną, od katalogu głównego tego komputera."
   },
   "instructions": {
     "state": {
@@ -784,6 +875,9 @@
     "new": "Nowe repozytorium",
     "baseLine": "baza {{branch}} · <path>{{path}}</path>",
     "empty": "Ten projekt nie ma jeszcze repozytoriów. Dodaj jedno: ścieżkę lokalnego checkoutu gita."
+  },
+  "folders": {
+    "software": "Ten projekt ma rodzaj Oprogramowanie, więc jego praca jest zapisywana w repozytoriach, a nie w folderach."
   },
   "reports": {
     "status": {
@@ -1694,7 +1788,7 @@
       "new": "Nowy projekt"
     },
     "agent": {
-      "hint": "W Połącz agenta przycisk Wygeneruj polecenia tworzy token agenta i polecenia do uruchomienia w terminalu: połącz serwer MCP tablicy i zainstaluj skill tablicy."
+      "hint": "W Połącz agenta token agenta tworzy się przy skopiowaniu jego linii MCP lub po naciśnięciu Połącz, a polecenia uruchamiasz w terminalu: połącz serwer MCP tablicy i zainstaluj skill tablicy."
     },
     "ticket": {
       "hint": "Napisz, co zrobić, jako zgłoszenie na stronie Funkcje projektu. Potem w swoim repozytorium uruchom <code>claude</code> i powiedz <code>/board pick up the next ticket</code>.",
@@ -2251,6 +2345,8 @@
     "tickets_other": "{{count}} zgłoszenia",
     "showEveryTag": "Pokaż każdy tag",
     "clearTag": "Wyczyść filtr tagu",
+    "resetFilters": "Resetuj filtry",
+    "resetFiltersTip": "Usuwa tag, stan i wyszukiwanie i zapomina je dla tego projektu",
     "loadingTags": "Wczytywanie tagów…",
     "couldNotLoadTags": "Nie udało się wczytać tagów.",
     "retry": "Ponów",
@@ -2767,6 +2863,8 @@
     "otherReposTip": "Praca zgłoszenia w innych repozytoriach projektu, każda na własnej gałęzi: widać ją w Gałęzi i Uruchomieniach",
     "otherRepos": "Inne repozytoria",
     "repositoryNamed": "Repozytorium {{name}}",
+    "folder": "Folder",
+    "noFolder": "Brak folderu",
     "takeOffTip": "Zdejmij {{name}} ze zgłoszenia (jego uruchomienia dla zgłoszenia się zatrzymują)",
     "addRepo": "Dodaj repozytorium",
     "addRepoPlaceholder": "Dodaj repozytorium…",
@@ -2900,6 +2998,7 @@
     "workflowSteps": "Zobacz kroki",
     "lanesProgress": "{{done}}/{{total}} gotowe",
     "workflowDeleted": "Przepływ pracy ustawiony dla tego zgłoszenia został usunięty, więc zgłoszenie podąża za przepływem projektu ({{workflow}}).",
+    "workflowNotOffered": "Przepływ pracy ustawiony dla tego zgłoszenia nie jest już oferowany projektowi, więc zgłoszenie używa przepływu projektu ({{workflow}}).",
     "deleteLanes_few": "Ma {{count}} ścieżki: usuń je też albo zachowaj i przenieś o poziom wyżej.",
     "deleteLanes_many": "Ma {{count}} ścieżek: usuń je też albo zachowaj i przenieś o poziom wyżej.",
     "subtasksBlocked_few": "{{count}} podzadania zablokowane",
@@ -2918,7 +3017,7 @@
     },
     "workflowHint": "Niska: w przepływie standardowym bez spec i recenzji. Średnia, Wysoka i Maks.: rundy recenzji ustawione przez przepływ pracy projektu (Standardowy: jedna, trzy, do dziesięciu). Maks. jest dla pracy budowanej od zera; funkcja w istniejącej bazie kodu nigdy nie jest maks., choćby trudna.",
     "levelHint": {
-      "low": "Niska: rundy recenzji ustawione przez przepływ pracy projektu (Standardowy: brak). Builder weryfikuje sam.",
+      "low": "Niska: rundy recenzji ustawione przez przepływ pracy projektu (Standardowy: brak).",
       "mid": "Średnia: rundy recenzji ustawione przez przepływ pracy projektu (Standardowy: jedna).",
       "high": "Wysoka: rundy recenzji ustawione przez przepływ pracy projektu (Standardowy: do trzech).",
       "max": "Maks.: rundy recenzji ustawione przez przepływ pracy projektu (Standardowy: do dziesięciu), dla całej witryny lub aplikacji budowanej od zera, nowego produktu albo samodzielnej usługi; kończy się na pierwszej rundzie, która przechodzi. Funkcja w istniejącej bazie kodu to najwyżej wysoka, choćby trudna."
@@ -2976,12 +3075,10 @@
   "workflowChips": {
     "selfTip": "Agent zgłoszenia robi to sam",
     "agentTip": {
-      "picked": "Agent z Zespołu wybrany do tego kroku. Jego instrukcje są na stronie Zespół. Rola ({{agent}}) nazywa jego spany i raporty uruchomień.",
-      "role": "Agent z Zespołu nazwany jak jego rola ({{agent}}). Jego instrukcje są na stronie Zespół. Rola ({{agent}}) nazywa jego spany i raporty uruchomień.",
-      "default": "Żaden agent z Zespołu nie nazywa się {{agent}}: działa jako wbudowana rola {{agent}}. Jego instrukcje są na stronie Zespół. Rola ({{agent}}) nazywa jego spany i raporty uruchomień."
+      "picked": "Agent zespołu wybrany dla niego. Jego instrukcje są zapisane na stronie Zespół."
     },
     "agentMissing": "brak agenta",
-    "missingTip": "Wybrano {{picked}}, ale w Zespole nie ma teraz agenta o tej nazwie: działa jako {{name}}, dopóki agent nie wróci albo nie zostanie wybrany inny.",
+    "missingTip": "Dla tego kroku wybrano {{picked}}, ale zespół nie ma już agenta o tej nazwie: krok działa z domyślnym agentem, dopóki ten agent nie wróci albo nie zostanie wybrany inny.",
     "locked": "Zablokowane",
     "lockedAboveLow": "Zablokowane powyżej niskiej",
     "skippedOnLow": "Pomijane przy niskiej",
@@ -3026,11 +3123,11 @@
     "result": "Wynik",
     "team": {
       "title": "Agent z Zespołu",
-      "default": "Domyślny ({{name}})",
+      "default": "Domyślny",
       "notInTeam": "{{name}} (nie ma w Zespole)",
-      "missing": "Wybrano {{picked}}, ale w Zespole nie ma teraz agenta o tej nazwie. Działa jako {{name}}, dopóki agent nie wróci albo nie zostanie wybrany inny. Wybierz Domyślny, aby wyczyścić wybór.",
-      "runsAs": "Działa jako {{name}}. Jego instrukcje są na stronie Zespół; rola ({{role}}) nazywa jego spany i raporty uruchomień.",
-      "runsAsDefault": "Działa jako {{name}} (wbudowany agent: w Zespole nie ma agenta o tej nazwie). Jego instrukcje są na stronie Zespół; rola ({{role}}) nazywa jego spany i raporty uruchomień."
+      "missing": "Dla tego kroku wybrano {{picked}}, ale zespół nie ma już agenta o tej nazwie. Krok działa z domyślnym agentem, dopóki ten agent nie wróci albo nie zostanie wybrany inny. Wybierz Domyślny, aby usunąć wybór.",
+      "runsAs": "Działa z agentem zespołu wybranym dla niego. Jego instrukcje są zapisane na stronie Zespół.",
+      "runsAsDefault": "Działa z domyślnym agentem. Jego instrukcje są zapisane na stronie Zespół."
     },
     "placeInOrder": "Miejsce w kolejności",
     "moveUp": "Przesuń wyżej",
@@ -3075,9 +3172,11 @@
     "renamed": "Zmieniono nazwę",
     "deleted": "Przepływ pracy usunięty",
     "fellBack": "Przepływ pracy, którego używał projekt, został usunięty, więc teraz projekt używa: {{standard}}. Zgłoszenia, które go wskazywały, używają przepływu projektu. Zostaw {{standard}}, aby zamknąć ten komunikat, albo wybierz poniżej inny przepływ i kliknij „Użyj tego przepływu pracy”.",
+    "fellBackNotOffered": "Przepływ pracy, którego używał projekt, nie jest już projektowi oferowany, więc teraz projekt używa: {{standard}}. Zgłoszenia, które go wskazywały, używają przepływu projektu. Zostaw {{standard}}, aby zamknąć ten komunikat, albo wybierz poniżej inny przepływ i kliknij „Użyj tego przepływu pracy”.",
     "notOwn": "Ten przepływ pracy nie należy do tego projektu (mógł zostać usunięty), więc pokazano przepływ własny projektu.",
     "keepStandard": "Zostaw: {{label}}",
     "customNote": "Twój własny przepływ pracy, skopiowany z: {{base}}. Dodawaj kroki wymienionych rodzajów, usuwaj te, które nie są zablokowane, i przesuwaj je w granicach, na jakie pozwala każdy krok. Przegląd w środku (jego fazy i to, co uruchamiają) pochodzi z: {{base}}.",
+    "notOffered": "Ten przepływ pracy nie jest oferowany temu projektowi, więc tutaj można go tylko przemianować lub usunąć.",
     "summary_few": "{{count}} kroki · złożoność: {{complexity}} · recenzja: {{rounds}}",
     "summary_many": "{{count}} kroków · złożoność: {{complexity}} · recenzja: {{rounds}}",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
@@ -3091,15 +3190,15 @@
     "stats_other": "{{count}} kroku · rundy recenzji {{rounds}}",
     "light": {
       "label": "Lekki",
-      "description": "Budowa, bramka, jeden recenzent, kontrola intent i przekazanie: bez agenta spec, bez env, bez osobnych hunt."
+      "description": "Budowa, bramka, jeden przebieg recenzji, kontrola intencji i przekazanie: bez kroku spec, bez przygotowania uruchomienia, bez osobnych przebiegów."
     },
     "standard": {
       "label": "Standardowy",
-      "description": "Pełny cykl: spec, budowa, bramka, rundy recenzji ze spec, env, verify, dwoma niezależnymi hunt, refute i sprawdzeniem merge, potem kontrola intent, PR, CI, podgląd i przekazanie."
+      "description": "Pełny cykl: spec, budowa, bramka, potem rundy recenzji z przygotowaniem uruchomienia, sprawdzeniem kryteriów, dwoma niezależnymi przebiegami, obaleniem i sprawdzeniem bazy; następnie kontrola intencji, PR, CI, podgląd i przekazanie."
     },
     "thorough": {
       "label": "Dokładny",
-      "description": "Standardowy plus osobne przejście z pisaniem testów, trzeci hunt z listą kontrolną bezpieczeństwa, kontrola intent na końcu każdej rundy recenzji i jedna runda recenzji więcej na każdym poziomie powyżej niskiego."
+      "description": "Standardowy plus osobny przebieg z pisaniem testów, trzeci przebieg z listą kontrolną bezpieczeństwa, kontrola intencji na końcu każdej rundy recenzji i jedna runda recenzji więcej na każdym poziomie powyżej niskiego."
     },
     "maximum": {
       "label": "Maksymalny",
@@ -3128,6 +3227,7 @@
   },
   "workflowSelect": {
     "project": "Przepływ pracy projektu ({{label}})",
+    "projectUnnamed": "Przepływ pracy projektu",
     "hint": "Przepływ pracy, za którym podąża agent: własny przepływ projektu albo inny przepływ projektu, tylko dla tego zgłoszenia. Zmiana przepływu projektu nie przenosi zgłoszenia, które wskazuje własny.",
     "deleted": "Usunięty przepływ pracy (podąża za przepływem projektu)"
   },
@@ -3185,7 +3285,7 @@
       "always": "Zablokowane: zgłoszenia nie można przekazać bez tego."
     },
     "survival": {
-      "light": "recenzent nie odtworzył żadnego znaleziska, a dowody buildera obejmują każde kryterium akceptacji",
+      "light": "przebieg recenzji nie odtworzył żadnego znaleziska, a dowody z kroku budowy obejmują każde kryterium akceptacji",
       "standard": "werdykt to SHIP, works check to YES, base check to NO, a każde kryterium akceptacji ma PASS na podstawie wykonania (UNVERIFIED tylko z powodu, który nazywają zasady eskalacji i którego nie dało się obejść)",
       "thoroughIntent": "werdykt to SHIP, works check to YES, base check to NO, każde kryterium akceptacji ma PASS na podstawie wykonania (UNVERIFIED tylko z powodu, który nazywają zasady eskalacji i którego nie dało się obejść), a kontrola intent na końcu rundy się zgadza",
       "maximum": "obie recenzje przechodzą ({{standard}}), a uzgodnienie nie zostawia otwartego żadnego znaleziska",

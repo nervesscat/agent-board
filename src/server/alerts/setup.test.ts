@@ -307,6 +307,63 @@ describe('idea 1: skills outdated', () => {
   })
 })
 
+describe("idea 1: the golden rules skill in a CLI's own skills folder", () => {
+  it('says nothing for a copy that is absent or as served, whatever its line endings', async () => {
+    const t = typeOf(types(), 'skills-outdated')
+    expect(await check(t)).toEqual([])
+    for (const client of ['claude', 'codex', 'opencode'] as const)
+      await agents.installGoldenRulesSkill(client, fakes.home)
+    expect(await check(t)).toEqual([])
+    write(agents.goldenRulesSkillFile('codex', fakes.home), agents.goldenRulesSkill().replace(/\n/g, '\r\n'))
+    expect(await check(t)).toEqual([])
+  })
+
+  it('lists an outdated copy beside the session skill, and Update writes what the board serves', async () => {
+    const t = typeOf(types(), 'skills-outdated')
+    await agents.installSessionSkill('codex', fakes.home)
+    write(agents.sessionSkillFile('codex', fakes.home), '# an old session skill\n')
+    for (const client of ['claude', 'codex', 'opencode'] as const)
+      await agents.installGoldenRulesSkill(client, fakes.home)
+    write(agents.goldenRulesSkillFile('codex', fakes.home), '# old golden rules\n')
+    write(
+      agents.goldenRulesSkillFile('opencode', fakes.home),
+      `${agents.goldenRulesSkill()}\nA rule of my own.\n`,
+    )
+
+    const [alert, ...others] = await check(t)
+    expect(others).toEqual([])
+    expect(alert).toMatchObject({ severity: 'warning', title: 'Skills were updated' })
+    expect(alert!.details).toEqual([
+      `Session skill for ${AGENTS.codex.label}: ${agents.sessionSkillFile('codex', fakes.home)}`,
+      `Golden rules skill for ${AGENTS.codex.label}: ${agents.goldenRulesSkillFile('codex', fakes.home)}`,
+      `Golden rules skill for ${AGENTS.opencode.label}: ${agents.goldenRulesSkillFile('opencode', fakes.home)}`,
+    ])
+    expect(alert!.buttons).toContainEqual({ id: 'update', label: 'Update', kind: 'action', primary: true })
+
+    expect(await action(t, 'update')).toMatchObject({ resolve: true })
+    for (const client of ['claude', 'codex', 'opencode'] as const)
+      expect(fs.readFileSync(agents.goldenRulesSkillFile(client, fakes.home), 'utf8'), client).toBe(
+        agents.goldenRulesSkill(),
+      )
+    expect(fs.readFileSync(agents.sessionSkillFile('codex', fakes.home), 'utf8')).toBe(agents.sessionSkill())
+    expect(await check(t)).toEqual([])
+  })
+
+  it('lists the copy the review skills carry, when that one differs, as a review skills file', async () => {
+    const t = typeOf(types(), 'skills-outdated')
+    await agents.installReviewSkills()
+    const inBundle = 'skills/golden-rules/SKILL.md'
+    const copy = path.join(process.env.CLAUDE_HOME!, ...inBundle.split('/'))
+    expect(fs.readFileSync(copy, 'utf8').replace(/\r\n/g, '\n')).toBe(agents.goldenRulesSkill())
+    write(copy, 'changed\n')
+    const [alert] = await check(t)
+    expect(alert!.details).toEqual([`Review skills: ${inBundle} (outdated)`])
+    expect(await action(t, 'update')).toMatchObject({ resolve: true })
+    expect(fs.readFileSync(copy, 'utf8').replace(/\r\n/g, '\n')).toBe(agents.goldenRulesSkill())
+    expect(await check(t)).toEqual([])
+  })
+})
+
 describe('idea 2: a board update is available', () => {
   const newest = { version: '1.2.0', notes: '', notesMarkdown: '', date: '2030-06-10T00:00:00.000Z' }
 

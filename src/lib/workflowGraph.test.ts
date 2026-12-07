@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import { WORKFLOW_PRESETS, resolveWorkflow, type WorkflowPresetId } from './workflow'
 import {
-  defaultAgentName,
   findNode,
   graphNodes,
   loopLabel,
@@ -168,16 +167,28 @@ describe('graphNodes and findNode', () => {
 describe('what a node reads as', () => {
   it('names a step by its number, label and agent, with its state', () => {
     const w = resolved('standard')
-    expect(stepView(w.steps.find((s) => s.id === 'build')!).name).toBe('3. Build, agent builder, locked')
+    expect(stepView(w.steps.find((s) => s.id === 'build')!).name).toBe('3. Build, locked')
     expect(stepView(w.steps.find((s) => s.id === 'claim')!).name).toBe('1. Read and claim, agent you, locked')
-    expect(stepView(w.steps.find((s) => s.id === 'spec')!).name).toBe(
-      '2. Spec, agent spec, skipped on low tickets',
-    )
+    expect(stepView(w.steps.find((s) => s.id === 'spec')!).name).toBe('2. Spec, skipped on low tickets')
+  })
+
+  it('names no default agent anywhere: a Team node with no pick has no agent to name', () => {
+    for (const preset of WORKFLOW_PRESETS) {
+      for (const team of [[], ['builder', 'spec', 'hunt'], ['acme-dev']]) {
+        for (const node of graphNodes(resolved(preset, 'max', undefined, team))) {
+          const view = nodeView(node)
+          if (view.team === null) continue
+          expect(view.team.picked, `${preset} ${node.id}`).toBeNull()
+          expect(view.agent, `${preset} ${node.id}`).toBeNull()
+          expect(view.name, `${preset} ${node.id}`).not.toMatch(/agent/)
+        }
+      }
+    }
   })
 
   it('says a step that does not run, and an off one, and takes its number away', () => {
     const low = resolved('standard', 'low')
-    expect(stepView(low.steps.find((s) => s.id === 'spec')!).name).toBe('Spec, agent spec, skipped on low')
+    expect(stepView(low.steps.find((s) => s.id === 'spec')!).name).toBe('Spec, skipped on low')
     const off = resolved('standard', 'mid', { steps: { preview: { enabled: false } } })
     const view = stepView(off.steps.find((s) => s.id === 'preview')!)
     expect(view.name).toContain('off')
@@ -186,15 +197,26 @@ describe('what a node reads as', () => {
     expect(view.skipped).toBe('Off')
   })
 
-  it('names the Team agent, and says when a pick is not in the Team', () => {
+  it('names the Team agent the human picked, and says when a pick is not in the Team', () => {
     const picked = resolved('standard', 'mid', { agents: { build: 'acme-dev' } }, ['acme-dev'])
+    expect(stepView(picked.steps.find((s) => s.id === 'build')!).agent).toBe('acme-dev')
     expect(stepView(picked.steps.find((s) => s.id === 'build')!).name).toBe(
       '3. Build, agent acme-dev, locked, changed',
     )
+    // A pick the Team no longer has (renamed away or removed) still reads as the pick, and says it is missing.
     const missing = resolved('standard', 'mid', { agents: { build: 'gone' } }, ['builder'])
     const view = stepView(missing.steps.find((s) => s.id === 'build')!)
-    expect(view.name).toBe('3. Build, agent builder, locked, agent missing, changed')
+    expect(view.agent).toBe('gone')
+    expect(view.name).toBe('3. Build, agent gone, locked, agent missing, changed')
     expect(view.team?.missing).toBe(true)
+  })
+
+  it('names no agent for a step with no pick, even when the Team has an agent named like its role', () => {
+    const w = resolved('standard', 'mid', undefined, ['builder'])
+    const view = stepView(w.steps.find((s) => s.id === 'build')!)
+    expect(view.team?.picked).toBeNull()
+    expect(view.agent).toBeNull()
+    expect(view.name).toBe('3. Build, locked')
   })
 
   it('names a phase by its number and marks a picked one as changed', () => {
@@ -202,7 +224,8 @@ describe('what a node reads as', () => {
     const hunt = graphNodes(w).find((n) => n.id === 'review.hunt-a')!
     expect(nodeView(hunt).name).toBe('5.4 Hunt A, agent sec, changed')
     const verify = phaseView(graphNodes(w).find((n) => n.id === 'review.verify')!.step as never)
-    expect(verify.name).toBe('5.3 Verify, agent verify')
+    expect(verify.name).toBe('5.3 Verify')
+    expect(verify.agent).toBeNull()
     expect(verify.changed).toBeNull()
   })
 
@@ -212,14 +235,6 @@ describe('what a node reads as', () => {
       'Locked: nothing is delivered without the change being built.',
     )
     expect(stepView(w.steps.find((s) => s.id === 'preview')!).lock).toBeNull()
-  })
-})
-
-describe('defaultAgentName', () => {
-  it('is the Team agent named like the role, else the role itself', () => {
-    expect(defaultAgentName('builder', ['Builder', 'acme'])).toBe('Builder')
-    expect(defaultAgentName('builder', ['acme'])).toBe('builder')
-    expect(defaultAgentName('you', [])).toBe('you')
   })
 })
 

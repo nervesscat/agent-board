@@ -128,7 +128,7 @@
     "turnOff": "Disattiva",
     "checkAgain": "Ricontrolla",
     "title": "Connetti un agente",
-    "intro": "Connetti una CLI: <strong>Genera comandi</strong> crea il suo token MCP, e la skill si installa su questo computer con un pulsante (o con la riga di comando, su un altro). La CLI predefinita si sceglie in <goto>Impostazioni</goto>.",
+    "intro": "Connetti una CLI: la bacheca crea il suo token quando premi Connetti o copi uno dei suoi comandi, e la skill si installa su questa macchina con un pulsante (o con la riga, su un'altra macchina). La CLI predefinita si imposta in <goto>Impostazioni</goto>.",
     "step1": {
       "title": "1. Collega il server MCP",
       "command": "Esegui una volta in un terminale: registra il server per ogni repository.",
@@ -144,7 +144,8 @@
       "skillCopied": "SKILL.md copiato",
       "copySkill": "Copia SKILL.md",
       "previewSkill": "Anteprima di SKILL.md",
-      "session": "Installa anche <code>/session</code>, la skill che apre una sessione con la bacheca: ti dà un breve riepilogo, delega ogni ticket che nomini e mantiene un unico formato di messaggio con ciò che serve a te."
+      "session": "Installa anche <code>/session</code>, la skill che apre una sessione con la bacheca: ti dà un breve riepilogo, delega ogni ticket che nomini e mantiene un unico formato di messaggio con ciò che serve a te.",
+      "goldenRules": "Installa anche <code>/golden-rules</code>, le regole che gli agenti seguono quando costruiscono o rivedono qualsiasi cosa una persona veda o usi. «Installa la skill» scrive anche questo file."
     },
     "step3": {
       "title": "3. Installa le skill di revisione (Claude Code)"
@@ -159,19 +160,57 @@
       "off": "La delega a più livelli è disattivata: i subagenti non possono avviare subagenti",
       "offText": "Aggiungi questo a <code>{{source}}</code> (dentro il suo blocco <code>experimental</code>, se ce l'ha), poi riavvia OpenCode. Decide l'ultimo file di configurazione che definisce un blocco <code>experimental</code>; la configurazione di sistema ha la precedenza su quelle globali e di progetto, quindi una successiva può sostituire una profondità precedente. La bacheca si limita a leggere i file.",
       "copySnippet": "Copia lo snippet",
-      "deprecated": "OpenCode non legge più <code>subagent_depth</code> al livello superiore in <code>{{source}}</code>: conta solo <code>experimental.subagent_depth</code>."
+      "deprecated": "OpenCode non legge più <code>subagent_depth</code> al livello superiore in <code>{{source}}</code>: conta solo <code>experimental.subagent_depth</code>.",
+      "autoText": "I subagenti non possono avviare subagenti. La bacheca lo attiva nella configurazione globale di OpenCode, lasciando il resto del file com'è. Poi apri una nuova sessione di OpenCode.",
+      "turnOn": "Attiva"
     },
     "generate": {
       "agentName": "Nome dell'agente",
-      "button": "Genera comandi",
-      "newOrchestrator": "I comandi qui sotto contengono un nuovo token da orchestratore per <strong>{{name}}</strong>, valido fino a {{until}}. Viene mostrato una sola volta: copia subito ciò che ti serve. Se lasci la pagina lo perdi; premendo di nuovo ne crei un altro.",
-      "newWorker": "I comandi qui sotto contengono un nuovo token da worker per <strong>{{name}}</strong>, valido fino a {{until}}. Viene mostrato una sola volta: copia subito ciò che ti serve. Se lasci la pagina lo perdi; premendo di nuovo ne crei un altro.",
-      "intro": "Crea un token per questo agente e lo inserisce in ogni comando di questa pagina. Per impostazione predefinita è un <strong>orchestratore</strong>, quindi può anche modificare le istruzioni dei progetti; rendilo worker in Impostazioni, Token degli agenti. Il nome è quello dell'agente sulla bacheca. Un token consente l'accesso per 1 anno, salvo revoca, e viene mostrato una sola volta."
+      "nameInvalid": "Dai prima un nome all'agente: una lettera o una cifra, poi lettere, cifre, «.», «_» o «-», al massimo 40 caratteri.",
+      "newOrchestrator": "I comandi portano un nuovo token da orchestratore per <strong>{{name}}</strong>, valido fino al {{until}}. Viene mostrato solo questa volta: copia ora ciò che ti serve. Lasciare la pagina lo perde; copiare con un altro nome ne crea un altro.",
+      "newWorker": "I comandi portano un nuovo token da worker per <strong>{{name}}</strong>, valido fino al {{until}}. Viene mostrato solo questa volta: copia ora ciò che ti serve. Lasciare la pagina lo perde; copiare con un altro nome ne crea un altro.",
+      "intro": "Il nome è quello dell'agente sulla bacheca: viene inserito un nome casuale, oppure scrivi il tuo. La bacheca crea il token la prima volta che copi la riga MCP di questo agente o premi Connetti; ogni copia successiva porta lo stesso token. È di default un <strong>orchestratore</strong>, che può anche cambiare le istruzioni dei progetti; in Impostazioni, Token degli agenti puoi renderlo un worker. Un token accede per 1 anno, salvo revoca, e viene mostrato una sola volta."
+    },
+    "mode": {
+      "automatic": "Automatico",
+      "command": "Comando",
+      "label": "Modalità di configurazione: automatica o comando"
+    },
+    "mcp": {
+      "intro": "Registra il server MCP della bacheca in {{agent}} su questa macchina, con un token che la bacheca crea per lui. Niente da copiare.",
+      "connect": "Connetti",
+      "connected": "Connesso: {{agent}} su questa macchina ha il server MCP della bacheca.",
+      "already": "Già connesso: {{agent}} su questa macchina ha il server MCP della bacheca a questo indirizzo. Non è cambiato nulla.",
+      "at": "Risposta alle {{at}}",
+      "connectedAria": "Server MCP connesso",
+      "alreadyAria": "Il server MCP era già connesso",
+      "failed": "Impossibile connettere il server MCP",
+      "failedAria": "Impossibile connettere il server MCP",
+      "failedHint": "Risolvi la causa qui sopra, poi premi Riprova.",
+      "retry": "Riprova",
+      "where": "Scritto in <code>{{file}}</code>.",
+      "restart": "Apri una nuova sessione di {{agent}} per caricarlo."
+    },
+    "install": {
+      "title": "2. Installa le skill",
+      "text": "Installa su questa macchina, dove gira la board: la skill della board e la skill <code>/session</code> per {{agent}}, e le skill di revisione in <code>~/.claude</code>. I file con lo stesso nome vengono sostituiti.",
+      "textCodex": "Installato su questa macchina, dove gira la bacheca: la skill della bacheca e quella di <code>/session</code> in <code>~/.agents/skills</code> per {{agent}}, le skill di revisione anche lì, e il pacchetto di revisione in <code>~/.claude</code>. I file con lo stesso nome vengono sostituiti.",
+      "textOpencode": "Installato su questa macchina, dove gira la bacheca: la skill della bacheca e quella di <code>/session</code> in <code>~/.config/opencode/skills</code> per {{agent}}, e le skill di revisione in <code>~/.claude</code>, che {{agent}} legge anche. I file con lo stesso nome vengono sostituiti."
+    },
+    "status": {
+      "checking": "Verifica di {{agent}} su questa macchina…",
+      "missing": "{{agent}} non è ancora installato su questa macchina: installalo qui, poi connettilo.",
+      "connected": "Connesso: il server MCP della bacheca è configurato per {{agent}} su questa macchina.",
+      "connectedIn": "Connesso: il server MCP della bacheca è in <code>{{file}}</code>.",
+      "not": "Non ancora connesso. Premi Connetti per configurarlo su questa macchina.",
+      "other": "C'è un'altra voce della bacheca configurata a un altro indirizzo. Resta com'è: rimuovila per connettere qui.",
+      "disabled": "Impostato qui, ma spento. Premi Connetti per riaccenderlo.",
+      "stale": "Impostato qui, ma il suo token non accede più. Premi Connetti per sostituirlo."
     }
   },
   "tokens": {
     "title": "Token degli agenti",
-    "listText": "I token contenuti nei comandi qui sopra, ciascuno con il suo ruolo: orchestratore, che modifica anche le istruzioni dei progetti, o worker (entrambi si impostano in Impostazioni, Token degli agenti; un nuovo token è un orchestratore). Se ne revochi uno, l'agente che lo usa viene disconnesso alla richiesta successiva.",
+    "listText": "I token creati da questa pagina, ciascuno con il suo ruolo: orchestratore, che modifica anche le istruzioni dei progetti, o worker (entrambi si impostano in Impostazioni, Token degli agenti; un nuovo token è un orchestratore). Se ne revochi uno, l'agente che lo usa viene disconnesso alla richiesta successiva.",
     "none": "Ancora nessuno.",
     "meta": "creato {{made}} · {{used}} · scade {{at}}",
     "metaExpired": "creato {{made}} · {{used}} · scaduto {{at}}",
@@ -179,7 +218,7 @@
     "neverUsed": "mai usato",
     "revokeAria": "Revoca {{name}}, creato {{when}}",
     "revokeTitle": "Revocare il token di {{name}}?",
-    "revokeText": "All'agente che lo usa le richieste vengono rifiutate dalla prossima in poi. Genera di nuovo i comandi per collegarlo con un nuovo token.",
+    "revokeText": "All'agente che lo usa le richieste vengono rifiutate dalla successiva. Copia di nuovo una delle sue righe per collegarlo con uno nuovo.",
     "identities": {
       "text": "Chi è chi: ogni token di agente è un'identità sulla bacheca, un orchestratore a meno che tu non lo renda worker. I suoi subagenti che si identificano sotto di esso sono elencati con lui, sempre come worker; un elenco lungo parte ripiegato, con un pulsante a forma di occhio per il resto.",
       "empty": "Ancora nessun token di agente: li crea Connetti un agente.",
@@ -190,7 +229,7 @@
       "nowOrchestrator": "{{name}} è un orchestratore",
       "nowWorker": "{{name}} è un worker",
       "revokeAria": "Revoca {{name}}",
-      "revokeText": "All'agente che lo usa, e a ogni subagente che lavora sotto di esso, le richieste vengono rifiutate dalla prossima in poi. Genera di nuovo i comandi in Connetti un agente per collegarlo con un nuovo token.",
+      "revokeText": "All'agente che lo usa, e a ogni subagente che lavora sotto di lui, le richieste vengono rifiutate dalla successiva. Copia di nuovo una delle sue righe in Connetti un agente per collegarlo con uno nuovo.",
       "hide": "Nascondi gli agenti",
       "show_one": "Mostra {{count}} agente",
       "show_other": "Mostra {{count}} agenti",
@@ -332,7 +371,7 @@
       "outdated": "obsoleto",
       "missing": "mancante"
     },
-    "intro": "<code>/todo-review</code> porta i ticket To do fino alla consegna e <code>/review-queue</code> rivede la coda delle PR, entrambi delegando a questi agenti. <code>/feature-review</code> è la revisione che eseguono su ogni modifica. Una sola riga installa tutte e tre, con i loro agenti, in <code>~/.claude</code> (Claude Code; anche OpenCode ne legge le skill), sostituendo i file con lo stesso nome.",
+    "intro": "<code>/todo-review</code> porta i ticket To do fino alla consegna e <code>/review-queue</code> rivede la coda delle PR, entrambi delegando a questi agenti. <code>/feature-review</code> è la revisione che eseguono su ogni modifica. Una sola riga installa tutte e tre, con i loro agenti, in <code>~/.claude</code> (Claude Code; anche OpenCode ne legge le skill), sostituendo i file con lo stesso nome. Contiene anche <code>/golden-rules</code>, le regole con cui costruiscono e rivedono le interfacce.",
     "placeholderNote": "Contiene <code>{{placeholder}}</code> finché non copi una riga: allora la bacheca genera un token di download, valido circa dieci minuti, per ogni riga di installazione di questa pagina.",
     "filesInstalled_one": "{{count}} file che installa",
     "filesInstalled_other": "{{count}} file che installa",
@@ -355,8 +394,8 @@
     "globalText": "La copia in <code>~/.claude</code> sul computer su cui gira la bacheca, che Claude Code usa in ogni repository senza una copia propria. La riga qui sopra la aggiorna.",
     "globalHomeText": "La copia nella cartella indicata da <code>CLAUDE_HOME</code> sul computer su cui gira la bacheca, al posto di <code>~/.claude</code>. La riga qui sopra installa in <code>~/.claude</code>: questa copia ha una riga propria che installa i file in quella cartella.",
     "claudeOnMachine": "~/.claude su questo computer",
-    "noneGlobal": "Nessuno di questi file è ancora presente: la riga qui sopra li installa.",
-    "noneHome": "Nessuno di questi file è ancora presente: questa riga li installa.",
+    "noneGlobal": "Le skill di revisione non sono ancora installate qui: la riga qui sopra le installa.",
+    "noneHome": "Le skill di revisione non sono ancora installate qui: questa riga le installa.",
     "inRepos": "Nei tuoi repository",
     "reposText": "Un repository può avere una copia propria nella cartella <code>.claude</code>, che Claude Code usa lì al posto di quella in <code>~/.claude</code>. Una copia obsoleta ha una riga che installa questi file nella <code>.claude</code> di quel repository, sostituendo i file con lo stesso nome e lasciando gli altri.",
     "noReposProject": "Ancora nessun repository in questo progetto.",
@@ -365,7 +404,11 @@
     "usesGlobal": "Usa l'installazione in <code>~/.claude</code>.",
     "differ_one": "{{count}} file su {{total}} differisce o manca",
     "differ_other": "{{count}} file su {{total}} differiscono o mancano",
-    "notUpToDate": "File non aggiornati"
+    "notUpToDate": "File non aggiornati",
+    "installedAll": "Skill installate alle <time>{{at}}</time>",
+    "installedAllAria": "Skill installate",
+    "failedAll": "Impossibile installare le skill (HTTP {{status}})",
+    "failedAllAria": "Impossibile installare le skill"
   },
   "skillDiff": {
     "description": "Cosa cambierebbe la riga di installazione: le righe con - sono nella copia installata e vengono tolte, quelle con + vengono dalla copia servita dalla bacheca. Terminatori di riga esclusi.",
@@ -453,6 +496,24 @@
       "title": "In attesa da troppo",
       "description": "Serve a te elenca un ticket fermo da più di questo numero di giorni in una fase di revisione o in To do, dal più vecchio, con da quanto attende e l'ultima riga del riepilogo. Un ticket con tag Bug o Security in To do compare dopo un giorno, qualunque sia questo valore.",
       "label": "Compare dopo (giorni)"
+    },
+    "folders": {
+      "title": "Cartelle",
+      "description": "Le cartelle semplici in cui si conserva il lavoro di questo progetto: file su questa macchina, senza git. Un ticket indica la cartella in cui lavora; gli agenti leggono questo elenco con get_project e lavorano nella cartella indicata dal loro ticket, altrimenti nella prima. Un progetto con un tipo software mantiene invece i suoi repository.",
+      "empty": "Nessuna cartella ancora: gli agenti conservano il lavoro nella cartella di lavoro gestita del progetto finché non ne aggiungi una.",
+      "add": "Aggiungi cartella",
+      "name": "Nome",
+      "namePlaceholder": "Masters",
+      "path": "Percorso assoluto",
+      "pathPlaceholder": "/home/io/Musica/album",
+      "edit": "Modifica",
+      "editFolder": "Modifica {{name}}",
+      "delete": "Rimuovi",
+      "deleteFolder": "Rimuovi {{name}}",
+      "deleteTitle": "Rimuovere la cartella {{name}}?",
+      "deleteDescription": "Esce dall'elenco. I ticket che la indicavano smettono di indicarla. I file al suo interno restano dove sono.",
+      "cancel": "Annulla",
+      "removed": "Rimossa"
     }
   },
   "kinds": {
@@ -469,6 +530,11 @@
       "accountant": "Contabile",
       "cybersecurity": "Cybersicurezza",
       "life": "Vita"
+    },
+    "principal": {
+      "legend": "Tipo principale",
+      "hint": "Il tipo principale: i flussi di lavoro che offre sono i predefiniti del progetto. Un tipo principale non software vi aggiunge i passi degli altri tipi; il predefinito di un tipo software resta Standard.",
+      "radio": "Principale"
     }
   },
   "lists": {
@@ -644,7 +710,8 @@
         "cleanup": "Pulizia",
         "repositories": "Repository",
         "instructions": "Istruzioni",
-        "workflow": "Workflow"
+        "workflow": "Workflow",
+        "folders": "Cartelle"
       },
       "overview": {
         "needsYou": "Serve a te",
@@ -690,7 +757,6 @@
     "moves": "Le sue PR, i suoi ticket e i risultati delle revisioni si spostano con lui.",
     "path": "Percorso del repository",
     "pathPlaceholder": "/home/tu/code/… o C:\\code\\…",
-    "browse": "Sfoglia…",
     "name": "Nome",
     "namePlaceholder": "da GitHub o dalla cartella",
     "baseBranch": "Branch di base",
@@ -714,7 +780,32 @@
     "git": "git",
     "isRepo": "Questa cartella è un checkout git.",
     "notRepo": "Non è un checkout git.",
-    "use": "Usa questa cartella"
+    "use": "Usa questa cartella",
+    "pressEnter": "Premi Invio per aprire prima questa cartella",
+    "browse": "Sfoglia…",
+    "titleFolder": "Scegli una cartella",
+    "descriptionFolder": "Cartelle sul computer su cui gira la board. Scegli quella in cui questo progetto tiene i suoi file.",
+    "nativeFailed": "Impossibile aprire la finestra di selezione delle cartelle del sistema, quindi si è aperto il browser di cartelle della board.",
+    "crumbs": "Percorso della cartella corrente",
+    "filter": "Filtra le cartelle per nome",
+    "filterPlaceholder": "Scrivi per filtrare",
+    "noMatch": "Nessuna cartella corrisponde a questo filtro.",
+    "truncated": "Vengono mostrate le prime 1000 cartelle; scrivi per filtrare.",
+    "showHidden": "Mostra le cartelle nascoste",
+    "newFolder": "Nuova cartella",
+    "newFolderName": "Nome della nuova cartella",
+    "create": "Crea",
+    "readOnly": "L'utente della board non può creare cartelle qui.",
+    "missing": "Questa cartella non esiste su questo computer.",
+    "noAccess": "L'utente della board non può leggere questa cartella.",
+    "notFolder": "Questo non è una cartella di questo computer. Indica un percorso assoluto di una cartella.",
+    "badName": "Usa un solo nome senza barra o barra inversa, diverso da . e .., di al massimo 255 byte (UTF-8).",
+    "noWrite": "L'utente della board non può creare una cartella in questa cartella.",
+    "exists": "Qui esiste già una cartella con questo nome.",
+    "loop": "Questa cartella è un collegamento che rimanda a se stesso.",
+    "tooLong": "Il percorso è troppo lungo per questa macchina.",
+    "controlCharacter": "Il percorso contiene un carattere che un nome di cartella non può avere.",
+    "notAbsolute": "Indica un percorso assoluto, a partire dalla radice di questa macchina."
   },
   "instructions": {
     "state": {
@@ -762,6 +853,9 @@
     "new": "Nuovo repository",
     "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "Ancora nessun repository in questo progetto. Aggiungine uno: il percorso di un checkout git locale."
+  },
+  "folders": {
+    "software": "Questo progetto ha il tipo Software, quindi il suo lavoro è conservato nei repository e non nelle cartelle."
   },
   "reports": {
     "status": {
@@ -1602,7 +1696,7 @@
       "new": "Nuovo progetto"
     },
     "agent": {
-      "hint": "In Connetti un agente, Genera comandi crea il token dell'agente e i comandi da eseguire nel terminale: connettere il server MCP della bacheca e installare la skill della bacheca."
+      "hint": "In Connetti un agente, il token dell'agente si crea quando copi la sua riga MCP o premi Connetti, e i comandi si eseguono nel terminale: collegare il server MCP della bacheca e installare la skill della bacheca."
     },
     "ticket": {
       "hint": "Scrivi cosa fare come ticket nella pagina Funzionalità del progetto. Poi, nel tuo repository, esegui <code>claude</code> e scrivi <code>/board pick up the next ticket</code>.",
@@ -2129,6 +2223,8 @@
     "tickets_other": "{{count}} ticket",
     "showEveryTag": "Mostra ogni tag",
     "clearTag": "Azzera il filtro dei tag",
+    "resetFilters": "Azzera i filtri",
+    "resetFiltersTip": "Toglie tag, stato e ricerca, e li dimentica per questo progetto",
     "loadingTags": "Caricamento tag…",
     "couldNotLoadTags": "Impossibile caricare i tag.",
     "retry": "Riprova",
@@ -2618,6 +2714,8 @@
     "otherReposTip": "Il lavoro del ticket in altri repository del progetto, ciascuno sul proprio branch: compaiono in Branch ed Esecuzioni",
     "otherRepos": "Altri repository",
     "repositoryNamed": "Repository {{name}}",
+    "folder": "Cartella",
+    "noFolder": "Nessuna cartella",
     "takeOffTip": "Togli {{name}} dal ticket (le sue esecuzioni per il ticket si fermano)",
     "addRepo": "Aggiungi un repository",
     "addRepoPlaceholder": "Aggiungi un repository…",
@@ -2750,7 +2848,8 @@
     "workflowProject": "Segue il workflow del progetto ({{workflow}}).",
     "workflowSteps": "Vedi i passaggi",
     "lanesProgress": "{{done}}/{{total}} fatte",
-    "workflowDeleted": "Il workflow impostato su questo ticket è stato eliminato, quindi segue il workflow del progetto ({{workflow}})."
+    "workflowDeleted": "Il workflow impostato su questo ticket è stato eliminato, quindi segue il workflow del progetto ({{workflow}}).",
+    "workflowNotOffered": "Il workflow impostato su questo ticket non è più offerto al progetto, quindi segue il workflow del progetto ({{workflow}})."
   },
   "complexity": {
     "label": {
@@ -2761,7 +2860,7 @@
     },
     "workflowHint": "Bassa: nessuna specifica né revisione nel workflow Standard. Media, Alta e Massima: i round di revisione stabiliti dal workflow del progetto (Standard: uno, tre, fino a dieci). Massima è per il lavoro costruito da zero; una funzionalità in una codebase esistente non è mai massima, per quanto difficile.",
     "levelHint": {
-      "low": "Bassa: i round di revisione stabiliti dal workflow del progetto (Standard: nessuno). Chi implementa lo verifica da sé.",
+      "low": "Bassa: i round di revisione stabiliti dal workflow del progetto (Standard: nessuno).",
       "mid": "Media: i round di revisione stabiliti dal workflow del progetto (Standard: uno).",
       "high": "Alta: i round di revisione stabiliti dal workflow del progetto (Standard: fino a tre).",
       "max": "Massima: i round di revisione stabiliti dal workflow del progetto (Standard: fino a dieci), per un intero sito o app costruiti da zero, un nuovo prodotto o un servizio autonomo; si ferma al primo round superato. Una funzionalità in una codebase esistente è al massimo alta, per quanto difficile."
@@ -2811,12 +2910,10 @@
   "workflowChips": {
     "selfTip": "L'agente del ticket lo fa da sé",
     "agentTip": {
-      "picked": "L'agente del Team scelto per questo passaggio. Le sue istruzioni sono scritte nella pagina Team. Il ruolo ({{agent}}) dà il nome ai suoi span e ai suoi report dell'esecuzione.",
-      "role": "L'agente del Team con il nome del suo ruolo ({{agent}}). Le sue istruzioni sono scritte nella pagina Team. Il ruolo ({{agent}}) dà il nome ai suoi span e ai suoi report dell'esecuzione.",
-      "default": "Nessun agente del Team si chiama {{agent}}: viene eseguito come il ruolo integrato {{agent}}. Le sue istruzioni sono scritte nella pagina Team. Il ruolo ({{agent}}) dà il nome ai suoi span e ai suoi report dell'esecuzione."
+      "picked": "L'agente del team scelto per lui. Le sue istruzioni sono scritte nella pagina Team."
     },
     "agentMissing": "agente mancante",
-    "missingTip": "Era stato scelto {{picked}}, ma ora nel Team non c'è nessun agente con questo nome: viene eseguito come {{name}} finché l'agente non torna o se ne sceglie un altro.",
+    "missingTip": "{{picked}} era stato scelto per questo passo, ma il team non ha più un agente con quel nome: il passo usa l'agente predefinito finché quell'agente non torna o non ne viene scelto un altro.",
     "locked": "Bloccato",
     "lockedAboveLow": "Bloccato sopra bassa",
     "skippedOnLow": "Saltato su bassa",
@@ -2861,11 +2958,11 @@
     "result": "Risultato",
     "team": {
       "title": "Agente del Team",
-      "default": "Predefinito ({{name}})",
+      "default": "Predefinito",
       "notInTeam": "{{name}} (non nel Team)",
-      "missing": "Era stato scelto {{picked}}, ma ora nel Team non c'è nessun agente con questo nome. Viene eseguito come {{name}} finché l'agente non torna o se ne sceglie un altro. Scegli Predefinito per annullare la scelta.",
-      "runsAs": "Viene eseguito come {{name}}. Le sue istruzioni sono scritte nella pagina Team; il ruolo ({{role}}) dà il nome ai suoi span e ai suoi report dell'esecuzione.",
-      "runsAsDefault": "Viene eseguito come {{name}} (l'agente integrato: nel Team non ce n'è uno con questo nome). Le sue istruzioni sono scritte nella pagina Team; il ruolo ({{role}}) dà il nome ai suoi span e ai suoi report dell'esecuzione."
+      "missing": "{{picked}} era stato scelto per questo passo, ma il team non ha più un agente con quel nome. Il passo usa l'agente predefinito finché quell'agente non torna o non ne viene scelto un altro. Scegli Predefinito per togliere la scelta.",
+      "runsAs": "Viene eseguito con l'agente del team scelto per lui. Le sue istruzioni sono scritte nella pagina Team.",
+      "runsAsDefault": "Viene eseguito con l'agente predefinito. Le sue istruzioni sono scritte nella pagina Team."
     },
     "placeInOrder": "Posizione nell'ordine",
     "moveUp": "Sposta su",
@@ -2908,9 +3005,11 @@
     "renamed": "Rinominato",
     "deleted": "Workflow eliminato",
     "fellBack": "Il workflow che seguiva questo progetto è stato eliminato, quindi ora segue {{standard}}. I ticket che lo indicavano seguono il workflow del progetto. Tieni {{standard}} per chiudere questo avviso, oppure scegli un altro workflow qui sotto e premi Usa questo workflow.",
+    "fellBackNotOffered": "Il workflow che seguiva questo progetto non è più offerto al progetto, quindi ora segue {{standard}}. I ticket che lo indicavano seguono il workflow del progetto. Tieni {{standard}} per chiudere questo avviso, oppure scegli un altro workflow qui sotto e premi Usa questo workflow.",
     "notOwn": "Quel workflow non è di questo progetto (potrebbe essere stato eliminato), quindi viene mostrato quello del progetto.",
     "keepStandard": "Mantieni {{label}}",
     "customNote": "Il tuo workflow, copiato da {{base}}. Aggiungi passi dei tipi elencati, rimuovi quelli non bloccati e spostali entro quanto consente ogni passo. La revisione al suo interno (le sue fasi e cosa eseguono) arriva da {{base}}.",
+    "notOffered": "Questo workflow non è offerto a questo progetto, quindi qui può solo essere rinominato o eliminato.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {
@@ -2922,15 +3021,15 @@
     "stats_other": "{{count}} passaggi · round di revisione {{rounds}}",
     "light": {
       "label": "Leggero",
-      "description": "Implementazione, verifica, un revisore, il controllo dell'intento e la consegna: niente agente per la specifica, niente ambiente, niente ricerche di difetti separate."
+      "description": "Implementazione, controllo, un passaggio di revisione, il controllo dell'intento e la consegna: niente passo di specifica, niente preparazione dell'esecuzione, niente passaggi separati."
     },
     "standard": {
       "label": "Standard",
-      "description": "Il ciclo completo: specifica, implementazione, verifica, round di revisione con specifica, ambiente, verifica, due ricerche di difetti indipendenti, confutazione e controllo del merge, poi il controllo dell'intento, PR, CI, preview e consegna."
+      "description": "Il ciclo completo: specifica, implementazione, controllo, poi round di revisione con preparazione dell'esecuzione, controllo dei criteri, due passaggi indipendenti, confutazione e controllo di base; quindi il controllo dell'intento, PR, CI, preview e consegna."
     },
     "thorough": {
       "label": "Accurato",
-      "description": "Standard più una fase dedicata alla scrittura dei test, una terza ricerca di difetti con la checklist di sicurezza, il controllo dell'intento alla fine di ogni round di revisione e un round di revisione in più a ogni livello sopra bassa."
+      "description": "Standard più una fase dedicata alla scrittura dei test, un terzo passaggio con la checklist di sicurezza, il controllo dell'intento alla fine di ogni round di revisione e un round di revisione in più a ogni livello sopra basso."
     },
     "maximum": {
       "label": "Massimo",
@@ -2957,6 +3056,7 @@
   },
   "workflowSelect": {
     "project": "Workflow del progetto ({{label}})",
+    "projectUnnamed": "Workflow del progetto",
     "hint": "Il workflow che segue il suo agente: quello proprio del progetto, oppure un altro workflow del progetto solo per questo ticket. Cambiare il workflow del progetto non sposta un ticket che ne indica uno.",
     "deleted": "Workflow eliminato (segue quello del progetto)"
   },
@@ -3014,7 +3114,7 @@
       "always": "Bloccato: il ticket non può essere consegnato senza."
     },
     "survival": {
-      "light": "il revisore non ha riprodotto nessun problema e le prove di chi ha implementato coprono ogni criterio di accettazione",
+      "light": "il passaggio di revisione non ha riprodotto nessun problema e le prove della fase di implementazione coprono ogni criterio di accettazione",
       "standard": "il verdetto è SHIP, il controllo works è YES, il controllo base è NO e ogni criterio di accettazione è PASS per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare)",
       "thoroughIntent": "il verdetto è SHIP, il controllo works è YES, il controllo base è NO e ogni criterio di accettazione è PASS per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare), e il controllo dell'intento a fine round corrisponde",
       "maximum": "entrambe le revisioni sono superate ({{standard}}) e la riconciliazione non lascia aperto nessun problema",

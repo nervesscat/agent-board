@@ -35,6 +35,7 @@ export const LAYOUT_ELEMENTS = [
   { id: 'nav.daily', label: 'Daily', area: 'nav' },
   { id: 'nav.cleanup', label: 'Cleanup', area: 'nav' },
   { id: 'nav.repositories', label: 'Repositories', area: 'nav' },
+  { id: 'nav.folders', label: 'Folders', area: 'nav' },
   { id: 'nav.instructions', label: 'Instructions', area: 'nav' },
   // The Overview's cards (and each project's block on Home).
   { id: 'overview.needsYou', label: 'Needs you', area: 'overview' },

@@ -53,6 +53,9 @@ test.describe('the OpenCode card', () => {
     await openOpencode(page)
     await expect(card(page)).toContainText('Multilevel delegation is off: subagents cannot launch subagents')
     await expect(card(page)).toContainText(json())
+    // Automatic: the board turns the setting on itself (the Turn on button), so the snippet to paste is Command mode's.
+    await expect(card(page).getByRole('button', { name: 'Turn on', exact: true })).toBeVisible()
+    await page.getByRole('switch', { name: 'Setup mode: automatic or command' }).click()
     await expect(
       card(page).getByText('"experimental": { "subagent_depth": 2 }', { exact: true }),
     ).toBeVisible()

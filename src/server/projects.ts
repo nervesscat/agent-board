@@ -6,11 +6,21 @@ import { z } from 'zod'
 import { db, schema } from '#/db'
 import {
   DEFAULT_WORKFLOW_PRESET,
-  isWorkflowPreset,
-  readCustomWorkflows,
+  presetIdAsRead,
+  readProjectTweaks,
   readWorkflowTags,
+  servedCustomWorkflows,
 } from '#/lib/workflow'
-import { cleanKinds, DEFAULT_KINDS, hasGitSide, KINDS, type Kind, presetPhases } from '#/lib/kinds'
+import {
+  cleanKinds,
+  DEFAULT_KINDS,
+  hasGitSide,
+  KINDS,
+  type Kind,
+  presetPhases,
+  principalOf,
+} from '#/lib/kinds'
+import { levelSource, offeredPresets } from '#/lib/workflowKinds'
 import { LAYOUT_AREAS, LAYOUT_ELEMENTS, mergeLayout } from '#/lib/layout'
 import {
   MAX_TAG_LENGTH,
@@ -26,6 +36,7 @@ import { assertMayChangeInstructions, type Changer, setInstructions } from './in
 import { HttpError, notFound } from './http'
 import { listNotes } from './notes'
 import { listAgents } from './projectAgents'
+import { listFolders, firstFolder } from './projectFolders'
 import { listRepos, unlinkRepoLessPrs } from './repos'
 import { listStages } from './stages'
 import { ensureProjectWorkFolder } from './workFolder'
@@ -54,15 +65,36 @@ export const BUILT_IN_PHASES: readonly string[] = [
  * (the stored id stays in the row), and `workflowFellBack` names that id, null while the stored one stands.
  */
 function withPhases<
-  T extends Pick<schema.Project, 'defaultPhases' | 'layout' | 'kinds' | 'workflowPreset' | 'workflowCustom'>,
+  T extends Pick<
+    schema.Project,
+    | 'defaultPhases'
+    | 'layout'
+    | 'kinds'
+    | 'principalKind'
+    | 'workflowPreset'
+    | 'workflowCustom'
+    | 'workflowTweaks'
+  >,
 >(p: T) {
-  const stored = p.workflowPreset
+  // A retired kind id reads as Standard (the migration rewrites the column; the read covers a row it has not reached).
+  const stored = presetIdAsRead(p.workflowPreset) as string
+  const principal = principalOf(p.kinds, p.principalKind)
+  const customs = servedCustomWorkflows(p.workflowCustom, principal, hasGitSide(p.kinds))
   const stands =
-    isWorkflowPreset(stored) || readCustomWorkflows(p.workflowCustom).some((c) => c.id === stored)
+    (offeredPresets(p.kinds) as string[]).includes(stored) || customs.some((c) => c.id === stored)
+  // The JSON columns as the workflow reads them (a retired kind id reads as Standard, a git step a kind without git
+  // has is not served), so the project and the workflow page show the same thing; null for none, as before.
+  const tweaks = readProjectTweaks(
+    p.workflowTweaks,
+    (id) => levelSource(p.kinds, p.principalKind, id),
+    principal,
+  )
   return {
     ...p,
     workflowPreset: stands ? stored : DEFAULT_WORKFLOW_PRESET,
     workflowFellBack: stands ? null : { id: stored },
+    workflowCustom: customs.length ? customs : null,
+    workflowTweaks: Object.keys(tweaks).length ? tweaks : null,
     defaultPhases: p.defaultPhases ?? presetPhases(p.kinds) ?? [...BUILT_IN_PHASES],
     layout: mergeLayout(p.layout),
   }
@@ -112,7 +144,9 @@ export function getProject(id: number) {
  * too), most used first, each once in the casing used most: the ones to reuse. `tagWeek` counts the
  * tickets updated in the last week per tag (`recentTagCounts`): the order the tags field offers them.
  * `hostTools` is the last check of the tools on this machine the board runs (null before the first
- * one ends).
+ * one ends). `folders` are the plain folders of a project with no software kind (none for a project with
+ * one: its repos are its work). `workFolder` is the first folder, else the managed work folder, for a
+ * project with no software kind.
  */
 export function getProjectFull(id: number, agent = false) {
   const project = getProject(id)
@@ -120,8 +154,9 @@ export function getProjectFull(id: number, agent = false) {
   return seenBy(
     {
       ...project,
-      // Where the work of a project with no git side is kept: a plain folder, no repo.
-      workFolder: hasGitSide(project.kinds) ? null : ensureProjectWorkFolder(id),
+      // Where the work of a project with no git side is kept: its first folder, else the managed one.
+      workFolder: hasGitSide(project.kinds) ? null : (firstFolder(id)?.path ?? ensureProjectWorkFolder(id)),
+      folders: hasGitSide(project.kinds) ? [] : listFolders(id),
       usedTags: usedTags(tickets.map((t) => t.tags)),
       // The tag map that picks a ticket's workflow by its tags (set by agents: set_workflow_tags).
       workflowTags: readWorkflowTags(project.workflowTags),
@@ -241,17 +276,26 @@ export function projectTags(
  * orchestrator; a worker is refused and nothing is made. Without `who` the caller is taken for a worker.
  */
 export function createProject(
-  input: { name: string; instructions?: string; kinds?: Kind[] },
+  input: { name: string; instructions?: string; kinds?: Kind[]; principalKind?: Kind },
   actor: string,
   who: Changer = { name: actor, role: 'worker' },
 ) {
   const instructions = input.instructions || ''
   if (instructions) assertMayChangeInstructions(who)
   const kinds = kindsOf(input.kinds ?? DEFAULT_KINDS)
+  if (input.principalKind !== undefined && !kinds.includes(input.principalKind))
+    throw new HttpError(400, `principalKind: ${input.principalKind} is not one of the project's kinds`)
+  const principalKind = principalOf(kinds, input.principalKind ?? null)
   return db.transaction(() => {
     const row = db
       .insert(schema.projects)
-      .values({ name: input.name, instructions: '', kinds })
+      .values({
+        name: input.name,
+        instructions: '',
+        kinds,
+        principalKind,
+        workflowPreset: DEFAULT_WORKFLOW_PRESET,
+      })
       .returning()
       .get()
     logActivity({
@@ -328,6 +372,7 @@ export function updateProject(
       | 'layout'
       | 'workStage'
       | 'kinds'
+      | 'principalKind'
       | 'resumeCommand'
       | 'resumeTimeoutMinutes'
       | 'resumeTemplate'
@@ -339,8 +384,13 @@ export function updateProject(
   who: Changer = { name: actor, role: 'worker' },
 ) {
   const before = getProject(id)
-  const { defaultPhases, tagSuggestions, instructions, layout, kinds, ...rest } = patch
+  const { defaultPhases, tagSuggestions, instructions, layout, kinds, principalKind, ...rest } = patch
   if (instructions !== undefined) assertMayChangeInstructions(who)
+  const nextKinds = kinds !== undefined ? kindsOf(kinds) : before.kinds
+  if (principalKind !== undefined && !nextKinds.includes(principalKind))
+    throw new HttpError(400, `principalKind: ${principalKind} is not one of the project's kinds`)
+  // The principal is the first of the kinds unless the human names one of them; a kind removed hands it on.
+  const nextPrincipal = principalOf(nextKinds, principalKind ?? before.principalKind)
   if (rest.workStage != null) {
     const stage = listStages(id).find((s) => s.key === rest.workStage)
     if (stage?.kind !== 'active')
@@ -354,7 +404,8 @@ export function updateProject(
     ...(defaultPhases !== undefined && { defaultPhases: defaultPhases?.map((name) => name.trim()) ?? null }),
     ...(tagSuggestions !== undefined && { tagSuggestions: cleanSuggestions(tagSuggestions) }),
     ...(layout !== undefined && { layout: layout && mergeLayout(layout) }),
-    ...(kinds !== undefined && { kinds: kindsOf(kinds) }),
+    ...(kinds !== undefined && { kinds: nextKinds }),
+    ...((kinds !== undefined || principalKind !== undefined) && { principalKind: nextPrincipal }),
   }
   return db.transaction(() => {
     if (instructions !== undefined) setInstructions(id, instructions, who)

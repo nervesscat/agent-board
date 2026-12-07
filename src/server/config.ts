@@ -14,6 +14,11 @@ const env = (key: string, fallback: string) => process.env[key] || fallback
  * strings (e.g. `["path/to/script.mjs"]` with `CLAUDE_BIN=node`, how the tests stand in for claude).
  */
 export function readClaudeArgs(raw: string | undefined): string[] {
+  return readCliArgs('CLAUDE_ARGS', raw)
+}
+
+/** A CLI's arguments from its *_ARGS variable, the same way for each CLI the board runs. */
+export function readCliArgs(name: string, raw: string | undefined): string[] {
   if (!raw?.trim()) return []
   let value: unknown
   try {
@@ -22,7 +27,7 @@ export function readClaudeArgs(raw: string | undefined): string[] {
     value = null
   }
   if (!Array.isArray(value) || !value.every((v) => typeof v === 'string'))
-    throw new Error(`CLAUDE_ARGS must be a JSON array of strings, got ${raw}`)
+    throw new Error(`${name} must be a JSON array of strings, got ${raw}`)
   return value
 }
 
@@ -51,6 +56,12 @@ export const config = {
   claudeBin: env('CLAUDE_BIN', 'claude'),
   claudeArgs: readClaudeArgs(process.env.CLAUDE_ARGS),
   claudeTimeoutMs: readClaudeTimeout(process.env.CLAUDE_TIMEOUT_MS),
+  // The Codex and OpenCode CLIs the Connect an agent page checks are on this machine (CODEX_BIN, OPENCODE_BIN),
+  // with arguments before their own (CODEX_ARGS, OPENCODE_ARGS), as CLAUDE_BIN and CLAUDE_ARGS are for claude.
+  codexBin: env('CODEX_BIN', 'codex'),
+  codexArgs: readCliArgs('CODEX_ARGS', process.env.CODEX_ARGS),
+  opencodeBin: env('OPENCODE_BIN', 'opencode'),
+  opencodeArgs: readCliArgs('OPENCODE_ARGS', process.env.OPENCODE_ARGS),
   // The user-wide .claude folder on this machine the review skills are checked in, and installed into by
   // its line and the Connect an agent page's button.
   claudeHome: expandPath(env('CLAUDE_HOME', '~/.claude')),

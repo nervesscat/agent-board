@@ -6,7 +6,7 @@ import { expect, expectTooltip, ok, test } from './fixtures'
 const SELECT_HINT =
   "Low: no spec or review in the Standard workflow. Mid, High and Max: the review rounds the project's workflow sets (Standard: one, three, up to ten). Max is for work built from scratch; a feature in an existing codebase is never max, however difficult."
 const CHIP_HINT = {
-  Low: "Low: the review rounds the project's workflow sets (Standard: none). The builder verifies it itself.",
+  Low: "Low: the review rounds the project's workflow sets (Standard: none).",
   Mid: "Mid: the review rounds the project's workflow sets (Standard: one).",
   High: "High: the review rounds the project's workflow sets (Standard: up to three).",
   Max: "Max: the review rounds the project's workflow sets (Standard: up to ten), for a whole site or app built from scratch, a new product or a standalone service, and it stops at the first round that survives. A feature in an existing codebase is at most high, however difficult.",

@@ -90,7 +90,11 @@ export function resolveSettings(
         ? { tab }
         : {}
   const same = search.tab === right.tab && search.project === right.project
+  // The old #folders hash is a project section too: an address that names a project that is not there drops it,
+  // so the remembered project's Folders page is not opened from it.
   const dropHash =
-    search.project !== undefined && project === null && tabOwning(hash) === 'project' ? true : undefined
+    search.project !== undefined && project === null && (tabOwning(hash) === 'project' || hash === 'folders')
+      ? true
+      : undefined
   return { tab, project, correct: same ? null : right, ...(dropHash ? { dropHash } : {}) }
 }

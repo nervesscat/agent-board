@@ -30,7 +30,6 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { errorMessage, post, type Ticket, type TicketFull } from '#/lib/api'
 import { DEFAULT_COMPLEXITY, type Complexity } from '#/lib/constants'
-import { hasGitSide } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { newTicketStage } from '#/lib/stages'
 import { addTags, overTagLimits } from '#/lib/tags'
@@ -78,7 +77,8 @@ export function NewTicket({
   const { data: project, isPending: projectPending } = useProject(projectId)
   const [picked, setPicked] = useState('')
   const repos = project?.repos ?? []
-  const hasWorkflow = !parent && hasGitSide(project?.kinds)
+  // Every kind has workflows of its own (the presets its kinds offer), so the picker is shown for every project.
+  const hasWorkflow = !parent
   // With one repository the Workflow field fills the cell under Stage and Complexity; Tags spans both rows.
   const stacked = hasWorkflow && repos.length <= 1
   const repoId = picked || String(parent?.repoId ?? repos[0]?.id ?? '')
@@ -344,7 +344,7 @@ export function NewTicket({
                 choices={tagChoices}
               />
             </div>
-            {/* A lane follows its parent's workflow; the workflow module is for projects with a git side. It goes under
+            {/* A lane follows its parent's workflow. It goes under
                 Stage and Complexity, in the room Tags' suggestions leave beside them, so it adds no row. */}
             {hasWorkflow && (
               <div className="min-w-0 space-y-2">

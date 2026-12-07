@@ -75,6 +75,9 @@ export const projects = sqliteTable('projects', {
   // What the project is for (`#/lib/kinds`): one or more kinds. Software is the git side; a project
   // with none of software hides it. The migration gives every existing project software.
   kinds: text('kinds', { mode: 'json' }).$type<Kind[]>().notNull().default(['software']),
+  // The principal kind (`#/lib/kinds`): the lead of the project's kinds, one of them, that sets the workflows offered.
+  // The migration gives every existing project one; a change of kinds moves it to the first kind left.
+  principalKind: text('principal_kind').$type<Kind>().notNull().default('software'),
   // The workflow its tickets' agents follow (`#/lib/workflow`): the active preset, and what the human changed
   // in each preset (order, switches, efforts, the Team agent of each node, review rounds). Null is no change.
   // The id is a preset's or one of the project's own workflows (`workflowCustom`): one that is gone reads as Standard.
@@ -178,6 +181,20 @@ export const repos = sqliteTable('repos', {
   // Whether the board gave it the default run once (a checkout of the board itself gets its preview):
   // a run the human deleted is not given back.
   runsSeeded: integer('runs_seeded', { mode: 'boolean' }).notNull().default(false),
+  createdAt: now(),
+})
+
+// A folder a project with no software kind keeps its work in: plain files on the board's machine, no git.
+// Named by the human in the project's settings, or by an agent's write through the project's routes; a ticket
+// may name one (tickets.folderId). Its path is absolute and an existing folder when it is saved.
+export const projectFolders = sqliteTable('project_folders', {
+  id: id(),
+  projectId: integer('project_id')
+    .notNull()
+    .references(() => projects.id, { onDelete: 'cascade' }),
+  name: text().notNull(),
+  path: text().notNull(),
+  position: integer().notNull().default(0),
   createdAt: now(),
 })
 
@@ -285,6 +302,9 @@ export const tickets = sqliteTable(
       .references(() => projects.id, { onDelete: 'cascade' }),
     // The repo the ticket's branch lives in; null means the project's first repo.
     repoId: integer('repo_id').references(() => repos.id, { onDelete: 'set null' }),
+    // The project folder the ticket's work is in, when it names one (a project with no software kind); null
+    // means the project's first folder, else its managed work folder.
+    folderId: integer('folder_id').references(() => projectFolders.id, { onDelete: 'set null' }),
     // A lane: a parallel piece of the parent ticket, worked like any ticket. Null at the top level.
     parentId: integer('parent_id').references((): AnySQLiteColumn => tickets.id, { onDelete: 'cascade' }),
     title: text().notNull(),

@@ -226,6 +226,7 @@ test('no sideways scroll at 390px on the Overview, Daily (with a report), Previe
 
   // Connect an agent draws its install lines; the project's Team page draws its roles instead.
   await page.goto('/agents')
+  await page.getByRole('switch', { name: 'Setup mode: automatic or command' }).click()
   await expect(page.getByText(/^\$t = Join-Path|^mkdir -p/).first()).toBeVisible()
   expect(await scrollsSideways(page), '/agents').toBe(false)
   await page.goto(`/projects/${project.id}/agents`)

@@ -2,6 +2,7 @@ import { and, desc, eq, gt, isNull, ne, or } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import type { WorkflowChange } from '#/db/schema'
+import { presetIdAsRead } from '#/lib/workflow'
 import { logActivity } from './activity'
 import { HttpError, notFound } from './http'
 import type { Changer } from './instructionsHistory'
@@ -61,14 +62,14 @@ function restoreSnapshot(scope: Scope, value: string) {
   const saved = JSON.parse(value) as Record<string, unknown>
   if (scope.ticketId !== null) {
     db.update(schema.tickets)
-      .set({ workflowPreset: saved.workflowPreset as string | null })
+      .set({ workflowPreset: presetIdAsRead(saved.workflowPreset) as string | null })
       .where(eq(schema.tickets.id, scope.ticketId))
       .run()
     return
   }
   db.update(schema.projects)
     .set({
-      workflowPreset: saved.workflowPreset as string,
+      workflowPreset: presetIdAsRead(saved.workflowPreset) as string,
       workflowTweaks: saved.workflowTweaks as schema.Project['workflowTweaks'],
       workflowCustom: saved.workflowCustom as schema.Project['workflowCustom'],
       workflowTags: saved.workflowTags as schema.Project['workflowTags'],
@@ -143,6 +144,16 @@ export interface PendingWorkflowChange extends WorkflowChange {
   revertable: boolean
 }
 
+/**
+ * A snapshot as it reads now: a retired kind id in its preset column reads as Standard. A change recorded before the
+ * migration that rewrote the column holds the retired id, so it is compared as read, not as written.
+ */
+const readAs = (snapshot: string): string => {
+  const row = JSON.parse(snapshot) as Record<string, unknown>
+  if ('workflowPreset' in row) row.workflowPreset = presetIdAsRead(row.workflowPreset)
+  return JSON.stringify(row)
+}
+
 /** Why the change cannot be reverted now, or null when it can: a later change stands, or the workflow holds something else than it set. */
 function revertRefused(change: WorkflowChange, current: string): string | null {
   const later = db
@@ -150,8 +161,10 @@ function revertRefused(change: WorkflowChange, current: string): string | null {
     .from(t)
     .where(and(sameScope(change), gt(t.id, change.id), ne(t.state, 'reverted'), isNull(t.revertOf)))
     .get()
-  if (later || current !== change.newValue)
+  if (later)
     return 'the workflow changed again since: revert the later change first, or edit it on the Workflow page'
+  if (readAs(current) !== readAs(change.newValue))
+    return 'the workflow changed since this change (its Team agent was renamed or the workflow was edited): revert it by hand on the Workflow page'
   return null
 }
 

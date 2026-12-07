@@ -124,7 +124,7 @@
     "turnOff": "关闭",
     "checkAgain": "再次检查",
     "title": "连接智能体",
-    "intro": "连接一个 CLI：<strong>生成命令</strong>会生成它的 MCP token，skill 可在本机用按钮安装（在其他设备上则用那行命令）。默认 CLI 在<goto>设置</goto>中指定。",
+    "intro": "连接一个 CLI：点击“连接”或复制其中一条命令时，看板会为它生成 token；skill 在本机用按钮安装（在其他机器上则用那一行命令）。默认 CLI 在<goto>设置</goto>中指定。",
     "step1": {
       "title": "1. 连接 MCP 服务器",
       "command": "在终端中运行一次，它会为所有仓库注册该服务器。",
@@ -140,7 +140,8 @@
       "skillCopied": "SKILL.md 已复制",
       "copySkill": "复制 SKILL.md",
       "previewSkill": "预览 SKILL.md",
-      "session": "同时安装 <code>/session</code>，即用来与看板开启会话的 skill：它会给你一份简短说明，把你点名的每个 ticket 分派出去，并用统一的消息格式列出待你处理的事项。"
+      "session": "同时安装 <code>/session</code>，即用来与看板开启会话的 skill：它会给你一份简短说明，把你点名的每个 ticket 分派出去，并用统一的消息格式列出待你处理的事项。",
+      "goldenRules": "同时安装 <code>/golden-rules</code>，即智能体在构建或评审任何供人查看或使用的内容时所遵循的规则。“安装 skill”也会写入它。"
     },
     "step3": {
       "title": "3. 安装评审 skill（Claude Code）"
@@ -155,19 +156,57 @@
       "off": "多层委派已关闭：子智能体无法再启动子智能体",
       "offText": "把下面的内容添加到 <code>{{source}}</code>（如果已有 <code>experimental</code> 块，就加到块里），然后重启 OpenCode。最后一个定义了 <code>experimental</code> 块的配置文件说了算；系统级配置优先于全局和项目文件，所以靠后的文件可能覆盖前面的深度。看板只读取文件。",
       "copySnippet": "复制代码片段",
-      "deprecated": "<code>{{source}}</code> 中顶层的 <code>subagent_depth</code> 已不再被 OpenCode 读取；只有 <code>experimental.subagent_depth</code> 有效。"
+      "deprecated": "<code>{{source}}</code> 中顶层的 <code>subagent_depth</code> 已不再被 OpenCode 读取；只有 <code>experimental.subagent_depth</code> 有效。",
+      "autoText": "子智能体无法再启动子智能体。看板会在 OpenCode 的全局配置中打开它，并保留该文件的其余内容。之后请开启一个新的 OpenCode 会话。",
+      "turnOn": "开启"
     },
     "generate": {
       "agentName": "智能体名称",
-      "button": "生成命令",
-      "newOrchestrator": "下面的命令带有为 <strong>{{name}}</strong> 新生成的编排者 token，有效期至{{until}}。它只显示这一次：请现在复制所需内容。离开页面就会丢失；再按一次会生成新的。",
-      "newWorker": "下面的命令带有为 <strong>{{name}}</strong> 新生成的执行者 token，有效期至{{until}}。它只显示这一次：请现在复制所需内容。离开页面就会丢失；再按一次会生成新的。",
-      "intro": "为这个智能体生成 token，并填入本页所有命令。默认是<strong>编排者</strong>，因此它也能修改项目的说明；可在“设置”的“智能体 token”中改为执行者。名称就是该智能体在看板上的名字。token 的登录有效期为 1 年，除非被撤销，且只显示一次。"
+      "nameInvalid": "请先为智能体命名：以字母或数字开头，其后可用字母、数字、“.”“_”或“-”，最多 40 个字符。",
+      "newOrchestrator": "命令中带有 <strong>{{name}}</strong> 的新编排者 token，有效期至 {{until}}。它只显示这一次：请现在复制需要的内容。离开页面即失效；用其他名称复制会另外生成一个。",
+      "newWorker": "命令中带有 <strong>{{name}}</strong> 的新工作者 token，有效期至 {{until}}。它只显示这一次：请现在复制需要的内容。离开页面即失效；用其他名称复制会另外生成一个。",
+      "intro": "名称就是看板上该智能体的名称：会先填入一个随机名，也可以自己输入。首次复制该智能体的 MCP 命令，或点击“连接”时，看板会生成它的 token；之后每次复制都带同一个 token。默认是<strong>编排者</strong>，也能修改项目指令；可在设置、智能体 token 中改为工作者。token 有效期 1 年（除非吊销），且只显示一次。"
+    },
+    "mode": {
+      "automatic": "自动",
+      "command": "命令",
+      "label": "设置方式：自动或命令"
+    },
+    "mcp": {
+      "intro": "在本机的 {{agent}} 中注册看板的 MCP 服务器，并使用看板为其生成的 token。无需复制任何内容。",
+      "connect": "连接",
+      "connected": "已连接：本机的 {{agent}} 已有看板的 MCP 服务器。",
+      "already": "已连接：本机的 {{agent}} 在此地址已有看板的 MCP 服务器。未作更改。",
+      "at": "于 {{at}} 返回",
+      "connectedAria": "MCP 服务器已连接",
+      "alreadyAria": "MCP 服务器已经连接",
+      "failed": "无法连接 MCP 服务器",
+      "failedAria": "无法连接 MCP 服务器",
+      "failedHint": "请先解决上方的原因，然后点击重试。",
+      "retry": "重试",
+      "where": "已写入 <code>{{file}}</code>。",
+      "restart": "请开启一个新的 {{agent}} 会话以加载它。"
+    },
+    "install": {
+      "title": "2. 安装技能",
+      "text": "在看板运行的这台机器上安装：{{agent}} 的看板技能和 <code>/session</code> 技能，以及审查技能，放入 <code>~/.claude</code>。同名文件会被替换。",
+      "textCodex": "安装到看板所在的本机：看板 skill 与 <code>/session</code> skill 装入 {{agent}} 的 <code>~/.agents/skills</code>，审查类 skill 也装在那里，审查套件装入 <code>~/.claude</code>。同名文件会被替换。",
+      "textOpencode": "安装到看板所在的本机：看板 skill 与 <code>/session</code> skill 装入 {{agent}} 的 <code>~/.config/opencode/skills</code>，审查类 skill 装入 <code>~/.claude</code>（{{agent}} 也会读取）。同名文件会被替换。"
+    },
+    "status": {
+      "checking": "正在检查本机的 {{agent}}…",
+      "missing": "本机尚未安装 {{agent}}：请先在此安装，然后再连接。",
+      "connected": "已连接：本机的 {{agent}} 已配置看板的 MCP 服务器。",
+      "connectedIn": "已连接：看板的 MCP 服务器位于 <code>{{file}}</code>。",
+      "not": "尚未连接。点击“连接”即可在本机配置。",
+      "other": "已在另一地址配置了看板条目，该条目保持不变：要在此连接，请先删除它。",
+      "disabled": "已在此配置，但处于关闭状态。点击“连接”即可开启。",
+      "stale": "已在此配置，但其 token 已无法登录。点击“连接”即可替换。"
     }
   },
   "tokens": {
     "title": "智能体 token",
-    "listText": "上面命令中带的 token，各自带有角色：编排者（还能修改项目的说明）或执行者（都在“设置”的“智能体 token”中设定；新 token 默认是编排者）。撤销后，使用它的智能体会在下一次请求时被退出登录。",
+    "listText": "本页生成的 token，各自带有角色：编排者（还能修改项目的说明）或执行者（都在“设置”的“智能体 token”中设定；新 token 默认是编排者）。撤销后，使用它的智能体会在下一次请求时被退出登录。",
     "none": "暂无。",
     "meta": "创建于{{made}} · {{used}} · 过期于{{at}}",
     "metaExpired": "创建于{{made}} · {{used}} · 已于{{at}}过期",
@@ -175,7 +214,7 @@
     "neverUsed": "从未使用",
     "revokeAria": "撤销 {{name}}，创建于{{when}}",
     "revokeTitle": "撤销 {{name}} 的 token？",
-    "revokeText": "使用它的智能体从下一次请求起会被拒绝。重新生成命令，用新 token 重新连接。",
+    "revokeText": "使用它的智能体从下一次请求起会被拒绝。要用新 token 重新连接，请再复制一次它的命令。",
     "identities": {
       "text": "谁是谁：每个智能体 token 都是看板上的一个身份，默认是编排者，除非你把它设为执行者。以它的名义自报身份的子智能体会列在它下面，始终是执行者；列表较长时会先折叠，用眼睛按钮查看其余的。",
       "empty": "暂无智能体 token：“连接智能体”页会生成。",
@@ -186,7 +225,7 @@
       "nowOrchestrator": "{{name}} 现在是编排者",
       "nowWorker": "{{name}} 现在是执行者",
       "revokeAria": "撤销 {{name}}",
-      "revokeText": "使用它的智能体，以及在它名下工作的所有子智能体，从下一次请求起都会被拒绝。在“连接智能体”页重新生成命令，用新 token 重新连接。",
+      "revokeText": "使用它的智能体，以及在其下工作的每个子智能体，都会从下一次请求起被拒绝。要用新 token 重新连接，请在“连接智能体”中再次复制它的命令。",
       "hide": "隐藏智能体",
       "show_other": "显示这{{count}}个智能体",
       "workingUnder": "在 {{token}} 名下工作",
@@ -326,7 +365,7 @@
       "outdated": "已过时",
       "missing": "缺失"
     },
-    "intro": "<code>/todo-review</code> 会把“待办”ticket 一路处理到交接，<code>/review-queue</code> 会评审 PR 队列，二者都会委派给这些智能体。<code>/feature-review</code> 是它们对每项变更所运行的评审。一行命令即可把这三个 skill 连同其智能体一并装入 <code>~/.claude</code>（Claude Code；OpenCode 也会读取其 skill），并覆盖同名文件。",
+    "intro": "<code>/todo-review</code> 会把“待办”ticket 一路处理到交接，<code>/review-queue</code> 会评审 PR 队列，二者都会委派给这些智能体。<code>/feature-review</code> 是它们对每项变更所运行的评审。一行命令即可把这三个 skill 连同其智能体一并装入 <code>~/.claude</code>（Claude Code；OpenCode 也会读取其 skill），并覆盖同名文件。其中还包含 <code>/golden-rules</code>，即它们构建和评审界面时所依据的规则。",
     "placeholderNote": "复制命令之前它显示为 <code>{{placeholder}}</code>：复制时看板会生成一个下载 token，有效期约十分钟，供本页所有安装命令使用。",
     "filesInstalled_other": "它会安装{{count}}个文件",
     "track": "跟踪",
@@ -348,8 +387,8 @@
     "globalText": "看板所在机器上 <code>~/.claude</code> 中的副本，Claude Code 在没有自己副本的每个仓库中都会使用它。上面的命令可将它更新到最新。",
     "globalHomeText": "看板所在机器上 <code>CLAUDE_HOME</code> 所指文件夹中的副本，用来代替 <code>~/.claude</code>。上面的命令安装到 <code>~/.claude</code>：这个副本有自己的一行命令，把文件装入该文件夹。",
     "claudeOnMachine": "本机的 ~/.claude",
-    "noneGlobal": "这些文件都还不在那里：上面的命令会安装它们。",
-    "noneHome": "这些文件都还不在那里：这行命令会安装它们。",
+    "noneGlobal": "评审 skill 还没有安装在这里：上面的命令会安装它们。",
+    "noneHome": "评审 skill 还没有安装在这里：这行命令会安装它们。",
     "inRepos": "你的仓库",
     "reposText": "仓库可以在自己的 <code>.claude</code> 文件夹中带一份副本，Claude Code 在该仓库中会优先使用它，而不是 <code>~/.claude</code> 里的那份。过期的副本有一行命令，可把这些文件装入该仓库的 <code>.claude</code>，覆盖同名文件并保留其余文件。",
     "noReposProject": "此项目还没有仓库。",
@@ -357,7 +396,11 @@
     "repoLabel": "{{project}} 中的 {{repo}}",
     "usesGlobal": "使用 <code>~/.claude</code> 中安装的副本。",
     "differ_other": "{{total}}个文件中有{{count}}个不同或缺失",
-    "notUpToDate": "文件未更新"
+    "notUpToDate": "文件未更新",
+    "installedAll": "技能已于 <time>{{at}}</time> 安装",
+    "installedAllAria": "技能已安装",
+    "failedAll": "无法安装技能（HTTP {{status}}）",
+    "failedAllAria": "无法安装技能"
   },
   "skillDiff": {
     "description": "这条安装命令将带来的变化：以 - 标记的行在已安装的副本中，会被移除；以 + 标记的行来自看板提供的副本。不计行尾差异。",
@@ -445,6 +488,24 @@
       "title": "等待过久",
       "description": "待你处理会列出在审核阶段或 To do 中等待超过这些天数的 ticket，最久的在前，并显示等待时长和摘要的最后一行。To do 中带有 Bug 或 Security 标签的 ticket 无论此设置为何，一天后即会列出。",
       "label": "超过几天后列出（天）"
+    },
+    "folders": {
+      "title": "文件夹",
+      "description": "本项目工作所在的普通文件夹：本机上的文件，不使用 git。工单会指明它所工作的文件夹；智能体通过 get_project 读取此列表，在其工单指定的文件夹中工作，没有指定则使用第一个。属于软件类型的项目则改用其代码仓库。",
+      "empty": "还没有文件夹：在您添加之前，智能体把工作放在项目的托管工作文件夹中。",
+      "add": "添加文件夹",
+      "name": "名称",
+      "namePlaceholder": "Masters",
+      "path": "绝对路径",
+      "pathPlaceholder": "/home/me/Music/album",
+      "edit": "编辑",
+      "editFolder": "编辑 {{name}}",
+      "delete": "移除",
+      "deleteFolder": "移除 {{name}}",
+      "deleteTitle": "要移除文件夹 {{name}} 吗？",
+      "deleteDescription": "它将从列表中移除。指定过它的工单不再指定它。其中的文件保持原位。",
+      "cancel": "取消",
+      "removed": "已移除"
     }
   },
   "kinds": {
@@ -461,6 +522,11 @@
       "accountant": "会计",
       "cybersecurity": "网络安全",
       "life": "生活"
+    },
+    "principal": {
+      "legend": "主要类型",
+      "hint": "主要类型：它提供的工作流是项目的默认流程。非软件的主要类型，其默认流程会加入其他类型的步骤；软件主要类型的默认流程保持为 Standard。",
+      "radio": "主要"
     }
   },
   "lists": {
@@ -633,7 +699,8 @@
         "cleanup": "清理",
         "repositories": "仓库",
         "instructions": "说明",
-        "workflow": "工作流"
+        "workflow": "工作流",
+        "folders": "文件夹"
       },
       "overview": {
         "needsYou": "待你处理",
@@ -679,7 +746,6 @@
     "moves": "它的 PR、ticket 和评审结果会随之移动。",
     "path": "仓库路径",
     "pathPlaceholder": "/home/you/code/… 或 C:\\code\\…",
-    "browse": "浏览…",
     "name": "名称",
     "namePlaceholder": "来自 GitHub 或文件夹",
     "baseBranch": "基础分支",
@@ -703,7 +769,32 @@
     "git": "git",
     "isRepo": "此文件夹是 git checkout。",
     "notRepo": "不是 git checkout。",
-    "use": "使用此文件夹"
+    "use": "使用此文件夹",
+    "pressEnter": "请先按 Enter 打开此文件夹",
+    "browse": "浏览…",
+    "titleFolder": "选择文件夹",
+    "descriptionFolder": "看板所在机器上的文件夹。请选择本项目存放文件的文件夹。",
+    "nativeFailed": "无法打开系统的文件夹对话框，已改为打开看板自带的文件夹浏览器。",
+    "crumbs": "当前文件夹路径",
+    "filter": "按名称筛选文件夹",
+    "filterPlaceholder": "输入以筛选",
+    "noMatch": "没有符合此筛选的文件夹。",
+    "truncated": "仅显示前 1000 个文件夹；输入以筛选。",
+    "showHidden": "显示隐藏的文件夹",
+    "newFolder": "新建文件夹",
+    "newFolderName": "新文件夹名称",
+    "create": "创建",
+    "readOnly": "看板用户无法在此创建文件夹。",
+    "missing": "此机器上不存在该文件夹。",
+    "noAccess": "看板用户无法读取该文件夹。",
+    "notFolder": "这不是此机器上的文件夹。请提供文件夹的绝对路径。",
+    "badName": "请使用一个不含斜杠或反斜杠、不是 . 或 .. 、最多 255 字节（UTF-8）的名称。",
+    "noWrite": "看板用户无法在该文件夹内创建文件夹。",
+    "exists": "此处已有同名文件夹。",
+    "loop": "此文件夹是一个指向自身的链接。",
+    "tooLong": "此机器上的路径过长。",
+    "controlCharacter": "路径中含有文件夹名称中不允许的字符。",
+    "notAbsolute": "请提供从本机根目录开始的绝对路径。"
   },
   "instructions": {
     "state": {
@@ -751,6 +842,9 @@
     "new": "新仓库",
     "baseLine": "基础分支 {{branch}} · <path>{{path}}</path>",
     "empty": "此项目还没有仓库。添加一个：本地 git checkout 的路径。"
+  },
+  "folders": {
+    "software": "此项目包含“软件”类型，因此其工作保存在仓库中，而不是文件夹中。"
   },
   "reports": {
     "status": {
@@ -1556,7 +1650,7 @@
       "new": "新项目"
     },
     "agent": {
-      "hint": "在“连接智能体”页，“生成命令”会生成智能体的 token，以及要在终端中运行的命令：连接看板的 MCP 服务器并安装看板 skill。"
+      "hint": "在“连接智能体”中，复制该智能体的 MCP 命令或点击“连接”时会生成它的 token，命令在你的终端中运行：连接看板的 MCP 服务器并安装看板 skill。"
     },
     "ticket": {
       "hint": "在项目的“功能”页把要做的事写成 ticket。然后在你的仓库里运行 <code>claude</code> 并输入 <code>/board pick up the next ticket</code>。",
@@ -2066,6 +2160,8 @@
     "tickets_other": "{{count}}个 ticket",
     "showEveryTag": "显示所有标签",
     "clearTag": "清除标签筛选",
+    "resetFilters": "重置筛选",
+    "resetFiltersTip": "清除标签、状态和搜索，并且不再为此项目记住它们",
     "loadingTags": "正在加载标签…",
     "couldNotLoadTags": "无法加载标签。",
     "retry": "重试",
@@ -2544,6 +2640,8 @@
     "otherReposTip": "该 ticket 在项目其他仓库中的工作，各在自己的分支上：显示在“分支”和“运行项”中",
     "otherRepos": "其他仓库",
     "repositoryNamed": "仓库 {{name}}",
+    "folder": "文件夹",
+    "noFolder": "无文件夹",
     "takeOffTip": "把 {{name}} 从 ticket 上移除（该 ticket 在其中的运行项会停止）",
     "addRepo": "添加仓库",
     "addRepoPlaceholder": "添加仓库…",
@@ -2673,7 +2771,8 @@
     "workflowProject": "遵循项目的工作流（{{workflow}}）。",
     "workflowSteps": "查看步骤",
     "lanesProgress": "已完成 {{done}}/{{total}}",
-    "workflowDeleted": "此 ticket 上设置的工作流已被删除，因此跟随项目的工作流（{{workflow}}）。"
+    "workflowDeleted": "此 ticket 上设置的工作流已被删除，因此跟随项目的工作流（{{workflow}}）。",
+    "workflowNotOffered": "此 ticket 设置的工作流已不再提供给本项目，因此它跟随本项目的工作流（{{workflow}}）。"
   },
   "complexity": {
     "label": {
@@ -2684,7 +2783,7 @@
     },
     "workflowHint": "低：标准工作流中不做 spec 和评审。中、高和极高：按项目工作流设定的评审轮数（标准：一轮、三轮、最多十轮）。极高用于从零开始构建的工作；在已有代码库中的功能无论多难，都不算极高。",
     "levelHint": {
-      "low": "低：按项目工作流设定的评审轮数（标准：无）。由 builder 自己验证。",
+      "low": "低：按项目工作流设定的评审轮数（标准：无）。",
       "mid": "中：按项目工作流设定的评审轮数（标准：一轮）。",
       "high": "高：按项目工作流设定的评审轮数（标准：最多三轮）。",
       "max": "极高：按项目工作流设定的评审轮数（标准：最多十轮），用于从零开始构建的整个网站或应用、新产品或独立服务，并在第一个通过的轮次停止。在已有代码库中的功能最多算高，无论多难。"
@@ -2730,12 +2829,10 @@
   "workflowChips": {
     "selfTip": "由 ticket 的智能体自己完成",
     "agentTip": {
-      "picked": "为它选定的团队智能体。其指令写在团队页面。角色（{{agent}}）决定其 span 和运行报告的名称。",
-      "role": "与其角色（{{agent}}）同名的团队智能体。其指令写在团队页面。角色（{{agent}}）决定其 span 和运行报告的名称。",
-      "default": "团队中没有名为 {{agent}} 的智能体：它以内置的 {{agent}} 角色运行。其指令写在团队页面。角色（{{agent}}）决定其 span 和运行报告的名称。"
+      "picked": "为它选择的团队智能体。其指令写在团队页面上。"
     },
     "agentMissing": "智能体缺失",
-    "missingTip": "已为它选定 {{picked}}，但团队中现在没有这个名字的智能体：在该智能体回来或选定其他智能体之前，它以 {{name}} 运行。",
+    "missingTip": "为它选择的 {{picked}} 已不在团队中：在该智能体回到团队或改选其他智能体之前，此步骤将使用默认智能体运行。",
     "locked": "已锁定",
     "lockedAboveLow": "低以上已锁定",
     "skippedOnLow": "低时跳过",
@@ -2780,11 +2877,11 @@
     "result": "结果",
     "team": {
       "title": "团队智能体",
-      "default": "默认（{{name}}）",
+      "default": "默认",
       "notInTeam": "{{name}}（不在团队中）",
-      "missing": "已为它选定 {{picked}}，但团队中现在没有这个名字的智能体。在该智能体回来或选定其他智能体之前，它以 {{name}} 运行。选择“默认”可清除所选。",
-      "runsAs": "以 {{name}} 运行。其指令写在团队页面；角色（{{role}}）决定其 span 和运行报告的名称。",
-      "runsAsDefault": "以 {{name}} 运行（内置智能体：团队中没有这个名字的智能体）。其指令写在团队页面；角色（{{role}}）决定其 span 和运行报告的名称。"
+      "missing": "为它选择的 {{picked}} 已不在团队中。在该智能体回到团队或改选其他智能体之前，此步骤将使用默认智能体运行。选择“默认”可清除选择。",
+      "runsAs": "由为它选择的团队智能体运行。其指令写在团队页面上。",
+      "runsAsDefault": "由默认智能体运行。其指令写在团队页面上。"
     },
     "placeInOrder": "在顺序中的位置",
     "moveUp": "上移",
@@ -2825,9 +2922,11 @@
     "renamed": "已重命名",
     "deleted": "工作流已删除",
     "fellBack": "本项目所跟随的工作流已被删除，现在改为跟随{{standard}}。指定了它的 ticket 跟随项目的工作流。保留{{standard}}即可关闭此提示，或在下方选择其他工作流并点击“使用此工作流”。",
+    "fellBackNotOffered": "本项目所跟随的工作流已不再提供给本项目，现在改为跟随{{standard}}。指定了它的 ticket 跟随项目的工作流。保留{{standard}}即可关闭此提示，或在下方选择其他工作流并点击“使用此工作流”。",
     "notOwn": "该工作流不属于本项目（可能已被删除），因此显示的是项目自己的工作流。",
     "keepStandard": "保留{{label}}",
     "customNote": "你自己的工作流，复制自 {{base}}。添加所列类型的步骤，移除未锁定的步骤，并在每个步骤允许的范围内移动它们。其中的评审（其阶段及其执行内容）随 {{base}} 一起带来。",
+    "notOffered": "此工作流不提供给本项目，因此这里只能重命名或删除它。",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {
@@ -2838,15 +2937,15 @@
     "stats_other": "{{count}}步 · 评审轮数 {{rounds}}",
     "light": {
       "label": "精简",
-      "description": "构建、把关、一名评审者、intent 检查和交接：没有 spec 智能体，没有 env，也没有单独的 hunt。"
+      "description": "构建、把关、一轮评审、intent 检查和交接：没有 spec 步骤，没有运行准备，也没有单独的轮次。"
     },
     "standard": {
       "label": "标准",
-      "description": "完整流程：spec、构建、把关，评审轮含 spec、env、verify、两个独立的 hunt、refute 和 merge 检查，然后是 intent 检查、PR、CI、preview 和交接。"
+      "description": "完整流程：spec、构建、把关，然后是评审轮，每轮包括运行准备、标准检查、两个独立的轮次、反驳和基线检查；之后是 intent 检查、PR、CI、预览和交接。"
     },
     "thorough": {
       "label": "严格",
-      "description": "标准流程，外加专门的编写测试环节、使用安全清单的第三个 hunt、每个评审轮末尾的 intent 检查，以及在低以上的每个复杂度多一轮评审。"
+      "description": "标准流程，外加专门的编写测试环节、使用安全清单的第三个轮次、每个评审轮末尾的 intent 检查，以及在低以上的每个复杂度多一轮评审。"
     },
     "maximum": {
       "label": "最高",
@@ -2873,6 +2972,7 @@
   },
   "workflowSelect": {
     "project": "项目的工作流（{{label}}）",
+    "projectUnnamed": "项目的工作流",
     "hint": "其智能体所遵循的工作流：项目自己的，或项目的另一个工作流（仅用于此 ticket）。更改项目的工作流不会改变已指定工作流的 ticket。",
     "deleted": "已删除的工作流（跟随项目的）"
   },
@@ -2929,7 +3029,7 @@
       "always": "已锁定：没有它，ticket 无法交接。"
     },
     "survival": {
-      "light": "评审者没有复现出任何发现，且 builder 的证据覆盖了每条验收标准",
+      "light": "评审轮没有复现出任何发现，且构建步骤的证据覆盖了每条验收标准",
       "standard": "结论是 SHIP，works 检查为 YES，base 检查为 NO，且每条验收标准都通过实际执行得到 PASS（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED）",
       "thoroughIntent": "结论是 SHIP，works 检查为 YES，base 检查为 NO，每条验收标准都通过实际执行得到 PASS（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED），且该轮末尾的 intent 检查相符",
       "maximum": "两次评审都通过（{{standard}}），且核对后没有未解决的发现",

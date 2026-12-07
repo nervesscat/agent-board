@@ -128,7 +128,7 @@
     "turnOff": "Turn off",
     "checkAgain": "Check again",
     "title": "Connect an agent",
-    "intro": "Connect a CLI: <strong>Generate commands</strong> makes its MCP token, and the skill installs on this machine with a button (or with the line, on another machine). The default CLI is set in <goto>Settings</goto>.",
+    "intro": "Connect a CLI: the board makes its token when you press Connect or copy one of its commands, and the skill installs on this machine with a button (or with the line, on another machine). The default CLI is set in <goto>Settings</goto>.",
     "step1": {
       "title": "1. Connect the MCP server",
       "command": "Run once in a terminal; it registers the server for every repo.",
@@ -144,7 +144,8 @@
       "skillCopied": "SKILL.md copied",
       "copySkill": "Copy SKILL.md",
       "previewSkill": "Preview SKILL.md",
-      "session": "Also installs <code>/session</code>, the skill that opens a session with the board: it gives you a short brief, delegates every ticket you name, and keeps one message shape with what needs you."
+      "session": "Also installs <code>/session</code>, the skill that opens a session with the board: it gives you a short brief, delegates every ticket you name, and keeps one message shape with what needs you.",
+      "goldenRules": "Also installs <code>/golden-rules</code>, the rules agents follow when they build or review anything a person sees or uses. Install skill writes it too."
     },
     "step3": {
       "title": "3. Install the review skills (Claude Code)"
@@ -159,19 +160,57 @@
       "off": "Multilevel delegation is off: subagents cannot launch subagents",
       "offText": "Add this to <code>{{source}}</code> (inside its <code>experimental</code> block if it has one), then restart OpenCode. The last config file that defines an <code>experimental</code> block decides; the system-wide config outranks global and project files, so a later one can override an earlier depth. The board only reads files.",
       "copySnippet": "Copy snippet",
-      "deprecated": "The top-level <code>subagent_depth</code> in <code>{{source}}</code> is no longer read by OpenCode; only <code>experimental.subagent_depth</code> counts."
+      "deprecated": "The top-level <code>subagent_depth</code> in <code>{{source}}</code> is no longer read by OpenCode; only <code>experimental.subagent_depth</code> counts.",
+      "autoText": "Subagents cannot launch subagents. The board turns this on in OpenCode's global config, keeping the rest of that file. Then start a new OpenCode session.",
+      "turnOn": "Turn on"
     },
     "generate": {
       "agentName": "Agent name",
-      "button": "Generate commands",
-      "newOrchestrator": "The commands below carry a new orchestrator token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now. Leaving the page loses it; pressing again makes another.",
-      "newWorker": "The commands below carry a new worker token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now. Leaving the page loses it; pressing again makes another.",
-      "intro": "Makes a token for this agent and fills it into every command on this page. It is an <strong>orchestrator</strong> by default, so it can also change the projects' instructions; make it a worker in Settings, Agent tokens. The name is the agent's name on the board. A token signs in for 1 year, unless revoked, and is shown only once."
+      "nameInvalid": "Name the agent first: a letter or digit, then letters, digits, \".\", \"_\" or \"-\", 40 at most.",
+      "newOrchestrator": "The commands carry a new orchestrator token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now. Leaving the page loses it; copying under another name makes another.",
+      "newWorker": "The commands carry a new worker token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now. Leaving the page loses it; copying under another name makes another.",
+      "intro": "The name is the agent's name on the board: a random one is filled in, or type your own. The board makes its token the first time you copy this agent's MCP line or press Connect; every later copy carries that token. It is an <strong>orchestrator</strong> by default, so it can also change the projects' instructions; make it a worker in Settings, Agent tokens. A token signs in for 1 year, unless revoked, and is shown only once."
+    },
+    "mode": {
+      "automatic": "Automatic",
+      "command": "Command",
+      "label": "Setup mode: automatic or command"
+    },
+    "mcp": {
+      "intro": "Registers the board's MCP server with {{agent}} on this machine, with a token the board makes for it. Nothing to copy.",
+      "connect": "Connect",
+      "connected": "Connected: {{agent}} on this machine has the board's MCP server.",
+      "already": "Already connected: {{agent}} on this machine has the board's MCP server at this address. Nothing changed.",
+      "at": "Answered at {{at}}",
+      "connectedAria": "Connected the MCP server",
+      "alreadyAria": "The MCP server was already connected",
+      "failed": "Could not connect the MCP server",
+      "failedAria": "Could not connect the MCP server",
+      "failedHint": "Fix the reason above, then press Retry.",
+      "retry": "Retry",
+      "where": "Written to <code>{{file}}</code>.",
+      "restart": "Start a new {{agent}} session to load it."
+    },
+    "install": {
+      "title": "2. Install the skills",
+      "text": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill for {{agent}}, and the review skills, into <code>~/.claude</code>. Files of the same name are replaced.",
+      "textCodex": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill into <code>~/.agents/skills</code> for {{agent}}, the review skills there too, and the review bundle into <code>~/.claude</code>. Files of the same name are replaced.",
+      "textOpencode": "Installs on this machine, where the board runs: the board skill and the <code>/session</code> skill into <code>~/.config/opencode/skills</code> for {{agent}}, and the review skills into <code>~/.claude</code>, which {{agent}} reads too. Files of the same name are replaced."
+    },
+    "status": {
+      "checking": "Checking {{agent}} on this machine…",
+      "missing": "{{agent}} is not installed on this machine yet: install it here, then connect.",
+      "connected": "Connected: the board's MCP server is set up for {{agent}} on this machine.",
+      "connectedIn": "Connected: the board's MCP server is in <code>{{file}}</code>.",
+      "not": "Not connected yet. Press Connect to set it up on this machine.",
+      "other": "Another board entry is set up at another address. It is left alone: remove it to connect here.",
+      "disabled": "Set up here, but turned off. Press Connect to turn it on.",
+      "stale": "Set up here, but its token no longer signs in. Press Connect to replace it."
     }
   },
   "tokens": {
     "title": "Agent tokens",
-    "listText": "The tokens the commands above carry, each with its role: an orchestrator, which also changes the projects' instructions, or a worker (both set in Settings, Agent tokens; a new one is an orchestrator). Revoke one and the agent using it is signed out at its next request.",
+    "listText": "The tokens this page makes, each with its role: an orchestrator, which also changes the projects' instructions, or a worker (both set in Settings, Agent tokens; a new one is an orchestrator). Revoke one and the agent using it is signed out at its next request.",
     "none": "None yet.",
     "meta": "made {{made}} · {{used}} · expires {{at}}",
     "metaExpired": "made {{made}} · {{used}} · expired {{at}}",
@@ -179,7 +218,7 @@
     "neverUsed": "never used",
     "revokeAria": "Revoke {{name}}, made {{when}}",
     "revokeTitle": "Revoke {{name}}'s token?",
-    "revokeText": "The agent using it is refused from its next request on. Generate commands again to connect it with a new one.",
+    "revokeText": "The agent using it is refused from its next request on. Copy one of its lines again to connect it with a new one.",
     "identities": {
       "text": "Who is who: each agent token is an identity on the board, an orchestrator unless you make it a worker. Its subagents that name themselves under it are listed with it, always as workers; a long list starts folded, with an eye button for the rest.",
       "empty": "No agent tokens yet: Connect an agent makes them.",
@@ -190,7 +229,7 @@
       "nowOrchestrator": "{{name}} is an orchestrator",
       "nowWorker": "{{name}} is a worker",
       "revokeAria": "Revoke {{name}}",
-      "revokeText": "The agent using it, and every subagent working under it, is refused from its next request on. Generate commands again on Connect an agent to connect it with a new one.",
+      "revokeText": "The agent using it, and every subagent working under it, is refused from its next request on. Copy one of its lines on Connect an agent again to connect it with a new one.",
       "hide": "Hide the agents",
       "show_one": "Show the {{count}} agents",
       "show_other": "Show the {{count}} agents",
@@ -332,7 +371,7 @@
       "outdated": "outdated",
       "missing": "missing"
     },
-    "intro": "<code>/todo-review</code> works the To do tickets to hand-off and <code>/review-queue</code> reviews the PR queue, both delegating to these agents. <code>/feature-review</code> is the review they run on each change. One line installs all three, with their agents, into <code>~/.claude</code> (Claude Code; OpenCode reads its skills too), replacing files of the same name.",
+    "intro": "<code>/todo-review</code> works the To do tickets to hand-off and <code>/review-queue</code> reviews the PR queue, both delegating to these agents. <code>/feature-review</code> is the review they run on each change. One line installs all three, with their agents, into <code>~/.claude</code> (Claude Code; OpenCode reads its skills too), replacing files of the same name. It also carries <code>/golden-rules</code>, the rules they build and review interfaces by.",
     "placeholderNote": "It carries <code>{{placeholder}}</code> until a line is copied: the board then mints a download token, good for about ten minutes, for every install line on this page.",
     "filesInstalled_one": "{{count}} files it installs",
     "filesInstalled_other": "{{count}} files it installs",
@@ -355,8 +394,8 @@
     "globalText": "The copy in <code>~/.claude</code> on the machine the board runs on, which Claude Code uses in every repo without a copy of its own. The line above brings it up to date.",
     "globalHomeText": "The copy in the folder <code>CLAUDE_HOME</code> names on the machine the board runs on, in place of <code>~/.claude</code>. The line above installs into <code>~/.claude</code>: this copy has a line of its own that installs the files into that folder.",
     "claudeOnMachine": "~/.claude on this machine",
-    "noneGlobal": "None of these files are there yet: the line above installs them.",
-    "noneHome": "None of these files are there yet: this line installs them.",
+    "noneGlobal": "The review skills are not installed here yet: the line above installs them.",
+    "noneHome": "The review skills are not installed here yet: this line installs them.",
     "inRepos": "In your repos",
     "reposText": "A repo can carry its own copy in its <code>.claude</code> folder, which Claude Code uses there instead of the one in <code>~/.claude</code>. An outdated copy has a line that installs these files into that repo's <code>.claude</code>, replacing files of the same name and keeping the rest.",
     "noReposProject": "No repos in this project yet.",
@@ -365,7 +404,11 @@
     "usesGlobal": "Uses the <code>~/.claude</code> install.",
     "differ_one": "{{count}} of {{total}} files differ or are missing",
     "differ_other": "{{count}} of {{total}} files differ or are missing",
-    "notUpToDate": "Files not up to date"
+    "notUpToDate": "Files not up to date",
+    "installedAll": "Installed the skills at <time>{{at}}</time>",
+    "installedAllAria": "Installed the skills",
+    "failedAll": "Could not install the skills (HTTP {{status}})",
+    "failedAllAria": "Could not install the skills"
   },
   "skillDiff": {
     "description": "What the install line would change: lines marked - are in the installed copy and go, lines marked + come from the copy the board serves. Line endings aside.",
@@ -453,6 +496,24 @@
       "title": "Waiting too long",
       "description": "Needs you lists a ticket that has sat in a review stage, or in To do, for longer than this many days, oldest first, with how long it has waited and its last summary line. A Bug or Security ticket in To do is listed after a day, whatever this is set to.",
       "label": "Listed after (days)"
+    },
+    "folders": {
+      "title": "Folders",
+      "description": "The plain folders this project's work is kept in: files on this machine, with no git. A ticket names the folder it works in; agents read this list in get_project and work in the folder their ticket names, else the first. A project with a software kind keeps its repositories instead.",
+      "empty": "No folders yet: agents keep their work in the project's managed work folder until you add one.",
+      "add": "Add folder",
+      "name": "Name",
+      "namePlaceholder": "Masters",
+      "path": "Absolute path",
+      "pathPlaceholder": "/home/me/Music/album",
+      "edit": "Edit",
+      "editFolder": "Edit {{name}}",
+      "delete": "Remove",
+      "deleteFolder": "Remove {{name}}",
+      "deleteTitle": "Remove the folder {{name}}?",
+      "deleteDescription": "It leaves the list. Tickets that named it stop naming it. The files in it stay where they are.",
+      "cancel": "Cancel",
+      "removed": "Removed"
     }
   },
   "kinds": {
@@ -469,6 +530,11 @@
       "accountant": "Accountant",
       "cybersecurity": "Cybersecurity",
       "life": "Life"
+    },
+    "principal": {
+      "legend": "Principal kind",
+      "hint": "The lead kind: the workflows it offers are the project's defaults. A lead kind that is not software adds its other kinds' steps to its defaults; a software lead's default stays Standard.",
+      "radio": "Lead"
     }
   },
   "lists": {
@@ -644,7 +710,8 @@
         "cleanup": "Cleanup",
         "repositories": "Repositories",
         "instructions": "Instructions",
-        "workflow": "Workflow"
+        "workflow": "Workflow",
+        "folders": "Folders"
       },
       "overview": {
         "needsYou": "Needs you",
@@ -690,7 +757,6 @@
     "moves": "Its PRs, tickets and review results move with it.",
     "path": "Repository path",
     "pathPlaceholder": "/home/you/code/… or C:\\code\\…",
-    "browse": "Browse…",
     "name": "Name",
     "namePlaceholder": "from GitHub or the folder",
     "baseBranch": "Base branch",
@@ -714,7 +780,32 @@
     "git": "git",
     "isRepo": "This folder is a git checkout.",
     "notRepo": "Not a git checkout.",
-    "use": "Use this folder"
+    "use": "Use this folder",
+    "pressEnter": "Press Enter to open this folder first",
+    "browse": "Browse…",
+    "titleFolder": "Choose a folder",
+    "descriptionFolder": "Folders on the machine the board runs on. Pick the one this project keeps its files in.",
+    "nativeFailed": "The system's folder dialog could not open, so the board's own folder browser opened instead.",
+    "crumbs": "Current folder path",
+    "filter": "Filter folders by name",
+    "filterPlaceholder": "Type to filter",
+    "noMatch": "No folders match this filter.",
+    "truncated": "Showing the first 1000 folders; type to filter.",
+    "showHidden": "Show hidden folders",
+    "newFolder": "New folder",
+    "newFolderName": "New folder name",
+    "create": "Create",
+    "readOnly": "The board's user cannot create folders here.",
+    "missing": "This folder does not exist on this machine.",
+    "noAccess": "The board's user cannot read this folder.",
+    "notFolder": "This is not a folder on this machine. Give an absolute path to a folder.",
+    "badName": "Use one name with no slash or backslash, not . or .., and 255 bytes at most (UTF-8).",
+    "noWrite": "The board's user cannot create a folder in this folder.",
+    "exists": "A folder with that name is already here.",
+    "loop": "This folder is a link that loops back on itself.",
+    "tooLong": "The path is too long for this machine.",
+    "controlCharacter": "The path has a character a folder name cannot have.",
+    "notAbsolute": "Give an absolute path, from the root of this machine."
   },
   "instructions": {
     "state": {
@@ -762,6 +853,9 @@
     "new": "New repository",
     "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "No repositories in this project yet. Add one: the path of a local git checkout."
+  },
+  "folders": {
+    "software": "This project has a software kind, so its work is kept in repositories, not folders."
   },
   "reports": {
     "status": {
@@ -1602,7 +1696,7 @@
       "new": "New project"
     },
     "agent": {
-      "hint": "On Connect an agent, Generate commands makes the agent's token and the commands to run in your terminal: connect the board's MCP server and install the board skill."
+      "hint": "On Connect an agent, the agent's token is made when you copy its MCP line or press Connect, and the commands run in your terminal: connect the board's MCP server and install the board skill."
     },
     "ticket": {
       "hint": "Write what to do as a ticket on the project's Features page. Then, in your repo, run <code>claude</code> and say <code>/board pick up the next ticket</code>.",
@@ -2129,6 +2223,8 @@
     "tickets_other": "{{count}} tickets",
     "showEveryTag": "Show every tag",
     "clearTag": "Clear the tag filter",
+    "resetFilters": "Reset filters",
+    "resetFiltersTip": "Clears the tag, state and search, and forgets them for this project",
     "loadingTags": "Loading tags…",
     "couldNotLoadTags": "Couldn't load tags.",
     "retry": "Retry",
@@ -2618,6 +2714,8 @@
     "otherReposTip": "The ticket's work in other repos of the project, each on its own branch: they show in Branch and Runs",
     "otherRepos": "Other repositories",
     "repositoryNamed": "Repository {{name}}",
+    "folder": "Folder",
+    "noFolder": "No folder",
     "takeOffTip": "Take {{name}} off the ticket (its runs for the ticket stop)",
     "addRepo": "Add a repository",
     "addRepoPlaceholder": "Add a repository…",
@@ -2750,7 +2848,8 @@
     "workflowProject": "Follows the project's workflow ({{workflow}}).",
     "workflowSteps": "See the steps",
     "lanesProgress": "{{done}}/{{total}} done",
-    "workflowDeleted": "The workflow set on this ticket was deleted, so it follows the project's workflow ({{workflow}})."
+    "workflowDeleted": "The workflow set on this ticket was deleted, so it follows the project's workflow ({{workflow}}).",
+    "workflowNotOffered": "The workflow set on this ticket is not offered to the project any more, so it follows the project's workflow ({{workflow}})."
   },
   "complexity": {
     "label": {
@@ -2761,7 +2860,7 @@
     },
     "workflowHint": "Low: no spec or review in the Standard workflow. Mid, High and Max: the review rounds the project's workflow sets (Standard: one, three, up to ten). Max is for work built from scratch; a feature in an existing codebase is never max, however difficult.",
     "levelHint": {
-      "low": "Low: the review rounds the project's workflow sets (Standard: none). The builder verifies it itself.",
+      "low": "Low: the review rounds the project's workflow sets (Standard: none).",
       "mid": "Mid: the review rounds the project's workflow sets (Standard: one).",
       "high": "High: the review rounds the project's workflow sets (Standard: up to three).",
       "max": "Max: the review rounds the project's workflow sets (Standard: up to ten), for a whole site or app built from scratch, a new product or a standalone service, and it stops at the first round that survives. A feature in an existing codebase is at most high, however difficult."
@@ -2811,12 +2910,10 @@
   "workflowChips": {
     "selfTip": "The ticket agent does this itself",
     "agentTip": {
-      "picked": "The Team agent picked for it. Its instructions are written on the Team page. The role ({{agent}}) names its spans and run reports.",
-      "role": "The Team agent named like its role ({{agent}}). Its instructions are written on the Team page. The role ({{agent}}) names its spans and run reports.",
-      "default": "No Team agent is named {{agent}}: it runs as the built-in {{agent}} role. Its instructions are written on the Team page. The role ({{agent}}) names its spans and run reports."
+      "picked": "The Team agent picked for it. Its instructions are written on the Team page."
     },
     "agentMissing": "agent missing",
-    "missingTip": "{{picked}} was picked for it but the Team has no agent of that name now: it runs as {{name}} until the agent is back or another is picked.",
+    "missingTip": "{{picked}} was picked for it but the Team has no agent of that name now: the step runs the default agent until that agent is back or another is picked.",
     "locked": "Locked",
     "lockedAboveLow": "Locked above low",
     "skippedOnLow": "Skipped on low",
@@ -2861,11 +2958,11 @@
     "result": "Result",
     "team": {
       "title": "Team agent",
-      "default": "Default ({{name}})",
+      "default": "Default",
       "notInTeam": "{{name}} (not in the Team)",
-      "missing": "{{picked}} was picked for it, but the Team has no agent of that name now. It runs as {{name}} until the agent is back or another is picked. Choose Default to clear the pick.",
-      "runsAs": "Runs as {{name}}. Its instructions are written on the Team page; the role ({{role}}) names its spans and run reports.",
-      "runsAsDefault": "Runs as {{name}} (the built-in agent: the Team has none of that name). Its instructions are written on the Team page; the role ({{role}}) names its spans and run reports."
+      "missing": "{{picked}} was picked for it, but the Team has no agent of that name now. The step runs the default agent until that agent is back or another is picked. Choose Default to clear the pick.",
+      "runsAs": "Runs the Team agent picked for it. Its instructions are written on the Team page.",
+      "runsAsDefault": "Runs the default agent. Its instructions are written on the Team page."
     },
     "placeInOrder": "Place in the order",
     "moveUp": "Move up",
@@ -2909,9 +3006,11 @@
     "renamed": "Renamed",
     "deleted": "Workflow deleted",
     "fellBack": "The workflow this project followed was deleted, so it follows {{standard}} now. Tickets that named it follow the project's workflow. Keep {{standard}} to dismiss this, or pick another workflow below and press Use this workflow.",
+    "fellBackNotOffered": "The workflow this project followed is no longer offered to the project, so it follows {{standard}} now. Tickets that named it follow the project's workflow. Keep {{standard}} to dismiss this, or pick another workflow below and press Use this workflow.",
     "notOwn": "That workflow is not one of this project's (it may have been deleted), so the project's own is shown.",
     "keepStandard": "Keep {{label}}",
-    "customNote": "Your own workflow, copied from {{base}}. Add steps of the kinds listed, remove the ones that are not locked, and move them within what each step allows. The review inside it (its phases and what they run) comes with {{base}}."
+    "customNote": "Your own workflow, copied from {{base}}. Add steps of the kinds listed, remove the ones that are not locked, and move them within what each step allows. The review inside it (its phases and what they run) comes with {{base}}.",
+    "notOffered": "This workflow is not offered to this project, so it can only be renamed or deleted here."
   },
   "workflowPresets": {
     "group": "Workflow presets",
@@ -2922,15 +3021,15 @@
     "stats_other": "{{count}} steps · review rounds {{rounds}}",
     "light": {
       "label": "Light",
-      "description": "Build, gate, one reviewer, the intent check and the hand-off: no spec agent, no environment, no separate hunts."
+      "description": "Build, gate, one review pass, the intent check and the hand-off: no spec step, no setup, no separate passes."
     },
     "standard": {
       "label": "Standard",
-      "description": "The full cycle: spec, build, gate, review rounds with spec, environment, verify, two independent hunts, refute and a merge check, then the intent check, PR, CI, preview and hand-off."
+      "description": "The full cycle: spec, build, gate, then review rounds of setup, criteria check, two independent passes, a disproof and a base check; then the intent check, PR, CI, preview and hand-off."
     },
     "thorough": {
       "label": "Thorough",
-      "description": "Standard plus a dedicated test-writing pass, a third hunt with the security checklist, the intent check at the end of every review round, and one more review round at every level above low."
+      "description": "Standard plus a dedicated test-writing pass, a third pass with the security checklist, the intent check at the end of every review round, and one more review round at every level above low."
     },
     "maximum": {
       "label": "Maximum",
@@ -2957,6 +3056,7 @@
   },
   "workflowSelect": {
     "project": "Project's workflow ({{label}})",
+    "projectUnnamed": "Project's workflow",
     "hint": "The workflow its agent follows: the project's own, or another of the project's workflows for this ticket alone. Changing the project's workflow does not move a ticket that names one.",
     "deleted": "Deleted workflow (follows the project's)"
   },
@@ -3014,7 +3114,7 @@
       "always": "Locked: the ticket cannot be handed off without it."
     },
     "survival": {
-      "light": "the reviewer reproduced no finding and the builder's evidence covers every acceptance criterion",
+      "light": "the review pass reproduced no finding and the build step's evidence covers every acceptance criterion",
       "standard": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution (UNVERIFIED only for a reason the escalation rules name that could not be got past)",
       "thoroughIntent": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution (UNVERIFIED only for a reason the escalation rules name that could not be got past), and the intent check at the end of the round matches",
       "maximum": "both reviews survive ({{standard}}) and the reconciliation leaves no finding open",

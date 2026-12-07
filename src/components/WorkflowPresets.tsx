@@ -71,9 +71,9 @@ export function PresetSwitcher({
               <span className="text-xs wrap-anywhere text-muted-foreground">
                 {p.custom
                   ? t('workflowPresets.customOf', { preset: t(`workflowPresets.${p.custom.base}.label`) })
-                  : isWorkflowPreset(p.id)
+                  : isWorkflowPreset(p.id) && p.kind === 'software'
                     ? t(`workflowPresets.${p.id}.description`)
-                    : ''}
+                    : p.description}
               </span>
               <span className="mt-auto text-[11px] text-muted-foreground">
                 {p.order.includes('review')

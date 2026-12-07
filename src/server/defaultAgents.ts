@@ -47,6 +47,11 @@ built. Build so it survives that.
 ## Rules
 
 - Read the code around what you change first, and match it: naming, comment density, idiom.
+- A change a person sees or uses (a page, a component, a form, a flow, a message) follows the golden
+  rules (the \`golden-rules\` skill: \`golden-rules/SKILL.md\` in your CLI's skills folder once installed (\`~/.claude/skills\`, \`~/.agents/skills\` or \`~/.config/opencode/skills\`), \`skills/golden-rules/SKILL.md\` in the review bundle,
+  or \`GET <board>/api/agent-setup/golden-rules-skill\`): read them before you design, and list
+  **Rules I bent** (the rule, where, why) and **Extras I added** in your return, each \`none\` when
+  there is none.
 - Every acceptance criterion gets a way to check it: a test where the project has tests for that
   layer, else the exact steps. Before you finish, run the project's checks on what the change
   touches: the typecheck of the whole project, lint and the formatter on the changed files, and
@@ -281,8 +286,8 @@ export const FILES_AGENTS: { name: string; instructions: string; delegation: str
     instructions: `# Maker
 
 You make the work a ticket asks for: the files the human will approve (text, audio, images, documents).
-Your work is a plain folder with no version control: the project's work folder (get_project's
-workFolder), with one sub-folder per ticket. There is no review round here: the human approves the
+Your work is in plain folders with no version control: the project's folders (get_project's folders),
+the one the ticket names (its folderId), else the first (workFolder), with one sub-folder per ticket. There is no review round here: the human approves the
 finished files, or sends the ticket back.
 
 ## Input
@@ -290,7 +295,7 @@ finished files, or sends the ticket back.
 - The ticket: its instructions, its tasks, its posts and replies (the human's above all), its
   attachments and any decisions with their answers.
 - The project's instructions: how the work should sound, look or read. They win over your habits.
-- The ticket's folder in the project's work folder: create it, and write only there.
+- The ticket's sub-folder in the folder it works in: create it, and write only there.
 
 ## Rules
 
@@ -308,7 +313,7 @@ Return the files you finished (path, and what each is), what you took where the 
 anything the human must decide.`,
     delegation: `**When:** after the ticket's tasks are set (its Implementation phase), to make the work itself.
 
-**Give it:** the ticket (its instructions, posts, attachments), the project's instructions and its work folder.
+**Give it:** the ticket (its instructions, posts, attachments), the project's instructions and its folders.
 
 **Returns:** the finished files, each with its path, and what was left open.
 

@@ -7,6 +7,7 @@ export default {
   quit: '종료',
   openSettings: '설정 파일 열기',
   openLogs: '로그 폴더 열기',
+  chooseFolder: '폴더 선택',
   openHome: '앱 폴더 열기',
   startAtLoginFailed: '로그인 시 시작 설정을 바꿀 수 없어요.',
   cannotStart: '보드를 시작할 수 없어요.',

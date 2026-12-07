@@ -4,7 +4,10 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { COMPLEXITIES, type Complexity } from './constants'
+import { KINDS, type Kind } from './kinds'
 import {
+  levelDef,
+  presetSourceWith,
   WORKFLOW_PRESETS,
   WORKFLOW_PRESET_DEFS,
   WORKFLOW_STEPS,
@@ -14,6 +17,7 @@ import {
   addableSteps,
   applyTagPatch,
   customOrderProblem,
+  defaultEffort,
   pickWorkflow,
   readWorkflowTags,
   type PresetTweak,
@@ -772,6 +776,23 @@ describe('what the human edited', () => {
     ).not.toContain('instructions')
   })
 
+  it("reads a retired kind's tweak as Standard's for the principal kind only (C1; round 4, C7)", () => {
+    const saved = {
+      music: { steps: { build: { effort: 'high' } } },
+      writing: { steps: { build: { effort: 'low' } } },
+    }
+    expect(readProjectTweaks(saved, undefined, 'music').standard?.steps?.build?.effort).toBe('high')
+    expect(readProjectTweaks(saved, undefined, 'writing').standard?.steps?.build?.effort).toBe('low')
+    // Another kind's tweak is not Standard's: a software project's Standard reads neither key (C7).
+    expect(readProjectTweaks(saved).standard).toBeUndefined()
+    expect(
+      readProjectTweaks({ writing: { steps: { build: { effort: 'low' } } } }, undefined, 'software').standard,
+    ).toBeUndefined()
+    expect(
+      readProjectTweaks({ writing: { steps: { build: { effort: 'low' } } } }, undefined, 'music').standard,
+    ).toBeUndefined()
+  })
+
   it('is per preset: a tweak of one leaves the others as shipped', () => {
     const tweak: PresetTweak = { rounds: { mid: 5 } }
     expect(resolveWorkflow('thorough', tweak).rounds.mid).toBe(5)
@@ -931,5 +952,199 @@ describe('which workflow a ticket follows (A6)', () => {
       fellBack: 'custom-gone000000',
     })
     expect(pick(null, ['Dead', 'UI']).id).toBe('maximum')
+  })
+})
+
+// The names of the default Team agents. The human can rename, remove or replace the Team, so the preset and
+// step text names none of them: which agent runs a step is shown live, from the Team, not written in the text.
+const AGENT_NAMES =
+  /\b(builders?|reviewers?|environments?|env|verif(?:y|ies)|hunts?|refutes?|merges?|runners?)\b|spec agent|intent agent/i
+const agentNameIn = (text: string) => AGENT_NAMES.exec(text)?.[0] ?? null
+
+describe('the preset and step text names no Team agent (criteria 1 and 2)', () => {
+  it('names no Team agent in any preset description', () => {
+    for (const id of WORKFLOW_PRESETS)
+      expect(agentNameIn(WORKFLOW_PRESET_DEFS[id].description), id).toBeNull()
+  })
+
+  it('names no Team agent in the catalogue, the presets’ own text, or any resolved step and review phase, for every preset, complexity, tweak and Team', () => {
+    const flatten = (list: readonly { what: string; children?: readonly unknown[] }[]): string[] =>
+      list.flatMap((s) => [s.what, ...flatten((s.children ?? []) as typeof list)])
+    const texts: [string, string][] = []
+    for (const id of WORKFLOW_STEP_IDS) {
+      texts.push(
+        [`catalogue ${id} what`, WORKFLOW_STEPS[id].what],
+        [`catalogue ${id} handoff`, WORKFLOW_STEPS[id].handoff],
+      )
+    }
+    for (const id of WORKFLOW_PRESETS)
+      for (const [step, own] of Object.entries(WORKFLOW_PRESET_DEFS[id].text))
+        for (const [kind, line] of Object.entries(own ?? {})) texts.push([`${id} text ${step} ${kind}`, line])
+    const tweaks: (object | null)[] = [
+      null,
+      { steps: { spec: { enabled: false } } },
+      { steps: { intent: { enabled: false } } },
+      { steps: { preview: { enabled: false } } },
+      { steps: { ci: { enabled: false } } },
+    ]
+    const teams = [
+      [],
+      ['builder', 'acme-dev'],
+      ['reviewer', 'env', 'hunt', 'verify', 'refute', 'merge', 'spec', 'intent', 'runner'],
+    ]
+    for (const id of WORKFLOW_PRESETS)
+      for (const complexity of [null, ...COMPLEXITIES])
+        for (const tweak of tweaks)
+          for (const team of teams) {
+            const w = resolveWorkflow(id, tweak, complexity, team)
+            const where = `${id}/${complexity}/${JSON.stringify(tweak)}/${team.length}`
+            for (const step of w.steps) {
+              texts.push(
+                [`${where} ${step.id} what`, step.what],
+                [`${where} ${step.id} handoff`, step.handoff],
+              )
+            }
+            const review = w.steps.find((s) => s.id === 'review')?.review
+            if (review) {
+              texts.push([`${where} review survival`, review.survival])
+              for (const line of flatten([...review.phases, ...review.between]))
+                texts.push([`${where} review phase`, line])
+            }
+          }
+    const hits = texts
+      .filter(([, text]) => agentNameIn(text) !== null)
+      .map(([where, text]) => `${where}: ${text}`)
+    expect(hits).toEqual([])
+    expect(texts.length).toBeGreaterThan(500)
+  })
+
+  it('finds the forbidden words it scans for, so the scan above cannot pass by matching nothing', () => {
+    for (const word of [
+      'builder',
+      'the reviewer',
+      'an env file',
+      'verify it',
+      'the hunts',
+      'refute',
+      'merge',
+      'runner',
+      'spec agent',
+      'intent agent',
+    ])
+      expect(agentNameIn(word), word).not.toBeNull()
+    for (const word of [
+      'the build step',
+      'the intent check',
+      'the base check',
+      '/feature-review',
+      'the ticket agent',
+      'the human',
+      'verification',
+    ])
+      expect(agentNameIn(word), word).toBeNull()
+  })
+})
+
+// --- the levels of a kind without git (criteria 90 to 92) ---
+
+const NO_GIT_KINDS = KINDS.filter((k): k is Exclude<Kind, 'software'> => k !== 'software')
+const KIND_STANDARD = ['claim', 'brief', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff']
+const KIND_LIGHT = ['claim', 'build', 'gate', 'intent', 'deliver', 'rounds', 'summary', 'handoff']
+const KIND_ROUND_TABLE: Record<WorkflowPresetId, Record<Complexity, number>> = {
+  light: { low: 0, mid: 1, high: 2, max: 3 },
+  standard: { low: 0, mid: 1, high: 3, max: 10 },
+  thorough: { low: 0, mid: 2, high: 4, max: 11 },
+  maximum: { low: 0, mid: 3, high: 5, max: 12 },
+  content: { low: 0, mid: 0, high: 0, max: 0 },
+}
+const GIT_WORDS = /\b(branch(es)?|PRs?|pull requests?|CI|previews?|commits?|push(ed|es)?)\b/i
+const NO_GIT_STEPS = ['spec', 'spec2', 'review', 'tests', 'preview', 'push', 'pr', 'ci']
+
+describe('the levels of every kind without git (criteria 90 to 92)', () => {
+  it('gives every kind the same step list for each level (90)', () => {
+    for (const kind of NO_GIT_KINDS) {
+      expect(levelDef(kind, 'light').steps, kind).toEqual(KIND_LIGHT)
+      expect(levelDef(kind, 'standard').steps, kind).toEqual(KIND_STANDARD)
+      expect(levelDef(kind, 'thorough').steps, kind).toEqual(KIND_STANDARD)
+      expect(levelDef(kind, 'maximum').steps, kind).toEqual(KIND_STANDARD)
+    }
+  })
+
+  it('puts the intent check after the gate and before the first human round, in every level', () => {
+    for (const kind of NO_GIT_KINDS)
+      for (const level of ['light', 'standard', 'thorough', 'maximum'] as const) {
+        const steps = levelDef(kind, level).steps
+        expect(steps.indexOf('intent'), `${kind} ${level}`).toBe(steps.indexOf('gate') + 1)
+        expect(steps.indexOf('rounds'), `${kind} ${level}`).toBeGreaterThan(steps.indexOf('intent'))
+      }
+  })
+
+  it('states the human-round count per complexity for each level, and locks the rounds step (91)', () => {
+    for (const kind of NO_GIT_KINDS)
+      for (const level of ['light', 'standard', 'thorough', 'maximum'] as const) {
+        const w = resolveWorkflow(presetSourceWith(levelDef(kind, level)), undefined, null)
+        expect(w.rounds, `${kind} ${level}`).toEqual(KIND_ROUND_TABLE[level])
+        const rounds = resolveWorkflow(presetSourceWith(levelDef(kind, level)), undefined, 'mid').steps.find(
+          (s) => s.id === 'rounds',
+        )!
+        expect(rounds.lock, kind).toBe('always')
+      }
+  })
+
+  it('has no spec, review, test, preview, push, PR or CI step, and no text that names a PR, CI, branch, preview or commit (92)', () => {
+    for (const kind of NO_GIT_KINDS)
+      for (const level of ['light', 'standard', 'thorough', 'maximum'] as const) {
+        const def = levelDef(kind, level)
+        for (const id of NO_GIT_STEPS) expect(def.steps, `${kind} ${level}`).not.toContain(id)
+        const texts = [
+          def.description,
+          ...Object.values(def.text).flatMap((words) => [words?.what, words?.handoff]),
+        ]
+        for (const text of texts)
+          if (text !== undefined)
+            expect(GIT_WORDS.exec(text)?.[0] ?? null, `${kind} ${level}: ${text}`).toBeNull()
+      }
+  })
+
+  it('has no brief in Light, and its text names no brief', () => {
+    for (const kind of NO_GIT_KINDS) {
+      const def = levelDef(kind, 'light')
+      expect(def.steps, kind).not.toContain('brief')
+      // The words of the steps Light has: its brief-less steps name no brief.
+      for (const [id, words] of Object.entries(def.text))
+        for (const text of [words?.what, words?.handoff])
+          if (text !== undefined && def.steps.includes(id as WorkflowStepId))
+            expect(text, `${kind} ${id}`).not.toMatch(/\bthe brief\b/)
+    }
+  })
+
+  it('has Thorough and Maximum check intent after each human round, as the rounds step says', () => {
+    for (const kind of NO_GIT_KINDS) {
+      expect(levelDef(kind, 'standard').text.rounds?.what ?? '', kind).not.toMatch(/after each round/)
+      for (const level of ['thorough', 'maximum'] as const)
+        expect(levelDef(kind, level).text.rounds?.what, `${kind} ${level}`).toMatch(
+          /After each round the intent check runs/,
+        )
+    }
+  })
+
+  it('has Maximum at high effort on the build only (the brief runs as the ticket agent, with no effort), and every other level at the intent check only', () => {
+    for (const kind of NO_GIT_KINDS) {
+      expect(levelDef(kind, 'maximum').effort, kind).toEqual({ build: 'high', intent: 'low' })
+      // The brief is a step with no agent of its own: it has no effort to set, so no effort is served on it.
+      expect(defaultEffort(presetSourceWith(levelDef(kind, 'maximum')), 'brief'), kind).toBeNull()
+      for (const level of ['light', 'standard', 'thorough'] as const)
+        expect(levelDef(kind, level).effort, `${kind} ${level}`).toEqual({ intent: 'low' })
+    }
+  })
+
+  it('describes Maximum of a kind without git as high effort on the build, not on the brief, which has no effort (round 5, C3)', () => {
+    for (const kind of NO_GIT_KINDS) {
+      const description = levelDef(kind, 'maximum').description
+      expect(description, kind).toBe(
+        'Thorough, with high effort on the build, and the most human rounds for each complexity.',
+      )
+      expect(description, kind).not.toContain('the brief')
+    }
   })
 })

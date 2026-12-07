@@ -536,7 +536,7 @@ test('the folder picker says why Up is off at the top folder, over its dialog', 
   await expect(up).toBeEnabled()
   await expectTooltip(up.locator('..'), 'Up one folder')
   expect(await onTop(page)).toBe(true)
-  await expectTooltip(picker.getByRole('button', { name: 'Home' }), 'Home')
+  await expectTooltip(picker.getByRole('button', { name: 'Home', exact: true }), 'Home')
   expect(await onTop(page)).toBe(true)
 
   // The top of the drive (the filesystem's root elsewhere): nothing above it.
@@ -593,6 +593,13 @@ test('the folder picker opened from the keyboard shows no tooltip, and one Escap
   await expect(tooltip(page)).toHaveCount(0)
   // The picker itself has the focus, not Up or Home, nor the path further on.
   await expect(picker).toBeFocused()
+  // And the focus shows on the picker: its outline is drawn, not removed.
+  const outline = await picker.evaluate((el) => {
+    const style = getComputedStyle(el)
+    return { style: style.outlineStyle, width: parseFloat(style.outlineWidth) }
+  })
+  expect(outline.style).not.toBe('none')
+  expect(outline.width).toBeGreaterThan(0)
   await page.keyboard.press('Escape')
   await expect(picker).toHaveCount(0)
   await expect(repo).toBeVisible()
@@ -627,6 +634,30 @@ test.describe('on a touch screen', () => {
       await page.evaluate(() => document.activeElement?.matches('input, textarea, [contenteditable]')),
     ).toBe(false)
     await expect(tooltip(page)).toHaveCount(0)
+  })
+})
+
+test.describe('on a phone, 390 by 664', () => {
+  test.use({ viewport: { width: 390, height: 664 } })
+
+  test('the folder picker opened from the keyboard keeps its focus ring on screen', async ({ page }) => {
+    // At this width the picker covers the whole viewport: its ring must sit inside the edge, not beyond it.
+    await page.goto(`/projects/${seededProject().id}/repositories`)
+    await page.getByRole('button', { name: 'New repository' }).click()
+    const repo = page.getByRole('dialog', { name: 'New repository' })
+    const browse = repo.getByRole('button', { name: 'Browse…' })
+    await tabTo(browse)
+    await page.keyboard.press('Enter')
+    const picker = page.getByRole('dialog', { name: 'Choose the checkout' })
+    await expect(picker).toBeVisible()
+    await page.waitForTimeout(PAST_THE_DELAY)
+    await expect(picker).toBeFocused()
+    const outline = await picker.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return { offset: style.outlineOffset, style: style.outlineStyle }
+    })
+    expect(outline.offset).toBe('-2px')
+    expect(outline.style).not.toBe('none')
   })
 })
 
