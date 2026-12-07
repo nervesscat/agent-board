@@ -128,7 +128,7 @@
     "turnOff": "Desativar",
     "checkAgain": "Verificar de novo",
     "title": "Conectar um agente",
-    "intro": "Conecte um CLI: <strong>Gerar comandos</strong> cria o token MCP dele, e a skill é instalada nesta máquina com um botão (ou com a linha, em outra máquina). O CLI padrão é definido em <goto>Configurações</goto>.",
+    "intro": "Conecte uma CLI: o quadro cria o token dela quando você clica em Conectar ou copia um dos comandos, e a skill é instalada nesta máquina com um botão (ou com a linha, em outra máquina). A CLI padrão é definida em <goto>Configurações</goto>.",
     "step1": {
       "title": "1. Conectar o servidor MCP",
       "command": "Execute uma vez em um terminal; ele registra o servidor para todos os repositórios.",
@@ -144,7 +144,8 @@
       "skillCopied": "SKILL.md copiado",
       "copySkill": "Copiar SKILL.md",
       "previewSkill": "Ver SKILL.md",
-      "session": "Também instala <code>/session</code>, a skill que abre uma sessão com o quadro: ela dá um breve resumo, delega cada ticket que você citar e mantém uma única forma de mensagem com o que precisa de você."
+      "session": "Também instala <code>/session</code>, a skill que abre uma sessão com o quadro: ela dá um breve resumo, delega cada ticket que você citar e mantém uma única forma de mensagem com o que precisa de você.",
+      "goldenRules": "Também instala <code>/golden-rules</code>, as regras que os agentes seguem ao construir ou revisar qualquer coisa que uma pessoa vê ou usa. “Instalar skill” também o grava."
     },
     "step3": {
       "title": "3. Instalar as skills de revisão (Claude Code)"
@@ -159,19 +160,57 @@
       "off": "A delegação multinível está desativada: subagentes não podem iniciar subagentes",
       "offText": "Adicione isto a <code>{{source}}</code> (dentro do bloco <code>experimental</code>, se ele tiver um) e reinicie o OpenCode. Vale o último arquivo de configuração que define um bloco <code>experimental</code>; a configuração do sistema tem precedência sobre os arquivos global e do projeto, então um posterior pode substituir uma profundidade anterior. O quadro só lê arquivos.",
       "copySnippet": "Copiar trecho",
-      "deprecated": "O <code>subagent_depth</code> de nível superior em <code>{{source}}</code> não é mais lido pelo OpenCode; só vale <code>experimental.subagent_depth</code>."
+      "deprecated": "O <code>subagent_depth</code> de nível superior em <code>{{source}}</code> não é mais lido pelo OpenCode; só vale <code>experimental.subagent_depth</code>.",
+      "autoText": "Subagentes não podem iniciar subagentes. O quadro ativa isso na configuração global do OpenCode, mantendo o resto desse arquivo. Depois abra uma nova sessão do OpenCode.",
+      "turnOn": "Ativar"
     },
     "generate": {
       "agentName": "Nome do agente",
-      "button": "Gerar comandos",
-      "newOrchestrator": "Os comandos abaixo levam um novo token de orquestrador para <strong>{{name}}</strong>, válido até {{until}}. Ele aparece só desta vez: copie agora o que precisar. Sair da página o perde; clicar de novo gera outro.",
-      "newWorker": "Os comandos abaixo levam um novo token de executor para <strong>{{name}}</strong>, válido até {{until}}. Ele aparece só desta vez: copie agora o que precisar. Sair da página o perde; clicar de novo gera outro.",
-      "intro": "Cria um token para este agente e o coloca em todos os comandos desta página. Por padrão ele é um <strong>orquestrador</strong>, então também pode alterar as instruções dos projetos; torne-o executor em Configurações, Tokens de agente. O nome é o nome do agente no quadro. Um token vale por 1 ano, salvo se revogado, e aparece só uma vez."
+      "nameInvalid": "Dê um nome ao agente primeiro: uma letra ou dígito, depois letras, dígitos, «.», «_» ou «-», no máximo 40.",
+      "newOrchestrator": "Os comandos levam um novo token de orquestrador para <strong>{{name}}</strong>, válido até {{until}}. Ele é mostrado só desta vez: copie agora o que precisa. Sair da página o perde; copiar com outro nome cria outro.",
+      "newWorker": "Os comandos levam um novo token de worker para <strong>{{name}}</strong>, válido até {{until}}. Ele é mostrado só desta vez: copie agora o que precisa. Sair da página o perde; copiar com outro nome cria outro.",
+      "intro": "O nome é o do agente no quadro: um aleatório é preenchido, ou digite o seu. O quadro cria o token na primeira vez que você copia a linha MCP deste agente ou clica em Conectar; cada cópia seguinte leva o mesmo token. Por padrão é um <strong>orquestrador</strong>, que também pode mudar as instruções dos projetos; em Configurações, Tokens de agente, dá para torná-lo um worker. Um token entra por 1 ano, salvo revogação, e é mostrado uma só vez."
+    },
+    "mode": {
+      "automatic": "Automático",
+      "command": "Comando",
+      "label": "Modo de configuração: automático ou comando"
+    },
+    "mcp": {
+      "intro": "Registra o servidor MCP do quadro no {{agent}} desta máquina, com um token que o quadro cria para ele. Nada para copiar.",
+      "connect": "Conectar",
+      "connected": "Conectado: o {{agent}} desta máquina tem o servidor MCP do quadro.",
+      "already": "Já conectado: o {{agent}} desta máquina tem o servidor MCP do quadro neste endereço. Nada mudou.",
+      "at": "Respondido às {{at}}",
+      "connectedAria": "Servidor MCP conectado",
+      "alreadyAria": "O servidor MCP já estava conectado",
+      "failed": "Não foi possível conectar o servidor MCP",
+      "failedAria": "Não foi possível conectar o servidor MCP",
+      "failedHint": "Corrija o motivo acima e depois clique em Tentar de novo.",
+      "retry": "Tentar de novo",
+      "where": "Escrito em <code>{{file}}</code>.",
+      "restart": "Abra uma nova sessão do {{agent}} para carregá-lo."
+    },
+    "install": {
+      "title": "2. Instalar as skills",
+      "text": "Instala nesta máquina, onde o board roda: a skill do board e a skill <code>/session</code> para {{agent}}, e as skills de revisão em <code>~/.claude</code>. Arquivos com o mesmo nome são substituídos.",
+      "textCodex": "Instala nesta máquina, onde o quadro roda: a skill do quadro e a de <code>/session</code> em <code>~/.agents/skills</code> para o {{agent}}, as skills de revisão lá também, e o pacote de revisão em <code>~/.claude</code>. Arquivos com o mesmo nome são substituídos.",
+      "textOpencode": "Instala nesta máquina, onde o quadro roda: a skill do quadro e a de <code>/session</code> em <code>~/.config/opencode/skills</code> para o {{agent}}, e as skills de revisão em <code>~/.claude</code>, que o {{agent}} também lê. Arquivos com o mesmo nome são substituídos."
+    },
+    "status": {
+      "checking": "Verificando o {{agent}} desta máquina…",
+      "missing": "O {{agent}} ainda não está instalado nesta máquina: instale-o aqui e depois conecte.",
+      "connected": "Conectado: o servidor MCP do quadro está configurado para o {{agent}} desta máquina.",
+      "connectedIn": "Conectado: o servidor MCP do quadro está em <code>{{file}}</code>.",
+      "not": "Ainda não conectado. Clique em Conectar para configurar nesta máquina.",
+      "other": "Há outra entrada do quadro configurada em outro endereço. Ela fica como está: remova-a para conectar aqui.",
+      "disabled": "Configurado aqui, mas desligado. Clique em Conectar para ligá-lo.",
+      "stale": "Configurado aqui, mas o token dele não entra mais. Clique em Conectar para substituí-lo."
     }
   },
   "tokens": {
     "title": "Tokens de agente",
-    "listText": "Os tokens que os comandos acima levam, cada um com seu papel: orquestrador, que também altera as instruções dos projetos, ou executor (ambos definidos em Configurações, Tokens de agente; um novo é orquestrador). Revogue um e o agente que o usa é desconectado na próxima requisição.",
+    "listText": "Os tokens que esta página cria, cada um com seu papel: orquestrador, que também altera as instruções dos projetos, ou executor (ambos definidos em Configurações, Tokens de agente; um novo é orquestrador). Revogue um e o agente que o usa é desconectado na próxima requisição.",
     "none": "Nenhum ainda.",
     "meta": "criado {{made}} · {{used}} · expira {{at}}",
     "metaExpired": "criado {{made}} · {{used}} · expirou {{at}}",
@@ -179,7 +218,7 @@
     "neverUsed": "nunca usado",
     "revokeAria": "Revogar {{name}}, criado {{when}}",
     "revokeTitle": "Revogar o token de {{name}}?",
-    "revokeText": "O agente que o usa é recusado a partir da próxima requisição. Gere os comandos de novo para conectá-lo com um novo token.",
+    "revokeText": "O agente que o usa é recusado a partir da próxima requisição. Copie de novo uma das linhas dele para conectá-lo com um novo.",
     "identities": {
       "text": "Quem é quem: cada token de agente é uma identidade no quadro, orquestrador a menos que você o torne executor. Os subagentes que se identificam sob ele aparecem com ele, sempre como executores; uma lista longa começa recolhida, com um botão de olho para o resto.",
       "empty": "Nenhum token de agente ainda: Conectar um agente os cria.",
@@ -190,7 +229,7 @@
       "nowOrchestrator": "{{name}} agora é orquestrador",
       "nowWorker": "{{name}} agora é executor",
       "revokeAria": "Revogar {{name}}",
-      "revokeText": "O agente que o usa, e todo subagente que trabalha sob ele, é recusado a partir da próxima requisição. Gere os comandos de novo em Conectar um agente para conectá-lo com um novo token.",
+      "revokeText": "O agente que o usa, e cada subagente que trabalha sob ele, são recusados a partir da próxima requisição. Copie de novo uma das linhas dele em Conectar um agente para conectá-lo com um novo.",
       "hide": "Ocultar os agentes",
       "show_one": "Mostrar os {{count}} agentes",
       "show_other": "Mostrar os {{count}} agentes",
@@ -332,7 +371,7 @@
       "outdated": "desatualizado",
       "missing": "ausente"
     },
-    "intro": "<code>/todo-review</code> leva os tickets de To do até a entrega e <code>/review-queue</code> revisa a fila de PRs, ambos delegando a estes agentes. <code>/feature-review</code> é a revisão que eles executam em cada alteração. Uma linha instala as três, com seus agentes, em <code>~/.claude</code> (Claude Code; o OpenCode também lê as skills dele), substituindo arquivos de mesmo nome.",
+    "intro": "<code>/todo-review</code> leva os tickets de To do até a entrega e <code>/review-queue</code> revisa a fila de PRs, ambos delegando a estes agentes. <code>/feature-review</code> é a revisão que eles executam em cada alteração. Uma linha instala as três, com seus agentes, em <code>~/.claude</code> (Claude Code; o OpenCode também lê as skills dele), substituindo arquivos de mesmo nome. Também traz <code>/golden-rules</code>, as regras pelas quais eles constroem e revisam interfaces.",
     "placeholderNote": "Ela leva <code>{{placeholder}}</code> até uma linha ser copiada: o quadro então gera um token de download, válido por cerca de dez minutos, para todas as linhas de instalação desta página.",
     "filesInstalled_one": "{{count}} arquivo que ela instala",
     "filesInstalled_other": "{{count}} arquivos que ela instala",
@@ -355,8 +394,8 @@
     "globalText": "A cópia em <code>~/.claude</code> na máquina em que o quadro roda, que o Claude Code usa em todo repositório sem cópia própria. A linha acima a atualiza.",
     "globalHomeText": "A cópia na pasta que <code>CLAUDE_HOME</code> indica, na máquina em que o quadro roda, no lugar de <code>~/.claude</code>. A linha acima instala em <code>~/.claude</code>: esta cópia tem uma linha própria que instala os arquivos nessa pasta.",
     "claudeOnMachine": "~/.claude nesta máquina",
-    "noneGlobal": "Nenhum destes arquivos está lá ainda: a linha acima os instala.",
-    "noneHome": "Nenhum destes arquivos está lá ainda: esta linha os instala.",
+    "noneGlobal": "As skills de revisão ainda não estão instaladas aqui: a linha acima as instala.",
+    "noneHome": "As skills de revisão ainda não estão instaladas aqui: esta linha as instala.",
     "inRepos": "Nos seus repositórios",
     "reposText": "Um repositório pode ter a própria cópia na pasta <code>.claude</code>, que o Claude Code usa ali no lugar da de <code>~/.claude</code>. Uma cópia desatualizada tem uma linha que instala estes arquivos na <code>.claude</code> desse repositório, substituindo arquivos de mesmo nome e mantendo o resto.",
     "noReposProject": "Nenhum repositório neste projeto ainda.",
@@ -365,7 +404,11 @@
     "usesGlobal": "Usa a instalação de <code>~/.claude</code>.",
     "differ_one": "{{count}} de {{total}} arquivos diferem ou estão ausentes",
     "differ_other": "{{count}} de {{total}} arquivos diferem ou estão ausentes",
-    "notUpToDate": "Arquivos desatualizados"
+    "notUpToDate": "Arquivos desatualizados",
+    "installedAll": "Skills instaladas em <time>{{at}}</time>",
+    "installedAllAria": "Skills instaladas",
+    "failedAll": "Não foi possível instalar as skills (HTTP {{status}})",
+    "failedAllAria": "Não foi possível instalar as skills"
   },
   "skillDiff": {
     "description": "O que a linha de instalação alteraria: as linhas marcadas com - estão na cópia instalada e saem, as marcadas com + vêm da cópia que o quadro serve. Fora as quebras de linha.",
@@ -453,6 +496,24 @@
       "title": "Esperando há tempo demais",
       "description": "Precisa de você lista um ticket parado há mais do que este número de dias numa etapa de revisão ou em To do, o mais antigo primeiro, com há quanto tempo espera e a última linha do seu resumo. Um ticket com a tag Bug ou Security em To do aparece após um dia, seja qual for este valor.",
       "label": "Aparece após (dias)"
+    },
+    "folders": {
+      "title": "Pastas",
+      "description": "As pastas simples onde fica o trabalho deste projeto: arquivos nesta máquina, sem git. Um ticket indica a pasta em que trabalha; os agentes leem esta lista em get_project e trabalham na pasta que o ticket indica, senão na primeira. Um projeto com um tipo de software mantém os seus repositórios.",
+      "empty": "Ainda não há pastas: os agentes guardam o trabalho na pasta de trabalho gerida do projeto até você adicionar uma.",
+      "add": "Adicionar pasta",
+      "name": "Nome",
+      "namePlaceholder": "Masters",
+      "path": "Caminho absoluto",
+      "pathPlaceholder": "/home/eu/Música/album",
+      "edit": "Editar",
+      "editFolder": "Editar {{name}}",
+      "delete": "Remover",
+      "deleteFolder": "Remover {{name}}",
+      "deleteTitle": "Remover a pasta {{name}}?",
+      "deleteDescription": "Ela sai da lista. Os tickets que a indicavam deixam de a indicar. Os arquivos dentro dela continuam onde estão.",
+      "cancel": "Cancelar",
+      "removed": "Removida"
     }
   },
   "kinds": {
@@ -469,6 +530,11 @@
       "accountant": "Contabilidade",
       "cybersecurity": "Cibersegurança",
       "life": "Vida"
+    },
+    "principal": {
+      "legend": "Tipo principal",
+      "hint": "O tipo principal: os fluxos de trabalho que oferece são os padrões do projeto. Um tipo principal que não é software acrescenta aos seus padrões as etapas dos outros tipos; o padrão de um tipo software continua sendo Standard.",
+      "radio": "Principal"
     }
   },
   "lists": {
@@ -644,7 +710,8 @@
         "cleanup": "Limpeza",
         "repositories": "Repositórios",
         "instructions": "Instruções",
-        "workflow": "Workflow"
+        "workflow": "Workflow",
+        "folders": "Pastas"
       },
       "overview": {
         "needsYou": "Precisa de você",
@@ -690,7 +757,6 @@
     "moves": "Seus PRs, tickets e resultados de revisão vão junto.",
     "path": "Caminho do repositório",
     "pathPlaceholder": "/home/voce/code/… ou C:\\code\\…",
-    "browse": "Procurar…",
     "name": "Nome",
     "namePlaceholder": "do GitHub ou da pasta",
     "baseBranch": "Branch base",
@@ -714,7 +780,32 @@
     "git": "git",
     "isRepo": "Esta pasta é um checkout git.",
     "notRepo": "Não é um checkout git.",
-    "use": "Usar esta pasta"
+    "use": "Usar esta pasta",
+    "pressEnter": "Pressione Enter para abrir esta pasta primeiro",
+    "browse": "Procurar…",
+    "titleFolder": "Escolher uma pasta",
+    "descriptionFolder": "Pastas da máquina onde o quadro roda. Escolha a pasta onde este projeto guarda os seus arquivos.",
+    "nativeFailed": "Não foi possível abrir a janela de pastas do sistema, por isso abriu-se o navegador de pastas do quadro.",
+    "crumbs": "Caminho da pasta atual",
+    "filter": "Filtrar pastas pelo nome",
+    "filterPlaceholder": "Escreva para filtrar",
+    "noMatch": "Nenhuma pasta corresponde a este filtro.",
+    "truncated": "Mostrando as primeiras 1000 pastas; escreva para filtrar.",
+    "showHidden": "Mostrar pastas ocultas",
+    "newFolder": "Nova pasta",
+    "newFolderName": "Nome da nova pasta",
+    "create": "Criar",
+    "readOnly": "O utilizador do quadro não pode criar pastas aqui.",
+    "missing": "Esta pasta não existe nesta máquina.",
+    "noAccess": "O utilizador do quadro não pode ler esta pasta.",
+    "notFolder": "Isto não é uma pasta desta máquina. Indique um caminho absoluto para uma pasta.",
+    "badName": "Use um único nome, sem barra nem barra invertida, diferente de . e .., com até 255 bytes (UTF-8).",
+    "noWrite": "O utilizador do quadro não pode criar uma pasta nesta pasta.",
+    "exists": "Já existe aqui uma pasta com esse nome.",
+    "loop": "Esta pasta é um link que volta para ela mesma.",
+    "tooLong": "O caminho é longo demais para esta máquina.",
+    "controlCharacter": "O caminho tem um caractere que um nome de pasta não pode ter.",
+    "notAbsolute": "Informe um caminho absoluto, a partir da raiz desta máquina."
   },
   "instructions": {
     "state": {
@@ -762,6 +853,9 @@
     "new": "Novo repositório",
     "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "Nenhum repositório neste projeto ainda. Adicione um: o caminho de um checkout git local."
+  },
+  "folders": {
+    "software": "Este projeto tem o tipo Software, então o trabalho fica em repositórios e não em pastas."
   },
   "reports": {
     "status": {
@@ -1602,7 +1696,7 @@
       "new": "Novo projeto"
     },
     "agent": {
-      "hint": "Em Conectar um agente, Gerar comandos cria o token do agente e os comandos para executar no terminal: conectar o servidor MCP do quadro e instalar a skill do quadro."
+      "hint": "Em Conectar um agente, o token do agente é criado quando você copia a linha MCP dele ou clica em Conectar, e os comandos rodam no seu terminal: conectar o servidor MCP do quadro e instalar a skill do quadro."
     },
     "ticket": {
       "hint": "Escreva o que fazer como um ticket na página Funcionalidades do projeto. Depois, no seu repositório, execute <code>claude</code> e diga <code>/board pick up the next ticket</code>.",
@@ -2129,6 +2223,8 @@
     "tickets_other": "{{count}} tickets",
     "showEveryTag": "Mostrar todas as tags",
     "clearTag": "Limpar o filtro de tag",
+    "resetFilters": "Redefinir filtros",
+    "resetFiltersTip": "Limpa a tag, o estado e a busca, e os esquece neste projeto",
     "loadingTags": "Carregando tags…",
     "couldNotLoadTags": "Não foi possível carregar as tags.",
     "retry": "Tentar de novo",
@@ -2618,6 +2714,8 @@
     "otherReposTip": "O trabalho do ticket em outros repositórios do projeto, cada um em seu branch: aparecem em Branch e Execuções",
     "otherRepos": "Outros repositórios",
     "repositoryNamed": "Repositório {{name}}",
+    "folder": "Pasta",
+    "noFolder": "Nenhuma pasta",
     "takeOffTip": "Tire {{name}} do ticket (as execuções dele para o ticket são paradas)",
     "addRepo": "Adicionar um repositório",
     "addRepoPlaceholder": "Adicionar um repositório…",
@@ -2750,7 +2848,8 @@
     "workflowProject": "Segue o workflow do projeto ({{workflow}}).",
     "workflowSteps": "Ver os passos",
     "lanesProgress": "{{done}}/{{total}} concluídas",
-    "workflowDeleted": "O workflow definido neste ticket foi excluído, então ele segue o workflow do projeto ({{workflow}})."
+    "workflowDeleted": "O workflow definido neste ticket foi excluído, então ele segue o workflow do projeto ({{workflow}}).",
+    "workflowNotOffered": "O workflow definido neste ticket não é mais oferecido ao projeto, então ele segue o workflow do projeto ({{workflow}})."
   },
   "complexity": {
     "label": {
@@ -2761,7 +2860,7 @@
     },
     "workflowHint": "Baixa: sem spec nem revisão no workflow Padrão. Média, Alta e Máxima: as rodadas de revisão que o workflow do projeto define (Padrão: uma, três, até dez). Máxima é para trabalho feito do zero; uma funcionalidade em uma base de código existente nunca é máxima, por mais difícil que seja.",
     "levelHint": {
-      "low": "Baixa: as rodadas de revisão que o workflow do projeto define (Padrão: nenhuma). O builder mesmo a verifica.",
+      "low": "Baixa: as rodadas de revisão que o workflow do projeto define (Padrão: nenhuma).",
       "mid": "Média: as rodadas de revisão que o workflow do projeto define (Padrão: uma).",
       "high": "Alta: as rodadas de revisão que o workflow do projeto define (Padrão: até três).",
       "max": "Máxima: as rodadas de revisão que o workflow do projeto define (Padrão: até dez), para um site ou app inteiro feito do zero, um produto novo ou um serviço independente; para na primeira rodada que sobrevive. Uma funcionalidade em uma base de código existente é no máximo alta, por mais difícil que seja."
@@ -2811,12 +2910,10 @@
   "workflowChips": {
     "selfTip": "O agente do ticket faz isso por conta própria",
     "agentTip": {
-      "picked": "O agente da Equipe escolhido para isso. Suas instruções ficam na página Equipe. O papel ({{agent}}) dá nome aos seus spans e relatórios de execução.",
-      "role": "O agente da Equipe com o nome do papel ({{agent}}). Suas instruções ficam na página Equipe. O papel ({{agent}}) dá nome aos seus spans e relatórios de execução.",
-      "default": "Nenhum agente da Equipe se chama {{agent}}: ele roda como o papel {{agent}} embutido. Suas instruções ficam na página Equipe. O papel ({{agent}}) dá nome aos seus spans e relatórios de execução."
+      "picked": "O agente da Equipe escolhido para ela. As instruções dele estão escritas na página Equipe."
     },
     "agentMissing": "agente ausente",
-    "missingTip": "{{picked}} foi escolhido para isso, mas a Equipe não tem mais um agente com esse nome: roda como {{name}} até o agente voltar ou outro ser escolhido.",
+    "missingTip": "{{picked}} foi escolhido para ela, mas a Equipe não tem mais um agente com esse nome: a etapa roda com o agente padrão até esse agente voltar ou outro ser escolhido.",
     "locked": "Fixo",
     "lockedAboveLow": "Fixo acima de baixa",
     "skippedOnLow": "Ignorado em baixa",
@@ -2861,11 +2958,11 @@
     "result": "Resultado",
     "team": {
       "title": "Agente da Equipe",
-      "default": "Padrão ({{name}})",
+      "default": "Padrão",
       "notInTeam": "{{name}} (fora da Equipe)",
-      "missing": "{{picked}} foi escolhido para isso, mas a Equipe não tem mais um agente com esse nome. Roda como {{name}} até o agente voltar ou outro ser escolhido. Escolha Padrão para limpar a escolha.",
-      "runsAs": "Roda como {{name}}. Suas instruções ficam na página Equipe; o papel ({{role}}) dá nome aos seus spans e relatórios de execução.",
-      "runsAsDefault": "Roda como {{name}} (o agente embutido: a Equipe não tem nenhum com esse nome). Suas instruções ficam na página Equipe; o papel ({{role}}) dá nome aos seus spans e relatórios de execução."
+      "missing": "{{picked}} foi escolhido para ela, mas a Equipe não tem mais um agente com esse nome. A etapa roda com o agente padrão até esse agente voltar ou outro ser escolhido. Escolha Padrão para limpar a escolha.",
+      "runsAs": "Roda com o agente da Equipe escolhido para ela. As instruções dele estão escritas na página Equipe.",
+      "runsAsDefault": "Roda com o agente padrão. As instruções dele estão escritas na página Equipe."
     },
     "placeInOrder": "Posição na ordem",
     "moveUp": "Mover para cima",
@@ -2908,9 +3005,11 @@
     "renamed": "Renomeado",
     "deleted": "Workflow excluído",
     "fellBack": "O workflow que este projeto seguia foi excluído, então ele agora segue {{standard}}. Os tickets que o nomeavam seguem o workflow do projeto. Mantenha {{standard}} para fechar este aviso, ou escolha outro workflow abaixo e clique em Usar este workflow.",
+    "fellBackNotOffered": "O workflow que este projeto seguia não é mais oferecido ao projeto, então ele agora segue {{standard}}. Os tickets que o nomeavam seguem o workflow do projeto. Mantenha {{standard}} para fechar este aviso, ou escolha outro workflow abaixo e clique em Usar este workflow.",
     "notOwn": "Esse workflow não é deste projeto (pode ter sido excluído), então é mostrado o do próprio projeto.",
     "keepStandard": "Manter {{label}}",
     "customNote": "Seu próprio workflow, copiado de {{base}}. Adicione etapas dos tipos listados, remova as que não estão bloqueadas e mova-as dentro do que cada etapa permite. A revisão dentro dele (suas fases e o que elas executam) vem de {{base}}.",
+    "notOffered": "Este workflow não é oferecido a este projeto, então aqui ele só pode ser renomeado ou excluído.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {
@@ -2922,15 +3021,15 @@
     "stats_other": "{{count}} passos · rodadas de revisão {{rounds}}",
     "light": {
       "label": "Leve",
-      "description": "Build, verificação, um revisor, a checagem de intenção e a entrega: sem agente de spec, sem ambiente, sem buscas separadas."
+      "description": "Build, controle, uma passada de revisão, a checagem de intenção e a entrega: sem etapa de spec, sem preparação de execução, sem passadas separadas."
     },
     "standard": {
       "label": "Padrão",
-      "description": "O ciclo completo: spec, build, verificação, rodadas de revisão com spec, ambiente, verify, duas buscas independentes, refutação e uma checagem de merge, depois a checagem de intenção, PR, CI, preview e entrega."
+      "description": "O ciclo completo: spec, build, controle, depois rodadas de revisão com preparação de execução, checagem de critérios, duas passadas independentes, refutação e checagem de base; em seguida a checagem de intenção, PR, CI, preview e entrega."
     },
     "thorough": {
       "label": "Rigoroso",
-      "description": "Padrão mais uma passada dedicada à escrita de testes, uma terceira busca com a checklist de segurança, a checagem de intenção ao fim de cada rodada de revisão e mais uma rodada de revisão em todo nível acima de baixa."
+      "description": "Padrão mais uma passada dedicada à escrita de testes, uma terceira passada com a checklist de segurança, a checagem de intenção ao fim de cada rodada de revisão e mais uma rodada de revisão em todo nível acima de baixa."
     },
     "maximum": {
       "label": "Máximo",
@@ -2957,6 +3056,7 @@
   },
   "workflowSelect": {
     "project": "Workflow do projeto ({{label}})",
+    "projectUnnamed": "Workflow do projeto",
     "hint": "O workflow que o agente dele segue: o próprio do projeto, ou outro workflow do projeto só para este ticket. Mudar o workflow do projeto não move um ticket que nomeia um.",
     "deleted": "Workflow excluído (segue o do projeto)"
   },
@@ -3014,7 +3114,7 @@
       "always": "Fixo: o ticket não pode ser entregue sem ele."
     },
     "survival": {
-      "light": "o revisor não reproduziu nenhum achado e a evidência do builder cobre todo critério de aceitação",
+      "light": "a passada de revisão não reproduziu nenhum achado e a evidência da etapa de build cobre todo critério de aceitação",
       "standard": "o veredito é SHIP, a checagem de funcionamento é YES, a checagem da base é NO e todo critério de aceitação é PASS por execução (UNVERIFIED só por um motivo que as regras de escalonamento citam e que não foi possível superar)",
       "thoroughIntent": "o veredito é SHIP, a checagem de funcionamento é YES, a checagem da base é NO e todo critério de aceitação é PASS por execução (UNVERIFIED só por um motivo que as regras de escalonamento citam e que não foi possível superar), e a checagem de intenção ao fim da rodada confere",
       "maximum": "as duas revisões sobrevivem ({{standard}}) e a reconciliação não deixa nenhum achado em aberto",

@@ -45,6 +45,13 @@ decision (`answer_decision`).
 3. Give each ask its line (below). Anything built that nobody asked for is noted after the lines
    as `unasked`, one line each; it is not a reason for `does not match` unless it changes what
    the human asked for.
+4. On a change that touches UI, the human's standing design rules are part of the human's words:
+   the golden rules (the `golden-rules` skill: `golden-rules/SKILL.md` in your CLI's skills folder once installed (`~/.claude/skills`, `~/.agents/skills` or `~/.config/opencode/skills`), `skills/golden-rules/SKILL.md` in the review bundle,
+   or `GET <board>/api/agent-setup/golden-rules-skill`), which the brief names with the human's words.
+   After the asks and the `unasked` lines, note each rule the result visibly breaks in the part the
+   ticket changed, one line each: `rule: GR-<n> (<where, and what is seen>)`. Like `unasked`, a rule
+   line is not by itself a reason for `does not match`: it counts against an ask only when the
+   ticket's own words ask for what the rule says, and that ask is then `done differently`.
 
 ## Output
 
@@ -60,6 +67,9 @@ Write to the output path, starting directly with the heading:
 
 ## Unasked
 - <what was built that nobody asked for> | none
+
+## Rules
+- rule: GR-<n> (<where, and what is seen>) | none
 
 ## Verdict
 matches | does not match

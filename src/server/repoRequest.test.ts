@@ -381,6 +381,22 @@ describe('the checks of an add', () => {
     expect(names(pid)).toEqual(['app', 'cased', 'spelled'])
   })
 
+  it('keeps a checkout path exactly, a space at its end included: the sibling without it is another repo', async () => {
+    const sibling = checkout('https://github.com/acme/spaced.git')
+    // A folder may end in a space: its path is its own, not the sibling's.
+    const spaced = `${sibling} `
+    fs.mkdirSync(spaced)
+    execFileSync('git', ['init', '-q'], { cwd: spaced })
+    execFileSync('git', ['remote', 'add', 'origin', 'https://github.com/acme/spaced.git'], { cwd: spaced })
+    const repo = await features.addProjectRepo(
+      ticketId,
+      { name: 'spaced', repoPath: spaced, githubRepo: 'acme/spaced' },
+      AGENT,
+    )
+    expect(repo).toMatchObject({ repoPath: spaced })
+    expect(repos.listRepos(pid).find((r) => r.name === 'spaced')?.repoPath).toBe(spaced)
+  })
+
   it('refuses each of them the same way over REST and MCP, adding nothing', async () => {
     const { id: own } = newProject('both-ways')
     const t = features.createTicket(own, { title: 'both', status: 'in_progress' }, HUMAN)

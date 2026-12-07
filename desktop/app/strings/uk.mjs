@@ -7,6 +7,7 @@ export default {
   quit: 'Вийти',
   openSettings: 'Відкрити файл налаштувань',
   openLogs: 'Відкрити теку журналів',
+  chooseFolder: 'Виберіть теку',
   openHome: 'Відкрити теку застосунку',
   startAtLoginFailed: 'Не вдалося змінити запуск при вході.',
   cannotStart: 'Дошка не може запуститися.',

@@ -105,6 +105,7 @@ describe('mergeLayout', () => {
       'nav.daily',
       'nav.cleanup',
       'nav.repositories',
+      'nav.folders',
       'nav.instructions',
     ])
     expect(nav.find((it) => it.id === 'nav.roadmap')!.hidden).toBe(false)
@@ -139,6 +140,7 @@ describe('mergeLayout', () => {
       'nav.workflow',
       'nav.cleanup',
       'nav.repositories',
+      'nav.folders',
       'nav.instructions',
     ])
     expect(merged.find((it) => it.id === 'nav.repositories')).toEqual({
@@ -146,6 +148,31 @@ describe('mergeLayout', () => {
       area: 'nav',
       hidden: false,
     })
+  })
+
+  it('places Folders after Repositories in a menu saved before it was in the menu', () => {
+    const nav = shownIn(mergeLayout(without('nav.folders')), 'nav')
+    expect(nav.slice(nav.indexOf('nav.repositories'), nav.indexOf('nav.repositories') + 3)).toEqual([
+      'nav.repositories',
+      'nav.folders',
+      'nav.instructions',
+    ])
+  })
+
+  it('still places Folders after a Repositories that is saved hidden', () => {
+    const saved = without('nav.folders').map((it) =>
+      it.id === 'nav.repositories' ? { ...it, hidden: true } : it,
+    )
+    const merged = mergeLayout(saved)
+    const nav = inArea(merged, 'nav').map((it) => it.id)
+    expect(nav.indexOf('nav.folders')).toBe(nav.indexOf('nav.repositories') + 1)
+    expect(merged.find((it) => it.id === 'nav.folders')).toEqual({
+      id: 'nav.folders',
+      area: 'nav',
+      hidden: false,
+    })
+    expect(shownIn(merged, 'nav')).toContain('nav.folders')
+    expect(shownIn(merged, 'nav')).not.toContain('nav.repositories')
   })
 
   it('adds Agents at work to an Overview saved before it, right after Needs you', () => {
@@ -159,7 +186,7 @@ describe('mergeLayout', () => {
     const merged = mergeLayout(without('nav.instructions'))
     expect(merged).toEqual(defaultLayout())
     const nav = shownIn(merged, 'nav')
-    expect(nav.slice(-2)).toEqual(['nav.repositories', 'nav.instructions'])
+    expect(nav.slice(-3)).toEqual(['nav.repositories', 'nav.folders', 'nav.instructions'])
     expect(inArea(merged, 'nav').find((it) => it.id === 'nav.instructions')!.hidden).toBe(false)
   })
 

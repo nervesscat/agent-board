@@ -48,6 +48,8 @@ import { anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
 // result as #reply-<id> (src/lib/reveal.ts).
 export const Route = createFileRoute('/projects/$id/prs')({
   component: PrQueue,
+  // A PR queue of another project is a new page: its stage starts from Pending, as a plain visit does.
+  remountDeps: ({ params }) => params.id,
   validateSearch: z.object({
     result: z.number().int().positive().optional().catch(undefined),
     filter: z.enum(PR_FILTERS).optional().catch(undefined),

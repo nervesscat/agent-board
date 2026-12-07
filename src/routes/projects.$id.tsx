@@ -34,6 +34,7 @@ const MODULES = {
   'nav.daily': '/projects/$id/daily',
   'nav.cleanup': '/projects/$id/cleanup',
   'nav.repositories': '/projects/$id/repositories',
+  'nav.folders': '/projects/$id/folders',
   'nav.instructions': '/projects/$id/instructions',
 } as const satisfies Record<AreaId<'nav'>, string>
 

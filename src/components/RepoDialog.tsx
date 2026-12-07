@@ -1,11 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { FolderOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { BranchSelect } from '#/components/BranchSelect'
-import { FolderPicker } from '#/components/FolderPicker'
+import { BrowseButton } from '#/components/FolderPicker'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,6 +29,7 @@ import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#/components/ui/select'
 import { del, errorMessage, patch, post, type Repo } from '#/lib/api'
+import { folderName } from '#/lib/folderPick'
 import { useProjects } from '#/lib/project'
 
 const NEW = '__new__'
@@ -54,7 +54,6 @@ export function RepoDialog({
   const [name, setName] = useState('')
   const [repoPath, setRepoPath] = useState('')
   const [baseBranch, setBaseBranch] = useState('main')
-  const [browsing, setBrowsing] = useState(false)
   useEffect(() => {
     if (!open) return
     setProjectId(String(repo?.projectId ?? defaultProjectId ?? projects?.[0]?.id ?? NEW))
@@ -146,11 +145,17 @@ export function RepoDialog({
                 onChange={(e) => setRepoPath(e.target.value)}
                 placeholder={t('repoDialog.pathPlaceholder')}
                 required
-                className="font-mono"
+                className="min-w-0 font-mono"
               />
-              <Button type="button" variant="outline" onClick={() => setBrowsing(true)}>
-                <FolderOpen data-icon="inline-start" /> {t('repoDialog.browse')}
-              </Button>
+              <BrowseButton
+                mode="checkout"
+                start={repoPath}
+                onPick={(picked) => {
+                  setRepoPath(picked)
+                  // The name comes from the folder only when the human has not typed one.
+                  setName((current) => current.trim() || folderName(picked))
+                }}
+              />
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -201,13 +206,6 @@ export function RepoDialog({
             </Button>
           </DialogFooter>
         </form>
-        <FolderPicker
-          open={browsing}
-          onOpenChange={setBrowsing}
-          // Start next to the current checkout, so picking a sibling repo is one click.
-          start={repoPath ? repoPath.replace(/[\\/]+[^\\/]*[\\/]*$/, '') || undefined : undefined}
-          onPick={setRepoPath}
-        />
       </DialogContent>
     </Dialog>
   )

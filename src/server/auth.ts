@@ -281,6 +281,8 @@ const PUBLIC = new Set(['/api/health'])
 const SKILL_DOWNLOADS = new Set([
   '/api/agent-setup/skill',
   '/api/agent-setup/session-skill',
+  // The golden rules skill: a file of the review bundle, served alone for each CLI's own skills folder.
+  '/api/agent-setup/golden-rules-skill',
   '/api/agent-setup/review-skills',
 ])
 

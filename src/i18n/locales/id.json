@@ -124,7 +124,7 @@
     "turnOff": "Matikan",
     "checkAgain": "Periksa lagi",
     "title": "Hubungkan agen",
-    "intro": "Hubungkan sebuah CLI: <strong>Buat perintah</strong> membuat token MCP-nya, dan skill dipasang di mesin ini dengan satu tombol (atau dengan barisnya, di mesin lain). CLI bawaan diatur di <goto>Pengaturan</goto>.",
+    "intro": "Hubungkan CLI: papan membuat tokennya saat Anda menekan Hubungkan atau menyalin salah satu perintahnya, dan skill dipasang di mesin ini dengan tombol (atau dengan baris itu, di mesin lain). CLI bawaan diatur di <goto>Pengaturan</goto>.",
     "step1": {
       "title": "1. Hubungkan server MCP",
       "command": "Jalankan sekali di terminal; ini mendaftarkan server untuk semua repo.",
@@ -140,7 +140,8 @@
       "skillCopied": "SKILL.md tersalin",
       "copySkill": "Salin SKILL.md",
       "previewSkill": "Preview SKILL.md",
-      "session": "Memasang juga <code>/session</code>, skill yang membuka sesi dengan papan: memberi Anda ringkasan singkat, mendelegasikan setiap tiket yang Anda sebut, dan menjaga satu bentuk pesan berisi hal yang perlu Anda."
+      "session": "Memasang juga <code>/session</code>, skill yang membuka sesi dengan papan: memberi Anda ringkasan singkat, mendelegasikan setiap tiket yang Anda sebut, dan menjaga satu bentuk pesan berisi hal yang perlu Anda.",
+      "goldenRules": "Memasang juga <code>/golden-rules</code>, aturan yang diikuti agen saat membangun atau meninjau apa pun yang dilihat atau dipakai orang. Tombol “Pasang skill” juga menulisnya."
     },
     "step3": {
       "title": "3. Pasang skill tinjauan (Claude Code)"
@@ -155,19 +156,57 @@
       "off": "Delegasi bertingkat mati: subagen tidak bisa meluncurkan subagen",
       "offText": "Tambahkan ini ke <code>{{source}}</code> (di dalam blok <code>experimental</code> jika ada), lalu mulai ulang OpenCode. File konfigurasi terakhir yang mendefinisikan blok <code>experimental</code> menentukan; konfigurasi sistem mengalahkan file global dan proyek, jadi yang belakangan bisa menimpa kedalaman sebelumnya. Papan hanya membaca file.",
       "copySnippet": "Salin cuplikan",
-      "deprecated": "<code>subagent_depth</code> tingkat atas di <code>{{source}}</code> tidak lagi dibaca OpenCode; hanya <code>experimental.subagent_depth</code> yang dihitung."
+      "deprecated": "<code>subagent_depth</code> tingkat atas di <code>{{source}}</code> tidak lagi dibaca OpenCode; hanya <code>experimental.subagent_depth</code> yang dihitung.",
+      "autoText": "Subagen tidak bisa menjalankan subagen. Papan mengaktifkannya di konfigurasi global OpenCode, dengan bagian lain berkas itu tetap. Lalu mulai sesi OpenCode yang baru.",
+      "turnOn": "Nyalakan"
     },
     "generate": {
       "agentName": "Nama agen",
-      "button": "Buat perintah",
-      "newOrchestrator": "Perintah di bawah membawa token orkestrator baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token hanya ditampilkan sekali ini: salin yang Anda perlukan sekarang. Meninggalkan halaman menghilangkannya; menekan lagi membuat yang lain.",
-      "newWorker": "Perintah di bawah membawa token pekerja baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token hanya ditampilkan sekali ini: salin yang Anda perlukan sekarang. Meninggalkan halaman menghilangkannya; menekan lagi membuat yang lain.",
-      "intro": "Membuat token untuk agen ini dan mengisinya ke setiap perintah di halaman ini. Secara bawaan ia <strong>orkestrator</strong>, jadi bisa juga mengubah instruksi proyek; jadikan pekerja di Pengaturan, Token agen. Nama adalah nama agen di papan. Token berlaku 1 tahun untuk masuk, kecuali dicabut, dan hanya ditampilkan sekali."
+      "nameInvalid": "Beri nama agen dulu: huruf atau angka, lalu huruf, angka, «.», «_» atau «-», maksimal 40.",
+      "newOrchestrator": "Perintah membawa token orkestrator baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token ini hanya ditampilkan sekali: salin yang Anda butuhkan sekarang. Meninggalkan halaman menghilangkannya; menyalin dengan nama lain membuat token lain.",
+      "newWorker": "Perintah membawa token worker baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token ini hanya ditampilkan sekali: salin yang Anda butuhkan sekarang. Meninggalkan halaman menghilangkannya; menyalin dengan nama lain membuat token lain.",
+      "intro": "Nama adalah nama agen di papan: nama acak diisi, atau ketik nama sendiri. Papan membuat tokennya saat pertama kali Anda menyalin baris MCP agen ini atau menekan Hubungkan; setiap salinan berikutnya membawa token yang sama. Secara bawaan ini <strong>orkestrator</strong>, yang juga dapat mengubah instruksi proyek; di Pengaturan, Token agen, bisa dijadikan worker. Token berlaku 1 tahun, kecuali dicabut, dan hanya ditampilkan sekali."
+    },
+    "mode": {
+      "automatic": "Otomatis",
+      "command": "Perintah",
+      "label": "Mode penyiapan: otomatis atau perintah"
+    },
+    "mcp": {
+      "intro": "Mendaftarkan server MCP papan ke {{agent}} di mesin ini, dengan token yang dibuat papan untuknya. Tidak ada yang perlu disalin.",
+      "connect": "Hubungkan",
+      "connected": "Terhubung: {{agent}} di mesin ini sudah punya server MCP papan.",
+      "already": "Sudah terhubung: {{agent}} di mesin ini sudah punya server MCP papan di alamat ini. Tidak ada yang diubah.",
+      "at": "Dijawab pada {{at}}",
+      "connectedAria": "Server MCP terhubung",
+      "alreadyAria": "Server MCP sudah terhubung",
+      "failed": "Server MCP tidak dapat dihubungkan",
+      "failedAria": "Server MCP tidak dapat dihubungkan",
+      "failedHint": "Perbaiki penyebab di atas, lalu tekan Coba lagi.",
+      "retry": "Coba lagi",
+      "where": "Ditulis di <code>{{file}}</code>.",
+      "restart": "Mulai sesi {{agent}} yang baru untuk memuatnya."
+    },
+    "install": {
+      "title": "2. Pasang skill",
+      "text": "Memasang di mesin ini, tempat papan berjalan: skill papan dan skill <code>/session</code> untuk {{agent}}, serta skill tinjauan ke <code>~/.claude</code>. Berkas dengan nama sama akan diganti.",
+      "textCodex": "Dipasang di mesin ini, tempat papan berjalan: skill papan dan skill <code>/session</code> ke <code>~/.agents/skills</code> untuk {{agent}}, skill review juga di sana, dan paket review ke <code>~/.claude</code>. Berkas dengan nama sama diganti.",
+      "textOpencode": "Dipasang di mesin ini, tempat papan berjalan: skill papan dan skill <code>/session</code> ke <code>~/.config/opencode/skills</code> untuk {{agent}}, dan skill review ke <code>~/.claude</code>, yang juga dibaca {{agent}}. Berkas dengan nama sama diganti."
+    },
+    "status": {
+      "checking": "Memeriksa {{agent}} di mesin ini…",
+      "missing": "{{agent}} belum terpasang di mesin ini: pasang di sini, lalu hubungkan.",
+      "connected": "Terhubung: server MCP papan sudah diatur untuk {{agent}} di mesin ini.",
+      "connectedIn": "Terhubung: server MCP papan ada di <code>{{file}}</code>.",
+      "not": "Belum terhubung. Tekan Hubungkan untuk mengaturnya di mesin ini.",
+      "other": "Ada entri papan lain yang diatur di alamat lain. Entri itu dibiarkan: hapus untuk menghubungkan di sini.",
+      "disabled": "Sudah diatur di sini, tetapi dimatikan. Tekan Hubungkan untuk menyalakannya.",
+      "stale": "Sudah diatur di sini, tetapi tokennya tidak lagi bisa masuk. Tekan Hubungkan untuk menggantinya."
     }
   },
   "tokens": {
     "title": "Token agen",
-    "listText": "Token yang dibawa perintah di atas, masing-masing dengan perannya: orkestrator, yang juga mengubah instruksi proyek, atau pekerja (keduanya diatur di Pengaturan, Token agen; yang baru adalah orkestrator). Cabut satu dan agen yang memakainya keluar pada permintaan berikutnya.",
+    "listText": "Token yang dibuat halaman ini, masing-masing dengan perannya: orkestrator, yang juga mengubah instruksi proyek, atau pekerja (keduanya diatur di Pengaturan, Token agen; yang baru adalah orkestrator). Cabut satu dan agen yang memakainya keluar pada permintaan berikutnya.",
     "none": "Belum ada.",
     "meta": "dibuat {{made}} · {{used}} · kedaluwarsa {{at}}",
     "metaExpired": "dibuat {{made}} · {{used}} · kedaluwarsa {{at}}",
@@ -175,7 +214,7 @@
     "neverUsed": "belum pernah dipakai",
     "revokeAria": "Cabut {{name}}, dibuat {{when}}",
     "revokeTitle": "Cabut token {{name}}?",
-    "revokeText": "Agen yang memakainya ditolak mulai permintaan berikutnya. Buat perintah lagi untuk menghubungkannya dengan token baru.",
+    "revokeText": "Agen yang memakainya ditolak mulai permintaan berikutnya. Salin salah satu barisnya lagi untuk menghubungkannya dengan yang baru.",
     "identities": {
       "text": "Siapa adalah siapa: setiap token agen adalah identitas di papan, orkestrator kecuali Anda menjadikannya pekerja. Subagennya yang menyebut dirinya di bawahnya dicantumkan bersamanya, selalu sebagai pekerja; daftar panjang dimulai terlipat, dengan tombol mata untuk sisanya.",
       "empty": "Belum ada token agen: Hubungkan agen membuatnya.",
@@ -186,7 +225,7 @@
       "nowOrchestrator": "{{name}} adalah orkestrator",
       "nowWorker": "{{name}} adalah pekerja",
       "revokeAria": "Cabut {{name}}",
-      "revokeText": "Agen yang memakainya, dan setiap subagen yang bekerja di bawahnya, ditolak mulai permintaan berikutnya. Buat perintah lagi di Hubungkan agen untuk menghubungkannya dengan token baru.",
+      "revokeText": "Agen yang memakainya, dan setiap subagen yang bekerja di bawahnya, ditolak mulai permintaan berikutnya. Salin salah satu barisnya di Hubungkan agen lagi untuk menghubungkannya dengan yang baru.",
       "hide": "Sembunyikan agen",
       "show_other": "Tampilkan {{count}} agen",
       "workingUnder": "Bekerja di bawah {{token}}",
@@ -326,7 +365,7 @@
       "outdated": "usang",
       "missing": "hilang"
     },
-    "intro": "<code>/todo-review</code> mengerjakan tiket To do sampai serah terima dan <code>/review-queue</code> meninjau antrean PR, keduanya mendelegasikan ke agen-agen ini. <code>/feature-review</code> adalah tinjauan yang mereka jalankan pada setiap perubahan. Satu baris memasang ketiganya, beserta agennya, ke <code>~/.claude</code> (Claude Code; OpenCode juga membaca skill-nya), menimpa file bernama sama.",
+    "intro": "<code>/todo-review</code> mengerjakan tiket To do sampai serah terima dan <code>/review-queue</code> meninjau antrean PR, keduanya mendelegasikan ke agen-agen ini. <code>/feature-review</code> adalah tinjauan yang mereka jalankan pada setiap perubahan. Satu baris memasang ketiganya, beserta agennya, ke <code>~/.claude</code> (Claude Code; OpenCode juga membaca skill-nya), menimpa file bernama sama. Baris itu juga membawa <code>/golden-rules</code>, aturan yang mereka pakai untuk membangun dan meninjau antarmuka.",
     "placeholderNote": "Ini membawa <code>{{placeholder}}</code> sampai satu baris disalin: papan lalu membuat token unduhan, berlaku sekitar sepuluh menit, untuk setiap baris pemasangan di halaman ini.",
     "filesInstalled_other": "{{count}} file yang dipasangnya",
     "track": "Lacak",
@@ -348,8 +387,8 @@
     "globalText": "Salinan di <code>~/.claude</code> pada mesin tempat papan berjalan, yang dipakai Claude Code di setiap repo yang tidak punya salinan sendiri. Baris di atas memperbaruinya.",
     "globalHomeText": "Salinan di folder yang disebut <code>CLAUDE_HOME</code> pada mesin tempat papan berjalan, sebagai ganti <code>~/.claude</code>. Baris di atas memasang ke <code>~/.claude</code>: salinan ini punya baris sendiri yang memasang file ke folder itu.",
     "claudeOnMachine": "~/.claude di mesin ini",
-    "noneGlobal": "Belum ada file ini di sana: baris di atas memasangnya.",
-    "noneHome": "Belum ada file ini di sana: baris ini memasangnya.",
+    "noneGlobal": "Skill tinjauan belum terpasang di sini: baris di atas memasangnya.",
+    "noneHome": "Skill tinjauan belum terpasang di sini: baris ini memasangnya.",
     "inRepos": "Di repo Anda",
     "reposText": "Sebuah repo bisa membawa salinannya sendiri di folder <code>.claude</code>, yang dipakai Claude Code di sana sebagai ganti yang ada di <code>~/.claude</code>. Salinan usang punya baris yang memasang file ini ke <code>.claude</code> repo itu, menimpa file bernama sama dan menyisakan sisanya.",
     "noReposProject": "Belum ada repo di proyek ini.",
@@ -357,7 +396,11 @@
     "repoLabel": "{{repo}} di {{project}}",
     "usesGlobal": "Memakai pemasangan <code>~/.claude</code>.",
     "differ_other": "{{count}} dari {{total}} file berbeda atau hilang",
-    "notUpToDate": "File tidak terbaru"
+    "notUpToDate": "File tidak terbaru",
+    "installedAll": "Skill terpasang pada <time>{{at}}</time>",
+    "installedAllAria": "Skill terpasang",
+    "failedAll": "Skill tidak dapat dipasang (HTTP {{status}})",
+    "failedAllAria": "Skill tidak dapat dipasang"
   },
   "skillDiff": {
     "description": "Yang akan diubah baris pemasangan: baris bertanda - ada di salinan terpasang dan dihapus, baris bertanda + berasal dari salinan yang dilayani papan. Akhir baris diabaikan.",
@@ -445,6 +488,24 @@
       "title": "Menunggu terlalu lama",
       "description": "Perlu Anda mencantumkan tiket yang sudah lebih dari sekian hari di tahap tinjauan atau di To do, yang paling lama dulu, beserta lama menunggunya dan baris ringkasan terakhir. Tiket ber-tag Bug atau Security di To do muncul setelah sehari, apa pun nilai ini.",
       "label": "Muncul setelah (hari)"
+    },
+    "folders": {
+      "title": "Folder",
+      "description": "Folder biasa tempat pekerjaan proyek ini disimpan: berkas di mesin ini, tanpa git. Sebuah tiket menyebut folder tempat ia bekerja; agen membaca daftar ini di get_project dan bekerja di folder yang disebut tiketnya, jika tidak, di yang pertama. Proyek dengan jenis perangkat lunak tetap menyimpan repositorinya.",
+      "empty": "Belum ada folder: agen menyimpan pekerjaannya di folder kerja terkelola proyek sampai Anda menambahkan satu.",
+      "add": "Tambah folder",
+      "name": "Nama",
+      "namePlaceholder": "Masters",
+      "path": "Path absolut",
+      "pathPlaceholder": "/home/saya/Musik/album",
+      "edit": "Edit",
+      "editFolder": "Edit {{name}}",
+      "delete": "Hapus",
+      "deleteFolder": "Hapus {{name}}",
+      "deleteTitle": "Hapus folder {{name}}?",
+      "deleteDescription": "Folder keluar dari daftar. Tiket yang menyebutnya berhenti menyebutnya. Berkas di dalamnya tetap di tempatnya.",
+      "cancel": "Batal",
+      "removed": "Dihapus"
     }
   },
   "kinds": {
@@ -461,6 +522,11 @@
       "accountant": "Akuntansi",
       "cybersecurity": "Keamanan siber",
       "life": "Kehidupan"
+    },
+    "principal": {
+      "legend": "Jenis utama",
+      "hint": "Jenis utama: alur kerja yang ditawarkannya menjadi default proyek. Jenis utama yang bukan perangkat lunak menambahkan langkah dari jenis lainnya ke default-nya; default jenis perangkat lunak tetap Standard.",
+      "radio": "Utama"
     }
   },
   "lists": {
@@ -633,7 +699,8 @@
         "cleanup": "Pembersihan",
         "repositories": "Repositori",
         "instructions": "Instruksi",
-        "workflow": "Alur kerja"
+        "workflow": "Alur kerja",
+        "folders": "Folder"
       },
       "overview": {
         "needsYou": "Perlu Anda",
@@ -679,7 +746,6 @@
     "moves": "PR, tiket, dan hasil tinjauannya ikut pindah.",
     "path": "Path repositori",
     "pathPlaceholder": "/home/you/code/… atau C:\\code\\…",
-    "browse": "Telusuri…",
     "name": "Nama",
     "namePlaceholder": "dari GitHub atau folder",
     "baseBranch": "Branch dasar",
@@ -703,7 +769,32 @@
     "git": "git",
     "isRepo": "Folder ini adalah checkout git.",
     "notRepo": "Bukan checkout git.",
-    "use": "Pakai folder ini"
+    "use": "Pakai folder ini",
+    "pressEnter": "Tekan Enter untuk membuka folder ini terlebih dahulu",
+    "browse": "Jelajahi…",
+    "titleFolder": "Pilih folder",
+    "descriptionFolder": "Folder di mesin tempat papan berjalan. Pilih folder tempat proyek ini menyimpan berkasnya.",
+    "nativeFailed": "Dialog folder sistem tidak bisa dibuka, jadi penjelajah folder papan yang dibuka sebagai gantinya.",
+    "crumbs": "Jalur folder saat ini",
+    "filter": "Saring folder menurut nama",
+    "filterPlaceholder": "Ketik untuk menyaring",
+    "noMatch": "Tidak ada folder yang cocok dengan saringan ini.",
+    "truncated": "Menampilkan 1000 folder pertama; ketik untuk menyaring.",
+    "showHidden": "Tampilkan folder tersembunyi",
+    "newFolder": "Folder baru",
+    "newFolderName": "Nama folder baru",
+    "create": "Buat",
+    "readOnly": "Pengguna papan tidak bisa membuat folder di sini.",
+    "missing": "Folder ini tidak ada di mesin ini.",
+    "noAccess": "Pengguna papan tidak bisa membaca folder ini.",
+    "notFolder": "Ini bukan folder di mesin ini. Berikan jalur absolut ke sebuah folder.",
+    "badName": "Gunakan satu nama tanpa garis miring atau garis miring terbalik, bukan . atau .., maksimal 255 byte (UTF-8).",
+    "noWrite": "Pengguna papan tidak bisa membuat folder di dalam folder ini.",
+    "exists": "Folder dengan nama itu sudah ada di sini.",
+    "loop": "Folder ini adalah tautan yang kembali ke dirinya sendiri.",
+    "tooLong": "Jalur terlalu panjang untuk mesin ini.",
+    "controlCharacter": "Jalur berisi karakter yang tidak boleh ada dalam nama folder.",
+    "notAbsolute": "Berikan jalur absolut, dimulai dari root mesin ini."
   },
   "instructions": {
     "state": {
@@ -751,6 +842,9 @@
     "new": "Repositori baru",
     "baseLine": "dasar {{branch}} · <path>{{path}}</path>",
     "empty": "Belum ada repositori di proyek ini. Tambahkan satu: path checkout git lokal."
+  },
+  "folders": {
+    "software": "Proyek ini memiliki jenis Software, jadi pekerjaannya disimpan di repositori, bukan folder."
   },
   "reports": {
     "status": {
@@ -1556,7 +1650,7 @@
       "new": "Proyek baru"
     },
     "agent": {
-      "hint": "Di Hubungkan agen, Buat perintah membuat token agen dan perintah untuk dijalankan di terminal Anda: hubungkan server MCP papan dan pasang skill papan."
+      "hint": "Di Hubungkan agen, token agen dibuat saat Anda menyalin baris MCP-nya atau menekan Hubungkan, dan perintah dijalankan di terminal Anda: hubungkan server MCP papan dan pasang skill papan."
     },
     "ticket": {
       "hint": "Tulis yang harus dikerjakan sebagai tiket di halaman Fitur proyek. Lalu, di repo Anda, jalankan <code>claude</code> dan ketik <code>/board pick up the next ticket</code>.",
@@ -2066,6 +2160,8 @@
     "tickets_other": "{{count}} tiket",
     "showEveryTag": "Tampilkan semua tag",
     "clearTag": "Hapus filter tag",
+    "resetFilters": "Atur ulang filter",
+    "resetFiltersTip": "Menghapus tag, status, dan pencarian, dan tidak mengingatnya untuk proyek ini",
     "loadingTags": "Memuat tag…",
     "couldNotLoadTags": "Tidak bisa memuat tag.",
     "retry": "Coba lagi",
@@ -2544,6 +2640,8 @@
     "otherReposTip": "Pekerjaan tiket di repo lain proyek, masing-masing di branch sendiri: tampil di Branch dan Eksekusi",
     "otherRepos": "Repositori lain",
     "repositoryNamed": "Repositori {{name}}",
+    "folder": "Folder",
+    "noFolder": "Tanpa folder",
     "takeOffTip": "Lepaskan {{name}} dari tiket (eksekusinya untuk tiket berhenti)",
     "addRepo": "Tambah repositori",
     "addRepoPlaceholder": "Tambah repositori…",
@@ -2673,7 +2771,8 @@
     "workflowProject": "Mengikuti alur kerja proyek ({{workflow}}).",
     "workflowSteps": "Lihat langkahnya",
     "lanesProgress": "{{done}}/{{total}} selesai",
-    "workflowDeleted": "Alur kerja yang diatur di tiket ini telah dihapus, jadi tiket mengikuti alur kerja proyek ({{workflow}})."
+    "workflowDeleted": "Alur kerja yang diatur di tiket ini telah dihapus, jadi tiket mengikuti alur kerja proyek ({{workflow}}).",
+    "workflowNotOffered": "Alur kerja yang diatur pada tiket ini tidak lagi ditawarkan untuk proyek, jadi tiket mengikuti alur kerja proyek ({{workflow}})."
   },
   "complexity": {
     "label": {
@@ -2684,7 +2783,7 @@
     },
     "workflowHint": "Low: tanpa spec atau tinjauan di alur kerja Standard. Mid, High, dan Max: putaran tinjauan yang diatur alur kerja proyek (Standard: satu, tiga, hingga sepuluh). Max untuk pekerjaan yang dibangun dari nol; fitur di codebase yang sudah ada tidak pernah max, sesulit apa pun.",
     "levelHint": {
-      "low": "Low: putaran tinjauan yang diatur alur kerja proyek (Standard: tidak ada). Builder memverifikasinya sendiri.",
+      "low": "Low: putaran tinjauan yang diatur alur kerja proyek (Standard: tidak ada).",
       "mid": "Mid: putaran tinjauan yang diatur alur kerja proyek (Standard: satu).",
       "high": "High: putaran tinjauan yang diatur alur kerja proyek (Standard: hingga tiga).",
       "max": "Max: putaran tinjauan yang diatur alur kerja proyek (Standard: hingga sepuluh), untuk seluruh situs atau aplikasi yang dibangun dari nol, produk baru, atau layanan mandiri, dan berhenti di putaran pertama yang lolos. Fitur di codebase yang sudah ada paling tinggi high, sesulit apa pun."
@@ -2730,12 +2829,10 @@
   "workflowChips": {
     "selfTip": "Agen tiket mengerjakannya sendiri",
     "agentTip": {
-      "picked": "Agen Tim yang dipilih untuknya. Instruksinya ditulis di halaman Tim. Peran ({{agent}}) menamai span dan laporan eksekusinya.",
-      "role": "Agen Tim yang bernama sama dengan perannya ({{agent}}). Instruksinya ditulis di halaman Tim. Peran ({{agent}}) menamai span dan laporan eksekusinya.",
-      "default": "Tidak ada agen Tim bernama {{agent}}: langkah ini berjalan sebagai peran {{agent}} bawaan. Instruksinya ditulis di halaman Tim. Peran ({{agent}}) menamai span dan laporan eksekusinya."
+      "picked": "Agen Tim yang dipilih untuknya. Instruksinya ditulis di halaman Tim."
     },
     "agentMissing": "agen tidak ada",
-    "missingTip": "{{picked}} dipilih untuknya, tetapi Tim tidak punya agen dengan nama itu sekarang: langkah ini berjalan sebagai {{name}} sampai agennya kembali atau agen lain dipilih.",
+    "missingTip": "{{picked}} dipilih untuknya, tetapi Tim sekarang tidak punya agen dengan nama itu: langkah ini berjalan dengan agen bawaan sampai agen itu kembali atau agen lain dipilih.",
     "locked": "Terkunci",
     "lockedAboveLow": "Terkunci di atas low",
     "skippedOnLow": "Dilewati pada low",
@@ -2780,11 +2877,11 @@
     "result": "Hasil",
     "team": {
       "title": "Agen Tim",
-      "default": "Bawaan ({{name}})",
+      "default": "Bawaan",
       "notInTeam": "{{name}} (tidak ada di Tim)",
-      "missing": "{{picked}} dipilih untuknya, tetapi Tim tidak punya agen dengan nama itu sekarang. Langkah ini berjalan sebagai {{name}} sampai agennya kembali atau agen lain dipilih. Pilih Bawaan untuk menghapus pilihan.",
-      "runsAs": "Berjalan sebagai {{name}}. Instruksinya ditulis di halaman Tim; peran ({{role}}) menamai span dan laporan eksekusinya.",
-      "runsAsDefault": "Berjalan sebagai {{name}} (agen bawaan: Tim tidak punya agen dengan nama itu). Instruksinya ditulis di halaman Tim; peran ({{role}}) menamai span dan laporan eksekusinya."
+      "missing": "{{picked}} dipilih untuknya, tetapi Tim sekarang tidak punya agen dengan nama itu. Langkah ini berjalan dengan agen bawaan sampai agen itu kembali atau agen lain dipilih. Pilih Bawaan untuk menghapus pilihan.",
+      "runsAs": "Berjalan dengan agen Tim yang dipilih untuknya. Instruksinya ditulis di halaman Tim.",
+      "runsAsDefault": "Berjalan dengan agen bawaan. Instruksinya ditulis di halaman Tim."
     },
     "placeInOrder": "Tempat dalam urutan",
     "moveUp": "Naikkan",
@@ -2825,9 +2922,11 @@
     "renamed": "Namanya diganti",
     "deleted": "Alur kerja dihapus",
     "fellBack": "Alur kerja yang diikuti proyek ini telah dihapus, jadi sekarang proyek mengikuti {{standard}}. Tiket yang menyebutnya mengikuti alur kerja proyek. Biarkan {{standard}} untuk menutup pemberitahuan ini, atau pilih alur kerja lain di bawah lalu tekan Pakai alur kerja ini.",
+    "fellBackNotOffered": "Alur kerja yang diikuti proyek ini tidak lagi ditawarkan untuk proyek, jadi sekarang proyek mengikuti {{standard}}. Tiket yang menyebutnya mengikuti alur kerja proyek. Biarkan {{standard}} untuk menutup pemberitahuan ini, atau pilih alur kerja lain di bawah lalu tekan Pakai alur kerja ini.",
     "notOwn": "Alur kerja itu bukan milik proyek ini (mungkin sudah dihapus), jadi yang ditampilkan adalah alur kerja milik proyek.",
     "keepStandard": "Pertahankan {{label}}",
     "customNote": "Alur kerja Anda sendiri, disalin dari {{base}}. Tambahkan langkah dari jenis yang tercantum, hapus yang tidak terkunci, dan pindahkan dalam batas yang diizinkan tiap langkah. Tinjauan di dalamnya (fasenya dan apa yang dijalankannya) ikut dari {{base}}.",
+    "notOffered": "Alur kerja ini tidak ditawarkan untuk proyek ini, jadi di sini hanya bisa diganti nama atau dihapus.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {
@@ -2838,15 +2937,15 @@
     "stats_other": "{{count}} langkah · putaran tinjauan {{rounds}}",
     "light": {
       "label": "Ringan",
-      "description": "Build, pemeriksaan, satu peninjau, pemeriksaan maksud, dan serah terima: tanpa agen spec, tanpa environment, tanpa pencarian terpisah."
+      "description": "Build, pemeriksaan, satu pass tinjauan, pemeriksaan maksud, dan serah terima: tanpa langkah spec, tanpa persiapan runtime, tanpa pass terpisah."
     },
     "standard": {
       "label": "Standard",
-      "description": "Siklus penuh: spec, build, pemeriksaan, putaran tinjauan dengan spec, environment, verifikasi, dua pencarian independen, sanggahan, dan pemeriksaan merge, lalu pemeriksaan maksud, PR, CI, preview, dan serah terima."
+      "description": "Siklus penuh: spec, build, pemeriksaan, lalu putaran tinjauan dengan persiapan runtime, pemeriksaan kriteria, dua pass independen, sanggahan, dan pemeriksaan basis; kemudian pemeriksaan maksud, PR, CI, preview, dan serah terima."
     },
     "thorough": {
       "label": "Teliti",
-      "description": "Standard ditambah tahap khusus penulisan tes, pencarian ketiga dengan daftar periksa keamanan, pemeriksaan maksud di akhir setiap putaran tinjauan, dan satu putaran tinjauan lagi di setiap level di atas low."
+      "description": "Standard ditambah tahap khusus penulisan tes, pass ketiga dengan daftar periksa keamanan, pemeriksaan maksud di akhir setiap putaran tinjauan, dan satu putaran tinjauan lagi di setiap level di atas low."
     },
     "maximum": {
       "label": "Maksimum",
@@ -2873,6 +2972,7 @@
   },
   "workflowSelect": {
     "project": "Alur kerja proyek ({{label}})",
+    "projectUnnamed": "Alur kerja proyek",
     "hint": "Alur kerja yang diikuti agennya: milik proyek sendiri, atau alur kerja lain milik proyek hanya untuk tiket ini. Mengubah alur kerja proyek tidak memindahkan tiket yang menyebut alur kerja sendiri.",
     "deleted": "Alur kerja yang dihapus (mengikuti milik proyek)"
   },
@@ -2929,7 +3029,7 @@
       "always": "Terkunci: tiket tidak bisa diserahkan tanpanya."
     },
     "survival": {
-      "light": "peninjau tidak mereproduksi temuan apa pun dan bukti builder mencakup setiap kriteria penerimaan",
+      "light": "pass tinjauan tidak mereproduksi temuan apa pun dan bukti langkah build mencakup setiap kriteria penerimaan",
       "standard": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi)",
       "thoroughIntent": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi), dan pemeriksaan maksud di akhir putaran sesuai",
       "maximum": "kedua tinjauan lolos ({{standard}}) dan rekonsiliasi tidak menyisakan temuan terbuka",

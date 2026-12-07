@@ -7,6 +7,7 @@ export default {
   quit: 'Beenden',
   openSettings: 'Einstellungsdatei öffnen',
   openLogs: 'Log-Ordner öffnen',
+  chooseFolder: 'Ordner auswählen',
   openHome: 'App-Ordner öffnen',
   startAtLoginFailed: 'Der Start bei der Anmeldung ließ sich nicht ändern.',
   cannotStart: 'Das Board kann nicht starten.',

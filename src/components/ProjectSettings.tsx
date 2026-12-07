@@ -16,7 +16,7 @@ import { Label } from '#/components/ui/label'
 import { KindPicker } from '#/components/KindPicker'
 import { errorMessage, patch } from '#/lib/api'
 import { STALL_MINUTES, WAITING_LONG_DAYS } from '#/lib/constants'
-import type { Kind } from '#/lib/kinds'
+import { type Kind, principalOf } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { useAnchor, useReveal } from '#/lib/reveal'
 import { DEFAULT_TAG_SUGGESTIONS, cleanSuggestions } from '#/lib/tags'
@@ -48,7 +48,7 @@ export function ProjectSettings({ id }: { id: string }) {
       <div className="max-w-3xl space-y-2">
         <p className="text-sm text-muted-foreground">{t('projectSettings.intro')}</p>
       </div>
-      <ProjectKinds key={`kinds-${id}`} projectId={id} saved={p.kinds} />
+      <ProjectKinds key={`kinds-${id}`} projectId={id} saved={p.kinds} principal={p.principalKind} />
       <DefaultPhases key={id} projectId={id} saved={p.defaultPhases} />
       <TagSuggestions key={`tags-${id}`} projectId={id} saved={p.tagSuggestions} />
       <StallMinutes key={`stall-${id}`} projectId={id} saved={p.stallMinutes} />
@@ -66,15 +66,28 @@ export function ProjectSettings({ id }: { id: string }) {
  * What the project is for: its kinds. Software keeps the git side (repositories, PRs, CI, previews,
  * Cleanup); a project with none of software hides it. Changing a kind keeps its repos and PRs stored.
  */
-function ProjectKinds({ projectId, saved }: { projectId: string; saved: Kind[] }) {
+function ProjectKinds({
+  projectId,
+  saved,
+  principal,
+}: {
+  projectId: string
+  saved: Kind[]
+  principal: Kind
+}) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [kinds, setKinds] = useState<Kind[]>(saved)
-  const dirty = kinds.join(',') !== saved.join(',')
+  const [lead, setLead] = useState<Kind>(principal)
+  // The lead is one of the kinds: a kind taken away hands it on to the first kind left (the server does the same).
+  const shownLead = principalOf(kinds, lead)
+  const dirty = kinds.join(',') !== saved.join(',') || shownLead !== principal
   const save = useMutation({
-    mutationFn: (next: Kind[]) => patch<{ kinds: Kind[] }>(`/api/projects/${projectId}`, { kinds: next }),
+    mutationFn: (next: { kinds: Kind[]; principalKind: Kind }) =>
+      patch<{ kinds: Kind[]; principalKind: Kind }>(`/api/projects/${projectId}`, next),
     onSuccess: async (row) => {
       setKinds(row.kinds)
+      setLead(row.principalKind)
       await qc.invalidateQueries({ queryKey: ['project', projectId] })
       toast.success(t('common.saved'))
     },
@@ -90,8 +103,13 @@ function ProjectKinds({ projectId, saved }: { projectId: string; saved: Kind[] }
         <h2 className="text-xl font-semibold tracking-tight">{t('projectSettings.kinds.title')}</h2>
         <p className="text-sm text-muted-foreground">{t('projectSettings.kinds.description')}</p>
       </div>
-      <KindPicker value={kinds} onChange={setKinds} />
-      <Button type="button" size="sm" disabled={!dirty || save.isPending} onClick={() => save.mutate(kinds)}>
+      <KindPicker value={kinds} onChange={setKinds} principal={shownLead} onPrincipalChange={setLead} />
+      <Button
+        type="button"
+        size="sm"
+        disabled={!dirty || save.isPending}
+        onClick={() => save.mutate({ kinds, principalKind: shownLead })}
+      >
         {t('projectSettings.save')}
       </Button>
     </section>

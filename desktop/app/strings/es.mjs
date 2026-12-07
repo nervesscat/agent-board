@@ -7,6 +7,7 @@ export default {
   quit: 'Salir',
   openSettings: 'Abrir el archivo de ajustes',
   openLogs: 'Abrir la carpeta de registros',
+  chooseFolder: 'Elegir una carpeta',
   openHome: 'Abrir la carpeta de la app',
   startAtLoginFailed: 'No se pudo cambiar el inicio con el sistema.',
   cannotStart: 'El tablero no puede iniciarse.',

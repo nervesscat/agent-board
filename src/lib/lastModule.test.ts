@@ -10,6 +10,7 @@ describe('moduleOf', () => {
     expect(moduleOf('/projects/3')).toEqual({ project: '3', page: 'nav.overview' })
     expect(moduleOf('/projects/3/prs')).toEqual({ project: '3', page: 'nav.prs' })
     expect(moduleOf('/projects/12/features/58')).toEqual({ project: '12', page: 'nav.features' })
+    expect(moduleOf('/projects/1/folders')).toEqual({ project: '1', page: 'nav.folders' })
   })
 
   it('knows no page for the board-wide pages, the old settings address or a page it does not list', () => {
@@ -46,6 +47,7 @@ describe('backTarget', () => {
       label: 'Ongoing features',
     })
     expect(backTarget('3', saved('/projects/3/prs'))?.label).toBe('PR queue')
+    expect(backTarget('3', saved('/projects/3/folders'))?.label).toBe('Folders')
     expect(backTarget('3', saved('/projects/3/roadmap'))?.label).toBe('Roadmap')
   })
 

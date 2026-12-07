@@ -7,6 +7,7 @@ export default {
   quit: 'Quitter',
   openSettings: 'Ouvrir le fichier de paramètres',
   openLogs: 'Ouvrir le dossier des journaux',
+  chooseFolder: 'Choisir un dossier',
   openHome: 'Ouvrir le dossier de l’application',
   startAtLoginFailed: 'Impossible de modifier le lancement à l’ouverture de session.',
   cannotStart: 'Le tableau ne peut pas démarrer.',

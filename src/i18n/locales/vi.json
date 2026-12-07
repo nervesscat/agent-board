@@ -124,7 +124,7 @@
     "turnOff": "Tắt",
     "checkAgain": "Kiểm tra lại",
     "title": "Kết nối agent",
-    "intro": "Kết nối một CLI: <strong>Tạo lệnh</strong> sẽ tạo token MCP cho nó, còn skill được cài trên máy này bằng một nút (hoặc bằng dòng lệnh, trên máy khác). CLI mặc định đặt trong <goto>Cài đặt</goto>.",
+    "intro": "Kết nối một CLI: bảng tạo token cho nó khi bạn bấm Kết nối hoặc sao chép một trong các lệnh của nó; skill được cài trên máy này bằng nút (hoặc bằng dòng lệnh, trên máy khác). CLI mặc định đặt trong <goto>Cài đặt</goto>.",
     "step1": {
       "title": "1. Kết nối máy chủ MCP",
       "command": "Chạy một lần trong terminal; lệnh đăng ký máy chủ cho mọi repo.",
@@ -140,7 +140,8 @@
       "skillCopied": "Đã sao chép SKILL.md",
       "copySkill": "Sao chép SKILL.md",
       "previewSkill": "Xem trước SKILL.md",
-      "session": "Cũng cài <code>/session</code>, skill mở một phiên làm việc với board: đưa cho bạn bản tóm lược ngắn, giao từng ticket bạn nêu tên, và giữ một khuôn thông điệp duy nhất với những việc cần bạn."
+      "session": "Cũng cài <code>/session</code>, skill mở một phiên làm việc với board: đưa cho bạn bản tóm lược ngắn, giao từng ticket bạn nêu tên, và giữ một khuôn thông điệp duy nhất với những việc cần bạn.",
+      "goldenRules": "Cũng cài <code>/golden-rules</code>, các quy tắc agent tuân theo khi xây dựng hoặc review bất cứ thứ gì con người nhìn thấy hoặc sử dụng. Nút “Cài skill” cũng ghi tệp này."
     },
     "step3": {
       "title": "3. Cài các skill review (Claude Code)"
@@ -155,19 +156,57 @@
       "off": "Ủy quyền nhiều cấp đang tắt: subagent không thể khởi chạy subagent",
       "offText": "Thêm đoạn này vào <code>{{source}}</code> (bên trong khối <code>experimental</code> nếu đã có), rồi khởi động lại OpenCode. Tệp cấu hình cuối cùng định nghĩa khối <code>experimental</code> sẽ quyết định; cấu hình toàn hệ thống có ưu tiên cao hơn tệp global và tệp của dự án, nên tệp sau có thể ghi đè độ sâu của tệp trước. Board chỉ đọc tệp.",
       "copySnippet": "Sao chép đoạn mã",
-      "deprecated": "<code>subagent_depth</code> ở cấp cao nhất trong <code>{{source}}</code> không còn được OpenCode đọc; chỉ <code>experimental.subagent_depth</code> có tác dụng."
+      "deprecated": "<code>subagent_depth</code> ở cấp cao nhất trong <code>{{source}}</code> không còn được OpenCode đọc; chỉ <code>experimental.subagent_depth</code> có tác dụng.",
+      "autoText": "Subagent không thể khởi chạy subagent khác. Bảng bật tính năng này trong cấu hình chung của OpenCode, giữ nguyên phần còn lại của tệp. Sau đó mở một phiên OpenCode mới.",
+      "turnOn": "Bật"
     },
     "generate": {
       "agentName": "Tên agent",
-      "button": "Tạo lệnh",
-      "newOrchestrator": "Các lệnh bên dưới mang token orchestrator mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiện một lần này: hãy sao chép những gì cần ngay bây giờ. Rời trang là mất; bấm lại sẽ tạo token khác.",
-      "newWorker": "Các lệnh bên dưới mang token worker mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiện một lần này: hãy sao chép những gì cần ngay bây giờ. Rời trang là mất; bấm lại sẽ tạo token khác.",
-      "intro": "Tạo token cho agent này và điền vào mọi lệnh trên trang. Mặc định nó là <strong>orchestrator</strong>, nên cũng có thể đổi hướng dẫn của dự án; hãy đặt thành worker trong Cài đặt, Token agent. Tên là tên của agent trên board. Token cho phép đăng nhập trong 1 năm, trừ khi bị thu hồi, và chỉ hiện một lần."
+      "nameInvalid": "Hãy đặt tên cho agent trước: một chữ cái hoặc số, sau đó là chữ, số, «.», «_» hoặc «-», tối đa 40 ký tự.",
+      "newOrchestrator": "Các lệnh mang một token orchestrator mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiển thị một lần: hãy sao chép phần cần dùng ngay. Rời trang sẽ mất; sao chép với tên khác sẽ tạo token khác.",
+      "newWorker": "Các lệnh mang một token worker mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiển thị một lần: hãy sao chép phần cần dùng ngay. Rời trang sẽ mất; sao chép với tên khác sẽ tạo token khác.",
+      "intro": "Tên là tên của agent trên bảng: một tên ngẫu nhiên được điền sẵn, hoặc bạn tự nhập. Bảng tạo token lần đầu bạn sao chép dòng MCP của agent này hoặc bấm Kết nối; mỗi lần sao chép sau đó đều mang cùng token. Mặc định đó là một <strong>orchestrator</strong>, có thể cả đổi chỉ dẫn của dự án; trong Cài đặt, Token agent có thể đổi thành worker. Token đăng nhập được 1 năm, trừ khi bị thu hồi, và chỉ được hiển thị một lần."
+    },
+    "mode": {
+      "automatic": "Tự động",
+      "command": "Lệnh",
+      "label": "Chế độ thiết lập: tự động hoặc lệnh"
+    },
+    "mcp": {
+      "intro": "Đăng ký máy chủ MCP của bảng với {{agent}} trên máy này, kèm token mà bảng tạo cho nó. Không cần sao chép gì.",
+      "connect": "Kết nối",
+      "connected": "Đã kết nối: {{agent}} trên máy này đã có máy chủ MCP của bảng.",
+      "already": "Đã kết nối từ trước: {{agent}} trên máy này đã có máy chủ MCP của bảng ở địa chỉ này. Không có gì thay đổi.",
+      "at": "Trả lời lúc {{at}}",
+      "connectedAria": "Đã kết nối máy chủ MCP",
+      "alreadyAria": "Máy chủ MCP đã được kết nối trước đó",
+      "failed": "Không thể kết nối máy chủ MCP",
+      "failedAria": "Không thể kết nối máy chủ MCP",
+      "failedHint": "Sửa nguyên nhân ở trên, rồi bấm Thử lại.",
+      "retry": "Thử lại",
+      "where": "Đã ghi vào <code>{{file}}</code>.",
+      "restart": "Hãy mở một phiên {{agent}} mới để nạp nó."
+    },
+    "install": {
+      "title": "2. Cài đặt kỹ năng",
+      "text": "Cài trên máy này, nơi bảng chạy: kỹ năng của bảng và kỹ năng <code>/session</code> cho {{agent}}, cùng các kỹ năng rà soát vào <code>~/.claude</code>. Tệp trùng tên sẽ được thay thế.",
+      "textCodex": "Cài trên máy này, nơi bảng chạy: skill của bảng và skill <code>/session</code> vào <code>~/.agents/skills</code> cho {{agent}}, các skill review cũng ở đó, và gói review vào <code>~/.claude</code>. Tệp trùng tên sẽ được thay thế.",
+      "textOpencode": "Cài trên máy này, nơi bảng chạy: skill của bảng và skill <code>/session</code> vào <code>~/.config/opencode/skills</code> cho {{agent}}, và các skill review vào <code>~/.claude</code>, nơi {{agent}} cũng đọc. Tệp trùng tên sẽ được thay thế."
+    },
+    "status": {
+      "checking": "Đang kiểm tra {{agent}} trên máy này…",
+      "missing": "{{agent}} chưa được cài trên máy này: hãy cài ở đây, rồi kết nối.",
+      "connected": "Đã kết nối: máy chủ MCP của bảng đã được thiết lập cho {{agent}} trên máy này.",
+      "connectedIn": "Đã kết nối: máy chủ MCP của bảng nằm trong <code>{{file}}</code>.",
+      "not": "Chưa kết nối. Bấm Kết nối để thiết lập trên máy này.",
+      "other": "Có một mục bảng khác đã được thiết lập ở địa chỉ khác. Mục đó được giữ nguyên: hãy xóa nó để kết nối ở đây.",
+      "disabled": "Đã thiết lập ở đây nhưng đang tắt. Bấm Kết nối để bật lại.",
+      "stale": "Đã thiết lập ở đây nhưng token của nó không còn đăng nhập được. Bấm Kết nối để thay thế."
     }
   },
   "tokens": {
     "title": "Token agent",
-    "listText": "Các token mà những lệnh phía trên mang theo, mỗi token kèm vai trò: orchestrator, cũng đổi được hướng dẫn của dự án, hoặc worker (cả hai đặt trong Cài đặt, Token agent; token mới là orchestrator). Thu hồi một token thì agent đang dùng nó bị đăng xuất ở yêu cầu kế tiếp.",
+    "listText": "Các token do trang này tạo ra, mỗi token kèm vai trò: orchestrator, cũng đổi được hướng dẫn của dự án, hoặc worker (cả hai đặt trong Cài đặt, Token agent; token mới là orchestrator). Thu hồi một token thì agent đang dùng nó bị đăng xuất ở yêu cầu kế tiếp.",
     "none": "Chưa có.",
     "meta": "tạo {{made}} · {{used}} · hết hạn {{at}}",
     "metaExpired": "tạo {{made}} · {{used}} · đã hết hạn {{at}}",
@@ -175,7 +214,7 @@
     "neverUsed": "chưa dùng",
     "revokeAria": "Thu hồi {{name}}, tạo {{when}}",
     "revokeTitle": "Thu hồi token của {{name}}?",
-    "revokeText": "Agent đang dùng nó sẽ bị từ chối từ yêu cầu kế tiếp. Hãy tạo lệnh lại để kết nối bằng token mới.",
+    "revokeText": "Agent đang dùng nó sẽ bị từ chối từ yêu cầu kế tiếp. Để kết nối lại bằng token mới, hãy sao chép lại một dòng của nó.",
     "identities": {
       "text": "Ai là ai: mỗi token agent là một danh tính trên board, là orchestrator trừ khi bạn đặt thành worker. Các subagent tự xưng danh dưới nó được liệt kê cùng, luôn là worker; danh sách dài sẽ được thu gọn, với nút hình con mắt để xem phần còn lại.",
       "empty": "Chưa có token agent: Kết nối agent sẽ tạo chúng.",
@@ -186,7 +225,7 @@
       "nowOrchestrator": "{{name}} là orchestrator",
       "nowWorker": "{{name}} là worker",
       "revokeAria": "Thu hồi {{name}}",
-      "revokeText": "Agent đang dùng nó, cùng mọi subagent làm việc dưới nó, bị từ chối từ yêu cầu kế tiếp. Hãy tạo lệnh lại ở Kết nối agent để kết nối bằng token mới.",
+      "revokeText": "Agent đang dùng nó, và mọi subagent làm việc dưới nó, sẽ bị từ chối từ yêu cầu kế tiếp. Để kết nối lại bằng token mới, hãy sao chép lại một dòng của nó trong Kết nối agent.",
       "hide": "Ẩn các agent",
       "show_other": "Hiện {{count}} agent",
       "workingUnder": "Làm việc dưới {{token}}",
@@ -326,7 +365,7 @@
       "outdated": "cũ",
       "missing": "thiếu"
     },
-    "intro": "<code>/todo-review</code> xử lý các ticket To do đến khi bàn giao và <code>/review-queue</code> review hàng đợi PR, cả hai đều giao việc cho các agent này. <code>/feature-review</code> là review chúng chạy trên từng thay đổi. Một dòng lệnh cài cả ba, cùng các agent, vào <code>~/.claude</code> (Claude Code; OpenCode cũng đọc skill của nó), ghi đè tệp cùng tên.",
+    "intro": "<code>/todo-review</code> xử lý các ticket To do đến khi bàn giao và <code>/review-queue</code> review hàng đợi PR, cả hai đều giao việc cho các agent này. <code>/feature-review</code> là review chúng chạy trên từng thay đổi. Một dòng lệnh cài cả ba, cùng các agent, vào <code>~/.claude</code> (Claude Code; OpenCode cũng đọc skill của nó), ghi đè tệp cùng tên. Dòng lệnh này cũng mang theo <code>/golden-rules</code>, các quy tắc chúng dùng để xây dựng và review giao diện.",
     "placeholderNote": "Nó mang <code>{{placeholder}}</code> cho đến khi một dòng được sao chép: khi đó board tạo token tải xuống, dùng được khoảng mười phút, cho mọi dòng cài đặt trên trang này.",
     "filesInstalled_other": "{{count}} tệp được cài",
     "track": "Theo dõi",
@@ -348,8 +387,8 @@
     "globalText": "Bản trong <code>~/.claude</code> trên máy chạy board, mà Claude Code dùng ở mọi repo không có bản riêng. Dòng lệnh ở trên sẽ cập nhật nó.",
     "globalHomeText": "Bản trong thư mục mà <code>CLAUDE_HOME</code> chỉ tới trên máy chạy board, thay cho <code>~/.claude</code>. Dòng lệnh ở trên cài vào <code>~/.claude</code>: bản này có một dòng lệnh riêng cài các tệp vào thư mục đó.",
     "claudeOnMachine": "~/.claude trên máy này",
-    "noneGlobal": "Chưa có tệp nào trong số này: dòng lệnh ở trên sẽ cài chúng.",
-    "noneHome": "Chưa có tệp nào trong số này: dòng lệnh này sẽ cài chúng.",
+    "noneGlobal": "Các skill review chưa được cài ở đây: dòng lệnh ở trên sẽ cài chúng.",
+    "noneHome": "Các skill review chưa được cài ở đây: dòng lệnh này sẽ cài chúng.",
     "inRepos": "Trong các repo của bạn",
     "reposText": "Một repo có thể mang bản riêng trong thư mục <code>.claude</code>, mà Claude Code dùng ở đó thay cho bản trong <code>~/.claude</code>. Bản cũ có một dòng lệnh cài các tệp này vào <code>.claude</code> của repo đó, ghi đè tệp cùng tên và giữ phần còn lại.",
     "noReposProject": "Dự án này chưa có repo nào.",
@@ -357,7 +396,11 @@
     "repoLabel": "{{repo}} trong {{project}}",
     "usesGlobal": "Dùng bản cài trong <code>~/.claude</code>.",
     "differ_other": "{{count}} trên {{total}} tệp khác hoặc thiếu",
-    "notUpToDate": "Tệp chưa mới nhất"
+    "notUpToDate": "Tệp chưa mới nhất",
+    "installedAll": "Đã cài kỹ năng lúc <time>{{at}}</time>",
+    "installedAllAria": "Đã cài kỹ năng",
+    "failedAll": "Không thể cài kỹ năng (HTTP {{status}})",
+    "failedAllAria": "Không thể cài kỹ năng"
   },
   "skillDiff": {
     "description": "Những gì dòng lệnh cài đặt sẽ thay đổi: dòng đánh dấu - có trong bản đã cài và sẽ bị bỏ, dòng đánh dấu + đến từ bản board phục vụ. Không tính kiểu xuống dòng.",
@@ -445,6 +488,24 @@
       "title": "Chờ quá lâu",
       "description": "Cần bạn liệt kê ticket đã nằm ở giai đoạn đánh giá hoặc To do lâu hơn số ngày này, cũ nhất trước, kèm thời gian đã chờ và dòng tóm tắt cuối. Ticket gắn thẻ Bug hoặc Security trong To do được liệt kê sau một ngày, bất kể cài đặt này.",
       "label": "Hiện sau (ngày)"
+    },
+    "folders": {
+      "title": "Thư mục",
+      "description": "Các thư mục đơn giản nơi lưu công việc của dự án này: tệp trên máy này, không dùng git. Một ticket nêu thư mục nó làm việc; tác nhân đọc danh sách này trong get_project và làm việc trong thư mục ticket nêu, nếu không thì thư mục đầu tiên. Dự án có loại phần mềm thì giữ kho mã của nó thay thế.",
+      "empty": "Chưa có thư mục nào: tác nhân giữ công việc trong thư mục làm việc được quản lý của dự án cho đến khi bạn thêm một thư mục.",
+      "add": "Thêm thư mục",
+      "name": "Tên",
+      "namePlaceholder": "Masters",
+      "path": "Đường dẫn tuyệt đối",
+      "pathPlaceholder": "/home/toi/Music/album",
+      "edit": "Sửa",
+      "editFolder": "Sửa {{name}}",
+      "delete": "Gỡ",
+      "deleteFolder": "Gỡ {{name}}",
+      "deleteTitle": "Gỡ thư mục {{name}}?",
+      "deleteDescription": "Thư mục rời khỏi danh sách. Các ticket từng nêu nó sẽ không nêu nữa. Các tệp bên trong vẫn ở nguyên chỗ.",
+      "cancel": "Hủy",
+      "removed": "Đã gỡ"
     }
   },
   "kinds": {
@@ -461,6 +522,11 @@
       "accountant": "Kế toán",
       "cybersecurity": "An ninh mạng",
       "life": "Đời sống"
+    },
+    "principal": {
+      "legend": "Loại chính",
+      "hint": "Loại dẫn đầu: các quy trình làm việc mà loại này cung cấp là mặc định của dự án. Loại dẫn đầu không phải phần mềm sẽ thêm các bước của những loại khác vào mặc định của nó; mặc định của loại phần mềm vẫn là Standard.",
+      "radio": "Dẫn đầu"
     }
   },
   "lists": {
@@ -633,7 +699,8 @@
         "cleanup": "Dọn dẹp",
         "repositories": "Repo",
         "instructions": "Hướng dẫn",
-        "workflow": "Quy trình"
+        "workflow": "Quy trình",
+        "folders": "Thư mục"
       },
       "overview": {
         "needsYou": "Cần bạn",
@@ -679,7 +746,6 @@
     "moves": "PR, ticket và kết quả review của nó chuyển theo.",
     "path": "Đường dẫn repo",
     "pathPlaceholder": "/home/you/code/… hoặc C:\\code\\…",
-    "browse": "Duyệt…",
     "name": "Tên",
     "namePlaceholder": "từ GitHub hoặc tên thư mục",
     "baseBranch": "Branch gốc",
@@ -703,7 +769,32 @@
     "git": "git",
     "isRepo": "Thư mục này là một checkout git.",
     "notRepo": "Không phải checkout git.",
-    "use": "Dùng thư mục này"
+    "use": "Dùng thư mục này",
+    "pressEnter": "Nhấn Enter để mở thư mục này trước",
+    "browse": "Duyệt…",
+    "titleFolder": "Chọn một thư mục",
+    "descriptionFolder": "Thư mục trên máy chạy bảng. Hãy chọn thư mục mà dự án này lưu tệp của mình.",
+    "nativeFailed": "Không mở được hộp thoại thư mục của hệ thống, nên đã mở trình duyệt thư mục của bảng.",
+    "crumbs": "Đường dẫn thư mục hiện tại",
+    "filter": "Lọc thư mục theo tên",
+    "filterPlaceholder": "Nhập để lọc",
+    "noMatch": "Không có thư mục nào khớp bộ lọc này.",
+    "truncated": "Đang hiển thị 1000 thư mục đầu tiên; nhập để lọc.",
+    "showHidden": "Hiện thư mục ẩn",
+    "newFolder": "Thư mục mới",
+    "newFolderName": "Tên thư mục mới",
+    "create": "Tạo",
+    "readOnly": "Người dùng bảng không thể tạo thư mục ở đây.",
+    "missing": "Thư mục này không có trên máy này.",
+    "noAccess": "Người dùng bảng không thể đọc thư mục này.",
+    "notFolder": "Đây không phải thư mục trên máy này. Hãy nhập đường dẫn tuyệt đối tới một thư mục.",
+    "badName": "Dùng một tên, không có dấu gạch chéo hay gạch chéo ngược, không phải . hoặc .., tối đa 255 byte (UTF-8).",
+    "noWrite": "Người dùng bảng không thể tạo thư mục trong thư mục này.",
+    "exists": "Đã có thư mục cùng tên ở đây.",
+    "loop": "Thư mục này là một liên kết vòng lại chính nó.",
+    "tooLong": "Đường dẫn quá dài đối với máy này.",
+    "controlCharacter": "Đường dẫn có ký tự mà tên thư mục không thể có.",
+    "notAbsolute": "Hãy nhập đường dẫn tuyệt đối, từ thư mục gốc của máy này."
   },
   "instructions": {
     "state": {
@@ -751,6 +842,9 @@
     "new": "Repo mới",
     "baseLine": "gốc {{branch}} · <path>{{path}}</path>",
     "empty": "Dự án này chưa có repo. Hãy thêm một repo: đường dẫn của một checkout git cục bộ."
+  },
+  "folders": {
+    "software": "Dự án này có loại Phần mềm nên công việc được lưu trong kho mã thay vì thư mục."
   },
   "reports": {
     "status": {
@@ -1556,7 +1650,7 @@
       "new": "Dự án mới"
     },
     "agent": {
-      "hint": "Ở Kết nối agent, Tạo lệnh sẽ tạo token của agent và các lệnh để chạy trong terminal: kết nối máy chủ MCP của board và cài skill của board."
+      "hint": "Trong Kết nối agent, token của agent được tạo khi bạn sao chép dòng MCP của nó hoặc bấm Kết nối; các lệnh chạy trong terminal của bạn: kết nối máy chủ MCP của bảng và cài skill của bảng."
     },
     "ticket": {
       "hint": "Viết việc cần làm thành một ticket trên trang Tính năng của dự án. Rồi, trong repo của bạn, chạy <code>claude</code> và nói <code>/board pick up the next ticket</code>.",
@@ -2066,6 +2160,8 @@
     "tickets_other": "{{count}} ticket",
     "showEveryTag": "Hiện mọi tag",
     "clearTag": "Xóa bộ lọc tag",
+    "resetFilters": "Đặt lại bộ lọc",
+    "resetFiltersTip": "Xóa tag, trạng thái và tìm kiếm, và không nhớ chúng cho dự án này",
     "loadingTags": "Đang tải tag…",
     "couldNotLoadTags": "Không tải được tag.",
     "retry": "Thử lại",
@@ -2544,6 +2640,8 @@
     "otherReposTip": "Công việc của ticket ở các repo khác của dự án, mỗi repo một branch: hiện trong Branch và Lượt chạy",
     "otherRepos": "Các repo khác",
     "repositoryNamed": "Repo {{name}}",
+    "folder": "Thư mục",
+    "noFolder": "Không có thư mục",
     "takeOffTip": "Gỡ {{name}} khỏi ticket (các lượt chạy của nó cho ticket sẽ dừng)",
     "addRepo": "Thêm repo",
     "addRepoPlaceholder": "Thêm repo…",
@@ -2673,7 +2771,8 @@
     "workflowProject": "Theo quy trình của dự án ({{workflow}}).",
     "workflowSteps": "Xem các bước",
     "lanesProgress": "{{done}}/{{total}} xong",
-    "workflowDeleted": "Quy trình đặt cho ticket này đã bị xóa nên ticket theo quy trình của dự án ({{workflow}})."
+    "workflowDeleted": "Quy trình đặt cho ticket này đã bị xóa nên ticket theo quy trình của dự án ({{workflow}}).",
+    "workflowNotOffered": "Quy trình đặt cho ticket này không còn được cung cấp cho dự án, nên ticket theo quy trình của dự án ({{workflow}})."
   },
   "complexity": {
     "label": {
@@ -2684,7 +2783,7 @@
     },
     "workflowHint": "Thấp: không có spec hay review trong quy trình Chuẩn. Vừa, Cao và Tối đa: số vòng review do quy trình của dự án đặt (Chuẩn: một, ba, tối đa mười). Tối đa dành cho công việc xây từ đầu; một tính năng trong codebase có sẵn không bao giờ là tối đa, dù khó đến đâu.",
     "levelHint": {
-      "low": "Thấp: số vòng review do quy trình của dự án đặt (Chuẩn: không có). Builder tự kiểm chứng.",
+      "low": "Thấp: số vòng review do quy trình của dự án đặt (Chuẩn: không có).",
       "mid": "Vừa: số vòng review do quy trình của dự án đặt (Chuẩn: một).",
       "high": "Cao: số vòng review do quy trình của dự án đặt (Chuẩn: tối đa ba).",
       "max": "Tối đa: số vòng review do quy trình của dự án đặt (Chuẩn: tối đa mười), cho cả một site hay app xây từ đầu, một sản phẩm mới hoặc một dịch vụ độc lập, và dừng ở vòng đầu tiên đạt. Một tính năng trong codebase có sẵn tối đa là cao, dù khó đến đâu."
@@ -2730,12 +2829,10 @@
   "workflowChips": {
     "selfTip": "Agent của ticket tự làm bước này",
     "agentTip": {
-      "picked": "Agent của Nhóm được chọn cho bước này. Hướng dẫn của nó viết ở trang Nhóm. Vai trò ({{agent}}) đặt tên cho span và báo cáo lượt chạy của nó.",
-      "role": "Agent của Nhóm có tên như vai trò của nó ({{agent}}). Hướng dẫn của nó viết ở trang Nhóm. Vai trò ({{agent}}) đặt tên cho span và báo cáo lượt chạy của nó.",
-      "default": "Không có agent nào của Nhóm tên {{agent}}: nó chạy như vai trò {{agent}} có sẵn. Hướng dẫn của nó viết ở trang Nhóm. Vai trò ({{agent}}) đặt tên cho span và báo cáo lượt chạy của nó."
+      "picked": "Agent của nhóm được chọn cho bước này. Hướng dẫn của agent được viết ở trang Nhóm."
     },
     "agentMissing": "thiếu agent",
-    "missingTip": "{{picked}} được chọn cho bước này nhưng Nhóm hiện không có agent tên đó: nó chạy như {{name}} cho đến khi agent quay lại hoặc có agent khác được chọn.",
+    "missingTip": "Bước này được chọn {{picked}}, nhưng nhóm hiện không còn agent tên đó: bước chạy bằng agent mặc định cho đến khi agent đó quay lại hoặc chọn agent khác.",
     "locked": "Cố định",
     "lockedAboveLow": "Cố định từ mức vừa",
     "skippedOnLow": "Bỏ qua ở mức thấp",
@@ -2780,11 +2877,11 @@
     "result": "Kết quả",
     "team": {
       "title": "Agent của Nhóm",
-      "default": "Mặc định ({{name}})",
+      "default": "Mặc định",
       "notInTeam": "{{name}} (không có trong Nhóm)",
-      "missing": "{{picked}} được chọn cho bước này, nhưng Nhóm hiện không có agent tên đó. Nó chạy như {{name}} cho đến khi agent quay lại hoặc có agent khác được chọn. Chọn Mặc định để bỏ lựa chọn.",
-      "runsAs": "Chạy như {{name}}. Hướng dẫn của nó viết ở trang Nhóm; vai trò ({{role}}) đặt tên cho span và báo cáo lượt chạy của nó.",
-      "runsAsDefault": "Chạy như {{name}} (agent có sẵn: Nhóm không có agent tên đó). Hướng dẫn của nó viết ở trang Nhóm; vai trò ({{role}}) đặt tên cho span và báo cáo lượt chạy của nó."
+      "missing": "Bước này được chọn {{picked}}, nhưng nhóm hiện không còn agent tên đó. Bước chạy bằng agent mặc định cho đến khi agent đó quay lại hoặc chọn agent khác. Chọn Mặc định để bỏ lựa chọn.",
+      "runsAs": "Chạy bằng agent của nhóm được chọn cho bước này. Hướng dẫn của agent được viết ở trang Nhóm.",
+      "runsAsDefault": "Chạy bằng agent mặc định. Hướng dẫn của agent được viết ở trang Nhóm."
     },
     "placeInOrder": "Vị trí trong thứ tự",
     "moveUp": "Chuyển lên",
@@ -2825,9 +2922,11 @@
     "renamed": "Đã đổi tên",
     "deleted": "Đã xóa quy trình",
     "fellBack": "Quy trình mà dự án theo dõi đã bị xóa nên giờ dự án theo {{standard}}. Các ticket từng nêu tên nó theo quy trình của dự án. Giữ {{standard}} để đóng thông báo này, hoặc chọn quy trình khác bên dưới rồi bấm Dùng quy trình này.",
+    "fellBackNotOffered": "Quy trình mà dự án theo dõi không còn được cung cấp cho dự án nữa nên giờ dự án theo {{standard}}. Các ticket từng nêu tên nó theo quy trình của dự án. Giữ {{standard}} để đóng thông báo này, hoặc chọn quy trình khác bên dưới rồi bấm Dùng quy trình này.",
     "notOwn": "Quy trình này không thuộc dự án (có thể đã bị xóa) nên hiển thị quy trình của chính dự án.",
     "keepStandard": "Giữ {{label}}",
     "customNote": "Quy trình riêng của bạn, sao chép từ {{base}}. Thêm bước thuộc các loại đã liệt kê, bỏ những bước không bị khóa, và di chuyển chúng trong giới hạn mỗi bước cho phép. Phần đánh giá bên trong (các giai đoạn và việc chúng chạy) đi kèm với {{base}}.",
+    "notOffered": "Quy trình này không được cung cấp cho dự án này, nên ở đây chỉ có thể đổi tên hoặc xóa.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {
@@ -2838,15 +2937,15 @@
     "stats_other": "{{count}} bước · vòng review {{rounds}}",
     "light": {
       "label": "Nhẹ",
-      "description": "Build, cổng kiểm tra, một reviewer, kiểm tra intent và bàn giao: không có agent spec, không có môi trường, không tách các lượt săn lỗi."
+      "description": "Build, cổng kiểm tra, một lượt review, kiểm tra intent và bàn giao: không có bước spec, không có chuẩn bị chạy, không tách lượt."
     },
     "standard": {
       "label": "Chuẩn",
-      "description": "Chu trình đầy đủ: spec, build, cổng kiểm tra, các vòng review với spec, môi trường, verify, hai lượt săn lỗi độc lập, refute và kiểm tra merge, rồi kiểm tra intent, PR, CI, preview và bàn giao."
+      "description": "Chu trình đầy đủ: spec, build, cổng kiểm tra, rồi các vòng review gồm chuẩn bị chạy, kiểm tra tiêu chí, hai lượt độc lập, bác bỏ và kiểm tra nhánh gốc; sau đó kiểm tra intent, PR, CI, preview và bàn giao."
     },
     "thorough": {
       "label": "Kỹ lưỡng",
-      "description": "Chuẩn cộng thêm một lượt viết test riêng, lượt săn lỗi thứ ba với danh sách kiểm tra bảo mật, kiểm tra intent ở cuối mỗi vòng review, và thêm một vòng review ở mọi mức trên thấp."
+      "description": "Chuẩn cộng thêm một lượt viết test riêng, lượt thứ ba với danh sách kiểm tra bảo mật, kiểm tra intent ở cuối mỗi vòng review, và thêm một vòng review ở mọi mức trên thấp."
     },
     "maximum": {
       "label": "Tối đa",
@@ -2873,6 +2972,7 @@
   },
   "workflowSelect": {
     "project": "Quy trình của dự án ({{label}})",
+    "projectUnnamed": "Quy trình của dự án",
     "hint": "Quy trình mà agent của ticket theo: quy trình riêng của dự án, hoặc một quy trình khác của dự án chỉ dành cho ticket này. Đổi quy trình của dự án không làm thay đổi ticket đã nêu tên một quy trình.",
     "deleted": "Quy trình đã xóa (theo quy trình của dự án)"
   },
@@ -2929,7 +3029,7 @@
       "always": "Cố định: không có nó thì ticket không thể bàn giao."
     },
     "survival": {
-      "light": "reviewer không tái hiện được phát hiện nào và bằng chứng của builder bao phủ mọi tiêu chí chấp nhận",
+      "light": "lượt review không tái hiện được phát hiện nào và bằng chứng của bước build bao phủ mọi tiêu chí chấp nhận",
       "standard": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua)",
       "thoroughIntent": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua), và kiểm tra intent ở cuối vòng khớp",
       "maximum": "cả hai lượt review đều đạt ({{standard}}) và bước đối chiếu không để phát hiện nào còn mở",

@@ -22,6 +22,7 @@ import { isHumanName, lastHuman, listActors } from './actors'
 import { baseChain, gitCache, type GitCache, infoOf, reachOf } from './cleanup'
 import { NO_BRANCH } from './git'
 import { HttpError, notFound } from './http'
+import { assertFolderOfProject, assertNoFolderInSoftware, ticketFolderOf } from './projectFolders'
 import { getProject } from './projects'
 import { actingAs, findAgent, listAgents, mentions } from './projectAgents'
 import {
@@ -164,6 +165,7 @@ function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
   const nextBlocked = new Map(rows.map((t) => [t.id, nextTask(ownTasks.get(t.id) ?? [])?.blocked === true]))
   const blockedNext = (id: number): boolean =>
     workingLanes(id).some((lane) => blockedNext(lane.id)) || nextBlocked.get(id) === true
+  const folderShown = folderShownIn(projectId)
   return rows.map((t) => {
     const lanes: LaneCounts = { total: 0, byStage: {} }
     for (const lane of children.get(t.id) ?? []) {
@@ -175,6 +177,7 @@ function projectTickets(projectId: number, opts: { prTickets?: boolean } = {}) {
     const decisions = openDecisions.get(t.id) ?? 0
     return {
       ...t,
+      folderId: folderShown ? t.folderId : null,
       reserved,
       decisions,
       blockedTasks: blockedTasks(t.id),
@@ -225,6 +228,24 @@ export type TicketMatch = 'id' | 'title' | 'body' | 'post' | 'reply'
 export type TicketHit = { match: TicketMatch; snippet: string | null }
 
 type ListedTicket = ReturnType<typeof projectTickets>[number] & Partial<TicketHit>
+
+/**
+ * Whether a project's tickets show their folder: a project with a software kind shows none (its folders
+ * stay in the database, and come back if its kind does). Every read and the write of a ticket use this.
+ */
+const folderShownIn = (projectId: number): boolean => !hasGitSide(getProject(projectId).kinds)
+
+/**
+ * A ticket row as the API hands it out: the one shaping every response that carries a ticket goes
+ * through (reads, writes, claim, place, archive, restore, verdicts, create). The folder it names is
+ * masked by `folderShownIn`, so a project with a software kind answers no folder on any of them, and
+ * the stored folderId stays, to come back if its kind does. `getTicket` returns the stored row for the
+ * work inside a write, which is not a response.
+ */
+export function shownTicket<T extends schema.Ticket>(t: T) {
+  const shown = folderShownIn(t.projectId)
+  return { ...t, folderId: shown ? t.folderId : null, folder: shown ? ticketFolderOf(t.folderId) : null }
+}
 
 /**
  * A project's tickets; `parentId` narrows to the lanes of one ticket (`null` to the top level), `tag`
@@ -427,7 +448,7 @@ export function getTicketFull(id: number, opts: { laneUpdates?: boolean } = {}) 
   const agent = reservedFor(ticket)
   const humans = listActors().flatMap((a) => (a.kind === 'human' ? [a.name] : []))
   return {
-    ...ticket,
+    ...shownTicket(ticket),
     reserved: self.reserved,
     // The ticket's summary at the top of the feed's main tab: the newest version, or until there is one,
     // the post that stands in for it. Null when there is neither.
@@ -618,6 +639,8 @@ export function createTicket(
     branch?: string
     baseBranch?: string
     repoId?: number | null
+    /** The project folder its work is in (a project with no software kind); none when left out. */
+    folderId?: number | null
     parentId?: number | null
     tags?: string[]
     /** Top-level tasks, each with its subtasks when given as `{ text, subtasks }`. */
@@ -637,6 +660,13 @@ export function createTicket(
 ) {
   input = newTicketPrimary(input)
   const { parent, repo, baseBranch } = placement(projectId, input)
+  // A lane takes its parent's folder when it names none, as it takes the parent's repo. A software project's
+  // tickets have no folder, so an inherited one is not written there (a named one is refused below).
+  assertNoFolderInSoftware(projectId, input.folderId)
+  const folderId =
+    input.folderId === undefined && !hasGitSide(getProject(projectId).kinds)
+      ? (parent?.folderId ?? null)
+      : (input.folderId ?? null)
   // Checked before the ticket exists: a bad repo does not leave a ticket behind without them.
   if (input.repos)
     resolveTicketRepos(
@@ -644,9 +674,10 @@ export function createTicket(
       input.repos,
     )
   if (parent?.prId) throw new HttpError(400, `ticket ${parent.id} is a PR's: it has no lanes`)
-  // Likewise the workflow it names: a preset, or one of this project's own.
+  // Likewise the workflow it names: a level, or one of this project's own (a retired kind id is stored as Standard).
   if (input.workflowPreset !== undefined && opts.who) assertMayChangeWorkflow(opts.who)
-  assertWorkflowId(projectId, input.workflowPreset)
+  const workflowPreset = assertWorkflowId(projectId, input.workflowPreset)
+  assertFolderOfProject(projectId, folderId)
   // Checked before the ticket exists, so a bad file does not leave a ticket behind without its files.
   const attachmentIds = input.attachmentIds ?? []
   assertUnattached(attachmentIds)
@@ -671,6 +702,7 @@ export function createTicket(
           .values({
             projectId,
             repoId: repo?.id ?? null,
+            folderId,
             parentId: parent?.id ?? null,
             title: input.title,
             body: input.body ?? '',
@@ -683,7 +715,7 @@ export function createTicket(
             complexity: input.complexity ?? parent?.complexity ?? (repo ? DEFAULT_COMPLEXITY : 'low'),
             // Likewise copied from the parent once, and null (the project's) for a top-level ticket.
             workflowPreset:
-              input.workflowPreset !== undefined ? input.workflowPreset : (parent?.workflowPreset ?? null),
+              input.workflowPreset !== undefined ? workflowPreset : (parent?.workflowPreset ?? null),
             assignee: input.assignee ?? '',
             branch: input.branch ?? '',
             baseBranch,
@@ -721,7 +753,7 @@ export function createTicket(
           refId: row.id,
         })
         if (row.prNumber || row.branch) takeOverPrTickets(row, actor)
-        return row
+        return shownTicket(row)
       },
       { behavior: 'immediate' },
     ),
@@ -778,6 +810,7 @@ type TicketFieldsPatch = Partial<
     | 'branch'
     | 'baseBranch'
     | 'repoId'
+    | 'folderId'
     | 'tags'
     | 'prNumber'
   >
@@ -870,8 +903,11 @@ export function updateTicket(
     if (agent) patch = { ...patch, assignee: agent.name }
   }
   if (patch.repoId) resolveRepo(before.projectId, patch.repoId)
+  assertFolderOfProject(before.projectId, patch.folderId)
+  assertNoFolderInSoftware(before.projectId, patch.folderId)
   if (patch.workflowPreset !== undefined && opts.who) assertMayChangeWorkflow(opts.who)
-  if (patch.workflowPreset !== undefined) assertWorkflowId(before.projectId, patch.workflowPreset)
+  if (patch.workflowPreset !== undefined)
+    patch = { ...patch, workflowPreset: assertWorkflowId(before.projectId, patch.workflowPreset) }
   const workflowBefore =
     patch.workflowPreset !== undefined && opts.who
       ? snapshotOf({ projectId: before.projectId, ticketId: id })
@@ -946,6 +982,8 @@ export function updateTicket(
     if (from?.id !== patch.repoId)
       changes.push(`moved to repo ${getRepo(patch.repoId).name} from ${from?.name ?? 'none'}`)
   }
+  if (patch.folderId !== undefined && patch.folderId !== before.folderId)
+    changes.push(`folder → ${ticketFolderOf(patch.folderId)?.name ?? 'none'}`)
   if (patch.baseBranch !== undefined && patch.baseBranch !== before.baseBranch)
     changes.push(`base branch → ${patch.baseBranch}`)
   if (patch.tags && patch.tags.join('\n') !== before.tags.join('\n'))
@@ -984,7 +1022,7 @@ export function updateTicket(
     takeOverPrTickets(row, actor)
   // The human sends a blocked or review ticket back to work: the board continues it (resume.ts).
   if (!opts.agent && row.status !== before.status) resumeAfterMove(id, before.status, row.status)
-  return row
+  return shownTicket(row)
 }
 
 /**
@@ -1020,7 +1058,7 @@ export function placeTicket(id: number, position: number, actor: string) {
       refId: id,
     })
   }
-  return getTicket(id)
+  return shownTicket(getTicket(id))
 }
 
 /**
@@ -1160,7 +1198,7 @@ export function claimTicket(
       refId: id,
     })
   if (!row.prId && opts.branch !== undefined) takeOverPrTickets(row, assignee)
-  return row
+  return shownTicket(row)
 }
 
 export type Verdict = 'approved' | 'disapproved' | null
@@ -1231,7 +1269,7 @@ export function setVerdict(id: number, verdict: Verdict, actor: string, opts: { 
     !!approved &&
     t.status !== approved.key &&
     kindOf(stages, t.status) === 'review'
-  if (before === verdict && !reapprove) return t
+  if (before === verdict && !reapprove) return shownTicket(t)
   const cancel = firstOfKind(stages, 'cancelled')
   // A PR review (tagged PR) is finished by the call: approving it closes it as done, in the last done stage. So is the hand-off
   // of work in a project with no software kind: the files are the deliverable, and the human's approval
@@ -1299,7 +1337,7 @@ export function setVerdict(id: number, verdict: Verdict, actor: string, opts: { 
     refType: 'ticket',
     refId: id,
   })
-  return row
+  return shownTicket(row)
 }
 
 /** Lanes go with the ticket unless `keepLanes`, which moves them up to the ticket's own parent. */
@@ -1473,7 +1511,7 @@ function topLevel(id: number) {
  */
 export function archiveTicket(id: number, actor: string) {
   const t = topLevel(id)
-  if (t.archivedAt) return t
+  if (t.archivedAt) return shownTicket(t)
   const stage = stageOf(listStages(t.projectId), t.status)
   if (stage.kind !== 'done' && stage.kind !== 'cancelled')
     throw new HttpError(409, `ticket ${id} is in ${stage.name}; only done or cancelled tickets are archived`)
@@ -1487,7 +1525,7 @@ export function archiveTicket(id: number, actor: string) {
     refType: 'ticket',
     refId: id,
   })
-  return getTicket(id)
+  return shownTicket(getTicket(id))
 }
 
 /**
@@ -1530,7 +1568,7 @@ export function archiveStage(projectId: number, status: string, actor: string) {
 /** Put an archived ticket back on the board, its lanes with it. Callers make sure the actor is the human. */
 export function restoreTicket(id: number, actor: string) {
   const t = topLevel(id)
-  if (!t.archivedAt) return t
+  if (!t.archivedAt) return shownTicket(t)
   const lanes = markArchived(t.projectId, [id], null, actor)
   logActivity({
     projectId: t.projectId,
@@ -1540,7 +1578,7 @@ export function restoreTicket(id: number, actor: string) {
     refType: 'ticket',
     refId: id,
   })
-  return getTicket(id)
+  return shownTicket(getTicket(id))
 }
 
 /** How many tickets one archive request names at most. */

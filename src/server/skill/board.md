@@ -9,8 +9,8 @@ The board is where the human and every agent coordinate. Its tools come from the
 server. A session that reaches the board only through a proxy or a network it brings up itself (a
 cloud session on the tailnet) starts that server with the `board-mcp` bridge, or takes the REST copy
 of this skill ({{BOARD_URL}}/api/agent-setup/skill?transport=rest). If they are missing, or the board answers 401 (the token was revoked or is a year old), say
-so and stop: the human presses Generate commands on the board's Connect an agent page
-({{BOARD_URL}}/agents), which makes your agent token and fills it into the setup. {{MCP_HINT}} Git
+so and stop: the human copies the MCP line on the board's Connect an agent page
+({{BOARD_URL}}/agents), or presses Connect there, which makes your agent token. {{MCP_HINT}} Git
 and GitHub stay read-only through the board for you, but for closed tickets' landed local branches,
 which `cleanup_delete` deletes (worktrees and origin's branches are the human's, from its Cleanup
 page): never push, merge, approve or comment on GitHub on its behalf.
@@ -129,6 +129,11 @@ Lanes of a ticket you are working are yours to create (next section).
 
 ## 3. While working
 
+- Anything a person sees or uses (a page, a component, a form, a flow, a message) is built and
+  reviewed by the golden rules (the `golden-rules` skill: `golden-rules/SKILL.md` in your CLI's skills folder once installed (`~/.claude/skills`, `~/.agents/skills` or `~/.config/opencode/skills`), `skills/golden-rules/SKILL.md` in the review
+  bundle, or
+  `GET {{BOARD_URL}}/api/agent-setup/golden-rules-skill`): read them before you design, name a broken one
+  as `GR-<n>`, and list **Rules I bent** and **Extras I added** in the hand-off.
 - `set_task_done` as each step finishes. The board ticks the phases Pushed, PR, CI, Preview, Summary
   and Merged itself, from git, GitHub, the previews and the ticket's posts, and unticks one when its
   fact stops holding:

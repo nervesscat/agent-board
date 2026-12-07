@@ -294,16 +294,16 @@ test("each tag is written in its chip's colour, light and dark; All tags in the 
   }
 })
 
-test('a tag from a link that no ticket carries is offered first, and is the one picked', async ({
+test('a tag from a link that no ticket carries and the project does not offer is dropped quietly', async ({
   page,
   project,
 }) => {
   await page.goto(`/projects/${project.id}/features?view=board&tag=Zeta`)
-  await expect(filter(page).locator('[data-slot="combobox-value"]')).toHaveText('Zeta')
+  await expect(page).not.toHaveURL(/tag=/)
+  await expect(filter(page).locator('[data-slot="combobox-value"]')).toHaveText('All tags')
   await filter(page).click()
-  await expect(options(page)).toHaveText(['All tags', 'Zeta', 'Bug', 'Implementation', 'Report', 'UI'])
-  await expect(page.getByRole('option', { name: 'Zeta' })).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByRole('option', { name: 'All tags' })).not.toHaveAttribute('aria-selected', 'true')
+  await expect(options(page)).toHaveText(['All tags', 'Bug', 'Implementation', 'Report', 'UI'])
+  await expect(page.getByRole('option', { name: 'All tags' })).toHaveAttribute('aria-selected', 'true')
 })
 
 test('the tag filter works from the keyboard', async ({ page, project, api }) => {

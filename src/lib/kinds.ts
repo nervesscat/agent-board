@@ -36,16 +36,16 @@ export const KIND_LABELS: Record<Kind, string> = {
 export const DEFAULT_KINDS: readonly Kind[] = ['software']
 
 /**
- * The menu pages that only make sense with git (the Workflow orders the build-and-review cycle).
- * Hidden for a project with no software kind.
+ * The menu pages that only make sense with git (PRs, previews, cleanup of branches and worktrees, repositories).
+ * Hidden for a project with no software kind. The Workflow page is every kind's: each kind has its own steps.
  */
-export const GIT_SIDE_PAGES = [
-  'nav.prs',
-  'nav.previews',
-  'nav.workflow',
-  'nav.cleanup',
-  'nav.repositories',
-] as const
+export const GIT_SIDE_PAGES = ['nav.prs', 'nav.previews', 'nav.cleanup', 'nav.repositories'] as const
+
+/**
+ * The menu pages that only make sense without git: the plain folders a project with no software kind
+ * keeps its work in. Hidden for a project with a software kind, which keeps its repositories instead.
+ */
+export const FOLDER_SIDE_PAGES = ['nav.folders'] as const
 
 /**
  * The top-level phases a ticket of a project with no software kind starts with: the work, then its
@@ -64,6 +64,27 @@ export function cleanKinds(kinds: readonly string[]): Kind[] | null {
   return valid.length > 0 ? valid : null
 }
 
+/**
+ * The principal kind a project's defaults follow: the one it names when that is one of its kinds, else the first
+ * of its kinds in KINDS order (so a principal that was removed from the kinds gives way to the first one left).
+ */
+export function principalOf(
+  kinds: readonly string[] | null | undefined,
+  principal: string | null | undefined,
+): Kind {
+  const list = cleanKinds(kinds ?? DEFAULT_KINDS) ?? [...DEFAULT_KINDS]
+  return isKind(principal) && list.includes(principal) ? principal : list[0]!
+}
+
+/** The secondary kinds of a project: its kinds minus the principal, each once, in KINDS order. */
+export function secondaryKinds(
+  kinds: readonly string[] | null | undefined,
+  principal: string | null | undefined,
+): Kind[] {
+  const lead = principalOf(kinds, principal)
+  return (cleanKinds(kinds ?? DEFAULT_KINDS) ?? []).filter((k) => k !== lead)
+}
+
 /** Whether the project's git side shows: any of its kinds is software. */
 export function hasGitSide(kinds: readonly string[] | null | undefined): boolean {
   return (kinds ?? DEFAULT_KINDS).includes('software')
@@ -77,13 +98,15 @@ export function presetPhases(kinds: readonly string[] | null | undefined): strin
   return hasGitSide(kinds) ? null : [...NON_SOFTWARE_PHASES]
 }
 
-/** Keeps the menu pages a project shows: its git-side pages only when it has a software kind. */
+/**
+ * Keeps the menu pages a project shows: its git-side pages only when it has a software kind, and its
+ * folders page only when it has none.
+ */
 export function visibleNavPages<T extends string>(
   pages: readonly T[],
   kinds: readonly string[] | null | undefined,
 ): T[] {
-  if (hasGitSide(kinds)) return [...pages]
-  const hidden = new Set<string>(GIT_SIDE_PAGES)
+  const hidden = new Set<string>(hasGitSide(kinds) ? FOLDER_SIDE_PAGES : GIT_SIDE_PAGES)
   return pages.filter((page) => !hidden.has(page))
 }
 

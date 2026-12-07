@@ -7,6 +7,7 @@ export default {
   quit: 'Выйти',
   openSettings: 'Открыть файл настроек',
   openLogs: 'Открыть папку логов',
+  chooseFolder: 'Выберите папку',
   openHome: 'Открыть папку приложения',
   startAtLoginFailed: 'Не удалось изменить запуск при входе.',
   cannotStart: 'Доска не может запуститься.',

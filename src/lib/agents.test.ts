@@ -3,15 +3,18 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import {
+  AGENT_NAME_WORDS,
   AGENT_TOKEN_NAME,
   AGENTS,
   mcpSetup,
+  randomAgentName,
   repoClaudeDir,
   reviewSkillsInstall,
   sessionSkillInstall,
   skillInstall,
   TOKEN_PLACEHOLDER,
 } from './agents'
+import { goldenRulesSkillInstall } from './agents'
 import { AGENT_CLIENTS } from './constants'
 
 const board = 'http://localhost:47100'
@@ -159,7 +162,7 @@ describe('the review skills install line', () => {
   })
 })
 
-describe('the commands Generate commands fills in', () => {
+describe('the commands the agent token is copied with', () => {
   const token = 'Xy-9_tok'
 
   it("carries the token in every CLI's MCP setup, and the placeholder until there is one", () => {
@@ -194,6 +197,46 @@ http_headers = { Authorization = "Bearer ${token}" }`,
       )
       for (const shell of ['bash', 'powershell'] as const)
         expect(skillInstall(client, shell, board, ''), client).toContain(`Bearer ${TOKEN_PLACEHOLDER}`)
+    }
+  })
+})
+
+describe('the golden rules skill install line', () => {
+  it('goes to each CLI skills folder as golden-rules/SKILL.md, in either shell, with the token or its placeholder', () => {
+    const url = `${board}/api/agent-setup/golden-rules-skill`
+    const folders = {
+      claude: { unix: '~/.claude/skills/golden-rules', windows: '$HOME\\.claude\\skills\\golden-rules' },
+      codex: { unix: '~/.agents/skills/golden-rules', windows: '$HOME\\.agents\\skills\\golden-rules' },
+      opencode: {
+        unix: '~/.config/opencode/skills/golden-rules',
+        windows: '$HOME\\.config\\opencode\\skills\\golden-rules',
+      },
+    }
+    for (const client of AGENT_CLIENTS) {
+      // Each CLI's own skills folder, the board skill's beside it, with `golden-rules` for its name.
+      const dir = AGENTS[client].goldenRulesSkillDir
+      expect(dir, client).toEqual(folders[client])
+      expect(dir.unix, client).toBe(AGENTS[client].skillDir.unix.replace(/board$/, 'golden-rules'))
+      expect(dir.windows, client).toBe(AGENTS[client].skillDir.windows.replace(/board$/, 'golden-rules'))
+      expect(goldenRulesSkillInstall(client, 'bash', board, 'Xy-9_tok'), client).toBe(
+        `mkdir -p ${dir.unix} && curl -fsS -H "Authorization: Bearer Xy-9_tok" "${url}" -o ${dir.unix}/SKILL.md`,
+      )
+      expect(goldenRulesSkillInstall(client, 'powershell', board, 'Xy-9_tok'), client).toBe(
+        `New-Item -ItemType Directory -Force "${dir.windows}" | Out-Null; ` +
+          `Invoke-WebRequest -UseBasicParsing -Headers @{ Authorization = 'Bearer Xy-9_tok' } '${url}' -OutFile "${dir.windows}\\SKILL.md"`,
+      )
+      for (const shell of ['bash', 'powershell'] as const) {
+        const placeholder = goldenRulesSkillInstall(client, shell, board, '')
+        expect(placeholder, `${client} ${shell}`).toContain(`Bearer ${TOKEN_PLACEHOLDER}`)
+        expect(placeholder, `${client} ${shell}`).toContain(url)
+        // The same line as the session skill's, for its own route and folder.
+        expect(placeholder, `${client} ${shell}`).toBe(
+          sessionSkillInstall(client, shell, board, '')
+            .replace('/api/agent-setup/session-skill', '/api/agent-setup/golden-rules-skill')
+            .replaceAll(AGENTS[client].sessionSkillDir.unix, dir.unix)
+            .replaceAll(AGENTS[client].sessionSkillDir.windows, dir.windows),
+        )
+      }
     }
   })
 })
@@ -234,10 +277,51 @@ describe('the session skill install line', () => {
 })
 
 describe("an agent token's name", () => {
-  it('is the CLI by default, or any name an agent can go by on the board', () => {
-    for (const name of [...AGENT_CLIENTS, 'review-bot', 'builder_2', 'a.b', 'x'.repeat(40)])
+  it('is a random two-word name, a CLI name or any name an agent can go by on the board', () => {
+    for (const name of [
+      'green-whale',
+      'steam-engine',
+      'emergent-emotion',
+      ...AGENT_CLIENTS,
+      'review-bot',
+      'builder_2',
+      'a.b',
+      'x'.repeat(40),
+    ])
       expect(AGENT_TOKEN_NAME.test(name), name).toBe(true)
     for (const name of ['', ' claude', 'two words', '-x', '.x', 'a/b', 'é', 'x'.repeat(41)])
       expect(AGENT_TOKEN_NAME.test(name), name).toBe(false)
+  })
+})
+
+describe('the random name the page starts the agent token with', () => {
+  it('is two words in kebab case that pass the agent token name rule', () => {
+    for (let i = 0; i < 2000; i++) {
+      const name = randomAgentName()
+      expect(name, name).toMatch(/^[a-z]+-[a-z]+$/)
+      expect(AGENT_TOKEN_NAME.test(name), name).toBe(true)
+      expect(name.length, name).toBeLessThanOrEqual(40)
+    }
+  })
+
+  it('picks each word from its own list, and never a CLI name by default', () => {
+    // The first and the last word of each list, at the ends of the random range.
+    const { adjectives, nouns } = AGENT_NAME_WORDS
+    expect(randomAgentName(() => 0)).toBe(`${adjectives[0]}-${nouns[0]}`)
+    expect(randomAgentName(() => 0.999999)).toBe(
+      `${adjectives[adjectives.length - 1]}-${nouns[nouns.length - 1]}`,
+    )
+    const drawn = new Set(Array.from({ length: 500 }, () => randomAgentName()))
+    expect(drawn.size).toBeGreaterThan(400)
+    for (const client of AGENT_CLIENTS) expect(drawn.has(client)).toBe(false)
+  })
+
+  it('has word lists of lowercase letters only, with no repeats, so every pair is a valid name', () => {
+    const { adjectives, nouns } = AGENT_NAME_WORDS
+    for (const list of [adjectives, nouns]) {
+      expect(new Set(list).size).toBe(list.length)
+      for (const word of list) expect(word, word).toMatch(/^[a-z]+$/)
+    }
+    expect(adjectives.length * nouns.length).toBeGreaterThanOrEqual(3000)
   })
 })

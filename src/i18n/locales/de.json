@@ -128,7 +128,7 @@
     "turnOff": "Ausschalten",
     "checkAgain": "Erneut prüfen",
     "title": "Agent verbinden",
-    "intro": "Verbinde eine CLI: <strong>Befehle erzeugen</strong> erstellt ihren MCP-Token, und der Skill wird per Button auf diesem Rechner installiert (auf einem anderen per Zeile). Die Standard-CLI legst du in den <goto>Einstellungen</goto> fest.",
+    "intro": "Verbinde eine CLI: Das Board erstellt sein Token, sobald du Verbinden drückst oder einen seiner Befehle kopierst. Der Skill wird per Button auf diesem Rechner installiert (auf einem anderen per Zeile). Die Standard-CLI legst du in den <goto>Einstellungen</goto> fest.",
     "step1": {
       "title": "1. MCP-Server verbinden",
       "command": "Einmal im Terminal ausführen; registriert den Server für alle Repos.",
@@ -144,7 +144,8 @@
       "skillCopied": "SKILL.md kopiert",
       "copySkill": "SKILL.md kopieren",
       "previewSkill": "SKILL.md ansehen",
-      "session": "Installiert auch <code>/session</code>, den Skill, der eine Sitzung mit dem Board eröffnet: Er gibt dir ein kurzes Briefing, delegiert jedes genannte Ticket und hält eine feste Nachrichtenform mit dem, was dich braucht."
+      "session": "Installiert auch <code>/session</code>, den Skill, der eine Sitzung mit dem Board eröffnet: Er gibt dir ein kurzes Briefing, delegiert jedes genannte Ticket und hält eine feste Nachrichtenform mit dem, was dich braucht.",
+      "goldenRules": "Installiert auch <code>/golden-rules</code>, die Regeln, denen Agents folgen, wenn sie etwas bauen oder prüfen, das ein Mensch sieht oder benutzt. „Skill installieren“ schreibt sie mit."
     },
     "step3": {
       "title": "3. Review-Skills installieren (Claude Code)"
@@ -159,19 +160,57 @@
       "off": "Mehrstufige Delegation ist aus: Subagents können keine Subagents starten",
       "offText": "Füge das zu <code>{{source}}</code> hinzu (in den <code>experimental</code>-Block, falls vorhanden) und starte OpenCode neu. Die letzte Konfigurationsdatei, die einen <code>experimental</code>-Block definiert, entscheidet; die systemweite Konfiguration hat Vorrang vor globalen und Projektdateien, daher kann eine spätere eine frühere Tiefe überschreiben. Das Board liest Dateien nur.",
       "copySnippet": "Snippet kopieren",
-      "deprecated": "Das <code>subagent_depth</code> auf oberster Ebene in <code>{{source}}</code> liest OpenCode nicht mehr; nur <code>experimental.subagent_depth</code> zählt."
+      "deprecated": "Das <code>subagent_depth</code> auf oberster Ebene in <code>{{source}}</code> liest OpenCode nicht mehr; nur <code>experimental.subagent_depth</code> zählt.",
+      "autoText": "Subagents können keine Subagents starten. Das Board schaltet das in OpenCodes globaler Konfiguration ein und lässt den Rest dieser Datei unverändert. Starte danach eine neue OpenCode-Sitzung.",
+      "turnOn": "Einschalten"
     },
     "generate": {
       "agentName": "Agent-Name",
-      "button": "Befehle erzeugen",
-      "newOrchestrator": "Die Befehle unten enthalten einen neuen Orchestrator-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Er wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist er weg; erneutes Drücken erzeugt einen weiteren.",
-      "newWorker": "Die Befehle unten enthalten einen neuen Worker-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Er wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist er weg; erneutes Drücken erzeugt einen weiteren.",
-      "intro": "Erstellt einen Token für diesen Agent und trägt ihn in jeden Befehl auf dieser Seite ein. Standardmäßig ist er ein <strong>Orchestrator</strong> und kann damit auch die Anweisungen der Projekte ändern; mache ihn in den Einstellungen unter Agent-Tokens zum Worker. Der Name ist der Name des Agents im Board. Ein Token meldet 1 Jahr lang an, sofern nicht widerrufen, und wird nur einmal gezeigt."
+      "nameInvalid": "Benenne den Agent zuerst: ein Buchstabe oder eine Ziffer, dann Buchstaben, Ziffern, „.“, „_“ oder „-“, höchstens 40 Zeichen.",
+      "newOrchestrator": "Die Befehle tragen ein neues Orchestrator-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Es wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist es weg; Kopieren unter einem anderen Namen erzeugt ein weiteres.",
+      "newWorker": "Die Befehle tragen ein neues Worker-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Es wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist es weg; Kopieren unter einem anderen Namen erzeugt ein weiteres.",
+      "intro": "Der Name ist der Name des Agents im Board: Ein zufälliger wird eingetragen, oder du tippst deinen eigenen. Das Board erstellt das Token, sobald du die MCP-Zeile dieses Agents kopierst oder „Verbinden“ drückst; jede weitere Kopie trägt dasselbe Token. Standardmäßig ist es ein <strong>Orchestrator</strong>, der auch die Anweisungen der Projekte ändern kann; unter Einstellungen, Agent-Tokens machst du ihn zum Worker. Ein Token meldet 1 Jahr lang an, sofern nicht widerrufen, und wird nur einmal gezeigt."
+    },
+    "mode": {
+      "automatic": "Automatisch",
+      "command": "Befehl",
+      "label": "Einrichtung: automatisch oder Befehl"
+    },
+    "mcp": {
+      "intro": "Registriert den MCP-Server des Boards bei {{agent}} auf diesem Rechner, mit einem Token, das das Board dafür erstellt. Nichts zu kopieren.",
+      "connect": "Verbinden",
+      "connected": "Verbunden: {{agent}} auf diesem Rechner hat den MCP-Server des Boards.",
+      "already": "Schon verbunden: {{agent}} auf diesem Rechner hat den MCP-Server des Boards unter dieser Adresse. Nichts geändert.",
+      "at": "Antwort um {{at}}",
+      "connectedAria": "MCP-Server verbunden",
+      "alreadyAria": "MCP-Server war schon verbunden",
+      "failed": "MCP-Server konnte nicht verbunden werden",
+      "failedAria": "MCP-Server konnte nicht verbunden werden",
+      "failedHint": "Behebe den Grund oben, dann drücke Erneut versuchen.",
+      "retry": "Erneut versuchen",
+      "where": "Eingetragen in <code>{{file}}</code>.",
+      "restart": "Starte eine neue {{agent}}-Sitzung, damit sie ihn lädt."
+    },
+    "install": {
+      "title": "2. Skills installieren",
+      "text": "Installiert auf diesem Rechner, wo das Board läuft: den Board-Skill und den <code>/session</code>-Skill für {{agent}} sowie die Review-Skills in <code>~/.claude</code>. Dateien mit demselben Namen werden ersetzt.",
+      "textCodex": "Installiert auf diesem Rechner, wo das Board läuft: den Board-Skill und den Skill <code>/session</code> nach <code>~/.agents/skills</code> für {{agent}}, dazu die Review-Skills dort und das Review-Paket nach <code>~/.claude</code>. Dateien mit gleichem Namen werden ersetzt.",
+      "textOpencode": "Installiert auf diesem Rechner, wo das Board läuft: den Board-Skill und den Skill <code>/session</code> nach <code>~/.config/opencode/skills</code> für {{agent}}, und die Review-Skills nach <code>~/.claude</code>, das {{agent}} ebenfalls liest. Dateien mit gleichem Namen werden ersetzt."
+    },
+    "status": {
+      "checking": "{{agent}} auf diesem Rechner wird geprüft…",
+      "missing": "{{agent}} ist auf diesem Rechner noch nicht installiert: installiere es hier, dann verbinde es.",
+      "connected": "Verbunden: Der MCP-Server des Boards ist für {{agent}} auf diesem Rechner eingerichtet.",
+      "connectedIn": "Verbunden: Der MCP-Server des Boards steht in <code>{{file}}</code>.",
+      "not": "Noch nicht verbunden. Drücke Verbinden, um ihn auf diesem Rechner einzurichten.",
+      "other": "Ein anderer Board-Eintrag ist unter einer anderen Adresse eingerichtet. Er bleibt unverändert: entferne ihn, um hier zu verbinden.",
+      "disabled": "Hier eingerichtet, aber ausgeschaltet. Drücke Verbinden, um ihn einzuschalten.",
+      "stale": "Hier eingerichtet, aber sein Token meldet nicht mehr an. Drücke Verbinden, um es zu ersetzen."
     }
   },
   "tokens": {
     "title": "Agent-Tokens",
-    "listText": "Die Tokens, die die obigen Befehle enthalten, jeweils mit ihrer Rolle: Orchestrator, der auch die Anweisungen der Projekte ändert, oder Worker (beides in den Einstellungen unter Agent-Tokens; ein neuer ist ein Orchestrator). Widerrufst du einen, wird der Agent, der ihn nutzt, bei seiner nächsten Anfrage abgemeldet.",
+    "listText": "Die Tokens, die diese Seite erstellt, jeweils mit ihrer Rolle: Orchestrator, der auch die Anweisungen der Projekte ändert, oder Worker (beides in den Einstellungen unter Agent-Tokens; ein neuer ist ein Orchestrator). Widerrufst du einen, wird der Agent, der ihn nutzt, bei seiner nächsten Anfrage abgemeldet.",
     "none": "Noch keine.",
     "meta": "erstellt {{made}} · {{used}} · läuft ab {{at}}",
     "metaExpired": "erstellt {{made}} · {{used}} · abgelaufen {{at}}",
@@ -179,7 +218,7 @@
     "neverUsed": "nie genutzt",
     "revokeAria": "{{name}} widerrufen, erstellt {{when}}",
     "revokeTitle": "Token von {{name}} widerrufen?",
-    "revokeText": "Der Agent, der ihn nutzt, wird ab seiner nächsten Anfrage abgewiesen. Erzeuge die Befehle erneut, um ihn mit einem neuen zu verbinden.",
+    "revokeText": "Der Agent, der es nutzt, wird ab seiner nächsten Anfrage abgewiesen. Kopiere eine seiner Zeilen erneut, um ihn mit einem neuen zu verbinden.",
     "identities": {
       "text": "Wer ist wer: Jeder Agent-Token ist eine Identität im Board, ein Orchestrator, solange du ihn nicht zum Worker machst. Seine Subagents, die sich unter ihm melden, stehen bei ihm, immer als Worker; eine lange Liste ist anfangs eingeklappt, mit einem Augen-Button für den Rest.",
       "empty": "Noch keine Agent-Tokens: „Agent verbinden“ erstellt sie.",
@@ -190,7 +229,7 @@
       "nowOrchestrator": "{{name}} ist ein Orchestrator",
       "nowWorker": "{{name}} ist ein Worker",
       "revokeAria": "{{name}} widerrufen",
-      "revokeText": "Der Agent, der ihn nutzt, und jeder Subagent unter ihm werden ab der nächsten Anfrage abgewiesen. Erzeuge die Befehle erneut unter „Agent verbinden“, um ihn mit einem neuen zu verbinden.",
+      "revokeText": "Der Agent, der es nutzt, und jeder Subagent unter ihm werden ab der nächsten Anfrage abgewiesen. Kopiere eine seiner Zeilen erneut unter „Agent verbinden“, um ihn mit einem neuen zu verbinden.",
       "hide": "Agents ausblenden",
       "show_one": "{{count}} Agent anzeigen",
       "show_other": "{{count}} Agents anzeigen",
@@ -332,7 +371,7 @@
       "outdated": "veraltet",
       "missing": "fehlt"
     },
-    "intro": "<code>/todo-review</code> arbeitet die To-do-Tickets bis zur Übergabe ab und <code>/review-queue</code> prüft die PR-Warteschlange, beide delegieren an diese Agents. <code>/feature-review</code> ist das Review, das sie für jede Änderung ausführen. Eine Zeile installiert alle drei samt ihren Agents nach <code>~/.claude</code> (Claude Code; OpenCode liest seine Skills ebenfalls) und ersetzt gleichnamige Dateien.",
+    "intro": "<code>/todo-review</code> arbeitet die To-do-Tickets bis zur Übergabe ab und <code>/review-queue</code> prüft die PR-Warteschlange, beide delegieren an diese Agents. <code>/feature-review</code> ist das Review, das sie für jede Änderung ausführen. Eine Zeile installiert alle drei samt ihren Agents nach <code>~/.claude</code> (Claude Code; OpenCode liest seine Skills ebenfalls) und ersetzt gleichnamige Dateien. Dabei ist auch <code>/golden-rules</code>, die Regeln, nach denen sie Oberflächen bauen und prüfen.",
     "placeholderNote": "Sie enthält <code>{{placeholder}}</code>, bis eine Zeile kopiert wird: Das Board erzeugt dann für jede Installationszeile auf dieser Seite einen Download-Token, gültig etwa zehn Minuten.",
     "filesInstalled_one": "{{count}} Datei, die er installiert",
     "filesInstalled_other": "{{count}} Dateien, die er installiert",
@@ -355,8 +394,8 @@
     "globalText": "Die Kopie in <code>~/.claude</code> auf dem Rechner, auf dem das Board läuft; Claude Code nutzt sie in jedem Repo ohne eigene Kopie. Die Zeile oben bringt sie auf den neuesten Stand.",
     "globalHomeText": "Die Kopie in dem Ordner, den <code>CLAUDE_HOME</code> nennt, auf dem Rechner, auf dem das Board läuft, anstelle von <code>~/.claude</code>. Die Zeile oben installiert nach <code>~/.claude</code>: Diese Kopie hat eine eigene Zeile, die die Dateien in diesen Ordner installiert.",
     "claudeOnMachine": "~/.claude auf diesem Rechner",
-    "noneGlobal": "Keine dieser Dateien ist schon da: Die Zeile oben installiert sie.",
-    "noneHome": "Keine dieser Dateien ist schon da: Diese Zeile installiert sie.",
+    "noneGlobal": "Die Review-Skills sind hier noch nicht installiert: Die Zeile oben installiert sie.",
+    "noneHome": "Die Review-Skills sind hier noch nicht installiert: Diese Zeile installiert sie.",
     "inRepos": "In deinen Repos",
     "reposText": "Ein Repo kann eine eigene Kopie in seinem Ordner <code>.claude</code> haben, die Claude Code dort statt der aus <code>~/.claude</code> nutzt. Eine veraltete Kopie hat eine Zeile, die diese Dateien in das <code>.claude</code> des Repos installiert, gleichnamige Dateien ersetzt und den Rest behält.",
     "noReposProject": "Noch keine Repos in diesem Projekt.",
@@ -365,7 +404,11 @@
     "usesGlobal": "Nutzt die Installation in <code>~/.claude</code>.",
     "differ_one": "{{count}} von {{total}} Dateien weicht ab oder fehlt",
     "differ_other": "{{count}} von {{total}} Dateien weichen ab oder fehlen",
-    "notUpToDate": "Dateien nicht aktuell"
+    "notUpToDate": "Dateien nicht aktuell",
+    "installedAll": "Skills installiert am <time>{{at}}</time>",
+    "installedAllAria": "Skills installiert",
+    "failedAll": "Die Skills konnten nicht installiert werden (HTTP {{status}})",
+    "failedAllAria": "Die Skills konnten nicht installiert werden"
   },
   "skillDiff": {
     "description": "Was die Installationszeile ändern würde: Mit - markierte Zeilen stehen in der installierten Kopie und fallen weg, mit + markierte kommen aus der Kopie, die das Board bereitstellt. Zeilenenden ausgenommen.",
@@ -453,6 +496,24 @@
       "title": "Zu lange wartend",
       "description": "Braucht dich listet ein Ticket, das länger als diese Anzahl Tage in einer Review-Phase oder in To do liegt, das älteste zuerst, mit seiner Wartezeit und der letzten Zeile seiner Zusammenfassung. Ein Ticket mit dem Tag Bug oder Security in To do erscheint nach einem Tag, egal welcher Wert hier steht.",
       "label": "Erscheint nach (Tagen)"
+    },
+    "folders": {
+      "title": "Ordner",
+      "description": "Die einfachen Ordner, in denen die Arbeit dieses Projekts liegt: Dateien auf diesem Rechner, ohne Git. Ein Ticket nennt den Ordner, in dem es arbeitet; Agenten lesen diese Liste über get_project und arbeiten im Ordner ihres Tickets, sonst im ersten. Ein Projekt mit einer Software-Art behält stattdessen seine Repositories.",
+      "empty": "Noch keine Ordner: Agenten legen ihre Arbeit im verwalteten Arbeitsordner des Projekts ab, bis du einen hinzufügst.",
+      "add": "Ordner hinzufügen",
+      "name": "Name",
+      "namePlaceholder": "Masters",
+      "path": "Absoluter Pfad",
+      "pathPlaceholder": "/home/ich/Musik/album",
+      "edit": "Bearbeiten",
+      "editFolder": "{{name}} bearbeiten",
+      "delete": "Entfernen",
+      "deleteFolder": "{{name}} entfernen",
+      "deleteTitle": "Den Ordner {{name}} entfernen?",
+      "deleteDescription": "Er verschwindet aus der Liste. Tickets, die ihn nannten, nennen ihn nicht mehr. Die Dateien darin bleiben, wo sie sind.",
+      "cancel": "Abbrechen",
+      "removed": "Entfernt"
     }
   },
   "kinds": {
@@ -469,6 +530,11 @@
       "accountant": "Buchhaltung",
       "cybersecurity": "Cybersicherheit",
       "life": "Leben"
+    },
+    "principal": {
+      "legend": "Hauptart",
+      "hint": "Die führende Art: Die Workflows, die sie anbietet, sind die Standards des Projekts. Eine führende Art, die nicht Software ist, fügt ihren Standards die Schritte ihrer anderen Arten hinzu; der Standard einer Software-Art bleibt Standard.",
+      "radio": "Führend"
     }
   },
   "lists": {
@@ -644,7 +710,8 @@
         "cleanup": "Aufräumen",
         "repositories": "Repositories",
         "instructions": "Anweisungen",
-        "workflow": "Workflow"
+        "workflow": "Workflow",
+        "folders": "Ordner"
       },
       "overview": {
         "needsYou": "Braucht dich",
@@ -690,7 +757,6 @@
     "moves": "Seine PRs, Tickets und Review-Ergebnisse ziehen mit um.",
     "path": "Repository-Pfad",
     "pathPlaceholder": "/home/du/code/… oder C:\\code\\…",
-    "browse": "Durchsuchen…",
     "name": "Name",
     "namePlaceholder": "von GitHub oder dem Ordner",
     "baseBranch": "Basis-Branch",
@@ -714,7 +780,32 @@
     "git": "git",
     "isRepo": "Dieser Ordner ist ein git-Checkout.",
     "notRepo": "Kein git-Checkout.",
-    "use": "Diesen Ordner verwenden"
+    "use": "Diesen Ordner verwenden",
+    "pressEnter": "Zuerst Enter drücken, um diesen Ordner zu öffnen",
+    "browse": "Durchsuchen…",
+    "titleFolder": "Einen Ordner wählen",
+    "descriptionFolder": "Ordner auf dem Rechner, auf dem das Board läuft. Wähle den, in dem dieses Projekt seine Dateien ablegt.",
+    "nativeFailed": "Der Ordnerdialog des Systems konnte nicht geöffnet werden, daher wurde der eigene Ordnerbrowser des Boards geöffnet.",
+    "crumbs": "Pfad des aktuellen Ordners",
+    "filter": "Ordner nach Namen filtern",
+    "filterPlaceholder": "Zum Filtern tippen",
+    "noMatch": "Kein Ordner passt zu diesem Filter.",
+    "truncated": "Die ersten 1000 Ordner werden angezeigt; tippe zum Filtern.",
+    "showHidden": "Versteckte Ordner anzeigen",
+    "newFolder": "Neuer Ordner",
+    "newFolderName": "Name des neuen Ordners",
+    "create": "Erstellen",
+    "readOnly": "Der Benutzer des Boards kann hier keine Ordner anlegen.",
+    "missing": "Dieser Ordner existiert auf diesem Rechner nicht.",
+    "noAccess": "Der Benutzer des Boards kann diesen Ordner nicht lesen.",
+    "notFolder": "Das ist auf diesem Rechner kein Ordner. Gib einen absoluten Pfad zu einem Ordner an.",
+    "badName": "Verwende einen einzelnen Namen ohne Schrägstrich oder Backslash, nicht . oder .., höchstens 255 Byte (UTF-8).",
+    "noWrite": "Der Benutzer des Boards kann in diesem Ordner keinen Ordner anlegen.",
+    "exists": "Ein Ordner mit diesem Namen ist hier schon vorhanden.",
+    "loop": "Dieser Ordner ist ein Link, der auf sich selbst zurückverweist.",
+    "tooLong": "Der Pfad ist für diesen Rechner zu lang.",
+    "controlCharacter": "Der Pfad enthält ein Zeichen, das in einem Ordnernamen nicht vorkommen kann.",
+    "notAbsolute": "Gib einen absoluten Pfad an, ausgehend von der Wurzel dieses Rechners."
   },
   "instructions": {
     "state": {
@@ -762,6 +853,9 @@
     "new": "Neues Repository",
     "baseLine": "Basis {{branch}} · <path>{{path}}</path>",
     "empty": "Noch keine Repositories in diesem Projekt. Füge eins hinzu: den Pfad eines lokalen git-Checkouts."
+  },
+  "folders": {
+    "software": "Dieses Projekt hat die Art Software, daher liegt seine Arbeit in Repositories statt in Ordnern."
   },
   "reports": {
     "status": {
@@ -1602,7 +1696,7 @@
       "new": "Neues Projekt"
     },
     "agent": {
-      "hint": "Unter „Agent verbinden“ erzeugt „Befehle erzeugen“ den Token des Agents und die Befehle für dein Terminal: den MCP-Server des Boards verbinden und den Board-Skill installieren."
+      "hint": "Unter „Agent verbinden“ wird das Token des Agents erstellt, sobald du seine MCP-Zeile kopierst oder „Verbinden“ drückst; die Befehle führst du in deinem Terminal aus: den MCP-Server des Boards verbinden und den Board-Skill installieren."
     },
     "ticket": {
       "hint": "Schreibe, was zu tun ist, als Ticket auf der Features-Seite des Projekts. Führe dann in deinem Repo <code>claude</code> aus und sage <code>/board pick up the next ticket</code>.",
@@ -2129,6 +2223,8 @@
     "tickets_other": "{{count}} Tickets",
     "showEveryTag": "Alle Tags zeigen",
     "clearTag": "Tag-Filter zurücksetzen",
+    "resetFilters": "Filter zurücksetzen",
+    "resetFiltersTip": "Leert Tag, Status und Suche und vergisst sie für dieses Projekt",
     "loadingTags": "Lade Tags…",
     "couldNotLoadTags": "Tags konnten nicht geladen werden.",
     "retry": "Wiederholen",
@@ -2618,6 +2714,8 @@
     "otherReposTip": "Die Arbeit des Tickets in anderen Repos des Projekts, je auf eigenem Branch: Sie erscheinen unter Branch und Runs",
     "otherRepos": "Weitere Repositories",
     "repositoryNamed": "Repository {{name}}",
+    "folder": "Ordner",
+    "noFolder": "Kein Ordner",
     "takeOffTip": "{{name}} vom Ticket nehmen (seine Runs für das Ticket stoppen)",
     "addRepo": "Repository hinzufügen",
     "addRepoPlaceholder": "Repository hinzufügen…",
@@ -2750,7 +2848,8 @@
     "workflowProject": "Folgt dem Workflow des Projekts ({{workflow}}).",
     "workflowSteps": "Schritte ansehen",
     "lanesProgress": "{{done}}/{{total}} erledigt",
-    "workflowDeleted": "Der an diesem Ticket eingestellte Workflow wurde gelöscht, daher folgt es dem Workflow des Projekts ({{workflow}})."
+    "workflowDeleted": "Der an diesem Ticket eingestellte Workflow wurde gelöscht, daher folgt es dem Workflow des Projekts ({{workflow}}).",
+    "workflowNotOffered": "Der Workflow dieses Tickets wird dem Projekt nicht mehr angeboten, daher folgt es dem Workflow des Projekts ({{workflow}})."
   },
   "complexity": {
     "label": {
@@ -2761,7 +2860,7 @@
     },
     "workflowHint": "Niedrig: keine Spec und kein Review im Workflow Standard. Mittel, Hoch und Max: die Review-Runden, die der Workflow des Projekts festlegt (Standard: eine, drei, bis zu zehn). Max ist für Arbeit, die von Grund auf entsteht; ein Feature in einer bestehenden Codebasis ist nie Max, egal wie schwierig.",
     "levelHint": {
-      "low": "Niedrig: die Review-Runden, die der Workflow des Projekts festlegt (Standard: keine). Der Builder prüft es selbst.",
+      "low": "Niedrig: die Review-Runden, die der Workflow des Projekts festlegt (Standard: keine).",
       "mid": "Mittel: die Review-Runden, die der Workflow des Projekts festlegt (Standard: eine).",
       "high": "Hoch: die Review-Runden, die der Workflow des Projekts festlegt (Standard: bis zu drei).",
       "max": "Max: die Review-Runden, die der Workflow des Projekts festlegt (Standard: bis zu zehn), für eine ganze Website oder App von Grund auf, ein neues Produkt oder einen eigenständigen Dienst; es endet bei der ersten Runde, die besteht. Ein Feature in einer bestehenden Codebasis ist höchstens Hoch, egal wie schwierig."
@@ -2811,12 +2910,10 @@
   "workflowChips": {
     "selfTip": "Das erledigt der Ticket-Agent selbst",
     "agentTip": {
-      "picked": "Der dafür gewählte Team-Agent. Seine Anweisungen stehen auf der Team-Seite. Die Rolle ({{agent}}) benennt Spans und Run-Berichte.",
-      "role": "Der Team-Agent, der wie seine Rolle heißt ({{agent}}). Seine Anweisungen stehen auf der Team-Seite. Die Rolle ({{agent}}) benennt Spans und Run-Berichte.",
-      "default": "Kein Team-Agent heißt {{agent}}: Der Schritt läuft als eingebaute Rolle {{agent}}. Die Anweisungen stehen auf der Team-Seite. Die Rolle ({{agent}}) benennt Spans und Run-Berichte."
+      "picked": "Der dafür gewählte Team-Agent. Seine Anweisungen stehen auf der Team-Seite."
     },
     "agentMissing": "Agent fehlt",
-    "missingTip": "{{picked}} wurde dafür gewählt, aber das Team hat jetzt keinen Agent dieses Namens: Der Schritt läuft als {{name}}, bis der Agent zurück ist oder ein anderer gewählt wird.",
+    "missingTip": "{{picked}} wurde dafür gewählt, aber das Team hat jetzt keinen Agenten dieses Namens: Der Schritt läuft mit dem Standard-Agenten, bis dieser Agent zurück ist oder ein anderer gewählt wird.",
     "locked": "Fest",
     "lockedAboveLow": "Fest über Niedrig",
     "skippedOnLow": "Bei Niedrig übersprungen",
@@ -2861,11 +2958,11 @@
     "result": "Ergebnis",
     "team": {
       "title": "Team-Agent",
-      "default": "Standard ({{name}})",
+      "default": "Standard",
       "notInTeam": "{{name}} (nicht im Team)",
-      "missing": "{{picked}} wurde dafür gewählt, aber das Team hat jetzt keinen Agent dieses Namens. Der Schritt läuft als {{name}}, bis der Agent zurück ist oder ein anderer gewählt wird. Wähle Standard, um die Wahl zu löschen.",
-      "runsAs": "Läuft als {{name}}. Die Anweisungen stehen auf der Team-Seite; die Rolle ({{role}}) benennt Spans und Run-Berichte.",
-      "runsAsDefault": "Läuft als {{name}} (der eingebaute Agent: Das Team hat keinen dieses Namens). Die Anweisungen stehen auf der Team-Seite; die Rolle ({{role}}) benennt Spans und Run-Berichte."
+      "missing": "{{picked}} wurde dafür gewählt, aber das Team hat jetzt keinen Agenten dieses Namens. Der Schritt läuft mit dem Standard-Agenten, bis dieser Agent zurück ist oder ein anderer gewählt wird. Wähle Standard, um die Auswahl zu löschen.",
+      "runsAs": "Läuft mit dem dafür gewählten Team-Agenten. Seine Anweisungen stehen auf der Team-Seite.",
+      "runsAsDefault": "Läuft mit dem Standard-Agenten. Seine Anweisungen stehen auf der Team-Seite."
     },
     "placeInOrder": "Platz in der Reihenfolge",
     "moveUp": "Nach oben",
@@ -2908,9 +3005,11 @@
     "renamed": "Umbenannt",
     "deleted": "Workflow gelöscht",
     "fellBack": "Der Workflow, dem dieses Projekt folgte, wurde gelöscht, daher folgt es jetzt dem Workflow {{standard}}. Tickets, die ihn nannten, folgen dem Workflow des Projekts. Behalte {{standard}}, um diesen Hinweis zu schließen, oder wähle unten einen anderen Workflow und drücke Diesen Workflow verwenden.",
+    "fellBackNotOffered": "Der Workflow, dem dieses Projekt folgte, wird dem Projekt nicht mehr angeboten, daher folgt es jetzt dem Workflow {{standard}}. Tickets, die ihn nannten, folgen dem Workflow des Projekts. Behalte {{standard}}, um diesen Hinweis zu schließen, oder wähle unten einen anderen Workflow und drücke Diesen Workflow verwenden.",
     "notOwn": "Dieser Workflow gehört nicht zu diesem Projekt (er wurde vielleicht gelöscht), daher wird der des Projekts angezeigt.",
     "keepStandard": "{{label}} behalten",
     "customNote": "Dein eigener Workflow, kopiert von {{base}}. Füge Schritte der aufgeführten Arten hinzu, entferne die nicht gesperrten und verschiebe sie innerhalb dessen, was jeder Schritt erlaubt. Die Review darin (ihre Phasen und was sie ausführen) stammt von {{base}}.",
+    "notOffered": "Dieser Workflow wird diesem Projekt nicht angeboten, daher kann er hier nur umbenannt oder gelöscht werden.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {
@@ -2922,15 +3021,15 @@
     "stats_other": "{{count}} Schritte · Review-Runden {{rounds}}",
     "light": {
       "label": "Leicht",
-      "description": "Build, Gate, ein Reviewer, die Absichtsprüfung und die Übergabe: kein Spec-Agent, keine Umgebung, keine getrennten Hunts."
+      "description": "Build, Gate, ein Review-Durchgang, die Absichtsprüfung und die Übergabe: kein Spec-Schritt, keine Laufzeit-Vorbereitung, keine getrennten Durchgänge."
     },
     "standard": {
       "label": "Standard",
-      "description": "Der volle Zyklus: Spec, Build, Gate, Review-Runden mit Spec, Umgebung, Verify, zwei unabhängigen Hunts, Refute und einem Merge-Check, danach die Absichtsprüfung, PR, CI, Preview und Übergabe."
+      "description": "Der volle Zyklus: Spec, Build, Gate, dann Review-Runden mit Vorbereitung, Kriterienprüfung, zwei unabhängigen Durchgängen, einer Widerlegung und einer Basisprüfung; danach die Absichtsprüfung, PR, CI, Preview und Übergabe."
     },
     "thorough": {
       "label": "Gründlich",
-      "description": "Standard plus ein eigener Durchgang zum Schreiben von Tests, ein dritter Hunt mit der Sicherheits-Checkliste, die Absichtsprüfung am Ende jeder Review-Runde und eine Review-Runde mehr auf jeder Stufe über Niedrig."
+      "description": "Standard plus ein eigener Durchgang zum Schreiben von Tests, ein dritter Durchgang mit der Sicherheits-Checkliste, die Absichtsprüfung am Ende jeder Review-Runde und eine Review-Runde mehr auf jeder Stufe über Niedrig."
     },
     "maximum": {
       "label": "Maximal",
@@ -2957,6 +3056,7 @@
   },
   "workflowSelect": {
     "project": "Workflow des Projekts ({{label}})",
+    "projectUnnamed": "Workflow des Projekts",
     "hint": "Der Workflow, dem sein Agent folgt: der eigene des Projekts oder ein anderer Workflow des Projekts, nur für dieses Ticket. Den Workflow des Projekts zu ändern, verschiebt kein Ticket, das einen eigenen nennt.",
     "deleted": "Gelöschter Workflow (folgt dem des Projekts)"
   },
@@ -3014,7 +3114,7 @@
       "always": "Fest: Ohne diesen Schritt kann das Ticket nicht übergeben werden."
     },
     "survival": {
-      "light": "der Reviewer keinen Befund reproduzieren konnte und die Belege des Builders jedes Akzeptanzkriterium abdecken",
+      "light": "der Review-Durchgang keinen Befund reproduzieren konnte und die Belege des Build-Schritts jedes Akzeptanzkriterium abdecken",
       "standard": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt, die Basisprüfung NO ergibt und jedes Akzeptanzkriterium durch Ausführung PASS ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war)",
       "thoroughIntent": "das Urteil SHIP lautet, die Funktionsprüfung YES ergibt, die Basisprüfung NO ergibt und jedes Akzeptanzkriterium durch Ausführung PASS ist (UNVERIFIED nur aus einem Grund, den die Eskalationsregeln nennen und der nicht zu überwinden war) und die Absichtsprüfung am Ende der Runde übereinstimmt",
       "maximum": "beide Reviews bestehen ({{standard}}) und der Abgleich keinen Befund offen lässt",

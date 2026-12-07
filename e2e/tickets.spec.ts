@@ -515,7 +515,9 @@ test('an author in the header of a post or a reply stays centred on it, on a pho
     // Progress and project agents' posts: in the agents' tab.
     await openFeedTab(page, 'Agents')
     const article = (body: string) => page.getByRole('article').filter({ hasText: body })
-    await article('From the agent itself.').getByRole('button', { name: '1 reply' }).click()
+    // The thread stays open as the reader left it, through a reload: open it only when it is closed.
+    const reply = article('From the agent itself.').getByRole('button', { name: /^(1 reply|hide replies)$/ })
+    if ((await reply.getAttribute('aria-expanded')) !== 'true') await reply.click()
     await expect(page.getByText('A reply from a project agent.')).toBeVisible()
 
     for (const [what, header, title] of [

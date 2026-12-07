@@ -96,6 +96,14 @@ describe('the text a project with no software kind is offered', () => {
     }
   })
 
+  it('offers write_run_report, which the hand-off of its workflow asks for', async () => {
+    const tools = ((await rpc(`/api/mcp?project=${music}`, 'tools/list')).tools as { name: string }[]).map(
+      (t) => t.name,
+    )
+    expect(tools).toContain('write_run_report')
+    expect(tools).not.toContain('get_run_report')
+  })
+
   it('never names code in its instructions or in any tool it offers', async () => {
     const result = await rpc(`/api/mcp?project=${music}`, 'tools/list')
     const init = await rpc(`/api/mcp?project=${music}`, 'initialize', {
@@ -116,16 +124,20 @@ describe('the text a project with no software kind is offered', () => {
     expect(Object.fromEntries(Object.entries(found).filter(([, v]) => v.length))).toEqual({})
   })
 
-  it('never points at the workflow or its tool: a project with no software kind has no review rounds', async () => {
+  it('offers the workflow tool to a project with no software kind, and its text names no review rounds', async () => {
     const result = await rpc(`/api/mcp?project=${music}`, 'tools/list')
     const tools = result.tools as { name: string; description?: string; inputSchema?: unknown }[]
-    expect(tools.map((t) => t.name)).not.toContain('get_workflow')
+    expect(tools.map((t) => t.name)).toContain('get_workflow')
+    // The tool answers a project with no software kind, so its description does not say it is refused.
+    const served = tools.find((t) => t.name === 'get_workflow')!.description ?? ''
+    expect(served).not.toContain('Refused')
     const found = tools
       .filter((t) =>
         /get_workflow|workflow/i.test(`${t.description ?? ''} ${JSON.stringify(t.inputSchema ?? {})}`),
       )
       .map((t) => t.name)
-    expect(found).toEqual([])
+    // The workflow is the human's for every kind: its tool and the ticket's preset parameter are offered.
+    expect(found.sort()).toEqual(['create_ticket', 'get_workflow', 'update_ticket'])
     // The software text still points at the tool, as it must.
     const soft = (await rpc(`/api/mcp?project=${software}`, 'tools/list')).tools as {
       name: string
@@ -141,6 +153,29 @@ describe('the text a project with no software kind is offered', () => {
     }
   })
 
+  it('lets the brief step and the build put a decision card, as its workflow asks', async () => {
+    const init = await rpc(`/api/mcp?project=${music}`, 'initialize', {
+      protocolVersion: '2025-03-26',
+      capabilities: {},
+      clientInfo: { name: 'test', version: '1' },
+    })
+    expect(init.instructions).toContain('ask_decision only in the brief or spec step')
+    expect(init.instructions).toContain('or in the build (a product choice uncovered while building')
+  })
+
+  it('describes get_workflow to a files-only connection with no software role or skill name (C3)', async () => {
+    const tools = (await rpc(`/api/mcp?project=${music}`, 'tools/list')).tools as {
+      name: string
+      description?: string
+    }[]
+    const description = tools.find((t) => t.name === 'get_workflow')!.description ?? ''
+    expect(description.length).toBeGreaterThan(0)
+    for (const word of ['builder', 'runner', 'env', 'verify', 'hunt', 'refute', 'merge', 'spec']) {
+      expect(description, word).not.toMatch(new RegExp(`\\b${word}\\b`, 'i'))
+    }
+    expect(description).not.toContain('/feature-review')
+  })
+
   it('tells the agent where its files are', async () => {
     const init = await rpc(`/api/mcp?project=${music}`, 'initialize', {
       protocolVersion: '2025-03-26',
@@ -148,6 +183,16 @@ describe('the text a project with no software kind is offered', () => {
       clientInfo: { name: 'test', version: '1' },
     })
     expect(init.instructions).toContain('workFolder')
+  })
+
+  it('tells the agent to read its folders from get_project and to work in the one its ticket names', async () => {
+    const init = await rpc(`/api/mcp?project=${music}`, 'initialize', {
+      protocolVersion: '2025-03-26',
+      capabilities: {},
+      clientInfo: { name: 'test', version: '1' },
+    })
+    expect(init.instructions).toContain('get_project lists (folders)')
+    expect(init.instructions).toContain('the folder it names (its folderId)')
   })
 
   it('lists every stage kind the board has, as the software text does', async () => {
@@ -200,6 +245,7 @@ describe('the professional kinds have their own text and maker', () => {
       })
       expect(init.instructions).toContain(KIND_WORK[kind])
       expect(init.instructions).toContain('workFolder')
+      expect(init.instructions).toContain('folderId')
       // Never the git words: a professional project has no branches to talk about.
       expect(init.instructions.match(new RegExp(CODE_WORDS, 'gi')) ?? []).toEqual([])
     }
@@ -240,6 +286,7 @@ describe('the professional kinds have their own text and maker', () => {
     }[]
     const maker = agents.find((a) => a.name === 'maker')
     expect(maker?.instructions).toContain(KIND_WORK.lawyer)
+    expect(maker?.instructions).toContain('folderId')
     expect(maker?.instructions).not.toContain(KIND_WORK.music)
   })
 })

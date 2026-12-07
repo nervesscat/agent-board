@@ -18,6 +18,7 @@ import { errorMessage, get, type ProjectWork, type RoadmapTicket } from '#/lib/a
 import { type Step, type StepGroup, type StepState, stepCounts, timeline } from '#/lib/roadmap'
 import { stallStage } from '#/lib/activityTimeline'
 import { useStages } from '#/lib/project'
+import { remember, useRestoreRemembered } from '#/lib/remembered'
 import { STAGE_DOT, type StageLike, stageBadge, stageOf } from '#/lib/stages'
 import { WINDOW_CHOICES, type WindowChoice, parseWindowChoice, windowFor } from '#/lib/roadmapWindow'
 import { useMounted, useNow, useServerOffset } from '#/lib/useNow'
@@ -27,7 +28,8 @@ import type { Window } from '#/lib/timelineRows'
 const FILTERS = ['all', 'blocked', 'review'] as const
 type Filter = (typeof FILTERS)[number]
 
-// ?show= is the filter picked: every ticket, those with something blocked, or those in review.
+// ?show= is the filter picked: every ticket, those with something blocked, or those in review. The one
+// picked is remembered per project, for a visit whose URL names none (all is written out, so it holds too).
 // ?window= is the time axis every row shares: today, the last 24 h or 7 d, or fit the rows. Absent: the default.
 export const Route = createFileRoute('/projects/$id/roadmap')({
   component: Roadmap,
@@ -55,8 +57,12 @@ const isBlocked = (b: RoadmapItem) => b.stage.kind === 'blocked' || hasState(b, 
 function Roadmap() {
   const { t: tr } = useTranslation()
   const { id } = Route.useParams()
-  const { show = 'all', window: windowParam } = Route.useSearch()
+  const { show: pickedShow, window: windowParam } = Route.useSearch()
   const navigate = Route.useNavigate()
+  const show = pickedShow ?? 'all'
+  const showKey = `roadmap.show.${id}`
+  const showFilter = (v: Filter) => navigate({ search: (prev) => ({ ...prev, show: v }), replace: true })
+  useRestoreRemembered(showKey, pickedShow, FILTERS, showFilter)
   const stages = useStages(id)
   const browserNow = useNow(15_000)
   // The axis's end is the clock: drawn only after mount, so the server render and the first client render agree.
@@ -111,9 +117,10 @@ function Roadmap() {
             { key: 'review', label: tr('roadmap.filter.review'), count: n(review.length) },
           ]}
           value={show}
-          onChange={(v: Filter) =>
-            navigate({ search: (prev) => ({ ...prev, show: v === 'all' ? undefined : v }), replace: true })
-          }
+          onChange={(v: Filter) => {
+            showFilter(v)
+            remember(showKey, v)
+          }}
           // A long translation wraps onto a second row instead of widening the page.
           listClassName="max-w-full max-sm:flex-wrap max-sm:group-data-horizontal/tabs:h-auto"
         />
@@ -232,6 +239,39 @@ function Stat({ n, label, amber = false }: { n: number | string; label: string; 
   )
 }
 
+/**
+ * Whether a ticket's lanes are shown on the Roadmap. They are shown until one is folded, and the folds
+ * are kept per project for this tab (sessionStorage): Back and a reload keep them, a new visit opens them.
+ */
+function useLanesOpen(projectId: string, ticketId: number): [boolean, (open: boolean) => void] {
+  const key = `roadmap.folded.${projectId}`
+  // Read after mount, as the server has no storage: until then every ticket's lanes show.
+  const [folded, setFolded] = useState<number[]>([])
+  useEffect(() => {
+    try {
+      const saved: unknown = JSON.parse(sessionStorage.getItem(key) ?? '[]')
+      setFolded(Array.isArray(saved) ? saved.filter((x): x is number => typeof x === 'number') : [])
+    } catch {
+      setFolded([])
+    }
+  }, [key])
+  const set = (open: boolean) => {
+    // Read the stored folds now: every row holds its own copy, and a row's copy would drop the others' folds.
+    let saved: unknown = []
+    try {
+      saved = JSON.parse(sessionStorage.getItem(key) ?? '[]')
+    } catch {}
+    const current = Array.isArray(saved) ? saved.filter((x): x is number => typeof x === 'number') : []
+    const next = current.filter((x) => x !== ticketId)
+    const value = open ? next : [...next, ticketId]
+    setFolded(value)
+    try {
+      sessionStorage.setItem(key, JSON.stringify(value))
+    } catch {}
+  }
+  return [!folded.includes(ticketId), set]
+}
+
 /** One ticket's row and, under it, a thinner row per lane; the lanes fold away. */
 function TicketRows({
   projectId,
@@ -247,7 +287,7 @@ function TicketRows({
   windowKey: string
 }) {
   const { t: tr } = useTranslation()
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useLanesOpen(projectId, ticket.row.id)
   return (
     <section className="border-b last:border-b-0" aria-label={`#${ticket.row.id} ${ticket.row.title}`}>
       <Row projectId={projectId} item={ticket} timeWindow={timeWindow} windowKey={windowKey}>
@@ -256,7 +296,7 @@ function TicketRows({
             type="button"
             className="inline-flex items-center gap-1 hover:text-foreground"
             aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
+            onClick={() => setOpen(!open)}
           >
             <ChevronDown className={`size-3 transition-transform ${open ? '' : '-rotate-90'}`} />
             {tr('roadmap.lanes', { count: lanes.length })}

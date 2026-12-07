@@ -18,7 +18,7 @@ import {
 } from '#/lib/constants'
 import { LANGUAGES } from '#/i18n/languages'
 import { AGENT_TOKEN_NAME } from '#/lib/agents'
-import { KINDS } from '#/lib/kinds'
+import { hasGitSide, KINDS } from '#/lib/kinds'
 import { RESUME_COMMAND_MAX, RESUME_TIMEOUT, resumeCommandProblem } from '#/lib/resume'
 import { ResumeTemplateBody } from '#/lib/resumeTemplates'
 import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
@@ -30,6 +30,7 @@ import { registerForTest } from './alerts/registry'
 import { clearSummaries } from './alerts/work'
 import * as agents from './agents'
 import * as language from './language'
+import { connectMcp, mcpStatus, turnOnOpencodeDelegation } from './mcpConnect'
 import { roadmap } from './roadmap'
 import * as runConfig from './runConfig'
 import {
@@ -55,7 +56,7 @@ import { WAIT_MAX_SECONDS, waitAndReport } from './answerWait'
 import * as features from './features'
 import * as stageHistory from './stageHistory'
 import { GalleryQuery, listGallery } from './gallery'
-import { listDirs } from './fs'
+import { createDir, listDirs } from './fs'
 import { assertRepo, listBranches } from './git'
 import { checkHostTools, readyHostTools } from './hostTools'
 import { presetTools, retryResume, templateTools, ticketResume } from './resume'
@@ -89,6 +90,7 @@ import { generateReport } from './reportGenerate'
 import * as reports from './reports'
 import * as settingsHistory from './reportSettingsHistory'
 import { reportsOverview } from './reportsOverview'
+import * as projectFolders from './projectFolders'
 import * as repos from './repos'
 import * as reviews from './reviews'
 import * as runReports from './runReports'
@@ -152,6 +154,8 @@ const TicketPatch = z.object({
   branch: z.string().max(200).optional(),
   baseBranch: z.string().max(200).optional(),
   repoId: z.number().int().optional(),
+  // The project folder the ticket's work is in (one of its project's folders), or null for none.
+  folderId: z.number().int().nullable().optional(),
   tags: z.array(z.string().max(MAX_TAG_LENGTH)).max(MAX_TAGS).optional(),
   prNumber: z.number().int().positive().nullable().optional(),
   // The tickets whose branches must be merged into this one's base before it can be done; replaces the list.
@@ -264,6 +268,22 @@ api.get('/api/agent-setup', () => json(agents.agentSetup(repos.listRepos().map((
 api.post('/api/agent-setup/opencode-check', () =>
   json(checkOpencodeConfig(repos.listRepos().map((r) => r.repoPath))),
 )
+// Turns OpenCode's multilevel delegation on in its global config (Automatic mode): the human's alone, as it writes a
+// file on this machine. The answer names the file and the reason when it could not change it.
+api.post('/api/agent-setup/opencode-delegation', ({ request }) => {
+  if (isAgent(request))
+    throw new HttpError(403, 'only the human turns on OpenCode delegation on this machine')
+  return turnOnOpencodeDelegation().then((r) => {
+    // A later config document may set its own depth, which OpenCode reads instead: say so, rather than report success.
+    const effective = checkOpencodeConfig(repos.listRepos().map((repo) => repo.repoPath))
+    if (!r.reason && (!effective.set || effective.depth !== 2))
+      return json({
+        ...r,
+        reason: `${r.file} ${r.changed ? 'is written' : 'already sets it'}, but OpenCode reads its depth as ${effective.depth} from ${effective.source}, so delegation is ${effective.set ? 'on' : 'off'} at that depth until that file is changed.`,
+      })
+    return json(r)
+  })
+})
 // The board skill as a SKILL.md (no projects in it: agents call find_project); the install commands curl this.
 api.get('/api/agent-setup/skill', ({ request, url }) => {
   const client = z.enum(AGENT_CLIENTS).catch('claude').parse(url.searchParams.get('client'))
@@ -280,6 +300,12 @@ api.get('/api/agent-setup/skill', ({ request, url }) => {
 // The session skill (`/session`): the same text for every client, served as it is, no parameters.
 api.get('/api/agent-setup/session-skill', () => {
   return new Response(agents.sessionSkill(), {
+    headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'no-store' },
+  })
+})
+// The golden rules skill (`/golden-rules`): the review bundle's own file, the same text for every client.
+api.get('/api/agent-setup/golden-rules-skill', () => {
+  return new Response(agents.goldenRulesSkill(), {
     headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'no-store' },
   })
 })
@@ -348,16 +374,42 @@ api.post('/api/agent-setup/skill-token', ({ request }) => {
 // CLAUDE_HOME (the review bundle): no shell, and the human's alone.
 const InstallBody = z.object({
   client: z.enum(AGENT_CLIENTS).optional(),
-  kind: z.enum(['skill', 'review-skills']),
+  kind: z.enum(['skill', 'review-skills', 'all']),
 })
 api.post('/api/agent-setup/skill/install', async ({ request }) => {
   if (isAgent(request)) throw new HttpError(403, 'only the human installs the skills on this machine')
   const { client, kind } = await readJson(request, InstallBody)
   if (kind === 'skill') {
     if (!client) throw new HttpError(400, 'client is required to install the board skill')
-    return json(await agents.installSkill(client))
+    return json(await agents.installSkillWithRules(client))
+  }
+  if (kind === 'all') {
+    if (!client) throw new HttpError(400, 'client is required to install the skills')
+    return json(await agents.installAllSkills(client))
   }
   return json(await agents.installReviewSkills())
+})
+// Registers the board's MCP server with the CLI the page picked (Connect step 1, Automatic mode), on this
+// machine: the human's alone, since it writes the CLI's setup here and the token it mints is the agent's, named as
+// the page's name field says.
+api.post('/api/agent-setup/mcp/connect', async ({ request }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human connects the MCP server on this machine')
+  const { client, name } = await readJson(
+    request,
+    z.object({ client: z.enum(AGENT_CLIENTS).default('claude'), name: TokenName }),
+  )
+  return json(await connectMcp(client, name))
+})
+// The state of the board's MCP server and of the board skill in the CLI the page shows, on this machine: read
+// only, so the page says what is set up before and after Connect and Install.
+api.get('/api/agent-setup/status', async ({ request }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human reads the setup status of this machine')
+  const client = z
+    .enum(AGENT_CLIENTS)
+    .catch('claude')
+    .parse(new URL(request.url).searchParams.get('client') ?? 'claude')
+  const [mcp, skill] = await Promise.all([mcpStatus(client), agents.boardSkillInstalled(client)])
+  return json({ mcp, skills: { installed: skill } })
 })
 api.get('/api/settings', () => json(agents.getSettings()))
 api.patch('/api/settings', async ({ request }) => {
@@ -408,8 +460,12 @@ api.post('/api/projects', async ({ request, actor }) => {
       name: z.string().min(1).max(100),
       instructions: Instructions.optional(),
       kinds: ProjectKinds.optional(),
+      principalKind: z.enum(KINDS).optional(),
     }),
   )
+  // What the project is for decides which of the board is in use: the human's to choose, as the PATCH below.
+  if (body.principalKind !== undefined && isAgent(request))
+    throw new HttpError(403, 'only the human sets what the project is for')
   // Instructions it starts with are a change of them: the human's or an orchestrator's (as the PUT below).
   return json(
     projects.seenBy(projects.createProject(body, actor, callerInfo(request)), isAgent(request)),
@@ -455,6 +511,7 @@ api.patch('/api/projects/:id', async ({ request, params, actor }) => {
       layout: projects.LayoutBody.optional(),
       workStage: z.string().min(1).max(100).nullable().optional(),
       kinds: ProjectKinds.optional(),
+      principalKind: z.enum(KINDS).optional(),
       resumeCommand: z
         .string()
         .max(RESUME_COMMAND_MAX)
@@ -468,7 +525,7 @@ api.patch('/api/projects/:id', async ({ request, params, actor }) => {
   if ((body.resumeCommand !== undefined || body.resumeTimeoutMinutes !== undefined) && isAgent(request))
     throw new HttpError(403, "only the human sets the project's resume command")
   // What the project is for decides which of the board is in use: the human's to choose.
-  if (body.kinds !== undefined && isAgent(request))
+  if ((body.kinds !== undefined || body.principalKind !== undefined) && isAgent(request))
     throw new HttpError(403, 'only the human sets what the project is for')
   if (body.stallMinutes !== undefined && isAgent(request))
     throw new HttpError(403, 'only the human sets when a ticket reads as stalled')
@@ -538,6 +595,10 @@ api.put('/api/projects/:id/workflow', async ({ request, params }) => {
 // The tag map: which workflow a ticket follows by its tags when it names none of its own. Agents set it (the
 // set_workflow_tags tool); the body is a patch ({tags: {tag: workflow id | null}}) and nothing else is accepted.
 api.put('/api/projects/:id/workflow-tags', async ({ request, params }) => {
+  // The tag map is the software workflow's: an agent gets the software-only refusal the workflow routes give a project
+  // with no software kind (the human may keep the map of such a project).
+  if (isAgent(request) && !hasGitSide(projects.getProject(id(params)).kinds))
+    throw new HttpError(400, workflow.WORKFLOW_SOFTWARE_ONLY)
   const who = workflowWriter(request)
   // The tags are checked whole by the workflow module (a record schema would drop a key such as __proto__ before the check).
   const body = await readJson(request, z.object({ tags: z.unknown() }).strict())
@@ -794,6 +855,26 @@ api.patch('/api/projects/:id/repos/:repoId', async ({ request, params, actor }) 
 api.delete('/api/projects/:id/repos/:repoId', ({ params, actor }) =>
   json(repos.deleteRepoIn(id(params), id(params, 'repoId'), actor)),
 )
+// --- folders: the plain folders of a project with no software kind, named by the project in the path ---
+// The project's GET (`folders`) lists them; a ticket names one with its folderId.
+const FolderBody = z.object({ name: z.string().max(200), path: z.string().max(1000) })
+const FolderPatch = z.object({ name: z.string().max(200).optional(), path: z.string().max(1000).optional() })
+api.post('/api/projects/:id/folders', async ({ request, params, actor }) =>
+  json(projectFolders.createFolder(id(params), await readJson(request, FolderBody), actor), 201),
+)
+api.patch('/api/projects/:id/folders/:folderId', async ({ request, params, actor }) =>
+  json(
+    projectFolders.updateFolder(
+      id(params),
+      id(params, 'folderId'),
+      await readJson(request, FolderPatch),
+      actor,
+    ),
+  ),
+)
+api.delete('/api/projects/:id/folders/:folderId', ({ params, actor }) =>
+  json(projectFolders.deleteFolder(id(params), id(params, 'folderId'), actor)),
+)
 // --- runs: what the board starts from a ticket's worktree of a repo (previews and jobs) ---
 // A repo's runs, in order: anyone signed in reads and writes them (an agent too: the MCP add_run,
 // update_run and delete_run do the same), each write in the project's activity under the caller's name.
@@ -831,8 +912,20 @@ api.get('/api/branches', async ({ url }) => {
 api.get('/api/repos/:id/branches', async ({ params }) =>
   json(await listBranches(repos.getRepo(id(params)).repoPath)),
 )
-// Subfolders of a folder on the board's machine (default: home), for the repo path picker.
-api.get('/api/fs/dirs', ({ url }) => json(listDirs(url.searchParams.get('path') ?? undefined)))
+// Subfolders of a folder on the board's machine (default: home), for the folder pickers. The human's alone:
+// names and flags only. `hidden=1` adds the dot folders.
+api.get('/api/fs/dirs', ({ request, url }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human browses folders on this machine')
+  return json(
+    listDirs(url.searchParams.get('path') ?? undefined, { hidden: url.searchParams.get('hidden') === '1' }),
+  )
+})
+// One new folder inside a writable folder of the board's machine: the human's alone.
+api.post('/api/fs/dirs', async ({ request }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human creates folders here')
+  const { parent, name } = await readJson(request, z.object({ parent: z.string(), name: z.string() }))
+  return json(createDir(parent, name), 201)
+})
 
 // --- PR queue ---
 api.get('/api/projects/:id/prs', async ({ params, url }) =>

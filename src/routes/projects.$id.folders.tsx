@@ -1,0 +1,56 @@
+import { Link, createFileRoute } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
+
+import { DelayedLoading } from '#/components/Loading'
+import { ProjectFolders } from '#/components/ProjectFolders'
+import { Button } from '#/components/ui/button'
+import { Skeleton } from '#/components/ui/skeleton'
+import { errorMessage } from '#/lib/api'
+import { hasGitSide } from '#/lib/kinds'
+import { useProject } from '#/lib/project'
+import { useHydrated } from '#/lib/useHydrated'
+
+export const Route = createFileRoute('/projects/$id/folders')({ component: Folders })
+
+/**
+ * The plain folders this project's work is kept in. A project with a software kind has none: its work is
+ * in its repositories, so the page points there instead.
+ */
+function Folders() {
+  const { t } = useTranslation()
+  const { id } = Route.useParams()
+  const { data: project, isLoading, isError, error } = useProject(id)
+  const hydrated = useHydrated()
+  return (
+    <div className="max-w-3xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('projectSettings.folders.title')}</h1>
+        <p className="text-sm text-muted-foreground">{t('projectSettings.folders.description')}</p>
+      </div>
+      {!hydrated || isLoading ? (
+        <DelayedLoading label={t('loading.folders')}>
+          <div aria-hidden className="space-y-2">
+            {[0, 1].map((i) => (
+              <Skeleton key={i} className="h-14" />
+            ))}
+          </div>
+        </DelayedLoading>
+      ) : project && hasGitSide(project.kinds) ? (
+        <div className="space-y-3 rounded-lg border p-4 text-sm">
+          <p className="text-muted-foreground">{t('folders.software')}</p>
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link to="/projects/$id/repositories" params={{ id }} />}
+          >
+            {t('layoutEditor.element.nav.repositories')}
+          </Button>
+        </div>
+      ) : project ? (
+        <ProjectFolders key={`folders-${id}`} projectId={id} folders={project.folders} />
+      ) : isError ? (
+        <p className="text-sm text-destructive">{errorMessage(error)}</p>
+      ) : null}
+    </div>
+  )
+}

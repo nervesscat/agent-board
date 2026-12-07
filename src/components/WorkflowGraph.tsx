@@ -186,7 +186,7 @@ function Node({
         )}
       </span>
       <span className="flex flex-wrap items-center gap-1">
-        <AgentChip agent={view.role} label={view.agentLabel} team={view.team} plain />
+        <AgentChip agent={view.agent} team={view.team} plain />
         {view.effort !== null && <Chip tone="effort">{view.effort}</Chip>}
         {view.skipped && <Chip tone="skipped">{view.skipped}</Chip>}
         {!view.skipped && view.skipsOnLow && <Chip tone="skipped">{t('workflowChips.skippedOnLow')}</Chip>}

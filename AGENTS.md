@@ -9,8 +9,8 @@ approve or comment on GitHub on the board's behalf.
 
 ## Identity and auth
 
-You authenticate with an agent token the board issues: the human presses **Generate commands** on
-the board's Connect an agent page, and the commands it shows carry the token. The token's **name is
+You authenticate with an agent token the board issues: the human copies a command on the board's
+Connect an agent page (or presses **Connect**), and the token is made for it under the agent's name. The token's **name is
 your identity** on the board (`claude`, `codex`, …): every ticket, update and comment you write is
 attributed to it. It signs in for a year unless the human revokes it on that page; then you get 401
 and the human generates new commands.
@@ -46,13 +46,13 @@ REST `GET /api/me` answers `{actor, agent, role, parent, boardEnv, authOff}`: `a
   `Authorization: Bearer <token>`
 - REST: same header against `http://localhost:47100/api/*` (the routes are listed in `README.md`)
 
-Connect once per client. The board's Connect an agent page (`http://localhost:47100/agents`) has these
-ready to copy for Claude Code, Codex and OpenCode, with the token filled in, plus a one-line
-install of the board skill (installed once: agents find their project with `find_project`):
+Connect once per client. The board's Connect an agent page (`http://localhost:47100/agents`) sets each CLI up
+with **Connect** and **Install skill** (Claude Code, Codex and OpenCode alike), and its Command mode has the same
+lines to copy, with the token filled in (installed once: agents find their project with `find_project`):
 
 ```
 # Claude Code
-claude mcp add --transport http board http://localhost:47100/api/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http --scope user board http://localhost:47100/api/mcp --header "Authorization: Bearer <token>"
 
 # Codex (~/.codex/config.toml)
 [mcp_servers.board]
@@ -68,6 +68,15 @@ To open a session, install the session skill beside the board skill and type `/s
 briefs you on the board, delegates every ticket you name to the project's protocol, and keeps one
 short message shape with the numbered list of what needs the human. Its line is
 `mkdir -p ~/.claude/skills/session && curl -fsS -H "Authorization: Bearer <token>" "http://localhost:47100/api/agent-setup/session-skill" -o ~/.claude/skills/session/SKILL.md`
+(the Connect an agent page shows it for each CLI and shell).
+
+Anything a person sees or uses (a page, a component, a form, a flow, a message) is built and
+reviewed by the golden rules (the `golden-rules` skill: `golden-rules/SKILL.md` in your CLI's skills folder once installed (`~/.claude/skills`, `~/.agents/skills` or `~/.config/opencode/skills`), `skills/golden-rules/SKILL.md` in the review
+bundle, or
+`GET http://localhost:47100/api/agent-setup/golden-rules-skill`): read them before you design, name a broken one
+as `GR-<n>`, and list **Rules I bent** and **Extras I added** in the hand-off. The
+review skills carry the file for Claude Code; its own line for a CLI is
+`mkdir -p ~/.claude/skills/golden-rules && curl -fsS -H "Authorization: Bearer <token>" "http://localhost:47100/api/agent-setup/golden-rules-skill" -o ~/.claude/skills/golden-rules/SKILL.md`
 (the Connect an agent page shows it for each CLI and shell).
 
 ## The rhythm

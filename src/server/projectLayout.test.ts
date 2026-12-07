@@ -74,7 +74,7 @@ describe("a project's layout", () => {
     expect(res.status, JSON.stringify(res.body)).toBe(200)
     const nav = inArea(res.body.layout, 'nav')
     // The pages it left out, each after the one before it by default: Team to Instructions (Repositories among
-    // them) after Gallery, PR queue to Previews after Overview, which shows though it
+    // them, Folders following Repositories) after Gallery, PR queue to Previews after Overview, which shows though it
     // was sent hidden.
     expect(nav.map((it) => it.id)).toEqual([
       'nav.gallery',
@@ -83,6 +83,7 @@ describe("a project's layout", () => {
       'nav.daily',
       'nav.cleanup',
       'nav.repositories',
+      'nav.folders',
       'nav.instructions',
       'nav.overview',
       'nav.prs',
