@@ -110,6 +110,7 @@ describe('the retry of the Linux packaging steps catches the network failures an
     'curl: (28) Operation timed out after 300000 milliseconds',
     'Error response from daemon: Get "https://quay.io/v2/": net/http: TLS handshake timeout',
     'Response code 503 (Service Unavailable)',
+    'Response code 429 (Too Many Requests)',
     'npm ERR! code E503',
     'Error: read ECONNRESET',
   ]
@@ -119,6 +120,11 @@ describe('the retry of the Linux packaging steps catches the network failures an
     })
   for (const [i, pattern] of patterns.entries())
     it(`does not retry a 404 (workflow ${i + 1})`, () => {
-      expect(pattern.test('curl: (22) The requested URL returned error: 404')).toBe(false)
+      for (const sample of [
+        'curl: (22) The requested URL returned error: 404',
+        'Response code 404 (Not Found)',
+        'npm ERR! code E404',
+      ])
+        expect(pattern.test(sample), sample).toBe(false)
     })
 })

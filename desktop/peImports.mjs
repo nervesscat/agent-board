@@ -1,4 +1,4 @@
-// The Windows counterpart of glibcFloor.mjs: the DLLs a native module (a .node or .dll file) imports, read from
+// The Windows counterpart of glibcFloor.mjs: the DLLs a native module (a .node file) imports, read from
 // its PE import table, checked against the ones the packaged app may need. The Windows Electron prebuild of
 // better-sqlite3 comes from GitHub, built on a runner of its own, like the Linux one that failed on Ubuntu
 // 20.04: a newer build could import a DLL the app's Windows does not have (an API set of a newer Windows, or a

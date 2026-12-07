@@ -244,7 +244,7 @@ jobs:
           log="$RUNNER_TEMP/release-stage.log"
           for attempt in 1 2 3 4; do
             if pnpm release --stage-only 2>&1 | tee "$log"; then exit 0; fi
-            if ! grep -Eqi 'ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|socket hang up|getaddrinfo|Gateway Time|status code (429|5[0-9][0-9])|net::ERR_|TLS handshake timeout|i/o timeout|toomanyrequests|no such host|Could not resolve host|Failed to connect|Connection timed out|Connection reset|returned error: 50[0-9]|curl: \((6|7|28|35|52|56)\)|Response code 5[0-9][0-9]|code E5[0-9][0-9]' "$log"; then
+            if ! grep -Eqi 'ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|socket hang up|getaddrinfo|Gateway Time|status code (429|5[0-9][0-9])|net::ERR_|TLS handshake timeout|i/o timeout|toomanyrequests|no such host|Could not resolve host|Failed to connect|Connection timed out|Connection reset|returned error: 50[0-9]|curl: \((6|7|28|35|52|56)\)|Response code (429|5[0-9][0-9])|code E5[0-9][0-9]' "$log"; then
               echo "::error::pnpm release --stage-only failed (attempt $attempt of 4) for a reason other than a download; see above."
               exit 1
             fi
