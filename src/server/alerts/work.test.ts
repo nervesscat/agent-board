@@ -688,7 +688,9 @@ describe('the PR queue hidden in the layout', () => {
     const back = await evaluateAll()
     for (const type of types) expect(back.get(type)).toMatchObject({ started: 1, resolved: 0 })
     for (const type of types) {
-      expect(feed.notificationFeed(pid, {}, now()).find((i) => i.type === type)).toMatchObject({ isNew: true })
+      expect(feed.notificationFeed(pid, {}, now()).find((i) => i.type === type)).toMatchObject({
+        isNew: true,
+      })
     }
   })
 
@@ -738,7 +740,9 @@ describe('the PR queue hidden in the layout', () => {
       })
       expect(saved.status).toBe(200)
       // The evaluation right after the save: no summary from before it.
-      expect((await typeOf('needs-you-digest').check(ctxOf(pid)))[0]!.title).toBe('Waiting on you: 1 decision')
+      expect((await typeOf('needs-you-digest').check(ctxOf(pid)))[0]!.title).toBe(
+        'Waiting on you: 1 decision',
+      )
     } finally {
       vi.useRealTimers()
     }
