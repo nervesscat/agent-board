@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, max, ne
 
 import { db, schema } from '#/db'
 import { type StageKind, URGENT_TODO_DAYS, URGENT_TODO_TAGS } from '#/lib/constants'
+import { faultTagOf, leadKindOf } from '#/lib/kindWords'
 import { mergeLayout, shownIn } from '#/lib/layout'
 import { askingHuman } from '#/lib/needsYou'
 import { stageColumn } from '#/lib/stages'
@@ -299,7 +300,12 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
   // ticket entered (the work timeline's `stage.since`). A review ticket listed here is not in `reviews`.
   const todoStage = startStage(stages)
   const inTodo = (t: Row) => todoStage.kind === 'open' && t.status === todoStage.key
-  const urgentTags = new Set<string>(URGENT_TODO_TAGS.map((tag) => tag.toLowerCase()))
+  // The fault tag of the project's lead kind is urgent too: a revision in art is what a bug is in software.
+  const urgentTags = new Set<string>(
+    [...URGENT_TODO_TAGS, faultTagOf(leadKindOf(project.kinds, project.principalKind))].map((tag) =>
+      tag.toLowerCase(),
+    ),
+  )
   const waitLimitDays = (t: Row) =>
     inTodo(t) && t.tags.some((tag) => urgentTags.has(tag.trim().toLowerCase()))
       ? URGENT_TODO_DAYS

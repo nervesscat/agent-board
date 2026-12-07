@@ -26,6 +26,8 @@ import { STAGE_COLORS, STAGE_KINDS, type StageColor, type StageKind } from '#/li
 import { useProject } from '#/lib/project'
 import { STAGE_DOT } from '#/lib/stages'
 import { ticketsKey } from '#/lib/tickets'
+import { boardSentence } from '#/lib/kindWords'
+import type { Kind } from '#/lib/kinds'
 import type { Stage } from '#/db/schema'
 
 type StageRow = Stage & { tickets: number }
@@ -34,7 +36,7 @@ type StageRow = Stage & { tickets: number }
  * The project's stages, which are its board's columns: add, rename, recolour, change the kind,
  * reorder, delete. Every change saves at once.
  */
-export function StagesEditor({ projectId }: { projectId: string }) {
+export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kind }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const key = ['stages', projectId]
@@ -91,7 +93,9 @@ export function StagesEditor({ projectId }: { projectId: string }) {
     <section id="stages" aria-label={t('stagesEditor.title')} className="max-w-3xl scroll-mt-16 space-y-3">
       <div>
         <h2 className="text-xl font-semibold tracking-tight">{t('stagesEditor.title')}</h2>
-        <p className="text-sm text-muted-foreground">{t('stagesEditor.description')}</p>
+        <p className="text-sm text-muted-foreground">
+          {boardSentence(lead, t, 'stagesEditor.description', 'kindWords.stagesDescription')}
+        </p>
       </div>
       <ul className="divide-y rounded-md border">
         {stages.map((s, i) => (

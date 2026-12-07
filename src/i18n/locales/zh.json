@@ -508,6 +508,22 @@
       "removed": "已移除"
     }
   },
+  "kindWords": {
+    "board": {
+      "software": "进行中的功能",
+      "music": "进行中的曲目",
+      "art": "进行中的作品",
+      "writing": "进行中的稿件",
+      "video": "进行中的视频",
+      "research": "进行中的研究",
+      "lawyer": "进行中的案件",
+      "accountant": "进行中的业务",
+      "cybersecurity": "进行中的评估",
+      "life": "进行中的目标"
+    },
+    "archiveTip": "把它连同其 lane 移出看板；{{board}} 的“已归档”标签页可将其找回",
+    "stagesDescription": "{{board}} 的列，从左到右。类型决定看板规则的依据（认领、驳回、lane 进度）；智能体能看到每个阶段的 key、名称和类型。重命名不会改变 key。"
+  },
   "kinds": {
     "legend": "项目的用途",
     "hint": "软件会加入仓库、分支、PR、CI、preview 和清理。其他类型的工作不放进 git：看板只显示它们用到的内容。",
@@ -2677,10 +2693,12 @@
     "markBlocked": "标记为阻塞",
     "tasks": "任务",
     "noTasks": "还没有任务。添加新 ticket 起步的环节：Implementation，然后是交接环节（Pushed、PR、CI、Preview、Summary、Merged）。具体步骤作为子任务放在 Implementation 之下。看板会自己勾选 Pushed、PR、CI、Preview、Summary 和 Merged。",
+    "noTasksNoGit": "还没有任务。新 ticket 从 Implementation，然后是 Summary 环节开始。具体步骤作为子任务放在 Implementation 之下。",
     "subtasksOf": "{{name}} 的子任务",
     "newSubtaskOf": "{{name}} 的新子任务",
     "add": "添加",
     "addPhase": "添加环节：Implementation、Pushed、PR…",
+    "addPhaseNoGit": "添加环节：Implementation、Summary…",
     "all": "全部",
     "nounLane": "lane",
     "laneOf": "lane {{n}}/{{count}}",

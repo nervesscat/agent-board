@@ -516,6 +516,22 @@
       "removed": "Removida"
     }
   },
+  "kindWords": {
+    "board": {
+      "software": "Funcionalidades atuais",
+      "music": "Faixas em andamento",
+      "art": "Obras em andamento",
+      "writing": "Rascunhos em andamento",
+      "video": "Vídeos em andamento",
+      "research": "Estudos em andamento",
+      "lawyer": "Processos em andamento",
+      "accountant": "Trabalhos em andamento",
+      "cybersecurity": "Avaliações em andamento",
+      "life": "Metas em andamento"
+    },
+    "archiveTip": "Tire-o do quadro, com suas lanes; a aba Arquivados em {{board}} o traz de volta",
+    "stagesDescription": "As colunas de {{board}}, da esquerda para a direita. O tipo é o que as regras do quadro usam (assumir, reprovar, progresso das lanes); os agentes veem a chave, o nome e o tipo de cada etapa. Renomear mantém a chave."
+  },
   "kinds": {
     "legend": "Para que serve o projeto",
     "hint": "Software adiciona os repositórios, branches, PRs, CI, previews e Limpeza. Os outros tipos mantêm o trabalho fora do git: o quadro mostra o que eles usam.",
@@ -2752,10 +2768,12 @@
     "markBlocked": "Marcar como bloqueada",
     "tasks": "Tarefas",
     "noTasks": "Nenhuma tarefa ainda. Adicione as fases com que um novo ticket começa: Implementação e depois as da entrega (Pushed, PR, CI, Preview, Summary, Merged). Os passos concretos vão sob Implementação como subtarefas. O quadro marca Pushed, PR, CI, Preview, Summary e Merged sozinho.",
+    "noTasksNoGit": "Nenhuma tarefa ainda. Um novo ticket começa com Implementation e depois Summary. Os passos concretos vão sob Implementation como subtarefas.",
     "subtasksOf": "Subtarefas de {{name}}",
     "newSubtaskOf": "Nova subtarefa de {{name}}",
     "add": "Adicionar",
     "addPhase": "Adicionar uma fase: Implementação, Pushed, PR…",
+    "addPhaseNoGit": "Adicionar uma fase: Implementation, Summary…",
     "all": "Todos",
     "nounLane": "lane",
     "laneOf": "lane {{n}} de {{count}}",

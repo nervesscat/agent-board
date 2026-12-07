@@ -139,6 +139,7 @@ import {
   validateLaneSearch,
 } from '#/lib/lanes'
 import { type AreaId, type Layout, defaultLayout, layoutLabel, shownIn } from '#/lib/layout'
+import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
 import { useProject, useStages } from '#/lib/project'
 import { type Anchor, anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
 import { addTags, overTagLimits } from '#/lib/tags'
@@ -172,6 +173,7 @@ function TicketPage() {
   const project = useProject(id)
   // A project with no software kind has no git side: no branch, workspace, repository or run panels.
   const gitSide = hasGitSide(project.data?.kinds)
+  const lead = leadKindOf(project.data?.kinds, project.data?.principalKind)
   const live = project.data?.layout ?? (project.isError ? defaultLayout() : undefined)
   const [kept, setKept] = useState<{ ticketId: string; layout: Layout } | null>(null)
   const layout = kept?.ticketId === ticketId ? kept.layout : live
@@ -457,7 +459,7 @@ function TicketPage() {
             />
           </div>
           {!t.archivedAt && !t.parentId && isClosed(kind) && (
-            <Tip content={tr('ticketPage.archiveTip')}>
+            <Tip content={boardSentence(lead, tr, 'ticketPage.archiveTip', 'kindWords.archiveTip')}>
               <Button
                 variant="outline"
                 size="sm"
@@ -573,6 +575,8 @@ function Breadcrumbs({
   ref,
 }: CrumbsProps & { compact?: boolean; ref?: Ref<HTMLElement> }) {
   const { t: tr } = useTranslation()
+  const { data: project } = useProject(projectId)
+  const lead = leadKindOf(project?.kinds, project?.principalKind)
   return (
     <nav
       ref={ref}
@@ -588,7 +592,7 @@ function Breadcrumbs({
         params={{ id: projectId }}
         className={cn('hover:text-foreground', compact && 'shrink-0')}
       >
-        {tr('layoutEditor.element.nav.features')}
+        {boardLabel(lead, tr)}
       </Link>
       {t.ancestors.map((a) => (
         <span key={a.id} className="inline-flex min-w-0 items-center gap-1">
@@ -1479,6 +1483,9 @@ function Details({
  */
 function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
   const { t: tr } = useTranslation()
+  // A project with no software kind has no git phases to name: its hints list only its own.
+  const { data: project } = useProject(t.projectId)
+  const gitless = !hasGitSide(project?.kinds)
   const [text, setText] = useState('')
   // The task whose "add a subtask" field is open, and what is typed in it.
   const [subtaskOf, setSubtaskOf] = useState<number | null>(null)
@@ -1673,7 +1680,11 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
       <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-muted">
         <div className="h-full bg-primary transition-all" style={{ width: `${pct}%` }} />
       </div>
-      {t.tasks.length === 0 && <p className="text-sm text-muted-foreground">{tr('ticketPage.noTasks')}</p>}
+      {t.tasks.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          {tr(gitless ? 'ticketPage.noTasksNoGit' : 'ticketPage.noTasks')}
+        </p>
+      )}
       <ul className="space-y-1.5">
         {t.tasks
           .filter((task) => !task.parentId)
@@ -1739,7 +1750,7 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
         <Input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={tr('ticketPage.addPhase')}
+          placeholder={tr(gitless ? 'ticketPage.addPhaseNoGit' : 'ticketPage.addPhase')}
           className="h-8"
         />
         <Button type="submit" size="sm" variant="outline" disabled={!text.trim()}>

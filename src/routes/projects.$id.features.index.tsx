@@ -46,6 +46,7 @@ import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, patch, post, type TicketRow } from '#/lib/api'
 import { rowWorkLine } from '#/lib/activityTimeline'
 import { useProject, useStages } from '#/lib/project'
+import { boardLabel, leadKindOf } from '#/lib/kindWords'
 import {
   forget,
   recallJson,
@@ -287,7 +288,9 @@ function Features() {
     <div className="space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="sm:min-w-32 sm:flex-1">
-          <h1 className="text-xl font-semibold tracking-tight">{t('ticketList.title')}</h1>
+          <h1 className="text-xl font-semibold tracking-tight">
+            {boardLabel(leadKindOf(project?.kinds, project?.principalKind), t)}
+          </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:ml-auto sm:shrink-0">
           {view !== 'archived' && <StateFilter value={chosen} counts={counts} onChange={filterStates} />}

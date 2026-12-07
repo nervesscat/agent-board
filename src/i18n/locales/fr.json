@@ -516,6 +516,22 @@
       "removed": "Retiré"
     }
   },
+  "kindWords": {
+    "board": {
+      "software": "Fonctionnalités en cours",
+      "music": "Morceaux en cours",
+      "art": "Œuvres en cours",
+      "writing": "Brouillons en cours",
+      "video": "Vidéos en cours",
+      "research": "Études en cours",
+      "lawyer": "Dossiers en cours",
+      "accountant": "Missions en cours",
+      "cybersecurity": "Évaluations en cours",
+      "life": "Objectifs en cours"
+    },
+    "archiveTip": "Le retirer du tableau, avec ses lanes ; l’onglet Archivés de {{board}} le ramène",
+    "stagesDescription": "Les colonnes de {{board}}, de gauche à droite. Le type est ce que suivent les règles du tableau (prise en charge, désapprobation, progression des lanes) ; les agents voient la clé, le nom et le type de chaque étape. Renommer garde la clé."
+  },
   "kinds": {
     "legend": "À quoi sert le projet",
     "hint": "Logiciel ajoute les dépôts, branches, PR, CI, previews et le Nettoyage. Les autres types gardent leur travail hors de git : le tableau affiche ce qu’ils utilisent.",
@@ -2754,10 +2770,12 @@
     "markBlocked": "Marquer comme bloquée",
     "tasks": "Tâches",
     "noTasks": "Aucune tâche pour l’instant. Ajoutez les phases avec lesquelles démarre un nouveau ticket : Implementation, puis celles de la remise (Pushed, PR, CI, Preview, Summary, Merged). Les étapes concrètes vont sous Implementation comme sous-tâches. Le tableau coche lui-même Pushed, PR, CI, Preview, Summary et Merged.",
+    "noTasksNoGit": "Aucune tâche pour l’instant. Un nouveau ticket démarre avec Implementation, puis Summary. Les étapes concrètes vont sous Implementation comme sous-tâches.",
     "subtasksOf": "Sous-tâches de {{name}}",
     "newSubtaskOf": "Nouvelle sous-tâche de {{name}}",
     "add": "Ajouter",
     "addPhase": "Ajouter une phase : Implementation, Pushed, PR…",
+    "addPhaseNoGit": "Ajouter une phase : Implementation, Summary…",
     "all": "Tous",
     "nounLane": "lane",
     "laneOf": "lane {{n}} sur {{count}}",
