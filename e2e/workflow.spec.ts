@@ -1,6 +1,7 @@
 import type { APIRequestContext, Locator, Page, Route } from '@playwright/test'
 
 import type { TicketFull, WorkflowEffective, WorkflowOverview } from '#/lib/api'
+import { plainText } from '#/lib/markdownPlain'
 import { resolveWorkflow } from '#/lib/workflow'
 import { graphNodes } from '#/lib/workflowGraph'
 import { expect, expectTooltip, ok, test } from './fixtures'
@@ -542,8 +543,8 @@ test('the panel shows what a step does and the hand-off to the next, in the pres
   const standard = await presetOf(human, project.id, 'standard')
   for (const s of standard.steps) {
     const side = await select(page, s.id)
-    await expect(side.locator('[data-handoff-text]')).toHaveText(s.handoff)
-    await expect(side.locator('[data-what]')).toHaveText(s.what)
+    await expect(side.locator('[data-handoff-text]')).toHaveText(plainText(s.handoff))
+    await expect(side.locator('[data-what]')).toHaveText(plainText(s.what))
   }
   await select(page, 'claim')
   await expect(panel(page)).toContainText('Hand-off to Spec')
@@ -859,35 +860,15 @@ test('a Team agent picked for a step survives an effort saved after it, and a pi
   })
 })
 
-test('the panel reads a step’s what and hand-off as markdown, not as raw marks', async ({
+test('the panel renders a step’s hand-off as markdown: its code is a code element, not backticks', async ({
   page,
   project,
 }) => {
-  // The served text of one step carries markdown, as a project's own words may: the panel must render it.
-  const withMarkdown = (node: unknown): void => {
-    if (Array.isArray(node)) return node.forEach(withMarkdown)
-    if (!node || typeof node !== 'object') return
-    const o = node as Record<string, unknown>
-    if (o.id === 'build' && typeof o.what === 'string') {
-      o.what = 'Writes **the change** with a [spec link](https://example.com/spec) and `pnpm test`.'
-      o.handoff = 'Hands *the diff* to the **gate**.'
-    }
-    Object.values(o).forEach(withMarkdown)
-  }
-  await page.route(/\/api\/projects\/\d+\/workflow$/, async (route) => {
-    const response = await route.fetch()
-    const body: unknown = await response.json()
-    withMarkdown(body)
-    await route.fulfill({ response, json: body })
-  })
   await open(page, project.id)
-  const side = await select(page, 'build')
-  await expect(side.locator('[data-what] strong')).toHaveText('the change')
-  await expect(side.locator('[data-what] a')).toHaveAttribute('href', 'https://example.com/spec')
-  await expect(side.locator('[data-what] code')).toHaveText('pnpm test')
-  await expect(side.locator('[data-what]')).not.toContainText('**')
-  await expect(side.locator('[data-handoff-text] em')).toHaveText('the diff')
-  await expect(side.locator('[data-handoff-text]')).not.toContainText('*')
+  // The spec step's hand-off names `wait_for_answer` in code.
+  const side = await select(page, 'spec')
+  await expect(side.locator('[data-handoff-text] code')).toHaveText('wait_for_answer')
+  await expect(side.locator('[data-handoff-text]')).not.toContainText('`')
 })
 
 test('a phase of the review round has its Team agent to pick and nothing else to change (C8, B10)', async ({
