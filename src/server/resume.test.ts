@@ -349,6 +349,47 @@ async function resumeKill(rowId: number) {
   await until(() => rowState(rowId).state !== 'running')
 }
 
+describe('resume: the board address the resumed agent is given', () => {
+  const TAILNET = 'https://board.resume-test.ts.net'
+  const before = process.env.PUBLIC_ORIGIN
+  afterAll(async () => {
+    if (before === undefined) delete process.env.PUBLIC_ORIGIN
+    else process.env.PUBLIC_ORIGIN = before
+    ;(await import('./config')).resetServedEntrance()
+  })
+
+  /** Answers a card while a command is set, and returns what the stand-in was given. */
+  async function answeredRun() {
+    const out = outFile()
+    setCommand(commandFor(out))
+    const { ticket, post } = asked('Which database?')
+    features.decide(post.id, 1, 'Use the address the board serves.', HUMAN)
+    const [row] = rowsOf(ticket.id)
+    await until(() => fs.existsSync(out) && fs.readFileSync(out, 'utf8').endsWith('}'))
+    await until(() => rowState(row!.id).state === 'succeeded')
+    return read(out)
+  }
+
+  it('names the tailnet origin in the prompt and in BOARD_URL when one is served', async () => {
+    process.env.PUBLIC_ORIGIN = TAILNET
+    ;(await import('./config')).resetServedEntrance()
+    const got = await answeredRun()
+    expect(got.stdin).toContain(`on the board at ${TAILNET}.`)
+    expect(got.promptFile).toBe(got.stdin)
+    expect(got.env.BOARD_URL).toBe(TAILNET)
+  })
+
+  it('names the local board address in the prompt and in BOARD_URL when none is served', async () => {
+    delete process.env.PUBLIC_ORIGIN
+    const config = await import('./config')
+    config.resetServedEntrance()
+    const got = await answeredRun()
+    expect(got.stdin).toContain(`on the board at ${config.config.boardUrl}.`)
+    expect(got.stdin).not.toContain(TAILNET)
+    expect(got.env.BOARD_URL).toBe(config.config.boardUrl)
+  })
+})
+
 describe('resume: a human move of the ticket', () => {
   it('resumes with the human words when the human moves a blocked ticket to in progress', async () => {
     const out = outFile()
