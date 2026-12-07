@@ -492,6 +492,21 @@ describe('a menu page the layout hides', () => {
     expect(await shown(projectId)).toEqual([])
   })
 
+  it('answers a layout save within its wait while two checks hang, and lets the pass finish in the background', async () => {
+    const projectId = newProject('slow save')
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    cleanups.push(() => error.mockRestore())
+    for (const t of [typeWith(), typeWith()]) t.type.check = () => new Promise<AlertCandidate[]>(() => {})
+
+    const started = Date.now()
+    const saved = await rest('PATCH', `/api/projects/${projectId}`, HUMAN, {
+      layout: [{ id: 'nav.daily', area: 'nav', hidden: true }],
+    })
+    expect(saved.status).toBe(200)
+    // Two hanging checks would take 10 s each to give up on; the save answers after its wait, not after them.
+    expect(Date.now() - started).toBeLessThan(9_000)
+  })
+
   it('keeps a sticky dismissal through the hiding, and a plain one does not outlast the alert', async () => {
     const projectId = newProject('hidden sticky')
     const sticky = typeWith({ module: 'nav.prs', stickyDismiss: true })

@@ -439,6 +439,9 @@ api.get('/api/projects/:id/tags', ({ params, url }) => {
 const ProjectKinds = z.array(z.enum(KINDS)).min(1).max(KINDS.length)
 // The phases every new ticket of the project starts with; null goes back to the built-in list.
 const DefaultPhases = z.array(z.string().trim().min(1).max(500)).max(20).nullable()
+/** How long a layout save waits for its alert pass before it answers (the pass goes on after). */
+const LAYOUT_PASS_BUDGET_MS = 3_000
+
 api.patch('/api/projects/:id', async ({ request, params, actor }) => {
   const body = await readJson(
     request,
@@ -489,9 +492,16 @@ api.patch('/api/projects/:id', async ({ request, params, actor }) => {
   // The needs-you summary kept from an earlier check would still count what the save hid: it is dropped first.
   if (body.layout !== undefined) {
     clearSummaries()
-    await evaluateAlerts({ projectId }).catch((err) =>
+    // The save answers within a budget: a pass still running after it finishes in the background.
+    let budget: NodeJS.Timeout | undefined
+    const pass = evaluateAlerts({ projectId }).catch((err) =>
       console.error('alerts:', err instanceof Error ? err.message : err),
     )
+    await Promise.race([
+      pass,
+      new Promise<void>((resolve) => (budget = setTimeout(resolve, LAYOUT_PASS_BUDGET_MS))),
+    ])
+    clearTimeout(budget)
   }
   return json(projects.seenBy(saved, isAgent(request)))
 })
