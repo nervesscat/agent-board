@@ -178,7 +178,7 @@
     },
     "tailnet": {
       "label": "Tailscale adresini kullan",
-      "hint": "Komutlar ve kurulumlar {{address}} adresini kullanır; bu, panonun tailnet'inizdeki adresidir."
+      "hint": "Komutlar ve kurulumlar {{address}} adresini kullanır."
     },
     "mcp": {
       "intro": "Bu makinedeki {{agent}} için panonun MCP sunucusunu kaydeder; pano onun için bir belirteç oluşturur. Kopyalanacak bir şey yok.",

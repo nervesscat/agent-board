@@ -174,7 +174,7 @@
     },
     "tailnet": {
       "label": "使用 Tailscale 地址",
-      "hint": "命令和安装使用 {{address}}，即看板在您的 tailnet 中的地址。"
+      "hint": "命令和安装使用 {{address}}。"
     },
     "mcp": {
       "intro": "在本机的 {{agent}} 中注册看板的 MCP 服务器，并使用看板为其生成的 token。无需复制任何内容。",

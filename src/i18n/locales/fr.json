@@ -178,7 +178,7 @@
     },
     "tailnet": {
       "label": "Utiliser l'adresse Tailscale",
-      "hint": "Les commandes et installations utilisent {{address}}, l'adresse du tableau sur votre tailnet."
+      "hint": "Les commandes et installations utilisent {{address}}."
     },
     "mcp": {
       "intro": "Enregistre le serveur MCP du tableau auprès de {{agent}} sur cette machine, avec un jeton que le tableau crée pour lui. Rien à copier.",

@@ -46,9 +46,7 @@ test('the switch is on by default, above the mode switch, when the board serves 
   await page.goto('/agents?shell=bash')
   const tailnet = page.getByRole('switch', { name: TAILNET_SWITCH })
   await expect(tailnet).toHaveAttribute('aria-checked', 'true')
-  await expect(
-    page.getByText(`Commands and installs use ${TAILNET}, the board's address on your tailnet.`),
-  ).toBeVisible()
+  await expect(page.getByText(`Commands and installs use ${TAILNET}.`)).toBeVisible()
   const mode = page.getByRole('switch', { name: MODE })
   expect((await tailnet.boundingBox())!.y).toBeLessThan((await mode.boundingBox())!.y)
 })
@@ -67,6 +65,8 @@ test('in Command mode every line names the tailnet address while the switch is o
 
   await page.getByRole('switch', { name: TAILNET_SWITCH }).click()
   await expect(page).toHaveURL(/[?&]tailnet=off(&|$)/)
+  await expect(page.getByText(`Commands and installs use ${boardUrl}.`)).toBeVisible()
+  await expect(page.getByText(`Commands and installs use ${TAILNET}.`)).toHaveCount(0)
   for (const line of linesFor(boardUrl)) await expect(shown(line)).toBeVisible()
   for (const line of linesFor(TAILNET)) await expect(shown(line)).toHaveCount(0)
 })

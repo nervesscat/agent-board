@@ -178,7 +178,7 @@
     },
     "tailnet": {
       "label": "Usa l'indirizzo Tailscale",
-      "hint": "Comandi e installazioni usano {{address}}, l'indirizzo della bacheca nella tua tailnet."
+      "hint": "Comandi e installazioni usano {{address}}."
     },
     "mcp": {
       "intro": "Registra il server MCP della bacheca in {{agent}} su questa macchina, con un token che la bacheca crea per lui. Niente da copiare.",

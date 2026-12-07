@@ -186,7 +186,7 @@
     },
     "tailnet": {
       "label": "Użyj adresu Tailscale",
-      "hint": "Polecenia i instalacje używają {{address}}, adresu tablicy w Twojej tailnet."
+      "hint": "Polecenia i instalacje używają {{address}}."
     },
     "mcp": {
       "intro": "Rejestruje serwer MCP tablicy w {{agent}} na tym komputerze, z tokenem, który tablica dla niego tworzy. Nic do kopiowania.",

@@ -225,12 +225,7 @@ function ConnectAgents() {
       <AgentNameField name={name} onName={setName} token={mode === 'command' ? agentToken.shown : null} />
 
       {setup.tailnetUrl && (
-        <TailnetSwitch
-          address={setup.tailnetUrl}
-          on={tailnetOn}
-          disabled={connecting}
-          onChange={pickTailnet}
-        />
+        <TailnetSwitch address={addr} on={tailnetOn} disabled={connecting} onChange={pickTailnet} />
       )}
 
       <div className="flex flex-wrap items-center gap-3">

@@ -174,7 +174,7 @@
     },
     "tailnet": {
       "label": "Tailscale 주소 사용",
-      "hint": "명령과 설치는 tailnet에서의 보드 주소인 {{address}}을(를) 사용합니다."
+      "hint": "명령과 설치는 {{address}}을(를) 사용합니다."
     },
     "mcp": {
       "intro": "이 컴퓨터의 {{agent}}에 보드의 MCP 서버를 등록합니다. 보드가 그를 위한 토큰을 만듭니다. 복사할 것은 없습니다.",

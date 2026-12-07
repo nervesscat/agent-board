@@ -174,7 +174,7 @@
     },
     "tailnet": {
       "label": "Gunakan alamat Tailscale",
-      "hint": "Perintah dan instalasi memakai {{address}}, alamat papan di tailnet Anda."
+      "hint": "Perintah dan instalasi memakai {{address}}."
     },
     "mcp": {
       "intro": "Mendaftarkan server MCP papan ke {{agent}} di mesin ini, dengan token yang dibuat papan untuknya. Tidak ada yang perlu disalin.",

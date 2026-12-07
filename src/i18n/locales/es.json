@@ -178,7 +178,7 @@
     },
     "tailnet": {
       "label": "Usar la dirección de Tailscale",
-      "hint": "Los comandos y las instalaciones usan {{address}}, la dirección del tablero en tu tailnet."
+      "hint": "Los comandos y las instalaciones usan {{address}}."
     },
     "mcp": {
       "intro": "Registra el servidor MCP del tablero en {{agent}} en esta máquina, con un token que el tablero crea para él. Nada que copiar.",
