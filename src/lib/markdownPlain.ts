@@ -50,3 +50,13 @@ export function plainText(md: string): string {
   const tree = parser.parse(md) as Node
   return textOf(tree).replace(/\s+/g, ' ').trim()
 }
+
+/**
+ * Plain text written as markdown that `plainText` reads back as the same text: the marks that could start
+ * emphasis, code, a link or an entity get a backslash. An underscore inside a word and an ampersand that is not
+ * an entity stay as they are, so a URL in the text still reads as one link. For a line that is stored as markdown
+ * (an activity line, read through `plainText` like every stored text), so a `**` in the body stays `**`.
+ */
+export function escapeMarkdown(plain: string): string {
+  return plain.replace(/[\\`*~[\]<>]|&(?=#?\w+;)|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu, '\\$&')
+}

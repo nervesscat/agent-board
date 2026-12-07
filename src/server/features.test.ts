@@ -6,17 +6,22 @@ import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import type { CommentParent } from '#/lib/constants'
+import { plainText } from '#/lib/markdownPlain'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-test-'))
 process.env.DATA_DIR = tmp
 
 let features: typeof import('./features')
+let db: typeof import('#/db').db
+let schema: typeof import('#/db').schema
 let projectId: number
 let otherRepo: number
 beforeAll(async () => {
   features = await import('./features')
-  const { db, schema } = await import('#/db')
+  const dbm = await import('#/db')
+  db = dbm.db
+  schema = dbm.schema
   projectId = db.insert(schema.projects).values({ name: 'p' }).returning().get().id
   db.insert(schema.repos).values({ projectId, name: 'api', repoPath: '/r/api', baseBranch: 'main' }).run()
   otherRepo = db
@@ -40,6 +45,46 @@ describe('gist', () => {
       `${'word '.repeat(20)}the log done`,
     )
     expect(features.gist('see [the log](https://example.com/x)')).toBe('see the log')
+  })
+
+  it('reads the first line that reads as text: a rule or a lone image is passed over', () => {
+    expect(features.gist('---\nReal text here')).toBe('Real text here')
+    expect(features.gist('![](a.png)\nReal text here')).toBe('Real text here')
+  })
+
+  it('keeps an escaped marker as written, since the escape is read once', () => {
+    expect(features.gist('Use \\*\\*kwargs\\*\\* here')).toBe('Use **kwargs** here')
+  })
+})
+
+describe('activity lines of a post', () => {
+  /** The activity text of the newest post on a fresh ticket, as stored. */
+  const postedText = (body: string) => {
+    // Its own project: the lanes test below counts the tickets of the shared one.
+    const pid = db.insert(schema.projects).values({ name: 'activity' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/activity' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'activity line', repoId }, 'me')
+    features.postUpdate(t.id, body, [], 'claude')
+    return db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((text) => text.includes(`#${t.id} activity line`) && text.includes('posted'))!
+  }
+
+  it('shows the first code line of a body that opens with a fence', () => {
+    expect(postedText('```rust\nlet x = 1;\n```')).toMatch(/: let x = 1;$/)
+  })
+
+  it('keeps an escaped marker: the stored line reads back as the body shows it', () => {
+    const text = postedText('Use \\*\\*kwargs\\*\\* here')
+    expect(plainText(text)).toMatch(/: Use \*\*kwargs\*\* here$/)
   })
 })
 

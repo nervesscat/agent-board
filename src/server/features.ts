@@ -15,7 +15,7 @@ import { AUTO_PHASE_RULE, autoPhaseOf } from '#/lib/autoPhases'
 import { columnOrder, isClosed, placeInColumn, stageColumn } from '#/lib/stages'
 import { nextTask, treeTasks } from '#/lib/tasks'
 import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
-import { plainText } from '#/lib/markdownPlain'
+import { escapeMarkdown, plainText } from '#/lib/markdownPlain'
 import { logActivity } from './activity'
 import { reconcileTicket } from './autoPhases'
 import { isHumanName, lastHuman, listActors } from './actors'
@@ -342,16 +342,45 @@ function searchTickets<T extends schema.Ticket>(rows: T[], q: string): (T & Tick
 const SNIPPET = 120
 
 /**
+ * The raw text with its markup taken out and its layout read as the parser reads it, in lower case: the
+ * markers go, a table cell or a list item or a quote ends in a space, a link's target stays as words.
+ */
+function squash(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/^\s*\d+[.)](?=\s)/gm, ' ')
+    .replace(/[|()]/g, ' ')
+    .replace(/[\\`*_~[\]<>!#+-]/g, '')
+    .replace(/\s+/g, ' ')
+}
+
+/**
+ * Whether `needle` can be in the plain text of `body` at all. A cheap check on the raw text, so the parser runs
+ * only on a body that passes it. It never says no to a body the parser would match: `need**le**` passes, a
+ * target and a reference definition stay in the raw text, and a body with an entity always passes (an entity
+ * decodes to a character the raw text does not have).
+ */
+function mayMatch(body: string, needle: string): boolean {
+  if (body.includes('&')) return true
+  return squash(body).includes(squash(needle))
+}
+
+/**
  * The words around the first place `needle` (lowercased) is in `body`, in any casing: one line of at
  * most 120 characters, `…` where it was cut. Null when it is not there. The body is read as plain text
  * (`plainText`) before the cut, so a window never starts or ends inside a marker; a needle only in a link
  * target still counts, and is read with the target as words.
  */
 export function snippetOf(body: string, needle: string): string | null {
+  if (!mayMatch(body, needle)) return null
   const plain = plainText(body)
   const text = plain.toLowerCase().includes(needle)
     ? plain
-    : plainText(body.replace(/!?\[([^\]\n]*)\]\(([^)\n]*)\)/g, '$1 $2'))
+    : plainText(
+        body
+          .replace(/!?\[([^\]\n]*)\]\(([^)\n]*)\)/g, '$1 $2')
+          .replace(/^(\s*)\[[^\]\n]+\]:\s*(\S+)/gm, '$1$2'),
+      )
   const lower = text.toLowerCase()
   const at = lower.indexOf(needle)
   if (at < 0) return null
@@ -2322,8 +2351,8 @@ export function postUpdate(
     actor: author,
     kind: summary ? 'summary' : progress ? 'update' : 'comment',
     text: opts.summary
-      ? `${opts.summary.first ? 'wrote the summary of' : 'updated the summary of'} ${on}: ${opts.summary.change || gist(body)}`
-      : `${progress ? 'posted an update on' : 'posted on'} ${on}: ${plainLine(body)}`,
+      ? `${opts.summary.first ? 'wrote the summary of' : 'updated the summary of'} ${on}: ${opts.summary.change || escapeMarkdown(gist(body))}`
+      : `${progress ? 'posted an update on' : 'posted on'} ${on}: ${escapeMarkdown(plainLine(body))}`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -2378,8 +2407,10 @@ export function gist(body: string, max = 120) {
         .trim(),
     )
     .filter(Boolean)
-  // Read as plain text before the cut: a cut inside a link would leave its target's syntax.
-  const line = plainText(lines.find((l) => !/^[^.!?]{0,40}:$/.test(l)) ?? lines[0] ?? '')
+  // Read as plain text before the cut: a cut inside a link would leave its target's syntax. A line that
+  // reads as nothing (a rule, an image alone) is passed over, so the next line with words is the gist.
+  const plain = lines.map((l) => plainText(l)).filter(Boolean)
+  const line = plain.find((l) => !/^[^.!?]{0,40}:$/.test(l)) ?? plain[0] ?? ''
   return line.length > max ? `${line.slice(0, max - 1)}…` : line
 }
 
@@ -2388,8 +2419,11 @@ export const firstLine = (s: string, max = 120) => {
   return line.length > max ? `${line.slice(0, max - 1)}…` : line
 }
 
-/** A body's first line as plain text, cut to `max`: an activity line, where a cut never leaves half a link. */
-const plainLine = (body: string, max = 120) => firstLine(plainText(body.trim().split('\n')[0] ?? ''), max)
+/**
+ * A body as one line of plain text, cut to `max`: an activity line, where a cut never leaves half a link. The
+ * whole body is read, so a body that opens with a code fence keeps its code.
+ */
+const plainLine = (body: string, max = 120) => firstLine(plainText(body), max)
 
 // --- comments (threads on tickets, updates, PRs, review results) ---
 
@@ -2731,7 +2765,7 @@ export function addComment(
     projectId,
     actor: author,
     kind: 'comment',
-    text: `commented on ${input.parentType} #${input.parentId}${via ? ` (via ${via})` : ''}: ${plainLine(input.body)}`,
+    text: `commented on ${input.parentType} #${input.parentId}${via ? ` (via ${via})` : ''}: ${escapeMarkdown(plainLine(input.body))}`,
     refType: input.parentType,
     refId: input.parentId,
   })
@@ -2859,7 +2893,9 @@ function postDecision(
     projectId: ticket.projectId,
     actor: post.author,
     kind: 'ticket',
-    text: extra.did ?? `asked for a decision on #${ticketId} ${ticket.title}: ${plainLine(input.body, 80)}`,
+    text:
+      extra.did ??
+      `asked for a decision on #${ticketId} ${ticket.title}: ${escapeMarkdown(plainLine(input.body, 80))}`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -3124,7 +3160,7 @@ export function deletePost(id: number, actor: string, opts: { human?: boolean } 
     projectId: ticket.projectId,
     actor,
     kind: 'update',
-    text: `deleted a post by ${post.author} on #${ticket.id} ${ticket.title}: ${plainLine(post.body, 60)}`,
+    text: `deleted a post by ${post.author} on #${ticket.id} ${ticket.title}: ${escapeMarkdown(plainLine(post.body, 60))}`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -3164,7 +3200,7 @@ export function deleteComment(id: number, actor: string, opts: { human?: boolean
     projectId,
     actor,
     kind: 'comment',
-    text: `deleted a reply by ${c.author} on ${c.parentType} #${c.parentId}: ${plainLine(c.body, 60)}`,
+    text: `deleted a reply by ${c.author} on ${c.parentType} #${c.parentId}: ${escapeMarkdown(plainLine(c.body, 60))}`,
     refType: c.parentType,
     refId: c.parentId,
   })

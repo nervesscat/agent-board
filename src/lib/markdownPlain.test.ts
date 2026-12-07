@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { plainText } from './markdownPlain'
+import { escapeMarkdown, plainText } from './markdownPlain'
 
 describe('plainText', () => {
   it('drops emphasis and strong markers', () => {
@@ -93,5 +93,27 @@ describe('plainText', () => {
 
   it('returns an empty string for a string that is only markdown syntax', () => {
     expect(plainText('# \n\n> \n\n---\n\n- ')).toBe('')
+  })
+})
+
+describe('escapeMarkdown', () => {
+  it('makes a plain line read back as the same text, after a label', () => {
+    for (const s of [
+      '**kwargs**',
+      'a [b](c) d',
+      '`code`',
+      'x_y_z and ~~s~~',
+      '<b>x</b> Vec<String>',
+      'a&amp;b &copy;',
+      '\\ back',
+      'http://a.b/c_d?x=1&y=2 and _lead_ or a_ b',
+      "don't stop 1. one # two",
+      '&copy; &amp; a & b',
+    ])
+      expect(plainText(`label: ${escapeMarkdown(s)}`)).toBe(`label: ${s}`)
+  })
+
+  it('leaves text with no marks as it was', () => {
+    expect(escapeMarkdown('plain words, 2026.')).toBe('plain words, 2026.')
   })
 })

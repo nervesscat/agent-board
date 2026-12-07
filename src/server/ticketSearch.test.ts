@@ -268,3 +268,42 @@ describe('searching tickets', () => {
     expect((await rest('parent=root'))[0]).not.toHaveProperty('match')
   })
 })
+
+describe('snippetOf', () => {
+  const snip = (body: string, needle: string) => {
+    const got = features.snippetOf(body, needle)
+    return got
+  }
+
+  it('finds a needle that is only in a reference-link definition, as the raw body did', () => {
+    expect(snip('See [the docs][d].\n\n[d]: https://example.com/needle-page', 'needle')).not.toBeNull()
+  })
+
+  it('finds a needle split by emphasis, and reads the window without the marks', () => {
+    expect(snip('a need**le** here', 'needle')).toBe('a needle here')
+  })
+
+  it('finds a needle inside link text, a code span, a heading and a table cell', () => {
+    expect(snip('see [needle page](https://x.example/a)', 'needle')).toBe('see needle page')
+    expect(snip('run `needle` now', 'needle')).toBe('run needle now')
+    expect(snip('# needle here', 'needle')).toBe('needle here')
+    expect(snip('| a | b |\n| - | - |\n| need | le |', 'need le')).toBe('a b need le')
+  })
+
+  it('finds words across list items and across a link and its target', () => {
+    expect(snip('1. one\n2. two', 'one two')).toBe('one two')
+    expect(snip('[text](url)', 'text url')).toBe('text url')
+  })
+
+  it('finds a needle that is an entity once decoded', () => {
+    expect(snip('&copy; 2026 needle', '©')).not.toBeNull()
+  })
+
+  it('finds an escaped marker as written, with the backslashes gone', () => {
+    expect(snip('Use \\*\\*kwargs\\*\\* here', 'kwargs')).toBe('Use **kwargs** here')
+  })
+
+  it('returns null when the needle is nowhere in the body, plain or raw', () => {
+    expect(snip('nothing to see [here](https://example.com/page)', 'zzz-absent')).toBeNull()
+  })
+})
