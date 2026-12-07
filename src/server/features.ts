@@ -9,6 +9,7 @@ import {
   type FeedTab,
   type SendBackReason,
 } from '#/lib/constants'
+import { hiddenPages, mergeLayout } from '#/lib/layout'
 import { hasGitSide } from '#/lib/kinds'
 import { judgedByStage } from '#/lib/lanes'
 import { AUTO_PHASE_RULE, autoPhaseOf } from '#/lib/autoPhases'
@@ -2631,10 +2632,31 @@ function openThreads(projectId: number, me: string[], opts: { agents: boolean; d
  */
 export function myThreads(projectId: number, actor: string, since?: string | null) {
   const from = since ? sinceTime(since) : null
-  const all = listOpenThreads(projectId, actor)
-  const threads = from === null ? all : all.filter((t) => Date.parse(t.last.createdAt) > from)
-  // Newest first, and each one after `since`, so the cursor only moves forward.
-  const cursor = threads[0]?.last.createdAt ?? (from === null ? null : new Date(from).toISOString())
+  // The PR queue's threads are left out while the layout hides that page: a PR's own ticket's, and a
+  // PR review's (its review result, no ticket).
+  const prQueueHidden = hiddenPages(mergeLayout(getProject(projectId).layout)).has('nav.prs')
+  const prTicketIds = prQueueHidden
+    ? new Set(
+        db
+          .select({ id: schema.tickets.id })
+          .from(schema.tickets)
+          .where(and(eq(schema.tickets.projectId, projectId), isNotNull(schema.tickets.prId)))
+          .all()
+          .map((t) => t.id),
+      )
+    : new Set<number>()
+  const newer = (t: { last: { createdAt: string } }) => from === null || Date.parse(t.last.createdAt) > from
+  const held = (t: { parentType: string; ticketId: number | null }) =>
+    prQueueHidden && (t.parentType === 'review' || (t.ticketId !== null && prTicketIds.has(t.ticketId)))
+  const everything = listOpenThreads(projectId, actor).filter(newer)
+  // Newest first, each one after `since`.
+  const threads = everything.filter((t) => !held(t))
+  // A thread held back while the queue is hidden is not returned, so the cursor must not pass it: once the
+  // queue is shown again, a poll from the cursor has to find it. The cursor is the newest returned thread
+  // older than the oldest held one (or `since` when there is none).
+  const heldAt = Math.min(...everything.filter(held).map((t) => Date.parse(t.last.createdAt)))
+  const cursorThread = threads.find((t) => Date.parse(t.last.createdAt) < heldAt)
+  const cursor = cursorThread?.last.createdAt ?? (from === null ? null : new Date(from).toISOString())
   return { cursor, threads }
 }
 

@@ -24,8 +24,10 @@ import { ResumeTemplateBody } from '#/lib/resumeTemplates'
 import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
 import * as agentCards from './agentCards'
 import * as alertActions from './alerts/actions'
+import { evaluateAlerts } from './alerts/evaluate'
 import { notificationFeed } from './alerts/feed'
 import { registerForTest } from './alerts/registry'
+import { clearSummaries } from './alerts/work'
 import * as agents from './agents'
 import * as language from './language'
 import { connectMcp, mcpStatus, turnOnOpencodeDelegation } from './mcpConnect'
@@ -493,6 +495,9 @@ api.get('/api/projects/:id/tags', ({ params, url }) => {
 const ProjectKinds = z.array(z.enum(KINDS)).min(1).max(KINDS.length)
 // The phases every new ticket of the project starts with; null goes back to the built-in list.
 const DefaultPhases = z.array(z.string().trim().min(1).max(500)).max(20).nullable()
+/** How long a layout save waits for its alert pass before it answers (the pass goes on after). */
+const LAYOUT_PASS_BUDGET_MS = 3_000
+
 api.patch('/api/projects/:id', async ({ request, params, actor }) => {
   const body = await readJson(
     request,
@@ -536,9 +541,26 @@ api.patch('/api/projects/:id', async ({ request, params, actor }) => {
   if (body.layout !== undefined && isAgent(request))
     throw new HttpError(403, "only the human sets the project's layout")
   // Instructions: the human's or an orchestrator's, with their history (as the PUT below).
-  return json(
-    projects.seenBy(projects.updateProject(id(params), body, actor, callerInfo(request)), isAgent(request)),
-  )
+  const projectId = id(params)
+  const saved = projects.updateProject(projectId, body, actor, callerInfo(request))
+  // A layout save reaches the alerts at once: a menu page it hides resolves its rows, and one it shows
+  // again starts them as new, not at the evaluator's next run up to a minute later. Each check is
+  // time-boxed; the save stands whatever the run does.
+  // The needs-you summary kept from an earlier check would still count what the save hid: it is dropped first.
+  if (body.layout !== undefined) {
+    clearSummaries()
+    // The save answers within a budget: a pass still running after it finishes in the background.
+    let budget: NodeJS.Timeout | undefined
+    const pass = evaluateAlerts({ projectId }).catch((err) =>
+      console.error('alerts:', err instanceof Error ? err.message : err),
+    )
+    await Promise.race([
+      pass,
+      new Promise<void>((resolve) => (budget = setTimeout(resolve, LAYOUT_PASS_BUDGET_MS))),
+    ])
+    clearTimeout(budget)
+  }
+  return json(projects.seenBy(saved, isAgent(request)))
 })
 
 // --- the project's workflow (src/server/workflow.ts): read by everyone, changed by the human or an orchestrator ---

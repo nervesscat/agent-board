@@ -10,7 +10,7 @@ import { pushStates, unpushed } from '../push'
 import { ticketRepo } from '../repos'
 import { readReportSettings } from '../reports'
 import { kindOf, listStages, startStage } from '../stages'
-import { getSummary } from '../summary'
+import { decisionsOfSummary, getSummary } from '../summary'
 import {
   type AlertActionContext,
   type AlertButton,
@@ -134,7 +134,8 @@ const decisionWaiting: AlertType = {
   scope: 'project',
   check(ctx) {
     const projectId = projectOf(ctx)
-    const { decisions } = summaryOf(ctx).needsYou
+    // Every open decision card, a PR's own ticket's too: a hidden PR queue does not stop the reminder.
+    const decisions = decisionsOfSummary(summaryOf(ctx))
     const archive = archiveRequests(decisions.map((d) => d.postId))
     return decisions.flatMap((d): AlertCandidate[] => {
       const waited = ctx.now() - Date.parse(d.createdAt)
@@ -207,6 +208,7 @@ const failedChecks = (checks: { name: string; state: string }[]) =>
 
 const approvedNotMerged: AlertType = {
   type: 'approved-not-merged',
+  module: 'nav.prs',
   idea: 8,
   group: 'work',
   label: 'Approved but not merged',
@@ -237,6 +239,7 @@ const approvedNotMerged: AlertType = {
 
 const prChecksFailed: AlertType = {
   type: 'pr-checks-failed',
+  module: 'nav.prs',
   idea: 9,
   group: 'work',
   label: 'PR checks failed or branch out of date',
@@ -272,6 +275,7 @@ const prChecksFailed: AlertType = {
 
 const readyForYou: AlertType = {
   type: 'ready-for-you',
+  module: 'nav.prs',
   idea: 25,
   group: 'work',
   label: 'Ready for your verdict',
@@ -489,6 +493,7 @@ const needsDigest: AlertType = {
 
 const prWaiting: AlertType = {
   type: 'pr-waiting-on-you',
+  module: 'nav.prs',
   idea: 28,
   group: 'work',
   label: 'PR waiting on you',

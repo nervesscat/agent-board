@@ -1,6 +1,7 @@
 import { and, eq, isNotNull, isNull, lt } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { hiddenPages, mergeLayout } from '#/lib/layout'
 import { getProject, listProjects } from '../projects'
 import {
   applicableAlertTypes,
@@ -88,9 +89,17 @@ export async function evaluateAlerts(opts: EvaluateOptions = {}): Promise<Evalua
     for (const projectId of scopes) {
       if (projectId !== null && !tryProject(projectId)) continue
       const ctx: AlertContext = { ...base, projectId }
+      // A module the project's layout hides raises nothing: its check is not run, so its rows resolve.
+      const hiddenNow = () =>
+        projectId !== null &&
+        type.module !== undefined &&
+        hiddenPages(mergeLayout(tryProject(projectId)?.layout)).has(type.module)
+      const wasHidden = hiddenNow()
       let candidates: AlertCandidate[]
       try {
-        candidates = await withTimeout(() => type.check(ctx), timeoutMs, `alert check ${type.type}`)
+        candidates = wasHidden
+          ? []
+          : await withTimeout(() => type.check(ctx), timeoutMs, `alert check ${type.type}`)
       } catch (err) {
         // The check cannot tell yet: its alerts stay as they are, and that is no failure.
         if (isStateUnknown(err)) continue
@@ -99,6 +108,10 @@ export async function evaluateAlerts(opts: EvaluateOptions = {}): Promise<Evalua
         result.failed.push({ type: type.type, projectId, error })
         continue
       }
+      // A layout save may have hidden or shown the page while the check ran: the answer is reconciled
+      // with the layout as it is now, so a row a save resolved is not started again by this pass.
+      if (hiddenNow()) candidates = []
+      else if (wasHidden) continue
       reconcile(type, projectId, candidates, new Date(now()).toISOString(), result)
     }
   }

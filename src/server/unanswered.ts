@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { hiddenPages, mergeLayout } from '#/lib/layout'
 
 import { listActors } from './actors'
 import { attachmentView } from './uploads'
@@ -20,7 +21,8 @@ import { kindOf, listStages } from './stages'
  * decision card's answer is not a comment (it resumes the work by itself).
  *
  * Tickets: every ticket of the project but the archived ones and those in a cancelled stage (their work
- * is dropped); a done ticket's comment still counts, since a word after a merge may be a bug report.
+ * is dropped), and a PR's own ticket while the layout hides the PR queue; a done ticket's comment still
+ * counts, since a word after a merge may be a bug report.
  * `stage` says where the ticket is so the caller can judge. Oldest first: the one waiting longest is
  * the one to answer first.
  */
@@ -28,7 +30,9 @@ export function unansweredHumanComments(
   projectId: number,
   opts: { humans?: string[]; now?: Date } = {},
 ): { count: number; comments: UnansweredComment[] } {
-  getProject(projectId)
+  const project = getProject(projectId)
+  // A PR ticket's thread is the PR queue's: left out while the layout hides that page.
+  const prQueueHidden = hiddenPages(mergeLayout(project.layout)).has('nav.prs')
   const humans = new Set(opts.humans ?? listActors().flatMap((a) => (a.kind === 'human' ? [a.name] : [])))
   const isHuman = (name: string) => humans.has(name)
   const now = opts.now ?? new Date()
@@ -40,6 +44,7 @@ export function unansweredHumanComments(
     .where(and(eq(schema.tickets.projectId, projectId), isNull(schema.tickets.archivedAt)))
     .all()
     .filter((t) => kindOf(stages, t.status) !== 'cancelled')
+    .filter((t) => !(prQueueHidden && t.prId !== null))
   const ticketById = new Map(tickets.map((t) => [t.id, t]))
   // A lane of an archived or cancelled ticket is out with it.
   const allTickets = new Map(

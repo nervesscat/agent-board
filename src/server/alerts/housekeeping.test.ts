@@ -173,6 +173,36 @@ describe('cleanup ready (14)', () => {
   })
 })
 
+describe('cleanup ready and the Cleanup page', () => {
+  it('is not raised, and resolves, while the Cleanup page is hidden, and starts again as new when shown', async () => {
+    const projects = await import('../projects')
+    const { projectId, repo } = projectWithRepo('cleanup hidden')
+    git(repo, 'branch', 'feat/done', 'dev')
+    features.createTicket(projectId, { title: 'done one', branch: 'feat/done', status: 'done' }, 'claude')
+    const later = new Date(at('2026-10-06').getTime() + housekeeping.CLEANUP_CACHE_MS + 1)
+    const evaluate1 = () =>
+      evaluate.evaluateAlerts({ projectId, type: 'cleanup-ready', now: () => later.getTime() })
+    const rows = () =>
+      feed.notificationFeed(projectId, {}, later.getTime()).filter((i) => i.type === 'cleanup-ready')
+
+    const found = await evaluate1()
+    expect(found.started).toHaveLength(1)
+    const id = found.started[0]!.id
+    expect(rows()).toHaveLength(1)
+
+    projects.updateProject(projectId, { layout: [{ id: 'nav.cleanup', area: 'nav', hidden: true }] }, 'me')
+    const gone = await evaluate1()
+    expect(gone.resolved.map((r) => r.id)).toEqual([id])
+    expect(rows()).toEqual([])
+
+    // Shown again, the branch is still there: the row starts again as new.
+    projects.updateProject(projectId, { layout: null }, 'me')
+    const back = await evaluate1()
+    expect(back.started.map((r) => r.id)).toEqual([id])
+    expect(rows()).toEqual([expect.objectContaining({ key: `alert-${id}`, isNew: true })])
+  })
+})
+
 describe('report due (15)', () => {
   // Oct 5 2026 is a Monday; the shift ends at 17:00 and the reminder opens at 16:30.
   const dailyProject = () => {
@@ -225,6 +255,46 @@ describe('report due (15)', () => {
     const [c] = housekeeping.checkReportDue(ctxOf(p, at('2026-10-09', '18:00')))
     expect(c).toMatchObject({ subject: 'weekly:2026-10-05', severity: 'info' })
     expect(c!.title).toMatch(/^The weekly report for the week of Oct 5 is /)
+  })
+})
+
+describe('report due and the Daily page', () => {
+  it('is not raised, and resolves, while the Daily page is hidden, and starts again as new when shown', async () => {
+    const projects = await import('../projects')
+    const p = newProject('due hidden')
+    reports.setReportSettings(p, { cadence: 'daily' }, 'me', {}, at('2026-10-01'))
+    const soon = at('2026-10-05', '16:40')
+    const found = await evaluate.evaluateAlerts({
+      projectId: p,
+      type: 'report-due',
+      now: () => soon.getTime(),
+    })
+    expect(found.started).toHaveLength(1)
+    const id = found.started[0]!.id
+    const reminders = () =>
+      feed.notificationFeed(p, {}, soon.getTime()).filter((i) => i.type === 'report-due')
+
+    projects.updateProject(p, { layout: [{ id: 'nav.daily', area: 'nav', hidden: true }] }, 'me')
+    expect(due.reportDueFor(p, soon)).toBeNull()
+    expect(housekeeping.checkReportDue(ctxOf(p, soon))).toEqual([])
+    const gone = await evaluate.evaluateAlerts({
+      projectId: p,
+      type: 'report-due',
+      now: () => soon.getTime(),
+    })
+    expect(gone.resolved.map((r) => r.id)).toEqual([id])
+    expect(reminders()).toEqual([])
+
+    // Shown again, the report still missing: the reminder and its alert are back, as new.
+    projects.updateProject(p, { layout: null }, 'me')
+    expect(due.reportDueFor(p, soon)).toMatchObject({ period: '2026-10-05', state: 'due' })
+    const back = await evaluate.evaluateAlerts({
+      projectId: p,
+      type: 'report-due',
+      now: () => soon.getTime(),
+    })
+    expect(back.started.map((r) => r.id)).toEqual([id])
+    expect(reminders()).toEqual([expect.objectContaining({ key: `alert-${id}`, isNew: true })])
   })
 })
 
