@@ -80,6 +80,15 @@ export function isElf(file) {
   }
 }
 
+/** @param {string} link @returns {boolean} whether a link leads to a folder; a loop, a broken or unreadable link does not */
+function linkTargetIsDir(link) {
+  try {
+    return fs.statSync(link).isDirectory()
+  } catch {
+    return false
+  }
+}
+
 /**
  * Every ELF file under a folder. Symbolic links to folders are followed, each real folder once, so a native
  * module reached through a link is checked too; links to files are skipped, as their targets are scanned where they are.
@@ -95,7 +104,7 @@ export function elfFilesUnder(root) {
     seen.add(real)
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name)
-      const linkedDir = entry.isSymbolicLink() && fs.statSync(full, { throwIfNoEntry: false })?.isDirectory()
+      const linkedDir = entry.isSymbolicLink() && linkTargetIsDir(full)
       if (entry.isDirectory() || linkedDir) walk(full)
       else if (entry.isFile() && isElf(full)) files.push(full)
     }
