@@ -174,6 +174,16 @@ describe('searching tickets', () => {
     expect(features.snippetOf('short', 'zzz')).toBeNull()
   })
 
+  it('never cuts a link target into the snippet: the words are cut from the text without it', () => {
+    const body = `${'x '.repeat(30)}[the docs](https://example.com/${'p'.repeat(100)}) needle ${'y '.repeat(60)}`
+    const s = features.snippetOf(body, 'needle')!
+    expect(s).toContain('the docs needle')
+    expect(s).not.toContain('example.com')
+    expect(s).not.toContain('ppp')
+    // A needle that only sits in a link target is still found, in the raw text.
+    expect(features.snippetOf('[label](https://x.example/needle)', 'needle')).not.toBeNull()
+  })
+
   it('answers the same over REST and MCP, thread matches included, without the thread', async () => {
     const { api } = await import('./api')
     const { handleMcp } = await import('./mcp')

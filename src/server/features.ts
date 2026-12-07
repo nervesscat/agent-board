@@ -341,10 +341,13 @@ function searchTickets<T extends schema.Ticket>(rows: T[], q: string): (T & Tick
 const SNIPPET = 120
 
 /**
- * The words around the first place `needle` (lowercased) is in `text`, in any casing: one line of at
- * most 120 characters, `…` where it was cut. Null when it is not there.
+ * The words around the first place `needle` (lowercased) is in `body`, in any casing: one line of at
+ * most 120 characters, `…` where it was cut. Null when it is not there. Links are read as their labels
+ * before the cut, so a window never takes half a link target; a needle only in a target still counts.
  */
-export function snippetOf(text: string, needle: string): string | null {
+export function snippetOf(body: string, needle: string): string | null {
+  const labels = body.replace(/!?\[([^\]\n]*)\]\([^)\n]*\)/g, '$1')
+  const text = labels.toLowerCase().includes(needle) ? labels : body
   const lower = text.toLowerCase()
   const at = lower.indexOf(needle)
   if (at < 0) return null
