@@ -368,7 +368,7 @@ function LastPost({ post }: { post: CarryOver['lastPost'] }) {
   if (!post) return null
   return (
     <p className="mt-1 line-clamp-2 border-l-2 pl-2 text-xs text-muted-foreground">
-      {plainText(post.text)}{' '}
+      {post.text}{' '}
       <span className="whitespace-nowrap">
         — {post.author}, {ago(post.createdAt)}
       </span>
@@ -454,7 +454,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   className="hover:underline"
                   onClick={() => dismiss(needKeys.decision(d))}
                 >
-                  {tr('overview.needsYou.decide', { question: plainText(d.question) })}
+                  {tr('overview.needsYou.decide', { question: d.question })}
                 </Link>
               }
               meta={
@@ -567,7 +567,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               meta={
                 <>
                   <span className="min-w-0 truncate">
-                    {th.last.author}: {plainText(th.last.text)}
+                    {th.last.author}: {th.last.text}
                   </span>
                   <span className="shrink-0">
                     {th.waiting > 1 ? tr('overview.needsYou.newReplies', { count: th.waiting }) : ''}

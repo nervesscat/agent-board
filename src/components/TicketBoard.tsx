@@ -25,7 +25,6 @@ import { WorkLine } from '#/components/WorkStatus'
 import type { TicketRow } from '#/lib/api'
 import { hasWork, stallStage, timelineFromActivity } from '#/lib/activityTimeline'
 import { ago } from '#/lib/format'
-import { plainText } from '#/lib/markdownPlain'
 import { useProject } from '#/lib/project'
 import { type StageLike, columnOrder, isClosed, stageBadge, stageColumn, stageOf } from '#/lib/stages'
 import { nameFirst } from '#/lib/tickets'
@@ -584,7 +583,7 @@ function SearchHit({ ticket }: { ticket: TicketRow }) {
   }[ticket.match]
   return (
     <div className="mt-1 line-clamp-2 text-xs break-words text-muted-foreground" data-testid="search-hit">
-      <span className="font-medium">{where}:</span> {plainText(ticket.snippet)}
+      <span className="font-medium">{where}:</span> {ticket.snippet}
     </div>
   )
 }

@@ -62,6 +62,68 @@ test('a search hit cut from a long body shows no bold mark', async ({ page, api,
   await expectPlain(hit, 'urgent item here')
 })
 
+test('a search hit keeps an escaped marker as the body shows it', async ({ page, api, project }) => {
+  // The body's backslashes are its markup: a reader sees the two stars, not the words without them.
+  await api.ticket({ title: 'Escaped search hit', status: 'todo', body: 'Use \\*\\*kwargs\\*\\* here' })
+
+  await page.goto(`/projects/${project.id}/features?view=list`)
+  await page.getByRole('searchbox', { name: 'Search tickets' }).fill('kwargs')
+  await expect(page).toHaveURL(/[?&]q=kwargs(&|$)/)
+  const hit = page.getByTestId('search-hit')
+  await expect(hit).toHaveCount(1)
+  await expect(hit).toContainText('Use **kwargs** here')
+})
+
+test('an activity line, a Needs you thread and a lane row keep an escaped marker as written', async ({
+  page,
+  project,
+  human,
+  agent,
+  api,
+}) => {
+  const parent = await api.ticket({ title: 'Escaped rows', status: 'in_progress' })
+  const lane = await ok<TicketFull>(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Escaped lane', parentId: parent.id, defaultPhases: false },
+    }),
+  )
+  // A progress post on the lane: its lane row shows the post's gist.
+  await ok(
+    agent.post(`/api/tickets/${lane.id}/updates`, {
+      data: { body: 'Lane says \\*\\*kwargs\\*\\* here', progress: true },
+    }),
+  )
+  // A question and an agent's reply under it: a thread waiting on the human.
+  const question = await ok<{ id: number }>(
+    human.post(`/api/tickets/${parent.id}/updates`, { data: { body: 'Is it done?', progress: false } }),
+  )
+  await ok(
+    agent.post('/api/comments', {
+      data: {
+        parentType: 'update',
+        parentId: question.id,
+        body: 'Reply says \\*\\*kwargs\\*\\* here',
+      },
+    }),
+  )
+  await ok(
+    agent.post(`/api/tickets/${parent.id}/updates`, {
+      data: { body: 'Post with \\*\\*kwargs\\*\\* here', progress: true },
+    }),
+  )
+
+  await page.goto(`/projects/${project.id}/daily`)
+  await page.getByRole('region', { name: 'Activity' }).getByRole('button', { name: 'Open all' }).click()
+  await expect(page.getByRole('region', { name: 'Activity' })).toContainText('Post with **kwargs** here')
+
+  await page.goto(`/projects/${project.id}`)
+  await expect(section(page, 'Needs you')).toContainText('Reply says **kwargs** here')
+
+  await page.goto(`/projects/${project.id}/features/${parent.id}`)
+  await expect(page.getByRole('heading', { name: 'Lanes', exact: true })).toBeVisible()
+  await expect(page.getByText('Lane says **kwargs** here')).toBeVisible()
+})
+
 test('a notice raises a toast whose reason is plain text, with no bold or link syntax', async ({
   page,
   project,
@@ -76,6 +138,40 @@ test('a notice raises a toast whose reason is plain text, with no bold or link s
   })
   const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Markdown notice' })
   await expectPlain(toast, 'Cannot wait: the disk is full')
+})
+
+test('a cannot-wait notice card and a tracked card show their reasons as plain text', async ({
+  page,
+  project,
+  agent,
+}) => {
+  await page.goto(`/projects/${project.id}`)
+  await mcp(agent, 'post_notice', {
+    projectId: project.id,
+    title: 'Cannot wait notice',
+    body: 'Plain body.',
+    reason: 'Blocked by **the** [lock](https://example.com)',
+  })
+  // A tracked card that failed: its toast and its card line give the reason as plain text.
+  const card = await ok<{ id: number }>(
+    agent.post(`/api/projects/${project.id}/agent-cards`, {
+      data: { title: 'Markdown tracked run', request: 'Run the markdown check' },
+    }),
+  )
+  await ok(
+    agent.post(`/api/projects/${project.id}/agent-cards/${card.id}/finish`, {
+      data: { state: 'failed', reason: '**timeout** on [the API](https://example.com)' },
+    }),
+  )
+
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Markdown tracked run' })
+  await expectPlain(toast, 'timeout on the API')
+
+  await page.getByRole('button', { name: 'Notifications' }).click()
+  const notice = page.locator('li:not([data-sonner-toast])').filter({ hasText: 'Cannot wait notice' })
+  await expectPlain(notice, 'Cannot wait: Blocked by the lock')
+  const tracked = page.locator('li:not([data-sonner-toast])').filter({ hasText: 'Markdown tracked run' })
+  await expectPlain(tracked, 'Failed · timeout on the API')
 })
 
 test('Needs you shows a decision, a human wait, a reply and a blocked task as plain text', async ({

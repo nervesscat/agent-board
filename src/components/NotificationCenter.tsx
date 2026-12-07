@@ -136,11 +136,11 @@ export function NotificationCenter() {
         const { card } = item
         if (card.state === 'failed')
           toast.error(shared.t('notifications.failed', { title: card.title }), {
-            description: card.reason ?? undefined,
+            description: card.reason ? plainText(card.reason) : undefined,
           })
         else
           toast.success(shared.t('notifications.finished', { title: card.title }), {
-            description: card.result ?? undefined,
+            description: card.result ? plainText(card.result) : undefined,
           })
       }
     }
@@ -525,8 +525,10 @@ function TrackedCardView({
           }
         >
           {card.state === 'failed'
-            ? t('notifications.trackedFailed', { reason: card.reason ?? t('notifications.noReason') })
-            : t('notifications.succeeded') + (card.result ? ` · ${card.result}` : '')}
+            ? t('notifications.trackedFailed', {
+                reason: plainText(card.reason ?? t('notifications.noReason')),
+              })
+            : t('notifications.succeeded') + (card.result ? ` · ${plainText(card.result)}` : '')}
         </p>
       )}
     </li>
@@ -558,7 +560,7 @@ function NoticeCardView({
         {card.actor} · {plainText(card.body)}
       </p>
       <p className="text-xs text-muted-foreground">
-        {t('notifications.cannotWait', { reason: card.reason })}
+        {t('notifications.cannotWait', { reason: plainText(card.reason) })}
       </p>
     </li>
   )

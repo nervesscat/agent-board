@@ -2121,7 +2121,7 @@ function Lanes({
                       )}
                       {l.lastUpdate && (
                         <span className="min-w-0 truncate">
-                          {l.lastUpdate.author}: {plainText(l.lastUpdate.text)}
+                          {l.lastUpdate.author}: {l.lastUpdate.text}
                         </span>
                       )}
                     </div>
