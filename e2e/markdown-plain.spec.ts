@@ -2,6 +2,7 @@ import type { APIRequestContext, Locator } from '@playwright/test'
 
 import type { TicketFull } from '#/lib/api'
 import { expect, expectTooltip, ok, section, test } from './fixtures'
+import { writeReport } from './runReports'
 
 /** Markdown marks that must not reach a one-line surface: bold, a link, a code span. */
 const MARKS = ['**', '](', '`']
@@ -43,6 +44,22 @@ test('a search hit shows the body as plain text, with no bold or link syntax', a
   const hit = page.getByTestId('search-hit')
   await expect(hit).toHaveCount(1)
   await expectPlain(hit, 'The urgent part is docs for the release.')
+})
+
+test('a search hit cut from a long body shows no bold mark', async ({ page, api, project }) => {
+  // The window starts after the opening ** and takes the closing one: the hit must not show it.
+  await api.ticket({
+    title: 'Long search hit',
+    status: 'todo',
+    body: `**open** ${'a '.repeat(30)}**urgent item here** ${'z '.repeat(50)}`,
+  })
+
+  await page.goto(`/projects/${project.id}/features?view=list`)
+  await page.getByRole('searchbox', { name: 'Search tickets' }).fill('urgent')
+  await expect(page).toHaveURL(/[?&]q=urgent(&|$)/)
+  const hit = page.getByTestId('search-hit')
+  await expect(hit).toHaveCount(1)
+  await expectPlain(hit, 'urgent item here')
 })
 
 test('a notice raises a toast whose reason is plain text, with no bold or link syntax', async ({
@@ -191,4 +208,66 @@ test('a decision option is plain text, and a task blocked reason on the ticket p
 
   const tasks = page.getByRole('region', { name: 'Tasks' })
   await expectPlain(tasks, 'Paste the key')
+})
+
+test('a run report step note shows its marks as plain text', async ({ page, api, project, agent }) => {
+  const t = await api.ticket({ title: 'Checks a log' })
+  await writeReport(agent, project.id, t.id, {
+    agent: 'hunt',
+    round: 1,
+    steps: [{ name: 'read the log', done: true, note: '**checked** [the log](https://example.com)' }],
+  })
+
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await page.getByRole('region', { name: 'Timeline' }).getByRole('button', { name: 'Reports (1)' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: /hunt/ }).click()
+  await expectPlain(dialog.locator('li', { hasText: 'read the log' }), 'checked the log')
+})
+
+test('a post in the daily activity shows its marks as plain text, a link cut by the line length too', async ({
+  page,
+  project,
+  human,
+  api,
+}) => {
+  const t = await api.ticket({ title: 'Daily post line' })
+  await ok(
+    human.post(`/api/tickets/${t.id}/updates`, { data: { body: '**Bold** and more', progress: false } }),
+  )
+  // The first line is longer than the activity line keeps: a cut must not leave half a link.
+  await ok(
+    human.post(`/api/tickets/${t.id}/updates`, {
+      data: {
+        body: `${'word '.repeat(20)}[the log](https://example.com/${'p'.repeat(40)}) done`,
+        progress: false,
+      },
+    }),
+  )
+
+  await page.goto(`/projects/${project.id}/daily`)
+  const activity = page.getByRole('region', { name: 'Activity' })
+  await activity.getByRole('button', { name: 'Open all' }).click()
+  await expectPlain(activity, 'Bold and more')
+  await expectPlain(activity, 'the log')
+})
+
+test('a wait’s end note in the timeline story shows its marks as plain text', async ({
+  page,
+  project,
+  agent,
+  api,
+}) => {
+  const t = await api.ticket({ title: 'Waits for a log', status: 'in_progress' })
+  await mcp(agent, 'start_wait', { projectId: project.id, ticketId: t.id, reason: 'human', note: 'the key' })
+  await mcp(agent, 'end_wait', {
+    projectId: project.id,
+    ticketId: t.id,
+    note: '**Got** the [log](https://example.com)',
+  })
+
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const card = page.getByRole('region', { name: 'Timeline' })
+  await card.getByRole('button', { name: 'Show more' }).click()
+  await expectPlain(page.getByRole('list', { name: 'Timeline story' }), 'Got the log')
 })
