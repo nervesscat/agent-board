@@ -5,7 +5,7 @@ import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { cn } from 'cn'
 
 import { Button } from '#/components/ui/button.tsx'
-import { useFocusPastTips } from '#/components/ui/tooltip'
+import { Tip, useFocusPastTips } from '#/components/ui/tooltip'
 import { XIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -65,13 +65,15 @@ function DialogContent({
       >
         {children}
         {showCloseButton && (
-          <DialogPrimitive.Close
-            data-slot="dialog-close"
-            render={<Button variant="ghost" className="absolute top-2 right-2" size="icon-sm" />}
-          >
-            <XIcon />
-            <span className="sr-only">{t('common.close')}</span>
-          </DialogPrimitive.Close>
+          <Tip content={t('common.close')}>
+            <DialogPrimitive.Close
+              data-slot="dialog-close"
+              render={<Button variant="ghost" className="absolute top-2 right-2" size="icon-sm" />}
+            >
+              <XIcon />
+              <span className="sr-only">{t('common.close')}</span>
+            </DialogPrimitive.Close>
+          </Tip>
         )}
       </DialogPrimitive.Popup>
     </DialogPortal>

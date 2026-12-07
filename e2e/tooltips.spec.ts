@@ -1060,7 +1060,11 @@ test("the Instructions card's tooltip opens at the pointer, follows it and stays
   const t = await api.ticket({ title: 'Pointer tooltip', body })
   await page.setViewportSize({ width: 1100, height: 700 })
   await page.goto(`/projects/${project.id}/features/${t.id}`)
-  const card = page.getByRole('region', { name: 'Instructions' }).locator('[data-tip]').first()
+  const card = page
+    .getByRole('region', { name: 'Instructions' })
+    .locator('[data-tip]')
+    .filter({ hasText: 'Paragraph' })
+    .first()
   await expect(card).toBeVisible()
   const cardBox = (await card.boundingBox())!
   const tip = tooltip(page)
@@ -1153,7 +1157,11 @@ test("the Instructions card's tooltip comes back after a scroll, above the point
   const t = await api.ticket({ title: 'Scrolled pointer tooltip', body })
   await page.setViewportSize({ width: 1100, height: 600 })
   await page.goto(`/projects/${project.id}/features/${t.id}`)
-  const card = page.getByRole('region', { name: 'Instructions' }).locator('[data-tip]').first()
+  const card = page
+    .getByRole('region', { name: 'Instructions' })
+    .locator('[data-tip]')
+    .filter({ hasText: 'Paragraph' })
+    .first()
   await expect(card).toBeVisible()
   const tip = tooltip(page)
   const scrollTop = () => page.evaluate(() => window.scrollY)
@@ -1283,7 +1291,11 @@ test("a wide element's tooltip sits above the pointer, centred on it, at its lef
     await page.emulateMedia({ colorScheme })
     await page.goto(`/projects/${project.id}/features/${t.id}`)
     if (colorScheme === 'dark') await expect(page.locator('html')).toHaveClass(/\bdark\b/)
-    const card = page.getByRole('region', { name: 'Instructions' }).locator('[data-tip]').first()
+    const card = page
+      .getByRole('region', { name: 'Instructions' })
+      .locator('[data-tip]')
+      .filter({ hasText: 'Paragraph' })
+      .first()
     await expect(card).toBeVisible()
     const c = (await card.boundingBox())!
     expect(c.width).toBeGreaterThanOrEqual(200)
@@ -1308,7 +1320,11 @@ test('a wide element at a window edge: its bubble shifts in to stay inside the w
   const t = await api.ticket({ title: 'Edge tooltip', body: LONG_INSTRUCTIONS })
   await page.setViewportSize({ width: 390, height: 664 })
   await page.goto(`/projects/${project.id}/features/${t.id}`)
-  const card = page.getByRole('region', { name: 'Instructions' }).locator('[data-tip]').first()
+  const card = page
+    .getByRole('region', { name: 'Instructions' })
+    .locator('[data-tip]')
+    .filter({ hasText: 'Paragraph' })
+    .first()
   await expect(card).toBeVisible()
   await card.scrollIntoViewIfNeeded()
   expect((await card.boundingBox())!.width).toBeGreaterThanOrEqual(200)
@@ -1334,7 +1350,11 @@ test('keyboard focus on a wide element opens its tooltip at the element, not at 
   const t = await api.ticket({ title: 'Focus tooltip', body: LONG_INSTRUCTIONS })
   await page.setViewportSize({ width: 1100, height: 700 })
   await page.goto(`/projects/${project.id}/features/${t.id}`)
-  const card = page.getByRole('region', { name: 'Instructions' }).locator('[data-tip]').first()
+  const card = page
+    .getByRole('region', { name: 'Instructions' })
+    .locator('[data-tip]')
+    .filter({ hasText: 'Paragraph' })
+    .first()
   await expect(card).toBeVisible()
   // No pointer on the card: it rests in the window's corner.
   await page.mouse.move(0, 0)
@@ -1379,10 +1399,69 @@ test("on a 390 px wide screen, a wide element's tooltip stays inside the screen"
   const t = await api.ticket({ title: 'Small screen tooltip', body: LONG_INSTRUCTIONS })
   await page.setViewportSize({ width: 390, height: 664 })
   await page.goto(`/projects/${project.id}/features/${t.id}`)
-  const card = page.getByRole('region', { name: 'Instructions' }).locator('[data-tip]').first()
+  const card = page
+    .getByRole('region', { name: 'Instructions' })
+    .locator('[data-tip]')
+    .filter({ hasText: 'Paragraph' })
+    .first()
   await expect(card).toBeVisible()
   await card.scrollIntoViewIfNeeded()
   expect((await card.boundingBox())!.width).toBeGreaterThanOrEqual(200)
   await hoverIn(page, card, (b) => ({ x: b.x + b.width / 2, y: b.y + 30 }), 'Click to edit')
   await expectWrappedOnScreen(page)
+})
+
+test('a wide element at the top of the window: its bubble flips below the pointer and stays in the window', async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Flip at the top', body: LONG_INSTRUCTIONS })
+  await page.setViewportSize({ width: 1100, height: 700 })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const card = page
+    .getByRole('region', { name: 'Instructions' })
+    .locator('[data-tip]')
+    .filter({ hasText: 'Paragraph' })
+    .first()
+  await expect(card).toBeVisible()
+  // Test setup only: the card is pinned under the top edge, where a bubble above it has no room.
+  await card.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    const style = (el as HTMLElement).style
+    style.position = 'fixed'
+    style.top = '4px'
+    style.left = `${r.left}px`
+    style.width = `${r.width}px`
+    style.zIndex = '60'
+  })
+  const c = (await card.boundingBox())!
+  expect(c.width).toBeGreaterThanOrEqual(200)
+  // The left third of the card, a few pixels into it from the top.
+  const x = c.x + c.width / 3
+  const y = c.y + 6
+  const bubble = await hoverOn(page, x, y, 'Click to edit')
+  expect(bubble.y).toBeGreaterThan(y)
+  expect(bubble.x).toBeGreaterThanOrEqual(0)
+  expect(bubble.y).toBeGreaterThanOrEqual(0)
+  expect(bubble.x + bubble.width).toBeLessThanOrEqual(1100)
+  expect(bubble.y + bubble.height).toBeLessThanOrEqual(700)
+})
+
+test('the Attach button in the Instructions header and a stage move arrow show their names on hover', async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Attach tooltip', body: 'Some instructions.' })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const attach = page
+    .getByRole('region', { name: 'Instructions' })
+    .getByRole('button', { name: 'attach', exact: true })
+  await expectTooltip(attach, 'attach')
+
+  await page.goto(`/projects/${project.id}/settings`)
+  const later = page.getByRole('button', { name: /^Move .+ later$/ }).first()
+  await expect(later).toBeVisible()
+  await expectTooltip(later, (await later.getAttribute('aria-label'))!)
 })

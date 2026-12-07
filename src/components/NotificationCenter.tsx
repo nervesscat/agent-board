@@ -1,3 +1,4 @@
+import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import { Bell, CircleAlert, Info, TriangleAlert, X } from 'lucide-react'
@@ -268,20 +269,22 @@ export function NotificationCenter() {
 
   return (
     <Popover open={open} onOpenChange={changeOpen}>
-      <PopoverTrigger
-        render={<Button variant="ghost" size="icon" className="relative shrink-0" />}
-        aria-label={t('notifications.title')}
-      >
-        <Bell />
-        {badge > 0 && (
-          <span
-            data-severity={badgeSeverity}
-            className={`absolute -top-0.5 -right-0.5 flex min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-4 font-medium tabular-nums ${BADGE_CLASS[badgeSeverity]}`}
-          >
-            {badge}
-          </span>
-        )}
-      </PopoverTrigger>
+      <Tip content={t('notifications.title')}>
+        <PopoverTrigger
+          render={<Button variant="ghost" size="icon" className="relative shrink-0" />}
+          aria-label={t('notifications.title')}
+        >
+          <Bell />
+          {badge > 0 && (
+            <span
+              data-severity={badgeSeverity}
+              className={`absolute -top-0.5 -right-0.5 flex min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-4 font-medium tabular-nums ${BADGE_CLASS[badgeSeverity]}`}
+            >
+              {badge}
+            </span>
+          )}
+        </PopoverTrigger>
+      </Tip>
       <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] gap-0 p-0">
         <div className="flex items-center gap-2 border-b px-3 py-2">
           <PopoverTitle className="text-sm font-medium">{t('notifications.title')}</PopoverTitle>
@@ -376,15 +379,17 @@ function CardTitle({ card }: { card: { title: string; href: string | null } }) {
 function Dismiss({ label, onDismiss }: { label: string; onDismiss: () => void }) {
   const { t } = useTranslation()
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="-my-1 size-6 shrink-0"
-      aria-label={t('notifications.dismiss', { label })}
-      onClick={onDismiss}
-    >
-      <X className="size-3.5" />
-    </Button>
+    <Tip content={t('notifications.dismiss', { label })}>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="-my-1 size-6 shrink-0"
+        aria-label={t('notifications.dismiss', { label })}
+        onClick={onDismiss}
+      >
+        <X className="size-3.5" />
+      </Button>
+    </Tip>
   )
 }
 

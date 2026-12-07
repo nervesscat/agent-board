@@ -195,22 +195,26 @@ export function Gallery() {
                 )}
                 {many && (
                   <>
-                    <button
-                      type="button"
-                      aria-label={t('files.viewer.previous')}
-                      onClick={() => step(-1)}
-                      className={`${arrow} left-2 sm:left-4`}
-                    >
-                      <ChevronLeftIcon className="size-6" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={t('files.viewer.next')}
-                      onClick={() => step(1)}
-                      className={`${arrow} right-2 sm:right-4`}
-                    >
-                      <ChevronRightIcon className="size-6" />
-                    </button>
+                    <Tip content={t('files.viewer.previous')}>
+                      <button
+                        type="button"
+                        aria-label={t('files.viewer.previous')}
+                        onClick={() => step(-1)}
+                        className={`${arrow} left-2 sm:left-4`}
+                      >
+                        <ChevronLeftIcon className="size-6" />
+                      </button>
+                    </Tip>
+                    <Tip content={t('files.viewer.next')}>
+                      <button
+                        type="button"
+                        aria-label={t('files.viewer.next')}
+                        onClick={() => step(1)}
+                        className={`${arrow} right-2 sm:right-4`}
+                      >
+                        <ChevronRightIcon className="size-6" />
+                      </button>
+                    </Tip>
                   </>
                 )}
               </div>

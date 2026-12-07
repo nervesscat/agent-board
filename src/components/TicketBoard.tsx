@@ -499,24 +499,28 @@ export function StageScroll({ scroller }: { scroller: RefObject<HTMLDivElement |
   if (!edges.left && !edges.right) return null
   return (
     <div className="hidden gap-1 md:flex">
-      <Button
-        variant="outline"
-        size="icon"
-        disabled={!edges.left}
-        onClick={() => step(-1)}
-        aria-label={t('ticketBoard.previousStage')}
-      >
-        <ChevronLeft />
-      </Button>
-      <Button
-        variant="outline"
-        size="icon"
-        disabled={!edges.right}
-        onClick={() => step(1)}
-        aria-label={t('ticketBoard.nextStage')}
-      >
-        <ChevronRight />
-      </Button>
+      <Tip content={t('ticketBoard.previousStage')}>
+        <Button
+          variant="outline"
+          size="icon"
+          disabled={!edges.left}
+          onClick={() => step(-1)}
+          aria-label={t('ticketBoard.previousStage')}
+        >
+          <ChevronLeft />
+        </Button>
+      </Tip>
+      <Tip content={t('ticketBoard.nextStage')}>
+        <Button
+          variant="outline"
+          size="icon"
+          disabled={!edges.right}
+          onClick={() => step(1)}
+          aria-label={t('ticketBoard.nextStage')}
+        >
+          <ChevronRight />
+        </Button>
+      </Tip>
     </div>
   )
 }
@@ -582,9 +586,11 @@ function SearchHit({ ticket }: { ticket: TicketRow }) {
     reply: t('ticketBoard.hitReply'),
   }[ticket.match]
   return (
-    <div className="mt-1 line-clamp-2 text-xs break-words text-muted-foreground" data-testid="search-hit">
-      <span className="font-medium">{where}:</span> {ticket.snippet}
-    </div>
+    <Tip content={`${where}: ${ticket.snippet}`}>
+      <div className="mt-1 line-clamp-2 text-xs break-words text-muted-foreground" data-testid="search-hit">
+        <span className="font-medium">{where}:</span> {ticket.snippet}
+      </div>
+    </Tip>
   )
 }
 
