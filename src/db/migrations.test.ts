@@ -58,9 +58,10 @@ const withoutPrincipal = (rows: unknown[]) =>
   (rows as Record<string, unknown>[]).map(({ principal_kind: _p, ...rest }) => rest)
 
 /**
- * Tickets gained closed_by_approval in 0056, workflow_preset in 0065 and merged_at in 0067: no ticket that
- * existed had closed on an approval, named a workflow or had a merge time stored, so the columns are 0 and
- * null on every one, and the other columns are compared as they were.
+ * Tickets gained closed_by_approval in 0056, workflow_preset in 0065, merged_at in 0067 and folder_id in
+ * 20261203165811_project_folders: no ticket that existed had closed on an approval, named a workflow, had a
+ * merge time stored or named a folder, so the columns are 0 and null on every one, and the other columns are
+ * compared as they were.
  */
 function ticketsAsTheyWere(rows: Record<string, unknown>[]) {
   // Before those migrations the table has no such columns: the rows are compared as they are.
@@ -69,7 +70,10 @@ function ticketsAsTheyWere(rows: Record<string, unknown>[]) {
   if ('closed_by_approval' in first) expect(rows.map((r) => r.closed_by_approval)).toEqual(rows.map(() => 0))
   if ('workflow_preset' in first) expect(rows.map((r) => r.workflow_preset)).toEqual(rows.map(() => null))
   if ('merged_at' in first) expect(rows.map((r) => r.merged_at)).toEqual(rows.map(() => null))
-  return rows.map(({ closed_by_approval: _c, workflow_preset: _w, merged_at: _m, ...rest }) => rest)
+  if ('folder_id' in first) expect(rows.map((r) => r.folder_id)).toEqual(rows.map(() => null))
+  return rows.map(
+    ({ closed_by_approval: _c, workflow_preset: _w, merged_at: _m, folder_id: _f, ...rest }) => rest,
+  )
 }
 
 /**
@@ -2014,11 +2018,12 @@ describe('0060_lane_verdicts_to_stages', () => {
         closed_by_approval: 0,
       })
     // Top-level tickets, parents included, and the PR review are as they were: every column.
-    // Later migrations add the workflow column (0065) and the merge time (0067), null on every ticket that existed.
+    // Later migrations add the workflow column (0065), the merge time (0067) and the folder (20261203165811), null on every ticket that existed.
     const asBefore = (id: number) => {
-      const { workflow_preset: workflow, merged_at: mergedAt, ...rest } = read(id)
+      const { workflow_preset: workflow, merged_at: mergedAt, folder_id: folder, ...rest } = read(id)
       expect(workflow).toBeNull()
       expect(mergedAt).toBeNull()
+      expect(folder).toBeNull()
       return rest
     }
     expect([topApproved, topRejected, topClosed, parent, otherParent, prReview].map(asBefore)).toEqual(before)
@@ -2700,7 +2705,9 @@ describe('0067_stage_history_send_backs_merged_at', () => {
     expect(columns(sqlite, 'ticket_events')).toEqual(expect.arrayContaining(['moved_by', 'how']))
     const tickets = sqlite.prepare('SELECT * FROM tickets ORDER BY id').all() as Record<string, unknown>[]
     expect(tickets.map(({ merged_at: m }) => m)).toEqual([null])
-    expect(tickets.map(({ merged_at: _m, ...rest }) => rest)).toEqual(before.tickets)
+    // Tickets gained folder_id in 20261203165811: null on every ticket that existed, so the rows are compared without it.
+    expect(tickets.map((t) => t.folder_id)).toEqual([null])
+    expect(tickets.map(({ merged_at: _m, folder_id: _f, ...rest }) => rest)).toEqual(before.tickets)
     const events = sqlite.prepare('SELECT * FROM ticket_events ORDER BY id').all() as Record<
       string,
       unknown

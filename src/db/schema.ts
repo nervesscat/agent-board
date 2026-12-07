@@ -184,6 +184,20 @@ export const repos = sqliteTable('repos', {
   createdAt: now(),
 })
 
+// A folder a project with no software kind keeps its work in: plain files on the board's machine, no git.
+// Named by the human in the project's settings, or by an agent's write through the project's routes; a ticket
+// may name one (tickets.folderId). Its path is absolute and an existing folder when it is saved.
+export const projectFolders = sqliteTable('project_folders', {
+  id: id(),
+  projectId: integer('project_id')
+    .notNull()
+    .references(() => projects.id, { onDelete: 'cascade' }),
+  name: text().notNull(),
+  path: text().notNull(),
+  position: integer().notNull().default(0),
+  createdAt: now(),
+})
+
 // A run of a repo, as the human configures it in the project's settings or an agent through MCP: what
 // the board starts from a ticket's worktree of the repo (src/server/runs.ts). A preview answers on a
 // port, a job has none. createdBy is whoever added it.
@@ -288,6 +302,9 @@ export const tickets = sqliteTable(
       .references(() => projects.id, { onDelete: 'cascade' }),
     // The repo the ticket's branch lives in; null means the project's first repo.
     repoId: integer('repo_id').references(() => repos.id, { onDelete: 'set null' }),
+    // The project folder the ticket's work is in, when it names one (a project with no software kind); null
+    // means the project's first folder, else its managed work folder.
+    folderId: integer('folder_id').references(() => projectFolders.id, { onDelete: 'set null' }),
     // A lane: a parallel piece of the parent ticket, worked like any ticket. Null at the top level.
     parentId: integer('parent_id').references((): AnySQLiteColumn => tickets.id, { onDelete: 'cascade' }),
     title: text().notNull(),

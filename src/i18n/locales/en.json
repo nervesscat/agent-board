@@ -495,6 +495,24 @@
       "title": "Waiting too long",
       "description": "Needs you lists a ticket that has sat in a review stage, or in To do, for longer than this many days, oldest first, with how long it has waited and its last summary line. A Bug or Security ticket in To do is listed after a day, whatever this is set to.",
       "label": "Listed after (days)"
+    },
+    "folders": {
+      "title": "Folders",
+      "description": "The plain folders this project's work is kept in: files on this machine, with no git. A ticket names the folder it works in; agents read this list in get_project and work in the folder their ticket names, else the first. A project with a software kind keeps its repositories instead.",
+      "empty": "No folders yet: agents keep their work in the project's managed work folder until you add one.",
+      "add": "Add folder",
+      "name": "Name",
+      "namePlaceholder": "Masters",
+      "path": "Absolute path",
+      "pathPlaceholder": "/home/me/Music/album",
+      "edit": "Edit",
+      "editFolder": "Edit {{name}}",
+      "delete": "Remove",
+      "deleteFolder": "Remove {{name}}",
+      "deleteTitle": "Remove the folder {{name}}?",
+      "deleteDescription": "It leaves the list. Tickets that named it stop naming it. The files in it stay where they are.",
+      "cancel": "Cancel",
+      "removed": "Removed"
     }
   },
   "kinds": {
@@ -691,7 +709,8 @@
         "cleanup": "Cleanup",
         "repositories": "Repositories",
         "instructions": "Instructions",
-        "workflow": "Workflow"
+        "workflow": "Workflow",
+        "folders": "Folders"
       },
       "overview": {
         "needsYou": "Needs you",
@@ -737,7 +756,6 @@
     "moves": "Its PRs, tickets and review results move with it.",
     "path": "Repository path",
     "pathPlaceholder": "/home/you/code/… or C:\\code\\…",
-    "browse": "Browse…",
     "name": "Name",
     "namePlaceholder": "from GitHub or the folder",
     "baseBranch": "Base branch",
@@ -761,7 +779,32 @@
     "git": "git",
     "isRepo": "This folder is a git checkout.",
     "notRepo": "Not a git checkout.",
-    "use": "Use this folder"
+    "use": "Use this folder",
+    "pressEnter": "Press Enter to open this folder first",
+    "browse": "Browse…",
+    "titleFolder": "Choose a folder",
+    "descriptionFolder": "Folders on the machine the board runs on. Pick the one this project keeps its files in.",
+    "nativeFailed": "The system's folder dialog could not open, so the board's own folder browser opened instead.",
+    "crumbs": "Current folder path",
+    "filter": "Filter folders by name",
+    "filterPlaceholder": "Type to filter",
+    "noMatch": "No folders match this filter.",
+    "truncated": "Showing the first 1000 folders; type to filter.",
+    "showHidden": "Show hidden folders",
+    "newFolder": "New folder",
+    "newFolderName": "New folder name",
+    "create": "Create",
+    "readOnly": "The board's user cannot create folders here.",
+    "missing": "This folder does not exist on this machine.",
+    "noAccess": "The board's user cannot read this folder.",
+    "notFolder": "This is not a folder on this machine. Give an absolute path to a folder.",
+    "badName": "Use one name with no slash or backslash, not . or .., and 255 bytes at most (UTF-8).",
+    "noWrite": "The board's user cannot create a folder in this folder.",
+    "exists": "A folder with that name is already here.",
+    "loop": "This folder is a link that loops back on itself.",
+    "tooLong": "The path is too long for this machine.",
+    "controlCharacter": "The path has a character a folder name cannot have.",
+    "notAbsolute": "Give an absolute path, from the root of this machine."
   },
   "instructions": {
     "state": {
@@ -809,6 +852,9 @@
     "new": "New repository",
     "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "No repositories in this project yet. Add one: the path of a local git checkout."
+  },
+  "folders": {
+    "software": "This project has a software kind, so its work is kept in repositories, not folders."
   },
   "reports": {
     "status": {
@@ -2665,6 +2711,8 @@
     "otherReposTip": "The ticket's work in other repos of the project, each on its own branch: they show in Branch and Runs",
     "otherRepos": "Other repositories",
     "repositoryNamed": "Repository {{name}}",
+    "folder": "Folder",
+    "noFolder": "No folder",
     "takeOffTip": "Take {{name}} off the ticket (its runs for the ticket stop)",
     "addRepo": "Add a repository",
     "addRepoPlaceholder": "Add a repository…",

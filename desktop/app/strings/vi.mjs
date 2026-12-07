@@ -7,6 +7,7 @@ export default {
   quit: 'Thoát',
   openSettings: 'Mở tệp cài đặt',
   openLogs: 'Mở thư mục log',
+  chooseFolder: 'Chọn thư mục',
   openHome: 'Mở thư mục ứng dụng',
   startAtLoginFailed: 'Không đổi được tùy chọn khởi động cùng hệ thống.',
   cannotStart: 'Board không khởi động được.',

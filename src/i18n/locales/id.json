@@ -487,6 +487,24 @@
       "title": "Menunggu terlalu lama",
       "description": "Perlu Anda mencantumkan tiket yang sudah lebih dari sekian hari di tahap tinjauan atau di To do, yang paling lama dulu, beserta lama menunggunya dan baris ringkasan terakhir. Tiket ber-tag Bug atau Security di To do muncul setelah sehari, apa pun nilai ini.",
       "label": "Muncul setelah (hari)"
+    },
+    "folders": {
+      "title": "Folder",
+      "description": "Folder biasa tempat pekerjaan proyek ini disimpan: berkas di mesin ini, tanpa git. Sebuah tiket menyebut folder tempat ia bekerja; agen membaca daftar ini di get_project dan bekerja di folder yang disebut tiketnya, jika tidak, di yang pertama. Proyek dengan jenis perangkat lunak tetap menyimpan repositorinya.",
+      "empty": "Belum ada folder: agen menyimpan pekerjaannya di folder kerja terkelola proyek sampai Anda menambahkan satu.",
+      "add": "Tambah folder",
+      "name": "Nama",
+      "namePlaceholder": "Masters",
+      "path": "Path absolut",
+      "pathPlaceholder": "/home/saya/Musik/album",
+      "edit": "Edit",
+      "editFolder": "Edit {{name}}",
+      "delete": "Hapus",
+      "deleteFolder": "Hapus {{name}}",
+      "deleteTitle": "Hapus folder {{name}}?",
+      "deleteDescription": "Folder keluar dari daftar. Tiket yang menyebutnya berhenti menyebutnya. Berkas di dalamnya tetap di tempatnya.",
+      "cancel": "Batal",
+      "removed": "Dihapus"
     }
   },
   "kinds": {
@@ -680,7 +698,8 @@
         "cleanup": "Pembersihan",
         "repositories": "Repositori",
         "instructions": "Instruksi",
-        "workflow": "Alur kerja"
+        "workflow": "Alur kerja",
+        "folders": "Folder"
       },
       "overview": {
         "needsYou": "Perlu Anda",
@@ -726,7 +745,6 @@
     "moves": "PR, tiket, dan hasil tinjauannya ikut pindah.",
     "path": "Path repositori",
     "pathPlaceholder": "/home/you/code/… atau C:\\code\\…",
-    "browse": "Telusuri…",
     "name": "Nama",
     "namePlaceholder": "dari GitHub atau folder",
     "baseBranch": "Branch dasar",
@@ -750,7 +768,32 @@
     "git": "git",
     "isRepo": "Folder ini adalah checkout git.",
     "notRepo": "Bukan checkout git.",
-    "use": "Pakai folder ini"
+    "use": "Pakai folder ini",
+    "pressEnter": "Tekan Enter untuk membuka folder ini terlebih dahulu",
+    "browse": "Jelajahi…",
+    "titleFolder": "Pilih folder",
+    "descriptionFolder": "Folder di mesin tempat papan berjalan. Pilih folder tempat proyek ini menyimpan berkasnya.",
+    "nativeFailed": "Dialog folder sistem tidak bisa dibuka, jadi penjelajah folder papan yang dibuka sebagai gantinya.",
+    "crumbs": "Jalur folder saat ini",
+    "filter": "Saring folder menurut nama",
+    "filterPlaceholder": "Ketik untuk menyaring",
+    "noMatch": "Tidak ada folder yang cocok dengan saringan ini.",
+    "truncated": "Menampilkan 1000 folder pertama; ketik untuk menyaring.",
+    "showHidden": "Tampilkan folder tersembunyi",
+    "newFolder": "Folder baru",
+    "newFolderName": "Nama folder baru",
+    "create": "Buat",
+    "readOnly": "Pengguna papan tidak bisa membuat folder di sini.",
+    "missing": "Folder ini tidak ada di mesin ini.",
+    "noAccess": "Pengguna papan tidak bisa membaca folder ini.",
+    "notFolder": "Ini bukan folder di mesin ini. Berikan jalur absolut ke sebuah folder.",
+    "badName": "Gunakan satu nama tanpa garis miring atau garis miring terbalik, bukan . atau .., maksimal 255 byte (UTF-8).",
+    "noWrite": "Pengguna papan tidak bisa membuat folder di dalam folder ini.",
+    "exists": "Folder dengan nama itu sudah ada di sini.",
+    "loop": "Folder ini adalah tautan yang kembali ke dirinya sendiri.",
+    "tooLong": "Jalur terlalu panjang untuk mesin ini.",
+    "controlCharacter": "Jalur berisi karakter yang tidak boleh ada dalam nama folder.",
+    "notAbsolute": "Berikan jalur absolut, dimulai dari root mesin ini."
   },
   "instructions": {
     "state": {
@@ -798,6 +841,9 @@
     "new": "Repositori baru",
     "baseLine": "dasar {{branch}} · <path>{{path}}</path>",
     "empty": "Belum ada repositori di proyek ini. Tambahkan satu: path checkout git lokal."
+  },
+  "folders": {
+    "software": "Proyek ini memiliki jenis Software, jadi pekerjaannya disimpan di repositori, bukan folder."
   },
   "reports": {
     "status": {
@@ -2591,6 +2637,8 @@
     "otherReposTip": "Pekerjaan tiket di repo lain proyek, masing-masing di branch sendiri: tampil di Branch dan Eksekusi",
     "otherRepos": "Repositori lain",
     "repositoryNamed": "Repositori {{name}}",
+    "folder": "Folder",
+    "noFolder": "Tanpa folder",
     "takeOffTip": "Lepaskan {{name}} dari tiket (eksekusinya untuk tiket berhenti)",
     "addRepo": "Tambah repositori",
     "addRepoPlaceholder": "Tambah repositori…",

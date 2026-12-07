@@ -554,6 +554,13 @@
       "when": 1796460965000,
       "tag": "20261205085605_retired_kind_presets",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "6",
+      "when": 1796618940813,
+      "tag": "20261207044900_chemical_lady_bullseye",
+      "breakpoints": true
     }
   ]
 }

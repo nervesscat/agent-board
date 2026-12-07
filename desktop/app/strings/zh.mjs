@@ -7,6 +7,7 @@ export default {
   quit: '退出',
   openSettings: '打开设置文件',
   openLogs: '打开日志文件夹',
+  chooseFolder: '选择文件夹',
   openHome: '打开应用文件夹',
   startAtLoginFailed: '无法更改“登录时启动”。',
   cannotStart: '看板无法启动。',

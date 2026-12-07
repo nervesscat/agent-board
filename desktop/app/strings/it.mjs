@@ -7,6 +7,7 @@ export default {
   quit: 'Esci',
   openSettings: 'Apri il file delle impostazioni',
   openLogs: 'Apri la cartella dei log',
+  chooseFolder: 'Scegli una cartella',
   openHome: 'Apri la cartella dell’app',
   startAtLoginFailed: 'Impossibile cambiare l’avvio all’accesso.',
   cannotStart: 'La bacheca non può avviarsi.',

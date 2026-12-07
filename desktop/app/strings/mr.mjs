@@ -7,6 +7,7 @@ export default {
   quit: 'बाहेर पडा',
   openSettings: 'सेटिंग्ज फाइल उघडा',
   openLogs: 'लॉग फोल्डर उघडा',
+  chooseFolder: 'फोल्डर निवडा',
   openHome: 'अॅप फोल्डर उघडा',
   startAtLoginFailed: 'लॉगिनवर सुरू करणे बदलता आले नाही.',
   cannotStart: 'बोर्ड सुरू होऊ शकत नाही.',

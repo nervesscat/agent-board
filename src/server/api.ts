@@ -54,7 +54,7 @@ import { WAIT_MAX_SECONDS, waitAndReport } from './answerWait'
 import * as features from './features'
 import * as stageHistory from './stageHistory'
 import { GalleryQuery, listGallery } from './gallery'
-import { listDirs } from './fs'
+import { createDir, listDirs } from './fs'
 import { assertRepo, listBranches } from './git'
 import { checkHostTools, readyHostTools } from './hostTools'
 import { presetTools, retryResume, templateTools, ticketResume } from './resume'
@@ -88,6 +88,7 @@ import { generateReport } from './reportGenerate'
 import * as reports from './reports'
 import * as settingsHistory from './reportSettingsHistory'
 import { reportsOverview } from './reportsOverview'
+import * as projectFolders from './projectFolders'
 import * as repos from './repos'
 import * as reviews from './reviews'
 import * as runReports from './runReports'
@@ -151,6 +152,8 @@ const TicketPatch = z.object({
   branch: z.string().max(200).optional(),
   baseBranch: z.string().max(200).optional(),
   repoId: z.number().int().optional(),
+  // The project folder the ticket's work is in (one of its project's folders), or null for none.
+  folderId: z.number().int().nullable().optional(),
   tags: z.array(z.string().max(MAX_TAG_LENGTH)).max(MAX_TAGS).optional(),
   prNumber: z.number().int().positive().nullable().optional(),
   // The tickets whose branches must be merged into this one's base before it can be done; replaces the list.
@@ -824,6 +827,26 @@ api.patch('/api/projects/:id/repos/:repoId', async ({ request, params, actor }) 
 api.delete('/api/projects/:id/repos/:repoId', ({ params, actor }) =>
   json(repos.deleteRepoIn(id(params), id(params, 'repoId'), actor)),
 )
+// --- folders: the plain folders of a project with no software kind, named by the project in the path ---
+// The project's GET (`folders`) lists them; a ticket names one with its folderId.
+const FolderBody = z.object({ name: z.string().max(200), path: z.string().max(1000) })
+const FolderPatch = z.object({ name: z.string().max(200).optional(), path: z.string().max(1000).optional() })
+api.post('/api/projects/:id/folders', async ({ request, params, actor }) =>
+  json(projectFolders.createFolder(id(params), await readJson(request, FolderBody), actor), 201),
+)
+api.patch('/api/projects/:id/folders/:folderId', async ({ request, params, actor }) =>
+  json(
+    projectFolders.updateFolder(
+      id(params),
+      id(params, 'folderId'),
+      await readJson(request, FolderPatch),
+      actor,
+    ),
+  ),
+)
+api.delete('/api/projects/:id/folders/:folderId', ({ params, actor }) =>
+  json(projectFolders.deleteFolder(id(params), id(params, 'folderId'), actor)),
+)
 // --- runs: what the board starts from a ticket's worktree of a repo (previews and jobs) ---
 // A repo's runs, in order: anyone signed in reads and writes them (an agent too: the MCP add_run,
 // update_run and delete_run do the same), each write in the project's activity under the caller's name.
@@ -861,8 +884,20 @@ api.get('/api/branches', async ({ url }) => {
 api.get('/api/repos/:id/branches', async ({ params }) =>
   json(await listBranches(repos.getRepo(id(params)).repoPath)),
 )
-// Subfolders of a folder on the board's machine (default: home), for the repo path picker.
-api.get('/api/fs/dirs', ({ url }) => json(listDirs(url.searchParams.get('path') ?? undefined)))
+// Subfolders of a folder on the board's machine (default: home), for the folder pickers. The human's alone:
+// names and flags only. `hidden=1` adds the dot folders.
+api.get('/api/fs/dirs', ({ request, url }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human browses folders on this machine')
+  return json(
+    listDirs(url.searchParams.get('path') ?? undefined, { hidden: url.searchParams.get('hidden') === '1' }),
+  )
+})
+// One new folder inside a writable folder of the board's machine: the human's alone.
+api.post('/api/fs/dirs', async ({ request }) => {
+  if (isAgent(request)) throw new HttpError(403, 'only the human creates folders here')
+  const { parent, name } = await readJson(request, z.object({ parent: z.string(), name: z.string() }))
+  return json(createDir(parent, name), 201)
+})
 
 // --- PR queue ---
 api.get('/api/projects/:id/prs', async ({ params, url }) =>

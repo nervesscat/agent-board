@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   cleanKinds,
   DEFAULT_KINDS,
+  FOLDER_SIDE_PAGES,
   GIT_SIDE_PAGES,
   hasGitSide,
   isKind,
@@ -90,6 +91,23 @@ describe('visibleNavPages', () => {
   })
   it('drops the git-side pages of a project with no software kind, and keeps the rest in order', () => {
     expect(visibleNavPages(pages, ['music'])).toEqual(['nav.overview', 'nav.features', 'nav.workflow'])
+  })
+  it('hides the folders page of a software project, and keeps its git-side pages', () => {
+    const withFolders = [...pages, 'nav.folders']
+    expect(visibleNavPages(withFolders, ['software'])).toEqual(pages)
+    expect(visibleNavPages(withFolders, ['software', 'music'])).toEqual(pages)
+  })
+  it('keeps the folders page of a project with no software kind, and hides its git-side pages', () => {
+    expect(visibleNavPages([...pages, 'nav.folders'], ['music'])).toEqual([
+      'nav.overview',
+      'nav.features',
+      'nav.workflow',
+      'nav.folders',
+    ])
+  })
+  it('names the folders page apart from the git-side pages', () => {
+    expect([...FOLDER_SIDE_PAGES]).toEqual(['nav.folders'])
+    expect(GIT_SIDE_PAGES).not.toContain('nav.folders')
   })
   it("names the git-side pages it hides; the Workflow page is every kind's", () => {
     expect([...GIT_SIDE_PAGES].sort()).toEqual(['nav.cleanup', 'nav.previews', 'nav.prs', 'nav.repositories'])

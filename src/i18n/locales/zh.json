@@ -487,6 +487,24 @@
       "title": "等待过久",
       "description": "待你处理会列出在审核阶段或 To do 中等待超过这些天数的 ticket，最久的在前，并显示等待时长和摘要的最后一行。To do 中带有 Bug 或 Security 标签的 ticket 无论此设置为何，一天后即会列出。",
       "label": "超过几天后列出（天）"
+    },
+    "folders": {
+      "title": "文件夹",
+      "description": "本项目工作所在的普通文件夹：本机上的文件，不使用 git。工单会指明它所工作的文件夹；智能体通过 get_project 读取此列表，在其工单指定的文件夹中工作，没有指定则使用第一个。属于软件类型的项目则改用其代码仓库。",
+      "empty": "还没有文件夹：在您添加之前，智能体把工作放在项目的托管工作文件夹中。",
+      "add": "添加文件夹",
+      "name": "名称",
+      "namePlaceholder": "Masters",
+      "path": "绝对路径",
+      "pathPlaceholder": "/home/me/Music/album",
+      "edit": "编辑",
+      "editFolder": "编辑 {{name}}",
+      "delete": "移除",
+      "deleteFolder": "移除 {{name}}",
+      "deleteTitle": "要移除文件夹 {{name}} 吗？",
+      "deleteDescription": "它将从列表中移除。指定过它的工单不再指定它。其中的文件保持原位。",
+      "cancel": "取消",
+      "removed": "已移除"
     }
   },
   "kinds": {
@@ -680,7 +698,8 @@
         "cleanup": "清理",
         "repositories": "仓库",
         "instructions": "说明",
-        "workflow": "工作流"
+        "workflow": "工作流",
+        "folders": "文件夹"
       },
       "overview": {
         "needsYou": "待你处理",
@@ -726,7 +745,6 @@
     "moves": "它的 PR、ticket 和评审结果会随之移动。",
     "path": "仓库路径",
     "pathPlaceholder": "/home/you/code/… 或 C:\\code\\…",
-    "browse": "浏览…",
     "name": "名称",
     "namePlaceholder": "来自 GitHub 或文件夹",
     "baseBranch": "基础分支",
@@ -750,7 +768,32 @@
     "git": "git",
     "isRepo": "此文件夹是 git checkout。",
     "notRepo": "不是 git checkout。",
-    "use": "使用此文件夹"
+    "use": "使用此文件夹",
+    "pressEnter": "请先按 Enter 打开此文件夹",
+    "browse": "浏览…",
+    "titleFolder": "选择文件夹",
+    "descriptionFolder": "看板所在机器上的文件夹。请选择本项目存放文件的文件夹。",
+    "nativeFailed": "无法打开系统的文件夹对话框，已改为打开看板自带的文件夹浏览器。",
+    "crumbs": "当前文件夹路径",
+    "filter": "按名称筛选文件夹",
+    "filterPlaceholder": "输入以筛选",
+    "noMatch": "没有符合此筛选的文件夹。",
+    "truncated": "仅显示前 1000 个文件夹；输入以筛选。",
+    "showHidden": "显示隐藏的文件夹",
+    "newFolder": "新建文件夹",
+    "newFolderName": "新文件夹名称",
+    "create": "创建",
+    "readOnly": "看板用户无法在此创建文件夹。",
+    "missing": "此机器上不存在该文件夹。",
+    "noAccess": "看板用户无法读取该文件夹。",
+    "notFolder": "这不是此机器上的文件夹。请提供文件夹的绝对路径。",
+    "badName": "请使用一个不含斜杠或反斜杠、不是 . 或 .. 、最多 255 字节（UTF-8）的名称。",
+    "noWrite": "看板用户无法在该文件夹内创建文件夹。",
+    "exists": "此处已有同名文件夹。",
+    "loop": "此文件夹是一个指向自身的链接。",
+    "tooLong": "此机器上的路径过长。",
+    "controlCharacter": "路径中含有文件夹名称中不允许的字符。",
+    "notAbsolute": "请提供从本机根目录开始的绝对路径。"
   },
   "instructions": {
     "state": {
@@ -798,6 +841,9 @@
     "new": "新仓库",
     "baseLine": "基础分支 {{branch}} · <path>{{path}}</path>",
     "empty": "此项目还没有仓库。添加一个：本地 git checkout 的路径。"
+  },
+  "folders": {
+    "software": "此项目包含“软件”类型，因此其工作保存在仓库中，而不是文件夹中。"
   },
   "reports": {
     "status": {
@@ -2591,6 +2637,8 @@
     "otherReposTip": "该 ticket 在项目其他仓库中的工作，各在自己的分支上：显示在“分支”和“运行项”中",
     "otherRepos": "其他仓库",
     "repositoryNamed": "仓库 {{name}}",
+    "folder": "文件夹",
+    "noFolder": "无文件夹",
     "takeOffTip": "把 {{name}} 从 ticket 上移除（该 ticket 在其中的运行项会停止）",
     "addRepo": "添加仓库",
     "addRepoPlaceholder": "添加仓库…",
