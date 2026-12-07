@@ -124,7 +124,7 @@
     "turnOff": "关闭",
     "checkAgain": "再次检查",
     "title": "连接智能体",
-    "intro": "连接一个 CLI：<strong>生成命令</strong>会生成它的 MCP token，skill 可在本机用按钮安装（在其他设备上则用那行命令）。默认 CLI 在<goto>设置</goto>中指定。",
+    "intro": "连接一个 CLI：点击“连接”或复制其中一条命令时，看板会为它生成 token；skill 在本机用按钮安装（在其他机器上则用那一行命令）。默认 CLI 在<goto>设置</goto>中指定。",
     "step1": {
       "title": "1. 连接 MCP 服务器",
       "command": "在终端中运行一次，它会为所有仓库注册该服务器。",
@@ -155,19 +155,57 @@
       "off": "多层委派已关闭：子智能体无法再启动子智能体",
       "offText": "把下面的内容添加到 <code>{{source}}</code>（如果已有 <code>experimental</code> 块，就加到块里），然后重启 OpenCode。最后一个定义了 <code>experimental</code> 块的配置文件说了算；系统级配置优先于全局和项目文件，所以靠后的文件可能覆盖前面的深度。看板只读取文件。",
       "copySnippet": "复制代码片段",
-      "deprecated": "<code>{{source}}</code> 中顶层的 <code>subagent_depth</code> 已不再被 OpenCode 读取；只有 <code>experimental.subagent_depth</code> 有效。"
+      "deprecated": "<code>{{source}}</code> 中顶层的 <code>subagent_depth</code> 已不再被 OpenCode 读取；只有 <code>experimental.subagent_depth</code> 有效。",
+      "autoText": "子智能体无法再启动子智能体。看板会在 OpenCode 的全局配置中打开它，并保留该文件的其余内容。之后请开启一个新的 OpenCode 会话。",
+      "turnOn": "开启"
     },
     "generate": {
       "agentName": "智能体名称",
-      "button": "生成命令",
-      "newOrchestrator": "下面的命令带有为 <strong>{{name}}</strong> 新生成的编排者 token，有效期至{{until}}。它只显示这一次：请现在复制所需内容。离开页面就会丢失；再按一次会生成新的。",
-      "newWorker": "下面的命令带有为 <strong>{{name}}</strong> 新生成的执行者 token，有效期至{{until}}。它只显示这一次：请现在复制所需内容。离开页面就会丢失；再按一次会生成新的。",
-      "intro": "为这个智能体生成 token，并填入本页所有命令。默认是<strong>编排者</strong>，因此它也能修改项目的说明；可在“设置”的“智能体 token”中改为执行者。名称就是该智能体在看板上的名字。token 的登录有效期为 1 年，除非被撤销，且只显示一次。"
+      "nameInvalid": "请先为智能体命名：以字母或数字开头，其后可用字母、数字、“.”“_”或“-”，最多 40 个字符。",
+      "newOrchestrator": "命令中带有 <strong>{{name}}</strong> 的新编排者 token，有效期至 {{until}}。它只显示这一次：请现在复制需要的内容。离开页面即失效；用其他名称复制会另外生成一个。",
+      "newWorker": "命令中带有 <strong>{{name}}</strong> 的新工作者 token，有效期至 {{until}}。它只显示这一次：请现在复制需要的内容。离开页面即失效；用其他名称复制会另外生成一个。",
+      "intro": "名称就是看板上该智能体的名称：会先填入一个随机名，也可以自己输入。首次复制该智能体的 MCP 命令，或点击“连接”时，看板会生成它的 token；之后每次复制都带同一个 token。默认是<strong>编排者</strong>，也能修改项目指令；可在设置、智能体 token 中改为工作者。token 有效期 1 年（除非吊销），且只显示一次。"
+    },
+    "mode": {
+      "automatic": "自动",
+      "command": "命令",
+      "label": "设置方式：自动或命令"
+    },
+    "mcp": {
+      "intro": "在本机的 {{agent}} 中注册看板的 MCP 服务器，并使用看板为其生成的 token。无需复制任何内容。",
+      "connect": "连接",
+      "connected": "已连接：本机的 {{agent}} 已有看板的 MCP 服务器。",
+      "already": "已连接：本机的 {{agent}} 在此地址已有看板的 MCP 服务器。未作更改。",
+      "at": "于 {{at}} 返回",
+      "connectedAria": "MCP 服务器已连接",
+      "alreadyAria": "MCP 服务器已经连接",
+      "failed": "无法连接 MCP 服务器",
+      "failedAria": "无法连接 MCP 服务器",
+      "failedHint": "请先解决上方的原因，然后点击重试。",
+      "retry": "重试",
+      "where": "已写入 <code>{{file}}</code>。",
+      "restart": "请开启一个新的 {{agent}} 会话以加载它。"
+    },
+    "install": {
+      "title": "2. 安装技能",
+      "text": "在看板运行的这台机器上安装：{{agent}} 的看板技能和 <code>/session</code> 技能，以及审查技能，放入 <code>~/.claude</code>。同名文件会被替换。",
+      "textCodex": "安装到看板所在的本机：看板 skill 与 <code>/session</code> skill 装入 {{agent}} 的 <code>~/.agents/skills</code>，审查类 skill 也装在那里，审查套件装入 <code>~/.claude</code>。同名文件会被替换。",
+      "textOpencode": "安装到看板所在的本机：看板 skill 与 <code>/session</code> skill 装入 {{agent}} 的 <code>~/.config/opencode/skills</code>，审查类 skill 装入 <code>~/.claude</code>（{{agent}} 也会读取）。同名文件会被替换。"
+    },
+    "status": {
+      "checking": "正在检查本机的 {{agent}}…",
+      "missing": "本机尚未安装 {{agent}}：请先在此安装，然后再连接。",
+      "connected": "已连接：本机的 {{agent}} 已配置看板的 MCP 服务器。",
+      "connectedIn": "已连接：看板的 MCP 服务器位于 <code>{{file}}</code>。",
+      "not": "尚未连接。点击“连接”即可在本机配置。",
+      "other": "已在另一地址配置了看板条目，该条目保持不变：要在此连接，请先删除它。",
+      "disabled": "已在此配置，但处于关闭状态。点击“连接”即可开启。",
+      "stale": "已在此配置，但其 token 已无法登录。点击“连接”即可替换。"
     }
   },
   "tokens": {
     "title": "智能体 token",
-    "listText": "上面命令中带的 token，各自带有角色：编排者（还能修改项目的说明）或执行者（都在“设置”的“智能体 token”中设定；新 token 默认是编排者）。撤销后，使用它的智能体会在下一次请求时被退出登录。",
+    "listText": "本页生成的 token，各自带有角色：编排者（还能修改项目的说明）或执行者（都在“设置”的“智能体 token”中设定；新 token 默认是编排者）。撤销后，使用它的智能体会在下一次请求时被退出登录。",
     "none": "暂无。",
     "meta": "创建于{{made}} · {{used}} · 过期于{{at}}",
     "metaExpired": "创建于{{made}} · {{used}} · 已于{{at}}过期",
@@ -175,7 +213,7 @@
     "neverUsed": "从未使用",
     "revokeAria": "撤销 {{name}}，创建于{{when}}",
     "revokeTitle": "撤销 {{name}} 的 token？",
-    "revokeText": "使用它的智能体从下一次请求起会被拒绝。重新生成命令，用新 token 重新连接。",
+    "revokeText": "使用它的智能体从下一次请求起会被拒绝。要用新 token 重新连接，请再复制一次它的命令。",
     "identities": {
       "text": "谁是谁：每个智能体 token 都是看板上的一个身份，默认是编排者，除非你把它设为执行者。以它的名义自报身份的子智能体会列在它下面，始终是执行者；列表较长时会先折叠，用眼睛按钮查看其余的。",
       "empty": "暂无智能体 token：“连接智能体”页会生成。",
@@ -186,7 +224,7 @@
       "nowOrchestrator": "{{name}} 现在是编排者",
       "nowWorker": "{{name}} 现在是执行者",
       "revokeAria": "撤销 {{name}}",
-      "revokeText": "使用它的智能体，以及在它名下工作的所有子智能体，从下一次请求起都会被拒绝。在“连接智能体”页重新生成命令，用新 token 重新连接。",
+      "revokeText": "使用它的智能体，以及在其下工作的每个子智能体，都会从下一次请求起被拒绝。要用新 token 重新连接，请在“连接智能体”中再次复制它的命令。",
       "hide": "隐藏智能体",
       "show_other": "显示这{{count}}个智能体",
       "workingUnder": "在 {{token}} 名下工作",
@@ -357,7 +395,11 @@
     "repoLabel": "{{project}} 中的 {{repo}}",
     "usesGlobal": "使用 <code>~/.claude</code> 中安装的副本。",
     "differ_other": "{{total}}个文件中有{{count}}个不同或缺失",
-    "notUpToDate": "文件未更新"
+    "notUpToDate": "文件未更新",
+    "installedAll": "技能已于 <time>{{at}}</time> 安装",
+    "installedAllAria": "技能已安装",
+    "failedAll": "无法安装技能（HTTP {{status}}）",
+    "failedAllAria": "无法安装技能"
   },
   "skillDiff": {
     "description": "这条安装命令将带来的变化：以 - 标记的行在已安装的副本中，会被移除；以 + 标记的行来自看板提供的副本。不计行尾差异。",
@@ -1561,7 +1603,7 @@
       "new": "新项目"
     },
     "agent": {
-      "hint": "在“连接智能体”页，“生成命令”会生成智能体的 token，以及要在终端中运行的命令：连接看板的 MCP 服务器并安装看板 skill。"
+      "hint": "在“连接智能体”中，复制该智能体的 MCP 命令或点击“连接”时会生成它的 token，命令在你的终端中运行：连接看板的 MCP 服务器并安装看板 skill。"
     },
     "ticket": {
       "hint": "在项目的“功能”页把要做的事写成 ticket。然后在你的仓库里运行 <code>claude</code> 并输入 <code>/board pick up the next ticket</code>。",

@@ -128,7 +128,7 @@
     "turnOff": "Desactivar",
     "checkAgain": "Comprobar de nuevo",
     "title": "Conectar un agente",
-    "intro": "Conecta un CLI: <strong>Generar comandos</strong> crea su token MCP, y la skill se instala en esta máquina con un botón (o con la línea, en otra máquina). El CLI por defecto se elige en <goto>Ajustes</goto>.",
+    "intro": "Conecta una CLI: el tablero genera su token al pulsar Conectar o copiar uno de sus comandos, y la skill se instala en esta máquina con un botón (o con la línea, en otra máquina). La CLI predeterminada se elige en <goto>Ajustes</goto>.",
     "step1": {
       "title": "1. Conecta el servidor MCP",
       "command": "Ejecútalo una vez en una terminal; registra el servidor para todos los repositorios.",
@@ -159,19 +159,57 @@
       "off": "La delegación multinivel está desactivada: los subagentes no pueden lanzar subagentes",
       "offText": "Añade esto a <code>{{source}}</code> (dentro de su bloque <code>experimental</code> si lo tiene) y reinicia OpenCode. Decide el último archivo de configuración que define un bloque <code>experimental</code>; la configuración de todo el sistema tiene prioridad sobre los archivos globales y de proyecto, así que uno posterior puede sobrescribir una profundidad anterior. El tablero solo lee archivos.",
       "copySnippet": "Copiar fragmento",
-      "deprecated": "OpenCode ya no lee el <code>subagent_depth</code> de nivel superior de <code>{{source}}</code>; solo cuenta <code>experimental.subagent_depth</code>."
+      "deprecated": "OpenCode ya no lee el <code>subagent_depth</code> de nivel superior de <code>{{source}}</code>; solo cuenta <code>experimental.subagent_depth</code>.",
+      "autoText": "Los subagentes no pueden lanzar subagentes. El tablero lo activa en la configuración global de OpenCode, manteniendo el resto de ese archivo. Después abre una sesión nueva de OpenCode.",
+      "turnOn": "Activar"
     },
     "generate": {
       "agentName": "Nombre del agente",
-      "button": "Generar comandos",
-      "newOrchestrator": "Los comandos de abajo llevan un token de orquestador nuevo para <strong>{{name}}</strong>, válido hasta {{until}}. Se muestra solo esta vez: copia ahora lo que necesites. Si sales de la página se pierde; al pulsar de nuevo se crea otro.",
-      "newWorker": "Los comandos de abajo llevan un token de trabajador nuevo para <strong>{{name}}</strong>, válido hasta {{until}}. Se muestra solo esta vez: copia ahora lo que necesites. Si sales de la página se pierde; al pulsar de nuevo se crea otro.",
-      "intro": "Crea un token para este agente y lo incluye en todos los comandos de esta página. Por defecto es un <strong>orquestador</strong>, así que también puede cambiar las instrucciones de los proyectos; conviértelo en trabajador en Ajustes, Tokens de agente. El nombre es el del agente en el tablero. Un token inicia sesión durante 1 año, salvo que se revoque, y se muestra una sola vez."
+      "nameInvalid": "Primero nombra al agente: una letra o un dígito, y después letras, dígitos, «.», «_» o «-», 40 caracteres como máximo.",
+      "newOrchestrator": "Los comandos llevan un token nuevo de orquestador para <strong>{{name}}</strong>, válido hasta {{until}}. Se muestra solo esta vez: copia ahora lo que necesites. Si sales de la página, se pierde; copiar con otro nombre crea otro.",
+      "newWorker": "Los comandos llevan un token nuevo de trabajador para <strong>{{name}}</strong>, válido hasta {{until}}. Se muestra solo esta vez: copia ahora lo que necesites. Si sales de la página, se pierde; copiar con otro nombre crea otro.",
+      "intro": "El nombre es el del agente en el tablero: se rellena uno aleatorio o escribes el tuyo. El tablero genera su token la primera vez que copias la línea MCP de este agente o pulsas Conectar; cada copia posterior lleva ese mismo token. Por defecto es un <strong>orquestador</strong>, que también puede cambiar las instrucciones de los proyectos; en Ajustes, Tokens de agente, puedes hacerlo trabajador. Un token inicia sesión durante 1 año, salvo que se revoque, y se muestra una sola vez."
+    },
+    "mode": {
+      "automatic": "Automático",
+      "command": "Comando",
+      "label": "Modo de configuración: automático o comando"
+    },
+    "mcp": {
+      "intro": "Registra el servidor MCP del tablero en {{agent}} en esta máquina, con un token que el tablero crea para él. Nada que copiar.",
+      "connect": "Conectar",
+      "connected": "Conectado: {{agent}} en esta máquina tiene el servidor MCP del tablero.",
+      "already": "Ya conectado: {{agent}} en esta máquina tiene el servidor MCP del tablero en esta dirección. No se cambió nada.",
+      "at": "Respondido a las {{at}}",
+      "connectedAria": "Servidor MCP conectado",
+      "alreadyAria": "El servidor MCP ya estaba conectado",
+      "failed": "No se pudo conectar el servidor MCP",
+      "failedAria": "No se pudo conectar el servidor MCP",
+      "failedHint": "Corrige el motivo de arriba y después pulsa Reintentar.",
+      "retry": "Reintentar",
+      "where": "Escrito en <code>{{file}}</code>.",
+      "restart": "Abre una sesión nueva de {{agent}} para que lo cargue."
+    },
+    "install": {
+      "title": "2. Instalar las skills",
+      "text": "Se instala en este equipo, donde corre el board: la skill del board y la skill <code>/session</code> para {{agent}}, y las skills de revisión en <code>~/.claude</code>. Los archivos con el mismo nombre se reemplazan.",
+      "textCodex": "Se instala en esta máquina, donde corre el tablero: la skill del tablero y la de <code>/session</code> en <code>~/.agents/skills</code> para {{agent}}, las skills de revisión allí también y el paquete de revisión en <code>~/.claude</code>. Los archivos con el mismo nombre se reemplazan.",
+      "textOpencode": "Se instala en esta máquina, donde corre el tablero: la skill del tablero y la de <code>/session</code> en <code>~/.config/opencode/skills</code> para {{agent}}, y las skills de revisión en <code>~/.claude</code>, que {{agent}} también lee. Los archivos con el mismo nombre se reemplazan."
+    },
+    "status": {
+      "checking": "Comprobando {{agent}} en esta máquina…",
+      "missing": "{{agent}} aún no está instalado en esta máquina: instálalo aquí y después conéctalo.",
+      "connected": "Conectado: el servidor MCP del tablero está configurado para {{agent}} en esta máquina.",
+      "connectedIn": "Conectado: el servidor MCP del tablero está en <code>{{file}}</code>.",
+      "not": "Aún no conectado. Pulsa Conectar para configurarlo en esta máquina.",
+      "other": "Hay otra entrada del tablero configurada en otra dirección. Se deja como está: quítala para conectar aquí.",
+      "disabled": "Configurado aquí, pero apagado. Pulsa Conectar para activarlo.",
+      "stale": "Configurado aquí, pero su token ya no inicia sesión. Pulsa Conectar para reemplazarlo."
     }
   },
   "tokens": {
     "title": "Tokens de agente",
-    "listText": "Los tokens que llevan los comandos de arriba, cada uno con su rol: orquestador, que también cambia las instrucciones de los proyectos, o trabajador (ambos se eligen en Ajustes, Tokens de agente; uno nuevo es orquestador). Revoca uno y el agente que lo usa cierra sesión en su siguiente petición.",
+    "listText": "Los tokens que crea esta página, cada uno con su rol: orquestador, que también cambia las instrucciones de los proyectos, o trabajador (ambos se eligen en Ajustes, Tokens de agente; uno nuevo es orquestador). Revoca uno y el agente que lo usa cierra sesión en su siguiente petición.",
     "none": "Aún no hay ninguno.",
     "meta": "creado {{made}} · {{used}} · caduca {{at}}",
     "metaExpired": "creado {{made}} · {{used}} · caducó {{at}}",
@@ -179,7 +217,7 @@
     "neverUsed": "nunca usado",
     "revokeAria": "Revocar {{name}}, creado {{when}}",
     "revokeTitle": "¿Revocar el token de {{name}}?",
-    "revokeText": "Al agente que lo usa se le rechaza desde su siguiente petición. Genera comandos de nuevo para conectarlo con uno nuevo.",
+    "revokeText": "Al agente que lo usa se le rechaza desde su siguiente petición. Copia de nuevo una de sus líneas para conectarlo con uno nuevo.",
     "identities": {
       "text": "Quién es quién: cada token de agente es una identidad en el tablero, un orquestador salvo que lo conviertas en trabajador. Los subagentes que se nombran bajo él aparecen con él, siempre como trabajadores; una lista larga empieza plegada, con un botón de ojo para el resto.",
       "empty": "Aún no hay tokens de agente: Conectar un agente los crea.",
@@ -190,7 +228,7 @@
       "nowOrchestrator": "{{name}} es un orquestador",
       "nowWorker": "{{name}} es un trabajador",
       "revokeAria": "Revocar {{name}}",
-      "revokeText": "Al agente que lo usa, y a todo subagente que trabaje bajo él, se le rechaza desde su siguiente petición. Genera comandos de nuevo en Conectar un agente para conectarlo con uno nuevo.",
+      "revokeText": "Al agente que lo usa, y a cada subagente que trabaja bajo él, se les rechaza desde su siguiente petición. Copia de nuevo una de sus líneas en Conectar un agente para conectarlo con uno nuevo.",
       "hide": "Ocultar los agentes",
       "show_one": "Mostrar {{count}} agente",
       "show_other": "Mostrar los {{count}} agentes",
@@ -365,7 +403,11 @@
     "usesGlobal": "Usa la instalación de <code>~/.claude</code>.",
     "differ_one": "{{count}} de {{total}} archivos difiere o falta",
     "differ_other": "{{count}} de {{total}} archivos difieren o faltan",
-    "notUpToDate": "Archivos desactualizados"
+    "notUpToDate": "Archivos desactualizados",
+    "installedAll": "Skills instaladas el <time>{{at}}</time>",
+    "installedAllAria": "Skills instaladas",
+    "failedAll": "No se pudieron instalar las skills (HTTP {{status}})",
+    "failedAllAria": "No se pudieron instalar las skills"
   },
   "skillDiff": {
     "description": "Lo que cambiaría la línea de instalación: las líneas marcadas con - están en la copia instalada y se van, las marcadas con + vienen de la copia que sirve el tablero. Sin contar los finales de línea.",
@@ -1607,7 +1649,7 @@
       "new": "Nuevo proyecto"
     },
     "agent": {
-      "hint": "En Conectar un agente, Generar comandos crea el token del agente y los comandos para ejecutar en tu terminal: conectar el servidor MCP del tablero e instalar la skill del tablero."
+      "hint": "En Conectar un agente, el token del agente se genera al copiar su línea MCP o al pulsar Conectar, y los comandos se ejecutan en tu terminal: conectar el servidor MCP del tablero e instalar la skill del tablero."
     },
     "ticket": {
       "hint": "Escribe lo que hay que hacer como un ticket en la página Features del proyecto. Luego, en tu repositorio, ejecuta <code>claude</code> y di <code>/board pick up the next ticket</code>.",

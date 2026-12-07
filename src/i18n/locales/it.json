@@ -128,7 +128,7 @@
     "turnOff": "Disattiva",
     "checkAgain": "Ricontrolla",
     "title": "Connetti un agente",
-    "intro": "Connetti una CLI: <strong>Genera comandi</strong> crea il suo token MCP, e la skill si installa su questo computer con un pulsante (o con la riga di comando, su un altro). La CLI predefinita si sceglie in <goto>Impostazioni</goto>.",
+    "intro": "Connetti una CLI: la bacheca crea il suo token quando premi Connetti o copi uno dei suoi comandi, e la skill si installa su questa macchina con un pulsante (o con la riga, su un'altra macchina). La CLI predefinita si imposta in <goto>Impostazioni</goto>.",
     "step1": {
       "title": "1. Collega il server MCP",
       "command": "Esegui una volta in un terminale: registra il server per ogni repository.",
@@ -159,19 +159,57 @@
       "off": "La delega a più livelli è disattivata: i subagenti non possono avviare subagenti",
       "offText": "Aggiungi questo a <code>{{source}}</code> (dentro il suo blocco <code>experimental</code>, se ce l'ha), poi riavvia OpenCode. Decide l'ultimo file di configurazione che definisce un blocco <code>experimental</code>; la configurazione di sistema ha la precedenza su quelle globali e di progetto, quindi una successiva può sostituire una profondità precedente. La bacheca si limita a leggere i file.",
       "copySnippet": "Copia lo snippet",
-      "deprecated": "OpenCode non legge più <code>subagent_depth</code> al livello superiore in <code>{{source}}</code>: conta solo <code>experimental.subagent_depth</code>."
+      "deprecated": "OpenCode non legge più <code>subagent_depth</code> al livello superiore in <code>{{source}}</code>: conta solo <code>experimental.subagent_depth</code>.",
+      "autoText": "I subagenti non possono avviare subagenti. La bacheca lo attiva nella configurazione globale di OpenCode, lasciando il resto del file com'è. Poi apri una nuova sessione di OpenCode.",
+      "turnOn": "Attiva"
     },
     "generate": {
       "agentName": "Nome dell'agente",
-      "button": "Genera comandi",
-      "newOrchestrator": "I comandi qui sotto contengono un nuovo token da orchestratore per <strong>{{name}}</strong>, valido fino a {{until}}. Viene mostrato una sola volta: copia subito ciò che ti serve. Se lasci la pagina lo perdi; premendo di nuovo ne crei un altro.",
-      "newWorker": "I comandi qui sotto contengono un nuovo token da worker per <strong>{{name}}</strong>, valido fino a {{until}}. Viene mostrato una sola volta: copia subito ciò che ti serve. Se lasci la pagina lo perdi; premendo di nuovo ne crei un altro.",
-      "intro": "Crea un token per questo agente e lo inserisce in ogni comando di questa pagina. Per impostazione predefinita è un <strong>orchestratore</strong>, quindi può anche modificare le istruzioni dei progetti; rendilo worker in Impostazioni, Token degli agenti. Il nome è quello dell'agente sulla bacheca. Un token consente l'accesso per 1 anno, salvo revoca, e viene mostrato una sola volta."
+      "nameInvalid": "Dai prima un nome all'agente: una lettera o una cifra, poi lettere, cifre, «.», «_» o «-», al massimo 40 caratteri.",
+      "newOrchestrator": "I comandi portano un nuovo token da orchestratore per <strong>{{name}}</strong>, valido fino al {{until}}. Viene mostrato solo questa volta: copia ora ciò che ti serve. Lasciare la pagina lo perde; copiare con un altro nome ne crea un altro.",
+      "newWorker": "I comandi portano un nuovo token da worker per <strong>{{name}}</strong>, valido fino al {{until}}. Viene mostrato solo questa volta: copia ora ciò che ti serve. Lasciare la pagina lo perde; copiare con un altro nome ne crea un altro.",
+      "intro": "Il nome è quello dell'agente sulla bacheca: viene inserito un nome casuale, oppure scrivi il tuo. La bacheca crea il token la prima volta che copi la riga MCP di questo agente o premi Connetti; ogni copia successiva porta lo stesso token. È di default un <strong>orchestratore</strong>, che può anche cambiare le istruzioni dei progetti; in Impostazioni, Token degli agenti puoi renderlo un worker. Un token accede per 1 anno, salvo revoca, e viene mostrato una sola volta."
+    },
+    "mode": {
+      "automatic": "Automatico",
+      "command": "Comando",
+      "label": "Modalità di configurazione: automatica o comando"
+    },
+    "mcp": {
+      "intro": "Registra il server MCP della bacheca in {{agent}} su questa macchina, con un token che la bacheca crea per lui. Niente da copiare.",
+      "connect": "Connetti",
+      "connected": "Connesso: {{agent}} su questa macchina ha il server MCP della bacheca.",
+      "already": "Già connesso: {{agent}} su questa macchina ha il server MCP della bacheca a questo indirizzo. Non è cambiato nulla.",
+      "at": "Risposta alle {{at}}",
+      "connectedAria": "Server MCP connesso",
+      "alreadyAria": "Il server MCP era già connesso",
+      "failed": "Impossibile connettere il server MCP",
+      "failedAria": "Impossibile connettere il server MCP",
+      "failedHint": "Risolvi la causa qui sopra, poi premi Riprova.",
+      "retry": "Riprova",
+      "where": "Scritto in <code>{{file}}</code>.",
+      "restart": "Apri una nuova sessione di {{agent}} per caricarlo."
+    },
+    "install": {
+      "title": "2. Installa le skill",
+      "text": "Installa su questa macchina, dove gira la board: la skill della board e la skill <code>/session</code> per {{agent}}, e le skill di revisione in <code>~/.claude</code>. I file con lo stesso nome vengono sostituiti.",
+      "textCodex": "Installato su questa macchina, dove gira la bacheca: la skill della bacheca e quella di <code>/session</code> in <code>~/.agents/skills</code> per {{agent}}, le skill di revisione anche lì, e il pacchetto di revisione in <code>~/.claude</code>. I file con lo stesso nome vengono sostituiti.",
+      "textOpencode": "Installato su questa macchina, dove gira la bacheca: la skill della bacheca e quella di <code>/session</code> in <code>~/.config/opencode/skills</code> per {{agent}}, e le skill di revisione in <code>~/.claude</code>, che {{agent}} legge anche. I file con lo stesso nome vengono sostituiti."
+    },
+    "status": {
+      "checking": "Verifica di {{agent}} su questa macchina…",
+      "missing": "{{agent}} non è ancora installato su questa macchina: installalo qui, poi connettilo.",
+      "connected": "Connesso: il server MCP della bacheca è configurato per {{agent}} su questa macchina.",
+      "connectedIn": "Connesso: il server MCP della bacheca è in <code>{{file}}</code>.",
+      "not": "Non ancora connesso. Premi Connetti per configurarlo su questa macchina.",
+      "other": "C'è un'altra voce della bacheca configurata a un altro indirizzo. Resta com'è: rimuovila per connettere qui.",
+      "disabled": "Impostato qui, ma spento. Premi Connetti per riaccenderlo.",
+      "stale": "Impostato qui, ma il suo token non accede più. Premi Connetti per sostituirlo."
     }
   },
   "tokens": {
     "title": "Token degli agenti",
-    "listText": "I token contenuti nei comandi qui sopra, ciascuno con il suo ruolo: orchestratore, che modifica anche le istruzioni dei progetti, o worker (entrambi si impostano in Impostazioni, Token degli agenti; un nuovo token è un orchestratore). Se ne revochi uno, l'agente che lo usa viene disconnesso alla richiesta successiva.",
+    "listText": "I token creati da questa pagina, ciascuno con il suo ruolo: orchestratore, che modifica anche le istruzioni dei progetti, o worker (entrambi si impostano in Impostazioni, Token degli agenti; un nuovo token è un orchestratore). Se ne revochi uno, l'agente che lo usa viene disconnesso alla richiesta successiva.",
     "none": "Ancora nessuno.",
     "meta": "creato {{made}} · {{used}} · scade {{at}}",
     "metaExpired": "creato {{made}} · {{used}} · scaduto {{at}}",
@@ -179,7 +217,7 @@
     "neverUsed": "mai usato",
     "revokeAria": "Revoca {{name}}, creato {{when}}",
     "revokeTitle": "Revocare il token di {{name}}?",
-    "revokeText": "All'agente che lo usa le richieste vengono rifiutate dalla prossima in poi. Genera di nuovo i comandi per collegarlo con un nuovo token.",
+    "revokeText": "All'agente che lo usa le richieste vengono rifiutate dalla successiva. Copia di nuovo una delle sue righe per collegarlo con uno nuovo.",
     "identities": {
       "text": "Chi è chi: ogni token di agente è un'identità sulla bacheca, un orchestratore a meno che tu non lo renda worker. I suoi subagenti che si identificano sotto di esso sono elencati con lui, sempre come worker; un elenco lungo parte ripiegato, con un pulsante a forma di occhio per il resto.",
       "empty": "Ancora nessun token di agente: li crea Connetti un agente.",
@@ -190,7 +228,7 @@
       "nowOrchestrator": "{{name}} è un orchestratore",
       "nowWorker": "{{name}} è un worker",
       "revokeAria": "Revoca {{name}}",
-      "revokeText": "All'agente che lo usa, e a ogni subagente che lavora sotto di esso, le richieste vengono rifiutate dalla prossima in poi. Genera di nuovo i comandi in Connetti un agente per collegarlo con un nuovo token.",
+      "revokeText": "All'agente che lo usa, e a ogni subagente che lavora sotto di lui, le richieste vengono rifiutate dalla successiva. Copia di nuovo una delle sue righe in Connetti un agente per collegarlo con uno nuovo.",
       "hide": "Nascondi gli agenti",
       "show_one": "Mostra {{count}} agente",
       "show_other": "Mostra {{count}} agenti",
@@ -365,7 +403,11 @@
     "usesGlobal": "Usa l'installazione in <code>~/.claude</code>.",
     "differ_one": "{{count}} file su {{total}} differisce o manca",
     "differ_other": "{{count}} file su {{total}} differiscono o mancano",
-    "notUpToDate": "File non aggiornati"
+    "notUpToDate": "File non aggiornati",
+    "installedAll": "Skill installate alle <time>{{at}}</time>",
+    "installedAllAria": "Skill installate",
+    "failedAll": "Impossibile installare le skill (HTTP {{status}})",
+    "failedAllAria": "Impossibile installare le skill"
   },
   "skillDiff": {
     "description": "Cosa cambierebbe la riga di installazione: le righe con - sono nella copia installata e vengono tolte, quelle con + vengono dalla copia servita dalla bacheca. Terminatori di riga esclusi.",
@@ -1607,7 +1649,7 @@
       "new": "Nuovo progetto"
     },
     "agent": {
-      "hint": "In Connetti un agente, Genera comandi crea il token dell'agente e i comandi da eseguire nel terminale: connettere il server MCP della bacheca e installare la skill della bacheca."
+      "hint": "In Connetti un agente, il token dell'agente si crea quando copi la sua riga MCP o premi Connetti, e i comandi si eseguono nel terminale: collegare il server MCP della bacheca e installare la skill della bacheca."
     },
     "ticket": {
       "hint": "Scrivi cosa fare come ticket nella pagina Funzionalità del progetto. Poi, nel tuo repository, esegui <code>claude</code> e scrivi <code>/board pick up the next ticket</code>.",

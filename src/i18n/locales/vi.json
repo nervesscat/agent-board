@@ -124,7 +124,7 @@
     "turnOff": "Tắt",
     "checkAgain": "Kiểm tra lại",
     "title": "Kết nối agent",
-    "intro": "Kết nối một CLI: <strong>Tạo lệnh</strong> sẽ tạo token MCP cho nó, còn skill được cài trên máy này bằng một nút (hoặc bằng dòng lệnh, trên máy khác). CLI mặc định đặt trong <goto>Cài đặt</goto>.",
+    "intro": "Kết nối một CLI: bảng tạo token cho nó khi bạn bấm Kết nối hoặc sao chép một trong các lệnh của nó; skill được cài trên máy này bằng nút (hoặc bằng dòng lệnh, trên máy khác). CLI mặc định đặt trong <goto>Cài đặt</goto>.",
     "step1": {
       "title": "1. Kết nối máy chủ MCP",
       "command": "Chạy một lần trong terminal; lệnh đăng ký máy chủ cho mọi repo.",
@@ -155,19 +155,57 @@
       "off": "Ủy quyền nhiều cấp đang tắt: subagent không thể khởi chạy subagent",
       "offText": "Thêm đoạn này vào <code>{{source}}</code> (bên trong khối <code>experimental</code> nếu đã có), rồi khởi động lại OpenCode. Tệp cấu hình cuối cùng định nghĩa khối <code>experimental</code> sẽ quyết định; cấu hình toàn hệ thống có ưu tiên cao hơn tệp global và tệp của dự án, nên tệp sau có thể ghi đè độ sâu của tệp trước. Board chỉ đọc tệp.",
       "copySnippet": "Sao chép đoạn mã",
-      "deprecated": "<code>subagent_depth</code> ở cấp cao nhất trong <code>{{source}}</code> không còn được OpenCode đọc; chỉ <code>experimental.subagent_depth</code> có tác dụng."
+      "deprecated": "<code>subagent_depth</code> ở cấp cao nhất trong <code>{{source}}</code> không còn được OpenCode đọc; chỉ <code>experimental.subagent_depth</code> có tác dụng.",
+      "autoText": "Subagent không thể khởi chạy subagent khác. Bảng bật tính năng này trong cấu hình chung của OpenCode, giữ nguyên phần còn lại của tệp. Sau đó mở một phiên OpenCode mới.",
+      "turnOn": "Bật"
     },
     "generate": {
       "agentName": "Tên agent",
-      "button": "Tạo lệnh",
-      "newOrchestrator": "Các lệnh bên dưới mang token orchestrator mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiện một lần này: hãy sao chép những gì cần ngay bây giờ. Rời trang là mất; bấm lại sẽ tạo token khác.",
-      "newWorker": "Các lệnh bên dưới mang token worker mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiện một lần này: hãy sao chép những gì cần ngay bây giờ. Rời trang là mất; bấm lại sẽ tạo token khác.",
-      "intro": "Tạo token cho agent này và điền vào mọi lệnh trên trang. Mặc định nó là <strong>orchestrator</strong>, nên cũng có thể đổi hướng dẫn của dự án; hãy đặt thành worker trong Cài đặt, Token agent. Tên là tên của agent trên board. Token cho phép đăng nhập trong 1 năm, trừ khi bị thu hồi, và chỉ hiện một lần."
+      "nameInvalid": "Hãy đặt tên cho agent trước: một chữ cái hoặc số, sau đó là chữ, số, «.», «_» hoặc «-», tối đa 40 ký tự.",
+      "newOrchestrator": "Các lệnh mang một token orchestrator mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiển thị một lần: hãy sao chép phần cần dùng ngay. Rời trang sẽ mất; sao chép với tên khác sẽ tạo token khác.",
+      "newWorker": "Các lệnh mang một token worker mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiển thị một lần: hãy sao chép phần cần dùng ngay. Rời trang sẽ mất; sao chép với tên khác sẽ tạo token khác.",
+      "intro": "Tên là tên của agent trên bảng: một tên ngẫu nhiên được điền sẵn, hoặc bạn tự nhập. Bảng tạo token lần đầu bạn sao chép dòng MCP của agent này hoặc bấm Kết nối; mỗi lần sao chép sau đó đều mang cùng token. Mặc định đó là một <strong>orchestrator</strong>, có thể cả đổi chỉ dẫn của dự án; trong Cài đặt, Token agent có thể đổi thành worker. Token đăng nhập được 1 năm, trừ khi bị thu hồi, và chỉ được hiển thị một lần."
+    },
+    "mode": {
+      "automatic": "Tự động",
+      "command": "Lệnh",
+      "label": "Chế độ thiết lập: tự động hoặc lệnh"
+    },
+    "mcp": {
+      "intro": "Đăng ký máy chủ MCP của bảng với {{agent}} trên máy này, kèm token mà bảng tạo cho nó. Không cần sao chép gì.",
+      "connect": "Kết nối",
+      "connected": "Đã kết nối: {{agent}} trên máy này đã có máy chủ MCP của bảng.",
+      "already": "Đã kết nối từ trước: {{agent}} trên máy này đã có máy chủ MCP của bảng ở địa chỉ này. Không có gì thay đổi.",
+      "at": "Trả lời lúc {{at}}",
+      "connectedAria": "Đã kết nối máy chủ MCP",
+      "alreadyAria": "Máy chủ MCP đã được kết nối trước đó",
+      "failed": "Không thể kết nối máy chủ MCP",
+      "failedAria": "Không thể kết nối máy chủ MCP",
+      "failedHint": "Sửa nguyên nhân ở trên, rồi bấm Thử lại.",
+      "retry": "Thử lại",
+      "where": "Đã ghi vào <code>{{file}}</code>.",
+      "restart": "Hãy mở một phiên {{agent}} mới để nạp nó."
+    },
+    "install": {
+      "title": "2. Cài đặt kỹ năng",
+      "text": "Cài trên máy này, nơi bảng chạy: kỹ năng của bảng và kỹ năng <code>/session</code> cho {{agent}}, cùng các kỹ năng rà soát vào <code>~/.claude</code>. Tệp trùng tên sẽ được thay thế.",
+      "textCodex": "Cài trên máy này, nơi bảng chạy: skill của bảng và skill <code>/session</code> vào <code>~/.agents/skills</code> cho {{agent}}, các skill review cũng ở đó, và gói review vào <code>~/.claude</code>. Tệp trùng tên sẽ được thay thế.",
+      "textOpencode": "Cài trên máy này, nơi bảng chạy: skill của bảng và skill <code>/session</code> vào <code>~/.config/opencode/skills</code> cho {{agent}}, và các skill review vào <code>~/.claude</code>, nơi {{agent}} cũng đọc. Tệp trùng tên sẽ được thay thế."
+    },
+    "status": {
+      "checking": "Đang kiểm tra {{agent}} trên máy này…",
+      "missing": "{{agent}} chưa được cài trên máy này: hãy cài ở đây, rồi kết nối.",
+      "connected": "Đã kết nối: máy chủ MCP của bảng đã được thiết lập cho {{agent}} trên máy này.",
+      "connectedIn": "Đã kết nối: máy chủ MCP của bảng nằm trong <code>{{file}}</code>.",
+      "not": "Chưa kết nối. Bấm Kết nối để thiết lập trên máy này.",
+      "other": "Có một mục bảng khác đã được thiết lập ở địa chỉ khác. Mục đó được giữ nguyên: hãy xóa nó để kết nối ở đây.",
+      "disabled": "Đã thiết lập ở đây nhưng đang tắt. Bấm Kết nối để bật lại.",
+      "stale": "Đã thiết lập ở đây nhưng token của nó không còn đăng nhập được. Bấm Kết nối để thay thế."
     }
   },
   "tokens": {
     "title": "Token agent",
-    "listText": "Các token mà những lệnh phía trên mang theo, mỗi token kèm vai trò: orchestrator, cũng đổi được hướng dẫn của dự án, hoặc worker (cả hai đặt trong Cài đặt, Token agent; token mới là orchestrator). Thu hồi một token thì agent đang dùng nó bị đăng xuất ở yêu cầu kế tiếp.",
+    "listText": "Các token do trang này tạo ra, mỗi token kèm vai trò: orchestrator, cũng đổi được hướng dẫn của dự án, hoặc worker (cả hai đặt trong Cài đặt, Token agent; token mới là orchestrator). Thu hồi một token thì agent đang dùng nó bị đăng xuất ở yêu cầu kế tiếp.",
     "none": "Chưa có.",
     "meta": "tạo {{made}} · {{used}} · hết hạn {{at}}",
     "metaExpired": "tạo {{made}} · {{used}} · đã hết hạn {{at}}",
@@ -175,7 +213,7 @@
     "neverUsed": "chưa dùng",
     "revokeAria": "Thu hồi {{name}}, tạo {{when}}",
     "revokeTitle": "Thu hồi token của {{name}}?",
-    "revokeText": "Agent đang dùng nó sẽ bị từ chối từ yêu cầu kế tiếp. Hãy tạo lệnh lại để kết nối bằng token mới.",
+    "revokeText": "Agent đang dùng nó sẽ bị từ chối từ yêu cầu kế tiếp. Để kết nối lại bằng token mới, hãy sao chép lại một dòng của nó.",
     "identities": {
       "text": "Ai là ai: mỗi token agent là một danh tính trên board, là orchestrator trừ khi bạn đặt thành worker. Các subagent tự xưng danh dưới nó được liệt kê cùng, luôn là worker; danh sách dài sẽ được thu gọn, với nút hình con mắt để xem phần còn lại.",
       "empty": "Chưa có token agent: Kết nối agent sẽ tạo chúng.",
@@ -186,7 +224,7 @@
       "nowOrchestrator": "{{name}} là orchestrator",
       "nowWorker": "{{name}} là worker",
       "revokeAria": "Thu hồi {{name}}",
-      "revokeText": "Agent đang dùng nó, cùng mọi subagent làm việc dưới nó, bị từ chối từ yêu cầu kế tiếp. Hãy tạo lệnh lại ở Kết nối agent để kết nối bằng token mới.",
+      "revokeText": "Agent đang dùng nó, và mọi subagent làm việc dưới nó, sẽ bị từ chối từ yêu cầu kế tiếp. Để kết nối lại bằng token mới, hãy sao chép lại một dòng của nó trong Kết nối agent.",
       "hide": "Ẩn các agent",
       "show_other": "Hiện {{count}} agent",
       "workingUnder": "Làm việc dưới {{token}}",
@@ -357,7 +395,11 @@
     "repoLabel": "{{repo}} trong {{project}}",
     "usesGlobal": "Dùng bản cài trong <code>~/.claude</code>.",
     "differ_other": "{{count}} trên {{total}} tệp khác hoặc thiếu",
-    "notUpToDate": "Tệp chưa mới nhất"
+    "notUpToDate": "Tệp chưa mới nhất",
+    "installedAll": "Đã cài kỹ năng lúc <time>{{at}}</time>",
+    "installedAllAria": "Đã cài kỹ năng",
+    "failedAll": "Không thể cài kỹ năng (HTTP {{status}})",
+    "failedAllAria": "Không thể cài kỹ năng"
   },
   "skillDiff": {
     "description": "Những gì dòng lệnh cài đặt sẽ thay đổi: dòng đánh dấu - có trong bản đã cài và sẽ bị bỏ, dòng đánh dấu + đến từ bản board phục vụ. Không tính kiểu xuống dòng.",
@@ -1561,7 +1603,7 @@
       "new": "Dự án mới"
     },
     "agent": {
-      "hint": "Ở Kết nối agent, Tạo lệnh sẽ tạo token của agent và các lệnh để chạy trong terminal: kết nối máy chủ MCP của board và cài skill của board."
+      "hint": "Trong Kết nối agent, token của agent được tạo khi bạn sao chép dòng MCP của nó hoặc bấm Kết nối; các lệnh chạy trong terminal của bạn: kết nối máy chủ MCP của bảng và cài skill của bảng."
     },
     "ticket": {
       "hint": "Viết việc cần làm thành một ticket trên trang Tính năng của dự án. Rồi, trong repo của bạn, chạy <code>claude</code> và nói <code>/board pick up the next ticket</code>.",

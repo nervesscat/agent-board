@@ -55,11 +55,20 @@ const boardEnv = (port: number, baseURL: string, dataDir: string) => ({
   CLAUDE_HOME: env.claudeHome,
   // OpenCode's config sources this run controls: its global folder, and no $OPENCODE_CONFIG of the shell.
   XDG_CONFIG_HOME: env.opencodeConfigHome,
+  // Codex's config folder follows CODEX_HOME: none of the shell's, so the run's home is the one it writes.
+  CODEX_HOME: '',
   OPENCODE_CONFIG: '',
   STORAGE: 'local',
   // claude is a stand-in that reads the prompt from stdin and answers with a report.
   CLAUDE_BIN: process.execPath,
   CLAUDE_ARGS: JSON.stringify([path.resolve('e2e/fake-claude.mjs')]),
+  // codex and opencode stand-ins: they start (for the Connect an agent page's check), and the board writes their setup itself.
+  CODEX_BIN: process.execPath,
+  CODEX_ARGS: JSON.stringify([path.resolve('e2e/fake-cli.mjs')]),
+  OPENCODE_BIN: process.execPath,
+  OPENCODE_ARGS: JSON.stringify([path.resolve('e2e/fake-cli.mjs')]),
+  // Where the fake logs the `claude mcp` runs of Connect (Automatic mode on the Connect an agent page).
+  FAKE_CLAUDE_MCP_LOG: env.fakeClaudeMcpLog,
 })
 
 /**

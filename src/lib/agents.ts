@@ -49,7 +49,7 @@ export type Shell = (typeof SHELLS)[number]
 /** The shell picked last, remembered in this browser (`useShell` in ReviewSkills). */
 export const SHELL_KEY = 'agents.shell'
 
-/** Stands in for the token until "Generate commands" makes one on the page. */
+/** Stands in for the token until a command on the page makes one (the first copy of its line). */
 export const TOKEN_PLACEHOLDER = '<token>'
 
 /** How long an agent token the board issues signs in: a year from when it is made. */
@@ -60,6 +60,151 @@ export const AGENT_TOKEN_DAYS = 365
  * digits, `.`, `_` or `-`, 40 at most (as a project agent's name).
  */
 export const AGENT_TOKEN_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/
+
+/** The words a random agent name is made of: lowercase, one word each, no hyphen inside a word. */
+const NAME_ADJECTIVES = [
+  'amber',
+  'ancient',
+  'arctic',
+  'autumn',
+  'bold',
+  'brave',
+  'bright',
+  'bronze',
+  'calm',
+  'candid',
+  'cobalt',
+  'copper',
+  'coral',
+  'crisp',
+  'daring',
+  'dusky',
+  'eager',
+  'ember',
+  'emergent',
+  'fancy',
+  'fierce',
+  'frosty',
+  'gentle',
+  'glacial',
+  'golden',
+  'granite',
+  'hidden',
+  'hollow',
+  'humble',
+  'indigo',
+  'ivory',
+  'jade',
+  'jolly',
+  'keen',
+  'kind',
+  'lively',
+  'lunar',
+  'maple',
+  'misty',
+  'modest',
+  'nimble',
+  'noble',
+  'olive',
+  'opal',
+  'pale',
+  'plucky',
+  'polar',
+  'proud',
+  'quiet',
+  'rapid',
+  'rustic',
+  'sable',
+  'silent',
+  'silver',
+  'sleepy',
+  'solar',
+  'steady',
+  'stellar',
+  'sunny',
+  'swift',
+  'tidy',
+  'timber',
+  'velvet',
+  'vivid',
+  'wild',
+  'windy',
+  'young',
+  'zesty',
+]
+const NAME_NOUNS = [
+  'anchor',
+  'archer',
+  'badger',
+  'beacon',
+  'bison',
+  'brook',
+  'canyon',
+  'comet',
+  'compass',
+  'condor',
+  'coyote',
+  'crane',
+  'dolphin',
+  'drifter',
+  'eagle',
+  'emotion',
+  'engine',
+  'falcon',
+  'fjord',
+  'forest',
+  'gecko',
+  'glacier',
+  'harbor',
+  'heron',
+  'island',
+  'jaguar',
+  'kestrel',
+  'kettle',
+  'lagoon',
+  'lantern',
+  'lark',
+  'lemur',
+  'lynx',
+  'meadow',
+  'mesa',
+  'meteor',
+  'narwhal',
+  'nebula',
+  'orchid',
+  'otter',
+  'owl',
+  'panda',
+  'pebble',
+  'pelican',
+  'pine',
+  'planet',
+  'puffin',
+  'quartz',
+  'raven',
+  'reef',
+  'river',
+  'rocket',
+  'saddle',
+  'sparrow',
+  'spruce',
+  'summit',
+  'violin',
+  'whale',
+]
+
+/**
+ * A random agent name, two words in kebab case (green-whale, steam-engine), which passes AGENT_TOKEN_NAME.
+ * The Connect an agent page fills it into the name field on each open and each CLI change; whatever the
+ * person types instead wins. `random` is a number in [0, 1), Math.random by default.
+ */
+export function randomAgentName(random: () => number = Math.random): string {
+  const pick = (words: readonly string[]) => words[Math.floor(random() * words.length)]
+  return `${pick(NAME_ADJECTIVES)}-${pick(NAME_NOUNS)}`
+}
+
+/** The word lists, for the tests: a name is always one of their pairs. */
+export const AGENT_NAME_WORDS = { adjectives: NAME_ADJECTIVES, nouns: NAME_NOUNS } as const
 
 /** How the CLI learns about the board's MCP server: a command to run, or config to add to a file. */
 export function mcpSetup(client: AgentClient, boardUrl: string, token: string) {

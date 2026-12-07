@@ -487,6 +487,50 @@ export async function installSessionSkill(client: AgentClient, home = os.homedir
 }
 
 /**
+ * Where a CLI reads the review skills' SKILL.md files, beyond the bundle's own folder: Codex reads only its
+ * own skills folder, so its copy goes there (the bundle's agents and run report templates stay in ~/.claude,
+ * where those skills look). OpenCode reads ~/.claude/skills itself, so it needs no copy.
+ */
+const SKILL_COPIES: Partial<Record<AgentClient, string[]>> = {
+  codex: ['.agents', 'skills'],
+}
+
+/**
+ * The merged install (Automatic mode), for `client`'s CLI: the board skill and the session skill in its own
+ * skills folder, the review bundle in ~/.claude, and, where the CLI reads its own skills folder for them, the
+ * review skills there too. One result whose files are all of them, in that order.
+ */
+export async function installAllSkills(client: AgentClient, home = os.homedir()): Promise<InstallResult> {
+  const at = new Date().toISOString()
+  const skill = await installSkill(client, home)
+  const session = await installSessionSkill(client, home)
+  const review = await installReviewSkills()
+  const copies: InstalledFile[] = []
+  const copyTo = SKILL_COPIES[client]
+  if (copyTo) {
+    for (const p of reviewBundlePaths()) {
+      if (!p.startsWith('skills/')) continue
+      const file = path.join(home, ...copyTo, ...p.split('/').slice(1))
+      copies.push({ path: file, action: await installFile(file, served(p)) })
+    }
+  }
+  return { at, files: [...skill.files, ...session.files, ...review.files, ...copies] }
+}
+
+/**
+ * Whether `client`'s board skill is in its own folder under `home` as the board serves it now: the Connect an
+ * agent page reads it to say Install or Update.
+ */
+export async function boardSkillInstalled(client: AgentClient, home = os.homedir()): Promise<boolean> {
+  const file = path.join(skillDir(client, home), 'SKILL.md')
+  try {
+    return lf(await fs.readFile(file, 'utf8')) === lf(renderSkill(client, 'mcp', config.boardUrl))
+  } catch {
+    return false
+  }
+}
+
+/**
  * Writes the review bundle into `config.claudeHome` (`CLAUDE_HOME`, `~/.claude` unless it names another
  * folder), every path of `reviewBundlePaths()` with the bytes the tar holds, replacing files of the same name.
  */

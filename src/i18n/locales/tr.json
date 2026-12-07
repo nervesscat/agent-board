@@ -128,7 +128,7 @@
     "turnOff": "Kapat",
     "checkAgain": "Yeniden kontrol et",
     "title": "Ajan bağla",
-    "intro": "Bir CLI bağla: <strong>Komut üret</strong> onun MCP token'ını üretir; skill bu makineye bir düğmeyle (başka makinede satırla) kurulur. Varsayılan CLI <goto>Ayarlar</goto>'da seçilir.",
+    "intro": "Bir CLI bağlayın: pano, Bağlan düğmesine bastığınızda veya komutlarından birini kopyaladığınızda kendi belirtecini oluşturur; beceri bu makineye bir düğmeyle (başka bir makinedeyse satırla) kurulur. Varsayılan CLI <goto>Ayarlar</goto> bölümünde seçilir.",
     "step1": {
       "title": "1. MCP sunucusunu bağla",
       "command": "Terminalde bir kez çalıştır; sunucuyu tüm repolar için kaydeder.",
@@ -159,19 +159,57 @@
       "off": "Çok katmanlı devretme kapalı: alt ajanlar başka alt ajan başlatamaz",
       "offText": "Bunu <code>{{source}}</code> dosyasına ekle (varsa <code>experimental</code> bloğunun içine), sonra OpenCode'u yeniden başlat. <code>experimental</code> bloğu tanımlayan son yapılandırma dosyası belirleyicidir; sistem genelindeki yapılandırma genel ve proje dosyalarından önceliklidir, bu yüzden sonraki bir dosya önceki bir derinliği ezebilir. Pano yalnızca dosyaları okur.",
       "copySnippet": "Parçayı kopyala",
-      "deprecated": "<code>{{source}}</code> içindeki üst düzey <code>subagent_depth</code> artık OpenCode tarafından okunmuyor; yalnızca <code>experimental.subagent_depth</code> geçerli."
+      "deprecated": "<code>{{source}}</code> içindeki üst düzey <code>subagent_depth</code> artık OpenCode tarafından okunmuyor; yalnızca <code>experimental.subagent_depth</code> geçerli.",
+      "autoText": "Alt ajanlar başka alt ajanları başlatamaz. Pano bunu OpenCode'un genel yapılandırmasında açar, dosyanın geri kalanını olduğu gibi bırakır. Sonra yeni bir OpenCode oturumu başlatın.",
+      "turnOn": "Aç"
     },
     "generate": {
       "agentName": "Ajan adı",
-      "button": "Komut üret",
-      "newOrchestrator": "Aşağıdaki komutlar, <strong>{{name}}</strong> için {{until}} tarihine kadar geçerli yeni bir orchestrator token'ı taşır. Yalnızca bu kez gösterilir: gerekeni şimdi kopyala. Sayfadan ayrılırsan kaybolur; yeniden basarsan bir tane daha üretilir.",
-      "newWorker": "Aşağıdaki komutlar, <strong>{{name}}</strong> için {{until}} tarihine kadar geçerli yeni bir worker token'ı taşır. Yalnızca bu kez gösterilir: gerekeni şimdi kopyala. Sayfadan ayrılırsan kaybolur; yeniden basarsan bir tane daha üretilir.",
-      "intro": "Bu ajan için bir token üretir ve bu sayfadaki her komuta yerleştirir. Varsayılan olarak bir <strong>orchestrator</strong>'dır, yani projelerin talimatlarını da değiştirebilir; Ayarlar, Ajan token'ları bölümünden worker yapabilirsin. Ad, ajanın panodaki adıdır. Token 1 yıl oturum açar (iptal edilmedikçe) ve yalnızca bir kez gösterilir."
+      "nameInvalid": "Önce ajana ad verin: bir harf ya da rakam, sonra harfler, rakamlar, «.», «_» veya «-»; en fazla 40 karakter.",
+      "newOrchestrator": "Komutlar <strong>{{name}}</strong> için yeni bir orkestratör belirteci taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacınız olanı şimdi kopyalayın. Sayfadan ayrılırsanız kaybolur; başka bir adla kopyalamak yeni bir tane oluşturur.",
+      "newWorker": "Komutlar <strong>{{name}}</strong> için yeni bir işçi belirteci taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacınız olanı şimdi kopyalayın. Sayfadan ayrılırsanız kaybolur; başka bir adla kopyalamak yeni bir tane oluşturur.",
+      "intro": "Ad, panodaki ajanın adıdır: rastgele bir ad doldurulur ya da kendi adınızı yazın. Pano, bu ajanın MCP satırını ilk kopyaladığınızda ya da Bağlan'a bastığınızda belirteci oluşturur; sonraki her kopya aynı belirteci taşır. Varsayılan olarak bir <strong>orkestratördür</strong>; proje talimatlarını da değiştirebilir. Ayarlar, Ajan belirteçleri bölümünde işçiye çevrilebilir. Belirteç iptal edilmedikçe 1 yıl oturum açar ve yalnızca bir kez gösterilir."
+    },
+    "mode": {
+      "automatic": "Otomatik",
+      "command": "Komut",
+      "label": "Kurulum kipi: otomatik veya komut"
+    },
+    "mcp": {
+      "intro": "Bu makinedeki {{agent}} için panonun MCP sunucusunu kaydeder; pano onun için bir belirteç oluşturur. Kopyalanacak bir şey yok.",
+      "connect": "Bağlan",
+      "connected": "Bağlandı: bu makinedeki {{agent}}, panonun MCP sunucusuna sahip.",
+      "already": "Zaten bağlı: bu makinedeki {{agent}}, bu adreste panonun MCP sunucusuna sahip. Hiçbir şey değişmedi.",
+      "at": "{{at}} itibarıyla yanıtlandı",
+      "connectedAria": "MCP sunucusu bağlandı",
+      "alreadyAria": "MCP sunucusu zaten bağlıydı",
+      "failed": "MCP sunucusu bağlanamadı",
+      "failedAria": "MCP sunucusu bağlanamadı",
+      "failedHint": "Yukarıdaki nedeni düzeltin, sonra Yeniden dene'ye basın.",
+      "retry": "Yeniden dene",
+      "where": "<code>{{file}}</code> dosyasına yazıldı.",
+      "restart": "Yüklemek için {{agent}} için yeni bir oturum başlatın."
+    },
+    "install": {
+      "title": "2. Becerileri kur",
+      "text": "Tahtanın çalıştığı bu makineye kurar: {{agent}} için tahta becerisini ve <code>/session</code> becerisini, ayrıca inceleme becerilerini <code>~/.claude</code> içine. Aynı adlı dosyaların yerine yazılır.",
+      "textCodex": "Panonun çalıştığı bu makineye kurulur: pano becerisi ve <code>/session</code> becerisi {{agent}} için <code>~/.agents/skills</code> içine, inceleme becerileri de oraya, inceleme paketi <code>~/.claude</code> içine. Aynı adlı dosyalar değiştirilir.",
+      "textOpencode": "Panonun çalıştığı bu makineye kurulur: pano becerisi ve <code>/session</code> becerisi {{agent}} için <code>~/.config/opencode/skills</code> içine, inceleme becerileri <code>~/.claude</code> içine ({{agent}} de okur). Aynı adlı dosyalar değiştirilir."
+    },
+    "status": {
+      "checking": "Bu makinedeki {{agent}} kontrol ediliyor…",
+      "missing": "{{agent}} bu makinede henüz kurulu değil: burada kurun, sonra bağlayın.",
+      "connected": "Bağlandı: panonun MCP sunucusu bu makinedeki {{agent}} için ayarlı.",
+      "connectedIn": "Bağlandı: panonun MCP sunucusu <code>{{file}}</code> dosyasında.",
+      "not": "Henüz bağlı değil. Bu makinede ayarlamak için Bağlan'a basın.",
+      "other": "Başka bir adreste ayarlanmış başka bir pano girişi var. Olduğu gibi bırakıldı: burada bağlamak için onu kaldırın.",
+      "disabled": "Burada ayarlı, ama kapalı. Açmak için Bağlan'a basın.",
+      "stale": "Burada ayarlı, ama belirteci artık oturum açmıyor. Değiştirmek için Bağlan'a basın."
     }
   },
   "tokens": {
     "title": "Ajan token'ları",
-    "listText": "Yukarıdaki komutların taşıdığı token'lar, her biri rolüyle: projelerin talimatlarını da değiştiren bir orchestrator ya da bir worker (ikisi de Ayarlar, Ajan token'ları'ndan seçilir; yeni token orchestrator olur). Birini geçersiz kıl; onu kullanan ajanın oturumu bir sonraki isteğinde kapanır.",
+    "listText": "Bu sayfanın oluşturduğu token'lar, her biri rolüyle: projelerin talimatlarını da değiştiren bir orchestrator ya da bir worker (ikisi de Ayarlar, Ajan token'ları'ndan seçilir; yeni token orchestrator olur). Birini geçersiz kıl; onu kullanan ajanın oturumu bir sonraki isteğinde kapanır.",
     "none": "Henüz yok.",
     "meta": "oluşturma {{made}} · {{used}} · bitiş {{at}}",
     "metaExpired": "oluşturma {{made}} · {{used}} · doldu {{at}}",
@@ -179,7 +217,7 @@
     "neverUsed": "hiç kullanılmadı",
     "revokeAria": "Geçersiz kıl: {{name}}, {{when}} oluşturuldu",
     "revokeTitle": "{{name}} için token geçersiz kılınsın mı?",
-    "revokeText": "Onu kullanan ajan bir sonraki isteğinden itibaren reddedilir. Yeni bir token ile bağlamak için komutları yeniden üret.",
+    "revokeText": "Onu kullanan ajanın sonraki isteği reddedilir. Yenisiyle bağlamak için satırlarından birini yeniden kopyalayın.",
     "identities": {
       "text": "Kim kim: her ajan token'ı panoda bir kimliktir; worker yapmazsan orchestrator'dır. Onun altında kendini tanıtan alt ajanları da onunla birlikte listelenir, hep worker olarak; uzun liste kapalı başlar, kalanı için göz düğmesi vardır.",
       "empty": "Henüz ajan token'ı yok: Ajan bağla sayfası üretir.",
@@ -190,7 +228,7 @@
       "nowOrchestrator": "{{name}} artık orchestrator",
       "nowWorker": "{{name}} artık worker",
       "revokeAria": "Geçersiz kıl: {{name}}",
-      "revokeText": "Onu kullanan ajan ve altında çalışan her alt ajan bir sonraki isteğinden itibaren reddedilir. Yeni bir token ile bağlamak için Ajan bağla sayfasında komutları yeniden üret.",
+      "revokeText": "Onu kullanan ajan ve altında çalışan her alt ajan sonraki isteklerinden itibaren reddedilir. Yenisiyle bağlamak için Ajan bağla bölümünde satırlarından birini yeniden kopyalayın.",
       "hide": "Ajanları gizle",
       "show_one": "{{count}} ajanı göster",
       "show_other": "{{count}} ajanı göster",
@@ -365,7 +403,11 @@
     "usesGlobal": "<code>~/.claude</code> kurulumunu kullanır.",
     "differ_one": "{{total}} dosyadan {{count}} tanesi farklı ya da eksik",
     "differ_other": "{{total}} dosyadan {{count}} tanesi farklı ya da eksik",
-    "notUpToDate": "Güncel olmayan dosyalar"
+    "notUpToDate": "Güncel olmayan dosyalar",
+    "installedAll": "Beceriler <time>{{at}}</time> itibarıyla kuruldu",
+    "installedAllAria": "Beceriler kuruldu",
+    "failedAll": "Beceriler kurulamadı (HTTP {{status}})",
+    "failedAllAria": "Beceriler kurulamadı"
   },
   "skillDiff": {
     "description": "Kurulum satırının neyi değiştireceği: - ile işaretli satırlar kurulu kopyadadır ve gider, + ile işaretli satırlar panonun sunduğu kopyadan gelir. Satır sonları hariç.",
@@ -1607,7 +1649,7 @@
       "new": "Yeni proje"
     },
     "agent": {
-      "hint": "Ajan bağla sayfasında Komut üret, ajanın token'ını ve terminalinde çalıştıracağın komutları üretir: panonun MCP sunucusunu bağla ve pano skill'ini kur."
+      "hint": "Ajan bağla bölümünde ajanın belirteci, MCP satırı kopyalandığında ya da Bağlan'a basıldığında oluşturulur; komutları terminalinizde çalıştırın: panonun MCP sunucusunu bağlayın ve pano becerisini kurun."
     },
     "ticket": {
       "hint": "Yapılacakları projenin Özellikler sayfasında bir ticket olarak yaz. Sonra reponda <code>claude</code> çalıştır ve <code>/board pick up the next ticket</code> de.",
