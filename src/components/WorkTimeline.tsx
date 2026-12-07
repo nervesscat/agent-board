@@ -119,18 +119,18 @@ export const delegationLabel = (w: ChartWait, live: boolean, tr: TFunction = sha
     note: w.note ? `: ${plainText(w.note)}` : '',
   })
 
-const handoffLabel = (h: { from: string; to: string; at: string; note: string }, tr: TFunction) =>
+export const handoffLabel = (h: { from: string; to: string; at: string; note: string }, tr: TFunction) =>
   tr('workTimeline.label.handoff', {
     from: h.from,
     to: h.to,
     time: clock(h.at),
-    note: h.note ? `: ${h.note}` : '',
+    note: h.note ? `: ${plainText(h.note)}` : '',
   })
 
-const markLabel = (m: TimelineMark, tr: TFunction) =>
+export const markLabel = (m: TimelineMark, tr: TFunction) =>
   tr('workTimeline.label.mark', {
     name: markName(m.kind, tr),
-    note: m.note ? `: ${m.note}` : '',
+    note: m.note ? `: ${plainText(m.note)}` : '',
     time: clock(m.at),
   })
 

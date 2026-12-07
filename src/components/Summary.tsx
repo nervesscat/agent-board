@@ -396,7 +396,7 @@ function HeardLine({ timeline }: { timeline: WorkTimelineLike }) {
     <p data-testid="last-heard" className="flex min-w-0 gap-x-1 text-xs text-muted-foreground tabular-nums">
       <span className="shrink-0">{tr('workStatus.lastHeard', { time: ago(h.at) })}</span>
       {h.agent && (
-        <span className="min-w-0 truncate">{`· ${h.agent}${h.summary ? `: ${h.summary}` : ''}`}</span>
+        <span className="min-w-0 truncate">{`· ${h.agent}${h.summary ? `: ${plainText(h.summary)}` : ''}`}</span>
       )}
     </p>
   )
@@ -567,7 +567,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               meta={
                 <>
                   <span className="min-w-0 truncate">
-                    {th.last.author}: {th.last.text}
+                    {th.last.author}: {plainText(th.last.text)}
                   </span>
                   <span className="shrink-0">
                     {th.waiting > 1 ? tr('overview.needsYou.newReplies', { count: th.waiting }) : ''}
@@ -588,7 +588,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   </span>
                   {task.parentTask && <span className="text-muted-foreground">{task.parentTask} › </span>}
                   {task.text}
-                  {task.reason && <span className="text-muted-foreground">: {task.reason}</span>}
+                  {task.reason && <span className="text-muted-foreground">: {plainText(task.reason)}</span>}
                 </span>
               }
               meta={
