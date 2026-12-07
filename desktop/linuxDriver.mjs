@@ -12,7 +12,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { checkFloor, GLIBC_FLOOR } from './glibcFloor.mjs'
+import { checkFloor } from './glibcFloor.mjs'
 
 /** The build image, pinned by digest: manylinux_2_28 (AlmaLinux 8, glibc 2.28, gcc-toolset 14). */
 export const BUILD_IMAGE =
@@ -112,7 +112,7 @@ export function buildDriverInContainer({ source, driver, electronVersion, docker
     const floor = checkFloor([built])
     if (floor.offenders.length > 0)
       throw new Error(
-        `the built driver needs ${floor.offenders.map((o) => `GLIBC_${o.version} (${o.symbol})`).join(', ')}, above the floor ${GLIBC_FLOOR}`,
+        `the built driver needs ${floor.offenders.map((o) => `${o.lib}_${o.version} (${o.symbol}), above ${o.limit}`).join('; ')}`,
       )
     const out = path.join(driver, 'build', 'Release')
     fs.mkdirSync(out, { recursive: true })
