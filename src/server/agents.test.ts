@@ -273,10 +273,12 @@ describe('the golden rules skill', () => {
     expect(text.slice(at)).toContain('Words stay where they are the content, not a button')
   })
 
-  it('numbers its rules 1 to 20 with no gap, in its four sections', () => {
+  it('numbers its rules 1 to 21 with no gap, in its four sections; rule 21 sits in Experience after 14', () => {
     const skill = agents.goldenRulesSkill()
     const numbers = [...skill.matchAll(/^### (\d+)\. /gm)].map((m) => Number(m[1]))
-    expect(numbers).toEqual(Array.from({ length: 20 }, (_, i) => i + 1))
+    // The numbers are IDs (GR-n names in tickets and reviews), so rule 21 is added at the end of its section.
+    expect(numbers).toEqual([...Array.from({ length: 14 }, (_, i) => i + 1), 21, 15, 16, 17, 18, 19, 20])
+    expect([...numbers].sort((a, b) => a - b)).toEqual(Array.from({ length: 21 }, (_, i) => i + 1))
     const sections = [...skill.matchAll(/^## (.+)$/gm)].map((m) => m[1])
     expect(sections).toEqual([
       'The four that come first',
@@ -292,14 +294,17 @@ describe('the golden rules skill', () => {
     }
     for (let n = 1; n <= 4; n++) expect(within(n), String(n)).toBe('The four that come first')
     for (let n = 5; n <= 14; n++) expect(within(n), String(n)).toBe('Experience')
+    expect(within(21)).toBe('Experience')
     for (let n = 15; n <= 19; n++) expect(within(n), String(n)).toBe('Engineering that keeps it reliable')
     expect(within(20)).toBe('Done')
     // Every rule is a list of statements to check, not prose alone.
-    for (let n = 1; n <= 20; n++) expect(rule(n), String(n)).toMatch(/^- /m)
+    for (let n = 1; n <= 21; n++) expect(rule(n), String(n)).toMatch(/^- /m)
   })
 
   it('covers each area a complete set needs with a rule of its own', () => {
-    const titles = [...agents.goldenRulesSkill().matchAll(/^### (\d+)\. (.+)$/gm)].map((m) => m[2]!)
+    const titles = new Map(
+      [...agents.goldenRulesSkill().matchAll(/^### (\d+)\. (.+)$/gm)].map((m) => [Number(m[1]), m[2]!]),
+    )
     for (const [area, n] of [
       ['Every state is designed: empty, loading, done, failed', 5],
       ['Defaults do the work; automatic means no manual step', 6],
@@ -313,7 +318,7 @@ describe('the golden rules skill', () => {
       ['Never lose what a person typed', 14],
       ['Done means seen working', 20],
     ] as const)
-      expect(titles[n - 1], String(n)).toBe(area)
+      expect(titles.get(n), String(n)).toBe(area)
     expect(rule(10)).toContain('390 px')
     expect(rule(10)).toContain('`prefers-reduced-motion`')
     expect(rule(20)).toContain('screenshots')
@@ -330,22 +335,23 @@ describe('the golden rules skill', () => {
       'Lines 4 and 15 are also answered from the diff: one home for the state (rule 16), a check per behaviour (rule 19).',
     )
     const rows = [...check.matchAll(/^\| (\d+) +\| (.+?) +\| ([\d, ]+?) +\|$/gm)]
-    expect(rows.map((r) => Number(r[1]))).toEqual(Array.from({ length: 16 }, (_, i) => i + 1))
+    expect(rows.map((r) => Number(r[1]))).toEqual(Array.from({ length: 17 }, (_, i) => i + 1))
     const named = new Set<number>()
     for (const [, n, question, rules] of rows) {
       expect(question, n).toMatch(/\?$/)
       for (const r of rules!.split(',').map((x) => Number(x.trim()))) {
         expect(r, `row ${n}`).toBeGreaterThanOrEqual(1)
-        expect(r, `row ${n}`).toBeLessThanOrEqual(20)
+        expect(r, `row ${n}`).toBeLessThanOrEqual(21)
         named.add(r)
       }
     }
     // Every rule has a line: rule 16 on line 4 and rule 19 on line 15, the two also answered from the diff.
-    expect([...named].sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1))
+    expect([...named].sort((a, b) => a - b)).toEqual(Array.from({ length: 21 }, (_, i) => i + 1))
     const rulesOf = (line: number) => rows.find((r) => Number(r[1]) === line)![3]
     expect(rulesOf(4)).toBe('4, 16')
     expect(rulesOf(15)).toBe('19')
     expect(rulesOf(16)).toBe('20')
+    expect(rulesOf(17)).toBe('21')
     expect(skill).toContain(
       'A broken rule is a finding:\n  `GR-<number>`, the page, the steps, what the person sees.',
     )
