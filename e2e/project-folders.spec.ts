@@ -103,6 +103,7 @@ test('a project with no software kind lists Folders in its sidebar where Reposit
     'Roadmap',
     'Gallery',
     'Team',
+    'Workflow',
     'Daily',
     'Folders',
     'Instructions',

@@ -571,6 +571,7 @@ test.describe('the review skills on the Connect an agent page, after step 2 inst
     })
 
     await page.goto('/agents?shell=bash')
+    await command(page)
     await page.getByRole('tab', { name: 'Claude Code' }).click()
     const row = page.getByRole('listitem', { name: '~/.claude on this machine' })
     await expect(row).toContainText('Outdated')
