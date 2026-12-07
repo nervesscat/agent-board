@@ -58,7 +58,7 @@ const finishCard = (agent: APIRequestContext, project: Pick<Project, 'id'>, card
 const startJob = async (
   human: APIRequestContext,
   project: Pick<Project, 'id'>,
-  opts: { steps?: number; ms?: number; fail?: boolean } = {},
+  opts: { steps?: number; ms?: number; fail?: boolean; reason?: string } = {},
 ) =>
   ok<JobState>(human.post('/api/test/jobs', { data: { projectId: project.id, steps: 4, ms: 500, ...opts } }))
 
@@ -153,6 +153,23 @@ test('a failed job shows its reason in the destructive style, and X dismisses it
   await card.getByRole('button', { name: `Dismiss ${job.title}` }).click()
   await expect(card).toHaveCount(0)
   await expect.poll(async () => (await jobsOf(human, project)).some((j) => j.id === job.id)).toBe(false)
+})
+
+test('a failed job toast shows its reason as plain text, with no bold or link syntax', async ({
+  page,
+  project,
+  human,
+}) => {
+  await page.goto(`/projects/${project.id}`)
+  const job = await startJob(human, project, {
+    steps: 2,
+    ms: 300,
+    fail: true,
+    reason: '**Broken** by [the build](https://example.com)',
+  })
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: job.title })
+  await expect(toast).toContainText('Broken by the build')
+  await expect(toast).not.toContainText('**')
 })
 
 test('Clear finished removes the finished jobs and leaves the running one', async ({

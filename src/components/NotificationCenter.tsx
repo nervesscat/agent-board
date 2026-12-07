@@ -121,7 +121,7 @@ export function NotificationCenter() {
         const { job } = item
         if (job.state === 'failed')
           toast.error(shared.t('notifications.failed', { title: job.title }), {
-            description: job.reason ?? undefined,
+            description: job.reason ? plainText(job.reason) : undefined,
           })
         else {
           // The card's own line: a cleanup delete says what it did in counts, not the raw result.
