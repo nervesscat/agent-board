@@ -1261,3 +1261,133 @@ describe('waiting long: the Needs you list of work that has sat in review or in 
     expect(s.total).toBe(3)
   })
 })
+
+describe('a menu page the layout hides', () => {
+  const ORCH = { name: 'orch', role: 'orchestrator' } as const
+  /** Saves the project's hidden menu pages (none: the defaults). */
+  const hide = (pid: number, ...pages: string[]) =>
+    projectsMod.updateProject(
+      pid,
+      { layout: pages.length ? pages.map((id) => ({ id, area: 'nav', hidden: true })) : null },
+      HUMAN,
+    )
+
+  it('empties the PR queue, the PRs done today and the PR tickets’ entries while it is hidden, and brings them back', async () => {
+    const { db, schema } = dbm
+    const prTickets = await import('./prTickets')
+    const features = await import('./features')
+    const pid = project('hidden prs')
+    const other = project('shown prs')
+    const pr = (projectId: number, number: number, over: Partial<typeof schema.prs.$inferInsert> = {}) =>
+      db
+        .insert(schema.prs)
+        .values({
+          projectId,
+          number,
+          title: `PR ${number}`,
+          url: `https://github.com/o/r/pull/${number}`,
+          author: 'ana',
+          involvesMe: true,
+          waitingOn: 'me',
+          reviewStage: 'pending',
+          hold: false,
+          open: true,
+          headRef: `b${number}`,
+          baseRef: 'main',
+          headSha: 'abc1234',
+          updatedAt: iso(at(7, 9)),
+          fetchedAt: iso(at(7, 9)),
+          ...over,
+        })
+        .returning()
+        .get()
+    for (const p of [pid, other]) {
+      pr(p, 91)
+      pr(p, 92, { open: false, closedAt: iso(at(7, 10)) })
+      pr(p, 93, { waitingOn: 'others' })
+      prTickets.openPrTickets(p, () => 'pending')
+    }
+    // PR 93's own ticket is worked on, so its decision waits on the human.
+    const row93 = db
+      .select()
+      .from(schema.prs)
+      .all()
+      .find((r) => r.projectId === pid && r.number === 93)!
+    const open = db
+      .select()
+      .from(schema.tickets)
+      .all()
+      .find((t) => t.prId === row93.id)!
+    db.update(schema.tickets)
+      .set({ status: 'in_progress', startedAt: iso(at(5, 9)) })
+      .where(eq(schema.tickets.id, open.id))
+      .run()
+    features.askDecision(
+      open.id,
+      { body: 'Ship it?', options: [{ label: 'Yes' }, { label: 'No' }], block: false },
+      'claude',
+    )
+
+    const before = take(pid)
+    expect(before.needsYou.prs.map((r) => r.number)).toEqual([91])
+    expect(before.needsYou.decisions).toMatchObject([{ ticketId: open.id, prTicket: true }])
+    expect(before.doneToday.prs.map((r) => r.number)).toEqual([92])
+
+    hide(pid, 'nav.prs')
+    const hidden = take(pid)
+    expect(hidden.needsYou.prs).toEqual([])
+    expect(hidden.needsYou.decisions).toEqual([])
+    expect(hidden.doneToday.prs).toEqual([])
+    expect(hidden.needsYou.total).toBe(before.needsYou.total - 2)
+    // Another project with the PR queue on keeps its rows.
+    expect(take(other).needsYou.prs.map((r) => r.number)).toEqual([91])
+
+    // Shown again: the same rows, at once.
+    hide(pid)
+    expect(take(pid)).toEqual(before)
+  })
+
+  it('empties the instruction and workflow changes waiting on the human while their pages are hidden', async () => {
+    const instructions = await import('./instructionsHistory')
+    const workflow = await import('./workflow')
+    const workflowHistory = await import('./workflowHistory')
+    const p = project('hidden orchestrator changes')
+    instructions.setInstructions(p, 'Always run the e2e suite.', ORCH)
+    workflow.setActivePreset(p, 'thorough', ORCH)
+    const before = take(p)
+    const [instruction] = before.needsYou.instructionChanges
+    const [change] = workflowHistory.pendingWorkflowChanges(p)
+    expect(before.needsYou.instructionChanges).toHaveLength(1)
+    expect(before.needsYou.workflowChanges).toHaveLength(1)
+
+    hide(p, 'nav.instructions', 'nav.workflow')
+    const hidden = take(p)
+    expect(hidden.needsYou.instructionChanges).toEqual([])
+    expect(hidden.needsYou.workflowChanges).toEqual([])
+    expect(hidden.needsYou.total).toBe(before.needsYou.total - 2)
+
+    // Shown again: the same pending changes, with the same review state.
+    hide(p)
+    const back = take(p)
+    expect(back.needsYou.instructionChanges[0]).toMatchObject({
+      changeId: instruction!.changeId,
+      revertable: true,
+    })
+    expect(back.needsYou.workflowChanges[0]).toMatchObject({ changeId: change!.id, reviewed: false })
+    expect(back).toEqual(before)
+  })
+
+  it('changes nothing else in the summary for a page that raises nothing, nor for an Overview card', () => {
+    const p = project('quiet pages')
+    ticket(p, 'Work in progress', { status: 'in_progress', assignee: 'claude' })
+    const before = take(p)
+    hide(p, 'nav.roadmap', 'nav.gallery', 'nav.agents', 'nav.repositories')
+    expect(take(p)).toEqual(before)
+
+    // An Overview card is a placement: the entries it shows stay in the summary.
+    hide(p, 'overview.needsYou')
+    const card = take(p)
+    expect(card.project.overview).not.toContain('overview.needsYou')
+    expect({ ...card, project: null }).toEqual({ ...before, project: null })
+  })
+})
