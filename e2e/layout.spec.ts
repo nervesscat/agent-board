@@ -158,7 +158,7 @@ test('the human hides a page and reorders the menu from the keyboard; both persi
   )
   await page.goto(`/projects/${project.id}/daily`)
   await expect(page.getByRole('heading', { level: 1, name: 'Daily' })).toBeVisible()
-  await expect(menu(page)).toHaveText(MENU.filter((n) => n !== 'Gallery' && n !== 'Daily'))
+  await expect(menu(page)).toHaveText(MENU.filter((n) => n !== 'Gallery' && n !== 'Daily' && n !== 'Folders'))
 
   // Reset to default: the defaults stored as none, everywhere at once.
   await page.goto(`/projects/${project.id}/settings`)
