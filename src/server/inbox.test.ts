@@ -229,4 +229,51 @@ describe('watching for new comments', () => {
       api.handle(new Request(`http://localhost/api/projects/${pid}/threads?since=nope`), 'claude'),
     ).rejects.toThrow(/since must be an ISO time/)
   })
+
+  it("leaves a PR ticket's thread out of the inbox while the PR queue is hidden, and back when shown", async () => {
+    const projects = await import('./projects')
+    const { db, schema } = dbm
+    const pid = newProject('prqueue')
+    const repo = db.select().from(schema.repos).where(eq(schema.repos.projectId, pid)).get()!
+    const pr = db
+      .insert(schema.prs)
+      .values({
+        projectId: pid,
+        repoId: repo.id,
+        number: 900,
+        title: 'a pr',
+        url: '',
+        author: 'claude',
+        headRef: 'pr-900',
+        baseRef: 'main',
+        headSha: 'a'.repeat(40),
+        updatedAt: T(1),
+        fetchedAt: T(1),
+      })
+      .returning()
+      .get()
+    const prTicket = features.createTicket(pid, { title: 'pr ticket', assignee: 'claude' }, 'enrique')
+    db.update(schema.tickets).set({ prId: pr.id }).where(eq(schema.tickets.id, prTicket.id)).run()
+    said(
+      features.addComment({ parentType: 'ticket', parentId: prTicket.id, body: 'look at the PR' }, 'enrique'),
+      T(10),
+    )
+    const plain = features.createTicket(pid, { title: 'plain', assignee: 'claude' }, 'enrique')
+    said(
+      features.addComment({ parentType: 'ticket', parentId: plain.id, body: 'and this' }, 'enrique'),
+      T(11),
+    )
+    const ticketIds = () => features.checkInbox(pid, 'claude').threads.map((t) => t.ticketId)
+    const threadIds = () => features.myThreads(pid, 'claude').threads.map((t) => t.ticketId)
+
+    expect(ticketIds()).toEqual([plain.id, prTicket.id])
+    projects.updateProject(pid, { layout: [{ id: 'nav.prs', area: 'nav', hidden: true }] }, 'human')
+    expect(ticketIds()).toEqual([plain.id])
+    expect(threadIds()).toEqual([plain.id])
+    expect(features.checkInbox(pid, 'claude', T(9)).count).toBe(1)
+
+    projects.updateProject(pid, { layout: null }, 'human')
+    expect(ticketIds()).toEqual([plain.id, prTicket.id])
+    expect(threadIds()).toEqual([plain.id, prTicket.id])
+  })
 })

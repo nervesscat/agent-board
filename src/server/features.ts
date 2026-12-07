@@ -9,6 +9,7 @@ import {
   type FeedTab,
   type SendBackReason,
 } from '#/lib/constants'
+import { hiddenPages, mergeLayout } from '#/lib/layout'
 import { hasGitSide } from '#/lib/kinds'
 import { judgedByStage } from '#/lib/lanes'
 import { AUTO_PHASE_RULE, autoPhaseOf } from '#/lib/autoPhases'
@@ -2593,7 +2594,21 @@ function openThreads(projectId: number, me: string[], opts: { agents: boolean; d
  */
 export function myThreads(projectId: number, actor: string, since?: string | null) {
   const from = since ? sinceTime(since) : null
-  const all = listOpenThreads(projectId, actor)
+  // A PR's own ticket is the PR queue's: its threads are left out while the layout hides that page.
+  const prQueueHidden = hiddenPages(mergeLayout(getProject(projectId).layout)).has('nav.prs')
+  const prTicketIds = prQueueHidden
+    ? new Set(
+        db
+          .select({ id: schema.tickets.id })
+          .from(schema.tickets)
+          .where(and(eq(schema.tickets.projectId, projectId), isNotNull(schema.tickets.prId)))
+          .all()
+          .map((t) => t.id),
+      )
+    : new Set<number>()
+  const all = listOpenThreads(projectId, actor).filter(
+    (t) => t.ticketId === null || !prTicketIds.has(t.ticketId),
+  )
   const threads = from === null ? all : all.filter((t) => Date.parse(t.last.createdAt) > from)
   // Newest first, and each one after `since`, so the cursor only moves forward.
   const cursor = threads[0]?.last.createdAt ?? (from === null ? null : new Date(from).toISOString())
