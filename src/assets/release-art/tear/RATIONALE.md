@@ -147,9 +147,9 @@ Loose, minor 2: the reference shade and no turn, so these are the approved piece
   accent in it. Many hands again, on a table fuller than 0.2.8's.
 - **v0.2.10** (fifteen theme looks and a look picker in Settings, a batch of theme proposals, the
   attach window fitted to tall pictures, a tool that merges work into a parent as lanes; 26 lines
-  of notes): _clear_. Three sheets, one torn and opened on a hinge at the right, the accent set
-  alone in the open ground up top, and a tear lighter than the release before it. Fewer sheets,
-  and a fuller table than 0.2.9's.
+  of notes): _clear_. One sheet torn across on a long diagonal and pulled apart, the ground
+  showing in the gap, the accent set on its upper half, and a tear lighter than the release
+  before it. Fewer sheets, and more notes on the table than 0.2.9's.
 
 ## What it handles worst
 
