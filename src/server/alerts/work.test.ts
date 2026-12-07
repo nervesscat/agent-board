@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { eq } from 'drizzle-orm'
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AlertCandidate, AlertContext, AlertType } from './registry'
 
@@ -666,6 +666,41 @@ describe('the PR queue hidden in the layout', () => {
     )
     hide(pid, 'nav.prs')
     expect((await check('needs-you-digest', pid, day))[0]!.title).toBe('Waiting on you: 1 decision')
+  })
+
+  it('a layout save that hides the PR queue drops the summary kept before it: the save evaluates without the PR', async () => {
+    const { api } = await import('../api')
+    const { api: guard } = await import('../http')
+    const guarded = guard(({ request }: { request: Request }) => api.handle(request, 'enrique'))
+    const pid = newProject()
+    const repo = repoOf(pid)
+    prRow(pid, repo.id, { involvesMe: true, waitingOn: 'me', reviewStage: 'pending', hold: false })
+    features.askDecision(
+      ticket(pid).id,
+      { body: 'Ship it?', options: [{ label: 'Yes' }, { label: 'No' }], block: false },
+      'claude',
+    )
+    // The digest's workday, on a fake clock, so the save's own evaluation and the check share one clock.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date(2026, 10, 18, 10, 0))
+      // Kept by an earlier check: it counts the PR.
+      expect((await typeOf('needs-you-digest').check(ctxOf(pid)))[0]!.title).toBe(
+        'Waiting on you: 1 decision, 1 PR to review',
+      )
+      const saved = await guarded({
+        request: new Request(`http://localhost/api/projects/${pid}`, {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ layout: [{ id: 'nav.prs', area: 'nav', hidden: true }] }),
+        }),
+      })
+      expect(saved.status).toBe(200)
+      // The evaluation right after the save: no summary from before it.
+      expect((await typeOf('needs-you-digest').check(ctxOf(pid)))[0]!.title).toBe('Waiting on you: 1 decision')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

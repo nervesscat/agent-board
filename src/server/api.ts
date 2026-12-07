@@ -27,6 +27,7 @@ import * as alertActions from './alerts/actions'
 import { evaluateAlerts } from './alerts/evaluate'
 import { notificationFeed } from './alerts/feed'
 import { registerForTest } from './alerts/registry'
+import { clearSummaries } from './alerts/work'
 import * as agents from './agents'
 import * as language from './language'
 import { roadmap } from './roadmap'
@@ -485,10 +486,13 @@ api.patch('/api/projects/:id', async ({ request, params, actor }) => {
   // A layout save reaches the alerts at once: a menu page it hides resolves its rows, and one it shows
   // again starts them as new, not at the evaluator's next run up to a minute later. Each check is
   // time-boxed; the save stands whatever the run does.
-  if (body.layout !== undefined)
+  // The needs-you summary kept from an earlier check would still count what the save hid: it is dropped first.
+  if (body.layout !== undefined) {
+    clearSummaries()
     await evaluateAlerts({ projectId }).catch((err) =>
       console.error('alerts:', err instanceof Error ? err.message : err),
     )
+  }
   return json(projects.seenBy(saved, isAgent(request)))
 })
 
