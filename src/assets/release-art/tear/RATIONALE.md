@@ -141,6 +141,10 @@ Loose, minor 2: the reference shade and no turn, so these are the approved piece
   and approvals, run reports, resume templates, and patch-based fixes; 8 lines of notes):
   _gather_. Six slabs piled from every side, the accent set in the heap, the tear as rough as
   0.2.6's. Many hands again, on a lighter table than 0.2.7.
+- **v0.2.9** (custom workflows, merge trains, decision cards that resume the same session, the
+  review findings recorded per round, and Needs you lists that surface work waiting too long; 19
+  lines of notes): _gather_. Six slabs piled from every side, the heap set right of centre, the
+  accent in it. Many hands again, on a table fuller than 0.2.8's.
 
 ## What it handles worst
 
