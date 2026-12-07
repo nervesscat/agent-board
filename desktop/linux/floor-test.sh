@@ -3,7 +3,7 @@
 # the oldest Ubuntu the app supports) and starts its server headless as the app starts it (Electron as Node,
 # the packed better-sqlite3), then checks /api/health answers. Then it reproduces the failure this floor
 # prevents: the same app with the Node build of better-sqlite3 (GLIBC_2.34), which must stop with the
-# `GLIBC_2.34' not found` the user saw on Ubuntu 20.04, and must not start.
+# `GLIBC_2.34' not found` (Node 26's build; a Node 24 build needs GLIBC_2.29 and loads on Ubuntu 20.04), and must not start.
 #
 #   desktop/linux/floor-test.sh <agent-board_<version>_amd64.deb> <better_sqlite3.node built for Node>
 #

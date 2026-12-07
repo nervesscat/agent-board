@@ -408,9 +408,7 @@ each package is held to that floor: `pnpm desktop:package` checks them after it 
 and fails on a symbol above it, and the CI and release jobs run the same check on the packages they publish. A native module is therefore compiled in a `manylinux_2_28` container (glibc 2.28,
 pinned by digest in `desktop/linuxDriver.mjs`), not with the host's compiler: `pnpm desktop:package` on
 Linux needs Docker for that, and the packaged `better-sqlite3` has no symbol above GLIBC_2.14. The install
-is checked in an Ubuntu 20.04 container by `desktop/linux/floor-test.sh`, which is run by hand: no CI job runs it. A system older than the floor cannot start the board: the app's
-dialog says so in plain words (the minimum, the glibc it has, and to install CrossBoard on a newer
-release), and the server's error follows it.
+is checked in an Ubuntu 20.04 container by `desktop/linux/floor-test.sh`, which is run by hand: no CI job runs it. A system older than the floor cannot start the packaged app: Electron's own loader stops it before any of the app's code runs (Electron needs glibc 2.25, and the loader's line is all that shows). The dialog in plain words (the glibc the board needs, the glibc the system has, and to install CrossBoard on a newer release) is for the board's server finding a native module that needs a newer glibc than the system has; the packaging holds the driver to the floor, so that dialog is for a build the floor check did not pass.
 `desktop/linux/docker-test.sh all` builds them in a `node:24-bookworm` container instead, from what
 is committed, and installs and checks each in a container of its distribution (Docker only, Windows
 included). CI does the same on every pull request: the `desktop-linux` job keeps the four as the
@@ -1657,10 +1655,10 @@ for `git fetch --prune origin`, which only refreshes the checkout's copy of orig
   the WM_CLASS, uninstalling), and `desktop/linux/docker-test.sh` runs the build and all of it in
   Docker (Install, Linux). `desktop/linux/floor-test.sh <deb> <Node build of better-sqlite3>` installs the
   .deb in an Ubuntu 20.04 container, starts its server headless and checks `/api/health`, then reproduces
-  the GLIBC failure the floor prevents (the Node build needs a newer glibc, so the server must not start).
+  the GLIBC failure the floor prevents: a Node build whose prebuild needs more than glibc 2.31 (Node 26's needs GLIBC_2.34; Node 24's needs 2.29 and loads on Ubuntu 20.04), so the server must not start.
   On Windows the same packaging step (`pnpm desktop:package`) reads the DLL imports of every native module (its import table; delay-loaded imports are not read)
   (`desktop/peImports.mjs`) and fails on one that is not KERNEL32 or the C runtime: a prebuilt binary is
-  downloaded there too, from GitHub, and this is what would catch one that needs a newer Windows API.
+  downloaded there too, from GitHub, and this catches a module that imports a DLL the app does not ship with; it does not catch a newer function inside KERNEL32, which is not a DLL name.
 - **CI** (`.github/workflows/ci.yml`, on pull requests and pushes to `main`): install, typecheck,
   lint, migrations, unit tests, build, then the e2e suite on Chromium; when something fails, the
   Playwright report and traces are uploaded as the `playwright-report` artifact. A second job, on

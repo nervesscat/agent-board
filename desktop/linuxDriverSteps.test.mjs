@@ -63,7 +63,7 @@ describe('the driver build in steps (linuxDriver.mjs)', () => {
     )
     if (!fs.existsSync(nodeBuild)) return // a checkout without its dependencies installed
     const driver = path.join(work, 'staged')
-    expect(() => placeDriver(nodeBuild, driver)).toThrow(/needs GLIBC_2\.3\d[^;]*above 2\.25/)
+    expect(() => placeDriver(nodeBuild, driver)).toThrow(/needs GLIBC_2\.\d+[^;]*above 2\.25/)
     expect(fs.existsSync(path.join(driver, 'build', 'Release', 'better_sqlite3.node'))).toBe(false)
   })
 })
