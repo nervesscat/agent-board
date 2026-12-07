@@ -37,6 +37,15 @@ test('the icon is a button named for what it explains, and its text is what the 
   await expect(icon).toHaveAccessibleDescription(TEXT)
 })
 
+// An info icon beside a switch's label must not rename the switch: its name is the switch's own.
+test('a notification switch is named without the info icon of its row', async ({ page, project }) => {
+  await page.goto(`/projects/${project.id}/settings`)
+  const switches = page.getByRole('switch')
+  await expect(switches.first()).toBeVisible()
+  for (let i = 0; i < (await switches.count()); i++)
+    await expect(switches.nth(i)).not.toHaveAccessibleName(/About/)
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
@@ -62,6 +71,23 @@ test.describe('on a phone', () => {
     await page.getByRole('button', { name: 'New ticket' }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
     expect(await sideways(), 'the New ticket dialog').toBe(false)
+  })
+
+  // A tap, a tap elsewhere, then a mouse over the same icon and away: the tip the mouse opened closes.
+  test('a mouse that comes after a tap still closes the tip when it leaves the icon', async ({
+    page,
+    project,
+  }) => {
+    await page.goto(`/projects/${project.id}/settings`)
+    const icon = page.getByRole('button', { name: NAME, exact: true })
+    await icon.tap()
+    await expect(tooltip(page)).toContainText(TEXT)
+    await page.mouse.click(0, 0)
+    await expect(tooltip(page)).toHaveCount(0)
+    await icon.hover()
+    await expect(tooltip(page)).toContainText(TEXT)
+    await page.mouse.move(0, 0)
+    await expect(tooltip(page)).toHaveCount(0)
   })
 
   test('a tap on the info icon shows its text, and the text stays open after the tap', async ({

@@ -50,6 +50,10 @@ export function InfoTip({
           type="button"
           aria-label={label}
           aria-describedby={textId}
+          // Set on every enter and press: a mouse that comes after a tap must not inherit the touch.
+          onPointerEnter={(event) => {
+            tapped.current = event.pointerType === 'touch'
+          }}
           onPointerDown={(event) => {
             tapped.current = event.pointerType === 'touch'
           }}

@@ -237,25 +237,20 @@ function Cleanup() {
           <h1 className="text-xl font-semibold tracking-tight">{tr('cleanup.title')}</h1>
           <p className="text-sm text-muted-foreground">{tr('cleanup.intro')}</p>
         </div>
-        <div className="flex w-full items-center gap-1.5 sm:w-auto">
-          <Button
-            className="min-w-0 flex-1 sm:flex-none"
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            disabled={isFetching}
-          >
-            <RefreshCw data-icon="inline-start" className={spinning ? 'motion-safe:animate-spin' : ''} />{' '}
-            {tr('cleanup.refresh')}
-          </Button>
-          <InfoTip
-            label={tr('infoTip.about', { name: tr('cleanup.refresh') })}
-            text={
-              <Trans i18nKey="cleanup.agentsNote" components={{ tool: <span className="font-mono" /> }} />
-            }
-          />
-        </div>
+        <Button
+          className="w-full sm:w-auto"
+          variant="outline"
+          size="sm"
+          onClick={() => refetch()}
+          disabled={isFetching}
+        >
+          <RefreshCw data-icon="inline-start" className={spinning ? 'motion-safe:animate-spin' : ''} />{' '}
+          {tr('cleanup.refresh')}
+        </Button>
       </div>
+      <p className="text-xs text-muted-foreground">
+        <Trans i18nKey="cleanup.agentsNote" components={{ tool: <span className="font-mono" /> }} />
+      </p>
       {error && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
       {actionsOff && (
         <p className="rounded-lg border bg-muted/40 p-3 text-sm">

@@ -55,20 +55,22 @@ export function NotificationSettings({ projectId }: { projectId: string }) {
                 ) : (
                   <div className="divide-y rounded-md border">
                     {inGroup.map((t) => (
-                      <label key={t.type} className="flex items-center gap-3 px-3 py-2">
+                      <div key={t.type} className="flex items-center gap-3 px-3 py-2">
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-1.5 text-sm font-medium">
-                            {t.label}
+                            {/* The title labels the switch; the info icon stays outside the label, so the switch's name is its own. */}
+                            <label htmlFor={`notification-${t.type}`}>{t.label}</label>
                             <InfoTip label={tr('infoTip.about', { name: t.label })} text={t.description} />
                           </span>
                         </span>
                         <Switch
+                          id={`notification-${t.type}`}
                           checked={!t.muted}
                           disabled={toggle.isPending}
                           aria-label={tr('notificationSettings.show', { label: t.label })}
                           onCheckedChange={(on) => toggle.mutate({ type: t.type, muted: !on })}
                         />
-                      </label>
+                      </div>
                     ))}
                   </div>
                 )}
