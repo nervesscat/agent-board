@@ -2558,6 +2558,20 @@ describe('the board switched between its local address and the tailnet origin', 
     expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).registered).toBe(URL)
   })
 
+  it('revokes the token the replaced Claude Code entry carried once the new entry is in', async () => {
+    const old = tokens.mintAgentToken('switch-old')
+    setState({ registered: TAILNET_URL, scope: 'user', header: `Bearer ${old.token}` })
+    const value = await connectMcp('claude', NAME, BOARD)
+    expect(value.status).toBe('connected')
+    const { agentTokenOf } = await import('./credentials')
+    const { db } = await import('#/db')
+    expect(agentTokenOf(db.$client, old.token)).toBeNull()
+    const fresh = headerOf(runs().at(-1)!).replace(/^Authorization: Bearer /, '')
+    expect(fresh).not.toBe(old.token)
+    expect(agentTokenOf(db.$client, fresh)?.scope).toBe('full')
+    expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).registered).toBe(URL)
+  })
+
   it('(b) replaces a Claude Code entry at the local address with the tailnet origin', async () => {
     setState({
       registered: URL,

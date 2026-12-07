@@ -764,9 +764,11 @@ function cliStarts(client: AgentClient): Promise<{ reason: string; missing: bool
  * What claude holds under the board's name. `replaces` is set for an entry in the user scope at the board's other
  * own address: Connect replaces it, as the address was switched; any other address is another entry.
  */
-async function claudeEntry(url: string): Promise<{ entry: McpEntry; replaces: boolean }> {
+async function claudeEntry(
+  url: string,
+): Promise<{ entry: McpEntry; replaces: boolean; previous: number | null }> {
   const got = await runClaudeCommand(['mcp', 'get', NAME])
-  if (got.code !== 0) return { entry: 'none', replaces: false }
+  if (got.code !== 0) return { entry: 'none', replaces: false, previous: null }
   // The address is the URL line's, whole: a longer address that contains the board's is another one.
   const address = /^\s*URL:\s*(\S+)/m.exec(got.stdout)?.[1]
   // Only the user scope is the board's to write and to read as connected: a project or local entry at this
@@ -776,12 +778,13 @@ async function claudeEntry(url: string): Promise<{ entry: McpEntry; replaces: bo
   const replaces =
     address !== url && address !== undefined && userScope && ownOtherAddresses(url).includes(address)
   if ((address !== url && !replaces) || (scope !== undefined && !userScope))
-    return { entry: 'other', replaces: false }
+    return { entry: 'other', replaces: false, previous: null }
   // claude prints the headers of the entry: without an agent token that signs in, the entry cannot sign in either.
   const bearer = /Authorization:\s*bearer\s+(\S+)/i.exec(got.stdout)
   const hit = bearer ? agentTokenOf(db.$client, bearer[1]) : null
-  const entry: McpEntry = hit !== null && hit.scope === 'full' ? 'connected' : 'stale'
-  return { entry, replaces }
+  const live = hit !== null && hit.scope === 'full'
+  const entry: McpEntry = live ? 'connected' : 'stale'
+  return { entry, replaces, previous: live ? hit.id : null }
 }
 
 /** Whether the board's entry is at `url` and signs in: the add went in, though claude's answer did not say so. */
@@ -791,12 +794,22 @@ const claudeLanded = (url: string) =>
     () => false,
   )
 
+/** The token the replaced entry carried is revoked once the new entry is in, as the Codex and OpenCode files do. */
+function revokePrevious(previous: number | null) {
+  if (previous === null) return
+  try {
+    revokeAgentToken(previous)
+  } catch {
+    // Already revoked: nothing to do.
+  }
+}
+
 /** What the answer says when the entry was removed before the add failed: Connect adds it again. */
 const removedFirst = (replaces: boolean) =>
   `The entry that was at this address was removed first, ${replaces ? 'so the board could replace it' : 'because its token no longer signed in'}: press Connect again to add it.`
 
 async function connectClaude(url: string, name: string, at: string): Promise<McpConnectResult> {
-  const { entry, replaces } = await claudeEntry(url)
+  const { entry, replaces, previous } = await claudeEntry(url)
   if (entry === 'connected' && !replaces) return { status: 'already', at }
   if (entry === 'other') return { status: 'failed', at, reason: OTHER_ADDRESS('claude') }
   // The token is minted first: a name the board refuses leaves the entry it found.
@@ -841,16 +854,23 @@ async function connectClaude(url: string, name: string, at: string): Promise<Mcp
     revokeAgentToken(minted.id)
     throw removed ? new Error(`${(err as Error).message} ${removedFirst(replaces)}`) : err
   })
-  if (added === null) return { status: 'connected', at }
+  if (added === null) {
+    revokePrevious(previous)
+    return { status: 'connected', at }
+  }
   if (added.code !== 0) {
     // The entry may have gone in all the same; if it did, it signs in with this token and stays.
-    if (await claudeLanded(url)) return { status: 'connected', at }
+    if (await claudeLanded(url)) {
+      revokePrevious(previous)
+      return { status: 'connected', at }
+    }
     // Nothing went in with that token: it is revoked rather than left signing in.
     revokeAgentToken(minted.id)
     const said = `claude mcp add exited with ${added.code ?? added.signal}: ${added.stderr.trim()}`
     const note = removed ? ` ${removedFirst(replaces)}` : ' Then press Connect again.'
     return { status: 'failed', at, reason: redactToken(said, token) + note }
   }
+  revokePrevious(previous)
   return { status: 'connected', at }
 }
 
