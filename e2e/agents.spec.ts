@@ -1623,3 +1623,23 @@ test('the mode switch waits while a review skills install is pending, so its ans
   })
   await expect(mode).toBeEnabled()
 })
+
+test('the CLI picker waits while an Automatic install is pending, so its answer lands on the CLI that asked', async ({
+  page,
+}) => {
+  await page.route('**/api/agent-setup/skill/install', async (route) => {
+    if (route.request().postDataJSON()?.kind !== 'all') return route.fallback()
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    return route.fulfill({ json: { at: new Date().toISOString(), files: [] } })
+  })
+  await page.goto('/agents?shell=bash')
+  const claude = page.getByRole('tab', { name: 'Claude Code' })
+  const codex = page.getByRole('tab', { name: 'Codex' })
+  await expect(claude).toHaveAttribute('aria-selected', 'true')
+  // Update skill when an earlier test in this run left the copy in place.
+  await page.getByRole('button', { name: /^(Install|Update) skill$/ }).click()
+  await expect(codex).toBeDisabled()
+  await expect(page.getByRole('status', { name: 'Installed the skills' })).toBeVisible({ timeout: 30_000 })
+  await expect(claude).toHaveAttribute('aria-selected', 'true')
+  await expect(codex).toBeEnabled()
+})

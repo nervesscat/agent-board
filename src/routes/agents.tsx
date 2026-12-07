@@ -212,6 +212,7 @@ function ConnectAgents() {
       </div>
 
       <AgentPicker
+        disabled={holding}
         value={client}
         onChange={(c) => {
           // A token is one agent's: another CLI starts again from a new name, with no token.
