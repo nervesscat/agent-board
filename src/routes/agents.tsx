@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { CheckCircle2, Copy, RefreshCw, TriangleAlert } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -151,7 +151,10 @@ function ConnectAgents() {
   // A Connect request in flight: the mode switch waits for its answer, so the answer lands on the button that asked.
   const [connecting, setConnecting] = useState(false)
   // An Install in flight holds the page still too: its answer lands on the button that asked, as Connect's does.
-  const [installing, setInstalling] = useState(false)
+  // Each install in flight counts: the board skill and the review skills can both be pending, and the hold lasts until both answer.
+  const [installs, setInstalls] = useState(0)
+  const installing = installs > 0
+  const setInstalling = useCallback((pending: boolean) => setInstalls((n) => n + (pending ? 1 : -1)), [])
   const holding = connecting || installing
   // The agent's name, the token's name: a random one on each open and each CLI change, whatever is typed wins.
   const [name, setName] = useState(randomAgentName)

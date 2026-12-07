@@ -144,8 +144,10 @@ export function SkillInstallButton({
   useEffect(() => {
     if (result || failure) answerBox.current?.focus()
   }, [result, failure])
+  // Reported once per pending period: the cleanup ends it (when the answer comes, or the button goes away).
   useEffect(() => {
-    onPendingChange?.(install.isPending)
+    if (!install.isPending) return
+    onPendingChange?.(true)
     return () => onPendingChange?.(false)
   }, [install.isPending, onPendingChange])
   return (
