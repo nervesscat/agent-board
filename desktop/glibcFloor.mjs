@@ -81,16 +81,22 @@ export function isElf(file) {
 }
 
 /**
- * Every ELF file under a folder, symbolic links not followed.
+ * Every ELF file under a folder. Symbolic links to folders are followed, each real folder once, so a native
+ * module reached through a link is checked too; links to files are skipped, as their targets are scanned where they are.
  * @param {string} root
  * @returns {string[]}
  */
 export function elfFilesUnder(root) {
   const files = []
+  const seen = new Set()
   const walk = (/** @type {string} */ dir) => {
+    const real = fs.realpathSync(dir)
+    if (seen.has(real)) return
+    seen.add(real)
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name)
-      if (entry.isDirectory()) walk(full)
+      const linkedDir = entry.isSymbolicLink() && fs.statSync(full, { throwIfNoEntry: false })?.isDirectory()
+      if (entry.isDirectory() || linkedDir) walk(full)
       else if (entry.isFile() && isElf(full)) files.push(full)
     }
   }

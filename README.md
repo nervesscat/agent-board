@@ -399,13 +399,14 @@ pnpm desktop:smoke     # the unpacked app's smoke test; under a display, or xvfb
 (Fedora: `sudo dnf install rpm-build bsdtar`; Arch: `sudo pacman -S rpm-tools libarchive`.) The
 script prints the four packages' paths at the end. Only x64 is built: `--arch arm64` is refused.
 
-**Minimum system.** Ubuntu 20.04 or newer, or any Linux with glibc 2.31 or newer. Electron's own
+**Minimum system.** Ubuntu 20.04 or newer, or another Linux with glibc 2.31 or newer (only Ubuntu 20.04 is
+tested). Electron's own
 binaries need glibc 2.25 at most (measured on Electron 42), and every ELF file in the packed app and in
 each package is held to that floor: `desktop/glibcFloor.mjs` fails the build on a symbol above it, and CI
 runs it on every package. A native module is therefore compiled in a `manylinux_2_28` container (glibc 2.28,
 pinned by digest in `desktop/linuxDriver.mjs`), not with the host's compiler: `pnpm desktop:package` on
 Linux needs Docker for that, and the packaged `better-sqlite3` has no symbol above GLIBC_2.14. The install
-is tested in an Ubuntu 20.04 container. A system older than the floor cannot start the board: the app's
+is checked in an Ubuntu 20.04 container by `desktop/linux/floor-test.sh`, which is run by hand: no CI job runs it. A system older than the floor cannot start the board: the app's
 dialog says so in plain words (the minimum, the glibc it has, and to install CrossBoard on a newer
 release), and the server's error follows it.
 `desktop/linux/docker-test.sh all` builds them in a `node:24-bookworm` container instead, from what
