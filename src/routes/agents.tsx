@@ -253,9 +253,9 @@ function ConnectAgents() {
               agent={agent.label}
               error={setupStatus.error ? errorMessage(setupStatus.error) : undefined}
             />
-            {/* Keyed by the CLI: another CLI's answer is never shown for this one. */}
+            {/* Keyed by the CLI and the address: another CLI's answer, or the answer for the other address, is never shown. */}
             <McpConnectButton
-              key={client}
+              key={`${client}-${viaTailnet}`}
               client={client}
               name={name}
               agent={agent.label}

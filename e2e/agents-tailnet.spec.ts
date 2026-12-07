@@ -137,6 +137,30 @@ test('in Automatic mode the connect, the install and the status carry the switch
   await expect.poll(() => connects.at(-1)).toMatchObject({ client: 'claude', tailnet: false })
 })
 
+test('in Automatic mode a connected answer is not kept when the switch changes the address', async ({
+  page,
+}) => {
+  const connects: unknown[] = []
+  await serveTailnet(page, TAILNET)
+  await page.route('**/api/agent-setup/mcp/connect', (route) => {
+    connects.push(route.request().postDataJSON())
+    return route.fulfill({ json: { status: 'connected', at: new Date().toISOString() } })
+  })
+
+  await page.goto('/agents?shell=bash')
+  await expect(page.getByRole('switch', { name: TAILNET_SWITCH })).toHaveAttribute('aria-checked', 'true')
+  await page.getByRole('button', { name: 'Connect', exact: true }).click()
+  const answer = page.getByRole('status', { name: 'Connected the MCP server' })
+  await expect(answer).toBeVisible()
+
+  await page.getByRole('switch', { name: TAILNET_SWITCH }).click()
+  await expect(page).toHaveURL(/[?&]tailnet=off(&|$)/)
+  await expect(answer).toHaveCount(0)
+  await page.getByRole('button', { name: 'Connect', exact: true }).click()
+  await expect.poll(() => connects.at(-1)).toMatchObject({ client: 'claude', tailnet: false })
+  await expect(answer).toBeVisible()
+})
+
 test('the Copy skill button fetches the skill that names the address the switch picks', async ({ page }) => {
   await serveTailnet(page, TAILNET)
   const skillReads: string[] = []
