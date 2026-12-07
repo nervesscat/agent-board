@@ -18,6 +18,11 @@ import { fileURLToPath } from 'node:url'
 
 /** The newest glibc symbol version a packaged ELF file may need (see above). */
 export const GLIBC_FLOOR = '2.25'
+/**
+ * The newest libstdc++ symbol version (GLIBCXX) the packed driver may need: Ubuntu 20.04's libstdc++6 stops at
+ * GLIBCXX_3.4.28, and the app's C++ runtime comes from the distribution, not from the package.
+ */
+export const LIBSTDCXX_CEILING = '3.4.28'
 
 /** @param {string} a @param {string} b the sign of a - b, comparing dotted numbers part by part */
 export function compareVersions(a, b) {
@@ -41,6 +46,21 @@ export function importedGlibcSymbols(objdumpOutput) {
   for (const line of objdumpOutput.split('\n')) {
     if (!line.includes('*UND*')) continue
     const m = /\(GLIBC_(\d+(?:\.\d+)*)\)\s+(\S+)\s*$/.exec(line)
+    if (m) found.push({ symbol: m[2], version: m[1] })
+  }
+  return found
+}
+
+/**
+ * The libstdc++ symbols an ELF file imports, from the text of `objdump -T`: the same lines as importedGlibcSymbols.
+ * @param {string} objdumpOutput
+ * @returns {{ symbol: string, version: string }[]}
+ */
+export function importedLibstdcxxSymbols(objdumpOutput) {
+  const found = []
+  for (const line of objdumpOutput.split('\n')) {
+    if (!line.includes('*UND*')) continue
+    const m = /\(GLIBCXX_(\d+(?:\.\d+)*)\)\s+(\S+)\s*$/.exec(line)
     if (m) found.push({ symbol: m[2], version: m[1] })
   }
   return found
@@ -85,20 +105,28 @@ export function objdumpDynamic(file) {
 }
 
 /**
- * Checks the ELF files under each path against the floor.
+ * Checks the ELF files under each path against the GLIBC floor and the GLIBCXX ceiling.
  * @param {string[]} paths folders (scanned as trees) or files
- * @param {{ floor?: string, objdump?: (file: string) => string }} [options]
- * @returns {{ checked: string[], offenders: { file: string, symbol: string, version: string }[] }}
+ * @param {{ floor?: string, ceiling?: string, objdump?: (file: string) => string }} [options]
+ * @returns {{ checked: string[], offenders: { file: string, lib: 'GLIBC' | 'GLIBCXX', symbol: string, version: string, limit: string }[] }}
  */
-export function checkFloor(paths, { floor = GLIBC_FLOOR, objdump = objdumpDynamic } = {}) {
+export function checkFloor(
+  paths,
+  { floor = GLIBC_FLOOR, ceiling = LIBSTDCXX_CEILING, objdump = objdumpDynamic } = {},
+) {
   const checked = []
+  /** @type {{ file: string, lib: 'GLIBC' | 'GLIBCXX', symbol: string, version: string, limit: string }[]} */
   const offenders = []
   for (const p of paths)
     for (const file of elfFilesUnder(p)) {
       checked.push(file)
-      for (const imp of importedGlibcSymbols(objdump(file)))
+      const dump = objdump(file)
+      for (const imp of importedGlibcSymbols(dump))
         if (compareVersions(imp.version, floor) > 0)
-          offenders.push({ file, symbol: imp.symbol, version: imp.version })
+          offenders.push({ file, lib: 'GLIBC', symbol: imp.symbol, version: imp.version, limit: floor })
+      for (const imp of importedLibstdcxxSymbols(dump))
+        if (compareVersions(imp.version, ceiling) > 0)
+          offenders.push({ file, lib: 'GLIBCXX', symbol: imp.symbol, version: imp.version, limit: ceiling })
     }
   return { checked, offenders }
 }
@@ -139,7 +167,7 @@ export function unpackPackage(file, dest) {
 const PACKAGE = /\.(AppImage|deb|rpm|pacman)$/
 
 // The command line.
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {
   const args = process.argv.slice(2)
   if (args.length === 0) {
     console.error('usage: node desktop/glibcFloor.mjs <folder | package>...')
@@ -165,7 +193,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         bad = true
       }
       for (const o of offenders) {
-        console.error(`glibc floor ${GLIBC_FLOOR}: ${o.file} needs GLIBC_${o.version} (${o.symbol})`)
+        console.error(
+          `glibc floor ${GLIBC_FLOOR}: ${o.file} needs ${o.lib}_${o.version} (${o.symbol}), above ${o.limit}`,
+        )
         bad = true
       }
       console.log(

@@ -10,7 +10,9 @@ import {
   elfFilesUnder,
   GLIBC_FLOOR,
   importedGlibcSymbols,
+  importedLibstdcxxSymbols,
   isElf,
+  LIBSTDCXX_CEILING,
   unpackPackage,
 } from './glibcFloor.mjs'
 
@@ -56,6 +58,28 @@ describe('the glibc floor', () => {
     ])
   })
 
+  it('reads the libstdc++ imports separately, against their own ceiling', () => {
+    expect(importedLibstdcxxSymbols(OBJDUMP)).toEqual([{ symbol: 'foo', version: '3.4.21' }])
+    expect(LIBSTDCXX_CEILING).toBe('3.4.28')
+  })
+
+  it("flags a libstdc++ symbol above Ubuntu 20.04's ceiling", () => {
+    const file = path.join(dir, 'driver.node')
+    fs.writeFileSync(file, Buffer.from([0x7f, 0x45, 0x4c, 0x46]))
+    const dump =
+      '0000000000000000      DF *UND*\t0000000000000000 (GLIBCXX_3.4.29) _ZSt28__throw_bad_array_new_lengthv\n'
+    const { offenders } = checkFloor([file], { objdump: () => dump })
+    expect(offenders).toEqual([
+      {
+        file,
+        lib: 'GLIBCXX',
+        symbol: '_ZSt28__throw_bad_array_new_lengthv',
+        version: '3.4.29',
+        limit: '3.4.28',
+      },
+    ])
+  })
+
   it('recognises ELF files by their magic and nothing else', () => {
     const elf = path.join(dir, 'a.node')
     const text = path.join(dir, 'b.txt')
@@ -76,7 +100,9 @@ describe('the glibc floor', () => {
       file === bad ? OBJDUMP : '0000000000000000      DF *UND*\t0000000000000000 (GLIBC_2.17) open64\n'
     const { checked, offenders } = checkFloor([dir], { floor: '2.25', objdump })
     expect(checked.sort()).toEqual([bad, fine].sort())
-    expect(offenders).toEqual([{ file: bad, symbol: 'fcntl64', version: '2.28' }])
+    expect(offenders).toEqual([
+      { file: bad, lib: 'GLIBC', symbol: 'fcntl64', version: '2.28', limit: '2.25' },
+    ])
   })
 
   it('finds nothing to check in a folder with no ELF file, so the command can refuse it', () => {

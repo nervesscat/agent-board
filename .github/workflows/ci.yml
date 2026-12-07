@@ -357,7 +357,7 @@ jobs:
           log="$RUNNER_TEMP/desktop-package.log"
           for attempt in 1 2 3 4; do
             if pnpm desktop:package 2>&1 | tee "$log"; then exit 0; fi
-            if ! grep -Eqi 'ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|socket hang up|getaddrinfo|Gateway Time|status code (429|5[0-9][0-9])|net::ERR_' "$log"; then
+            if ! grep -Eqi 'ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|socket hang up|getaddrinfo|Gateway Time|status code (429|5[0-9][0-9])|net::ERR_|TLS handshake timeout|i/o timeout|toomanyrequests|no such host' "$log"; then
               echo "::error::pnpm desktop:package failed (attempt $attempt of 4) for a reason other than a download; see above."
               exit 1
             fi
