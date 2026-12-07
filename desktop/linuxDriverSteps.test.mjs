@@ -25,11 +25,13 @@ describe('the driver build in steps (linuxDriver.mjs)', () => {
     fs.rmSync(work, { recursive: true, force: true })
   })
 
-  it('makes a failed checksum fatal, and bounds each download', () => {
+  it('makes a failed checksum fatal, and stops a download only when it stalls', () => {
     const recipe = containerScript('42.11.18')
     expect(recipe).toContain('sha256sum -c -')
     expect(recipe).not.toContain('|| true')
-    expect(recipe.split('curl -fsSLO').length - 1).toBe(recipe.split('--max-time 600').length - 1)
+    // A download is stopped when it stalls (under 1 kB/s for 2 minutes), never when it is only slow.
+    expect(recipe.split('curl -fsSLO').length - 1).toBe(recipe.split('--speed-time 120').length - 1)
+    expect(recipe).not.toContain('--max-time')
   })
 
   it('stops the docker-test build with its own message when the driver image is not pinned in the code', () => {
