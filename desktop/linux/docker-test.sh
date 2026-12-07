@@ -78,6 +78,8 @@ build() {
   container build -e AGENT_BOARD_LINUX_DRIVER=/work/better-sqlite3/build/Release/better_sqlite3.node node:24-bookworm bash -euo pipefail -c '
     apt-get update -qq
     apt-get install -y -qq git rpm libarchive-tools binutils cpio xvfb xauth file libgtk-3-0 libnss3 libgbm1       libasound2 libxss1 libxtst6 libnotify4 libsecret-1-0 >/dev/null
+    # A fresh container has no builder user: the step 1 container that made it was removed.
+    id builder >/dev/null 2>&1 || useradd -m builder
     runuser -u builder -- bash -euo pipefail -c "
       cd /work/repo
       mkdir -p ~/bin

@@ -50,6 +50,8 @@ describe('the driver build in steps (linuxDriver.mjs)', () => {
     expect(guard).toBeGreaterThan(-1)
     expect(firstContainer).toBeGreaterThan(guard)
     expect(dockerTest).toContain('no driver build image in desktop/linuxDriver.mjs')
+    // Every container that runs as the builder creates the user first: a fresh container has none.
+    expect(dockerTest.split('runuser -u builder').length).toBe(dockerTest.split('useradd -m builder').length)
   })
 
   it('builds the container script in the folder it is given, and in /work by default', () => {
