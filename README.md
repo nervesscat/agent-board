@@ -389,7 +389,7 @@ Windows (above), with the differences below. Build them on Linux, from a checkou
 the packaged `better-sqlite3` is compiled in a container, see below):
 
 ```
-sudo apt install rpm libarchive-tools   # Debian/Ubuntu: rpmbuild for the .rpm, bsdtar for the pacman package
+sudo apt install rpm libarchive-tools binutils cpio   # Debian/Ubuntu: rpmbuild for the .rpm, bsdtar for the pacman package, objdump for the glibc floor check, cpio for reading the .rpm
 pnpm install
 pnpm desktop:package   # desktop/dist/agent-board-<version>-x86_64.AppImage, agent-board_<version>_amd64.deb,
                        # agent-board-<version>.x86_64.rpm, agent-board-<version>.pacman and linux-unpacked/

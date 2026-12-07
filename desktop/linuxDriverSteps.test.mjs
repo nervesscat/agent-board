@@ -25,6 +25,19 @@ describe('the driver build in steps (linuxDriver.mjs)', () => {
     fs.rmSync(work, { recursive: true, force: true })
   })
 
+  it('makes a failed checksum fatal, and bounds each download', () => {
+    const recipe = containerScript('42.11.18')
+    expect(recipe).toContain('sha256sum -c -')
+    expect(recipe).not.toContain('|| true')
+    expect(recipe.split('curl -fsSLO').length - 1).toBe(recipe.split('--max-time 600').length - 1)
+  })
+
+  it('stops the docker-test build with its own message when the driver image is not pinned in the code', () => {
+    expect(fs.readFileSync(path.join(here, 'linux', 'docker-test.sh'), 'utf8')).toContain(
+      'head -n 1 || true)',
+    )
+  })
+
   it('builds the container script in the folder it is given, and in /work by default', () => {
     expect(containerScript('42.11.18', '/work/better-sqlite3')).toContain('cd /work/better-sqlite3\n')
     expect(containerScript('42.11.18')).toContain('cd /work\n')

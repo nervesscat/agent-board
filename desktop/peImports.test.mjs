@@ -64,6 +64,12 @@ describe('the DLL imports of a Windows native module (peImports.mjs)', () => {
 
   it('allows the Windows runtime the app ships with, and flags a DLL outside it', () => {
     expect(ALLOWED_DLLS.some((re) => re.test('KERNEL32.dll'))).toBe(true)
+    for (const dll of ['VCRUNTIME140.dll', 'VCRUNTIME140_1.dll', 'MSVCP140.dll', 'ucrtbase.dll']) {
+      expect(
+        ALLOWED_DLLS.some((re) => re.test(dll)),
+        dll,
+      ).toBe(true)
+    }
     expect(ALLOWED_DLLS.some((re) => re.test('api-ms-win-crt-runtime-l1-1-0.dll'))).toBe(true)
     expect(ALLOWED_DLLS.some((re) => re.test('bcrypt.dll'))).toBe(false)
     expect(ALLOWED_DLLS.some((re) => re.test('api-ms-win-core-synch-l1-2-0.dll'))).toBe(false)

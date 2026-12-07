@@ -7,7 +7,8 @@
 #
 #   desktop/linux/floor-test.sh <agent-board_<version>_amd64.deb> <better_sqlite3.node built for Node>
 #
-# The second file is the repo's own Node build (node_modules/better-sqlite3/build/Release/better_sqlite3.node).
+# The second file is a better_sqlite3.node built for Node 26 (ABI 147, GLIBC_2.34): a build for Node 24 needs
+# GLIBC_2.29 and loads on Ubuntu 20.04, so it reproduces nothing. The repo's own build is for the Node in use.
 # Docker is needed. The container runs as root and is removed at the end.
 set -euo pipefail
 

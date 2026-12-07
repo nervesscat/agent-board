@@ -38,7 +38,7 @@ build() {
   bundle=$(cd "$(mktemp -d)" && { pwd -W 2>/dev/null || pwd; })
   git -C "$repo" bundle create "$bundle/repo.bundle" HEAD
   # The driver's build image, pinned by digest in the committed desktop/linuxDriver.mjs.
-  image=$(git -C "$repo" show HEAD:desktop/linuxDriver.mjs | grep -o 'quay\.io/pypa/manylinux_2_28_x86_64@sha256:[0-9a-f]*' | head -n 1)
+  image=$(git -C "$repo" show HEAD:desktop/linuxDriver.mjs | grep -o 'quay\.io/pypa/manylinux_2_28_x86_64@sha256:[0-9a-f]*' | head -n 1 || true)
   [ -n "$image" ] || {
     echo "docker-test.sh: no driver build image in desktop/linuxDriver.mjs" >&2
     exit 1
