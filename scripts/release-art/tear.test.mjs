@@ -25,7 +25,18 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const SCRIPT = join(ROOT, 'scripts/release-art/tear.mjs')
 const COMMITTED = join(ROOT, 'src/assets/release-art/tear')
 const SERVED = join(ROOT, 'public/release-art')
-const REAL = ['v0.2.2', 'v0.2.3', 'v0.2.4', 'v0.2.5', 'v0.2.6', 'v0.2.7', 'v0.2.8', 'v0.2.9', 'v0.2.10']
+const REAL = [
+  'v0.2.2',
+  'v0.2.3',
+  'v0.2.4',
+  'v0.2.5',
+  'v0.2.6',
+  'v0.2.7',
+  'v0.2.8',
+  'v0.2.9',
+  'v0.2.10',
+  'v0.2.11',
+]
 const MATRIX = ['v0.1.0', 'v0.2.0', 'v0.3.0', 'v1.1.0', 'v1.2.0', 'v1.3.0']
 const STAND_INS = ['v0.1.0', 'v0.3.0', 'v1.1.0', 'v1.2.0', 'v1.3.0']
 const VERSIONS = ['v0.1.0', 'v0.2.0', ...REAL, 'v0.3.0', 'v1.1.0', 'v1.2.0', 'v1.3.0']
@@ -153,6 +164,7 @@ describe('release artwork: tear', () => {
       'gather',
       'gather',
       'clear',
+      'gather',
     ])
     for (const release of manifest.releases) {
       // The accent scrap lies on the canvas, clear of its edge.

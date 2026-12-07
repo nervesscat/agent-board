@@ -1252,7 +1252,9 @@ test('keyboard only: Up repeated until the top folder keeps the focus in the pic
     await page.keyboard.press('Enter')
     await expect(address).not.toHaveValue(before)
     const now = await address.inputValue()
-    if (now !== path.parse(now).root) await expect(current).toHaveText(path.basename(now))
+    // The listing on screen has caught up when its crumb names the folder the field shows, the top folder's
+    // crumb included: until then its Up is still enabled, and the next press would go back to the folder just left.
+    await expect(current).toHaveText(now === path.parse(now).root ? now : path.basename(now))
   }
   await expect(up).toBeDisabled()
   await expect(address).toHaveValue('/')
