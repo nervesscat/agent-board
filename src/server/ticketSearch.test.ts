@@ -184,6 +184,40 @@ describe('searching tickets', () => {
     expect(features.snippetOf('[label](https://x.example/needle)', 'needle')).not.toBeNull()
   })
 
+  it('cuts a window that starts after an opening ** without showing the closing one', () => {
+    const body = `**open** ${'a '.repeat(30)}**urgent item here** ${'z '.repeat(50)}`
+    const s = features.snippetOf(body, 'urgent')!
+    expect(s).toContain('urgent item here')
+    expect(s).not.toContain('**')
+  })
+
+  it('cuts a window around a code span without a stray backtick', () => {
+    const body = `${'a '.repeat(30)}\`code ${'b '.repeat(20)}needle\` ${'z '.repeat(40)}`
+    const s = features.snippetOf(body, 'needle')!
+    expect(s).toContain('needle')
+    expect(s).not.toContain('`')
+  })
+
+  it('cuts a window around a link without showing its target syntax', () => {
+    const body = `${'a '.repeat(30)}[the docs](https://example.com/${'p'.repeat(20)}) needle ${'z '.repeat(40)}`
+    const s = features.snippetOf(body, 'needle')!
+    expect(s).toContain('the docs needle')
+    expect(s).not.toMatch(/[[\]()`*]/)
+  })
+
+  it('finds a needle only in a link target and shows the target as words, with no marks', () => {
+    const s = features.snippetOf('**bold** [label](https://x.example/needle) and more', 'needle')!
+    expect(s).toContain('needle')
+    expect(s).not.toContain('**')
+    expect(s).not.toContain('](')
+  })
+
+  it('reads the same marks out of a hit as the client does: emphasis, code, headings and lists', () => {
+    expect(features.snippetOf('the **urgent** item', 'urgent item')).toBe('the urgent item')
+    expect(features.snippetOf('run `needle` now', 'needle')).toBe('run needle now')
+    expect(features.snippetOf('# needle heading\n- a list item', 'needle')).toBe('needle heading a list item')
+  })
+
   it('answers the same over REST and MCP, thread matches included, without the thread', async () => {
     const { api } = await import('./api')
     const { handleMcp } = await import('./mcp')

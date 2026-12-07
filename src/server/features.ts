@@ -15,6 +15,7 @@ import { AUTO_PHASE_RULE, autoPhaseOf } from '#/lib/autoPhases'
 import { columnOrder, isClosed, placeInColumn, stageColumn } from '#/lib/stages'
 import { nextTask, treeTasks } from '#/lib/tasks'
 import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
+import { plainText } from '#/lib/markdownPlain'
 import { logActivity } from './activity'
 import { reconcileTicket } from './autoPhases'
 import { isHumanName, lastHuman, listActors } from './actors'
@@ -342,12 +343,15 @@ const SNIPPET = 120
 
 /**
  * The words around the first place `needle` (lowercased) is in `body`, in any casing: one line of at
- * most 120 characters, `…` where it was cut. Null when it is not there. Links are read as their labels
- * before the cut, so a window never takes half a link target; a needle only in a target still counts.
+ * most 120 characters, `…` where it was cut. Null when it is not there. The body is read as plain text
+ * (`plainText`) before the cut, so a window never starts or ends inside a marker; a needle only in a link
+ * target still counts, and is read with the target as words.
  */
 export function snippetOf(body: string, needle: string): string | null {
-  const labels = body.replace(/!?\[([^\]\n]*)\]\([^)\n]*\)/g, '$1')
-  const text = labels.toLowerCase().includes(needle) ? labels : body
+  const plain = plainText(body)
+  const text = plain.toLowerCase().includes(needle)
+    ? plain
+    : plainText(body.replace(/!?\[([^\]\n]*)\]\(([^)\n]*)\)/g, '$1 $2'))
   const lower = text.toLowerCase()
   const at = lower.indexOf(needle)
   if (at < 0) return null
@@ -2319,7 +2323,7 @@ export function postUpdate(
     kind: summary ? 'summary' : progress ? 'update' : 'comment',
     text: opts.summary
       ? `${opts.summary.first ? 'wrote the summary of' : 'updated the summary of'} ${on}: ${opts.summary.change || gist(body)}`
-      : `${progress ? 'posted an update on' : 'posted on'} ${on}: ${firstLine(body)}`,
+      : `${progress ? 'posted an update on' : 'posted on'} ${on}: ${plainLine(body)}`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -2374,7 +2378,8 @@ export function gist(body: string, max = 120) {
         .trim(),
     )
     .filter(Boolean)
-  const line = lines.find((l) => !/^[^.!?]{0,40}:$/.test(l)) ?? lines[0] ?? ''
+  // Read as plain text before the cut: a cut inside a link would leave its target's syntax.
+  const line = plainText(lines.find((l) => !/^[^.!?]{0,40}:$/.test(l)) ?? lines[0] ?? '')
   return line.length > max ? `${line.slice(0, max - 1)}…` : line
 }
 
@@ -2382,6 +2387,9 @@ export const firstLine = (s: string, max = 120) => {
   const line = s.trim().split('\n')[0] ?? ''
   return line.length > max ? `${line.slice(0, max - 1)}…` : line
 }
+
+/** A body's first line as plain text, cut to `max`: an activity line, where a cut never leaves half a link. */
+const plainLine = (body: string, max = 120) => firstLine(plainText(body.trim().split('\n')[0] ?? ''), max)
 
 // --- comments (threads on tickets, updates, PRs, review results) ---
 
@@ -2723,7 +2731,7 @@ export function addComment(
     projectId,
     actor: author,
     kind: 'comment',
-    text: `commented on ${input.parentType} #${input.parentId}${via ? ` (via ${via})` : ''}: ${firstLine(input.body)}`,
+    text: `commented on ${input.parentType} #${input.parentId}${via ? ` (via ${via})` : ''}: ${plainLine(input.body)}`,
     refType: input.parentType,
     refId: input.parentId,
   })
@@ -2851,7 +2859,7 @@ function postDecision(
     projectId: ticket.projectId,
     actor: post.author,
     kind: 'ticket',
-    text: extra.did ?? `asked for a decision on #${ticketId} ${ticket.title}: ${firstLine(input.body, 80)}`,
+    text: extra.did ?? `asked for a decision on #${ticketId} ${ticket.title}: ${plainLine(input.body, 80)}`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -3116,7 +3124,7 @@ export function deletePost(id: number, actor: string, opts: { human?: boolean } 
     projectId: ticket.projectId,
     actor,
     kind: 'update',
-    text: `deleted a post by ${post.author} on #${ticket.id} ${ticket.title}: ${firstLine(post.body, 60)}`,
+    text: `deleted a post by ${post.author} on #${ticket.id} ${ticket.title}: ${plainLine(post.body, 60)}`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -3156,7 +3164,7 @@ export function deleteComment(id: number, actor: string, opts: { human?: boolean
     projectId,
     actor,
     kind: 'comment',
-    text: `deleted a reply by ${c.author} on ${c.parentType} #${c.parentId}: ${firstLine(c.body, 60)}`,
+    text: `deleted a reply by ${c.author} on ${c.parentType} #${c.parentId}: ${plainLine(c.body, 60)}`,
     refType: c.parentType,
     refId: c.parentId,
   })

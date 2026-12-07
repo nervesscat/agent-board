@@ -34,6 +34,13 @@ describe('gist', () => {
     expect(features.gist('## Done\n\nShipped the `api` lane.')).toBe('Done')
     expect(features.gist('Notes:')).toBe('Notes:')
   })
+
+  it('reads a link as its label, so a cut never leaves half a link target', () => {
+    expect(features.gist(`${'word '.repeat(20)}[the log](https://example.com/${'p'.repeat(60)}) done`)).toBe(
+      `${'word '.repeat(20)}the log done`,
+    )
+    expect(features.gist('see [the log](https://example.com/x)')).toBe('see the log')
+  })
 })
 
 describe('lanes', () => {
