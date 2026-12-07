@@ -137,6 +137,10 @@ Loose, minor 2: the reference shade and no turn, so these are the approved piece
   steady; 36 lines of notes): _gather_. Seven slabs again, from every side, two of them standing
   nearly upright through the heap, the accent caught under their crossing; the tear as rough as
   0.2.6's, and the longest notes of the series, so the fullest table.
+- **v0.2.8** (review rounds that converge, known-flaky end-to-end tests quarantined, stage history
+  and approvals, run reports, resume templates, and patch-based fixes; 8 lines of notes):
+  _gather_. Six slabs piled from every side, the accent set in the heap, the tear as rough as
+  0.2.6's. Many hands again, on a lighter table than 0.2.7.
 
 ## What it handles worst
 
