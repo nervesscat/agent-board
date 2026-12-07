@@ -1658,7 +1658,7 @@ for `git fetch --prune origin`, which only refreshes the checkout's copy of orig
   Docker (Install, Linux). `desktop/linux/floor-test.sh <deb> <Node build of better-sqlite3>` installs the
   .deb in an Ubuntu 20.04 container, starts its server headless and checks `/api/health`, then reproduces
   the GLIBC failure the floor prevents (the Node build needs a newer glibc, so the server must not start).
-  On Windows the same packaging step (`pnpm desktop:package`) reads the DLL imports of every native module
+  On Windows the same packaging step (`pnpm desktop:package`) reads the DLL imports of every native module (its import table; delay-loaded imports are not read)
   (`desktop/peImports.mjs`) and fails on one that is not KERNEL32 or the C runtime: a prebuilt binary is
   downloaded there too, from GitHub, and this is what would catch one that needs a newer Windows API.
 - **CI** (`.github/workflows/ci.yml`, on pull requests and pushes to `main`): install, typecheck,

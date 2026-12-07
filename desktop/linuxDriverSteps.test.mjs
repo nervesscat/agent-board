@@ -91,3 +91,34 @@ describe('docker-test.sh keeps the Docker socket out of the containers that run 
     )
   })
 })
+
+// The retry of a packaging step (ci.yml's desktop-linux build, release.yml's Linux build) must catch the network
+// failures the download tools print, and must not retry a 404: the greps are read from the workflows themselves.
+describe('the retry of the Linux packaging steps catches the network failures and nothing else', () => {
+  const workflows = ['ci.yml', 'release.yml'].map((name) =>
+    fs.readFileSync(path.join(here, '..', '.github', 'workflows', name), 'utf8'),
+  )
+  const patterns = workflows.map((text) => {
+    // The Linux packaging step's grep: the one that also names curl's name-resolution failure (the Windows job has no curl).
+    const line = text.split('\n').find((l) => l.includes('grep -Eqi') && l.includes('Could not resolve host'))
+    const match = line ? /grep -Eqi '([^']*)'/.exec(line) : null
+    if (!match) throw new Error('no packaging retry grep found')
+    return new RegExp(match[1], 'i')
+  })
+  const transient = [
+    'curl: (6) Could not resolve host: quay.io',
+    'curl: (28) Operation timed out after 300000 milliseconds',
+    'Error response from daemon: Get "https://quay.io/v2/": net/http: TLS handshake timeout',
+    'Response code 503 (Service Unavailable)',
+    'npm ERR! code E503',
+    'Error: read ECONNRESET',
+  ]
+  for (const [i, pattern] of patterns.entries())
+    it(`matches every transient sample (workflow ${i + 1})`, () => {
+      for (const sample of transient) expect(pattern.test(sample), sample).toBe(true)
+    })
+  for (const [i, pattern] of patterns.entries())
+    it(`does not retry a 404 (workflow ${i + 1})`, () => {
+      expect(pattern.test('curl: (22) The requested URL returned error: 404')).toBe(false)
+    })
+})
