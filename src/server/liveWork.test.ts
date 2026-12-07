@@ -423,7 +423,7 @@ describe('the PR queue hidden in the layout', () => {
     const waitingIds = () => read(pid).waitingOnHuman.map((x) => x.ticketId)
 
     expect(waitingIds()).toEqual(expect.arrayContaining([prTicket.id, plain.id]))
-    const setLayout = (layout: unknown) =>
+    const setLayout = (layout: typeof dbm.schema.projects.$inferInsert.layout) =>
       db().update(dbm.schema.projects).set({ layout }).where(eq(dbm.schema.projects.id, pid)).run()
 
     setLayout([{ id: 'nav.prs', area: 'nav', hidden: true }])
