@@ -72,6 +72,8 @@ export function LayoutEditor({ projectId, saved }: { projectId: string; saved: L
       setItems((now) => (sameLayout(now, from) ? row.layout : now))
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['project', projectId] }),
+        // The project list's open PR counts, in the switcher and the Manage projects dialog.
+        qc.invalidateQueries({ queryKey: ['projects'] }),
         // The Overview's cards, on the project's Overview and on Home.
         qc.invalidateQueries({ queryKey: ['summary'] }),
         // The alerts a hidden or shown menu page changes: the report banner and the notification feed.
