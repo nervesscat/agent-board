@@ -287,10 +287,12 @@ api.get('/api/agent-setup/skill', ({ request, url }) => {
   const client = z.enum(AGENT_CLIENTS).catch('claude').parse(url.searchParams.get('client'))
   // transport=rest: the same skill for a session without the board's MCP tools, each tool's route in it.
   const transport = z.enum(agents.SKILL_TRANSPORTS).catch('mcp').parse(url.searchParams.get('transport'))
-  // Fetched through the tailnet entrance: the skill names the board as that caller reaches it.
+  // Fetched through the tailnet entrance, or asked for it (tailnet=1, the page's switch): the skill names the
+  // board at the tailnet origin.
   const entrance = servedEntrance()
   const host = request.headers.get('host')?.toLowerCase().replace(/:\d+$/, '')
-  const boardUrl = entrance && host === entrance.host ? entrance.origin : undefined
+  const tailnet = url.searchParams.get('tailnet') === '1'
+  const boardUrl = entrance && (host === entrance.host || tailnet) ? entrance.origin : undefined
   return new Response(agents.renderSkill(client, transport, boardUrl), {
     headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'no-store' },
   })
@@ -373,17 +375,19 @@ api.post('/api/agent-setup/skill-token', ({ request }) => {
 const InstallBody = z.object({
   client: z.enum(AGENT_CLIENTS).optional(),
   kind: z.enum(['skill', 'review-skills', 'all']),
+  // The address the board skill names: the tailnet origin when true and one is served (agents.addressFor).
+  tailnet: z.boolean().optional(),
 })
 api.post('/api/agent-setup/skill/install', async ({ request }) => {
   if (isAgent(request)) throw new HttpError(403, 'only the human installs the skills on this machine')
-  const { client, kind } = await readJson(request, InstallBody)
+  const { client, kind, tailnet } = await readJson(request, InstallBody)
   if (kind === 'skill') {
     if (!client) throw new HttpError(400, 'client is required to install the board skill')
-    return json(await agents.installSkillWithRules(client))
+    return json(await agents.installSkillWithRules(client, undefined, agents.addressFor(tailnet)))
   }
   if (kind === 'all') {
     if (!client) throw new HttpError(400, 'client is required to install the skills')
-    return json(await agents.installAllSkills(client))
+    return json(await agents.installAllSkills(client, undefined, agents.addressFor(tailnet)))
   }
   return json(await agents.installReviewSkills())
 })
@@ -392,11 +396,16 @@ api.post('/api/agent-setup/skill/install', async ({ request }) => {
 // the page's name field says.
 api.post('/api/agent-setup/mcp/connect', async ({ request }) => {
   if (isAgent(request)) throw new HttpError(403, 'only the human connects the MCP server on this machine')
-  const { client, name } = await readJson(
+  const { client, name, tailnet } = await readJson(
     request,
-    z.object({ client: z.enum(AGENT_CLIENTS).default('claude'), name: TokenName }),
+    z.object({
+      client: z.enum(AGENT_CLIENTS).default('claude'),
+      name: TokenName,
+      // The address the MCP server is registered at: the tailnet origin when true and one is served.
+      tailnet: z.boolean().optional(),
+    }),
   )
-  return json(await connectMcp(client, name))
+  return json(await connectMcp(client, name, agents.addressFor(tailnet)))
 })
 // The state of the board's MCP server and of the board skill in the CLI the page shows, on this machine: read
 // only, so the page says what is set up before and after Connect and Install.
@@ -406,7 +415,12 @@ api.get('/api/agent-setup/status', async ({ request }) => {
     .enum(AGENT_CLIENTS)
     .catch('claude')
     .parse(new URL(request.url).searchParams.get('client') ?? 'claude')
-  const [mcp, skill] = await Promise.all([mcpStatus(client), agents.boardSkillInstalled(client)])
+  // The same address the page's commands carry: the tailnet origin when asked (tailnet=1) and served.
+  const address = agents.addressFor(new URL(request.url).searchParams.get('tailnet') === '1')
+  const [mcp, skill] = await Promise.all([
+    mcpStatus(client, address),
+    agents.boardSkillInstalled(client, undefined, address),
+  ])
   return json({ mcp, skills: { installed: skill } })
 })
 api.get('/api/settings', () => json(agents.getSettings()))

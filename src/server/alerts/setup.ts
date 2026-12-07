@@ -11,7 +11,6 @@ import { AGENTS, repoClaudeDir, reviewSkillsInstall, sessionSkillInstall, skillI
 import type { UpdatesState } from '#/lib/updates'
 import * as agents from '../agents'
 import type { SkillTransport } from '../agents'
-import { config } from '../config'
 import { checkHostTools, hostTools, type HostTool, type HostTools, type ToolName } from '../hostTools'
 import { listStages, type Stage } from '../stages'
 import { listAgentTokens } from '../tokens'
@@ -136,7 +135,8 @@ export async function outdatedAgentSkills(home: string): Promise<InstalledSkill[
             what: `Board skill for ${label}`,
             file: path.join(agents.skillDir(client, home), 'SKILL.md'),
             // The address already in the file stays: only what really differs is rewritten.
-            write: () => agents.installSkill(client, home, transport, looseAddress(board) ?? config.boardUrl),
+            write: () =>
+              agents.installSkill(client, home, transport, looseAddress(board) ?? agents.addressFor(true)),
           })
         }
       }
@@ -282,7 +282,7 @@ function repoSkillsOutdatedType(): AlertType {
               id: 'copy',
               label: 'Copy update command',
               kind: 'copy',
-              text: reviewSkillsInstall('bash', config.boardUrl, '', repoClaudeDir(repo.repoPath)),
+              text: reviewSkillsInstall('bash', agents.addressFor(true), '', repoClaudeDir(repo.repoPath)),
             },
             { id: 'open', label: 'Open', kind: 'link', href: `${AGENTS_PAGE}#review-skills` },
           ],
@@ -583,9 +583,9 @@ function repoWithoutSkillsType(edges: SetupEdges): AlertType {
         if (repo.status !== 'none') continue
         if (await exists(path.join(repo.repoPath, '.claude', 'skills', 'board', 'SKILL.md'))) continue
         const install = [
-          skillInstall('claude', 'bash', config.boardUrl, ''),
-          sessionSkillInstall('claude', 'bash', config.boardUrl, ''),
-          reviewSkillsInstall('bash', config.boardUrl, '', repoClaudeDir(repo.repoPath)),
+          skillInstall('claude', 'bash', agents.addressFor(true), ''),
+          sessionSkillInstall('claude', 'bash', agents.addressFor(true), ''),
+          reviewSkillsInstall('bash', agents.addressFor(true), '', repoClaudeDir(repo.repoPath)),
         ].join('\n')
         found.push({
           subject: String(repo.repoId),

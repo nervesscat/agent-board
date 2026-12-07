@@ -12,7 +12,7 @@ import {
   type SkillsTracking,
 } from '#/lib/constants'
 import { type DiffHunk, diffLines } from '#/lib/hunks'
-import { config } from './config'
+import { config, servedEntrance } from './config'
 import { HttpError, notFound } from './http'
 import { readyOpencodeConfig } from './opencodeConfig'
 import { getProject, listProjects } from './projects'
@@ -130,9 +130,22 @@ export const boardBeat = (): string => boardBeatScript.replace(/\r\n/g, '\n')
 /** `scripts/board-slot.mjs`: takes, holds and frees a test slot, and records the wait on the ticket. */
 export const boardSlot = (): string => boardSlotScript.replace(/\r\n/g, '\n')
 
+/**
+ * The address agents reach the board at: its tailnet origin when `tailnet` is asked and an entrance is served,
+ * else its own. Only the served entrance is ever returned, never an address from a request.
+ */
+export const addressFor = (tailnet: boolean | undefined): string =>
+  (tailnet && servedEntrance()?.origin) || config.boardUrl
+
 /** What the Connect an agent page builds its commands from, and OpenCode's subagent depth. */
 export function agentSetup(projectDirs: string[] = []) {
-  return { boardUrl: config.boardUrl, settings: getSettings(), opencode: readyOpencodeConfig(projectDirs) }
+  return {
+    boardUrl: config.boardUrl,
+    // The tailnet origin the board serves, when it serves one: the page offers it as an alternative address.
+    tailnetUrl: servedEntrance()?.origin ?? null,
+    settings: getSettings(),
+    opencode: readyOpencodeConfig(projectDirs),
+  }
 }
 
 // --- the review skills: feature-review, review-queue, todo-review and their agents, installed as one tar ---
@@ -505,9 +518,13 @@ const SKILL_COPIES: Partial<Record<AgentClient, string[]>> = {
  * skills folder, the review bundle in ~/.claude, and, where the CLI reads its own skills folder for them, the
  * review skills there too. One result whose files are all of them, in that order.
  */
-export async function installAllSkills(client: AgentClient, home = os.homedir()): Promise<InstallResult> {
+export async function installAllSkills(
+  client: AgentClient,
+  home = os.homedir(),
+  url: string = config.boardUrl,
+): Promise<InstallResult> {
   const at = new Date().toISOString()
-  const skill = await installSkill(client, home)
+  const skill = await installSkill(client, home, 'mcp', url)
   const session = await installSessionSkill(client, home)
   const review = await installReviewSkills()
   const copies: InstalledFile[] = []
@@ -523,13 +540,17 @@ export async function installAllSkills(client: AgentClient, home = os.homedir())
 }
 
 /**
- * Whether `client`'s board skill is in its own folder under `home` as the board serves it now: the Connect an
- * agent page reads it to say Install or Update.
+ * Whether `client`'s board skill is in its own folder under `home` as the board serves it now, at `url`: the
+ * Connect an agent page reads it to say Install or Update.
  */
-export async function boardSkillInstalled(client: AgentClient, home = os.homedir()): Promise<boolean> {
+export async function boardSkillInstalled(
+  client: AgentClient,
+  home = os.homedir(),
+  url: string = config.boardUrl,
+): Promise<boolean> {
   const file = path.join(skillDir(client, home), 'SKILL.md')
   try {
-    return lf(await fs.readFile(file, 'utf8')) === lf(renderSkill(client, 'mcp', config.boardUrl))
+    return lf(await fs.readFile(file, 'utf8')) === lf(renderSkill(client, 'mcp', url))
   } catch {
     return false
   }
@@ -579,8 +600,9 @@ export async function installGoldenRulesSkill(
 export async function installSkillWithRules(
   client: AgentClient,
   home = os.homedir(),
+  url: string = config.boardUrl,
 ): Promise<InstallResult> {
-  const board = await installSkill(client, home)
+  const board = await installSkill(client, home, 'mcp', url)
   const rules = await installGoldenRulesSkill(client, home)
   return { at: board.at, files: [...board.files, ...rules.files] }
 }
