@@ -9,9 +9,11 @@ import { expect, test } from './fixtures'
 test('the Team form names each field by its label', async ({ page, project }) => {
   await page.goto(`/projects/${project.id}/agents`)
   const nameField = page.getByRole('textbox', { name: 'Name', exact: true })
-  // The click can land before React has hydrated the page; retry it until the form opens.
+  const newAgent = page.getByRole('button', { name: 'New agent' })
+  // The click can land before React has hydrated the page; retry it until the form opens. The button
+  // is gone once the form is open, so a retry clicks only while it is still there.
   await expect(async () => {
-    await page.getByRole('button', { name: 'New agent' }).click()
+    if (await newAgent.isVisible()) await newAgent.click()
     await expect(nameField).toBeVisible({ timeout: 2000 })
   }).toPass({ timeout: 30000 })
   for (const name of ['Instructions', 'When to delegate', 'Run report template'])
