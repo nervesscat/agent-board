@@ -147,7 +147,6 @@ export function LookPicker() {
         <LookCard
           selected={look === ''}
           label={t('settings.board.look.default')}
-          description={t('settings.board.look.defaultText')}
           onPick={() => pick('')}
           dark={dark}
         />
@@ -196,7 +195,7 @@ function LookCard({
 }: {
   selected: boolean
   label: string
-  description: string
+  description?: string
   onPick: () => void
   dark: boolean
   slug?: string
@@ -222,7 +221,7 @@ function LookCard({
           </Badge>
         )}
       </span>
-      <span className="text-xs text-muted-foreground">{description}</span>
+      {description && <span className="text-xs text-muted-foreground">{description}</span>}
     </button>
   )
 }

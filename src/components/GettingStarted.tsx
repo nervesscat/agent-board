@@ -157,7 +157,6 @@ export function GettingStartedEntry() {
               <p className="text-sm font-medium">
                 {t('gettingStarted.title', { done: o.done, total: o.steps.length })}
               </p>
-              <p className="text-xs text-muted-foreground">{t('gettingStarted.popoverIntro')}</p>
             </div>
             <DismissButton
               onClick={() => {

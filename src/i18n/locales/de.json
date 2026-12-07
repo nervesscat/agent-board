@@ -94,7 +94,6 @@
         "title": "Aussehen",
         "text": "Das Board in einem seiner Aussehen. Der Standard ist das Board, wie es immer war; ein Aussehen ändert Farben, Schrift und Bewegung des ganzen Boards in diesem Browser. Die Wahl wird in diesem Browser gespeichert, nicht auf dem Board.",
         "default": "Standard",
-        "defaultText": "Das Board so, wie es standardmäßig aussieht.",
         "current": "Aktuell",
         "colour": "Primärfarbe",
         "colourDefault": "Die eigene Farbe des Aussehens",
@@ -169,7 +168,7 @@
       "nameInvalid": "Benenne den Agent zuerst: ein Buchstabe oder eine Ziffer, dann Buchstaben, Ziffern, „.“, „_“ oder „-“, höchstens 40 Zeichen.",
       "newOrchestrator": "Die Befehle tragen ein neues Orchestrator-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Es wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist es weg; Kopieren unter einem anderen Namen erzeugt ein weiteres.",
       "newWorker": "Die Befehle tragen ein neues Worker-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Es wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist es weg; Kopieren unter einem anderen Namen erzeugt ein weiteres.",
-      "intro": "Der Name ist der Name des Agents im Board: Ein zufälliger wird eingetragen, oder du tippst deinen eigenen. Das Board erstellt das Token, sobald du die MCP-Zeile dieses Agents kopierst oder „Verbinden“ drückst; jede weitere Kopie trägt dasselbe Token. Standardmäßig ist es ein <strong>Orchestrator</strong>, der auch die Anweisungen der Projekte ändern kann; unter Einstellungen, Agent-Tokens machst du ihn zum Worker. Ein Token meldet 1 Jahr lang an, sofern nicht widerrufen, und wird nur einmal gezeigt."
+      "intro": "Ein zufälliger wird eingetragen, oder du tippst deinen eigenen. Das Board erstellt das Token, sobald du die MCP-Zeile dieses Agents kopierst oder „Verbinden“ drückst; jede weitere Kopie trägt dasselbe Token. Standardmäßig ist es ein <strong>Orchestrator</strong>, der auch die Anweisungen der Projekte ändern kann; unter Einstellungen, Agent-Tokens machst du ihn zum Worker. Ein Token meldet 1 Jahr lang an, sofern nicht widerrufen, und wird nur einmal gezeigt."
     },
     "mode": {
       "automatic": "Automatisch",
@@ -849,7 +848,6 @@
   },
   "repositories": {
     "title": "Repositories",
-    "description": "Checkouts, die dieses Projekt liest.",
     "new": "Neues Repository",
     "baseLine": "Basis {{branch}} · <path>{{path}}</path>",
     "empty": "Noch keine Repositories in diesem Projekt. Füge eins hinzu: den Pfad eines lokalen git-Checkouts."
@@ -1472,7 +1470,6 @@
       "stopped": "Läuft nicht",
       "stoppedHint": "Gestoppt, fehlgeschlagen, ein Link, der nicht antwortet, oder einer außerhalb dieses Rechners, den das Board nicht prüft."
     },
-    "subtitle": "Jede Preview, laufend oder nicht.",
     "empty": "Noch keine Previews. Eine erscheint hier, sobald ein Agent einen Preview-Link am Workspace eines Tickets registriert oder das Board eine aus seinem Worktree startet.",
     "noneIn": "Keine Previews in {{name}}.",
     "showAll": "Alle Stufen zeigen",
@@ -1638,12 +1635,9 @@
     "keep": "Behalten",
     "removeAction": "Entfernen",
     "instructions": "Anweisungen",
-    "instructionsHint": "wonach der Agent arbeitet",
     "delegate": "Wann delegieren",
-    "delegateHint": "wonach der Orchestrator entscheidet",
     "delegateEmpty": "Noch keine Delegationsnotizen: Der Orchestrator weiß nicht, wann er ihn rufen soll.",
     "report": "Run-Bericht",
-    "reportHint": "die Vorlage, die jeder Run vor der Rückgabe ausfüllt",
     "nothingYet": "Noch nichts.",
     "lines_one": "{{count}} Zeile",
     "lines_other": "{{count}} Zeilen",
@@ -1664,11 +1658,10 @@
   "gettingStarted": {
     "agentEmpty": "Noch keine Projekte. Der Mensch erstellt das erste unter „Erste Schritte“ auf dem Start.",
     "title": "Erste Schritte · {{done}} von {{total}}",
-    "intro": "Vier Schritte, bevor ein Agent an diesem Board arbeitet. Jeder hakt sich selbst ab, sobald er erledigt ist.",
+    "intro": "Jeder hakt sich selbst ab, sobald er erledigt ist.",
     "entryTip": "Die Schritte, um mit diesem Board zu arbeiten",
     "entryAria": "Erste Schritte, {{done}} von {{total}} erledigt",
     "entryShort": "Erste Schritte ·",
-    "popoverIntro": "Jeder Schritt hakt sich selbst ab, sobald er erledigt ist.",
     "dismissTip": "„Erste Schritte“ dauerhaft ausblenden",
     "dismissAria": "„Erste Schritte“ ausblenden",
     "menuItem": "Erste Schritte · {{done}}/{{total}}",
@@ -2826,7 +2819,7 @@
     "decisionNeededHere": "Deine Entscheidung ist nötig",
     "recommended": "empfohlen",
     "saidInChat": "Was du im Chat gesagt hast:",
-    "agentNotePlaceholder": "Eine Notiz für den Agent (optional)",
+    "agentNotePlaceholder": "(optional)",
     "agentNote": "Notiz für den Agent",
     "decide": "Entscheiden",
     "vsBase": "+{{ahead}} / −{{behind}} ggü. Basis ·",

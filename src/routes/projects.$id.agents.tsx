@@ -259,55 +259,31 @@ function AgentCard({
           </AlertDialogContent>
         </AlertDialog>
       </div>
-      <AgentText
-        title={t('projectAgents.instructions')}
-        hint={t('projectAgents.instructionsHint')}
-        text={agent.instructions}
-      />
+      <AgentText title={t('projectAgents.instructions')} text={agent.instructions} />
       <AgentText
         title={t('projectAgents.delegate')}
-        hint={t('projectAgents.delegateHint')}
         text={agent.delegation}
         empty={t('projectAgents.delegateEmpty')}
       />
-      <AgentText
-        title={t('projectAgents.report')}
-        hint={t('projectAgents.reportHint')}
-        text={agent.reportTemplate}
-      />
+      <AgentText title={t('projectAgents.report')} text={agent.reportTemplate} />
     </li>
   )
 }
 
 /** One of the agent's texts; a long one starts folded, so a page of agents stays readable. */
-function AgentText({
-  title,
-  hint,
-  text,
-  empty,
-}: {
-  title: string
-  hint: string
-  text: string
-  empty?: string
-}) {
+function AgentText({ title, text, empty }: { title: string; text: string; empty?: string }) {
   const { t } = useTranslation()
-  const heading = (
-    <>
-      {title} <span className="font-normal">· {hint}</span>
-    </>
-  )
   if (!text)
     return (
       <div className="mt-3 border-t pt-3">
-        <h3 className="mb-1 text-xs font-medium text-muted-foreground">{heading}</h3>
+        <h3 className="mb-1 text-xs font-medium text-muted-foreground">{title}</h3>
         <p className="text-sm text-muted-foreground">{empty ?? t('projectAgents.nothingYet')}</p>
       </div>
     )
   return (
     <details className="group mt-3 border-t pt-3" open={text.length <= 1200}>
       <summary className="mb-1 cursor-pointer text-xs font-medium text-muted-foreground select-none">
-        {heading}
+        {title}
         <span className="font-normal group-open:hidden">
           {' '}
           · {t('projectAgents.lines', { count: text.split('\n').length })}

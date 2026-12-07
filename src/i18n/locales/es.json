@@ -94,7 +94,6 @@
         "title": "Aspecto",
         "text": "El tablero en uno de sus aspectos. El predeterminado es el tablero como siempre fue; un aspecto cambia sus colores, tipografía y animaciones en todo el tablero de este navegador. La elección se guarda en este navegador, no en el tablero.",
         "default": "Predeterminado",
-        "defaultText": "El tablero tal como es por defecto.",
         "current": "Actual",
         "colour": "Color principal",
         "colourDefault": "El color propio del aspecto",
@@ -169,7 +168,7 @@
       "nameInvalid": "Primero nombra al agente: una letra o un dígito, y después letras, dígitos, «.», «_» o «-», 40 caracteres como máximo.",
       "newOrchestrator": "Los comandos llevan un token nuevo de orquestador para <strong>{{name}}</strong>, válido hasta {{until}}. Se muestra solo esta vez: copia ahora lo que necesites. Si sales de la página, se pierde; copiar con otro nombre crea otro.",
       "newWorker": "Los comandos llevan un token nuevo de trabajador para <strong>{{name}}</strong>, válido hasta {{until}}. Se muestra solo esta vez: copia ahora lo que necesites. Si sales de la página, se pierde; copiar con otro nombre crea otro.",
-      "intro": "El nombre es el del agente en el tablero: se rellena uno aleatorio o escribes el tuyo. El tablero genera su token la primera vez que copias la línea MCP de este agente o pulsas Conectar; cada copia posterior lleva ese mismo token. Por defecto es un <strong>orquestador</strong>, que también puede cambiar las instrucciones de los proyectos; en Ajustes, Tokens de agente, puedes hacerlo trabajador. Un token inicia sesión durante 1 año, salvo que se revoque, y se muestra una sola vez."
+      "intro": "Se rellena uno aleatorio o escribes el tuyo. El tablero genera su token la primera vez que copias la línea MCP de este agente o pulsas Conectar; cada copia posterior lleva ese mismo token. Por defecto es un <strong>orquestador</strong>, que también puede cambiar las instrucciones de los proyectos; en Ajustes, Tokens de agente, puedes hacerlo trabajador. Un token inicia sesión durante 1 año, salvo que se revoque, y se muestra una sola vez."
     },
     "mode": {
       "automatic": "Automático",
@@ -849,7 +848,6 @@
   },
   "repositories": {
     "title": "Repositorios",
-    "description": "Checkouts que lee este proyecto.",
     "new": "Nuevo repositorio",
     "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "Aún no hay repositorios en este proyecto. Añade uno: la ruta de un checkout local de git."
@@ -1472,7 +1470,6 @@
       "stopped": "Sin ejecutar",
       "stoppedHint": "Detenidos, fallidos, un enlace que no responde o uno fuera de esta máquina que el tablero no comprueba."
     },
-    "subtitle": "Todos los previews, en ejecución o no.",
     "empty": "Aún no hay previews. Aparece uno aquí cuando un agente registra un enlace de preview en el workspace de un ticket, o cuando el tablero ejecuta uno desde su worktree.",
     "noneIn": "No hay previews en {{name}}.",
     "showAll": "Mostrar todas las etapas",
@@ -1638,12 +1635,9 @@
     "keep": "Conservar",
     "removeAction": "Quitar",
     "instructions": "Instrucciones",
-    "instructionsHint": "con lo que trabaja el agente",
     "delegate": "Cuándo delegar",
-    "delegateHint": "con lo que decide el orquestador",
     "delegateEmpty": "Aún no hay notas de delegación: el orquestador no sabrá cuándo llamarlo.",
     "report": "Informe de ejecución",
-    "reportHint": "la plantilla que rellena cada ejecución antes de devolver el control",
     "nothingYet": "Aún no hay nada.",
     "lines_one": "{{count}} línea",
     "lines_other": "{{count}} líneas",
@@ -1664,11 +1658,10 @@
   "gettingStarted": {
     "agentEmpty": "Aún no hay proyectos. La persona crea el primero desde Primeros pasos en Inicio.",
     "title": "Primeros pasos · {{done}} de {{total}}",
-    "intro": "Cuatro pasos antes de que un agente trabaje en este tablero. Cada uno se marca solo al completarse.",
+    "intro": "Cada uno se marca solo al completarse.",
     "entryTip": "Los pasos para empezar a trabajar en este tablero",
     "entryAria": "Primeros pasos, {{done}} de {{total}} hechos",
     "entryShort": "Primeros pasos ·",
-    "popoverIntro": "Cada paso se marca solo al completarse.",
     "dismissTip": "Ocultar Primeros pasos para siempre",
     "dismissAria": "Descartar Primeros pasos",
     "menuItem": "Primeros pasos · {{done}}/{{total}}",
@@ -2828,7 +2821,7 @@
     "decisionNeededHere": "Se necesita tu decisión",
     "recommended": "recomendada",
     "saidInChat": "Lo que dijiste en el chat:",
-    "agentNotePlaceholder": "Una nota para el agente (opcional)",
+    "agentNotePlaceholder": "(opcional)",
     "agentNote": "Nota para el agente",
     "decide": "Decidir",
     "vsBase": "+{{ahead}} / −{{behind}} respecto a la base ·",

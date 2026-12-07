@@ -140,7 +140,6 @@ function Previews() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">{t('settings.board.previews.title')}</h1>
-          <p className="text-sm text-muted-foreground">{t('previews.subtitle')}</p>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0">
           {known ? (

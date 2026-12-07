@@ -94,7 +94,6 @@
         "title": "Aparência",
         "text": "O quadro em uma das suas aparências. A padrão é o quadro como sempre foi; uma aparência muda as cores, a tipografia e as animações em todo o quadro neste navegador. A escolha fica neste navegador, não no quadro.",
         "default": "Padrão",
-        "defaultText": "O quadro como ele é por padrão.",
         "current": "Atual",
         "colour": "Cor principal",
         "colourDefault": "A cor própria da aparência",
@@ -169,7 +168,7 @@
       "nameInvalid": "Dê um nome ao agente primeiro: uma letra ou dígito, depois letras, dígitos, «.», «_» ou «-», no máximo 40.",
       "newOrchestrator": "Os comandos levam um novo token de orquestrador para <strong>{{name}}</strong>, válido até {{until}}. Ele é mostrado só desta vez: copie agora o que precisa. Sair da página o perde; copiar com outro nome cria outro.",
       "newWorker": "Os comandos levam um novo token de worker para <strong>{{name}}</strong>, válido até {{until}}. Ele é mostrado só desta vez: copie agora o que precisa. Sair da página o perde; copiar com outro nome cria outro.",
-      "intro": "O nome é o do agente no quadro: um aleatório é preenchido, ou digite o seu. O quadro cria o token na primeira vez que você copia a linha MCP deste agente ou clica em Conectar; cada cópia seguinte leva o mesmo token. Por padrão é um <strong>orquestrador</strong>, que também pode mudar as instruções dos projetos; em Configurações, Tokens de agente, dá para torná-lo um worker. Um token entra por 1 ano, salvo revogação, e é mostrado uma só vez."
+      "intro": "Um aleatório é preenchido, ou digite o seu. O quadro cria o token na primeira vez que você copia a linha MCP deste agente ou clica em Conectar; cada cópia seguinte leva o mesmo token. Por padrão é um <strong>orquestrador</strong>, que também pode mudar as instruções dos projetos; em Configurações, Tokens de agente, dá para torná-lo um worker. Um token entra por 1 ano, salvo revogação, e é mostrado uma só vez."
     },
     "mode": {
       "automatic": "Automático",
@@ -849,7 +848,6 @@
   },
   "repositories": {
     "title": "Repositórios",
-    "description": "Checkouts que este projeto lê.",
     "new": "Novo repositório",
     "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "Nenhum repositório neste projeto ainda. Adicione um: o caminho de um checkout git local."
@@ -1472,7 +1470,6 @@
       "stopped": "Parados",
       "stoppedHint": "Parados, com falha, um link que não responde ou um fora desta máquina que o quadro não verifica."
     },
-    "subtitle": "Todos os previews, em execução ou não.",
     "empty": "Nenhum preview ainda. Um aparece aqui quando um agente registra um link de preview no workspace de um ticket, ou quando o quadro executa um a partir do worktree.",
     "noneIn": "Nenhum preview em {{name}}.",
     "showAll": "Mostrar todas as etapas",
@@ -1638,12 +1635,9 @@
     "keep": "Manter",
     "removeAction": "Remover",
     "instructions": "Instruções",
-    "instructionsHint": "pelo que o agente se guia",
     "delegate": "Quando delegar",
-    "delegateHint": "pelo que o orquestrador decide",
     "delegateEmpty": "Nenhuma nota de delegação ainda: o orquestrador não saberá quando chamá-lo.",
     "report": "Relatório de execução",
-    "reportHint": "o modelo que cada execução preenche antes de devolver",
     "nothingYet": "Nada ainda.",
     "lines_one": "{{count}} linha",
     "lines_other": "{{count}} linhas",
@@ -1664,11 +1658,10 @@
   "gettingStarted": {
     "agentEmpty": "Nenhum projeto ainda. A pessoa cria o primeiro em Primeiros passos, no Início.",
     "title": "Primeiros passos · {{done}} de {{total}}",
-    "intro": "Quatro passos antes de um agente trabalhar neste quadro. Cada um é marcado sozinho quando concluído.",
+    "intro": "Cada um é marcado sozinho quando concluído.",
     "entryTip": "Os passos para começar a trabalhar neste quadro",
     "entryAria": "Primeiros passos, {{done}} de {{total}} concluídos",
     "entryShort": "Primeiros passos ·",
-    "popoverIntro": "Cada passo é marcado sozinho quando concluído.",
     "dismissTip": "Ocultar os Primeiros passos de vez",
     "dismissAria": "Dispensar os Primeiros passos",
     "menuItem": "Primeiros passos · {{done}}/{{total}}",
@@ -2826,7 +2819,7 @@
     "decisionNeededHere": "Sua decisão é necessária",
     "recommended": "recomendada",
     "saidInChat": "O que você disse no chat:",
-    "agentNotePlaceholder": "Uma nota para o agente (opcional)",
+    "agentNotePlaceholder": "(opcional)",
     "agentNote": "Nota para o agente",
     "decide": "Decidir",
     "vsBase": "+{{ahead}} / −{{behind}} vs base ·",

@@ -94,7 +94,6 @@
         "title": "Aspetto",
         "text": "La bacheca in uno dei suoi aspetti. Il predefinito è la bacheca com’è sempre stata; un aspetto cambia colori, caratteri e animazioni di tutta la bacheca in questo browser. La scelta resta in questo browser, non sulla bacheca.",
         "default": "Predefinito",
-        "defaultText": "La bacheca così com’è per impostazione predefinita.",
         "current": "Attuale",
         "colour": "Colore principale",
         "colourDefault": "Il colore proprio dell’aspetto",
@@ -169,7 +168,7 @@
       "nameInvalid": "Dai prima un nome all'agente: una lettera o una cifra, poi lettere, cifre, «.», «_» o «-», al massimo 40 caratteri.",
       "newOrchestrator": "I comandi portano un nuovo token da orchestratore per <strong>{{name}}</strong>, valido fino al {{until}}. Viene mostrato solo questa volta: copia ora ciò che ti serve. Lasciare la pagina lo perde; copiare con un altro nome ne crea un altro.",
       "newWorker": "I comandi portano un nuovo token da worker per <strong>{{name}}</strong>, valido fino al {{until}}. Viene mostrato solo questa volta: copia ora ciò che ti serve. Lasciare la pagina lo perde; copiare con un altro nome ne crea un altro.",
-      "intro": "Il nome è quello dell'agente sulla bacheca: viene inserito un nome casuale, oppure scrivi il tuo. La bacheca crea il token la prima volta che copi la riga MCP di questo agente o premi Connetti; ogni copia successiva porta lo stesso token. È di default un <strong>orchestratore</strong>, che può anche cambiare le istruzioni dei progetti; in Impostazioni, Token degli agenti puoi renderlo un worker. Un token accede per 1 anno, salvo revoca, e viene mostrato una sola volta."
+      "intro": "Viene inserito un nome casuale, oppure scrivi il tuo. La bacheca crea il token la prima volta che copi la riga MCP di questo agente o premi Connetti; ogni copia successiva porta lo stesso token. È di default un <strong>orchestratore</strong>, che può anche cambiare le istruzioni dei progetti; in Impostazioni, Token degli agenti puoi renderlo un worker. Un token accede per 1 anno, salvo revoca, e viene mostrato una sola volta."
     },
     "mode": {
       "automatic": "Automatico",
@@ -849,7 +848,6 @@
   },
   "repositories": {
     "title": "Repository",
-    "description": "Checkout che questo progetto legge.",
     "new": "Nuovo repository",
     "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "Ancora nessun repository in questo progetto. Aggiungine uno: il percorso di un checkout git locale."
@@ -1472,7 +1470,6 @@
       "stopped": "Non in esecuzione",
       "stoppedHint": "Ferme, non riuscite, un link che non risponde, o uno fuori da questo computer che la bacheca non controlla."
     },
-    "subtitle": "Ogni preview, in esecuzione o no.",
     "empty": "Ancora nessuna preview. Ne compare una qui quando un agente registra un link di preview nel workspace di un ticket, o quando la bacheca ne esegue una dal suo worktree.",
     "noneIn": "Nessuna preview in {{name}}.",
     "showAll": "Mostra tutte le colonne",
@@ -1638,12 +1635,9 @@
     "keep": "Mantieni",
     "removeAction": "Rimuovi",
     "instructions": "Istruzioni",
-    "instructionsHint": "secondo cui lavora l'agente",
     "delegate": "Quando delegare",
-    "delegateHint": "su cui decide l'orchestratore",
     "delegateEmpty": "Ancora nessuna nota di delega: l'orchestratore non saprà quando chiamarlo.",
     "report": "Report dell'esecuzione",
-    "reportHint": "il modello che ogni esecuzione compila prima di consegnare",
     "nothingYet": "Ancora niente.",
     "lines_one": "{{count}} riga",
     "lines_other": "{{count}} righe",
@@ -1664,11 +1658,10 @@
   "gettingStarted": {
     "agentEmpty": "Ancora nessun progetto. Il primo lo crea l'utente da Per iniziare nella Home.",
     "title": "Per iniziare · {{done}} di {{total}}",
-    "intro": "Quattro passaggi prima che un agente lavori su questa bacheca. Ognuno si spunta da solo quando è fatto.",
+    "intro": "Ognuno si spunta da solo quando è fatto.",
     "entryTip": "I passaggi per iniziare a lavorare su questa bacheca",
     "entryAria": "Per iniziare, {{done}} di {{total}} fatti",
     "entryShort": "Per iniziare ·",
-    "popoverIntro": "Ogni passaggio si spunta da solo quando è fatto.",
     "dismissTip": "Nascondi Per iniziare per sempre",
     "dismissAria": "Chiudi Per iniziare",
     "menuItem": "Per iniziare · {{done}}/{{total}}",
@@ -2826,7 +2819,7 @@
     "decisionNeededHere": "Serve la tua decisione",
     "recommended": "consigliata",
     "saidInChat": "Cosa hai detto in chat:",
-    "agentNotePlaceholder": "Una nota per l'agente (facoltativa)",
+    "agentNotePlaceholder": "(facoltativa)",
     "agentNote": "Nota per l'agente",
     "decide": "Decidi",
     "vsBase": "+{{ahead}} / −{{behind}} rispetto alla base ·",
