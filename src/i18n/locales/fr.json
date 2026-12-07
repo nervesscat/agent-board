@@ -168,7 +168,7 @@
       "nameInvalid": "Nommez d'abord l'agent : une lettre ou un chiffre, puis des lettres, chiffres, « . », « _ » ou « - », 40 caractères au plus.",
       "newOrchestrator": "Les commandes portent un nouveau jeton d'orchestrateur pour <strong>{{name}}</strong>, valide jusqu'au {{until}}. Il n'est affiché qu'une fois : copiez maintenant ce dont vous avez besoin. Quitter la page le perd ; copier sous un autre nom en crée un autre.",
       "newWorker": "Les commandes portent un nouveau jeton de worker pour <strong>{{name}}</strong>, valide jusqu'au {{until}}. Il n'est affiché qu'une fois : copiez maintenant ce dont vous avez besoin. Quitter la page le perd ; copier sous un autre nom en crée un autre.",
-      "intro": "Un nom aléatoire est proposé, ou tapez le vôtre. Le tableau crée son jeton la première fois que vous copiez la ligne MCP de cet agent ou cliquez sur Connecter ; chaque copie suivante porte ce même jeton. Par défaut, c'est un <strong>orchestrateur</strong>, qui peut aussi modifier les consignes des projets ; dans Paramètres, Jetons d'agent, vous pouvez en faire un worker. Un jeton ouvre une session pendant 1 an, sauf révocation, et n'est affiché qu'une fois."
+      "intro": "Le tableau crée son jeton la première fois que vous copiez la ligne MCP de cet agent ou cliquez sur Connecter ; chaque copie suivante porte ce même jeton. Par défaut, c'est un <strong>orchestrateur</strong>, qui peut aussi modifier les consignes des projets ; dans Paramètres, Jetons d'agent, vous pouvez en faire un worker. Un jeton ouvre une session pendant 1 an, sauf révocation, et n'est affiché qu'une fois."
     },
     "mode": {
       "automatic": "Automatique",

@@ -168,7 +168,7 @@
       "nameInvalid": "Dê um nome ao agente primeiro: uma letra ou dígito, depois letras, dígitos, «.», «_» ou «-», no máximo 40.",
       "newOrchestrator": "Os comandos levam um novo token de orquestrador para <strong>{{name}}</strong>, válido até {{until}}. Ele é mostrado só desta vez: copie agora o que precisa. Sair da página o perde; copiar com outro nome cria outro.",
       "newWorker": "Os comandos levam um novo token de worker para <strong>{{name}}</strong>, válido até {{until}}. Ele é mostrado só desta vez: copie agora o que precisa. Sair da página o perde; copiar com outro nome cria outro.",
-      "intro": "Um aleatório é preenchido, ou digite o seu. O quadro cria o token na primeira vez que você copia a linha MCP deste agente ou clica em Conectar; cada cópia seguinte leva o mesmo token. Por padrão é um <strong>orquestrador</strong>, que também pode mudar as instruções dos projetos; em Configurações, Tokens de agente, dá para torná-lo um worker. Um token entra por 1 ano, salvo revogação, e é mostrado uma só vez."
+      "intro": "O quadro cria o token na primeira vez que você copia a linha MCP deste agente ou clica em Conectar; cada cópia seguinte leva o mesmo token. Por padrão é um <strong>orquestrador</strong>, que também pode mudar as instruções dos projetos; em Configurações, Tokens de agente, dá para torná-lo um worker. Um token entra por 1 ano, salvo revogação, e é mostrado uma só vez."
     },
     "mode": {
       "automatic": "Automático",

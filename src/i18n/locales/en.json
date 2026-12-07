@@ -168,7 +168,7 @@
       "nameInvalid": "Name the agent first: a letter or digit, then letters, digits, \".\", \"_\" or \"-\", 40 at most.",
       "newOrchestrator": "The commands carry a new orchestrator token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now. Leaving the page loses it; copying under another name makes another.",
       "newWorker": "The commands carry a new worker token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now. Leaving the page loses it; copying under another name makes another.",
-      "intro": "A random one is filled in, or type your own. The board makes its token the first time you copy this agent's MCP line or press Connect; every later copy carries that token. It is an <strong>orchestrator</strong> by default, so it can also change the projects' instructions; make it a worker in Settings, Agent tokens. A token signs in for 1 year, unless revoked, and is shown only once."
+      "intro": "The board makes its token the first time you copy this agent's MCP line or press Connect; every later copy carries that token. It is an <strong>orchestrator</strong> by default, so it can also change the projects' instructions; make it a worker in Settings, Agent tokens. A token signs in for 1 year, unless revoked, and is shown only once."
     },
     "mode": {
       "automatic": "Automatic",

@@ -168,7 +168,7 @@
       "nameInvalid": "Dai prima un nome all'agente: una lettera o una cifra, poi lettere, cifre, «.», «_» o «-», al massimo 40 caratteri.",
       "newOrchestrator": "I comandi portano un nuovo token da orchestratore per <strong>{{name}}</strong>, valido fino al {{until}}. Viene mostrato solo questa volta: copia ora ciò che ti serve. Lasciare la pagina lo perde; copiare con un altro nome ne crea un altro.",
       "newWorker": "I comandi portano un nuovo token da worker per <strong>{{name}}</strong>, valido fino al {{until}}. Viene mostrato solo questa volta: copia ora ciò che ti serve. Lasciare la pagina lo perde; copiare con un altro nome ne crea un altro.",
-      "intro": "Viene inserito un nome casuale, oppure scrivi il tuo. La bacheca crea il token la prima volta che copi la riga MCP di questo agente o premi Connetti; ogni copia successiva porta lo stesso token. È di default un <strong>orchestratore</strong>, che può anche cambiare le istruzioni dei progetti; in Impostazioni, Token degli agenti puoi renderlo un worker. Un token accede per 1 anno, salvo revoca, e viene mostrato una sola volta."
+      "intro": "La bacheca crea il token la prima volta che copi la riga MCP di questo agente o premi Connetti; ogni copia successiva porta lo stesso token. È di default un <strong>orchestratore</strong>, che può anche cambiare le istruzioni dei progetti; in Impostazioni, Token degli agenti puoi renderlo un worker. Un token accede per 1 anno, salvo revoca, e viene mostrato una sola volta."
     },
     "mode": {
       "automatic": "Automatico",
