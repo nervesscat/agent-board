@@ -592,6 +592,38 @@ describe('the PR queue hidden in the layout', () => {
       'human',
     )
 
+  it("keeps a PR ticket's decision card waiting on the human while the queue is hidden, and out of the summary", async () => {
+    const { openPrTickets } = await import('../prTickets')
+    const { getSummary } = await import('../summary')
+    const pid = newProject()
+    prRow(pid, repoOf(pid).id)
+    openPrTickets(pid, () => 'pending')
+    const prTicket = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, pid)).all()[0]!
+    // A PR's ticket asks the human once it is worked on (a pending one waits for no one).
+    db.update(schema.tickets)
+      .set({ status: 'in_progress', startedAt: new Date().toISOString() })
+      .where(eq(schema.tickets.id, prTicket.id))
+      .run()
+    const card = features.askDecision(
+      prTicket.id,
+      { body: 'Ship the PR?', options: [{ label: 'Yes' }, { label: 'No' }], block: false },
+      'claude',
+    )
+    const waited = work.DECISION_WAIT_HOURS * HOUR + MIN
+    const raised = async () => (await check('decision-waiting', pid, waited)).map((c) => c.subject)
+
+    expect(await raised()).toEqual([String(card.id)])
+    // Hidden: the reminder still raises, but the summary's Needs you lists no PR row, nor any output.
+    hide(pid, 'nav.prs')
+    expect(await raised()).toEqual([String(card.id)])
+    expect(getSummary(pid).projects[0]!.needsYou.decisions).toEqual([])
+    expect(JSON.stringify(getSummary(pid))).not.toContain('Ship the PR?')
+    // Shown again: the same reminder.
+    hide(pid)
+    expect(await raised()).toEqual([String(card.id)])
+    expect(getSummary(pid).projects[0]!.needsYou.decisions.map((d) => d.postId)).toEqual([card.id])
+  })
+
   it('raises no PR alert of the queue while it is hidden, and raises it as new when shown', async () => {
     const feed = await import('./feed')
     const pid = newProject()

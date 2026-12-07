@@ -10,7 +10,7 @@ import { pushStates, unpushed } from '../push'
 import { ticketRepo } from '../repos'
 import { readReportSettings } from '../reports'
 import { kindOf, listStages, startStage } from '../stages'
-import { getSummary } from '../summary'
+import { decisionsOfSummary, getSummary } from '../summary'
 import {
   type AlertActionContext,
   type AlertButton,
@@ -134,7 +134,8 @@ const decisionWaiting: AlertType = {
   scope: 'project',
   check(ctx) {
     const projectId = projectOf(ctx)
-    const { decisions } = summaryOf(ctx).needsYou
+    // Every open decision card, a PR's own ticket's too: a hidden PR queue does not stop the reminder.
+    const decisions = decisionsOfSummary(summaryOf(ctx))
     const archive = archiveRequests(decisions.map((d) => d.postId))
     return decisions.flatMap((d): AlertCandidate[] => {
       const waited = ctx.now() - Date.parse(d.createdAt)

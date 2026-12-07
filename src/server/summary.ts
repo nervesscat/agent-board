@@ -84,6 +84,14 @@ export function getSummary(projectId: number | undefined, opts: SummaryOptions =
 export type Summary = ReturnType<typeof getSummary>
 export type ProjectSummary = Summary['projects'][number]
 
+/**
+ * A project summary's decision cards before a hidden PR queue takes its PR tickets' cards out of
+ * `needsYou.decisions`. Kept beside the summary, not in it: the decision-waiting alert reads them, so a
+ * PR's decision still reminds the human, and no REST or MCP output carries them.
+ */
+const decisionsBeforeLayout = new WeakMap<object, ProjectSummary['needsYou']['decisions']>()
+export const decisionsOfSummary = (summary: object) => decisionsBeforeLayout.get(summary) ?? []
+
 function projectSummary(project: schema.Project, ctx: { now: Date; date: string; humans: string[] }) {
   const { now, date, humans } = ctx
   const { from, to } = dayBounds(date)
@@ -586,7 +594,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
   const nextStage = open.find((s) => !isBacklog(s)) ?? open.at(-1) ?? null
   const column = nextStage ? stageColumn(top, nextStage.key) : []
 
-  return {
+  const summary = {
     // `overview`: the cards its Overview shows, in order (the project's layout), for Home too.
     project: {
       id: project.id,
@@ -650,6 +658,8 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     // The project's report, while the board is reminding about it (due soon, or missing): null otherwise.
     reportDue: reportDueFor(project.id, now),
   }
+  decisionsBeforeLayout.set(summary, decisions)
+  return summary
 }
 
 /** Markdown as one line of plain text: line markers, emphasis and link targets dropped, cut to `max`. */
