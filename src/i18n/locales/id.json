@@ -2160,6 +2160,8 @@
     "tickets_other": "{{count}} tiket",
     "showEveryTag": "Tampilkan semua tag",
     "clearTag": "Hapus filter tag",
+    "resetFilters": "Atur ulang filter",
+    "resetFiltersTip": "Menghapus tag, status, dan pencarian, dan tidak mengingatnya untuk proyek ini",
     "loadingTags": "Memuat tag…",
     "couldNotLoadTags": "Tidak bisa memuat tag.",
     "retry": "Coba lagi",

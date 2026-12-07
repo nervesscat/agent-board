@@ -2223,6 +2223,8 @@
     "tickets_other": "{{count}} ticket",
     "showEveryTag": "हर टैग दिखाएँ",
     "clearTag": "टैग फ़िल्टर साफ़ करें",
+    "resetFilters": "फ़िल्टर रीसेट करें",
+    "resetFiltersTip": "टैग, स्थिति और खोज हटाता है, और इस प्रोजेक्ट के लिए इन्हें याद नहीं रखता",
     "loadingTags": "टैग लोड हो रहे हैं…",
     "couldNotLoadTags": "टैग लोड नहीं हो सके।",
     "retry": "फिर कोशिश करें",

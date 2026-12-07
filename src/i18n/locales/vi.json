@@ -2160,6 +2160,8 @@
     "tickets_other": "{{count}} ticket",
     "showEveryTag": "Hiện mọi tag",
     "clearTag": "Xóa bộ lọc tag",
+    "resetFilters": "Đặt lại bộ lọc",
+    "resetFiltersTip": "Xóa tag, trạng thái và tìm kiếm, và không nhớ chúng cho dự án này",
     "loadingTags": "Đang tải tag…",
     "couldNotLoadTags": "Không tải được tag.",
     "retry": "Thử lại",

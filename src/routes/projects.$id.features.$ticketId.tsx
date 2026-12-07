@@ -74,7 +74,8 @@ import { TicketSkeleton } from '#/components/TicketSkeleton'
 import { isOtherTicket } from '#/lib/delayedFlag'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { PrState } from '#/components/PrState'
-import type { FeedTab } from '#/lib/constants'
+import { type FeedTab, FEED_TABS } from '#/lib/constants'
+import { useEntryChoice, useEntryFlag } from '#/lib/remembered'
 import { PushBadge, PushDot, RefreshPush } from '#/components/PushDot'
 import { Tag, compareTags } from '#/components/Tag'
 import { TicketLine } from '#/components/TicketLine'
@@ -2201,7 +2202,7 @@ function Activity({
   const { t: tr } = useTranslation()
   const [body, setBody] = useState('')
   const [files, setFiles] = useState<File[]>([])
-  const [tab, setTab] = useState<FeedTab>('main')
+  const [tab, setTab] = useEntryChoice<FeedTab>(`feed.tab.${t.id}`, 'main', FEED_TABS)
   const fileInput = useRef<HTMLInputElement>(null)
   // A picture opens the canvas before it joins the post's files; the rest go straight in.
   const annotate = useAnnotations((added) => setFiles((prev) => [...prev, ...added]))
@@ -2507,7 +2508,7 @@ function TicketSectionNav({ items }: { items: readonly { key: string; label: str
 function SummaryCard({ t }: { t: TicketFull }) {
   const { t: tr } = useTranslation()
   const s = t.summary!
-  const [history, setHistory] = useState(false)
+  const [history, setHistory] = useEntryFlag(`summary.history.${t.id}`)
   // Every version's replies, from the feed (the versions are its posts).
   const replies = (postId: number) => t.updates.find((u) => u.id === postId)?.thread.count ?? 0
   // A link to an earlier version, or to a reply under one, opens the history, once per link.
@@ -2562,7 +2563,7 @@ function SummaryCard({ t }: { t: TicketFull }) {
               className="absolute top-2 right-2 text-muted-foreground"
               aria-expanded={history}
               aria-label={tr('ticketPage.history', { count: s.versions - 1 })}
-              onClick={() => setHistory((v) => !v)}
+              onClick={() => setHistory(!history)}
             >
               <History />
             </Button>
@@ -2736,7 +2737,7 @@ function TimelineRow({
  */
 function PostCard({ u, projectId, onChange }: { u: UpdateRow; projectId: string; onChange: () => void }) {
   const { t: tr } = useTranslation()
-  const [thread, setThread] = useState(false)
+  const [thread, setThread] = useEntryFlag(`post.thread.${u.id}`)
   const [editing, setEditing] = useState(false)
   const onError = (err: unknown) => toast.error(errorMessage(err))
   const edit = useMutation({
@@ -2822,7 +2823,7 @@ function PostCard({ u, projectId, onChange }: { u: UpdateRow; projectId: string;
             }
             size={replies && !thread ? 'xs' : 'icon-xs'}
             aria-expanded={thread}
-            onClick={() => setThread((v) => !v)}
+            onClick={() => setThread(!thread)}
           >
             <MessageSquare />
             {!thread && replies > 0 && replies}

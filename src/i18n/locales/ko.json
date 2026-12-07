@@ -2160,6 +2160,8 @@
     "tickets_other": "티켓 {{count}}개",
     "showEveryTag": "모든 태그 표시",
     "clearTag": "태그 필터 지우기",
+    "resetFilters": "필터 초기화",
+    "resetFiltersTip": "태그, 상태, 검색을 지우고 이 프로젝트에서는 기억하지 않습니다",
     "loadingTags": "태그 불러오는 중…",
     "couldNotLoadTags": "태그를 불러오지 못했어요.",
     "retry": "다시 시도",

@@ -2223,6 +2223,8 @@
     "tickets_other": "{{count}} Tickets",
     "showEveryTag": "Alle Tags zeigen",
     "clearTag": "Tag-Filter zurücksetzen",
+    "resetFilters": "Filter zurücksetzen",
+    "resetFiltersTip": "Leert Tag, Status und Suche und vergisst sie für dieses Projekt",
     "loadingTags": "Lade Tags…",
     "couldNotLoadTags": "Tags konnten nicht geladen werden.",
     "retry": "Wiederholen",

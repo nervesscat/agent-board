@@ -34,12 +34,14 @@ test('Main opens first; agents posts wait in Agents with a count of the new ones
   await expect(posts(page).first()).toContainText('Built step one.')
   await expect(tab(page, 'Agents')).toHaveText('Agents')
 
-  // Seen: after a reload Main opens again, with no count; a newer agent post counts again.
+  // Seen: after a reload the tab open stays open, with no count; a newer agent post counts again on Main.
   await page.reload()
-  await expect(tab(page, 'Main')).toHaveAttribute('aria-selected', 'true')
+  await expect(tab(page, 'Agents')).toHaveAttribute('aria-selected', 'true')
   await expect(tab(page, 'Agents')).toHaveText('Agents')
+  await tab(page, 'Main').click()
   await ok(agent.post(`/api/tickets/${t.id}/updates`, { data: { body: 'Built step two.' } }))
   await page.reload()
+  await expect(tab(page, 'Main')).toHaveAttribute('aria-selected', 'true')
   await expect(tab(page, 'Agents')).toHaveText('Agents1')
 
   // The box posts in the tab that is open.

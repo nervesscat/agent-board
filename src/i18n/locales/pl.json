@@ -2345,6 +2345,8 @@
     "tickets_other": "{{count}} zgłoszenia",
     "showEveryTag": "Pokaż każdy tag",
     "clearTag": "Wyczyść filtr tagu",
+    "resetFilters": "Resetuj filtry",
+    "resetFiltersTip": "Usuwa tag, stan i wyszukiwanie i zapomina je dla tego projektu",
     "loadingTags": "Wczytywanie tagów…",
     "couldNotLoadTags": "Nie udało się wczytać tagów.",
     "retry": "Ponów",
