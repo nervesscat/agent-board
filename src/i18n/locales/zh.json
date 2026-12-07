@@ -461,6 +461,11 @@
       "accountant": "会计",
       "cybersecurity": "网络安全",
       "life": "生活"
+    },
+    "principal": {
+      "legend": "主要类型",
+      "hint": "主要类型：它提供的工作流是项目的默认流程。非软件的主要类型，其默认流程会加入其他类型的步骤；软件主要类型的默认流程保持为 Standard。",
+      "radio": "主要"
     }
   },
   "lists": {
@@ -2673,7 +2678,8 @@
     "workflowProject": "遵循项目的工作流（{{workflow}}）。",
     "workflowSteps": "查看步骤",
     "lanesProgress": "已完成 {{done}}/{{total}}",
-    "workflowDeleted": "此 ticket 上设置的工作流已被删除，因此跟随项目的工作流（{{workflow}}）。"
+    "workflowDeleted": "此 ticket 上设置的工作流已被删除，因此跟随项目的工作流（{{workflow}}）。",
+    "workflowNotOffered": "此 ticket 设置的工作流已不再提供给本项目，因此它跟随本项目的工作流（{{workflow}}）。"
   },
   "complexity": {
     "label": {
@@ -2823,9 +2829,11 @@
     "renamed": "已重命名",
     "deleted": "工作流已删除",
     "fellBack": "本项目所跟随的工作流已被删除，现在改为跟随{{standard}}。指定了它的 ticket 跟随项目的工作流。保留{{standard}}即可关闭此提示，或在下方选择其他工作流并点击“使用此工作流”。",
+    "fellBackNotOffered": "本项目所跟随的工作流已不再提供给本项目，现在改为跟随{{standard}}。指定了它的 ticket 跟随项目的工作流。保留{{standard}}即可关闭此提示，或在下方选择其他工作流并点击“使用此工作流”。",
     "notOwn": "该工作流不属于本项目（可能已被删除），因此显示的是项目自己的工作流。",
     "keepStandard": "保留{{label}}",
     "customNote": "你自己的工作流，复制自 {{base}}。添加所列类型的步骤，移除未锁定的步骤，并在每个步骤允许的范围内移动它们。其中的评审（其阶段及其执行内容）随 {{base}} 一起带来。",
+    "notOffered": "此工作流不提供给本项目，因此这里只能重命名或删除它。",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {
@@ -2871,6 +2879,7 @@
   },
   "workflowSelect": {
     "project": "项目的工作流（{{label}}）",
+    "projectUnnamed": "项目的工作流",
     "hint": "其智能体所遵循的工作流：项目自己的，或项目的另一个工作流（仅用于此 ticket）。更改项目的工作流不会改变已指定工作流的 ticket。",
     "deleted": "已删除的工作流（跟随项目的）"
   },

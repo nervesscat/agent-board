@@ -469,6 +469,11 @@
       "accountant": "Buchhaltung",
       "cybersecurity": "Cybersicherheit",
       "life": "Leben"
+    },
+    "principal": {
+      "legend": "Hauptart",
+      "hint": "Die führende Art: Die Workflows, die sie anbietet, sind die Standards des Projekts. Eine führende Art, die nicht Software ist, fügt ihren Standards die Schritte ihrer anderen Arten hinzu; der Standard einer Software-Art bleibt Standard.",
+      "radio": "Führend"
     }
   },
   "lists": {
@@ -2750,7 +2755,8 @@
     "workflowProject": "Folgt dem Workflow des Projekts ({{workflow}}).",
     "workflowSteps": "Schritte ansehen",
     "lanesProgress": "{{done}}/{{total}} erledigt",
-    "workflowDeleted": "Der an diesem Ticket eingestellte Workflow wurde gelöscht, daher folgt es dem Workflow des Projekts ({{workflow}})."
+    "workflowDeleted": "Der an diesem Ticket eingestellte Workflow wurde gelöscht, daher folgt es dem Workflow des Projekts ({{workflow}}).",
+    "workflowNotOffered": "Der Workflow dieses Tickets wird dem Projekt nicht mehr angeboten, daher folgt es dem Workflow des Projekts ({{workflow}})."
   },
   "complexity": {
     "label": {
@@ -2906,9 +2912,11 @@
     "renamed": "Umbenannt",
     "deleted": "Workflow gelöscht",
     "fellBack": "Der Workflow, dem dieses Projekt folgte, wurde gelöscht, daher folgt es jetzt dem Workflow {{standard}}. Tickets, die ihn nannten, folgen dem Workflow des Projekts. Behalte {{standard}}, um diesen Hinweis zu schließen, oder wähle unten einen anderen Workflow und drücke Diesen Workflow verwenden.",
+    "fellBackNotOffered": "Der Workflow, dem dieses Projekt folgte, wird dem Projekt nicht mehr angeboten, daher folgt es jetzt dem Workflow {{standard}}. Tickets, die ihn nannten, folgen dem Workflow des Projekts. Behalte {{standard}}, um diesen Hinweis zu schließen, oder wähle unten einen anderen Workflow und drücke Diesen Workflow verwenden.",
     "notOwn": "Dieser Workflow gehört nicht zu diesem Projekt (er wurde vielleicht gelöscht), daher wird der des Projekts angezeigt.",
     "keepStandard": "{{label}} behalten",
     "customNote": "Dein eigener Workflow, kopiert von {{base}}. Füge Schritte der aufgeführten Arten hinzu, entferne die nicht gesperrten und verschiebe sie innerhalb dessen, was jeder Schritt erlaubt. Die Review darin (ihre Phasen und was sie ausführen) stammt von {{base}}.",
+    "notOffered": "Dieser Workflow wird diesem Projekt nicht angeboten, daher kann er hier nur umbenannt oder gelöscht werden.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {
@@ -2955,6 +2963,7 @@
   },
   "workflowSelect": {
     "project": "Workflow des Projekts ({{label}})",
+    "projectUnnamed": "Workflow des Projekts",
     "hint": "Der Workflow, dem sein Agent folgt: der eigene des Projekts oder ein anderer Workflow des Projekts, nur für dieses Ticket. Den Workflow des Projekts zu ändern, verschiebt kein Ticket, das einen eigenen nennt.",
     "deleted": "Gelöschter Workflow (folgt dem des Projekts)"
   },

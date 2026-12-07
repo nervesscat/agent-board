@@ -20,6 +20,7 @@ import {
   type ResolvedSubStep,
   type WorkflowPresetId,
 } from './workflow'
+import { levelSource } from './workflowKinds'
 
 /** Every phase of a resolved review, groups included, in order. */
 const flat = (list: readonly ResolvedSubStep[]): ResolvedSubStep[] =>
@@ -408,6 +409,24 @@ describe('which Team agent runs a node (B4)', () => {
       source: 'default',
       picked: null,
       missing: false,
+    })
+  })
+
+  it('records the holder of the maker role in a project without software, and its Standard builds as the renamed agent', () => {
+    // A music project's Standard builds as the maker: renamed, the holder is recorded and the build step runs it.
+    const holder = renameTeamAgentInTweaks({ tweaks: {}, customs: [] }, 'maker', 'maker-x')
+    expect(holder.tweaks.holders).toEqual({ maker: 'maker-x' })
+    expect(readProjectTweaks({ holders: holder.tweaks.holders }).holders).toEqual({ maker: 'maker-x' })
+    const music = levelSource(['music'], 'music', 'standard')
+    const build = resolveWorkflow(music, undefined, 'mid', ['maker-x'], holder.tweaks.holders).steps.find(
+      (s) => s.id === 'build',
+    )!
+    expect(build.teamAgent).toEqual({
+      name: 'maker-x',
+      source: 'role',
+      picked: null,
+      missing: false,
+      holder: true,
     })
   })
 

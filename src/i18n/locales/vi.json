@@ -461,6 +461,11 @@
       "accountant": "Kế toán",
       "cybersecurity": "An ninh mạng",
       "life": "Đời sống"
+    },
+    "principal": {
+      "legend": "Loại chính",
+      "hint": "Loại dẫn đầu: các quy trình làm việc mà loại này cung cấp là mặc định của dự án. Loại dẫn đầu không phải phần mềm sẽ thêm các bước của những loại khác vào mặc định của nó; mặc định của loại phần mềm vẫn là Standard.",
+      "radio": "Dẫn đầu"
     }
   },
   "lists": {
@@ -2673,7 +2678,8 @@
     "workflowProject": "Theo quy trình của dự án ({{workflow}}).",
     "workflowSteps": "Xem các bước",
     "lanesProgress": "{{done}}/{{total}} xong",
-    "workflowDeleted": "Quy trình đặt cho ticket này đã bị xóa nên ticket theo quy trình của dự án ({{workflow}})."
+    "workflowDeleted": "Quy trình đặt cho ticket này đã bị xóa nên ticket theo quy trình của dự án ({{workflow}}).",
+    "workflowNotOffered": "Quy trình đặt cho ticket này không còn được cung cấp cho dự án, nên ticket theo quy trình của dự án ({{workflow}})."
   },
   "complexity": {
     "label": {
@@ -2823,9 +2829,11 @@
     "renamed": "Đã đổi tên",
     "deleted": "Đã xóa quy trình",
     "fellBack": "Quy trình mà dự án theo dõi đã bị xóa nên giờ dự án theo {{standard}}. Các ticket từng nêu tên nó theo quy trình của dự án. Giữ {{standard}} để đóng thông báo này, hoặc chọn quy trình khác bên dưới rồi bấm Dùng quy trình này.",
+    "fellBackNotOffered": "Quy trình mà dự án theo dõi không còn được cung cấp cho dự án nữa nên giờ dự án theo {{standard}}. Các ticket từng nêu tên nó theo quy trình của dự án. Giữ {{standard}} để đóng thông báo này, hoặc chọn quy trình khác bên dưới rồi bấm Dùng quy trình này.",
     "notOwn": "Quy trình này không thuộc dự án (có thể đã bị xóa) nên hiển thị quy trình của chính dự án.",
     "keepStandard": "Giữ {{label}}",
     "customNote": "Quy trình riêng của bạn, sao chép từ {{base}}. Thêm bước thuộc các loại đã liệt kê, bỏ những bước không bị khóa, và di chuyển chúng trong giới hạn mỗi bước cho phép. Phần đánh giá bên trong (các giai đoạn và việc chúng chạy) đi kèm với {{base}}.",
+    "notOffered": "Quy trình này không được cung cấp cho dự án này, nên ở đây chỉ có thể đổi tên hoặc xóa.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {
@@ -2871,6 +2879,7 @@
   },
   "workflowSelect": {
     "project": "Quy trình của dự án ({{label}})",
+    "projectUnnamed": "Quy trình của dự án",
     "hint": "Quy trình mà agent của ticket theo: quy trình riêng của dự án, hoặc một quy trình khác của dự án chỉ dành cho ticket này. Đổi quy trình của dự án không làm thay đổi ticket đã nêu tên một quy trình.",
     "deleted": "Quy trình đã xóa (theo quy trình của dự án)"
   },

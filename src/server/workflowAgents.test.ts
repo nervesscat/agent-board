@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { and, eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
@@ -27,6 +27,7 @@ let callerOf: typeof import('./auth').callerOf
 let getSummary: typeof import('./summary').getSummary
 let skill: typeof import('./skill/rest')
 let carryAgentDelete: typeof import('./workflowAgents').carryAgentDelete
+let carryAgentRename: typeof import('./workflowAgents').carryAgentRename
 /** The router as the server answers: an HttpError becomes its status with `{error}`. */
 let answer: (request: Request) => Promise<Response>
 
@@ -43,7 +44,7 @@ beforeAll(async () => {
   ;({ callerOf } = await import('./auth'))
   ;({ getSummary } = await import('./summary'))
   skill = await import('./skill/rest')
-  ;({ carryAgentDelete } = await import('./workflowAgents'))
+  ;({ carryAgentDelete, carryAgentRename } = await import('./workflowAgents'))
   ;(await import('./actors')).noteActor(HUMAN, 'human')
 })
 
@@ -453,6 +454,29 @@ describe('a Team agent removed or renamed leaves the project’s records', () =>
     carryAgentDelete(p, 'sec-intent')
     expect(tweaksOf()).toBeNull()
   })
+
+  it('carryAgentRename moves the picks and the holder of the old name and writes every other stored entry back as it was', async () => {
+    const p = await newProject()
+    const tweaksOf = () =>
+      dbm.db.select().from(dbm.schema.projects).where(eq(dbm.schema.projects.id, p)).get()!.workflowTweaks
+    // A retired kind's entry is not in the typed column, so the stored JSON is written as it is.
+    const stored: Record<string, unknown> = {
+      standard: { agents: { 'review-hunt': 'Old-Name', build: 'other' }, rounds: { high: 2 } },
+      writing: { agents: { build: 'Old-Name' } },
+      holders: { builder: 'Old-Name' },
+    }
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ workflowTweaks: stored as never })
+      .where(eq(dbm.schema.projects.id, p))
+      .run()
+    carryAgentRename(p, 'Old-Name', 'New-Name')
+    expect(tweaksOf()).toEqual({
+      standard: { agents: { 'review-hunt': 'New-Name', build: 'other' }, rounds: { high: 2 } },
+      writing: { agents: { build: 'New-Name' } },
+      holders: { builder: 'New-Name' },
+    })
+  })
 })
 
 describe('a change whose Team agent was renamed by the human', () => {
@@ -607,6 +631,49 @@ describe('the human sees and reverts an orchestrator’s change', () => {
     expect(after[0]).toMatchObject({ revertable: true, reviewed: false })
     expect((await rest('POST', `/api/workflow/changes/${first!.id}/revert`, HUM)).status).toBe(200)
     expect(getSummary(p).projects[0]!.needsYou.workflowChanges).toEqual([])
+  })
+})
+
+describe('a change kept under a retired preset id', () => {
+  it('is revertable once the migration has rewritten its column, while the workflow is what it set (C7)', async () => {
+    const p = await newProject()
+    expect((await rest('PATCH', `/api/projects/${p}`, HUM, { kinds: ['music'] })).status).toBe(200)
+    // Before the migration the project followed music, and the orchestrator's change was kept under it.
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ workflowPreset: 'music' })
+      .where(eq(dbm.schema.projects.id, p))
+      .run()
+    await madeByOrchestrator(p, 'Kept')
+    const [change] = changesOf(p)
+    // The migration's UPDATE (drizzle/20261205085605_retired_kind_presets.sql) runs on the row.
+    dbm.db.run(sql`UPDATE projects SET workflow_preset = 'standard' WHERE workflow_preset IN ('music')`)
+    const listed = (await rest('GET', `/api/projects/${p}/workflow/changes`, HUM)).body
+    expect(listed.find((c: { id: number }) => c.id === change!.id)).toMatchObject({ revertable: true })
+    const back = await rest('POST', `/api/workflow/changes/${change!.id}/revert`, HUM)
+    expect([back.status, back.body.error]).toEqual([200, undefined])
+    expect(back.body.change.state).toBe('reverted')
+  })
+
+  it("restores a ticket's column to Standard, not the retired id, when a revert brings the kept value back (C5)", async () => {
+    const p = await newProject()
+    const t = (await rest('POST', `/api/projects/${p}/tickets`, HUM, { title: 'Kept under music' })).body
+      .id as number
+    // Before the migration the ticket followed music, and the orchestrator's change to it was kept under that.
+    dbm.db
+      .update(dbm.schema.tickets)
+      .set({ workflowPreset: 'music' })
+      .where(eq(dbm.schema.tickets.id, t))
+      .run()
+    expect((await rest('PATCH', `/api/tickets/${t}`, ORCHESTRATOR, { workflowPreset: 'light' })).status).toBe(
+      200,
+    )
+    const change = changesOf(p).find((c) => c.ticketId === t)!
+    const back = await rest('POST', `/api/workflow/changes/${change.id}/revert`, HUM)
+    expect([back.status, back.body.error]).toEqual([200, undefined])
+    // The column holds the id the ticket reads as now, and the ticket follows Standard, its own.
+    expect(ticketWorkflowOf(t)).toBe('standard')
+    expect((await rest('GET', `/api/tickets/${t}`, HUM)).body.workflowPreset).toBe('standard')
   })
 })
 

@@ -469,6 +469,11 @@
       "accountant": "Muhasebeci",
       "cybersecurity": "Siber güvenlik",
       "life": "Yaşam"
+    },
+    "principal": {
+      "legend": "Ana tür",
+      "hint": "Öncü tür: sunduğu iş akışları projenin varsayılanlarıdır. Yazılım olmayan öncü bir türün varsayılanlarına diğer türlerinin adımları eklenir; yazılım öncü türünün varsayılanı Standard olarak kalır.",
+      "radio": "Öncü"
     }
   },
   "lists": {
@@ -2750,7 +2755,8 @@
     "workflowProject": "Projenin iş akışını izler ({{workflow}}).",
     "workflowSteps": "Adımlara bak",
     "lanesProgress": "{{done}}/{{total}} bitti",
-    "workflowDeleted": "Bu ticket'a atanan iş akışı silindiği için projenin iş akışını ({{workflow}}) takip ediyor."
+    "workflowDeleted": "Bu ticket'a atanan iş akışı silindiği için projenin iş akışını ({{workflow}}) takip ediyor.",
+    "workflowNotOffered": "Bu ticket'ta ayarlı iş akışı artık projeye sunulmuyor, bu yüzden proje iş akışını ({{workflow}}) takip ediyor."
   },
   "complexity": {
     "label": {
@@ -2906,9 +2912,11 @@
     "renamed": "Yeniden adlandırıldı",
     "deleted": "İş akışı silindi",
     "fellBack": "Projenin takip ettiği iş akışı silindiği için proje artık {{standard}} iş akışını takip ediyor. Bunu adlandıran ticket'lar projenin iş akışını takip eder. Bu bildirimi kapatmak için {{standard}} iş akışını koru ya da aşağıdan başka bir iş akışı seçip Bu iş akışını kullan'a bas.",
+    "fellBackNotOffered": "Projenin takip ettiği iş akışı artık projeye sunulmadığı için proje şimdi {{standard}} iş akışını takip ediyor. Bunu adlandıran ticket'lar projenin iş akışını takip eder. Bu bildirimi kapatmak için {{standard}} iş akışını koru ya da aşağıdan başka bir iş akışı seçip Bu iş akışını kullan'a bas.",
     "notOwn": "Bu iş akışı projenin değil (silinmiş olabilir), bu yüzden projenin kendi iş akışı gösteriliyor.",
     "keepStandard": "{{label}} kalsın",
     "customNote": "Kendi iş akışın, {{base}} iş akışından kopyalandı. Listelenen türlerde adım ekle, kilitli olmayanları kaldır ve her adımın izin verdiği sınırlar içinde taşı. İçindeki inceleme (aşamaları ve ne çalıştırdıkları) {{base}} ile birlikte gelir.",
+    "notOffered": "Bu iş akışı bu projeye sunulmuyor, bu yüzden burada yalnızca yeniden adlandırılabilir ya da silinebilir.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {
@@ -2955,6 +2963,7 @@
   },
   "workflowSelect": {
     "project": "Projenin iş akışı ({{label}})",
+    "projectUnnamed": "Projenin iş akışı",
     "hint": "Ajanının takip ettiği iş akışı: projenin kendi iş akışı ya da yalnızca bu ticket için projenin başka bir iş akışı. Projenin iş akışını değiştirmek, birini adlandıran bir ticket'ı taşımaz.",
     "deleted": "Silinen iş akışı (projenin takip eder)"
   },

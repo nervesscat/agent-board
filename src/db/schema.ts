@@ -75,6 +75,9 @@ export const projects = sqliteTable('projects', {
   // What the project is for (`#/lib/kinds`): one or more kinds. Software is the git side; a project
   // with none of software hides it. The migration gives every existing project software.
   kinds: text('kinds', { mode: 'json' }).$type<Kind[]>().notNull().default(['software']),
+  // The principal kind (`#/lib/kinds`): the lead of the project's kinds, one of them, that sets the workflows offered.
+  // The migration gives every existing project one; a change of kinds moves it to the first kind left.
+  principalKind: text('principal_kind').$type<Kind>().notNull().default('software'),
   // The workflow its tickets' agents follow (`#/lib/workflow`): the active preset, and what the human changed
   // in each preset (order, switches, efforts, the Team agent of each node, review rounds). Null is no change.
   // The id is a preset's or one of the project's own workflows (`workflowCustom`): one that is gone reads as Standard.

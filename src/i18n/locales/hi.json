@@ -469,6 +469,11 @@
       "accountant": "लेखा",
       "cybersecurity": "साइबर सुरक्षा",
       "life": "जीवन"
+    },
+    "principal": {
+      "legend": "प्रमुख प्रकार",
+      "hint": "प्रमुख प्रकार: यह जिन वर्कफ़्लो की पेशकश करता है वे प्रोजेक्ट के डिफ़ॉल्ट होते हैं। जो प्रमुख प्रकार सॉफ़्टवेयर नहीं है, उसके डिफ़ॉल्ट में उसके अन्य प्रकारों के चरण जुड़ते हैं; सॉफ़्टवेयर प्रमुख प्रकार का डिफ़ॉल्ट Standard ही रहता है।",
+      "radio": "प्रमुख"
     }
   },
   "lists": {
@@ -2750,7 +2755,8 @@
     "workflowProject": "प्रोजेक्ट के workflow ({{workflow}}) का पालन करता है।",
     "workflowSteps": "स्टेप देखें",
     "lanesProgress": "{{done}}/{{total}} पूर्ण",
-    "workflowDeleted": "इस ticket पर सेट किया गया workflow हटा दिया गया, इसलिए यह प्रोजेक्ट के workflow ({{workflow}}) को फ़ॉलो करता है।"
+    "workflowDeleted": "इस ticket पर सेट किया गया workflow हटा दिया गया, इसलिए यह प्रोजेक्ट के workflow ({{workflow}}) को फ़ॉलो करता है।",
+    "workflowNotOffered": "इस ticket पर सेट workflow अब प्रोजेक्ट को नहीं दिया जाता, इसलिए यह प्रोजेक्ट के workflow ({{workflow}}) को फ़ॉलो करता है।"
   },
   "complexity": {
     "label": {
@@ -2906,9 +2912,11 @@
     "renamed": "नाम बदला गया",
     "deleted": "workflow हटाया गया",
     "fellBack": "जिस workflow को यह प्रोजेक्ट फ़ॉलो करता था वह हटा दिया गया, इसलिए अब यह {{standard}} को फ़ॉलो करता है। जो ticket उसका नाम लेते थे, वे प्रोजेक्ट के workflow को फ़ॉलो करते हैं। यह सूचना बंद करने के लिए {{standard}} रहने दें, या नीचे कोई और workflow चुनकर \"यह workflow इस्तेमाल करें\" दबाएँ।",
+    "fellBackNotOffered": "जिस workflow को यह प्रोजेक्ट फ़ॉलो करता था, वह अब प्रोजेक्ट को नहीं दिया जाता, इसलिए अब यह {{standard}} को फ़ॉलो करता है। जो ticket उसका नाम लेते थे, वे प्रोजेक्ट के workflow को फ़ॉलो करते हैं। यह सूचना बंद करने के लिए {{standard}} रहने दें, या नीचे कोई और workflow चुनकर \"यह workflow इस्तेमाल करें\" दबाएँ।",
     "notOwn": "यह workflow इस प्रोजेक्ट का नहीं है (शायद हटाया गया हो), इसलिए प्रोजेक्ट का अपना workflow दिखाया जा रहा है।",
     "keepStandard": "{{label}} रखें",
     "customNote": "आपका अपना workflow, {{base}} से कॉपी किया गया। सूची में दिए प्रकार के चरण जोड़ें, जो लॉक नहीं हैं उन्हें हटाएँ, और हर चरण जितनी इजाज़त दे उतने दायरे में उन्हें आगे-पीछे करें। इसके अंदर की रिव्यू (इसके फ़ेज़ और वे क्या चलाते हैं) {{base}} के साथ आती है।",
+    "notOffered": "यह workflow इस प्रोजेक्ट को नहीं दिया जाता, इसलिए इसे यहाँ केवल नाम बदला या हटाया जा सकता है।",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {
@@ -2955,6 +2963,7 @@
   },
   "workflowSelect": {
     "project": "प्रोजेक्ट का workflow ({{label}})",
+    "projectUnnamed": "प्रोजेक्ट का workflow",
     "hint": "वह workflow जिसे इसका एजेंट फ़ॉलो करता है: प्रोजेक्ट का अपना, या सिर्फ़ इस ticket के लिए प्रोजेक्ट का कोई और workflow। प्रोजेक्ट का workflow बदलने से वह ticket नहीं हिलता जो कोई और नाम देता है।",
     "deleted": "हटाया गया workflow (प्रोजेक्ट का फ़ॉलो करता है)"
   },

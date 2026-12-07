@@ -49,7 +49,7 @@ export function filesInstructions(kinds: readonly string[] | null | undefined): 
 4. Work in progress goes in the project's work folder (get_project's workFolder): plain files, one sub-folder per ticket if that helps. Attach what you finish to the ticket: post_update with files (absolute paths to open on this machine). Attached files show on the ticket and in the project's Gallery.
 5. post_update after each meaningful step: short markdown, what changed and what is next, with the files it shows as absolute paths in files. Your progress goes to the Agents tab. The human's tab, Main, gets the summary, decision cards and your questions: comment on the ticket, or post_update with progress: false.
 6. Hand-off: when the work is finished, write the summary (set_ticket_summary: what the work is, where it stands, which files are attached and what the human should look at first), then move the ticket to review (update_ticket with status review). It answers with any tasks still open: finish them first. There are no agent review rounds here: the human approves the ticket (it is then done) or sends it back (it returns to its work stage, with what they wrote on it). Read their reply and go on.
-7. ask_decision only in the spec step (every two-readings point with visibly different results, and every undecided product choice, all at once) or in the build (a product choice uncovered while building, stated on the card as "uncovered while building"). Review, its fix passes and the intent check never post a card. Never answer a decision yourself. Keep the ticket's work timeline: heartbeat between steps, start_span and end_span for each phase of the work, and close what you opened before you hand off.
+7. ask_decision only in the brief or spec step (every two-readings point with visibly different results, and every undecided product choice, all at once) or in the build (a product choice uncovered while building, stated on the card as "uncovered while building"). Review, its fix passes and the intent check never post a card. Never answer a decision yourself. Keep the ticket's work timeline: heartbeat between steps, start_span and end_span for each phase of the work, and close what you opened before you hand off.
 8. The project's agents (get_project: name, instructions, delegation notes) are personas the human defined; a ticket reserved for one is that agent's alone. Delegation notes say when to call each one. To work a ticket as its orchestrator, run each step as a subagent briefed with that agent's instructions and the ticket, and post what it returns as that agent (as: its name).
 9. Only the human and an orchestrator change a project's instructions (set_project_instructions); a worker asks its orchestrator. Add a note (add_note) for any fact a future session must not rediscover about the project.
 
@@ -65,7 +65,6 @@ export const FILES_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   'set_ticket_repo',
   'get_ticket_git',
   // the workflow orders the build-and-review cycle of code
-  'get_workflow',
   'set_workflow_tags',
   // a workflow is the build-and-review cycle of code, so its tools are not offered either
   'list_workflows',
@@ -93,27 +92,18 @@ export const FILES_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   'delete_run',
   'cleanup_report',
   'cleanup_delete',
-  // run reports record a builder's or reviewer's run on a diff: the work only software has
-  'write_run_report',
+  // reading run reports back is the software's; every kind writes its own (the hand-off asks it to)
   'get_run_report',
   'list_run_reports',
 ])
 
 /** The parameters of a tool that only a git project uses, left out of the tool's schema for these projects. */
 export const FILES_OMITTED_KEYS: Readonly<Record<string, readonly string[]>> = {
-  create_ticket: [
-    'repoId',
-    'branch',
-    'baseBranch',
-    'repos',
-    'prNumber',
-    'needs',
-    'defaultPhases',
-    'workflowPreset',
-  ],
-  update_ticket: ['repoId', 'branch', 'baseBranch', 'repos', 'prNumber', 'needs', 'workflowPreset'],
+  create_ticket: ['repoId', 'branch', 'baseBranch', 'repos', 'prNumber', 'needs', 'defaultPhases'],
+  update_ticket: ['repoId', 'branch', 'baseBranch', 'repos', 'prNumber', 'needs'],
   claim_ticket: ['branch', 'repos'],
   list_tickets: ['repoId'],
+  write_run_report: ['branch', 'headSha'],
 }
 
 /** The descriptions of parameters shared by many tools, where the software text names code. */
@@ -124,12 +114,16 @@ export const FILES_KEY_TEXT: Readonly<Record<string, string>> = {
     'make this a lane of that ticket: a parallel piece of it, with its own assignee, tasks and posts. A lane starts without phases unless defaultPhases is true.',
   position:
     "1 is the top: the place in its stage's column, after any status change in the same call; the others keep their order.",
+  agent:
+    "the kind of run: the agent that did it, or one of the project's own agents. A ticket with several runs of one agent is told apart by round.",
   complexity:
     "how much review the ticket gets (low, mid, high or max); a ticket of a project with no software kind is low unless you say otherwise, and a lane without one copies its parent's.",
 }
 
 /** The descriptions of the tools whose software text names code, for these projects. */
 export const FILES_DESCRIPTIONS: Readonly<Record<string, string>> = {
+  get_workflow:
+    "The workflow the ticket's agent follows: the order of its steps, as the project's human set it. With ticketId: that ticket's workflow, its own (source own), else the workflow of the first of its tags that the project's tag map names (source tag, and tag is that tag), else the project's active one (source project), resolved for its complexity; without: the project's, with the review rounds for every complexity (complexity null). A workflow is a preset or one of the project's own custom workflows, served exactly like a preset. Answers preset, label, base, custom, fellBack ({id, of} or null), source, tag, projectPreset, complexity, rounds (the review rounds per complexity), tweaked, order, steps (every step in order, skipped ones included, each with id, label, number (null when skipped), what, agent (the role that runs it), teamAgent (the project's Team agent that runs it, or null), effort, handoff, edited, lock, skipped) and text: the markdown to follow, in order, each step with how it runs. Run exactly those steps in that order. A change the human makes while you run is read at your next relaunch.",
   edit_post:
     'Change a post you made on a ticket (its body, whether it is progress, or its tab of the feed: tab main or agents moves it), or a reply (kind reply: its body). Edits show as edited. A version of the summary is never edited: write a new one with set_ticket_summary. Nor is the body of a request_archive card: ask again instead.',
   get_project:

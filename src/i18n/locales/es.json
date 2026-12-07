@@ -469,6 +469,11 @@
       "accountant": "Contabilidad",
       "cybersecurity": "Ciberseguridad",
       "life": "Vida"
+    },
+    "principal": {
+      "legend": "Tipo principal",
+      "hint": "El tipo principal: los flujos de trabajo que ofrece son los predeterminados del proyecto. Un tipo principal que no es software añade a sus predeterminados los pasos de sus demás tipos; el predeterminado de un tipo software sigue siendo Standard.",
+      "radio": "Principal"
     }
   },
   "lists": {
@@ -2752,7 +2757,8 @@
     "workflowProject": "Sigue el flujo de trabajo del proyecto ({{workflow}}).",
     "workflowSteps": "Ver los pasos",
     "lanesProgress": "{{done}}/{{total}} hechos",
-    "workflowDeleted": "El flujo de trabajo asignado a este ticket se eliminó, así que sigue el flujo de trabajo del proyecto ({{workflow}})."
+    "workflowDeleted": "El flujo de trabajo asignado a este ticket se eliminó, así que sigue el flujo de trabajo del proyecto ({{workflow}}).",
+    "workflowNotOffered": "El flujo de trabajo de este ticket ya no se ofrece al proyecto, así que sigue el flujo de trabajo del proyecto ({{workflow}})."
   },
   "complexity": {
     "label": {
@@ -2908,9 +2914,11 @@
     "renamed": "Renombrado",
     "deleted": "Flujo de trabajo eliminado",
     "fellBack": "El flujo de trabajo que seguía el proyecto se eliminó, así que ahora sigue {{standard}}. Los tickets que lo nombraban siguen el flujo de trabajo del proyecto. Mantén {{standard}} para cerrar este aviso, o elige otro flujo de trabajo abajo y pulsa Usar este flujo de trabajo.",
+    "fellBackNotOffered": "El flujo de trabajo que seguía el proyecto ya no se ofrece al proyecto, así que ahora sigue {{standard}}. Los tickets que lo nombraban siguen el flujo de trabajo del proyecto. Mantén {{standard}} para cerrar este aviso, o elige otro flujo de trabajo abajo y pulsa Usar este flujo de trabajo.",
     "notOwn": "Ese flujo de trabajo no es de este proyecto (puede que se haya eliminado), así que se muestra el del proyecto.",
     "keepStandard": "Mantener {{label}}",
     "customNote": "Tu propio flujo de trabajo, copiado de {{base}}. Añade pasos de los tipos indicados, quita los que no están bloqueados y muévelos dentro de lo que permite cada paso. La revisión que contiene (sus fases y lo que ejecutan) viene de {{base}}.",
+    "notOffered": "Este workflow no se ofrece a este proyecto, así que aquí solo se puede renombrar o eliminar.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {
@@ -2957,6 +2965,7 @@
   },
   "workflowSelect": {
     "project": "Flujo de trabajo del proyecto ({{label}})",
+    "projectUnnamed": "Flujo de trabajo del proyecto",
     "hint": "El flujo de trabajo que sigue su agente: el propio del proyecto, u otro de los flujos del proyecto solo para este ticket. Cambiar el flujo de trabajo del proyecto no mueve a un ticket que nombra uno.",
     "deleted": "Flujo de trabajo eliminado (sigue el del proyecto)"
   },

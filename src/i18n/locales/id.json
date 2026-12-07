@@ -461,6 +461,11 @@
       "accountant": "Akuntansi",
       "cybersecurity": "Keamanan siber",
       "life": "Kehidupan"
+    },
+    "principal": {
+      "legend": "Jenis utama",
+      "hint": "Jenis utama: alur kerja yang ditawarkannya menjadi default proyek. Jenis utama yang bukan perangkat lunak menambahkan langkah dari jenis lainnya ke default-nya; default jenis perangkat lunak tetap Standard.",
+      "radio": "Utama"
     }
   },
   "lists": {
@@ -2673,7 +2678,8 @@
     "workflowProject": "Mengikuti alur kerja proyek ({{workflow}}).",
     "workflowSteps": "Lihat langkahnya",
     "lanesProgress": "{{done}}/{{total}} selesai",
-    "workflowDeleted": "Alur kerja yang diatur di tiket ini telah dihapus, jadi tiket mengikuti alur kerja proyek ({{workflow}})."
+    "workflowDeleted": "Alur kerja yang diatur di tiket ini telah dihapus, jadi tiket mengikuti alur kerja proyek ({{workflow}}).",
+    "workflowNotOffered": "Alur kerja yang diatur pada tiket ini tidak lagi ditawarkan untuk proyek, jadi tiket mengikuti alur kerja proyek ({{workflow}})."
   },
   "complexity": {
     "label": {
@@ -2823,9 +2829,11 @@
     "renamed": "Namanya diganti",
     "deleted": "Alur kerja dihapus",
     "fellBack": "Alur kerja yang diikuti proyek ini telah dihapus, jadi sekarang proyek mengikuti {{standard}}. Tiket yang menyebutnya mengikuti alur kerja proyek. Biarkan {{standard}} untuk menutup pemberitahuan ini, atau pilih alur kerja lain di bawah lalu tekan Pakai alur kerja ini.",
+    "fellBackNotOffered": "Alur kerja yang diikuti proyek ini tidak lagi ditawarkan untuk proyek, jadi sekarang proyek mengikuti {{standard}}. Tiket yang menyebutnya mengikuti alur kerja proyek. Biarkan {{standard}} untuk menutup pemberitahuan ini, atau pilih alur kerja lain di bawah lalu tekan Pakai alur kerja ini.",
     "notOwn": "Alur kerja itu bukan milik proyek ini (mungkin sudah dihapus), jadi yang ditampilkan adalah alur kerja milik proyek.",
     "keepStandard": "Pertahankan {{label}}",
     "customNote": "Alur kerja Anda sendiri, disalin dari {{base}}. Tambahkan langkah dari jenis yang tercantum, hapus yang tidak terkunci, dan pindahkan dalam batas yang diizinkan tiap langkah. Tinjauan di dalamnya (fasenya dan apa yang dijalankannya) ikut dari {{base}}.",
+    "notOffered": "Alur kerja ini tidak ditawarkan untuk proyek ini, jadi di sini hanya bisa diganti nama atau dihapus.",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
   },
   "workflowPresets": {
@@ -2871,6 +2879,7 @@
   },
   "workflowSelect": {
     "project": "Alur kerja proyek ({{label}})",
+    "projectUnnamed": "Alur kerja proyek",
     "hint": "Alur kerja yang diikuti agennya: milik proyek sendiri, atau alur kerja lain milik proyek hanya untuk tiket ini. Mengubah alur kerja proyek tidak memindahkan tiket yang menyebut alur kerja sendiri.",
     "deleted": "Alur kerja yang dihapus (mengikuti milik proyek)"
   },

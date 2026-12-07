@@ -485,6 +485,11 @@
       "accountant": "Księgowy",
       "cybersecurity": "Cyberbezpieczeństwo",
       "life": "Życie"
+    },
+    "principal": {
+      "legend": "Główny rodzaj",
+      "hint": "Wiodący rodzaj: przepływy pracy, które oferuje, są domyślnymi dla projektu. Wiodący rodzaj inny niż oprogramowanie dodaje do swoich domyślnych kroki pozostałych rodzajów; domyślny przepływ rodzaju oprogramowania pozostaje Standard.",
+      "radio": "Wiodący"
     }
   },
   "lists": {
@@ -2900,6 +2905,7 @@
     "workflowSteps": "Zobacz kroki",
     "lanesProgress": "{{done}}/{{total}} gotowe",
     "workflowDeleted": "Przepływ pracy ustawiony dla tego zgłoszenia został usunięty, więc zgłoszenie podąża za przepływem projektu ({{workflow}}).",
+    "workflowNotOffered": "Przepływ pracy ustawiony dla tego zgłoszenia nie jest już oferowany projektowi, więc zgłoszenie używa przepływu projektu ({{workflow}}).",
     "deleteLanes_few": "Ma {{count}} ścieżki: usuń je też albo zachowaj i przenieś o poziom wyżej.",
     "deleteLanes_many": "Ma {{count}} ścieżek: usuń je też albo zachowaj i przenieś o poziom wyżej.",
     "subtasksBlocked_few": "{{count}} podzadania zablokowane",
@@ -3073,9 +3079,11 @@
     "renamed": "Zmieniono nazwę",
     "deleted": "Przepływ pracy usunięty",
     "fellBack": "Przepływ pracy, którego używał projekt, został usunięty, więc teraz projekt używa: {{standard}}. Zgłoszenia, które go wskazywały, używają przepływu projektu. Zostaw {{standard}}, aby zamknąć ten komunikat, albo wybierz poniżej inny przepływ i kliknij „Użyj tego przepływu pracy”.",
+    "fellBackNotOffered": "Przepływ pracy, którego używał projekt, nie jest już projektowi oferowany, więc teraz projekt używa: {{standard}}. Zgłoszenia, które go wskazywały, używają przepływu projektu. Zostaw {{standard}}, aby zamknąć ten komunikat, albo wybierz poniżej inny przepływ i kliknij „Użyj tego przepływu pracy”.",
     "notOwn": "Ten przepływ pracy nie należy do tego projektu (mógł zostać usunięty), więc pokazano przepływ własny projektu.",
     "keepStandard": "Zostaw: {{label}}",
     "customNote": "Twój własny przepływ pracy, skopiowany z: {{base}}. Dodawaj kroki wymienionych rodzajów, usuwaj te, które nie są zablokowane, i przesuwaj je w granicach, na jakie pozwala każdy krok. Przegląd w środku (jego fazy i to, co uruchamiają) pochodzi z: {{base}}.",
+    "notOffered": "Ten przepływ pracy nie jest oferowany temu projektowi, więc tutaj można go tylko przemianować lub usunąć.",
     "summary_few": "{{count}} kroki · złożoność: {{complexity}} · recenzja: {{rounds}}",
     "summary_many": "{{count}} kroków · złożoność: {{complexity}} · recenzja: {{rounds}}",
     "resetCustomBody": "Its steps, order, switches, efforts, Team agents and review rounds go back to how the {{label}} workflow was made. Its name stays and the other workflows keep what was changed in them."
@@ -3126,6 +3134,7 @@
   },
   "workflowSelect": {
     "project": "Przepływ pracy projektu ({{label}})",
+    "projectUnnamed": "Przepływ pracy projektu",
     "hint": "Przepływ pracy, za którym podąża agent: własny przepływ projektu albo inny przepływ projektu, tylko dla tego zgłoszenia. Zmiana przepływu projektu nie przenosi zgłoszenia, które wskazuje własny.",
     "deleted": "Usunięty przepływ pracy (podąża za przepływem projektu)"
   },

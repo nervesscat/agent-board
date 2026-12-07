@@ -712,7 +712,7 @@ test('a Team agent is picked for a step in its panel, shown on the node, saved, 
   await open(page, project.id)
   const side = await select(page, 'build')
   const picker = side.getByRole('combobox', { name: 'Team agent' })
-  await expect(picker).toContainText('Default')
+  await expect(picker).toHaveText('Default▼')
   await expect(picker).not.toContainText('builder')
   await picker.click()
   // The Team's agents, and the default, which names no agent.
@@ -870,7 +870,7 @@ test('a phase of the review round has its Team agent to pick and nothing else to
   await open(page, project.id)
   const side = await select(page, 'review.hunt-a')
   await expect(side).toContainText('5.4 Hunt A')
-  await expect(side.getByRole('combobox', { name: 'Team agent' })).toContainText('Default')
+  await expect(side.getByRole('combobox', { name: 'Team agent' })).toHaveText('Default▼')
   await expect(side.locator('[data-what]')).toContainText('Applies the change-type checklists')
   // No effort, no switch, no move, no rounds.
   await expect(side.getByRole('combobox', { name: 'Effort' })).toHaveCount(0)
@@ -1072,7 +1072,7 @@ test('a refused save leaves every control on what the board holds, and the round
   const agent = panel(page).getByRole('combobox', { name: 'Team agent' })
   await agent.click()
   await page.getByRole('option', { name: 'acme-dev' }).click()
-  await expect(agent).toContainText('Default')
+  await expect(agent).toHaveText('Default▼')
   await expect(node(page, 'build')).not.toContainText('acme-dev')
 
   await select(page, 'preview')
@@ -1485,9 +1485,11 @@ test('every node is reached by Tab in reading order and works with Enter and Spa
   expect(seen).toEqual(expected)
 
   // Every node is a button with a name that reads its number, label, agent and state.
-  await expect(page.getByRole('button', { name: '3. Build, locked' })).toBeVisible()
-  await expect(page.getByRole('button', { name: '2. Spec, skipped on low tickets' })).toBeVisible()
-  await expect(page.getByRole('button', { name: '5.3 Verify' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '3. Build, locked', exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: '2. Spec, skipped on low tickets', exact: true }),
+  ).toBeVisible()
+  await expect(page.getByRole('button', { name: '5.3 Verify', exact: true })).toBeVisible()
 
   // Enter opens the settings and the focus goes into them; Escape closes them and the focus is back on the node.
   await node(page, 'gate').focus()

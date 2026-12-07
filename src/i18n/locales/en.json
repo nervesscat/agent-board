@@ -469,6 +469,11 @@
       "accountant": "Accountant",
       "cybersecurity": "Cybersecurity",
       "life": "Life"
+    },
+    "principal": {
+      "legend": "Principal kind",
+      "hint": "The lead kind: the workflows it offers are the project's defaults. A lead kind that is not software adds its other kinds' steps to its defaults; a software lead's default stays Standard.",
+      "radio": "Lead"
     }
   },
   "lists": {
@@ -2750,7 +2755,8 @@
     "workflowProject": "Follows the project's workflow ({{workflow}}).",
     "workflowSteps": "See the steps",
     "lanesProgress": "{{done}}/{{total}} done",
-    "workflowDeleted": "The workflow set on this ticket was deleted, so it follows the project's workflow ({{workflow}})."
+    "workflowDeleted": "The workflow set on this ticket was deleted, so it follows the project's workflow ({{workflow}}).",
+    "workflowNotOffered": "The workflow set on this ticket is not offered to the project any more, so it follows the project's workflow ({{workflow}})."
   },
   "complexity": {
     "label": {
@@ -2907,9 +2913,11 @@
     "renamed": "Renamed",
     "deleted": "Workflow deleted",
     "fellBack": "The workflow this project followed was deleted, so it follows {{standard}} now. Tickets that named it follow the project's workflow. Keep {{standard}} to dismiss this, or pick another workflow below and press Use this workflow.",
+    "fellBackNotOffered": "The workflow this project followed is no longer offered to the project, so it follows {{standard}} now. Tickets that named it follow the project's workflow. Keep {{standard}} to dismiss this, or pick another workflow below and press Use this workflow.",
     "notOwn": "That workflow is not one of this project's (it may have been deleted), so the project's own is shown.",
     "keepStandard": "Keep {{label}}",
-    "customNote": "Your own workflow, copied from {{base}}. Add steps of the kinds listed, remove the ones that are not locked, and move them within what each step allows. The review inside it (its phases and what they run) comes with {{base}}."
+    "customNote": "Your own workflow, copied from {{base}}. Add steps of the kinds listed, remove the ones that are not locked, and move them within what each step allows. The review inside it (its phases and what they run) comes with {{base}}.",
+    "notOffered": "This workflow is not offered to this project, so it can only be renamed or deleted here."
   },
   "workflowPresets": {
     "group": "Workflow presets",
@@ -2955,6 +2963,7 @@
   },
   "workflowSelect": {
     "project": "Project's workflow ({{label}})",
+    "projectUnnamed": "Project's workflow",
     "hint": "The workflow its agent follows: the project's own, or another of the project's workflows for this ticket alone. Changing the project's workflow does not move a ticket that names one.",
     "deleted": "Deleted workflow (follows the project's)"
   },
