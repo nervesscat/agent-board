@@ -62,6 +62,7 @@ build() {
     id builder >/dev/null 2>&1 || useradd -m builder
     chown -R builder /work/repo
     # The root of /work (the volume) is made root-owned by Docker; the builder writes the driver source into it.
+    rm -rf /work/better-sqlite3 /work/driver-build.sh
     chown builder /work
     cp "$(command -v node)" /work/node
     runuser -u builder -- bash -euo pipefail -c "

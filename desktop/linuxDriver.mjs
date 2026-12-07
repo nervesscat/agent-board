@@ -66,7 +66,7 @@ export function containerScript(electronVersion, dir = IN_CONTAINER) {
     `grep " node-v${BUILD_NODE}-linux-x64.tar.xz\\$" SHASUMS256.txt | sha256sum -c -`,
     `tar -xJf node-v${BUILD_NODE}-linux-x64.tar.xz -C /tmp`,
     `export PATH=/tmp/node-v${BUILD_NODE}-linux-x64/bin:$PATH`,
-    `npm install --prefix /tmp/gyp node-gyp@${BUILD_NODE_GYP} >/dev/null 2>&1`,
+    `npm install --prefix /tmp/gyp node-gyp@${BUILD_NODE_GYP} >/dev/null`,
     `cd ${dir}`,
     `node /tmp/gyp/node_modules/node-gyp/bin/node-gyp.js rebuild --release --runtime=electron --target=${electronVersion} --arch=x64 --dist-url=https://electronjs.org/headers`,
   ].join('\n')

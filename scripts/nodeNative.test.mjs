@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { missingGlibcVersion, nativeProblemMessage } from './nodeNative.mjs'
+import { DRIVER_PROBE, missingGlibcVersion, nativeProblemMessage, nodeNativeProblem } from './nodeNative.mjs'
 
 describe('the driver preflight of the board (nodeNative.mjs)', () => {
   it('reads the glibc version the loader says is missing, in both quote styles, and nothing else', () => {
@@ -31,5 +31,23 @@ describe('the driver preflight of the board (nodeNative.mjs)', () => {
     expect(
       nativeProblemMessage({ stderr: 'Error: no such file', nodeVersion: 'v26.7.0', systemGlibc: '2.31' }),
     ).toBeNull()
+  })
+})
+
+describe('the probe that the preflight runs (nodeNativeProblem)', () => {
+  it('opens a database, since that is where the addon loads', () => {
+    expect(DRIVER_PROBE).toContain("new (require('better-sqlite3'))")
+  })
+
+  it.skipIf(process.platform !== 'linux')(
+    'reports a driver whose addon fails to load with the glibc message, in plain words',
+    () => {
+      const message = nodeNativeProblem(process.cwd(), 'throw new Error("version `GLIBC_2.99\' not found")')
+      expect(message).toContain('needs glibc 2.99 or newer')
+    },
+  )
+
+  it.skipIf(process.platform !== 'linux')('passes a driver that loads', () => {
+    expect(nodeNativeProblem(process.cwd(), '0')).toBeNull()
   })
 })

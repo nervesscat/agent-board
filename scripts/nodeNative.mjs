@@ -48,14 +48,20 @@ export function systemGlibc() {
 }
 
 /**
+ * What the check runs under Node. better-sqlite3 loads its native addon in the Database constructor, not when the
+ * module is required, so a plain require would pass a driver that cannot load.
+ */
+export const DRIVER_PROBE = "new (require('better-sqlite3'))(':memory:')"
+
+/**
  * Loads better-sqlite3 under this Node, in `cwd` (the board's checkout), on Linux only. Any other failure is left to
  * the board's own start, as before.
  * @param {string} cwd
  * @returns {string | null} the message to stop with, or null when the driver loads (or the check does not apply)
  */
-export function nodeNativeProblem(cwd) {
+export function nodeNativeProblem(cwd, probe = DRIVER_PROBE) {
   if (process.platform !== 'linux') return null
-  const res = spawnSync(process.execPath, ['-e', "require('better-sqlite3')"], { cwd, encoding: 'utf8' })
+  const res = spawnSync(process.execPath, ['-e', probe], { cwd, encoding: 'utf8' })
   if (res.status === 0) return null
   return nativeProblemMessage({
     stderr: `${res.stderr ?? ''}`,
