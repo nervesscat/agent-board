@@ -6,7 +6,7 @@ user-invocable: true
 
 # Golden rules
 
-For anything a person sees or uses. Twenty rules, each one checkable: open the page and the answer is
+For anything a person sees or uses. Twenty-one rules, each one checkable: open the page and the answer is
 yes or no.
 
 - **Building:** read them before you design. The ticket's own words win over a rule; a rule wins over
@@ -229,6 +229,34 @@ More than 7 options, or any list that grows with use (tags, people, branches, pr
 - **In CrossBoard:** Instructions asks before leaving with unsaved edits; New ticket keeps every
   field after a failed submit.
 
+### 21. Help a person needs sits behind an info icon, not under the control
+
+The number is the rule's own ID (the GR-n names in tickets and reviews do not change), so it comes after
+14 and not in order.
+
+- Helper text that explains a field or a button, and that the person needs to use it correctly (what
+  a value does, what happens next, a limit), is not written under or beside the control. It sits
+  behind one "i" icon on the label's line, or beside the button it explains.
+- The icon is a button named for what it explains ("About stall threshold"). It takes the keyboard
+  focus, and its text shows on hover, on keyboard focus and on a tap. The same text is read by a
+  screen reader with the field (`aria-describedby`).
+- An icon beside a button tells what the button does (its intent) when the label does not say it in
+  full. A label that is a sentence is the wrong fix: shorten the label and put the sentence behind the
+  icon.
+- What stays visible: a line the control already shows, a warning about what cannot be undone, an
+  error, and what the person must read to act (rule 2's exceptions hold here too).
+- **Why:** a sentence under every field makes each form read like a manual and pushes the buttons
+  down. The person who needs the text finds it one hover or one tap away, and the form keeps its
+  shape for everyone else.
+- **Don't:** a native `title` (it never shows on a touch screen or from the keyboard); the only copy of
+  a warning behind an icon; an icon with no name; an icon beside a field whose text repeats the
+  field's own label.
+- **Check:** hover, Tab to and tap each icon: its text shows at once; a screen reader reads the field
+  with its text; the icon and its tooltip hold at 390 px, in light and in dark.
+- **In CrossBoard:** `InfoTip` (one icon, on the `Tip` tooltip) holds the text of a team agent's
+  instructions and delegation on Team, the stall threshold and the waiting-too-long days in Project
+  settings, and the notification switches on Settings.
+
 ## Engineering that keeps it reliable
 
 ### 15. The screen tells the truth
@@ -304,6 +332,7 @@ behaviour (rule 19).
 | 14  | Do the screens that share a changed component still work?                                   | 18     |
 | 15  | Does each behaviour have a check that runs the real interface, none of them weakened?       | 19     |
 | 16  | Screenshots, a preview with what to try, and the lists of rules bent and extras?            | 20     |
+| 17  | Is help a person needs behind an info icon: named, focusable, and shown by hover, Tab and tap? | 21 |
 
 The numbers come from long-standing practice: the 0.1 s, 1 s and 10 s limits of response time, WCAG
 2.2 level AA (contrast, visible focus, a 24 px minimum target), the 44 px touch target of the phone

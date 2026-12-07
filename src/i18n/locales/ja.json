@@ -3171,5 +3171,8 @@
       "changed-mind": "気が変わった",
       "new-ask": "新しい依頼"
     }
+  },
+  "infoTip": {
+    "about": "{{name}}について"
   }
 }

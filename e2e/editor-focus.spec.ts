@@ -143,7 +143,7 @@ test('Tab from the title reaches the instructions text, then attach and the form
   }
   await expect(d.text).toHaveText('hello')
   await page.keyboard.press('Tab')
-  await expect(d.dialog.getByLabel('Initial tasks')).toBeFocused()
+  await expect(d.dialog.getByLabel('Initial tasks', { exact: true })).toBeFocused()
 
   // Shift+Tab walks the same way back.
   for (const name of [...FORMATS].reverse()) {
@@ -260,7 +260,7 @@ test('with a file pending, Tab goes from Link to the file, and Shift+Tab back', 
   await page.keyboard.press('Tab')
   await expect(remove).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(d.dialog.getByLabel('Initial tasks')).toBeFocused()
+  await expect(d.dialog.getByLabel('Initial tasks', { exact: true })).toBeFocused()
 
   await page.keyboard.press('Shift+Tab')
   await expect(remove).toBeFocused()

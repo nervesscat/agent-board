@@ -1,0 +1,55 @@
+import { expect, expectTooltip, test, tooltip } from './fixtures'
+
+/*
+ * The info icon: a helper text that sits behind one "i" beside a field's label instead of under it. The
+ * field is the Stalled tickets threshold on Project settings. Hovering the icon, Tab to it and a tap on it
+ * each show the text in the app's tooltip; the icon is named for what it explains, and the text is what a
+ * screen reader reads with it. Run with --workers=1.
+ */
+
+const NAME = 'About Stalled after (minutes)'
+const TEXT = /Two clocks decide how a ticket reads/
+
+test('hovering the info icon shows its text in a tooltip', async ({ page, project }) => {
+  await page.goto(`/projects/${project.id}/settings`)
+  await expectTooltip(page.getByRole('button', { name: NAME, exact: true }), TEXT)
+})
+
+test('Tab to the info icon focuses it, and its text shows', async ({ page, project }) => {
+  await page.goto(`/projects/${project.id}/settings`)
+  const icon = page.getByRole('button', { name: NAME, exact: true })
+  // Tab from the top of the page, as a keyboard user does, until the icon has the focus.
+  for (let i = 0; i < 300 && !(await icon.evaluate((el) => el === document.activeElement)); i++) {
+    await page.keyboard.press('Tab')
+  }
+  await expect(icon).toBeFocused()
+  await expect(tooltip(page)).toContainText(TEXT)
+})
+
+test('the icon is a button named for what it explains, and its text is what the field reads', async ({
+  page,
+  project,
+}) => {
+  await page.goto(`/projects/${project.id}/settings`)
+  const icon = page.getByRole('region', { name: 'Stalled tickets' }).getByRole('button', { name: /About/ })
+  await expect(icon).toHaveCount(1)
+  await expect(icon).toHaveAccessibleName(NAME)
+  await expect(icon).toHaveAccessibleDescription(TEXT)
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+  test('a tap on the info icon shows its text, and the text stays open after the tap', async ({
+    page,
+    project,
+  }) => {
+    await page.goto(`/projects/${project.id}/settings`)
+    const icon = page.getByRole('button', { name: NAME, exact: true })
+    await icon.tap()
+    await expect(tooltip(page)).toContainText(TEXT)
+    // The browser's hover that follows a tap must not close the text the tap opened.
+    await page.waitForTimeout(1000)
+    await expect(tooltip(page)).toContainText(TEXT)
+  })
+})

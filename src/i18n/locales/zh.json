@@ -3171,5 +3171,8 @@
       "changed-mind": "改变主意",
       "new-ask": "新需求"
     }
+  },
+  "infoTip": {
+    "about": "关于{{name}}"
   }
 }

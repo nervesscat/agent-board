@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { BackToModule } from '#/components/BackToModule'
 import { AgentPicker, CopyBlock, copyText } from '#/components/AgentPicker'
 import { AgentNameField, AgentTokenList, useAgentToken } from '#/components/AgentTokens'
+import { InfoTip } from '#/components/InfoTip'
 import { SkillInstallButton, useSkillToken } from '#/components/SkillInstall'
 import { Button } from '#/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
@@ -176,7 +177,6 @@ function ConnectAgents() {
         <h2 className="text-sm font-medium">{t('connect.step1.title')}</h2>
         {mode === 'automatic' ? (
           <>
-            <p className="text-xs text-muted-foreground">{t('connect.mcp.intro', { agent: agent.label })}</p>
             <McpStatusLine
               status={setupStatus.data?.mcp}
               agent={agent.label}
@@ -190,6 +190,7 @@ function ConnectAgents() {
               agent={agent.label}
               onDone={readSetup}
               onPendingChange={setConnecting}
+              help={t('connect.mcp.intro', { agent: agent.label })}
             />
           </>
         ) : (
@@ -293,26 +294,42 @@ function ConnectAgents() {
                 </pre>
               </details>
             )}
-            <p className="text-xs text-muted-foreground">
-              <Trans
-                i18nKey="connect.step2.session"
-                components={{ code: <code className="rounded bg-muted px-1" /> }}
+            <div className="flex items-start gap-1.5">
+              <div className="min-w-0 flex-1">
+                <CopyBlock
+                  text={sessionSkillInstall(client, shell, setup.boardUrl, skillTokenValue)}
+                  onCopy={() => copyLine((tok) => sessionSkillInstall(client, shell, setup.boardUrl, tok))}
+                />
+              </div>
+              <InfoTip
+                label={t('infoTip.about', { name: t('connect.step2.title') })}
+                text={
+                  <Trans
+                    i18nKey="connect.step2.session"
+                    components={{ code: <code className="rounded bg-muted px-1" /> }}
+                  />
+                }
               />
-            </p>
-            <CopyBlock
-              text={sessionSkillInstall(client, shell, setup.boardUrl, skillTokenValue)}
-              onCopy={() => copyLine((tok) => sessionSkillInstall(client, shell, setup.boardUrl, tok))}
-            />
-            <p className="text-xs text-muted-foreground">
-              <Trans
-                i18nKey="connect.step2.goldenRules"
-                components={{ code: <code className="rounded bg-muted px-1" /> }}
+            </div>
+            <div className="flex items-start gap-1.5">
+              <div className="min-w-0 flex-1">
+                <CopyBlock
+                  text={goldenRulesSkillInstall(client, shell, setup.boardUrl, skillTokenValue)}
+                  onCopy={() =>
+                    copyLine((tok) => goldenRulesSkillInstall(client, shell, setup.boardUrl, tok))
+                  }
+                />
+              </div>
+              <InfoTip
+                label={t('infoTip.about', { name: t('connect.step2.title') })}
+                text={
+                  <Trans
+                    i18nKey="connect.step2.goldenRules"
+                    components={{ code: <code className="rounded bg-muted px-1" /> }}
+                  />
+                }
               />
-            </p>
-            <CopyBlock
-              text={goldenRulesSkillInstall(client, shell, setup.boardUrl, skillTokenValue)}
-              onCopy={() => copyLine((tok) => goldenRulesSkillInstall(client, shell, setup.boardUrl, tok))}
-            />
+            </div>
           </section>
 
           <section id="review-skills" className="scroll-mt-16 space-y-2">
@@ -459,7 +476,6 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
           <p className="text-sm font-medium">{t('connect.opencode.off')}</p>
           {automatic ? (
             <>
-              <p className="text-xs [overflow-wrap:anywhere]">{t('connect.opencode.autoText')}</p>
               <p className="text-xs [overflow-wrap:anywhere]">
                 <Trans
                   i18nKey="connect.opencode.readFrom"
@@ -468,9 +484,15 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
                 />
               </p>
               {config.ignoredDeprecated && <IgnoredDeprecated source={config.ignoredDeprecated} />}
-              <Button variant="outline" size="sm" disabled={turnOn.isPending} onClick={pressTurnOn}>
-                {t('connect.opencode.turnOn')}
-              </Button>
+              <div className="flex items-center gap-1.5">
+                <Button variant="outline" size="sm" disabled={turnOn.isPending} onClick={pressTurnOn}>
+                  {t('connect.opencode.turnOn')}
+                </Button>
+                <InfoTip
+                  label={t('infoTip.about', { name: t('connect.opencode.turnOn') })}
+                  text={t('connect.opencode.autoText')}
+                />
+              </div>
               {reason && (
                 <p
                   ref={reasonBox}

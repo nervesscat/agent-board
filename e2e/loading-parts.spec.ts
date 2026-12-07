@@ -1,6 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 import { png } from './files'
 import { delayApi, warm, watchLoading } from './loading'
 
@@ -113,7 +113,10 @@ test('the New ticket dialog opens at once; Create waits, with a placeholder, for
   await expect(dialog.getByLabel('Title')).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Create' })).toBeDisabled()
   await expect(status(page, "Loading the project's phases…")).toBeVisible()
-  await expect(dialog.getByText(/It starts with the project/)).toBeVisible()
+  await expectTooltip(
+    dialog.getByRole('button', { name: 'About Initial tasks', exact: true }),
+    /It starts with the project/,
+  )
   await expect(status(page, "Loading the project's phases…")).toHaveCount(0)
   await dialog.getByLabel('Title').fill('Ready now')
   await expect(dialog.getByRole('button', { name: 'Create' })).toBeEnabled()
@@ -187,7 +190,10 @@ test('fast loads draw no placeholder in the New ticket dialog or the ticket deta
   expect(onTicket).not.toContain('Loading ticket…')
   await page.goto(`/projects/${project.id}/features`)
   await page.getByRole('button', { name: 'New ticket' }).click()
-  await expect(page.getByText(/It starts with the project/)).toBeVisible()
+  await expectTooltip(
+    page.getByRole('button', { name: 'About Initial tasks', exact: true }),
+    /It starts with the project/,
+  )
   expect((await watch.seen()).slice(onTicket.length)).toEqual([])
 })
 

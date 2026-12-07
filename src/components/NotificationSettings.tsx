@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { InfoTip } from '#/components/InfoTip'
 import { Switch } from '#/components/ui/switch'
 import { ALERT_GROUPS } from '#/lib/alerts'
 import { alertGroupLabel } from '#/lib/alertText'
@@ -56,8 +57,10 @@ export function NotificationSettings({ projectId }: { projectId: string }) {
                     {inGroup.map((t) => (
                       <label key={t.type} className="flex items-center gap-3 px-3 py-2">
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-medium">{t.label}</span>
-                          <span className="block text-xs text-muted-foreground">{t.description}</span>
+                          <span className="flex items-center gap-1.5 text-sm font-medium">
+                            {t.label}
+                            <InfoTip label={tr('infoTip.about', { name: t.label })} text={t.description} />
+                          </span>
                         </span>
                         <Switch
                           checked={!t.muted}

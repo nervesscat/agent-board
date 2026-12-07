@@ -3257,5 +3257,8 @@
       "changed-mind": "Mudança de ideia",
       "new-ask": "Novo pedido"
     }
+  },
+  "infoTip": {
+    "about": "Sobre {{name}}"
   }
 }

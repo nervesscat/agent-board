@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import type { CleanupReport, DailyPayload, JobState, TicketFull } from '#/lib/api'
 import { AGENT, commitFile, e2eEnv, git } from './env'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 const hasRef = (ref: string) => {
   try {
@@ -434,7 +434,7 @@ test('the bulk delete is a job: determinate progress, and the report refreshed b
   await expect(progress).toContainText(new RegExp(`\\d+ of ${BULK}`))
   await expect(progress).toContainText(/#\d+ \S+: (deleted|refused|failed|gone)/)
   // Only the job's own items are off meanwhile: another kind's removal and Refresh stay usable.
-  await expect(page.getByRole('button', { name: 'Refresh' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled()
   await expect(row(treeName).getByRole('button', { name: 'Remove worktree + branch' })).toBeEnabled()
 
   // It ends on its own, and what it did is read in counts rather than raw items.
@@ -682,11 +682,10 @@ test('an agent deletes landed local branches alone: a request with a worktree or
     .map((a) => [a.actor, a.text])
   expect(logged).toEqual([[AGENT, `deleted the branch ${branch} @ ${sha} of #${t.id}`]])
 
-  // The Cleanup page says as much to the human.
+  // The Cleanup page says as much to the human, behind the info icon beside Refresh.
   await page.goto(`/projects/${id}/cleanup`)
-  const intro = page.locator('p', { hasText: 'Agents may delete local branches that landed' })
-  await expect(intro).toContainText('cleanup_delete')
-  await expect(intro).toContainText(
-    'removing worktrees and deleting branches on origin stay yours, from this page',
-  )
+  const about = page.getByRole('button', { name: 'About Refresh', exact: true })
+  await expectTooltip(about, /Agents may delete local branches that landed/)
+  await expectTooltip(about, /cleanup_delete/)
+  await expectTooltip(about, /removing worktrees and deleting branches on origin stay yours, from this page/)
 })

@@ -71,7 +71,7 @@ test('creates a ticket from the New ticket dialog', async ({ page, project, huma
     .getByRole('textbox', { name: 'Instructions' })
     .fill('The submit button does nothing on Safari.')
   // Each task is added, by Enter or by +, and listed above the field before the ticket is created.
-  const tasks = dialog.getByLabel('Initial tasks')
+  const tasks = dialog.getByLabel('Initial tasks', { exact: true })
   await tasks.fill('Reproduce it')
   await tasks.press('Enter')
   await tasks.fill('Fix it')

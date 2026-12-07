@@ -1,0 +1,70 @@
+import * as React from 'react'
+import { Info } from 'lucide-react'
+
+import { Tip } from '#/components/ui/tooltip'
+import { cn } from 'cn'
+
+/**
+ * Whether a change of the tip's open state is one to act on. The browser's hover that follows a touch
+ * tap (the pointer leaving the icon) must not close the tip the tap opened; every other change is.
+ */
+export function acceptsOpenChange(next: boolean, reason: string, tapped: boolean): boolean {
+  return next || reason !== 'trigger-hover' || !tapped
+}
+
+/**
+ * The "i" that carries a helper text beside a field or a button, instead of the text sitting under it.
+ * The text shows in the app's tooltip on hover, on keyboard focus, and on a tap on a touch screen; it
+ * is also in the page for a screen reader, which reads it from `aria-describedby` when the icon takes
+ * the focus. `label` is the icon's accessible name, and names what the text is about ("About Stall
+ * threshold"), so the button reads as its own control, not as a bare "i".
+ *
+ * Put it in the same line as the label or the button it explains (`inline-flex items-center gap-1`).
+ */
+export function InfoTip({
+  label,
+  text,
+  className,
+}: {
+  label: string
+  /** The helper text: a string, or a node when the text holds a link or emphasis (a `<Trans>`). */
+  text: React.ReactNode
+  className?: string
+}) {
+  const id = React.useId()
+  const textId = `${id}-text`
+  const [open, setOpen] = React.useState(false)
+  // A touch tap opens the tip; the browser's hover that follows must not close it again.
+  const tapped = React.useRef(false)
+  return (
+    <>
+      <Tip
+        content={text}
+        open={open}
+        keepOnClick
+        onOpenChange={(next, details) => {
+          if (acceptsOpenChange(next, details.reason, tapped.current)) setOpen(next)
+        }}
+      >
+        <button
+          type="button"
+          aria-label={label}
+          aria-describedby={textId}
+          onPointerDown={(event) => {
+            tapped.current = event.pointerType === 'touch'
+          }}
+          onClick={() => setOpen(true)}
+          className={cn(
+            'relative inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 before:absolute before:-inset-2.5 before:content-[""]',
+            className,
+          )}
+        >
+          <Info className="size-4" aria-hidden />
+        </button>
+      </Tip>
+      <span id={textId} className="sr-only">
+        {text}
+      </span>
+    </>
+  )
+}

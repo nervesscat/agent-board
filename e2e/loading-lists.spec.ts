@@ -114,11 +114,11 @@ test('Cleanup: a slow load shows a labeled placeholder under its heading', async
   await page.goto(`/projects/${project.id}/cleanup`)
 
   await expect(page.getByRole('heading', { name: 'Cleanup' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Refresh' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible()
   await expect(status(page, 'Loading cleanup…')).toBeVisible()
   await expect(page.getByText('Nothing left behind')).toHaveCount(0)
   await expect(status(page, 'Loading cleanup…')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Refresh' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible()
 })
 
 test('Repositories and Notes: slow data shows a labeled placeholder, not an empty state', async ({

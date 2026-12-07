@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { InfoTip } from '#/components/InfoTip'
 import { LayoutEditor } from '#/components/LayoutEditor'
 import { ListInput } from '#/components/ListInput'
 import { NotificationSettings } from '#/components/NotificationSettings'
@@ -308,7 +309,6 @@ function WaitingLong({ projectId, saved }: { projectId: string; saved: number })
     >
       <div>
         <h2 className="text-xl font-semibold tracking-tight">{t('projectSettings.waitingLong.title')}</h2>
-        <p className="text-sm text-muted-foreground">{t('projectSettings.waitingLong.description')}</p>
       </div>
       <form
         className="flex flex-wrap items-end gap-2"
@@ -318,7 +318,13 @@ function WaitingLong({ projectId, saved }: { projectId: string; saved: number })
         }}
       >
         <div className="space-y-1">
-          <Label htmlFor="waiting-long-days">{t('projectSettings.waitingLong.label')}</Label>
+          <div className="flex items-center gap-1.5">
+            <Label htmlFor="waiting-long-days">{t('projectSettings.waitingLong.label')}</Label>
+            <InfoTip
+              label={t('infoTip.about', { name: t('projectSettings.waitingLong.label') })}
+              text={t('projectSettings.waitingLong.description')}
+            />
+          </div>
           <Input
             id="waiting-long-days"
             type="number"
@@ -376,12 +382,6 @@ function StallMinutes({ projectId, saved }: { projectId: string; saved: number }
     >
       <div>
         <h2 className="text-xl font-semibold tracking-tight">{t('projectSettings.stall.title')}</h2>
-        <p className="text-sm text-muted-foreground">
-          <Trans
-            i18nKey="projectSettings.stall.description"
-            components={{ lost: <span className="font-medium" />, stalled: <span className="font-medium" /> }}
-          />
-        </p>
       </div>
       <form
         className="flex flex-wrap items-end gap-2"
@@ -391,7 +391,21 @@ function StallMinutes({ projectId, saved }: { projectId: string; saved: number }
         }}
       >
         <div className="space-y-1">
-          <Label htmlFor="stall-minutes">{t('projectSettings.stall.label')}</Label>
+          <div className="flex items-center gap-1.5">
+            <Label htmlFor="stall-minutes">{t('projectSettings.stall.label')}</Label>
+            <InfoTip
+              label={t('infoTip.about', { name: t('projectSettings.stall.label') })}
+              text={
+                <Trans
+                  i18nKey="projectSettings.stall.description"
+                  components={{
+                    lost: <span className="font-medium" />,
+                    stalled: <span className="font-medium" />,
+                  }}
+                />
+              }
+            />
+          </div>
           <Input
             id="stall-minutes"
             type="number"

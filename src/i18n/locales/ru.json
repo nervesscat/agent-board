@@ -3432,5 +3432,8 @@
       "changed-mind": "Передумал",
       "new-ask": "Новая просьба"
     }
+  },
+  "infoTip": {
+    "about": "О {{name}}"
   }
 }

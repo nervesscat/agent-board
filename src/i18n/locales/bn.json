@@ -3257,5 +3257,8 @@
       "changed-mind": "মত বদল",
       "new-ask": "নতুন চাওয়া"
     }
+  },
+  "infoTip": {
+    "about": "{{name}} সম্পর্কে"
   }
 }
