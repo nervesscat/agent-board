@@ -499,27 +499,32 @@ export function StageScroll({ scroller }: { scroller: RefObject<HTMLDivElement |
   if (!edges.left && !edges.right) return null
   return (
     <div className="hidden gap-1 md:flex">
+      {/* The label is on the wrapper: a disabled button takes no pointer, so shows no tooltip. */}
       <Tip content={t('ticketBoard.previousStage')}>
-        <Button
-          variant="outline"
-          size="icon"
-          disabled={!edges.left}
-          onClick={() => step(-1)}
-          aria-label={t('ticketBoard.previousStage')}
-        >
-          <ChevronLeft />
-        </Button>
+        <span className="inline-flex">
+          <Button
+            variant="outline"
+            size="icon"
+            disabled={!edges.left}
+            onClick={() => step(-1)}
+            aria-label={t('ticketBoard.previousStage')}
+          >
+            <ChevronLeft />
+          </Button>
+        </span>
       </Tip>
       <Tip content={t('ticketBoard.nextStage')}>
-        <Button
-          variant="outline"
-          size="icon"
-          disabled={!edges.right}
-          onClick={() => step(1)}
-          aria-label={t('ticketBoard.nextStage')}
-        >
-          <ChevronRight />
-        </Button>
+        <span className="inline-flex">
+          <Button
+            variant="outline"
+            size="icon"
+            disabled={!edges.right}
+            onClick={() => step(1)}
+            aria-label={t('ticketBoard.nextStage')}
+          >
+            <ChevronRight />
+          </Button>
+        </span>
       </Tip>
     </div>
   )

@@ -64,16 +64,19 @@ export function DailyView({
             </Button>
           </Tip>
           <DatePicker value={date} onChange={onDate} />
+          {/* The label is on the wrapper: a disabled button takes no pointer, so shows no tooltip. */}
           <Tip content={t('daily.nextDay')}>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('daily.nextDay')}
-              onClick={() => onDate(shiftDate(date, 1))}
-              disabled={date >= localDate()}
-            >
-              <ChevronRight />
-            </Button>
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('daily.nextDay')}
+                onClick={() => onDate(shiftDate(date, 1))}
+                disabled={date >= localDate()}
+              >
+                <ChevronRight />
+              </Button>
+            </span>
           </Tip>
         </div>
       </div>

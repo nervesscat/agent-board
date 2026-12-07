@@ -148,6 +148,7 @@ function Tip({
   open,
   onOpenChange,
   keepOnClick = false,
+  hoverOnly = false,
 }: {
   content: React.ReactNode
   children: React.ReactElement
@@ -156,6 +157,11 @@ function Tip({
   onOpenChange?: (open: boolean, details: { reason: string }) => void
   /** A click (the one a tap sends) leaves the tip open: the caller opened it, so the click does not dismiss it. */
   keepOnClick?: boolean
+  /**
+   * Only a pointer opens the tip: keyboard focus does not. For a control whose Escape must reach its
+   * dialog (a close button), where a focus-opened tip would take the first Escape.
+   */
+  hoverOnly?: boolean
 }) {
   const off = content === undefined || content === null || content === false || content === ''
   // The trigger takes the element's own id if it has one: base-ui tells its triggers apart by it.
@@ -189,6 +195,8 @@ function Tip({
       trackCursorAxis="none"
       open={open ?? shown}
       onOpenChange={(next, details) => {
+        // Hover only: a keyboard focus is refused here, and the bubble stays shut (it is held by `shown`).
+        if (next && hoverOnly && details.reason === 'trigger-focus') return
         if (next) {
           const h = hover.current
           const at = pointer.current

@@ -1465,3 +1465,53 @@ test('the Attach button in the Instructions header and a stage move arrow show t
   await expect(later).toBeVisible()
   await expectTooltip(later, (await later.getAttribute('aria-label'))!)
 })
+
+test("a dialog's close button: Tab onto it shows no tooltip and one Escape closes the dialog; hovering it says Close", async ({
+  page,
+  project,
+}) => {
+  const openProjects = async () => {
+    await page.goto(`/projects/${project.id}`)
+    await page.getByRole('button', { name: 'Project' }).click()
+    await page.getByText('Manage projects…').click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+  }
+  await openProjects()
+  const dialog = page.getByRole('dialog')
+  const close = dialog.getByRole('button', { name: 'Close', exact: true })
+  await tabTo(close)
+  await expect(close).toBeFocused()
+  // Keyboard focus opens no tooltip, so the first Escape goes to the dialog.
+  await page.waitForTimeout(PAST_THE_DELAY)
+  await expect(anyTooltip(page)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+
+  // A pointer still opens it.
+  await openProjects()
+  await expectTooltip(page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }), 'Close')
+})
+
+test('a disabled arrow says what it is on hover and stays disabled; an enabled arrow says what it is too', async ({
+  page,
+  project,
+}) => {
+  // Daily: next day is disabled on today, previous day is enabled.
+  await page.goto(`/projects/${project.id}/daily`)
+  const next = page.getByRole('button', { name: 'Next day', exact: true })
+  await expect(next).toBeDisabled()
+  await expectTooltip(next.locator('..'), 'Next day')
+  await expect(next).toBeDisabled()
+  await expectTooltip(page.getByRole('button', { name: 'Previous day', exact: true }), 'Previous day')
+
+  // Board: the first stage's previous arrow is disabled; the next arrow is enabled while stages run past the screen.
+  await page.setViewportSize({ width: 1000, height: 700 })
+  await board(page, project.id)
+  const left = page.getByRole('button', { name: 'Previous stage', exact: true })
+  await expect(left).toBeDisabled()
+  await expectTooltip(left.locator('..'), 'Previous stage')
+  await expect(left).toBeDisabled()
+  const right = page.getByRole('button', { name: 'Next stage', exact: true })
+  await expect(right).toBeEnabled()
+  await expectTooltip(right.locator('..'), 'Next stage')
+})

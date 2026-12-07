@@ -65,7 +65,7 @@ function DialogContent({
       >
         {children}
         {showCloseButton && (
-          <Tip content={t('common.close')}>
+          <Tip content={t('common.close')} hoverOnly>
             <DialogPrimitive.Close
               data-slot="dialog-close"
               render={<Button variant="ghost" className="absolute top-2 right-2" size="icon-sm" />}
