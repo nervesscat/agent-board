@@ -38,14 +38,19 @@ build() {
   bundle=$(cd "$(mktemp -d)" && { pwd -W 2>/dev/null || pwd; })
   git -C "$repo" bundle create "$bundle/repo.bundle" HEAD
   # shellcheck disable=SC2016 # expanded in the container
-  container build -v "$bundle:/src:ro" node:24-bookworm bash -euo pipefail -c '
+  # The Docker socket of the host: the Linux driver (better-sqlite3 for Electron) is built in a container of
+  # its own (desktop/linuxDriver.mjs), started from here.
+  container build -v "$bundle:/src:ro" -v /var/run/docker.sock:/var/run/docker.sock node:24-bookworm bash -euo pipefail -c '
     apt-get update -qq
-    # Packaging (rpmbuild, bsdtar), a display, and what Electron itself needs to run here.
-    apt-get install -y -qq git rpm libarchive-tools xvfb xauth file libgtk-3-0 libnss3 libgbm1       libasound2 libxss1 libxtst6 libnotify4 libsecret-1-0 >/dev/null
+    # Packaging (rpmbuild, bsdtar), a display, the docker CLI, and what Electron itself needs to run here.
+    apt-get install -y -qq git rpm libarchive-tools xvfb xauth file docker.io libgtk-3-0 libnss3 libgbm1       libasound2 libxss1 libxtst6 libnotify4 libsecret-1-0 >/dev/null
     git config --global --add safe.directory "*"
     rm -rf /work/repo
     git clone -q /src/repo.bundle /work/repo
     id builder >/dev/null 2>&1 || useradd -m builder
+    sock_gid=$(stat -c %g /var/run/docker.sock)
+    getent group "$sock_gid" >/dev/null || groupadd -g "$sock_gid" hostdocker
+    usermod -aG "$(getent group "$sock_gid" | cut -d: -f1)" builder
     chown -R builder /work/repo
     cp "$(command -v node)" /work/node
     runuser -u builder -- bash -euo pipefail -c "

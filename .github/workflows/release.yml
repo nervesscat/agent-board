@@ -259,6 +259,11 @@ jobs:
       - name: Smoke-test the unpacked app
         run: xvfb-run -a pnpm desktop:smoke --port 9250
 
+      # The glibc floor (desktop/glibcFloor.mjs): no ELF file of the packed app, nor of any Linux package, may need a
+      # glibc symbol above the floor Electron itself has for this version, so the packages start on Ubuntu 20.04.
+      - name: Check the glibc floor of the packed app and of every Linux package
+        run: node desktop/glibcFloor.mjs desktop/dist/linux-unpacked desktop/dist/*.AppImage desktop/dist/*.deb desktop/dist/*.rpm desktop/dist/*.pacman
+
       - name: Check the stable names and the update metadata
         run: |
           test -f desktop/dist/release/agent-board-x86_64.AppImage

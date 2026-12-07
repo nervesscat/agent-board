@@ -26,6 +26,7 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'electron-builder'
 
 import { appDependencies, appUpdateConfigProblem, packageArch, PUBLISH } from './packageArgs.mjs'
+import { buildDriverInContainer } from './linuxDriver.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
@@ -95,14 +96,26 @@ const driver = path.join(stage, '.output', 'server', 'node_modules', 'better-sql
 if (!fs.existsSync(path.join(driver, 'package.json')))
   fail(`no better-sqlite3 in ${path.dirname(driver)}: the build no longer traces it there`)
 fs.rmSync(path.join(driver, 'build'), { recursive: true, force: true })
-const prebuildInstall = createRequire(
-  fs.realpathSync(require.resolve('better-sqlite3/package.json')),
-).resolve('prebuild-install/bin.js')
-run(
-  process.execPath,
-  [prebuildInstall, '--runtime', 'electron', '--target', electronVersion, '--arch', arch, '--verbose'],
-  { cwd: driver },
-)
+if (WIN) {
+  const prebuildInstall = createRequire(
+    fs.realpathSync(require.resolve('better-sqlite3/package.json')),
+  ).resolve('prebuild-install/bin.js')
+  run(
+    process.execPath,
+    [prebuildInstall, '--runtime', 'electron', '--target', electronVersion, '--arch', arch, '--verbose'],
+    { cwd: driver },
+  )
+} else {
+  // On Linux the GitHub prebuild is built on a newer glibc than the app's floor (glibcFloor.mjs), so the
+  // driver is built in a container of an older one, and checked against the floor (linuxDriver.mjs).
+  try {
+    const source = path.dirname(fs.realpathSync(require.resolve('better-sqlite3/package.json')))
+    const built = buildDriverInContainer({ source, driver, electronVersion })
+    console.log(`> better-sqlite3 for Electron ${electronVersion} built in a container: ${built}`)
+  } catch (err) {
+    fail(err instanceof Error ? err.message : String(err))
+  }
+}
 
 // 4. The staged driver loads under Electron's Node and opens a database; the repo's still loads under Node.
 const probe = `const D = require(${JSON.stringify(driver)}); new D(':memory:').prepare('select 1').get(); console.log('better-sqlite3 for ABI ' + process.versions.modules)`

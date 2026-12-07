@@ -1,0 +1,180 @@
+#!/usr/bin/env node
+// The glibc floor of the Linux packages: no ELF file in the packaged app may need a glibc symbol version
+// above GLIBC_FLOOR. The floor is the newest version Electron's own binaries use for this app's Electron
+// version (measured with `objdump -T`: the electron binary needs 2.25, its shared libraries 2.17), so the
+// app starts on any system that Electron itself starts on. A native module built against a newer glibc
+// (the GLIBC_2.33 error of Ubuntu 20.04) fails here, in CI, before a release is published.
+//
+//   node desktop/glibcFloor.mjs <path>...   # a folder is scanned as a tree; a package (.AppImage, .deb,
+//                                           # .rpm, .pacman) is unpacked first. Exit 1 on any offender,
+//                                           # or when nothing ELF was found (a check that checks nothing).
+//
+// Needs binutils' objdump, and for the packages dpkg-deb, rpm2cpio + cpio, bsdtar or the AppImage itself.
+import { execFileSync, spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+/** The newest glibc symbol version a packaged ELF file may need (see above). */
+export const GLIBC_FLOOR = '2.25'
+
+/** @param {string} a @param {string} b the sign of a - b, comparing dotted numbers part by part */
+export function compareVersions(a, b) {
+  const x = a.split('.').map(Number)
+  const y = b.split('.').map(Number)
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0)
+    if (d !== 0) return d
+  }
+  return 0
+}
+
+/**
+ * The glibc symbols an ELF file imports, from the text of `objdump -T`: its undefined dynamic symbols
+ * with their version, e.g. `(GLIBC_2.28) fcntl64`. Defined symbols and other versions are not imports.
+ * @param {string} objdumpOutput
+ * @returns {{ symbol: string, version: string }[]}
+ */
+export function importedGlibcSymbols(objdumpOutput) {
+  const found = []
+  for (const line of objdumpOutput.split('\n')) {
+    if (!line.includes('*UND*')) continue
+    const m = /\(GLIBC_(\d+(?:\.\d+)*)\)\s+(\S+)\s*$/.exec(line)
+    if (m) found.push({ symbol: m[2], version: m[1] })
+  }
+  return found
+}
+
+/** @param {string} file @returns {boolean} whether the file starts with the ELF magic */
+export function isElf(file) {
+  let fd
+  try {
+    fd = fs.openSync(file, 'r')
+    const head = Buffer.alloc(4)
+    return fs.readSync(fd, head, 0, 4, 0) === 4 && head.equals(Buffer.from([0x7f, 0x45, 0x4c, 0x46]))
+  } catch {
+    return false
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd)
+  }
+}
+
+/**
+ * Every ELF file under a folder, symbolic links not followed.
+ * @param {string} root
+ * @returns {string[]}
+ */
+export function elfFilesUnder(root) {
+  const files = []
+  const walk = (/** @type {string} */ dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else if (entry.isFile() && isElf(full)) files.push(full)
+    }
+  }
+  if (fs.statSync(root).isDirectory()) walk(root)
+  else if (isElf(root)) files.push(root)
+  return files
+}
+
+/** @param {string} file @returns {string} `objdump -T` of the file */
+export function objdumpDynamic(file) {
+  return execFileSync('objdump', ['-T', file], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 })
+}
+
+/**
+ * Checks the ELF files under each path against the floor.
+ * @param {string[]} paths folders (scanned as trees) or files
+ * @param {{ floor?: string, objdump?: (file: string) => string }} [options]
+ * @returns {{ checked: string[], offenders: { file: string, symbol: string, version: string }[] }}
+ */
+export function checkFloor(paths, { floor = GLIBC_FLOOR, objdump = objdumpDynamic } = {}) {
+  const checked = []
+  const offenders = []
+  for (const p of paths)
+    for (const file of elfFilesUnder(p)) {
+      checked.push(file)
+      for (const imp of importedGlibcSymbols(objdump(file)))
+        if (compareVersions(imp.version, floor) > 0)
+          offenders.push({ file, symbol: imp.symbol, version: imp.version })
+    }
+  return { checked, offenders }
+}
+
+/**
+ * Unpacks a Linux package into `dest` and returns the folder to scan. Each format is read by the tool that
+ * the release workflow installs for it.
+ * @param {string} file
+ * @param {string} dest an empty folder
+ * @returns {string}
+ */
+export function unpackPackage(file, dest) {
+  const name = path.basename(file)
+  const run = (/** @type {string} */ command, /** @type {string[]} */ args, /** @type {string} */ cwd) => {
+    const res = spawnSync(command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' })
+    if (res.status !== 0)
+      throw new Error(`${command} failed on ${name}: ${res.stderr || res.stdout || res.error}`)
+  }
+  if (name.endsWith('.deb')) run('dpkg-deb', ['-x', file, dest], dest)
+  else if (name.endsWith('.rpm')) {
+    const cpio = spawnSync('sh', ['-c', 'rpm2cpio "$1" | cpio -idm --quiet', 'sh', file], {
+      cwd: dest,
+      encoding: 'utf8',
+    })
+    if (cpio.status !== 0) throw new Error(`rpm2cpio | cpio failed on ${name}: ${cpio.stderr}`)
+  } else if (name.endsWith('.pacman')) run('bsdtar', ['-xf', file, '-C', dest], dest)
+  else if (name.endsWith('.AppImage')) {
+    // An AppImage unpacks itself with --appimage-extract (no FUSE needed) into squashfs-root.
+    const copy = path.join(dest, 'app.AppImage')
+    fs.copyFileSync(file, copy)
+    fs.chmodSync(copy, 0o755)
+    run(copy, ['--appimage-extract'], dest)
+    return path.join(dest, 'squashfs-root')
+  } else throw new Error(`not a Linux package: ${name}`)
+  return dest
+}
+
+const PACKAGE = /\.(AppImage|deb|rpm|pacman)$/
+
+// The command line.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2)
+  if (args.length === 0) {
+    console.error('usage: node desktop/glibcFloor.mjs <folder | package>...')
+    process.exit(2)
+  }
+  const scan = []
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-glibc-'))
+  try {
+    for (const [i, arg] of args.entries()) {
+      if (PACKAGE.test(arg)) {
+        const dest = path.join(tmp, `${i}-${path.basename(arg)}`)
+        fs.mkdirSync(dest)
+        scan.push({ label: arg, path: unpackPackage(path.resolve(arg), dest) })
+      } else scan.push({ label: arg, path: arg })
+    }
+    let bad = false
+    let total = 0
+    for (const s of scan) {
+      const { checked, offenders } = checkFloor([s.path])
+      total += checked.length
+      if (checked.length === 0) {
+        console.error(`glibc floor ${GLIBC_FLOOR}: no ELF file found in ${s.label}, so nothing was checked`)
+        bad = true
+      }
+      for (const o of offenders) {
+        console.error(`glibc floor ${GLIBC_FLOOR}: ${o.file} needs GLIBC_${o.version} (${o.symbol})`)
+        bad = true
+      }
+      console.log(
+        `glibc floor ${GLIBC_FLOOR}: ${checked.length} ELF file(s) in ${s.label}, ${offenders.length} above it`,
+      )
+    }
+    if (total === 0) bad = true
+    process.exitCode = bad ? 1 : 0
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
+}

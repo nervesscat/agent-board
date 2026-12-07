@@ -29,6 +29,8 @@ The desktop app runs the board in a window of its own: no checkout, node or pnpm
   [.deb](https://github.com/nervesscat/agent-board/releases/latest/download/agent-board_amd64.deb),
   [.rpm](https://github.com/nervesscat/agent-board/releases/latest/download/agent-board.x86_64.rpm),
   [pacman](https://github.com/nervesscat/agent-board/releases/latest/download/agent-board.pacman).
+  It needs Ubuntu 20.04 or newer, or another Linux with glibc 2.31 or newer (the Linux section, below,
+  says what the app checks and what to do on an older system).
   The desktop app's Linux section, below, says how to install each on your distribution.
 
 The [latest release](https://github.com/nervesscat/agent-board/releases/latest) has every package,
@@ -383,7 +385,8 @@ settings too.
 
 The same app, packaged for Linux x64 in four forms: an AppImage (any distribution), a `.deb`
 (Debian, Ubuntu), an `.rpm` (Fedora, openSUSE) and a pacman package (Arch, Omarchy). It behaves as on
-Windows (above), with the differences below. Build them on Linux, from a checkout:
+Windows (above), with the differences below. Build them on Linux, from a checkout (Docker is needed:
+the packaged `better-sqlite3` is compiled in a container, see below):
 
 ```
 sudo apt install rpm libarchive-tools   # Debian/Ubuntu: rpmbuild for the .rpm, bsdtar for the pacman package
@@ -395,6 +398,16 @@ pnpm desktop:smoke     # the unpacked app's smoke test; under a display, or xvfb
 
 (Fedora: `sudo dnf install rpm-build bsdtar`; Arch: `sudo pacman -S rpm-tools libarchive`.) The
 script prints the four packages' paths at the end. Only x64 is built: `--arch arm64` is refused.
+
+**Minimum system.** Ubuntu 20.04 or newer, or any Linux with glibc 2.31 or newer. Electron's own
+binaries need glibc 2.25 at most (measured on Electron 42), and every ELF file in the packed app and in
+each package is held to that floor: `desktop/glibcFloor.mjs` fails the build on a symbol above it, and CI
+runs it on every package. A native module is therefore compiled in a `manylinux_2_28` container (glibc 2.28,
+pinned by digest in `desktop/linuxDriver.mjs`), not with the host's compiler: `pnpm desktop:package` on
+Linux needs Docker for that, and the packaged `better-sqlite3` has no symbol above GLIBC_2.14. The install
+is tested in an Ubuntu 20.04 container. A system older than the floor cannot start the board: the app's
+dialog says so in plain words (the minimum, the glibc it has, and to install CrossBoard on a newer
+release), and the server's error follows it.
 `desktop/linux/docker-test.sh all` builds them in a `node:24-bookworm` container instead, from what
 is committed, and installs and checks each in a container of its distribution (Docker only, Windows
 included). CI does the same on every pull request: the `desktop-linux` job keeps the four as the
@@ -1634,7 +1647,9 @@ for `git fetch --prune origin`, which only refreshes the checkout's copy of orig
   `data/`. `desktop/linux/install-test.sh` checks an installed package in a throwaway container of its
   distribution (the smoke test on the installed folder, the desktop entry and icons, the XDG folders,
   the WM_CLASS, uninstalling), and `desktop/linux/docker-test.sh` runs the build and all of it in
-  Docker (Install, Linux).
+  Docker (Install, Linux). `desktop/linux/floor-test.sh <deb> <Node build of better-sqlite3>` installs the
+  .deb in an Ubuntu 20.04 container, starts its server headless and checks `/api/health`, then reproduces
+  the GLIBC failure the floor prevents (the Node build needs a newer glibc, so the server must not start).
 - **CI** (`.github/workflows/ci.yml`, on pull requests and pushes to `main`): install, typecheck,
   lint, migrations, unit tests, build, then the e2e suite on Chromium; when something fails, the
   Playwright report and traces are uploaded as the `playwright-report` artifact. A second job, on
