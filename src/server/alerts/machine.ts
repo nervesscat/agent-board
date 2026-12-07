@@ -5,6 +5,7 @@ import path from 'node:path'
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { hiddenPages, mergeLayout } from '#/lib/layout'
 import { MIGRATIONS_SEEN } from '#/db/migrate'
 import { lastHuman } from '../actors'
 import { config, servedEntrance, type PublicEntrance } from '../config'
@@ -416,9 +417,12 @@ function leftoverAlerts(ctx: AlertContext): AlertCandidate[] {
   const projectId = projectOf(ctx)
   const now = ctx.now()
   const out: AlertCandidate[] = []
+  const previewsHidden = hiddenPages(mergeLayout(ctx.projects.get(projectId)?.layout)).has('nav.previews')
   for (const run of activeRuns()) {
     const ticket = ticketRow(run.ticketId)
     if (!ticket || ticket.projectId !== projectId) continue
+    // A preview is the Previews page's; a job the board ran is not.
+    if (previewsHidden && run.runType === 'preview') continue
     const why = leftoverReason(ticket, now)
     if (!why) continue
     const kind = run.runType === 'preview' ? 'preview' : 'job'
@@ -574,6 +578,7 @@ function restartedAlerts(ctx: AlertContext): AlertCandidate[] {
 
 const previewRestarted: AlertType = {
   type: 'preview-restarted',
+  module: 'nav.previews',
   idea: 12,
   group: 'machine',
   label: 'Preview stopped by a restart',
@@ -859,6 +864,7 @@ function limitAlerts(ctx: AlertContext): AlertCandidate[] {
 
 const previewLimitReached: AlertType = {
   type: 'preview-limit',
+  module: 'nav.previews',
   idea: 32,
   group: 'machine',
   label: 'Preview limit reached',

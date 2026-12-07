@@ -207,6 +207,7 @@ const failedChecks = (checks: { name: string; state: string }[]) =>
 
 const approvedNotMerged: AlertType = {
   type: 'approved-not-merged',
+  module: 'nav.prs',
   idea: 8,
   group: 'work',
   label: 'Approved but not merged',
@@ -237,6 +238,7 @@ const approvedNotMerged: AlertType = {
 
 const prChecksFailed: AlertType = {
   type: 'pr-checks-failed',
+  module: 'nav.prs',
   idea: 9,
   group: 'work',
   label: 'PR checks failed or branch out of date',
@@ -272,6 +274,7 @@ const prChecksFailed: AlertType = {
 
 const readyForYou: AlertType = {
   type: 'ready-for-you',
+  module: 'nav.prs',
   idea: 25,
   group: 'work',
   label: 'Ready for your verdict',
@@ -489,6 +492,7 @@ const needsDigest: AlertType = {
 
 const prWaiting: AlertType = {
   type: 'pr-waiting-on-you',
+  module: 'nav.prs',
   idea: 28,
   group: 'work',
   label: 'PR waiting on you',

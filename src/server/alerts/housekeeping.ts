@@ -148,6 +148,7 @@ async function retryGeneration(ctx: AlertActionContext) {
 export const alertTypes: AlertType[] = [
   {
     type: 'cleanup-ready',
+    module: 'nav.cleanup',
     idea: 14,
     group: 'housekeeping',
     label: 'Cleanup ready',
@@ -158,6 +159,7 @@ export const alertTypes: AlertType[] = [
   },
   {
     type: 'report-due',
+    module: 'nav.daily',
     idea: 15,
     group: 'housekeeping',
     label: 'Report due',
@@ -167,6 +169,7 @@ export const alertTypes: AlertType[] = [
   },
   {
     type: 'report-generation-failed',
+    module: 'nav.daily',
     idea: 35,
     group: 'housekeeping',
     label: 'Report generation failed',

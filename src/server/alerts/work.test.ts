@@ -583,6 +583,60 @@ describe('27: the Needs-you digest', () => {
   })
 })
 
+describe('the PR queue hidden in the layout', () => {
+  const ago = (ms: number) => new Date(Date.now() - ms).toISOString()
+  const hide = (projectId: number, ...pages: string[]) =>
+    projects.updateProject(
+      projectId,
+      { layout: pages.length ? pages.map((id) => ({ id, area: 'nav', hidden: true })) : null },
+      'human',
+    )
+
+  it('raises no PR alert of the queue while it is hidden, and raises it as new when shown', async () => {
+    const feed = await import('./feed')
+    const pid = newProject()
+    const repo = repoOf(pid)
+    const waiting = prRow(pid, repo.id, { updatedAt: ago(work.PR_WAIT_HOURS * HOUR + 10 * MIN) })
+    const now = () => Date.now()
+    const [first] = (await evaluate.evaluateAlerts({ projectId: pid, type: 'pr-waiting-on-you', now }))
+      .started
+    expect(first).toBeDefined()
+    const titles = () => feed.notificationFeed(pid, {}, now()).map((i) => i.type)
+
+    hide(pid, 'nav.prs')
+    expect(titles()).not.toContain('pr-waiting-on-you')
+    expect(
+      (await evaluate.evaluateAlerts({ projectId: pid, type: 'pr-waiting-on-you', now })).resolved,
+    ).toEqual([expect.objectContaining({ id: first!.id })])
+
+    hide(pid)
+    expect(titles()).not.toContain('pr-waiting-on-you')
+    const back = await evaluate.evaluateAlerts({ projectId: pid, type: 'pr-waiting-on-you', now })
+    expect(back.started.map((r) => r.id)).toEqual([first!.id])
+    expect(feed.notificationFeed(pid, {}, now()).find((i) => i.type === 'pr-waiting-on-you')).toMatchObject({
+      isNew: true,
+      title: `PR #${waiting.number} ${waiting.title} is waiting on you`,
+    })
+  })
+
+  it('counts no PR in the Needs-you digest while the queue is hidden', async () => {
+    const pid = newProject()
+    const repo = repoOf(pid)
+    prRow(pid, repo.id, { involvesMe: true, waitingOn: 'me', reviewStage: 'pending', hold: false })
+    features.askDecision(
+      ticket(pid).id,
+      { body: 'Ship it?', options: [{ label: 'Yes' }, { label: 'No' }], block: false },
+      'claude',
+    )
+    const day = new Date(2026, 10, 18, 10, 0).getTime() - Date.now()
+    expect((await check('needs-you-digest', pid, day))[0]!.title).toBe(
+      'Waiting on you: 1 decision, 1 PR to review',
+    )
+    hide(pid, 'nav.prs')
+    expect((await check('needs-you-digest', pid, day))[0]!.title).toBe('Waiting on you: 1 decision')
+  })
+})
+
 describe('28: a PR waiting on you in the PR queue', () => {
   const ago = (ms: number) => new Date(Date.now() - ms).toISOString()
 

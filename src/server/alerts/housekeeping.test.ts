@@ -228,6 +228,46 @@ describe('report due (15)', () => {
   })
 })
 
+describe('report due and the Daily page', () => {
+  it('is not raised, and resolves, while the Daily page is hidden, and starts again as new when shown', async () => {
+    const projects = await import('../projects')
+    const p = newProject('due hidden')
+    reports.setReportSettings(p, { cadence: 'daily' }, 'me', {}, at('2026-10-01'))
+    const soon = at('2026-10-05', '16:40')
+    const found = await evaluate.evaluateAlerts({
+      projectId: p,
+      type: 'report-due',
+      now: () => soon.getTime(),
+    })
+    expect(found.started).toHaveLength(1)
+    const id = found.started[0]!.id
+    const reminders = () =>
+      feed.notificationFeed(p, {}, soon.getTime()).filter((i) => i.type === 'report-due')
+
+    projects.updateProject(p, { layout: [{ id: 'nav.daily', area: 'nav', hidden: true }] }, 'me')
+    expect(due.reportDueFor(p, soon)).toBeNull()
+    expect(housekeeping.checkReportDue(ctxOf(p, soon))).toEqual([])
+    const gone = await evaluate.evaluateAlerts({
+      projectId: p,
+      type: 'report-due',
+      now: () => soon.getTime(),
+    })
+    expect(gone.resolved.map((r) => r.id)).toEqual([id])
+    expect(reminders()).toEqual([])
+
+    // Shown again, the report still missing: the reminder and its alert are back, as new.
+    projects.updateProject(p, { layout: null }, 'me')
+    expect(due.reportDueFor(p, soon)).toMatchObject({ period: '2026-10-05', state: 'due' })
+    const back = await evaluate.evaluateAlerts({
+      projectId: p,
+      type: 'report-due',
+      now: () => soon.getTime(),
+    })
+    expect(back.started.map((r) => r.id)).toEqual([id])
+    expect(reminders()).toEqual([expect.objectContaining({ key: `alert-${id}`, isNew: true })])
+  })
+})
+
 describe('report generation failed (35)', () => {
   let logs = 0
   /** A weekly project whose claude stand-in answers as `mode`, with activity in the week of Oct 5. */
