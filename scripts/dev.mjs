@@ -14,12 +14,19 @@ import net from 'node:net'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import Database from 'better-sqlite3'
-
 import { isMainCheckout, mainCheckout } from './checkout.mjs'
+import { nodeNativeProblem } from './nodeNative.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(root)
+// On Linux, a driver the system's glibc cannot load stops here, in plain words, before better-sqlite3 is loaded
+// (a static import would fail first, with the loader's bare line).
+const nativeProblem = nodeNativeProblem(root)
+if (nativeProblem) {
+  console.error(nativeProblem)
+  process.exit(1)
+}
+const { default: Database } = await import('better-sqlite3')
 
 /** Free on both loopbacks: Vite binds `localhost`, which may be ::1 while the board holds 127.0.0.1. */
 async function isFree(port) {

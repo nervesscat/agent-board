@@ -116,8 +116,17 @@ export function elfFilesUnder(root) {
 
 /** @param {string} file @returns {string} `objdump -T` of the file */
 export function objdumpDynamic(file) {
-  return execFileSync('objdump', ['-T', file], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 })
+  try {
+    return execFileSync('objdump', ['-T', file], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 })
+  } catch (err) {
+    if (/** @type {NodeJS.ErrnoException} */ (err).code === 'ENOENT')
+      throw new Error('objdump is needed to check the glibc floor: install binutils (apt install binutils)')
+    throw err
+  }
 }
+
+/** A Linux package the floor check reads, by its file name. */
+const PACKAGE = /\.(AppImage|deb|rpm|pacman)$/
 
 /**
  * Checks the ELF files under each path against the GLIBC floor and the GLIBCXX ceiling.
@@ -154,6 +163,8 @@ export function checkFloor(
  * @returns {string}
  */
 export function unpackPackage(file, dest) {
+  // The tools below run in `dest`, so the package's path has to be absolute before they see it.
+  file = path.resolve(file)
   const name = path.basename(file)
   const run = (/** @type {string} */ command, /** @type {string[]} */ args, /** @type {string} */ cwd) => {
     const res = spawnSync(command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' })
@@ -179,7 +190,54 @@ export function unpackPackage(file, dest) {
   return dest
 }
 
-const PACKAGE = /\.(AppImage|deb|rpm|pacman)$/
+/**
+ * The floor of one build as it ships: the unpacked app (`linux-unpacked`) and every Linux package in `dir`
+ * (desktop/dist). Run by desktop/package.mjs after it packs them, so every way of building the packages
+ * (a checkout, CI, the release, docker-test.sh) is held to it. Fails closed: a package or folder with no ELF
+ * file is a problem, not a pass, and so is a `dir` with nothing to check.
+ * @param {string} dir
+ * @param {{ objdump?: (file: string) => string }} [options]
+ * @returns {string[]} one line per problem; empty when the floor holds
+ */
+export function packageFloorProblems(dir, { objdump = objdumpDynamic } = {}) {
+  /** @type {{ label: string, path: string }[]} */
+  const targets = []
+  const unpacked = path.join(dir, 'linux-unpacked')
+  if (fs.existsSync(unpacked)) targets.push({ label: 'linux-unpacked', path: unpacked })
+  for (const name of fs.readdirSync(dir).sort())
+    if (PACKAGE.test(name)) targets.push({ label: name, path: path.join(dir, name) })
+  if (targets.length === 0)
+    return [`no Linux package or unpacked app in ${dir}, so the glibc floor was not checked`]
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-floor-'))
+  const problems = []
+  try {
+    for (const [i, target] of targets.entries()) {
+      let scan = target.path
+      if (PACKAGE.test(target.label)) {
+        const dest = path.join(tmp, `${i}-${target.label}`)
+        fs.mkdirSync(dest)
+        try {
+          scan = unpackPackage(target.path, dest)
+        } catch (err) {
+          problems.push(
+            `${target.label} could not be unpacked to check it: ${err instanceof Error ? err.message : err}`,
+          )
+          continue
+        }
+      }
+      const { checked, offenders } = checkFloor([scan], { objdump })
+      if (checked.length === 0) problems.push(`no ELF file found in ${target.label}, so nothing was checked`)
+      for (const o of offenders) {
+        // A file unpacked from a package is named by where it sits in that package.
+        const shown = o.file.startsWith(scan) ? path.join(target.label, path.relative(scan, o.file)) : o.file
+        problems.push(`${shown} needs ${o.lib}_${o.version} (${o.symbol}), above ${o.limit}`)
+      }
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
+  return problems
+}
 
 // The command line.
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {

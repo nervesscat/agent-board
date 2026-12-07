@@ -400,10 +400,12 @@ pnpm desktop:smoke     # the unpacked app's smoke test; under a display, or xvfb
 script prints the four packages' paths at the end. Only x64 is built: `--arch arm64` is refused.
 
 **Minimum system.** Ubuntu 20.04 or newer, or another Linux with glibc 2.31 or newer (only Ubuntu 20.04 is
-tested). Electron's own
+tested). The board's own server on Linux (`pnpm start`, `pnpm dev`) loads better-sqlite3 from GitHub's prebuilt binary for the Node
+version in use, and that binary needs glibc 2.29 for Node 24 and 2.34 for Node 26: on an older system the start stops and
+says so in plain words, with the command that builds the driver on that machine (`scripts/nodeNative.mjs`). Electron's own
 binaries need glibc 2.25 at most (measured on Electron 42), and every ELF file in the packed app and in
-each package is held to that floor: `desktop/glibcFloor.mjs` fails the build on a symbol above it, and CI
-runs it on every package. A native module is therefore compiled in a `manylinux_2_28` container (glibc 2.28,
+each package is held to that floor: `pnpm desktop:package` checks them after it packs them (`desktop/glibcFloor.mjs`)
+and fails on a symbol above it, and the CI and release jobs run the same check on the packages they publish. A native module is therefore compiled in a `manylinux_2_28` container (glibc 2.28,
 pinned by digest in `desktop/linuxDriver.mjs`), not with the host's compiler: `pnpm desktop:package` on
 Linux needs Docker for that, and the packaged `better-sqlite3` has no symbol above GLIBC_2.14. The install
 is checked in an Ubuntu 20.04 container by `desktop/linux/floor-test.sh`, which is run by hand: no CI job runs it. A system older than the floor cannot start the board: the app's
@@ -413,6 +415,11 @@ release), and the server's error follows it.
 is committed, and installs and checks each in a container of its distribution (Docker only, Windows
 included). CI does the same on every pull request: the `desktop-linux` job keeps the four as the
 `agent-board-linux` artifact.
+
+The Docker build (`desktop/linux/docker-test.sh build`) never mounts the Docker socket into a container that runs
+`pnpm install`, since the install scripts of the dependencies would then reach the host's Docker. The driver is built in
+a container of its own, from a script the package container wrote, and `pnpm desktop:package` takes that binary through
+`AGENT_BOARD_LINUX_DRIVER`; the binary is checked against the same floor and ceiling before it is used.
 
 **Installing**, by distribution (each pulls in what Electron needs from the distribution's own
 repositories, and installs the app in `/opt/CrossBoard` with `agent-board` on `PATH`, a CrossBoard
@@ -1651,6 +1658,9 @@ for `git fetch --prune origin`, which only refreshes the checkout's copy of orig
   Docker (Install, Linux). `desktop/linux/floor-test.sh <deb> <Node build of better-sqlite3>` installs the
   .deb in an Ubuntu 20.04 container, starts its server headless and checks `/api/health`, then reproduces
   the GLIBC failure the floor prevents (the Node build needs a newer glibc, so the server must not start).
+  On Windows the same packaging step (`pnpm desktop:package`) reads the DLL imports of every native module
+  (`desktop/peImports.mjs`) and fails on one that is not KERNEL32 or the C runtime: a prebuilt binary is
+  downloaded there too, from GitHub, and this is what would catch one that needs a newer Windows API.
 - **CI** (`.github/workflows/ci.yml`, on pull requests and pushes to `main`): install, typecheck,
   lint, migrations, unit tests, build, then the e2e suite on Chromium; when something fails, the
   Playwright report and traces are uploaded as the `playwright-report` artifact. A second job, on
