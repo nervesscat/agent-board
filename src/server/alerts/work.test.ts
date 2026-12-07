@@ -651,6 +651,47 @@ describe('the PR queue hidden in the layout', () => {
     })
   })
 
+  it('raises none of the PR checks, ready or approved alerts while the queue is hidden, and raises them as new when shown', async () => {
+    const feed = await import('./feed')
+    const pid = newProject()
+    const repo = repoOf(pid)
+    // A PR in review with a failing check, a green one and one conflicting in Approved: each is its type's row.
+    const failing = prRow(pid, repo.id, { checks: [{ name: 'e2e', state: 'fail', url: null }] })
+    const ready = prRow(pid, repo.id)
+    const conflicting = prRow(pid, repo.id, { mergeable: 'CONFLICTING', mergeStateStatus: 'DIRTY' })
+    withPr(pid, repo.id, failing.number, 'review')
+    withPr(pid, repo.id, ready.number, 'review')
+    withPr(pid, repo.id, conflicting.number, 'approved')
+    // Past the ready-for-you wait, so that type raises too.
+    const now = () => Date.now() + work.READY_WAIT_DAYS * DAY + HOUR
+    const types = ['pr-checks-failed', 'ready-for-you', 'approved-not-merged'] as const
+    const evaluateAll = async () => {
+      const out = new Map<string, { started: number; resolved: number }>()
+      for (const type of types) {
+        const r = await evaluate.evaluateAlerts({ projectId: pid, type, now })
+        out.set(type, { started: r.started.length, resolved: r.resolved.length })
+      }
+      return out
+    }
+    const feedTypes = () => feed.notificationFeed(pid, {}, now()).map((i) => i.type)
+
+    const shown = await evaluateAll()
+    for (const type of types) expect(shown.get(type)).toMatchObject({ started: 1 })
+    expect(feedTypes()).toEqual(expect.arrayContaining([...types]))
+
+    hide(pid, 'nav.prs')
+    const hidden = await evaluateAll()
+    for (const type of types) expect(hidden.get(type)).toMatchObject({ started: 0, resolved: 1 })
+    for (const type of types) expect(feedTypes()).not.toContain(type)
+
+    hide(pid)
+    const back = await evaluateAll()
+    for (const type of types) expect(back.get(type)).toMatchObject({ started: 1, resolved: 0 })
+    for (const type of types) {
+      expect(feed.notificationFeed(pid, {}, now()).find((i) => i.type === type)).toMatchObject({ isNew: true })
+    }
+  })
+
   it('counts no PR in the Needs-you digest while the queue is hidden', async () => {
     const pid = newProject()
     const repo = repoOf(pid)
