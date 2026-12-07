@@ -24,6 +24,7 @@ import { ResumeTemplateBody } from '#/lib/resumeTemplates'
 import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
 import * as agentCards from './agentCards'
 import * as alertActions from './alerts/actions'
+import { evaluateAlerts } from './alerts/evaluate'
 import { notificationFeed } from './alerts/feed'
 import { registerForTest } from './alerts/registry'
 import * as agents from './agents'
@@ -479,9 +480,16 @@ api.patch('/api/projects/:id', async ({ request, params, actor }) => {
   if (body.layout !== undefined && isAgent(request))
     throw new HttpError(403, "only the human sets the project's layout")
   // Instructions: the human's or an orchestrator's, with their history (as the PUT below).
-  return json(
-    projects.seenBy(projects.updateProject(id(params), body, actor, callerInfo(request)), isAgent(request)),
-  )
+  const projectId = id(params)
+  const saved = projects.updateProject(projectId, body, actor, callerInfo(request))
+  // A layout save reaches the alerts at once: a menu page it hides resolves its rows, and one it shows
+  // again starts them as new, not at the evaluator's next run up to a minute later. Each check is
+  // time-boxed; the save stands whatever the run does.
+  if (body.layout !== undefined)
+    await evaluateAlerts({ projectId }).catch((err) =>
+      console.error('alerts:', err instanceof Error ? err.message : err),
+    )
+  return json(projects.seenBy(saved, isAgent(request)))
 })
 
 // --- the project's workflow (src/server/workflow.ts): read by everyone, changed by the human or an orchestrator ---

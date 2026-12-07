@@ -435,6 +435,34 @@ describe('a menu page the layout hides', () => {
     expect((await feed(projectId)).find((i) => i.key === `alert-${id}`)).toMatchObject({ isNew: true })
   })
 
+  it('resolves at the save that hides the page and starts again as new at the save that shows it, with no run between', async () => {
+    const projectId = newProject('saved layout')
+    const { type, state } = typeWith({ module: 'nav.daily' })
+    state.found = [candidate()]
+    const [first] = (await evaluate.evaluateAlerts({ projectId, type: type.type })).started
+    const id = first!.id
+    await rest('POST', `/api/alerts/${id}/seen`)
+    await rest('POST', `/api/alerts/${id}/snooze`, HUMAN, { ms: HOUR })
+    const row = () =>
+      db
+        .select()
+        .from(schema.alerts)
+        .all()
+        .find((r) => r.id === id)
+    const layout = (hidden: boolean) => ({
+      layout: hidden ? [{ id: 'nav.daily', area: 'nav', hidden: true }] : null,
+    })
+
+    // The layout PATCH runs the evaluator for the project: the hidden page's row is resolved at once.
+    expect((await rest('PATCH', `/api/projects/${projectId}`, HUMAN, layout(true))).status).toBe(200)
+    expect(row()!.resolvedAt).not.toBeNull()
+    expect(await shown(projectId)).toEqual([])
+    // Shown again: the save starts the row as new, with its seen and snooze state cleared, and no run in between.
+    expect((await rest('PATCH', `/api/projects/${projectId}`, HUMAN, layout(false))).status).toBe(200)
+    expect(row()).toMatchObject({ resolvedAt: null, seenAt: null, snoozedUntil: null, dismissedAt: null })
+    expect((await feed(projectId)).find((i) => i.key === `alert-${id}`)).toMatchObject({ isNew: true })
+  })
+
   it('keeps a sticky dismissal through the hiding, and a plain one does not outlast the alert', async () => {
     const projectId = newProject('hidden sticky')
     const sticky = typeWith({ module: 'nav.prs', stickyDismiss: true })

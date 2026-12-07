@@ -1313,4 +1313,49 @@ describe('the Previews page hidden in the layout', () => {
     hide(previewProject)
     expect(await check('leftover-process', previewProject, 2 * HOUR)).toHaveLength(1)
   })
+
+  it('resolves the leftover preview row at the layout save that hides Previews, not at the next run', async () => {
+    mp.setPreviewRunner(new FakeRunner())
+    const { ws } = ticketWithWorktree()
+    await startRunning(ws.id)
+    const raised = (await raise('leftover-process', previewProject, 2 * HOUR)).filter(
+      (r) => r.projectId === previewProject,
+    )
+    expect(raised).toHaveLength(1)
+
+    // Through the layout PATCH the API uses: the save runs the evaluator, so no run is waited for.
+    const { api } = await import('../api')
+    const { api: guard } = await import('../http')
+    const { callerOf } = await import('../auth')
+    const handle = guard(({ request, actor }: { request: Request; actor: string }) =>
+      api.handle(request, actor),
+    )
+    const request = new Request(`http://localhost/api/projects/${previewProject}`, {
+      method: 'PATCH',
+      headers: {
+        accept: 'application/json',
+        'content-type': 'application/json',
+        'x-test-actor': 'human:enrique',
+      },
+      body: JSON.stringify({ layout: [{ id: 'nav.previews', area: 'nav', hidden: true }] }),
+    })
+    const res = await handle({ request, actor: (await callerOf(request))!.name })
+    expect(res.status).toBe(200)
+
+    const open = db
+      .select()
+      .from(schema.alerts)
+      .where(
+        and(
+          eq(schema.alerts.projectId, previewProject),
+          eq(schema.alerts.type, 'leftover-process'),
+          isNull(schema.alerts.resolvedAt),
+        ),
+      )
+      .all()
+    expect(open).toEqual([])
+    expect((await import('./feed')).notificationFeed(previewProject).map((i) => i.type)).not.toContain(
+      'leftover-process',
+    )
+  })
 })
