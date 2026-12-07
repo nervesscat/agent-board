@@ -61,6 +61,8 @@ build() {
     git clone -q /src/repo.bundle /work/repo
     id builder >/dev/null 2>&1 || useradd -m builder
     chown -R builder /work/repo
+    # The root of /work (the volume) is made root-owned by Docker; the builder writes the driver source into it.
+    chown builder /work
     cp "$(command -v node)" /work/node
     runuser -u builder -- bash -euo pipefail -c "
       cd /work/repo

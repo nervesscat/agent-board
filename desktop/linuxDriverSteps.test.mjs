@@ -79,6 +79,10 @@ describe('docker-test.sh keeps the Docker socket out of the containers that run 
     expect(script).not.toMatch(/\bdocker\.io\b/)
   })
 
+  it('hands the volume root to the builder, which writes the driver source into it', () => {
+    expect(script).toMatch(/^\s+chown builder \/work$/m)
+  })
+
   it('builds the driver in its own step, from the build script the package container wrote', () => {
     expect(script).toContain('node desktop/linuxDriver.mjs prepare /work')
     expect(script).toContain('bash /work/driver-build.sh')
