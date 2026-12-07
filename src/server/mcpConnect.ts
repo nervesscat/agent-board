@@ -852,6 +852,8 @@ async function connectClaude(url: string, name: string, at: string): Promise<Mcp
     // The add did not run to an answer. If the entry is there, it went in with this token and signs in: it stays.
     if (await claudeLanded(url)) return null
     revokeAgentToken(minted.id)
+    // The replaced entry was removed above and is not back: its token signs in nowhere, so it is revoked too.
+    revokePrevious(previous)
     throw removed ? new Error(`${(err as Error).message} ${removedFirst(replaces)}`) : err
   })
   if (added === null) {
@@ -866,6 +868,8 @@ async function connectClaude(url: string, name: string, at: string): Promise<Mcp
     }
     // Nothing went in with that token: it is revoked rather than left signing in.
     revokeAgentToken(minted.id)
+    // The replaced entry was removed above and is not back: its token is revoked too.
+    revokePrevious(previous)
     const said = `claude mcp add exited with ${added.code ?? added.signal}: ${added.stderr.trim()}`
     const note = removed ? ` ${removedFirst(replaces)}` : ' Then press Connect again.'
     return { status: 'failed', at, reason: redactToken(said, token) + note }

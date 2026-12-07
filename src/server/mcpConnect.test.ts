@@ -2572,6 +2572,18 @@ describe('the board switched between its local address and the tailnet origin', 
     expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).registered).toBe(URL)
   })
 
+  it('revokes the token the replaced Claude Code entry carried when the add fails after the removal', async () => {
+    const old = tokens.mintAgentToken('switch-old-failed')
+    setState({ registered: TAILNET_URL, scope: 'user', header: `Bearer ${old.token}`, addFails: true })
+    const value = await connectMcp('claude', NAME, BOARD)
+    expect(value.status).toBe('failed')
+    // The replaced entry was removed before the add failed: its token signs in nowhere.
+    expect(runs().some((c) => c[1] === 'remove')).toBe(true)
+    const { agentTokenOf } = await import('./credentials')
+    const { db } = await import('#/db')
+    expect(agentTokenOf(db.$client, old.token)).toBeNull()
+  })
+
   it('(b) replaces a Claude Code entry at the local address with the tailnet origin', async () => {
     setState({
       registered: URL,
