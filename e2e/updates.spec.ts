@@ -523,6 +523,18 @@ test('the notes are the release’s markdown: a heading, bullets and a link that
   await expect(link).toHaveAttribute('rel', /noreferrer/)
 })
 
+test('the notes are drawn by the app’s shared markdown renderer: a table scrolls in its own box', async ({
+  page,
+}) => {
+  const notesMarkdown = '## What’s new\n\n| Area | Change |\n| --- | --- |\n| Updates | Shown in the card |'
+  await answer(page, () => desktop({ status: 'available', newest: { ...offer, notesMarkdown } }))
+  await artwork(page)
+  await page.goto('/')
+  const notes = card(page).getByTestId('update-card-notes')
+  await expect(notes.getByRole('cell', { name: 'Shown in the card' })).toBeVisible()
+  await expect(notes.locator('[data-md-table-scroll] table')).toHaveCount(1)
+})
+
 test('the notes cannot run or draw their own HTML', async ({ page }) => {
   const notesMarkdown =
     "<script>document.title='pwned'</script>\n\n" +

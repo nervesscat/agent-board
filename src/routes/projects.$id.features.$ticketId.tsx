@@ -2973,10 +2973,10 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
         })}
       </ul>
       {relayed && !changing && (
-        <p className="text-sm">
-          <span className="text-xs text-muted-foreground">{tr('ticketPage.saidInChat')}</span>{' '}
-          <span className="whitespace-pre-wrap break-words">“{u.relayedText}”</span>
-        </p>
+        <div className="flex flex-wrap items-baseline gap-x-1 text-sm">
+          <span className="text-xs text-muted-foreground">{tr('ticketPage.saidInChat')}</span>
+          <Markdown className="min-w-0 flex-1 [overflow-wrap:anywhere] [&_p]:my-0">{`“${u.relayedText}”`}</Markdown>
+        </div>
       )}
       {choosing && (
         <div className="flex flex-wrap items-center gap-2">
