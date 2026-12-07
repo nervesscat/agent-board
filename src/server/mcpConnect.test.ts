@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-mcp-'))
@@ -49,6 +49,7 @@ let mcpStatus: typeof import('./mcpConnect').mcpStatus
 let codexConfigFile: typeof import('./mcpConnect').codexConfigFile
 let opencodeConfigFile: typeof import('./mcpConnect').opencodeConfigFile
 let turnOnOpencodeDelegation: typeof import('./mcpConnect').turnOnOpencodeDelegation
+let resetServedEntrance: typeof import('./config').resetServedEntrance
 let tokens: typeof import('./tokens')
 let config: typeof import('./config').config
 let api: typeof import('./api').api
@@ -81,7 +82,7 @@ beforeAll(async () => {
     './mcpConnect'
   ))
   tokens = await import('./tokens')
-  ;({ config } = await import('./config'))
+  ;({ config, resetServedEntrance } = await import('./config'))
   ;({ api } = await import('./api'))
   ;({ api: guard } = await import('./http'))
   savedBin = config.claudeBin
@@ -2482,5 +2483,124 @@ describe('the review round 40 fixes', () => {
     const status = await mcpStatus('claude', BOARD)
     expect(status.entry).toBe('other')
     expect(status.reason).toContain('another address')
+  })
+})
+
+describe('the board switched between its local address and the tailnet origin', () => {
+  // The board serves TAILNET as its entrance, and BOARD is its local address (config.boardUrl, as the tests set it).
+  const TAILNET = 'https://board.example-tailnet.ts.net'
+  const TAILNET_URL = `${TAILNET}/api/mcp`
+  const FOREIGN_URL = 'http://old.example:47100/api/mcp'
+  let savedOrigin: string | undefined
+  let savedBoardUrl: string
+
+  beforeEach(() => {
+    savedOrigin = process.env.PUBLIC_ORIGIN
+    process.env.PUBLIC_ORIGIN = TAILNET
+    resetServedEntrance()
+    savedBoardUrl = config.boardUrl
+    config.boardUrl = BOARD
+    installed(true)
+  })
+
+  afterEach(() => {
+    if (savedOrigin === undefined) delete process.env.PUBLIC_ORIGIN
+    else process.env.PUBLIC_ORIGIN = savedOrigin
+    resetServedEntrance()
+    config.boardUrl = savedBoardUrl
+  })
+
+  /** A Codex entry at `address` whose token signs in, as Connect wrote it. */
+  const codexEntryAt = (home: string, address: string) => {
+    const token = tokens.mintAgentToken('switch-live').token
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    fs.writeFileSync(
+      codexFile(home),
+      `[mcp_servers.board]\nurl = "${address}"\nhttp_headers = { Authorization = "Bearer ${token}" }\n`,
+    )
+  }
+
+  it('(a) replaces a Codex entry at the tailnet origin with the local address when the switch is off', async () => {
+    const home = freshHome()
+    codexEntryAt(home, TAILNET_URL)
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text).toContain(`url = "${URL}"`)
+    expect(text).not.toContain(TAILNET_URL)
+    expect(text.match(/\[mcp_servers\.board\]/g)).toHaveLength(1)
+    expect((await mcpStatus('codex', BOARD, home)).entry).toBe('connected')
+  })
+
+  it('(b) replaces a Codex entry at the local address with the tailnet origin when the switch is on', async () => {
+    const home = freshHome()
+    codexEntryAt(home, URL)
+    const value = await connectMcp('codex', NAME, TAILNET, new Date(), home)
+    expect(value.status).toBe('connected')
+    const text = fs.readFileSync(codexFile(home), 'utf8')
+    expect(text).toContain(`url = "${TAILNET_URL}"`)
+    expect(text).not.toContain(`url = "${URL}"`)
+  })
+
+  it('(a) replaces a Claude Code entry at the tailnet origin: removes it and adds the local address', async () => {
+    setState({
+      registered: TAILNET_URL,
+      scope: 'user',
+      header: `Bearer ${tokens.mintAgentToken('switch-live').token}`,
+    })
+    const value = await connectMcp('claude', NAME, BOARD)
+    expect(value.status).toBe('connected')
+    expect(runs().map((c) => c.slice(0, 2))).toEqual([
+      ['mcp', 'get'],
+      ['mcp', 'remove'],
+      ['mcp', 'add'],
+    ])
+    expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).registered).toBe(URL)
+  })
+
+  it('(b) replaces a Claude Code entry at the local address with the tailnet origin', async () => {
+    setState({
+      registered: URL,
+      scope: 'user',
+      header: `Bearer ${tokens.mintAgentToken('switch-live').token}`,
+    })
+    const value = await connectMcp('claude', NAME, TAILNET)
+    expect(value.status).toBe('connected')
+    expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).registered).toBe(TAILNET_URL)
+  })
+
+  it("reads a Claude Code entry at the board's other own address as connected, not as another entry", async () => {
+    setState({
+      registered: TAILNET_URL,
+      scope: 'user',
+      header: `Bearer ${tokens.mintAgentToken('switch-live').token}`,
+    })
+    const status = await mcpStatus('claude', BOARD)
+    expect(status.entry).toBe('connected')
+    expect(status.reason).toBeUndefined()
+  })
+
+  it('(c) still refuses a Claude Code entry at a foreign address, and removes nothing', async () => {
+    setState({
+      registered: FOREIGN_URL,
+      scope: 'user',
+      header: `Bearer ${tokens.mintAgentToken('switch-live').token}`,
+    })
+    const value = await connectMcp('claude', NAME, BOARD)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('another address')
+    expect(runs().some((c) => c.includes('remove'))).toBe(false)
+    expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).registered).toBe(FOREIGN_URL)
+  })
+
+  it('(c) still refuses a Codex entry at a foreign address, and writes nothing', async () => {
+    const home = freshHome()
+    fs.mkdirSync(path.dirname(codexFile(home)), { recursive: true })
+    const original = `[mcp_servers.board]\nurl = "${FOREIGN_URL}"\n`
+    fs.writeFileSync(codexFile(home), original)
+    const value = await connectMcp('codex', NAME, BOARD, new Date(), home)
+    expect(value.status).toBe('failed')
+    expect(value.reason).toContain('Remove that entry')
+    expect(fs.readFileSync(codexFile(home), 'utf8')).toBe(original)
   })
 })

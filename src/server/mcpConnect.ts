@@ -7,7 +7,7 @@ import path from 'node:path'
 
 import { db } from '#/db'
 import type { AgentClient } from '#/lib/constants'
-import { config } from './config'
+import { config, servedEntrance } from './config'
 import { runClaudeCommand } from './claude'
 import { agentTokenOf } from './credentials'
 import { parseJsonc } from './opencodeConfig'
@@ -23,7 +23,9 @@ const TOML_OPTIONS = { integersAsBigInt: 'asNeeded' } as const
  * `[mcp_servers.board]` in its config.toml, and OpenCode through `mcp.board` in its global opencode.json. Every
  * one of them carries the Bearer token of an agent token the board mints for it, named `name` (the page's name
  * field). Nothing changes when the server is already registered at that address; an entry named board at
- * another address is left alone and reported, so the person removes it themselves.
+ * another address is left alone and reported, so the person removes it themselves. The exception is the board's
+ * own other address (its local address or the tailnet origin it serves): that entry was made by an earlier Connect
+ * at the address the switch had, so it is replaced.
  *
  * Every answer is the same shape: connected (written now), already (there already, nothing minted), or failed
  * with why and what to do next. The token is never in an answer or a log: a reason that could carry it is cut.
@@ -497,6 +499,34 @@ function entryTokenLive(client: 'codex' | 'opencode', doc: Record<string, unknow
   return hit !== null && hit.scope === 'full'
 }
 
+/**
+ * The board's own addresses other than `url`: the address it is reached at on this machine and the tailnet origin
+ * it serves, each with the MCP path. An entry under the board's name at one of them was made by an earlier Connect
+ * at the other address (the switch was flipped), so Connect replaces it instead of refusing it.
+ */
+function ownOtherAddresses(url: string): string[] {
+  const origins = [config.boardUrl, servedEntrance()?.origin]
+  return origins
+    .filter((origin): origin is string => typeof origin === 'string' && origin !== '')
+    .map((origin) => `${origin}/api/mcp`)
+    .filter((own) => own !== url)
+}
+
+/**
+ * The address the board's entry in a Codex or OpenCode file is read at: the board's own other address when the entry
+ * holds one, else `url`. Connect and the status read the entry there, so an entry at the other address is the
+ * board's own, not a foreign one.
+ */
+function entryAddress(
+  client: 'codex' | 'opencode',
+  url: string,
+  doc: Record<string, unknown> | null,
+): string {
+  const board = client === 'codex' ? codexBoard(doc) : doc ? opencodeBoard(doc) : null
+  const held = board?.url
+  return typeof held === 'string' && ownOtherAddresses(url).includes(held) ? held : url
+}
+
 /** The state of the board's entry in a Codex or OpenCode file. */
 function entryIn(client: AgentClient, url: string, doc: Record<string, unknown> | null): McpEntry {
   if (client === 'codex') {
@@ -730,32 +760,52 @@ function cliStarts(client: AgentClient): Promise<{ reason: string; missing: bool
 
 // --- Claude Code: its own CLI keeps the entry ---
 
-async function claudeEntry(url: string): Promise<McpEntry> {
+/**
+ * What claude holds under the board's name. `replaces` is set for an entry in the user scope at the board's other
+ * own address: Connect replaces it, as the address was switched; any other address is another entry.
+ */
+async function claudeEntry(url: string): Promise<{ entry: McpEntry; replaces: boolean }> {
   const got = await runClaudeCommand(['mcp', 'get', NAME])
-  if (got.code !== 0) return 'none'
+  if (got.code !== 0) return { entry: 'none', replaces: false }
   // The address is the URL line's, whole: a longer address that contains the board's is another one.
   const address = /^\s*URL:\s*(\S+)/m.exec(got.stdout)?.[1]
-  if (address !== url) return 'other'
   // Only the user scope is the board's to write and to read as connected: a project or local entry at this
   // address is another one, reported as such (the scope claude prints says which).
   const scope = /^\s*Scope:\s*(.+)$/m.exec(got.stdout)?.[1]
-  if (scope !== undefined && !/\buser\b/i.test(scope)) return 'other'
+  const userScope = scope === undefined || /\buser\b/i.test(scope)
+  const replaces =
+    address !== url && address !== undefined && userScope && ownOtherAddresses(url).includes(address)
+  if ((address !== url && !replaces) || (scope !== undefined && !userScope))
+    return { entry: 'other', replaces: false }
   // claude prints the headers of the entry: without an agent token that signs in, the entry cannot sign in either.
   const bearer = /Authorization:\s*bearer\s+(\S+)/i.exec(got.stdout)
   const hit = bearer ? agentTokenOf(db.$client, bearer[1]) : null
-  return hit !== null && hit.scope === 'full' ? 'connected' : 'stale'
+  const entry: McpEntry = hit !== null && hit.scope === 'full' ? 'connected' : 'stale'
+  return { entry, replaces }
 }
 
+/** Whether the board's entry is at `url` and signs in: the add went in, though claude's answer did not say so. */
+const claudeLanded = (url: string) =>
+  claudeEntry(url).then(
+    ({ entry }) => entry === 'connected',
+    () => false,
+  )
+
+/** What the answer says when the entry was removed before the add failed: Connect adds it again. */
+const removedFirst = (replaces: boolean) =>
+  `The entry that was at this address was removed first, ${replaces ? 'so the board could replace it' : 'because its token no longer signed in'}: press Connect again to add it.`
+
 async function connectClaude(url: string, name: string, at: string): Promise<McpConnectResult> {
-  const entry = await claudeEntry(url)
-  if (entry === 'connected') return { status: 'already', at }
+  const { entry, replaces } = await claudeEntry(url)
+  if (entry === 'connected' && !replaces) return { status: 'already', at }
   if (entry === 'other') return { status: 'failed', at, reason: OTHER_ADDRESS('claude') }
   // The token is minted first: a name the board refuses leaves the entry it found.
   const minted = mintAgentToken(name)
   const token = minted.token
   let removed = false
-  if (entry === 'stale') {
-    // Its token no longer signs in: the entry is removed, and added again below with the new token.
+  if (entry === 'stale' || replaces) {
+    // Its token no longer signs in, or it is at the board's other address: the entry is removed, and added again
+    // below at this address with the new token.
     let gone
     try {
       gone = await runClaudeCommand(['mcp', 'remove', NAME, '--scope', 'user'])
@@ -769,7 +819,7 @@ async function connectClaude(url: string, name: string, at: string): Promise<Mcp
       return {
         status: 'failed',
         at,
-        reason: `claude could not remove the stale board entry (${redactToken(gone.stderr.trim(), token) || 'exit ' + gone.code}). Remove it with claude mcp remove ${NAME} --scope <the scope claude mcp get ${NAME} shows>, then press Connect again.`,
+        reason: `claude could not remove the ${replaces ? 'board entry at the other address' : 'stale board entry'} (${redactToken(gone.stderr.trim(), token) || 'exit ' + gone.code}). Remove it with claude mcp remove ${NAME} --scope <the scope claude mcp get ${NAME} shows>, then press Connect again.`,
       }
     }
     removed = true
@@ -787,25 +837,18 @@ async function connectClaude(url: string, name: string, at: string): Promise<Mcp
     `Authorization: Bearer ${token}`,
   ]).catch(async (err: unknown) => {
     // The add did not run to an answer. If the entry is there, it went in with this token and signs in: it stays.
-    if ((await claudeEntry(url).catch(() => 'none' as const)) === 'connected') return null
+    if (await claudeLanded(url)) return null
     revokeAgentToken(minted.id)
-    throw removed
-      ? new Error(
-          `${(err as Error).message} The entry that was at this address was removed first, because its token no longer signed in: press Connect again to add it.`,
-        )
-      : err
+    throw removed ? new Error(`${(err as Error).message} ${removedFirst(replaces)}`) : err
   })
   if (added === null) return { status: 'connected', at }
   if (added.code !== 0) {
     // The entry may have gone in all the same; if it did, it signs in with this token and stays.
-    if ((await claudeEntry(url).catch(() => 'none' as const)) === 'connected')
-      return { status: 'connected', at }
+    if (await claudeLanded(url)) return { status: 'connected', at }
     // Nothing went in with that token: it is revoked rather than left signing in.
     revokeAgentToken(minted.id)
     const said = `claude mcp add exited with ${added.code ?? added.signal}: ${added.stderr.trim()}`
-    const note = removed
-      ? ' The entry that was at this address was removed first, because its token no longer signed in: press Connect again to add it.'
-      : ' Then press Connect again.'
+    const note = removed ? ` ${removedFirst(replaces)}` : ' Then press Connect again.'
     return { status: 'failed', at, reason: redactToken(said, token) + note }
   }
   return { status: 'connected', at }
@@ -894,8 +937,12 @@ function opencodeUntypedReason(
   // A local server (a command) under the board's name is another server, which the board leaves alone.
   if (board && (board.type === 'local' || board.command !== undefined))
     return `${file} has a local server (a command) under the board's name, which is not this board's entry, so the board did not change it. Rename or remove it there, then press Connect again.`
-  if (!board || board.url !== url || board.type === 'remote') return null
-  return `${file} has the board's entry at this address without "type": "remote", so OpenCode would not use it as the board's server. Set its type to "remote", or remove that entry, then press Connect again.`
+  if (!board || board.type === 'remote') return null
+  const atThisAddress = board.url === url
+  if (!atThisAddress && !(typeof board.url === 'string' && ownOtherAddresses(url).includes(board.url)))
+    return null
+  const where = atThisAddress ? 'at this address' : 'at another address this board serves'
+  return `${file} has the board's entry ${where} without "type": "remote", so OpenCode would not use it as the board's server. Set its type to "remote", or remove that entry, then press Connect again.`
 }
 
 async function connectFile(
@@ -914,7 +961,10 @@ async function connectFile(
   // The CLI must start here before its entry is called connected: the status line says the same.
   const started = await cliStarts(client)
   if (started) return { status: 'failed', at, reason: started.reason }
-  const entry = entryIn(client, url, read.doc)
+  // An entry at the board's other own address is replaced (the address was switched), so it is read at its own address.
+  const held = entryAddress(client, url, read.doc)
+  const replaces = held !== url
+  const entry = entryIn(client, held, read.doc)
   // OpenCode also reads opencode.jsonc beside this file, and its document wins: a board entry there at another
   // address is reported here, not left for OpenCode to use.
   if (client === 'opencode') {
@@ -927,8 +977,10 @@ async function connectFile(
     const untyped = opencodeUntypedReason(file, read.doc, url)
     if (untyped) return { status: 'failed', at, reason: untyped, file }
   }
-  if (entry === 'connected' && entryTokenLive(client, read.doc)) return { status: 'already', at, file }
-  if (entry === 'other') return { status: 'failed', at, reason: OTHER_ADDRESS(client, file), file }
+  if (entry === 'connected' && entryTokenLive(client, read.doc) && !replaces)
+    return { status: 'already', at, file }
+  if (entry === 'other' && !replaces)
+    return { status: 'failed', at, reason: OTHER_ADDRESS(client, file), file }
   // The CLI check took a moment: a file that changed meanwhile is not written over with the text read before.
   const again = await readConfig(file, client)
   if (again.text !== read.text)
@@ -1037,7 +1089,7 @@ export async function mcpStatus(
   const url = `${boardUrl}/api/mcp`
   if (client === 'claude') {
     try {
-      const entry = await claudeEntry(url)
+      const { entry } = await claudeEntry(url)
       return {
         client,
         at,
@@ -1079,10 +1131,12 @@ export async function mcpStatus(
       file: file.replace(/\.json$/, '.jsonc'),
       ...(problem ? { reason: problem.reason } : {}),
     }
+  // The entry at the board's other own address reads as the board's, as Connect reads it.
+  const held = entryAddress(client, url, read.doc)
   const entry =
-    entryIn(client, url, read.doc) === 'connected' && !entryTokenLive(client, read.doc)
+    entryIn(client, held, read.doc) === 'connected' && !entryTokenLive(client, read.doc)
       ? 'stale'
-      : entryIn(client, url, read.doc)
+      : entryIn(client, held, read.doc)
   const untyped = client === 'opencode' ? opencodeUntypedReason(file, read.doc, url) : null
   if (untyped) return { client, at, cli, entry: 'unknown', file, reason: untyped }
   const headersTable = client === 'codex' ? codexHeadersTableReason(file, read.text, entry, read.doc) : null
