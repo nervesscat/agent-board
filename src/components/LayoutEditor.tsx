@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeftToLine,
   ArrowRightToLine,
@@ -20,19 +20,22 @@ import { LAYOUT_ICONS } from '#/components/layoutIcons'
 import { Button } from '#/components/ui/button'
 import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
-import { errorMessage, patch } from '#/lib/api'
+import { errorMessage, get, type Me, patch } from '#/lib/api'
 import {
   type Layout,
   type LayoutArea,
   type LayoutId,
   type LayoutItem,
   allowedAreas,
+  hiddenPages,
   inArea,
   layoutLabel,
   layoutLocked,
+  mergeLayout,
   moveInLayout,
   sameLayout,
 } from '#/lib/layout'
+import { forgetShownPages } from '#/lib/needsYou'
 import { cn } from '#/lib/utils'
 
 /** How each area reads in the editor: the key of its list's name, and of the words that place an element in it. */
@@ -61,15 +64,20 @@ export function LayoutEditor({ projectId, saved }: { projectId: string; saved: L
   const qc = useQueryClient()
   const [items, setItems] = useState(saved)
   const dirty = !sameLayout(items, saved)
+  const { data: me } = useQuery({ queryKey: ['me'], queryFn: () => get<Me>('/api/me'), staleTime: Infinity })
   const save = useMutation({
-    // `from`: the editor's tiles as they were when Save or Reset was pressed.
-    mutationFn: ({ layout }: { layout: Layout | null; from: Layout }) =>
+    // `from`: the editor's tiles as they were when Save or Reset was pressed; `was`: the layout saved before.
+    mutationFn: ({ layout }: { layout: Layout | null; from: Layout; was: Layout }) =>
       patch<{ layout: Layout }>(`/api/projects/${projectId}`, { layout }),
-    onSuccess: async (row, { from }) => {
+    onSuccess: async (row, { from, was }) => {
       // The tiles take the saved layout only if nothing was edited while it saved: an edit made
       // meanwhile stays, as an unsaved change against the layout now saved (the `saved` the refetch
       // below brings).
       setItems((now) => (sameLayout(now, from) ? row.layout : now))
+      // A menu page the save shows again: the entries this browser opened while it was hidden show again.
+      const hiddenNow = hiddenPages(mergeLayout(row.layout))
+      const shown = [...hiddenPages(mergeLayout(was))].filter((page) => !hiddenNow.has(page))
+      if (me && shown.length) forgetShownPages(me.actor, shown)
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['project', projectId] }),
         // The project list's open PR counts, in the switcher and the Manage projects dialog.
@@ -206,7 +214,7 @@ export function LayoutEditor({ projectId, saved }: { projectId: string; saved: L
           variant="ghost"
           size="sm"
           disabled={save.isPending}
-          onClick={() => save.mutate({ layout: null, from: items })}
+          onClick={() => save.mutate({ layout: null, from: items, was: saved })}
         >
           <RotateCcw data-icon="inline-start" /> {t('layoutEditor.reset')}
         </Button>
@@ -214,7 +222,7 @@ export function LayoutEditor({ projectId, saved }: { projectId: string; saved: L
           type="button"
           size="sm"
           disabled={!dirty || save.isPending}
-          onClick={() => save.mutate({ layout: items, from: items })}
+          onClick={() => save.mutate({ layout: items, from: items, was: saved })}
         >
           {save.isPending ? t('projectSettings.saving') : t('projectSettings.save')}
         </Button>

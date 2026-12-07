@@ -5,6 +5,8 @@ import type { StageKind } from './constants'
 import {
   askingHuman,
   asksHuman,
+  forgetShownPages,
+  keysAfterShown,
   needKeys,
   recallDismissed,
   rememberDismissed,
@@ -274,5 +276,46 @@ describe('what this browser remembers, per actor', () => {
     expect([...recallDismissed('enrique')]).toEqual([])
     expect(() => rememberDismissed('enrique', 'decision:11')).not.toThrow()
     expect([...rememberDismissed('enrique', 'decision:11')]).toEqual(['decision:11'])
+  })
+})
+
+describe('the opened entries of a menu page the layout shows again', () => {
+  it('forgets the entries of the pages shown, and keeps the rest', () => {
+    const keys = [
+      'pr:7:2026-01-01T00:00:00.000Z',
+      'instruction:3',
+      'workflow:4',
+      'decision:11',
+      'thread:ticket:2:9',
+    ]
+    expect(keysAfterShown(keys, ['nav.prs'])).toEqual([
+      'instruction:3',
+      'workflow:4',
+      'decision:11',
+      'thread:ticket:2:9',
+    ])
+    expect(keysAfterShown(keys, ['nav.instructions', 'nav.workflow'])).toEqual([
+      'pr:7:2026-01-01T00:00:00.000Z',
+      'decision:11',
+      'thread:ticket:2:9',
+    ])
+    expect(keysAfterShown(keys, [])).toEqual(keys)
+    expect(keysAfterShown(keys, ['nav.daily'])).toEqual(keys)
+  })
+
+  it('shows an opened PR entry again once its page is shown, and keeps an entry never hidden opened', () => {
+    stored()
+    rememberDismissed('enrique', 'pr:7:2026-01-01T00:00:00.000Z')
+    rememberDismissed('enrique', 'decision:11')
+    forgetShownPages('enrique', ['nav.prs'])
+    expect([...recallDismissed('enrique')]).toEqual(['decision:11'])
+  })
+
+  it('leaves storage alone when no key of the pages shown was opened', () => {
+    const store = stored()
+    rememberDismissed('enrique', 'decision:11')
+    const before = store.get('needs-you-dismissed:enrique')
+    forgetShownPages('enrique', ['nav.prs'])
+    expect(store.get('needs-you-dismissed:enrique')).toBe(before)
   })
 })
