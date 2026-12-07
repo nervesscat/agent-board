@@ -292,8 +292,9 @@ function ConnectAgents() {
               components={{ code: <code className="rounded bg-muted px-1" /> }}
             />
           </p>
+          {/* Keyed by the CLI and the address: the install answer is reset when the address choice changes. */}
           <SkillInstallButton
-            key={client}
+            key={`${client}-${viaTailnet}`}
             kind="all"
             client={client}
             tailnet={viaTailnet}
@@ -345,7 +346,13 @@ function ConnectAgents() {
               </p>
             )}
             <div className="flex flex-wrap items-center gap-2">
-              <SkillInstallButton kind="skill" client={client} tailnet={viaTailnet} />
+              {/* Keyed by the CLI and the address: the install answer is reset when the address choice changes. */}
+              <SkillInstallButton
+                key={`${client}-${viaTailnet}`}
+                kind="skill"
+                client={client}
+                tailnet={viaTailnet}
+              />
               <Button
                 variant="outline"
                 size="sm"
