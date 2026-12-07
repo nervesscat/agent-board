@@ -46,6 +46,22 @@ test('a notification switch is named without the info icon of its row', async ({
     await expect(switches.nth(i)).not.toHaveAccessibleName(/About/)
 })
 
+// The whole row of a notification is one target: a click on its blank space toggles the switch, as it did.
+test('a click on the blank space of a notification row toggles its switch', async ({ page, project }) => {
+  await page.goto(`/projects/${project.id}/settings`)
+  // A notification's switch is the one named "Show <label>"; the Layout switches above it are not these.
+  const sw = page.locator('[role="switch"][aria-label^="Show "]').first()
+  const row = sw.locator('xpath=ancestor::div[contains(@class,"px-3")][1]')
+  const box = await row.boundingBox()
+  expect(box).not.toBeNull()
+  const before = await sw.getAttribute('aria-checked')
+  // The right padding of the row, beside the switch: a blank place, not the switch itself.
+  await row.click({ position: { x: box!.width - 6, y: box!.height / 2 } })
+  await expect(sw).not.toHaveAttribute('aria-checked', before!)
+  await row.click({ position: { x: box!.width - 6, y: box!.height / 2 } })
+  await expect(sw).toHaveAttribute('aria-checked', before!)
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 

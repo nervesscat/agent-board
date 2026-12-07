@@ -55,16 +55,28 @@ export function NotificationSettings({ projectId }: { projectId: string }) {
                 ) : (
                   <div className="divide-y rounded-md border">
                     {inGroup.map((t) => (
-                      <div key={t.type} className="flex items-center gap-3 px-3 py-2">
+                      <div
+                        key={t.type}
+                        className="flex items-center gap-3 px-3 py-2"
+                        // The whole row is one target, as it was: a click on its blank space or its title turns the
+                        // switch, and a click on the switch or the info icon does what those do.
+                        onClick={(event) => {
+                          if (
+                            (event.target as HTMLElement).closest('[role="switch"], button') ||
+                            toggle.isPending
+                          )
+                            return
+                          toggle.mutate({ type: t.type, muted: !t.muted })
+                        }}
+                      >
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-1.5 text-sm font-medium">
-                            {/* The title labels the switch; the info icon stays outside the label, so the switch's name is its own. */}
-                            <label htmlFor={`notification-${t.type}`}>{t.label}</label>
+                            {/* The info icon stays outside the title, so the switch's name is the title alone. */}
+                            <span>{t.label}</span>
                             <InfoTip label={tr('infoTip.about', { name: t.label })} text={t.description} />
                           </span>
                         </span>
                         <Switch
-                          id={`notification-${t.type}`}
                           checked={!t.muted}
                           disabled={toggle.isPending}
                           aria-label={tr('notificationSettings.show', { label: t.label })}
