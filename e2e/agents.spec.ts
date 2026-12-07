@@ -1601,3 +1601,25 @@ test('the mode switch waits while a Connect request is pending, so its answer la
   })
   await expect(mode).toBeEnabled()
 })
+
+test('the mode switch waits while a review skills install is pending, so its answer lands on the button that asked', async ({
+  page,
+}) => {
+  await page.route('**/api/agent-setup/skill/install', async (route) => {
+    if (route.request().postDataJSON()?.kind !== 'review-skills') return route.fallback()
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    return route.fulfill({ json: { at: new Date().toISOString(), files: [] } })
+  })
+  await page.goto('/agents?shell=bash')
+  await command(page)
+  const mode = page.getByRole('switch', { name: MODE })
+  await page
+    .locator('section#review-skills')
+    .getByRole('button', { name: /^(Install|Update) skill$/ })
+    .click()
+  await expect(mode).toBeDisabled()
+  await expect(page.getByRole('status', { name: 'Installed the review skills' })).toBeVisible({
+    timeout: 30_000,
+  })
+  await expect(mode).toBeEnabled()
+})

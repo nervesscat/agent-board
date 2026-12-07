@@ -403,7 +403,11 @@ function ConnectAgents() {
           <section id="review-skills" className="scroll-mt-16 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-medium">{t('connect.step3.title')}</h2>
-              <SkillInstallButton kind="review-skills" installed={reviewInstalled} />
+              <SkillInstallButton
+                kind="review-skills"
+                installed={reviewInstalled}
+                onPendingChange={setInstalling}
+              />
             </div>
             <ReviewSkills
               boardUrl={addr}
