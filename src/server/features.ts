@@ -2645,13 +2645,18 @@ export function myThreads(projectId: number, actor: string, since?: string | nul
           .map((t) => t.id),
       )
     : new Set<number>()
-  const all = listOpenThreads(projectId, actor).filter(
-    (t) =>
-      !prQueueHidden || !(t.parentType === 'review' || (t.ticketId !== null && prTicketIds.has(t.ticketId))),
-  )
-  const threads = from === null ? all : all.filter((t) => Date.parse(t.last.createdAt) > from)
-  // Newest first, and each one after `since`, so the cursor only moves forward.
-  const cursor = threads[0]?.last.createdAt ?? (from === null ? null : new Date(from).toISOString())
+  const newer = (t: { last: { createdAt: string } }) => from === null || Date.parse(t.last.createdAt) > from
+  const held = (t: { parentType: string; ticketId: number | null }) =>
+    prQueueHidden && (t.parentType === 'review' || (t.ticketId !== null && prTicketIds.has(t.ticketId)))
+  const everything = listOpenThreads(projectId, actor).filter(newer)
+  // Newest first, each one after `since`.
+  const threads = everything.filter((t) => !held(t))
+  // A thread held back while the queue is hidden is not returned, so the cursor must not pass it: once the
+  // queue is shown again, a poll from the cursor has to find it. The cursor is the newest returned thread
+  // older than the oldest held one (or `since` when there is none).
+  const heldAt = Math.min(...everything.filter(held).map((t) => Date.parse(t.last.createdAt)))
+  const cursorThread = threads.find((t) => Date.parse(t.last.createdAt) < heldAt)
+  const cursor = cursorThread?.last.createdAt ?? (from === null ? null : new Date(from).toISOString())
   return { cursor, threads }
 }
 

@@ -279,6 +279,51 @@ describe('watching for new comments', () => {
     expect(threadIds()).toEqual([plain.id, prTicket.id])
   })
 
+  it("does not move the cursor past a PR ticket's thread held back while the PR queue is hidden", async () => {
+    const projects = await import('./projects')
+    const { db, schema } = dbm
+    const pid = newProject('prcursor')
+    const repo = db.select().from(schema.repos).where(eq(schema.repos.projectId, pid)).get()!
+    const pr = db
+      .insert(schema.prs)
+      .values({
+        projectId: pid,
+        repoId: repo.id,
+        number: 903,
+        title: 'a pr',
+        url: '',
+        author: 'claude',
+        headRef: 'pr-903',
+        baseRef: 'main',
+        headSha: 'c'.repeat(40),
+        updatedAt: T(1),
+        fetchedAt: T(1),
+      })
+      .returning()
+      .get()
+    const prTicket = features.createTicket(pid, { title: 'pr ticket', assignee: 'claude' }, 'enrique')
+    db.update(schema.tickets).set({ prId: pr.id }).where(eq(schema.tickets.id, prTicket.id)).run()
+    said(
+      features.addComment({ parentType: 'ticket', parentId: prTicket.id, body: 'look at the PR' }, 'enrique'),
+      T(9),
+    )
+    const plain = features.createTicket(pid, { title: 'plain', assignee: 'claude' }, 'enrique')
+    said(
+      features.addComment({ parentType: 'ticket', parentId: plain.id, body: 'and this' }, 'enrique'),
+      T(10),
+    )
+
+    projects.updateProject(pid, { layout: [{ id: 'nav.prs', area: 'nav', hidden: true }] }, 'human')
+    const hidden = features.myThreads(pid, 'claude', T(8))
+    expect(hidden.threads.map((t) => t.ticketId)).toEqual([plain.id])
+    // The cursor stops before the held thread (at T9), so it is not passed over.
+    expect(hidden.cursor).toBe(T(8))
+
+    projects.updateProject(pid, { layout: null }, 'human')
+    const shown = features.myThreads(pid, 'claude', hidden.cursor)
+    expect(shown.threads.map((t) => t.ticketId)).toEqual([plain.id, prTicket.id])
+  })
+
   it("leaves a PR review's thread out of the inbox, the threads and the summary while the PR queue is hidden", async () => {
     const projects = await import('./projects')
     const reviews = await import('./reviews')
