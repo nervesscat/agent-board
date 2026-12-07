@@ -17,6 +17,7 @@ import { currentLocale } from '#/i18n'
 import { errorMessage, get, type ProjectWork, type RoadmapTicket } from '#/lib/api'
 import { type Step, type StepGroup, type StepState, stepCounts, timeline } from '#/lib/roadmap'
 import { stallStage } from '#/lib/activityTimeline'
+import { plainText } from '#/lib/markdownPlain'
 import { useStages } from '#/lib/project'
 import { remember, useRestoreRemembered } from '#/lib/remembered'
 import { STAGE_DOT, type StageLike, stageBadge, stageOf } from '#/lib/stages'
@@ -486,7 +487,7 @@ function Steps({ groups }: { groups: StepGroup[] }) {
                   <div className={`text-sm leading-snug ${LABEL[s.state]}`}>{s.text}</div>
                   {s.state === 'blocked' && s.blockedReason && (
                     <div className="mt-0.5 text-[11px] leading-tight text-amber-700 dark:text-amber-300">
-                      {s.blockedReason}
+                      {plainText(s.blockedReason)}
                     </div>
                   )}
                 </div>
@@ -543,7 +544,8 @@ function StepItem({ step, first, lane }: { step: Step; first: boolean; lane: boo
   const { t: tr } = useTranslation()
   // The line into a step is solid up to where the ticket is, dashed after.
   const reached = step.state === 'done' || step.state === 'now' || step.state === 'blocked'
-  const tip = step.blocked && step.blockedReason ? `${step.text}: ${step.blockedReason}` : step.text
+  const tip =
+    step.blocked && step.blockedReason ? `${step.text}: ${plainText(step.blockedReason)}` : step.text
   return (
     <Tip content={tip}>
       <li
@@ -571,7 +573,7 @@ function StepItem({ step, first, lane }: { step: Step; first: boolean; lane: boo
         </span>
         {step.state === 'blocked' && step.blockedReason && (
           <span className="mt-0.5 line-clamp-2 max-w-[88px] text-center text-[11px] leading-tight text-amber-700 dark:text-amber-300">
-            {step.blockedReason}
+            {plainText(step.blockedReason)}
           </span>
         )}
       </li>

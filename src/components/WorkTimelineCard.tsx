@@ -22,6 +22,7 @@ import {
 import { shared } from '#/i18n'
 import { clock, stamp } from '#/lib/format'
 import { stallStage } from '#/lib/activityTimeline'
+import { plainText } from '#/lib/markdownPlain'
 import { useStages } from '#/lib/project'
 import { useNow, useServerOffset } from '#/lib/useNow'
 import { onServerClock } from '#/lib/workStatus'
@@ -109,7 +110,7 @@ export function WorkTimelineCard({ t }: { t: TicketFull }) {
                                 {clock(r.at)}
                               </time>
                             </Tip>
-                            <span className="min-w-0 break-words">{r.text}</span>
+                            <span className="min-w-0 break-words">{plainText(r.text)}</span>
                           </li>
                         ))}
                       </ul>

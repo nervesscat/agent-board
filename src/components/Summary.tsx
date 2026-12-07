@@ -51,6 +51,7 @@ import {
 import { currentLocale, shared } from '#/i18n'
 import { ago, clock, stamp } from '#/lib/format'
 import { needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
+import { plainText } from '#/lib/markdownPlain'
 import { projectTabSearch } from '#/lib/settingsTabs'
 import { carryingOverStages, stageBadge, stageOf } from '#/lib/stages'
 import { useServerOffset } from '#/lib/useNow'
@@ -367,7 +368,7 @@ function LastPost({ post }: { post: CarryOver['lastPost'] }) {
   if (!post) return null
   return (
     <p className="mt-1 line-clamp-2 border-l-2 pl-2 text-xs text-muted-foreground">
-      {post.text}{' '}
+      {plainText(post.text)}{' '}
       <span className="whitespace-nowrap">
         — {post.author}, {ago(post.createdAt)}
       </span>
@@ -453,7 +454,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   className="hover:underline"
                   onClick={() => dismiss(needKeys.decision(d))}
                 >
-                  {tr('overview.needsYou.decide', { question: d.question })}
+                  {tr('overview.needsYou.decide', { question: plainText(d.question) })}
                 </Link>
               }
               meta={
@@ -484,7 +485,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   onClick={() => dismiss(needKeys.humanWait(w))}
                 >
                   {tr('overview.needsYou.waitingOnYou', { since: since(w.since), agent: w.agent })}
-                  {w.note ? `: ${w.note}` : ''}
+                  {w.note ? `: ${plainText(w.note)}` : ''}
                 </Link>
               }
               meta={
@@ -631,7 +632,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               }
               meta={
                 <>
-                  {c.excerpt && <span className="min-w-0 truncate">{c.excerpt}</span>}
+                  {c.excerpt && <span className="min-w-0 truncate">{plainText(c.excerpt)}</span>}
                   <span className="shrink-0">{ago(c.createdAt)}</span>
                   <span className="flex shrink-0 gap-1.5">
                     <Button

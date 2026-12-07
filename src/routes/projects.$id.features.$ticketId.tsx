@@ -142,6 +142,7 @@ import { type AreaId, type Layout, defaultLayout, layoutLabel, shownIn } from '#
 import { useProject, useStages } from '#/lib/project'
 import { type Anchor, anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
 import { addTags, overTagLimits } from '#/lib/tags'
+import { plainText } from '#/lib/markdownPlain'
 import { type StepList, columnNeighbours, isClosed, stageBadge, stageOf } from '#/lib/stages'
 import { scrolledAway } from '#/lib/scrolledAway'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
@@ -1618,7 +1619,9 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
           </span>
         </div>
         {task.blocked && task.blockedReason && (
-          <p className="mt-0.5 ml-6 text-xs text-amber-700 dark:text-amber-400">{task.blockedReason}</p>
+          <p className="mt-0.5 ml-6 text-xs text-amber-700 dark:text-amber-400">
+            {plainText(task.blockedReason)}
+          </p>
         )}
         {blocking === task.id && (
           <form
@@ -2956,14 +2959,14 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
               >
                 <span className="flex w-full items-center gap-2 font-medium">
                   {chosen && !choosing && <Check className="size-4 text-primary" />}
-                  {o.label}
+                  {plainText(o.label)}
                   {o.recommended && (
                     <span className="ml-auto rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
                       {tr('ticketPage.recommended')}
                     </span>
                   )}
                 </span>
-                {o.detail && <span className="text-xs text-muted-foreground">{o.detail}</span>}
+                {o.detail && <span className="text-xs text-muted-foreground">{plainText(o.detail)}</span>}
               </button>
             </li>
           )

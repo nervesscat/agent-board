@@ -12,6 +12,7 @@ import { Tip } from '#/components/ui/tooltip'
 import { nameParts, parentName, shortName } from '#/lib/actorName'
 import { get } from '#/lib/api'
 import { clock, stamp } from '#/lib/format'
+import { plainText } from '#/lib/markdownPlain'
 import type { RunReport } from '#/lib/runReports'
 import { reportsForSpans } from '#/lib/spanReport'
 import {
@@ -103,7 +104,7 @@ export const waitLabel = (w: ChartWait, live: boolean, tr: TFunction = shared.t)
     to: until(w, live, tr),
     duration: spokenDuration(Date.parse(w.end) - Date.parse(w.start), tr),
     open: w.open ? tr('workTimeline.label.open') : '',
-    note: w.note ? `: ${w.note}` : '',
+    note: w.note ? `: ${plainText(w.note)}` : '',
   })
 
 /** A wait delegated to another agent: the delegate in the name, as the wait's own story. */
@@ -115,7 +116,7 @@ export const delegationLabel = (w: ChartWait, live: boolean, tr: TFunction = sha
     to: until(w, live, tr),
     duration: spokenDuration(Date.parse(w.end) - Date.parse(w.start), tr),
     open: w.open ? tr('workTimeline.label.open') : '',
-    note: w.note ? `: ${w.note}` : '',
+    note: w.note ? `: ${plainText(w.note)}` : '',
   })
 
 const handoffLabel = (h: { from: string; to: string; at: string; note: string }, tr: TFunction) =>
@@ -288,7 +289,7 @@ function WaitSegment({
               [tr('workTimeline.fact.by'), w.agent],
               [tr('workTimeline.fact.started'), stamp(w.start)],
               [tr('workTimeline.fact.ended'), endedWhen(w, chart.going, tr)],
-              [tr('workTimeline.fact.note'), w.note || '—'],
+              [tr('workTimeline.fact.note'), plainText(w.note) || '—'],
             ]}
           />
         }
@@ -318,7 +319,7 @@ function WaitSegment({
             [tr('workTimeline.fact.started'), stamp(w.start)],
             [tr('workTimeline.fact.ended'), endedWhen(w, chart.going, tr)],
             [tr('workTimeline.fact.duration'), spokenDuration(Date.parse(w.end) - Date.parse(w.start), tr)],
-            [tr('workTimeline.fact.note'), w.note || '—'],
+            [tr('workTimeline.fact.note'), plainText(w.note) || '—'],
           ]}
         />
       }

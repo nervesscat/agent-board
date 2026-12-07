@@ -27,6 +27,7 @@ import { ALERT_GROUPS, worstSeverity } from '#/lib/alerts'
 import { alertGroupLabel, snoozeLabel } from '#/lib/alertText'
 import { CLEANUP_DELETE_JOB, countsOf, deleteResults, keptItems } from '#/lib/cleanupResults'
 import { formatNumber } from '#/lib/format'
+import { plainText } from '#/lib/markdownPlain'
 import { currentProjectId, useProjects } from '#/lib/project'
 
 /**
@@ -101,12 +102,12 @@ export function NotificationCenter() {
     if (!before || openRef.current) return
     for (const item of data) {
       if (item.source === 'notice') {
-        if (!before.keys.has(item.key)) toast(item.title, { description: item.card?.reason })
+        if (!before.keys.has(item.key)) toast(item.title, { description: plainText(item.card?.reason ?? '') })
         continue
       }
       if (item.source === 'alert') {
         if (before.keys.has(item.key) || !item.isNew) continue
-        const options = { description: item.body }
+        const options = { description: plainText(item.body ?? '') }
         if (item.severity === 'problem') toast.error(item.title, options)
         else if (item.severity === 'warning') toast.warning(item.title, options)
         else toast(item.title, options)
@@ -554,7 +555,7 @@ function NoticeCardView({
         <Dismiss label={card.title} onDismiss={onDismiss} />
       </div>
       <p className="text-xs text-muted-foreground">
-        {card.actor} · {card.body}
+        {card.actor} · {plainText(card.body)}
       </p>
       <p className="text-xs text-muted-foreground">
         {t('notifications.cannotWait', { reason: card.reason })}
@@ -615,12 +616,12 @@ function AlertCardView({
         <span className="min-w-0 flex-1 text-sm font-medium">{item.title}</span>
         {item.dismissible && <Dismiss label={item.title} onDismiss={onDismiss} />}
       </div>
-      {item.body && <p className="text-xs text-muted-foreground">{item.body}</p>}
+      {item.body && <p className="text-xs text-muted-foreground">{plainText(item.body)}</p>}
       {item.details && item.details.length > 0 && (
         <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
           {item.details.map((line, at) => (
             <p key={at} className="break-words">
-              {line}
+              {plainText(line)}
             </p>
           ))}
         </div>

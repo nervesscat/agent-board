@@ -6,6 +6,7 @@ import { Chip } from '#/components/WorkflowChips'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { COMPLEXITIES, type Complexity } from '#/lib/constants'
 import type { WorkflowOverview } from '#/lib/api'
+import { plainText } from '#/lib/markdownPlain'
 import { isWorkflowPreset } from '#/lib/workflow'
 import { cn } from '#/lib/utils'
 
@@ -73,7 +74,7 @@ export function PresetSwitcher({
                   ? t('workflowPresets.customOf', { preset: t(`workflowPresets.${p.custom.base}.label`) })
                   : isWorkflowPreset(p.id) && p.kind === 'software'
                     ? t(`workflowPresets.${p.id}.description`)
-                    : p.description}
+                    : plainText(p.description)}
               </span>
               <span className="mt-auto text-[11px] text-muted-foreground">
                 {p.order.includes('review')

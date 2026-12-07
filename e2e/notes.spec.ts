@@ -13,6 +13,23 @@ const notes = (scope: Parameters<typeof section>[0]) => section(scope, 'Notes')
 const list = (human: APIRequestContext, projectId: number) =>
   ok<ProjectNote[]>(human.get(`/api/projects/${projectId}/notes`))
 
+test('a note row shows its body as plain text: no emphasis marks, no link syntax', async ({
+  page,
+  project,
+  human,
+}) => {
+  await ok(
+    human.post(`/api/projects/${project.id}/notes`, {
+      data: { label: 'Style', body: 'Use **bold** and [the guide](https://example.com/guide)' },
+    }),
+  )
+  await page.goto(`/projects/${project.id}`)
+  const row = notes(page).getByRole('listitem').filter({ hasText: 'Style' })
+  await expect(row).toContainText('Use bold and the guide')
+  await expect(row).not.toContainText('**')
+  await expect(row).not.toContainText('](')
+})
+
 test('the human adds, edits and deletes a note on the Overview, and the empty state explains it', async ({
   page,
   project,

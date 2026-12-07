@@ -84,6 +84,25 @@ describe('segment labels', () => {
   })
 })
 
+describe('wait labels read the note as plain text', () => {
+  it('leaves the marks and the link syntax of a wait note out of its label', () => {
+    const t = buildTimeline([...events().slice(0, 2), event('heartbeat', '10:50')], {
+      now: Date.parse(at('11:00')),
+      stages: DEFAULT_STAGES,
+      ticket: ticket(),
+      stallMinutes: 30,
+    })
+    const wait = {
+      ...t.waits[0]!,
+      note: 'waiting on **the lock** from [the runbook](https://example.com/run)',
+    }
+    const label = waitLabel(wait, t.live)
+    expect(label).toContain(': waiting on the lock from the runbook')
+    expect(label).not.toContain('**')
+    expect(label).not.toContain('](')
+  })
+})
+
 describe('collapsed periods on the chart', () => {
   const day = (n: number) => `2026-11-${String(10 + n).padStart(2, '0')}`
   const moved = (time: string, d: number, from: string, to: string) => ({
