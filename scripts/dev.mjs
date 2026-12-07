@@ -19,14 +19,6 @@ import { nodeNativeProblem } from './nodeNative.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(root)
-// On Linux, a driver the system's glibc cannot load stops here, in plain words, before better-sqlite3 is loaded
-// (a static import would fail first, with the loader's bare line).
-const nativeProblem = nodeNativeProblem(root)
-if (nativeProblem) {
-  console.error(nativeProblem)
-  process.exit(1)
-}
-const { default: Database } = await import('better-sqlite3')
 
 /** Free on both loopbacks: Vite binds `localhost`, which may be ::1 while the board holds 127.0.0.1. */
 async function isFree(port) {
@@ -60,6 +52,15 @@ if (isMainCheckout(root)) {
   )
   process.exit(1)
 }
+
+// After the main-checkout refusal: on Linux, a driver the glibc cannot load stops here, in plain words, before
+// better-sqlite3 is loaded (a static import would fail first, with the loader's bare line).
+const nativeProblem = nodeNativeProblem(root)
+if (nativeProblem) {
+  console.error(nativeProblem)
+  process.exit(1)
+}
+const { default: Database } = await import('better-sqlite3')
 
 const port = await pickPort()
 const live = path.join(mainCheckout(root), 'data')

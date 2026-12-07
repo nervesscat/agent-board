@@ -32,12 +32,16 @@ describe('the driver build in steps (linuxDriver.mjs)', () => {
     // A download is stopped when it stalls (under 1 kB/s for 2 minutes), never when it is only slow.
     expect(recipe.split('curl -fsSLO').length - 1).toBe(recipe.split('--speed-time 120').length - 1)
     expect(recipe).not.toContain('--max-time')
+    expect(recipe.split('--speed-limit 1000 --speed-time 120').length - 1).toBe(
+      recipe.split('curl -fsSLO').length - 1,
+    )
   })
 
   it('stops the docker-test build with its own message when the driver image is not pinned in the code', () => {
-    expect(fs.readFileSync(path.join(here, 'linux', 'docker-test.sh'), 'utf8')).toContain(
-      'head -n 1 || true)',
-    )
+    const dockerTest = fs.readFileSync(path.join(here, 'linux', 'docker-test.sh'), 'utf8')
+    expect(dockerTest).toContain('head -n 1 || true)')
+    expect(dockerTest).toContain('[ -n "$image" ] || {')
+    expect(dockerTest).toContain('no driver build image in desktop/linuxDriver.mjs')
   })
 
   it('builds the container script in the folder it is given, and in /work by default', () => {

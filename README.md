@@ -396,7 +396,7 @@ pnpm desktop:package   # desktop/dist/agent-board-<version>-x86_64.AppImage, age
 pnpm desktop:smoke     # the unpacked app's smoke test; under a display, or xvfb-run -a pnpm desktop:smoke
 ```
 
-(Fedora: `sudo dnf install rpm-build bsdtar`; Arch: `sudo pacman -S rpm-tools libarchive`.) The
+(Fedora: `sudo dnf install rpm-build bsdtar`; Arch: `sudo pacman -S rpm-tools libarchive binutils cpio`.) The
 script prints the four packages' paths at the end. Only x64 is built: `--arch arm64` is refused.
 
 **Minimum system.** Ubuntu 20.04 or newer, or another Linux with glibc 2.31 or newer (only Ubuntu 20.04 is
