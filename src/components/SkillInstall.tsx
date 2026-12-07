@@ -92,6 +92,7 @@ export function SkillInstallButton({
   installed = false,
   tailnet = false,
   onDone,
+  onPendingChange,
 }: {
   kind: 'skill' | 'review-skills' | 'all'
   /** The CLI whose board skill is written: needed for `kind: 'skill'` and `'all'`. */
@@ -102,6 +103,8 @@ export function SkillInstallButton({
   installed?: boolean
   /** Called once an answer came back, so the page reads what is installed again. */
   onDone?: () => void
+  /** Told when its install starts and ends (and that it ends when the button goes away), so the page holds still meanwhile. */
+  onPendingChange?: (pending: boolean) => void
 }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
@@ -141,6 +144,10 @@ export function SkillInstallButton({
   useEffect(() => {
     if (result || failure) answerBox.current?.focus()
   }, [result, failure])
+  useEffect(() => {
+    onPendingChange?.(install.isPending)
+    return () => onPendingChange?.(false)
+  }, [install.isPending, onPendingChange])
   return (
     <div className="space-y-2">
       <Button variant="outline" size="sm" disabled={install.isPending} onClick={press}>

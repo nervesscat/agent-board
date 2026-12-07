@@ -150,6 +150,9 @@ function ConnectAgents() {
   const viaTailnet = tailnetOn && Boolean(setup?.tailnetUrl)
   // A Connect request in flight: the mode switch waits for its answer, so the answer lands on the button that asked.
   const [connecting, setConnecting] = useState(false)
+  // An Install in flight holds the page still too: its answer lands on the button that asked, as Connect's does.
+  const [installing, setInstalling] = useState(false)
+  const holding = connecting || installing
   // The agent's name, the token's name: a random one on each open and each CLI change, whatever is typed wins.
   const [name, setName] = useState(randomAgentName)
   // The agent token the first copy of an MCP line made under this name: shown once, never stored here.
@@ -225,7 +228,7 @@ function ConnectAgents() {
       <AgentNameField name={name} onName={setName} token={mode === 'command' ? agentToken.shown : null} />
 
       {setup.tailnetUrl && (
-        <TailnetSwitch address={addr} on={tailnetOn} disabled={connecting} onChange={pickTailnet} />
+        <TailnetSwitch address={addr} on={tailnetOn} disabled={holding} onChange={pickTailnet} />
       )}
 
       <div className="flex flex-wrap items-center gap-3">
@@ -235,7 +238,7 @@ function ConnectAgents() {
         <Switch
           aria-label={t('connect.mode.label')}
           checked={mode === 'command'}
-          disabled={connecting}
+          disabled={holding}
           onCheckedChange={(on) => pickMode(on ? 'command' : 'automatic')}
         />
         <span className={`text-sm ${mode === 'command' ? 'font-medium' : 'text-muted-foreground'}`}>
@@ -300,6 +303,7 @@ function ConnectAgents() {
             tailnet={viaTailnet}
             installed={setupStatus.data?.skills.installed ?? false}
             onDone={readSetup}
+            onPendingChange={setInstalling}
           />
         </section>
       ) : (
@@ -352,6 +356,7 @@ function ConnectAgents() {
                 kind="skill"
                 client={client}
                 tailnet={viaTailnet}
+                onPendingChange={setInstalling}
               />
               <Button
                 variant="outline"
