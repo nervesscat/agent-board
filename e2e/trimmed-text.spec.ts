@@ -8,8 +8,12 @@ import { expect, test } from './fixtures'
 
 test('the Team form names each field by its label', async ({ page, project }) => {
   await page.goto(`/projects/${project.id}/agents`)
-  await page.getByRole('button', { name: 'New agent' }).click()
-  await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toBeVisible()
+  const nameField = page.getByRole('textbox', { name: 'Name', exact: true })
+  // The click can land before React has hydrated the page; retry it until the form opens.
+  await expect(async () => {
+    await page.getByRole('button', { name: 'New agent' }).click()
+    await expect(nameField).toBeVisible({ timeout: 2000 })
+  }).toPass({ timeout: 30000 })
   for (const name of ['Instructions', 'When to delegate', 'Run report template'])
     await expect(page.getByRole('textbox', { name, exact: true })).toBeVisible()
 })
