@@ -484,6 +484,9 @@ describe('a menu page the layout hides', () => {
   it('drops the cleanup jobs while the Cleanup page is hidden, and shows them again when it is back', async () => {
     const { CLEANUP_DELETE_JOB } = await import('#/lib/cleanupResults')
     const projectId = newProject('hidden cleanup')
+    // Distinct start times: the feed lists the newest job first, so "Another job" comes first.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.parse('2026-12-07T10:00:00.000Z'))
     jobs.startJob({
       kind: CLEANUP_DELETE_JOB,
       title: 'Deleting the branches',
@@ -491,12 +494,13 @@ describe('a menu page the layout hides', () => {
       actor: 'human',
       total: 1,
     })
+    vi.setSystemTime(Date.parse('2026-12-07T10:00:01.000Z'))
     jobs.startJob({ kind: 'test', title: 'Another job', projectId, actor: 'human', total: 1 })
-    expect(await shown(projectId)).toEqual(['Deleting the branches', 'Another job'])
+    expect(await shown(projectId)).toEqual(['Another job', 'Deleting the branches'])
     hide(projectId, 'nav.cleanup')
     expect(await shown(projectId)).toEqual(['Another job'])
     hide(projectId)
-    expect(await shown(projectId)).toEqual(['Deleting the branches', 'Another job'])
+    expect(await shown(projectId)).toEqual(['Another job', 'Deleting the branches'])
   })
 })
 
