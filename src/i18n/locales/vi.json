@@ -2684,7 +2684,7 @@
     },
     "workflowHint": "Thấp: không có spec hay review trong quy trình Chuẩn. Vừa, Cao và Tối đa: số vòng review do quy trình của dự án đặt (Chuẩn: một, ba, tối đa mười). Tối đa dành cho công việc xây từ đầu; một tính năng trong codebase có sẵn không bao giờ là tối đa, dù khó đến đâu.",
     "levelHint": {
-      "low": "Thấp: số vòng review do quy trình của dự án đặt (Chuẩn: không có). Builder tự kiểm chứng.",
+      "low": "Thấp: số vòng review do quy trình của dự án đặt (Chuẩn: không có).",
       "mid": "Vừa: số vòng review do quy trình của dự án đặt (Chuẩn: một).",
       "high": "Cao: số vòng review do quy trình của dự án đặt (Chuẩn: tối đa ba).",
       "max": "Tối đa: số vòng review do quy trình của dự án đặt (Chuẩn: tối đa mười), cho cả một site hay app xây từ đầu, một sản phẩm mới hoặc một dịch vụ độc lập, và dừng ở vòng đầu tiên đạt. Một tính năng trong codebase có sẵn tối đa là cao, dù khó đến đâu."
@@ -2730,12 +2730,10 @@
   "workflowChips": {
     "selfTip": "Agent của ticket tự làm bước này",
     "agentTip": {
-      "picked": "Agent của Nhóm được chọn cho bước này. Hướng dẫn của nó viết ở trang Nhóm. Vai trò ({{agent}}) đặt tên cho span và báo cáo lượt chạy của nó.",
-      "role": "Agent của Nhóm có tên như vai trò của nó ({{agent}}). Hướng dẫn của nó viết ở trang Nhóm. Vai trò ({{agent}}) đặt tên cho span và báo cáo lượt chạy của nó.",
-      "default": "Không có agent nào của Nhóm tên {{agent}}: nó chạy như vai trò {{agent}} có sẵn. Hướng dẫn của nó viết ở trang Nhóm. Vai trò ({{agent}}) đặt tên cho span và báo cáo lượt chạy của nó."
+      "picked": "Agent của nhóm được chọn cho bước này. Hướng dẫn của agent được viết ở trang Nhóm."
     },
     "agentMissing": "thiếu agent",
-    "missingTip": "{{picked}} được chọn cho bước này nhưng Nhóm hiện không có agent tên đó: nó chạy như {{name}} cho đến khi agent quay lại hoặc có agent khác được chọn.",
+    "missingTip": "Bước này được chọn {{picked}}, nhưng nhóm hiện không còn agent tên đó: bước chạy bằng agent mặc định cho đến khi agent đó quay lại hoặc chọn agent khác.",
     "locked": "Cố định",
     "lockedAboveLow": "Cố định từ mức vừa",
     "skippedOnLow": "Bỏ qua ở mức thấp",
@@ -2780,11 +2778,11 @@
     "result": "Kết quả",
     "team": {
       "title": "Agent của Nhóm",
-      "default": "Mặc định ({{name}})",
+      "default": "Mặc định",
       "notInTeam": "{{name}} (không có trong Nhóm)",
-      "missing": "{{picked}} được chọn cho bước này, nhưng Nhóm hiện không có agent tên đó. Nó chạy như {{name}} cho đến khi agent quay lại hoặc có agent khác được chọn. Chọn Mặc định để bỏ lựa chọn.",
-      "runsAs": "Chạy như {{name}}. Hướng dẫn của nó viết ở trang Nhóm; vai trò ({{role}}) đặt tên cho span và báo cáo lượt chạy của nó.",
-      "runsAsDefault": "Chạy như {{name}} (agent có sẵn: Nhóm không có agent tên đó). Hướng dẫn của nó viết ở trang Nhóm; vai trò ({{role}}) đặt tên cho span và báo cáo lượt chạy của nó."
+      "missing": "Bước này được chọn {{picked}}, nhưng nhóm hiện không còn agent tên đó. Bước chạy bằng agent mặc định cho đến khi agent đó quay lại hoặc chọn agent khác. Chọn Mặc định để bỏ lựa chọn.",
+      "runsAs": "Chạy bằng agent của nhóm được chọn cho bước này. Hướng dẫn của agent được viết ở trang Nhóm.",
+      "runsAsDefault": "Chạy bằng agent mặc định. Hướng dẫn của agent được viết ở trang Nhóm."
     },
     "placeInOrder": "Vị trí trong thứ tự",
     "moveUp": "Chuyển lên",
@@ -2838,15 +2836,15 @@
     "stats_other": "{{count}} bước · vòng review {{rounds}}",
     "light": {
       "label": "Nhẹ",
-      "description": "Build, cổng kiểm tra, một reviewer, kiểm tra intent và bàn giao: không có agent spec, không có môi trường, không tách các lượt săn lỗi."
+      "description": "Build, cổng kiểm tra, một lượt review, kiểm tra intent và bàn giao: không có bước spec, không có chuẩn bị chạy, không tách lượt."
     },
     "standard": {
       "label": "Chuẩn",
-      "description": "Chu trình đầy đủ: spec, build, cổng kiểm tra, các vòng review với spec, môi trường, verify, hai lượt săn lỗi độc lập, refute và kiểm tra merge, rồi kiểm tra intent, PR, CI, preview và bàn giao."
+      "description": "Chu trình đầy đủ: spec, build, cổng kiểm tra, rồi các vòng review gồm chuẩn bị chạy, kiểm tra tiêu chí, hai lượt độc lập, bác bỏ và kiểm tra nhánh gốc; sau đó kiểm tra intent, PR, CI, preview và bàn giao."
     },
     "thorough": {
       "label": "Kỹ lưỡng",
-      "description": "Chuẩn cộng thêm một lượt viết test riêng, lượt săn lỗi thứ ba với danh sách kiểm tra bảo mật, kiểm tra intent ở cuối mỗi vòng review, và thêm một vòng review ở mọi mức trên thấp."
+      "description": "Chuẩn cộng thêm một lượt viết test riêng, lượt thứ ba với danh sách kiểm tra bảo mật, kiểm tra intent ở cuối mỗi vòng review, và thêm một vòng review ở mọi mức trên thấp."
     },
     "maximum": {
       "label": "Tối đa",
@@ -2929,7 +2927,7 @@
       "always": "Cố định: không có nó thì ticket không thể bàn giao."
     },
     "survival": {
-      "light": "reviewer không tái hiện được phát hiện nào và bằng chứng của builder bao phủ mọi tiêu chí chấp nhận",
+      "light": "lượt review không tái hiện được phát hiện nào và bằng chứng của bước build bao phủ mọi tiêu chí chấp nhận",
       "standard": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua)",
       "thoroughIntent": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua), và kiểm tra intent ở cuối vòng khớp",
       "maximum": "cả hai lượt review đều đạt ({{standard}}) và bước đối chiếu không để phát hiện nào còn mở",

@@ -18,7 +18,7 @@ import {
   type WorkflowEffort,
   type WorkflowStepId,
 } from '#/lib/workflow'
-import { defaultAgentName, nodeView, type GraphNode, type NodeView } from '#/lib/workflowGraph'
+import { nodeView, type GraphNode, type NodeView } from '#/lib/workflowGraph'
 import {
   EFFORT_NAMES,
   autoEffortHint,
@@ -33,7 +33,7 @@ import { cn } from '#/lib/utils'
 export interface WorkflowEdits {
   setEnabled: (id: WorkflowStepId, enabled: boolean) => void
   setEffort: (id: WorkflowStepId, effort: WorkflowEffort) => void
-  /** The Team agent a node runs, by name; null puts back the default (the Team agent named like its role). */
+  /** The Team agent a node runs, by name; null puts back the default (the built-in agent of its role). */
   setAgent: (nodeId: string, agent: string | null) => void
   /** Answers with the reason the count was not saved, or null once it was; the field goes back to the saved count. */
   setRounds: (level: Complexity, rounds: number) => Promise<string | null>
@@ -232,7 +232,7 @@ function CloseButton({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** The Team agent a node runs: the project's Team agents and the default, which names the agent it comes to. */
+/** The Team agent a node runs: the project's Team agents and the default, which names no agent. */
 function TeamPicker({
   view,
   team,
@@ -245,10 +245,11 @@ function TeamPicker({
 }) {
   const { t } = useTranslation()
   const ref = view.team!
-  const fallback = defaultAgentName(view.role, team)
-  const value = ref.picked ?? DEFAULT_PICK
+  // A Team agent that holds the node's role under another name runs the node with no pick: the picker names it.
+  const holder = ref.picked === null && ref.holder === true
+  const value = ref.picked ?? (holder ? ref.name : DEFAULT_PICK)
   const items: Record<string, string> = {
-    [DEFAULT_PICK]: t('workflowPanel.team.default', { name: fallback }),
+    [DEFAULT_PICK]: t('workflowPanel.team.default'),
   }
   for (const name of team) items[name] = name
   // A pick the Team lost stays in the list: it can be seen, and cleared by choosing the default.
@@ -275,14 +276,11 @@ function TeamPicker({
       </Select>
       {ref.missing ? (
         <p data-missing role="status" className="text-xs wrap-anywhere text-amber-700 dark:text-amber-400">
-          {t('workflowPanel.team.missing', { picked: ref.picked, name: ref.name })}
+          {t('workflowPanel.team.missing', { picked: ref.picked })}
         </p>
       ) : (
         <p className="text-xs wrap-anywhere text-muted-foreground">
-          {t(ref.source === 'default' ? 'workflowPanel.team.runsAsDefault' : 'workflowPanel.team.runsAs', {
-            name: ref.name,
-            role: view.role,
-          })}
+          {t(ref.picked === null ? 'workflowPanel.team.runsAsDefault' : 'workflowPanel.team.runsAs')}
         </p>
       )}
     </section>

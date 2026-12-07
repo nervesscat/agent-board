@@ -184,9 +184,9 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
   spec: {
     id: 'spec',
     label: 'Spec',
-    what: "The spec agent restates the ticket as a testable spec (the intent, the acceptance criteria, the surfaces the change touches, what is out of scope) and writes it to the run folder. The ticket agent turns the criteria into tasks, posts the spec and puts every point where the human's words allow two readings with visibly different results, and every undecided product choice, on a decision card, all at once.",
+    what: "The spec step restates the ticket as a testable spec (the intent, the acceptance criteria, the surfaces the change touches, what is out of scope) and writes it to the run folder. The ticket agent turns the criteria into tasks, posts the spec and puts every point where the human's words allow two readings with visibly different results, and every undecided product choice, on a decision card, all at once.",
     handoff:
-      "The spec's path goes to the builder with the ticket's context. Every two-readings point and every undecided product choice is asked here, all at once, and the run blocks only if there are any; none means the build starts at once. Nothing is asked after this step except a product choice uncovered while building, which the build puts on its own card; a point found late is built on the reading closest to the human's words and recorded under Readings I chose. After you post a decision card, an agent that can stay alive waits with `wait_for_answer` on the card for up to 30 minutes (the default window); an answer inside the window continues the same run at once; with no answer it ends its turn cleanly with the ticket blocked, and, when the project has a resume command or a resume template, the board resumes it when the human answers.",
+      "The spec's path goes to the build step with the ticket's context. Every two-readings point and every undecided product choice is asked here, all at once, and the run blocks only if there are any; none means the build starts at once. Nothing is asked after this step except a product choice uncovered while building, which the build puts on its own card; a point found late is built on the reading closest to the human's words and recorded under Readings I chose. After you post a decision card, an agent that can stay alive waits with `wait_for_answer` on the card for up to 30 minutes (the default window); an answer inside the window continues the same run at once; with no answer it ends its turn cleanly with the ticket blocked, and, when the project has a resume command or a resume template, the board resumes it when the human answers.",
     agent: 'spec',
     lock: null,
     lockReason: null,
@@ -199,9 +199,9 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
   spec2: {
     id: 'spec2',
     label: 'Second spec (independent)',
-    what: 'A second spec agent writes its own spec from the ticket alone, never shown the first one. The ticket agent reconciles the two into the spec the builder gets, so a reading one spec missed is caught before anything is built.',
+    what: 'A second spec step writes its own spec from the ticket alone, never shown the first one. The ticket agent reconciles the two into the spec the build step gets, so a reading one spec missed is caught before anything is built.',
     handoff:
-      "Brief it with the ticket's context only, never the first spec. Merge the two into one spec: the union of the criteria, the stricter reading where they differ; every two-readings point and undecided product choice goes on one set of decision cards, all at once, and the run blocks on them together.",
+      "Brief it with the ticket's context only, never the first spec. Combine the two into one spec: the union of the criteria, the stricter reading where they differ; every two-readings point and undecided product choice goes on one set of decision cards, all at once, and the run blocks on them together.",
     agent: 'spec',
     lock: null,
     lockReason: null,
@@ -214,9 +214,9 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
   build: {
     id: 'build',
     label: 'Build',
-    what: "The builder writes the change in the ticket's worktree on its branch, with a check for every criterion that runs the real code, and commits it. It never pushes. Where the workflow has no spec step for the ticket, it works from the ticket's own instructions and verifies itself.",
+    what: "The build step writes the change in the ticket's worktree on its branch, with a check for every criterion that runs the real code, and commits it. It never pushes. Where the workflow has no spec step for the ticket, it works from the ticket's own instructions and checks itself.",
     handoff:
-      'The commits, what changed per criterion and the checks run go to the gate. The builder\'s "done" is a claim: re-run the checks and read the diff yourself.',
+      'The commits, what changed per criterion and the checks run go to the gate. The build step\'s "done" is a claim: re-run the checks and read the diff yourself.',
     agent: 'builder',
     lock: 'always',
     lockReason: 'Locked: nothing is delivered without the change being built.',
@@ -229,9 +229,9 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
   tests: {
     id: 'tests',
     label: 'Test-writing pass',
-    what: 'A dedicated pass by the builder that writes only tests: one that runs the real code for every criterion and every edge the spec lists, and a report of what each covers. It changes no product code.',
+    what: 'A dedicated pass of the build step that writes only tests: one that runs the real code for every criterion and every edge the spec lists, and a report of what each covers. It changes no product code.',
     handoff:
-      'The new tests and their commits go to the gate with the build. A test that passes because it mocks the thing it checks goes back to the builder.',
+      'The new tests and their commits go to the gate with the build. A test that passes because it mocks the thing it checks goes back to the build step.',
     agent: 'builder',
     lock: null,
     lockReason: null,
@@ -244,9 +244,9 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
   gate: {
     id: 'gate',
     label: 'Gate',
-    what: "The ticket agent's own check before every review: the project's checks scoped to what changed, the whole diff read, and the added lines searched for what breaks the proof contract (skipped tests, lint or type ignores, branches on the test environment, mocks of the module under change).",
+    what: "The ticket agent's own check before every review: the project's checks scoped to what changed, the whole diff read, and the added lines searched for what breaks the proof contract (skipped tests, lint or type ignores, branches on the test mode, mocks of the module under change).",
     handoff:
-      'A pass goes on with the head SHA and a note of what ran. A failure goes back to the builder with its output and uses up no review round; each return sends the builder back again, with no card and no cap, until the checks pass.',
+      'A pass goes on with the head SHA and a note of what ran. A failure goes back to the build step with its output and uses up no review round; each return sends the build step back again, with no card and no cap, until the checks pass.',
     agent: 'you',
     lock: 'always',
     lockReason: 'Locked: no change moves on unchecked.',
@@ -273,9 +273,9 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
   review: {
     id: 'review',
     label: 'Review',
-    what: "Review rounds: /feature-review tries to break the branch in a worktree of its own and posts what each phase found. A round that does not survive goes back to the builder, then the gate, then the next round, until a round is clean. Running out of the rounds for the ticket's complexity does not stop a round that goes back to the builder.",
+    what: "Review rounds: /feature-review tries to break the branch in a worktree of its own and posts what each phase found. A round that does not survive goes back to the build step, then the gate, then the next round, until a round is clean. Running out of the rounds for the ticket's complexity does not stop a round that goes back to the build step.",
     handoff:
-      "Each round's verdict, confirmed and plausible findings with their patches, and failed criteria go to the builder as a fix pass. A surviving round ends the cycle and the verdict goes into the summary.",
+      "Each round's verdict, confirmed and plausible findings with their patches, and failed criteria go to the fix pass. A surviving round ends the cycle and the verdict goes into the summary.",
     agent: 'runner',
     lock: null,
     lockReason: null,
@@ -303,9 +303,9 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
   intent: {
     id: 'intent',
     label: 'Intent check',
-    what: 'The intent agent compares what the human asked, in their own words and attachments, with what was built (the preview, its screenshots and the diff), and says for each thing asked whether it was done as asked, done differently or not done.',
+    what: 'The intent check compares what the human asked, in their own words and attachments, with what was built (the preview, its screenshots and the diff), and says for each thing asked whether it was done as asked, done differently or not done.',
     handoff:
-      'Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the builder, the gate and one more review, outside the round budget, and the loop repeats until it matches, with no card. A two-readings point the build took is recorded under Readings I chose and accepted here.',
+      'Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the build step, the gate and one more review, outside the round budget, and the loop repeats until it matches, with no card. A two-readings point the build took is recorded under Readings I chose and accepted here.',
     agent: 'intent',
     lock: 'above-low',
     lockReason:
@@ -349,7 +349,7 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
     label: 'CI',
     what: "Waits for the PR's CI on the final head to pass the full suites; where CI does not run, runs the full suites locally once at the final head.",
     handoff:
-      'Green CI on the final head ends the step. A failure goes back to the builder like a gate failure; a new commit changes the head, so the intent check runs again on it.',
+      'Green CI on the final head ends the step. A failure goes back to the build step like a gate failure; a new commit changes the head, so the intent check runs again on it.',
     agent: 'you',
     lock: null,
     lockReason: null,
@@ -476,7 +476,7 @@ const FIX = sub(
   'review.fix',
   'Fix pass',
   'builder',
-  'A round that did not survive goes to the builder with its findings and failed criteria, each with its scenario and its patch; the builder applies the patches of the findings it fixes, records what it did with each, and discards the rest.',
+  'A round that did not survive goes to the fix pass with its findings and failed criteria, each with its scenario and its patch; the fix pass applies the patches of the findings it fixes, records what it did with each, and discards the rest.',
 )
 const BETWEEN_GATE = sub(
   'review.gate',
@@ -531,7 +531,7 @@ function standardPhases(prefix: string, extraHunts: boolean): ReviewSubStepDef[]
       id('hunt-b'),
       'Hunt B',
       'hunt',
-      "A second hunt, independent of the first: it never sees hunt A's findings, so a finding both reach is more certain.",
+      "A second pass, independent of the first: it never sees pass A's findings, so a finding both reach is more certain.",
       {
         phase: 'hunt',
         parallel: 'checks',
@@ -543,7 +543,7 @@ function standardPhases(prefix: string, extraHunts: boolean): ReviewSubStepDef[]
             id('hunt-security'),
             'Security hunt',
             'hunt',
-            'A third hunt with the security checklist alone: authentication, authorisation, injection, secrets, unsafe input and data exposure.',
+            'A third pass with the security checklist alone: authentication, authorisation, injection, secrets, unsafe input and data exposure.',
             {
               phase: 'hunt',
               parallel: 'checks',
@@ -564,7 +564,7 @@ function standardPhases(prefix: string, extraHunts: boolean): ReviewSubStepDef[]
       id('merge'),
       'Merge check',
       'merge',
-      'Merges the latest base into a scratch copy and runs the scoped checks on it, so a conflict or a new failure shows before the PR.',
+      'Brings the latest base into a scratch copy and runs the scoped checks on it, so a conflict or a new failure shows before the PR.',
       {
         phase: 'merge',
       },
@@ -579,17 +579,17 @@ const INTENT_EACH_ROUND = sub(
   ROUND_INTENT_ID,
   'Intent check',
   'intent',
-  "The intent agent compares the human's own words with the result at the end of every round, so a round that drifts from what was asked is caught while the builder still has rounds left.",
+  "The intent check compares the human's own words with the result at the end of every round, so a round that drifts from what was asked is caught while the build step still has rounds left.",
   { phase: null },
 )
 
 /** The intent step's hand-off for a ticket with no review: a `does not match` has only the builder and the gate to go back to. */
 const INTENT_WITHOUT_REVIEW =
-  'Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the builder and the gate, then the check again, outside the round budget, until it matches; no card. A two-readings point the build took is recorded under Readings I chose and accepted here.'
+  'Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the build step and the gate, then the check again, outside the round budget, until it matches; no card. A two-readings point the build took is recorded under Readings I chose and accepted here.'
 
 /** The intent step's hand-off in the presets whose reviews check intent at the end of every round: there a `does not match` is an ordinary round of the budget. */
 const INTENT_COUNTS_AS_ROUND =
-  'Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the builder, the gate and the next review round, an ordinary round of the budget in this workflow; the loop repeats until it matches, with no card. A two-readings point the build took is recorded under Readings I chose and accepted here.'
+  'Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the build step, the gate and the next review round, an ordinary round of the budget in this workflow; the loop repeats until it matches, with no card. A two-readings point the build took is recorded under Readings I chose and accepted here.'
 
 const STANDARD_SURVIVAL =
   'the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution (UNVERIFIED only for a reason the escalation rules name that could not be got past)'
@@ -619,7 +619,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
     pickable: true,
     ownWording: false,
     description:
-      'Build, gate, one reviewer, the intent check and the hand-off: no spec agent, no environment, no separate hunts.',
+      'Build, gate, one review pass, the intent check and the hand-off: no spec step, no setup, no separate passes.',
     steps: STANDARD_STEPS.filter((id) => id !== 'spec'),
     rounds: { low: 0, mid: 1, high: 2, max: 3 },
     effort: { intent: 'low' },
@@ -629,20 +629,20 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
           'review.reviewer',
           'Reviewer',
           'hunt',
-          "One reviewer reads the diff against the ticket's instructions and the gate's results and reports what it can reproduce, in the hunt's finding format. There is no spec, environment, verify, refute or merge phase.",
+          "One review pass reads the diff against the ticket's instructions and the gate's results and reports what it can reproduce, in the candidate-finding format. There is no spec, setup, criteria check, disproof or base check phase.",
           { phase: 'hunt' },
         ),
       ],
       between: [FIX, BETWEEN_GATE],
       survival: () =>
-        "the reviewer reproduced no finding and the builder's evidence covers every acceptance criterion",
+        "the review pass reproduced no finding and the build step's evidence covers every acceptance criterion",
       runs: [{ id: 'review', label: 'Review', phases: ['reviewer'], agentSuffix: null }],
     },
     text: {
       review: {
-        what: "One reviewer tries to break the branch: it reads the diff against the ticket's instructions and the gate's results and reports what it can reproduce. A round that does not survive goes back to the builder, then the gate, then the next round, until a round is clean. Running out of the rounds for the ticket's complexity does not stop a round that goes back to the builder.",
+        what: "One review pass tries to break the branch: it reads the diff against the ticket's instructions and the gate's results and reports what it can reproduce. A round that does not survive goes back to the build step, then the gate, then the next round, until a round is clean. Running out of the rounds for the ticket's complexity does not stop a round that goes back to the build step.",
         handoff:
-          "The reviewer's findings, each with its scenario and its patch, go to the builder as a fix pass. A surviving round ends the cycle and the reviewer's verdict goes into the summary.",
+          'The findings, each with its scenario and its patch, go to the fix pass. A surviving round ends the cycle and the verdict goes into the summary.',
       },
     },
   },
@@ -652,7 +652,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
     pickable: true,
     ownWording: false,
     description:
-      'The full cycle: spec, build, gate, review rounds with spec, environment, verify, two independent hunts, refute and a merge check, then the intent check, PR, CI, preview and hand-off.',
+      'The full cycle: spec, build, gate, then review rounds of setup, criteria check, two independent passes, a disproof and a base check; then the intent check, PR, CI, preview and hand-off.',
     steps: STANDARD_STEPS,
     rounds: { low: 0, mid: 1, high: 3, max: 10 },
     effort: { intent: 'low' },
@@ -670,7 +670,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
     pickable: true,
     ownWording: false,
     description:
-      'Standard plus a dedicated test-writing pass, a third hunt with the security checklist, the intent check at the end of every review round, and one more review round at every level above low.',
+      'Standard plus a dedicated test-writing pass, a third pass with the security checklist, the intent check at the end of every review round, and one more review round at every level above low.',
     steps: [
       'claim',
       'spec',
@@ -744,14 +744,14 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
           'review.second',
           'Second review (different agent)',
           'runner',
-          "A second full review of the same round by a separate runner under its own agent name. It never sees the first review's findings, so what both find is certain and what only one finds is not lost.",
+          "A second full review of the same round by a separate run under its own agent name. It never sees the first review's findings, so what both find is certain and what only one finds is not lost.",
           { children: standardPhases('review.second', true) },
         ),
         sub(
           'review.reconcile',
           'Reconcile',
           'you',
-          'The ticket agent merges both reviews before deciding the round: a finding either review confirmed goes to the builder; a verdict that differs is read, never averaged.',
+          'The ticket agent combines both reviews before deciding the round: a finding either review confirmed goes to the fix pass; a verdict that differs is read, never averaged.',
         ),
         INTENT_EACH_ROUND,
       ],
@@ -768,9 +768,9 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
     text: {
       intent: { handoff: INTENT_COUNTS_AS_ROUND },
       review: {
-        what: "Two full reviews of every round: /feature-review runs twice as separate runners under their own agent names, the second never shown the first one's findings, and the ticket agent reconciles both before deciding the round. A round that does not survive goes back to the builder, then the gate, then the next round, until a round is clean. Running out of the rounds for the ticket's complexity does not stop a round that goes back to the builder.",
+        what: "Two full reviews of every round: /feature-review runs twice as separate runs under their own agent names, the second never shown the first one's findings, and the ticket agent reconciles both before deciding the round. A round that does not survive goes back to the build step, then the gate, then the next round, until a round is clean. Running out of the rounds for the ticket's complexity does not stop a round that goes back to the build step.",
         handoff:
-          "Both reviews' verdicts and the reconciled findings, each with its scenario and its patch, go to the builder as a fix pass. A surviving round ends the cycle and both verdicts go into the summary.",
+          "Both reviews' verdicts and the reconciled findings, each with its scenario and its patch, go to the fix pass. A surviving round ends the cycle and both verdicts go into the summary.",
       },
     },
   },
@@ -797,14 +797,14 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
           "The ticket's context (its instructions, the human's posts and replies, the decisions with their answers, the attachments) goes into every brief that follows.",
       },
       build: {
-        what: 'The builder writes the first draft of the ticket: the text, and any file the ticket asks for. The draft is a working copy the human has not seen yet, so it is labelled as one.',
+        what: 'The build step writes the first draft of the ticket: the text, and any file the ticket asks for. The draft is a working copy the human has not seen yet, so it is labelled as one.',
         handoff:
-          'The draft goes to the self-check with what the builder used from the ticket. The builder\'s "done" is a claim: the self-check reads the draft itself.',
+          'The draft goes to the self-check with what the build step used from the ticket. The build step\'s "done" is a claim: the self-check reads the draft itself.',
       },
       gate: {
         what: "The ticket agent's own self-check before the human sees the draft: each thing the ticket asked for is in it, nothing is invented beyond the ticket's words, and the wording, names and figures match what the human gave.",
         handoff:
-          'A draft that passes goes to the human rounds with a note of what was checked. A draft that fails goes back to the builder with what is wrong; each return sends the builder back again, with no card and no cap, until the draft passes.',
+          'A draft that passes goes to the human rounds with a note of what was checked. A draft that fails goes back to the build step with what is wrong; each return sends the build step back again, with no card and no cap, until the draft passes.',
       },
       rounds: {
         what: ROUNDS_WHAT,
@@ -855,8 +855,14 @@ export interface PresetTweak {
   rounds?: Partial<Record<Complexity, number>>
 }
 
-/** A project's saved tweaks: one per preset it changed. */
-export type ProjectTweaks = Partial<Record<WorkflowPresetId, PresetTweak>>
+/**
+ * Per default role, the Team agent that holds it under another name: set when that agent is renamed to a name
+ * that is not the role's (`renameTeamAgentInTweaks`). A role with no entry is held by the Team agent named like it.
+ */
+export type TeamHolders = Partial<Record<Exclude<WorkflowAgent, 'you'>, string>>
+
+/** A project's saved tweaks: one per preset it changed, and the default-role holders under `holders`. */
+export type ProjectTweaks = Partial<Record<WorkflowPresetId, PresetTweak>> & { holders?: TeamHolders }
 
 /**
  * A project's own workflow: a copy of a preset (or of another custom workflow) that is then changed on its
@@ -1008,32 +1014,121 @@ export interface TeamAgentRef {
   picked: string | null
   /** A pick is stored and no Team agent has that name any more: the node runs as if none were stored. */
   missing: boolean
+  /** With no pick, the Team agent that holds the node's role under another name (a renamed default holder). */
+  holder?: boolean
 }
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
-/** What a node runs with no pick: the Team agent named like its role, else the role's built-in agent. */
+/**
+ * What a node runs with no pick: the role's holder when the Team has it (`holders`), else the Team agent named
+ * like its role, else the role's built-in agent.
+ */
 export function defaultTeamAgent(
   role: Exclude<WorkflowAgent, 'you'>,
   team: readonly string[] = [],
-): Pick<TeamAgentRef, 'name' | 'source'> {
+  holders: TeamHolders = {},
+): Pick<TeamAgentRef, 'name' | 'source' | 'holder'> {
+  const held = holders[role]
+  const holder = held === undefined ? undefined : team.find((name) => sameName(name, held))
+  if (holder !== undefined) return { name: holder, source: 'role', holder: true }
   const own = team.find((name) => sameName(name, role))
   return own === undefined ? { name: role, source: 'default' } : { name: own, source: 'role' }
 }
 
 /**
- * The Team agent a node runs, from its role, the pick stored for it and the names of the project's Team. With
- * no Team given nothing is in it: every node runs the built-in agent of its role, and a stored pick is missing.
+ * The Team agent a node runs, from its role, the pick stored for it, the names of the project's Team and its
+ * default-role holders. With no Team given nothing is in it: every node runs the built-in agent of its role, and
+ * a stored pick is missing. A pick whose agent is gone runs as if no holder existed (only deleting the agent
+ * makes a step fall back): the Team agent named like the role, else the built-in agent.
  */
 export function teamAgentFor(
   role: Exclude<WorkflowAgent, 'you'>,
   pick: string | undefined,
   team: readonly string[] = [],
+  holders: TeamHolders = {},
 ): TeamAgentRef {
-  if (pick === undefined) return { ...defaultTeamAgent(role, team), picked: null, missing: false }
+  if (pick === undefined) return { ...defaultTeamAgent(role, team, holders), picked: null, missing: false }
   const own = team.find((name) => sameName(name, pick))
   if (own !== undefined) return { name: own, source: 'picked', picked: own, missing: false }
   return { ...defaultTeamAgent(role, team), picked: pick, missing: true }
+}
+
+/** The built-in roles a Team agent of the same name stands for (`runner` is not one: no node names a Team agent for it). */
+export const DEFAULT_TEAM_ROLES = [
+  'spec',
+  'builder',
+  'env',
+  'verify',
+  'hunt',
+  'refute',
+  'merge',
+  'intent',
+] as const satisfies readonly Exclude<WorkflowAgent, 'you' | 'runner'>[]
+
+export interface TeamAgentRenameInput {
+  tweaks: ProjectTweaks
+  customs: CustomWorkflow[]
+}
+
+export interface TeamAgentRename extends TeamAgentRenameInput {
+  /** Whether any stored pick or pin was rewritten. */
+  changed: boolean
+}
+
+/**
+ * The stored tweaks after a Team agent is renamed from `from` to `to` (names compared as `teamAgentFor` does).
+ * Every stored pick of the old name follows the rename, in the presets' tweaks and in each custom workflow's tweak
+ * and seed; a pick for another agent stays. A default role's holder is recorded in `holders` under the new name,
+ * so every node of that role runs it, including nodes added later; renaming it back to the role clears the record,
+ * and renaming it again moves it. Nothing is pinned per node. Pure: the inputs are not changed, and `changed` says
+ * whether anything was rewritten.
+ */
+export function renameTeamAgentInTweaks(
+  input: TeamAgentRenameInput,
+  from: string,
+  to: string,
+): TeamAgentRename {
+  const name = to.trim()
+  const holders: TeamHolders = { ...input.tweaks.holders }
+  for (const role of DEFAULT_TEAM_ROLES) {
+    // The holder of a role is the agent its record names, else the Team agent named like the role.
+    if (!sameName(holders[role] ?? role, from)) continue
+    if (sameName(name, role)) delete holders[role]
+    else holders[role] = name
+  }
+  let changed = JSON.stringify(holders) !== JSON.stringify(input.tweaks.holders ?? {})
+  /** The tweak with the rename carried in, or the same object when nothing in it changes. */
+  const carry = (ref: WorkflowRef, tweak: PresetTweak | undefined) => {
+    const agents: Record<string, string> = { ...tweak?.agents }
+    let touched = false
+    for (const [id, picked] of Object.entries(agents))
+      if (sameName(picked, from) && picked !== name) {
+        agents[id] = name
+        touched = true
+      }
+    return touched ? normalizeTweaks(ref, { ...tweak, agents }) : tweak
+  }
+  const tweaks: ProjectTweaks = { ...input.tweaks }
+  if (Object.keys(holders).length) tweaks.holders = holders
+  else delete tweaks.holders
+  for (const id of WORKFLOW_PRESETS) {
+    const before = input.tweaks[id]
+    const after = carry(id, before)
+    if (after === before) continue
+    changed = true
+    if (after) tweaks[id] = after
+    else delete tweaks[id]
+  }
+  const customs = input.customs.map((c): CustomWorkflow => {
+    const tweak = carry(customSource(c), c.tweak)
+    const seed = carry(customSource({ id: c.id, name: c.name, base: c.base }), c.seed)
+    if (tweak === c.tweak && seed === c.seed) return c
+    changed = true
+    // A custom workflow's tweak keeps its order, so normalizing it never leaves nothing.
+    return { ...c, tweak: tweak ?? c.tweak, seed: seed ?? c.seed }
+  })
+  return { tweaks, customs, changed }
 }
 
 /** The text of what a step does for the preset: its own wording, else the catalogue's. */
@@ -1068,7 +1163,7 @@ function flowText(id: WorkflowStepId, flow: FlowState): { what?: string; handoff
           ? {}
           : {
               what:
-                'The intent agent compares what the human asked, in their own words and attachments, with what was built (the diff' +
+                'The intent check compares what the human asked, in their own words and attachments, with what was built (the diff' +
                 (flow.review ? ' and any screenshots the review took' : '') +
                 '), and says for each thing asked whether it was done as asked, done differently or not done.',
             }),
@@ -1078,9 +1173,9 @@ function flowText(id: WorkflowStepId, flow: FlowState): { what?: string; handoff
       return flow.firstSpec
         ? null
         : {
-            what: "A spec agent writes the ticket's only spec from the ticket alone, to `01-spec.md`: the Spec step is not run for this ticket, so the builder gets this spec as it is, with nothing to merge.",
+            what: "A spec step writes the ticket's only spec from the ticket alone, to `01-spec.md`: the Spec step is not run for this ticket, so the build step gets this spec as it is, with nothing to combine.",
             handoff:
-              "Brief it with the ticket's context. Its spec is the one the builder gets; every two-readings point and undecided product choice goes on one set of decision cards, all at once, and the run blocks on them together.",
+              "Brief it with the ticket's context. Its spec is the one the build step gets; every two-readings point and undecided product choice goes on one set of decision cards, all at once, and the run blocks on them together.",
           }
     case 'preview':
       return flow.intent
@@ -1094,7 +1189,7 @@ function flowText(id: WorkflowStepId, flow: FlowState): { what?: string; handoff
         ? null
         : {
             handoff:
-              'Green CI on the final head ends the step. A failure goes back to the builder like a gate failure.',
+              'Green CI on the final head ends the step. A failure goes back to the build step like a gate failure.',
           }
     case 'push':
       return flow.intent
@@ -1114,9 +1209,9 @@ function flowText(id: WorkflowStepId, flow: FlowState): { what?: string; handoff
       return flow.review
         ? null
         : {
-            what: "The ticket agent's own check before the change goes on: the project's checks scoped to what changed, the whole diff read, and the added lines searched for what breaks the proof contract (skipped tests, lint or type ignores, branches on the test environment, mocks of the module under change).",
+            what: "The ticket agent's own check before the change goes on: the project's checks scoped to what changed, the whole diff read, and the added lines searched for what breaks the proof contract (skipped tests, lint or type ignores, branches on the test mode, mocks of the module under change).",
             handoff:
-              'A pass goes on with the head SHA and a note of what ran. A failure goes back to the builder with its output; each return sends the builder back again, with no card and no cap, until the checks pass.',
+              'A pass goes on with the head SHA and a note of what ran. A failure goes back to the build step with its output; each return sends the build step back again, with no card and no cap, until the checks pass.',
           }
     case 'handoff':
       return flow.review && flow.preview
@@ -1487,8 +1582,9 @@ export function validateTweaks(
 
 /**
  * A tweak reduced to what differs from the preset: values equal to the default (the default order, an
- * enabled step, the preset's effort, the Team agent named like the node's role, the preset's rounds) are dropped, and
- * a tweak with nothing left is null. Expects a tweak `validateTweaks` accepted.
+ * enabled step, the preset's effort, the preset's rounds) are dropped, and a tweak with nothing left is null.
+ * A Team agent pick is always an explicit choice, even one named like its node's role: the picker's Default
+ * sends no pick for the node, which clears it. Expects a tweak `validateTweaks` accepted.
  */
 export function normalizeTweaks(ref: WorkflowRef, tweak: PresetTweak | null | undefined): PresetTweak | null {
   if (!tweak) return null
@@ -1508,12 +1604,10 @@ export function normalizeTweaks(ref: WorkflowRef, tweak: PresetTweak | null | un
     if (Object.keys(kept).length) steps[id] = kept
   }
   if (Object.keys(steps).length) out.steps = steps
-  const roles = new Map(bindableNodes(source, own).map((n) => [n.id, n.agent]))
+  const bindable = new Set(bindableNodes(source, own).map((n) => n.id))
   const agents: Record<string, string> = {}
-  for (const [id, name] of Object.entries(tweak.agents ?? {})) {
-    const role = roles.get(id)
-    if (role !== undefined && name.trim() && !sameName(name, role)) agents[id] = name.trim()
-  }
+  for (const [id, name] of Object.entries(tweak.agents ?? {}))
+    if (bindable.has(id) && name.trim()) agents[id] = name.trim()
   if (Object.keys(agents).length) out.agents = agents
   // The rounds belong to the review step: a workflow without it keeps none, so adding it back starts from the preset's.
   const rounds: Partial<Record<Complexity, number>> = {}
@@ -1589,6 +1683,13 @@ export function readProjectTweaks(saved: unknown): ProjectTweaks {
     const tweak = readSaved(id, saved[id])
     if (tweak) out[id] = tweak
   }
+  const holders: TeamHolders = {}
+  if (isRecord(saved.holders))
+    for (const role of DEFAULT_TEAM_ROLES) {
+      const name = saved.holders[role]
+      if (typeof name === 'string' && name.trim() && !sameName(name, role)) holders[role] = name.trim()
+    }
+  if (Object.keys(holders).length) out.holders = holders
   return out
 }
 
@@ -1852,14 +1953,16 @@ const DELTA_TOKENS = new Set(['verify', 'refute', 'merge'])
  * `tweak` is the preset's own tweak as stored (`projectTweaks[preset]`); it is read leniently, never
  * thrown on: what the catalogue no longer has is ignored and a broken order falls back to the default.
  * `team` is the names of the project's Team agents, which only the caller knows (this module reads no
- * database): each node's `teamAgent` is the stored pick when the Team has that agent, else the Team agent
- * named like the node's role, else the built-in agent of that role. With no `team` nothing is in the Team.
+ * database): each node's `teamAgent` is the stored pick when the Team has that agent, else the role's holder
+ * (`holders`, see `TeamHolders`) when the Team has it, else the Team agent named like the node's role, else the
+ * built-in agent of that role. With no `team` nothing is in the Team.
  */
 export function resolveWorkflow(
   ref: WorkflowRef,
   tweak?: unknown,
   complexity: Complexity | null = null,
   team: readonly string[] = [],
+  holders: TeamHolders = {},
 ): ResolvedWorkflow {
   const source = sourceOf(ref)
   const preset = source.base
@@ -1869,7 +1972,7 @@ export function resolveWorkflow(
   const defaultOrder = [...source.steps]
   const rounds = { ...preset.rounds, ...saved?.rounds }
   const teamOf: TeamOf = (nodeId, role) =>
-    role === 'you' ? null : teamAgentFor(role, saved?.agents?.[nodeId], team)
+    role === 'you' ? null : teamAgentFor(role, saved?.agents?.[nodeId], team, holders)
   const skipOf = (stepId: WorkflowStepId): ResolvedStep['skipped'] => {
     const def = WORKFLOW_STEPS[stepId]
     const own = saved?.steps?.[stepId]

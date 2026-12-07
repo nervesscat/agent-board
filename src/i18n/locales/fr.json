@@ -2763,7 +2763,7 @@
     },
     "workflowHint": "Faible : ni spec ni revue dans le workflow Standard. Moyenne, Élevée et Max : les tours de revue que fixe le workflow du projet (Standard : un, trois, jusqu’à dix). Max est pour du travail construit de zéro ; une fonctionnalité dans une base de code existante n’est jamais max, quelle que soit sa difficulté.",
     "levelHint": {
-      "low": "Faible : les tours de revue que fixe le workflow du projet (Standard : aucun). Le builder la vérifie lui-même.",
+      "low": "Faible : les tours de revue que fixe le workflow du projet (Standard : aucun).",
       "mid": "Moyenne : les tours de revue que fixe le workflow du projet (Standard : un).",
       "high": "Élevée : les tours de revue que fixe le workflow du projet (Standard : jusqu’à trois).",
       "max": "Max : les tours de revue que fixe le workflow du projet (Standard : jusqu’à dix), pour un site ou une appli entiers construits de zéro, un nouveau produit ou un service autonome, et elle s’arrête au premier tour validé. Une fonctionnalité dans une base de code existante est au plus élevée, quelle que soit sa difficulté."
@@ -2813,12 +2813,10 @@
   "workflowChips": {
     "selfTip": "L’agent du ticket s’en charge lui-même",
     "agentTip": {
-      "picked": "L’agent de l’Équipe choisi pour cette étape. Ses instructions sont écrites sur la page Équipe. Le rôle ({{agent}}) nomme ses spans et ses rapports d’exécution.",
-      "role": "L’agent de l’Équipe nommé comme son rôle ({{agent}}). Ses instructions sont écrites sur la page Équipe. Le rôle ({{agent}}) nomme ses spans et ses rapports d’exécution.",
-      "default": "Aucun agent de l’Équipe ne s’appelle {{agent}} : l’étape s’exécute avec le rôle intégré {{agent}}. Ses instructions sont écrites sur la page Équipe. Le rôle ({{agent}}) nomme ses spans et ses rapports d’exécution."
+      "picked": "L'agent de l'équipe choisi pour elle. Ses instructions sont écrites sur la page Équipe."
     },
     "agentMissing": "agent absent",
-    "missingTip": "{{picked}} avait été choisi pour cette étape, mais l’Équipe n’a plus d’agent de ce nom : elle s’exécute comme {{name}} jusqu’au retour de l’agent ou jusqu’à ce qu’un autre soit choisi.",
+    "missingTip": "{{picked}} avait été choisi pour cette étape, mais l'équipe n'a plus d'agent de ce nom : l'étape utilise l'agent par défaut jusqu'au retour de cet agent ou au choix d'un autre.",
     "locked": "Verrouillée",
     "lockedAboveLow": "Verrouillée au-dessus de faible",
     "skippedOnLow": "Ignorée en faible",
@@ -2863,11 +2861,11 @@
     "result": "Résultat",
     "team": {
       "title": "Agent de l’Équipe",
-      "default": "Par défaut ({{name}})",
+      "default": "Par défaut",
       "notInTeam": "{{name}} (pas dans l’Équipe)",
-      "missing": "{{picked}} avait été choisi pour cette étape, mais l’Équipe n’a plus d’agent de ce nom. Elle s’exécute comme {{name}} jusqu’au retour de l’agent ou jusqu’à ce qu’un autre soit choisi. Choisissez Par défaut pour effacer le choix.",
-      "runsAs": "S’exécute comme {{name}}. Ses instructions sont écrites sur la page Équipe ; le rôle ({{role}}) nomme ses spans et ses rapports d’exécution.",
-      "runsAsDefault": "S’exécute comme {{name}} (l’agent intégré : l’Équipe n’en a aucun de ce nom). Ses instructions sont écrites sur la page Équipe ; le rôle ({{role}}) nomme ses spans et ses rapports d’exécution."
+      "missing": "{{picked}} avait été choisi pour cette étape, mais l'équipe n'a plus d'agent de ce nom. L'étape utilise l'agent par défaut jusqu'au retour de cet agent ou au choix d'un autre. Choisissez Par défaut pour effacer le choix.",
+      "runsAs": "S'exécute avec l'agent de l'équipe choisi pour elle. Ses instructions sont écrites sur la page Équipe.",
+      "runsAsDefault": "S'exécute avec l'agent par défaut. Ses instructions sont écrites sur la page Équipe."
     },
     "placeInOrder": "Place dans l’ordre",
     "moveUp": "Monter",
@@ -2924,15 +2922,15 @@
     "stats_other": "{{count}} étapes · tours de revue {{rounds}}",
     "light": {
       "label": "Léger",
-      "description": "Build, contrôle, un relecteur, la vérification de l’intention et la remise : pas d’agent spec, pas d’environnement, pas de hunts séparés."
+      "description": "Build, contrôle, une passe de revue, la vérification de l’intention et la remise : pas d’étape spec, pas de préparation d’exécution, pas de passes séparées."
     },
     "standard": {
       "label": "Standard",
-      "description": "Le cycle complet : spec, build, contrôle, tours de revue avec spec, environnement, verify, deux hunts indépendants, refute et un contrôle de merge, puis la vérification de l’intention, la PR, la CI, la preview et la remise."
+      "description": "Le cycle complet : spec, build, contrôle, puis des tours de revue avec préparation d’exécution, vérification des critères, deux passes indépendantes, réfutation et contrôle de base ; ensuite la vérification de l’intention, la PR, la CI, la preview et la remise."
     },
     "thorough": {
       "label": "Approfondi",
-      "description": "Standard plus une passe dédiée à l’écriture de tests, un troisième hunt avec la checklist de sécurité, la vérification de l’intention à la fin de chaque tour de revue, et un tour de revue de plus à chaque niveau au-dessus de faible."
+      "description": "Standard plus une passe dédiée à l’écriture de tests, une troisième passe avec la checklist de sécurité, la vérification de l’intention à la fin de chaque tour de revue, et un tour de revue de plus à chaque niveau au-dessus de faible."
     },
     "maximum": {
       "label": "Maximum",
@@ -3016,7 +3014,7 @@
       "always": "Verrouillée : le ticket ne peut pas être remis sans elle."
     },
     "survival": {
-      "light": "le relecteur n’a reproduit aucun constat et les preuves du builder couvrent chaque critère d’acceptation",
+      "light": "la passe de revue n’a reproduit aucun constat et les preuves de l’étape build couvrent chaque critère d’acceptation",
       "standard": "le verdict est SHIP, le contrôle works est YES, le contrôle base est NO et chaque critère d’acceptation est PASS par exécution (UNVERIFIED seulement pour une raison que nomment les règles d’escalade et qu’on n’a pas pu lever)",
       "thoroughIntent": "le verdict est SHIP, le contrôle works est YES, le contrôle base est NO et chaque critère d’acceptation est PASS par exécution (UNVERIFIED seulement pour une raison que nomment les règles d’escalade et qu’on n’a pas pu lever), et la vérification de l’intention en fin de tour concorde",
       "maximum": "les deux revues sont validées ({{standard}}) et la réconciliation ne laisse aucun constat ouvert",

@@ -2761,7 +2761,7 @@
     },
     "workflowHint": "Baixa: sem spec nem revisão no workflow Padrão. Média, Alta e Máxima: as rodadas de revisão que o workflow do projeto define (Padrão: uma, três, até dez). Máxima é para trabalho feito do zero; uma funcionalidade em uma base de código existente nunca é máxima, por mais difícil que seja.",
     "levelHint": {
-      "low": "Baixa: as rodadas de revisão que o workflow do projeto define (Padrão: nenhuma). O builder mesmo a verifica.",
+      "low": "Baixa: as rodadas de revisão que o workflow do projeto define (Padrão: nenhuma).",
       "mid": "Média: as rodadas de revisão que o workflow do projeto define (Padrão: uma).",
       "high": "Alta: as rodadas de revisão que o workflow do projeto define (Padrão: até três).",
       "max": "Máxima: as rodadas de revisão que o workflow do projeto define (Padrão: até dez), para um site ou app inteiro feito do zero, um produto novo ou um serviço independente; para na primeira rodada que sobrevive. Uma funcionalidade em uma base de código existente é no máximo alta, por mais difícil que seja."
@@ -2811,12 +2811,10 @@
   "workflowChips": {
     "selfTip": "O agente do ticket faz isso por conta própria",
     "agentTip": {
-      "picked": "O agente da Equipe escolhido para isso. Suas instruções ficam na página Equipe. O papel ({{agent}}) dá nome aos seus spans e relatórios de execução.",
-      "role": "O agente da Equipe com o nome do papel ({{agent}}). Suas instruções ficam na página Equipe. O papel ({{agent}}) dá nome aos seus spans e relatórios de execução.",
-      "default": "Nenhum agente da Equipe se chama {{agent}}: ele roda como o papel {{agent}} embutido. Suas instruções ficam na página Equipe. O papel ({{agent}}) dá nome aos seus spans e relatórios de execução."
+      "picked": "O agente da Equipe escolhido para ela. As instruções dele estão escritas na página Equipe."
     },
     "agentMissing": "agente ausente",
-    "missingTip": "{{picked}} foi escolhido para isso, mas a Equipe não tem mais um agente com esse nome: roda como {{name}} até o agente voltar ou outro ser escolhido.",
+    "missingTip": "{{picked}} foi escolhido para ela, mas a Equipe não tem mais um agente com esse nome: a etapa roda com o agente padrão até esse agente voltar ou outro ser escolhido.",
     "locked": "Fixo",
     "lockedAboveLow": "Fixo acima de baixa",
     "skippedOnLow": "Ignorado em baixa",
@@ -2861,11 +2859,11 @@
     "result": "Resultado",
     "team": {
       "title": "Agente da Equipe",
-      "default": "Padrão ({{name}})",
+      "default": "Padrão",
       "notInTeam": "{{name}} (fora da Equipe)",
-      "missing": "{{picked}} foi escolhido para isso, mas a Equipe não tem mais um agente com esse nome. Roda como {{name}} até o agente voltar ou outro ser escolhido. Escolha Padrão para limpar a escolha.",
-      "runsAs": "Roda como {{name}}. Suas instruções ficam na página Equipe; o papel ({{role}}) dá nome aos seus spans e relatórios de execução.",
-      "runsAsDefault": "Roda como {{name}} (o agente embutido: a Equipe não tem nenhum com esse nome). Suas instruções ficam na página Equipe; o papel ({{role}}) dá nome aos seus spans e relatórios de execução."
+      "missing": "{{picked}} foi escolhido para ela, mas a Equipe não tem mais um agente com esse nome. A etapa roda com o agente padrão até esse agente voltar ou outro ser escolhido. Escolha Padrão para limpar a escolha.",
+      "runsAs": "Roda com o agente da Equipe escolhido para ela. As instruções dele estão escritas na página Equipe.",
+      "runsAsDefault": "Roda com o agente padrão. As instruções dele estão escritas na página Equipe."
     },
     "placeInOrder": "Posição na ordem",
     "moveUp": "Mover para cima",
@@ -2922,15 +2920,15 @@
     "stats_other": "{{count}} passos · rodadas de revisão {{rounds}}",
     "light": {
       "label": "Leve",
-      "description": "Build, verificação, um revisor, a checagem de intenção e a entrega: sem agente de spec, sem ambiente, sem buscas separadas."
+      "description": "Build, controle, uma passada de revisão, a checagem de intenção e a entrega: sem etapa de spec, sem preparação de execução, sem passadas separadas."
     },
     "standard": {
       "label": "Padrão",
-      "description": "O ciclo completo: spec, build, verificação, rodadas de revisão com spec, ambiente, verify, duas buscas independentes, refutação e uma checagem de merge, depois a checagem de intenção, PR, CI, preview e entrega."
+      "description": "O ciclo completo: spec, build, controle, depois rodadas de revisão com preparação de execução, checagem de critérios, duas passadas independentes, refutação e checagem de base; em seguida a checagem de intenção, PR, CI, preview e entrega."
     },
     "thorough": {
       "label": "Rigoroso",
-      "description": "Padrão mais uma passada dedicada à escrita de testes, uma terceira busca com a checklist de segurança, a checagem de intenção ao fim de cada rodada de revisão e mais uma rodada de revisão em todo nível acima de baixa."
+      "description": "Padrão mais uma passada dedicada à escrita de testes, uma terceira passada com a checklist de segurança, a checagem de intenção ao fim de cada rodada de revisão e mais uma rodada de revisão em todo nível acima de baixa."
     },
     "maximum": {
       "label": "Máximo",
@@ -3014,7 +3012,7 @@
       "always": "Fixo: o ticket não pode ser entregue sem ele."
     },
     "survival": {
-      "light": "o revisor não reproduziu nenhum achado e a evidência do builder cobre todo critério de aceitação",
+      "light": "a passada de revisão não reproduziu nenhum achado e a evidência da etapa de build cobre todo critério de aceitação",
       "standard": "o veredito é SHIP, a checagem de funcionamento é YES, a checagem da base é NO e todo critério de aceitação é PASS por execução (UNVERIFIED só por um motivo que as regras de escalonamento citam e que não foi possível superar)",
       "thoroughIntent": "o veredito é SHIP, a checagem de funcionamento é YES, a checagem da base é NO e todo critério de aceitação é PASS por execução (UNVERIFIED só por um motivo que as regras de escalonamento citam e que não foi possível superar), e a checagem de intenção ao fim da rodada confere",
       "maximum": "as duas revisões sobrevivem ({{standard}}) e a reconciliação não deixa nenhum achado em aberto",
