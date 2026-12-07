@@ -202,7 +202,11 @@ test('a newer release: the badge, its notes and Download and install, which show
   await expect(page.getByTestId('update-card')).toHaveCount(0)
   const section = page.locator('section#updates')
   await expect(section.getByTestId('updates-newest')).toHaveText('CrossBoard 0.3.0')
-  await expect(section.getByTestId('updates-notes')).toHaveText("What's new\n\n- Updates from the app")
+  // The notes are the release's markdown: a heading and a list, not the marks.
+  const notes = section.getByTestId('updates-notes')
+  await expect(notes.getByRole('heading', { level: 2, name: "What's new" })).toBeVisible()
+  await expect(notes.getByRole('listitem')).toHaveText('Updates from the app')
+  await expect(notes).not.toContainText('- Updates')
   // Nothing has been asked of the app but its state until the button.
   expect(asked).toEqual([])
   await section.getByRole('button', { name: 'Download and install' }).click()
