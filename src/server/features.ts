@@ -2343,7 +2343,7 @@ export function postUpdate(
     actor: author,
     kind: summary ? 'summary' : progress ? 'update' : 'comment',
     text: opts.summary
-      ? `${opts.summary.first ? 'wrote the summary of' : 'updated the summary of'} ${on}: ${opts.summary.change || escapeMarkdown(gist(body))}`
+      ? `${opts.summary.first ? 'wrote the summary of' : 'updated the summary of'} ${on}: ${escapeMarkdown(opts.summary.change || gist(body))}`
       : `${progress ? 'posted an update on' : 'posted on'} ${on}: ${escapeMarkdown(plainLine(body))}`,
     refType: 'ticket',
     refId: ticketId,

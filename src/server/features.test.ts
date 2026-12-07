@@ -82,6 +82,26 @@ describe('activity lines of a post', () => {
     expect(postedText('```rust\nlet x = 1;\n```')).toMatch(/: let x = 1;$/)
   })
 
+  it('keeps a summary change as written: its stars read back as stars', () => {
+    const pid = db.insert(schema.projects).values({ name: 'change line' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/change' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'change line', repoId }, 'me')
+    features.setSummary(t.id, { body: 'The summary.', change: '2*3 = 6 and 4*5' }, 'claude')
+    features.setSummary(t.id, { body: 'The summary again.', change: '2*3 = 6 and 4*5' }, 'claude')
+    const text = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('updated the summary of'))!
+    expect(plainText(text)).toMatch(/: 2\*3 = 6 and 4\*5$/)
+  })
+
   it('keeps an escaped marker: the stored line reads back as the body shows it', () => {
     const text = postedText('Use \\*\\*kwargs\\*\\* here')
     expect(plainText(text)).toMatch(/: Use \*\*kwargs\*\* here$/)
