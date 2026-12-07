@@ -43,8 +43,35 @@ describe('plainText', () => {
     expect(plainText('## Title\n\n> quoted line')).toBe('Title quoted line')
   })
 
-  it('drops html tags', () => {
-    expect(plainText('a <b>bold</b> and <span class="x">span</span> text')).toBe('a bold and span text')
+  it('keeps html-like text as written, since the renderer shows it as written', () => {
+    expect(plainText('a <b>bold</b> and <span class="x">span</span> text')).toBe(
+      'a <b>bold</b> and <span class="x">span</span> text',
+    )
+  })
+
+  it('keeps generic type names that look like tags', () => {
+    expect(plainText('use Vec<String> for the cache')).toBe('use Vec<String> for the cache')
+    expect(plainText('Map<K, V> and Option<T> are fine')).toBe('Map<K, V> and Option<T> are fine')
+  })
+
+  it('keeps a br tag as written, not as a line break', () => {
+    expect(plainText('first<br>second')).toBe('first<br>second')
+    expect(plainText('first<br />second')).toBe('first<br />second')
+  })
+
+  it('keeps tag-like text inside inline code and code blocks', () => {
+    expect(plainText('use `Vec<String>` here')).toBe('use Vec<String> here')
+    expect(plainText('before\n\n```rust\nlet v: Vec<String>\n```\n\nafter')).toBe(
+      'before let v: Vec<String> after',
+    )
+  })
+
+  it('joins inline pieces of one paragraph with no space, and paragraphs with one', () => {
+    expect(plainText('x**d**y and `code`z\n\nnext')).toBe('xdy and codez next')
+  })
+
+  it('keeps the alt text of a reference-style image', () => {
+    expect(plainText('See ![flow chart][f] now\n\n[f]: /uploads/flow.png')).toBe('See flow chart now')
   })
 
   it('keeps @mentions as written', () => {
