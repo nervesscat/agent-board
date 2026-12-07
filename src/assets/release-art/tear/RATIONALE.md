@@ -111,7 +111,7 @@ the accent lies.
 | wayfinding | clear  | one sheet torn in two and opened like a hinge, the ground left bare    |
 | pulse      | run    | one strip torn into pieces that drift apart along a line, the last lit |
 
-## The four releases of 0.2
+## The releases of 0.2
 
 Loose, minor 2: the reference shade and no turn, so these are the approved pieces unchanged.
 
@@ -137,6 +137,19 @@ Loose, minor 2: the reference shade and no turn, so these are the approved piece
   steady; 36 lines of notes): _gather_. Seven slabs again, from every side, two of them standing
   nearly upright through the heap, the accent caught under their crossing; the tear as rough as
   0.2.6's, and the longest notes of the series, so the fullest table.
+- **v0.2.8** (review rounds that converge, known-flaky end-to-end tests quarantined, stage history
+  and approvals, run reports, resume templates, and patch-based fixes; 8 lines of notes):
+  _gather_. Six slabs piled from every side, the accent set in the heap, the tear as rough as
+  0.2.6's. Many hands again, on a lighter table than 0.2.7.
+- **v0.2.9** (custom workflows, merge trains, decision cards that resume the same session, the
+  review findings recorded per round, and Needs you lists that surface work waiting too long; 19
+  lines of notes): _gather_. Six slabs piled from every side, the heap set right of centre, the
+  accent in it. Many hands again, on a table fuller than 0.2.8's.
+- **v0.2.10** (fifteen theme looks and a look picker in Settings, a batch of theme proposals, the
+  attach window fitted to tall pictures, a tool that merges work into a parent as lanes; 26 lines
+  of notes): _clear_. One sheet torn across on a long diagonal and pulled apart, the ground
+  showing in the gap, the accent set on its upper half, and a tear lighter than the release
+  before it. Fewer sheets, and more notes on the table than 0.2.9's.
 
 ## What it handles worst
 

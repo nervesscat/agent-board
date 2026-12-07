@@ -496,6 +496,150 @@
       }
     },
     {
+      "version": "v0.2.8",
+      "seed": 2711449725,
+      "notes": "scripts/release-art/notes/v0.2.8.md",
+      "standIn": false,
+      "thematic": "Loose",
+      "variation": {
+        "minor": 2,
+        "bath": 2,
+        "bearing": 0,
+        "pale": {
+          "light": "#9CB7A6",
+          "dark": "#638A79"
+        }
+      },
+      "themes": {
+        "lines": 8,
+        "lead": "hands",
+        "density": 0.222,
+        "hands": 1,
+        "precision": 0,
+        "wayfinding": 0.333,
+        "pulse": 1
+      },
+      "lay": {
+        "name": "gather",
+        "sheets": 6,
+        "focus": [796.6, 454.9],
+        "grammar": "loose"
+      },
+      "tear": {
+        "amp": 13,
+        "core": 17
+      },
+      "accent": [765.6, 495.3],
+      "fibres": 172,
+      "files": {
+        "light": {
+          "file": "v0.2.8-light.svg",
+          "bytes": 23062
+        },
+        "dark": {
+          "file": "v0.2.8-dark.svg",
+          "bytes": 23062
+        }
+      }
+    },
+    {
+      "version": "v0.2.9",
+      "seed": 2694672106,
+      "notes": "scripts/release-art/notes/v0.2.9.md",
+      "standIn": false,
+      "thematic": "Loose",
+      "variation": {
+        "minor": 2,
+        "bath": 2,
+        "bearing": 0,
+        "pale": {
+          "light": "#9CB7A6",
+          "dark": "#638A79"
+        }
+      },
+      "themes": {
+        "lines": 19,
+        "lead": "hands",
+        "density": 0.528,
+        "hands": 1,
+        "precision": 0,
+        "wayfinding": 0.5,
+        "pulse": 0.667
+      },
+      "lay": {
+        "name": "gather",
+        "sheets": 6,
+        "focus": [893.7, 447.8],
+        "grammar": "loose"
+      },
+      "tear": {
+        "amp": 13,
+        "core": 17
+      },
+      "accent": [873.8, 473.8],
+      "fibres": 213,
+      "files": {
+        "light": {
+          "file": "v0.2.9-light.svg",
+          "bytes": 28787
+        },
+        "dark": {
+          "file": "v0.2.9-dark.svg",
+          "bytes": 28787
+        }
+      }
+    },
+    {
+      "version": "v0.2.10",
+      "seed": 2713837638,
+      "notes": "scripts/release-art/notes/v0.2.10.md",
+      "standIn": false,
+      "thematic": "Loose",
+      "variation": {
+        "minor": 2,
+        "bath": 2,
+        "bearing": 0,
+        "pale": {
+          "light": "#9CB7A6",
+          "dark": "#638A79"
+        }
+      },
+      "themes": {
+        "lines": 26,
+        "lead": "wayfinding",
+        "density": 0.722,
+        "hands": 0.5,
+        "precision": 0.5,
+        "wayfinding": 1,
+        "pulse": 0
+      },
+      "lay": {
+        "name": "clear",
+        "sheets": 3,
+        "rising": false,
+        "hinge": "right",
+        "opening": 11.4,
+        "bend": 43,
+        "grammar": "loose"
+      },
+      "tear": {
+        "amp": 8.75,
+        "core": 14
+      },
+      "accent": [632.9, 203.1],
+      "fibres": 225,
+      "files": {
+        "light": {
+          "file": "v0.2.10-light.svg",
+          "bytes": 23045
+        },
+        "dark": {
+          "file": "v0.2.10-dark.svg",
+          "bytes": 23045
+        }
+      }
+    },
+    {
       "version": "v0.3.0",
       "seed": 841063230,
       "notes": "scripts/release-art/notes/v0.3.0.md",
