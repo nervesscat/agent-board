@@ -159,4 +159,59 @@ describe('tooltips', () => {
     })
     expect(without).toEqual([])
   })
+
+  it('keeps a close or dismiss control from taking the first Escape with its tooltip', () => {
+    // A close or dismiss control shares its Escape with the surface it closes. A tooltip that opens on
+    // keyboard focus takes that first Escape and leaves the surface open, so such a Tip is `hoverOnly`.
+    // The files listed here are exempt, each with the reason it is not a problem.
+    const exempt: Record<string, string> = {
+      'components/GettingStarted.tsx': 'an inline banner: it is no surface that Escape would close',
+      'components/HostToolsBanner.tsx': 'an inline banner: it is no surface that Escape would close',
+    }
+    const flagged = files.flatMap((file) =>
+      closeTips(file)
+        .filter((t) => !t.hoverOnly && !exempt[file])
+        .map((t) => `${file}:${t.line}`),
+    )
+    expect(flagged).toEqual([])
+  })
 })
+
+/** Every `Tip` whose child is labelled close or dismiss (an aria-label, a title, or its own text). */
+function closeTips(file: string) {
+  const source = parse(file)
+  const found: { line: number; hoverOnly: boolean }[] = []
+  const labelOf = (node: ts.Node): string => {
+    const parts: string[] = []
+    const walk = (n: ts.Node) => {
+      if (ts.isJsxAttribute(n)) {
+        if (['aria-label', 'title'].includes(n.name.getText(source))) parts.push(n.getText(source))
+        return
+      }
+      if (ts.isJsxText(n) || ts.isJsxExpression(n)) {
+        parts.push(n.getText(source))
+        return
+      }
+      ts.forEachChild(n, walk)
+    }
+    walk(node)
+    return parts.join(' ')
+  }
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxElement(node) && node.openingElement.tagName.getText(source) === 'Tip') {
+      const child = node.children.find(
+        (c): c is ts.JsxElement | ts.JsxSelfClosingElement =>
+          ts.isJsxElement(c) || ts.isJsxSelfClosingElement(c),
+      )
+      const hoverOnly = node.openingElement.attributes.properties.some(
+        (p) => ts.isJsxAttribute(p) && p.name.getText(source) === 'hoverOnly',
+      )
+      if (child && /\bclose\b|\bdismiss/i.test(labelOf(child))) {
+        found.push({ line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1, hoverOnly })
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(source)
+  return found
+}

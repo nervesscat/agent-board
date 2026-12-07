@@ -700,7 +700,7 @@ export function CommandPalette() {
             {searching && (
               <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden />
             )}
-            <Tip content={t('palette.close')}>
+            <Tip content={t('palette.close')} hoverOnly>
               <Button
                 variant="ghost"
                 size="icon-sm"

@@ -379,7 +379,7 @@ function CardTitle({ card }: { card: { title: string; href: string | null } }) {
 function Dismiss({ label, onDismiss }: { label: string; onDismiss: () => void }) {
   const { t } = useTranslation()
   return (
-    <Tip content={t('notifications.dismiss', { label })}>
+    <Tip content={t('notifications.dismiss', { label })} hoverOnly>
       <Button
         variant="ghost"
         size="icon"

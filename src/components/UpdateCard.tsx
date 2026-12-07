@@ -181,7 +181,7 @@ function UpdateCardPanel({
           <h2 id={titleId} className="text-base leading-snug font-semibold">
             {t('updates.card.available', { version })}
           </h2>
-          <Tip content={t('common.close')}>
+          <Tip content={t('common.close')} hoverOnly>
             <Button size="icon-sm" variant="ghost" aria-label={t('common.close')} onClick={onClose}>
               <X />
             </Button>

@@ -160,7 +160,7 @@ export function Gallery() {
                       <DownloadIcon className="size-4" />
                     </a>
                   </Tip>
-                  <Tip content={t('files.viewer.close')}>
+                  <Tip content={t('files.viewer.close')} hoverOnly>
                     <DialogPrimitive.Close aria-label={t('files.viewer.close')} className={chrome}>
                       <XIcon className="size-5" />
                     </DialogPrimitive.Close>

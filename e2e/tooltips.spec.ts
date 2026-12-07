@@ -1548,3 +1548,73 @@ test("the viewer's Next arrow, reached from the keyboard, shows no tooltip and o
   await expect(again).toBeVisible()
   await expectTooltip(again.getByRole('button', { name: 'Next', exact: true }), 'Next')
 })
+
+test("the command palette's close button, reached from the keyboard, shows no tooltip and one Escape closes the palette; a hover says Close search", async ({
+  page,
+  project,
+}) => {
+  await page.goto(`/projects/${project.id}`)
+  await page.keyboard.press('Control+f')
+  const search = page.getByRole('combobox', { name: 'Search the board' })
+  await expect(search).toBeFocused()
+  const close = page.getByRole('button', { name: 'Close search', exact: true })
+  await tabTo(close)
+  await expect(close).toBeFocused()
+  // Keyboard focus opens no tooltip, so the first Escape goes to the palette.
+  await page.waitForTimeout(PAST_THE_DELAY)
+  await expect(anyTooltip(page)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(search).toHaveCount(0)
+
+  await page.keyboard.press('Control+f')
+  await expect(search).toBeVisible()
+  await expectTooltip(page.getByRole('button', { name: 'Close search', exact: true }), 'Close search')
+})
+
+test("a notification's Dismiss button, reached from the keyboard, shows no tooltip and one Escape closes the notifications; a hover shows its label", async ({
+  page,
+  project,
+  human,
+}) => {
+  // An alert to dismiss, written the way the alerts spec writes one.
+  await ok(
+    human.post('/api/test/alerts', {
+      data: { projectId: project.id, subject: 'Keyboard dismiss', title: 'Keyboard dismiss' },
+    }),
+  )
+  await page.goto(`/projects/${project.id}`)
+  const bell = page.getByRole('button', { name: 'Notifications', exact: true })
+  const panel = page.getByRole('dialog')
+  await bell.focus()
+  await page.keyboard.press('Enter')
+  await expect(panel).toBeVisible()
+  const dismiss = page.getByRole('button', { name: 'Dismiss Keyboard dismiss', exact: true })
+  await tabTo(dismiss)
+  await expect(dismiss).toBeFocused()
+  // Keyboard focus opens no tooltip, so the first Escape goes to the notifications.
+  await page.waitForTimeout(PAST_THE_DELAY)
+  await expect(anyTooltip(page)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+
+  await bell.focus()
+  await page.keyboard.press('Enter')
+  await expect(panel).toBeVisible()
+  await expectTooltip(
+    page.getByRole('button', { name: 'Dismiss Keyboard dismiss', exact: true }),
+    'Dismiss Keyboard dismiss',
+  )
+})
+
+test('a disabled stage move arrow says what it does on hover, and stays disabled', async ({
+  page,
+  project,
+}) => {
+  // The first stage has nothing before it, so its "earlier" arrow is disabled.
+  await page.goto(`/projects/${project.id}/settings`)
+  const earlier = page.getByRole('button', { name: /^Move .+ earlier$/ }).first()
+  await expect(earlier).toBeDisabled()
+  const label = (await earlier.getAttribute('aria-label'))!
+  await expectTooltip(earlier.locator('..'), label)
+  await expect(earlier).toBeDisabled()
+})
