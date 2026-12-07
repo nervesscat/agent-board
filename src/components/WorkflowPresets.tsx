@@ -1,5 +1,6 @@
 import { Check, Pencil } from 'lucide-react'
 import type { ReactNode } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
 import { Chip } from '#/components/WorkflowChips'
@@ -11,6 +12,16 @@ import { isWorkflowPreset } from '#/lib/workflow'
 import { cn } from '#/lib/utils'
 
 type Preset = WorkflowOverview['presets'][number]
+
+/**
+ * A preset's line on its card: a custom one says which preset it was copied from, a built-in software one
+ * has its own wording in the locale, and any other description is markdown read as plain text.
+ */
+export function presetLine(p: Pick<Preset, 'id' | 'kind' | 'description' | 'custom'>, t: TFunction): string {
+  if (p.custom) return t('workflowPresets.customOf', { preset: t(`workflowPresets.${p.custom.base}.label`) })
+  if (isWorkflowPreset(p.id) && p.kind === 'software') return t(`workflowPresets.${p.id}.description`)
+  return plainText(p.description)
+}
 
 /**
  * The presets, the four built-in ones lightest to heaviest and then Content, then the project's own workflows, as a row of cards: its name, a line
@@ -69,13 +80,7 @@ export function PresetSwitcher({
                   </Chip>
                 )}
               </span>
-              <span className="text-xs wrap-anywhere text-muted-foreground">
-                {p.custom
-                  ? t('workflowPresets.customOf', { preset: t(`workflowPresets.${p.custom.base}.label`) })
-                  : isWorkflowPreset(p.id) && p.kind === 'software'
-                    ? t(`workflowPresets.${p.id}.description`)
-                    : plainText(p.description)}
-              </span>
+              <span className="text-xs wrap-anywhere text-muted-foreground">{presetLine(p, t)}</span>
               <span className="mt-auto text-[11px] text-muted-foreground">
                 {p.order.includes('review')
                   ? t('workflowPresets.stats', {
