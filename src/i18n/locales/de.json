@@ -176,6 +176,10 @@
       "command": "Befehl",
       "label": "Einrichtung: automatisch oder Befehl"
     },
+    "tailnet": {
+      "label": "Tailscale-Adresse verwenden",
+      "hint": "Befehle und Installationen verwenden {{address}}, die Adresse des Boards in deinem Tailnet."
+    },
     "mcp": {
       "intro": "Registriert den MCP-Server des Boards bei {{agent}} auf diesem Rechner, mit einem Token, das das Board dafür erstellt. Nichts zu kopieren.",
       "connect": "Verbinden",

@@ -72,12 +72,15 @@ export function McpConnectButton({
   client,
   name,
   agent,
+  tailnet = false,
   onDone,
   onPendingChange,
 }: {
   client: AgentClient
   name: string
   agent: string
+  /** Register the server at the board's tailnet address rather than its own (the page's switch). */
+  tailnet?: boolean
   /** Called once an answer came back, so the status line reads the machine again. */
   onDone?: () => void
   /** Told when its request starts and ends (and that it ends when the button goes away), so the page holds still meanwhile. */
@@ -91,7 +94,8 @@ export function McpConnectButton({
   const pressing = useRef(false)
   const answerBox = useRef<HTMLDivElement>(null)
   const connect = useMutation({
-    mutationFn: () => post<McpConnectResult>('/api/agent-setup/mcp/connect', { client, name: name.trim() }),
+    mutationFn: () =>
+      post<McpConnectResult>('/api/agent-setup/mcp/connect', { client, name: name.trim(), tailnet }),
     onSuccess: (r) => {
       setResult(r)
       setFailure(null)

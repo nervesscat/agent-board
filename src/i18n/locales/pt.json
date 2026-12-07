@@ -176,6 +176,10 @@
       "command": "Comando",
       "label": "Modo de configuração: automático ou comando"
     },
+    "tailnet": {
+      "label": "Usar o endereço do Tailscale",
+      "hint": "Os comandos e as instalações usam {{address}}, o endereço do quadro na sua tailnet."
+    },
     "mcp": {
       "intro": "Registra o servidor MCP do quadro no {{agent}} desta máquina, com um token que o quadro cria para ele. Nada para copiar.",
       "connect": "Conectar",

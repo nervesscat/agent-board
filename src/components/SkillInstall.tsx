@@ -90,11 +90,14 @@ export function SkillInstallButton({
   kind,
   client,
   installed = false,
+  tailnet = false,
   onDone,
 }: {
   kind: 'skill' | 'review-skills' | 'all'
   /** The CLI whose board skill is written: needed for `kind: 'skill'` and `'all'`. */
   client?: AgentClient
+  /** Write the board skill naming the board's tailnet address rather than its own (the page's switch). */
+  tailnet?: boolean
   /** Whether the copy is there already, as the page reads it: Update skill rather than Install skill. */
   installed?: boolean
   /** Called once an answer came back, so the page reads what is installed again. */
@@ -115,7 +118,7 @@ export function SkillInstallButton({
     install.mutate(undefined, { onSettled: () => (pressing.current = false) })
   }
   const install = useMutation({
-    mutationFn: () => post<InstallResult>('/api/agent-setup/skill/install', { client, kind }),
+    mutationFn: () => post<InstallResult>('/api/agent-setup/skill/install', { client, kind, tailnet }),
     onMutate: () => setFailure(null),
     onSuccess: (r) => {
       // The board skill's install writes the golden rules skill too, a review skills file in ~/.claude.
