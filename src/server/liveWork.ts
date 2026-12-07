@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { hiddenPages, mergeLayout } from '#/lib/layout'
 import { nextTask } from '#/lib/tasks'
 import { gist, listTickets } from './features'
 import { listRepos } from './repos'
@@ -302,7 +303,9 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
     ...tickets.map((t) => [t.id, t.title] as const),
     ...prTickets.map((t) => [t.id, t.title] as const),
   ])
-  const deciding = [...ids, ...prTickets.map((t) => t.id)]
+  // The PR queue hidden in the layout: its decisions are its entries, and get_summary leaves them out too.
+  const prQueueHidden = hiddenPages(mergeLayout(project.layout)).has('nav.prs')
+  const deciding = [...ids, ...(prQueueHidden ? [] : prTickets.map((t) => t.id))]
   const decisions = deciding.length
     ? db
         .select({
