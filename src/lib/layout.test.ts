@@ -7,6 +7,7 @@ import {
   type SavedLayout,
   allowedAreas,
   defaultLayout,
+  hiddenPages,
   inArea,
   mergeLayout,
   moveInLayout,
@@ -254,6 +255,31 @@ describe('mergeLayout', () => {
     expect(mergeLayout(saved).map((it) => it.area)).toEqual(
       LAYOUT_AREAS.flatMap((a) => inArea(defaultLayout(), a).map(() => a)),
     )
+  })
+})
+
+describe('hiddenPages', () => {
+  const hide = (...hidden: string[]): SavedLayout =>
+    defaultLayout().map((it) => (hidden.includes(it.id) ? { ...it, hidden: true } : it))
+
+  it('is empty for no saved layout and for the defaults', () => {
+    expect(hiddenPages(mergeLayout(null)).size).toBe(0)
+    expect(hiddenPages(mergeLayout(defaultLayout())).size).toBe(0)
+  })
+
+  it('lists the menu pages saved hidden, and no other element', () => {
+    const merged = mergeLayout(hide('nav.daily', 'nav.prs', 'overview.needsYou', 'ticket.runs'))
+    expect([...hiddenPages(merged)].sort()).toEqual(['nav.daily', 'nav.prs'])
+  })
+
+  it('never lists a locked page, whatever is saved', () => {
+    const merged = mergeLayout(hide('nav.overview', 'nav.features'))
+    expect(hiddenPages(merged).size).toBe(0)
+  })
+
+  it('lists nothing for a layout whose hidden page is back on', () => {
+    const merged = mergeLayout(hide('nav.daily'))
+    expect(hiddenPages(mergeLayout(merged.map((it) => ({ ...it, hidden: false })))).size).toBe(0)
   })
 })
 

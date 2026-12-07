@@ -147,6 +147,17 @@ export const inArea = (layout: Layout, area: LayoutArea) => layout.filter((it) =
 export const shownIn = <A extends LayoutArea>(layout: Layout, area: A) =>
   layout.filter((it) => it.area === area && !it.hidden).map((it) => it.id) as AreaId<A>[]
 
+/**
+ * The menu pages a layout hides: the nav elements saved hidden. A locked page is never in it (the
+ * merged layout always shows it). A module's alerts and reminders are kept back while its page is here.
+ */
+export const hiddenPages = (layout: Layout): Set<AreaId<'nav'>> =>
+  new Set(
+    layout.flatMap((it) =>
+      it.area === 'nav' && it.hidden && !layoutElement(it.id).locked ? [it.id as AreaId<'nav'>] : [],
+    ),
+  )
+
 /** The ids an area takes by default (a ticket's sections: those of both columns). */
 export type AreaId<A extends LayoutArea> = A extends 'ticket.main' | 'ticket.side'
   ? Extract<(typeof LAYOUT_ELEMENTS)[number], { area: 'ticket.main' | 'ticket.side' }>['id']
