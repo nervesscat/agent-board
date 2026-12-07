@@ -150,6 +150,10 @@ Loose, minor 2: the reference shade and no turn, so these are the approved piece
   of notes): _clear_. One sheet torn across on a long diagonal and pulled apart, the ground
   showing in the gap, the accent set on its upper half, and a tear lighter than the release
   before it. Fewer sheets, and more notes on the table than 0.2.9's.
+- **v0.2.11** (the Connect an agent page with one-click install and an Automatic or Command switch,
+  workflows for every project kind, folders for projects with no software kind, the golden rules
+  skill, and remembered filters; 7 lines of notes): _gather_. Six slabs piled from every side, the
+  heap set right of centre and the accent in it. Many hands again, on a lighter table than 0.2.8's.
 
 ## What it handles worst
 
