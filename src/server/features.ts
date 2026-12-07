@@ -2594,7 +2594,8 @@ function openThreads(projectId: number, me: string[], opts: { agents: boolean; d
  */
 export function myThreads(projectId: number, actor: string, since?: string | null) {
   const from = since ? sinceTime(since) : null
-  // A PR's own ticket is the PR queue's: its threads are left out while the layout hides that page.
+  // The PR queue's threads are left out while the layout hides that page: a PR's own ticket's, and a
+  // PR review's (its review result, no ticket).
   const prQueueHidden = hiddenPages(mergeLayout(getProject(projectId).layout)).has('nav.prs')
   const prTicketIds = prQueueHidden
     ? new Set(
@@ -2607,7 +2608,8 @@ export function myThreads(projectId: number, actor: string, since?: string | nul
       )
     : new Set<number>()
   const all = listOpenThreads(projectId, actor).filter(
-    (t) => t.ticketId === null || !prTicketIds.has(t.ticketId),
+    (t) =>
+      !prQueueHidden || !(t.parentType === 'review' || (t.ticketId !== null && prTicketIds.has(t.ticketId))),
   )
   const threads = from === null ? all : all.filter((t) => Date.parse(t.last.createdAt) > from)
   // Newest first, and each one after `since`, so the cursor only moves forward.

@@ -583,7 +583,10 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
   // A menu page the layout hides raises nothing here: its rows and its tickets' entries are left out.
   const hidden = hiddenPages(mergeLayout(project.layout))
   const shownDecisions = hidden.has('nav.prs') ? decisions.filter((d) => !d.prTicket) : decisions
-  const shownThreads = hidden.has('nav.prs') ? threads.filter((th) => !th.prTicket) : threads
+  // The PR queue's threads: a PR's own ticket's, and a PR review's (its review result, no ticket).
+  const shownThreads = hidden.has('nav.prs')
+    ? threads.filter((th) => !th.prTicket && th.parentType !== 'review')
+    : threads
   const shownPrs = hidden.has('nav.prs') ? [] : prsToReview
   const shownClosedPrs = hidden.has('nav.prs') ? [] : closedPrs
   const shownInstructionChanges = hidden.has('nav.instructions') ? [] : instructionChanges

@@ -10,9 +10,11 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-inbox-'))
 process.env.DATA_DIR = tmp
 
 let features: typeof import('./features')
+let summary: typeof import('./summary')
 let dbm: typeof import('#/db')
 beforeAll(async () => {
   features = await import('./features')
+  summary = await import('./summary')
   dbm = await import('#/db')
 })
 
@@ -275,5 +277,55 @@ describe('watching for new comments', () => {
     projects.updateProject(pid, { layout: null }, 'human')
     expect(ticketIds()).toEqual([plain.id, prTicket.id])
     expect(threadIds()).toEqual([plain.id, prTicket.id])
+  })
+
+  it("leaves a PR review's thread out of the inbox, the threads and the summary while the PR queue is hidden", async () => {
+    const projects = await import('./projects')
+    const reviews = await import('./reviews')
+    const pid = newProject('prreview')
+    const plain = features.createTicket(pid, { title: 'plain', assignee: 'claude' }, 'enrique')
+    said(
+      features.addComment({ parentType: 'ticket', parentId: plain.id, body: 'and this' }, 'enrique'),
+      T(11),
+    )
+    // A review claude posted that enrique answered last: waiting on claude.
+    const asked = reviews.postResult(
+      pid,
+      { prNumber: 901, sha: 'a'.repeat(40), verdict: 'approve', summaryMd: 'ok' },
+      'claude',
+    )
+    features.addComment({ parentType: 'review', parentId: asked.id, body: 'why approve?' }, 'enrique')
+    // A review claude posted that enrique asked about and claude answered: waiting on enrique.
+    const answered = reviews.postResult(
+      pid,
+      { prNumber: 902, sha: 'b'.repeat(40), verdict: 'comment', summaryMd: 'one thing' },
+      'claude',
+    )
+    features.addComment({ parentType: 'review', parentId: answered.id, body: 'which thing?' }, 'enrique')
+    features.addComment({ parentType: 'review', parentId: answered.id, body: 'the header' }, 'claude')
+
+    const keys = (list: { parentType: string; parentId: number }[]) =>
+      list.map((t) => `${t.parentType}:${t.parentId}`).sort()
+    const inbox = () => keys(features.checkInbox(pid, 'claude').threads)
+    const threads = () => keys(features.myThreads(pid, 'claude').threads)
+    const needsYou = () =>
+      keys(summary.getSummary(pid, { humans: ['enrique'] }).projects[0]!.needsYou.threads)
+    const plainKey = `ticket:${plain.id}`
+    const askedKey = `review:${asked.id}`
+    const answeredKey = `review:${answered.id}`
+
+    expect(inbox()).toEqual([plainKey, askedKey].sort())
+    expect(threads()).toEqual([plainKey, askedKey].sort())
+    expect(needsYou()).toEqual([answeredKey])
+
+    projects.updateProject(pid, { layout: [{ id: 'nav.prs', area: 'nav', hidden: true }] }, 'human')
+    expect(inbox()).toEqual([plainKey])
+    expect(threads()).toEqual([plainKey])
+    expect(needsYou()).toEqual([])
+
+    projects.updateProject(pid, { layout: null }, 'human')
+    expect(inbox()).toEqual([plainKey, askedKey].sort())
+    expect(threads()).toEqual([plainKey, askedKey].sort())
+    expect(needsYou()).toEqual([answeredKey])
   })
 })
