@@ -291,8 +291,11 @@ api.get('/api/agent-setup/skill', ({ request, url }) => {
   // board at the tailnet origin.
   const entrance = servedEntrance()
   const host = request.headers.get('host')?.toLowerCase().replace(/:\d+$/, '')
-  const tailnet = url.searchParams.get('tailnet') === '1'
-  const boardUrl = entrance && (host === entrance.host || tailnet) ? entrance.origin : undefined
+  const asked = url.searchParams.get('tailnet')
+  const tailnet = asked === '1'
+  // tailnet=0 is the page's switch off: the local board even when the page is opened at the tailnet host.
+  const boardUrl =
+    entrance && asked !== '0' && (host === entrance.host || tailnet) ? entrance.origin : undefined
   return new Response(agents.renderSkill(client, transport, boardUrl), {
     headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'no-store' },
   })

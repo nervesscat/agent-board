@@ -95,6 +95,14 @@ describe('the board skill names the address asked for', () => {
     expect(viaHost).toContain(TAILNET)
   })
 
+  it('names the local board with tailnet=0 even at the tailnet host', async () => {
+    const off = await (
+      await get('/api/agent-setup/skill?client=claude&tailnet=0', { host: 'board.example-tailnet.ts.net' })
+    ).text()
+    expect(off).toContain(LOCAL)
+    expect(off).not.toContain(TAILNET)
+  })
+
   it('names the local board when tailnet=1 is asked and no entrance is served', async () => {
     served(undefined)
     const text = await (await get('/api/agent-setup/skill?client=claude&tailnet=1')).text()

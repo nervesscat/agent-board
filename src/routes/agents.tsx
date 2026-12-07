@@ -181,7 +181,7 @@ function ConnectAgents() {
   const skill = useQuery({
     queryKey: ['agent-skill', client, viaTailnet],
     queryFn: async () => {
-      const r = await fetch(`/api/agent-setup/skill?client=${client}${viaTailnet ? '&tailnet=1' : ''}`)
+      const r = await fetch(`/api/agent-setup/skill?client=${client}&tailnet=${viaTailnet ? 1 : 0}`)
       if (!r.ok) throw new Error(`${r.status} ${r.statusText}`)
       return r.text()
     },
