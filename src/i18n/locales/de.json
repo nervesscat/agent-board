@@ -168,7 +168,7 @@
       "nameInvalid": "Benenne den Agent zuerst: ein Buchstabe oder eine Ziffer, dann Buchstaben, Ziffern, „.“, „_“ oder „-“, höchstens 40 Zeichen.",
       "newOrchestrator": "Die Befehle tragen ein neues Orchestrator-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Es wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist es weg; Kopieren unter einem anderen Namen erzeugt ein weiteres.",
       "newWorker": "Die Befehle tragen ein neues Worker-Token für <strong>{{name}}</strong>, gültig bis {{until}}. Es wird nur dieses eine Mal gezeigt: Kopiere jetzt, was du brauchst. Verlässt du die Seite, ist es weg; Kopieren unter einem anderen Namen erzeugt ein weiteres.",
-      "intro": "Ein zufälliger wird eingetragen, oder du tippst deinen eigenen. Das Board erstellt das Token, sobald du die MCP-Zeile dieses Agents kopierst oder „Verbinden“ drückst; jede weitere Kopie trägt dasselbe Token. Standardmäßig ist es ein <strong>Orchestrator</strong>, der auch die Anweisungen der Projekte ändern kann; unter Einstellungen, Agent-Tokens machst du ihn zum Worker. Ein Token meldet 1 Jahr lang an, sofern nicht widerrufen, und wird nur einmal gezeigt."
+      "intro": "Ein zufälliger Name wird eingetragen, oder du tippst deinen eigenen. Das Board erstellt das Token, sobald du die MCP-Zeile dieses Agents kopierst oder „Verbinden“ drückst; jede weitere Kopie trägt dasselbe Token. Standardmäßig ist es ein <strong>Orchestrator</strong>, der auch die Anweisungen der Projekte ändern kann; unter Einstellungen, Agent-Tokens machst du ihn zum Worker. Ein Token meldet 1 Jahr lang an, sofern nicht widerrufen, und wird nur einmal gezeigt."
     },
     "mode": {
       "automatic": "Automatisch",
@@ -2819,7 +2819,7 @@
     "decisionNeededHere": "Deine Entscheidung ist nötig",
     "recommended": "empfohlen",
     "saidInChat": "Was du im Chat gesagt hast:",
-    "agentNotePlaceholder": "(optional)",
+    "agentNotePlaceholder": "Eine Notiz für den Agent (optional)",
     "agentNote": "Notiz für den Agent",
     "decide": "Entscheiden",
     "vsBase": "+{{ahead}} / −{{behind}} ggü. Basis ·",

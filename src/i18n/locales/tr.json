@@ -2819,7 +2819,7 @@
     "decisionNeededHere": "Kararın gerekli",
     "recommended": "önerilen",
     "saidInChat": "Sohbette söylediğin:",
-    "agentNotePlaceholder": "(isteğe bağlı)",
+    "agentNotePlaceholder": "Ajan için bir not (isteğe bağlı)",
     "agentNote": "Ajan için not",
     "decide": "Karar ver",
     "vsBase": "base'e göre +{{ahead}} / −{{behind}} ·",

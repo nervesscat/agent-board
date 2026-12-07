@@ -2742,7 +2742,7 @@
     "decisionNeededHere": "Cần bạn quyết định",
     "recommended": "đề xuất",
     "saidInChat": "Điều bạn đã nói trong chat:",
-    "agentNotePlaceholder": "(tùy chọn)",
+    "agentNotePlaceholder": "Một ghi chú cho agent (tùy chọn)",
     "agentNote": "Ghi chú cho agent",
     "decide": "Quyết định",
     "vsBase": "+{{ahead}} / −{{behind}} so với branch gốc ·",

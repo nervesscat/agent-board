@@ -2819,7 +2819,7 @@
     "decisionNeededHere": "आपका फ़ैसला चाहिए",
     "recommended": "सुझाया गया",
     "saidInChat": "आपने चैट में कहा:",
-    "agentNotePlaceholder": "(वैकल्पिक)",
+    "agentNotePlaceholder": "एजेंट के लिए एक नोट (वैकल्पिक)",
     "agentNote": "एजेंट के लिए नोट",
     "decide": "तय करें",
     "vsBase": "बेस से +{{ahead}} / −{{behind}} ·",

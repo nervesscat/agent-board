@@ -2742,7 +2742,7 @@
     "decisionNeededHere": "需要你做决定",
     "recommended": "推荐",
     "saidInChat": "你在聊天中说的：",
-    "agentNotePlaceholder": "（可选）",
+    "agentNotePlaceholder": "给智能体的备注（可选）",
     "agentNote": "给智能体的备注",
     "decide": "决定",
     "vsBase": "相对基础 +{{ahead}} / −{{behind}} ·",

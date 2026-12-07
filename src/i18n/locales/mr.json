@@ -2819,7 +2819,7 @@
     "decisionNeededHere": "तुमचा निर्णय हवा आहे",
     "recommended": "शिफारस",
     "saidInChat": "तुम्ही चॅटमध्ये जे म्हणालात:",
-    "agentNotePlaceholder": "(ऐच्छिक)",
+    "agentNotePlaceholder": "एजंटसाठी नोट (ऐच्छिक)",
     "agentNote": "एजंटसाठी नोट",
     "decide": "ठरवा",
     "vsBase": "base पेक्षा +{{ahead}} / −{{behind}} ·",

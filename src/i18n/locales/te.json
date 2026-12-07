@@ -2819,7 +2819,7 @@
     "decisionNeededHere": "మీ నిర్ణయం కావాలి",
     "recommended": "సిఫార్సు",
     "saidInChat": "మీరు చాట్‌లో చెప్పినది:",
-    "agentNotePlaceholder": "(ఐచ్ఛికం)",
+    "agentNotePlaceholder": "ఏజెంట్‌కు ఒక నోట్ (ఐచ్ఛికం)",
     "agentNote": "ఏజెంట్‌కు నోట్",
     "decide": "నిర్ణయించు",
     "vsBase": "బేస్‌తో +{{ahead}} / −{{behind}} ·",

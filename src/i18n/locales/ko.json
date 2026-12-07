@@ -2742,7 +2742,7 @@
     "decisionNeededHere": "당신의 결정이 필요해요",
     "recommended": "추천",
     "saidInChat": "채팅에서 당신이 한 말:",
-    "agentNotePlaceholder": "(선택)",
+    "agentNotePlaceholder": "에이전트에게 남길 메모(선택)",
     "agentNote": "에이전트에게 메모",
     "decide": "결정",
     "vsBase": "+{{ahead}} / −{{behind}} (기본 브랜치 대비) ·",

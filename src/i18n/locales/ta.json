@@ -2819,7 +2819,7 @@
     "decisionNeededHere": "உங்கள் முடிவு தேவை",
     "recommended": "பரிந்துரை",
     "saidInChat": "நீங்கள் அரட்டையில் சொன்னது:",
-    "agentNotePlaceholder": "(விருப்பம்)",
+    "agentNotePlaceholder": "ஏஜென்ட்டுக்கான குறிப்பு (விருப்பம்)",
     "agentNote": "ஏஜென்ட்டுக்கான குறிப்பு",
     "decide": "முடிவு செய்",
     "vsBase": "அடிப்படையைவிட +{{ahead}} / −{{behind}} ·",

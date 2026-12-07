@@ -2819,7 +2819,7 @@
     "decisionNeededHere": "আপনার সিদ্ধান্ত দরকার",
     "recommended": "প্রস্তাবিত",
     "saidInChat": "আপনি চ্যাটে যা বলেছেন:",
-    "agentNotePlaceholder": "(ঐচ্ছিক)",
+    "agentNotePlaceholder": "এজেন্টের জন্য একটি নোট (ঐচ্ছিক)",
     "agentNote": "এজেন্টের জন্য নোট",
     "decide": "সিদ্ধান্ত নিন",
     "vsBase": "বেসের তুলনায় +{{ahead}} / −{{behind}} ·",

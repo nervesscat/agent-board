@@ -2742,7 +2742,7 @@
     "decisionNeededHere": "あなたの判断が必要です",
     "recommended": "推奨",
     "saidInChat": "チャットでのあなたの発言:",
-    "agentNotePlaceholder": "(任意)",
+    "agentNotePlaceholder": "エージェントへのメモ(任意)",
     "agentNote": "エージェントへのメモ",
     "decide": "決定",
     "vsBase": "ベースと比べて +{{ahead}} / −{{behind}} ·",

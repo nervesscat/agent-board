@@ -2742,7 +2742,7 @@
     "decisionNeededHere": "Keputusan Anda diperlukan",
     "recommended": "disarankan",
     "saidInChat": "Yang Anda katakan di chat:",
-    "agentNotePlaceholder": "(opsional)",
+    "agentNotePlaceholder": "Pesan untuk agen (opsional)",
     "agentNote": "Pesan untuk agen",
     "decide": "Putuskan",
     "vsBase": "+{{ahead}} / −{{behind}} vs dasar ·",

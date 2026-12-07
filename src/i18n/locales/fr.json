@@ -2821,7 +2821,7 @@
     "decisionNeededHere": "Votre décision est attendue",
     "recommended": "recommandé",
     "saidInChat": "Ce que vous avez dit dans le chat :",
-    "agentNotePlaceholder": "(facultatif)",
+    "agentNotePlaceholder": "Une note pour l’agent (facultatif)",
     "agentNote": "Note pour l’agent",
     "decide": "Décider",
     "vsBase": "+{{ahead}} / −{{behind}} par rapport à la base ·",
