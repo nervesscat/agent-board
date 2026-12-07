@@ -303,6 +303,75 @@ describe('snippetOf', () => {
     expect(snip('Use \\*\\*kwargs\\*\\* here', 'kwargs')).toBe('Use **kwargs** here')
   })
 
+  it('finds a number that starts a line after a paragraph, which is text, not a list', () => {
+    expect(snip('Version\n2. release it', '2')).not.toBeNull()
+  })
+
+  it('finds a needle that spans the end of a link and the text after it', () => {
+    expect(snip('see [code](u)s now', 'codes')).toBe('see codes now')
+  })
+
+  it('finds every needle that the body reads as plain text, over random markup-heavy bodies', async () => {
+    const { plainText } = await import('#/lib/markdownPlain')
+    const parts = [
+      'a',
+      'b2',
+      '2',
+      '. ',
+      ') ',
+      '*',
+      '**',
+      '_',
+      '`',
+      '[',
+      '](u)',
+      '](',
+      ']',
+      '(',
+      ')',
+      '<',
+      '>',
+      '&amp;',
+      '©',
+      '&',
+      '\\',
+      '!',
+      '#',
+      '+',
+      '-',
+      '|',
+      '~~',
+      '=',
+      '\n',
+      '\n\n',
+      '- ',
+      '1. ',
+      '# ',
+      '> ',
+      'http://x.y/z_w',
+      ' ',
+      'word',
+      '[d]: u',
+      '    ',
+    ]
+    let seed = 7
+    const rand = (n: number) => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff
+      return seed % n
+    }
+    for (let k = 0; k < 400; k++) {
+      let body = ''
+      const len = 1 + rand(14)
+      for (let i = 0; i < len; i++) body += parts[rand(parts.length)]
+      const plain = plainText(body)
+      if (!plain) continue
+      const from = rand(plain.length)
+      const needle = plain.slice(from, from + 1 + rand(6)).toLowerCase()
+      if (!needle.trim()) continue
+      expect(features.snippetOf(body, needle), JSON.stringify({ body, needle })).not.toBeNull()
+    }
+  })
+
   it('returns null when the needle is nowhere in the body, plain or raw', () => {
     expect(snip('nothing to see [here](https://example.com/page)', 'zzz-absent')).toBeNull()
   })

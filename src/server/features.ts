@@ -341,28 +341,20 @@ function searchTickets<T extends schema.Ticket>(rows: T[], q: string): (T & Tick
 
 const SNIPPET = 120
 
-/**
- * The raw text with its markup taken out and its layout read as the parser reads it, in lower case: the
- * markers go, a table cell or a list item or a quote ends in a space, a link's target stays as words.
- */
-function squash(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/^\s*\d+[.)](?=\s)/gm, ' ')
-    .replace(/[|()]/g, ' ')
-    .replace(/[\\`*_~[\]<>!#+-]/g, '')
-    .replace(/\s+/g, ' ')
-}
+/** A character that can be markup, or a number that can start a list: a body with none is read as its own text. */
+const MARKUP = /[\\`*_~[\]<>!#+\-|&=]|\d[.)]/
+
+/** Lower case, with every run of whitespace as one space: how `plainText` reads plain words. */
+const collapse = (s: string) => s.toLowerCase().replace(/\s+/g, ' ')
 
 /**
- * Whether `needle` can be in the plain text of `body` at all. A cheap check on the raw text, so the parser runs
- * only on a body that passes it. It never says no to a body the parser would match: `need**le**` passes, a
- * target and a reference definition stay in the raw text, and a body with an entity always passes (an entity
- * decodes to a character the raw text does not have).
+ * Whether `needle` can be in the plain text of `body` at all. A body with no markup character is read as it is
+ * (its plain text is its own words, the layout collapsed), so a needle it lacks is ruled out without the parser.
+ * Any other body is parsed: the parser decides what is markup and what is text.
  */
 function mayMatch(body: string, needle: string): boolean {
-  if (body.includes('&')) return true
-  return squash(body).includes(squash(needle))
+  if (MARKUP.test(body)) return true
+  return collapse(body).includes(collapse(needle))
 }
 
 /**
