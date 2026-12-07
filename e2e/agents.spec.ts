@@ -1404,3 +1404,20 @@ test('a failed status read says so in the Automatic step, with an alert, and doe
   await expect(page.getByRole('alert').filter({ hasText: 'status unavailable' })).toBeVisible()
   await expect(page.getByText(/Checking Claude Code/)).toHaveCount(0)
 })
+
+test('the mode switch waits while a Connect request is pending, so its answer lands on the button that asked', async ({
+  page,
+}) => {
+  await page.route('**/api/agent-setup/mcp/connect', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await route.continue()
+  })
+  await page.goto('/agents?shell=bash')
+  const mode = page.getByRole('switch', { name: MODE })
+  await page.getByRole('button', { name: 'Connect', exact: true }).click()
+  await expect(mode).toBeDisabled()
+  await expect(page.getByRole('status', { name: 'Connected the MCP server' })).toBeVisible({
+    timeout: 30_000,
+  })
+  await expect(mode).toBeEnabled()
+})

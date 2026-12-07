@@ -73,12 +73,15 @@ export function McpConnectButton({
   name,
   agent,
   onDone,
+  onPendingChange,
 }: {
   client: AgentClient
   name: string
   agent: string
   /** Called once an answer came back, so the status line reads the machine again. */
   onDone?: () => void
+  /** Told when its request starts and ends (and that it ends when the button goes away), so the page holds still meanwhile. */
+  onPendingChange?: (pending: boolean) => void
 }) {
   const { t } = useTranslation()
   const valid = AGENT_TOKEN_NAME.test(name.trim())
@@ -118,6 +121,10 @@ export function McpConnectButton({
   useEffect(() => {
     if (result || failure) answerBox.current?.focus()
   }, [result, failure])
+  useEffect(() => {
+    onPendingChange?.(connect.isPending)
+    return () => onPendingChange?.(false)
+  }, [connect.isPending, onPendingChange])
   return (
     <div className="space-y-2">
       {!result && !failure && (

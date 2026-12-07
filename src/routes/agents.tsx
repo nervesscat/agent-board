@@ -82,6 +82,8 @@ function ConnectAgents() {
   const [client, setClient] = useState<AgentClient | null>(null)
   const [shell, pickShell] = useShell()
   const [mode, pickMode] = useMode()
+  // A Connect request in flight: the mode switch waits for its answer, so the answer lands on the button that asked.
+  const [connecting, setConnecting] = useState(false)
   // The agent's name, the token's name: a random one on each open and each CLI change, whatever is typed wins.
   const [name, setName] = useState(randomAgentName)
   // The agent token the first copy of an MCP line made under this name: shown once, never stored here.
@@ -161,6 +163,7 @@ function ConnectAgents() {
         <Switch
           aria-label={t('connect.mode.label')}
           checked={mode === 'command'}
+          disabled={connecting}
           onCheckedChange={(on) => pickMode(on ? 'command' : 'automatic')}
         />
         <span className={`text-sm ${mode === 'command' ? 'font-medium' : 'text-muted-foreground'}`}>
@@ -185,6 +188,7 @@ function ConnectAgents() {
               name={name}
               agent={agent.label}
               onDone={readSetup}
+              onPendingChange={setConnecting}
             />
           </>
         ) : (
