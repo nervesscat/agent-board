@@ -84,15 +84,9 @@ export function LookPicker() {
       </div>
 
       <div className="space-y-2">
-        <div className="flex items-center gap-1.5">
-          <Label htmlFor="look-colour" className="text-sm">
-            {t('settings.board.look.colour')}
-          </Label>
-          <InfoTip
-            label={t('infoTip.about', { name: t('settings.board.look.colour') })}
-            text={t('settings.board.look.colourText')}
-          />
-        </div>
+        <Label htmlFor="look-colour" className="text-sm">
+          {t('settings.board.look.colour')}
+        </Label>
         <div className="flex flex-wrap items-center gap-2">
           {/* A complete #rrggbb typed here is kept at once. (There is no native colour wheel: a native colour
               input reports no change when the colour it shows is picked again, so a colour could not always be kept.) */}
@@ -148,6 +142,7 @@ export function LookPicker() {
             </Button>
           )}
         </div>
+        <p className="text-xs text-muted-foreground">{t('settings.board.look.colourText')}</p>
       </div>
 
       <div

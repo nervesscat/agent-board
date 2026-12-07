@@ -1,6 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 
-import { expect, expectTooltip, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test, tooltip } from './fixtures'
 import { png } from './files'
 import { delayApi, warm, watchLoading } from './loading'
 
@@ -190,10 +190,16 @@ test('fast loads draw no placeholder in the New ticket dialog or the ticket deta
   expect(onTicket).not.toContain('Loading ticket…')
   await page.goto(`/projects/${project.id}/features`)
   await page.getByRole('button', { name: 'New ticket' }).click()
-  await expectTooltip(
-    page.getByRole('button', { name: 'About Initial tasks', exact: true }),
-    /It starts with the project/,
-  )
+  // The icon is there once the project's phases have arrived. The watch holds the page clock in slow
+  // motion, and a tooltip opens on a page timer: so the test stops the slow motion, points at the icon,
+  // and moves the clock past the open delay itself. The watch has already seen the dialog's load.
+  const about = page.getByRole('button', { name: 'About Initial tasks', exact: true })
+  await expect(about).toBeVisible()
+  await watch.still()
+  await page.mouse.move(0, 0)
+  await about.hover()
+  await page.clock.runFor(1000)
+  await expect(tooltip(page)).toContainText(/It starts with the project/)
   expect((await watch.seen()).slice(onTicket.length)).toEqual([])
 })
 

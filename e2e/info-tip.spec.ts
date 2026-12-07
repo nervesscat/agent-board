@@ -40,6 +40,30 @@ test('the icon is a button named for what it explains, and its text is what the 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
+  // An icon beside a full-width button must not push the row past the screen: every page that holds one
+  // is checked at 390 px, with no sideways scroll.
+  test('the pages with an info icon draw no sideways scroll at 390 px', async ({ page, project }) => {
+    const sideways = () =>
+      page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+    for (const url of [
+      `/projects/${project.id}/settings`,
+      '/settings',
+      `/projects/${project.id}/agents`,
+      '/agents',
+      `/projects/${project.id}/cleanup`,
+      `/projects/${project.id}/workflow`,
+      `/projects/${project.id}/features`,
+    ]) {
+      await page.goto(url)
+      await page.waitForLoadState('networkidle')
+      expect(await sideways(), url).toBe(false)
+    }
+    await page.goto(`/projects/${project.id}/features`)
+    await page.getByRole('button', { name: 'New ticket' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    expect(await sideways(), 'the New ticket dialog').toBe(false)
+  })
+
   test('a tap on the info icon shows its text, and the text stays open after the tap', async ({
     page,
     project,

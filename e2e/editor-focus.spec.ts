@@ -142,10 +142,15 @@ test('Tab from the title reaches the instructions text, then attach and the form
     await expect(d.format(name)).toBeFocused()
   }
   await expect(d.text).toHaveText('hello')
+  // The info icon beside the Initial tasks label is a stop of its own, before the field it explains.
+  await page.keyboard.press('Tab')
+  await expect(d.dialog.getByRole('button', { name: 'About Initial tasks', exact: true })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(d.dialog.getByLabel('Initial tasks', { exact: true })).toBeFocused()
 
   // Shift+Tab walks the same way back.
+  await page.keyboard.press('Shift+Tab')
+  await expect(d.dialog.getByRole('button', { name: 'About Initial tasks', exact: true })).toBeFocused()
   for (const name of [...FORMATS].reverse()) {
     await page.keyboard.press('Shift+Tab')
     await expect(d.format(name)).toBeFocused()
@@ -259,9 +264,14 @@ test('with a file pending, Tab goes from Link to the file, and Shift+Tab back', 
   await expect(preview).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(remove).toBeFocused()
+  // The info icon beside the Initial tasks label comes before the field it explains.
+  await page.keyboard.press('Tab')
+  await expect(d.dialog.getByRole('button', { name: 'About Initial tasks', exact: true })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(d.dialog.getByLabel('Initial tasks', { exact: true })).toBeFocused()
 
+  await page.keyboard.press('Shift+Tab')
+  await expect(d.dialog.getByRole('button', { name: 'About Initial tasks', exact: true })).toBeFocused()
   await page.keyboard.press('Shift+Tab')
   await expect(remove).toBeFocused()
   await page.keyboard.press('Shift+Tab')

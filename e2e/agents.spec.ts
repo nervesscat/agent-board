@@ -207,7 +207,7 @@ test('the session skill installs from its own line in section 2, which keeps one
   // One shell picker for the section, as before, and the session skill's line beside the board skill's.
   await expect(install.getByRole('tab')).toHaveCount(2)
   await expect(install.getByText('/session', { exact: true })).toBeVisible()
-  const blocks = install.locator(':scope > div.space-y-1').filter({ has: page.locator('pre') })
+  const blocks = install.locator('div.space-y-1').filter({ has: page.locator('pre') })
   // The board skill's line, the session skill's and the golden rules skill's.
   await expect(blocks).toHaveCount(3)
   const lines = blocks.locator('pre')
@@ -469,7 +469,7 @@ test('the golden rules skill installs from its own line in section 2 for each CL
       'the rules agents follow when they build or review anything a person sees or uses. Install skill writes it too.',
     ),
   ).toBeVisible()
-  const blocks = install.locator(':scope > div.space-y-1').filter({ has: page.locator('pre') })
+  const blocks = install.locator('div.space-y-1').filter({ has: page.locator('pre') })
   await expect(blocks).toHaveCount(3)
   const lines = blocks.locator('pre')
   await page.getByRole('tab', { name: AGENTS.claude.label }).click()
@@ -1084,7 +1084,7 @@ test.describe('the review skills on the Connect an agent page: the copy it track
     const step2 = page
       .locator('section')
       .filter({ has: page.getByRole('heading', { name: '2. Install the skill' }) })
-      .locator(':scope > div.space-y-1')
+      .locator('div.space-y-1')
       .filter({ has: page.locator('pre') })
       .first()
     const { token, expiresAt } = await copy(step2)
