@@ -40,7 +40,15 @@ describe('the driver build in steps (linuxDriver.mjs)', () => {
   it('stops the docker-test build with its own message when the driver image is not pinned in the code', () => {
     const dockerTest = fs.readFileSync(path.join(here, 'linux', 'docker-test.sh'), 'utf8')
     expect(dockerTest).toContain('head -n 1 || true)')
-    expect(dockerTest).toContain('[ -n "$image" ] || {')
+    // The guard is a live line, before the first call that starts a container: a comment or a line moved below the
+    // docker run would leave the text in place and still pass a substring check.
+    const dockerLines = dockerTest.split('\n')
+    const guard = dockerLines.findIndex((l) => /^\s*\[ -n "\$image" \] \|\| \{\s*$/.test(l))
+    const firstContainer = dockerLines.findIndex((l) =>
+      /^\s*(container (build|driver)|docker run --rm --name "ab-linux-driver")/.test(l),
+    )
+    expect(guard).toBeGreaterThan(-1)
+    expect(firstContainer).toBeGreaterThan(guard)
     expect(dockerTest).toContain('no driver build image in desktop/linuxDriver.mjs')
   })
 
