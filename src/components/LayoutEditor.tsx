@@ -74,6 +74,8 @@ export function LayoutEditor({ projectId, saved }: { projectId: string; saved: L
         qc.invalidateQueries({ queryKey: ['project', projectId] }),
         // The project list's open PR counts, in the switcher and the Manage projects dialog.
         qc.invalidateQueries({ queryKey: ['projects'] }),
+        // The Agents at work card of the project: a hidden PR decision's pet leaves it at once.
+        qc.invalidateQueries({ queryKey: ['live-work', Number(projectId)] }),
         // The Overview's cards, on the project's Overview and on Home.
         qc.invalidateQueries({ queryKey: ['summary'] }),
         // The alerts a hidden or shown menu page changes: the report banner and the notification feed.
