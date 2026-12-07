@@ -252,4 +252,41 @@ describe('the human’s comments no agent has addressed', () => {
     })
     expect(fs.existsSync(out.comments[0].attachments[0].path)).toBe(true)
   })
+
+  it("leaves a PR ticket's comment out while the PR queue is hidden, a plain ticket's stays, and both are back when shown", async () => {
+    const projects = await import('./projects')
+    const pid = newProject('prqueue')
+    const repo = dbm.db.select().from(dbm.schema.repos).where(eq(dbm.schema.repos.projectId, pid)).get()!
+    const pr = dbm.db
+      .insert(dbm.schema.prs)
+      .values({
+        projectId: pid,
+        repoId: repo.id,
+        number: 900,
+        title: 'a pr',
+        url: '',
+        author: AGENT,
+        headRef: 'pr-900',
+        baseRef: 'main',
+        headSha: 'a'.repeat(40),
+        updatedAt: T(1),
+        fetchedAt: T(1),
+      })
+      .returning()
+      .get()
+    const prTicket = features.createTicket(pid, { title: 'pr ticket', assignee: AGENT }, HUMAN)
+    dbm.db.update(dbm.schema.tickets).set({ prId: pr.id }).where(eq(dbm.schema.tickets.id, prTicket.id)).run()
+    const plain = features.createTicket(pid, { title: 'plain', assignee: AGENT }, HUMAN)
+    const onPr = humanPost(prTicket.id, 'look at the PR', T(9))
+    const onPlain = humanPost(plain.id, 'and this', T(10))
+
+    expect(await ids(pid)).toEqual([onPr.id, onPlain.id])
+
+    projects.updateProject(pid, { layout: [{ id: 'nav.prs', area: 'nav', hidden: true }] }, 'human')
+    expect(await ids(pid)).toEqual([onPlain.id])
+    expect((await latest(pid)).count).toBe(1)
+
+    projects.updateProject(pid, { layout: null }, 'human')
+    expect(await ids(pid)).toEqual([onPr.id, onPlain.id])
+  })
 })
