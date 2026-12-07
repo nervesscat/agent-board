@@ -1,4 +1,5 @@
 import type { Project } from '#/db/schema'
+import type { AreaId } from '#/lib/layout'
 import {
   ALERT_GROUPS,
   DAY_MS,
@@ -88,6 +89,11 @@ export interface AlertType {
   scope: 'project' | 'board'
   /** Whether this board can ever raise it (a remote-only alert says no on a local board); default yes. */
   applies?: () => boolean
+  /**
+   * The menu page whose module raises it (`nav.daily`): while a project hides that page in its layout,
+   * the type raises nothing for it, and its rows wait (resolved) until the page is shown again.
+   */
+  module?: AreaId<'nav'>
   /**
    * The alerts that hold right now. A check that throws or takes over 10 s leaves its alerts as they are;
    * one that cannot tell yet (what it reads has not answered since a restart) throws `StateUnknown`,

@@ -1,6 +1,7 @@
 import { and, eq, isNotNull, isNull, lt } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { hiddenPages, mergeLayout } from '#/lib/layout'
 import { getProject, listProjects } from '../projects'
 import {
   applicableAlertTypes,
@@ -88,9 +89,16 @@ export async function evaluateAlerts(opts: EvaluateOptions = {}): Promise<Evalua
     for (const projectId of scopes) {
       if (projectId !== null && !tryProject(projectId)) continue
       const ctx: AlertContext = { ...base, projectId }
+      // A module the project's layout hides raises nothing: its check is not run, so its rows resolve.
+      const hiddenModule =
+        projectId !== null &&
+        type.module !== undefined &&
+        hiddenPages(mergeLayout(ctx.projects.get(projectId)?.layout)).has(type.module)
       let candidates: AlertCandidate[]
       try {
-        candidates = await withTimeout(() => type.check(ctx), timeoutMs, `alert check ${type.type}`)
+        candidates = hiddenModule
+          ? []
+          : await withTimeout(() => type.check(ctx), timeoutMs, `alert check ${type.type}`)
       } catch (err) {
         // The check cannot tell yet: its alerts stay as they are, and that is no failure.
         if (isStateUnknown(err)) continue
