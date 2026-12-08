@@ -5,6 +5,8 @@ import path from 'node:path'
 import { and, eq, isNotNull } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { plainText } from '#/lib/markdownPlain'
+
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-archive-request-'))
 process.env.DATA_DIR = tmp
@@ -361,6 +363,16 @@ describe('answering a request', () => {
     )
     // Decided already: a second relay is refused.
     expect(refusal(() => relay({ option: 0, words: 'again' }))).toMatchObject({ status: 409 })
+  })
+
+  it('reads a stage name in the reply back as written', async () => {
+    const { createStage } = await import('./stages')
+    const review = createStage(pid, { name: '*Review*', kind: 'active' }, HUMAN)
+    const t = features.createTicket(pid, { title: 'in review', status: 'done' }, HUMAN)
+    const card = features.requestArchive([t.id], {}, AGENT)
+    features.updateTicket(t.id, { status: review.key }, HUMAN)
+    features.decide(card.id, 0, '', HUMAN)
+    expect(plainText(replies(card.id).at(-1)!.body)).toContain('is in *Review*; only done or cancelled')
   })
 
   it('skips a ticket no longer finished, counts one archived meanwhile as archived, and says so', () => {
