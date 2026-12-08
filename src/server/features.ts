@@ -800,7 +800,7 @@ function takeOverPrTickets(t: schema.Ticket, actor: string) {
   for (const own of cancelSupersededPrTickets(t, actor))
     postUpdate(
       own.id,
-      `PR #${own.number} has a feature ticket now, #${t.id} ${t.title}, so this ticket is cancelled.`,
+      `PR #${own.number} has a feature ticket now, #${t.id} ${escapeMarkdown(t.title)}, so this ticket is cancelled.`,
       [],
       actor,
     )
@@ -1676,7 +1676,7 @@ export function requestArchive(
   const body = [
     `Archive ${ids.map((id) => `#${id}`).join(', ')}?`,
     '',
-    ...tickets.map((t) => `- #${t.id} ${t.title} (${stageOf(stages, t.status).name})`),
+    ...tickets.map((t) => `- #${t.id} ${escapeMarkdown(t.title)} (${stageOf(stages, t.status).name})`),
     '',
     'Archive takes them off the board, their lanes with them; any of them can be restored from the Archived tab.',
   ].join('\n')

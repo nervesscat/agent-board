@@ -1070,14 +1070,16 @@ describe('PR tickets', () => {
     features.updateTicket(ownOf(seven).id, { status: 'done' }, 'enrique')
 
     // By branch, when the ticket is made; by number, when it is claimed with its branch.
-    const named = features.createTicket(pid, { title: 'six', branch: 'feat/6' }, 'claude')
+    const named = features.createTicket(pid, { title: 'six `kwargs`', branch: 'feat/6' }, 'claude')
     const claimed = features.createTicket(pid, { title: 'eight' }, 'claude')
     features.createTicket(pid, { title: 'seven', prNumber: 7 }, 'claude')
     features.claimTicket(claimed.id, 'claude', { branch: 'feat/8' })
 
     expect(ownOf(six)).toMatchObject({ status: 'cancelled', archivedAt: null })
-    expect(features.getTicketFull(ownOf(six).id).updates.map((u) => u.body)).toEqual([
-      `PR #6 has a feature ticket now, #${named.id} six, so this ticket is cancelled.`,
+    // The title is read back with its backticks: a title is a name, not markup.
+    const takeover = features.getTicketFull(ownOf(six).id).updates.map((u) => plainText(u.body))
+    expect(takeover).toEqual([
+      `PR #6 has a feature ticket now, #${named.id} six \`kwargs\`, so this ticket is cancelled.`,
     ])
     expect(ownOf(eight)).toMatchObject({ status: 'cancelled' })
     expect(ownOf(seven)).toMatchObject({ status: 'done' })
@@ -1444,6 +1446,22 @@ describe('the archive', () => {
       .listTickets(pid, filter)
       .map((t) => t.title)
       .sort()
+
+  it('shows a title in an archive request with its backticks', async () => {
+    const { db, schema } = await import('#/db')
+    // Its own project: the tests below count the tickets of this one.
+    const own = db.insert(schema.projects).values({ name: 'archive ask' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: own, name: 'app', repoPath: '/r/ask' }).run()
+    const t = features.createTicket(own, { title: 'Fix `kwargs`', status: 'done' }, 'me')
+    features.requestArchive([t.id], { projectId: own }, 'claude')
+    const ask = db
+      .select()
+      .from(schema.updates)
+      .where(eq(schema.updates.ticketId, t.id))
+      .all()
+      .find((u) => u.body.startsWith('Archive #'))!
+    expect(plainText(ask.body)).toContain(`#${t.id} Fix \`kwargs\` (Done)`)
+  })
 
   it('archives one done ticket with its lanes, and restores them', () => {
     const shipped = features.createTicket(pid, { title: 'shipped', status: 'done' }, 'me')
