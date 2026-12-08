@@ -25,7 +25,7 @@ import {
   seedRepo,
 } from './runConfig'
 import { kindOf, listStages } from './stages'
-import { noteBoardEvent } from './workTimeline'
+import { boardNote, noteBoardEvent } from './workTimeline'
 import { previewLinksOf, previewPathOf } from './previewLink'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
@@ -1073,7 +1073,7 @@ function notePreview(e: Pick<Entry, 'ticketId' | 'runType' | 'runName'>, what: s
   if (e.runType !== 'preview') return
   // The timeline reads the note back as plain text, so the run's name and what happened are escaped here, once.
   noteBoardEvent(e.ticketId, 'preview', {
-    note: escapeMarkdown(e.runName === DEFAULT_RUN.name ? what : `${e.runName} ${what}`),
+    note: boardNote(e.runName === DEFAULT_RUN.name ? what : `${e.runName} ${what}`),
   })
 }
 
