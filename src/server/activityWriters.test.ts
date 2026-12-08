@@ -15,7 +15,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 
 /** Interpolations that carry no free text: ids, numbers, counts, keys, enum-like fields, and pre-escaped lines. */
 const SAFE_NAME =
-  /^(id|ids|[a-zA-Z]*Id|[a-zA-Z]*Ids|number|prNumber|length|count|total|n|size|at|of|key|kind|state|status|how|verdict|severity|role|done|blocked|color|port|pids|listeners|held|tagged|mark|article|changes|cadence|parentType|runType|on|what|did|projectId|plural)$/
+  /^(id|ids|[a-zA-Z]*Id|[a-zA-Z]*Ids|number|prNumber|length|count|total|n|size|at|of|key|kind|state|status|how|verdict|severity|role|done|blocked|color|port|pids|sha|listeners|held|tagged|mark|article|changes|cadence|parentType|runType|on|what|did|projectId|plural)$/
 
 function serverSources(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -31,40 +31,70 @@ const lastName = (e: ts.Expression): string | null => {
   return null
 }
 
-/** The interpolations in `e` that are not safe: the leaves of its text, ternaries and joins looked into. */
-function unsafeParts(e: ts.Expression, out: string[]): void {
-  if (ts.isParenthesizedExpression(e)) return unsafeParts(e.expression, out)
+/** The declared initializers of each name in a file: an identifier is checked through what it holds. */
+function declarationsOf(file: ts.SourceFile): Map<string, ts.Expression[]> {
+  const decls = new Map<string, ts.Expression[]>()
+  const visit = (node: ts.Node): void => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+      decls.set(node.name.text, [...(decls.get(node.name.text) ?? []), node.initializer])
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return decls
+}
+
+/**
+ * The interpolations in `e` that are not safe: the leaves of its text are looked into, through ternaries, joins,
+ * concatenations, plural's words and the values a variable holds; anything else is reported as it is written.
+ */
+function unsafeParts(
+  e: ts.Expression,
+  out: string[],
+  decls: Map<string, ts.Expression[]>,
+  seen = new Set<string>(),
+): void {
+  const again = (x: ts.Expression) => unsafeParts(x, out, decls, seen)
+  if (ts.isParenthesizedExpression(e)) return again(e.expression)
   if (ts.isStringLiteral(e) || ts.isNumericLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) return
   if (ts.isCallExpression(e)) {
     const callee = e.expression
-    if (ts.isIdentifier(callee) && (callee.text === 'escapeMarkdown' || callee.text === 'plural')) return
+    if (ts.isIdentifier(callee) && callee.text === 'escapeMarkdown') return
+    // plural(count, word): the count is a number; the words after it are text, checked like any other.
+    if (ts.isIdentifier(callee) && callee.text === 'plural')
+      return e.arguments.slice(1).forEach((a) => again(a))
     if (ts.isPropertyAccessExpression(callee) && callee.name.text === 'map') {
       const cb = e.arguments[0]
       if (cb && (ts.isArrowFunction(cb) || ts.isFunctionExpression(cb))) {
         const body = ts.isArrowFunction(cb) && !ts.isBlock(cb.body) ? cb.body : null
-        if (body) unsafeParts(body, out)
+        if (body) again(body)
       }
       return
     }
-    if (ts.isPropertyAccessExpression(callee)) return unsafeParts(callee.expression, out)
+    if (ts.isPropertyAccessExpression(callee)) return again(callee.expression)
     out.push(e.getText())
     return
   }
   if (ts.isConditionalExpression(e)) {
-    unsafeParts(e.whenTrue, out)
-    return unsafeParts(e.whenFalse, out)
+    again(e.whenTrue)
+    return again(e.whenFalse)
   }
   if (ts.isBinaryExpression(e)) {
-    unsafeParts(e.left, out)
-    return unsafeParts(e.right, out)
+    again(e.left)
+    return again(e.right)
   }
   if (ts.isTemplateExpression(e)) {
-    for (const span of e.templateSpans) unsafeParts(span.expression, out)
+    for (const span of e.templateSpans) again(span.expression)
     return
   }
   if (ts.isIdentifier(e) || ts.isPropertyAccessExpression(e)) {
     const name = lastName(e)
     if (name && SAFE_NAME.test(name)) return
+    if (ts.isIdentifier(e) && decls.has(e.text) && !seen.has(e.text)) {
+      seen.add(e.text)
+      for (const init of decls.get(e.text)!) again(init)
+      return
+    }
     out.push(e.getText())
     return
   }
@@ -72,8 +102,11 @@ function unsafeParts(e: ts.Expression, out: string[]): void {
 }
 
 /** The activity text values of one file: each with the place it is written, for the message. */
-function activityTexts(file: ts.SourceFile): { where: string; value: ts.Expression }[] {
-  const found: { where: string; value: ts.Expression }[] = []
+function activityTexts(
+  file: ts.SourceFile,
+): { where: string; value: ts.Expression; decls: Map<string, ts.Expression[]> }[] {
+  const decls = declarationsOf(file)
+  const found: { where: string; value: ts.Expression; decls: Map<string, ts.Expression[]> }[] = []
   // A file whose `log` helper escapes the whole text it is given (the helper's own text holds the escape): its
   // callers pass the raw text, so the text of a `log` call is not checked again.
   let logEscapes = false
@@ -100,12 +133,22 @@ function activityTexts(file: ts.SourceFile): { where: string; value: ts.Expressi
         if (arg && ts.isObjectLiteralExpression(arg))
           for (const p of arg.properties)
             if (ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === 'text')
-              found.push({ where: where(p), value: p.initializer })
+              found.push({ where: where(p), value: p.initializer, decls })
       }
       if (ts.isIdentifier(callee) && callee.text === 'log' && !logEscapes)
         for (const a of node.arguments)
           if (!ts.isIdentifier(a) && !ts.isPropertyAccessExpression(a) && !ts.isNumericLiteral(a))
-            found.push({ where: where(a), value: a })
+            found.push({ where: where(a), value: a, decls })
+      if (ts.isIdentifier(callee) && (callee.text === 'note' || callee.text === 'logWrite'))
+        for (const a of node.arguments)
+          if (!ts.isIdentifier(a) && !ts.isPropertyAccessExpression(a) && !ts.isNumericLiteral(a))
+            found.push({ where: where(a), value: a, decls })
+      if (ts.isIdentifier(callee) && callee.text === 'noteBoardEvent')
+        for (const a of node.arguments)
+          if (ts.isObjectLiteralExpression(a))
+            for (const p of a.properties)
+              if (ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === 'note')
+                found.push({ where: where(p), value: p.initializer, decls })
       if (
         ts.isPropertyAccessExpression(callee) &&
         callee.name.text === 'push' &&
@@ -113,10 +156,10 @@ function activityTexts(file: ts.SourceFile): { where: string; value: ts.Expressi
         callee.expression.text === 'changes'
       )
         for (const a of node.arguments)
-          if (!ts.isObjectLiteralExpression(a)) found.push({ where: where(a), value: a })
+          if (!ts.isObjectLiteralExpression(a)) found.push({ where: where(a), value: a, decls })
     }
     if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === 'did')
-      found.push({ where: where(node), value: node.initializer })
+      found.push({ where: where(node), value: node.initializer, decls })
     if (
       ts.isVariableDeclaration(node) &&
       ts.isIdentifier(node.name) &&
@@ -124,25 +167,98 @@ function activityTexts(file: ts.SourceFile): { where: string; value: ts.Expressi
       node.initializer &&
       ts.isTemplateExpression(node.initializer)
     )
-      found.push({ where: where(node), value: node.initializer })
+      found.push({ where: where(node), value: node.initializer, decls })
     ts.forEachChild(node, visit)
   }
   visit(file)
   return found
 }
 
+/** The interpolations of an activity text in `source` that are not safe, each as `where  ${expression}`. */
+export function flaggedIn(source: string, fileName = 'source.ts'): string[] {
+  const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true)
+  const flagged: string[] = []
+  for (const { where: place, value, decls } of activityTexts(file)) {
+    const parts: string[] = []
+    unsafeParts(value, parts, decls)
+    for (const part of parts) flagged.push(`${place}  \${${part}}`)
+  }
+  return flagged
+}
+
 describe('activity writers', () => {
   it('escapes every name, title and label it interpolates into an activity text', () => {
     const flagged: string[] = []
     for (const full of serverSources(HERE)) {
-      const text = fs.readFileSync(full, 'utf8')
-      const file = ts.createSourceFile(full, text, ts.ScriptTarget.Latest, true)
-      for (const { where: place, value } of activityTexts(file)) {
-        const parts: string[] = []
-        unsafeParts(value, parts)
-        for (const part of parts) flagged.push(`${place}  \${${part}}`)
-      }
+      flagged.push(...flaggedIn(fs.readFileSync(full, 'utf8'), full))
     }
     expect(flagged).toEqual([])
+  })
+})
+
+// Each source is a small writer. A bad one interpolates a name the guard must catch; a good one escapes it, or
+// interpolates only an id, a count or a fixed word.
+const BAD: [string, string][] = [
+  ['a name in a template', "logActivity({ projectId, actor, kind: 'x', text: `renamed ${row.name}` })"],
+  [
+    'a template built in a variable',
+    "const msg = `renamed ${row.name}`\nlogActivity({ projectId, actor, kind: 'x', text: msg })",
+  ],
+  [
+    'a helper call that returns a raw name',
+    "function label(r) { return r.name }\nlogActivity({ projectId, actor, kind: 'x', text: `for ${label(row)}` })",
+  ],
+  [
+    'a plural call with a raw name',
+    "logActivity({ projectId, actor, kind: 'x', text: `${plural(2, row.name)} gone` })",
+  ],
+  ['a string concatenation', "logActivity({ projectId, actor, kind: 'x', text: 'renamed ' + row.name })"],
+  [
+    'a ternary branch',
+    "logActivity({ projectId, actor, kind: 'x', text: ok ? `renamed ${row.name}` : 'kept' })",
+  ],
+  [
+    'a name in a variable that is not safe',
+    "const tookOver = ' from ' + before.assignee\nlogActivity({ projectId, actor, kind: 'x', text: `took over${tookOver}` })",
+  ],
+  ['a name passed to a note writer', 'note(projectId, who.name, `changed ${custom.name}`)'],
+  ['a name passed to a workflow change writer', 'logWrite(projectId, who, before, `made ${custom.name}`)'],
+  ['a name in a board event note', "noteBoardEvent(id, 'preview', { note: `${e.runName} stopped` })"],
+  [
+    'a name in a log helper that does not escape',
+    "const log = (text) => logActivity({ projectId, actor, kind: 'x', text })\nlog(`renamed ${row.name}`)",
+  ],
+  ['a decision label in a did value', 'const extra = { did: `decided ${picked.label}` }'],
+]
+
+const GOOD: [string, string][] = [
+  [
+    'an escaped name',
+    "logActivity({ projectId, actor, kind: 'x', text: `renamed ${escapeMarkdown(row.name)}` })",
+  ],
+  [
+    'a variable that holds an escaped name',
+    "const msg = `renamed ${escapeMarkdown(row.name)}`\nlogActivity({ projectId, actor, kind: 'x', text: msg })",
+  ],
+  [
+    'an id and a count',
+    "logActivity({ projectId, actor, kind: 'x', text: `moved #${t.id} ${plural(rows.length, 'task')}` })",
+  ],
+  [
+    'a ternary of escaped and fixed text',
+    "logActivity({ projectId, actor, kind: 'x', text: ok ? `renamed ${escapeMarkdown(row.name)}` : 'kept' })",
+  ],
+  [
+    'a note writer with an escaped name',
+    'note(projectId, who.name, `changed ${escapeMarkdown(custom.name)}`)',
+  ],
+]
+
+describe('the guard catches each variant of a raw name', () => {
+  it.each(BAD)('flags %s', (_label, source) => {
+    expect(flaggedIn(source).length).toBeGreaterThan(0)
+  })
+  it.each(GOOD)('passes %s', (_label, source) => {
+    expect(flaggedIn(source)).toEqual([])
   })
 })
