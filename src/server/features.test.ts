@@ -316,6 +316,30 @@ describe('activity lines of a post', () => {
     expect(plainText(line)).toBe(`decided "Y*e*s" on #${t.id} decision label`)
   })
 
+  it('keeps a relayed decision label as written in its activity line', () => {
+    const pid = db.insert(schema.projects).values({ name: 'decision line' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/decision-line' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'decision line', repoId }, 'me')
+    const q = features.askDecision(
+      t.id,
+      { body: 'which?', options: [{ label: 'Y*e*s' }, { label: 'No' }] },
+      'claude',
+    )
+    features.relayDecision(q.id, { option: 0, words: 'yes' }, 'claude', { agent: true })
+    const line = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('relayed the decision'))!
+    expect(plainText(line)).toBe(`relayed the decision "Y*e*s" on #${t.id} decision line`)
+  })
+
   it('keeps a summary change as written: its stars read back as stars', () => {
     const pid = db.insert(schema.projects).values({ name: 'change line' }).returning().get().id
     const repoId = db

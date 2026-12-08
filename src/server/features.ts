@@ -3017,7 +3017,7 @@ export function relayDecision(
     row,
     actor,
     `Decided in chat: **${picked.label}**\n\n${words}${archiveWords(archive)}${repoWords(repo)}`,
-    `relayed the decision "${picked.label}"`,
+    `relayed the decision "${escapeMarkdown(picked.label)}"`,
   )
   // The session that asked has the answer in chat: its saved session (resume.ts) no longer reads as stopped.
   settleCaptured(row.id, ANSWERED_CHAT, true)
