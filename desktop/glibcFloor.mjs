@@ -217,7 +217,7 @@ export function packageFloorProblems(dir, { objdump = objdumpDynamic } = {}) {
     for (const [i, target] of targets.entries()) {
       let scan = target.path
       // An AppImage starts with its own ELF runtime, which the unpacked tree does not contain: it is checked as a file.
-      if (/\.AppImage$/.test(target.label)) {
+      if (target.label.endsWith('.AppImage')) {
         const runtime = checkFloor([target.path], { objdump })
         for (const o of runtime.offenders)
           problems.push(`${target.label} runtime needs ${o.lib}_${o.version} (${o.symbol}), above ${o.limit}`)
