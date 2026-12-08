@@ -1640,12 +1640,12 @@ function notArchivable(t: schema.Ticket, stages: schema.Stage[]): string | null 
     const parent = db.select().from(schema.tickets).where(eq(schema.tickets.id, t.parentId)).get()
     const kind = parent && kindOf(stages, parent.status)
     if (parent && kind !== 'done' && kind !== 'cancelled')
-      return `#${t.id} is a lane of #${parent.id}, which is still open (${escapeMarkdown(stageOf(stages, parent.status).name)}): a lane is archived with its ticket`
+      return `#${t.id} is a lane of #${parent.id}, which is still open (${stageOf(stages, parent.status).name}): a lane is archived with its ticket`
     return `#${t.id} is a lane: it is archived with its ticket #${t.parentId}, so ask for #${t.parentId} instead`
   }
   const stage = stageOf(stages, t.status)
   if (stage.kind !== 'done' && stage.kind !== 'cancelled')
-    return `#${t.id} is in ${escapeMarkdown(stage.name)}; only done or cancelled tickets are archived`
+    return `#${t.id} is in ${stage.name}; only done or cancelled tickets are archived`
   return null
 }
 
@@ -1748,7 +1748,9 @@ function archiveWords(result: ArchiveResult | null) {
   const already = result.already.length
     ? `\n\nAlready archived: ${result.already.map((id) => `#${id}`).join(', ')}.`
     : ''
-  const not = result.skipped.length ? `\n\nNot archived: ${result.skipped.map((s) => s.why).join('; ')}.` : ''
+  const not = result.skipped.length
+    ? `\n\nNot archived: ${result.skipped.map((s) => escapeMarkdown(s.why)).join('; ')}.`
+    : ''
   return done + already + not
 }
 

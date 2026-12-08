@@ -375,6 +375,20 @@ describe('answering a request', () => {
     expect(plainText(replies(card.id).at(-1)!.body)).toContain('is in *Review*; only done or cancelled')
   })
 
+  it('keeps a stage name in the 409 text raw, and escapes it only in the reply', async () => {
+    const { createStage } = await import('./stages')
+    const review = createStage(pid, { name: '*Review*', kind: 'active' }, HUMAN)
+    const t = features.createTicket(pid, { title: 'still in review', status: review.key }, HUMAN)
+    let message = ''
+    try {
+      features.requestArchive([t.id], {}, AGENT)
+    } catch (err) {
+      message = (err as Error).message
+    }
+    expect(message).toContain('is in *Review*; only done or cancelled')
+    expect(message).not.toContain('\\')
+  })
+
   it('skips a ticket no longer finished, counts one archived meanwhile as archived, and says so', () => {
     const reopened = features.createTicket(pid, { title: 'reopened', status: 'done' }, HUMAN)
     const archived = features.createTicket(pid, { title: 'archived meanwhile', status: 'done' }, HUMAN)
