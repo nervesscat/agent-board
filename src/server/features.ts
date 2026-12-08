@@ -1229,7 +1229,7 @@ export function claimTicket(
       projectId: row.projectId,
       actor: assignee,
       kind: 'ticket',
-      text: `${tookOver ? 'took over' : 'claimed'} ${row.parentId ? 'lane' : 'ticket'} #${id} ${escapeMarkdown(row.title)}${tookOver}${as ? ` (via ${escapeMarkdown(actor)})` : ''}${start ? ` (status ${escapeMarkdown(from.name)} → ${escapeMarkdown(start.name)})` : ''}`,
+      text: `${tookOver ? 'took over' : 'claimed'} ${row.parentId ? 'lane' : 'ticket'} #${id} ${escapeMarkdown(row.title)}${escapeMarkdown(tookOver)}${as ? ` (via ${escapeMarkdown(actor)})` : ''}${start ? ` (status ${escapeMarkdown(from.name)} → ${escapeMarkdown(start.name)})` : ''}`,
       refType: 'ticket',
       refId: id,
     })
@@ -2950,7 +2950,7 @@ export function decide(
   // A repo request's card (one an agent posted before it added repos itself) answered Add adds the repo, every time it is (`opts.origin`: answerOrigin).
   const repo = row.repoRequest && option === 0 ? repoRequested(row, actor, opts.origin) : null
   const words = `${changed ? 'Changed the decision to' : 'Decided'}: **${picked.label}**${note.trim() ? `\n\n${note.trim()}` : ''}${archiveWords(archive)}${repoWords(repo)}`
-  settleDecision(row, actor, words, `decided "${picked.label}"`)
+  settleDecision(row, actor, words, `decided "${escapeMarkdown(picked.label)}"`)
   // The agent that asked has ended its turn: the board continues the work (resume.ts).
   resumeAfterAnswer(row, words, changed)
   // An agent waiting for this answer (wait_for_answer) gets it now: the resume above saw it registered.

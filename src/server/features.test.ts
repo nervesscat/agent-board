@@ -292,6 +292,30 @@ describe('activity lines of a post', () => {
     expect(plainText(repoLine)).toContain('_r_ *old*')
   })
 
+  it('keeps a decision option label as written in its activity line', () => {
+    const pid = db.insert(schema.projects).values({ name: 'decision label' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/decision' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'decision label', repoId }, 'me')
+    const q = features.askDecision(
+      t.id,
+      { body: 'which?', options: [{ label: 'Y*e*s' }, { label: 'No' }] },
+      'claude',
+    )
+    features.decide(q.id, 0, '', 'enrique')
+    const line = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('decided'))!
+    expect(plainText(line)).toBe(`decided "Y*e*s" on #${t.id} decision label`)
+  })
+
   it('keeps a summary change as written: its stars read back as stars', () => {
     const pid = db.insert(schema.projects).values({ name: 'change line' }).returning().get().id
     const repoId = db

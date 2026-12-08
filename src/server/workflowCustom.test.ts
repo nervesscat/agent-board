@@ -2,7 +2,10 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
+
+import { plainText } from '#/lib/markdownPlain'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-workflow-custom-'))
@@ -1575,5 +1578,25 @@ describe('a workflow that was deleted', () => {
       id: w,
       of: 'ticket',
     })
+  })
+})
+
+describe('the activity line of a custom workflow', () => {
+  it('keeps a workflow name as written in its activity line', async () => {
+    const workflow = await import('./workflow')
+    const pid = dbm.db.insert(dbm.schema.projects).values({ name: 'workflow names' }).returning().get().id
+    workflow.createCustom(
+      pid,
+      { name: 'Ship *it* now', from: 'standard' },
+      { name: 'enrique', role: 'human' },
+    )
+    const line = dbm.db
+      .select()
+      .from(dbm.schema.activity)
+      .where(eq(dbm.schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('made the workflow'))!
+    expect(plainText(line)).toMatch(/^made the workflow Ship \*it\* now from /)
   })
 })
