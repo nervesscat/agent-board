@@ -2072,3 +2072,78 @@ test('a bubble whose content grows while the pointer rests stays on the side its
   expect(b.y).toBeGreaterThanOrEqual(0)
   expect(b.y + b.height).toBeLessThanOrEqual(700)
 })
+
+test('a tooltip opened by keyboard focus on a wide card, then entered by the pointer: the pointer is never covered in the band where its height decides the side', async ({
+  page,
+  api,
+  project,
+}) => {
+  const title = `Multi-line ${'word '.repeat(36)}`.trim()
+  await api.ticket({ title, status: 'todo' })
+  await page.setViewportSize({ width: 1280, height: 720 })
+  const card = (await board(page, project.id))('todo', /Multi-line/)
+  await expect(card).toBeVisible()
+  // Pinned as the board band test pins it, so the band lies on the card.
+  await card.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    const style = (el as HTMLElement).style
+    style.position = 'fixed'
+    style.top = '60px'
+    style.left = `${r.left}px`
+    style.width = `${r.width}px`
+    style.zIndex = '60'
+  })
+  const c = (await card.boundingBox())!
+  const x = c.x + c.width / 2
+  // Opened from the keyboard: the bubble sits at the card, and its height is known from it.
+  await page.mouse.move(0, 0)
+  await card.focus()
+  await expect(tooltip(page)).toHaveText(title)
+  await page.waitForTimeout(400)
+  const height = (await tooltip(page).boundingBox())!.height
+  expect(height).toBeGreaterThan(80)
+  // The pointer enters the card in the band where the height decides the side, and moves within it.
+  const band = height + 16 + 7
+  await page.mouse.move(x, band - 3)
+  await page.waitForTimeout(300)
+  const moves = [band - 3, band + 15, band + 25, band + 30, band + 15, band - 10, band + 5]
+  for (const y of moves) {
+    await page.mouse.move(x, y)
+    await page.waitForTimeout(200)
+    const b = (await tooltip(page).boundingBox())!
+    expect(y >= b.y && y <= b.y + b.height, `covers the pointer at y ${y}`).toBe(false)
+    expect(b.y).toBeGreaterThanOrEqual(0)
+    expect(b.y + b.height).toBeLessThanOrEqual(720)
+  }
+})
+
+test('a bubble left and re-entered at once, then grown, never covers the pointer on a 30 px move down', async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Re-entered while fading', body: LONG_INSTRUCTIONS })
+  await page.setViewportSize({ width: 1100, height: 700 })
+  const card = await pinInstructionsCard(page, project.id, t.id)
+  const c = (await card.boundingBox())!
+  const x = c.x + c.width / 3
+  await hoverOn(page, x, 60, 'Click to edit')
+  // Leave and come straight back: the pointer re-enters while the bubble is still open (in this app it does
+  // not fade out visibly), so the hover takes the same bubble over again.
+  await page.mouse.move(0, 0)
+  await page.mouse.move(x, 60)
+  await expect(tooltip(page)).toHaveText('Click to edit')
+  // Its content grows while the pointer rests.
+  await tooltip(page).evaluate((el) => {
+    el.textContent = 'Click to edit '.repeat(12)
+  })
+  await page.waitForTimeout(400)
+  expect((await tooltip(page).boundingBox())!.height).toBeGreaterThan(40)
+  // A 30 px move down, into the band where the stale height would leave the bubble over the pointer.
+  await page.mouse.move(x, 90)
+  await page.waitForTimeout(300)
+  const b = (await tooltip(page).boundingBox())!
+  expect(90 >= b.y && 90 <= b.y + b.height, 'covers the pointer at y 90').toBe(false)
+  expect(b.y).toBeGreaterThanOrEqual(0)
+  expect(b.y + b.height).toBeLessThanOrEqual(700)
+})

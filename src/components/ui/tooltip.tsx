@@ -224,6 +224,8 @@ function Tip({
     startY.current = start
     measured.current = false
     placeBubble(start, at, rect)
+    // A popup already on screen (opened by focus, or still fading out after a quick leave) is not attached again.
+    if (popup.current) watch(popup.current)
   }
 
   // A pointer move over the trigger. The held side stays while it fits at its anchor; when it stops fitting
@@ -245,16 +247,21 @@ function Tip({
   }
 
   // The popup's size is watched while it is open: its height places the bubble of this hover, and a change
-  // (its content grew while the pointer rested) is handled by the same rule as a pointer move.
-  const observer = React.useRef<ResizeObserver | null>(null)
+  // (its content grew while the pointer rested) is handled by the same rule as a pointer move. Each popup
+  // owns its observer, made when it is watched and disconnected with that popup only.
   const latest = React.useRef({ place: placeBubble, move: moveTo })
   latest.current = { place: placeBubble, move: moveTo }
-  // Called as the popup mounts (measured before it is painted, so the first frame is on the right side) and
-  // as it unmounts. Stable, so it is not called again on each render.
-  const popupRef = React.useCallback((el: HTMLDivElement | null) => {
-    observer.current?.disconnect()
-    observer.current = null
-    if (!el || !following.current) return
+  const observers = React.useRef(new WeakMap<HTMLDivElement, ResizeObserver>())
+  // The popup whose size drives this hover: the one watched last.
+  const active = React.useRef<HTMLDivElement | null>(null)
+  // The popup on screen, mounted or still fading out, by its element.
+  const popup = React.useRef<HTMLDivElement | null>(null)
+  // Measures the popup for this hover (once) and watches its size from now on, replacing only its own observer.
+  const watch = (el: HTMLDivElement) => {
+    observers.current.get(el)?.disconnect()
+    observers.current.delete(el)
+    active.current = el
+    if (!following.current) return
     if (!measured.current) {
       measured.current = true
       height.current = el.offsetHeight
@@ -262,17 +269,37 @@ function Tip({
       const at = pointer.current
       if (h && at) latest.current.place(startY.current, at, h.trigger.getBoundingClientRect())
     }
-    observer.current = new ResizeObserver(() => {
-      if (el.offsetHeight === height.current) return
+    const observer = new ResizeObserver(() => {
+      if (active.current !== el || el.offsetHeight === height.current) return
       height.current = el.offsetHeight
       const h = hover.current
       const at = pointer.current
       if (following.current && h && at) latest.current.move(at, h.trigger.getBoundingClientRect())
     })
-    observer.current.observe(el)
+    observer.observe(el)
+    observers.current.set(el, observer)
+  }
+  // Attached as a popup mounts (measured before it is painted, so the first frame is on the right side), and
+  // detached as it unmounts: React runs the cleanup of the popup it was returned for. Stable, so it is not
+  // called again on each render.
+  const popupRef = React.useCallback((el: HTMLDivElement | null) => {
+    if (!el) return
+    popup.current = el
+    watch(el)
+    return () => {
+      observers.current.get(el)?.disconnect()
+      observers.current.delete(el)
+      if (popup.current === el) popup.current = null
+      if (active.current === el) active.current = null
+    }
   }, [])
   // Disconnected on unmount.
-  React.useEffect(() => () => observer.current?.disconnect(), [])
+  React.useEffect(
+    () => () => {
+      if (active.current) observers.current.get(active.current)?.disconnect()
+    },
+    [],
+  )
 
   useReopenAfterScroll(scrolledAway, tipId, pointer, (at, trigger) => {
     startHover(at.y, at, trigger.getBoundingClientRect())
@@ -312,8 +339,8 @@ function Tip({
           setScrolledAway(false)
         }
         if (!next) {
-          observer.current?.disconnect()
-          observer.current = null
+          if (active.current) observers.current.get(active.current)?.disconnect()
+          active.current = null
         }
         setShown(next)
         onOpenChange?.(next, details)
