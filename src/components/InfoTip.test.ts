@@ -46,13 +46,28 @@ describe('the info icon, as the page holds it', () => {
 })
 
 describe('an icon with no text', () => {
-  // The markup the server sends: no tooltip for text that is absent. Blank text that is drawn (spaces, a
-  // line break, zero-width characters, a node of blanks) is turned off by the page after it draws, which no
-  // page of the app exercises yet: there is no caller with blank text to check it on.
-  it('has no tooltip in the markup for text that is absent', () => {
-    for (const text of ['', undefined, null, false]) {
+  it('has no tooltip at all for text that is absent or blank, whatever the blank is made of', () => {
+    for (const text of [
+      '',
+      ' ',
+      '   ',
+      '\n',
+      '\u200B',
+      '\u200B\u200C\u2060',
+      '\u2800',
+      '\u00AD',
+      undefined,
+      null,
+      false,
+    ]) {
       const html = renderToStaticMarkup(createElement(InfoTip, { label: 'About x', text: text as string }))
-      expect(html, String(text)).not.toContain('data-tip=')
+      expect(html, JSON.stringify(text)).not.toContain('data-tip=')
+    }
+  })
+  it('keeps the tooltip for text that shows, including a single character', () => {
+    for (const text of ['0', 'a', ' a ']) {
+      const html = renderToStaticMarkup(createElement(InfoTip, { label: 'About x', text }))
+      expect(html, text).toContain('data-tip=')
     }
   })
 })
