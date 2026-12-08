@@ -30,7 +30,7 @@ import {
   type Window,
 } from '#/lib/timelineRows'
 import { useNow, useServerOffset } from '#/lib/useNow'
-import { markNoteText } from '#/lib/workTimeline'
+import { markNoteText, noteText } from '#/lib/workTimeline'
 import type { TimelineMark, TimelineSpan, WorkTimeline } from '#/lib/workTimeline'
 import { onServerClock } from '#/lib/workStatus'
 
@@ -490,7 +490,7 @@ function HandoffMarker({ h }: { h: Handoff }) {
             [tr('workTimeline.fact.from'), x.from],
             [tr('workTimeline.fact.to'), x.to],
             [tr('workTimeline.fact.at'), stamp(x.at)],
-            [tr('workTimeline.fact.note'), x.note || '—'],
+            [tr('workTimeline.fact.note'), noteText(x.note)],
           ]}
         />
       }

@@ -61,8 +61,11 @@ export type TimelineWait = {
 export type TimelineHandoff = { id: number; at: string; from: string; to: string; note: string }
 export type TimelineMark = { id: number; kind: EventKind; at: string; note: string }
 
-/** A mark's note as the detail shows it: stored as escaped markdown, read back as plain text; '—' when there is none. */
-export const markNoteText = (mark: TimelineMark): string => plainText(mark.note) || '—'
+/** A note as a detail shows it: markdown (an agent's words, or a board note escaped), read back as plain text; '—' when there is none. */
+export const noteText = (note: string): string => plainText(note) || '—'
+
+/** A mark's note as the detail shows it. */
+export const markNoteText = (mark: TimelineMark): string => noteText(mark.note)
 export type WorkTotals = { workingMs: number; waitingMs: number; blockedOnHumanMs: number }
 /** The latest agent event (heartbeats included): when, who, what it was and what it said. */
 export type LastHeard = {

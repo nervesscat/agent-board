@@ -14,7 +14,7 @@ import {
   union,
   unionMs,
 } from './workTimeline'
-import { markNoteText } from './workTimeline'
+import { markNoteText, noteText } from './workTimeline'
 
 const MIN = 60_000
 const day = '2026-10-20'
@@ -1206,5 +1206,12 @@ describe('the note of a timeline mark', () => {
     const mark = { id: 1, kind: 'preview', at: '2026-01-01T00:00:00Z', note: 'stopped: 2\\*3 done' } as never
     expect(markNoteText(mark)).toBe('stopped: 2*3 done')
     expect(markNoteText({ ...(mark as object), note: '' } as never)).toBe('—')
+  })
+})
+
+describe('the note of a handoff', () => {
+  it('reads an agent note as plain text: its bold goes and its star stays, with no backslash', () => {
+    expect(noteText('Ready: **done** and 2*3')).toBe('Ready: done and 2*3')
+    expect(noteText('')).toBe('—')
   })
 })
