@@ -244,17 +244,35 @@ function Tip({
     setPoint((prev) => (prev && prev.x === moved.x && prev.y === moved.y ? prev : moved))
   }
 
-  // The popup is measured as it mounts, before it is painted: its height places the bubble of this hover,
-  // so the first frame is already anchored on the right side.
-  const measurePopup = (el: HTMLDivElement | null) => {
-    if (!el || !following.current || measured.current) return
-    measured.current = true
-    height.current = el.offsetHeight
-    const h = hover.current
-    const at = pointer.current
-    if (!h || !at) return
-    placeBubble(startY.current, at, h.trigger.getBoundingClientRect())
-  }
+  // The popup's size is watched while it is open: its height places the bubble of this hover, and a change
+  // (its content grew while the pointer rested) is handled by the same rule as a pointer move.
+  const observer = React.useRef<ResizeObserver | null>(null)
+  const latest = React.useRef({ place: placeBubble, move: moveTo })
+  latest.current = { place: placeBubble, move: moveTo }
+  // Called as the popup mounts (measured before it is painted, so the first frame is on the right side) and
+  // as it unmounts. Stable, so it is not called again on each render.
+  const popupRef = React.useCallback((el: HTMLDivElement | null) => {
+    observer.current?.disconnect()
+    observer.current = null
+    if (!el || !following.current) return
+    if (!measured.current) {
+      measured.current = true
+      height.current = el.offsetHeight
+      const h = hover.current
+      const at = pointer.current
+      if (h && at) latest.current.place(startY.current, at, h.trigger.getBoundingClientRect())
+    }
+    observer.current = new ResizeObserver(() => {
+      if (el.offsetHeight === height.current) return
+      height.current = el.offsetHeight
+      const h = hover.current
+      const at = pointer.current
+      if (following.current && h && at) latest.current.move(at, h.trigger.getBoundingClientRect())
+    })
+    observer.current.observe(el)
+  }, [])
+  // Disconnected on unmount.
+  React.useEffect(() => () => observer.current?.disconnect(), [])
 
   useReopenAfterScroll(scrolledAway, tipId, pointer, (at, trigger) => {
     startHover(at.y, at, trigger.getBoundingClientRect())
@@ -292,6 +310,10 @@ function Tip({
             setPoint(null)
           }
           setScrolledAway(false)
+        }
+        if (!next) {
+          observer.current?.disconnect()
+          observer.current = null
         }
         setShown(next)
         onOpenChange?.(next, details)
@@ -335,7 +357,7 @@ function Tip({
         <TooltipContent
           className="whitespace-pre-line wrap-anywhere"
           anchor={anchor}
-          popupRef={measurePopup}
+          popupRef={popupRef}
           passThrough={point !== null}
           {...(point !== null && { ...POINTER_PLACEMENT, side: held })}
         >

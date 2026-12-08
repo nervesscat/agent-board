@@ -2044,3 +2044,31 @@ test('a multi-line tooltip, opened in the band where its height decides the side
     expect(b.y + b.height).toBeLessThanOrEqual(720)
   }
 })
+
+test('a bubble whose content grows while the pointer rests stays on the side its height fits, and never covers the pointer', async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Grows while resting', body: LONG_INSTRUCTIONS })
+  await page.setViewportSize({ width: 1100, height: 700 })
+  const card = await pinInstructionsCard(page, project.id, t.id)
+  const c = (await card.boundingBox())!
+  const x = c.x + c.width / 3
+  // One line at first: it fits above the pointer.
+  await hoverOn(page, x, 60, 'Click to edit')
+  // Its content grows to several lines while the pointer rests: its real height no longer fits above.
+  await tooltip(page).evaluate((el) => {
+    el.textContent = 'Click to edit '.repeat(12)
+  })
+  await page.waitForTimeout(400)
+  const grown = (await tooltip(page).boundingBox())!
+  expect(grown.height).toBeGreaterThan(40)
+  // A 30 px move down, in the band where the stale height would have left the bubble over the pointer.
+  await page.mouse.move(x, 90)
+  await page.waitForTimeout(300)
+  const b = (await tooltip(page).boundingBox())!
+  expect(90 >= b.y && 90 <= b.y + b.height, 'covers the pointer at y 90').toBe(false)
+  expect(b.y).toBeGreaterThanOrEqual(0)
+  expect(b.y + b.height).toBeLessThanOrEqual(700)
+})
