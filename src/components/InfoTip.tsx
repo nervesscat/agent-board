@@ -4,10 +4,8 @@ import { Info } from 'lucide-react'
 import { Tip } from '#/components/ui/tooltip'
 import { cn } from 'cn'
 
-const useIsoLayoutEffect = typeof window === 'undefined' ? React.useEffect : React.useLayoutEffect
-
 /** Text that shows nothing: spaces and line breaks, and the invisible characters (zero-width, blank braille, fillers). */
-const isBlank = (text: string) => text.replace(/[\s\p{Default_Ignorable_Code_Point}\u2800]/gu, '') === ''
+const isBlank = (text: string) => text.replace(/[\s\p{Default_Ignorable_Code_Point}⠀]/gu, '') === ''
 
 /**
  * Whether a change of the tip's open state is one to act on. The browser's hover that follows a touch
@@ -25,6 +23,8 @@ export function acceptsOpenChange(next: boolean, reason: string, tapped: boolean
  * threshold"), so the button reads as its own control, not as a bare "i".
  *
  * Put it in the same line as the label or the button it explains (`inline-flex items-center gap-1`).
+ * Absent or blank text (decided from the props: a string of spaces, zero-width characters) has no tip.
+ * A node that only draws blanks is not detected: no caller passes one.
  */
 export function InfoTip({
   label,
@@ -41,42 +41,23 @@ export function InfoTip({
   const [open, setOpen] = React.useState(false)
   // A touch tap opens the tip; the browser's hover that follows must not close it again.
   const tapped = React.useRef(false)
-  // No text, no tip: `Tip` shows nothing for empty content, and the wrapper below would make it non-empty. The
-  // server and the first render decide from the props (absent or blank text). The page then reads the text the
-  // icon actually draws, and keeps reading it as it changes, so blank text a node draws (a fragment of spaces,
-  // a child that fills in later) turns the tip off too.
-  const propsEmpty =
+  const empty =
     text === undefined ||
     text === null ||
     text === false ||
     text === '' ||
     (typeof text === 'string' && isBlank(text))
-  const [hasText, setHasText] = React.useState(!propsEmpty)
-  // The text the tip last showed: while it closes after its text went blank, it fades with that text, not an empty bubble.
-  const lastShown = React.useRef<React.ReactNode>(text)
-  if (hasText) lastShown.current = text
-  const drawn = React.useRef<HTMLSpanElement>(null)
-  useIsoLayoutEffect(() => {
-    const el = drawn.current
-    if (!el) return
-    const check = () => setHasText(!isBlank(el.textContent ?? ''))
-    check()
-    const watch = new MutationObserver(check)
-    watch.observe(el, { childList: true, subtree: true, characterData: true })
-    return () => watch.disconnect()
-  }, [])
+  // Text that goes blank closes its tip, so the tip does not reopen by itself when the text returns.
+  React.useEffect(() => {
+    if (empty) setOpen(false)
+  }, [empty])
   return (
     <>
       <Tip
         // One block around the text: the bubble is a flex row, so loose inline pieces (a bold word in the middle
         // of a sentence) would each become a column of their own.
-        // A tip open over text that goes blank keeps its bubble's content until the bubble has closed: removing
-        // the content while the tip is open leaves the bubble mounted and it comes back, empty or stale, when the
-        // text returns. Closed, it shows nothing; open, it shows only drawn text.
-        content={
-          hasText || open ? <span className="block">{hasText ? text : lastShown.current}</span> : undefined
-        }
-        open={open && hasText}
+        content={empty ? undefined : <span className="block">{text}</span>}
+        open={open && !empty}
         keepOnClick
         onOpenChange={(next, details) => {
           if (acceptsOpenChange(next, details.reason, tapped.current)) setOpen(next)
@@ -95,7 +76,7 @@ export function InfoTip({
           }}
           // Blank text has no tip to open: a tap on it must not leave the tip open for when the text returns.
           onClick={() => {
-            if (hasText) setOpen(true)
+            if (!empty) setOpen(true)
           }}
           className={cn(
             'relative inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 before:absolute before:-inset-2.5 before:content-[""]',
@@ -105,7 +86,7 @@ export function InfoTip({
           <Info className="size-4" aria-hidden />
         </button>
       </Tip>
-      <span id={textId} ref={drawn} className="sr-only">
+      <span id={textId} className="sr-only">
         {text}
       </span>
     </>
