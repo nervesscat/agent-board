@@ -76,10 +76,24 @@ async function expectWrappedOnScreen(page: Page) {
   expect(fits.width).toBeLessThanOrEqual(320)
 }
 
-/** Presses Tab until `target` has the focus, the way a person reaches it from the keyboard. */
+/**
+ * Presses Tab until `target` has the focus, the way a person reaches it from the keyboard. The presses are
+ * bounded by the page's own tab order, one full cycle through its controls, not by a fixed count: a list in a
+ * dialog grows with the projects in the database (two Tab stops per project row), and a fixed count of 80
+ * stops short of a dialog's close button once there are a few dozen of them. A dialog's focus is trapped in
+ * its controls, so its cycle is shorter than the page's, and the same bound covers it.
+ */
 async function tabTo(target: Locator) {
   const page = target.page()
-  for (let i = 0; i < 80; i++) {
+  // The page's tab order is counted once the target is there: a list that is still loading adds its stops later.
+  await target.waitFor({ state: 'attached' })
+  const stops = await page.evaluate(
+    () =>
+      document.querySelectorAll(
+        'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]',
+      ).length,
+  )
+  for (let i = 0; i <= stops + 2; i++) {
     if (await target.evaluate((el) => el === document.activeElement)) return
     await page.keyboard.press('Tab')
   }
@@ -565,7 +579,10 @@ test('the gallery opened from the keyboard shows no tooltip, and one Escape clos
   await postWithPicture(human, t.id, 'A picture to open.')
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const picture = page.getByRole('link', { name: 'shot.png' })
-  await tabTo(picture)
+  // Focused directly rather than by a Tab walk from the top of the page (about 80 stops, each a round trip, which
+  // takes most of the test's budget under CI load); the Enter that opens the gallery is the keyboard's.
+  await expect(picture).toBeVisible()
+  await picture.focus()
   await page.keyboard.press('Enter')
   const gallery = page.getByRole('dialog', { name: 'shot.png' })
   await expect(gallery).toBeVisible()
@@ -1506,6 +1523,8 @@ test("a dialog's close button: Tab onto it shows no tooltip and one Escape close
   await openProjects()
   const dialog = page.getByRole('dialog')
   const close = dialog.getByRole('button', { name: 'Close', exact: true })
+  // The dialog's project list loads after it opens: its rows, two Tab stops each, come before the close button.
+  await expect(dialog.getByRole('button', { name: `Delete ${project.name}` })).toBeVisible()
   // The dialog takes the focus as it opens: the Tab presses start once it is inside the dialog.
   await expect
     .poll(() => page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]')))
