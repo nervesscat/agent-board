@@ -208,6 +208,7 @@ describe('activity writers', () => {
 // Each source is a small writer. A bad one interpolates a name the guard must catch; a good one escapes it, or
 // interpolates only an id, a count or a fixed word.
 const BAD: [string, string][] = [
+  ['a bare name with no wrapper in a board note', "noteBoardEvent(id, 'preview', { note: `${e.runName}` })"],
   ['a name in a template', "logActivity({ projectId, actor, kind: 'x', text: `renamed ${row.name}` })"],
   [
     'a template built in a variable',
@@ -264,6 +265,10 @@ const GOOD: [string, string][] = [
   [
     'a board note cut and escaped by its helper',
     "noteBoardEvent(id, 'preview', { note: boardNote(`${e.runName} stopped`) })",
+  ],
+  [
+    'a ternary inside a board note cut and escaped by its helper',
+    "noteBoardEvent(id, 'preview', { note: boardNote(ok ? `${e.runName} stopped` : `${what}`) })",
   ],
   [
     'a note writer with an escaped name',
