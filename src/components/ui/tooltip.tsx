@@ -233,6 +233,7 @@ function Tip({
         id={id}
         data-tip={off ? undefined : ''}
         data-tip-id={tipId}
+        data-tip-hover-only={hoverOnly && !off ? '' : undefined}
         closeOnClick={!keepOnClick}
         onPointerEnter={(e) => {
           hover.current = { pointerType: e.pointerType, trigger: e.currentTarget, startY: e.clientY }
@@ -332,10 +333,11 @@ type OpenType = Parameters<Extract<InitialFocus, (...args: never[]) => unknown>>
  * Keeps a dialog or popover from opening onto a `Tip`. base-ui focuses the popup's first tabbable
  * control as it opens; opened from the keyboard that focus is focus-visible, so the control's tooltip
  * would open with it, unasked, and the first Escape would close only that tooltip, not the popup.
- * When that control is a `Tip`, focus goes to the popup itself, as base-ui does on touch: not to a
- * control further down, which could scroll the popup away from its top or raise a phone's keyboard.
- * Tab from there reaches the first control. Returns the `ref` and `initialFocus` to give the popup;
- * an `initialFocus` of the caller's wins.
+ * When that control is a `Tip` that opens on focus, focus goes to the popup itself, as base-ui does on
+ * touch: not to a control further down, which could scroll the popup away from its top or raise a
+ * phone's keyboard. A `hoverOnly` Tip does not open on focus, so its control keeps the focus as it
+ * would without a tooltip. Tab from there reaches the first control. Returns the `ref` and
+ * `initialFocus` to give the popup; an `initialFocus` of the caller's wins.
  */
 function useFocusPastTips<T extends HTMLElement>(ref: React.Ref<T> | undefined, initialFocus?: InitialFocus) {
   const popup = React.useRef<T | null>(null)
@@ -359,7 +361,11 @@ function useFocusPastTips<T extends HTMLElement>(ref: React.Ref<T> | undefined, 
         !c.closest('[inert]') &&
         c.checkVisibility({ visibilityProperty: true }),
     )
-    const isTip = (c: HTMLElement) => c.closest('[data-tip]') !== null
+    // A Tip that opens on keyboard focus: a hover-only one does not, so focusing it is harmless.
+    const isTip = (c: HTMLElement) => {
+      const tip = c.closest('[data-tip]')
+      return tip !== null && !tip.hasAttribute('data-tip-hover-only')
+    }
     if (!tabbable[0] || !isTip(tabbable[0])) return true
     return el
   }, [])

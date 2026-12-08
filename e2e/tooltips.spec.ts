@@ -1647,3 +1647,36 @@ test("the Getting started popover's dismiss button, reached from the keyboard, s
     'Hide Getting started for good',
   )
 })
+
+test("Enter on the notifications bell focuses the first notice's Dismiss, and one Escape closes the popover", async ({
+  page,
+  project,
+  human,
+}) => {
+  await ok(
+    human.post('/api/test/alerts', {
+      data: { projectId: project.id, subject: 'Focus me', title: 'Focus me' },
+    }),
+  )
+  await page.goto(`/projects/${project.id}`)
+  const bell = page.getByRole('button', { name: 'Notifications', exact: true })
+  await bell.focus()
+  await page.keyboard.press('Enter')
+  const panel = page.getByRole('dialog')
+  await expect(panel).toBeVisible()
+  // The popover's first control is focused, not the popover itself.
+  await expect(panel.getByRole('button', { name: 'Dismiss Focus me', exact: true })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+})
+
+test('Enter on the Getting started entry focuses its dismiss button', async ({ page, project }) => {
+  await page.goto(`/projects/${project.id}`)
+  const entry = page.getByRole('button', { name: /^Getting started, \d+ of \d+ done$/ })
+  await entry.focus()
+  await page.keyboard.press('Enter')
+  const dismiss = page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Dismiss Getting started', exact: true })
+  await expect(dismiss).toBeFocused()
+})

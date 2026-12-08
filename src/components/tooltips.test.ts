@@ -283,7 +283,9 @@ function tipFindings(file: string) {
         (p): p is ts.JsxAttribute => ts.isJsxAttribute(p) && p.name.getText(source) === 'content',
       )
       const contentNames = contentAttr ? namesIn(contentAttr) : ''
-      const named = !!child && /\bclose\b|\bdismiss/i.test(`${labelOf(child)} ${contentNames}`)
+      // The child's own label, when the Tip has an element child to read; a Tip that wraps a passed-in control (`{children}`)
+      // is named by its content alone.
+      const named = /\bclose\b|\bdismiss/i.test(`${child ? labelOf(child) : ''} ${contentNames}`)
       const byProp = !!child && hasPropLabel(ts.isJsxElement(child) ? child.openingElement : child)
       const nearby = byProp && /close|dismiss/i.test(namesNear(line, 12))
       // A label written as a call or a variable's name on the control itself, such as t(closeKey).
