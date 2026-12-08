@@ -333,6 +333,14 @@ describe('snippetOf', () => {
       '>',
       '&amp;',
       '©',
+      'x-y',
+      'K',
+      '\u212a',
+      'İ',
+      'é',
+      'Ab',
+      '1',
+      '-',
       '&',
       '\\',
       '!',
@@ -370,6 +378,14 @@ describe('snippetOf', () => {
       if (!needle.trim()) continue
       expect(features.snippetOf(body, needle), JSON.stringify({ body, needle })).not.toBeNull()
     }
+  })
+
+  it('rules out an absent needle in long bodies with a hyphen without parsing them', () => {
+    const body = 'lorem ipsum-dolor sit amet '.repeat(80)
+    const t0 = performance.now()
+    for (let i = 0; i < 300; i++) expect(features.snippetOf(body, 'zzzabsent')).toBeNull()
+    // Parsing these took seconds; the check on the words takes milliseconds. The bound is loose for a loaded machine.
+    expect(performance.now() - t0).toBeLessThan(1000)
   })
 
   it('returns null when the needle is nowhere in the body, plain or raw', () => {

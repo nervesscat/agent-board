@@ -341,20 +341,25 @@ function searchTickets<T extends schema.Ticket>(rows: T[], q: string): (T & Tick
 
 const SNIPPET = 120
 
-/** A character that can be markup, or a number that can start a list: a body with none is read as its own text. */
-const MARKUP = /[\\`*_~[\]<>!#+\-|&=]|\d[.)]/
+/**
+ * What takes words out of, or puts words into, the plain text: a link or a definition (its target is not text, but
+ * it sits in the raw body), an entity, a code fence or span, a list number. A body with none of these keeps its
+ * words in order, so the check on the words below decides it without the parser.
+ */
+const WORD_CHANGER = /[\[&`~]|\d[.)]/
 
-/** Lower case, with every run of whitespace as one space: how `plainText` reads plain words. */
-const collapse = (s: string) => s.toLowerCase().replace(/\s+/g, ' ')
+/** The ASCII letters and digits of `s`, lower case: the words `plainText` keeps, whatever the markup around them. */
+const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
 
 /**
- * Whether `needle` can be in the plain text of `body` at all. A body with no markup character is read as it is
- * (its plain text is its own words, the layout collapsed), so a needle it lacks is ruled out without the parser.
- * Any other body is parsed: the parser decides what is markup and what is text.
+ * Whether `needle` can be in the plain text of `body` at all. A needle with a character outside ASCII, or a body
+ * that WORD_CHANGER finds in, goes to the parser. Any other body is ruled out when its words lack the needle's:
+ * the parser keeps the letters and digits in order and only removes markup, so a needle it finds is in the body's
+ * words too.
  */
 function mayMatch(body: string, needle: string): boolean {
-  if (MARKUP.test(body)) return true
-  return collapse(body).includes(collapse(needle))
+  if (WORD_CHANGER.test(body) || /[^\x00-\x7f]/.test(needle)) return true
+  return words(body).includes(words(needle))
 }
 
 /**
