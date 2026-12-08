@@ -135,7 +135,8 @@ export function objdumpDynamic(file) {
 }
 
 /** A Linux package the floor check reads, by its file name. */
-const PACKAGE = /\.(AppImage|deb|rpm|pacman)$/i
+/** The Linux packages the floor reads, by name: the same four the release publishes and the updater is offered. */
+export const PACKAGE = /\.(AppImage|deb|rpm|pacman)$/i
 
 /**
  * Checks the ELF files under each path against the GLIBC floor and the GLIBCXX ceiling.
