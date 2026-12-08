@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -26,6 +26,7 @@ const DAYS = [1, 2, 3, 4, 5, 6, 7]
 export function ShiftSettings({ projectId, settings }: { projectId: number; settings: ReportSettingsView }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
+  const workdaysLabel = useId()
   const CADENCES: Record<ReportCadence, string> = {
     off: t('shift.cadence.off'),
     daily: t('shift.cadence.daily'),
@@ -122,10 +123,11 @@ export function ShiftSettings({ projectId, settings }: { projectId: number; sett
         <AnalogClock label={t('shift.end')} value={shiftEnd} onChange={setShiftEnd} />
       </div>
 
-      <fieldset className="space-y-1.5">
+      {/* The group is named by its label alone: the info icon's own name is not part of it. */}
+      <fieldset aria-labelledby={workdaysLabel} className="space-y-1.5">
         <legend className="text-xs font-medium">
           <span className="inline-flex items-center gap-1.5">
-            <span>{t('shift.workdays')}</span>
+            <span id={workdaysLabel}>{t('shift.workdays')}</span>
             <InfoTip
               label={t('infoTip.about', { name: t('shift.workdays') })}
               text={t('shift.workdaysHint')}

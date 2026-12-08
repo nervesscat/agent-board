@@ -82,6 +82,18 @@ test('a click on the blank space of a notification row toggles its switch', asyn
   await expect(sw).toHaveAttribute('aria-checked', before!)
 })
 
+// A group (a fieldset with a legend) that holds an info icon is named by its label alone: the icon's own name and
+// the hint stay out of it. The Workdays group of the report schedule is the case.
+test('a group with an info icon in its legend is named by its label alone', async ({ page, project }) => {
+  await page.goto(`/projects/${project.id}/daily`)
+  const settings = page.getByRole('region', { name: 'Report settings' })
+  await settings.getByRole('button', { name: /^Report settings/ }).click()
+  await expect(settings.getByRole('group', { name: 'Workdays', exact: true })).toBeVisible()
+  const groups = settings.getByRole('group')
+  for (let i = 0; i < (await groups.count()); i++)
+    await expect(groups.nth(i)).not.toHaveAccessibleName(/About/)
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 

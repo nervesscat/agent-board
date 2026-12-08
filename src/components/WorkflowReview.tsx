@@ -39,11 +39,12 @@ export function RoundsEditor({
   help?: ReactNode
 }) {
   const { t } = useTranslation()
+  const legendId = useId()
   return (
-    <fieldset className="space-y-1.5">
+    <fieldset aria-labelledby={legendId} className="space-y-1.5">
       <legend className="text-xs font-medium text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          {t('workflowReview.legend')}
+          <span id={legendId}>{t('workflowReview.legend')}</span>
           {help !== undefined && (
             <InfoTip label={t('infoTip.about', { name: t('workflowReview.legend') })} text={help} />
           )}
