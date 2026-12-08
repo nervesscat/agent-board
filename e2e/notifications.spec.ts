@@ -155,7 +155,7 @@ test('a failed job shows its reason in the destructive style, and X dismisses it
   await expect.poll(async () => (await jobsOf(human, project)).some((j) => j.id === job.id)).toBe(false)
 })
 
-test('a failed job toast shows its reason as plain text, with no bold or link syntax', async ({
+test('a failed job shows its reason as plain text in its toast and in its card', async ({
   page,
   project,
   human,
@@ -170,6 +170,11 @@ test('a failed job toast shows its reason as plain text, with no bold or link sy
   const toast = page.locator('[data-sonner-toast]').filter({ hasText: job.title })
   await expect(toast).toContainText('Broken by the build')
   await expect(toast).not.toContainText('**')
+
+  await bellOf(page).click()
+  const card = panelOf(page).getByRole('listitem').filter({ hasText: job.title })
+  await expect(card.getByRole('status')).toContainText('Broken by the build', { timeout: 15_000 })
+  await expect(card.getByRole('status')).not.toContainText('**')
 })
 
 test('Clear finished removes the finished jobs and leaves the running one', async ({

@@ -450,7 +450,7 @@ function JobCard({
           {job.state === 'failed'
             ? t('notifications.failedLine', {
                 elapsed: elapsed(job),
-                reason: job.reason ?? t('notifications.noReason'),
+                reason: plainText(job.reason ?? t('notifications.noReason')),
               })
             : t('notifications.succeededLine', { elapsed: elapsed(job) }) +
               (summaryOf(job) ? ` · ${summaryOf(job)}` : '')}
