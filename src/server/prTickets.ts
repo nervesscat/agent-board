@@ -137,7 +137,7 @@ export function openPrTickets(projectId: number, statusOf: (pr: schema.Pr) => Pr
           projectId,
           actor: 'board',
           kind: 'pr',
-          text: `opened ticket #${row.id} for PR #${pr.number} ${pr.title}`,
+          text: `opened ticket #${row.id} for PR #${pr.number} ${escapeMarkdown(pr.title)}`,
           refType: 'ticket',
           refId: row.id,
         })

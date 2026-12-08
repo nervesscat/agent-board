@@ -182,6 +182,44 @@ describe('activity lines of a post', () => {
     )
   })
 
+  it('keeps a PR title as written in the line that says its ticket was opened', async () => {
+    const { db, schema } = await import('#/db')
+    const prTickets = await import('./prTickets')
+    const pid = db.insert(schema.projects).values({ name: 'pr title' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'app', repoPath: '/r/pr-title' })
+      .returning()
+      .get().id
+    const now = new Date().toISOString()
+    const pr = db
+      .insert(schema.prs)
+      .values({
+        projectId: pid,
+        repoId,
+        number: 21,
+        title: 'Fix `kwargs` *now*',
+        url: 'https://github.com/acme/app/pull/21',
+        author: 'ana',
+        headRef: 'feat/21',
+        baseRef: 'main',
+        headSha: 'abc6def0123',
+        updatedAt: now,
+        fetchedAt: now,
+      })
+      .returning()
+      .get()
+    prTickets.openPrTickets(pid, () => 'pending')
+    const line = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.includes(`for PR #${pr.number}`))!
+    expect(plainText(line)).toContain('for PR #21 Fix `kwargs` *now*')
+  })
+
   it('keeps a summary change as written: its stars read back as stars', () => {
     const pid = db.insert(schema.projects).values({ name: 'change line' }).returning().get().id
     const repoId = db
