@@ -1760,3 +1760,70 @@ test('a bubble flipped below the pointer near the top follows the pointer down, 
     expect(b.x + b.width).toBeLessThanOrEqual(1100)
   }
 })
+
+test('a bubble held below the pointer near the bottom of the window does not flip or jump, and never covers the pointer', async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Held bubble near the bottom', body: LONG_INSTRUCTIONS })
+  await page.setViewportSize({ width: 1100, height: 700 })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const card = page
+    .getByRole('region', { name: 'Instructions' })
+    .locator('[data-tip]')
+    .filter({ hasText: 'Paragraph' })
+    .first()
+  await expect(card).toBeVisible()
+  // Test setup only, as in the flip test: the card is pinned under the top edge.
+  await card.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    const style = (el as HTMLElement).style
+    style.position = 'fixed'
+    style.top = '4px'
+    style.left = `${r.left}px`
+    style.width = `${r.width}px`
+    style.zIndex = '60'
+  })
+  const c = (await card.boundingBox())!
+  expect(c.width).toBeGreaterThanOrEqual(200)
+  const x = c.x + c.width / 3
+  const start = c.y + 26
+  const opened = await hoverOn(page, x, start, 'Click to edit')
+  // Placed below the pointer, since there is no room above it.
+  expect(opened.y).toBeGreaterThan(start)
+
+  // The first move down after the open: the bubble moves with the pointer, not to somewhere else.
+  await page.mouse.move(x, start + 10)
+  await expect
+    .poll(async () => {
+      const b = await tooltip(page).boundingBox()
+      return b !== null && Math.abs(b.y - (start + 10 + 16)) <= 2
+    })
+    .toBe(true)
+  const first = (await tooltip(page).boundingBox())!
+  expect(Math.abs(first.y - opened.y)).toBeLessThanOrEqual(20)
+
+  // Across the bottom band, the bubble sits next to the pointer, above or below it, within 40 px, and never
+  // on it: it does not flip between the top of the window and the pointer's side from one move to the next.
+  const next = (b: { y: number; height: number }, y: number) => {
+    const below = b.y - y
+    const above = y - (b.y + b.height)
+    return (below >= 0 && below <= 40) || (above >= 0 && above <= 40)
+  }
+  const covers = (b: { y: number; height: number }, y: number) => y >= b.y && y <= b.y + b.height
+  const steps = [40, 60, 300, 600, 640, 660, 665, 670, 675, 680, 685, 690, 695, 698, 690, 680, 670, 660]
+  for (const y of steps) {
+    await page.mouse.move(x, y)
+    await expect
+      .poll(async () => {
+        const b = await tooltip(page).boundingBox()
+        return b !== null && next(b, y) && !covers(b, y)
+      })
+      .toBe(true)
+    const b = (await tooltip(page).boundingBox())!
+    expect(covers(b, y), `pointer at y ${y}`).toBe(false)
+    expect(b.y).toBeGreaterThanOrEqual(0)
+    expect(b.y + b.height).toBeLessThanOrEqual(700)
+  }
+})

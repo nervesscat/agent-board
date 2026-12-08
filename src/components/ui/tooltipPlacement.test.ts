@@ -71,4 +71,18 @@ describe('pointerAnchor', () => {
   it('below: keeps y where the hover started when the pointer moves up', () => {
     expect(pointerAnchor({ rect, pointer: { x: 250, y: 20 }, startY: 120, below: true }).y).toBe(120)
   })
+
+  // The side held at open decides the rule for the whole hover: a bubble opened below keeps the below rule
+  // as the pointer moves down and up, and one opened above keeps the above rule.
+  it('a bubble opened below keeps the below rule for the whole hover', () => {
+    const moves = [300, 20, 260, 120, 400]
+    const ys = moves.map((y) => pointerAnchor({ rect, pointer: { x: 250, y }, startY: 120, below: true }).y)
+    expect(ys).toEqual([300, 120, 260, 120, 400])
+  })
+
+  it('a bubble opened above keeps the above rule for the whole hover', () => {
+    const moves = [300, 20, 260, 120, 400]
+    const ys = moves.map((y) => pointerAnchor({ rect, pointer: { x: 250, y }, startY: 120, below: false }).y)
+    expect(ys).toEqual([120, 20, 120, 120, 120])
+  })
 })

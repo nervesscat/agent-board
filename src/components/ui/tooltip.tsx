@@ -193,13 +193,43 @@ function Tip({
   // Whether the last hover opened the bubble at the pointer: then the pointer's moves carry its x along.
   const following = React.useRef(false)
   const startY = React.useRef(0)
-  // The side base-ui placed the bubble on, written by the positioner after each placement. A bubble opens
-  // above its anchor, and base-ui flips it below only when there is no room above.
+  // The side base-ui placed the bubble on, written by the positioner after each placement.
   const placedSide = React.useRef('top')
+  // The side this hover's bubble is held on. It is decided once, when the bubble opens (decideSide), and a
+  // later placement does not change it: the anchor rule and the side base-ui is asked for both read it.
+  const [held, setHeld] = React.useState<'top' | 'bottom'>('top')
+  const heldRef = React.useRef<'top' | 'bottom'>('top')
+  const decision = React.useRef(0)
+  // Decides the held side from base-ui's placement at open, two frames on, when the positioner has placed
+  // the bubble. A pointer move made meanwhile is anchored by the held side as soon as it is decided.
+  const decideSide = () => {
+    const token = ++decision.current
+    heldRef.current = 'top'
+    setHeld('top')
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (token !== decision.current) return
+        const side = placedSide.current === 'bottom' ? 'bottom' : 'top'
+        heldRef.current = side
+        setHeld(side)
+        const at = pointer.current
+        const h = hover.current
+        if (following.current && at && h) {
+          setPoint(
+            pointerAnchor({
+              rect: h.trigger.getBoundingClientRect(),
+              pointer: at,
+              startY: startY.current,
+              below: side === 'bottom',
+            }),
+          )
+        }
+      }),
+    )
+  }
   useReopenAfterScroll(scrolledAway, tipId, pointer, (at, trigger) => {
     following.current = true
     startY.current = at.y
-    placedSide.current = 'top'
     setPoint(
       pointerAnchor({
         rect: trigger.getBoundingClientRect(),
@@ -208,6 +238,7 @@ function Tip({
         below: false,
       }),
     )
+    decideSide()
     setScrolledAway(false)
     setShown(true)
   })
@@ -245,9 +276,10 @@ function Tip({
                 rect,
                 pointer: at,
                 startY: h.startY,
-                below: placedSide.current === 'bottom',
+                below: false,
               }),
             )
+            decideSide()
           } else {
             following.current = false
             setPoint(null)
@@ -280,7 +312,7 @@ function Tip({
             rect: e.currentTarget.getBoundingClientRect(),
             pointer: at,
             startY: startY.current,
-            below: placedSide.current === 'bottom',
+            below: heldRef.current === 'bottom',
           })
           setPoint((prev) => (prev && prev.x === next.x && prev.y === next.y ? prev : next))
         }}
@@ -298,7 +330,7 @@ function Tip({
           passThrough={point !== null}
           {...(point !== null && {
             ...POINTER_PLACEMENT,
-            side: placedSide.current === 'bottom' ? 'bottom' : 'top',
+            side: held,
           })}
         >
           {content}
