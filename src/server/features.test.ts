@@ -340,6 +340,25 @@ describe('activity lines of a post', () => {
     expect(plainText(line)).toBe(`relayed the decision "Y*e*s" on #${t.id} decision line`)
   })
 
+  it('keeps a decision label as written in the bold of the answers the post keeps', () => {
+    const pid = db.insert(schema.projects).values({ name: 'decision body' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/decision-body' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'decision body', repoId }, 'me')
+    const options = [{ label: 'Y*e*s' }, { label: 'No' }]
+    const relayed = features.askDecision(t.id, { body: 'which?', options }, 'claude')
+    features.relayDecision(relayed.id, { option: 0, words: 'yes' }, 'claude', { agent: true })
+    const decided = features.askDecision(t.id, { body: 'which again?', options }, 'claude')
+    features.decide(decided.id, 0, '', 'enrique')
+    const [chat] = features.listComments('update', relayed.id)
+    expect(plainText(chat!.body)).toMatch(/^Decided in chat: Y\*e\*s/)
+    const [human] = features.listComments('update', decided.id)
+    expect(plainText(human!.body)).toMatch(/^Decided: Y\*e\*s/)
+  })
+
   it('keeps a summary change as written: its stars read back as stars', () => {
     const pid = db.insert(schema.projects).values({ name: 'change line' }).returning().get().id
     const repoId = db

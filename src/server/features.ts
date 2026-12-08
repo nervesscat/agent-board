@@ -2949,7 +2949,7 @@ export function decide(
   const archive = row.archiveTickets && option === 0 ? archiveRequested(row, actor) : null
   // A repo request's card (one an agent posted before it added repos itself) answered Add adds the repo, every time it is (`opts.origin`: answerOrigin).
   const repo = row.repoRequest && option === 0 ? repoRequested(row, actor, opts.origin) : null
-  const words = `${changed ? 'Changed the decision to' : 'Decided'}: **${picked.label}**${note.trim() ? `\n\n${note.trim()}` : ''}${archiveWords(archive)}${repoWords(repo)}`
+  const words = `${changed ? 'Changed the decision to' : 'Decided'}: **${escapeMarkdown(picked.label)}**${note.trim() ? `\n\n${note.trim()}` : ''}${archiveWords(archive)}${repoWords(repo)}`
   settleDecision(row, actor, words, `decided "${escapeMarkdown(picked.label)}"`)
   // The agent that asked has ended its turn: the board continues the work (resume.ts).
   resumeAfterAnswer(row, words, changed)
@@ -3016,7 +3016,7 @@ export function relayDecision(
   settleDecision(
     row,
     actor,
-    `Decided in chat: **${picked.label}**\n\n${words}${archiveWords(archive)}${repoWords(repo)}`,
+    `Decided in chat: **${escapeMarkdown(picked.label)}**\n\n${words}${archiveWords(archive)}${repoWords(repo)}`,
     `relayed the decision "${escapeMarkdown(picked.label)}"`,
   )
   // The session that asked has the answer in chat: its saved session (resume.ts) no longer reads as stopped.
