@@ -338,6 +338,54 @@ describe('idea 1: skills outdated', () => {
     }
   })
 
+  // The tailnet origin the board serves in these tests, and the skill it is served as.
+  const tailnet = 'https://board.example-tailnet.ts.net'
+  const servedSkill = () => agents.renderSkill('claude', 'mcp', tailnet as BoardAddress)
+
+  // Runs an outdated copy that names `copy` through Update, with the board at `boardUrl` serving the tailnet origin.
+  const updateCopyNaming = async (boardUrl: string, copy: string) => {
+    const t = typeOf(types(), 'skills-outdated')
+    const config = await import('../config')
+    const savedBoard = config.config.boardUrl
+    const savedBoardEnv = process.env.BOARD_ENV
+    const savedOrigin = process.env.PUBLIC_ORIGIN
+    Object.assign(config.config, { boardUrl: boardUrl as BoardAddress })
+    process.env.BOARD_ENV = 'production'
+    process.env.PUBLIC_ORIGIN = tailnet
+    config.resetServedEntrance()
+    try {
+      write(
+        skillsFile('claude'),
+        agents.renderSkill('claude', 'mcp', copy as BoardAddress).replace('Keep the board', 'Keep a board'),
+      )
+      await action(t, 'update')
+      return fs.readFileSync(skillsFile('claude'), 'utf8')
+    } finally {
+      Object.assign(config.config, { boardUrl: savedBoard })
+      if (savedBoardEnv === undefined) delete process.env.BOARD_ENV
+      else process.env.BOARD_ENV = savedBoardEnv
+      if (savedOrigin === undefined) delete process.env.PUBLIC_ORIGIN
+      else process.env.PUBLIC_ORIGIN = savedOrigin
+      config.resetServedEntrance()
+    }
+  }
+
+  it("Update does not keep a copy at another port of the board's host when the board's own address has no port", async () => {
+    expect(await updateCopyNaming('http://192.168.1.5', 'http://192.168.1.5:47100')).toBe(servedSkill())
+  })
+
+  it("Update keeps a copy that names the board's own address with its port", async () => {
+    expect(await updateCopyNaming('http://192.168.1.5:47100', 'http://192.168.1.5:47100')).toBe(
+      agents.renderSkill('claude', 'mcp', 'http://192.168.1.5:47100' as BoardAddress),
+    )
+  })
+
+  it("Update does not keep a copy at another host that starts with the board's own digits", async () => {
+    expect(await updateCopyNaming('http://192.168.1.5:47100', 'http://192.168.1.50:47100')).toBe(
+      servedSkill(),
+    )
+  })
+
   it('raises an alert in the project for a repo whose own review skills differ, and not for one as served', async () => {
     const t = typeOf(types(), 'repo-skills-outdated')
     const projectId = newProject('repo skills')

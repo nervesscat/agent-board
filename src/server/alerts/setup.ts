@@ -109,14 +109,15 @@ const looseAddress = (installed: string): string | null =>
   /https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):\d+/.exec(installed)?.[0] ?? null
 
 /**
- * Whether `installed` names the board's own address `own`, as a whole origin (a port that merely starts with
- * the board's own digits does not count).
+ * Whether `installed` names the board's own address `own` as a whole origin: the text after it must not go on
+ * the host or the port. Without a port in `own`, a copy at any port of that host is another origin; with one, a
+ * longer port is. A host whose name starts with `own`'s is another origin too. A full stop after it is fine.
  */
 const namesOwn = (installed: string, own: string) =>
   installed
     .split(own)
     .slice(1)
-    .some((after) => !/^\d/.test(after))
+    .some((after) => !/^(?:[\w-]|\.\w|:\d)/.test(after))
 
 /** The address an outdated copy is rewritten at: the one it keeps when it names a board address, else the served one. */
 const keptOrServed = (installed: string) => {
