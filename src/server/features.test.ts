@@ -128,6 +128,30 @@ describe('activity lines of a post', () => {
     }
   })
 
+  it('keeps a task text as written in the sentence that says it was completed', () => {
+    const pid = db.insert(schema.projects).values({ name: 'task line' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/task' })
+      .returning()
+      .get().id
+    const t = features.createTicket(
+      pid,
+      { title: 'task line', repoId, tasks: ['Run `pnpm test` and check'] },
+      'me',
+    )
+    const task = db.select().from(schema.tasks).where(eq(schema.tasks.ticketId, t.id)).get()!
+    features.updateTask(task.id, { done: true }, 'me')
+    const line = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('completed'))!
+    expect(plainText(line)).toBe('completed "Run `pnpm test` and check" on #' + t.id + ' task line')
+  })
+
   it('keeps a summary change as written: its stars read back as stars', () => {
     const pid = db.insert(schema.projects).values({ name: 'change line' }).returning().get().id
     const repoId = db

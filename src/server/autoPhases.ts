@@ -164,7 +164,7 @@ function addMissingMerged(t: schema.Ticket): boolean {
       projectId: t.projectId,
       actor: 'board',
       kind: 'task',
-      text: `added the phase "${name!.trim()}" to #${t.id} ${escapeMarkdown(t.title)}`,
+      text: `added the phase "${escapeMarkdown(name!.trim())}" to #${t.id} ${escapeMarkdown(t.title)}`,
       refType: 'ticket',
       refId: t.id,
     })
@@ -216,7 +216,7 @@ export function reconcileAutoPhases(ticketId: number, rules: AutoTicks): boolean
       projectId: t.projectId,
       actor: 'board',
       kind: 'task',
-      text: `${c.done ? 'completed' : 'reopened'} "${c.text}" on #${t.id} ${escapeMarkdown(t.title)}`,
+      text: `${c.done ? 'completed' : 'reopened'} "${escapeMarkdown(c.text)}" on #${t.id} ${escapeMarkdown(t.title)}`,
       refType: 'ticket',
       refId: t.id,
     })

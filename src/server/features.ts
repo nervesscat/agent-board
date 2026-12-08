@@ -1945,7 +1945,7 @@ export function addTasks(
       actor,
       kind: 'task',
       text: parent
-        ? `added ${plural(rows.length, 'subtask')}${tagged} to "${parent.text}" on #${ticketId} ${escapeMarkdown(ticket.title)}`
+        ? `added ${plural(rows.length, 'subtask')}${tagged} to "${escapeMarkdown(parent.text)}" on #${ticketId} ${escapeMarkdown(ticket.title)}`
         : `added ${plural(rows.length, 'task')}${tagged} to #${ticketId} ${escapeMarkdown(ticket.title)}`,
       refType: 'ticket',
       refId: ticketId,
@@ -2003,7 +2003,8 @@ export function updateTask(id: number, patch: { done?: boolean; text?: string } 
   const on = `on #${ticket.id} ${escapeMarkdown(ticket.title)}`
   if (patch.text !== undefined && patch.text !== task.text)
     log(`reworded "${task.text}" to "${row.text}" ${on}`)
-  if (done !== undefined && done !== task.done) log(`${done ? 'completed' : 'reopened'} "${row.text}" ${on}`)
+  if (done !== undefined && done !== task.done)
+    log(`${done ? 'completed' : 'reopened'} "${escapeMarkdown(row.text)}" ${on}`)
   if (tag?.blocked && (!task.blocked || tag.blockedReason !== task.blockedReason))
     log(`flagged "${row.text}" as blocked ${on}${tag.blockedReason ? `: ${tag.blockedReason}` : ''}`)
   if (tag && !tag.blocked && task.blocked) log(`cleared the blocked flag on "${row.text}" ${on}`)
@@ -2023,7 +2024,7 @@ export function deleteTask(id: number, actor: string) {
     projectId: ticket.projectId,
     actor,
     kind: 'task',
-    text: `removed "${task.text}" from #${ticket.id} ${escapeMarkdown(ticket.title)}`,
+    text: `removed "${escapeMarkdown(task.text)}" from #${ticket.id} ${escapeMarkdown(ticket.title)}`,
     refType: 'ticket',
     refId: ticket.id,
   })
