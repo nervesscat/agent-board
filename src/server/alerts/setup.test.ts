@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import type { BoardAddress } from '../boardAddress'
 
 import { AGENTS } from '#/lib/agents'
 import type { CheckoutUpdates, DesktopUpdates, UpdatesState } from '#/lib/updates'
@@ -206,12 +207,12 @@ describe('idea 1: skills outdated', () => {
   it('says nothing when no skill is installed or every installed one is as served', async () => {
     const t = typeOf(types(), 'skills-outdated')
     expect(await check(t)).toEqual([])
-    await agents.installSkill('claude', fakes.home)
+    await agents.installSkill('claude', fakes.home, undefined, agents.addressFor(false))
     await agents.installSessionSkill('claude', fakes.home)
     await agents.installReviewSkills()
     expect(await check(t)).toEqual([])
     // The REST copy of the board skill is as served too.
-    write(skillsFile('codex'), agents.renderSkill('codex', 'rest'))
+    write(skillsFile('codex'), agents.renderSkill('codex', 'rest', agents.addressFor(false)))
     expect(await check(t)).toEqual([])
   })
 
@@ -240,7 +241,10 @@ describe('idea 1: skills outdated', () => {
   it('Update writes what the board serves, keeps a REST copy a REST copy, and resolves the alert', async () => {
     const t = typeOf(types(), 'skills-outdated')
     write(skillsFile('claude'), '# an old board skill\n')
-    write(skillsFile('codex'), agents.renderSkill('codex', 'rest').replace('Keep the board', 'Keep a board'))
+    write(
+      skillsFile('codex'),
+      agents.renderSkill('codex', 'rest', agents.addressFor(false)).replace('Keep the board', 'Keep a board'),
+    )
     await agents.installSessionSkill('opencode', fakes.home)
     write(agents.sessionSkillFile('opencode', fakes.home), 'old\n')
     await agents.installReviewSkills()
@@ -250,8 +254,12 @@ describe('idea 1: skills outdated', () => {
 
     const result = await action(t, 'update')
     expect(result).toMatchObject({ resolve: true })
-    expect(fs.readFileSync(skillsFile('claude'), 'utf8')).toBe(agents.renderSkill('claude', 'mcp'))
-    expect(fs.readFileSync(skillsFile('codex'), 'utf8')).toBe(agents.renderSkill('codex', 'rest'))
+    expect(fs.readFileSync(skillsFile('claude'), 'utf8')).toBe(
+      agents.renderSkill('claude', 'mcp', agents.addressFor(false)),
+    )
+    expect(fs.readFileSync(skillsFile('codex'), 'utf8')).toBe(
+      agents.renderSkill('codex', 'rest', agents.addressFor(false)),
+    )
     expect(fs.readFileSync(agents.sessionSkillFile('opencode', fakes.home), 'utf8')).toBe(
       agents.sessionSkill(),
     )
@@ -261,8 +269,10 @@ describe('idea 1: skills outdated', () => {
 
   it('treats a skill that records another board address as current, so a preview board raises nothing', async () => {
     const t = typeOf(types(), 'skills-outdated')
-    const other = 'http://127.0.0.1:47199'
-    expect(agents.renderSkill('claude', 'mcp', other)).not.toBe(agents.renderSkill('claude', 'mcp'))
+    const other = 'http://127.0.0.1:47199' as BoardAddress
+    expect(agents.renderSkill('claude', 'mcp', other)).not.toBe(
+      agents.renderSkill('claude', 'mcp', agents.addressFor(false)),
+    )
     write(skillsFile('claude'), agents.renderSkill('claude', 'mcp', other))
     write(skillsFile('codex'), agents.renderSkill('codex', 'rest', other))
     expect(await check(t)).toEqual([])
@@ -270,7 +280,7 @@ describe('idea 1: skills outdated', () => {
 
   it('Update rewrites an outdated skill but keeps the address already in the file', async () => {
     const t = typeOf(types(), 'skills-outdated')
-    const other = 'http://127.0.0.1:47199'
+    const other = 'http://127.0.0.1:47199' as BoardAddress
     write(
       skillsFile('claude'),
       agents.renderSkill('claude', 'mcp', other).replace('Keep the board', 'Keep a board'),
@@ -784,7 +794,7 @@ describe('idea 18: a repo without the board skills', () => {
   it('is silent for every repo when the skills are installed on this machine', async () => {
     const { projectId } = projectWithRepo('global')
     expect((await check(t(), projectId)).length).toBe(1)
-    await agents.installSkill('opencode', fakes.home)
+    await agents.installSkill('opencode', fakes.home, undefined, agents.addressFor(false))
     expect(await check(t(), projectId)).toEqual([])
     fs.rmSync(agents.skillDir('opencode', fakes.home), { recursive: true })
     expect((await check(t(), projectId)).length).toBe(1)

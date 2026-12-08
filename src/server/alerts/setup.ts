@@ -9,6 +9,7 @@ import { DAY_MS } from '#/lib/alerts'
 import { AGENT_CLIENTS, type AgentClient } from '#/lib/constants'
 import { AGENTS, repoClaudeDir, reviewSkillsInstall, sessionSkillInstall, skillInstall } from '#/lib/agents'
 import type { UpdatesState } from '#/lib/updates'
+import { addressFor, asBoardAddress } from '../boardAddress'
 import * as agents from '../agents'
 import type { SkillTransport } from '../agents'
 import { checkHostTools, hostTools, type HostTool, type HostTools, type ToolName } from '../hostTools'
@@ -86,7 +87,7 @@ async function readText(file: string): Promise<string | null> {
 
 const lf = (text: string) => text.replace(/\r\n/g, '\n')
 
-const MARKER = 'http://board-address.invalid'
+const MARKER = asBoardAddress('http://board-address.invalid')
 // An origin without the punctuation that may follow it in a sentence.
 const ORIGIN = /^https?:\/\/[^\s"'`)<>/]+?(?=[.,;:]?(?:[\s"'`)<>/]|$))/
 
@@ -100,12 +101,18 @@ function recordedUrl(client: AgentClient, transport: SkillTransport, installed: 
   if (!text.startsWith(before)) return null
   const url = ORIGIN.exec(text.slice(before.length))?.[0]
   if (!url) return null
-  return lf(agents.renderSkill(client, transport, url)) === text ? url : null
+  return lf(agents.renderSkill(client, transport, asBoardAddress(url))) === text ? url : null
 }
 
 /** An address in a skill that no longer matches what is served: the first board-looking one, to keep. */
 const looseAddress = (installed: string): string | null =>
   /https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):\d+/.exec(installed)?.[0] ?? null
+
+/** The address an outdated copy is rewritten at: the one it keeps when it names a board address, else the served one. */
+const keptOrServed = (installed: string) => {
+  const kept = looseAddress(installed)
+  return kept === null ? addressFor(true) : asBoardAddress(kept)
+}
 
 /**
  * The board and session skills installed under `home` that differ from what the board serves now. A
@@ -135,8 +142,7 @@ export async function outdatedAgentSkills(home: string): Promise<InstalledSkill[
             what: `Board skill for ${label}`,
             file: path.join(agents.skillDir(client, home), 'SKILL.md'),
             // The address already in the file stays: only what really differs is rewritten.
-            write: () =>
-              agents.installSkill(client, home, transport, looseAddress(board) ?? agents.addressFor(true)),
+            write: () => agents.installSkill(client, home, transport, keptOrServed(board)),
           })
         }
       }

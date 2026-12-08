@@ -380,7 +380,7 @@ describe("a project's notes", () => {
 describe('the board skill', () => {
   it('tells every client to read the notes before starting and to add one for what must not be rediscovered', async () => {
     const { renderSkill } = await import('./agents')
-    const skill = renderSkill('claude')
+    const skill = renderSkill('claude', undefined, (await import('./agents')).addressFor(false))
     expect(skill).not.toMatch(/\{\{[A-Z_]+\}\}/)
     expect(skill).toMatch(/notes/i)
     expect(skill).toMatch(/read them before starting/i)

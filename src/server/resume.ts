@@ -20,7 +20,8 @@ import { listActors } from './actors'
 import { postNotice } from './agentCards'
 import { logActivity } from './activity'
 import { WAIT_NOTE, hasWaiter, ticketHasWaiter, waitingUntil } from './answerWait'
-import { config, logsDir, servedEntrance } from './config'
+import { addressFor } from './boardAddress'
+import { logsDir } from './config'
 import { resolveTool } from './hostTools'
 import { HttpError, notFound } from './http'
 import { listRepos, ticketRepo } from './repos'
@@ -457,7 +458,7 @@ interface Cause {
 function promptOf(ticket: schema.Ticket, project: schema.Project, cause: Cause, template = false): string {
   const stages = listStages(ticket.projectId)
   const lines = [
-    `You are continuing work on ticket #${ticket.id} "${ticket.title}" of the project "${project.name}" (project id ${project.id}) on the board at ${servedEntrance()?.origin ?? config.boardUrl}.`,
+    `You are continuing work on ticket #${ticket.id} "${ticket.title}" of the project "${project.name}" (project id ${project.id}) on the board at ${addressFor(true)}.`,
     `Your agent name on the board is ${ticket.assignee || '(none)'}: use it for every call you make there.`,
     '',
   ]
@@ -698,7 +699,7 @@ export function startResume(s: Start): schema.TicketResume {
       ...worktreeEnv(),
       // A template's constants (its sandbox flag, the subagent model); the board's own values come last.
       ...launch?.env,
-      BOARD_URL: servedEntrance()?.origin ?? config.boardUrl,
+      BOARD_URL: addressFor(true),
       BOARD_PROJECT_ID: String(project.id),
       BOARD_TICKET_ID: String(ticket.id),
       BOARD_AGENT_NAME: ticket.assignee,

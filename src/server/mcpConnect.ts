@@ -7,7 +7,8 @@ import path from 'node:path'
 
 import { db } from '#/db'
 import type { AgentClient } from '#/lib/constants'
-import { config, servedEntrance } from './config'
+import { type BoardAddress, addressFor, servedAddress } from './boardAddress'
+import { config } from './config'
 import { runClaudeCommand } from './claude'
 import { agentTokenOf } from './credentials'
 import { parseJsonc } from './opencodeConfig'
@@ -505,7 +506,7 @@ function entryTokenLive(client: 'codex' | 'opencode', doc: Record<string, unknow
  * at the other address (the switch was flipped), so Connect replaces it instead of refusing it.
  */
 function ownOtherAddresses(url: string): string[] {
-  const origins = [config.boardUrl, servedEntrance()?.origin]
+  const origins = [addressFor(false), servedAddress()]
   return origins
     .filter((origin): origin is string => typeof origin === 'string' && origin !== '')
     .map((origin) => `${origin}/api/mcp`)
@@ -1080,7 +1081,7 @@ function queued<T>(task: () => Promise<T>): Promise<T> {
 export function connectMcp(
   client: AgentClient,
   name: string,
-  boardUrl: string = config.boardUrl,
+  boardUrl: BoardAddress,
   now = new Date(),
   home = os.homedir(),
 ): Promise<McpConnectResult> {
@@ -1106,7 +1107,7 @@ export function connectMcp(
  */
 export async function mcpStatus(
   client: AgentClient,
-  boardUrl: string = config.boardUrl,
+  boardUrl: BoardAddress,
   home = os.homedir(),
 ): Promise<McpStatus> {
   const at = new Date().toISOString()

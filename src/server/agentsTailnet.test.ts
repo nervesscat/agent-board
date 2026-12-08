@@ -111,6 +111,42 @@ describe('the board skill names the address asked for', () => {
   })
 })
 
+describe('every served setup text names the address in use, never the local board by accident', () => {
+  // Each text a board serves to an agent, with a tailnet served and the tailnet asked for. Where a text names the
+  // board at all it names the tailnet origin; none of them may carry the local origin. A new setup text or
+  // endpoint belongs in this list (the source guard in addressSources.test.ts catches code that builds one on its own).
+  const LOCAL_ORIGINS = [LOCAL, 'http://127.0.0.1:47100']
+  const bodyOf = async (route: string) => {
+    const res = await get(route)
+    expect(res.status, route).toBe(200)
+    return Buffer.from(await res.arrayBuffer()).toString('latin1')
+  }
+  const texts = ['claude', 'codex', 'opencode'].flatMap((client) => [
+    `/api/agent-setup/skill?client=${client}&tailnet=1`,
+    `/api/agent-setup/skill?client=${client}&tailnet=1&transport=rest`,
+  ])
+  const routes = [
+    ...texts,
+    '/api/agent-setup/session-skill',
+    '/api/agent-setup/golden-rules-skill',
+    '/api/agent-setup/review-skills',
+    '/api/agent-setup/board-beat',
+    '/api/agent-setup/board-slot',
+    '/api/agent-setup/board-mcp',
+  ]
+  it.each(routes)('%s names no local origin while the tailnet is served', async (route) => {
+    const body = await bodyOf(route)
+    for (const local of LOCAL_ORIGINS) expect(body, `${route} names ${local}`).not.toContain(local)
+  })
+
+  it('tells the agent the address its beater posts to, so a beater on another machine does not fall back to its own loopback', async () => {
+    const asked = await (await get('/api/agent-setup/skill?client=claude&tailnet=1')).text()
+    expect(asked).toContain(`BOARD_URL=${TAILNET}`)
+    const local = await (await get('/api/agent-setup/skill?client=claude')).text()
+    expect(local).toContain(`BOARD_URL=${LOCAL}`)
+  })
+})
+
 describe('the MCP connect registers the address asked for', () => {
   const connect = async (body: Record<string, unknown>) => {
     const res = await post('/api/agent-setup/mcp/connect', { client: 'codex', name: 'green-whale', ...body })

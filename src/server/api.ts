@@ -288,15 +288,12 @@ api.get('/api/agent-setup/skill', ({ request, url }) => {
   // transport=rest: the same skill for a session without the board's MCP tools, each tool's route in it.
   const transport = z.enum(agents.SKILL_TRANSPORTS).catch('mcp').parse(url.searchParams.get('transport'))
   // Fetched through the tailnet entrance, or asked for it (tailnet=1, the page's switch): the skill names the
-  // board at the tailnet origin.
+  // board at the tailnet origin. tailnet=0 is the page's switch off: the local board even at the tailnet host.
   const entrance = servedEntrance()
   const host = request.headers.get('host')?.toLowerCase().replace(/:\d+$/, '')
   const asked = url.searchParams.get('tailnet')
-  const tailnet = asked === '1'
-  // tailnet=0 is the page's switch off: the local board even when the page is opened at the tailnet host.
-  const boardUrl =
-    entrance && asked !== '0' && (host === entrance.host || tailnet) ? entrance.origin : undefined
-  return new Response(agents.renderSkill(client, transport, boardUrl), {
+  const tailnet = asked !== '0' && (asked === '1' || (entrance !== null && host === entrance.host))
+  return new Response(agents.renderSkill(client, transport, agents.addressFor(tailnet)), {
     headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'no-store' },
   })
 })

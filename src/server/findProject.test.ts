@@ -400,7 +400,7 @@ describe('find_project', () => {
 
   it('finds a project and repo added after the skill was rendered, from that same skill', async () => {
     const { renderSkill } = await import('./agents')
-    const skill = renderSkill('claude')
+    const skill = renderSkill('claude', undefined, (await import('./agents')).addressFor(false))
     const late = dbm.db.insert(dbm.schema.projects).values({ name: 'proj-late' }).returning().get().id
     const repo = dbm.db
       .insert(dbm.schema.repos)
@@ -412,7 +412,7 @@ describe('find_project', () => {
       })
       .returning()
       .get().id
-    expect(renderSkill('claude')).toBe(skill)
+    expect(renderSkill('claude', undefined, (await import('./agents')).addressFor(false))).toBe(skill)
     expect(skill).toContain('find_project')
     expect(one((await find({ githubRepo: 'git@github.com:acme/late-repo.git' })).found)).toMatchObject({
       projectId: late,

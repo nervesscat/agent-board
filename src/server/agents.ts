@@ -12,7 +12,8 @@ import {
   type SkillsTracking,
 } from '#/lib/constants'
 import { type DiffHunk, diffLines } from '#/lib/hunks'
-import { config, servedEntrance } from './config'
+import { addressFor, type BoardAddress, servedAddress } from './boardAddress'
+import { config } from './config'
 import { HttpError, notFound } from './http'
 import { readyOpencodeConfig } from './opencodeConfig'
 import { getProject, listProjects } from './projects'
@@ -23,6 +24,8 @@ import boardMcpScript from '../../scripts/board-mcp.mjs?raw'
 import boardBeatScript from '../../scripts/board-beat.mjs?raw'
 import boardSlotScript from '../../scripts/board-slot.mjs?raw'
 import { restSection } from './skill/rest'
+
+export { addressFor, type BoardAddress }
 
 // Agents get the skill with LF line endings, also from a Windows checkout where the file has CRLF.
 const template = rawTemplate.replace(/\r\n/g, '\n')
@@ -99,7 +102,7 @@ const MCP_HINT: Record<AgentClient, (url: string) => string> = {
 export function renderSkill(
   client: AgentClient,
   transport: SkillTransport = 'mcp',
-  url: string = config.boardUrl,
+  url: BoardAddress,
 ): string {
   if (transport === 'mcp')
     return template.replaceAll('{{BOARD_URL}}', url).replace('{{MCP_HINT}}', MCP_HINT[client](url))
@@ -130,19 +133,12 @@ export const boardBeat = (): string => boardBeatScript.replace(/\r\n/g, '\n')
 /** `scripts/board-slot.mjs`: takes, holds and frees a test slot, and records the wait on the ticket. */
 export const boardSlot = (): string => boardSlotScript.replace(/\r\n/g, '\n')
 
-/**
- * The address agents reach the board at: its tailnet origin when `tailnet` is asked and an entrance is served,
- * else its own. Only the served entrance is ever returned, never an address from a request.
- */
-export const addressFor = (tailnet: boolean | undefined): string =>
-  (tailnet && servedEntrance()?.origin) || config.boardUrl
-
 /** What the Connect an agent page builds its commands from, and OpenCode's subagent depth. */
 export function agentSetup(projectDirs: string[] = []) {
   return {
-    boardUrl: config.boardUrl,
+    boardUrl: addressFor(false),
     // The tailnet origin the board serves, when it serves one: the page offers it as an alternative address.
-    tailnetUrl: servedEntrance()?.origin ?? null,
+    tailnetUrl: servedAddress(),
     settings: getSettings(),
     opencode: readyOpencodeConfig(projectDirs),
   }
@@ -485,8 +481,8 @@ export async function installSkill(
   client: AgentClient,
   home = os.homedir(),
   transport: SkillTransport = 'mcp',
-  /** The board address to write; the board's own unless a copy that is kept at another address is rewritten. */
-  url: string = config.boardUrl,
+  /** The board address to write (addressFor): the board's own, or the tailnet origin when asked. */
+  url: BoardAddress,
 ): Promise<InstallResult> {
   const at = new Date().toISOString()
   const file = path.join(skillDir(client, home), 'SKILL.md')
@@ -521,7 +517,7 @@ const SKILL_COPIES: Partial<Record<AgentClient, string[]>> = {
 export async function installAllSkills(
   client: AgentClient,
   home = os.homedir(),
-  url: string = config.boardUrl,
+  url: BoardAddress,
 ): Promise<InstallResult> {
   const at = new Date().toISOString()
   const skill = await installSkill(client, home, 'mcp', url)
@@ -546,7 +542,7 @@ export async function installAllSkills(
 export async function boardSkillInstalled(
   client: AgentClient,
   home = os.homedir(),
-  url: string = config.boardUrl,
+  url: BoardAddress,
 ): Promise<boolean> {
   const file = path.join(skillDir(client, home), 'SKILL.md')
   try {
@@ -600,7 +596,7 @@ export async function installGoldenRulesSkill(
 export async function installSkillWithRules(
   client: AgentClient,
   home = os.homedir(),
-  url: string = config.boardUrl,
+  url: BoardAddress,
 ): Promise<InstallResult> {
   const board = await installSkill(client, home, 'mcp', url)
   const rules = await installGoldenRulesSkill(client, home)

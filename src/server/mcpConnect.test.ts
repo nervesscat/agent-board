@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { BoardAddress } from './boardAddress'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-mcp-'))
@@ -12,7 +13,7 @@ const HOME = path.join(tmp, 'home')
 process.env.HOME = HOME
 process.env.USERPROFILE = HOME
 
-const BOARD = 'http://board.test:47100'
+const BOARD = 'http://board.test:47100' as BoardAddress
 const URL = `${BOARD}/api/mcp`
 // The name the page's name field gives the token (a random two-word one, never a CLI's name).
 const NAME = 'green-whale'
@@ -382,7 +383,7 @@ describe('Codex: the board entry in its config.toml', () => {
     await connectMcp('codex', NAME, BOARD, new Date(), home)
     const status = await mcpStatus('codex', BOARD, home)
     expect(status).toMatchObject({ client: 'codex', cli: 'found', entry: 'connected', file: codexFile(home) })
-    expect((await mcpStatus('codex', 'http://elsewhere.example', home)).entry).toBe('other')
+    expect((await mcpStatus('codex', 'http://elsewhere.example' as BoardAddress, home)).entry).toBe('other')
     installed(false)
     expect(await mcpStatus('codex', BOARD, home)).toMatchObject({
       cli: 'missing',
@@ -2488,7 +2489,7 @@ describe('the review round 40 fixes', () => {
 
 describe('the board switched between its local address and the tailnet origin', () => {
   // The board serves TAILNET as its entrance, and BOARD is its local address (config.boardUrl, as the tests set it).
-  const TAILNET = 'https://board.example-tailnet.ts.net'
+  const TAILNET = 'https://board.example-tailnet.ts.net' as BoardAddress
   const TAILNET_URL = `${TAILNET}/api/mcp`
   const FOREIGN_URL = 'http://old.example:47100/api/mcp'
   let savedOrigin: string | undefined
