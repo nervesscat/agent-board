@@ -98,13 +98,19 @@ function linkTargetIsDir(link) {
 export function elfFilesUnder(root) {
   const files = []
   const seen = new Set()
+  const rootReal = fs.realpathSync(root)
+  // Inside the tree: a link whose target is outside the scanned folder names a host folder, not part of the build.
+  const inside = (/** @type {string} */ full) => {
+    const target = fs.realpathSync(full)
+    return target === rootReal || target.startsWith(rootReal + path.sep)
+  }
   const walk = (/** @type {string} */ dir) => {
     const real = fs.realpathSync(dir)
     if (seen.has(real)) return
     seen.add(real)
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name)
-      const linkedDir = entry.isSymbolicLink() && linkTargetIsDir(full)
+      const linkedDir = entry.isSymbolicLink() && linkTargetIsDir(full) && inside(full)
       if (entry.isDirectory() || linkedDir) walk(full)
       else if (entry.isFile() && isElf(full)) files.push(full)
     }
@@ -129,7 +135,7 @@ export function objdumpDynamic(file) {
 }
 
 /** A Linux package the floor check reads, by its file name. */
-const PACKAGE = /\.(AppImage|deb|rpm|pacman)$/
+const PACKAGE = /\.(AppImage|deb|rpm|pacman)$/i
 
 /**
  * Checks the ELF files under each path against the GLIBC floor and the GLIBCXX ceiling.
@@ -182,7 +188,7 @@ export function unpackPackage(file, dest) {
     })
     if (cpio.status !== 0) throw new Error(`rpm2cpio | cpio failed on ${name}: ${cpio.stderr}`)
   } else if (name.endsWith('.pacman')) run('bsdtar', ['-xf', file, '-C', dest], dest)
-  else if (name.endsWith('.AppImage')) {
+  else if (/\.appimage$/i.test(name)) {
     // An AppImage unpacks itself with --appimage-extract (no FUSE needed) into squashfs-root.
     const copy = path.join(dest, 'app.AppImage')
     fs.copyFileSync(file, copy)
@@ -237,7 +243,7 @@ export function packageFloorProblems(dir, { objdump = objdumpDynamic } = {}) {
     for (const [i, target] of targets.entries()) {
       let scan = target.path
       // An AppImage starts with its own ELF runtime, which the unpacked tree does not contain: it is checked as a file.
-      if (target.label.endsWith('.AppImage')) {
+      if (/\.appimage$/i.test(target.label)) {
         const runtime = checkFloor([target.path], { objdump })
         for (const o of runtime.offenders)
           problems.push(`${target.label} runtime needs ${o.lib}_${o.version} (${o.symbol}), above ${o.limit}`)
@@ -285,7 +291,7 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(file
       }
       if (PACKAGE.test(arg)) {
         // An AppImage is an ELF file too: its runtime (before the unpacked tree) is checked as a file of its own.
-        if (arg.endsWith('.AppImage')) scan.push({ label: `${arg} (its runtime)`, path: path.resolve(arg) })
+        if (/\.appimage$/i.test(arg)) scan.push({ label: `${arg} (its runtime)`, path: path.resolve(arg) })
         const dest = path.join(tmp, `${i}-${path.basename(arg)}`)
         fs.mkdirSync(dest)
         try {

@@ -5,7 +5,13 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { checkFloor, importedGlibcSymbols, importedLibstdcxxSymbols, objdumpDynamic } from './glibcFloor.mjs'
+import {
+  checkFloor,
+  elfFilesUnder,
+  importedGlibcSymbols,
+  importedLibstdcxxSymbols,
+  objdumpDynamic,
+} from './glibcFloor.mjs'
 
 // objdump -T prints the version of an undefined symbol in parentheses (binutils 2.35 and later) or without them
 // (binutils 2.34, Ubuntu 20.04's). Both must be read, or the floor passes every file on that build host.
@@ -49,6 +55,34 @@ describe('a static binary, which objdump -T refuses as not dynamic, has no impor
       expect(offenders).toEqual([])
     } finally {
       fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('the floor check stays inside the tree it scans', () => {
+  it('does not follow a folder link that leads out of the tree, and does follow one that stays inside', () => {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'floor-links-'))
+    try {
+      const tree = path.join(base, 'tree')
+      const outside = path.join(base, 'outside')
+      fs.mkdirSync(path.join(tree, 'inner'), { recursive: true })
+      fs.mkdirSync(outside)
+      fs.writeFileSync(
+        path.join(outside, 'host.node'),
+        Buffer.concat([Buffer.from([0x7f, 0x45, 0x4c, 0x46]), Buffer.alloc(60)]),
+      )
+      fs.writeFileSync(
+        path.join(tree, 'inner', 'own.node'),
+        Buffer.concat([Buffer.from([0x7f, 0x45, 0x4c, 0x46]), Buffer.alloc(60)]),
+      )
+      fs.symlinkSync(outside, path.join(tree, 'to-host'))
+      fs.symlinkSync(path.join(tree, 'inner'), path.join(tree, 'to-inner'))
+      const found = elfFilesUnder(tree)
+        .map((f) => path.relative(tree, f))
+        .sort()
+      expect(found).toEqual([path.join('inner', 'own.node')])
+    } finally {
+      fs.rmSync(base, { recursive: true, force: true })
     }
   })
 })
