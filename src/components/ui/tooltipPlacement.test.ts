@@ -50,8 +50,14 @@ describe('pointerAnchor', () => {
     expect(pointerAnchor({ rect, pointer: { x: 250, y: 300 }, startY: 120 }).x).toBe(250)
   })
 
-  it('keeps y where the hover started, whatever the pointer does', () => {
+  it('keeps y where the hover started when the pointer moves down', () => {
     expect(pointerAnchor({ rect, pointer: { x: 250, y: 300 }, startY: 120 }).y).toBe(120)
-    expect(pointerAnchor({ rect, pointer: { x: 250, y: 20 }, startY: 120 }).y).toBe(120)
+  })
+
+  // The earlier expectation here was y = 120 for a pointer above the start (y 20): that kept the bubble
+  // where it was when the pointer rose over it, so it covered the pointer. Now y rises with the pointer.
+  it('rises with the pointer when it moves above where the hover started, so the bubble never covers it', () => {
+    expect(pointerAnchor({ rect, pointer: { x: 250, y: 20 }, startY: 120 }).y).toBe(20)
+    expect(pointerAnchor({ rect, pointer: { x: 250, y: 104 }, startY: 120 }).y).toBe(104)
   })
 })

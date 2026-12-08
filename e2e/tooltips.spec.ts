@@ -1097,19 +1097,17 @@ test("the Instructions card's tooltip opens at the pointer, follows it and stays
     expect(box.y + box.height).toBeGreaterThanOrEqual(y - 40)
   }
 
-  // It follows the pointer's x as it moves over the card, without closing. Its height stays where the
-  // hover began: it does not follow the pointer up or down.
-  const from = (await tip.boundingBox())!
+  // It follows the pointer's x as it moves over the card, without closing. Moved up over the bubble, it
+  // rises with the pointer, so it sits above the pointer and never covers it.
   const moved = { x: cardBox.x + cardBox.width * 0.3, y: cardBox.y + 100 }
   await page.mouse.move(moved.x, moved.y, { steps: 6 })
   await expect
     .poll(async () => {
       const b = (await tip.boundingBox())!
-      return Math.abs(b.x + b.width / 2 - moved.x) <= 40
+      return Math.abs(b.x + b.width / 2 - moved.x) <= 40 && Math.abs(b.y + b.height - (moved.y - 16)) <= 2
     })
     .toBe(true)
   const after = (await tip.boundingBox())!
-  expect(Math.abs(after.y - from.y)).toBeLessThanOrEqual(1)
   const underMoved =
     moved.x >= after.x &&
     moved.x <= after.x + after.width &&
@@ -1308,6 +1306,23 @@ test("a wide element's tooltip sits above the pointer, centred on it, at its lef
       ).toBeLessThanOrEqual(40)
       expect(bubble.y + bubble.height).toBeLessThan(y)
       expect(bubble.y + bubble.height).toBeGreaterThanOrEqual(y - 40)
+
+      // The pointer rises 40 px over the open bubble: the bubble rises with it, above the pointer, and
+      // stays inside the window.
+      const up = y - 40
+      await page.mouse.move(x, up)
+      await expect
+        .poll(async () => {
+          const b = await tooltip(page).boundingBox()
+          return b !== null && Math.abs(b.y + b.height - (up - 16)) <= 2
+        })
+        .toBe(true)
+      const risen = (await tooltip(page).boundingBox())!
+      expect(risen.y + risen.height).toBeLessThan(up)
+      expect(risen.y + risen.height).toBeGreaterThanOrEqual(up - 40)
+      expect(risen.y).toBeGreaterThanOrEqual(0)
+      expect(risen.x).toBeGreaterThanOrEqual(0)
+      expect(risen.x + risen.width).toBeLessThanOrEqual(1100)
     }
   }
 })

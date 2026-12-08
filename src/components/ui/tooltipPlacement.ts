@@ -29,7 +29,9 @@ export function followsPointer({
 
 /**
  * The point a pointer-anchored bubble sits against: x where the pointer is, held inside the element's
- * box, and y where the hover started, so the bubble does not move up and down with the pointer.
+ * box. y is where the hover started while the pointer is below that, so the bubble does not follow a
+ * move down; once the pointer rises above it, y rises with the pointer, so the bubble always sits above
+ * the pointer and never covers it.
  */
 export function pointerAnchor({
   rect,
@@ -40,5 +42,5 @@ export function pointerAnchor({
   pointer: { x: number; y: number }
   startY: number
 }): { x: number; y: number } {
-  return { x: Math.min(Math.max(pointer.x, rect.left), rect.right), y: startY }
+  return { x: Math.min(Math.max(pointer.x, rect.left), rect.right), y: Math.min(startY, pointer.y) }
 }
