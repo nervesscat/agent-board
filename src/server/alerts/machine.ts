@@ -5,6 +5,7 @@ import path from 'node:path'
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { MIGRATIONS_SEEN } from '#/db/migrate'
 import { lastHuman } from '../actors'
 import { config, servedEntrance, type PublicEntrance } from '../config'
@@ -303,7 +304,7 @@ function agentLoginAlerts(ctx: AlertContext): AlertCandidate[] {
       body:
         'A report could not be written because claude refused to sign in. Run claude on this machine and ' +
         'sign in again; reports and any agent started from here fail until then.',
-      details: failed.map((f) => `${f.project.name}: ${f.error.message}`),
+      details: failed.map((f) => `${escapeMarkdown(f.project.name)}: ${escapeMarkdown(f.error.message)}`),
       buttons: [
         checkAgain,
         { id: 'reports', label: 'Open Reports', kind: 'link', href: `/projects/${first.id}/daily` },
@@ -381,7 +382,7 @@ function githubAlerts(ctx: AlertContext): AlertCandidate[] {
       body:
         'The last refresh of the PR queue failed with a sign-in or permission error. The gh login may have ' +
         'expired, or its token lacks a scope: run gh auth login (or gh auth refresh) on this machine.',
-      details: failures.map((f) => `${name(f.projectId)}: ${f.message}`),
+      details: failures.map((f) => `${escapeMarkdown(name(f.projectId))}: ${escapeMarkdown(f.message)}`),
       buttons: [checkAgain],
     },
   ]
