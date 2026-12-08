@@ -4,6 +4,8 @@ import { Info } from 'lucide-react'
 import { Tip } from '#/components/ui/tooltip'
 import { cn } from 'cn'
 
+const useIsoLayoutEffect = typeof window === 'undefined' ? React.useEffect : React.useLayoutEffect
+
 /** Text that shows nothing: spaces and line breaks, and the invisible characters (zero-width, blank braille, fillers). */
 const isBlank = (text: string) => text.replace(/[\s\p{Default_Ignorable_Code_Point}⠀]/gu, '') === ''
 
@@ -52,13 +54,27 @@ export function InfoTip({
   React.useEffect(() => {
     if (empty) setOpen(false)
   }, [empty])
+  // The icon remounts when its text goes blank or comes back: a focused icon takes its focus back, so keyboard
+  // focus is not lost to the page when the text changes under it.
+  const buttonRef = React.useRef<HTMLButtonElement>(null)
+  const focused = React.useRef(false)
+  useIsoLayoutEffect(() => {
+    if (focused.current && document.activeElement !== buttonRef.current) buttonRef.current?.focus()
+  }, [empty])
   // A tip is mounted only while its text shows: with no text there is no tooltip at all, so no stale state
   // of a closed tip (its hover, its open flag) is left to reopen it when the text comes back.
   const trigger = (
     <button
+      ref={buttonRef}
       type="button"
       aria-label={label}
       aria-describedby={textId}
+      onFocus={() => {
+        focused.current = true
+      }}
+      onBlur={() => {
+        focused.current = false
+      }}
       // Set on every enter and press: a mouse that comes after a tap must not inherit the touch.
       onPointerEnter={(event) => {
         tapped.current = event.pointerType === 'touch'
