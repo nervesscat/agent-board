@@ -55,10 +55,11 @@ test('a click on the blank space of a notification row toggles its switch', asyn
   const box = await row.boundingBox()
   expect(box).not.toBeNull()
   const before = await sw.getAttribute('aria-checked')
-  // The right padding of the row, beside the switch: a blank place, not the switch itself.
-  await row.click({ position: { x: box!.width - 6, y: box!.height / 2 } })
+  // The left padding of the row, beside the title: a blank place. The switch's own hit area reaches only
+  // its right side, so a click here lands on the row, as a mouse click on the blank space does.
+  await row.click({ position: { x: 4, y: box!.height / 2 } })
   await expect(sw).not.toHaveAttribute('aria-checked', before!)
-  await row.click({ position: { x: box!.width - 6, y: box!.height / 2 } })
+  await row.click({ position: { x: 4, y: box!.height / 2 } })
   await expect(sw).toHaveAttribute('aria-checked', before!)
 })
 
