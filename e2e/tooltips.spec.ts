@@ -1711,3 +1711,52 @@ test('Enter on the Getting started entry opens the popover onto itself: one Ente
   await page.keyboard.press('Enter')
   await expect(entry).toHaveCount(0)
 })
+
+test('a bubble flipped below the pointer near the top follows the pointer down, and never covers it', async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Flipped bubble follows down', body: LONG_INSTRUCTIONS })
+  await page.setViewportSize({ width: 1100, height: 700 })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const card = page
+    .getByRole('region', { name: 'Instructions' })
+    .locator('[data-tip]')
+    .filter({ hasText: 'Paragraph' })
+    .first()
+  await expect(card).toBeVisible()
+  // Test setup only, as in the flip test: the card is pinned under the top edge.
+  await card.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    const style = (el as HTMLElement).style
+    style.position = 'fixed'
+    style.top = '4px'
+    style.left = `${r.left}px`
+    style.width = `${r.width}px`
+    style.zIndex = '60'
+  })
+  const c = (await card.boundingBox())!
+  expect(c.width).toBeGreaterThanOrEqual(200)
+  const x = c.x + c.width / 3
+  const start = c.y + 26
+  const first = await hoverOn(page, x, start, 'Click to edit')
+  // No room above the pointer: the bubble is placed below it.
+  expect(first.y).toBeGreaterThan(start)
+
+  // The pointer moves down in steps: at each, the bubble's top is below the pointer, never on it.
+  for (const y of [36, 42, 48, 54, 60]) {
+    await page.mouse.move(x, y)
+    await expect
+      .poll(async () => {
+        const b = await tooltip(page).boundingBox()
+        return b !== null && Math.abs(b.y - (y + 16)) <= 2
+      })
+      .toBe(true)
+    const b = (await tooltip(page).boundingBox())!
+    expect(b.y, `pointer at y ${y}`).toBeGreaterThan(y)
+    expect(b.y + b.height).toBeLessThanOrEqual(700)
+    expect(b.x).toBeGreaterThanOrEqual(0)
+    expect(b.x + b.width).toBeLessThanOrEqual(1100)
+  }
+})

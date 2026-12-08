@@ -70,6 +70,7 @@ function TooltipContent({
   arrow = true,
   anchor,
   passThrough = false,
+  placedSide,
   children,
   ...props
 }: TooltipPrimitive.Popup.Props &
@@ -80,6 +81,8 @@ function TooltipContent({
     anchor?: TooltipPrimitive.Positioner.Props['anchor']
     /** The pointer goes through the bubble, so it never takes the hover from the trigger under it. */
     passThrough?: boolean
+    /** Where the caller keeps the side base-ui placed the bubble on, read after each placement. */
+    placedSide?: React.RefObject<string>
   }) {
   return (
     <TooltipPrimitive.Portal>
@@ -92,6 +95,11 @@ function TooltipContent({
         side={side}
         sideOffset={sideOffset}
         className={cn('isolate z-50', passThrough && 'pointer-events-none')}
+        render={(props, state) => {
+          // The side base-ui actually placed the bubble on: the positioner renders again when it changes.
+          if (placedSide) placedSide.current = state.side
+          return <div {...props} />
+        }}
       >
         <TooltipPrimitive.Popup
           data-slot="tooltip-content"
@@ -112,7 +120,11 @@ function TooltipContent({
   )
 }
 
-/** Where a bubble sits against the pointer: above it and centred on it, clear of the cursor. */
+/**
+ * Where a bubble sits against the pointer: above it and centred on it, clear of the cursor. Its side is
+ * overridden to below once base-ui has flipped it there, and it stays below for the rest of the hover, so
+ * it does not swing back above the pointer as the pointer moves down.
+ */
 const POINTER_PLACEMENT = {
   side: 'top',
   align: 'center',
@@ -181,10 +193,21 @@ function Tip({
   // Whether the last hover opened the bubble at the pointer: then the pointer's moves carry its x along.
   const following = React.useRef(false)
   const startY = React.useRef(0)
+  // The side base-ui placed the bubble on, written by the positioner after each placement. A bubble opens
+  // above its anchor, and base-ui flips it below only when there is no room above.
+  const placedSide = React.useRef('top')
   useReopenAfterScroll(scrolledAway, tipId, pointer, (at, trigger) => {
     following.current = true
     startY.current = at.y
-    setPoint(pointerAnchor({ rect: trigger.getBoundingClientRect(), pointer: at, startY: at.y }))
+    placedSide.current = 'top'
+    setPoint(
+      pointerAnchor({
+        rect: trigger.getBoundingClientRect(),
+        pointer: at,
+        startY: at.y,
+        below: false,
+      }),
+    )
     setScrolledAway(false)
     setShown(true)
   })
@@ -198,6 +221,8 @@ function Tip({
         // Hover only: a keyboard focus is refused here, and the bubble stays shut (it is held by `shown`).
         if (next && hoverOnly && details.reason === 'trigger-focus') return
         if (next) {
+          // A fresh open is placed above its anchor first; base-ui flips it if there is no room.
+          placedSide.current = 'top'
           const h = hover.current
           const at = pointer.current
           const openedBy =
@@ -215,7 +240,14 @@ function Tip({
           ) {
             following.current = true
             startY.current = h.startY
-            setPoint(pointerAnchor({ rect, pointer: at, startY: h.startY }))
+            setPoint(
+              pointerAnchor({
+                rect,
+                pointer: at,
+                startY: h.startY,
+                below: placedSide.current === 'bottom',
+              }),
+            )
           } else {
             following.current = false
             setPoint(null)
@@ -248,6 +280,7 @@ function Tip({
             rect: e.currentTarget.getBoundingClientRect(),
             pointer: at,
             startY: startY.current,
+            below: placedSide.current === 'bottom',
           })
           setPoint((prev) => (prev && prev.x === next.x && prev.y === next.y ? prev : next))
         }}
@@ -261,8 +294,12 @@ function Tip({
         <TooltipContent
           className="whitespace-pre-line wrap-anywhere"
           anchor={anchor}
+          placedSide={placedSide}
           passThrough={point !== null}
-          {...(point !== null && POINTER_PLACEMENT)}
+          {...(point !== null && {
+            ...POINTER_PLACEMENT,
+            side: placedSide.current === 'bottom' ? 'bottom' : 'top',
+          })}
         >
           {content}
         </TooltipContent>

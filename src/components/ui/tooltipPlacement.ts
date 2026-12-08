@@ -29,18 +29,24 @@ export function followsPointer({
 
 /**
  * The point a pointer-anchored bubble sits against: x where the pointer is, held inside the element's
- * box. y is where the hover started while the pointer is below that, so the bubble does not follow a
- * move down; once the pointer rises above it, y rises with the pointer, so the bubble always sits above
- * the pointer and never covers it.
+ * box. y keeps the bubble off the pointer, on the side it is placed on:
+ * - above the pointer (`below` false): y is where the hover started while the pointer is below that, so
+ *   the bubble does not follow a move down; once the pointer rises above it, y rises with the pointer.
+ * - below the pointer (`below` true, after base-ui flipped it for want of room above): the mirror, so the
+ *   bubble follows a move down with the pointer; a move up keeps the start, so the bubble stays below.
+ * Either way the bubble never covers the pointer.
  */
 export function pointerAnchor({
   rect,
   pointer,
   startY,
+  below,
 }: {
   rect: { left: number; right: number }
   pointer: { x: number; y: number }
   startY: number
+  below: boolean
 }): { x: number; y: number } {
-  return { x: Math.min(Math.max(pointer.x, rect.left), rect.right), y: Math.min(startY, pointer.y) }
+  const y = below ? Math.max(startY, pointer.y) : Math.min(startY, pointer.y)
+  return { x: Math.min(Math.max(pointer.x, rect.left), rect.right), y }
 }
