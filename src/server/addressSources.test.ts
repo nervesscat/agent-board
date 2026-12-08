@@ -13,13 +13,30 @@ import { describe, expect, it } from 'vitest'
 const SERVER = path.dirname(fileURLToPath(import.meta.url))
 const SRC = path.resolve(SERVER, '..')
 
+/**
+ * Whether the guard scans a file by its name: every script (.ts, .tsx, .mts, .js, .jsx, .mjs, .cjs) and declaration
+ * file (.d.ts, .d.mts) under src, except a test (`.test.` in the name), which may build an origin to check it.
+ */
+export function isSourceFile(name: string): boolean {
+  return /\.(?:[cm]?[jt]s|[jt]sx)$/.test(name) && !/\.test\./.test(name)
+}
+
 /** Every non-test source file under src, as a path relative to src. */
 function sourceFiles(dir: string, out: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name)
     if (entry.isDirectory()) sourceFiles(full, out)
-    else if (/\.(ts|tsx|mjs)$/.test(entry.name) && !/\.test\./.test(entry.name))
-      out.push(path.relative(SRC, full))
+    else if (isSourceFile(entry.name)) out.push(path.relative(SRC, full))
+  }
+  return out
+}
+
+/** Every file under a directory, tests included, as a path relative to src. */
+function allFiles(dir: string, out: string[] = []): string[] {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) allFiles(full, out)
+    else out.push(path.relative(SRC, full))
   }
   return out
 }
@@ -104,6 +121,42 @@ describe('the board address is chosen in one place', () => {
         const text = fs.readFileSync(path.join(SRC, file), 'utf8')
         expect(rule.matches(text), `${file} no longer builds ${rule.name}: drop its allowance`).toBe(true)
       }
+    }
+  })
+})
+
+describe('the guard scans every kind of source file', () => {
+  it.each(['a.ts', 'a.tsx', 'a.mts', 'a.js', 'a.jsx', 'a.mjs', 'a.cjs', 'a.d.ts', 'a.d.mts'])(
+    '%s is a source file',
+    (name) => {
+      expect(isSourceFile(name)).toBe(true)
+    },
+  )
+
+  it.each([
+    'a.test.ts',
+    'a.test.tsx',
+    'a.test.mts',
+    'a.test.js',
+    'a.test.mjs',
+    'a.css',
+    'a.json',
+    'a.md',
+    'a.py',
+  ])('%s is not a source file (a test, or not a script)', (name) => {
+    expect(isSourceFile(name)).toBe(false)
+  })
+
+  it('scans at least one file of each source kind the repo has', () => {
+    const scanned = sourceFiles(SRC)
+    const everyFile = allFiles(SRC)
+    for (const kind of ['ts', 'tsx', 'mts', 'js', 'jsx', 'mjs', 'cjs']) {
+      const present = everyFile.some((file) => !/\.test\./.test(file) && file.endsWith(`.${kind}`))
+      if (present)
+        expect(
+          scanned.some((file) => file.endsWith(`.${kind}`)),
+          `the repo has a .${kind} file under src that the guard does not scan`,
+        ).toBe(true)
     }
   })
 })

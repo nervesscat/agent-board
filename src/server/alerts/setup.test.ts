@@ -381,9 +381,7 @@ describe('idea 1: skills outdated', () => {
   })
 
   it("Update does not keep a copy at another host that starts with the board's own digits", async () => {
-    expect(await updateCopyNaming('http://192.168.1.5:47100', 'http://192.168.1.50:47100')).toBe(
-      servedSkill(),
-    )
+    expect(await updateCopyNaming('http://192.168.1.5', 'http://192.168.1.50:47100')).toBe(servedSkill())
   })
 
   it('raises an alert in the project for a repo whose own review skills differ, and not for one as served', async () => {
