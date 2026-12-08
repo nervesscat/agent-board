@@ -197,8 +197,10 @@ export function updateFolder(
     .returning()
     .get()
   const changes = [
-    name !== before.name ? `renamed folder ${before.name} to ${name}` : null,
-    folderPath !== before.path ? `changed folder ${name} to ${folderPath}` : null,
+    name !== before.name ? `renamed folder ${escapeMarkdown(before.name)} to ${escapeMarkdown(name)}` : null,
+    folderPath !== before.path
+      ? `changed folder ${escapeMarkdown(name)} to ${escapeMarkdown(folderPath)}`
+      : null,
   ].filter(Boolean)
   logActivity({
     projectId,

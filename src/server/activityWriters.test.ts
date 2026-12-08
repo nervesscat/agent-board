@@ -15,7 +15,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 
 /** Interpolations that carry no free text: ids, numbers, counts, keys, enum-like fields, and pre-escaped lines. */
 const SAFE_NAME =
-  /^(id|ids|[a-zA-Z]*Id|[a-zA-Z]*Ids|number|prNumber|length|count|total|n|size|at|of|key|kind|state|status|how|verdict|severity|role|done|blocked|color|port|pids|sha|listeners|held|tagged|mark|article|changes|cadence|parentType|runType|on|what|did|projectId|plural)$/
+  /^(id|ids|[a-zA-Z]*Id|[a-zA-Z]*Ids|number|prNumber|length|count|total|n|size|at|of|key|kind|state|status|how|verdict|severity|role|done|blocked|color|port|pids|sha|listeners|held|tagged|mark|article|cadence|parentType|runType|on|what|did|projectId|plural)$/
 
 function serverSources(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -75,6 +75,15 @@ function unsafeParts(
     out.push(e.getText())
     return
   }
+  if (
+    e.kind === ts.SyntaxKind.NullKeyword ||
+    e.kind === ts.SyntaxKind.TrueKeyword ||
+    e.kind === ts.SyntaxKind.FalseKeyword
+  )
+    return
+  if (ts.isIdentifier(e) && e.text === 'undefined') return
+  // A list is as safe as its items: a joined list reads its items.
+  if (ts.isArrayLiteralExpression(e)) return e.elements.forEach((x) => again(x))
   if (ts.isConditionalExpression(e)) {
     again(e.whenTrue)
     return again(e.whenFalse)
@@ -227,6 +236,10 @@ const BAD: [string, string][] = [
   [
     'a name in a log helper that does not escape',
     "const log = (text) => logActivity({ projectId, actor, kind: 'x', text })\nlog(`renamed ${row.name}`)",
+  ],
+  [
+    'a joined list of raw names',
+    "const changes = [name !== before.name ? `renamed folder ${before.name} to ${name}` : null].filter(Boolean)\nlogActivity({ projectId, actor, kind: 'project', text: changes.join('; ') })",
   ],
   ['a decision label in a did value', 'const extra = { did: `decided ${picked.label}` }'],
 ]
