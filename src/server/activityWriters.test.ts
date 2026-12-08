@@ -15,7 +15,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 
 /** Interpolations that carry no free text: ids, numbers, counts, keys, enum-like fields, and pre-escaped lines. */
 const SAFE_NAME =
-  /^(id|ids|[a-zA-Z]*Id|[a-zA-Z]*Ids|number|prNumber|length|count|total|n|size|at|of|key|kind|state|status|how|verdict|severity|role|done|blocked|color|port|pids|sha|listeners|held|tagged|mark|article|cadence|parentType|runType|on|what|did|projectId|plural)$/
+  /^(id|ids|[a-zA-Z]*Id|[a-zA-Z]*Ids|number|prNumber|length|count|total|n|size|at|of|key|kind|state|status|how|verdict|severity|role|done|blocked|color|port|pids|sha|listeners|held|tagged|mark|article|cadence|parentType|runType|on|what|did|projectId|plural|days|installed|oldest|remote|branches|workspaces|worktrees|previews|phase|breaks)$/
 
 function serverSources(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -24,6 +24,10 @@ function serverSources(dir: string): string[] {
     return entry.name.endsWith('.ts') && !entry.name.endsWith('.test.ts') ? [full] : []
   })
 }
+
+/** Helpers whose result is a time, size, date, count or fixed phrase (see the alerts that use them). */
+const SAFE_HELPER =
+  /^(span|clock|when|dayOf|percent|gigabytes|capital|reportOf|periodLabel|leftoverReason|article)$/
 
 const lastName = (e: ts.Expression): string | null => {
   if (ts.isIdentifier(e)) return e.text
@@ -59,16 +63,24 @@ function unsafeParts(
   if (ts.isStringLiteral(e) || ts.isNumericLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) return
   if (ts.isCallExpression(e)) {
     const callee = e.expression
+    // Helpers that return a time, a size, a date, a count or a fixed phrase: no free text in them.
+    if (ts.isIdentifier(callee) && SAFE_HELPER.test(callee.text)) return
+    // lines(list, n) is a list cut to n: its items are the text.
+    if (ts.isIdentifier(callee) && callee.text === 'lines') return e.arguments.forEach((x) => again(x))
     if (ts.isIdentifier(callee) && (callee.text === 'escapeMarkdown' || callee.text === 'boardNote')) return
     // plural(count, word): the count is a number; the words after it are text, checked like any other.
     if (ts.isIdentifier(callee) && callee.text === 'plural')
       return e.arguments.slice(1).forEach((a) => again(a))
     if (ts.isPropertyAccessExpression(callee) && callee.name.text === 'map') {
       const cb = e.arguments[0]
+      // A callback that is not a function literal is read as text, except escapeMarkdown itself.
+      if (cb && ts.isIdentifier(cb) && cb.text === 'escapeMarkdown') return
       if (cb && (ts.isArrowFunction(cb) || ts.isFunctionExpression(cb))) {
         const body = ts.isArrowFunction(cb) && !ts.isBlock(cb.body) ? cb.body : null
         if (body) again(body)
+        return
       }
+      out.push(e.getText())
       return
     }
     if (ts.isPropertyAccessExpression(callee)) return again(callee.expression)
@@ -82,6 +94,8 @@ function unsafeParts(
   )
     return
   if (ts.isIdentifier(e) && e.text === 'undefined') return
+  // A spread list reads its items: [...a, ...b] is the text of both.
+  if (ts.isSpreadElement(e)) return again(e.expression)
   // A list is as safe as its items: a joined list reads its items.
   if (ts.isArrayLiteralExpression(e)) return e.elements.forEach((x) => again(x))
   if (ts.isConditionalExpression(e)) {
@@ -167,6 +181,16 @@ function activityTexts(
         for (const a of node.arguments)
           if (!ts.isObjectLiteralExpression(a)) found.push({ where: where(a), value: a, decls })
     }
+    // An alert's body and details are shown as plain text: in the alerts folder they are read the same way.
+    if (
+      ts.isPropertyAssignment(node) &&
+      ts.isIdentifier(node.name) &&
+      ['body', 'details'].includes(node.name.text) &&
+      file.fileName.includes('/alerts/') &&
+      // evaluate.ts and feed.ts pass on what the writers stored: the client reads those as markdown, as written.
+      !/\/alerts\/(evaluate|feed)\.ts$/.test(file.fileName)
+    )
+      found.push({ where: where(node), value: node.initializer, decls })
     if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === 'did')
       found.push({ where: where(node), value: node.initializer, decls })
     if (
@@ -207,6 +231,9 @@ describe('activity writers', () => {
 
 // Each source is a small writer. A bad one interpolates a name the guard must catch; a good one escapes it, or
 // interpolates only an id, a count or a fixed word.
+/** The file a case is written as: an alert's body is read only in the alerts folder. */
+const fileOf = (label: string) => (label.includes('alert') ? 'src/server/alerts/case.ts' : 'source.ts')
+
 const BAD: [string, string][] = [
   ['a bare name with no wrapper in a board note', "noteBoardEvent(id, 'preview', { note: `${e.runName}` })"],
   ['a name in a template', "logActivity({ projectId, actor, kind: 'x', text: `renamed ${row.name}` })"],
@@ -241,6 +268,10 @@ const BAD: [string, string][] = [
   [
     'a joined list of raw names',
     "const changes = [name !== before.name ? `renamed folder ${before.name} to ${name}` : null].filter(Boolean)\nlogActivity({ projectId, actor, kind: 'project', text: changes.join('; ') })",
+  ],
+  [
+    'an alert body with a raw name (alerts/ files)',
+    'export const alert = { body: `The token for ${t.name} expires.` }',
   ],
   ['a decision label in a did value', 'const extra = { did: `decided ${picked.label}` }'],
 ]
@@ -277,10 +308,10 @@ const GOOD: [string, string][] = [
 ]
 
 describe('the guard catches each variant of a raw name', () => {
-  it.each(BAD)('flags %s', (_label, source) => {
-    expect(flaggedIn(source).length).toBeGreaterThan(0)
+  it.each(BAD)('flags %s', (label, source) => {
+    expect(flaggedIn(source, fileOf(label)).length).toBeGreaterThan(0)
   })
-  it.each(GOOD)('passes %s', (_label, source) => {
-    expect(flaggedIn(source)).toEqual([])
+  it.each(GOOD)('passes %s', (label, source) => {
+    expect(flaggedIn(source, fileOf(label))).toEqual([])
   })
 })
