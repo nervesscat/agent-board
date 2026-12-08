@@ -220,6 +220,26 @@ describe('activity lines of a post', () => {
     expect(plainText(line)).toContain('for PR #21 Fix `kwargs` *now*')
   })
 
+  it('keeps a stage name as written in the lines that add and rename it', async () => {
+    const { db, schema } = await import('#/db')
+    const stages = await import('./stages')
+    const pid = db.insert(schema.projects).values({ name: 'stage names' }).returning().get().id
+    const made = stages.createStage(pid, { name: '_x_ *ship* now', kind: 'active' }, 'me')
+    stages.updateStage(pid, made.id, { name: '_y_ *done* now' }, 'me')
+    const lines = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+    expect(plainText(lines.find((x) => x.startsWith('added the stage'))!)).toBe(
+      'added the stage _x_ *ship* now',
+    )
+    expect(plainText(lines.find((x) => x.startsWith('updated the stage'))!)).toBe(
+      'updated the stage _x_ *ship* now (renamed to _y_ *done* now)',
+    )
+  })
+
   it('keeps a summary change as written: its stars read back as stars', () => {
     const pid = db.insert(schema.projects).values({ name: 'change line' }).returning().get().id
     const repoId = db
