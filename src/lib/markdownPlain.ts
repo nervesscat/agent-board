@@ -54,9 +54,15 @@ export function plainText(md: string): string {
 /**
  * Plain text written as markdown that `plainText` reads back as the same text: the marks that could start
  * emphasis, code, a link or an entity get a backslash. An underscore inside a word and an ampersand that is not
- * an entity stay as they are, so a URL in the text still reads as one link. For a line that is stored as markdown
- * (an activity line, read through `plainText` like every stored text), so a `**` in the body stays `**`.
+ * an entity stay as they are. A URL, and the target of a link, stay as written (a backslash in them would show
+ * in the link), so the text reads back with its links whole.
  */
 export function escapeMarkdown(plain: string): string {
-  return plain.replace(/[\\`*~[\]<>]|&(?=#?\w+;)|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu, '\\$&')
+  // Odd parts are a URL or a link target: kept as written.
+  return plain
+    .split(/(https?:\/\/\S+|www\.\S+|\]\([^)\n]*\))/)
+    .map((part, i) =>
+      i % 2 ? part : part.replace(/[\\`*~[\]<>]|&(?=#?\w+;)|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu, '\\$&'),
+    )
+    .join('')
 }

@@ -103,6 +103,31 @@ describe('activity lines of a post', () => {
     for (const line of text) expect(plainText(line)).toContain('Fix `kwargs`')
   })
 
+  it('keeps a URL in a title as written: its underscores and stars are not escaped', () => {
+    const title = 'Deploy https://site.example/_frr_next/~a*b[c] and see [docs](https://x.example/_a_/b) now'
+    const pid = db.insert(schema.projects).values({ name: 'url title' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/url' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title, repoId }, 'me')
+    features.postUpdate(t.id, 'Looked at it.', [], 'claude')
+    const lines = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .filter((x) => x.includes(`#${t.id} Deploy`))
+    expect(lines.length).toBeGreaterThan(1)
+    for (const line of lines) {
+      expect(line).toContain('https://site.example/_frr_next/~a*b[c]')
+      expect(line).toContain('https://x.example/_a_/b')
+      expect(plainText(line)).toContain(title)
+    }
+  })
+
   it('keeps a summary change as written: its stars read back as stars', () => {
     const pid = db.insert(schema.projects).values({ name: 'change line' }).returning().get().id
     const repoId = db

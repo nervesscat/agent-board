@@ -109,6 +109,8 @@ describe('escapeMarkdown', () => {
       'http://a.b/c_d?x=1&y=2 and _lead_ or a_ b',
       "don't stop 1. one # two",
       '&copy; &amp; a & b',
+      'see https://site.example/_frr_next/~a*b[c] now',
+      'see [g](./h_i_j) and [k](https://x.example/_a_/b) ok',
     ])
       expect(plainText(`label: ${escapeMarkdown(s)}`)).toBe(`label: ${s}`)
   })
