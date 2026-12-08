@@ -2147,3 +2147,25 @@ test('a bubble left and re-entered at once, then grown, never covers the pointer
   expect(b.y).toBeGreaterThanOrEqual(0)
   expect(b.y + b.height).toBeLessThanOrEqual(700)
 })
+
+test("one Escape closes the notifications popover while a notice's Dismiss tooltip is open by hover", async ({
+  page,
+  project,
+  human,
+}) => {
+  await ok(
+    human.post('/api/test/alerts', {
+      data: { projectId: project.id, subject: 'Hover dismiss', title: 'Hover dismiss' },
+    }),
+  )
+  await page.goto(`/projects/${project.id}`)
+  await page.getByRole('button', { name: 'Notifications', exact: true }).click()
+  const panel = page.getByRole('dialog')
+  await expect(panel).toBeVisible()
+  const dismiss = panel.getByRole('button', { name: 'Dismiss Hover dismiss', exact: true })
+  await dismiss.hover()
+  await expect(tooltip(page)).toHaveText('Dismiss Hover dismiss')
+  // The tooltip is open, and the first Escape closes the popover it sits in.
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+})

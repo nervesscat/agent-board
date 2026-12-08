@@ -1,6 +1,7 @@
 import * as React from 'react'
 import type { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip'
+import { flushSync } from 'react-dom'
 import { cn } from 'cn'
 import { followsPointer, holdSide, openAt, pointerAnchor, type Side } from './tooltipPlacement'
 
@@ -201,6 +202,18 @@ function Tip({
   const height = React.useRef(BUBBLE_ESTIMATE)
   // Whether the popup has been measured for this hover (it is measured once, before it is painted).
   const measured = React.useRef(false)
+
+  // An open tip closes first on Escape: the surface it sits in (a popover, say) reads its open tips when it
+  // handles the same key, and would stay open for it. Synchronous, so the tip is closed by then. A tip whose
+  // open state the caller holds is left to the caller.
+  React.useEffect(() => {
+    if (open !== undefined || !shown) return
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') flushSync(() => setShown(false))
+    }
+    window.addEventListener('keydown', onEscape, { capture: true })
+    return () => window.removeEventListener('keydown', onEscape, { capture: true })
+  }, [open, shown])
 
   // Places the bubble for the pointer now: the side and anchor it fits with, from the hover's start and the
   // pointer's current place.
