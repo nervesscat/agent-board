@@ -45,6 +45,15 @@ describe('the info icon, as the page holds it', () => {
   })
 })
 
+describe('an icon with no text', () => {
+  it('has no tooltip at all: nothing empty opens on hover or focus', () => {
+    for (const text of ['', undefined, null, false]) {
+      const html = renderToStaticMarkup(createElement(InfoTip, { label: 'About x', text: text as string }))
+      expect(html, String(text)).not.toContain('data-tip=')
+    }
+  })
+})
+
 describe('when the tip opens and closes', () => {
   it('opens on hover, focus, press and a tap alike', () => {
     for (const reason of ['trigger-hover', 'trigger-focus', 'trigger-press']) {

@@ -36,12 +36,14 @@ export function InfoTip({
   const [open, setOpen] = React.useState(false)
   // A touch tap opens the tip; the browser's hover that follows must not close it again.
   const tapped = React.useRef(false)
+  // No text, no tip: `Tip` shows nothing for empty content, and the wrapper below would make it non-empty.
+  const empty = text === undefined || text === null || text === false || text === ''
   return (
     <>
       <Tip
         // One block around the text: the bubble is a flex row, so loose inline pieces (a bold word in the middle
         // of a sentence) would each become a column of their own.
-        content={<span className="block">{text}</span>}
+        content={empty ? undefined : <span className="block">{text}</span>}
         open={open}
         keepOnClick
         onOpenChange={(next, details) => {
