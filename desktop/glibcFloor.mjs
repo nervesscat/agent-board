@@ -194,6 +194,26 @@ export function unpackPackage(file, dest) {
 }
 
 /**
+ * The one line that says why a package could not be unpacked: the tool's reason on one line, and the TMPDIR fix when a
+ * noexec temporary folder is the cause (an AppImage runs from there).
+ * @param {string} label the package as it is named
+ * @param {unknown} err
+ * @returns {string}
+ */
+export function unpackProblem(label, err) {
+  const raw = err instanceof Error ? err.message : String(err)
+  const detail = raw
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join('; ')
+  const hint = /EACCES|Permission denied/.test(detail)
+    ? ' (an AppImage runs from the temporary folder: if that folder is mounted noexec, set TMPDIR to one that can run programs)'
+    : ''
+  return `${label} could not be unpacked to check it: ${detail}${hint}`
+}
+
+/**
  * The floor of one build as it ships: the unpacked app (`linux-unpacked`) and every Linux package in `dir`
  * (desktop/dist). Run by desktop/package.mjs after it packs them, so every way of building the packages
  * (a checkout, CI, the release, docker-test.sh) is held to it. Fails closed: a package or folder with no ELF
@@ -228,12 +248,7 @@ export function packageFloorProblems(dir, { objdump = objdumpDynamic } = {}) {
         try {
           scan = unpackPackage(target.path, dest)
         } catch (err) {
-          const detail = err instanceof Error ? err.message : String(err)
-          // An AppImage runs from the temporary folder: a folder mounted noexec refuses it (EACCES), and TMPDIR moves it.
-          const hint = /EACCES|Permission denied/.test(detail)
-            ? ' (an AppImage runs from the temporary folder: if that folder is mounted noexec, set TMPDIR to one that can run programs)'
-            : ''
-          problems.push(`${target.label} could not be unpacked to check it: ${detail}${hint}`)
+          problems.push(unpackProblem(target.label, err))
           continue
         }
       }
@@ -263,6 +278,11 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(file
   try {
     let unpackFailed = false
     for (const [i, arg] of args.entries()) {
+      if (PACKAGE.test(arg) && !fs.existsSync(arg)) {
+        console.error(`glibc floor ${GLIBC_FLOOR}: ${arg} does not exist, so nothing was checked`)
+        unpackFailed = true
+        continue
+      }
       if (PACKAGE.test(arg)) {
         // An AppImage is an ELF file too: its runtime (before the unpacked tree) is checked as a file of its own.
         if (arg.endsWith('.AppImage')) scan.push({ label: `${arg} (its runtime)`, path: path.resolve(arg) })
@@ -272,9 +292,7 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(file
           scan.push({ label: arg, path: unpackPackage(path.resolve(arg), dest) })
         } catch (err) {
           // A package that will not unpack is a failure to check it: said in one line, and the command fails.
-          console.error(
-            `glibc floor ${GLIBC_FLOOR}: ${arg} could not be unpacked to check it: ${err instanceof Error ? err.message : err}`,
-          )
+          console.error(`glibc floor ${GLIBC_FLOOR}: ${unpackProblem(arg, err)}`)
           unpackFailed = true
         }
       } else scan.push({ label: arg, path: arg })

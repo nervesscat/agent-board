@@ -5,7 +5,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { packageFloorProblems } from './glibcFloor.mjs'
+import { packageFloorProblems, unpackProblem } from './glibcFloor.mjs'
 
 // The same `objdump -T` line shape the floor reads: an undefined symbol from a glibc version.
 const ABOVE = `
@@ -142,5 +142,13 @@ describe('an AppImage is checked as a file too: its runtime is an ELF file of it
     } finally {
       fs.rmSync(dir, { recursive: true, force: true })
     }
+  })
+})
+
+describe('the one line that says why a package could not be unpacked', () => {
+  it('puts the tool reason on one line, with the TMPDIR fix for a permission error', () => {
+    const line = unpackProblem('x.rpm', new Error('cpio failed\n  premature end of archive\n'))
+    expect(line).toBe('x.rpm could not be unpacked to check it: cpio failed; premature end of archive')
+    expect(unpackProblem('x.AppImage', new Error('spawnSync EACCES'))).toContain('set TMPDIR')
   })
 })
