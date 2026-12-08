@@ -121,6 +121,9 @@ export function objdumpDynamic(file) {
   } catch (err) {
     if (/** @type {NodeJS.ErrnoException} */ (err).code === 'ENOENT')
       throw new Error('objdump is needed to check the glibc floor: install binutils (apt install binutils)')
+    // A static binary (a Go or busybox build, say) has no dynamic symbols and so imports no glibc symbol: that is a
+    // file with nothing to check against the floor, not a failure to check it.
+    if (/not a dynamic object/.test(String(/** @type {{ stderr?: unknown }} */ (err).stderr ?? ''))) return ''
     throw err
   }
 }

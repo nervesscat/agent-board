@@ -3,7 +3,7 @@
 # container of its distribution (README: "The desktop app"), from any machine with Docker, Windows included
 # (Git Bash). It builds what is committed on the checkout's HEAD, never its working tree.
 #
-#   desktop/linux/docker-test.sh build      # node:24-bookworm: the driver (no Docker socket in any container),
+#   desktop/linux/docker-test.sh build      # node:24-bookworm, and the driver in manylinux_2_28 (no Docker socket in any container),
 #                                           # then pnpm desktop:package, then the smoke test under Xvfb
 #   desktop/linux/docker-test.sh deb        # debian:bookworm   (install-test.sh)
 #   desktop/linux/docker-test.sh rpm        # fedora:latest

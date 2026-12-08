@@ -23,7 +23,7 @@ export function nativeProblemMessage({ stderr, nodeVersion, systemGlibc }) {
   const needed = missingGlibcVersion(stderr)
   if (!needed) return null
   return [
-    `The board cannot start: its SQLite driver (better-sqlite3 for Node ${nodeVersion}) needs a newer glibc than ${needed}`,
+    `The board cannot start: its SQLite driver (better-sqlite3 for Node ${nodeVersion}) needs at least glibc ${needed}`,
     `and this system has glibc ${systemGlibc}.`,
     'Either run the board on a newer Linux (Ubuntu 22.04 has glibc 2.35), or build the driver on this machine',
     'for this Node, which needs python3, make and a C++ compiler:',
