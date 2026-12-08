@@ -21,7 +21,7 @@ describe('the driver preflight of the board (nodeNative.mjs)', () => {
       nodeVersion: 'v26.7.0',
       systemGlibc: '2.31',
     })
-    expect(message).toContain('needs glibc 2.34 or newer')
+    expect(message).toContain('needs a newer glibc than 2.34')
     expect(message).toContain('this system has glibc 2.31')
     expect(message).toContain('Ubuntu 22.04')
     expect(message).toContain('npm_config_build_from_source=true pnpm rebuild better-sqlite3')
@@ -43,7 +43,7 @@ describe('the probe that the preflight runs (nodeNativeProblem)', () => {
     'reports a driver whose addon fails to load with the glibc message, in plain words',
     () => {
       const message = nodeNativeProblem(process.cwd(), 'throw new Error("version `GLIBC_2.99\' not found")')
-      expect(message).toContain('needs glibc 2.99 or newer')
+      expect(message).toContain('needs a newer glibc than 2.99')
     },
   )
 

@@ -45,7 +45,7 @@ export function importedGlibcSymbols(objdumpOutput) {
   const found = []
   for (const line of objdumpOutput.split('\n')) {
     if (!line.includes('*UND*')) continue
-    const m = /\(GLIBC_(\d+(?:\.\d+)*)\)\s+(\S+)\s*$/.exec(line)
+    const m = /\(?GLIBC_(\d+(?:\.\d+)*)\)?\s+(\S+)\s*$/.exec(line)
     if (m) found.push({ symbol: m[2], version: m[1] })
   }
   return found
@@ -60,7 +60,7 @@ export function importedLibstdcxxSymbols(objdumpOutput) {
   const found = []
   for (const line of objdumpOutput.split('\n')) {
     if (!line.includes('*UND*')) continue
-    const m = /\(GLIBCXX_(\d+(?:\.\d+)*)\)\s+(\S+)\s*$/.exec(line)
+    const m = /\(?GLIBCXX_(\d+(?:\.\d+)*)\)?\s+(\S+)\s*$/.exec(line)
     if (m) found.push({ symbol: m[2], version: m[1] })
   }
   return found
