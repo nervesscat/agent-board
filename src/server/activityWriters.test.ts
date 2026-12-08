@@ -188,7 +188,10 @@ function activityTexts(
       ['body', 'details'].includes(node.name.text) &&
       file.fileName.includes('/alerts/') &&
       // evaluate.ts and feed.ts pass on what the writers stored: the client reads those as markdown, as written.
-      !/\/alerts\/(evaluate|feed)\.ts$/.test(file.fileName)
+      !/\/alerts\/(evaluate|feed)\.ts$/.test(file.fileName) &&
+      !STRIPPED_REASON_EXEMPTIONS.some(
+        (x) => file.fileName.endsWith(x.file) && node.initializer.getText() === x.expression,
+      )
     )
       found.push({ where: where(node), value: node.initializer, decls })
     if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === 'did')
@@ -231,6 +234,18 @@ describe('activity writers', () => {
 
 // Each source is a small writer. A bad one interpolates a name the guard must catch; a good one escapes it, or
 // interpolates only an id, a count or a fixed word.
+/**
+ * Alert body values the guard lets through, each named with its reason. An exemption is one exact expression in one
+ * file: any other interpolation in an alert body that is not escaped still fails.
+ */
+const STRIPPED_REASON_EXEMPTIONS: { file: string; expression: string; why: string }[] = [
+  {
+    file: 'alerts/work.ts',
+    expression: 'b.reason || escapeMarkdown(b.text)',
+    why: 'a blocked task reason is markdown the reader strips (plainText), not a name: it is kept as written; only the task text that stands in for it is escaped',
+  },
+]
+
 /** The file a case is written as: an alert's body is read only in the alerts folder. */
 const fileOf = (label: string) => (label.includes('alert') ? 'src/server/alerts/case.ts' : 'source.ts')
 
@@ -313,5 +328,29 @@ describe('the guard catches each variant of a raw name', () => {
   })
   it.each(GOOD)('passes %s', (label, source) => {
     expect(flaggedIn(source, fileOf(label))).toEqual([])
+  })
+})
+
+describe('the exemption for a stripped reason is narrow', () => {
+  it('lets the stripped reason through in its own file', () => {
+    expect(
+      flaggedIn('const alert = { body: b.reason || escapeMarkdown(b.text) }', 'src/server/alerts/work.ts'),
+    ).toEqual([])
+  })
+  it('still flags the same expression in another alert file', () => {
+    expect(
+      flaggedIn('const alert = { body: b.reason || escapeMarkdown(b.text) }', 'src/server/alerts/setup.ts')
+        .length,
+    ).toBeGreaterThan(0)
+  })
+  it('still flags a task text with no escape in an alert body, in the exempt file', () => {
+    expect(
+      flaggedIn('const alert = { body: b.reason || b.text }', 'src/server/alerts/work.ts').length,
+    ).toBeGreaterThan(0)
+  })
+  it('still flags a name in an alert body in the exempt file', () => {
+    expect(
+      flaggedIn('const alert = { body: `The token for ${t.name}` }', 'src/server/alerts/work.ts').length,
+    ).toBeGreaterThan(0)
   })
 })
