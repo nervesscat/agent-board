@@ -6,6 +6,8 @@ import path from 'node:path'
 import { and, eq, isNotNull } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { plainText } from '#/lib/markdownPlain'
+
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-repo-request-'))
 process.env.DATA_DIR = tmp
@@ -480,6 +482,13 @@ describe('answering a request', () => {
     const card = await requestCard(t.id, { name, repoPath: dir, githubRepo: slug, ...extra }, AGENT)
     return { t, dir, card }
   }
+
+  it('reads a repo name in the reply back as written', async () => {
+    const { card } = await ask('*api*', 'Acme/Api')
+    const answered = await answer(card.id, 0)
+    expect(answered.status).toBe(200)
+    expect(plainText(replies(card.id).at(-1)!.body)).toContain('Added repo *api* (repo ')
+  })
 
   it('Add on the board adds the repo as asked, by the human, saying the agent asked', async () => {
     // The slug as given, in its casing: never looked up again with gh.

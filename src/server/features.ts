@@ -1815,9 +1815,10 @@ type RepoResult = ReturnType<typeof repoRequested>
 /** What an answered repo request did, for the reply under its card. */
 function repoWords(result: RepoResult | null) {
   if (!result) return ''
-  if (result.added) return `\n\nAdded repo ${result.added.name} (repo ${result.added.id}).`
-  if (result.already) return `\n\nAlready added: repo ${result.already.name} (repo ${result.already.id}).`
-  return `\n\nNot added: ${result.refused}.`
+  if (result.added) return `\n\nAdded repo ${escapeMarkdown(result.added.name)} (repo ${result.added.id}).`
+  if (result.already)
+    return `\n\nAlready added: repo ${escapeMarkdown(result.already.name)} (repo ${result.already.id}).`
+  return `\n\nNot added: ${escapeMarkdown(result.refused)}.`
 }
 
 // --- tasks ---
