@@ -569,9 +569,10 @@ test('the gallery opened from the keyboard shows no tooltip, and one Escape clos
   await page.keyboard.press('Enter')
   const gallery = page.getByRole('dialog', { name: 'shot.png' })
   await expect(gallery).toBeVisible()
+  // The gallery takes the focus as it opens; the quiet period is measured once it has.
+  await expect(gallery).toBeFocused()
   await page.waitForTimeout(PAST_THE_DELAY)
   await expect(tooltip(page)).toHaveCount(0)
-  await expect(gallery).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(gallery).toHaveCount(0)
   await expect(picture).toBeFocused()
@@ -1188,7 +1189,7 @@ test("the Instructions card's tooltip comes back after a scroll, above the point
   /** The bubble sits above the pointer, centred on it, and not over it. */
   async function expectAbovePointer(x: number, y: number) {
     await expect(tip).toHaveText('Click to edit')
-    const box = (await tip.boundingBox())!
+    const box = await settledTip(page)
     expect(Math.abs(box.x + box.width / 2 - x)).toBeLessThanOrEqual(40)
     expect(box.y + box.height).toBeLessThan(y)
     expect(box.y + box.height).toBeGreaterThanOrEqual(y - 40)
@@ -1214,7 +1215,7 @@ test("the Instructions card's tooltip comes back after a scroll, above the point
   await page.mouse.wheel(0, 120)
   await expect.poll(closed).toBe(true)
   await expectAbovePointer(at.x, at.y)
-  const reopened = (await tip.boundingBox())!
+  const reopened = await settledTip(page)
   const moved = { x: at.x + 150, y: at.y + 40 }
   await page.mouse.move(moved.x, moved.y)
   await expect
@@ -1240,9 +1241,20 @@ test("the Instructions card's tooltip comes back after a scroll, above the point
 })
 
 /**
+ * The open bubble's box once its own animations have finished: the zoom and the slide it opens with move its
+ * box for a moment, so a box read while they run is off by a few pixels.
+ */
+async function settledTip(page: Page) {
+  await tooltip(page).evaluate((el) =>
+    Promise.all(el.getAnimations().map((a) => a.finished.catch(() => undefined))),
+  )
+  return (await tooltip(page).boundingBox())!
+}
+
+/**
  * Moves the pointer onto (x, y) in one jump, so it enters the element where it rests (a bubble that
  * follows the pointer starts where the pointer entered), and waits for the open tooltip to say `text`.
- * Returns its box.
+ * Returns its box, once it has settled.
  */
 async function hoverOn(page: Page, x: number, y: number, text: string) {
   await expect(async () => {
@@ -1250,7 +1262,7 @@ async function hoverOn(page: Page, x: number, y: number, text: string) {
     await page.mouse.move(x, y)
     await expect(tooltip(page)).toHaveText(text, { timeout: 2000 })
   }).toPass({ timeout: 10_000 })
-  return (await tooltip(page).boundingBox())!
+  return settledTip(page)
 }
 
 /**
@@ -1269,7 +1281,7 @@ async function hoverIn(
     await page.mouse.move(p.x, p.y)
     await expect(tooltip(page)).toHaveText(text, { timeout: 2000 })
   }).toPass({ timeout: 10_000 })
-  return (await tooltip(page).boundingBox())!
+  return settledTip(page)
 }
 
 /** Instructions long enough that the ticket page scrolls. */
@@ -1494,6 +1506,10 @@ test("a dialog's close button: Tab onto it shows no tooltip and one Escape close
   await openProjects()
   const dialog = page.getByRole('dialog')
   const close = dialog.getByRole('button', { name: 'Close', exact: true })
+  // The dialog takes the focus as it opens: the Tab presses start once it is inside the dialog.
+  await expect
+    .poll(() => page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]')))
+    .toBe(true)
   await tabTo(close)
   await expect(close).toBeFocused()
   // Keyboard focus opens no tooltip, so the first Escape goes to the dialog.
