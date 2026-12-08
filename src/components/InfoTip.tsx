@@ -4,6 +4,8 @@ import { Info } from 'lucide-react'
 import { Tip } from '#/components/ui/tooltip'
 import { cn } from 'cn'
 
+const useIsoLayoutEffect = typeof window === 'undefined' ? React.useEffect : React.useLayoutEffect
+
 /** Text that shows nothing: spaces and line breaks, and the invisible characters (zero-width, blank braille, fillers). */
 const isBlank = (text: string) => text.replace(/[\s\p{Default_Ignorable_Code_Point}\u2800]/gu, '') === ''
 
@@ -39,20 +41,33 @@ export function InfoTip({
   const [open, setOpen] = React.useState(false)
   // A touch tap opens the tip; the browser's hover that follows must not close it again.
   const tapped = React.useRef(false)
-  // No text, no tip: `Tip` shows nothing for empty content, and the wrapper below would make it non-empty. Blank
-  // text is blank whatever it is made of: spaces, line breaks, zero-width and other invisible characters.
-  const empty =
+  // No text, no tip: `Tip` shows nothing for empty content, and the wrapper below would make it non-empty. The
+  // server and the first render decide from the props (absent or blank text). The page then reads the text the
+  // icon actually draws, and keeps reading it as it changes, so blank text a node draws (a fragment of spaces,
+  // a child that fills in later) turns the tip off too.
+  const propsEmpty =
     text === undefined ||
     text === null ||
     text === false ||
     text === '' ||
     (typeof text === 'string' && isBlank(text))
+  const [hasText, setHasText] = React.useState(!propsEmpty)
+  const drawn = React.useRef<HTMLSpanElement>(null)
+  useIsoLayoutEffect(() => {
+    const el = drawn.current
+    if (!el) return
+    const check = () => setHasText(!isBlank(el.textContent ?? ''))
+    check()
+    const watch = new MutationObserver(check)
+    watch.observe(el, { childList: true, subtree: true, characterData: true })
+    return () => watch.disconnect()
+  }, [])
   return (
     <>
       <Tip
         // One block around the text: the bubble is a flex row, so loose inline pieces (a bold word in the middle
         // of a sentence) would each become a column of their own.
-        content={empty ? undefined : <span className="block">{text}</span>}
+        content={hasText ? <span className="block">{text}</span> : undefined}
         open={open}
         keepOnClick
         onOpenChange={(next, details) => {
@@ -79,7 +94,7 @@ export function InfoTip({
           <Info className="size-4" aria-hidden />
         </button>
       </Tip>
-      <span id={textId} className="sr-only">
+      <span id={textId} ref={drawn} className="sr-only">
         {text}
       </span>
     </>
