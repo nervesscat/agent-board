@@ -182,7 +182,7 @@ const ticketStalled: AlertType = {
         subject: String(l.ticketId),
         severity: 'problem',
         title: `Lost contact with ${l.agent || 'the agent'} on ${label(l.ticketId, l.title)}`,
-        body: `The agent started a step${l.phase ? ` (${l.phase})` : ''} and has not been heard from for ${span(now - Date.parse(l.lastSignalAt))}: it probably died mid-step.`,
+        body: `The agent started a step${l.phase ? ` (${escapeMarkdown(l.phase)})` : ''} and has not been heard from for ${span(now - Date.parse(l.lastSignalAt))}: it probably died mid-step.`,
         details: l.spans.map((s) => `Open step: ${escapeMarkdown(s.phase)} by ${escapeMarkdown(s.agent)}`),
         buttons: [openTicket(projectId, l.ticketId)],
       }),

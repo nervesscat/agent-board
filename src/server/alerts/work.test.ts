@@ -229,6 +229,15 @@ describe('7: a ticket stalled', () => {
     ])
   })
 
+  it('reads a lost-contact step with markup in its phase as written in the body', async () => {
+    const { plainText } = await import('#/lib/markdownPlain')
+    const pid = newProject()
+    const t = ticket(pid)
+    workTimeline.startSpan(pid, t.id, { phase: '*deploy* _x_ [go]', agent: 'builder' }, 'claude')
+    const [found] = await check('ticket-stalled', pid, 40 * MIN)
+    expect(plainText(found!.body!)).toContain('(*deploy* _x_ [go])')
+  })
+
   it('is not raised for a ticket in review', async () => {
     const pid = newProject()
     ticket(pid, { status: 'review' })
