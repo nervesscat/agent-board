@@ -45,47 +45,57 @@ export function InfoTip({
     text === undefined ||
     text === null ||
     text === false ||
+    text === true ||
     text === '' ||
     (typeof text === 'string' && isBlank(text))
   // Text that goes blank closes its tip, so the tip does not reopen by itself when the text returns.
   React.useEffect(() => {
     if (empty) setOpen(false)
   }, [empty])
+  // A tip is mounted only while its text shows: with no text there is no tooltip at all, so no stale state
+  // of a closed tip (its hover, its open flag) is left to reopen it when the text comes back.
+  const trigger = (
+    <button
+      type="button"
+      aria-label={label}
+      aria-describedby={textId}
+      // Set on every enter and press: a mouse that comes after a tap must not inherit the touch.
+      onPointerEnter={(event) => {
+        tapped.current = event.pointerType === 'touch'
+      }}
+      onPointerDown={(event) => {
+        tapped.current = event.pointerType === 'touch'
+      }}
+      // Blank text has no tip to open: a tap on it must not leave the tip open for when the text returns.
+      onClick={() => {
+        if (!empty) setOpen(true)
+      }}
+      className={cn(
+        'relative inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 before:absolute before:-inset-2.5 before:content-[""]',
+        className,
+      )}
+    >
+      <Info className="size-4" aria-hidden />
+    </button>
+  )
   return (
     <>
-      <Tip
-        // One block around the text: the bubble is a flex row, so loose inline pieces (a bold word in the middle
-        // of a sentence) would each become a column of their own.
-        content={empty ? undefined : <span className="block">{text}</span>}
-        open={open && !empty}
-        keepOnClick
-        onOpenChange={(next, details) => {
-          if (acceptsOpenChange(next, details.reason, tapped.current)) setOpen(next)
-        }}
-      >
-        <button
-          type="button"
-          aria-label={label}
-          aria-describedby={textId}
-          // Set on every enter and press: a mouse that comes after a tap must not inherit the touch.
-          onPointerEnter={(event) => {
-            tapped.current = event.pointerType === 'touch'
+      {empty ? (
+        trigger
+      ) : (
+        <Tip
+          // One block around the text: the bubble is a flex row, so loose inline pieces (a bold word in the middle
+          // of a sentence) would each become a column of their own.
+          content={<span className="block">{text}</span>}
+          open={open}
+          keepOnClick
+          onOpenChange={(next, details) => {
+            if (acceptsOpenChange(next, details.reason, tapped.current)) setOpen(next)
           }}
-          onPointerDown={(event) => {
-            tapped.current = event.pointerType === 'touch'
-          }}
-          // Blank text has no tip to open: a tap on it must not leave the tip open for when the text returns.
-          onClick={() => {
-            if (!empty) setOpen(true)
-          }}
-          className={cn(
-            'relative inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 before:absolute before:-inset-2.5 before:content-[""]',
-            className,
-          )}
         >
-          <Info className="size-4" aria-hidden />
-        </button>
-      </Tip>
+          {trigger}
+        </Tip>
+      )}
       <span id={textId} className="sr-only">
         {text}
       </span>
