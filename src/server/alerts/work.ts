@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { lastHuman, listActors } from '../actors'
 import { today } from '../daily'
 import { decide, getPost, postUpdate } from '../features'
@@ -342,8 +343,8 @@ const taskWaits: AlertType = {
           subject: String(b.taskId),
           severity: 'warning',
           title: `${label(b.ticketId, b.ticketTitle)} is blocked on you for ${span(waited)}`,
-          body: b.reason || b.text,
-          details: [`Task: ${b.text}`],
+          body: b.reason || escapeMarkdown(b.text),
+          details: [`Task: ${escapeMarkdown(b.text)}`],
           buttons: [openTicket(projectId, b.ticketId)],
         },
       ]
