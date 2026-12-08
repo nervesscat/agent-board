@@ -396,6 +396,27 @@ describe('answering a request', () => {
     expect(plainText(items[0]!)).toContain('(Fix later item)')
   })
 
+  it('keeps a stage name with any line terminator on one line: one list item reading back as written', async () => {
+    const { createStage } = await import('./stages')
+    const names = ['x\r\ry', 'x\ry', 'x y']
+    const tickets = names.map((name, i) => {
+      const stage = createStage(pid, { name, kind: 'done' }, HUMAN)
+      return features.createTicket(pid, { title: `terminator ${i}`, status: stage.key }, HUMAN)
+    })
+    const card = features.requestArchive(
+      tickets.map((t) => t.id),
+      {},
+      AGENT,
+    )
+    // A markdown line ends at CRLF, CR or LF: each of these is a line of the body.
+    const items = features
+      .getPost(card.id)
+      .body.split(/\r\n|\r|\n/)
+      .filter((line) => line.startsWith('- '))
+    expect(items).toHaveLength(3)
+    for (const item of items) expect(plainText(item)).toContain('(x y)')
+  })
+
   it('keeps a stage name in the 409 text raw, and escapes it only in the reply', async () => {
     const { createStage } = await import('./stages')
     const review = createStage(pid, { name: '*Review*', kind: 'active' }, HUMAN)

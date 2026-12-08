@@ -85,8 +85,9 @@ const URL_WITH_BACKSLASH = /(https?:\/\/|www\.)\S*\\/
  * link keeps it), the words go in a code span, whose text is literal. One parse for the URLs, one for the check.
  */
 export function escapeMarkdown(input: string): string {
-  // A name is one line: a line break inside it becomes a space, so it cannot split a list item or a paragraph.
-  const plain = input.replace(/\s*\r?\n\s*/g, ' ')
+  // A name is one line: every line terminator inside it (CRLF, CR, LF, U+2028, U+2029) becomes a space, so it cannot
+  // split a list item or a paragraph. Tabs and form feeds are not line ends and stay as they are.
+  const plain = input.replace(/\s*[\r\n\u2028\u2029]+\s*/g, ' ')
   const words = plain.replace(/\s+/g, ' ').trim()
   const spans = bareUrlSpans(plain).filter(([start, end]) => !/[\\`*~[\]<>&]/.test(plain.slice(start, end)))
   let out = ''
