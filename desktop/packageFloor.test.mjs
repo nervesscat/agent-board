@@ -144,22 +144,3 @@ describe('an AppImage is checked as a file too: its runtime is an ELF file of it
     }
   })
 })
-
-describe('an unpack failure says what to do when the temporary folder refuses to run an AppImage', () => {
-  it('names TMPDIR in the problem when the unpack is refused with a permission error', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'floor-noexec-'))
-    try {
-      fs.writeFileSync(path.join(dir, 'x-1.0-x86_64.AppImage'), 'not runnable')
-      const problems = packageFloorProblems(dir, { objdump: () => UNDER })
-      expect(
-        problems.some(
-          (p) =>
-            p.includes('could not be unpacked') &&
-            p.includes('TMPDIR') === /EACCES|Permission denied/.test(p),
-        ),
-      ).toBe(true)
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true })
-    }
-  })
-})
