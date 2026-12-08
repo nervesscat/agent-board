@@ -30,6 +30,7 @@ import {
   type Window,
 } from '#/lib/timelineRows'
 import { useNow, useServerOffset } from '#/lib/useNow'
+import { markNoteText } from '#/lib/workTimeline'
 import type { TimelineMark, TimelineSpan, WorkTimeline } from '#/lib/workTimeline'
 import { onServerClock } from '#/lib/workStatus'
 
@@ -686,7 +687,7 @@ export function WorkTimelineBar({
                       items={[
                         [tr('workTimeline.fact.event'), markName(m.kind, tr)],
                         [tr('workTimeline.fact.at'), stamp(m.at)],
-                        [tr('workTimeline.fact.note'), m.note || '—'],
+                        [tr('workTimeline.fact.note'), markNoteText(m)],
                       ]}
                     />
                   }

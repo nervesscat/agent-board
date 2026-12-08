@@ -14,6 +14,7 @@ import {
   union,
   unionMs,
 } from './workTimeline'
+import { markNoteText } from './workTimeline'
 
 const MIN = 60_000
 const day = '2026-10-20'
@@ -1197,5 +1198,13 @@ describe('formatDuration', () => {
     expect(formatDuration(25 * MIN)).toBe('25m')
     expect(formatDuration(190 * MIN)).toBe('3h 10m')
     expect(formatDuration(60 * MIN)).toBe('1h')
+  })
+})
+
+describe('the note of a timeline mark', () => {
+  it('reads the stored note as plain text: a preview stop with a star shows the star, with no backslash', () => {
+    const mark = { id: 1, kind: 'preview', at: '2026-01-01T00:00:00Z', note: 'stopped: 2\\*3 done' } as never
+    expect(markNoteText(mark)).toBe('stopped: 2*3 done')
+    expect(markNoteText({ ...(mark as object), note: '' } as never)).toBe('—')
   })
 })
