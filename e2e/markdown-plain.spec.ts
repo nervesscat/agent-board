@@ -174,6 +174,26 @@ test('a cannot-wait notice card and a tracked card show their reasons as plain t
   await expectPlain(tracked, 'Failed · timeout on the API')
 })
 
+test('a tracked card that finished shows its result in the toast as plain text, with no bold or link syntax', async ({
+  page,
+  project,
+  agent,
+}) => {
+  await page.goto(`/projects/${project.id}`)
+  const card = await ok<{ id: number }>(
+    agent.post(`/api/projects/${project.id}/agent-cards`, {
+      data: { title: 'Markdown finished run', request: 'Run the markdown check' },
+    }),
+  )
+  await ok(
+    agent.post(`/api/projects/${project.id}/agent-cards/${card.id}/finish`, {
+      data: { state: 'succeeded', result: '**Shipped** the [build](https://example.com) cleanly' },
+    }),
+  )
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Markdown finished run' })
+  await expectPlain(toast, 'Shipped the build cleanly')
+})
+
 test('Needs you shows a decision, a human wait, a reply and a blocked task as plain text', async ({
   page,
   project,
