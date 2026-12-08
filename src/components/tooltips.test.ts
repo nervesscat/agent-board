@@ -165,9 +165,11 @@ describe('tooltips', () => {
     // keyboard focus takes that first Escape and leaves the surface open, so such a Tip is `hoverOnly`,
     // written as the literal true. A `hoverOnly` with any other value is refused on every Tip. The files
     // listed here are exempt, each with the reason it is not a problem.
+    // Only the one control that is truly inline: its banner is drawn in the page's root layout, outside any
+    // popover or dialog, so no Escape closes it (checked where it is rendered). A control inside a popover
+    // or dialog is never exempt: it takes hoverOnly.
     const exempt: Record<string, string> = {
-      'components/GettingStarted.tsx': 'an inline banner: it is no surface that Escape would close',
-      'components/HostToolsBanner.tsx': 'an inline banner: it is no surface that Escape would close',
+      'components/HostToolsBanner.tsx': 'an inline banner in the root layout, not inside a popover or dialog',
     }
     const flagged = files.flatMap((file) =>
       tipFindings(file)
@@ -239,6 +241,32 @@ function tipFindings(file: string) {
         (ts.isIdentifier(p.initializer.expression) ||
           ts.isPropertyAccessExpression(p.initializer.expression)),
     )
+  // The identifiers and i18n keys written in a node: what its text names, not the text a value carries.
+  const namesIn = (node: ts.Node) => {
+    const names: string[] = []
+    const walk = (n: ts.Node) => {
+      if (ts.isIdentifier(n) || ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n))
+        names.push(n.text)
+      ts.forEachChild(n, walk)
+    }
+    walk(node)
+    return names.join(' ')
+  }
+  // The text of a label on the control written as an expression other than a plain string: `t(closeKey)`.
+  const computedLabelOf = (node: ts.JsxElement | ts.JsxSelfClosingElement) =>
+    (ts.isJsxElement(node) ? node.openingElement : node).attributes.properties
+      .flatMap((p) =>
+        ts.isJsxAttribute(p) &&
+        ['aria-label', 'title'].includes(p.name.getText(source)) &&
+        !!p.initializer &&
+        ts.isJsxExpression(p.initializer) &&
+        !!p.initializer.expression &&
+        !ts.isStringLiteral(p.initializer.expression) &&
+        !ts.isNoSubstitutionTemplateLiteral(p.initializer.expression)
+          ? [p.initializer.expression.getText(source)]
+          : [],
+      )
+      .join(' ')
   const found: { line: number; problem: string | null }[] = []
   const visit = (node: ts.Node) => {
     if (ts.isJsxElement(node) && node.openingElement.tagName.getText(source) === 'Tip') {
@@ -248,18 +276,27 @@ function tipFindings(file: string) {
         (c): c is ts.JsxElement | ts.JsxSelfClosingElement =>
           ts.isJsxElement(c) || ts.isJsxSelfClosingElement(c),
       )
-      // A close or dismiss control: its own label or text says so, or its label is a prop and the file
+      // A close or dismiss control: its own label or text says so, or the Tip's content does (a close
+      // control may be a component with no label in this file), or its label is a prop and the file
       // names a close or dismiss right next to the Tip (an identifier such as onClose, or an i18n key).
-      const named = !!child && /\bclose\b|\bdismiss/i.test(labelOf(child))
+      const contentAttr = node.openingElement.attributes.properties.find(
+        (p): p is ts.JsxAttribute => ts.isJsxAttribute(p) && p.name.getText(source) === 'content',
+      )
+      const contentNames = contentAttr ? namesIn(contentAttr) : ''
+      const named = !!child && /\bclose\b|\bdismiss/i.test(`${labelOf(child)} ${contentNames}`)
       const byProp = !!child && hasPropLabel(ts.isJsxElement(child) ? child.openingElement : child)
       const nearby = byProp && /close|dismiss/i.test(namesNear(line, 12))
-      const isClose = named || nearby
+      // A label written as a call or a variable's name on the control itself, such as t(closeKey).
+      const computed = !!child && /close|dismiss/i.test(computedLabelOf(child))
+      const isClose = named || nearby || computed
       let problem: string | null = null
       if (hover === 'other') problem = 'hoverOnly is not the literal true'
       else if (isClose && hover !== 'true') {
         problem = named
           ? 'close or dismiss control without hoverOnly'
-          : 'label from a prop, next to close or dismiss, without hoverOnly'
+          : computed
+            ? 'close or dismiss label written as a call, without hoverOnly'
+            : 'label from a prop, next to close or dismiss, without hoverOnly'
       }
       found.push({ line, problem })
     }

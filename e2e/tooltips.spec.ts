@@ -1618,3 +1618,32 @@ test('a disabled stage move arrow says what it does on hover, and stays disabled
   await expectTooltip(earlier.locator('..'), label)
   await expect(earlier).toBeDisabled()
 })
+
+test("the Getting started popover's dismiss button, reached from the keyboard, shows no tooltip and one Escape closes the popover; a hover shows its label", async ({
+  page,
+  project,
+}) => {
+  await page.goto(`/projects/${project.id}`)
+  const entry = page.getByRole('button', { name: /^Getting started, \d+ of \d+ done$/ })
+  await entry.focus()
+  await page.keyboard.press('Enter')
+  const popover = page.getByRole('dialog')
+  await expect(popover).toBeVisible()
+  const dismiss = popover.getByRole('button', { name: 'Dismiss Getting started', exact: true })
+  await tabTo(dismiss)
+  await expect(dismiss).toBeFocused()
+  // Keyboard focus opens no tooltip, so the first Escape goes to the popover.
+  await page.waitForTimeout(PAST_THE_DELAY)
+  await expect(anyTooltip(page)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(popover).toHaveCount(0)
+
+  // A pointer still shows the label.
+  await entry.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expectTooltip(
+    page.getByRole('dialog').getByRole('button', { name: 'Dismiss Getting started', exact: true }),
+    'Hide Getting started for good',
+  )
+})

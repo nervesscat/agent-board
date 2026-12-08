@@ -176,8 +176,9 @@ export function GettingStartedEntry() {
 
 function DismissButton({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation()
+  // Hover only: the popover's Escape must reach the popover, not a tooltip opened by keyboard focus.
   return (
-    <Tip content={t('gettingStarted.dismissTip')}>
+    <Tip content={t('gettingStarted.dismissTip')} hoverOnly>
       <Button
         type="button"
         variant="ghost"
