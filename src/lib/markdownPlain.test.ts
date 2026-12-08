@@ -115,6 +115,22 @@ describe('escapeMarkdown', () => {
       expect(plainText(`label: ${escapeMarkdown(s)}`)).toBe(`label: ${s}`)
   })
 
+  it('reads back exactly when the text glues a URL to its words, or holds a link-like image', () => {
+    for (const s of [
+      'Fix:www.x.example/*docs* now',
+      'Fix:https://x.example/*docs* now',
+      'https://site.example/_frr_next/ build',
+      '![x](a*b) and https://a/b*',
+    ])
+      expect(plainText(`label: ${escapeMarkdown(s)}`), s).toBe(`label: ${s}`)
+  })
+
+  it('keeps a bare URL as written, with no backslash in it', () => {
+    expect(escapeMarkdown('https://site.example/_frr_next/ build')).toBe(
+      'https://site.example/_frr_next/ build',
+    )
+  })
+
   it('leaves text with no marks as it was', () => {
     expect(escapeMarkdown('plain words, 2026.')).toBe('plain words, 2026.')
   })

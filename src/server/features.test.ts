@@ -119,7 +119,7 @@ describe('activity lines of a post', () => {
       .where(eq(schema.activity.projectId, pid))
       .all()
       .map((r) => r.text)
-      .filter((x) => x.includes(`#${t.id} Deploy`))
+      .filter((x) => x.includes(`#${t.id} `))
     expect(lines.length).toBeGreaterThan(1)
     for (const line of lines) {
       expect(line).toContain('https://site.example/_frr_next/~a*b[c]')
