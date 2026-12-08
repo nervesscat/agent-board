@@ -1830,8 +1830,8 @@ test('a bubble held below the pointer near the bottom of the window never jumps 
     if (side !== prevSide) {
       // A side change: the side it held must have stopped fitting at this pointer.
       switches += 1
-      // Below, the window may shift the bubble up, so the held side fits while it can sit wholly below the pointer.
-      const fitsOld = prevSide === 'below' ? y < vh - 5 - b.height : y - 16 - b.height >= 5
+      // The held side fits while the bubble, drawn on it at the pointer, stays inside the window's padding (7 px).
+      const fitsOld = prevSide === 'below' ? y + 16 + b.height <= vh - 7 : y - 16 - b.height >= 7
       expect(fitsOld, `side changed at y ${y} while the held side still fits`).toBe(false)
     } else {
       // The same side: the bubble moves no further than the pointer did.
@@ -1920,4 +1920,82 @@ test('the first frame after a bubble opens below the pointer does not cover the 
   })
   expect(counts.drawn).toBeGreaterThan(0)
   expect(counts.covering).toBe(0)
+})
+
+test('a bubble stays inside the window while the pointer goes from the top band to the bottom and back, and never covers the pointer', async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Bounce from the top to the bottom', body: LONG_INSTRUCTIONS })
+  await page.setViewportSize({ width: 1100, height: 700 })
+  const card = await pinInstructionsCard(page, project.id, t.id)
+  const c = (await card.boundingBox())!
+  const x = c.x + c.width / 3
+  await hoverOn(page, x, c.y + 26, 'Click to edit')
+  const steps = [10, 20, 40, 60, 200, 400, 600, 660, 690, 698, 690, 600, 400, 200, 60, 20, 10]
+  for (const y of steps) {
+    await page.mouse.move(x, y)
+    await page.waitForTimeout(150)
+    const b = (await tooltip(page).boundingBox())!
+    expect(b.y, `inside the window at y ${y}`).toBeGreaterThanOrEqual(0)
+    expect(b.y + b.height, `inside the window at y ${y}`).toBeLessThanOrEqual(700)
+    expect(y >= b.y && y <= b.y + b.height, `covers the pointer at y ${y}`).toBe(false)
+  }
+})
+
+test('a wide element opened by keyboard focus, then hovered, moves its bubble above the pointer', async ({
+  page,
+  api,
+  project,
+}) => {
+  const body = Array.from({ length: 12 }, (_, i) => `Paragraph ${i + 1}: ${'words '.repeat(40)}`).join('\n\n')
+  const t = await api.ticket({ title: 'Focus then hover', body })
+  await page.setViewportSize({ width: 1100, height: 700 })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const card = page
+    .getByRole('region', { name: 'Instructions' })
+    .locator('[data-tip]')
+    .filter({ hasText: 'Paragraph' })
+    .first()
+  await expect(card).toBeVisible()
+  const c = (await card.boundingBox())!
+  // Opened from the keyboard: it sits at the element, not at a pointer.
+  await page.mouse.move(0, 0)
+  await card.focus()
+  await expect(tooltip(page)).toHaveText('Click to edit')
+  // The pointer enters the card: the hover takes the bubble over, above the pointer.
+  const x = c.x + c.width / 3
+  const y = c.y + 60
+  await page.mouse.move(x, y)
+  await expect
+    .poll(async () => {
+      const b = await tooltip(page).boundingBox()
+      return b !== null && Math.abs(b.y + b.height - (y - 16)) <= 2
+    })
+    .toBe(true)
+  const b = (await tooltip(page).boundingBox())!
+  expect(y >= b.y && y <= b.y + b.height).toBe(false)
+})
+
+test('a fast flick from below the start to the top band, then resting, leaves the bubble inside the window', async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Flick to the top', body: LONG_INSTRUCTIONS })
+  await page.setViewportSize({ width: 1100, height: 700 })
+  const card = await pinInstructionsCard(page, project.id, t.id)
+  const c = (await card.boundingBox())!
+  const x = c.x + c.width / 3
+  // Enter at 300 and flick to 20 within the open delay, then rest there.
+  await page.mouse.move(0, 0)
+  await page.mouse.move(x, 300)
+  await page.mouse.move(x, 20)
+  await expect(tooltip(page)).toHaveText('Click to edit')
+  await page.waitForTimeout(300)
+  const b = (await tooltip(page).boundingBox())!
+  expect(b.y).toBeGreaterThanOrEqual(0)
+  expect(b.y + b.height).toBeLessThanOrEqual(700)
+  expect(20 >= b.y && 20 <= b.y + b.height).toBe(false)
 })

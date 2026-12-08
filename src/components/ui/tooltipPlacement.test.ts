@@ -11,7 +11,7 @@ import {
   fitsSide,
   followsPointer,
   holdSide,
-  openSide,
+  openAt,
   pointerAnchor,
   ratchetY,
   WIDE_TRIGGER_PX,
@@ -99,73 +99,92 @@ describe('pointerAnchor', () => {
 describe('the side a bubble is held on', () => {
   const vh = 700
   const h = 28
+  /** The top and bottom of a bubble of `height` placed on `side` of an anchor, as base-ui draws it. */
+  const placed = (side: 'top' | 'bottom', anchorY: number) =>
+    side === 'top' ? [anchorY - 16 - h, anchorY - 16] : [anchorY + 16, anchorY + 16 + h]
 
   it('fits a side only with the gap and the window padding clear', () => {
-    // Above: the bubble's top must clear the window's top by the padding (5), past the 16 px gap.
-    expect(fitsSide('top', 49, h, vh)).toBe(true)
-    expect(fitsSide('top', 48, h, vh)).toBe(false)
-    // Below: the window may shift it up, so it fits while it can still sit wholly below the pointer.
-    expect(fitsSide('bottom', 666, h, vh)).toBe(true)
-    expect(fitsSide('bottom', 667, h, vh)).toBe(false)
+    // Above: the bubble's top must clear the window's top by the padding (7), past the 16 px gap.
+    expect(fitsSide('top', 51, h, vh)).toBe(true)
+    expect(fitsSide('top', 50, h, vh)).toBe(false)
+    // Below: its bottom must clear the window's bottom by the same padding.
+    expect(fitsSide('bottom', 649, h, vh)).toBe(true)
+    expect(fitsSide('bottom', 650, h, vh)).toBe(false)
   })
 
-  it('opens below when only below fits, above when above fits, and above when neither does', () => {
-    expect(openSide(30, h, vh)).toBe('bottom')
-    expect(openSide(300, h, vh)).toBe('top')
-    expect(openSide(30, 700, vh)).toBe('top')
+  it('opens on the side it fits from the pointer, where it is now: a flick above the start opens below', () => {
+    expect(openAt({ start: 300, pointerY: 20, height: h, viewportHeight: vh })).toEqual({
+      side: 'bottom',
+      anchorY: 300,
+    })
+    expect(openAt({ start: 120, pointerY: 300, height: h, viewportHeight: vh })).toEqual({
+      side: 'top',
+      anchorY: 120,
+    })
   })
 
-  it('switches once, at the move where the held side stops fitting, and never back in the same hover', () => {
-    // Held above: a pointer that rises near the top of the window stops the bubble fitting above it.
-    let state: { held: Side; switched: boolean; reached: number } = {
+  it('a bubble opened by focus, then entered by the pointer, anchors at the pointer by the same rule', () => {
+    // The hover begins where the pointer enters: its start is the pointer's place.
+    expect(openAt({ start: 530, pointerY: 530, height: h, viewportHeight: vh })).toEqual({
+      side: 'top',
+      anchorY: 530,
+    })
+  })
+
+  it('a bubble above switches below once its top stops fitting, anchored at the pointer', () => {
+    expect(holdSide({ held: 'top', reached: 120, pointerY: 260, height: h, viewportHeight: vh })).toEqual({
       held: 'top',
-      switched: false,
       reached: 120,
-    }
+    })
+    expect(holdSide({ held: 'top', reached: 120, pointerY: 40, height: h, viewportHeight: vh })).toEqual({
+      held: 'bottom',
+      reached: 40,
+    })
+  })
+
+  it('a bubble below switches above when its bottom stops fitting, and the held side is the preferred one', () => {
+    // Still below at the last y it fits.
+    expect(holdSide({ held: 'bottom', reached: 640, pointerY: 649, height: h, viewportHeight: vh })).toEqual({
+      held: 'bottom',
+      reached: 649,
+    })
+    // Above from the move where it stops fitting.
+    expect(holdSide({ held: 'bottom', reached: 640, pointerY: 650, height: h, viewportHeight: vh })).toEqual({
+      held: 'top',
+      reached: 650,
+    })
+  })
+
+  it('can switch again in one hover: the side it switched to is held while it fits', () => {
+    let state = { held: 'top' as Side, reached: 120 }
     const move = (pointerY: number) => {
       state = { ...state, ...holdSide({ ...state, pointerY, height: h, viewportHeight: vh }) }
       return { ...state }
     }
-    expect(move(260)).toEqual({ held: 'top', switched: false, reached: 120 })
-    expect(move(40)).toEqual({ held: 'bottom', switched: true, reached: 40 })
-    // Below now, and one-way: moving down and back up keeps the bottom side.
-    expect(move(300)).toEqual({ held: 'bottom', switched: true, reached: 300 })
-    expect(move(200)).toEqual({ held: 'bottom', switched: true, reached: 300 })
+    expect(move(40)).toEqual({ held: 'bottom', reached: 40 })
+    expect(move(300)).toEqual({ held: 'bottom', reached: 300 })
+    // Back near the top: the bubble below stops fitting only when it can no longer sit below the pointer.
+    expect(move(10)).toEqual({ held: 'bottom', reached: 300 })
   })
 
-  it('a bubble held below switches to above at the move it stops fitting, anchored at the pointer', () => {
-    // At 660 the bubble still fits below, shifted up inside the window: it is held, and does not switch.
-    const held = holdSide({
-      held: 'bottom',
-      switched: false,
-      reached: 640,
-      pointerY: 660,
-      height: h,
-      viewportHeight: vh,
-    })
-    expect(held).toEqual({ held: 'bottom', switched: false, reached: 660 })
-    // At 670 it no longer fits below at all: it switches above, once, anchored at the pointer.
-    const next = holdSide({
-      held: 'bottom',
-      switched: false,
-      reached: 640,
-      pointerY: 670,
-      height: h,
-      viewportHeight: vh,
-    })
-    expect(next).toEqual({ held: 'top', switched: true, reached: 670 })
+  it('stays inside the window after a switch, at both ends', () => {
+    // A switch to below, at the top of the window: the bubble is drawn at 26 to 54.
+    const low = holdSide({ held: 'top', reached: 120, pointerY: 10, height: h, viewportHeight: vh })
+    expect(low.held).toBe('bottom')
+    const [lowTop, lowBottom] = placed(low.held, low.reached)
+    expect(lowTop).toBeGreaterThanOrEqual(0)
+    expect(lowBottom).toBeLessThanOrEqual(vh)
+    // A switch to above, at the bottom of the window: the bubble is drawn at 646 to 674.
+    const high = holdSide({ held: 'bottom', reached: 600, pointerY: 690, height: h, viewportHeight: vh })
+    expect(high.held).toBe('top')
+    const [highTop, highBottom] = placed(high.held, high.reached)
+    expect(highTop).toBeGreaterThanOrEqual(0)
+    expect(highBottom).toBeLessThanOrEqual(vh)
   })
 
   it('keeps the held side when neither side fits, and lets base-ui shift the bubble', () => {
-    const next = holdSide({
-      held: 'top',
-      switched: false,
-      reached: 120,
-      pointerY: 200,
-      height: 700,
-      viewportHeight: vh,
-    })
-    expect(next).toEqual({ held: 'top', switched: false, reached: 120 })
+    const next = holdSide({ held: 'top', reached: 120, pointerY: 200, height: 700, viewportHeight: vh })
+    expect(next).toEqual({ held: 'top', reached: 120 })
   })
 })
 

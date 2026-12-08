@@ -57,28 +57,17 @@ export type Side = 'top' | 'bottom'
 /** The gap between a bubble and its anchor point (its side offset). */
 export const BUBBLE_GAP = 16
 
-/** The space a bubble keeps from the window's edges (base-ui's collision padding). */
-export const WINDOW_PAD = 5
-
 /**
- * Whether a bubble of `height` fits on `side` of an anchor at `anchorY` inside a window `viewportHeight` tall.
- * Above: its top must clear the window's top by the padding, at the gap. Below: the window may shift it up, so
- * it fits as long as it can still sit wholly below the anchor, inside the window.
+ * The space a bubble keeps from the window's edges. It is stricter than base-ui's own flip padding, so a side
+ * this module says fits is one base-ui does not flip away from.
  */
+export const WINDOW_PAD = 7
+
+/** Whether a bubble of `height` fits on `side` of an anchor at `anchorY` inside a window `viewportHeight` tall. */
 export function fitsSide(side: Side, anchorY: number, height: number, viewportHeight: number): boolean {
   return side === 'top'
     ? anchorY - BUBBLE_GAP - height >= WINDOW_PAD
-    : anchorY < viewportHeight - WINDOW_PAD - height
-}
-
-/**
- * The side a bubble opens on, at its start: above, if it fits there; below, if only that fits; above when
- * neither does (base-ui then shifts it inside the window).
- */
-export function openSide(anchorY: number, height: number, viewportHeight: number): Side {
-  if (fitsSide('top', anchorY, height, viewportHeight)) return 'top'
-  if (fitsSide('bottom', anchorY, height, viewportHeight)) return 'bottom'
-  return 'top'
+    : anchorY + BUBBLE_GAP + height <= viewportHeight - WINDOW_PAD
 }
 
 /**
@@ -90,30 +79,49 @@ export function ratchetY(reached: number, pointerY: number, side: Side): number 
 }
 
 /**
- * The side a bubble is held on after a pointer move. The held side is kept while it fits. When it stops
- * fitting and the other side fits at the pointer, the held side switches to the other once, at that move,
- * anchored at the pointer, and never switches back in the same hover. Where neither side fits, it is kept
- * and base-ui shifts the bubble inside the window.
+ * The side and anchor a bubble opens with, from where the hover started and where the pointer is now: the
+ * side it fits on at its anchor, above first; neither fits: above, and base-ui shifts it inside the window.
+ */
+export function openAt({
+  start,
+  pointerY,
+  height,
+  viewportHeight,
+}: {
+  start: number
+  pointerY: number
+  height: number
+  viewportHeight: number
+}): { side: Side; anchorY: number } {
+  const topY = ratchetY(start, pointerY, 'top')
+  if (fitsSide('top', topY, height, viewportHeight)) return { side: 'top', anchorY: topY }
+  const bottomY = ratchetY(start, pointerY, 'bottom')
+  if (fitsSide('bottom', bottomY, height, viewportHeight)) return { side: 'bottom', anchorY: bottomY }
+  return { side: 'top', anchorY: topY }
+}
+
+/**
+ * The side a bubble is held on after a pointer move, and its anchor. The held side is the preferred side: it
+ * is kept while it fits at its anchor. When it stops fitting, the bubble takes the other side at this move,
+ * anchored at the pointer, if that side fits there. Where neither fits, the held side is kept and base-ui
+ * shifts the bubble inside the window.
  */
 export function holdSide({
   held,
-  switched,
   reached,
   pointerY,
   height,
   viewportHeight,
 }: {
   held: Side
-  switched: boolean
   reached: number
   pointerY: number
   height: number
   viewportHeight: number
-}): { held: Side; switched: boolean; reached: number } {
+}): { held: Side; reached: number } {
   const stay = ratchetY(reached, pointerY, held)
-  if (switched || fitsSide(held, stay, height, viewportHeight)) return { held, switched, reached: stay }
+  if (fitsSide(held, stay, height, viewportHeight)) return { held, reached: stay }
   const other: Side = held === 'top' ? 'bottom' : 'top'
-  if (fitsSide(other, pointerY, height, viewportHeight))
-    return { held: other, switched: true, reached: pointerY }
-  return { held, switched, reached: stay }
+  if (fitsSide(other, pointerY, height, viewportHeight)) return { held: other, reached: pointerY }
+  return { held, reached: stay }
 }
