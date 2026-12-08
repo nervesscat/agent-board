@@ -260,6 +260,8 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(file
   try {
     for (const [i, arg] of args.entries()) {
       if (PACKAGE.test(arg)) {
+        // An AppImage is an ELF file too: its runtime (before the unpacked tree) is checked as a file of its own.
+        if (arg.endsWith('.AppImage')) scan.push({ label: `${arg} (its runtime)`, path: path.resolve(arg) })
         const dest = path.join(tmp, `${i}-${path.basename(arg)}`)
         fs.mkdirSync(dest)
         scan.push({ label: arg, path: unpackPackage(path.resolve(arg), dest) })
