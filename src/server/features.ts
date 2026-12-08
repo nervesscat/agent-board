@@ -2002,12 +2002,15 @@ export function updateTask(id: number, patch: { done?: boolean; text?: string } 
     })
   const on = `on #${ticket.id} ${escapeMarkdown(ticket.title)}`
   if (patch.text !== undefined && patch.text !== task.text)
-    log(`reworded "${task.text}" to "${row.text}" ${on}`)
+    log(`reworded "${escapeMarkdown(task.text)}" to "${escapeMarkdown(row.text)}" ${on}`)
   if (done !== undefined && done !== task.done)
     log(`${done ? 'completed' : 'reopened'} "${escapeMarkdown(row.text)}" ${on}`)
   if (tag?.blocked && (!task.blocked || tag.blockedReason !== task.blockedReason))
-    log(`flagged "${row.text}" as blocked ${on}${tag.blockedReason ? `: ${tag.blockedReason}` : ''}`)
-  if (tag && !tag.blocked && task.blocked) log(`cleared the blocked flag on "${row.text}" ${on}`)
+    log(
+      `flagged "${escapeMarkdown(row.text)}" as blocked ${on}${tag.blockedReason ? `: ${tag.blockedReason}` : ''}`,
+    )
+  if (tag && !tag.blocked && task.blocked)
+    log(`cleared the blocked flag on "${escapeMarkdown(row.text)}" ${on}`)
   return row
 }
 

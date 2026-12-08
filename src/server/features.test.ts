@@ -152,6 +152,36 @@ describe('activity lines of a post', () => {
     expect(plainText(line)).toBe('completed "Run `pnpm test` and check" on #' + t.id + ' task line')
   })
 
+  it('keeps a task text as written in the reworded, flagged and cleared sentences', () => {
+    const pid = db.insert(schema.projects).values({ name: 'task sentences' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/tasks' })
+      .returning()
+      .get().id
+    const text = 'Run *x* _y_ `pnpm` [a](https://e.x) now'
+    const next = 'Ship *it* `now`'
+    const t = features.createTicket(pid, { title: 'task sentences', repoId, tasks: [text] }, 'me')
+    const task = db.select().from(schema.tasks).where(eq(schema.tasks.ticketId, t.id)).get()!
+    features.updateTask(task.id, { text: next }, 'me')
+    features.updateTask(task.id, { blocked: true, blockedReason: 'waiting' }, 'me')
+    features.updateTask(task.id, { blocked: false }, 'me')
+    const lines = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+    const sentence = (start: string) => lines.find((x) => x.startsWith(start))!
+    expect(plainText(sentence('reworded'))).toBe(`reworded "${text}" to "${next}" on #${t.id} task sentences`)
+    expect(plainText(sentence('flagged'))).toBe(
+      `flagged "${next}" as blocked on #${t.id} task sentences: waiting`,
+    )
+    expect(plainText(sentence('cleared'))).toBe(
+      `cleared the blocked flag on "${next}" on #${t.id} task sentences`,
+    )
+  })
+
   it('keeps a summary change as written: its stars read back as stars', () => {
     const pid = db.insert(schema.projects).values({ name: 'change line' }).returning().get().id
     const repoId = db
