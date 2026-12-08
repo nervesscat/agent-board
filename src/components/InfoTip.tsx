@@ -59,7 +59,8 @@ export function InfoTip({
   const buttonRef = React.useRef<HTMLButtonElement>(null)
   const focused = React.useRef(false)
   useIsoLayoutEffect(() => {
-    if (focused.current && document.activeElement !== buttonRef.current)
+    const active = document.activeElement
+    if (focused.current && (!active || active === document.body))
       buttonRef.current?.focus({ preventScroll: true })
   }, [empty])
   // A tip is mounted only while its text shows: with no text there is no tooltip at all, so no stale state
