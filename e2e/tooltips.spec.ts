@@ -1999,3 +1999,48 @@ test('a fast flick from below the start to the top band, then resting, leaves th
   expect(b.y + b.height).toBeLessThanOrEqual(700)
   expect(20 >= b.y && 20 <= b.y + b.height).toBe(false)
 })
+test('a multi-line tooltip, opened in the band where its height decides the side: the pointer is never covered', async ({
+  page,
+  api,
+  project,
+}) => {
+  // A title of about 190 characters: a board card's tooltip, five lines tall, on a wide card.
+  const title = `Multi-line ${'word '.repeat(36)}`.trim()
+  await api.ticket({ title, status: 'todo' })
+  await page.setViewportSize({ width: 1280, height: 720 })
+  const card = (await board(page, project.id))('todo', /Multi-line/)
+  await expect(card).toBeVisible()
+  // Test setup only, as in the flip test: the card is pinned at 60 px, so the band below the window's top
+  // edge lies on it (the card is about 106 px tall).
+  await card.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    const style = (el as HTMLElement).style
+    style.position = 'fixed'
+    style.top = '60px'
+    style.left = `${r.left}px`
+    style.width = `${r.width}px`
+    style.zIndex = '60'
+  })
+  const c = (await card.boundingBox())!
+  expect(c.width).toBeGreaterThanOrEqual(200)
+  const x = c.x + c.width / 2
+  // The bubble's real height, measured from a settled hover on the card.
+  await hoverOn(page, x, 90, title)
+  await page.waitForTimeout(400)
+  const height = (await tooltip(page).boundingBox())!.height
+  expect(height).toBeGreaterThan(80)
+  // The band where the side used to be decided wrongly: a hover that starts where the bubble has no room
+  // above it. The bubble is then held below the pointer and follows it; it never covers the pointer.
+  const band = height + 16 + 7
+  await page.mouse.move(0, 0)
+  await hoverOn(page, x, band - 3, title)
+  const moves = [band + 15, band + 25, band + 30, band + 15, band - 3, band - 10, band + 5, band + 20]
+  for (const y of moves) {
+    await page.mouse.move(x, y)
+    await page.waitForTimeout(200)
+    const b = (await tooltip(page).boundingBox())!
+    expect(y >= b.y && y <= b.y + b.height, `covers the pointer at y ${y}`).toBe(false)
+    expect(b.y).toBeGreaterThanOrEqual(0)
+    expect(b.y + b.height).toBeLessThanOrEqual(720)
+  }
+})

@@ -249,7 +249,7 @@ function Tip({
   const measurePopup = (el: HTMLDivElement | null) => {
     if (!el || !following.current || measured.current) return
     measured.current = true
-    height.current = el.getBoundingClientRect().height
+    height.current = el.offsetHeight
     const h = hover.current
     const at = pointer.current
     if (!h || !at) return
