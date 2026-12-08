@@ -8,6 +8,7 @@ import { getProject } from './projects'
 import commonReportTemplate from './skill/review/run-reports/common.md?raw'
 import { attachmentUrl, getAttachment } from './uploads'
 import { carryAgentDelete, carryAgentRename } from './workflowAgents'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * A project's agents: personas the human defines (name, picture, instructions). A connected agent (a
@@ -119,7 +120,7 @@ export function createAgent(
     projectId,
     actor,
     kind: 'agent',
-    text: `added agent ${name}`,
+    text: `added agent ${escapeMarkdown(name)}`,
     refType: 'agent',
     refId: row.id,
   })
@@ -159,7 +160,9 @@ export function updateAgent(
     actor,
     kind: 'agent',
     text:
-      name && name !== before.name ? `renamed agent ${before.name} to ${name}` : `updated agent ${row.name}`,
+      name && name !== before.name
+        ? `renamed agent ${escapeMarkdown(before.name)} to ${escapeMarkdown(name)}`
+        : `updated agent ${escapeMarkdown(row.name)}`,
     refType: 'agent',
     refId: id,
   })
@@ -175,5 +178,10 @@ export function deleteAgent(id: number, actor: string) {
     .run()
   db.delete(schema.agents).where(eq(schema.agents.id, id)).run()
   carryAgentDelete(a.projectId, a.name)
-  logActivity({ projectId: a.projectId, actor, kind: 'agent', text: `removed agent ${a.name}` })
+  logActivity({
+    projectId: a.projectId,
+    actor,
+    kind: 'agent',
+    text: `removed agent ${escapeMarkdown(a.name)}`,
+  })
 }

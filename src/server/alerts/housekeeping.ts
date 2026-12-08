@@ -1,3 +1,4 @@
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { periodLabel } from '#/lib/reports'
 import { cleanupReport } from '../cleanup'
 import { toolProblem } from '../hostTools'
@@ -122,7 +123,7 @@ export function checkReportFailed(ctx: AlertContext): AlertCandidate[] {
       subject: error.period,
       severity: 'warning',
       title: `${capital(reportOf(cadence, error.period))} could not be generated`,
-      body: `${capital(reportOf(cadence, error.period))} could not be generated: ${error.message}`,
+      body: `${capital(reportOf(cadence, error.period))} could not be generated: ${escapeMarkdown(error.message)}`,
       buttons: [
         { id: 'retry', label: 'Try again', kind: 'action', primary: true },
         { id: 'write', label: 'Write it by hand', kind: 'link', href: daily },

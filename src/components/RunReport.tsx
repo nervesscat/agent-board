@@ -7,6 +7,7 @@ import { Markdown } from '#/components/Markdown'
 import { Badge } from '#/components/ui/badge'
 import { Tip } from '#/components/ui/tooltip'
 import { ago, shortSha, stamp } from '#/lib/format'
+import { plainText } from '#/lib/markdownPlain'
 import {
   RUN_REPORT_SECTIONS,
   RUN_REPORT_TIME_KEYS,
@@ -145,7 +146,7 @@ export function RunReportView({ r }: { r: RunReport }) {
                 )}
                 <span className={s.done ? '' : 'text-muted-foreground'}>
                   {s.name}
-                  {s.note && <span className="text-muted-foreground"> — {s.note}</span>}
+                  {s.note && <span className="text-muted-foreground"> — {plainText(s.note)}</span>}
                 </span>
               </li>
             ))}

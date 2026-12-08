@@ -126,6 +126,18 @@ describe('petsOf', () => {
     expect(r.live).toBe(7)
   })
 
+  it('shows the wait note as plain text, with no bold or link syntax', () => {
+    const wait = {
+      reason: 'human',
+      note: '**Check** the [runbook](https://example.com) first',
+      agent: 'a',
+      on: null,
+      since: minutesAgo(5),
+    }
+    const { pets } = petsOf({ liveNow: [live({ ticketId: 2, waitingFor: wait })], recentlyActive: [] }, NOW)
+    expect(pets[0]!.phase).toBe('Waiting: Check the runbook first')
+  })
+
   it('orders waiting, working, asleep, ties by ticket then name, the same each time', () => {
     const wait = { reason: 'human', note: '', agent: 'a', on: null, since: minutesAgo(5) }
     const input = {

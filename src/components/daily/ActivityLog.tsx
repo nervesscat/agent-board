@@ -13,6 +13,7 @@ import { Button } from '#/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import type { DailyPayload } from '#/lib/api'
 import { clock } from '#/lib/format'
+import { plainText } from '#/lib/markdownPlain'
 import { remember } from '#/lib/remembered'
 import { cn } from '#/lib/utils'
 
@@ -179,10 +180,10 @@ function ActivityLine({ line: a, withProject }: { line: Line; withProject: boole
           className="min-w-0 text-left wrap-anywhere hover:underline"
           tip={t('activityLog.openReview')}
         >
-          {a.text}
+          {plainText(a.text)}
         </ReviewResultButton>
       ) : a.refType === 'report-settings-change' && a.refId ? (
-        <SettingsChangeDiff changeId={a.refId}>{a.text}</SettingsChangeDiff>
+        <SettingsChangeDiff changeId={a.refId}>{plainText(a.text)}</SettingsChangeDiff>
       ) : a.refType === 'instruction-change' && a.projectId ? (
         // The change in the project's instructions history, with its diff.
         <Link
@@ -191,10 +192,10 @@ function ActivityLine({ line: a, withProject }: { line: Line; withProject: boole
           hash="instructions-history"
           className="min-w-0 wrap-anywhere hover:underline"
         >
-          {a.text}
+          {plainText(a.text)}
         </Link>
       ) : (
-        <span className="min-w-0 wrap-anywhere">{a.text}</span>
+        <span className="min-w-0 wrap-anywhere">{plainText(a.text)}</span>
       )}
     </li>
   )

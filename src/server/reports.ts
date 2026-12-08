@@ -23,6 +23,7 @@ import { getProject } from './projects'
 import { generationState } from './reportGenerate'
 import { pendingChanges, recordSettingsChanges, type PendingChange } from './reportSettingsHistory'
 import { attachTo, attachmentView, saveFromPath } from './uploads'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * A project's reports: the prompt saying what each must contain, the template fixing its shape, the
@@ -176,7 +177,7 @@ export function setReportSettings(
       projectId,
       actor,
       kind: 'report',
-      text: `changed the report schedule (${describeSchedule(row)})`,
+      text: `changed the report schedule (${escapeMarkdown(describeSchedule(row))})`,
       refType: 'project',
       refId: projectId,
     })
@@ -247,7 +248,7 @@ export async function postReport(
     projectId,
     actor,
     kind: 'report',
-    text: `posted the ${cadence} report for ${periodLabel(cadence, period)}`,
+    text: `posted the ${cadence} report for ${escapeMarkdown(periodLabel(cadence, period))}`,
     refType: 'report',
     refId: row.id,
   })

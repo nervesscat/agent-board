@@ -1168,6 +1168,7 @@ const TestJob = z.object({
   steps: z.number().int().min(1).max(100).default(6),
   ms: z.number().int().min(0).max(60_000).default(500),
   fail: z.boolean().default(false),
+  reason: z.string().max(500).optional(),
 })
 let testJobCount = 0
 api.post('/api/test/jobs', async ({ request, actor }) => {
@@ -1188,7 +1189,7 @@ api.post('/api/test/jobs', async ({ request, actor }) => {
   const tick = () => {
     done += 1
     if (done >= body.steps) {
-      if (body.fail) jobs.fail(job.id, 'The test job was asked to fail')
+      if (body.fail) jobs.fail(job.id, body.reason ?? 'The test job was asked to fail')
       else jobs.succeed(job.id, { result: { summary: `Finished ${body.steps} steps` } })
       return
     }

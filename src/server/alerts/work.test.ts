@@ -229,6 +229,15 @@ describe('7: a ticket stalled', () => {
     ])
   })
 
+  it('reads a lost-contact step with markup in its phase as written in the body', async () => {
+    const { plainText } = await import('#/lib/markdownPlain')
+    const pid = newProject()
+    const t = ticket(pid)
+    workTimeline.startSpan(pid, t.id, { phase: '*deploy* _x_ [go]', agent: 'builder' }, 'claude')
+    const [found] = await check('ticket-stalled', pid, 40 * MIN)
+    expect(plainText(found!.body!)).toContain('(*deploy* _x_ [go])')
+  })
+
   it('is not raised for a ticket in review', async () => {
     const pid = newProject()
     ticket(pid, { status: 'review' })
@@ -352,6 +361,30 @@ describe('24: a task waits on you', () => {
     expect(typeOf('task-waits-on-you').snoozeOptions).toContain(DAY)
     features.updateTask(task!.id, { blocked: false }, 'claude')
     expect(await check('task-waits-on-you', pid, 2 * DAY)).toEqual([])
+  })
+
+  it('strips a blocked task reason in its alert body: its marks go and its link keeps its words', async () => {
+    const { plainText } = await import('#/lib/markdownPlain')
+    const pid = newProject()
+    const t = ticket(pid, { tasks: ['Get the key'] })
+    const [task] = features.getTicketFull(t.id).tasks
+    const reason = '**wait** on [x](https://x.example)'
+    features.updateTask(task!.id, { blocked: true, blockedReason: reason }, 'claude')
+    const [found] = await check('task-waits-on-you', pid, work.BLOCKED_TASK_HOURS * HOUR + 5 * MIN)
+    // The reason is markdown the reader strips: its marks go, its link keeps its words.
+    expect(plainText(found!.body!)).toBe('wait on x')
+  })
+
+  it('shows a blocked task text as written: its marks read back, with or without a reason', async () => {
+    const { plainText } = await import('#/lib/markdownPlain')
+    const pid = newProject()
+    const t = ticket(pid, { tasks: ['Run `pnpm test` *now*'] })
+    const [task] = features.getTicketFull(t.id).tasks
+    features.updateTask(task!.id, { blocked: true }, 'claude')
+    const found = await check('task-waits-on-you', pid, work.BLOCKED_TASK_HOURS * HOUR + 5 * MIN)
+    expect(found).toHaveLength(1)
+    expect(plainText(found[0]!.body!)).toBe('Run `pnpm test` *now*')
+    expect(plainText(found[0]!.details![0]!)).toBe('Task: Run `pnpm test` *now*')
   })
 
   /** The task's wait began `ago` ago: the stored time moved back, as time passing would. */

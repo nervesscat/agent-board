@@ -36,6 +36,7 @@ import { getProject } from './projects'
 import { dropListings, fetchRepo, fetchStatus } from './push'
 import { listRepos } from './repos'
 import { inBatches, removeLink, type WorktreeLink, type WorktreeRepo, worktreeLinks } from './worktreeLinks'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * The Cleanup page's delete actions: a closed ticket's worked branch deleted here, on origin, or with
@@ -296,7 +297,7 @@ async function deleteOne(
       projectId,
       actor,
       kind: 'git',
-      text: `${text} of #${t.id}`,
+      text: `${escapeMarkdown(text)} of #${t.id}`,
       refType: 'ticket',
       refId: t.id,
     })

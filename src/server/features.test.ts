@@ -6,17 +6,22 @@ import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import type { CommentParent } from '#/lib/constants'
+import { plainText } from '#/lib/markdownPlain'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-test-'))
 process.env.DATA_DIR = tmp
 
 let features: typeof import('./features')
+let db: typeof import('#/db').db
+let schema: typeof import('#/db').schema
 let projectId: number
 let otherRepo: number
 beforeAll(async () => {
   features = await import('./features')
-  const { db, schema } = await import('#/db')
+  const dbm = await import('#/db')
+  db = dbm.db
+  schema = dbm.schema
   projectId = db.insert(schema.projects).values({ name: 'p' }).returning().get().id
   db.insert(schema.repos).values({ projectId, name: 'api', repoPath: '/r/api', baseBranch: 'main' }).run()
   otherRepo = db
@@ -33,6 +38,370 @@ describe('gist', () => {
     )
     expect(features.gist('## Done\n\nShipped the `api` lane.')).toBe('Done')
     expect(features.gist('Notes:')).toBe('Notes:')
+  })
+
+  it('reads a link as its label, so a cut never leaves half a link target', () => {
+    expect(features.gist(`${'word '.repeat(20)}[the log](https://example.com/${'p'.repeat(60)}) done`)).toBe(
+      `${'word '.repeat(20)}the log done`,
+    )
+    expect(features.gist('see [the log](https://example.com/x)')).toBe('see the log')
+  })
+
+  it('reads the first line that reads as text: a rule or a lone image is passed over', () => {
+    expect(features.gist('---\nReal text here')).toBe('Real text here')
+    expect(features.gist('![](a.png)\nReal text here')).toBe('Real text here')
+  })
+
+  it('keeps an escaped marker as written, since the escape is read once', () => {
+    expect(features.gist('Use \\*\\*kwargs\\*\\* here')).toBe('Use **kwargs** here')
+  })
+})
+
+describe('activity lines of a post', () => {
+  /** The activity text of the newest post on a fresh ticket, as stored. */
+  const postedText = (body: string) => {
+    // Its own project: the lanes test below counts the tickets of the shared one.
+    const pid = db.insert(schema.projects).values({ name: 'activity' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/activity' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'activity line', repoId }, 'me')
+    features.postUpdate(t.id, body, [], 'claude')
+    return db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((text) => text.includes(`#${t.id} activity line`) && text.includes('posted'))!
+  }
+
+  it('shows the first code line of a body that opens with a fence', () => {
+    expect(postedText('```rust\nlet x = 1;\n```')).toMatch(/: let x = 1;$/)
+  })
+
+  it('keeps a ticket title as written in its activity line: a code span in a title stays a code span', () => {
+    const pid = db.insert(schema.projects).values({ name: 'title line' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/title' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'Fix `kwargs`', repoId }, 'me')
+    features.postUpdate(t.id, 'Looked at it.', [], 'claude')
+    const text = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .filter((x) => x.includes(`#${t.id} Fix`))
+    expect(text.length).toBeGreaterThan(1)
+    // Both the creation line and the post's line show the title as written.
+    for (const line of text) expect(plainText(line)).toContain('Fix `kwargs`')
+  })
+
+  it('keeps a URL in a title as written: its underscores and stars are not escaped', () => {
+    const title = 'Deploy https://site.example/_frr_next/~a*b[c] and see [docs](https://x.example/_a_/b) now'
+    const pid = db.insert(schema.projects).values({ name: 'url title' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/url' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title, repoId }, 'me')
+    features.postUpdate(t.id, 'Looked at it.', [], 'claude')
+    const lines = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .filter((x) => x.includes(`#${t.id} `))
+    expect(lines.length).toBeGreaterThan(1)
+    for (const line of lines) {
+      expect(line).toContain('https://site.example/_frr_next/~a*b[c]')
+      expect(line).toContain('https://x.example/_a_/b')
+      expect(plainText(line)).toContain(title)
+    }
+  })
+
+  it('keeps a task text as written in the sentence that says it was completed', () => {
+    const pid = db.insert(schema.projects).values({ name: 'task line' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/task' })
+      .returning()
+      .get().id
+    const t = features.createTicket(
+      pid,
+      { title: 'task line', repoId, tasks: ['Run `pnpm test` and check'] },
+      'me',
+    )
+    const task = db.select().from(schema.tasks).where(eq(schema.tasks.ticketId, t.id)).get()!
+    features.updateTask(task.id, { done: true }, 'me')
+    const line = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('completed'))!
+    expect(plainText(line)).toBe('completed "Run `pnpm test` and check" on #' + t.id + ' task line')
+  })
+
+  it('keeps a task text as written in the reworded, flagged and cleared sentences', () => {
+    const pid = db.insert(schema.projects).values({ name: 'task sentences' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/tasks' })
+      .returning()
+      .get().id
+    const text = 'Run *x* _y_ `pnpm` [a](https://e.x) now'
+    const next = 'Ship *it* `now`'
+    const t = features.createTicket(pid, { title: 'task sentences', repoId, tasks: [text] }, 'me')
+    const task = db.select().from(schema.tasks).where(eq(schema.tasks.ticketId, t.id)).get()!
+    features.updateTask(task.id, { text: next }, 'me')
+    features.updateTask(task.id, { blocked: true, blockedReason: 'waiting' }, 'me')
+    features.updateTask(task.id, { blocked: false }, 'me')
+    const lines = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+    const sentence = (start: string) => lines.find((x) => x.startsWith(start))!
+    expect(plainText(sentence('reworded'))).toBe(`reworded "${text}" to "${next}" on #${t.id} task sentences`)
+    expect(plainText(sentence('flagged'))).toBe(
+      `flagged "${next}" as blocked on #${t.id} task sentences: waiting`,
+    )
+    expect(plainText(sentence('cleared'))).toBe(
+      `cleared the blocked flag on "${next}" on #${t.id} task sentences`,
+    )
+  })
+
+  it('keeps a PR title as written in the line that says its ticket was opened', async () => {
+    const { db, schema } = await import('#/db')
+    const prTickets = await import('./prTickets')
+    const pid = db.insert(schema.projects).values({ name: 'pr title' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'app', repoPath: '/r/pr-title' })
+      .returning()
+      .get().id
+    const now = new Date().toISOString()
+    const pr = db
+      .insert(schema.prs)
+      .values({
+        projectId: pid,
+        repoId,
+        number: 21,
+        title: 'Fix `kwargs` *now*',
+        url: 'https://github.com/acme/app/pull/21',
+        author: 'ana',
+        headRef: 'feat/21',
+        baseRef: 'main',
+        headSha: 'abc6def0123',
+        updatedAt: now,
+        fetchedAt: now,
+      })
+      .returning()
+      .get()
+    prTickets.openPrTickets(pid, () => 'pending')
+    const line = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.includes(`for PR #${pr.number}`))!
+    expect(plainText(line)).toContain('for PR #21 Fix `kwargs` *now*')
+  })
+
+  it('keeps a stage name as written in the lines that add and rename it', async () => {
+    const { db, schema } = await import('#/db')
+    const stages = await import('./stages')
+    const pid = db.insert(schema.projects).values({ name: 'stage names' }).returning().get().id
+    const made = stages.createStage(pid, { name: '_x_ *ship* now', kind: 'active' }, 'me')
+    stages.updateStage(pid, made.id, { name: '_y_ *done* now' }, 'me')
+    const lines = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+    expect(plainText(lines.find((x) => x.startsWith('added the stage'))!)).toBe(
+      'added the stage _x_ *ship* now',
+    )
+    expect(plainText(lines.find((x) => x.startsWith('updated the stage'))!)).toBe(
+      'updated the stage _x_ *ship* now (renamed to _y_ *done* now)',
+    )
+  })
+
+  it('keeps the names in the stage, tag, project and repo lines as written', async () => {
+    const { db, schema } = await import('#/db')
+    const stages = await import('./stages')
+    const projects = await import('./projects')
+    const repos = await import('./repos')
+    const pid = db.insert(schema.projects).values({ name: 'lines' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/lines' })
+      .returning()
+      .get().id
+    const stage = stages.createStage(pid, { name: '_x_ *ship* now', kind: 'active' }, 'me')
+    const t = features.createTicket(pid, { title: 'lines', repoId }, 'me')
+    features.updateTicket(t.id, { status: stage.key, tags: ['_t_', 'Fix `kwargs`'] }, 'me')
+    const updated = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('updated ticket'))!
+    expect(plainText(updated)).toContain('tags → _t_, Fix `kwargs`')
+    expect(plainText(updated)).toContain('status To do → _x_ *ship* now')
+
+    const other = projects.createProject({ name: '_p_ *q*' }, 'me')
+    const linesOf = (id: number) =>
+      db
+        .select()
+        .from(schema.activity)
+        .where(eq(schema.activity.projectId, id))
+        .all()
+        .map((r) => plainText(r.text))
+    expect(linesOf(other.id).some((x) => x.includes('_p_ *q*'))).toBe(true)
+    projects.updateProject(other.id, { name: '_p2_ *r*' }, 'me')
+    expect(linesOf(other.id).some((x) => x.includes('_p2_ *r*'))).toBe(true)
+
+    const gone = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: '_r_ *old*', repoPath: '/r/gone' })
+      .returning()
+      .get()
+    repos.deleteRepoIn(pid, gone.id, 'me')
+    const repoLine = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('removed repo'))!
+    expect(plainText(repoLine)).toContain('_r_ *old*')
+  })
+
+  it('keeps a decision option label as written in its activity line', () => {
+    const pid = db.insert(schema.projects).values({ name: 'decision label' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/decision' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'decision label', repoId }, 'me')
+    const q = features.askDecision(
+      t.id,
+      { body: 'which?', options: [{ label: 'Y*e*s' }, { label: 'No' }] },
+      'claude',
+    )
+    features.decide(q.id, 0, '', 'enrique')
+    const line = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('decided'))!
+    expect(plainText(line)).toBe(`decided "Y*e*s" on #${t.id} decision label`)
+  })
+
+  it('keeps a relayed decision label as written in its activity line', () => {
+    const pid = db.insert(schema.projects).values({ name: 'decision line' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/decision-line' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'decision line', repoId }, 'me')
+    const q = features.askDecision(
+      t.id,
+      { body: 'which?', options: [{ label: 'Y*e*s' }, { label: 'No' }] },
+      'claude',
+    )
+    features.relayDecision(q.id, { option: 0, words: 'yes' }, 'claude', { agent: true })
+    const line = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('relayed the decision'))!
+    expect(plainText(line)).toBe(`relayed the decision "Y*e*s" on #${t.id} decision line`)
+  })
+
+  it('keeps a decision label as written in the bold of the answers the post keeps', () => {
+    const pid = db.insert(schema.projects).values({ name: 'decision body' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/decision-body' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'decision body', repoId }, 'me')
+    const options = [{ label: 'Y*e*s' }, { label: 'No' }]
+    const relayed = features.askDecision(t.id, { body: 'which?', options }, 'claude')
+    features.relayDecision(relayed.id, { option: 0, words: 'yes' }, 'claude', { agent: true })
+    const decided = features.askDecision(t.id, { body: 'which again?', options }, 'claude')
+    features.decide(decided.id, 0, '', 'enrique')
+    const [chat] = features.listComments('update', relayed.id)
+    expect(plainText(chat!.body)).toMatch(/^Decided in chat: Y\*e\*s/)
+    const [human] = features.listComments('update', decided.id)
+    expect(plainText(human!.body)).toMatch(/^Decided: Y\*e\*s/)
+  })
+
+  it('stores a decision label as one line, so its reply is one paragraph', () => {
+    const pid = db.insert(schema.projects).values({ name: 'one line label' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/one-line' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'one line label', repoId }, 'me')
+    const q = features.askDecision(
+      t.id,
+      { body: 'which?', options: [{ label: 'Y*e*s\n\nZ' }, { label: 'No' }] },
+      'claude',
+    )
+    expect(features.getPost(q.id)!.decision![0]!.label).toBe('Y*e*s Z')
+    features.decide(q.id, 0, '', 'enrique')
+    const [reply] = features.listComments('update', q.id)
+    expect(reply!.body).not.toContain('\n\n')
+    expect(plainText(reply!.body)).toBe('Decided: Y*e*s Z')
+  })
+
+  it('keeps a summary change as written: its stars read back as stars', () => {
+    const pid = db.insert(schema.projects).values({ name: 'change line' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/change' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'change line', repoId }, 'me')
+    features.setSummary(t.id, { body: 'The summary.', change: '2*3 = 6 and 4*5' }, 'claude')
+    features.setSummary(t.id, { body: 'The summary again.', change: '2*3 = 6 and 4*5' }, 'claude')
+    const text = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('updated the summary of'))!
+    expect(plainText(text)).toMatch(/: 2\*3 = 6 and 4\*5$/)
+  })
+
+  it('keeps an escaped marker: the stored line reads back as the body shows it', () => {
+    const text = postedText('Use \\*\\*kwargs\\*\\* here')
+    expect(plainText(text)).toMatch(/: Use \*\*kwargs\*\* here$/)
   })
 })
 
@@ -928,14 +1297,16 @@ describe('PR tickets', () => {
     features.updateTicket(ownOf(seven).id, { status: 'done' }, 'enrique')
 
     // By branch, when the ticket is made; by number, when it is claimed with its branch.
-    const named = features.createTicket(pid, { title: 'six', branch: 'feat/6' }, 'claude')
+    const named = features.createTicket(pid, { title: 'six `kwargs`', branch: 'feat/6' }, 'claude')
     const claimed = features.createTicket(pid, { title: 'eight' }, 'claude')
     features.createTicket(pid, { title: 'seven', prNumber: 7 }, 'claude')
     features.claimTicket(claimed.id, 'claude', { branch: 'feat/8' })
 
     expect(ownOf(six)).toMatchObject({ status: 'cancelled', archivedAt: null })
-    expect(features.getTicketFull(ownOf(six).id).updates.map((u) => u.body)).toEqual([
-      `PR #6 has a feature ticket now, #${named.id} six, so this ticket is cancelled.`,
+    // The title is read back with its backticks: a title is a name, not markup.
+    const takeover = features.getTicketFull(ownOf(six).id).updates.map((u) => plainText(u.body))
+    expect(takeover).toEqual([
+      `PR #6 has a feature ticket now, #${named.id} six \`kwargs\`, so this ticket is cancelled.`,
     ])
     expect(ownOf(eight)).toMatchObject({ status: 'cancelled' })
     expect(ownOf(seven)).toMatchObject({ status: 'done' })
@@ -1302,6 +1673,22 @@ describe('the archive', () => {
       .listTickets(pid, filter)
       .map((t) => t.title)
       .sort()
+
+  it('shows a title in an archive request with its backticks', async () => {
+    const { db, schema } = await import('#/db')
+    // Its own project: the tests below count the tickets of this one.
+    const own = db.insert(schema.projects).values({ name: 'archive ask' }).returning().get().id
+    db.insert(schema.repos).values({ projectId: own, name: 'app', repoPath: '/r/ask' }).run()
+    const t = features.createTicket(own, { title: 'Fix `kwargs`', status: 'done' }, 'me')
+    features.requestArchive([t.id], { projectId: own }, 'claude')
+    const ask = db
+      .select()
+      .from(schema.updates)
+      .where(eq(schema.updates.ticketId, t.id))
+      .all()
+      .find((u) => u.body.startsWith('Archive #'))!
+    expect(plainText(ask.body)).toContain(`#${t.id} Fix \`kwargs\` (Done)`)
+  })
 
   it('archives one done ticket with its lanes, and restores them', () => {
     const shipped = features.createTicket(pid, { title: 'shipped', status: 'done' }, 'me')

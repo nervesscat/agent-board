@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { TicketEvent } from '#/lib/api'
 
-import { waitRowText } from './WorkTimelineCard'
+import { sentence, waitRowText } from './WorkTimelineCard'
 
 const at = (hhmm: string) => `2026-10-20T${hhmm}:00.000Z`
 const start = (more: Partial<TicketEvent> = {}) => ({ at: at('12:00'), reason: 'human', note: '', ...more })
@@ -23,5 +23,36 @@ describe('waitRowText', () => {
     expect(waitRowText(start({ reason: 'lock', note: 'build' }), undefined, Date.parse(at('12:43')))).toBe(
       'waiting for the lock (build) · 43 min',
     )
+  })
+})
+
+describe('sentence', () => {
+  it('reads a stage name in a move as written in the story', async () => {
+    const { shared } = await import('#/i18n')
+    const { plainText } = await import('#/lib/markdownPlain')
+    const move = { at: at('12:00'), kind: 'stage', fromStage: 'todo', toStage: '*Ready*', note: '' } as never
+    expect(plainText(sentence(move, (key) => key, shared.t))).toBe('moved to *Ready*')
+  })
+
+  it('reads a phase name and an agent name in the story as written', async () => {
+    const { shared } = await import('#/i18n')
+    const { plainText } = await import('#/lib/markdownPlain')
+    const started = {
+      at: at('12:00'),
+      kind: 'span_start',
+      phase: '*build* _x_',
+      round: null,
+      note: '',
+    } as never
+    expect(plainText(sentence(started, (key) => key, shared.t))).toBe('started *build* _x_')
+    const handed = {
+      at: at('12:00'),
+      kind: 'handoff',
+      agent: '*b*',
+      fromAgent: '',
+      toAgent: '_c_',
+      note: '',
+    } as never
+    expect(plainText(sentence(handed, (key) => key, shared.t))).toContain('_c_')
   })
 })

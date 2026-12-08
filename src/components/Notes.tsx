@@ -13,6 +13,7 @@ import { Input } from '#/components/ui/input'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import { del, errorMessage, get, patch, post, type ProjectNote, type ProjectSummary } from '#/lib/api'
+import { plainText } from '#/lib/markdownPlain'
 
 /**
  * The project's notes: the short facts the human and every agent must not rediscover (a command, a
@@ -205,7 +206,7 @@ function NoteRow({
           <span className="break-words">{note.label}</span>
         </div>
         <p className="line-clamp-2 break-words whitespace-pre-wrap text-sm text-muted-foreground">
-          {note.body}
+          {plainText(note.body)}
         </p>
       </div>
       <div className="flex shrink-0 items-center">

@@ -2,11 +2,19 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
+import { shared } from '#/i18n'
 import { DEFAULT_STAGES } from '#/lib/constants'
 import { clock, stamp } from '#/lib/format'
 import { buildTimeline, type TimelineEvent, type TimelineTicket } from '#/lib/workTimeline'
 
-import { collapsedLabel, spanLabel, waitLabel, WorkTimelineBar } from './WorkTimeline'
+import {
+  collapsedLabel,
+  handoffLabel,
+  markLabel,
+  spanLabel,
+  waitLabel,
+  WorkTimelineBar,
+} from './WorkTimeline'
 
 const at = (hhmm: string, day = '2026-10-20') => `${day}T${hhmm}:00.000Z`
 
@@ -81,6 +89,53 @@ describe('segment labels', () => {
     expect(waitLabel(t.waits[0]!, t.live)).toBe(
       `wait: lock (claude), ${clock(at('10:30'))} to now, 30 min, open`,
     )
+  })
+})
+
+describe('wait labels read the note as plain text', () => {
+  it('leaves the marks and the link syntax of a wait note out of its label', () => {
+    const t = buildTimeline([...events().slice(0, 2), event('heartbeat', '10:50')], {
+      now: Date.parse(at('11:00')),
+      stages: DEFAULT_STAGES,
+      ticket: ticket(),
+      stallMinutes: 30,
+    })
+    const wait = {
+      ...t.waits[0]!,
+      note: 'waiting on **the lock** from [the runbook](https://example.com/run)',
+    }
+    const label = waitLabel(wait, t.live)
+    expect(label).toContain(': waiting on the lock from the runbook')
+    expect(label).not.toContain('**')
+    expect(label).not.toContain('](')
+  })
+})
+
+describe('hand-off and mark labels read the note as plain text', () => {
+  const tr = shared.t
+  it('leaves the marks and the link syntax of a hand-off note out of its label', () => {
+    const label = handoffLabel(
+      {
+        from: 'claude',
+        to: 'codex',
+        at: at('10:15'),
+        note: 'see **the plan** at [docs](https://example.com)',
+      },
+      tr,
+    )
+    expect(label).toContain(': see the plan at docs')
+    expect(label).not.toContain('**')
+    expect(label).not.toContain('](')
+  })
+
+  it('leaves the marks and the link syntax of a mark note out of its label', () => {
+    const label = markLabel(
+      { id: 1, kind: 'push', at: at('10:20'), note: 'check `Vec<String>` in [the log](/x)' },
+      tr,
+    )
+    expect(label).toContain(': check Vec<String> in the log')
+    expect(label).not.toContain('`')
+    expect(label).not.toContain('](')
   })
 })
 

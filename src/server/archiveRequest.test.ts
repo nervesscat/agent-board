@@ -5,6 +5,8 @@ import path from 'node:path'
 import { and, eq, isNotNull } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { plainText } from '#/lib/markdownPlain'
+
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-archive-request-'))
 process.env.DATA_DIR = tmp
@@ -361,6 +363,72 @@ describe('answering a request', () => {
     )
     // Decided already: a second relay is refused.
     expect(refusal(() => relay({ option: 0, words: 'again' }))).toMatchObject({ status: 409 })
+  })
+
+  it('reads a stage name in the reply back as written', async () => {
+    const { createStage } = await import('./stages')
+    const review = createStage(pid, { name: '*Review*', kind: 'active' }, HUMAN)
+    const t = features.createTicket(pid, { title: 'in review', status: 'done' }, HUMAN)
+    const card = features.requestArchive([t.id], {}, AGENT)
+    features.updateTicket(t.id, { status: review.key }, HUMAN)
+    features.decide(card.id, 0, '', HUMAN)
+    expect(plainText(replies(card.id).at(-1)!.body)).toContain('is in *Review*; only done or cancelled')
+  })
+
+  it('reads a stage name in the request card body back as written', async () => {
+    const { createStage } = await import('./stages')
+    const shipped = createStage(pid, { name: '*Shipped*', kind: 'done' }, HUMAN)
+    const t = features.createTicket(pid, { title: 'shipped one', status: shipped.key }, HUMAN)
+    const card = features.requestArchive([t.id], {}, AGENT)
+    expect(plainText(features.getPost(card.id).body)).toContain('(*Shipped*)')
+  })
+
+  it('keeps a stage name on one line in the card body: one list item, reading back as written', async () => {
+    const { createStage } = await import('./stages')
+    const stage = createStage(pid, { name: 'Fix\n\nlater item', kind: 'done' }, HUMAN)
+    const t = features.createTicket(pid, { title: 'one item', status: stage.key }, HUMAN)
+    const card = features.requestArchive([t.id], {}, AGENT)
+    const items = features
+      .getPost(card.id)
+      .body.split('\n')
+      .filter((line) => line.startsWith('- '))
+    expect(items).toHaveLength(1)
+    expect(plainText(items[0]!)).toContain('(Fix later item)')
+  })
+
+  it('keeps a stage name with any line terminator on one line: one list item reading back as written', async () => {
+    const { createStage } = await import('./stages')
+    const names = ['x\r\ry', 'x\ry', 'x y']
+    const tickets = names.map((name, i) => {
+      const stage = createStage(pid, { name, kind: 'done' }, HUMAN)
+      return features.createTicket(pid, { title: `terminator ${i}`, status: stage.key }, HUMAN)
+    })
+    const card = features.requestArchive(
+      tickets.map((t) => t.id),
+      {},
+      AGENT,
+    )
+    // A markdown line ends at CRLF, CR or LF: each of these is a line of the body.
+    const items = features
+      .getPost(card.id)
+      .body.split(/\r\n|\r|\n/)
+      .filter((line) => line.startsWith('- '))
+    expect(items).toHaveLength(3)
+    for (const item of items) expect(plainText(item)).toContain('(x y)')
+  })
+
+  it('keeps a stage name in the 409 text raw, and escapes it only in the reply', async () => {
+    const { createStage } = await import('./stages')
+    const review = createStage(pid, { name: '*Review*', kind: 'active' }, HUMAN)
+    const t = features.createTicket(pid, { title: 'still in review', status: review.key }, HUMAN)
+    let message = ''
+    try {
+      features.requestArchive([t.id], {}, AGENT)
+    } catch (err) {
+      message = (err as Error).message
+    }
+    expect(message).toContain('is in *Review*; only done or cancelled')
+    expect(message).not.toContain('\\')
   })
 
   it('skips a ticket no longer finished, counts one archived meanwhile as archived, and says so', () => {

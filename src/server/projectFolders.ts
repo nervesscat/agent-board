@@ -8,6 +8,7 @@ import { logActivity } from './activity'
 import { HttpError, notFound } from './http'
 import { getProject } from './projects'
 import { hasGitSide } from '#/lib/kinds'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * The named folders of a project with no software kind: the plain folders on this machine its agents
@@ -160,7 +161,7 @@ export function createFolder(projectId: number, input: { name: string; path: str
     projectId,
     actor,
     kind: 'project',
-    text: `added folder ${row.name} (${row.path})`,
+    text: `added folder ${escapeMarkdown(row.name)} (${escapeMarkdown(row.path)})`,
     refType: 'folder',
     refId: row.id,
   })
@@ -196,8 +197,10 @@ export function updateFolder(
     .returning()
     .get()
   const changes = [
-    name !== before.name ? `renamed folder ${before.name} to ${name}` : null,
-    folderPath !== before.path ? `changed folder ${name} to ${folderPath}` : null,
+    name !== before.name ? `renamed folder ${escapeMarkdown(before.name)} to ${escapeMarkdown(name)}` : null,
+    folderPath !== before.path
+      ? `changed folder ${escapeMarkdown(name)} to ${escapeMarkdown(folderPath)}`
+      : null,
   ].filter(Boolean)
   logActivity({
     projectId,
@@ -222,7 +225,7 @@ export function deleteFolder(projectId: number, folderId: number, actor: string)
     projectId,
     actor,
     kind: 'project',
-    text: `removed folder ${folder.name}`,
+    text: `removed folder ${escapeMarkdown(folder.name)}`,
     refType: 'folder',
     refId: folderId,
   })

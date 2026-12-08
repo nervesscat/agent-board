@@ -39,6 +39,7 @@ import {
   type WorkflowTags,
 } from '#/lib/workflow'
 import { levelSource, offeredPresets } from '#/lib/workflowKinds'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { logActivity } from './activity'
 import { HttpError, notFound } from './http'
 import type { Changer } from './instructionsHistory'
@@ -333,7 +334,7 @@ export function setWorkflowTags(projectId: number, input: unknown, who: Changer)
       .where(eq(schema.projects.id, projectId))
       .run()
     const named = Object.keys(body.tags as Record<string, unknown>).join(', ')
-    logWrite(projectId, who, before, `set the workflow tags: ${named}`)
+    logWrite(projectId, who, before, `set the workflow tags: ${escapeMarkdown(named)}`)
   }
   return checked.tags
 }
@@ -348,7 +349,7 @@ export function setActivePreset(projectId: number, requested: string, who: Chang
   if (!known(w.valid, preset)) throw unknownWorkflow('preset', w)
   if (projectRow(projectId).workflowPreset !== preset) {
     db.update(schema.projects).set({ workflowPreset: preset }).where(eq(schema.projects.id, projectId)).run()
-    logWrite(projectId, who, before, `set the project's workflow to ${labelOf(w, preset)}`)
+    logWrite(projectId, who, before, `set the project's workflow to ${escapeMarkdown(labelOf(w, preset))}`)
   }
   return workflowOverview(projectId)
 }
@@ -515,7 +516,7 @@ export function saveTweaks(projectId: number, requested: string, input: unknown,
       projectId,
       rawCustomsOf(projectId).map((c) => (c.id === id ? { ...c, tweak } : c)),
     )
-    logWrite(projectId, who, before, `changed the ${custom.name} workflow`)
+    logWrite(projectId, who, before, `changed the ${escapeMarkdown(custom.name)} workflow`)
     return workflowOverview(projectId)
   }
   if (!isWorkflowPreset(id)) throw unknownWorkflow('preset', w)
@@ -546,7 +547,7 @@ export function saveTweaks(projectId: number, requested: string, input: unknown,
   if (Object.keys(merged).length) tweaks[id] = merged
   else delete tweaks[id]
   writeTweaks(projectId, tweaks)
-  logWrite(projectId, who, before, `changed the ${WORKFLOW_PRESET_DEFS[id].label} workflow`)
+  logWrite(projectId, who, before, `changed the ${escapeMarkdown(WORKFLOW_PRESET_DEFS[id].label)} workflow`)
   return workflowOverview(projectId)
 }
 
@@ -565,7 +566,7 @@ export function resetTweaks(projectId: number, requested: string, who: Changer) 
       projectId,
       rawCustomsOf(projectId).map((c) => (c.id === id ? { ...c, tweak: structuredClone(c.seed) } : c)),
     )
-    note(projectId, who.name, `reset the ${custom.name} workflow`)
+    note(projectId, who.name, `reset the ${escapeMarkdown(custom.name)} workflow`)
     return workflowOverview(projectId)
   }
   if (!isWorkflowPreset(id)) throw unknownWorkflow('preset', w)
@@ -579,7 +580,7 @@ export function resetTweaks(projectId: number, requested: string, who: Changer) 
     delete tweaks[id]
     if (retired !== undefined) delete tweaks[retired]
     writeTweaks(projectId, tweaks)
-    note(projectId, who.name, `reset the ${WORKFLOW_PRESET_DEFS[id].label} workflow`)
+    note(projectId, who.name, `reset the ${escapeMarkdown(WORKFLOW_PRESET_DEFS[id].label)} workflow`)
   }
   return workflowOverview(projectId)
 }
@@ -622,7 +623,12 @@ export function createCustom(projectId: number, input: unknown, who: Changer) {
     seed: structuredClone(tweak),
   }
   writeCustoms(projectId, [...rawCustomsOf(projectId), custom])
-  logWrite(projectId, who, before, `made the workflow ${custom.name} from ${resolved.label}`)
+  logWrite(
+    projectId,
+    who,
+    before,
+    `made the workflow ${escapeMarkdown(custom.name)} from ${escapeMarkdown(resolved.label)}`,
+  )
   return { ...workflowOverview(projectId), created: id }
 }
 
@@ -648,7 +654,12 @@ export function renameCustom(projectId: number, id: string, input: unknown, who:
       projectId,
       rawCustomsOf(projectId).map((c) => (c.id === id ? { ...c, name: name.name } : c)),
     )
-    logWrite(projectId, who, before, `renamed the workflow ${custom.name} to ${name.name}`)
+    logWrite(
+      projectId,
+      who,
+      before,
+      `renamed the workflow ${escapeMarkdown(custom.name)} to ${escapeMarkdown(name.name)}`,
+    )
   }
   return workflowOverview(projectId)
 }
@@ -712,7 +723,7 @@ export function deleteCustom(projectId: number, id: string, who: Changer) {
     projectId,
     rawCustomsOf(projectId).filter((c) => c.id !== id),
   )
-  logWrite(projectId, who, before, `deleted the workflow ${custom.name}`)
+  logWrite(projectId, who, before, `deleted the workflow ${escapeMarkdown(custom.name)}`)
   return workflowOverview(projectId)
 }
 

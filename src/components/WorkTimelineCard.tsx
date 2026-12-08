@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next'
 import { useState } from 'react'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown } from 'lucide-react'
@@ -22,6 +23,7 @@ import {
 import { shared } from '#/i18n'
 import { clock, stamp } from '#/lib/format'
 import { stallStage } from '#/lib/activityTimeline'
+import { plainText } from '#/lib/markdownPlain'
 import { useStages } from '#/lib/project'
 import { useNow, useServerOffset } from '#/lib/useNow'
 import { onServerClock } from '#/lib/workStatus'
@@ -109,7 +111,7 @@ export function WorkTimelineCard({ t }: { t: TicketFull }) {
                                 {clock(r.at)}
                               </time>
                             </Tip>
-                            <span className="min-w-0 break-words">{r.text}</span>
+                            <span className="min-w-0 break-words">{plainText(r.text)}</span>
                           </li>
                         ))}
                       </ul>
@@ -200,8 +202,9 @@ function groupRuns(rows: Row[]): Run[] {
 }
 
 /** One event as a plain sentence, without its actor (the actor line above its run says who). */
-function sentence(e: TicketEvent, stageName: (key: string) => string, tr: TFunction): string {
-  const name = e.phase || tr('workTimeline.work')
+export function sentence(e: TicketEvent, stageName: (key: string) => string, tr: TFunction): string {
+  // The names are escaped here: the story is plain text, read once, where the row is shown.
+  const name = e.phase ? escapeMarkdown(e.phase) : tr('workTimeline.work')
   const phase = e.round !== null ? tr('workTimeline.phaseRound', { phase: name, round: e.round }) : name
   const note = e.note ? `: ${e.note}` : ''
   switch (e.kind) {
@@ -213,11 +216,11 @@ function sentence(e: TicketEvent, stageName: (key: string) => string, tr: TFunct
       // The giver is named when it is not the recorder (the actor line names the recorder).
       const from =
         e.fromAgent && e.fromAgent !== e.agent
-          ? tr('workTimeline.story.handoffFrom', { name: e.fromAgent })
+          ? tr('workTimeline.story.handoffFrom', { name: escapeMarkdown(e.fromAgent) })
           : ''
       return tr('workTimeline.story.handoff', {
         from,
-        to: e.toAgent || tr('workTimeline.story.someone'),
+        to: e.toAgent ? escapeMarkdown(e.toAgent) : tr('workTimeline.story.someone'),
         note,
       })
     }
@@ -227,8 +230,8 @@ function sentence(e: TicketEvent, stageName: (key: string) => string, tr: TFunct
       return tr('workTimeline.story.stoppedWaiting', { who: waitTarget(e.reason, e.note, tr), note })
     case 'stage':
       return e.fromStage
-        ? tr('workTimeline.story.movedTo', { stage: stageName(e.toStage) })
-        : tr('workTimeline.story.createdIn', { stage: stageName(e.toStage) })
+        ? tr('workTimeline.story.movedTo', { stage: escapeMarkdown(stageName(e.toStage)) })
+        : tr('workTimeline.story.createdIn', { stage: escapeMarkdown(stageName(e.toStage)) })
     case 'push':
       // The event's note already says what was pushed; the verb is only the fallback.
       return e.note || tr('workTimeline.story.pushed')

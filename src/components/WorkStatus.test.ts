@@ -216,6 +216,23 @@ describe('LastHeard', () => {
     )
   })
 
+  it('reads what the agent said as plain text, without its marks or link syntax', () => {
+    const t = timeline({
+      lastHeard: {
+        at: at('12:23'),
+        agent: 'claude',
+        by: 'claude',
+        kind: 'heartbeat',
+        phase: 'build',
+        reason: '',
+        note: '**Adding** the [tags](https://example.com/t) endpoint',
+      },
+    })
+    expect(text(html(createElement(LastHeard, { timeline: t })))).toBe(
+      `Last heard ${clock(at('12:23'))} · claude: Adding the tags endpoint`,
+    )
+  })
+
   it('gives the time alone when the event named no agent', () => {
     const t = timeline({
       lastHeard: { at: at('12:23'), agent: '', by: '', kind: 'heartbeat', phase: '', reason: '', note: 'x' },

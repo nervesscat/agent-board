@@ -12,6 +12,7 @@ import { Tip } from '#/components/ui/tooltip'
 import { nameParts, parentName, shortName } from '#/lib/actorName'
 import { get } from '#/lib/api'
 import { clock, stamp } from '#/lib/format'
+import { plainText } from '#/lib/markdownPlain'
 import type { RunReport } from '#/lib/runReports'
 import { reportsForSpans } from '#/lib/spanReport'
 import {
@@ -29,6 +30,7 @@ import {
   type Window,
 } from '#/lib/timelineRows'
 import { useNow, useServerOffset } from '#/lib/useNow'
+import { markNoteText, noteText } from '#/lib/workTimeline'
 import type { TimelineMark, TimelineSpan, WorkTimeline } from '#/lib/workTimeline'
 import { onServerClock } from '#/lib/workStatus'
 
@@ -103,7 +105,7 @@ export const waitLabel = (w: ChartWait, live: boolean, tr: TFunction = shared.t)
     to: until(w, live, tr),
     duration: spokenDuration(Date.parse(w.end) - Date.parse(w.start), tr),
     open: w.open ? tr('workTimeline.label.open') : '',
-    note: w.note ? `: ${w.note}` : '',
+    note: w.note ? `: ${plainText(w.note)}` : '',
   })
 
 /** A wait delegated to another agent: the delegate in the name, as the wait's own story. */
@@ -115,21 +117,21 @@ export const delegationLabel = (w: ChartWait, live: boolean, tr: TFunction = sha
     to: until(w, live, tr),
     duration: spokenDuration(Date.parse(w.end) - Date.parse(w.start), tr),
     open: w.open ? tr('workTimeline.label.open') : '',
-    note: w.note ? `: ${w.note}` : '',
+    note: w.note ? `: ${plainText(w.note)}` : '',
   })
 
-const handoffLabel = (h: { from: string; to: string; at: string; note: string }, tr: TFunction) =>
+export const handoffLabel = (h: { from: string; to: string; at: string; note: string }, tr: TFunction) =>
   tr('workTimeline.label.handoff', {
     from: h.from,
     to: h.to,
     time: clock(h.at),
-    note: h.note ? `: ${h.note}` : '',
+    note: h.note ? `: ${plainText(h.note)}` : '',
   })
 
-const markLabel = (m: TimelineMark, tr: TFunction) =>
+export const markLabel = (m: TimelineMark, tr: TFunction) =>
   tr('workTimeline.label.mark', {
     name: markName(m.kind, tr),
-    note: m.note ? `: ${m.note}` : '',
+    note: m.note ? `: ${plainText(m.note)}` : '',
     time: clock(m.at),
   })
 
@@ -288,7 +290,7 @@ function WaitSegment({
               [tr('workTimeline.fact.by'), w.agent],
               [tr('workTimeline.fact.started'), stamp(w.start)],
               [tr('workTimeline.fact.ended'), endedWhen(w, chart.going, tr)],
-              [tr('workTimeline.fact.note'), w.note || '—'],
+              [tr('workTimeline.fact.note'), plainText(w.note) || '—'],
             ]}
           />
         }
@@ -318,7 +320,7 @@ function WaitSegment({
             [tr('workTimeline.fact.started'), stamp(w.start)],
             [tr('workTimeline.fact.ended'), endedWhen(w, chart.going, tr)],
             [tr('workTimeline.fact.duration'), spokenDuration(Date.parse(w.end) - Date.parse(w.start), tr)],
-            [tr('workTimeline.fact.note'), w.note || '—'],
+            [tr('workTimeline.fact.note'), plainText(w.note) || '—'],
           ]}
         />
       }
@@ -488,7 +490,7 @@ function HandoffMarker({ h }: { h: Handoff }) {
             [tr('workTimeline.fact.from'), x.from],
             [tr('workTimeline.fact.to'), x.to],
             [tr('workTimeline.fact.at'), stamp(x.at)],
-            [tr('workTimeline.fact.note'), x.note || '—'],
+            [tr('workTimeline.fact.note'), noteText(x.note)],
           ]}
         />
       }
@@ -685,7 +687,7 @@ export function WorkTimelineBar({
                       items={[
                         [tr('workTimeline.fact.event'), markName(m.kind, tr)],
                         [tr('workTimeline.fact.at'), stamp(m.at)],
-                        [tr('workTimeline.fact.note'), m.note || '—'],
+                        [tr('workTimeline.fact.note'), markNoteText(m)],
                       ]}
                     />
                   }

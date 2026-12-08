@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, MinusCircle, MousePointerClick, X } from 'lucide-re
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
+import { Markdown } from '#/components/Markdown'
 import { ChangedChip, Chip } from '#/components/WorkflowChips'
 import { RoundsEditor, type RoundsFlight } from '#/components/WorkflowReview'
 import { Dialog, DialogContent, DialogTitle } from '#/components/ui/dialog'
@@ -185,9 +186,9 @@ function PanelBody({
 
       <section className="space-y-1">
         <h3 className="text-xs font-medium text-muted-foreground">{t('workflowPanel.whatItDoes')}</h3>
-        <p data-what className="text-sm leading-relaxed">
-          {node.step.what}
-        </p>
+        <div data-what className="text-sm leading-relaxed">
+          <Markdown>{node.step.what}</Markdown>
+        </div>
       </section>
 
       {node.kind === 'step' && (
@@ -195,12 +196,12 @@ function PanelBody({
           <h3 className="text-xs font-medium text-muted-foreground">
             {node.next ? t('workflowPanel.handoffTo', { next: node.next }) : t('workflowPanel.result')}
           </h3>
-          <p
+          <div
             data-handoff-text
             className="border-l-2 border-border pl-2.5 text-[0.8125rem] leading-relaxed wrap-anywhere text-foreground/85"
           >
-            {node.step.handoff}
-          </p>
+            <Markdown>{node.step.handoff}</Markdown>
+          </div>
         </section>
       )}
 

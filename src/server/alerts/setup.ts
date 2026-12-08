@@ -6,6 +6,7 @@ import { and, desc, eq, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { DAY_MS } from '#/lib/alerts'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { AGENT_CLIENTS, type AgentClient } from '#/lib/constants'
 import { AGENTS, repoClaudeDir, reviewSkillsInstall, sessionSkillInstall, skillInstall } from '#/lib/agents'
 import type { UpdatesState } from '#/lib/updates'
@@ -216,8 +217,10 @@ function skillsOutdatedType(edges: SetupEdges): AlertType {
       const reviewOutdated = review.status === 'outdated'
       if (!agentSkills.length && !reviewOutdated) return []
       const details = [
-        ...agentSkills.map((s) => `${s.what}: ${s.file}`),
-        ...(reviewOutdated ? reviewFilesChanged(review.files).map((f) => `Review skills: ${f}`) : []),
+        ...agentSkills.map((s) => `${escapeMarkdown(s.what)}: ${escapeMarkdown(s.file)}`),
+        ...(reviewOutdated
+          ? reviewFilesChanged(review.files).map((f) => `Review skills: ${escapeMarkdown(f)}`)
+          : []),
       ]
       return [
         {
@@ -275,8 +278,8 @@ function repoSkillsOutdatedType(): AlertType {
           subject: String(repo.repoId),
           severity: 'warning',
           title: `Review skills in ${repo.repoName} were updated`,
-          body: `The copy in ${repo.repoPath}/.claude differs from the one this board serves. Agents working in the repo follow it.`,
-          details: lines(reviewFilesChanged(repo.files)),
+          body: `The copy in ${escapeMarkdown(repo.repoPath)}/.claude differs from the one this board serves. Agents working in the repo follow it.`,
+          details: lines(reviewFilesChanged(repo.files).map(escapeMarkdown)),
           buttons: [
             {
               id: 'copy',
@@ -435,9 +438,9 @@ const releaseType: AlertType = {
       {
         severity: 'info',
         title: 'Time to cut a release',
-        body: `${n} ticket${n === 1 ? ' is' : 's are'} waiting in ${stage.name}, the oldest for ${oldest} day${oldest === 1 ? '' : 's'}.`,
+        body: `${n} ticket${n === 1 ? ' is' : 's are'} waiting in ${escapeMarkdown(stage.name)}, the oldest for ${oldest} day${oldest === 1 ? '' : 's'}.`,
         details: lines(
-          waiting.map((t) => `#${t.id} ${t.title} (${t.days} d)`),
+          waiting.map((t) => `#${t.id} ${escapeMarkdown(t.title)} (${t.days} d)`),
           10,
         ),
         buttons: [
@@ -485,7 +488,7 @@ const tokenType: AlertType = {
         title: expired
           ? `The token for ${t.name} has expired`
           : `The token for ${t.name} expires in ${days} day${days === 1 ? '' : 's'}`,
-        body: `The token for ${t.name} ${expired ? 'expired' : 'expires'} on ${dayOf(t.expiresAt)}. ${
+        body: `The token for ${escapeMarkdown(t.name)} ${expired ? 'expired' : 'expires'} on ${dayOf(t.expiresAt)}. ${
           expired ? 'It no longer signs in' : 'After that it stops signing in'
         } and its agent fails with an authentication error.`,
         buttons: [
@@ -520,7 +523,7 @@ function stuckUpdateType(edges: SetupEdges): AlertType {
             severity: 'warning',
             title: `${version ? `Version ${version}` : 'The update'} is downloaded but could not install itself`,
             body: 'Run this command to install it.',
-            details: [state.manual.command],
+            details: [escapeMarkdown(state.manual.command)],
             buttons: [
               { id: 'copy', label: 'Copy command', kind: 'copy', text: state.manual.command },
               { id: 'open', label: 'Open', kind: 'link', href: SETTINGS },
@@ -534,7 +537,7 @@ function stuckUpdateType(edges: SetupEdges): AlertType {
             subject: 'error',
             severity: 'warning',
             title: 'The last update check failed',
-            body: state.error ?? 'The updater gave no reason.',
+            body: escapeMarkdown(state.error ?? 'The updater gave no reason.'),
             buttons: [
               { id: 'retry', label: 'Try again', kind: 'action', primary: true },
               { id: 'open', label: 'Open', kind: 'link', href: SETTINGS },
@@ -591,7 +594,7 @@ function repoWithoutSkillsType(edges: SetupEdges): AlertType {
           subject: String(repo.repoId),
           severity: 'warning',
           title: `${repo.repoName} has no board skill`,
-          body: `Agents working in ${repo.repoName} will not know the board's rules.`,
+          body: `Agents working in ${escapeMarkdown(repo.repoName)} will not know the board's rules.`,
           buttons: [
             { id: 'copy', label: 'Copy install commands', kind: 'copy', text: install },
             { id: 'open', label: 'Open', kind: 'link', href: `${AGENTS_PAGE}#review-skills` },
@@ -657,7 +660,7 @@ function hostToolType(edges: SetupEdges): AlertType {
         severity: tool.optional ? 'info' : 'problem',
         title: problem,
         body: `This breaks ${tool.breaks}.`,
-        details: [`Fix: ${fix}`],
+        details: [`Fix: ${escapeMarkdown(fix)}`],
         buttons: [{ id: 'check-again', label: 'Check again', kind: 'action', primary: true }],
       })),
     actions: {

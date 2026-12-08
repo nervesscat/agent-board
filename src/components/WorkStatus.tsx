@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next'
 import { spokenDuration } from '#/components/WorkTimeline'
 import { Tip } from '#/components/ui/tooltip'
 import { clock } from '#/lib/format'
+import { plainText } from '#/lib/markdownPlain'
 import { useNow, useServerOffset } from '#/lib/useNow'
 import {
   lastHeard,
@@ -194,7 +195,7 @@ export function LastHeard({ timeline, className = '' }: { timeline: WorkTimeline
         {t('workStatus.nobodyHeard')}
       </p>
     )
-  const who = h.agent ? ` · ${h.agent}${h.summary ? `: ${h.summary}` : ''}` : ''
+  const who = h.agent ? ` · ${h.agent}${h.summary ? `: ${plainText(h.summary)}` : ''}` : ''
   return (
     <p data-testid="last-heard" className={`${className} text-xs text-muted-foreground tabular-nums`}>
       {t('workStatus.lastHeard', { time: clock(h.at) })}

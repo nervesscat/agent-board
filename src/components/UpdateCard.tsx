@@ -3,11 +3,10 @@ import { useRouter } from '@tanstack/react-router'
 import { X } from 'lucide-react'
 import { useEffect, useId, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
 import { toast } from 'sonner'
 
 import { CrossBoardMark } from '#/components/CrossBoardMark'
+import { Markdown } from '#/components/Markdown'
 import { useUpdates } from '#/components/Updates'
 import { Button } from '#/components/ui/button'
 import { errorMessage, get, type Me, post } from '#/lib/api'
@@ -187,16 +186,7 @@ function UpdateCardPanel({
         {/* The notes are the one part that scrolls: the card itself fits the viewport. */}
         <div data-testid="update-card-notes" className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
           {notesMarkdown ? (
-            <div className="prose prose-sm dark:prose-invert max-w-none break-words">
-              <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
-                components={{
-                  a: ({ node: _n, ...props }) => <a {...props} target="_blank" rel="noreferrer" />,
-                }}
-              >
-                {notesMarkdown}
-              </ReactMarkdown>
-            </div>
+            <Markdown>{notesMarkdown}</Markdown>
           ) : notes ? (
             <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{notes}</p>
           ) : null}

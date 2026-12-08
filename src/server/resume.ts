@@ -28,6 +28,7 @@ import { worktreeEnv } from './runs'
 import { lookupSession, savedSessionAge } from './resumeSession'
 import { approvalPatch, firstOfKind, kindOf, listStages, movePatch, projectWorkStage } from './stages'
 import { BOARD_MOVE, noteStageMove } from './workTimeline'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * Resume: the board continues a ticket's work itself. An agent that asked a question has ended its turn,
@@ -742,7 +743,7 @@ export function startResume(s: Start): schema.TicketResume {
       projectId: ticket.projectId,
       actor: BOARD,
       kind: 'ticket',
-      text: `resumed #${ticket.id} ${ticket.title} with ${row.command}`,
+      text: `resumed #${ticket.id} ${escapeMarkdown(ticket.title)} with ${escapeMarkdown(row.command)}`,
       refType: 'ticket',
       refId: ticket.id,
     })
@@ -873,7 +874,7 @@ function fail(rowId: number, cause: string, code: number | null): schema.TicketR
     projectId: ticket.projectId,
     actor: BOARD,
     kind: 'ticket',
-    text: `could not resume #${ticket.id} ${ticket.title}: ${reason}`,
+    text: `could not resume #${ticket.id} ${escapeMarkdown(ticket.title)}: ${escapeMarkdown(reason)}`,
     refType: 'ticket',
     refId: ticket.id,
   })

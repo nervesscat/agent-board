@@ -1,5 +1,6 @@
 import { shared } from '#/i18n'
 import type { LiveWorkPayload } from '#/lib/api'
+import { plainText } from '#/lib/markdownPlain'
 import { gerund } from '#/lib/workStatus'
 
 /**
@@ -86,7 +87,7 @@ export function petsOf(
     if (hiddenStage(e.stage)) return
     const phase =
       state === 'waiting' && 'waitingFor' in e && e.waitingFor
-        ? shared.t('agentsAtWork.waiting', { what: e.waitingFor.note || e.waitingFor.reason })
+        ? shared.t('agentsAtWork.waiting', { what: plainText(e.waitingFor.note || e.waitingFor.reason) })
         : state === 'waiting'
           ? shared.t('agentsAtWork.blocked')
           : state === 'asleep'

@@ -42,6 +42,7 @@ import {
   stageOf,
 } from './stages'
 import { timelinesFor, workOf } from './workTimeline'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * What a ticket needs merged before it can be done: other tickets of the project whose branches have
@@ -206,8 +207,8 @@ export function setNeeds(ticketId: number, ids: number[], actor: string, opts: {
     actor,
     kind: 'ticket',
     text: next.length
-      ? `set #${ticketId} ${t.title} to need ${next.map((id) => `#${id}`).join(', ')} merged first`
-      : `cleared what #${ticketId} ${t.title} needs`,
+      ? `set #${ticketId} ${escapeMarkdown(t.title)} to need ${next.map((id) => `#${id}`).join(', ')} merged first`
+      : `cleared what #${ticketId} ${escapeMarkdown(t.title)} needs`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -701,7 +702,7 @@ async function sweepTicket(t: Ticket, ctx: Context) {
       projectId: t.projectId,
       actor: ADDED_BY,
       kind: 'ticket',
-      text: line,
+      text: escapeMarkdown(line),
       refType: 'ticket',
       refId: t.id,
     })
@@ -836,7 +837,7 @@ function logOverride(t: Ticket, unmet: Need[], actor: string) {
     projectId: t.projectId,
     actor,
     kind: 'ticket',
-    text: `marked #${t.id} ${t.title} done anyway, without ${unmetText(unmet)}`,
+    text: `marked #${t.id} ${escapeMarkdown(t.title)} done anyway, without ${escapeMarkdown(unmetText(unmet))}`,
     refType: 'ticket',
     refId: t.id,
   })

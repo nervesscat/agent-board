@@ -617,6 +617,14 @@ describe('idea 3: release due', () => {
     ])
   })
 
+  it('shows a ticket title in the release detail as written', async () => {
+    const { plainText } = await import('#/lib/markdownPlain')
+    const { projectId, put } = releaseProject({ key: 'release', name: 'Release' })
+    const ship = put('*Ship* 2.0', setup.RELEASE_DUE_DAYS)
+    const [alert] = await check(release(), projectId)
+    expect(plainText(alert!.details![0]!)).toBe(`#${ship.id} *Ship* 2.0 (${setup.RELEASE_DUE_DAYS} d)`)
+  })
+
   it('is not raised for a few tickets that arrived recently, and the clock decides', async () => {
     const { projectId, put } = releaseProject({ key: 'release', name: 'Release' })
     for (let i = 0; i < setup.RELEASE_DUE_TICKETS - 1; i++) put(`recent ${i}`, 1)

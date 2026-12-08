@@ -13,6 +13,7 @@ import { autoPrRow, ciGreen, prsKnown, prWasMerged } from './prs'
 import { type Push, pushStates } from './push'
 import { listRepos, ticketRepo } from './repos'
 import { kindOf, listStages } from './stages'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * The hand-off phases the board ticks itself (`#/lib/autoPhases`): each follows a fact of git, GitHub,
@@ -163,7 +164,7 @@ function addMissingMerged(t: schema.Ticket): boolean {
       projectId: t.projectId,
       actor: 'board',
       kind: 'task',
-      text: `added the phase "${name!.trim()}" to #${t.id} ${t.title}`,
+      text: `added the phase "${escapeMarkdown(name!.trim())}" to #${t.id} ${escapeMarkdown(t.title)}`,
       refType: 'ticket',
       refId: t.id,
     })
@@ -215,7 +216,7 @@ export function reconcileAutoPhases(ticketId: number, rules: AutoTicks): boolean
       projectId: t.projectId,
       actor: 'board',
       kind: 'task',
-      text: `${c.done ? 'completed' : 'reopened'} "${c.text}" on #${t.id} ${t.title}`,
+      text: `${c.done ? 'completed' : 'reopened'} "${escapeMarkdown(c.text)}" on #${t.id} ${escapeMarkdown(t.title)}`,
       refType: 'ticket',
       refId: t.id,
     })

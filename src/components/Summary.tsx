@@ -51,6 +51,7 @@ import {
 import { currentLocale, shared } from '#/i18n'
 import { ago, clock, stamp } from '#/lib/format'
 import { needKeys, undismissed, useDismissedNeeds } from '#/lib/needsYou'
+import { plainText } from '#/lib/markdownPlain'
 import { projectTabSearch } from '#/lib/settingsTabs'
 import { carryingOverStages, stageBadge, stageOf } from '#/lib/stages'
 import { useServerOffset } from '#/lib/useNow'
@@ -395,7 +396,7 @@ function HeardLine({ timeline }: { timeline: WorkTimelineLike }) {
     <p data-testid="last-heard" className="flex min-w-0 gap-x-1 text-xs text-muted-foreground tabular-nums">
       <span className="shrink-0">{tr('workStatus.lastHeard', { time: ago(h.at) })}</span>
       {h.agent && (
-        <span className="min-w-0 truncate">{`· ${h.agent}${h.summary ? `: ${h.summary}` : ''}`}</span>
+        <span className="min-w-0 truncate">{`· ${h.agent}${h.summary ? `: ${plainText(h.summary)}` : ''}`}</span>
       )}
     </p>
   )
@@ -484,7 +485,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   onClick={() => dismiss(needKeys.humanWait(w))}
                 >
                   {tr('overview.needsYou.waitingOnYou', { since: since(w.since), agent: w.agent })}
-                  {w.note ? `: ${w.note}` : ''}
+                  {w.note ? `: ${plainText(w.note)}` : ''}
                 </Link>
               }
               meta={
@@ -587,7 +588,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
                   </span>
                   {task.parentTask && <span className="text-muted-foreground">{task.parentTask} › </span>}
                   {task.text}
-                  {task.reason && <span className="text-muted-foreground">: {task.reason}</span>}
+                  {task.reason && <span className="text-muted-foreground">: {plainText(task.reason)}</span>}
                 </span>
               }
               meta={
@@ -631,7 +632,7 @@ function NeedsYou({ p, now, dismiss }: CardProps) {
               }
               meta={
                 <>
-                  {c.excerpt && <span className="min-w-0 truncate">{c.excerpt}</span>}
+                  {c.excerpt && <span className="min-w-0 truncate">{plainText(c.excerpt)}</span>}
                   <span className="shrink-0">{ago(c.createdAt)}</span>
                   <span className="flex shrink-0 gap-1.5">
                     <Button

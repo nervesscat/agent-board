@@ -31,6 +31,7 @@ import { listActors } from './actors'
 import { listAgents } from './projectAgents'
 import { HttpError, notFound } from './http'
 import { kindOf, listStages, type Stage } from './stages'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * A ticket's work timeline: what its agents record as they work it (a span of a phase, a hand-off to
@@ -345,6 +346,12 @@ export function heartbeat(projectId: number, ticketId: number, input: EventBase,
  * caller: a push, a merge or a stage move goes through whether or not its event could be written (then
  * it answers undefined).
  */
+/**
+ * A board note as it is stored: its plain text cut to 500 characters, then escaped. The cut comes first, so it never
+ * splits an escape sequence (a backslash left at the end of a note).
+ */
+export const boardNote = (plain: string): string => escapeMarkdown(plain.slice(0, 500))
+
 export function noteBoardEvent(
   ticketId: number,
   kind: BoardEventKind,
@@ -367,7 +374,7 @@ export function noteBoardEvent(
     if (!t) return undefined
     return insert(t, 'board', {
       kind,
-      note: (fields.note ?? '').slice(0, 500),
+      note: fields.note ?? '',
       fromStage: fields.fromStage ?? '',
       toStage: fields.toStage ?? '',
       fromKind: fields.fromKind ?? '',

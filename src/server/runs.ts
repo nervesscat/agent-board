@@ -25,8 +25,9 @@ import {
   seedRepo,
 } from './runConfig'
 import { kindOf, listStages } from './stages'
-import { noteBoardEvent } from './workTimeline'
+import { boardNote, noteBoardEvent } from './workTimeline'
 import { previewLinksOf, previewPathOf } from './previewLink'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * Runs: long-running processes the board starts itself from a ticket's worktree, as the human
@@ -532,7 +533,7 @@ function log(e: Pick<RunState, 'ticketId' | 'workspaceId' | 'runName'>, actor: s
     projectId: ticket.projectId,
     actor,
     kind: 'workspace',
-    text: `${text} of workspace ${ws?.name ?? e.workspaceId} on #${ticket.id} (run ${e.runName})`,
+    text: `${escapeMarkdown(text)} of workspace ${ws?.name ? escapeMarkdown(ws.name) : e.workspaceId} on #${ticket.id} (run ${escapeMarkdown(e.runName)})`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -1070,8 +1071,9 @@ export async function stopRun(workspaceId: number, runId: number, reason: string
  */
 function notePreview(e: Pick<Entry, 'ticketId' | 'runType' | 'runName'>, what: string) {
   if (e.runType !== 'preview') return
+  // The timeline reads the note back as plain text, so the run's name and what happened are escaped here, once.
   noteBoardEvent(e.ticketId, 'preview', {
-    note: e.runName === DEFAULT_RUN.name ? what : `${e.runName} ${what}`,
+    note: boardNote(e.runName === DEFAULT_RUN.name ? what : `${e.runName} ${what}`),
   })
 }
 

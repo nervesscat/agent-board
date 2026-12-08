@@ -455,6 +455,25 @@ describe('4 agent login or CLI problem', () => {
     )
     expect(type.description).not.toMatch(/signed in|installed/)
   })
+  it('shows a project name in the sign-in alert as written', async () => {
+    const { plainText } = await import('#/lib/markdownPlain')
+    const script = path.join(tmp, 'claude-logged-out-name.mjs')
+    fs.writeFileSync(
+      script,
+      "process.stdin.resume(); process.stderr.write('Invalid API key. Please run /login'); process.exit(1)\n",
+    )
+    const p = reportingProject('good')
+    db.update(schema.projects).set({ name: 'my *team*' }).where(eq(schema.projects.id, p)).run()
+    const fakeArgs = config.claudeArgs
+    config.claudeArgs = [script]
+    try {
+      await expect(gen.generateReport(p)).rejects.toThrow(/Please run \/login/)
+    } finally {
+      config.claudeArgs = fakeArgs
+    }
+    const [found] = await check('agent-login')
+    expect(plainText(found!.details![0]!)).toContain('my *team*: claude exited with 1: Invalid API key')
+  })
 })
 
 describe('5 GitHub access', () => {
