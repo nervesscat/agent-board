@@ -162,25 +162,55 @@ describe('tooltips', () => {
 
   it('keeps a close or dismiss control from taking the first Escape with its tooltip', () => {
     // A close or dismiss control shares its Escape with the surface it closes. A tooltip that opens on
-    // keyboard focus takes that first Escape and leaves the surface open, so such a Tip is `hoverOnly`.
-    // The files listed here are exempt, each with the reason it is not a problem.
+    // keyboard focus takes that first Escape and leaves the surface open, so such a Tip is `hoverOnly`,
+    // written as the literal true. A `hoverOnly` with any other value is refused on every Tip. The files
+    // listed here are exempt, each with the reason it is not a problem.
     const exempt: Record<string, string> = {
       'components/GettingStarted.tsx': 'an inline banner: it is no surface that Escape would close',
       'components/HostToolsBanner.tsx': 'an inline banner: it is no surface that Escape would close',
     }
     const flagged = files.flatMap((file) =>
-      closeTips(file)
-        .filter((t) => !t.hoverOnly && !exempt[file])
-        .map((t) => `${file}:${t.line}`),
+      tipFindings(file)
+        .filter((t) => t.problem !== null && !exempt[file])
+        .map((t) => `${file}:${t.line} ${t.problem}`),
     )
     expect(flagged).toEqual([])
   })
 })
 
-/** Every `Tip` whose child is labelled close or dismiss (an aria-label, a title, or its own text). */
-function closeTips(file: string) {
+/** How a Tip's `hoverOnly` attribute is written: left out, the literal true (bare or `{true}`), or other. */
+function hoverOnlyOf(opening: ts.JsxOpeningLikeElement, source: ts.SourceFile): 'absent' | 'true' | 'other' {
+  const attr = opening.attributes.properties.find(
+    (p): p is ts.JsxAttribute => ts.isJsxAttribute(p) && p.name.getText(source) === 'hoverOnly',
+  )
+  if (!attr) return 'absent'
+  if (!attr.initializer) return 'true'
+  if (
+    ts.isJsxExpression(attr.initializer) &&
+    attr.initializer.expression?.kind === ts.SyntaxKind.TrueKeyword
+  ) {
+    return 'true'
+  }
+  return 'other'
+}
+
+/** Every `Tip` in a file, and what is wrong with it (null when nothing is). */
+function tipFindings(file: string) {
   const source = parse(file)
-  const found: { line: number; hoverOnly: boolean }[] = []
+  // The identifiers and i18n keys written within `radius` lines of a line. Comments are not in the tree.
+  const namesNear = (line: number, radius: number) => {
+    const names: string[] = []
+    const walk = (n: ts.Node) => {
+      if (ts.isIdentifier(n) || ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) {
+        const at = source.getLineAndCharacterOfPosition(n.getStart(source)).line + 1
+        if (Math.abs(at - line) <= radius) names.push(n.text)
+      }
+      ts.forEachChild(n, walk)
+    }
+    walk(source)
+    return names.join(' ')
+  }
+  // The words a control's own label or content carries: its aria-label, title and text.
   const labelOf = (node: ts.Node): string => {
     const parts: string[] = []
     const walk = (n: ts.Node) => {
@@ -197,18 +227,41 @@ function closeTips(file: string) {
     walk(node)
     return parts.join(' ')
   }
+  // A label or title taken from a prop or a variable (an identifier, or a property of one), not a string or a call.
+  const hasPropLabel = (opening: ts.JsxOpeningLikeElement) =>
+    opening.attributes.properties.some(
+      (p) =>
+        ts.isJsxAttribute(p) &&
+        ['aria-label', 'title'].includes(p.name.getText(source)) &&
+        !!p.initializer &&
+        ts.isJsxExpression(p.initializer) &&
+        !!p.initializer.expression &&
+        (ts.isIdentifier(p.initializer.expression) ||
+          ts.isPropertyAccessExpression(p.initializer.expression)),
+    )
+  const found: { line: number; problem: string | null }[] = []
   const visit = (node: ts.Node) => {
     if (ts.isJsxElement(node) && node.openingElement.tagName.getText(source) === 'Tip') {
+      const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1
+      const hover = hoverOnlyOf(node.openingElement, source)
       const child = node.children.find(
         (c): c is ts.JsxElement | ts.JsxSelfClosingElement =>
           ts.isJsxElement(c) || ts.isJsxSelfClosingElement(c),
       )
-      const hoverOnly = node.openingElement.attributes.properties.some(
-        (p) => ts.isJsxAttribute(p) && p.name.getText(source) === 'hoverOnly',
-      )
-      if (child && /\bclose\b|\bdismiss/i.test(labelOf(child))) {
-        found.push({ line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1, hoverOnly })
+      // A close or dismiss control: its own label or text says so, or its label is a prop and the file
+      // names a close or dismiss right next to the Tip (an identifier such as onClose, or an i18n key).
+      const named = !!child && /\bclose\b|\bdismiss/i.test(labelOf(child))
+      const byProp = !!child && hasPropLabel(ts.isJsxElement(child) ? child.openingElement : child)
+      const nearby = byProp && /close|dismiss/i.test(namesNear(line, 12))
+      const isClose = named || nearby
+      let problem: string | null = null
+      if (hover === 'other') problem = 'hoverOnly is not the literal true'
+      else if (isClose && hover !== 'true') {
+        problem = named
+          ? 'close or dismiss control without hoverOnly'
+          : 'label from a prop, next to close or dismiss, without hoverOnly'
       }
+      found.push({ line, problem })
     }
     ts.forEachChild(node, visit)
   }
