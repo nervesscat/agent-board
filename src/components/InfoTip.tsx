@@ -59,7 +59,8 @@ export function InfoTip({
   const buttonRef = React.useRef<HTMLButtonElement>(null)
   const focused = React.useRef(false)
   useIsoLayoutEffect(() => {
-    if (focused.current && document.activeElement !== buttonRef.current) buttonRef.current?.focus()
+    if (focused.current && document.activeElement !== buttonRef.current)
+      buttonRef.current?.focus({ preventScroll: true })
   }, [empty])
   // A tip is mounted only while its text shows: with no text there is no tooltip at all, so no stale state
   // of a closed tip (its hover, its open flag) is left to reopen it when the text comes back.
