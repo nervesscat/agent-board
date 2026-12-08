@@ -20,7 +20,7 @@ describe('the info icon, as the page holds it', () => {
     const describedBy = /aria-describedby="([^"]+)"/.exec(html)?.[1]
     expect(describedBy).toBeTruthy()
     expect(html).toContain(
-      `<span id="${describedBy}" class="sr-only">Two clocks decide how a ticket reads.</span>`,
+      `<span id="${describedBy}" aria-hidden="true" class="sr-only">Two clocks decide how a ticket reads.</span>`,
     )
   })
 

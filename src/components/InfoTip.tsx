@@ -114,7 +114,8 @@ export function InfoTip({
           {trigger}
         </Tip>
       )}
-      <span id={textId} className="sr-only">
+      {/* Hidden from names: a label or legend that holds the icon is named by its own text, not the hint. */}
+      <span id={textId} aria-hidden="true" className="sr-only">
         {text}
       </span>
     </>

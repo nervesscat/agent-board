@@ -125,7 +125,7 @@ export function ShiftSettings({ projectId, settings }: { projectId: number; sett
       <fieldset className="space-y-1.5">
         <legend className="text-xs font-medium">
           <span className="inline-flex items-center gap-1.5">
-            {t('shift.workdays')}
+            <span>{t('shift.workdays')}</span>
             <InfoTip
               label={t('infoTip.about', { name: t('shift.workdays') })}
               text={t('shift.workdaysHint')}
