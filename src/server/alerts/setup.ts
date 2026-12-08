@@ -6,6 +6,7 @@ import { and, desc, eq, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { DAY_MS } from '#/lib/alerts'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { AGENT_CLIENTS, type AgentClient } from '#/lib/constants'
 import { AGENTS, repoClaudeDir, reviewSkillsInstall, sessionSkillInstall, skillInstall } from '#/lib/agents'
 import type { UpdatesState } from '#/lib/updates'
@@ -437,7 +438,7 @@ const releaseType: AlertType = {
         title: 'Time to cut a release',
         body: `${n} ticket${n === 1 ? ' is' : 's are'} waiting in ${stage.name}, the oldest for ${oldest} day${oldest === 1 ? '' : 's'}.`,
         details: lines(
-          waiting.map((t) => `#${t.id} ${t.title} (${t.days} d)`),
+          waiting.map((t) => `#${t.id} ${escapeMarkdown(t.title)} (${t.days} d)`),
           10,
         ),
         buttons: [
