@@ -346,7 +346,7 @@ const SNIPPET = 120
  * it sits in the raw body), an entity, a code fence or span, a list number. A body with none of these keeps its
  * words in order, so the check on the words below decides it without the parser.
  */
-const WORD_CHANGER = /[\[&`~]|\d[.)]/
+const WORD_CHANGER = /[[&`~]|\d[.)]/
 
 /** The ASCII letters and digits of `s`, lower case: the words `plainText` keeps, whatever the markup around them. */
 const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -358,7 +358,7 @@ const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
  * words too.
  */
 function mayMatch(body: string, needle: string): boolean {
-  if (WORD_CHANGER.test(body) || /[^\x00-\x7f]/.test(needle)) return true
+  if (WORD_CHANGER.test(body) || /[^\p{ASCII}]/u.test(needle)) return true
   return words(body).includes(words(needle))
 }
 
