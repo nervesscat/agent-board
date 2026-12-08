@@ -59,7 +59,7 @@ function unsafeParts(
   if (ts.isStringLiteral(e) || ts.isNumericLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) return
   if (ts.isCallExpression(e)) {
     const callee = e.expression
-    if (ts.isIdentifier(callee) && callee.text === 'escapeMarkdown') return
+    if (ts.isIdentifier(callee) && (callee.text === 'escapeMarkdown' || callee.text === 'boardNote')) return
     // plural(count, word): the count is a number; the words after it are text, checked like any other.
     if (ts.isIdentifier(callee) && callee.text === 'plural')
       return e.arguments.slice(1).forEach((a) => again(a))
@@ -260,6 +260,10 @@ const GOOD: [string, string][] = [
   [
     'a ternary of escaped and fixed text',
     "logActivity({ projectId, actor, kind: 'x', text: ok ? `renamed ${escapeMarkdown(row.name)}` : 'kept' })",
+  ],
+  [
+    'a board note cut and escaped by its helper',
+    "noteBoardEvent(id, 'preview', { note: boardNote(`${e.runName} stopped`) })",
   ],
   [
     'a note writer with an escaped name',
