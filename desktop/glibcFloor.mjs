@@ -228,9 +228,12 @@ export function packageFloorProblems(dir, { objdump = objdumpDynamic } = {}) {
         try {
           scan = unpackPackage(target.path, dest)
         } catch (err) {
-          problems.push(
-            `${target.label} could not be unpacked to check it: ${err instanceof Error ? err.message : err}`,
-          )
+          const detail = err instanceof Error ? err.message : String(err)
+          // An AppImage runs from the temporary folder: a folder mounted noexec refuses it (EACCES), and TMPDIR moves it.
+          const hint = /EACCES|Permission denied/.test(detail)
+            ? ' (an AppImage runs from the temporary folder: if that folder is mounted noexec, set TMPDIR to one that can run programs)'
+            : ''
+          problems.push(`${target.label} could not be unpacked to check it: ${detail}${hint}`)
           continue
         }
       }

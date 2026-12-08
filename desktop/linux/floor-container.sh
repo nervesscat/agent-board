@@ -73,8 +73,16 @@ rm -rf /tmp/old-app
 cp -a "$app" /tmp/old-app
 cp /fixture/better_sqlite3.node /tmp/old-app/resources/board/.output/server/node_modules/better-sqlite3/build/Release/better_sqlite3.node
 start_server /tmp/old-app 9320
-wait "$SERVER_PID" 2>/dev/null
-status=$?
+# Bounded: a server that keeps running fails the reproduction at once, instead of hanging the container.
+for _ in $(seq 1 60); do kill -0 "$SERVER_PID" 2>/dev/null || break; sleep 1; done
+if kill -0 "$SERVER_PID" 2>/dev/null; then
+  kill "$SERVER_PID" 2>/dev/null || true
+  wait "$SERVER_PID" 2>/dev/null || true
+  status=124
+else
+  wait "$SERVER_PID" 2>/dev/null
+  status=$?
+fi
 missing=$(grep -o "GLIBC_2\.[0-9]*' not found" /tmp/server-9320.log | head -1 || true)
 if [ "$status" -ne 0 ] && grep -qE "GLIBC_2\.(3[2-9]|[4-9][0-9])' not found" /tmp/server-9320.log; then
   ok "the reproduction stops the server (exit $status) with \`$missing\`, which Ubuntu 20.04 does not have"

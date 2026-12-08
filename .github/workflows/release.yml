@@ -235,7 +235,7 @@ jobs:
           echo "::error::pnpm install failed 4 times: better-sqlite3's prebuilt binary (its GitHub release) could not be downloaded."
           exit 1
 
-      # A cold cache downloads the Electron binary, better-sqlite3's Electron prebuild and the packaging
+      # A cold cache downloads the Electron binary, the driver's build image and the packaging
       # tools here: each is a GitHub release, so each can answer 504. Retried with backoff while the
       # failure reads like the network's; the step rebuilds from scratch, so a retry is safe.
       - name: Build the Linux packages (pnpm desktop:package) and stage them
