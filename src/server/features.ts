@@ -2862,7 +2862,8 @@ function postDecision(
   extra: { archiveTickets?: number[]; did?: string } = {},
 ) {
   const options = input.options
-    .map((o) => ({ ...o, label: o.label.trim(), detail: o.detail?.trim() || undefined }))
+    // A label is one line: its line breaks and blank lines become one space, so the reply that quotes it stays a paragraph.
+    .map((o) => ({ ...o, label: o.label.replace(/\s+/g, ' ').trim(), detail: o.detail?.trim() || undefined }))
     .filter((o) => o.label)
   if (options.length < 2 || options.length > 5) throw new HttpError(400, 'give 2 to 5 options')
   if (options.filter((o) => o.recommended).length > 1)

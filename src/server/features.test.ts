@@ -359,6 +359,26 @@ describe('activity lines of a post', () => {
     expect(plainText(human!.body)).toMatch(/^Decided: Y\*e\*s/)
   })
 
+  it('stores a decision label as one line, so its reply is one paragraph', () => {
+    const pid = db.insert(schema.projects).values({ name: 'one line label' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/one-line' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'one line label', repoId }, 'me')
+    const q = features.askDecision(
+      t.id,
+      { body: 'which?', options: [{ label: 'Y*e*s\n\nZ' }, { label: 'No' }] },
+      'claude',
+    )
+    expect(features.getPost(q.id)!.decision![0]!.label).toBe('Y*e*s Z')
+    features.decide(q.id, 0, '', 'enrique')
+    const [reply] = features.listComments('update', q.id)
+    expect(reply!.body).not.toContain('\n\n')
+    expect(plainText(reply!.body)).toBe('Decided: Y*e*s Z')
+  })
+
   it('keeps a summary change as written: its stars read back as stars', () => {
     const pid = db.insert(schema.projects).values({ name: 'change line' }).returning().get().id
     const repoId = db
