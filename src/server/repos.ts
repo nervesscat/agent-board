@@ -519,7 +519,7 @@ export async function updateRepo(
         projectId: before.projectId,
         actor,
         kind: 'project',
-        text: `moved repo ${escapeMarkdown(row.name)} to ${escapeMarkdown(to)}: ${behind.map((t) => `#${t}`).join(', ')} no longer span it`,
+        text: `moved repo ${escapeMarkdown(row.name)} to ${escapeMarkdown(to)}: ${behind.map((id) => `#${id}`).join(', ')} no longer span it`,
         refType: 'repo',
         refId: id,
       })
