@@ -59,6 +59,7 @@ describe('an icon with no text', () => {
       undefined,
       null,
       false,
+      true,
     ]) {
       const html = renderToStaticMarkup(createElement(InfoTip, { label: 'About x', text: text as string }))
       expect(html, JSON.stringify(text)).not.toContain('data-tip=')
