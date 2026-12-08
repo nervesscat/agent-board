@@ -1761,14 +1761,9 @@ test('a bubble flipped below the pointer near the top follows the pointer down, 
   }
 })
 
-test('a bubble held below the pointer near the bottom of the window does not flip or jump, and never covers the pointer', async ({
-  page,
-  api,
-  project,
-}) => {
-  const t = await api.ticket({ title: 'Held bubble near the bottom', body: LONG_INSTRUCTIONS })
-  await page.setViewportSize({ width: 1100, height: 700 })
-  await page.goto(`/projects/${project.id}/features/${t.id}`)
+/** A pinned card at the top of the window, for the tests of a bubble near the window's edges. */
+async function pinInstructionsCard(page: Page, projectId: number, ticketId: number) {
+  await page.goto(`/projects/${projectId}/features/${ticketId}`)
   const card = page
     .getByRole('region', { name: 'Instructions' })
     .locator('[data-tip]')
@@ -1785,6 +1780,17 @@ test('a bubble held below the pointer near the bottom of the window does not fli
     style.width = `${r.width}px`
     style.zIndex = '60'
   })
+  return card
+}
+
+test('a bubble held below the pointer near the bottom of the window never jumps more than the pointer moves, and never covers it', async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'Held bubble near the bottom', body: LONG_INSTRUCTIONS })
+  await page.setViewportSize({ width: 1100, height: 700 })
+  const card = await pinInstructionsCard(page, project.id, t.id)
   const c = (await card.boundingBox())!
   expect(c.width).toBeGreaterThanOrEqual(200)
   const x = c.x + c.width / 3
@@ -1804,26 +1810,114 @@ test('a bubble held below the pointer near the bottom of the window does not fli
   const first = (await tooltip(page).boundingBox())!
   expect(Math.abs(first.y - opened.y)).toBeLessThanOrEqual(20)
 
-  // Across the bottom band, the bubble sits next to the pointer, above or below it, within 40 px, and never
-  // on it: it does not flip between the top of the window and the pointer's side from one move to the next.
-  const next = (b: { y: number; height: number }, y: number) => {
-    const below = b.y - y
-    const above = y - (b.y + b.height)
-    return (below >= 0 && below <= 40) || (above >= 0 && above <= 40)
-  }
-  const covers = (b: { y: number; height: number }, y: number) => y >= b.y && y <= b.y + b.height
+  // Across the bottom band: each move, the bubble moves no more than the pointer did (a jump of 40 px for a
+  // 20 px move is a defect). It changes side only when the side it held stopped fitting at the pointer, once.
+  const vh = 700
   const steps = [40, 60, 300, 600, 640, 660, 665, 670, 675, 680, 685, 690, 695, 698, 690, 680, 670, 660]
+  let prevY = first.y
+  let prevPointerY = start + 10
+  let prevSide: 'above' | 'below' = 'below'
+  let switches = 0
   for (const y of steps) {
     await page.mouse.move(x, y)
-    await expect
-      .poll(async () => {
-        const b = await tooltip(page).boundingBox()
-        return b !== null && next(b, y) && !covers(b, y)
-      })
-      .toBe(true)
+    // Let the bubble settle at this pointer, then read it.
+    await page.waitForTimeout(150)
     const b = (await tooltip(page).boundingBox())!
-    expect(covers(b, y), `pointer at y ${y}`).toBe(false)
+    const side: 'above' | 'below' = b.y > y ? 'below' : 'above'
+    expect(y >= b.y && y <= b.y + b.height, `covers the pointer at y ${y}`).toBe(false)
     expect(b.y).toBeGreaterThanOrEqual(0)
-    expect(b.y + b.height).toBeLessThanOrEqual(700)
+    expect(b.y + b.height).toBeLessThanOrEqual(vh)
+    if (side !== prevSide) {
+      // A side change: the side it held must have stopped fitting at this pointer.
+      switches += 1
+      // Below, the window may shift the bubble up, so the held side fits while it can sit wholly below the pointer.
+      const fitsOld = prevSide === 'below' ? y < vh - 5 - b.height : y - 16 - b.height >= 5
+      expect(fitsOld, `side changed at y ${y} while the held side still fits`).toBe(false)
+    } else {
+      // The same side: the bubble moves no further than the pointer did.
+      expect(Math.abs(b.y - prevY), `top moved more than the pointer, at y ${y}`).toBeLessThanOrEqual(
+        Math.abs(y - prevPointerY) + 2,
+      )
+    }
+    prevY = b.y
+    prevPointerY = y
+    prevSide = side
   }
+  expect(switches).toBeLessThanOrEqual(1)
+})
+
+test('a bubble above the pointer stays at the height the pointer rose to when the pointer falls back, and never covers it', async ({
+  page,
+  api,
+  project,
+}) => {
+  const body = Array.from({ length: 12 }, (_, i) => `Paragraph ${i + 1}: ${'words '.repeat(40)}`).join('\n\n')
+  const t = await api.ticket({ title: 'Rise then fall', body })
+  await page.setViewportSize({ width: 1100, height: 700 })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const card = page
+    .getByRole('region', { name: 'Instructions' })
+    .locator('[data-tip]')
+    .filter({ hasText: 'Paragraph' })
+    .first()
+  await expect(card).toBeVisible()
+  const c = (await card.boundingBox())!
+  const x = c.x + c.width / 3
+  const start = c.y + 60
+  await hoverOn(page, x, start, 'Click to edit')
+  // Rise 60 px above the start: the bubble rises with the pointer, above it.
+  const risen = start - 60
+  await page.mouse.move(x, risen)
+  await expect
+    .poll(async () => {
+      const b = await tooltip(page).boundingBox()
+      return b !== null && Math.abs(b.y + b.height - (risen - 16)) <= 2
+    })
+    .toBe(true)
+  const top = (await tooltip(page).boundingBox())!
+  // Fall back, still above the start: the bubble stays where the pointer rose to, not where it began.
+  const fallen = start - 30
+  await page.mouse.move(x, fallen)
+  await page.waitForTimeout(300)
+  const after = (await tooltip(page).boundingBox())!
+  expect(Math.abs(after.y - top.y)).toBeLessThanOrEqual(1)
+  // The pointer is below the bubble: it never covers the pointer.
+  expect(fallen > after.y + after.height).toBe(true)
+})
+
+test('the first frame after a bubble opens below the pointer does not cover the pointer', async ({
+  page,
+  api,
+  project,
+}) => {
+  const t = await api.ticket({ title: 'First frame', body: LONG_INSTRUCTIONS })
+  await page.setViewportSize({ width: 1100, height: 700 })
+  const card = await pinInstructionsCard(page, project.id, t.id)
+  const c = (await card.boundingBox())!
+  const x = c.x + c.width / 3
+  const start = c.y + 26
+  // Every frame in which the bubble is drawn, from before the hover: does its box ever cover the pointer?
+  await page.evaluate((pointerY) => {
+    const w = window as unknown as { __drawn: number; __covering: number }
+    w.__drawn = 0
+    w.__covering = 0
+    const frame = () => {
+      const el = document.querySelector<HTMLElement>('[data-slot="tooltip-content"]')
+      if (el && Number(getComputedStyle(el).opacity) >= 0.5) {
+        w.__drawn += 1
+        const r = el.getBoundingClientRect()
+        if (pointerY >= r.top && pointerY <= r.bottom) w.__covering += 1
+      }
+      requestAnimationFrame(frame)
+    }
+    requestAnimationFrame(frame)
+  }, start)
+  await hoverOn(page, x, start, 'Click to edit')
+  await page.waitForTimeout(300)
+  const counts = await page.evaluate(() => {
+    const w = window as unknown as { __drawn: number; __covering: number }
+    return { drawn: w.__drawn, covering: w.__covering }
+  })
+  expect(counts.drawn).toBeGreaterThan(0)
+  expect(counts.covering).toBe(0)
 })

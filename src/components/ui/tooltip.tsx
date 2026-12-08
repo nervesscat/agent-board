@@ -2,7 +2,19 @@ import * as React from 'react'
 import type { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip'
 import { cn } from 'cn'
-import { followsPointer, pointerAnchor } from './tooltipPlacement'
+import {
+  BUBBLE_GAP,
+  followsPointer,
+  holdSide,
+  openSide,
+  pointerAnchor,
+  ratchetY,
+  type Side,
+  WINDOW_PAD,
+} from './tooltipPlacement'
+
+/** A bubble's height before its popup is measured: one line of text with its padding. */
+const BUBBLE_ESTIMATE = 28
 
 function TooltipProvider({ delay = 0, ...props }: TooltipPrimitive.Provider.Props) {
   return <TooltipPrimitive.Provider data-slot="tooltip-provider" delay={delay} {...props} />
@@ -70,7 +82,8 @@ function TooltipContent({
   arrow = true,
   anchor,
   passThrough = false,
-  placedSide,
+  collisionAvoidance,
+  popupRef,
   children,
   ...props
 }: TooltipPrimitive.Popup.Props &
@@ -81,8 +94,10 @@ function TooltipContent({
     anchor?: TooltipPrimitive.Positioner.Props['anchor']
     /** The pointer goes through the bubble, so it never takes the hover from the trigger under it. */
     passThrough?: boolean
-    /** Where the caller keeps the side base-ui placed the bubble on, read after each placement. */
-    placedSide?: React.RefObject<string>
+    /** How base-ui avoids the window's edges: `side: 'none'` keeps the requested side, as the caller holds it. */
+    collisionAvoidance?: TooltipPrimitive.Positioner.Props['collisionAvoidance']
+    /** The popup's element, when it mounts (a callback, so the caller measures it as it is drawn). */
+    popupRef?: React.Ref<HTMLDivElement>
   }) {
   return (
     <TooltipPrimitive.Portal>
@@ -94,14 +109,11 @@ function TooltipContent({
         alignOffset={alignOffset}
         side={side}
         sideOffset={sideOffset}
+        collisionAvoidance={collisionAvoidance}
         className={cn('isolate z-50', passThrough && 'pointer-events-none')}
-        render={(props, state) => {
-          // The side base-ui actually placed the bubble on: the positioner renders again when it changes.
-          if (placedSide) placedSide.current = state.side
-          return <div {...props} />
-        }}
       >
         <TooltipPrimitive.Popup
+          ref={popupRef}
           data-slot="tooltip-content"
           className={cn(
             'z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-xs text-background has-data-[slot=kbd]:pr-1.5 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
@@ -190,55 +202,79 @@ function Tip({
   const hover = React.useRef<{ pointerType: string; trigger: HTMLElement; startY: number } | null>(null)
   // Where a mouse or pen pointer was last over the trigger.
   const pointer = React.useRef<Point | null>(null)
-  // Whether the last hover opened the bubble at the pointer: then the pointer's moves carry its x along.
+  // Whether the last hover opened the bubble at the pointer: then the pointer's moves carry it along.
   const following = React.useRef(false)
   const startY = React.useRef(0)
-  // The side base-ui placed the bubble on, written by the positioner after each placement.
-  const placedSide = React.useRef('top')
-  // The side this hover's bubble is held on. It is decided once, when the bubble opens (decideSide), and a
-  // later placement does not change it: the anchor rule and the side base-ui is asked for both read it.
-  const [held, setHeld] = React.useState<'top' | 'bottom'>('top')
-  const heldRef = React.useRef<'top' | 'bottom'>('top')
-  const decision = React.useRef(0)
-  // Decides the held side from base-ui's placement at open, two frames on, when the positioner has placed
-  // the bubble. A pointer move made meanwhile is anchored by the held side as soon as it is decided.
-  const decideSide = () => {
-    const token = ++decision.current
-    heldRef.current = 'top'
-    setHeld('top')
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        if (token !== decision.current) return
-        const side = placedSide.current === 'bottom' ? 'bottom' : 'top'
-        heldRef.current = side
-        setHeld(side)
-        const at = pointer.current
-        const h = hover.current
-        if (following.current && at && h) {
-          setPoint(
-            pointerAnchor({
-              rect: h.trigger.getBoundingClientRect(),
-              pointer: at,
-              startY: startY.current,
-              below: side === 'bottom',
-            }),
-          )
-        }
+  // The side the bubble is held on. The requested side (state) and the anchor rule (ref) read the same value.
+  const [held, setHeld] = React.useState<Side>('top')
+  const heldRef = React.useRef<Side>('top')
+  // Whether the held side has already switched once in this hover: a switch is one-way.
+  const switched = React.useRef(false)
+  // The anchor y the bubble has reached: the ratchet it moves along, only ever away from the pointer.
+  const reached = React.useRef(0)
+  // The bubble's height: a one-line estimate until its popup is measured as it mounts.
+  const height = React.useRef(BUBBLE_ESTIMATE)
+  // Whether the popup has been measured for this hover (it is measured once, before it is painted).
+  const measured = React.useRef(false)
+
+  // Starts a hover from `start` (where the pointer entered, or where a scroll let it come back): the side
+  // the bubble opens on, its anchor, and a fresh one-way state.
+  const startHover = (start: number, at: Point, rect: DOMRect) => {
+    following.current = true
+    startY.current = start
+    measured.current = false
+    switched.current = false
+    const side = openSide(start, height.current, window.innerHeight)
+    heldRef.current = side
+    setHeld(side)
+    reached.current = ratchetY(start, at.y, side)
+    setPoint(pointerAnchor({ rect, pointer: at, startY: start, below: side === 'bottom' }))
+  }
+
+  // A pointer move over the trigger. The held side may switch once, at the move where it stops fitting; the
+  // anchor then follows the ratchet on the side held.
+  const moveTo = (at: Point, rect: DOMRect) => {
+    const next = holdSide({
+      held: heldRef.current,
+      switched: switched.current,
+      reached: reached.current,
+      pointerY: at.y,
+      height: height.current,
+      viewportHeight: window.innerHeight,
+    })
+    heldRef.current = next.held
+    switched.current = next.switched
+    reached.current = next.reached
+    setHeld(next.held)
+    const moved = pointerAnchor({ rect, pointer: at, startY: next.reached, below: next.held === 'bottom' })
+    setPoint((prev) => (prev && prev.x === moved.x && prev.y === moved.y ? prev : moved))
+  }
+
+  // The popup is measured as it mounts, before it is painted: its height decides the side of this hover,
+  // once, so the first frame is already anchored on the right side.
+  const measurePopup = (el: HTMLDivElement | null) => {
+    if (!el || !following.current || measured.current) return
+    measured.current = true
+    height.current = el.getBoundingClientRect().height
+    const h = hover.current
+    const at = pointer.current
+    if (!h || !at) return
+    const side = openSide(startY.current, height.current, window.innerHeight)
+    heldRef.current = side
+    setHeld(side)
+    reached.current = ratchetY(startY.current, at.y, side)
+    setPoint(
+      pointerAnchor({
+        rect: h.trigger.getBoundingClientRect(),
+        pointer: at,
+        startY: startY.current,
+        below: side === 'bottom',
       }),
     )
   }
+
   useReopenAfterScroll(scrolledAway, tipId, pointer, (at, trigger) => {
-    following.current = true
-    startY.current = at.y
-    setPoint(
-      pointerAnchor({
-        rect: trigger.getBoundingClientRect(),
-        pointer: at,
-        startY: at.y,
-        below: false,
-      }),
-    )
-    decideSide()
+    startHover(at.y, at, trigger.getBoundingClientRect())
     setScrolledAway(false)
     setShown(true)
   })
@@ -252,8 +288,6 @@ function Tip({
         // Hover only: a keyboard focus is refused here, and the bubble stays shut (it is held by `shown`).
         if (next && hoverOnly && details.reason === 'trigger-focus') return
         if (next) {
-          // A fresh open is placed above its anchor first; base-ui flips it if there is no room.
-          placedSide.current = 'top'
           const h = hover.current
           const at = pointer.current
           const openedBy =
@@ -269,17 +303,7 @@ function Tip({
             rect &&
             followsPointer({ width: rect.width, pointerType: h.pointerType, openedBy })
           ) {
-            following.current = true
-            startY.current = h.startY
-            setPoint(
-              pointerAnchor({
-                rect,
-                pointer: at,
-                startY: h.startY,
-                below: false,
-              }),
-            )
-            decideSide()
+            startHover(h.startY, at, rect)
           } else {
             following.current = false
             setPoint(null)
@@ -308,13 +332,7 @@ function Tip({
           const at = { x: e.clientX, y: e.clientY }
           pointer.current = at
           if (!following.current) return
-          const next = pointerAnchor({
-            rect: e.currentTarget.getBoundingClientRect(),
-            pointer: at,
-            startY: startY.current,
-            below: heldRef.current === 'bottom',
-          })
-          setPoint((prev) => (prev && prev.x === next.x && prev.y === next.y ? prev : next))
+          moveTo(at, e.currentTarget.getBoundingClientRect())
         }}
         onPointerLeave={() => {
           hover.current = null
@@ -326,11 +344,21 @@ function Tip({
         <TooltipContent
           className="whitespace-pre-line wrap-anywhere"
           anchor={anchor}
-          placedSide={placedSide}
+          popupRef={measurePopup}
+          collisionAvoidance={point !== null ? { side: 'none' } : undefined}
           passThrough={point !== null}
           {...(point !== null && {
             ...POINTER_PLACEMENT,
             side: held,
+            // Below the pointer, the gap shrinks where the bubble would reach past the window's bottom, so the
+            // bubble stays inside the window and still below the pointer (base-ui's own shift would cover it).
+            sideOffset:
+              held === 'bottom'
+                ? Math.max(
+                    1,
+                    Math.min(BUBBLE_GAP, window.innerHeight - WINDOW_PAD - height.current - point.y),
+                  )
+                : BUBBLE_GAP,
           })}
         >
           {content}
