@@ -52,6 +52,9 @@ export function InfoTip({
     text === '' ||
     (typeof text === 'string' && isBlank(text))
   const [hasText, setHasText] = React.useState(!propsEmpty)
+  // The text the tip last showed: while it closes after its text went blank, it fades with that text, not an empty bubble.
+  const lastShown = React.useRef<React.ReactNode>(text)
+  if (hasText) lastShown.current = text
   const drawn = React.useRef<HTMLSpanElement>(null)
   useIsoLayoutEffect(() => {
     const el = drawn.current
@@ -70,7 +73,9 @@ export function InfoTip({
         // A tip open over text that goes blank keeps its bubble's content until the bubble has closed: removing
         // the content while the tip is open leaves the bubble mounted and it comes back, empty or stale, when the
         // text returns. Closed, it shows nothing; open, it shows only drawn text.
-        content={hasText || open ? <span className="block">{text}</span> : undefined}
+        content={
+          hasText || open ? <span className="block">{hasText ? text : lastShown.current}</span> : undefined
+        }
         open={open && hasText}
         keepOnClick
         onOpenChange={(next, details) => {
@@ -88,7 +93,10 @@ export function InfoTip({
           onPointerDown={(event) => {
             tapped.current = event.pointerType === 'touch'
           }}
-          onClick={() => setOpen(true)}
+          // Blank text has no tip to open: a tap on it must not leave the tip open for when the text returns.
+          onClick={() => {
+            if (hasText) setOpen(true)
+          }}
           className={cn(
             'relative inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 before:absolute before:-inset-2.5 before:content-[""]',
             className,
