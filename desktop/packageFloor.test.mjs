@@ -124,3 +124,23 @@ describe('a package named by a relative path (the unpack tools run in their own 
     },
   )
 })
+
+describe('an AppImage is checked as a file too: its runtime is an ELF file of its own', () => {
+  it('reports a runtime that needs a glibc above the floor, even when the AppImage cannot be unpacked', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'floor-appimage-'))
+    try {
+      fs.writeFileSync(
+        path.join(dir, 'agent-board-0.0.1-x86_64.AppImage'),
+        Buffer.concat([Buffer.from([0x7f, 0x45, 0x4c, 0x46]), Buffer.alloc(60)]),
+      )
+      const problems = packageFloorProblems(dir, { objdump: () => ABOVE })
+      expect(problems).toContainEqual(
+        expect.stringContaining(
+          'agent-board-0.0.1-x86_64.AppImage runtime needs GLIBC_2.34 (pthread_once), above 2.25',
+        ),
+      )
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})

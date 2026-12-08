@@ -156,8 +156,8 @@ pnpm release             # pnpm desktop:package, copies to desktop/dist/release,
 1. On Windows, `pnpm release`: builds the installer and creates the release `v<version>` at the
    checked-out commit with `agent-board-setup-<version>.exe` and `agent-board-setup-x64.exe`
    (`gh release create v<version> … --target <commit> --generate-notes`).
-2. On Linux (a Linux machine, or WSL with the Electron and packaging dependencies the release workflow
-   installs: `rpm`, `libarchive-tools` and Electron's libraries), from the same commit,
+2. On Linux (a Linux machine, or WSL with Docker and the packaging dependencies the release workflow
+   installs: `rpm`, `libarchive-tools`, `binutils`, `cpio` and Electron's libraries), from the same commit,
    `pnpm release`: builds the Linux packages and adds them to the same release
    (`gh release upload v<version> … --clobber`).
 

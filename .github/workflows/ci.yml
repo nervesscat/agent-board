@@ -534,7 +534,7 @@ jobs:
               sleep $((attempt * 30))
             fi
           done
-          echo "::error::pnpm desktop:package failed 4 times: the Electron binary (electron-v${{ steps.versions.outputs.electron }}-linux-x64.zip), better-sqlite3's Electron prebuild or electron-builder's tools could not be downloaded."
+          echo "::error::pnpm desktop:package failed 4 times: the Electron binary (electron-v${{ steps.versions.outputs.electron }}-linux-x64.zip), the driver's build image or Node download, or electron-builder's tools could not be downloaded."
           exit 1
 
       - name: Smoke-test the unpacked app
