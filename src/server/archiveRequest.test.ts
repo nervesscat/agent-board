@@ -383,6 +383,19 @@ describe('answering a request', () => {
     expect(plainText(features.getPost(card.id).body)).toContain('(*Shipped*)')
   })
 
+  it('keeps a stage name on one line in the card body: one list item, reading back as written', async () => {
+    const { createStage } = await import('./stages')
+    const stage = createStage(pid, { name: 'Fix\n\nlater item', kind: 'done' }, HUMAN)
+    const t = features.createTicket(pid, { title: 'one item', status: stage.key }, HUMAN)
+    const card = features.requestArchive([t.id], {}, AGENT)
+    const items = features
+      .getPost(card.id)
+      .body.split('\n')
+      .filter((line) => line.startsWith('- '))
+    expect(items).toHaveLength(1)
+    expect(plainText(items[0]!)).toContain('(Fix later item)')
+  })
+
   it('keeps a stage name in the 409 text raw, and escapes it only in the reply', async () => {
     const { createStage } = await import('./stages')
     const review = createStage(pid, { name: '*Review*', kind: 'active' }, HUMAN)

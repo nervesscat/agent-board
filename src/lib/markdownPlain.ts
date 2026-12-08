@@ -84,7 +84,9 @@ const URL_WITH_BACKSLASH = /(https?:\/\/|www\.)\S*\\/
  * a backslash. When the escaped text would still not read back as it was, or would put a backslash into a URL (a
  * link keeps it), the words go in a code span, whose text is literal. One parse for the URLs, one for the check.
  */
-export function escapeMarkdown(plain: string): string {
+export function escapeMarkdown(input: string): string {
+  // A name is one line: a line break inside it becomes a space, so it cannot split a list item or a paragraph.
+  const plain = input.replace(/\s*\r?\n\s*/g, ' ')
   const words = plain.replace(/\s+/g, ' ').trim()
   const spans = bareUrlSpans(plain).filter(([start, end]) => !/[\\`*~[\]<>&]/.test(plain.slice(start, end)))
   let out = ''
