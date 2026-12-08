@@ -343,7 +343,8 @@ const taskWaits: AlertType = {
           subject: String(b.taskId),
           severity: 'warning',
           title: `${label(b.ticketId, b.ticketTitle)} is blocked on you for ${span(waited)}`,
-          body: b.reason ? escapeMarkdown(b.reason) : escapeMarkdown(b.text),
+          // The reason is markdown the reader strips, so it is not escaped; the task text (a name) is, when it stands in.
+          body: b.reason || escapeMarkdown(b.text),
           details: [`Task: ${escapeMarkdown(b.text)}`],
           buttons: [openTicket(projectId, b.ticketId)],
         },
