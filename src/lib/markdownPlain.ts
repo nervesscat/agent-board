@@ -71,35 +71,31 @@ const parserNodeShape = null as unknown as Node & {
   position?: { start: { offset?: number }; end: { offset?: number } }
 }
 
+/** The marks that get a backslash in escaped text (an underscore only at a word's edge, an ampersand only before an entity). */
+const ESCAPED = /[\\`*~[\]<>]|&(?=#?\w+;)|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu
+
+/** A URL with a backslash in it: a link reads the backslash as text, so such a URL cannot be escaped in place. */
+const URL_WITH_BACKSLASH = /(https?:\/\/|www\.)\S*\\/
+
 /**
  * Plain text written as markdown that `plainText` reads back as the same text: the marks that could start
  * emphasis, code, a link or an entity get a backslash. An underscore inside a word and an ampersand that is not
- * an entity stay as they are. A bare URL that the parser reads as a link stays as written, so no backslash shows
- * in it, but only where the whole text then reads back as it was: a URL the escaping of its neighbours would
- * change is escaped like the rest.
+ * an entity stay as they are. A bare URL that the parser reads as a link stays as written when nothing in it needs
+ * a backslash. When the escaped text would still not read back as it was, or would put a backslash into a URL (a
+ * link keeps it), the words go in a code span, whose text is literal. One parse for the URLs, one for the check.
  */
 export function escapeMarkdown(plain: string): string {
-  const escape = (text: string) =>
-    text.replace(/[\\`*~[\]<>]|&(?=#?\w+;)|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu, '\\$&')
-  const build = (spans: [number, number][]) => {
-    let out = ''
-    let at = 0
-    for (const [start, end] of spans) {
-      out += escape(plain.slice(at, start)) + plain.slice(start, end)
-      at = end
-    }
-    return out + escape(plain.slice(at))
-  }
   const words = plain.replace(/\s+/g, ' ').trim()
-  let spans = bareUrlSpans(plain)
-  for (;;) {
-    const out = build(spans)
-    if (plainText(out) === words) return out
-    // A URL that the escaping of its neighbours turns into an autolink keeps the backslashes: when nothing reads
-    // back, the words go in a code span, whose text is literal.
-    if (!spans.length) return codeSpan(words)
-    spans = spans.slice(0, -1)
+  const spans = bareUrlSpans(plain).filter(([start, end]) => !/[\\`*~[\]<>&]/.test(plain.slice(start, end)))
+  let out = ''
+  let at = 0
+  for (const [start, end] of spans) {
+    out += plain.slice(at, start).replace(ESCAPED, '\\$&') + plain.slice(start, end)
+    at = end
   }
+  out += plain.slice(at).replace(ESCAPED, '\\$&')
+  if (plainText(out) !== words || URL_WITH_BACKSLASH.test(out)) return codeSpan(words)
+  return out
 }
 
 /** The words in a code span: a fence longer than any backtick run in them, padded when they start or end with one. */

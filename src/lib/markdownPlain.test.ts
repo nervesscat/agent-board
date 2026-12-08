@@ -131,6 +131,21 @@ describe('escapeMarkdown', () => {
     )
   })
 
+  it('escapes a long text with many bare URLs in one pass, not one parse per URL', () => {
+    // The last URL does not read back as it is, so every URL before it was re-checked one by one: seconds at 200.
+    const text = `${Array.from({ length: 200 }, (_, i) => `https://e.x/a${i}_b`).join(' ')} https://e.x/z*`
+    const t0 = performance.now()
+    const out = escapeMarkdown(text)
+    // One pass takes milliseconds. The bound is loose for a loaded machine.
+    expect(performance.now() - t0).toBeLessThan(500)
+    expect(plainText(`x: ${out}`)).toBe(`x: ${text}`)
+  })
+
+  it('reads back a backtick inside a bare URL in a quoted sentence, as written', () => {
+    const text = 'www.x.example/`v1`'
+    expect(plainText(`completed "${escapeMarkdown(text)}" on #1 task`)).toBe(`completed "${text}" on #1 task`)
+  })
+
   it('leaves text with no marks as it was', () => {
     expect(escapeMarkdown('plain words, 2026.')).toBe('plain words, 2026.')
   })
