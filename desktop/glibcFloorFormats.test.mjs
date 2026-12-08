@@ -11,6 +11,7 @@ import {
   importedGlibcSymbols,
   importedLibstdcxxSymbols,
   objdumpDynamic,
+  unpackPackage,
 } from './glibcFloor.mjs'
 
 // objdump -T prints the version of an undefined symbol in parentheses (binutils 2.35 and later) or without them
@@ -81,6 +82,34 @@ describe('the floor check stays inside the tree it scans', () => {
         .map((f) => path.relative(tree, f))
         .sort()
       expect(found).toEqual([path.join('inner', 'own.node')])
+    } finally {
+      fs.rmSync(base, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('a package whose extension is upper case is unpacked as any other', () => {
+  it('unpacks a real .deb named in capitals', () => {
+    if (spawnSync('dpkg-deb', ['--version']).status !== 0) return
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'floor-upper-'))
+    try {
+      const tree = path.join(base, 'pkg')
+      fs.mkdirSync(path.join(tree, 'DEBIAN'), { recursive: true })
+      fs.mkdirSync(path.join(tree, 'usr', 'lib'), { recursive: true })
+      fs.writeFileSync(
+        path.join(tree, 'DEBIAN', 'control'),
+        'Package: upper\nVersion: 1.0\nArchitecture: amd64\nMaintainer: t <t@example.invalid>\nDescription: upper\n',
+      )
+      fs.writeFileSync(
+        path.join(tree, 'usr', 'lib', 'x.node'),
+        Buffer.concat([Buffer.from([0x7f, 0x45, 0x4c, 0x46]), Buffer.alloc(60)]),
+      )
+      const deb = path.join(base, 'UPPER_1.0_AMD64.DEB')
+      spawnSync('dpkg-deb', ['--build', tree, deb])
+      const dest = path.join(base, 'out')
+      fs.mkdirSync(dest)
+      const folder = unpackPackage(deb, dest)
+      expect(fs.existsSync(path.join(folder, 'usr', 'lib', 'x.node'))).toBe(true)
     } finally {
       fs.rmSync(base, { recursive: true, force: true })
     }

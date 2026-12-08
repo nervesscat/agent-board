@@ -180,14 +180,14 @@ export function unpackPackage(file, dest) {
     if (res.status !== 0)
       throw new Error(`${command} failed on ${name}: ${res.stderr || res.stdout || res.error}`)
   }
-  if (name.endsWith('.deb')) run('dpkg-deb', ['-x', file, dest], dest)
-  else if (name.endsWith('.rpm')) {
+  if (/\.deb$/i.test(name)) run('dpkg-deb', ['-x', file, dest], dest)
+  else if (/\.rpm$/i.test(name)) {
     const cpio = spawnSync('sh', ['-c', 'rpm2cpio "$1" | cpio -idm --quiet', 'sh', file], {
       cwd: dest,
       encoding: 'utf8',
     })
     if (cpio.status !== 0) throw new Error(`rpm2cpio | cpio failed on ${name}: ${cpio.stderr}`)
-  } else if (name.endsWith('.pacman')) run('bsdtar', ['-xf', file, '-C', dest], dest)
+  } else if (/\.pacman$/i.test(name)) run('bsdtar', ['-xf', file, '-C', dest], dest)
   else if (/\.appimage$/i.test(name)) {
     // An AppImage unpacks itself with --appimage-extract (no FUSE needed) into squashfs-root.
     const copy = path.join(dest, 'app.AppImage')
