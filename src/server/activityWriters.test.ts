@@ -15,7 +15,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 
 /** Interpolations that carry no free text: ids, numbers, counts, keys, enum-like fields, and pre-escaped lines. */
 const SAFE_NAME =
-  /^(id|ids|[a-zA-Z]*Id|[a-zA-Z]*Ids|number|prNumber|length|count|total|n|size|at|of|key|kind|state|status|how|verdict|severity|role|done|blocked|color|port|pids|listeners|held|tagged|mark|tookOver|article|changes|cadence|parentType|runType|on|what|did|projectId|plural)$/
+  /^(id|ids|[a-zA-Z]*Id|[a-zA-Z]*Ids|number|prNumber|length|count|total|n|size|at|of|key|kind|state|status|how|verdict|severity|role|done|blocked|color|port|pids|listeners|held|tagged|mark|article|changes|cadence|parentType|runType|on|what|did|projectId|plural)$/
 
 function serverSources(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -74,6 +74,22 @@ function unsafeParts(e: ts.Expression, out: string[]): void {
 /** The activity text values of one file: each with the place it is written, for the message. */
 function activityTexts(file: ts.SourceFile): { where: string; value: ts.Expression }[] {
   const found: { where: string; value: ts.Expression }[] = []
+  // A file whose `log` helper escapes the whole text it is given (the helper's own text holds the escape): its
+  // callers pass the raw text, so the text of a `log` call is not checked again.
+  let logEscapes = false
+  const findHelper = (node: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === 'log' &&
+      node.initializer
+    )
+      logEscapes = node.initializer.getText().includes('escapeMarkdown(')
+    if (ts.isFunctionDeclaration(node) && node.name?.text === 'log')
+      logEscapes = node.getText().includes('escapeMarkdown(')
+    ts.forEachChild(node, findHelper)
+  }
+  findHelper(file)
   const where = (n: ts.Node) =>
     `${path.basename(file.fileName)}:${file.getLineAndCharacterOfPosition(n.getStart()).line + 1}`
   const visit = (node: ts.Node) => {
@@ -86,7 +102,7 @@ function activityTexts(file: ts.SourceFile): { where: string; value: ts.Expressi
             if (ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === 'text')
               found.push({ where: where(p), value: p.initializer })
       }
-      if (ts.isIdentifier(callee) && callee.text === 'log')
+      if (ts.isIdentifier(callee) && callee.text === 'log' && !logEscapes)
         for (const a of node.arguments)
           if (!ts.isIdentifier(a) && !ts.isPropertyAccessExpression(a) && !ts.isNumericLiteral(a))
             found.push({ where: where(a), value: a })

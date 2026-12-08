@@ -702,7 +702,7 @@ export function startRun(
   stopRunsOnExit()
   all().set(keyOfEntry(e), e)
   save()
-  log(e, actor, `started ${escapeMarkdown(article(run.type))}`)
+  log(e, actor, `started ${article(run.type)}`)
   notePreview(e, 'building')
   const going = go(e, run)
     .catch((err: unknown) => fail(e, `could not start: ${(err as Error).message ?? err}`, null))
@@ -1060,8 +1060,8 @@ export async function stopRun(workspaceId: number, runId: number, reason: string
   e.port = null
   if (url) clearUrl(workspaceId, url)
   save()
-  log(e, actor, `stopped the ${e.runType} (${escapeMarkdown(reason)})`)
-  notePreview(e, `stopped: ${escapeMarkdown(reason)}`)
+  log(e, actor, `stopped the ${e.runType} (${reason})`)
+  notePreview(e, `stopped: ${reason}`)
   return view(e)
 }
 
@@ -1071,8 +1071,9 @@ export async function stopRun(workspaceId: number, runId: number, reason: string
  */
 function notePreview(e: Pick<Entry, 'ticketId' | 'runType' | 'runName'>, what: string) {
   if (e.runType !== 'preview') return
+  // The timeline reads the note back as plain text, so the run's name and what happened are escaped here, once.
   noteBoardEvent(e.ticketId, 'preview', {
-    note: e.runName === DEFAULT_RUN.name ? what : `${e.runName} ${what}`,
+    note: escapeMarkdown(e.runName === DEFAULT_RUN.name ? what : `${e.runName} ${what}`),
   })
 }
 
