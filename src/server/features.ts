@@ -774,8 +774,8 @@ export function createTicket(
           actor,
           kind: 'ticket',
           text: parent
-            ? `opened lane #${row.id} ${row.title} under #${parent.id} ${parent.title}`
-            : `created ticket #${row.id} ${row.title}`,
+            ? `opened lane #${row.id} ${escapeMarkdown(row.title)} under #${parent.id} ${escapeMarkdown(parent.title)}`
+            : `created ticket #${row.id} ${escapeMarkdown(row.title)}`,
           refType: 'ticket',
           refId: row.id,
         })
@@ -1041,7 +1041,7 @@ export function updateTicket(
     projectId: row.projectId,
     actor,
     kind: 'ticket',
-    text: `updated ticket #${id} ${row.title}${changes.length ? ` (${changes.join(', ')})` : ''}`,
+    text: `updated ticket #${id} ${escapeMarkdown(row.title)}${changes.length ? ` (${changes.join(', ')})` : ''}`,
     refType: 'ticket',
     refId: id,
   })
@@ -1080,7 +1080,7 @@ export function placeTicket(id: number, position: number, actor: string) {
       projectId: t.projectId,
       actor,
       kind: 'ticket',
-      text: `moved ${t.parentId ? 'lane' : 'ticket'} #${id} ${t.title} to ${placed.at} of ${placed.of} in ${stage.name}`,
+      text: `moved ${t.parentId ? 'lane' : 'ticket'} #${id} ${escapeMarkdown(t.title)} to ${placed.at} of ${placed.of} in ${stage.name}`,
       refType: 'ticket',
       refId: id,
     })
@@ -1220,7 +1220,7 @@ export function claimTicket(
       projectId: row.projectId,
       actor: assignee,
       kind: 'ticket',
-      text: `${tookOver ? 'took over' : 'claimed'} ${row.parentId ? 'lane' : 'ticket'} #${id} ${row.title}${tookOver}${as ? ` (via ${actor})` : ''}${start ? ` (status ${from.name} → ${start.name})` : ''}`,
+      text: `${tookOver ? 'took over' : 'claimed'} ${row.parentId ? 'lane' : 'ticket'} #${id} ${escapeMarkdown(row.title)}${tookOver}${as ? ` (via ${actor})` : ''}${start ? ` (status ${from.name} → ${start.name})` : ''}`,
       refType: 'ticket',
       refId: id,
     })
@@ -1350,7 +1350,7 @@ export function setVerdict(id: number, verdict: Verdict, actor: string, opts: { 
   if (verdict === null && row.status !== t.status && isSendBack(stages, t.status, row.status))
     recordSendBack(row, { eventId: moved?.id ?? null, from: t.status, to: row.status, by: actor })
   if (row.status !== t.status) stopIfClosed(row, stages, actor)
-  const what = `ticket #${id} ${t.title}`
+  const what = `ticket #${id} ${escapeMarkdown(t.title)}`
   logActivity({
     projectId: t.projectId,
     actor,
@@ -1385,7 +1385,12 @@ export function deleteTicket(id: number, actor: string, opts: { keepLanes?: bool
       .where(eq(schema.tickets.parentId, id))
       .run()
   db.delete(schema.tickets).where(eq(schema.tickets.id, id)).run()
-  logActivity({ projectId: t.projectId, actor, kind: 'ticket', text: `deleted ticket #${id} ${t.title}` })
+  logActivity({
+    projectId: t.projectId,
+    actor,
+    kind: 'ticket',
+    text: `deleted ticket #${id} ${escapeMarkdown(t.title)}`,
+  })
 }
 
 export type MergeInput = {
@@ -1481,7 +1486,7 @@ export function mergeTickets(input: MergeInput, actor: string, opts: { agent?: b
             projectId,
             actor,
             kind: 'ticket',
-            text: `made ticket #${id} ${t.title} a lane of #${target.id} ${target.title}`,
+            text: `made ticket #${id} ${escapeMarkdown(t.title)} a lane of #${target.id} ${escapeMarkdown(target.title)}`,
             refType: 'ticket',
             refId: id,
           })
@@ -1548,7 +1553,7 @@ export function archiveTicket(id: number, actor: string) {
     projectId: t.projectId,
     actor,
     kind: 'ticket',
-    text: `archived ticket #${id} ${t.title}${lanes ? ` (with ${plural(lanes, 'lane')})` : ''}`,
+    text: `archived ticket #${id} ${escapeMarkdown(t.title)}${lanes ? ` (with ${plural(lanes, 'lane')})` : ''}`,
     refType: 'ticket',
     refId: id,
   })
@@ -1601,7 +1606,7 @@ export function restoreTicket(id: number, actor: string) {
     projectId: t.projectId,
     actor,
     kind: 'ticket',
-    text: `restored ticket #${id} ${t.title} from the archive${lanes ? ` (with ${plural(lanes, 'lane')})` : ''}`,
+    text: `restored ticket #${id} ${escapeMarkdown(t.title)} from the archive${lanes ? ` (with ${plural(lanes, 'lane')})` : ''}`,
     refType: 'ticket',
     refId: id,
   })
@@ -1676,7 +1681,7 @@ export function requestArchive(
     actor,
     {
       archiveTickets: ids,
-      did: `asked to archive ${tickets.map((t) => `#${t.id} ${t.title}`).join(', ')}`,
+      did: `asked to archive ${tickets.map((t) => `#${t.id} ${escapeMarkdown(t.title)}`).join(', ')}`,
     },
   )
 }
@@ -1714,7 +1719,7 @@ function archiveRequested(post: schema.Update, human: string, relayedBy = '') {
       projectId: t.projectId,
       actor: human,
       kind: 'ticket',
-      text: `archived ticket #${id} ${t.title}${lanes ? ` (with ${plural(lanes, 'lane')})` : ''}, as ${post.author} asked${relayedBy ? ` (answered in chat, relayed by ${relayedBy})` : ''}`,
+      text: `archived ticket #${id} ${escapeMarkdown(t.title)}${lanes ? ` (with ${plural(lanes, 'lane')})` : ''}, as ${post.author} asked${relayedBy ? ` (answered in chat, relayed by ${relayedBy})` : ''}`,
       refType: 'ticket',
       refId: id,
     })
@@ -1935,8 +1940,8 @@ export function addTasks(
       actor,
       kind: 'task',
       text: parent
-        ? `added ${plural(rows.length, 'subtask')}${tagged} to "${parent.text}" on #${ticketId} ${ticket.title}`
-        : `added ${plural(rows.length, 'task')}${tagged} to #${ticketId} ${ticket.title}`,
+        ? `added ${plural(rows.length, 'subtask')}${tagged} to "${parent.text}" on #${ticketId} ${escapeMarkdown(ticket.title)}`
+        : `added ${plural(rows.length, 'task')}${tagged} to #${ticketId} ${escapeMarkdown(ticket.title)}`,
       refType: 'ticket',
       refId: ticketId,
     })
@@ -1990,7 +1995,7 @@ export function updateTask(id: number, patch: { done?: boolean; text?: string } 
       refType: 'ticket',
       refId: ticket.id,
     })
-  const on = `on #${ticket.id} ${ticket.title}`
+  const on = `on #${ticket.id} ${escapeMarkdown(ticket.title)}`
   if (patch.text !== undefined && patch.text !== task.text)
     log(`reworded "${task.text}" to "${row.text}" ${on}`)
   if (done !== undefined && done !== task.done) log(`${done ? 'completed' : 'reopened'} "${row.text}" ${on}`)
@@ -2013,7 +2018,7 @@ export function deleteTask(id: number, actor: string) {
     projectId: ticket.projectId,
     actor,
     kind: 'task',
-    text: `removed "${task.text}" from #${ticket.id} ${ticket.title}`,
+    text: `removed "${task.text}" from #${ticket.id} ${escapeMarkdown(ticket.title)}`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -2337,7 +2342,7 @@ export function postUpdate(
     return inserted
   })
   touch(ticketId)
-  const on = `#${ticketId} ${ticket.title}${via ? ` (via ${via})` : ''}`
+  const on = `#${ticketId} ${escapeMarkdown(ticket.title)}${via ? ` (via ${via})` : ''}`
   logActivity({
     projectId: ticket.projectId,
     actor: author,
@@ -2773,7 +2778,7 @@ export function attachToTicket(ticketId: number, attachmentIds: number[], actor:
     projectId: ticket.projectId,
     actor,
     kind: 'ticket',
-    text: `attached ${attachmentIds.length} file${attachmentIds.length === 1 ? '' : 's'} to #${ticketId} ${ticket.title}`,
+    text: `attached ${attachmentIds.length} file${attachmentIds.length === 1 ? '' : 's'} to #${ticketId} ${escapeMarkdown(ticket.title)}`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -2789,7 +2794,7 @@ export function removeTicketFile(ticketId: number, attachmentId: number, actor: 
     projectId: ticket.projectId,
     actor,
     kind: 'ticket',
-    text: `removed ${a.name} from #${ticketId} ${ticket.title}`,
+    text: `removed ${a.name} from #${ticketId} ${escapeMarkdown(ticket.title)}`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -2887,7 +2892,7 @@ function postDecision(
     kind: 'ticket',
     text:
       extra.did ??
-      `asked for a decision on #${ticketId} ${ticket.title}: ${escapeMarkdown(plainLine(input.body, 80))}`,
+      `asked for a decision on #${ticketId} ${escapeMarkdown(ticket.title)}: ${escapeMarkdown(plainLine(input.body, 80))}`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -3049,7 +3054,7 @@ function settleDecision(post: { id: number; ticketId: number }, actor: string, r
     projectId: ticket.projectId,
     actor,
     kind: 'ticket',
-    text: `${did} on #${ticket.id} ${ticket.title}`,
+    text: `${did} on #${ticket.id} ${escapeMarkdown(ticket.title)}`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -3131,7 +3136,7 @@ export function editPost(
     projectId: ticket.projectId,
     actor,
     kind: 'update',
-    text: `edited a post on #${ticket.id} ${ticket.title}${mark}`,
+    text: `edited a post on #${ticket.id} ${escapeMarkdown(ticket.title)}${mark}`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -3152,7 +3157,7 @@ export function deletePost(id: number, actor: string, opts: { human?: boolean } 
     projectId: ticket.projectId,
     actor,
     kind: 'update',
-    text: `deleted a post by ${post.author} on #${ticket.id} ${ticket.title}: ${escapeMarkdown(plainLine(post.body, 60))}`,
+    text: `deleted a post by ${post.author} on #${ticket.id} ${escapeMarkdown(ticket.title)}: ${escapeMarkdown(plainLine(post.body, 60))}`,
     refType: 'ticket',
     refId: ticket.id,
   })

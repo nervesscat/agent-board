@@ -16,6 +16,7 @@ import {
   type Stage,
 } from './stages'
 import { BOARD_MOVE, noteStageMove } from './workTimeline'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * A PR's own ticket: the ticket the board opens for each open PR of the queue that no feature ticket names,
@@ -208,7 +209,7 @@ export function cancelSupersededPrTickets(t: schema.Ticket, actor: string) {
       projectId: t.projectId,
       actor,
       kind: 'pr',
-      text: `cancelled the ticket of PR #${pr.number}: ticket #${t.id} ${t.title} now names it`,
+      text: `cancelled the ticket of PR #${pr.number}: ticket #${t.id} ${escapeMarkdown(t.title)} now names it`,
       refType: 'ticket',
       refId: own.id,
     })

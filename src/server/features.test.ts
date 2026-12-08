@@ -82,6 +82,27 @@ describe('activity lines of a post', () => {
     expect(postedText('```rust\nlet x = 1;\n```')).toMatch(/: let x = 1;$/)
   })
 
+  it('keeps a ticket title as written in its activity line: a code span in a title stays a code span', () => {
+    const pid = db.insert(schema.projects).values({ name: 'title line' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/title' })
+      .returning()
+      .get().id
+    const t = features.createTicket(pid, { title: 'Fix `kwargs`', repoId }, 'me')
+    features.postUpdate(t.id, 'Looked at it.', [], 'claude')
+    const text = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .filter((x) => x.includes(`#${t.id} Fix`))
+    expect(text.length).toBeGreaterThan(1)
+    // Both the creation line and the post's line show the title as written.
+    for (const line of text) expect(plainText(line)).toContain('Fix `kwargs`')
+  })
+
   it('keeps a summary change as written: its stars read back as stars', () => {
     const pid = db.insert(schema.projects).values({ name: 'change line' }).returning().get().id
     const repoId = db
