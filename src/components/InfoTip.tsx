@@ -67,8 +67,11 @@ export function InfoTip({
       <Tip
         // One block around the text: the bubble is a flex row, so loose inline pieces (a bold word in the middle
         // of a sentence) would each become a column of their own.
-        content={hasText ? <span className="block">{text}</span> : undefined}
-        open={open}
+        // A tip open over text that goes blank keeps its bubble's content until the bubble has closed: removing
+        // the content while the tip is open leaves the bubble mounted and it comes back, empty or stale, when the
+        // text returns. Closed, it shows nothing; open, it shows only drawn text.
+        content={hasText || open ? <span className="block">{text}</span> : undefined}
+        open={open && hasText}
         keepOnClick
         onOpenChange={(next, details) => {
           if (acceptsOpenChange(next, details.reason, tapped.current)) setOpen(next)
