@@ -298,6 +298,46 @@ describe('idea 1: skills outdated', () => {
     expect(await check(t)).toEqual([])
   })
 
+  it("Update keeps a copy's own non-loopback board address, and moves a copy at another origin to the served one", async () => {
+    const t = typeOf(types(), 'skills-outdated')
+    const config = await import('../config')
+    const savedBoard = config.config.boardUrl
+    const savedBoardEnv = process.env.BOARD_ENV
+    const savedOrigin = process.env.PUBLIC_ORIGIN
+    // The board runs on this machine's LAN address and serves a tailnet origin (production, so it is served).
+    const own = 'http://192.168.1.5:47100' as BoardAddress
+    const elsewhere = 'http://10.0.0.9:47100' as BoardAddress
+    const tailnet = 'https://board.example-tailnet.ts.net'
+    Object.assign(config.config, { boardUrl: own })
+    process.env.BOARD_ENV = 'production'
+    process.env.PUBLIC_ORIGIN = tailnet
+    config.resetServedEntrance()
+    try {
+      const outdated = (at: BoardAddress) =>
+        agents.renderSkill('claude', 'mcp', at).replace('Keep the board', 'Keep a board')
+
+      write(skillsFile('claude'), outdated(own))
+      expect((await check(t))[0]!.details).toEqual(
+        expect.arrayContaining([`Board skill for ${AGENTS.claude.label}: ${skillsFile('claude')}`]),
+      )
+      await action(t, 'update')
+      expect(fs.readFileSync(skillsFile('claude'), 'utf8')).toBe(agents.renderSkill('claude', 'mcp', own))
+
+      write(skillsFile('claude'), outdated(elsewhere))
+      await action(t, 'update')
+      expect(fs.readFileSync(skillsFile('claude'), 'utf8')).toBe(
+        agents.renderSkill('claude', 'mcp', agents.addressFor(true)),
+      )
+    } finally {
+      Object.assign(config.config, { boardUrl: savedBoard })
+      if (savedBoardEnv === undefined) delete process.env.BOARD_ENV
+      else process.env.BOARD_ENV = savedBoardEnv
+      if (savedOrigin === undefined) delete process.env.PUBLIC_ORIGIN
+      else process.env.PUBLIC_ORIGIN = savedOrigin
+      config.resetServedEntrance()
+    }
+  })
+
   it('raises an alert in the project for a repo whose own review skills differ, and not for one as served', async () => {
     const t = typeOf(types(), 'repo-skills-outdated')
     const projectId = newProject('repo skills')

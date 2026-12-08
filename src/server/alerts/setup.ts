@@ -108,9 +108,20 @@ function recordedUrl(client: AgentClient, transport: SkillTransport, installed: 
 const looseAddress = (installed: string): string | null =>
   /https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):\d+/.exec(installed)?.[0] ?? null
 
+/**
+ * Whether `installed` names the board's own address `own`, as a whole origin (a port that merely starts with
+ * the board's own digits does not count).
+ */
+const namesOwn = (installed: string, own: string) =>
+  installed
+    .split(own)
+    .slice(1)
+    .some((after) => !/^\d/.test(after))
+
 /** The address an outdated copy is rewritten at: the one it keeps when it names a board address, else the served one. */
 const keptOrServed = (installed: string) => {
-  const kept = looseAddress(installed)
+  const own = addressFor(false)
+  const kept = looseAddress(installed) ?? (namesOwn(installed, own) ? own : null)
   return kept === null ? addressFor(true) : asBoardAddress(kept)
 }
 

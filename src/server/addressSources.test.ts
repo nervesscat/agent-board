@@ -54,10 +54,24 @@ const BUILDS_ORIGIN: { name: string; matches: (text: string) => boolean; allowed
     },
     {
       name: 'the local board origin built from the port',
-      matches: (text) => /https?:\/\/localhost:\$\{/.test(text),
+      matches: (text) => /https?:\/\/(?:localhost|127\.0\.0\.1):\$\{/.test(text),
       allowed: {
         'server/previewLink.ts':
           "the preview's proxy path on this machine, labelled as this machine's link (proxyUrl)",
+        'server/previewProxy.ts': "the Origin a preview run is given: its own run port, never the board's",
+        'server/runs.ts': "a preview run's health-check base: its own run port, never the board's",
+        'server/tailnetEntrance.ts':
+          'the loopback target tailscale serve proxies to (not an address handed out)',
+      },
+    },
+    {
+      name: 'a board address the type brand is asserted on, not made by addressFor',
+      matches: (text) => /\basBoardAddress\(|\bas BoardAddress\b/.test(text),
+      allowed: {
+        'server/boardAddress.ts':
+          'the brand itself: addressFor and asBoardAddress are the only ways to make one',
+        'server/alerts/setup.ts':
+          'an address a copy on this machine already names (kept as it is), and the marker a fixture uses',
       },
     },
   ]
@@ -91,5 +105,21 @@ describe('the board address is chosen in one place', () => {
         expect(rule.matches(text), `${file} no longer builds ${rule.name}: drop its allowance`).toBe(true)
       }
     }
+  })
+})
+
+describe('the rules flag each way of building a board origin', () => {
+  const flagged = (sample: string) => BUILDS_ORIGIN.some((rule) => rule.matches(sample))
+
+  it('flags a board address asserted with asBoardAddress outside the helper', () => {
+    expect(flagged("const board = asBoardAddress('http://localhost:47100')")).toBe(true)
+  })
+
+  it('flags a board address asserted with an `as BoardAddress` cast outside the helper', () => {
+    expect(flagged("const board = 'http://localhost:47100' as BoardAddress")).toBe(true)
+  })
+
+  it('flags a loopback origin built from the port on 127.0.0.1', () => {
+    expect(flagged('const origin = `http://127.0.0.1:${config.port}`')).toBe(true)
   })
 })
