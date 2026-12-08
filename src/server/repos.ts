@@ -14,6 +14,7 @@ import { createProject, getProject } from './projects'
 import { seedRepo } from './runConfig'
 import { relinkMergeTime } from './prs'
 import { forgetRepoRuns, stopRunsFor } from './runs'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /** A local git checkout the board reads with git and gh. Every repo belongs to one project. */
 
@@ -222,7 +223,7 @@ export async function addRepoDirect(
     projectId,
     actor,
     kind: 'project',
-    text: `added repo ${row.name} (${row.githubRepo})`,
+    text: `added repo ${escapeMarkdown(row.name)} (${escapeMarkdown(row.githubRepo ?? '')})`,
     refType: 'repo',
     refId: row.id,
   })
@@ -388,7 +389,7 @@ export async function createRepo(
     projectId,
     actor,
     kind: 'project',
-    text: `added repo ${row.name}`,
+    text: `added repo ${escapeMarkdown(row.name)}`,
     refType: 'repo',
     refId: row.id,
   })
@@ -494,8 +495,8 @@ export async function updateRepo(
     actor,
     kind: 'project',
     text: moved
-      ? `moved repo ${row.name} here from ${getProject(before.projectId).name}`
-      : `updated repo ${row.name}`,
+      ? `moved repo ${escapeMarkdown(row.name)} here from ${escapeMarkdown(getProject(before.projectId).name)}`
+      : `updated repo ${escapeMarkdown(row.name)}`,
     refType: 'repo',
     refId: id,
   })
@@ -518,7 +519,7 @@ export async function updateRepo(
         projectId: before.projectId,
         actor,
         kind: 'project',
-        text: `moved repo ${row.name} to ${to}: ${behind.map((t) => `#${t}`).join(', ')} no longer span it`,
+        text: `moved repo ${escapeMarkdown(row.name)} to ${escapeMarkdown(to)}: ${behind.map((t) => `#${t}`).join(', ')} no longer span it`,
         refType: 'repo',
         refId: id,
       })
@@ -635,5 +636,10 @@ export function deleteRepo(id: number, actor: string) {
     const moved = db.select().from(schema.tickets).where(eq(schema.tickets.id, ticketId)).get()
     if (moved) relinkMergeTime(moved)
   }
-  logActivity({ projectId: r.projectId, actor, kind: 'project', text: `removed repo ${r.name}` })
+  logActivity({
+    projectId: r.projectId,
+    actor,
+    kind: 'project',
+    text: `removed repo ${escapeMarkdown(r.name)}`,
+  })
 }

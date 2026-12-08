@@ -702,7 +702,7 @@ async function sweepTicket(t: Ticket, ctx: Context) {
       projectId: t.projectId,
       actor: ADDED_BY,
       kind: 'ticket',
-      text: line,
+      text: escapeMarkdown(line),
       refType: 'ticket',
       refId: t.id,
     })
@@ -837,7 +837,7 @@ function logOverride(t: Ticket, unmet: Need[], actor: string) {
     projectId: t.projectId,
     actor,
     kind: 'ticket',
-    text: `marked #${t.id} ${escapeMarkdown(t.title)} done anyway, without ${unmetText(unmet)}`,
+    text: `marked #${t.id} ${escapeMarkdown(t.title)} done anyway, without ${escapeMarkdown(unmetText(unmet))}`,
     refType: 'ticket',
     refId: t.id,
   })

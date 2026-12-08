@@ -1000,26 +1000,30 @@ export function updateTicket(
     noteBoardEvent(id, 'pr', { note: `PR #${row.prNumber}` })
   const changes: string[] = []
   if (patch.status && patch.status !== before.status) {
-    changes.push(`status ${stageOf(stages, before.status).name} → ${stageOf(stages, patch.status).name}`)
+    changes.push(
+      `status ${escapeMarkdown(stageOf(stages, before.status).name)} → ${escapeMarkdown(stageOf(stages, patch.status).name)}`,
+    )
     stopIfClosed(row, stages, actor)
   }
   if (patch.assignee !== undefined && patch.assignee !== before.assignee)
-    changes.push(`assignee → ${patch.assignee || 'nobody'}`)
+    changes.push(`assignee → ${escapeMarkdown(patch.assignee || 'nobody')}`)
   if (patch.branch !== undefined && patch.branch !== before.branch)
-    changes.push(`branch → ${patch.branch || 'none'}`)
+    changes.push(`branch → ${escapeMarkdown(patch.branch || 'none')}`)
   if (patch.prNumber !== undefined && patch.prNumber !== before.prNumber)
     changes.push(`PR → ${patch.prNumber ? `#${patch.prNumber}` : 'none'}`)
   if (patch.repoId && patch.repoId !== before.repoId) {
     const from = ticketRepo(before)
     if (from?.id !== patch.repoId)
-      changes.push(`moved to repo ${getRepo(patch.repoId).name} from ${from?.name ?? 'none'}`)
+      changes.push(
+        `moved to repo ${escapeMarkdown(getRepo(patch.repoId).name)} from ${escapeMarkdown(from?.name ?? 'none')}`,
+      )
   }
   if (patch.folderId !== undefined && patch.folderId !== before.folderId)
-    changes.push(`folder → ${ticketFolderOf(patch.folderId)?.name ?? 'none'}`)
+    changes.push(`folder → ${escapeMarkdown(ticketFolderOf(patch.folderId)?.name ?? 'none')}`)
   if (patch.baseBranch !== undefined && patch.baseBranch !== before.baseBranch)
-    changes.push(`base branch → ${patch.baseBranch}`)
+    changes.push(`base branch → ${escapeMarkdown(patch.baseBranch)}`)
   if (patch.tags && patch.tags.join('\n') !== before.tags.join('\n'))
-    changes.push(`tags → ${patch.tags.join(', ') || 'none'}`)
+    changes.push(`tags → ${escapeMarkdown(patch.tags.join(', ') || 'none')}`)
   if (
     repos ||
     patch.repoId !== undefined ||
@@ -1033,7 +1037,7 @@ export function updateTicket(
     relinkMergeTime(row)
   const reposAfter = ticketRepoList(row)
   const names = (list: typeof reposAfter) => list.map((r) => r.name).join(', ')
-  if (names(reposAfter) !== names(reposBefore)) changes.push(`repos → ${names(reposAfter)}`)
+  if (names(reposAfter) !== names(reposBefore)) changes.push(`repos → ${escapeMarkdown(names(reposAfter))}`)
   // A repo the ticket no longer spans has nothing of its left to run for it.
   for (const gone of reposBefore.filter((b) => !reposAfter.some((a) => a.repoId === b.repoId)))
     stopRunsFor([id], `${gone.name} was removed from the ticket`, actor, {
@@ -1085,7 +1089,7 @@ export function placeTicket(id: number, position: number, actor: string) {
       projectId: t.projectId,
       actor,
       kind: 'ticket',
-      text: `moved ${t.parentId ? 'lane' : 'ticket'} #${id} ${escapeMarkdown(t.title)} to ${placed.at} of ${placed.of} in ${stage.name}`,
+      text: `moved ${t.parentId ? 'lane' : 'ticket'} #${id} ${escapeMarkdown(t.title)} to ${placed.at} of ${placed.of} in ${escapeMarkdown(stage.name)}`,
       refType: 'ticket',
       refId: id,
     })
@@ -1225,7 +1229,7 @@ export function claimTicket(
       projectId: row.projectId,
       actor: assignee,
       kind: 'ticket',
-      text: `${tookOver ? 'took over' : 'claimed'} ${row.parentId ? 'lane' : 'ticket'} #${id} ${escapeMarkdown(row.title)}${tookOver}${as ? ` (via ${actor})` : ''}${start ? ` (status ${from.name} → ${start.name})` : ''}`,
+      text: `${tookOver ? 'took over' : 'claimed'} ${row.parentId ? 'lane' : 'ticket'} #${id} ${escapeMarkdown(row.title)}${tookOver}${as ? ` (via ${escapeMarkdown(actor)})` : ''}${start ? ` (status ${escapeMarkdown(from.name)} → ${escapeMarkdown(start.name)})` : ''}`,
       refType: 'ticket',
       refId: id,
     })
@@ -1362,10 +1366,10 @@ export function setVerdict(id: number, verdict: Verdict, actor: string, opts: { 
     kind: 'ticket',
     text:
       verdict === 'approved'
-        ? `approved ${what}${finish ? ` (${finish.name})` : approve ? ` (${approve.name})` : ''}`
+        ? `approved ${what}${finish ? ` (${escapeMarkdown(finish.name)})` : approve ? ` (${escapeMarkdown(approve.name)})` : ''}`
         : verdict === 'disapproved'
-          ? `disapproved ${what}${cancel ? ` (${cancel.name})` : ''}`
-          : `withdrew the ${before === 'approved' ? 'approval' : 'disapproval'} of ${what}${reopen ? ` (back to ${reopenTo.name})` : ''}`,
+          ? `disapproved ${what}${cancel ? ` (${escapeMarkdown(cancel.name)})` : ''}`
+          : `withdrew the ${before === 'approved' ? 'approval' : 'disapproval'} of ${what}${reopen ? ` (back to ${escapeMarkdown(reopenTo.name)})` : ''}`,
     refType: 'ticket',
     refId: id,
   })
@@ -1595,7 +1599,7 @@ export function archiveStage(projectId: number, status: string, actor: string) {
     projectId,
     actor,
     kind: 'ticket',
-    text: `archived ${plural(ids.length, 'ticket')} from ${stage.name} (${ids.map((id) => `#${id}`).join(', ')})${lanes ? `, with ${plural(lanes, 'lane')}` : ''}`,
+    text: `archived ${plural(ids.length, 'ticket')} from ${escapeMarkdown(stage.name)} (${ids.map((id) => `#${id}`).join(', ')})${lanes ? `, with ${plural(lanes, 'lane')}` : ''}`,
     refType: 'project',
     refId: projectId,
   })
@@ -1724,7 +1728,7 @@ function archiveRequested(post: schema.Update, human: string, relayedBy = '') {
       projectId: t.projectId,
       actor: human,
       kind: 'ticket',
-      text: `archived ticket #${id} ${escapeMarkdown(t.title)}${lanes ? ` (with ${plural(lanes, 'lane')})` : ''}, as ${post.author} asked${relayedBy ? ` (answered in chat, relayed by ${relayedBy})` : ''}`,
+      text: `archived ticket #${id} ${escapeMarkdown(t.title)}${lanes ? ` (with ${plural(lanes, 'lane')})` : ''}, as ${escapeMarkdown(post.author)} asked${relayedBy ? ` (answered in chat, relayed by ${escapeMarkdown(relayedBy)})` : ''}`,
       refType: 'ticket',
       refId: id,
     })
@@ -1799,7 +1803,7 @@ function repoRequested(
     projectId: req.projectId,
     actor: human,
     kind: 'project',
-    text: `added repo ${added.name} (${added.githubRepo}), as ${post.author} asked${relayedBy ? ` (answered in chat, relayed by ${relayedBy})` : ''}`,
+    text: `added repo ${escapeMarkdown(added.name)} (${escapeMarkdown(added.githubRepo ?? '')}), as ${escapeMarkdown(post.author)} asked${relayedBy ? ` (answered in chat, relayed by ${escapeMarkdown(relayedBy)})` : ''}`,
     refType: 'ticket',
     refId: post.ticketId,
   })
@@ -2007,7 +2011,7 @@ export function updateTask(id: number, patch: { done?: boolean; text?: string } 
     log(`${done ? 'completed' : 'reopened'} "${escapeMarkdown(row.text)}" ${on}`)
   if (tag?.blocked && (!task.blocked || tag.blockedReason !== task.blockedReason))
     log(
-      `flagged "${escapeMarkdown(row.text)}" as blocked ${on}${tag.blockedReason ? `: ${tag.blockedReason}` : ''}`,
+      `flagged "${escapeMarkdown(row.text)}" as blocked ${on}${tag.blockedReason ? `: ${escapeMarkdown(tag.blockedReason)}` : ''}`,
     )
   if (tag && !tag.blocked && task.blocked)
     log(`cleared the blocked flag on "${escapeMarkdown(row.text)}" ${on}`)
@@ -2074,7 +2078,7 @@ export function addWorkspace(
     projectId: ticket.projectId,
     actor,
     kind: 'workspace',
-    text: `opened workspace ${row.name}${row.branch ? ` on ${row.branch}` : ''} for #${ticketId}${preview ? `, preview at ${preview}` : ''}`,
+    text: `opened workspace ${escapeMarkdown(row.name)}${row.branch ? ` on ${escapeMarkdown(row.branch)}` : ''} for #${ticketId}${preview ? `, preview at ${escapeMarkdown(preview)}` : ''}`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -2104,8 +2108,8 @@ export function setWorkspacePreview(id: number, value: string | null, actor: str
     actor,
     kind: 'workspace',
     text: preview
-      ? `preview of workspace ${ws.name} on #${ticket.id} at ${preview}`
-      : `stopped the preview of workspace ${ws.name} on #${ticket.id}`,
+      ? `preview of workspace ${escapeMarkdown(ws.name)} on #${ticket.id} at ${escapeMarkdown(preview)}`
+      : `stopped the preview of workspace ${escapeMarkdown(ws.name)} on #${ticket.id}`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -2146,7 +2150,7 @@ export function deleteWorkspace(id: number, actor: string) {
     projectId: ticket.projectId,
     actor,
     kind: 'workspace',
-    text: `closed workspace ${ws.name} on #${ticket.id}`,
+    text: `closed workspace ${escapeMarkdown(ws.name)} on #${ticket.id}`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -2351,7 +2355,7 @@ export function postUpdate(
     return inserted
   })
   touch(ticketId)
-  const on = `#${ticketId} ${escapeMarkdown(ticket.title)}${via ? ` (via ${via})` : ''}`
+  const on = `#${ticketId} ${escapeMarkdown(ticket.title)}${via ? ` (via ${escapeMarkdown(via)})` : ''}`
   logActivity({
     projectId: ticket.projectId,
     actor: author,
@@ -2771,7 +2775,7 @@ export function addComment(
     projectId,
     actor: author,
     kind: 'comment',
-    text: `commented on ${input.parentType} #${input.parentId}${via ? ` (via ${via})` : ''}: ${escapeMarkdown(plainLine(input.body))}`,
+    text: `commented on ${input.parentType} #${input.parentId}${via ? ` (via ${escapeMarkdown(via)})` : ''}: ${escapeMarkdown(plainLine(input.body))}`,
     refType: input.parentType,
     refId: input.parentId,
   })
@@ -2803,7 +2807,7 @@ export function removeTicketFile(ticketId: number, attachmentId: number, actor: 
     projectId: ticket.projectId,
     actor,
     kind: 'ticket',
-    text: `removed ${a.name} from #${ticketId} ${escapeMarkdown(ticket.title)}`,
+    text: `removed ${escapeMarkdown(a.name)} from #${ticketId} ${escapeMarkdown(ticket.title)}`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -3166,7 +3170,7 @@ export function deletePost(id: number, actor: string, opts: { human?: boolean } 
     projectId: ticket.projectId,
     actor,
     kind: 'update',
-    text: `deleted a post by ${post.author} on #${ticket.id} ${escapeMarkdown(ticket.title)}: ${escapeMarkdown(plainLine(post.body, 60))}`,
+    text: `deleted a post by ${escapeMarkdown(post.author)} on #${ticket.id} ${escapeMarkdown(ticket.title)}: ${escapeMarkdown(plainLine(post.body, 60))}`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -3206,7 +3210,7 @@ export function deleteComment(id: number, actor: string, opts: { human?: boolean
     projectId,
     actor,
     kind: 'comment',
-    text: `deleted a reply by ${c.author} on ${c.parentType} #${c.parentId}: ${escapeMarkdown(plainLine(c.body, 60))}`,
+    text: `deleted a reply by ${escapeMarkdown(c.author)} on ${c.parentType} #${c.parentId}: ${escapeMarkdown(plainLine(c.body, 60))}`,
     refType: c.parentType,
     refId: c.parentId,
   })

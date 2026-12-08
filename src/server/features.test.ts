@@ -240,6 +240,58 @@ describe('activity lines of a post', () => {
     )
   })
 
+  it('keeps the names in the stage, tag, project and repo lines as written', async () => {
+    const { db, schema } = await import('#/db')
+    const stages = await import('./stages')
+    const projects = await import('./projects')
+    const repos = await import('./repos')
+    const pid = db.insert(schema.projects).values({ name: 'lines' }).returning().get().id
+    const repoId = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: 'api', repoPath: '/r/lines' })
+      .returning()
+      .get().id
+    const stage = stages.createStage(pid, { name: '_x_ *ship* now', kind: 'active' }, 'me')
+    const t = features.createTicket(pid, { title: 'lines', repoId }, 'me')
+    features.updateTicket(t.id, { status: stage.key, tags: ['_t_', 'Fix `kwargs`'] }, 'me')
+    const updated = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('updated ticket'))!
+    expect(plainText(updated)).toContain('tags → _t_, Fix `kwargs`')
+    expect(plainText(updated)).toContain('status To do → _x_ *ship* now')
+
+    const other = projects.createProject({ name: '_p_ *q*' }, 'me')
+    const linesOf = (id: number) =>
+      db
+        .select()
+        .from(schema.activity)
+        .where(eq(schema.activity.projectId, id))
+        .all()
+        .map((r) => plainText(r.text))
+    expect(linesOf(other.id).some((x) => x.includes('_p_ *q*'))).toBe(true)
+    projects.updateProject(other.id, { name: '_p2_ *r*' }, 'me')
+    expect(linesOf(other.id).some((x) => x.includes('_p2_ *r*'))).toBe(true)
+
+    const gone = db
+      .insert(schema.repos)
+      .values({ projectId: pid, name: '_r_ *old*', repoPath: '/r/gone' })
+      .returning()
+      .get()
+    repos.deleteRepoIn(pid, gone.id, 'me')
+    const repoLine = db
+      .select()
+      .from(schema.activity)
+      .where(eq(schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('removed repo'))!
+    expect(plainText(repoLine)).toContain('_r_ *old*')
+  })
+
   it('keeps a summary change as written: its stars read back as stars', () => {
     const pid = db.insert(schema.projects).values({ name: 'change line' }).returning().get().id
     const repoId = db

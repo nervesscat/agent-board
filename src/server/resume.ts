@@ -743,7 +743,7 @@ export function startResume(s: Start): schema.TicketResume {
       projectId: ticket.projectId,
       actor: BOARD,
       kind: 'ticket',
-      text: `resumed #${ticket.id} ${escapeMarkdown(ticket.title)} with ${row.command}`,
+      text: `resumed #${ticket.id} ${escapeMarkdown(ticket.title)} with ${escapeMarkdown(row.command)}`,
       refType: 'ticket',
       refId: ticket.id,
     })
@@ -874,7 +874,7 @@ function fail(rowId: number, cause: string, code: number | null): schema.TicketR
     projectId: ticket.projectId,
     actor: BOARD,
     kind: 'ticket',
-    text: `could not resume #${ticket.id} ${escapeMarkdown(ticket.title)}: ${reason}`,
+    text: `could not resume #${ticket.id} ${escapeMarkdown(ticket.title)}: ${escapeMarkdown(reason)}`,
     refType: 'ticket',
     refId: ticket.id,
   })

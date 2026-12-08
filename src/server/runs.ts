@@ -27,6 +27,7 @@ import {
 import { kindOf, listStages } from './stages'
 import { noteBoardEvent } from './workTimeline'
 import { previewLinksOf, previewPathOf } from './previewLink'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * Runs: long-running processes the board starts itself from a ticket's worktree, as the human
@@ -532,7 +533,7 @@ function log(e: Pick<RunState, 'ticketId' | 'workspaceId' | 'runName'>, actor: s
     projectId: ticket.projectId,
     actor,
     kind: 'workspace',
-    text: `${text} of workspace ${ws?.name ?? e.workspaceId} on #${ticket.id} (run ${e.runName})`,
+    text: `${escapeMarkdown(text)} of workspace ${ws?.name ? escapeMarkdown(ws.name) : e.workspaceId} on #${ticket.id} (run ${escapeMarkdown(e.runName)})`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -701,7 +702,7 @@ export function startRun(
   stopRunsOnExit()
   all().set(keyOfEntry(e), e)
   save()
-  log(e, actor, `started ${article(run.type)}`)
+  log(e, actor, `started ${escapeMarkdown(article(run.type))}`)
   notePreview(e, 'building')
   const going = go(e, run)
     .catch((err: unknown) => fail(e, `could not start: ${(err as Error).message ?? err}`, null))
@@ -1059,8 +1060,8 @@ export async function stopRun(workspaceId: number, runId: number, reason: string
   e.port = null
   if (url) clearUrl(workspaceId, url)
   save()
-  log(e, actor, `stopped the ${e.runType} (${reason})`)
-  notePreview(e, `stopped: ${reason}`)
+  log(e, actor, `stopped the ${e.runType} (${escapeMarkdown(reason)})`)
+  notePreview(e, `stopped: ${escapeMarkdown(reason)}`)
   return view(e)
 }
 

@@ -118,7 +118,7 @@ export function setSendBackReason(
       actor,
       kind: 'ticket',
       text: reason
-        ? `gave the send-back of #${ticketId} ${escapeMarkdown(ticket.title)} the reason ${reason}`
+        ? `gave the send-back of #${ticketId} ${escapeMarkdown(ticket.title)} the reason ${escapeMarkdown(reason)}`
         : `cleared the reason of the send-back of #${ticketId} ${escapeMarkdown(ticket.title)}`,
       refType: 'ticket',
       refId: ticketId,

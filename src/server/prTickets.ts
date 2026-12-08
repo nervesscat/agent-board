@@ -171,7 +171,7 @@ export function movePrTicket(pr: Pr, status: PrTicketStatus, actor = 'board') {
     projectId: pr.projectId,
     actor,
     kind: 'pr',
-    text: `moved the ticket of PR #${pr.number} to ${stage.name}`,
+    text: `moved the ticket of PR #${pr.number} to ${escapeMarkdown(stage.name)}`,
     refType: 'ticket',
     refId: own.id,
   })

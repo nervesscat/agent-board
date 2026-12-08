@@ -36,6 +36,7 @@ import { getProject } from './projects'
 import { dropListings, fetchRepo, fetchStatus } from './push'
 import { listRepos } from './repos'
 import { inBatches, removeLink, type WorktreeLink, type WorktreeRepo, worktreeLinks } from './worktreeLinks'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * The Cleanup page's delete actions: a closed ticket's worked branch deleted here, on origin, or with
@@ -296,7 +297,7 @@ async function deleteOne(
       projectId,
       actor,
       kind: 'git',
-      text: `${text} of #${t.id}`,
+      text: `${escapeMarkdown(text)} of #${t.id}`,
       refType: 'ticket',
       refId: t.id,
     })
@@ -317,7 +318,7 @@ async function deleteOne(
         `origin's ${b.name} is a symbolic ref to ${alias}: deleting it would delete ${alias} too`,
       )
     await deleteOriginBranch(repoPath, b.name, b.remote, ORIGIN_TIMEOUT)
-    log(`deleted origin's branch ${b.name} @ ${b.remote}`)
+    log(`deleted origin's branch ${escapeMarkdown(b.name)} @ ${escapeMarkdown(b.remote)}`)
     return result(item, 'deleted', null, { restore: [b.restoreRemote!] })
   }
 
@@ -389,7 +390,9 @@ async function deleteOne(
         // The ones within go with the worktree anyway.
         if (!l.outward) return
         unlinked.push({ path: l.path, target: l.target })
-        log(`removed the link ${l.path} to ${l.target} (the link alone; ${l.target} stays)`)
+        log(
+          `removed the link ${escapeMarkdown(l.path)} to ${escapeMarkdown(l.target)} (the link alone; ${escapeMarkdown(l.target)} stays)`,
+        )
       })
       if (stuck.length)
         return result(
@@ -413,7 +416,9 @@ async function deleteOne(
           ? `git worktree add ${shellArg(w.path)} ${shellArg(w.branch)}`
           : `git worktree add --detach ${shellArg(w.path)} ${w.head}`,
       )
-      log(`removed the worktree ${w.path} (${w.branch ?? `detached at ${w.head}`})`)
+      log(
+        `removed the worktree ${escapeMarkdown(w.path)} (${escapeMarkdown(w.branch ?? `detached at ${w.head}`)})`,
+      )
       forgetWorkspaces(projectId, w.path, actor)
     }
     if (b.local) {
@@ -422,7 +427,7 @@ async function deleteOne(
       } catch (err) {
         return result(item, 'failed', `${b.name}: ${gitSaid(err)}`, { removed, unlinked, restore })
       }
-      log(`deleted the branch ${b.name} @ ${b.local}`)
+      log(`deleted the branch ${escapeMarkdown(b.name)} @ ${escapeMarkdown(b.local)}`)
       restore.unshift(b.restore!)
     }
     return result(item, 'deleted', null, { removed, unlinked, restore })
@@ -501,7 +506,7 @@ async function deleteLocal(
   if (b.local !== item.sha) return result(item, 'refused', `${b.name} moved since: now at ${short(b.local)}`)
   if (!b.can.local.ok) return result(item, 'refused', b.can.local.reason)
   await deleteLocalBranch(repoPath, b.name, b.local)
-  log(`deleted the branch ${b.name} @ ${b.local}`)
+  log(`deleted the branch ${escapeMarkdown(b.name)} @ ${escapeMarkdown(b.local)}`)
   return result(item, 'deleted', null, { restore: [b.restore!] })
 }
 
