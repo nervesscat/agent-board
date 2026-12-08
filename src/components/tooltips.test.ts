@@ -180,6 +180,14 @@ describe('tooltips', () => {
   })
 })
 
+/**
+ * Whether a text names a close or a dismiss as a word of its own: `close`, `Close`, `closeTip` or
+ * `common.close`, but not `dismissedAt` or `closed` (a time or a state, not a control).
+ */
+function closeWord(text: string) {
+  return text.split(/[^A-Za-z]+|(?<=[a-z])(?=[A-Z])/).some((w) => /^(close|dismiss)$/i.test(w))
+}
+
 /** How a Tip's `hoverOnly` attribute is written: left out, the literal true (bare or `{true}`), or other. */
 function hoverOnlyOf(opening: ts.JsxOpeningLikeElement, source: ts.SourceFile): 'absent' | 'true' | 'other' {
   const attr = opening.attributes.properties.find(
@@ -285,7 +293,7 @@ function tipFindings(file: string) {
       const contentNames = contentAttr ? namesIn(contentAttr) : ''
       // The child's own label, when the Tip has an element child to read; a Tip that wraps a passed-in control (`{children}`)
       // is named by its content alone.
-      const named = /\bclose\b|\bdismiss/i.test(`${child ? labelOf(child) : ''} ${contentNames}`)
+      const named = closeWord(`${child ? labelOf(child) : ''} ${contentNames}`)
       const byProp = !!child && hasPropLabel(ts.isJsxElement(child) ? child.openingElement : child)
       const nearby = byProp && /close|dismiss/i.test(namesNear(line, 12))
       // A label written as a call or a variable's name on the control itself, such as t(closeKey).

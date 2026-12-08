@@ -1670,13 +1670,29 @@ test("Enter on the notifications bell focuses the first notice's Dismiss, and on
   await expect(panel).toHaveCount(0)
 })
 
-test('Enter on the Getting started entry focuses its dismiss button', async ({ page, project }) => {
+test('Enter on the Getting started entry opens the popover onto itself: one Enter does not dismiss, and its dismiss button works from Tab and Enter', async ({
+  page,
+  project,
+}) => {
   await page.goto(`/projects/${project.id}`)
   const entry = page.getByRole('button', { name: /^Getting started, \d+ of \d+ done$/ })
   await entry.focus()
   await page.keyboard.press('Enter')
-  const dismiss = page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Dismiss Getting started', exact: true })
+  const popover = page.getByRole('dialog')
+  await expect(popover).toBeVisible()
+  // The popover itself has the focus, not its dismiss button.
+  await expect(popover).toBeFocused()
+  await expect(
+    popover.getByRole('button', { name: 'Dismiss Getting started', exact: true }),
+  ).not.toBeFocused()
+  // One Enter on the popover dismisses nothing: the popover stays open and the entry stays.
+  await page.keyboard.press('Enter')
+  await expect(popover).toBeVisible()
+  await expect(entry).toBeVisible()
+  // The dismiss button works when reached by Tab and Enter.
+  const dismiss = popover.getByRole('button', { name: 'Dismiss Getting started', exact: true })
+  await tabTo(dismiss)
   await expect(dismiss).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(entry).toHaveCount(0)
 })
