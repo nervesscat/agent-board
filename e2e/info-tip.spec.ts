@@ -15,6 +15,23 @@ test('hovering the info icon shows its text in a tooltip', async ({ page, projec
   await expectTooltip(page.getByRole('button', { name: NAME, exact: true }), TEXT)
 })
 
+// A text with emphasis in the middle lays out as a paragraph, not as a column of words: the stall text has
+// two bold words, and the bubble used to split each piece into a flex item of its own.
+test('a tooltip text with emphasis lays out as a paragraph', async ({ page, project }) => {
+  await page.goto(`/projects/${project.id}/settings`)
+  const icon = page.getByRole('button', { name: NAME, exact: true })
+  await icon.scrollIntoViewIfNeeded()
+  await icon.hover()
+  const bubble = tooltip(page)
+  await expect(bubble).toContainText(TEXT)
+  const box = await bubble.boundingBox()
+  expect(box).not.toBeNull()
+  // The text is one block that spans the bubble: its words wrap across the full width.
+  const block = await bubble.locator('span.block').first().boundingBox()
+  expect(block, 'the text is one block').not.toBeNull()
+  expect(block!.width, 'the block spans the bubble').toBeGreaterThan(box!.width * 0.9)
+})
+
 test('Tab to the info icon focuses it, and its text shows', async ({ page, project }) => {
   await page.goto(`/projects/${project.id}/settings`)
   const icon = page.getByRole('button', { name: NAME, exact: true })

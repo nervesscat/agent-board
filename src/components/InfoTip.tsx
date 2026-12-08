@@ -39,7 +39,9 @@ export function InfoTip({
   return (
     <>
       <Tip
-        content={text}
+        // One block around the text: the bubble is a flex row, so loose inline pieces (a bold word in the middle
+        // of a sentence) would each become a column of their own.
+        content={<span className="block">{text}</span>}
         open={open}
         keepOnClick
         onOpenChange={(next, details) => {
