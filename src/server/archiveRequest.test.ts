@@ -375,6 +375,14 @@ describe('answering a request', () => {
     expect(plainText(replies(card.id).at(-1)!.body)).toContain('is in *Review*; only done or cancelled')
   })
 
+  it('reads a stage name in the request card body back as written', async () => {
+    const { createStage } = await import('./stages')
+    const shipped = createStage(pid, { name: '*Shipped*', kind: 'done' }, HUMAN)
+    const t = features.createTicket(pid, { title: 'shipped one', status: shipped.key }, HUMAN)
+    const card = features.requestArchive([t.id], {}, AGENT)
+    expect(plainText(features.getPost(card.id).body)).toContain('(*Shipped*)')
+  })
+
   it('keeps a stage name in the 409 text raw, and escapes it only in the reply', async () => {
     const { createStage } = await import('./stages')
     const review = createStage(pid, { name: '*Review*', kind: 'active' }, HUMAN)

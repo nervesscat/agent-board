@@ -1680,7 +1680,9 @@ export function requestArchive(
   const body = [
     `Archive ${ids.map((id) => `#${id}`).join(', ')}?`,
     '',
-    ...tickets.map((t) => `- #${t.id} ${escapeMarkdown(t.title)} (${stageOf(stages, t.status).name})`),
+    ...tickets.map(
+      (t) => `- #${t.id} ${escapeMarkdown(t.title)} (${escapeMarkdown(stageOf(stages, t.status).name)})`,
+    ),
     '',
     'Archive takes them off the board, their lanes with them; any of them can be restored from the Archived tab.',
   ].join('\n')
