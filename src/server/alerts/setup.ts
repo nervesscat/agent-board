@@ -9,9 +9,9 @@ import { DAY_MS } from '#/lib/alerts'
 import { AGENT_CLIENTS, type AgentClient } from '#/lib/constants'
 import { AGENTS, repoClaudeDir, reviewSkillsInstall, sessionSkillInstall, skillInstall } from '#/lib/agents'
 import type { UpdatesState } from '#/lib/updates'
+import { addressFor, asBoardAddress } from '../boardAddress'
 import * as agents from '../agents'
 import type { SkillTransport } from '../agents'
-import { config } from '../config'
 import { checkHostTools, hostTools, type HostTool, type HostTools, type ToolName } from '../hostTools'
 import { listStages, type Stage } from '../stages'
 import { listAgentTokens } from '../tokens'
@@ -87,7 +87,7 @@ async function readText(file: string): Promise<string | null> {
 
 const lf = (text: string) => text.replace(/\r\n/g, '\n')
 
-const MARKER = 'http://board-address.invalid'
+const MARKER = asBoardAddress('http://board-address.invalid')
 // An origin without the punctuation that may follow it in a sentence.
 const ORIGIN = /^https?:\/\/[^\s"'`)<>/]+?(?=[.,;:]?(?:[\s"'`)<>/]|$))/
 
@@ -101,12 +101,30 @@ function recordedUrl(client: AgentClient, transport: SkillTransport, installed: 
   if (!text.startsWith(before)) return null
   const url = ORIGIN.exec(text.slice(before.length))?.[0]
   if (!url) return null
-  return lf(agents.renderSkill(client, transport, url)) === text ? url : null
+  return lf(agents.renderSkill(client, transport, asBoardAddress(url))) === text ? url : null
 }
 
 /** An address in a skill that no longer matches what is served: the first board-looking one, to keep. */
 const looseAddress = (installed: string): string | null =>
   /https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):\d+/.exec(installed)?.[0] ?? null
+
+/**
+ * Whether `installed` names the board's own address `own` as a whole origin: the text after it must not go on
+ * the host or the port. Without a port in `own`, a copy at any port of that host is another origin; with one, a
+ * longer port is. A host whose name starts with `own`'s is another origin too. A full stop after it is fine.
+ */
+const namesOwn = (installed: string, own: string) =>
+  installed
+    .split(own)
+    .slice(1)
+    .some((after) => !/^(?:[\w-]|\.\w|:\d)/.test(after))
+
+/** The address an outdated copy is rewritten at: the one it keeps when it names a board address, else the served one. */
+const keptOrServed = (installed: string) => {
+  const own = addressFor(false)
+  const kept = looseAddress(installed) ?? (namesOwn(installed, own) ? own : null)
+  return kept === null ? addressFor(true) : asBoardAddress(kept)
+}
 
 /**
  * The board and session skills installed under `home` that differ from what the board serves now. A
@@ -136,7 +154,7 @@ export async function outdatedAgentSkills(home: string): Promise<InstalledSkill[
             what: `Board skill for ${label}`,
             file: path.join(agents.skillDir(client, home), 'SKILL.md'),
             // The address already in the file stays: only what really differs is rewritten.
-            write: () => agents.installSkill(client, home, transport, looseAddress(board) ?? config.boardUrl),
+            write: () => agents.installSkill(client, home, transport, keptOrServed(board)),
           })
         }
       }
@@ -282,7 +300,7 @@ function repoSkillsOutdatedType(): AlertType {
               id: 'copy',
               label: 'Copy update command',
               kind: 'copy',
-              text: reviewSkillsInstall('bash', config.boardUrl, '', repoClaudeDir(repo.repoPath)),
+              text: reviewSkillsInstall('bash', agents.addressFor(true), '', repoClaudeDir(repo.repoPath)),
             },
             { id: 'open', label: 'Open', kind: 'link', href: `${AGENTS_PAGE}#review-skills` },
           ],
@@ -583,9 +601,9 @@ function repoWithoutSkillsType(edges: SetupEdges): AlertType {
         if (repo.status !== 'none') continue
         if (await exists(path.join(repo.repoPath, '.claude', 'skills', 'board', 'SKILL.md'))) continue
         const install = [
-          skillInstall('claude', 'bash', config.boardUrl, ''),
-          sessionSkillInstall('claude', 'bash', config.boardUrl, ''),
-          reviewSkillsInstall('bash', config.boardUrl, '', repoClaudeDir(repo.repoPath)),
+          skillInstall('claude', 'bash', agents.addressFor(true), ''),
+          sessionSkillInstall('claude', 'bash', agents.addressFor(true), ''),
+          reviewSkillsInstall('bash', agents.addressFor(true), '', repoClaudeDir(repo.repoPath)),
         ].join('\n')
         found.push({
           subject: String(repo.repoId),

@@ -32,7 +32,7 @@ beforeAll(async () => {
 
 describe('the board skill', () => {
   it('fills in the board URL and carries no projects or repos', () => {
-    const skill = agents.renderSkill('claude')
+    const skill = agents.renderSkill('claude', undefined, agents.addressFor(false))
     expect(skill).not.toMatch(/\{\{[A-Z_]+\}\}/)
     expect(skill).toMatch(/^---\nname: board\n/)
     expect(skill).not.toContain('acme-frontend')
@@ -45,7 +45,7 @@ describe('the board skill', () => {
 
   it('has every CLI find its project with find_project, and never list_projects', () => {
     for (const client of AGENT_CLIENTS) {
-      const skill = agents.renderSkill(client)
+      const skill = agents.renderSkill(client, undefined, agents.addressFor(false))
       const section = skill.slice(skill.indexOf('## 1. Your project'), skill.indexOf('## 2. Pick up work'))
       expect(skill, client).not.toMatch(/\{\{[A-Z_]+\}\}/)
       expect(section, client).toContain('call `find_project` with')
@@ -65,8 +65,10 @@ describe('the board skill', () => {
   })
 
   it('points each CLI at its own MCP setup', () => {
-    expect(agents.renderSkill('codex')).toContain('~/.codex/config.toml')
-    expect(agents.renderSkill('opencode')).toContain('~/.config/opencode/opencode.json')
+    expect(agents.renderSkill('codex', undefined, agents.addressFor(false))).toContain('~/.codex/config.toml')
+    expect(agents.renderSkill('opencode', undefined, agents.addressFor(false))).toContain(
+      '~/.config/opencode/opencode.json',
+    )
   })
 })
 
@@ -650,7 +652,7 @@ describe('the general rules in the served skill texts', () => {
     fs.readFileSync(path.join(import.meta.dirname, 'skill', 'review', p), 'utf8').replace(/\r\n/g, '\n')
   const flat = (t: string) => t.replace(/\s+/g, ' ')
   const session = () => flat(agents.sessionSkill())
-  const board = () => flat(agents.renderSkill('claude'))
+  const board = () => flat(agents.renderSkill('claude', undefined, agents.addressFor(false)))
   const ticketAgent = () => flat(review('agents/todo-review-ticket.md'))
   const todoReview = () => flat(review('skills/todo-review/SKILL.md'))
   // The step procedures moved out of the ticket agent into the workflow the board serves (`get_workflow`):
@@ -857,7 +859,7 @@ describe('the general rules in the served skill texts', () => {
     ]
     const texts = {
       session: agents.sessionSkill(),
-      board: agents.renderSkill('claude'),
+      board: agents.renderSkill('claude', undefined, agents.addressFor(false)),
       ticketAgent: review('agents/todo-review-ticket.md'),
       todoReview: review('skills/todo-review/SKILL.md'),
       featureReview: review('skills/feature-review/SKILL.md'),
@@ -1485,14 +1487,22 @@ describe('installing the skills on this machine', () => {
     const homedir = vi.spyOn(os, 'homedir').mockReturnValue(home)
     try {
       const file = path.join(home, '.claude', 'skills', 'board', 'SKILL.md')
-      const first = await agents.installSkill('claude')
+      const first = await agents.installSkill('claude', undefined, undefined, agents.addressFor(false))
       expect(Date.parse(first.at)).not.toBeNaN()
       expect(first.files).toEqual([{ path: file, action: 'created' }])
-      expect(fs.readFileSync(file, 'utf8')).toBe(agents.renderSkill('claude'))
-      expect((await agents.installSkill('claude')).files).toEqual([{ path: file, action: 'unchanged' }])
+      expect(fs.readFileSync(file, 'utf8')).toBe(
+        agents.renderSkill('claude', undefined, agents.addressFor(false)),
+      )
+      expect(
+        (await agents.installSkill('claude', undefined, undefined, agents.addressFor(false))).files,
+      ).toEqual([{ path: file, action: 'unchanged' }])
       fs.writeFileSync(file, 'An older line.\n')
-      expect((await agents.installSkill('claude')).files).toEqual([{ path: file, action: 'updated' }])
-      expect(fs.readFileSync(file, 'utf8')).toBe(agents.renderSkill('claude'))
+      expect(
+        (await agents.installSkill('claude', undefined, undefined, agents.addressFor(false))).files,
+      ).toEqual([{ path: file, action: 'updated' }])
+      expect(fs.readFileSync(file, 'utf8')).toBe(
+        agents.renderSkill('claude', undefined, agents.addressFor(false)),
+      )
       // Written beside and renamed over: no temporary file stays in the folder.
       expect(fs.readdirSync(path.dirname(file))).toEqual(['SKILL.md'])
     } finally {
@@ -1556,18 +1566,22 @@ describe('installing the skills on this machine', () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-merged-'))
     const homedir = vi.spyOn(os, 'homedir').mockReturnValue(home)
     try {
-      const { files } = await agents.installAllSkills('claude')
+      const { files } = await agents.installAllSkills('claude', undefined, agents.addressFor(false))
       const board = path.join(home, '.claude', 'skills', 'board', 'SKILL.md')
       const session = path.join(home, '.claude', 'skills', 'session', 'SKILL.md')
       const review = agents.reviewBundlePaths().map((p) => path.join(claude, ...p.split('/')))
       expect(files.map((f) => f.path)).toEqual([board, session, ...review])
       expect(files.every((f) => f.action === 'created')).toBe(true)
-      expect(fs.readFileSync(board, 'utf8')).toBe(agents.renderSkill('claude'))
+      expect(fs.readFileSync(board, 'utf8')).toBe(
+        agents.renderSkill('claude', undefined, agents.addressFor(false)),
+      )
       expect(fs.readFileSync(session, 'utf8')).toBe(agents.sessionSkill())
       expect((await agents.reviewSkillsStatus()).global.status).toBe('current')
-      expect((await agents.installAllSkills('claude')).files.every((f) => f.action === 'unchanged')).toBe(
-        true,
-      )
+      expect(
+        (await agents.installAllSkills('claude', undefined, agents.addressFor(false))).files.every(
+          (f) => f.action === 'unchanged',
+        ),
+      ).toBe(true)
     } finally {
       homedir.mockRestore()
       fs.rmSync(home, { recursive: true, force: true })
@@ -1580,10 +1594,10 @@ describe('installing the skills on this machine', () => {
     const homedir = vi.spyOn(os, 'homedir').mockReturnValue(home)
     try {
       // Nothing is installed for a CLI until its own install runs.
-      expect(await agents.boardSkillInstalled('codex', home)).toBe(false)
-      expect(await agents.boardSkillInstalled('opencode', home)).toBe(false)
+      expect(await agents.boardSkillInstalled('codex', home, agents.addressFor(false))).toBe(false)
+      expect(await agents.boardSkillInstalled('opencode', home, agents.addressFor(false))).toBe(false)
 
-      const codex = await agents.installAllSkills('codex', home)
+      const codex = await agents.installAllSkills('codex', home, agents.addressFor(false))
       const codexSkills = path.join(home, '.agents', 'skills')
       const reviewSkills = agents.reviewBundlePaths().filter((p) => p.startsWith('skills/'))
       expect(codex.files.map((f) => f.path)).toEqual([
@@ -1593,12 +1607,12 @@ describe('installing the skills on this machine', () => {
         ...reviewSkills.map((p) => path.join(codexSkills, ...p.split('/').slice(1))),
       ])
       expect(fs.readFileSync(path.join(codexSkills, 'board', 'SKILL.md'), 'utf8')).toBe(
-        agents.renderSkill('codex'),
+        agents.renderSkill('codex', undefined, agents.addressFor(false)),
       )
-      expect(await agents.boardSkillInstalled('codex', home)).toBe(true)
-      expect(await agents.boardSkillInstalled('claude', home)).toBe(false)
+      expect(await agents.boardSkillInstalled('codex', home, agents.addressFor(false))).toBe(true)
+      expect(await agents.boardSkillInstalled('claude', home, agents.addressFor(false))).toBe(false)
 
-      const opencode = await agents.installAllSkills('opencode', home)
+      const opencode = await agents.installAllSkills('opencode', home, agents.addressFor(false))
       const openSkills = path.join(home, '.config', 'opencode', 'skills')
       expect(opencode.files.map((f) => f.path)).toEqual([
         path.join(openSkills, 'board', 'SKILL.md'),
@@ -1606,14 +1620,18 @@ describe('installing the skills on this machine', () => {
         // OpenCode reads ~/.claude/skills itself: the review bundle stays where it is.
         ...agents.reviewBundlePaths().map((p) => path.join(claude, ...p.split('/'))),
       ])
-      expect(await agents.boardSkillInstalled('opencode', home)).toBe(true)
+      expect(await agents.boardSkillInstalled('opencode', home, agents.addressFor(false))).toBe(true)
 
       // A second run changes nothing for either CLI.
       expect(
-        (await agents.installAllSkills('codex', home)).files.every((f) => f.action === 'unchanged'),
+        (await agents.installAllSkills('codex', home, agents.addressFor(false))).files.every(
+          (f) => f.action === 'unchanged',
+        ),
       ).toBe(true)
       expect(
-        (await agents.installAllSkills('opencode', home)).files.every((f) => f.action === 'unchanged'),
+        (await agents.installAllSkills('opencode', home, agents.addressFor(false))).files.every(
+          (f) => f.action === 'unchanged',
+        ),
       ).toBe(true)
     } finally {
       homedir.mockRestore()

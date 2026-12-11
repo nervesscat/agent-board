@@ -172,6 +172,10 @@
       "command": "Perintah",
       "label": "Mode penyiapan: otomatis atau perintah"
     },
+    "tailnet": {
+      "label": "Gunakan alamat Tailscale",
+      "hint": "Perintah dan instalasi memakai {{address}}."
+    },
     "mcp": {
       "intro": "Mendaftarkan server MCP papan ke {{agent}} di mesin ini, dengan token yang dibuat papan untuknya. Tidak ada yang perlu disalin.",
       "connect": "Hubungkan",

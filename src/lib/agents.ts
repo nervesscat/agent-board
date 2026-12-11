@@ -220,6 +220,17 @@ export function randomAgentName(random: () => number = Math.random): string {
 /** The word lists, for the tests: a name is always one of their pairs. */
 export const AGENT_NAME_WORDS = { adjectives: NAME_ADJECTIVES, nouns: NAME_NOUNS } as const
 
+/**
+ * The board address the Connect an agent page writes into its commands: the tailnet origin when the switch is
+ * on and a tailnet address is served, else the board's own address.
+ */
+export function boardAddress(
+  setup: { boardUrl: string; tailnetUrl: string | null },
+  tailnet: boolean,
+): string {
+  return tailnet && setup.tailnetUrl ? setup.tailnetUrl : setup.boardUrl
+}
+
 /** How the CLI learns about the board's MCP server: a command to run, or config to add to a file. */
 export function mcpSetup(client: AgentClient, boardUrl: string, token: string) {
   const url = `${boardUrl}/api/mcp`

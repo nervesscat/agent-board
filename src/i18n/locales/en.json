@@ -176,6 +176,10 @@
       "command": "Command",
       "label": "Setup mode: automatic or command"
     },
+    "tailnet": {
+      "label": "Use the Tailscale address",
+      "hint": "Commands and installs use {{address}}."
+    },
     "mcp": {
       "intro": "Registers the board's MCP server with {{agent}} on this machine, with a token the board makes for it. Nothing to copy.",
       "connect": "Connect",

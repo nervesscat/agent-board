@@ -1601,3 +1601,86 @@ test('the mode switch waits while a Connect request is pending, so its answer la
   })
   await expect(mode).toBeEnabled()
 })
+
+test('the mode switch waits while a review skills install is pending, so its answer lands on the button that asked', async ({
+  page,
+}) => {
+  await page.route('**/api/agent-setup/skill/install', async (route) => {
+    if (route.request().postDataJSON()?.kind !== 'review-skills') return route.fallback()
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    return route.fulfill({ json: { at: new Date().toISOString(), files: [] } })
+  })
+  await page.goto('/agents?shell=bash')
+  await command(page)
+  const mode = page.getByRole('switch', { name: MODE })
+  await page
+    .locator('section#review-skills')
+    .getByRole('button', { name: /^(Install|Update) skill$/ })
+    .click()
+  await expect(mode).toBeDisabled()
+  await expect(page.getByRole('status', { name: 'Installed the review skills' })).toBeVisible({
+    timeout: 30_000,
+  })
+  await expect(mode).toBeEnabled()
+})
+
+test('the mode switch stays held while a second install is pending, after the first one answers', async ({
+  page,
+}) => {
+  // Each install's request is held until the test releases it, so the two can be pending together.
+  type Kind = 'skill' | 'review-skills'
+  const released = {} as Record<Kind, () => void>
+  const held = {} as Record<Kind, Promise<void>>
+  for (const kind of ['skill', 'review-skills'] as const) {
+    held[kind] = new Promise<void>((resolve) => (released[kind] = resolve))
+  }
+  await page.route('**/api/agent-setup/skill/install', async (route) => {
+    const kind = route.request().postDataJSON()?.kind as Kind | undefined
+    if (kind !== 'skill' && kind !== 'review-skills') return route.fallback()
+    await held[kind]
+    return route.fulfill({ json: { at: new Date().toISOString(), files: [] } })
+  })
+  await page.goto('/agents?shell=bash')
+  await command(page)
+  const mode = page.getByRole('switch', { name: MODE })
+  const board = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: '2. Install the skill' }) })
+  await board.getByRole('button', { name: /^(Install|Update) skill$/ }).click()
+  await page
+    .locator('section#review-skills')
+    .getByRole('button', { name: /^(Install|Update) skill$/ })
+    .click()
+  await expect(mode).toBeDisabled()
+  // The board skill answers first: the review skills install is still pending, so the switch stays held.
+  released.skill!()
+  await expect(page.getByRole('status', { name: 'Installed the board skill' })).toBeVisible({
+    timeout: 30_000,
+  })
+  await expect(mode).toBeDisabled()
+  released['review-skills']!()
+  await expect(page.getByRole('status', { name: 'Installed the review skills' })).toBeVisible({
+    timeout: 30_000,
+  })
+  await expect(mode).toBeEnabled()
+})
+
+test('the CLI picker waits while an Automatic install is pending, so its answer lands on the CLI that asked', async ({
+  page,
+}) => {
+  await page.route('**/api/agent-setup/skill/install', async (route) => {
+    if (route.request().postDataJSON()?.kind !== 'all') return route.fallback()
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    return route.fulfill({ json: { at: new Date().toISOString(), files: [] } })
+  })
+  await page.goto('/agents?shell=bash')
+  const claude = page.getByRole('tab', { name: 'Claude Code' })
+  const codex = page.getByRole('tab', { name: 'Codex' })
+  await expect(claude).toHaveAttribute('aria-selected', 'true')
+  // Update skill when an earlier test in this run left the copy in place.
+  await page.getByRole('button', { name: /^(Install|Update) skill$/ }).click()
+  await expect(codex).toBeDisabled()
+  await expect(page.getByRole('status', { name: 'Installed the skills' })).toBeVisible({ timeout: 30_000 })
+  await expect(claude).toHaveAttribute('aria-selected', 'true')
+  await expect(codex).toBeEnabled()
+})

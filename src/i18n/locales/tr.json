@@ -176,6 +176,10 @@
       "command": "Komut",
       "label": "Kurulum kipi: otomatik veya komut"
     },
+    "tailnet": {
+      "label": "Tailscale adresini kullan",
+      "hint": "Komutlar ve kurulumlar {{address}} adresini kullanır."
+    },
     "mcp": {
       "intro": "Bu makinedeki {{agent}} için panonun MCP sunucusunu kaydeder; pano onun için bir belirteç oluşturur. Kopyalanacak bir şey yok.",
       "connect": "Bağlan",

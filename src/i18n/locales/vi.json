@@ -172,6 +172,10 @@
       "command": "Lệnh",
       "label": "Chế độ thiết lập: tự động hoặc lệnh"
     },
+    "tailnet": {
+      "label": "Dùng địa chỉ Tailscale",
+      "hint": "Lệnh và cài đặt dùng {{address}}."
+    },
     "mcp": {
       "intro": "Đăng ký máy chủ MCP của bảng với {{agent}} trên máy này, kèm token mà bảng tạo cho nó. Không cần sao chép gì.",
       "connect": "Kết nối",
