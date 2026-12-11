@@ -87,6 +87,27 @@ async function tabTo(target: Locator) {
   const page = target.page()
   // The page's tab order is counted once the target is there: a list that is still loading adds its stops later.
   await target.waitFor({ state: 'attached' })
+  // One Tab from the stop just before the target, not a walk from the page's start: a walk costs a round trip
+  // per stop, and a dialog that lists every project on the shared board (hundreds in the CI run) puts that many
+  // stops before its close button, past the test's budget. The walk below stays as the fallback.
+  const fromBefore = await target.evaluate((el) => {
+    const stops = [
+      ...document.querySelectorAll<HTMLElement>(
+        'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]',
+      ),
+    ].filter(
+      (s) =>
+        s === el || (s.tabIndex >= 0 && !(s as HTMLButtonElement).disabled && s.getClientRects().length > 0),
+    )
+    const i = stops.indexOf(el as HTMLElement)
+    if (i <= 0) return false
+    stops[i - 1].focus()
+    return true
+  })
+  if (fromBefore) {
+    await page.keyboard.press('Tab')
+    if (await target.evaluate((el) => el === document.activeElement)) return
+  }
   const stops = await page.evaluate(
     () =>
       document.querySelectorAll(

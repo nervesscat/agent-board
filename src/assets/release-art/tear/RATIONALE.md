@@ -154,6 +154,10 @@ Loose, minor 2: the reference shade and no turn, so these are the approved piece
   workflows for every project kind, folders for projects with no software kind, the golden rules
   skill, and remembered filters; 7 lines of notes): _gather_. Six slabs piled from every side, the
   heap set right of centre and the accent in it. Many hands again, on a lighter table than 0.2.8's.
+- **v0.2.12** (Linux packages that run on older glibc, the Tailscale address on Connect, the app
+  named after the project's lead kind, an info icon for long helper text, and tooltips that open
+  above the pointer; 6 lines of notes): _gather_. Five slabs piled from every side, the heap set
+  right of centre and the accent in it. Many hands again, on a lighter table than 0.2.11's.
 
 ## What it handles worst
 
