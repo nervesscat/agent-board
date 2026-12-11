@@ -24,6 +24,8 @@ export default {
   noOutput: '(வெளியீடு இல்லை)',
   exitedSignal: '{{time}}-க்கு {{signal}} மூலம் நிறுத்தப்பட்டது.',
   exitedCode: '{{time}}-க்கு குறியீடு {{code}}-உடன் முடிந்தது.',
+  tooOld:
+    'இந்த Linux, CrossBoard-க்கு மிகவும் பழையது. பலகைக்கு glibc {{needed}} அல்லது அதற்குப் புதியது தேவை; இந்த அமைப்பில் glibc {{system}} உள்ளது, எனவே பலகை இங்கே தொடங்க முடியாது. glibc {{needed}} அல்லது அதற்குப் புதியதைக் கொண்ட புதிய Linux பதிப்பில் CrossBoard-ஐ நிறுவுங்கள்.',
   exited: '{{time}}-க்கு முடிந்தது.',
   reasonCode: 'வெளியேற்றக் குறியீடு {{code}}',
   reasonSignal: 'signal {{signal}}',

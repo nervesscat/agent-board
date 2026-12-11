@@ -23,6 +23,8 @@ export default {
   noOutput: '（无输出）',
   exitedSignal: '它在 {{time}} 被 {{signal}} 终止。',
   exitedCode: '它在 {{time}} 退出，退出码为 {{code}}。',
+  tooOld:
+    '此 Linux 版本对 CrossBoard 来说太旧了。看板需要 glibc {{needed}} 或更新版本，而此系统的 glibc 为 {{system}}，因此无法在这里启动。请在 glibc {{needed}} 或更新版本的较新 Linux 发行版上安装 CrossBoard。',
   exited: '它在 {{time}} 退出。',
   reasonCode: '退出码 {{code}}',
   reasonSignal: '信号 {{signal}}',

@@ -29,6 +29,8 @@ The desktop app runs the board in a window of its own: no checkout, node or pnpm
   [.deb](https://github.com/nervesscat/agent-board/releases/latest/download/agent-board_amd64.deb),
   [.rpm](https://github.com/nervesscat/agent-board/releases/latest/download/agent-board.x86_64.rpm),
   [pacman](https://github.com/nervesscat/agent-board/releases/latest/download/agent-board.pacman).
+  It needs Ubuntu 20.04 or newer, or another Linux with glibc 2.31 or newer (the Linux section, below,
+  says what the app checks and what to do on an older system).
   The desktop app's Linux section, below, says how to install each on your distribution.
 
 The [latest release](https://github.com/nervesscat/agent-board/releases/latest) has every package,
@@ -383,22 +385,39 @@ settings too.
 
 The same app, packaged for Linux x64 in four forms: an AppImage (any distribution), a `.deb`
 (Debian, Ubuntu), an `.rpm` (Fedora, openSUSE) and a pacman package (Arch, Omarchy). It behaves as on
-Windows (above), with the differences below. Build them on Linux, from a checkout:
+Windows (above), with the differences below. Build them on Linux, from a checkout (Docker is needed:
+the packaged `better-sqlite3` is compiled in a container, see below):
 
 ```
-sudo apt install rpm libarchive-tools   # Debian/Ubuntu: rpmbuild for the .rpm, bsdtar for the pacman package
+sudo apt install rpm libarchive-tools binutils cpio   # Debian/Ubuntu: rpmbuild for the .rpm, bsdtar for the pacman package, objdump for the glibc floor check, cpio for reading the .rpm
 pnpm install
 pnpm desktop:package   # desktop/dist/agent-board-<version>-x86_64.AppImage, agent-board_<version>_amd64.deb,
                        # agent-board-<version>.x86_64.rpm, agent-board-<version>.pacman and linux-unpacked/
 pnpm desktop:smoke     # the unpacked app's smoke test; under a display, or xvfb-run -a pnpm desktop:smoke
 ```
 
-(Fedora: `sudo dnf install rpm-build bsdtar`; Arch: `sudo pacman -S rpm-tools libarchive`.) The
+(Fedora: `sudo dnf install rpm-build bsdtar`; Arch: `sudo pacman -S rpm-tools libarchive binutils cpio`.) The
 script prints the four packages' paths at the end. Only x64 is built: `--arch arm64` is refused.
+
+**Minimum system.** Ubuntu 20.04 or newer, or another Linux with glibc 2.31 or newer (only Ubuntu 20.04 is
+tested). The board's own server on Linux (`pnpm start`, `pnpm dev`) loads better-sqlite3 from GitHub's prebuilt binary for the Node
+version in use, and that binary needs glibc 2.29 for Node 24 and 2.34 for Node 26: on an older system the start stops and
+says so in plain words, with the command that builds the driver on that machine (`scripts/nodeNative.mjs`). Electron's own
+binaries need glibc 2.25 at most (measured on Electron 42), and every ELF file in the packed app and in
+each package is held to that floor: `pnpm desktop:package` checks them after it packs them (`desktop/glibcFloor.mjs`)
+and fails on a symbol above it, and the CI and release jobs run the same check on the packages they publish. A native module is therefore compiled in a `manylinux_2_28` container (glibc 2.28,
+pinned by digest in `desktop/linuxDriver.mjs`), not with the host's compiler: `pnpm desktop:package` on
+Linux needs Docker for that, and the packaged `better-sqlite3` has no symbol above GLIBC_2.14. The install
+is checked in an Ubuntu 20.04 container by `desktop/linux/floor-test.sh`, which is run by hand: no CI job runs it. A system older than the floor cannot start the packaged app: Electron's own loader stops it before any of the app's code runs (Electron needs glibc 2.25, and the loader's line is all that shows). The dialog in plain words (the glibc the board needs, the glibc the system has, and to install CrossBoard on a newer release) is for the board's server finding a native module that needs a newer glibc than the system has; the packaging holds the driver to the floor, so that dialog is for a build the floor check did not pass.
 `desktop/linux/docker-test.sh all` builds them in a `node:24-bookworm` container instead, from what
 is committed, and installs and checks each in a container of its distribution (Docker only, Windows
 included). CI does the same on every pull request: the `desktop-linux` job keeps the four as the
 `agent-board-linux` artifact.
+
+The Docker build (`desktop/linux/docker-test.sh build`) never mounts the Docker socket into a container that runs
+`pnpm install`, since the install scripts of the dependencies would then reach the host's Docker. The driver is built in
+a container of its own, from a script the package container wrote, and `pnpm desktop:package` takes that binary through
+`AGENT_BOARD_LINUX_DRIVER`; the binary is checked against the same floor and ceiling before it is used.
 
 **Installing**, by distribution (each pulls in what Electron needs from the distribution's own
 repositories, and installs the app in `/opt/CrossBoard` with `agent-board` on `PATH`, a CrossBoard
@@ -1634,7 +1653,12 @@ for `git fetch --prune origin`, which only refreshes the checkout's copy of orig
   `data/`. `desktop/linux/install-test.sh` checks an installed package in a throwaway container of its
   distribution (the smoke test on the installed folder, the desktop entry and icons, the XDG folders,
   the WM_CLASS, uninstalling), and `desktop/linux/docker-test.sh` runs the build and all of it in
-  Docker (Install, Linux).
+  Docker (Install, Linux). `desktop/linux/floor-test.sh <deb> <Node build of better-sqlite3>` installs the
+  .deb in an Ubuntu 20.04 container, starts its server headless and checks `/api/health`, then reproduces
+  the GLIBC failure the floor prevents: a Node build whose prebuild needs more than glibc 2.31 (Node 26's needs GLIBC_2.34; Node 24's needs 2.29 and loads on Ubuntu 20.04), so the server must not start.
+  On Windows the same packaging step (`pnpm desktop:package`) reads the DLL imports of every native module (its import table; delay-loaded imports are not read)
+  (`desktop/peImports.mjs`) and fails on one that is not KERNEL32 or the C runtime: a prebuilt binary is
+  downloaded there too, from GitHub, and this catches a module that imports a DLL the app does not ship with; it does not catch a newer function inside KERNEL32, which is not a DLL name.
 - **CI** (`.github/workflows/ci.yml`, on pull requests and pushes to `main`): install, typecheck,
   lint, migrations, unit tests, build, then the e2e suite on Chromium; when something fails, the
   Playwright report and traces are uploaded as the `playwright-report` artifact. A second job, on

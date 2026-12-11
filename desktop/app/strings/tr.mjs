@@ -24,6 +24,8 @@ export default {
   noOutput: '(çıktı yok)',
   exitedSignal: '{{time}} anında {{signal}} ile sonlandırıldı.',
   exitedCode: '{{time}} anında {{code}} koduyla çıktı.',
+  tooOld:
+    'Bu Linux, CrossBoard için çok eski. Pano glibc {{needed}} veya daha yeni bir sürüm istiyor; bu sistemde glibc {{system}} var, bu yüzden pano burada başlatılamaz. glibc {{needed}} veya daha yeni sürümü olan daha yeni bir Linux sürümüne CrossBoard kurun.',
   exited: '{{time}} anında çıktı.',
   reasonCode: 'çıkış kodu {{code}}',
   reasonSignal: 'sinyal {{signal}}',

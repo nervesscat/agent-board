@@ -23,6 +23,8 @@ export default {
   noOutput: '(출력 없음)',
   exitedSignal: '{{time}}에 {{signal}} 신호로 종료됐어요.',
   exitedCode: '{{time}}에 종료됐어요. 종료 코드: {{code}}',
+  tooOld:
+    '이 Linux는 CrossBoard에 비해 너무 오래되었습니다. 보드에는 glibc {{needed}} 이상이 필요하지만 이 시스템의 glibc는 {{system}}이라서 여기서 시작할 수 없습니다. glibc {{needed}} 이상을 갖춘 더 새로운 Linux 릴리스에 CrossBoard를 설치하세요.',
   exited: '{{time}}에 종료됐어요.',
   reasonCode: '종료 코드 {{code}}',
   reasonSignal: '신호 {{signal}}',
