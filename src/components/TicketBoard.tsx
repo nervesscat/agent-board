@@ -499,24 +499,33 @@ export function StageScroll({ scroller }: { scroller: RefObject<HTMLDivElement |
   if (!edges.left && !edges.right) return null
   return (
     <div className="hidden gap-1 md:flex">
-      <Button
-        variant="outline"
-        size="icon"
-        disabled={!edges.left}
-        onClick={() => step(-1)}
-        aria-label={t('ticketBoard.previousStage')}
-      >
-        <ChevronLeft />
-      </Button>
-      <Button
-        variant="outline"
-        size="icon"
-        disabled={!edges.right}
-        onClick={() => step(1)}
-        aria-label={t('ticketBoard.nextStage')}
-      >
-        <ChevronRight />
-      </Button>
+      {/* The label is on the wrapper: a disabled button takes no pointer, so shows no tooltip. */}
+      <Tip content={t('ticketBoard.previousStage')}>
+        <span className="inline-flex">
+          <Button
+            variant="outline"
+            size="icon"
+            disabled={!edges.left}
+            onClick={() => step(-1)}
+            aria-label={t('ticketBoard.previousStage')}
+          >
+            <ChevronLeft />
+          </Button>
+        </span>
+      </Tip>
+      <Tip content={t('ticketBoard.nextStage')}>
+        <span className="inline-flex">
+          <Button
+            variant="outline"
+            size="icon"
+            disabled={!edges.right}
+            onClick={() => step(1)}
+            aria-label={t('ticketBoard.nextStage')}
+          >
+            <ChevronRight />
+          </Button>
+        </span>
+      </Tip>
     </div>
   )
 }
@@ -582,9 +591,11 @@ function SearchHit({ ticket }: { ticket: TicketRow }) {
     reply: t('ticketBoard.hitReply'),
   }[ticket.match]
   return (
-    <div className="mt-1 line-clamp-2 text-xs break-words text-muted-foreground" data-testid="search-hit">
-      <span className="font-medium">{where}:</span> {ticket.snippet}
-    </div>
+    <Tip content={`${where}: ${ticket.snippet}`}>
+      <div className="mt-1 line-clamp-2 text-xs break-words text-muted-foreground" data-testid="search-hit">
+        <span className="font-medium">{where}:</span> {ticket.snippet}
+      </div>
+    </Tip>
   )
 }
 

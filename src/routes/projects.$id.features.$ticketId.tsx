@@ -1059,16 +1059,20 @@ function Instructions({
           />
           {!editing && (
             <>
-              <Button type="button" variant="ghost" size="xs" onClick={() => fileInput.current?.click()}>
-                <Paperclip />
-                <span className="sr-only">
-                  {attaching > 0 ? tr('ticketPage.attaching') : tr('ticketPage.attach')}
-                </span>
-              </Button>
-              <Button type="button" variant="ghost" size="xs" onClick={open}>
-                <Pencil />
-                <span className="sr-only">{tr('ticketPage.edit')}</span>
-              </Button>
+              <Tip content={attaching > 0 ? tr('ticketPage.attaching') : tr('ticketPage.attach')}>
+                <Button type="button" variant="ghost" size="xs" onClick={() => fileInput.current?.click()}>
+                  <Paperclip />
+                  <span className="sr-only">
+                    {attaching > 0 ? tr('ticketPage.attaching') : tr('ticketPage.attach')}
+                  </span>
+                </Button>
+              </Tip>
+              <Tip content={tr('ticketPage.edit')}>
+                <Button type="button" variant="ghost" size="xs" onClick={open}>
+                  <Pencil />
+                  <span className="sr-only">{tr('ticketPage.edit')}</span>
+                </Button>
+              </Tip>
             </>
           )}
         </div>
@@ -1100,7 +1104,7 @@ function Instructions({
       ) : t.body ? (
         <>
           {/* Clicking the text edits it; a link inside still opens. */}
-          <Tip content={tr('instructions.clickToEdit')} followPointer>
+          <Tip content={tr('instructions.clickToEdit')}>
             <div
               role="button"
               tabIndex={0}
@@ -1564,30 +1568,38 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
           <span className="ml-auto flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100">
             {/* Tagging a done phase blocked would untick it by hand. */}
             {!(auto && task.done) && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => {
-                  if (task.blocked) tag.mutate({ id: task.id, blocked: false })
-                  else {
-                    setBlocking(task.id)
-                    setReason('')
-                  }
-                }}
-                aria-label={
+              <Tip
+                content={
                   task.blocked
                     ? tr('ticketPage.unblock', { name: task.text })
                     : tr('ticketPage.markBlockedNamed', { name: task.text })
                 }
               >
-                <Hand
-                  className={cn(
-                    'size-3.5',
-                    task.blocked ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground',
-                  )}
-                />
-              </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => {
+                    if (task.blocked) tag.mutate({ id: task.id, blocked: false })
+                    else {
+                      setBlocking(task.id)
+                      setReason('')
+                    }
+                  }}
+                  aria-label={
+                    task.blocked
+                      ? tr('ticketPage.unblock', { name: task.text })
+                      : tr('ticketPage.markBlockedNamed', { name: task.text })
+                  }
+                >
+                  <Hand
+                    className={cn(
+                      'size-3.5',
+                      task.blocked ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground',
+                    )}
+                  />
+                </Button>
+              </Tip>
             )}
             {!subtask && (
               <Tip content={tr('ticketPage.addSubtask')}>

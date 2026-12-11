@@ -1154,7 +1154,7 @@ function Results({
               <RefreshCw data-icon="inline-start" /> {tr('cleanup.results.retry')}
             </Button>
           )}
-          <Tip content={tr('cleanup.results.dismiss')}>
+          <Tip content={tr('cleanup.results.dismiss')} hoverOnly>
             <Button
               variant="ghost"
               size="icon-sm"

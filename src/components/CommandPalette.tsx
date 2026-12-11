@@ -705,15 +705,17 @@ export function CommandPalette() {
             {searching && (
               <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden />
             )}
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('palette.close')}
-              onClick={close}
-              className="shrink-0"
-            >
-              <X />
-            </Button>
+            <Tip content={t('palette.close')} hoverOnly>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('palette.close')}
+                onClick={close}
+                className="shrink-0"
+              >
+                <X />
+              </Button>
+            </Tip>
           </div>
           <div
             id="command-palette-list"

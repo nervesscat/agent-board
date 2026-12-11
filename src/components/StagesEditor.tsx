@@ -102,24 +102,32 @@ export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kin
         {stages.map((s, i) => (
           <li key={s.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
             <div className="flex">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                disabled={i === 0 || reorder.isPending}
-                onClick={() => move(i, -1)}
-                aria-label={t('stagesEditor.moveEarlier', { name: s.name })}
-              >
-                <ArrowUp />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                disabled={i === stages.length - 1 || reorder.isPending}
-                onClick={() => move(i, 1)}
-                aria-label={t('stagesEditor.moveLater', { name: s.name })}
-              >
-                <ArrowDown />
-              </Button>
+              <Tip content={t('stagesEditor.moveEarlier', { name: s.name })}>
+                <span className="inline-flex">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={i === 0 || reorder.isPending}
+                    onClick={() => move(i, -1)}
+                    aria-label={t('stagesEditor.moveEarlier', { name: s.name })}
+                  >
+                    <ArrowUp />
+                  </Button>
+                </span>
+              </Tip>
+              <Tip content={t('stagesEditor.moveLater', { name: s.name })}>
+                <span className="inline-flex">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={i === stages.length - 1 || reorder.isPending}
+                    onClick={() => move(i, 1)}
+                    aria-label={t('stagesEditor.moveLater', { name: s.name })}
+                  >
+                    <ArrowDown />
+                  </Button>
+                </span>
+              </Tip>
             </div>
             <ColorPick value={s.color} onChange={(color) => change.mutate({ id: s.id, color })} />
             <StageName value={s.name} onSave={(name) => change.mutate({ id: s.id, name })} className="w-44" />
@@ -337,18 +345,22 @@ function DeleteStage({
   const items = Object.fromEntries(others.map((o) => [o.key, o.name]))
   return (
     <AlertDialog>
-      <AlertDialogTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            disabled={!others.length}
-            aria-label={t('stagesEditor.delete', { name: stage.name })}
-          />
-        }
-      >
-        <TrashIcon />
-      </AlertDialogTrigger>
+      <Tip content={t('stagesEditor.delete', { name: stage.name })}>
+        <span className="inline-flex">
+          <AlertDialogTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                disabled={!others.length}
+                aria-label={t('stagesEditor.delete', { name: stage.name })}
+              />
+            }
+          >
+            <TrashIcon />
+          </AlertDialogTrigger>
+        </span>
+      </Tip>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t('stagesEditor.deleteTitle', { name: stage.name })}</AlertDialogTitle>

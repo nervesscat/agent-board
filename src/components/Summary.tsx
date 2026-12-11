@@ -366,12 +366,14 @@ function since(iso: string) {
 function LastPost({ post }: { post: CarryOver['lastPost'] }) {
   if (!post) return null
   return (
-    <p className="mt-1 line-clamp-2 border-l-2 pl-2 text-xs text-muted-foreground">
-      {post.text}{' '}
-      <span className="whitespace-nowrap">
-        — {post.author}, {ago(post.createdAt)}
-      </span>
-    </p>
+    <Tip content={post.text}>
+      <p className="mt-1 line-clamp-2 border-l-2 pl-2 text-xs text-muted-foreground">
+        {post.text}{' '}
+        <span className="whitespace-nowrap">
+          — {post.author}, {ago(post.createdAt)}
+        </span>
+      </p>
+    </Tip>
   )
 }
 

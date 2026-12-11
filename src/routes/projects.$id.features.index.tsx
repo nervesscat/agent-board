@@ -509,14 +509,16 @@ function StateFilter({
         </PopoverContent>
       </Popover>
       {value.length > 0 && (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => onChange([])}
-          aria-label={t('ticketList.clearState')}
-        >
-          <X />
-        </Button>
+        <Tip content={t('ticketList.clearState')}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => onChange([])}
+            aria-label={t('ticketList.clearState')}
+          >
+            <X />
+          </Button>
+        </Tip>
       )}
     </div>
   )
