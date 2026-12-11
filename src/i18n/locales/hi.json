@@ -176,6 +176,10 @@
       "command": "कमांड",
       "label": "सेटअप मोड: स्वचालित या कमांड"
     },
+    "tailnet": {
+      "label": "Tailscale पता इस्तेमाल करें",
+      "hint": "कमांड और इंस्टॉल {{address}} का उपयोग करते हैं।"
+    },
     "mcp": {
       "intro": "इस मशीन पर {{agent}} के साथ बोर्ड का MCP सर्वर पंजीकृत करता है, बोर्ड द्वारा इसके लिए बनाए गए टोकन के साथ। कुछ कॉपी करने की ज़रूरत नहीं।",
       "connect": "कनेक्ट करें",
@@ -515,6 +519,22 @@
       "cancel": "रद्द करें",
       "removed": "हटाया गया"
     }
+  },
+  "kindWords": {
+    "board": {
+      "software": "चालू फ़ीचर",
+      "music": "चालू ट्रैक",
+      "art": "चालू कलाकृतियाँ",
+      "writing": "चालू मसौदे",
+      "video": "चालू वीडियो",
+      "research": "चालू अध्ययन",
+      "lawyer": "चालू मामले",
+      "accountant": "चालू असाइनमेंट",
+      "cybersecurity": "चालू मूल्यांकन",
+      "life": "चालू लक्ष्य"
+    },
+    "archiveTip": "इसे इसकी lane समेत बोर्ड से हटाएँ; {{board}} पर आर्काइव्ड टैब इसे वापस लाता है",
+    "stagesDescription": "{{board}} के कॉलम, बाएँ से दाएँ। प्रकार वह है जिससे बोर्ड के नियम चलते हैं (claim करना, नामंज़ूर करना, lane की प्रगति); एजेंट हर चरण की key, नाम और प्रकार देखते हैं। नाम बदलने पर key वही रहती है।"
   },
   "kinds": {
     "legend": "प्रोजेक्ट किसलिए है",
@@ -2752,10 +2772,12 @@
     "markBlocked": "अटका चिह्नित करें",
     "tasks": "टास्क",
     "noTasks": "अभी कोई टास्क नहीं। वे फ़ेज़ जोड़ें जिनसे नया ticket शुरू होता है: Implementation, फिर hand-off के (Pushed, PR, CI, Preview, Summary, Merged)। ठोस चरण Implementation के नीचे सबटास्क के रूप में जाते हैं। Pushed, PR, CI, Preview, Summary और Merged को बोर्ड खुद टिक करता है।",
+    "noTasksNoGit": "अभी कोई टास्क नहीं। नया ticket Implementation से शुरू होता है, फिर Summary। ठोस चरण Implementation के नीचे सबटास्क के रूप में जाते हैं।",
     "subtasksOf": "{{name}} के सबटास्क",
     "newSubtaskOf": "{{name}} का नया सबटास्क",
     "add": "जोड़ें",
     "addPhase": "फ़ेज़ जोड़ें: Implementation, Pushed, PR…",
+    "addPhaseNoGit": "फ़ेज़ जोड़ें: Implementation, Summary…",
     "all": "सभी",
     "nounLane": "lane",
     "laneOf": "{{count}} में से lane {{n}}",
@@ -3257,5 +3279,8 @@
       "changed-mind": "मन बदला",
       "new-ask": "नई मांग"
     }
+  },
+  "infoTip": {
+    "about": "{{name}} के बारे में"
   }
 }

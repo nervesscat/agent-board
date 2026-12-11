@@ -176,6 +176,10 @@
       "command": "Comando",
       "label": "Modalità di configurazione: automatica o comando"
     },
+    "tailnet": {
+      "label": "Usa l'indirizzo Tailscale",
+      "hint": "Comandi e installazioni usano {{address}}."
+    },
     "mcp": {
       "intro": "Registra il server MCP della bacheca in {{agent}} su questa macchina, con un token che la bacheca crea per lui. Niente da copiare.",
       "connect": "Connetti",
@@ -515,6 +519,22 @@
       "cancel": "Annulla",
       "removed": "Rimossa"
     }
+  },
+  "kindWords": {
+    "board": {
+      "software": "Funzionalità in corso",
+      "music": "Brani in corso",
+      "art": "Opere in corso",
+      "writing": "Bozze in corso",
+      "video": "Video in corso",
+      "research": "Studi in corso",
+      "lawyer": "Pratiche in corso",
+      "accountant": "Incarichi in corso",
+      "cybersecurity": "Valutazioni in corso",
+      "life": "Obiettivi in corso"
+    },
+    "archiveTip": "Toglilo dalla bacheca, con le sue lane; la scheda Archiviati di {{board}} lo riporta indietro",
+    "stagesDescription": "Le colonne di {{board}}, da sinistra a destra. Il tipo è ciò che usano le regole della bacheca (presa in carico, disapprovazione, avanzamento delle lane); gli agenti vedono chiave, nome e tipo di ogni colonna. Rinominare mantiene la chiave."
   },
   "kinds": {
     "legend": "A cosa serve il progetto",
@@ -2752,10 +2772,12 @@
     "markBlocked": "Segna come bloccata",
     "tasks": "Attività",
     "noTasks": "Ancora nessuna attività. Aggiungi le fasi con cui parte un nuovo ticket: Implementazione, poi quelle della consegna (Pushed, PR, CI, Preview, Summary, Merged). I passaggi concreti vanno sotto Implementazione come sotto-attività. La bacheca spunta da sola Pushed, PR, CI, Preview, Summary e Merged.",
+    "noTasksNoGit": "Ancora nessuna attività. Un nuovo ticket parte da Implementation, poi Summary. I passaggi concreti vanno sotto Implementation come sotto-attività.",
     "subtasksOf": "Sotto-attività di {{name}}",
     "newSubtaskOf": "Nuova sotto-attività di {{name}}",
     "add": "Aggiungi",
     "addPhase": "Aggiungi una fase: Implementazione, Pushed, PR…",
+    "addPhaseNoGit": "Aggiungi una fase: Implementation, Summary…",
     "all": "Tutte",
     "nounLane": "lane",
     "laneOf": "lane {{n}} di {{count}}",
@@ -3257,5 +3279,8 @@
       "changed-mind": "Cambio di idea",
       "new-ask": "Nuova richiesta"
     }
+  },
+  "infoTip": {
+    "about": "Info su {{name}}"
   }
 }

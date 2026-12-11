@@ -99,7 +99,7 @@ test('a project with no software kind lists Folders in its sidebar where Reposit
   await page.goto(`/projects/${music.id}`)
   await expect(page.locator('aside nav').getByRole('link')).toHaveText([
     'Overview',
-    'Ongoing features',
+    'Ongoing tracks',
     'Roadmap',
     'Gallery',
     'Team',

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { CheckCircle2, Copy, RefreshCw, TriangleAlert } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -9,8 +9,10 @@ import { z } from 'zod'
 import { BackToModule } from '#/components/BackToModule'
 import { AgentPicker, CopyBlock, copyText } from '#/components/AgentPicker'
 import { AgentNameField, AgentTokenList, useAgentToken } from '#/components/AgentTokens'
+import { InfoTip } from '#/components/InfoTip'
 import { SkillInstallButton, useSkillToken } from '#/components/SkillInstall'
 import { Button } from '#/components/ui/button'
+import { Label } from '#/components/ui/label'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Switch } from '#/components/ui/switch'
 import { ReviewSkills, useShell, useSkillsStatus } from '#/components/ReviewSkills'
@@ -19,6 +21,7 @@ import {
   AGENTS,
   SHELLS,
   type Shell,
+  boardAddress,
   goldenRulesSkillInstall,
   mcpSetup,
   randomAgentName,
@@ -29,18 +32,28 @@ import { errorMessage, get, post } from '#/lib/api'
 import type { AgentClient } from '#/lib/constants'
 import { stamp } from '#/lib/format'
 import { useAnchor, useReveal } from '#/lib/reveal'
-import { recall, remember } from '#/lib/remembered'
+import { recall, remember, useRestoreRemembered } from '#/lib/remembered'
 import type { Settings } from '#/server/agents'
 import type { OpencodeConfig } from '#/server/opencodeConfig'
 import type { McpStatus } from '#/server/mcpConnect'
 
+// Whether the commands name the board's tailnet address, when it serves one (the switch "Use the Tailscale
+// address"). On by default; the choice is kept in the URL and remembered in this browser, as the shell is.
+const TAILNET_KEY = 'agents.tailnet'
+const TAILNETS = ['on', 'off'] as const
+type Tailnet = (typeof TAILNETS)[number]
+
 // ?shell= is the shell the install lines are for (none: the one this browser remembers, else bash).
+// ?tailnet= is whether the commands name the board's tailnet address (none: the one remembered, else on).
 export const Route = createFileRoute('/agents')({
   component: ConnectAgents,
-  validateSearch: z.object({ shell: z.enum(SHELLS).optional().catch(undefined) }),
+  validateSearch: z.object({
+    shell: z.enum(SHELLS).optional().catch(undefined),
+    tailnet: z.enum(TAILNETS).optional().catch(undefined),
+  }),
 })
 
-type Setup = { boardUrl: string; settings: Settings; opencode: OpencodeConfig }
+type Setup = { boardUrl: string; tailnetUrl: string | null; settings: Settings; opencode: OpencodeConfig }
 /** The setup of one CLI on this machine, as the status route reads it. */
 type SetupStatus = { mcp: McpStatus; skills: { installed: boolean } }
 
@@ -73,6 +86,56 @@ function useMode() {
   return [mode, pick] as const
 }
 
+function useTailnet() {
+  const { tailnet: picked } = useSearch({ strict: false })
+  const navigate = useNavigate()
+  const show = (value: Tailnet) =>
+    navigate({ to: '.', search: (s: Record<string, unknown>) => ({ ...s, tailnet: value }), replace: true })
+  useRestoreRemembered(TAILNET_KEY, picked, TAILNETS, show)
+  const pick = (on: boolean) => {
+    const value: Tailnet = on ? 'on' : 'off'
+    show(value)
+    remember(TAILNET_KEY, value)
+  }
+  return [(picked ?? 'on') === 'on', pick] as const
+}
+
+/** The switch that picks the tailnet address, with its label and a hint naming the address it changes to. */
+function TailnetSwitch({
+  address,
+  on,
+  disabled,
+  onChange,
+}: {
+  address: string
+  on: boolean
+  disabled: boolean
+  onChange: (on: boolean) => void
+}) {
+  const { t } = useTranslation()
+  const id = useId()
+  return (
+    <div className="flex items-start gap-3">
+      <Switch
+        id={id}
+        aria-describedby={`${id}-hint`}
+        className="mt-0.5"
+        checked={on}
+        disabled={disabled}
+        onCheckedChange={onChange}
+      />
+      <div className="min-w-0 space-y-0.5">
+        <Label htmlFor={id} className="text-sm font-medium">
+          {t('connect.tailnet.label')}
+        </Label>
+        <p id={`${id}-hint`} className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+          {t('connect.tailnet.hint', { address })}
+        </p>
+      </div>
+    </div>
+  )
+}
+
 function ConnectAgents() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -83,8 +146,17 @@ function ConnectAgents() {
   const [client, setClient] = useState<AgentClient | null>(null)
   const [shell, pickShell] = useShell()
   const [mode, pickMode] = useMode()
+  const [tailnetOn, pickTailnet] = useTailnet()
+  // The tailnet address is in use when the switch is on and the board serves one (the switch is shown then).
+  const viaTailnet = tailnetOn && Boolean(setup?.tailnetUrl)
   // A Connect request in flight: the mode switch waits for its answer, so the answer lands on the button that asked.
   const [connecting, setConnecting] = useState(false)
+  // An Install in flight holds the page still too: its answer lands on the button that asked, as Connect's does.
+  // Each install in flight counts: the board skill and the review skills can both be pending, and the hold lasts until both answer.
+  const [installs, setInstalls] = useState(0)
+  const installing = installs > 0
+  const setInstalling = useCallback((pending: boolean) => setInstalls((n) => n + (pending ? 1 : -1)), [])
+  const holding = connecting || installing
   // The agent's name, the token's name: a random one on each open and each CLI change, whatever is typed wins.
   const [name, setName] = useState(randomAgentName)
   // The agent token the first copy of an MCP line made under this name: shown once, never stored here.
@@ -101,8 +173,8 @@ function ConnectAgents() {
   }, [setup, client])
   // What is set up for the picked CLI on this machine: read when the page opens, the CLI changes and an action ends.
   const setupStatus = useQuery({
-    queryKey: ['agent-setup-status', client],
-    queryFn: () => get<SetupStatus>(`/api/agent-setup/status?client=${client}`),
+    queryKey: ['agent-setup-status', client, viaTailnet],
+    queryFn: () => get<SetupStatus>(`/api/agent-setup/status?client=${client}&tailnet=${viaTailnet ? 1 : 0}`),
     enabled: Boolean(client),
   })
   const readSetup = () => {
@@ -111,9 +183,9 @@ function ConnectAgents() {
     queryClient.invalidateQueries({ queryKey: ['agent-tokens'] })
   }
   const skill = useQuery({
-    queryKey: ['agent-skill', client],
+    queryKey: ['agent-skill', client, viaTailnet],
     queryFn: async () => {
-      const r = await fetch(`/api/agent-setup/skill?client=${client}`)
+      const r = await fetch(`/api/agent-setup/skill?client=${client}&tailnet=${viaTailnet ? 1 : 0}`)
       if (!r.ok) throw new Error(`${r.status} ${r.statusText}`)
       return r.text()
     },
@@ -123,8 +195,10 @@ function ConnectAgents() {
   useReveal(useAnchor(), { ready: setup !== undefined && client !== null })
   if (!setup || !client) return null
   const agent = AGENTS[client]
-  const mcp = mcpSetup(client, setup.boardUrl, token)
-  const mcpCopy = () => agentToken.copyLine((tok) => mcpSetup(client, setup.boardUrl, tok).text)
+  // Every address the page writes: the tailnet one while the switch is on, else the board's own.
+  const addr = boardAddress(setup, viaTailnet)
+  const mcp = mcpSetup(client, addr, token)
+  const mcpCopy = () => agentToken.copyLine((tok) => mcpSetup(client, addr, tok).text)
   return (
     <div className="max-w-3xl space-y-6">
       <div className="space-y-2">
@@ -142,6 +216,7 @@ function ConnectAgents() {
       </div>
 
       <AgentPicker
+        disabled={holding}
         value={client}
         onChange={(c) => {
           // A token is one agent's: another CLI starts again from a new name, with no token.
@@ -157,6 +232,10 @@ function ConnectAgents() {
 
       <AgentNameField name={name} onName={setName} token={mode === 'command' ? agentToken.shown : null} />
 
+      {setup.tailnetUrl && (
+        <TailnetSwitch address={addr} on={tailnetOn} disabled={holding} onChange={pickTailnet} />
+      )}
+
       <div className="flex flex-wrap items-center gap-3">
         <span className={`text-sm ${mode === 'automatic' ? 'font-medium' : 'text-muted-foreground'}`}>
           {t('connect.mode.automatic')}
@@ -164,7 +243,7 @@ function ConnectAgents() {
         <Switch
           aria-label={t('connect.mode.label')}
           checked={mode === 'command'}
-          disabled={connecting}
+          disabled={holding}
           onCheckedChange={(on) => pickMode(on ? 'command' : 'automatic')}
         />
         <span className={`text-sm ${mode === 'command' ? 'font-medium' : 'text-muted-foreground'}`}>
@@ -176,20 +255,21 @@ function ConnectAgents() {
         <h2 className="text-sm font-medium">{t('connect.step1.title')}</h2>
         {mode === 'automatic' ? (
           <>
-            <p className="text-xs text-muted-foreground">{t('connect.mcp.intro', { agent: agent.label })}</p>
             <McpStatusLine
               status={setupStatus.data?.mcp}
               agent={agent.label}
               error={setupStatus.error ? errorMessage(setupStatus.error) : undefined}
             />
-            {/* Keyed by the CLI: another CLI's answer is never shown for this one. */}
+            {/* Keyed by the CLI and the address: another CLI's answer, or the answer for the other address, is never shown. */}
             <McpConnectButton
-              key={client}
+              key={`${client}-${viaTailnet}`}
               client={client}
               name={name}
               agent={agent.label}
+              tailnet={viaTailnet}
               onDone={readSetup}
               onPendingChange={setConnecting}
+              help={t('connect.mcp.intro', { agent: agent.label })}
             />
           </>
         ) : (
@@ -220,12 +300,15 @@ function ConnectAgents() {
               components={{ code: <code className="rounded bg-muted px-1" /> }}
             />
           </p>
+          {/* Keyed by the CLI and the address: the install answer is reset when the address choice changes. */}
           <SkillInstallButton
-            key={client}
+            key={`${client}-${viaTailnet}`}
             kind="all"
             client={client}
+            tailnet={viaTailnet}
             installed={setupStatus.data?.skills.installed ?? false}
             onDone={readSetup}
+            onPendingChange={setInstalling}
           />
         </section>
       ) : (
@@ -259,8 +342,8 @@ function ConnectAgents() {
               />
             </p>
             <CopyBlock
-              text={skillInstall(client, shell, setup.boardUrl, skillTokenValue)}
-              onCopy={() => copyLine((tok) => skillInstall(client, shell, setup.boardUrl, tok))}
+              text={skillInstall(client, shell, addr, skillTokenValue)}
+              onCopy={() => copyLine((tok) => skillInstall(client, shell, addr, tok))}
             />
             {skillToken && (
               <p role="status" className="text-xs text-muted-foreground">
@@ -272,7 +355,14 @@ function ConnectAgents() {
               </p>
             )}
             <div className="flex flex-wrap items-center gap-2">
-              <SkillInstallButton kind="skill" client={client} />
+              {/* Keyed by the CLI and the address: the install answer is reset when the address choice changes. */}
+              <SkillInstallButton
+                key={`${client}-${viaTailnet}`}
+                kind="skill"
+                client={client}
+                tailnet={viaTailnet}
+                onPendingChange={setInstalling}
+              />
               <Button
                 variant="outline"
                 size="sm"
@@ -293,35 +383,53 @@ function ConnectAgents() {
                 </pre>
               </details>
             )}
-            <p className="text-xs text-muted-foreground">
-              <Trans
-                i18nKey="connect.step2.session"
-                components={{ code: <code className="rounded bg-muted px-1" /> }}
+            <div className="flex items-start gap-1.5">
+              <div className="min-w-0 flex-1">
+                <CopyBlock
+                  text={sessionSkillInstall(client, shell, addr, skillTokenValue)}
+                  onCopy={() => copyLine((tok) => sessionSkillInstall(client, shell, addr, tok))}
+                />
+              </div>
+              <InfoTip
+                label={t('infoTip.about', { name: t('connect.step2.title') })}
+                text={
+                  <Trans
+                    i18nKey="connect.step2.session"
+                    components={{ code: <code className="rounded bg-muted px-1" /> }}
+                  />
+                }
               />
-            </p>
-            <CopyBlock
-              text={sessionSkillInstall(client, shell, setup.boardUrl, skillTokenValue)}
-              onCopy={() => copyLine((tok) => sessionSkillInstall(client, shell, setup.boardUrl, tok))}
-            />
-            <p className="text-xs text-muted-foreground">
-              <Trans
-                i18nKey="connect.step2.goldenRules"
-                components={{ code: <code className="rounded bg-muted px-1" /> }}
+            </div>
+            <div className="flex items-start gap-1.5">
+              <div className="min-w-0 flex-1">
+                <CopyBlock
+                  text={goldenRulesSkillInstall(client, shell, addr, skillTokenValue)}
+                  onCopy={() => copyLine((tok) => goldenRulesSkillInstall(client, shell, addr, tok))}
+                />
+              </div>
+              <InfoTip
+                label={t('infoTip.about', { name: t('connect.step2.title') })}
+                text={
+                  <Trans
+                    i18nKey="connect.step2.goldenRules"
+                    components={{ code: <code className="rounded bg-muted px-1" /> }}
+                  />
+                }
               />
-            </p>
-            <CopyBlock
-              text={goldenRulesSkillInstall(client, shell, setup.boardUrl, skillTokenValue)}
-              onCopy={() => copyLine((tok) => goldenRulesSkillInstall(client, shell, setup.boardUrl, tok))}
-            />
+            </div>
           </section>
 
           <section id="review-skills" className="scroll-mt-16 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-medium">{t('connect.step3.title')}</h2>
-              <SkillInstallButton kind="review-skills" installed={reviewInstalled} />
+              <SkillInstallButton
+                kind="review-skills"
+                installed={reviewInstalled}
+                onPendingChange={setInstalling}
+              />
             </div>
             <ReviewSkills
-              boardUrl={setup.boardUrl}
+              boardUrl={addr}
               token={skillTokenValue}
               copyLine={copyLine}
               shell={shell}
@@ -459,7 +567,6 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
           <p className="text-sm font-medium">{t('connect.opencode.off')}</p>
           {automatic ? (
             <>
-              <p className="text-xs [overflow-wrap:anywhere]">{t('connect.opencode.autoText')}</p>
               <p className="text-xs [overflow-wrap:anywhere]">
                 <Trans
                   i18nKey="connect.opencode.readFrom"
@@ -468,9 +575,15 @@ function OpencodeDelegation({ config, automatic }: { config: OpencodeConfig; aut
                 />
               </p>
               {config.ignoredDeprecated && <IgnoredDeprecated source={config.ignoredDeprecated} />}
-              <Button variant="outline" size="sm" disabled={turnOn.isPending} onClick={pressTurnOn}>
-                {t('connect.opencode.turnOn')}
-              </Button>
+              <div className="flex items-center gap-1.5">
+                <Button variant="outline" size="sm" disabled={turnOn.isPending} onClick={pressTurnOn}>
+                  {t('connect.opencode.turnOn')}
+                </Button>
+                <InfoTip
+                  label={t('infoTip.about', { name: t('connect.opencode.turnOn') })}
+                  text={t('connect.opencode.autoText')}
+                />
+              </div>
               {reason && (
                 <p
                   ref={reasonBox}

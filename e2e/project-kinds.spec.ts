@@ -390,3 +390,42 @@ test('a project with no software kind shows no "no repos" line and no Runs setti
   await page.goto(`/projects/${soft.id}/settings`)
   await expect(page.getByRole('region', { name: 'Runs' })).toBeVisible()
 })
+
+test('the lead kind names the Ongoing page, a secondary kind does not, and software keeps its name', async ({
+  page,
+  human,
+  project,
+}) => {
+  // Music sorts first, so it leads; the writing kind beside it names nothing.
+  const studio = await createProject(human, `Studio names ${Date.now()}`, ['music', 'writing'])
+  await page.goto(`/projects/${studio.id}`)
+  const nav = page.getByRole('navigation')
+  await expect(nav.getByRole('link', { name: 'Ongoing tracks' })).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Ongoing features' })).toHaveCount(0)
+  await page.goto(`/projects/${studio.id}/features`)
+  await expect(page.getByRole('heading', { name: 'Ongoing tracks', exact: true })).toBeVisible()
+
+  // The human makes writing the lead: the same project now names its board for writing.
+  await ok(human.patch(`/api/projects/${studio.id}`, { data: { principalKind: 'writing' } }))
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Ongoing drafts', exact: true })).toBeVisible()
+
+  // A software project keeps the words it always had.
+  await page.goto(`/projects/${project.id}/features`)
+  await expect(page.getByRole('heading', { name: 'Ongoing features', exact: true })).toBeVisible()
+})
+
+test('a new project of a non-software lead is offered its fault word as a tag', async ({ human }) => {
+  const art = await ok<{ tagSuggestions: string[] }>(
+    human.post('/api/projects', { data: { name: `Art tags ${Date.now()}`, kinds: ['art'] } }),
+  )
+  expect(art.tagSuggestions).toEqual(['Revision', 'UI', 'Implementation', 'Report'])
+})
+
+test('the search palette names the board for the project lead kind', async ({ page, human }) => {
+  const drafts = await createProject(human, `Palette names ${Date.now()}`, ['writing'])
+  await page.goto(`/projects/${drafts.id}/features`)
+  await page.keyboard.press('Control+f')
+  await expect(page.getByRole('combobox', { name: 'Search the board' })).toBeVisible()
+  await expect(page.getByRole('option').filter({ hasText: 'Ongoing drafts' }).first()).toBeVisible()
+})

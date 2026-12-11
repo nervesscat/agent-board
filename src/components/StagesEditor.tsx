@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { InfoTip } from '#/components/InfoTip'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -26,6 +27,8 @@ import { STAGE_COLORS, STAGE_KINDS, type StageColor, type StageKind } from '#/li
 import { useProject } from '#/lib/project'
 import { STAGE_DOT } from '#/lib/stages'
 import { ticketsKey } from '#/lib/tickets'
+import { boardSentence } from '#/lib/kindWords'
+import type { Kind } from '#/lib/kinds'
 import type { Stage } from '#/db/schema'
 
 type StageRow = Stage & { tickets: number }
@@ -34,7 +37,7 @@ type StageRow = Stage & { tickets: number }
  * The project's stages, which are its board's columns: add, rename, recolour, change the kind,
  * reorder, delete. Every change saves at once.
  */
-export function StagesEditor({ projectId }: { projectId: string }) {
+export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kind }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const key = ['stages', projectId]
@@ -91,30 +94,40 @@ export function StagesEditor({ projectId }: { projectId: string }) {
     <section id="stages" aria-label={t('stagesEditor.title')} className="max-w-3xl scroll-mt-16 space-y-3">
       <div>
         <h2 className="text-xl font-semibold tracking-tight">{t('stagesEditor.title')}</h2>
-        <p className="text-sm text-muted-foreground">{t('stagesEditor.description')}</p>
+        <p className="text-sm text-muted-foreground">
+          {boardSentence(lead, t, 'stagesEditor.description', 'kindWords.stagesDescription')}
+        </p>
       </div>
       <ul className="divide-y rounded-md border">
         {stages.map((s, i) => (
           <li key={s.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
             <div className="flex">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                disabled={i === 0 || reorder.isPending}
-                onClick={() => move(i, -1)}
-                aria-label={t('stagesEditor.moveEarlier', { name: s.name })}
-              >
-                <ArrowUp />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                disabled={i === stages.length - 1 || reorder.isPending}
-                onClick={() => move(i, 1)}
-                aria-label={t('stagesEditor.moveLater', { name: s.name })}
-              >
-                <ArrowDown />
-              </Button>
+              <Tip content={t('stagesEditor.moveEarlier', { name: s.name })}>
+                <span className="inline-flex">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={i === 0 || reorder.isPending}
+                    onClick={() => move(i, -1)}
+                    aria-label={t('stagesEditor.moveEarlier', { name: s.name })}
+                  >
+                    <ArrowUp />
+                  </Button>
+                </span>
+              </Tip>
+              <Tip content={t('stagesEditor.moveLater', { name: s.name })}>
+                <span className="inline-flex">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={i === stages.length - 1 || reorder.isPending}
+                    onClick={() => move(i, 1)}
+                    aria-label={t('stagesEditor.moveLater', { name: s.name })}
+                  >
+                    <ArrowDown />
+                  </Button>
+                </span>
+              </Tip>
             </div>
             <ColorPick value={s.color} onChange={(color) => change.mutate({ id: s.id, color })} />
             <StageName value={s.name} onSave={(name) => change.mutate({ id: s.id, name })} className="w-44" />
@@ -178,10 +191,13 @@ export function StagesEditor({ projectId }: { projectId: string }) {
             ))}
           </SelectContent>
         </Select>
+        <InfoTip
+          label={t('infoTip.about', { name: t(`stagesEditor.kind.${kind}`) })}
+          text={t(`stagesEditor.hint.${kind}`)}
+        />
         <Button type="submit" size="sm" disabled={!name.trim() || add.isPending}>
           <Plus data-icon="inline-start" /> {t('stagesEditor.add')}
         </Button>
-        <span className="text-xs text-muted-foreground">{t(`stagesEditor.hint.${kind}`)}</span>
       </form>
     </section>
   )
@@ -220,9 +236,15 @@ function WorkStage({ projectId, stages }: { projectId: string; stages: StageRow[
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span id="work-stage-label" className="text-sm font-medium">
-        {t('stagesEditor.workStarts')}
-      </span>
+      <div className="flex items-center gap-1.5">
+        <span id="work-stage-label" className="text-sm font-medium">
+          {t('stagesEditor.workStarts')}
+        </span>
+        <InfoTip
+          label={t('infoTip.about', { name: t('stagesEditor.workStarts') })}
+          text={t('stagesEditor.workStartsHint')}
+        />
+      </div>
       <Select
         value={chosen?.key ?? FIRST_ACTIVE}
         onValueChange={(v) => v && save.mutate(v === FIRST_ACTIVE ? null : v)}
@@ -240,7 +262,6 @@ function WorkStage({ projectId, stages }: { projectId: string; stages: StageRow[
           ))}
         </SelectContent>
       </Select>
-      <span className="text-xs text-muted-foreground">{t('stagesEditor.workStartsHint')}</span>
     </div>
   )
 }
@@ -324,18 +345,22 @@ function DeleteStage({
   const items = Object.fromEntries(others.map((o) => [o.key, o.name]))
   return (
     <AlertDialog>
-      <AlertDialogTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            disabled={!others.length}
-            aria-label={t('stagesEditor.delete', { name: stage.name })}
-          />
-        }
-      >
-        <TrashIcon />
-      </AlertDialogTrigger>
+      <Tip content={t('stagesEditor.delete', { name: stage.name })}>
+        <span className="inline-flex">
+          <AlertDialogTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                disabled={!others.length}
+                aria-label={t('stagesEditor.delete', { name: stage.name })}
+              />
+            }
+          >
+            <TrashIcon />
+          </AlertDialogTrigger>
+        </span>
+      </Tip>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t('stagesEditor.deleteTitle', { name: stage.name })}</AlertDialogTitle>

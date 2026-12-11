@@ -172,6 +172,10 @@
       "command": "コマンド",
       "label": "セットアップの方式: 自動またはコマンド"
     },
+    "tailnet": {
+      "label": "Tailscale のアドレスを使う",
+      "hint": "コマンドとインストールは {{address}} を使います。"
+    },
     "mcp": {
       "intro": "このマシンの {{agent}} に、ボードの MCP サーバーを登録します。ボードがそのためのトークンを作ります。コピーするものはありません。",
       "connect": "接続",
@@ -507,6 +511,22 @@
       "cancel": "キャンセル",
       "removed": "削除しました"
     }
+  },
+  "kindWords": {
+    "board": {
+      "software": "進行中の機能",
+      "music": "進行中の曲",
+      "art": "進行中の作品",
+      "writing": "進行中の原稿",
+      "video": "進行中の動画",
+      "research": "進行中の研究",
+      "lawyer": "進行中の案件",
+      "accountant": "進行中の業務",
+      "cybersecurity": "進行中の評価",
+      "life": "進行中の目標"
+    },
+    "archiveTip": "レーンごとボードから外します。{{board}} の「アーカイブ済み」タブから戻せます",
+    "stagesDescription": "{{board}} の列で、左から右に並びます。種類はボードのルール（担当取得、却下、レーンの進捗）の基準になり、エージェントには各ステージのキー、名前、種類が見えます。名前を変えてもキーは変わりません。"
   },
   "kinds": {
     "legend": "プロジェクトの用途",
@@ -2677,10 +2697,12 @@
     "markBlocked": "ブロックにする",
     "tasks": "タスク",
     "noTasks": "タスクはまだありません。新しいチケットが最初に持つフェーズを追加してください。実装、続いて引き渡しの各フェーズ(プッシュ、PR、CI、プレビュー、サマリー、マージ)です。具体的なステップは、実装のサブタスクとして追加します。プッシュ、PR、CI、プレビュー、サマリー、マージは、ボードが自動でチェックします。",
+    "noTasksNoGit": "タスクはまだありません。新しいチケットは「Implementation」、続いて「Summary」のフェーズから始まります。具体的なステップは、Implementation のサブタスクとして追加します。",
     "subtasksOf": "{{name}} のサブタスク",
     "newSubtaskOf": "{{name}} の新しいサブタスク",
     "add": "追加",
     "addPhase": "フェーズを追加: Implementation、Pushed、PR…",
+    "addPhaseNoGit": "フェーズを追加: Implementation、Summary…",
     "all": "すべて",
     "nounLane": "レーン",
     "laneOf": "レーン {{n}}/{{count}}",
@@ -3171,5 +3193,8 @@
       "changed-mind": "気が変わった",
       "new-ask": "新しい依頼"
     }
+  },
+  "infoTip": {
+    "about": "{{name}}について"
   }
 }

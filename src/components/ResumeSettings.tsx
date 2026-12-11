@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { InfoTip } from '#/components/InfoTip'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
@@ -68,9 +69,6 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
     <section id="resume" aria-label={t('resumeSettings.title')} className="max-w-3xl scroll-mt-16 space-y-3">
       <div>
         <h2 className="text-xl font-semibold tracking-tight">{t('resumeSettings.title')}</h2>
-        <p className="text-sm text-muted-foreground">
-          <Trans i18nKey="resumeSettings.intro" components={{ code: <code /> }} />
-        </p>
       </div>
       <div
         className="flex flex-wrap items-center gap-2"
@@ -106,7 +104,13 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
         }}
       >
         <div className="space-y-1">
-          <Label htmlFor="resume-command">{t('resumeSettings.command')}</Label>
+          <div className="flex items-center gap-1.5">
+            <Label htmlFor="resume-command">{t('resumeSettings.command')}</Label>
+            <InfoTip
+              label={t('infoTip.about', { name: t('resumeSettings.command') })}
+              text={<Trans i18nKey="resumeSettings.intro" components={{ code: <code /> }} />}
+            />
+          </div>
           <Input
             id="resume-command"
             className="font-mono"
@@ -149,8 +153,13 @@ export function ResumeSettings({ projectId }: { projectId: string }) {
         </div>
       </form>
       <div className="space-y-2 rounded-lg border p-3">
-        <h3 className="text-sm font-medium">{t('resumeSettings.templateTitle')}</h3>
-        <p className="text-xs text-muted-foreground">{t('resumeSettings.templateIntro')}</p>
+        <div className="flex items-center gap-1.5">
+          <h3 className="text-sm font-medium">{t('resumeSettings.templateTitle')}</h3>
+          <InfoTip
+            label={t('infoTip.about', { name: t('resumeSettings.templateTitle') })}
+            text={t('resumeSettings.templateIntro')}
+          />
+        </div>
         <div
           className="flex flex-wrap items-center gap-2"
           role="group"

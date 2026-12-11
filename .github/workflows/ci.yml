@@ -357,7 +357,7 @@ jobs:
           log="$RUNNER_TEMP/desktop-package.log"
           for attempt in 1 2 3 4; do
             if pnpm desktop:package 2>&1 | tee "$log"; then exit 0; fi
-            if ! grep -Eqi 'ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|socket hang up|getaddrinfo|Gateway Time|status code (429|5[0-9][0-9])|net::ERR_' "$log"; then
+            if ! grep -Eqi 'ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|socket hang up|getaddrinfo|Gateway Time|status code (429|5[0-9][0-9])|net::ERR_|TLS handshake timeout|i/o timeout|toomanyrequests|no such host' "$log"; then
               echo "::error::pnpm desktop:package failed (attempt $attempt of 4) for a reason other than a download; see above."
               exit 1
             fi
@@ -516,8 +516,8 @@ jobs:
           echo "::error::pnpm install failed 4 times: better-sqlite3's prebuilt binary (its GitHub release) could not be downloaded."
           exit 1
 
-      # A cold cache downloads the Electron binary, better-sqlite3's Electron prebuild and the packaging
-      # tools here: each is a GitHub release, so each can answer 504. Retried with backoff while the
+      # A cold cache downloads the Electron binary, the driver's build image and the packaging
+      # tools here are GitHub releases and the image a registry pull, so each can answer 504. Retried with backoff while the
       # failure reads like the network's; the step rebuilds from scratch, so a retry is safe.
       - name: Build the packages
         shell: bash
@@ -525,7 +525,7 @@ jobs:
           log="$RUNNER_TEMP/desktop-package.log"
           for attempt in 1 2 3 4; do
             if pnpm desktop:package 2>&1 | tee "$log"; then exit 0; fi
-            if ! grep -Eqi 'ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|socket hang up|getaddrinfo|Gateway Time|status code (429|5[0-9][0-9])|net::ERR_' "$log"; then
+            if ! grep -Eqi 'ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|socket hang up|getaddrinfo|Gateway Time|status code (429|5[0-9][0-9])|net::ERR_|TLS handshake timeout|i/o timeout|toomanyrequests|no such host|Could not resolve host|Failed to connect|Connection timed out|Connection reset|returned error: 50[0-9]|curl: \((6|7|28|35|52|56)\)|Response code (429|5[0-9][0-9])|code E5[0-9][0-9]' "$log"; then
               echo "::error::pnpm desktop:package failed (attempt $attempt of 4) for a reason other than a download; see above."
               exit 1
             fi
@@ -534,11 +534,16 @@ jobs:
               sleep $((attempt * 30))
             fi
           done
-          echo "::error::pnpm desktop:package failed 4 times: the Electron binary (electron-v${{ steps.versions.outputs.electron }}-linux-x64.zip), better-sqlite3's Electron prebuild or electron-builder's tools could not be downloaded."
+          echo "::error::pnpm desktop:package failed 4 times: the Electron binary (electron-v${{ steps.versions.outputs.electron }}-linux-x64.zip), the driver's build image or Node download, or electron-builder's tools could not be downloaded."
           exit 1
 
       - name: Smoke-test the unpacked app
         run: xvfb-run -a pnpm desktop:smoke --port 9250
+
+      # The glibc floor (desktop/glibcFloor.mjs): no ELF file of the packed app, nor of any Linux package, may need a
+      # glibc symbol above the floor Electron itself has for this version, so the packages start on Ubuntu 20.04.
+      - name: Check the glibc floor of the packed app and of every Linux package
+        run: node desktop/glibcFloor.mjs desktop/dist/linux-unpacked desktop/dist/*.AppImage desktop/dist/*.deb desktop/dist/*.rpm desktop/dist/*.pacman
 
       # The checkout (with node_modules, for the smoke test) and this node go into each container; the
       # containers run unconfined by seccomp so that Chromium's sandbox can make its namespaces there too.

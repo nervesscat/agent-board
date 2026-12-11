@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import type { BoardAddress } from '../boardAddress'
 
 import { AGENTS } from '#/lib/agents'
 import type { CheckoutUpdates, DesktopUpdates, UpdatesState } from '#/lib/updates'
@@ -206,12 +207,12 @@ describe('idea 1: skills outdated', () => {
   it('says nothing when no skill is installed or every installed one is as served', async () => {
     const t = typeOf(types(), 'skills-outdated')
     expect(await check(t)).toEqual([])
-    await agents.installSkill('claude', fakes.home)
+    await agents.installSkill('claude', fakes.home, undefined, agents.addressFor(false))
     await agents.installSessionSkill('claude', fakes.home)
     await agents.installReviewSkills()
     expect(await check(t)).toEqual([])
     // The REST copy of the board skill is as served too.
-    write(skillsFile('codex'), agents.renderSkill('codex', 'rest'))
+    write(skillsFile('codex'), agents.renderSkill('codex', 'rest', agents.addressFor(false)))
     expect(await check(t)).toEqual([])
   })
 
@@ -240,7 +241,10 @@ describe('idea 1: skills outdated', () => {
   it('Update writes what the board serves, keeps a REST copy a REST copy, and resolves the alert', async () => {
     const t = typeOf(types(), 'skills-outdated')
     write(skillsFile('claude'), '# an old board skill\n')
-    write(skillsFile('codex'), agents.renderSkill('codex', 'rest').replace('Keep the board', 'Keep a board'))
+    write(
+      skillsFile('codex'),
+      agents.renderSkill('codex', 'rest', agents.addressFor(false)).replace('Keep the board', 'Keep a board'),
+    )
     await agents.installSessionSkill('opencode', fakes.home)
     write(agents.sessionSkillFile('opencode', fakes.home), 'old\n')
     await agents.installReviewSkills()
@@ -250,8 +254,12 @@ describe('idea 1: skills outdated', () => {
 
     const result = await action(t, 'update')
     expect(result).toMatchObject({ resolve: true })
-    expect(fs.readFileSync(skillsFile('claude'), 'utf8')).toBe(agents.renderSkill('claude', 'mcp'))
-    expect(fs.readFileSync(skillsFile('codex'), 'utf8')).toBe(agents.renderSkill('codex', 'rest'))
+    expect(fs.readFileSync(skillsFile('claude'), 'utf8')).toBe(
+      agents.renderSkill('claude', 'mcp', agents.addressFor(false)),
+    )
+    expect(fs.readFileSync(skillsFile('codex'), 'utf8')).toBe(
+      agents.renderSkill('codex', 'rest', agents.addressFor(false)),
+    )
     expect(fs.readFileSync(agents.sessionSkillFile('opencode', fakes.home), 'utf8')).toBe(
       agents.sessionSkill(),
     )
@@ -261,8 +269,10 @@ describe('idea 1: skills outdated', () => {
 
   it('treats a skill that records another board address as current, so a preview board raises nothing', async () => {
     const t = typeOf(types(), 'skills-outdated')
-    const other = 'http://127.0.0.1:47199'
-    expect(agents.renderSkill('claude', 'mcp', other)).not.toBe(agents.renderSkill('claude', 'mcp'))
+    const other = 'http://127.0.0.1:47199' as BoardAddress
+    expect(agents.renderSkill('claude', 'mcp', other)).not.toBe(
+      agents.renderSkill('claude', 'mcp', agents.addressFor(false)),
+    )
     write(skillsFile('claude'), agents.renderSkill('claude', 'mcp', other))
     write(skillsFile('codex'), agents.renderSkill('codex', 'rest', other))
     expect(await check(t)).toEqual([])
@@ -270,7 +280,7 @@ describe('idea 1: skills outdated', () => {
 
   it('Update rewrites an outdated skill but keeps the address already in the file', async () => {
     const t = typeOf(types(), 'skills-outdated')
-    const other = 'http://127.0.0.1:47199'
+    const other = 'http://127.0.0.1:47199' as BoardAddress
     write(
       skillsFile('claude'),
       agents.renderSkill('claude', 'mcp', other).replace('Keep the board', 'Keep a board'),
@@ -286,6 +296,92 @@ describe('idea 1: skills outdated', () => {
     expect(fs.readFileSync(skillsFile('claude'), 'utf8')).toBe(agents.renderSkill('claude', 'mcp', other))
     expect(fs.readFileSync(skillsFile('codex'), 'utf8')).toBe(agents.renderSkill('codex', 'rest', other))
     expect(await check(t)).toEqual([])
+  })
+
+  it("Update keeps a copy's own non-loopback board address, and moves a copy at another origin to the served one", async () => {
+    const t = typeOf(types(), 'skills-outdated')
+    const config = await import('../config')
+    const savedBoard = config.config.boardUrl
+    const savedBoardEnv = process.env.BOARD_ENV
+    const savedOrigin = process.env.PUBLIC_ORIGIN
+    // The board runs on this machine's LAN address and serves a tailnet origin (production, so it is served).
+    const own = 'http://192.168.1.5:47100' as BoardAddress
+    const elsewhere = 'http://10.0.0.9:47100' as BoardAddress
+    const tailnet = 'https://board.example-tailnet.ts.net'
+    Object.assign(config.config, { boardUrl: own })
+    process.env.BOARD_ENV = 'production'
+    process.env.PUBLIC_ORIGIN = tailnet
+    config.resetServedEntrance()
+    try {
+      const outdated = (at: BoardAddress) =>
+        agents.renderSkill('claude', 'mcp', at).replace('Keep the board', 'Keep a board')
+
+      write(skillsFile('claude'), outdated(own))
+      expect((await check(t))[0]!.details).toEqual(
+        expect.arrayContaining([`Board skill for ${AGENTS.claude.label}: ${skillsFile('claude')}`]),
+      )
+      await action(t, 'update')
+      expect(fs.readFileSync(skillsFile('claude'), 'utf8')).toBe(agents.renderSkill('claude', 'mcp', own))
+
+      write(skillsFile('claude'), outdated(elsewhere))
+      await action(t, 'update')
+      expect(fs.readFileSync(skillsFile('claude'), 'utf8')).toBe(
+        agents.renderSkill('claude', 'mcp', agents.addressFor(true)),
+      )
+    } finally {
+      Object.assign(config.config, { boardUrl: savedBoard })
+      if (savedBoardEnv === undefined) delete process.env.BOARD_ENV
+      else process.env.BOARD_ENV = savedBoardEnv
+      if (savedOrigin === undefined) delete process.env.PUBLIC_ORIGIN
+      else process.env.PUBLIC_ORIGIN = savedOrigin
+      config.resetServedEntrance()
+    }
+  })
+
+  // The tailnet origin the board serves in these tests, and the skill it is served as.
+  const tailnet = 'https://board.example-tailnet.ts.net'
+  const servedSkill = () => agents.renderSkill('claude', 'mcp', tailnet as BoardAddress)
+
+  // Runs an outdated copy that names `copy` through Update, with the board at `boardUrl` serving the tailnet origin.
+  const updateCopyNaming = async (boardUrl: string, copy: string) => {
+    const t = typeOf(types(), 'skills-outdated')
+    const config = await import('../config')
+    const savedBoard = config.config.boardUrl
+    const savedBoardEnv = process.env.BOARD_ENV
+    const savedOrigin = process.env.PUBLIC_ORIGIN
+    Object.assign(config.config, { boardUrl: boardUrl as BoardAddress })
+    process.env.BOARD_ENV = 'production'
+    process.env.PUBLIC_ORIGIN = tailnet
+    config.resetServedEntrance()
+    try {
+      write(
+        skillsFile('claude'),
+        agents.renderSkill('claude', 'mcp', copy as BoardAddress).replace('Keep the board', 'Keep a board'),
+      )
+      await action(t, 'update')
+      return fs.readFileSync(skillsFile('claude'), 'utf8')
+    } finally {
+      Object.assign(config.config, { boardUrl: savedBoard })
+      if (savedBoardEnv === undefined) delete process.env.BOARD_ENV
+      else process.env.BOARD_ENV = savedBoardEnv
+      if (savedOrigin === undefined) delete process.env.PUBLIC_ORIGIN
+      else process.env.PUBLIC_ORIGIN = savedOrigin
+      config.resetServedEntrance()
+    }
+  }
+
+  it("Update does not keep a copy at another port of the board's host when the board's own address has no port", async () => {
+    expect(await updateCopyNaming('http://192.168.1.5', 'http://192.168.1.5:47100')).toBe(servedSkill())
+  })
+
+  it("Update keeps a copy that names the board's own address with its port", async () => {
+    expect(await updateCopyNaming('http://192.168.1.5:47100', 'http://192.168.1.5:47100')).toBe(
+      agents.renderSkill('claude', 'mcp', 'http://192.168.1.5:47100' as BoardAddress),
+    )
+  })
+
+  it("Update does not keep a copy at another host that starts with the board's own digits", async () => {
+    expect(await updateCopyNaming('http://192.168.1.5', 'http://192.168.1.50:47100')).toBe(servedSkill())
   })
 
   it('raises an alert in the project for a repo whose own review skills differ, and not for one as served', async () => {
@@ -784,7 +880,7 @@ describe('idea 18: a repo without the board skills', () => {
   it('is silent for every repo when the skills are installed on this machine', async () => {
     const { projectId } = projectWithRepo('global')
     expect((await check(t(), projectId)).length).toBe(1)
-    await agents.installSkill('opencode', fakes.home)
+    await agents.installSkill('opencode', fakes.home, undefined, agents.addressFor(false))
     expect(await check(t(), projectId)).toEqual([])
     fs.rmSync(agents.skillDir('opencode', fakes.home), { recursive: true })
     expect((await check(t(), projectId)).length).toBe(1)

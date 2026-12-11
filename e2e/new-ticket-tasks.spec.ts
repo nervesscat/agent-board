@@ -1,13 +1,13 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import type { TicketFull, TicketRow } from '#/lib/api'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 /** The New ticket (or lane) dialog, opened, with its Initial tasks field: the text input, + and the list. */
 async function openDialog(page: Page, button = 'New ticket') {
   await page.getByRole('button', { name: button }).click()
   const dialog = page.getByRole('dialog')
-  const input = dialog.getByLabel('Initial tasks')
+  const input = dialog.getByLabel('Initial tasks', { exact: true })
   const list = dialog.getByRole('list', { name: 'Tasks', exact: true })
   return {
     dialog,
@@ -433,10 +433,10 @@ test('a ticket from the New ticket dialog starts with the project phases, the ty
 }) => {
   await page.goto(`/projects/${project.id}/features`)
   const { dialog, input, create } = await openDialog(page)
-  // The dialog says so, by name, next to the field.
+  // The dialog says so, by name, behind the info icon beside the field.
   const hint =
     "It starts with the project's phases: Implementation, Pushed, PR, CI, Preview, Summary, Merged. The tasks typed here go under Implementation."
-  await expect(dialog).toContainText(hint)
+  await expectTooltip(dialog.getByRole('button', { name: 'About Initial tasks', exact: true }), hint)
   await dialog.getByLabel('Title').fill('Seeded from the dialog')
   for (const t of ['Reproduce it', 'Fix it']) {
     await input.fill(t)
@@ -477,7 +477,7 @@ test('the New ticket dialog names the phases only where a ticket gets them', asy
   const parent = await api.ticket({ title: 'The parent' })
   await page.goto(`/projects/${project.id}/features/${parent.id}`)
   const lane = await openDialog(page, 'New lane')
-  await expect(lane.dialog.getByLabel('Initial tasks')).toBeVisible()
+  await expect(lane.dialog.getByLabel('Initial tasks', { exact: true })).toBeVisible()
   await expect(lane.dialog).not.toContainText('phases')
   await lane.dialog.getByLabel('Title').fill('A lane')
   await lane.input.fill('Part')
@@ -491,13 +491,14 @@ test('the New ticket dialog names the phases only where a ticket gets them', asy
   await ok(human.patch(`/api/projects/${project.id}`, { data: { defaultPhases: ['Design', 'Build'] } }))
   await page.goto(`/projects/${project.id}/features`)
   const custom = await openDialog(page)
-  await expect(custom.dialog).toContainText(
+  await expectTooltip(
+    custom.dialog.getByRole('button', { name: 'About Initial tasks', exact: true }),
     "It starts with the project's phases: Design, Build. The tasks typed here go under Design.",
   )
   await page.keyboard.press('Escape')
   await ok(human.patch(`/api/projects/${project.id}`, { data: { defaultPhases: [] } }))
   await page.reload()
   const none = await openDialog(page)
-  await expect(none.dialog.getByLabel('Initial tasks')).toBeVisible()
+  await expect(none.dialog.getByLabel('Initial tasks', { exact: true })).toBeVisible()
   await expect(none.dialog).not.toContainText('phases')
 })

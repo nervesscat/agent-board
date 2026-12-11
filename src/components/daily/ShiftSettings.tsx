@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { AnalogClock } from '#/components/AnalogClock'
+import { InfoTip } from '#/components/InfoTip'
 import { NotifyMe } from '#/components/ReportDueBanner'
 import { refreshReports } from '#/components/daily/refresh'
 import { Button } from '#/components/ui/button'
@@ -25,6 +26,7 @@ const DAYS = [1, 2, 3, 4, 5, 6, 7]
 export function ShiftSettings({ projectId, settings }: { projectId: number; settings: ReportSettingsView }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
+  const workdaysLabel = useId()
   const CADENCES: Record<ReportCadence, string> = {
     off: t('shift.cadence.off'),
     daily: t('shift.cadence.daily'),
@@ -73,9 +75,15 @@ export function ShiftSettings({ projectId, settings }: { projectId: number; sett
       <h3 className="text-sm font-medium">{t('shift.schedule')}</h3>
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1">
-          <Label htmlFor="report-cadence" className="text-xs">
-            {t('shift.due')}
-          </Label>
+          <div className="flex items-center gap-1.5">
+            <Label htmlFor="report-cadence" className="text-xs">
+              {t('shift.due')}
+            </Label>
+            <InfoTip
+              label={t('infoTip.about', { name: t('shift.due') })}
+              text={cadence === 'weekly' ? t('shift.hintWeekly') : t('shift.hintDaily')}
+            />
+          </div>
           <Select value={cadence} onValueChange={(v) => setCadence(v as ReportCadence)} items={CADENCES}>
             <SelectTrigger id="report-cadence" size="sm" className="w-28">
               <SelectValue />
@@ -110,19 +118,22 @@ export function ShiftSettings({ projectId, settings }: { projectId: number; sett
         )}
       </div>
 
-      <div className="space-y-2">
-        <p className="text-xs text-muted-foreground">
-          {cadence === 'weekly' ? t('shift.hintWeekly') : t('shift.hintDaily')}
-        </p>
-        <div className="flex flex-wrap gap-x-8 gap-y-4">
-          <AnalogClock label={t('shift.start')} value={shiftStart} onChange={setShiftStart} />
-          <AnalogClock label={t('shift.end')} value={shiftEnd} onChange={setShiftEnd} />
-        </div>
+      <div className="flex flex-wrap gap-x-8 gap-y-4">
+        <AnalogClock label={t('shift.start')} value={shiftStart} onChange={setShiftStart} />
+        <AnalogClock label={t('shift.end')} value={shiftEnd} onChange={setShiftEnd} />
       </div>
 
-      <fieldset className="space-y-1.5">
-        <legend className="text-xs font-medium">{t('shift.workdays')}</legend>
-        <p className="text-xs text-muted-foreground">{t('shift.workdaysHint')}</p>
+      {/* The group is named by its label alone: the info icon's own name is not part of it. */}
+      <fieldset aria-labelledby={workdaysLabel} className="space-y-1.5">
+        <legend className="text-xs font-medium">
+          <span className="inline-flex items-center gap-1.5">
+            <span id={workdaysLabel}>{t('shift.workdays')}</span>
+            <InfoTip
+              label={t('infoTip.about', { name: t('shift.workdays') })}
+              text={t('shift.workdaysHint')}
+            />
+          </span>
+        </legend>
         <div className="flex flex-wrap gap-x-3 gap-y-2">
           {DAYS.map((day) => {
             const name = weekdayName(day, t)

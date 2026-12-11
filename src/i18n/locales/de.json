@@ -176,6 +176,10 @@
       "command": "Befehl",
       "label": "Einrichtung: automatisch oder Befehl"
     },
+    "tailnet": {
+      "label": "Tailscale-Adresse verwenden",
+      "hint": "Befehle und Installationen verwenden {{address}}."
+    },
     "mcp": {
       "intro": "Registriert den MCP-Server des Boards bei {{agent}} auf diesem Rechner, mit einem Token, das das Board dafür erstellt. Nichts zu kopieren.",
       "connect": "Verbinden",
@@ -515,6 +519,22 @@
       "cancel": "Abbrechen",
       "removed": "Entfernt"
     }
+  },
+  "kindWords": {
+    "board": {
+      "software": "Laufende Features",
+      "music": "Laufende Stücke",
+      "art": "Laufende Werke",
+      "writing": "Laufende Entwürfe",
+      "video": "Laufende Videos",
+      "research": "Laufende Studien",
+      "lawyer": "Laufende Mandate",
+      "accountant": "Laufende Aufträge",
+      "cybersecurity": "Laufende Bewertungen",
+      "life": "Laufende Ziele"
+    },
+    "archiveTip": "Mit seinen Lanes vom Board nehmen; der Tab „Archiviert“ auf {{board}} holt es zurück",
+    "stagesDescription": "Die Spalten von {{board}}, von links nach rechts. Die Art ist das, wonach sich die Regeln des Boards richten (Übernehmen, Ablehnen, Lane-Fortschritt); Agents sehen Schlüssel, Name und Art jeder Stufe. Beim Umbenennen bleibt der Schlüssel."
   },
   "kinds": {
     "legend": "Wofür das Projekt da ist",
@@ -2752,10 +2772,12 @@
     "markBlocked": "Als blockiert markieren",
     "tasks": "Aufgaben",
     "noTasks": "Noch keine Aufgaben. Füge die Phasen hinzu, mit denen ein neues Ticket beginnt: Implementation, dann die der Übergabe (Pushed, PR, CI, Preview, Summary, Merged). Die konkreten Schritte kommen als Teilaufgaben unter Implementation. Das Board hakt Pushed, PR, CI, Preview, Summary und Merged selbst ab.",
+    "noTasksNoGit": "Noch keine Aufgaben. Ein neues Ticket beginnt mit Implementation, dann Summary. Die konkreten Schritte kommen als Teilaufgaben unter Implementation.",
     "subtasksOf": "Teilaufgaben von {{name}}",
     "newSubtaskOf": "Neue Teilaufgabe von {{name}}",
     "add": "Hinzufügen",
     "addPhase": "Phase hinzufügen: Implementation, Pushed, PR…",
+    "addPhaseNoGit": "Phase hinzufügen: Implementation, Summary…",
     "all": "Alle",
     "nounLane": "Lane",
     "laneOf": "Lane {{n}} von {{count}}",
@@ -3257,5 +3279,8 @@
       "changed-mind": "Meinung geändert",
       "new-ask": "Neuer Wunsch"
     }
+  },
+  "infoTip": {
+    "about": "Über {{name}}"
   }
 }

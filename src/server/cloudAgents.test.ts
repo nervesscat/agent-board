@@ -216,7 +216,7 @@ describe('the board skill for a session without MCP tools', () => {
 
   it('stays as it was without transport, or with transport=mcp, on this machine', async () => {
     const plain = await (await call('GET', '/api/agent-setup/skill?client=claude')).text()
-    expect(plain).toBe(agents.renderSkill('claude'))
+    expect(plain).toBe(agents.renderSkill('claude', undefined, agents.addressFor(false)))
     expect(await (await call('GET', '/api/agent-setup/skill?client=claude&transport=mcp')).text()).toBe(plain)
     expect(plain).not.toContain("Without the board's MCP tools")
     expect(plain).toContain(
@@ -227,7 +227,9 @@ describe('the board skill for a session without MCP tools', () => {
   })
 
   it('is what the board and review skills tell a session that lacks the tools, the agent types or the Agent tool', async () => {
-    expect(agents.renderSkill('claude')).toContain('/api/agent-setup/skill?transport=rest')
+    expect(agents.renderSkill('claude', undefined, agents.addressFor(false))).toContain(
+      '/api/agent-setup/skill?transport=rest',
+    )
     const tar = Buffer.from(agents.reviewBundle()).toString('utf8')
     const heading = "## In a session without the board's tools, agent types or the Agent tool"
     expect(tar.split(heading)).toHaveLength(4)

@@ -301,19 +301,21 @@ function ManualCommand({ command }: { command: string }) {
         >
           {command}
         </code>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label={t('updates.copyCommand')}
-          onClick={() =>
-            navigator.clipboard.writeText(command).then(
-              () => toast.success(t('connect.copied')),
-              () => toast.error(t('connect.couldNotCopy')),
-            )
-          }
-        >
-          <Copy />
-        </Button>
+        <Tip content={t('updates.copyCommand')}>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={t('updates.copyCommand')}
+            onClick={() =>
+              navigator.clipboard.writeText(command).then(
+                () => toast.success(t('connect.copied')),
+                () => toast.error(t('connect.couldNotCopy')),
+              )
+            }
+          >
+            <Copy />
+          </Button>
+        </Tip>
       </div>
     </div>
   )

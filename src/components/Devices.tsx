@@ -1,3 +1,4 @@
+import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, KeyRound, LogOut, Plus } from 'lucide-react'
 import { useState } from 'react'
@@ -95,20 +96,26 @@ export function Devices() {
           {link.links.map((l) => (
             <div key={l.where} className="flex items-center gap-2">
               <span className="w-24 shrink-0 text-xs text-muted-foreground">{l.where}</span>
-              <code className="min-w-0 flex-1 truncate rounded bg-muted px-1.5 py-0.5 text-xs">{l.url}</code>
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label={t('devices.copyLinkAria', { where: l.where })}
-                onClick={() =>
-                  navigator.clipboard.writeText(l.url).then(
-                    () => toast.success(t('connect.copied')),
-                    () => toast.error(t('connect.couldNotCopy')),
-                  )
-                }
-              >
-                <Copy />
-              </Button>
+              <Tip content={l.url}>
+                <code className="min-w-0 flex-1 truncate rounded bg-muted px-1.5 py-0.5 text-xs">
+                  {l.url}
+                </code>
+              </Tip>
+              <Tip content={t('devices.copyLinkAria', { where: l.where })}>
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={t('devices.copyLinkAria', { where: l.where })}
+                  onClick={() =>
+                    navigator.clipboard.writeText(l.url).then(
+                      () => toast.success(t('connect.copied')),
+                      () => toast.error(t('connect.couldNotCopy')),
+                    )
+                  }
+                >
+                  <Copy />
+                </Button>
+              </Tip>
             </div>
           ))}
         </div>

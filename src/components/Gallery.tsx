@@ -160,7 +160,7 @@ export function Gallery() {
                       <DownloadIcon className="size-4" />
                     </a>
                   </Tip>
-                  <Tip content={t('files.viewer.close')}>
+                  <Tip content={t('files.viewer.close')} hoverOnly>
                     <DialogPrimitive.Close aria-label={t('files.viewer.close')} className={chrome}>
                       <XIcon className="size-5" />
                     </DialogPrimitive.Close>
@@ -195,22 +195,26 @@ export function Gallery() {
                 )}
                 {many && (
                   <>
-                    <button
-                      type="button"
-                      aria-label={t('files.viewer.previous')}
-                      onClick={() => step(-1)}
-                      className={`${arrow} left-2 sm:left-4`}
-                    >
-                      <ChevronLeftIcon className="size-6" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={t('files.viewer.next')}
-                      onClick={() => step(1)}
-                      className={`${arrow} right-2 sm:right-4`}
-                    >
-                      <ChevronRightIcon className="size-6" />
-                    </button>
+                    <Tip content={t('files.viewer.previous')} hoverOnly>
+                      <button
+                        type="button"
+                        aria-label={t('files.viewer.previous')}
+                        onClick={() => step(-1)}
+                        className={`${arrow} left-2 sm:left-4`}
+                      >
+                        <ChevronLeftIcon className="size-6" />
+                      </button>
+                    </Tip>
+                    <Tip content={t('files.viewer.next')} hoverOnly>
+                      <button
+                        type="button"
+                        aria-label={t('files.viewer.next')}
+                        onClick={() => step(1)}
+                        className={`${arrow} right-2 sm:right-4`}
+                      >
+                        <ChevronRightIcon className="size-6" />
+                      </button>
+                    </Tip>
                   </>
                 )}
               </div>

@@ -1,7 +1,12 @@
 import * as React from 'react'
 import type { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip'
+import { flushSync } from 'react-dom'
 import { cn } from 'cn'
+import { followsPointer, holdSide, openAt, pointerAnchor, type Side } from './tooltipPlacement'
+
+/** A bubble's height before its popup is measured: one line of text with its padding. */
+const BUBBLE_ESTIMATE = 28
 
 function TooltipProvider({ delay = 0, ...props }: TooltipPrimitive.Provider.Props) {
   return <TooltipPrimitive.Provider data-slot="tooltip-provider" delay={delay} {...props} />
@@ -67,28 +72,40 @@ function TooltipContent({
   align = 'center',
   alignOffset = 0,
   arrow = true,
+  anchor,
+  passThrough = false,
+  popupRef,
   children,
   ...props
 }: TooltipPrimitive.Popup.Props &
   Pick<TooltipPrimitive.Positioner.Props, 'align' | 'alignOffset' | 'side' | 'sideOffset'> & {
     /** The little pointer toward the anchor: off where the anchor is the mouse pointer itself. */
     arrow?: boolean
+    /** What the bubble sits against: its element by default, or a point given as a virtual element. */
+    anchor?: TooltipPrimitive.Positioner.Props['anchor']
+    /** The pointer goes through the bubble, so it never takes the hover from the trigger under it. */
+    passThrough?: boolean
+    /** The popup's element, when it mounts (a callback, so the caller measures it as it is drawn). */
+    popupRef?: React.Ref<HTMLDivElement>
   }) {
   return (
     <TooltipPrimitive.Portal>
       {/* Fixed, so an open tooltip near an edge never makes the page longer or scroll it. */}
       <TooltipPrimitive.Positioner
         positionMethod="fixed"
+        anchor={anchor}
         align={align}
         alignOffset={alignOffset}
         side={side}
         sideOffset={sideOffset}
-        className="isolate z-50"
+        className={cn('isolate z-50', passThrough && 'pointer-events-none')}
       >
         <TooltipPrimitive.Popup
+          ref={popupRef}
           data-slot="tooltip-content"
           className={cn(
             'z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-xs text-background has-data-[slot=kbd]:pr-1.5 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+            passThrough && 'pointer-events-none',
             className,
           )}
           {...props}
@@ -103,14 +120,25 @@ function TooltipContent({
   )
 }
 
-/** Where a bubble sits against the pointer: below it and to its right, clear of the text under it. */
+/**
+ * Where a bubble sits against the pointer: above it and centred on it, clear of the cursor. Its side is
+ * overridden to below once base-ui has flipped it there, and it stays below for the rest of the hover, so
+ * it does not swing back above the pointer as the pointer moves down.
+ */
 const POINTER_PLACEMENT = {
-  side: 'bottom',
-  align: 'start',
-  sideOffset: 14,
-  alignOffset: 10,
+  side: 'top',
+  align: 'center',
+  sideOffset: 16,
   arrow: false,
 } as const
+
+type Point = { x: number; y: number }
+
+/** A zero-size box at a point on the screen, for a bubble to be placed against. */
+function atPoint(p: Point) {
+  const rect = { x: p.x, y: p.y, left: p.x, right: p.x, top: p.y, bottom: p.y, width: 0, height: 0 }
+  return { getBoundingClientRect: () => rect as DOMRect }
+}
 
 /**
  * The app's tooltip on one element, where a `title` would go: it shows `content` on hover and on
@@ -120,6 +148,11 @@ const POINTER_PLACEMENT = {
  * closes as the pointer leaves the element, and never catches the pointer itself. Line breaks in the
  * text are kept, and a long path or URL wraps inside the bubble. `open` and `onOpenChange` hold it open
  * from outside, for a surface that opens it on a tap.
+ *
+ * On a wide element (`WIDE_TRIGGER_PX` or more) a hover by mouse or pen opens the bubble at the pointer
+ * instead of at the element's edge: above the pointer, following it along the element, so a wide card's
+ * tooltip is never far from where the pointer is. Keyboard focus has no pointer and opens it at the
+ * element. The bubble flips and shifts to stay in the window.
  */
 function Tip({
   content,
@@ -127,7 +160,7 @@ function Tip({
   open,
   onOpenChange,
   keepOnClick = false,
-  followPointer = false,
+  hoverOnly = false,
 }: {
   content: React.ReactNode
   children: React.ReactElement
@@ -137,25 +170,152 @@ function Tip({
   /** A click (the one a tap sends) leaves the tip open: the caller opened it, so the click does not dismiss it. */
   keepOnClick?: boolean
   /**
-   * For an element big enough that its edge is far from where the pointer is (a card of text): the
-   * bubble opens at the pointer, a little below and to the right of it, and follows it over the
-   * element, like a native title, instead of sitting on the element's edge. It flips and shifts to
-   * stay in the window. Keyboard focus has no pointer, so it still opens at the element.
+   * Only a pointer opens the tip: keyboard focus does not. For a control whose Escape must reach its
+   * dialog (a close button), where a focus-opened tip would take the first Escape.
    */
-  followPointer?: boolean
+  hoverOnly?: boolean
 }) {
-  // Opened from the keyboard there is no pointer to follow: it sits at the element, as every tip does.
-  const [byKeyboard, setByKeyboard] = React.useState(false)
-  const atPointer = followPointer && !byKeyboard
   const off = content === undefined || content === null || content === false || content === ''
   // The trigger takes the element's own id if it has one: base-ui tells its triggers apart by it.
   const { id } = children.props as { id?: string }
   const tipId = React.useId()
-  // A pointer-following tip is held open from here, so it can open again by itself after a scroll.
+  // Held here, always, so a bubble that sits at the pointer can open again by itself after a scroll.
   const [shown, setShown] = React.useState(false)
   const [scrolledAway, setScrolledAway] = React.useState(false)
-  const held = open ?? (followPointer ? shown : undefined)
-  useReopenAfterScroll(followPointer, scrolledAway, tipId, () => {
+  // Where the bubble sits while it is anchored to the pointer. Null while it sits at its element. It is
+  // kept when the bubble closes, so that its exit does not jump to the element.
+  const [point, setPoint] = React.useState<Point | null>(null)
+  const anchor = React.useMemo(() => (point ? atPoint(point) : undefined), [point])
+  // The hover in progress: its pointer type, its trigger, and the y it started at.
+  const hover = React.useRef<{ pointerType: string; trigger: HTMLElement; startY: number } | null>(null)
+  // Where a mouse or pen pointer was last over the trigger.
+  const pointer = React.useRef<Point | null>(null)
+  // Whether the last hover opened the bubble at the pointer: then the pointer's moves carry it along.
+  const following = React.useRef(false)
+  const startY = React.useRef(0)
+  // The side the bubble is held on. The requested side (state) and the anchor rule (ref) read the same value.
+  const [held, setHeld] = React.useState<Side>('top')
+  const heldRef = React.useRef<Side>('top')
+  // The anchor y the bubble has reached: the ratchet it moves along, only ever away from the pointer.
+  const reached = React.useRef(0)
+  // The bubble's height: a one-line estimate until its popup is measured as it mounts.
+  const height = React.useRef(BUBBLE_ESTIMATE)
+  // Whether the popup has been measured for this hover (it is measured once, before it is painted).
+  const measured = React.useRef(false)
+
+  // An open tip closes first on Escape: the surface it sits in (a popover, say) reads its open tips when it
+  // handles the same key, and would stay open for it. Synchronous, so the tip is closed by then. A tip whose
+  // open state the caller holds is left to the caller.
+  React.useEffect(() => {
+    if (open !== undefined || !shown) return
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') flushSync(() => setShown(false))
+    }
+    window.addEventListener('keydown', onEscape, { capture: true })
+    return () => window.removeEventListener('keydown', onEscape, { capture: true })
+  }, [open, shown])
+
+  // Places the bubble for the pointer now: the side and anchor it fits with, from the hover's start and the
+  // pointer's current place.
+  const placeBubble = (start: number, at: Point, rect: DOMRect) => {
+    const opened = openAt({
+      start,
+      pointerY: at.y,
+      height: height.current,
+      viewportHeight: window.innerHeight,
+    })
+    heldRef.current = opened.side
+    setHeld(opened.side)
+    reached.current = opened.anchorY
+    const x = pointerAnchor({ rect, pointer: at, startY: start, below: opened.side === 'bottom' }).x
+    setPoint({ x, y: opened.anchorY })
+  }
+
+  // Starts a hover from `start` (where the pointer entered, or where a scroll let it come back).
+  const startHover = (start: number, at: Point, rect: DOMRect) => {
+    following.current = true
+    startY.current = start
+    measured.current = false
+    placeBubble(start, at, rect)
+    // A popup already on screen (opened by focus, or still fading out after a quick leave) is not attached again.
+    if (popup.current) watch(popup.current)
+  }
+
+  // A pointer move over the trigger. The held side stays while it fits at its anchor; when it stops fitting
+  // the bubble takes the other side, anchored at the pointer, if that fits. Base-ui keeps the bubble inside
+  // the window on the side it is placed on.
+  const moveTo = (at: Point, rect: DOMRect) => {
+    const next = holdSide({
+      held: heldRef.current,
+      reached: reached.current,
+      pointerY: at.y,
+      height: height.current,
+      viewportHeight: window.innerHeight,
+    })
+    heldRef.current = next.held
+    reached.current = next.reached
+    setHeld(next.held)
+    const moved = pointerAnchor({ rect, pointer: at, startY: next.reached, below: next.held === 'bottom' })
+    setPoint((prev) => (prev && prev.x === moved.x && prev.y === moved.y ? prev : moved))
+  }
+
+  // The popup's size is watched while it is open: its height places the bubble of this hover, and a change
+  // (its content grew while the pointer rested) is handled by the same rule as a pointer move. Each popup
+  // owns its observer, made when it is watched and disconnected with that popup only.
+  const latest = React.useRef({ place: placeBubble, move: moveTo })
+  latest.current = { place: placeBubble, move: moveTo }
+  const observers = React.useRef(new WeakMap<HTMLDivElement, ResizeObserver>())
+  // The popup whose size drives this hover: the one watched last.
+  const active = React.useRef<HTMLDivElement | null>(null)
+  // The popup on screen, mounted or still fading out, by its element.
+  const popup = React.useRef<HTMLDivElement | null>(null)
+  // Measures the popup for this hover (once) and watches its size from now on, replacing only its own observer.
+  const watch = (el: HTMLDivElement) => {
+    observers.current.get(el)?.disconnect()
+    observers.current.delete(el)
+    active.current = el
+    if (!following.current) return
+    if (!measured.current) {
+      measured.current = true
+      height.current = el.offsetHeight
+      const h = hover.current
+      const at = pointer.current
+      if (h && at) latest.current.place(startY.current, at, h.trigger.getBoundingClientRect())
+    }
+    const observer = new ResizeObserver(() => {
+      if (active.current !== el || el.offsetHeight === height.current) return
+      height.current = el.offsetHeight
+      const h = hover.current
+      const at = pointer.current
+      if (following.current && h && at) latest.current.move(at, h.trigger.getBoundingClientRect())
+    })
+    observer.observe(el)
+    observers.current.set(el, observer)
+  }
+  // Attached as a popup mounts (measured before it is painted, so the first frame is on the right side), and
+  // detached as it unmounts: React runs the cleanup of the popup it was returned for. Stable, so it is not
+  // called again on each render.
+  const popupRef = React.useCallback((el: HTMLDivElement | null) => {
+    if (!el) return
+    popup.current = el
+    watch(el)
+    return () => {
+      observers.current.get(el)?.disconnect()
+      observers.current.delete(el)
+      if (popup.current === el) popup.current = null
+      if (active.current === el) active.current = null
+    }
+  }, [])
+  // Disconnected on unmount.
+  React.useEffect(
+    () => () => {
+      if (active.current) observers.current.get(active.current)?.disconnect()
+    },
+    [],
+  )
+
+  useReopenAfterScroll(scrolledAway, tipId, pointer, (at, trigger) => {
+    startHover(at.y, at, trigger.getBoundingClientRect())
     setScrolledAway(false)
     setShown(true)
   })
@@ -163,27 +323,84 @@ function Tip({
     <Tooltip
       disabled={off}
       disableHoverablePopup
-      open={held}
+      trackCursorAxis="none"
+      open={open ?? shown}
       onOpenChange={(next, details) => {
-        if (next) setByKeyboard(details.reason === 'trigger-focus')
+        // Hover only: a keyboard focus is refused here, and the bubble stays shut (it is held by `shown`).
+        if (next && hoverOnly && details.reason === 'trigger-focus') return
+        if (next) {
+          const h = hover.current
+          const at = pointer.current
+          const openedBy =
+            details.reason === 'trigger-hover'
+              ? 'hover'
+              : details.reason === 'trigger-focus'
+                ? 'focus'
+                : 'other'
+          const rect = h?.trigger.getBoundingClientRect()
+          if (
+            h &&
+            at &&
+            rect &&
+            followsPointer({ width: rect.width, pointerType: h.pointerType, openedBy })
+          ) {
+            startHover(h.startY, at, rect)
+          } else {
+            following.current = false
+            setPoint(null)
+          }
+          setScrolledAway(false)
+        }
+        if (!next) {
+          if (active.current) observers.current.get(active.current)?.disconnect()
+          active.current = null
+        }
         setShown(next)
-        if (next) setScrolledAway(false)
         onOpenChange?.(next, details)
       }}
       onScrollClose={() => {
-        if (atPointer) setScrolledAway(true)
+        if (following.current) setScrolledAway(true)
       }}
-      trackCursorAxis={atPointer ? 'both' : 'none'}
     >
       <TooltipTrigger
         id={id}
         data-tip={off ? undefined : ''}
         data-tip-id={tipId}
+        data-tip-hover-only={hoverOnly && !off ? '' : undefined}
         closeOnClick={!keepOnClick}
+        onPointerEnter={(e) => {
+          hover.current = { pointerType: e.pointerType, trigger: e.currentTarget, startY: e.clientY }
+          pointer.current = e.pointerType === 'touch' ? null : { x: e.clientX, y: e.clientY }
+          // The bubble is open from keyboard focus, and a pointer now enters the trigger: the hover takes it over,
+          // anchored at the pointer, if the trigger is one a hover follows.
+          if ((open ?? shown) && !following.current && e.pointerType !== 'touch') {
+            const rect = e.currentTarget.getBoundingClientRect()
+            if (followsPointer({ width: rect.width, pointerType: e.pointerType, openedBy: 'hover' })) {
+              startHover(e.clientY, { x: e.clientX, y: e.clientY }, rect)
+            }
+          }
+        }}
+        onPointerMove={(e) => {
+          if (e.pointerType === 'touch') return
+          const at = { x: e.clientX, y: e.clientY }
+          pointer.current = at
+          if (!following.current) return
+          moveTo(at, e.currentTarget.getBoundingClientRect())
+        }}
+        onPointerLeave={() => {
+          hover.current = null
+          pointer.current = null
+        }}
         render={children}
       />
       {!off && (
-        <TooltipContent className="whitespace-pre-line wrap-anywhere" {...(atPointer && POINTER_PLACEMENT)}>
+        <TooltipContent
+          className="whitespace-pre-line wrap-anywhere"
+          anchor={anchor}
+          popupRef={popupRef}
+          passThrough={point !== null}
+          {...(point !== null && { ...POINTER_PLACEMENT, side: held })}
+        >
           {content}
         </TooltipContent>
       )}
@@ -195,70 +412,51 @@ function Tip({
 const SCROLL_STOPPED_MS = 120
 
 /**
- * A scroll closed a pointer-following tip, and the pointer has not left the element: the browser sends
+ * A scroll closed a pointer-anchored tip, and the pointer has not left the element: the browser sends
  * no new enter, so nothing would open it until the pointer left and came back. While `waiting`, it
- * opens again (`reopen`) on the next pointer move over the element, or once the scrolling has stopped,
- * whichever comes first, at the pointer's place then; and not at all when the scroll took the element
- * from under the pointer, so no tip is left floating.
+ * opens again (`reopen`, with the pointer's place and the trigger) on the next pointer move over the
+ * element, or once the scrolling has stopped, whichever comes first, at the pointer's place then; and
+ * not at all when the scroll took the element from under the pointer, so no tip is left floating.
  */
-function useReopenAfterScroll(enabled: boolean, waiting: boolean, tipId: string, reopen: () => void) {
+function useReopenAfterScroll(
+  waiting: boolean,
+  tipId: string,
+  pointer: React.RefObject<Point | null>,
+  reopen: (at: Point, trigger: Element) => void,
+) {
   const reopenRef = React.useRef(reopen)
   reopenRef.current = reopen
-  // Where the mouse pointer was last seen: the scroll that closes the tip comes with no pointer event.
-  const pointer = React.useRef<{ x: number; y: number } | null>(null)
-  const track = (e: PointerEvent) => {
-    if (e.pointerType === 'mouse') pointer.current = { x: e.clientX, y: e.clientY }
-  }
-  React.useEffect(() => {
-    if (!enabled) return
-    window.addEventListener('pointermove', track, { capture: true, passive: true })
-    return () => window.removeEventListener('pointermove', track, { capture: true })
-  }, [enabled])
   React.useEffect(() => {
     if (!waiting) return
     let lastScroll = performance.now()
     let timer: ReturnType<typeof setTimeout> | undefined
-    const settle = () => {
-      const at = pointer.current
+    // The trigger must still be under the pointer's place for the tip to open again.
+    const settle = (at: Point | null) => {
       const el = at && document.elementFromPoint(at.x, at.y)
       const trigger = el?.closest(`[data-tip-id="${tipId}"]`)
-      if (!at || !trigger) return
-      // base-ui places the bubble from the last mouse move it saw, and the scroll has moved the element
-      // since. The trigger takes that move while the tip is closed, with no bubble needed to listen, so
-      // the bubble is already at the pointer in its first frame, not where the pointer was before the scroll.
-      const tell = (p: { x: number; y: number }) =>
-        trigger.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: p.x, clientY: p.y }))
-      tell(at)
-      reopenRef.current()
-      // A pointer move that came between this and the bubble starting to listen is told once more, as
-      // the pointer is by then (never as it was when this ran).
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          const now = pointer.current
-          if (now && (now.x !== at.x || now.y !== at.y) && trigger.isConnected) tell(now)
-        }),
-      )
+      if (at && trigger) reopenRef.current(at, trigger)
     }
     const onScroll = () => {
       lastScroll = performance.now()
       clearTimeout(timer)
-      timer = setTimeout(settle, SCROLL_STOPPED_MS)
+      timer = setTimeout(() => settle(pointer.current), SCROLL_STOPPED_MS)
     }
     // Mid-scroll the next scroll would close it again: the end of the scroll opens it.
-    const onMove = () => {
-      if (performance.now() - lastScroll >= SCROLL_STOPPED_MS) settle()
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch' && performance.now() - lastScroll >= SCROLL_STOPPED_MS)
+        settle({ x: e.clientX, y: e.clientY })
     }
     const options = { capture: true, passive: true } as const
     window.addEventListener('scroll', onScroll, options)
     window.addEventListener('pointermove', onMove, options)
     // The scroll that closed it may be the last one: settle after it if no other comes.
-    timer = setTimeout(settle, SCROLL_STOPPED_MS)
+    timer = setTimeout(() => settle(pointer.current), SCROLL_STOPPED_MS)
     return () => {
       clearTimeout(timer)
       window.removeEventListener('scroll', onScroll, options)
       window.removeEventListener('pointermove', onMove, options)
     }
-  }, [waiting, tipId])
+  }, [waiting, tipId, pointer])
 }
 
 // What the browser would stop at on Tab, before the checks on each element below.
@@ -272,10 +470,11 @@ type OpenType = Parameters<Extract<InitialFocus, (...args: never[]) => unknown>>
  * Keeps a dialog or popover from opening onto a `Tip`. base-ui focuses the popup's first tabbable
  * control as it opens; opened from the keyboard that focus is focus-visible, so the control's tooltip
  * would open with it, unasked, and the first Escape would close only that tooltip, not the popup.
- * When that control is a `Tip`, focus goes to the popup itself, as base-ui does on touch: not to a
- * control further down, which could scroll the popup away from its top or raise a phone's keyboard.
- * Tab from there reaches the first control. Returns the `ref` and `initialFocus` to give the popup;
- * an `initialFocus` of the caller's wins.
+ * When that control is a `Tip` that opens on focus, focus goes to the popup itself, as base-ui does on
+ * touch: not to a control further down, which could scroll the popup away from its top or raise a
+ * phone's keyboard. A `hoverOnly` Tip does not open on focus, so its control keeps the focus as it
+ * would without a tooltip. Tab from there reaches the first control. Returns the `ref` and
+ * `initialFocus` to give the popup; an `initialFocus` of the caller's wins.
  */
 function useFocusPastTips<T extends HTMLElement>(ref: React.Ref<T> | undefined, initialFocus?: InitialFocus) {
   const popup = React.useRef<T | null>(null)
@@ -299,7 +498,11 @@ function useFocusPastTips<T extends HTMLElement>(ref: React.Ref<T> | undefined, 
         !c.closest('[inert]') &&
         c.checkVisibility({ visibilityProperty: true }),
     )
-    const isTip = (c: HTMLElement) => c.closest('[data-tip]') !== null
+    // A Tip that opens on keyboard focus: a hover-only one does not, so focusing it is harmless.
+    const isTip = (c: HTMLElement) => {
+      const tip = c.closest('[data-tip]')
+      return tip !== null && !tip.hasAttribute('data-tip-hover-only')
+    }
     if (!tabbable[0] || !isTip(tabbable[0])) return true
     return el
   }, [])

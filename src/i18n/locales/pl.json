@@ -184,6 +184,10 @@
       "command": "Polecenie",
       "label": "Tryb konfiguracji: automatyczny lub polecenie"
     },
+    "tailnet": {
+      "label": "Użyj adresu Tailscale",
+      "hint": "Polecenia i instalacje używają {{address}}."
+    },
     "mcp": {
       "intro": "Rejestruje serwer MCP tablicy w {{agent}} na tym komputerze, z tokenem, który tablica dla niego tworzy. Nic do kopiowania.",
       "connect": "Połącz",
@@ -531,6 +535,22 @@
       "cancel": "Anuluj",
       "removed": "Usunięto"
     }
+  },
+  "kindWords": {
+    "board": {
+      "software": "Bieżące funkcje",
+      "music": "Bieżące utwory",
+      "art": "Bieżące prace",
+      "writing": "Bieżące szkice",
+      "video": "Bieżące filmy",
+      "research": "Bieżące badania",
+      "lawyer": "Bieżące sprawy",
+      "accountant": "Bieżące zlecenia",
+      "cybersecurity": "Bieżące oceny",
+      "life": "Bieżące cele"
+    },
+    "archiveTip": "Zdejmij z tablicy razem ze ścieżkami; karta Zarchiwizowane w {{board}} je przywraca",
+    "stagesDescription": "Kolumny: {{board}}, od lewej do prawej. Według rodzaju działają reguły tablicy (przejmowanie, odrzucanie, postęp ścieżek); agenci widzą klucz, nazwę i rodzaj każdego etapu. Zmiana nazwy zachowuje klucz."
   },
   "kinds": {
     "legend": "Do czego służy projekt",
@@ -2901,10 +2921,12 @@
     "markBlocked": "Oznacz jako zablokowane",
     "tasks": "Zadania",
     "noTasks": "Brak zadań. Dodaj fazy, od których zaczyna nowe zgłoszenie: Implementation, potem fazy przekazania (Pushed, PR, CI, Preview, Summary, Merged). Konkretne kroki idą pod Implementation jako podzadania. Pushed, PR, CI, Preview, Summary i Merged tablica odhacza sama.",
+    "noTasksNoGit": "Brak zadań. Nowe zgłoszenie zaczyna się od Implementation, potem Summary. Konkretne kroki idą pod Implementation jako podzadania.",
     "subtasksOf": "Podzadania: {{name}}",
     "newSubtaskOf": "Nowe podzadanie: {{name}}",
     "add": "Dodaj",
     "addPhase": "Dodaj fazę: Implementation, Pushed, PR…",
+    "addPhaseNoGit": "Dodaj fazę: Implementation, Summary…",
     "all": "Wszystkie",
     "nounLane": "ścieżka",
     "laneOf": "ścieżka {{n}} z {{count}}",
@@ -3432,5 +3454,8 @@
       "changed-mind": "Zmiana zdania",
       "new-ask": "Nowa prośba"
     }
+  },
+  "infoTip": {
+    "about": "O: {{name}}"
   }
 }

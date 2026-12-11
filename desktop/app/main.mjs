@@ -63,7 +63,7 @@ import {
   withLoginPath,
 } from './settings.mjs'
 import { watchLiveness } from './liveness.mjs'
-import { exitLine, logServer, spawnFailedLine, startLine } from './serverLog.mjs'
+import { exitLine, logServer, missingGlibc, spawnFailedLine, startLine } from './serverLog.mjs'
 import { languageOfTag, resolveLanguage, t as translate } from './strings.mjs'
 import {
   BRIDGE,
@@ -541,6 +541,24 @@ function startServer() {
 }
 
 /**
+ * The glibc this system runs (the C library's version, as Node's process report names it), for the message
+ * that says the system is too old; 'unknown' when the report does not say.
+ */
+function systemGlibc() {
+  try {
+    const report = process.report?.getReport()
+    const header = report && typeof report === 'object' && 'header' in report ? report.header : undefined
+    const version =
+      header && typeof header === 'object' && 'glibcVersionRuntime' in header
+        ? header.glibcVersionRuntime
+        : undefined
+    return typeof version === 'string' && version !== '' ? version : 'unknown'
+  } catch {
+    return 'unknown'
+  }
+}
+
+/**
  * The server exited on its own. Before the board has ever answered, that is a failure to start,
  * shown at once; after, it is started again (restartServer) after a wait that grows with each exit,
  * until restartPlan gives up: then the board stopped, with the end of its last error output.
@@ -566,7 +584,10 @@ function onServerExit(code, signal) {
             ? t('exitedCode', { code, time })
             : t('exited', { time })
         const tried = plan.exits > 1 ? t('restartedTimes', { count: plan.exits - 1 }) : ''
-        const detail = `${sentence}${tried}\n\n${tail(serverErr) || t('noOutput')}`
+        // The server's native code needs a newer glibc than this system has: the plain words first, the trace below.
+        const needed = process.platform === 'linux' ? missingGlibc(serverErr) : null
+        const tooOld = needed ? `${t('tooOld', { needed, system: systemGlibc() })}\n\n` : ''
+        const detail = `${tooOld}${sentence}${tried}\n\n${tail(serverErr) || t('noOutput')}`
         return t('logsLine', { detail, logs })
       },
       logs,

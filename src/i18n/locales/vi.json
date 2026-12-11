@@ -172,6 +172,10 @@
       "command": "Lệnh",
       "label": "Chế độ thiết lập: tự động hoặc lệnh"
     },
+    "tailnet": {
+      "label": "Dùng địa chỉ Tailscale",
+      "hint": "Lệnh và cài đặt dùng {{address}}."
+    },
     "mcp": {
       "intro": "Đăng ký máy chủ MCP của bảng với {{agent}} trên máy này, kèm token mà bảng tạo cho nó. Không cần sao chép gì.",
       "connect": "Kết nối",
@@ -507,6 +511,22 @@
       "cancel": "Hủy",
       "removed": "Đã gỡ"
     }
+  },
+  "kindWords": {
+    "board": {
+      "software": "Tính năng đang làm",
+      "music": "Bài hát đang làm",
+      "art": "Tác phẩm đang làm",
+      "writing": "Bản thảo đang làm",
+      "video": "Video đang làm",
+      "research": "Nghiên cứu đang làm",
+      "lawyer": "Vụ việc đang làm",
+      "accountant": "Công việc đang làm",
+      "cybersecurity": "Đánh giá đang làm",
+      "life": "Mục tiêu đang làm"
+    },
+    "archiveTip": "Đưa nó khỏi board, cùng các lane; tab Đã lưu trữ trong {{board}} sẽ đưa nó về",
+    "stagesDescription": "Các cột của {{board}}, từ trái sang phải. Loại là thứ các quy tắc của board dựa vào (nhận việc, không duyệt, tiến độ lane); agent thấy key, tên và loại của từng cột. Đổi tên vẫn giữ key."
   },
   "kinds": {
     "legend": "Dự án dùng để làm gì",
@@ -2677,10 +2697,12 @@
     "markBlocked": "Đánh dấu bị chặn",
     "tasks": "Tác vụ",
     "noTasks": "Chưa có tác vụ. Hãy thêm các giai đoạn mà ticket mới bắt đầu với: Implementation, rồi các bước bàn giao (Pushed, PR, CI, Preview, Summary, Merged). Các bước cụ thể nằm dưới Implementation dưới dạng tác vụ con. Board tự đánh dấu Pushed, PR, CI, Preview, Summary và Merged.",
+    "noTasksNoGit": "Chưa có tác vụ. Ticket mới bắt đầu với Implementation, rồi Summary. Các bước cụ thể nằm dưới Implementation dưới dạng tác vụ con.",
     "subtasksOf": "Tác vụ con của {{name}}",
     "newSubtaskOf": "Tác vụ con mới của {{name}}",
     "add": "Thêm",
     "addPhase": "Thêm giai đoạn: Implementation, Pushed, PR…",
+    "addPhaseNoGit": "Thêm giai đoạn: Implementation, Summary…",
     "all": "Tất cả",
     "nounLane": "lane",
     "laneOf": "lane {{n}} trên {{count}}",
@@ -3171,5 +3193,8 @@
       "changed-mind": "Đổi ý",
       "new-ask": "Yêu cầu mới"
     }
+  },
+  "infoTip": {
+    "about": "Giới thiệu về {{name}}"
   }
 }

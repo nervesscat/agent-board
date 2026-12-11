@@ -291,21 +291,23 @@ describe("which golden rules file is the review skills' own: the five layouts", 
 describe('the Install skill button in the default ~/.claude', () => {
   it('writes the board skill and the golden rules skill for each CLI, in one result', async () => {
     for (const client of ['claude', 'codex', 'opencode'] as const) {
-      const first = await agents.installSkillWithRules(client, home)
+      const first = await agents.installSkillWithRules(client, home, agents.addressFor(false))
       expect(first.files, client).toEqual([
         { path: path.join(agents.skillDir(client, home), 'SKILL.md'), action: 'created' },
         { path: agents.goldenRulesSkillFile(client, home), action: 'created' },
       ])
       expect(fs.readFileSync(first.files[1]!.path, 'utf8'), client).toBe(agents.goldenRulesSkill())
       expect(
-        (await agents.installSkillWithRules(client, home)).files.map((f) => f.action),
+        (await agents.installSkillWithRules(client, home, agents.addressFor(false))).files.map(
+          (f) => f.action,
+        ),
         client,
       ).toEqual(['unchanged', 'unchanged'])
     }
   })
 
   it('for Claude Code leaves the review skills not installed and raises no alert', async () => {
-    await agents.installSkillWithRules('claude', home)
+    await agents.installSkillWithRules('claude', home, agents.addressFor(false))
     expect(filesUnder(path.join(home, '.claude'))).toEqual(['skills/board/SKILL.md', IN_BUNDLE])
     expect((await agents.reviewSkillsStatus()).global.status).toBe('none')
     expect(await check('skills-outdated')).toEqual([])

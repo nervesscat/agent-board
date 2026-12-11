@@ -50,6 +50,17 @@ export function exitSentence(code, signal, at = new Date()) {
 }
 
 /**
+ * The glibc version the server's dynamic loader asked for and this system does not have, from the server's
+ * error output: `version \`GLIBC_2.33' not found` (Ubuntu 20.04 has 2.31). Null for any other failure.
+ * @param {string} text
+ * @returns {string | null}
+ */
+export function missingGlibc(text) {
+  const m = /GLIBC_(\d+\.\d+(?:\.\d+)?)['\u2019]? not found/.exec(text)
+  return m ? m[1] : null
+}
+
+/**
  * Appends `line` to `<logs>/desktop.log`, moving it to desktop.log.1 first once it has reached `max`
  * bytes, so the two together stay near twice that. A log that cannot be written is no reason to fail:
  * the line is on the app's stderr too (logServer).

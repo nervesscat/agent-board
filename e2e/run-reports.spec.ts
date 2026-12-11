@@ -75,7 +75,7 @@ test('a project agent starts with the common part and keeps a template of its ow
 }) => {
   await page.goto(`/projects/${project.id}/agents`)
   await page.getByRole('button', { name: 'New agent' }).click()
-  const template = page.getByLabel('Run report template')
+  const template = page.getByLabel('Run report template', { exact: true })
   await expect(template).toHaveValue(/the kind of run/)
   await page.getByLabel('Name', { exact: true }).fill('auditor')
   const own = '## The rule\n\nAudit the audit: one run report, before the hand-off.'
@@ -85,5 +85,5 @@ test('a project agent starts with the common part and keeps a template of its ow
 
   // Reopening the editor shows the template as it was saved.
   await page.getByRole('button', { name: 'Edit' }).click()
-  await expect(page.getByLabel('Run report template')).toHaveValue(own)
+  await expect(page.getByLabel('Run report template', { exact: true })).toHaveValue(own)
 })

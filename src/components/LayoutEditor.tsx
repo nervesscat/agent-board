@@ -21,6 +21,7 @@ import { Button } from '#/components/ui/button'
 import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, patch } from '#/lib/api'
+import type { Kind } from '#/lib/kinds'
 import {
   type Layout,
   type LayoutArea,
@@ -56,7 +57,7 @@ type DropPoint = { area: LayoutArea; index: number }
  * by its column button. Locked elements move but always show. Nothing applies until Save; Reset to
  * default saves the defaults at once, as the other sections of this page do.
  */
-export function LayoutEditor({ projectId, saved }: { projectId: string; saved: Layout }) {
+export function LayoutEditor({ projectId, saved, lead }: { projectId: string; saved: Layout; lead: Kind }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [items, setItems] = useState(saved)
@@ -122,6 +123,7 @@ export function LayoutEditor({ projectId, saved }: { projectId: string; saved: L
         <Tile
           key={it.id}
           item={it}
+          lead={lead}
           index={i}
           count={n}
           dragged={dragging === it.id}
@@ -331,6 +333,7 @@ const iconButton =
 /** One element: drag it by itself, move it with its arrows, show or hide it with its switch. */
 function Tile({
   item,
+  lead,
   index,
   count,
   dragged,
@@ -344,6 +347,8 @@ function Tile({
   onDragEnd,
 }: {
   item: LayoutItem
+  /** The project's lead kind: names the Ongoing page for its words. */
+  lead: Kind
   index: number
   count: number
   dragged: boolean
@@ -358,7 +363,7 @@ function Tile({
   onDragEnd: () => void
 }) {
   const { t } = useTranslation()
-  const name = layoutLabel(item.id, t)
+  const name = layoutLabel(item.id, t, lead)
   const locked = layoutLocked(item.id, t)
   const Icon = LAYOUT_ICONS[item.id]
   const where = t(AREAS[item.area].where)

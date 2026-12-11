@@ -176,6 +176,10 @@
       "command": "কমান্ড",
       "label": "সেটআপের ধরন: স্বয়ংক্রিয় বা কমান্ড"
     },
+    "tailnet": {
+      "label": "Tailscale ঠিকানা ব্যবহার করুন",
+      "hint": "কমান্ড ও ইনস্টল {{address}} ব্যবহার করে।"
+    },
     "mcp": {
       "intro": "এই মশীনের {{agent}}-এ বোর্ডের MCP সার্ভার নিবন্ধন করে, বোর্ড তার জন্য যে টোকেন তৈরি করে তার সঙ্গে। কিছু কপি করতে হবে না।",
       "connect": "সংযুক্ত করুন",
@@ -515,6 +519,22 @@
       "cancel": "বাতিল",
       "removed": "সরানো হয়েছে"
     }
+  },
+  "kindWords": {
+    "board": {
+      "software": "চলমান ফিচার",
+      "music": "চলমান ট্র্যাক",
+      "art": "চলমান শিল্পকর্ম",
+      "writing": "চলমান খসড়া",
+      "video": "চলমান ভিডিও",
+      "research": "চলমান গবেষণা",
+      "lawyer": "চলমান মামলা",
+      "accountant": "চলমান কাজ",
+      "cybersecurity": "চলমান মূল্যায়ন",
+      "life": "চলমান লক্ষ্য"
+    },
+    "archiveTip": "lane-সহ এটি বোর্ড থেকে সরান; {{board}}-এর আর্কাইভ ট্যাব তা ফিরিয়ে আনে",
+    "stagesDescription": "{{board}}-এর কলামগুলো, বাঁ থেকে ডানে। ধরনই ঠিক করে বোর্ডের নিয়ম কীসে চলে (দাবি করা, অননুমোদন, lane-এর অগ্রগতি); এজেন্টরা প্রতিটি ধাপের কী, নাম ও ধরন দেখে। নাম বদলালে কী একই থাকে।"
   },
   "kinds": {
     "legend": "প্রজেক্টটি কীসের জন্য",
@@ -2752,10 +2772,12 @@
     "markBlocked": "আটকে আছে চিহ্নিত করুন",
     "tasks": "কাজ",
     "noTasks": "এখনও কোনো কাজ নেই। নতুন ticket যে পর্ব নিয়ে শুরু হয় তা যোগ করুন: Implementation, তারপর হ্যান্ড-অফের (Pushed, PR, CI, Preview, Summary, Merged)। নির্দিষ্ট ধাপগুলো Implementation-এর নিচে উপকাজ হিসেবে যায়। Pushed, PR, CI, Preview, Summary ও Merged বোর্ড নিজেই টিক দেয়।",
+    "noTasksNoGit": "এখনও কোনো কাজ নেই। নতুন ticket Implementation দিয়ে শুরু হয়, তারপর Summary। নির্দিষ্ট ধাপগুলো Implementation-এর নিচে উপকাজ হিসেবে যায়।",
     "subtasksOf": "{{name}}-এর উপকাজ",
     "newSubtaskOf": "{{name}}-এর নতুন উপকাজ",
     "add": "যোগ",
     "addPhase": "একটি পর্ব যোগ করুন: Implementation, Pushed, PR…",
+    "addPhaseNoGit": "একটি পর্ব যোগ করুন: Implementation, Summary…",
     "all": "সব",
     "nounLane": "lane",
     "laneOf": "{{count}}-এর lane {{n}}",
@@ -3257,5 +3279,8 @@
       "changed-mind": "মত বদল",
       "new-ask": "নতুন চাওয়া"
     }
+  },
+  "infoTip": {
+    "about": "{{name}} সম্পর্কে"
   }
 }

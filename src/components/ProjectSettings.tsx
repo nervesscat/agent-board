@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { InfoTip } from '#/components/InfoTip'
 import { LayoutEditor } from '#/components/LayoutEditor'
 import { ListInput } from '#/components/ListInput'
 import { NotificationSettings } from '#/components/NotificationSettings'
@@ -16,6 +17,7 @@ import { Label } from '#/components/ui/label'
 import { KindPicker } from '#/components/KindPicker'
 import { errorMessage, patch } from '#/lib/api'
 import { STALL_MINUTES, WAITING_LONG_DAYS } from '#/lib/constants'
+import { defaultTagSuggestionsFor, leadKindOf } from '#/lib/kindWords'
 import { type Kind, principalOf } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { useAnchor, useReveal } from '#/lib/reveal'
@@ -43,6 +45,8 @@ export function ProjectSettings({ id }: { id: string }) {
       })
   }, [oldHistory, navigate, id])
   if (!p || oldHistory) return null
+  // The lead kind names the words the sections below use (the board, the tags a reset offers).
+  const lead = leadKindOf(p.kinds, p.principalKind)
   return (
     <div className="space-y-10">
       <div className="max-w-3xl space-y-2">
@@ -50,14 +54,14 @@ export function ProjectSettings({ id }: { id: string }) {
       </div>
       <ProjectKinds key={`kinds-${id}`} projectId={id} saved={p.kinds} principal={p.principalKind} />
       <DefaultPhases key={id} projectId={id} saved={p.defaultPhases} />
-      <TagSuggestions key={`tags-${id}`} projectId={id} saved={p.tagSuggestions} />
+      <TagSuggestions key={`tags-${id}`} projectId={id} saved={p.tagSuggestions} lead={lead} />
       <StallMinutes key={`stall-${id}`} projectId={id} saved={p.stallMinutes} />
       <WaitingLong key={`waiting-${id}`} projectId={id} saved={p.waitingLongDays} />
       <NotificationSettings key={`notifications-${id}`} projectId={id} />
-      <StagesEditor projectId={id} />
+      <StagesEditor projectId={id} lead={lead} />
       <RunsSettings projectId={id} />
       <ResumeSettings key={`resume-${id}`} projectId={id} />
-      <LayoutEditor key={`layout-${id}`} projectId={id} saved={p.layout} />
+      <LayoutEditor key={`layout-${id}`} projectId={id} saved={p.layout} lead={lead} />
     </div>
   )
 }
@@ -200,7 +204,7 @@ function DefaultPhases({ projectId, saved }: { projectId: string; saved: string[
  * The tags offered as chips under every ticket's tags field, before the ones the
  * project's tickets carry. Emptying it offers none of its own; the defaults can be had back.
  */
-function TagSuggestions({ projectId, saved }: { projectId: string; saved: string[] }) {
+function TagSuggestions({ projectId, saved, lead }: { projectId: string; saved: string[]; lead: Kind }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [items, setItems] = useState(saved)
@@ -266,7 +270,7 @@ function TagSuggestions({ projectId, saved }: { projectId: string; saved: string
             variant="ghost"
             size="sm"
             disabled={save.isPending}
-            onClick={() => save.mutate([...DEFAULT_TAG_SUGGESTIONS])}
+            onClick={() => save.mutate(defaultTagSuggestionsFor(lead, DEFAULT_TAG_SUGGESTIONS))}
           >
             {t('projectSettings.tags.useDefaults')}
           </Button>
@@ -308,7 +312,6 @@ function WaitingLong({ projectId, saved }: { projectId: string; saved: number })
     >
       <div>
         <h2 className="text-xl font-semibold tracking-tight">{t('projectSettings.waitingLong.title')}</h2>
-        <p className="text-sm text-muted-foreground">{t('projectSettings.waitingLong.description')}</p>
       </div>
       <form
         className="flex flex-wrap items-end gap-2"
@@ -318,7 +321,13 @@ function WaitingLong({ projectId, saved }: { projectId: string; saved: number })
         }}
       >
         <div className="space-y-1">
-          <Label htmlFor="waiting-long-days">{t('projectSettings.waitingLong.label')}</Label>
+          <div className="flex items-center gap-1.5">
+            <Label htmlFor="waiting-long-days">{t('projectSettings.waitingLong.label')}</Label>
+            <InfoTip
+              label={t('infoTip.about', { name: t('projectSettings.waitingLong.label') })}
+              text={t('projectSettings.waitingLong.description')}
+            />
+          </div>
           <Input
             id="waiting-long-days"
             type="number"
@@ -376,12 +385,6 @@ function StallMinutes({ projectId, saved }: { projectId: string; saved: number }
     >
       <div>
         <h2 className="text-xl font-semibold tracking-tight">{t('projectSettings.stall.title')}</h2>
-        <p className="text-sm text-muted-foreground">
-          <Trans
-            i18nKey="projectSettings.stall.description"
-            components={{ lost: <span className="font-medium" />, stalled: <span className="font-medium" /> }}
-          />
-        </p>
       </div>
       <form
         className="flex flex-wrap items-end gap-2"
@@ -391,7 +394,21 @@ function StallMinutes({ projectId, saved }: { projectId: string; saved: number }
         }}
       >
         <div className="space-y-1">
-          <Label htmlFor="stall-minutes">{t('projectSettings.stall.label')}</Label>
+          <div className="flex items-center gap-1.5">
+            <Label htmlFor="stall-minutes">{t('projectSettings.stall.label')}</Label>
+            <InfoTip
+              label={t('infoTip.about', { name: t('projectSettings.stall.label') })}
+              text={
+                <Trans
+                  i18nKey="projectSettings.stall.description"
+                  components={{
+                    lost: <span className="font-medium" />,
+                    stalled: <span className="font-medium" />,
+                  }}
+                />
+              }
+            />
+          </div>
           <Input
             id="stall-minutes"
             type="number"

@@ -176,6 +176,10 @@
       "command": "Komut",
       "label": "Kurulum kipi: otomatik veya komut"
     },
+    "tailnet": {
+      "label": "Tailscale adresini kullan",
+      "hint": "Komutlar ve kurulumlar {{address}} adresini kullanır."
+    },
     "mcp": {
       "intro": "Bu makinedeki {{agent}} için panonun MCP sunucusunu kaydeder; pano onun için bir belirteç oluşturur. Kopyalanacak bir şey yok.",
       "connect": "Bağlan",
@@ -515,6 +519,22 @@
       "cancel": "İptal",
       "removed": "Kaldırıldı"
     }
+  },
+  "kindWords": {
+    "board": {
+      "software": "Süren özellikler",
+      "music": "Süren parçalar",
+      "art": "Süren eserler",
+      "writing": "Süren taslaklar",
+      "video": "Süren videolar",
+      "research": "Süren araştırmalar",
+      "lawyer": "Süren dosyalar",
+      "accountant": "Süren işler",
+      "cybersecurity": "Süren değerlendirmeler",
+      "life": "Süren hedefler"
+    },
+    "archiveTip": "Lane'leriyle birlikte panodan kaldır; {{board}} üzerindeki Arşivlenen sekmesi onu geri getirir",
+    "stagesDescription": "{{board}} sütunları, soldan sağa. Türü panonun kuralları belirler (üstlenme, reddetme, lane ilerlemesi); ajanlar her aşamanın anahtarını, adını ve türünü görür. Yeniden adlandırma anahtarı korur."
   },
   "kinds": {
     "legend": "Projenin ne için olduğu",
@@ -2752,10 +2772,12 @@
     "markBlocked": "Engelli işaretle",
     "tasks": "Görevler",
     "noTasks": "Henüz görev yok. Yeni bir ticket'ın başladığı fazları ekle: Implementation, sonra devrin fazları (Pushed, PR, CI, Preview, Summary, Merged). Somut adımlar Implementation altına alt görev olarak girer. Pano Pushed, PR, CI, Preview, Summary ve Merged'ı kendisi işaretler.",
+    "noTasksNoGit": "Henüz görev yok. Yeni bir ticket Implementation, sonra Summary fazıyla başlar. Somut adımlar Implementation altına alt görev olarak girer.",
     "subtasksOf": "Alt görevler: {{name}}",
     "newSubtaskOf": "Yeni alt görev: {{name}}",
     "add": "Ekle",
     "addPhase": "Faz ekle: Implementation, Pushed, PR…",
+    "addPhaseNoGit": "Faz ekle: Implementation, Summary…",
     "all": "Tümü",
     "nounLane": "lane",
     "laneOf": "lane {{n}} / {{count}}",
@@ -3257,5 +3279,8 @@
       "changed-mind": "Fikir değişti",
       "new-ask": "Yeni istek"
     }
+  },
+  "infoTip": {
+    "about": "{{name}} hakkında"
   }
 }

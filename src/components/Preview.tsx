@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AppWindow, ExternalLink, Loader2, Play, RotateCw, Square } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { InfoTip } from '#/components/InfoTip'
 import { openPreview } from '#/components/PreviewWindow'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
@@ -289,7 +290,7 @@ export function ManagedLine({ m, workspaceId }: { m: ManagedPreview; workspaceId
  * The preview limit, board-wide: how many previews the board builds or runs at once. Out of range or
  * not a whole number, the board refuses it and the toast says why.
  */
-export function PreviewLimitEditor({ id, limit }: { id: string; limit: number }) {
+export function PreviewLimitEditor({ id, limit, help }: { id: string; limit: number; help?: ReactNode }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [value, setValue] = useState(String(limit))
@@ -312,9 +313,14 @@ export function PreviewLimitEditor({ id, limit }: { id: string; limit: number })
         save.mutate()
       }}
     >
-      <Label htmlFor={id} className="text-xs whitespace-nowrap">
-        {t('previewLimit.label')}
-      </Label>
+      <span className="flex items-center gap-1.5">
+        <Label htmlFor={id} className="text-xs whitespace-nowrap">
+          {t('previewLimit.label')}
+        </Label>
+        {help !== undefined && (
+          <InfoTip label={t('infoTip.about', { name: t('previewLimit.label') })} text={help} />
+        )}
+      </span>
       <Input
         id={id}
         type="number"

@@ -24,6 +24,8 @@ export default {
   noOutput: '(aucune sortie)',
   exitedSignal: 'Il a été tué par {{signal}} à {{time}}.',
   exitedCode: 'Il s’est arrêté avec le code {{code}} à {{time}}.',
+  tooOld:
+    'Ce Linux est trop ancien pour CrossBoard. Le tableau a besoin de glibc {{needed}} ou plus récent, et ce système a glibc {{system}}, il ne peut donc pas démarrer ici. Installez CrossBoard sur une version plus récente de Linux, avec glibc {{needed}} ou plus récent.',
   exited: 'Il s’est arrêté à {{time}}.',
   reasonCode: 'code de sortie {{code}}',
   reasonSignal: 'signal {{signal}}',
