@@ -94,7 +94,6 @@
         "title": "Apparence",
         "text": "Le tableau dans l’une de ses apparences. La valeur par défaut est le tableau tel qu’il a toujours été ; une apparence change ses couleurs, sa typographie et ses animations partout dans ce navigateur. Le choix est gardé dans ce navigateur, pas sur le tableau.",
         "default": "Par défaut",
-        "defaultText": "Le tableau tel qu’il est par défaut.",
         "current": "Actuelle",
         "colour": "Couleur principale",
         "colourDefault": "La couleur propre à l’apparence",
@@ -169,7 +168,7 @@
       "nameInvalid": "Nommez d'abord l'agent : une lettre ou un chiffre, puis des lettres, chiffres, « . », « _ » ou « - », 40 caractères au plus.",
       "newOrchestrator": "Les commandes portent un nouveau jeton d'orchestrateur pour <strong>{{name}}</strong>, valide jusqu'au {{until}}. Il n'est affiché qu'une fois : copiez maintenant ce dont vous avez besoin. Quitter la page le perd ; copier sous un autre nom en crée un autre.",
       "newWorker": "Les commandes portent un nouveau jeton de worker pour <strong>{{name}}</strong>, valide jusqu'au {{until}}. Il n'est affiché qu'une fois : copiez maintenant ce dont vous avez besoin. Quitter la page le perd ; copier sous un autre nom en crée un autre.",
-      "intro": "Le nom est celui de l'agent sur le tableau : un nom aléatoire est proposé, ou tapez le vôtre. Le tableau crée son jeton la première fois que vous copiez la ligne MCP de cet agent ou cliquez sur Connecter ; chaque copie suivante porte ce même jeton. Par défaut, c'est un <strong>orchestrateur</strong>, qui peut aussi modifier les consignes des projets ; dans Paramètres, Jetons d'agent, vous pouvez en faire un worker. Un jeton ouvre une session pendant 1 an, sauf révocation, et n'est affiché qu'une fois."
+      "intro": "Le tableau crée son jeton la première fois que vous copiez la ligne MCP de cet agent ou cliquez sur Connecter ; chaque copie suivante porte ce même jeton. Par défaut, c'est un <strong>orchestrateur</strong>, qui peut aussi modifier les consignes des projets ; dans Paramètres, Jetons d'agent, vous pouvez en faire un worker. Un jeton ouvre une session pendant 1 an, sauf révocation, et n'est affiché qu'une fois."
     },
     "mode": {
       "automatic": "Automatique",
@@ -869,7 +868,6 @@
   },
   "repositories": {
     "title": "Dépôts",
-    "description": "Les checkouts que ce projet lit.",
     "new": "Nouveau dépôt",
     "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "Aucun dépôt dans ce projet pour l’instant. Ajoutez-en un : le chemin d’un checkout git local."
@@ -1492,7 +1490,6 @@
       "stopped": "À l’arrêt",
       "stoppedHint": "Arrêtée, en échec, un lien qui ne répond pas, ou un lien hors de cette machine que le tableau ne vérifie pas."
     },
-    "subtitle": "Toutes les previews, en cours ou non.",
     "empty": "Aucune preview pour l’instant. Il en apparaît une ici dès qu’un agent enregistre un lien de preview sur le workspace d’un ticket, ou que le tableau en lance une depuis son worktree.",
     "noneIn": "Aucune preview dans {{name}}.",
     "showAll": "Afficher toutes les étapes",
@@ -1658,12 +1655,9 @@
     "keep": "Conserver",
     "removeAction": "Retirer",
     "instructions": "Instructions",
-    "instructionsHint": "ce qui guide l’agent",
     "delegate": "Quand déléguer",
-    "delegateHint": "ce qui guide l’orchestrateur",
     "delegateEmpty": "Pas encore de notes de délégation : l’orchestrateur ne saura pas quand l’appeler.",
     "report": "Rapport d’exécution",
-    "reportHint": "le modèle que chaque exécution remplit avant de rendre la main",
     "nothingYet": "Rien pour l’instant.",
     "lines_one": "{{count}} ligne",
     "lines_other": "{{count}} lignes",
@@ -1684,11 +1678,10 @@
   "gettingStarted": {
     "agentEmpty": "Aucun projet pour l’instant. L’humain crée le premier depuis Premiers pas sur l’Accueil.",
     "title": "Premiers pas · {{done}} sur {{total}}",
-    "intro": "Quatre étapes avant qu’un agent travaille sur ce tableau. Chacune se coche toute seule une fois faite.",
+    "intro": "Chacune se coche toute seule une fois faite.",
     "entryTip": "Les étapes pour commencer à travailler sur ce tableau",
     "entryAria": "Premiers pas, {{done}} sur {{total}} faites",
     "entryShort": "Premiers pas ·",
-    "popoverIntro": "Chaque étape se coche toute seule une fois faite.",
     "dismissTip": "Masquer Premiers pas définitivement",
     "dismissAria": "Fermer Premiers pas",
     "menuItem": "Premiers pas · {{done}}/{{total}}",

@@ -110,9 +110,9 @@ test('the agent token is made by the first copy of its MCP line, under the name 
   expect(mints).toHaveLength(0)
   await expect(page.getByRole('button', { name: 'Generate commands' })).toHaveCount(0)
   await expect(name).toHaveValue(RANDOM_NAME)
-  await expect(page.getByText('The name is the agent')).toContainText('1 year')
-  await expect(page.getByText('The name is the agent')).toContainText('shown only once')
-  await expect(page.getByText('The name is the agent')).toContainText('orchestrator')
+  await expect(page.getByText('The board makes its token the first time')).toContainText('1 year')
+  await expect(page.getByText('The board makes its token the first time')).toContainText('shown only once')
+  await expect(page.getByText('The board makes its token the first time')).toContainText('orchestrator')
   await expect(page.locator('main')).not.toContainText(/gate_|gate token|passkey gate/i)
 
   const names: string[] = []

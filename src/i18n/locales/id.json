@@ -90,7 +90,6 @@
         "title": "Tampilan",
         "text": "Papan dalam salah satu tampilannya. Bawaan adalah papan seperti biasanya; sebuah tampilan mengubah warna, huruf, dan animasi papan di peramban ini. Pilihan disimpan di peramban ini, bukan di papan.",
         "default": "Bawaan",
-        "defaultText": "Papan seperti adanya secara bawaan.",
         "current": "Saat ini",
         "colour": "Warna utama",
         "colourDefault": "Warna milik tampilan",
@@ -165,7 +164,7 @@
       "nameInvalid": "Beri nama agen dulu: huruf atau angka, lalu huruf, angka, «.», «_» atau «-», maksimal 40.",
       "newOrchestrator": "Perintah membawa token orkestrator baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token ini hanya ditampilkan sekali: salin yang Anda butuhkan sekarang. Meninggalkan halaman menghilangkannya; menyalin dengan nama lain membuat token lain.",
       "newWorker": "Perintah membawa token worker baru untuk <strong>{{name}}</strong>, berlaku sampai {{until}}. Token ini hanya ditampilkan sekali: salin yang Anda butuhkan sekarang. Meninggalkan halaman menghilangkannya; menyalin dengan nama lain membuat token lain.",
-      "intro": "Nama adalah nama agen di papan: nama acak diisi, atau ketik nama sendiri. Papan membuat tokennya saat pertama kali Anda menyalin baris MCP agen ini atau menekan Hubungkan; setiap salinan berikutnya membawa token yang sama. Secara bawaan ini <strong>orkestrator</strong>, yang juga dapat mengubah instruksi proyek; di Pengaturan, Token agen, bisa dijadikan worker. Token berlaku 1 tahun, kecuali dicabut, dan hanya ditampilkan sekali."
+      "intro": "Papan membuat tokennya saat pertama kali Anda menyalin baris MCP agen ini atau menekan Hubungkan; setiap salinan berikutnya membawa token yang sama. Secara bawaan ini <strong>orkestrator</strong>, yang juga dapat mengubah instruksi proyek; di Pengaturan, Token agen, bisa dijadikan worker. Token berlaku 1 tahun, kecuali dicabut, dan hanya ditampilkan sekali."
     },
     "mode": {
       "automatic": "Otomatis",
@@ -858,7 +857,6 @@
   },
   "repositories": {
     "title": "Repositori",
-    "description": "Checkout yang dibaca proyek ini.",
     "new": "Repositori baru",
     "baseLine": "dasar {{branch}} · <path>{{path}}</path>",
     "empty": "Belum ada repositori di proyek ini. Tambahkan satu: path checkout git lokal."
@@ -1450,7 +1448,6 @@
       "stopped": "Tidak berjalan",
       "stoppedHint": "Berhenti, gagal, tautan yang tidak menjawab, atau yang di luar mesin ini dan tidak diperiksa papan."
     },
-    "subtitle": "Semua preview, berjalan atau tidak.",
     "empty": "Belum ada preview. Satu akan muncul di sini setelah agen mendaftarkan tautan preview pada workspace tiket, atau papan menjalankannya dari worktree-nya.",
     "noneIn": "Tidak ada preview di {{name}}.",
     "showAll": "Tampilkan semua tahap",
@@ -1613,12 +1610,9 @@
     "keep": "Pertahankan",
     "removeAction": "Hapus",
     "instructions": "Instruksi",
-    "instructionsHint": "pedoman kerja agen",
     "delegate": "Kapan mendelegasikan",
-    "delegateHint": "dasar keputusan orkestrator",
     "delegateEmpty": "Belum ada catatan delegasi: orkestrator tidak akan tahu kapan memanggilnya.",
     "report": "Laporan eksekusi",
-    "reportHint": "templat yang diisi setiap eksekusi sebelum menyerahkan kembali",
     "nothingYet": "Belum ada.",
     "lines_other": "{{count}} baris",
     "picture": "Gambar",
@@ -1638,11 +1632,10 @@
   "gettingStarted": {
     "agentEmpty": "Belum ada proyek. Manusia membuat yang pertama dari Memulai di Beranda.",
     "title": "Memulai · {{done}} dari {{total}}",
-    "intro": "Empat langkah sebelum agen bekerja di papan ini. Masing-masing tercentang sendiri setelah selesai.",
+    "intro": "Masing-masing tercentang sendiri setelah selesai.",
     "entryTip": "Langkah untuk mulai bekerja di papan ini",
     "entryAria": "Memulai, {{done}} dari {{total}} selesai",
     "entryShort": "Memulai ·",
-    "popoverIntro": "Setiap langkah tercentang sendiri setelah selesai.",
     "dismissTip": "Sembunyikan Memulai untuk selamanya",
     "dismissAria": "Tutup Memulai",
     "menuItem": "Memulai · {{done}}/{{total}}",

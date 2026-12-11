@@ -94,7 +94,6 @@
         "title": "Look",
         "text": "The board in one of its looks. The default is the board as it always was; a look changes its colours, type and motion everywhere on this browser. The choice is kept in this browser, not on the board.",
         "default": "Default",
-        "defaultText": "The board as it is by default.",
         "current": "Current",
         "colour": "Primary colour",
         "colourDefault": "The look’s own colour",
@@ -169,7 +168,7 @@
       "nameInvalid": "Name the agent first: a letter or digit, then letters, digits, \".\", \"_\" or \"-\", 40 at most.",
       "newOrchestrator": "The commands carry a new orchestrator token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now. Leaving the page loses it; copying under another name makes another.",
       "newWorker": "The commands carry a new worker token for <strong>{{name}}</strong>, valid until {{until}}. It is shown this once: copy what you need now. Leaving the page loses it; copying under another name makes another.",
-      "intro": "The name is the agent's name on the board: a random one is filled in, or type your own. The board makes its token the first time you copy this agent's MCP line or press Connect; every later copy carries that token. It is an <strong>orchestrator</strong> by default, so it can also change the projects' instructions; make it a worker in Settings, Agent tokens. A token signs in for 1 year, unless revoked, and is shown only once."
+      "intro": "The board makes its token the first time you copy this agent's MCP line or press Connect; every later copy carries that token. It is an <strong>orchestrator</strong> by default, so it can also change the projects' instructions; make it a worker in Settings, Agent tokens. A token signs in for 1 year, unless revoked, and is shown only once."
     },
     "mode": {
       "automatic": "Automatic",
@@ -869,7 +868,6 @@
   },
   "repositories": {
     "title": "Repositories",
-    "description": "Checkouts this project reads.",
     "new": "New repository",
     "baseLine": "base {{branch}} · <path>{{path}}</path>",
     "empty": "No repositories in this project yet. Add one: the path of a local git checkout."
@@ -1492,7 +1490,6 @@
       "stopped": "Not running",
       "stoppedHint": "Stopped, failed, a link that does not answer, or one off this machine the board does not check."
     },
-    "subtitle": "Every preview, running or not.",
     "empty": "No previews yet. One shows up here once an agent registers a preview link on a ticket's workspace, or the board runs one from its worktree.",
     "noneIn": "No previews in {{name}}.",
     "showAll": "Show all stages",
@@ -1658,12 +1655,9 @@
     "keep": "Keep",
     "removeAction": "Remove",
     "instructions": "Instructions",
-    "instructionsHint": "what the agent works by",
     "delegate": "When to delegate",
-    "delegateHint": "what the orchestrator decides by",
     "delegateEmpty": "No delegation notes yet: the orchestrator will not know when to call it.",
     "report": "Run report",
-    "reportHint": "the template each run fills in before it hands back",
     "nothingYet": "Nothing yet.",
     "lines_one": "{{count}} line",
     "lines_other": "{{count}} lines",
@@ -1684,11 +1678,10 @@
   "gettingStarted": {
     "agentEmpty": "No projects yet. The human creates the first one from Getting started on Home.",
     "title": "Getting started · {{done}} of {{total}}",
-    "intro": "Four steps before an agent works on this board. Each ticks itself once it is done.",
+    "intro": "Each ticks itself once it is done.",
     "entryTip": "The steps to start working on this board",
     "entryAria": "Getting started, {{done}} of {{total}} done",
     "entryShort": "Getting started ·",
-    "popoverIntro": "Each step ticks itself once it is done.",
     "dismissTip": "Hide Getting started for good",
     "dismissAria": "Dismiss Getting started",
     "menuItem": "Getting started · {{done}}/{{total}}",

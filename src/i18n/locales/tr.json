@@ -94,7 +94,6 @@
         "title": "Görünüm",
         "text": "Pano görünümlerinden biriyle gösterilir. Varsayılan, panonun her zamanki hali; bir görünüm bu tarayıcıdaki tüm panonun renklerini, yazı tipini ve hareketini değiştirir. Seçim bu tarayıcıda tutulur, panoda değil.",
         "default": "Varsayılan",
-        "defaultText": "Varsayılan haliyle pano.",
         "current": "Geçerli",
         "colour": "Ana renk",
         "colourDefault": "Görünümün kendi rengi",
@@ -169,7 +168,7 @@
       "nameInvalid": "Önce ajana ad verin: bir harf ya da rakam, sonra harfler, rakamlar, «.», «_» veya «-»; en fazla 40 karakter.",
       "newOrchestrator": "Komutlar <strong>{{name}}</strong> için yeni bir orkestratör belirteci taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacınız olanı şimdi kopyalayın. Sayfadan ayrılırsanız kaybolur; başka bir adla kopyalamak yeni bir tane oluşturur.",
       "newWorker": "Komutlar <strong>{{name}}</strong> için yeni bir işçi belirteci taşır; {{until}} tarihine kadar geçerlidir. Yalnızca bir kez gösterilir: ihtiyacınız olanı şimdi kopyalayın. Sayfadan ayrılırsanız kaybolur; başka bir adla kopyalamak yeni bir tane oluşturur.",
-      "intro": "Ad, panodaki ajanın adıdır: rastgele bir ad doldurulur ya da kendi adınızı yazın. Pano, bu ajanın MCP satırını ilk kopyaladığınızda ya da Bağlan'a bastığınızda belirteci oluşturur; sonraki her kopya aynı belirteci taşır. Varsayılan olarak bir <strong>orkestratördür</strong>; proje talimatlarını da değiştirebilir. Ayarlar, Ajan belirteçleri bölümünde işçiye çevrilebilir. Belirteç iptal edilmedikçe 1 yıl oturum açar ve yalnızca bir kez gösterilir."
+      "intro": "Pano, bu ajanın MCP satırını ilk kopyaladığınızda ya da Bağlan'a bastığınızda belirteci oluşturur; sonraki her kopya aynı belirteci taşır. Varsayılan olarak bir <strong>orkestratördür</strong>; proje talimatlarını da değiştirebilir. Ayarlar, Ajan belirteçleri bölümünde işçiye çevrilebilir. Belirteç iptal edilmedikçe 1 yıl oturum açar ve yalnızca bir kez gösterilir."
     },
     "mode": {
       "automatic": "Otomatik",
@@ -869,7 +868,6 @@
   },
   "repositories": {
     "title": "Repolar",
-    "description": "Bu projenin okuduğu checkout'lar.",
     "new": "Yeni repo",
     "baseLine": "ana {{branch}} · <path>{{path}}</path>",
     "empty": "Bu projede henüz repo yok. Birini ekle: yerel bir git checkout'unun yolu."
@@ -1492,7 +1490,6 @@
       "stopped": "Çalışmıyor",
       "stoppedHint": "Durmuş, başarısız, yanıt vermeyen bir bağlantı ya da panonun denetlemediği, bu makine dışındaki bir bağlantı."
     },
-    "subtitle": "Çalışsın çalışmasın tüm preview'lar.",
     "empty": "Henüz preview yok. Bir ajan bir ticket'ın workspace'ine preview bağlantısı kaydedince ya da pano worktree'sinden birini çalıştırınca burada görünür.",
     "noneIn": "{{name}} içinde preview yok.",
     "showAll": "Tüm aşamaları göster",
@@ -1658,12 +1655,9 @@
     "keep": "Sakla",
     "removeAction": "Kaldır",
     "instructions": "Talimatlar",
-    "instructionsHint": "ajanın çalışma ilkeleri",
     "delegate": "Ne zaman devredilir",
-    "delegateHint": "orchestrator'ın karar verirken dayandığı",
     "delegateEmpty": "Henüz devretme notu yok: orchestrator onu ne zaman çağıracağını bilmez.",
     "report": "Çalıştırma raporu",
-    "reportHint": "her çalıştırmanın geri vermeden önce doldurduğu şablon",
     "nothingYet": "Henüz bir şey yok.",
     "lines_one": "{{count}} satır",
     "lines_other": "{{count}} satır",
@@ -1684,11 +1678,10 @@
   "gettingStarted": {
     "agentEmpty": "Henüz proje yok. İlkini insan, Ana sayfadaki Başlarken'den oluşturur.",
     "title": "Başlarken · {{done}} / {{total}}",
-    "intro": "Bu panoda bir ajanın çalışabilmesi için dört adım. Her biri bitince kendiliğinden işaretlenir.",
+    "intro": "Her biri bitince kendiliğinden işaretlenir.",
     "entryTip": "Bu panoda çalışmaya başlama adımları",
     "entryAria": "Başlarken, {{total}} adımdan {{done}} tamamlandı",
     "entryShort": "Başlarken ·",
-    "popoverIntro": "Her adım bitince kendiliğinden işaretlenir.",
     "dismissTip": "Başlarken'i kalıcı olarak gizle",
     "dismissAria": "Başlarken'i kapat",
     "menuItem": "Başlarken · {{done}}/{{total}}",

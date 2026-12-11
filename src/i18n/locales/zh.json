@@ -90,7 +90,6 @@
         "title": "外观",
         "text": "在其中一种外观中显示看板。默认外观是看板原来的样子；外观会改变此浏览器中看板的颜色、字体和动效。此选择保存在本浏览器中，而不是看板上。",
         "default": "默认",
-        "defaultText": "看板默认的样子。",
         "current": "当前",
         "colour": "主色",
         "colourDefault": "外观自身的颜色",
@@ -165,7 +164,7 @@
       "nameInvalid": "请先为智能体命名：以字母或数字开头，其后可用字母、数字、“.”“_”或“-”，最多 40 个字符。",
       "newOrchestrator": "命令中带有 <strong>{{name}}</strong> 的新编排者 token，有效期至 {{until}}。它只显示这一次：请现在复制需要的内容。离开页面即失效；用其他名称复制会另外生成一个。",
       "newWorker": "命令中带有 <strong>{{name}}</strong> 的新工作者 token，有效期至 {{until}}。它只显示这一次：请现在复制需要的内容。离开页面即失效；用其他名称复制会另外生成一个。",
-      "intro": "名称就是看板上该智能体的名称：会先填入一个随机名，也可以自己输入。首次复制该智能体的 MCP 命令，或点击“连接”时，看板会生成它的 token；之后每次复制都带同一个 token。默认是<strong>编排者</strong>，也能修改项目指令；可在设置、智能体 token 中改为工作者。token 有效期 1 年（除非吊销），且只显示一次。"
+      "intro": "首次复制该智能体的 MCP 命令，或点击“连接”时，看板会生成它的 token；之后每次复制都带同一个 token。默认是<strong>编排者</strong>，也能修改项目指令；可在设置、智能体 token 中改为工作者。token 有效期 1 年（除非吊销），且只显示一次。"
     },
     "mode": {
       "automatic": "自动",
@@ -858,7 +857,6 @@
   },
   "repositories": {
     "title": "仓库",
-    "description": "此项目读取的 checkout。",
     "new": "新仓库",
     "baseLine": "基础分支 {{branch}} · <path>{{path}}</path>",
     "empty": "此项目还没有仓库。添加一个：本地 git checkout 的路径。"
@@ -1450,7 +1448,6 @@
       "stopped": "未运行",
       "stoppedHint": "已停止、失败、无响应的链接，或不在本机上、看板不检查的链接。"
     },
-    "subtitle": "所有 preview，无论是否运行。",
     "empty": "还没有 preview。智能体在 ticket 的 workspace 上登记 preview 链接，或看板从其 worktree 运行一个后，就会出现在这里。",
     "noneIn": "{{name}} 中没有 preview。",
     "showAll": "显示所有阶段",
@@ -1613,12 +1610,9 @@
     "keep": "保留",
     "removeAction": "移除",
     "instructions": "说明",
-    "instructionsHint": "智能体的工作依据",
     "delegate": "何时委派",
-    "delegateHint": "编排者的决策依据",
     "delegateEmpty": "还没有委派备注：编排者将不知道何时调用它。",
     "report": "运行报告",
-    "reportHint": "每次运行在交回前填写的模板",
     "nothingYet": "暂无。",
     "lines_other": "{{count}}行",
     "picture": "图片",
@@ -1638,11 +1632,10 @@
   "gettingStarted": {
     "agentEmpty": "还没有项目。人可以在“首页”的“开始使用”中创建第一个。",
     "title": "开始使用 · {{done}}/{{total}}",
-    "intro": "智能体在此看板上工作前的四个步骤。每完成一步就会自动勾选。",
+    "intro": "每完成一步就会自动勾选。",
     "entryTip": "开始使用此看板的步骤",
     "entryAria": "开始使用，已完成{{done}}/{{total}}",
     "entryShort": "开始使用 ·",
-    "popoverIntro": "每完成一步就会自动勾选。",
     "dismissTip": "永久隐藏“开始使用”",
     "dismissAria": "关闭“开始使用”",
     "menuItem": "开始使用 · {{done}}/{{total}}",

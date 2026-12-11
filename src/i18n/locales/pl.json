@@ -102,7 +102,6 @@
         "title": "Wygląd",
         "text": "Tablica w jednym ze swoich wyglądów. Domyślny jest taki, jak zawsze; wygląd zmienia kolory, czcionki i animacje całej tablicy w tej przeglądarce. Wybór zapisuje się w tej przeglądarce, a nie na tablicy.",
         "default": "Domyślny",
-        "defaultText": "Tablica w domyślnym wyglądzie.",
         "current": "Bieżący",
         "colour": "Kolor główny",
         "colourDefault": "Własny kolor wyglądu",
@@ -177,7 +176,7 @@
       "nameInvalid": "Najpierw nazwij agenta: litera lub cyfra, potem litery, cyfry, „.”, „_” lub „-”, najwyżej 40 znaków.",
       "newOrchestrator": "Polecenia zawierają nowy token orkiestratora dla <strong>{{name}}</strong>, ważny do {{until}}. Pokazuje się tylko raz: skopiuj teraz, czego potrzebujesz. Opuszczenie strony go gubi; kopiowanie pod inną nazwą tworzy kolejny.",
       "newWorker": "Polecenia zawierają nowy token workera dla <strong>{{name}}</strong>, ważny do {{until}}. Pokazuje się tylko raz: skopiuj teraz, czego potrzebujesz. Opuszczenie strony go gubi; kopiowanie pod inną nazwą tworzy kolejny.",
-      "intro": "Nazwa to nazwa agenta na tablicy: wpisywana jest losowa albo wpisz własną. Tablica tworzy jego token przy pierwszym skopiowaniu linii MCP tego agenta albo po naciśnięciu Połącz; każde kolejne kopiowanie zawiera ten sam token. Domyślnie to <strong>orkiestrator</strong>, który może też zmieniać instrukcje projektów; w Ustawieniach, Tokeny agentów można go zmienić na workera. Token loguje przez 1 rok, chyba że zostanie unieważniony, i pokazuje się tylko raz."
+      "intro": "Tablica tworzy jego token przy pierwszym skopiowaniu linii MCP tego agenta albo po naciśnięciu Połącz; każde kolejne kopiowanie zawiera ten sam token. Domyślnie to <strong>orkiestrator</strong>, który może też zmieniać instrukcje projektów; w Ustawieniach, Tokeny agentów można go zmienić na workera. Token loguje przez 1 rok, chyba że zostanie unieważniony, i pokazuje się tylko raz."
     },
     "mode": {
       "automatic": "Automatycznie",
@@ -891,7 +890,6 @@
   },
   "repositories": {
     "title": "Repozytoria",
-    "description": "Checkouty, które czyta ten projekt.",
     "new": "Nowe repozytorium",
     "baseLine": "baza {{branch}} · <path>{{path}}</path>",
     "empty": "Ten projekt nie ma jeszcze repozytoriów. Dodaj jedno: ścieżkę lokalnego checkoutu gita."
@@ -1576,7 +1574,6 @@
       "stopped": "Nie działają",
       "stoppedHint": "Zatrzymane, z błędem, link, który nie odpowiada, albo spoza tego komputera, którego tablica nie sprawdza."
     },
-    "subtitle": "Każdy podgląd, działający lub nie.",
     "empty": "Brak podglądów. Pojawi się tu jeden, gdy agent zarejestruje link podglądu w obszarze roboczym zgłoszenia albo tablica uruchomi go z jego worktree.",
     "noneIn": "Brak podglądów w {{name}}.",
     "showAll": "Pokaż wszystkie etapy",
@@ -1746,12 +1743,9 @@
     "keep": "Zachowaj",
     "removeAction": "Usuń",
     "instructions": "Instrukcje",
-    "instructionsHint": "według czego pracuje agent",
     "delegate": "Kiedy delegować",
-    "delegateHint": "według czego decyduje orkiestrator",
     "delegateEmpty": "Brak notatek o delegowaniu: orkiestrator nie będzie wiedział, kiedy go wywołać.",
     "report": "Raport uruchomienia",
-    "reportHint": "szablon, który każde uruchomienie wypełnia przed zwróceniem wyniku",
     "nothingYet": "Na razie nic.",
     "lines_one": "{{count}} linia",
     "lines_other": "{{count}} linii",
@@ -1776,11 +1770,10 @@
   "gettingStarted": {
     "agentEmpty": "Brak projektów. Pierwszy tworzy człowiek w Pierwszych krokach na Starcie.",
     "title": "Pierwsze kroki · {{done}} z {{total}}",
-    "intro": "Cztery kroki, zanim agent zacznie pracować na tej tablicy. Każdy odhacza się sam po wykonaniu.",
+    "intro": "Każdy odhacza się sam po wykonaniu.",
     "entryTip": "Kroki, od których zaczyna się praca na tej tablicy",
     "entryAria": "Pierwsze kroki, gotowe {{done}} z {{total}}",
     "entryShort": "Pierwsze kroki ·",
-    "popoverIntro": "Każdy krok odhacza się sam po wykonaniu.",
     "dismissTip": "Ukryj Pierwsze kroki na stałe",
     "dismissAria": "Odrzuć Pierwsze kroki",
     "menuItem": "Pierwsze kroki · {{done}}/{{total}}",

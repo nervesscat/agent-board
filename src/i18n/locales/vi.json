@@ -90,7 +90,6 @@
         "title": "Giao diện",
         "text": "Bảng công việc hiển thị theo một trong các giao diện của nó. Mặc định là bảng như vẫn có; một giao diện đổi màu, phông chữ và chuyển động của toàn bảng trong trình duyệt này. Lựa chọn được lưu trong trình duyệt này, không lưu trên bảng.",
         "default": "Mặc định",
-        "defaultText": "Bảng như hiện có theo mặc định.",
         "current": "Hiện tại",
         "colour": "Màu chính",
         "colourDefault": "Màu riêng của giao diện",
@@ -165,7 +164,7 @@
       "nameInvalid": "Hãy đặt tên cho agent trước: một chữ cái hoặc số, sau đó là chữ, số, «.», «_» hoặc «-», tối đa 40 ký tự.",
       "newOrchestrator": "Các lệnh mang một token orchestrator mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiển thị một lần: hãy sao chép phần cần dùng ngay. Rời trang sẽ mất; sao chép với tên khác sẽ tạo token khác.",
       "newWorker": "Các lệnh mang một token worker mới cho <strong>{{name}}</strong>, có hiệu lực đến {{until}}. Token chỉ hiển thị một lần: hãy sao chép phần cần dùng ngay. Rời trang sẽ mất; sao chép với tên khác sẽ tạo token khác.",
-      "intro": "Tên là tên của agent trên bảng: một tên ngẫu nhiên được điền sẵn, hoặc bạn tự nhập. Bảng tạo token lần đầu bạn sao chép dòng MCP của agent này hoặc bấm Kết nối; mỗi lần sao chép sau đó đều mang cùng token. Mặc định đó là một <strong>orchestrator</strong>, có thể cả đổi chỉ dẫn của dự án; trong Cài đặt, Token agent có thể đổi thành worker. Token đăng nhập được 1 năm, trừ khi bị thu hồi, và chỉ được hiển thị một lần."
+      "intro": "Bảng tạo token lần đầu bạn sao chép dòng MCP của agent này hoặc bấm Kết nối; mỗi lần sao chép sau đó đều mang cùng token. Mặc định đó là một <strong>orchestrator</strong>, có thể cả đổi chỉ dẫn của dự án; trong Cài đặt, Token agent có thể đổi thành worker. Token đăng nhập được 1 năm, trừ khi bị thu hồi, và chỉ được hiển thị một lần."
     },
     "mode": {
       "automatic": "Tự động",
@@ -858,7 +857,6 @@
   },
   "repositories": {
     "title": "Repo",
-    "description": "Các checkout mà dự án này đọc.",
     "new": "Repo mới",
     "baseLine": "gốc {{branch}} · <path>{{path}}</path>",
     "empty": "Dự án này chưa có repo. Hãy thêm một repo: đường dẫn của một checkout git cục bộ."
@@ -1450,7 +1448,6 @@
       "stopped": "Không chạy",
       "stoppedHint": "Đã dừng, thất bại, một liên kết không trả lời, hoặc một liên kết ngoài máy này mà board không kiểm tra."
     },
-    "subtitle": "Mọi preview, đang chạy hay không.",
     "empty": "Chưa có preview. Một preview sẽ hiện ở đây khi agent đăng ký liên kết preview trên workspace của ticket, hoặc board chạy một cái từ worktree của nó.",
     "noneIn": "Không có preview trong {{name}}.",
     "showAll": "Hiện mọi cột",
@@ -1613,12 +1610,9 @@
     "keep": "Giữ",
     "removeAction": "Gỡ",
     "instructions": "Hướng dẫn",
-    "instructionsHint": "điều agent làm theo",
     "delegate": "Khi nào giao việc",
-    "delegateHint": "điều orchestrator dựa vào để quyết định",
     "delegateEmpty": "Chưa có ghi chú giao việc: orchestrator sẽ không biết khi nào gọi nó.",
     "report": "Báo cáo lượt chạy",
-    "reportHint": "mẫu mà mỗi lượt chạy điền trước khi bàn giao lại",
     "nothingYet": "Chưa có gì.",
     "lines_other": "{{count}} dòng",
     "picture": "Ảnh",
@@ -1638,11 +1632,10 @@
   "gettingStarted": {
     "agentEmpty": "Chưa có dự án. Con người tạo dự án đầu tiên từ Bắt đầu trên Trang chủ.",
     "title": "Bắt đầu · {{done}} trên {{total}}",
-    "intro": "Bốn bước trước khi agent làm việc trên board này. Mỗi bước tự đánh dấu khi xong.",
+    "intro": "Mỗi bước tự đánh dấu khi xong.",
     "entryTip": "Các bước để bắt đầu làm việc trên board này",
     "entryAria": "Bắt đầu, xong {{done}} trên {{total}}",
     "entryShort": "Bắt đầu ·",
-    "popoverIntro": "Mỗi bước tự đánh dấu khi xong.",
     "dismissTip": "Ẩn Bắt đầu vĩnh viễn",
     "dismissAria": "Đóng Bắt đầu",
     "menuItem": "Bắt đầu · {{done}}/{{total}}",
