@@ -183,7 +183,7 @@ test('a step of a kind it lacks is added where it belongs, and a step that is no
 
   // A step with no lock is removed, and its kind can be added again.
   await node(page, 'preview').click()
-  await panel.getByRole('button', { name: 'Remove step' }).click()
+  await panel.getByRole('button', { name: 'Remove step', exact: true }).click()
   await expect(node(page, 'preview')).toHaveCount(0)
   // The step is gone, so its settings close.
   await expect(panel).toHaveCount(0)
@@ -198,12 +198,12 @@ test('a step of a kind it lacks is added where it belongs, and a step that is no
   // A locked step says it cannot go and has no button for it.
   for (const locked of ['build', 'gate', 'intent', 'push', 'pr', 'summary', 'claim', 'handoff']) {
     await node(page, locked).click()
-    await expect(panel.getByRole('button', { name: 'Remove step' })).toHaveCount(0)
+    await expect(panel.getByRole('button', { name: 'Remove step', exact: true })).toHaveCount(0)
     await expect(panel.locator('[data-remove-reason]')).toContainText('cannot be removed')
   }
   // The review goes too, with its phases, and nothing on the page asks for it.
   await node(page, 'review').click()
-  await panel.getByRole('button', { name: 'Remove step' }).click()
+  await panel.getByRole('button', { name: 'Remove step', exact: true }).click()
   await expect(node(page, 'review')).toHaveCount(0)
   await expect(page.locator('[data-round="review"]')).toHaveCount(0)
   // Nothing on the page counts review rounds for a workflow that has no review: not the header, not its card.
@@ -241,7 +241,7 @@ test('a step that has settings saved is removed too, and so is the review with i
   const panel = page.locator('[data-panel="side"]')
   for (const step of ['preview', 'tests', 'review']) {
     await node(page, step).click()
-    await panel.getByRole('button', { name: 'Remove step' }).click()
+    await panel.getByRole('button', { name: 'Remove step', exact: true }).click()
     await expect(node(page, step)).toHaveCount(0)
   }
   const mine = (await overview(human, project.id)).presets.find((p) => p.id === id)!
@@ -292,9 +292,9 @@ test('a preset has no Add a step and no Remove step: only a workflow of the proj
   await open(page, project.id, '?preset=standard')
   await expect(page.getByRole('combobox', { name: 'Add a step' })).toHaveCount(0)
   await node(page, 'preview').click()
-  await expect(page.locator('[data-panel="side"]').getByRole('button', { name: 'Remove step' })).toHaveCount(
-    0,
-  )
+  await expect(
+    page.locator('[data-panel="side"]').getByRole('button', { name: 'Remove step', exact: true }),
+  ).toHaveCount(0)
 })
 
 test('the project follows a workflow of its own, a ticket names one, and deleting it falls back and says so (C7, C8)', async ({
@@ -504,7 +504,7 @@ for (const scheme of ['light', 'dark'] as const)
       expect(await scrollsSideways(page)).toBe(false)
       await node(page, 'preview').click()
       await expect(
-        page.locator('[data-panel="side"]').getByRole('button', { name: 'Remove step' }),
+        page.locator('[data-panel="side"]').getByRole('button', { name: 'Remove step', exact: true }),
       ).toBeVisible()
       await page.screenshot({ path: test.info().outputPath(`custom-desktop-${scheme}.png`), fullPage: true })
 
@@ -516,7 +516,7 @@ for (const scheme of ['light', 'dark'] as const)
       await expect(page.getByRole('combobox', { name: 'Add a step' })).toBeVisible()
       await node(page, 'preview').click()
       const sheet = page.locator('[data-panel="sheet"]')
-      await expect(sheet.getByRole('button', { name: 'Remove step' })).toBeVisible()
+      await expect(sheet.getByRole('button', { name: 'Remove step', exact: true })).toBeVisible()
       expect(await scrollsSideways(page), 'with the sheet open').toBe(false)
       await page.screenshot({ path: test.info().outputPath(`custom-phone-${scheme}.png`) })
     })

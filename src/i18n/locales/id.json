@@ -3193,5 +3193,8 @@
       "changed-mind": "Berubah pikiran",
       "new-ask": "Permintaan baru"
     }
+  },
+  "infoTip": {
+    "about": "Tentang {{name}}"
   }
 }

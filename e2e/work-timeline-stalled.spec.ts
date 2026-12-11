@@ -205,17 +205,21 @@ test('the human sets after how many minutes a ticket reads as stalled', async ({
 }) => {
   await page.goto(`/projects/${project.id}/settings`)
   const settings = page.getByRole('region', { name: 'Stalled tickets' })
-  // The settings copy names both clocks: the fixed lease and the human's stall threshold.
-  await expect(settings).toContainText('Lost contact')
-  await expect(settings).toContainText(/lease/i)
-  const minutes = settings.getByLabel('Stalled after (minutes)')
+  // The settings copy names both clocks, the fixed lease and the human's stall threshold, behind the
+  // info icon beside the threshold.
+  const about = settings.getByRole('button', { name: 'About Stalled after (minutes)', exact: true })
+  await expectTooltip(about, /Lost contact/)
+  await expectTooltip(about, /lease/i)
+  const minutes = settings.getByLabel('Stalled after (minutes)', { exact: true })
   await expect(minutes).toHaveValue('30')
   await minutes.fill('45')
   await settings.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
   await page.reload()
   await expect(
-    page.getByRole('region', { name: 'Stalled tickets' }).getByLabel('Stalled after (minutes)'),
+    page
+      .getByRole('region', { name: 'Stalled tickets' })
+      .getByLabel('Stalled after (minutes)', { exact: true }),
   ).toHaveValue('45')
   expect((await ok<Project>(human.get(`/api/projects/${project.id}`))).stallMinutes).toBe(45)
   // An agent cannot change it.

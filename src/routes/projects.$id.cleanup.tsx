@@ -7,6 +7,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Empty } from '#/components/Empty'
+import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading } from '#/components/Loading'
 import { ReachBadge } from '#/components/ReachBadge'
 import { TrashIcon } from '#/components/TrashIcon'
@@ -710,11 +711,16 @@ function Cleanup() {
           )}
           {!!data?.untracked.length && (
             <section className="space-y-1.5">
-              <h2 className="text-sm font-medium">
-                {tr('cleanup.untracked.title')}{' '}
-                <span className="text-muted-foreground">· {data.untracked.length}</span>
-              </h2>
-              <p className="text-xs text-muted-foreground">{tr('cleanup.untracked.intro')}</p>
+              <div className="flex items-center gap-1.5">
+                <h2 className="text-sm font-medium">
+                  {tr('cleanup.untracked.title')}{' '}
+                  <span className="text-muted-foreground">· {data.untracked.length}</span>
+                </h2>
+                <InfoTip
+                  label={tr('infoTip.about', { name: tr('cleanup.untracked.title') })}
+                  text={tr('cleanup.untracked.intro')}
+                />
+              </div>
               <ul className="space-y-1 rounded-lg border p-3">
                 {data.untracked.map((w) => (
                   <li key={w.path} className="flex flex-wrap items-center gap-2 font-mono text-xs">

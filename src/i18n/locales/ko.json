@@ -3193,5 +3193,8 @@
       "changed-mind": "마음이 바뀜",
       "new-ask": "새 요청"
     }
+  },
+  "infoTip": {
+    "about": "{{name}} 정보"
   }
 }

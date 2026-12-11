@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { InfoTip } from '#/components/InfoTip'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
   AlertDialog,
@@ -182,10 +183,13 @@ export function StagesEditor({ projectId, lead }: { projectId: string; lead: Kin
             ))}
           </SelectContent>
         </Select>
+        <InfoTip
+          label={t('infoTip.about', { name: t(`stagesEditor.kind.${kind}`) })}
+          text={t(`stagesEditor.hint.${kind}`)}
+        />
         <Button type="submit" size="sm" disabled={!name.trim() || add.isPending}>
           <Plus data-icon="inline-start" /> {t('stagesEditor.add')}
         </Button>
-        <span className="text-xs text-muted-foreground">{t(`stagesEditor.hint.${kind}`)}</span>
       </form>
     </section>
   )
@@ -224,9 +228,15 @@ function WorkStage({ projectId, stages }: { projectId: string; stages: StageRow[
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span id="work-stage-label" className="text-sm font-medium">
-        {t('stagesEditor.workStarts')}
-      </span>
+      <div className="flex items-center gap-1.5">
+        <span id="work-stage-label" className="text-sm font-medium">
+          {t('stagesEditor.workStarts')}
+        </span>
+        <InfoTip
+          label={t('infoTip.about', { name: t('stagesEditor.workStarts') })}
+          text={t('stagesEditor.workStartsHint')}
+        />
+      </div>
       <Select
         value={chosen?.key ?? FIRST_ACTIVE}
         onValueChange={(v) => v && save.mutate(v === FIRST_ACTIVE ? null : v)}
@@ -244,7 +254,6 @@ function WorkStage({ projectId, stages }: { projectId: string; stages: StageRow[
           ))}
         </SelectContent>
       </Select>
-      <span className="text-xs text-muted-foreground">{t('stagesEditor.workStartsHint')}</span>
     </div>
   )
 }

@@ -3193,5 +3193,8 @@
       "changed-mind": "Đổi ý",
       "new-ask": "Yêu cầu mới"
     }
+  },
+  "infoTip": {
+    "about": "Giới thiệu về {{name}}"
   }
 }

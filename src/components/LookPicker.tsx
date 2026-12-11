@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { InfoTip } from '#/components/InfoTip'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
@@ -74,8 +75,13 @@ export function LookPicker() {
 
   return (
     <section id="look" className="scroll-mt-16 space-y-3">
-      <h2 className="text-sm font-medium">{t('settings.board.look.title')}</h2>
-      <p className="text-sm text-muted-foreground">{t('settings.board.look.text')}</p>
+      <div className="flex items-center gap-1.5">
+        <h2 className="text-sm font-medium">{t('settings.board.look.title')}</h2>
+        <InfoTip
+          label={t('infoTip.about', { name: t('settings.board.look.title') })}
+          text={t('settings.board.look.text')}
+        />
+      </div>
 
       <div className="space-y-2">
         <Label htmlFor="look-colour" className="text-sm">
