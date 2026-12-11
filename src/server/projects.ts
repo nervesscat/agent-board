@@ -20,6 +20,8 @@ import {
   presetPhases,
   principalOf,
 } from '#/lib/kinds'
+import { defaultTagSuggestionsFor } from '#/lib/kindWords'
+import { DEFAULT_TAG_SUGGESTIONS } from '#/lib/tags'
 import { levelSource, offeredPresets } from '#/lib/workflowKinds'
 import { LAYOUT_AREAS, LAYOUT_ELEMENTS, mergeLayout } from '#/lib/layout'
 import {
@@ -295,6 +297,8 @@ export function createProject(
         kinds,
         principalKind,
         workflowPreset: DEFAULT_WORKFLOW_PRESET,
+        // The tags offered first: the built-in ones, with the fault tag of the lead kind (`#/lib/kindWords`).
+        tagSuggestions: defaultTagSuggestionsFor(principalKind, DEFAULT_TAG_SUGGESTIONS),
       })
       .returning()
       .get()

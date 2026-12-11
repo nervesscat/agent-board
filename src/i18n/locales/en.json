@@ -520,6 +520,22 @@
       "removed": "Removed"
     }
   },
+  "kindWords": {
+    "board": {
+      "software": "Ongoing features",
+      "music": "Ongoing tracks",
+      "art": "Ongoing pieces",
+      "writing": "Ongoing drafts",
+      "video": "Ongoing videos",
+      "research": "Ongoing studies",
+      "lawyer": "Ongoing matters",
+      "accountant": "Ongoing engagements",
+      "cybersecurity": "Ongoing assessments",
+      "life": "Ongoing goals"
+    },
+    "archiveTip": "Take it off the board, with its lanes; the Archived tab on {{board}} brings it back",
+    "stagesDescription": "The columns of {{board}}, left to right. The kind is what the board's rules go by (claiming, disapproving, lane progress); agents see each stage's key, name and kind. Renaming keeps the key."
+  },
   "kinds": {
     "legend": "What the project is for",
     "hint": "Software adds the repositories, branches, PRs, CI, previews and Cleanup. Other kinds keep their work out of git: the board shows what they use.",
@@ -2756,10 +2772,12 @@
     "markBlocked": "Mark blocked",
     "tasks": "Tasks",
     "noTasks": "No tasks yet. Add the phases a new ticket starts with: Implementation, then the hand-off's (Pushed, PR, CI, Preview, Summary, Merged). The concrete steps go under Implementation as subtasks. The board ticks Pushed, PR, CI, Preview, Summary and Merged itself.",
+    "noTasksNoGit": "No tasks yet. A new ticket starts with Implementation, then Summary. The concrete steps go under Implementation as subtasks.",
     "subtasksOf": "Subtasks of {{name}}",
     "newSubtaskOf": "New subtask of {{name}}",
     "add": "Add",
     "addPhase": "Add a phase: Implementation, Pushed, PR…",
+    "addPhaseNoGit": "Add a phase: Implementation, Summary…",
     "all": "All",
     "nounLane": "lane",
     "laneOf": "lane {{n}} of {{count}}",

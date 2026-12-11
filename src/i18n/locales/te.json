@@ -520,6 +520,22 @@
       "removed": "తీసివేయబడింది"
     }
   },
+  "kindWords": {
+    "board": {
+      "software": "నడుస్తున్న ఫీచర్లు",
+      "music": "నడుస్తున్న ట్రాక్‌లు",
+      "art": "నడుస్తున్న కళాకృతులు",
+      "writing": "నడుస్తున్న ముసాయిదాలు",
+      "video": "నడుస్తున్న వీడియోలు",
+      "research": "నడుస్తున్న అధ్యయనాలు",
+      "lawyer": "నడుస్తున్న కేసులు",
+      "accountant": "నడుస్తున్న పనులు",
+      "cybersecurity": "నడుస్తున్న అంచనాలు",
+      "life": "నడుస్తున్న లక్ష్యాలు"
+    },
+    "archiveTip": "దాని lanesతో బోర్డ్ నుండి తీసివేయి; {{board}}లోని Archived ట్యాబ్ దాన్ని తిరిగి తెస్తుంది",
+    "stagesDescription": "{{board}} నిలువు వరుసలు, ఎడమ నుండి కుడికి. బోర్డ్ నియమాలు రకం ప్రకారం నడుస్తాయి (క్లెయిమ్, తిరస్కరణ, lane పురోగతి); ఏజెంట్లు ప్రతి దశ key, పేరు, రకం చూస్తాయి. పేరు మార్చినా key అలాగే ఉంటుంది."
+  },
   "kinds": {
     "legend": "ప్రాజెక్ట్ దేనికోసం",
     "hint": "సాఫ్ట్‌వేర్ రిపోజిటరీలు, branchలు, PRలు, CI, previews, క్లీనప్‌ను జోడిస్తుంది. ఇతర రకాలు తమ పనిని git బయట ఉంచుతాయి: అవి వాడేదాన్ని బోర్డ్ చూపుతుంది.",
@@ -2756,10 +2772,12 @@
     "markBlocked": "బ్లాక్‌గా గుర్తించు",
     "tasks": "టాస్క్‌లు",
     "noTasks": "ఇంకా టాస్క్‌లు లేవు. కొత్త ticket మొదలయ్యే ఫేజ్‌లను జోడించండి: Implementation, తర్వాత హ్యాండ్-ఆఫ్‌వి (Pushed, PR, CI, Preview, Summary, Merged). నిర్దిష్ట దశలు Implementation కింద సబ్‌టాస్క్‌లుగా వెళ్తాయి. Pushed, PR, CI, Preview, Summary, Mergedను బోర్డ్ తానే టిక్ చేస్తుంది.",
+    "noTasksNoGit": "ఇంకా టాస్క్‌లు లేవు. కొత్త ticket Implementation, తర్వాత Summary ఫేజ్‌లతో మొదలవుతుంది. నిర్దిష్ట దశలు Implementation కింద సబ్‌టాస్క్‌లుగా వెళ్తాయి.",
     "subtasksOf": "{{name}} సబ్‌టాస్క్‌లు",
     "newSubtaskOf": "{{name}} కొత్త సబ్‌టాస్క్",
     "add": "జోడించు",
     "addPhase": "ఫేజ్ జోడించండి: Implementation, Pushed, PR…",
+    "addPhaseNoGit": "ఫేజ్ జోడించండి: Implementation, Summary…",
     "all": "అన్నీ",
     "nounLane": "lane",
     "laneOf": "{{count}}లో lane {{n}}",

@@ -520,6 +520,22 @@
       "removed": "அகற்றப்பட்டது"
     }
   },
+  "kindWords": {
+    "board": {
+      "software": "நடப்பு features",
+      "music": "நடப்புப் பாடல்கள்",
+      "art": "நடப்புப் படைப்புகள்",
+      "writing": "நடப்பு வரைவுகள்",
+      "video": "நடப்பு வீடியோக்கள்",
+      "research": "நடப்பு ஆய்வுகள்",
+      "lawyer": "நடப்பு வழக்குகள்",
+      "accountant": "நடப்புப் பணிகள்",
+      "cybersecurity": "நடப்பு மதிப்பீடுகள்",
+      "life": "நடப்பு இலக்குகள்"
+    },
+    "archiveTip": "lane-களுடன் பலகையிலிருந்து நீக்கு; {{board}}-இன் Archived தாவல் அதைத் திருப்பிக் கொண்டுவரும்",
+    "stagesDescription": "{{board}} நெடுவரிசைகள், இடமிருந்து வலம். பலகையின் விதிகள் (claim செய்தல், ஏற்க மறுத்தல், lane முன்னேற்றம்) வகையைப் பொறுத்தவை; ஏஜென்ட்கள் ஒவ்வொரு நிலையின் key, பெயர், வகையைப் பார்ப்பர். பெயர் மாற்றினாலும் key மாறாது."
+  },
   "kinds": {
     "legend": "திட்டம் எதற்காக",
     "hint": "மென்பொருள் வகை repo-க்கள், branches, PR-கள், CI, previews, சுத்தம் ஆகியவற்றைச் சேர்க்கும். பிற வகைகள் தங்கள் வேலையை git-க்கு வெளியே வைக்கும்: அவை பயன்படுத்துவதை மட்டும் பலகை காட்டும்.",
@@ -2756,10 +2772,12 @@
     "markBlocked": "தடைபட்டதாகக் குறி",
     "tasks": "பணிகள்",
     "noTasks": "இன்னும் பணிகள் இல்லை. புதிய ticket தொடங்கும் கட்டங்களைச் சேர்க்கவும்: Implementation, பிறகு ஒப்படைப்பின் கட்டங்கள் (Pushed, PR, CI, Preview, Summary, Merged). உண்மையான படிகள் Implementation-இன் கீழ் துணைப்பணிகளாகச் செல்லும். Pushed, PR, CI, Preview, Summary, Merged ஆகியவற்றைப் பலகையே குறிக்கும்.",
+    "noTasksNoGit": "இன்னும் பணிகள் இல்லை. புதிய ticket Implementation, பிறகு Summary கட்டங்களுடன் தொடங்கும். உண்மையான படிகள் Implementation-இன் கீழ் துணைப்பணிகளாகச் செல்லும்.",
     "subtasksOf": "{{name}}-இன் துணைப்பணிகள்",
     "newSubtaskOf": "{{name}}-க்குப் புதிய துணைப்பணி",
     "add": "சேர்",
     "addPhase": "கட்டம் சேர்: Implementation, Pushed, PR…",
+    "addPhaseNoGit": "கட்டம் சேர்: Implementation, Summary…",
     "all": "அனைத்தும்",
     "nounLane": "lane",
     "laneOf": "{{count}}-இல் lane {{n}}",

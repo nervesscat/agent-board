@@ -24,6 +24,7 @@ import {
   groupItems,
   rankItems,
 } from '#/lib/commandPalette'
+import { boardLabel, leadKindOf } from '#/lib/kindWords'
 import { useProjects } from '#/lib/project'
 import { projectTabSearch, validateSettingsSearch } from '#/lib/settingsTabs'
 import { stageBadge, stageOf } from '#/lib/stages'
@@ -504,7 +505,11 @@ export function CommandPalette() {
         key: `page:${projectId}:${page.key}`,
         kind: 'page',
         title: t(`palette.page.${page.id}.title`),
-        subtitle: t(`palette.page.${page.id}.subtitle`),
+        // The board is named for the project's lead kind (its words), as the menu names it.
+        subtitle:
+          page.id === 'board' && project
+            ? boardLabel(leadKindOf(project.kinds, project.principalKind), t)
+            : t(`palette.page.${page.id}.subtitle`),
         keywords: words(t(`palette.page.${page.id}.keywords`)),
         run: () => navigate({ to: page.to, params: { id: String(projectId) } }),
       })

@@ -16,6 +16,7 @@ import { Label } from '#/components/ui/label'
 import { KindPicker } from '#/components/KindPicker'
 import { errorMessage, patch } from '#/lib/api'
 import { STALL_MINUTES, WAITING_LONG_DAYS } from '#/lib/constants'
+import { defaultTagSuggestionsFor, leadKindOf } from '#/lib/kindWords'
 import { type Kind, principalOf } from '#/lib/kinds'
 import { useProject } from '#/lib/project'
 import { useAnchor, useReveal } from '#/lib/reveal'
@@ -43,6 +44,8 @@ export function ProjectSettings({ id }: { id: string }) {
       })
   }, [oldHistory, navigate, id])
   if (!p || oldHistory) return null
+  // The lead kind names the words the sections below use (the board, the tags a reset offers).
+  const lead = leadKindOf(p.kinds, p.principalKind)
   return (
     <div className="space-y-10">
       <div className="max-w-3xl space-y-2">
@@ -50,14 +53,14 @@ export function ProjectSettings({ id }: { id: string }) {
       </div>
       <ProjectKinds key={`kinds-${id}`} projectId={id} saved={p.kinds} principal={p.principalKind} />
       <DefaultPhases key={id} projectId={id} saved={p.defaultPhases} />
-      <TagSuggestions key={`tags-${id}`} projectId={id} saved={p.tagSuggestions} />
+      <TagSuggestions key={`tags-${id}`} projectId={id} saved={p.tagSuggestions} lead={lead} />
       <StallMinutes key={`stall-${id}`} projectId={id} saved={p.stallMinutes} />
       <WaitingLong key={`waiting-${id}`} projectId={id} saved={p.waitingLongDays} />
       <NotificationSettings key={`notifications-${id}`} projectId={id} />
-      <StagesEditor projectId={id} />
+      <StagesEditor projectId={id} lead={lead} />
       <RunsSettings projectId={id} />
       <ResumeSettings key={`resume-${id}`} projectId={id} />
-      <LayoutEditor key={`layout-${id}`} projectId={id} saved={p.layout} />
+      <LayoutEditor key={`layout-${id}`} projectId={id} saved={p.layout} lead={lead} />
     </div>
   )
 }
@@ -200,7 +203,7 @@ function DefaultPhases({ projectId, saved }: { projectId: string; saved: string[
  * The tags offered as chips under every ticket's tags field, before the ones the
  * project's tickets carry. Emptying it offers none of its own; the defaults can be had back.
  */
-function TagSuggestions({ projectId, saved }: { projectId: string; saved: string[] }) {
+function TagSuggestions({ projectId, saved, lead }: { projectId: string; saved: string[]; lead: Kind }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [items, setItems] = useState(saved)
@@ -266,7 +269,7 @@ function TagSuggestions({ projectId, saved }: { projectId: string; saved: string
             variant="ghost"
             size="sm"
             disabled={save.isPending}
-            onClick={() => save.mutate([...DEFAULT_TAG_SUGGESTIONS])}
+            onClick={() => save.mutate(defaultTagSuggestionsFor(lead, DEFAULT_TAG_SUGGESTIONS))}
           >
             {t('projectSettings.tags.useDefaults')}
           </Button>
