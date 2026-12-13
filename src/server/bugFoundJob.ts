@@ -21,13 +21,16 @@ const GROUP_ID = /^[0-9a-f]{16}$/
 const TIMEOUT_MS = 15_000
 
 export interface BugFoundRun {
-  state: 'off' | 'unconfigured' | 'unreachable' | 'no-project' | 'done'
+  state: 'off' | 'unconfigured' | 'unreachable' | 'no-project' | 'failed' | 'done'
   created: number
   announced: number
   error?: string
 }
 
-/** The collector's group as the job reads it (the page's fields, from /api/groups). */
+/**
+ * The collector's group (the page's fields). The list (/api/groups) has no sample; a group's own read
+ * (/api/groups/<id>) has it, and the job reads it only for a group it is about to make a ticket for.
+ */
 interface Group {
   id: string
   kind: string
@@ -36,18 +39,25 @@ interface Group {
   firstSeen: string
   lastSeen: string
   versions: string[]
-  sample: { stack?: string; os?: string; glibc?: string | null; mode?: string }
+  sample?: { stack?: string; os?: string; glibc?: string | null; mode?: string }
 }
 
 const ticketedFile = () => path.join(config.dataDir, 'reports', 'ticketed.json')
 
+/**
+ * The ids of the groups made into tickets. A missing file is none; a file that cannot be read or does not parse
+ * throws: an empty list would make every group a ticket again.
+ */
 function readTicketed(): string[] {
+  let text: string
   try {
-    const list: unknown = JSON.parse(fs.readFileSync(ticketedFile(), 'utf8'))
-    return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : []
-  } catch {
-    return []
+    text = fs.readFileSync(ticketedFile(), 'utf8')
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw err
   }
+  const list: unknown = JSON.parse(text)
+  return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : []
 }
 
 function writeTicketed(ids: string[]) {
@@ -67,13 +77,32 @@ function bugFoundProject(): number | null {
   return row?.projectId ?? null
 }
 
+/** One group with its sample, read by its own request; null when the collector does not give it. */
+async function groupWithSample(
+  fetchImpl: typeof fetch,
+  url: string,
+  token: string,
+  id: string,
+): Promise<Group | null> {
+  try {
+    const res = await fetchImpl(`${url}/api/groups/${id}`, {
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    })
+    if (!res.ok) return null
+    const body: unknown = await res.json()
+    return typeof body === 'object' && body !== null && (body as Group).id === id ? (body as Group) : null
+  } catch {
+    return null
+  }
+}
+
 /** The ticket's body: what the group is, in a few lines, and the scrubbed sample stack. */
 function bodyOf(group: Group): string {
   const scrub = shared.scrubText
-  const stack = scrub(group.sample.stack ?? '').slice(0, 4000)
-  const system = [group.sample.os, group.sample.glibc ? `glibc ${group.sample.glibc}` : null]
-    .filter(Boolean)
-    .join(', ')
+  const sample = group.sample ?? {}
+  const stack = scrub(sample.stack ?? '').slice(0, 4000)
+  const system = [sample.os, sample.glibc ? `glibc ${sample.glibc}` : null].filter(Boolean).join(', ')
   return [
     `${group.count} ${group.count === 1 ? 'report' : 'reports'} from people who turned reports on.`,
     '',
@@ -81,7 +110,7 @@ function bodyOf(group: Group): string {
     `- Last seen: ${group.lastSeen}`,
     `- Versions: ${group.versions.join(', ')}`,
     `- System: ${system || 'unknown'}`,
-    `- Mode: ${group.sample.mode ?? 'unknown'}`,
+    `- Mode: ${sample.mode ?? 'unknown'}`,
     '',
     'Sample stack:',
     '',
@@ -128,21 +157,47 @@ export async function runBugFound(opts: { fetch?: typeof fetch; now?: number } =
 
   let created = 0
   let announced = 0
-  const ticketed = readTicketed()
+  let ticketed: string[]
+  try {
+    ticketed = readTicketed()
+  } catch {
+    return run(
+      'failed',
+      'the list of groups made into tickets cannot be read; no ticket is made until it can',
+    )
+  }
   for (const group of groups) {
     if (!ticketed.includes(group.id)) {
-      features.createTicket(
-        projectId,
-        {
-          title: shared.scrubText(group.title).slice(0, 200),
-          body: bodyOf(group),
-          status: 'bug_found',
-          tags: ['Bug'],
-        },
-        ACTOR,
-      )
+      const full = await groupWithSample(fetchImpl, url, token, group.id)
+      if (!full) continue
+      // The group is recorded before its ticket is made, so a list that cannot be written makes no ticket at all.
       ticketed.push(group.id)
-      writeTicketed(ticketed)
+      try {
+        writeTicketed(ticketed)
+      } catch {
+        return run('failed', 'the list of groups made into tickets cannot be written')
+      }
+      try {
+        features.createTicket(
+          projectId,
+          {
+            title: shared.scrubText(full.title).slice(0, 200),
+            body: bodyOf(full),
+            status: 'bug_found',
+            tags: ['Bug'],
+          },
+          ACTOR,
+        )
+      } catch (err) {
+        // The ticket was not made: the group is taken off the list again, and the next pass makes it.
+        ticketed.pop()
+        try {
+          writeTicketed(ticketed)
+        } catch {
+          // The list is kept as it was written; the group is then not made again.
+        }
+        return run('failed', err instanceof Error ? err.message : 'the ticket could not be made')
+      }
       created++
     }
     try {
@@ -161,10 +216,17 @@ export async function runBugFound(opts: { fetch?: typeof fetch; now?: number } =
 
 /** Starts the job: the first pass a minute after the start, then every ten minutes. Returns the stop function. */
 export function startBugFoundJob(): () => void {
-  const run = () =>
-    void runBugFound().catch((err: unknown) =>
-      console.error('bug found job:', err instanceof Error ? err.message : err),
-    )
+  // One pass at a time: a pass still waiting on the collector when the next one is due is not joined by a second.
+  let busy = false
+  const run = () => {
+    if (busy) return
+    busy = true
+    void runBugFound()
+      .catch((err: unknown) => console.error('bug found job:', err instanceof Error ? err.message : err))
+      .finally(() => {
+        busy = false
+      })
+  }
   let every: ReturnType<typeof setInterval> | undefined
   const first = setTimeout(() => {
     run()

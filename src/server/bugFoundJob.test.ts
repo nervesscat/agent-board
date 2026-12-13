@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-bug-found-'))
@@ -17,7 +17,10 @@ let stages: typeof import('./stages')
 let job: typeof import('./bugFoundJob')
 let bugReports: typeof import('./bugReports')
 
-/** A fake collector: its groups, and the answers to the announce calls. */
+/**
+ * A fake collector: its groups, and the answers to the announce calls. As the collector answers, the list has no
+ * sample; a group's sample comes from its own read, `GET /api/groups/<id>`.
+ */
 function collector(opts: { groups: unknown[]; announce?: number[]; down?: boolean }) {
   const calls: { method: string; url: string; auth: string | null }[] = []
   let announce = 0
@@ -30,8 +33,15 @@ function collector(opts: { groups: unknown[]; announce?: number[]; down?: boolea
       auth: new Headers(init?.headers).get('authorization'),
     })
     if (opts.down) throw new TypeError('fetch failed')
+    const json = (body: unknown) =>
+      new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
     if (href.endsWith('/api/groups?announced=false'))
-      return new Response(JSON.stringify(opts.groups), { headers: { 'content-type': 'application/json' } })
+      return json((opts.groups as { sample?: unknown }[]).map(({ sample: _sample, ...rest }) => rest))
+    const one = /\/api\/groups\/([0-9a-f]{16})$/.exec(href)
+    if (one && method === 'GET') {
+      const found = (opts.groups as { id: string }[]).find((g) => g.id === one[1])
+      return found ? json(found) : new Response(null, { status: 404 })
+    }
     if (href.endsWith('/announced')) {
       const status = opts.announce?.[announce++] ?? 204
       return new Response(null, { status })
@@ -149,5 +159,48 @@ describe('the Bug Found job', () => {
     const run = await job.runBugFound({ fetch: collector({ groups: [], down: true }).fetchImpl })
     expect(run.state).toBe('unreachable')
     expect(run.error).toMatch(/unreachable|could not/i)
+  })
+
+  it("reads a new group's sample by its own request, and never reads the list with samples", async () => {
+    const { calls, fetchImpl } = collector({
+      groups: [group({ id: 'cccccccccccccccc', title: 'Crash: own' })],
+    })
+    await job.runBugFound({ fetch: fetchImpl })
+    expect(calls.map((c) => c.url)).toContain(`${COLLECTOR}/api/groups/cccccccccccccccc`)
+    const ticket = features.listTickets(pid).find((t) => t.title === 'Crash: own')!
+    expect(features.getTicket(ticket.id).body).toContain('at start (~/app/server.mjs:4:2)')
+  })
+
+  it('stops the pass, makes no ticket, when the list of groups made into tickets cannot be read', async () => {
+    fs.mkdirSync(path.join(tmp, 'reports'), { recursive: true })
+    fs.writeFileSync(path.join(tmp, 'reports', 'ticketed.json'), '["dddddddddddddddd"')
+    const before = bugFoundTickets().length
+    const run = await job.runBugFound({
+      fetch: collector({ groups: [group({ id: 'eeeeeeeeeeeeeeee', title: 'Crash: unreadable' })] }).fetchImpl,
+    })
+    expect(run.state).toBe('failed')
+    expect(bugFoundTickets()).toHaveLength(before)
+    expect(bugFoundTickets()).not.toContain('Crash: unreadable')
+  })
+})
+
+describe('the Bug Found job timer', () => {
+  it('does not start a second pass while the first still waits on the collector', async () => {
+    vi.useFakeTimers()
+    let listCalls = 0
+    vi.stubGlobal('fetch', (url: string | URL | Request) => {
+      if (String(url).endsWith('/api/groups?announced=false')) listCalls++
+      return new Promise<Response>(() => {})
+    })
+    try {
+      const stop = job.startBugFoundJob()
+      await vi.advanceTimersByTimeAsync(60_000)
+      await vi.advanceTimersByTimeAsync(2 * job.BUG_FOUND_EVERY_MS + 1)
+      expect(listCalls).toBe(1)
+      stop()
+    } finally {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    }
   })
 })
