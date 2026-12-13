@@ -2425,6 +2425,10 @@ describe('the review texts: no repeated paragraph, one review folder root, no ph
     expect(repeats).toEqual([])
   })
 
+  it('tells the claim step to read an overflowing ticket with get_ticket short: true', async () => {
+    expect(flat(await workflowText('light', null))).toContain('`get_ticket` and `short: true`')
+  })
+
   it('names the review folder root through QUEUE only: no other folder form, and every literal feature-review path sits on a QUEUE line', async () => {
     const offenders: string[] = []
     for (const [name, text] of Object.entries(await reviewTexts())) {
