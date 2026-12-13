@@ -366,6 +366,46 @@ test.describe('the Report switch', () => {
     await expect.poll(async () => (await settingsOf(human, project.id)).enabled).toBe(true)
   })
 
+  test('Save waits while the switch’s change is on its way, then keeps the report off', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: schedule }))
+    const sent = patchesOf(page, project.id)
+    const url = `**/api/projects/${project.id}/report-settings`
+    let release!: () => void
+    const held = new Promise<void>((r) => (release = r))
+    await page.route(url, async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback()
+      await held
+      await route.fallback()
+    })
+    await page.goto(`/projects/${project.id}/daily`)
+    const toggle = page
+      .getByRole('region', { name: 'Report', exact: true })
+      .getByRole('switch', { name: 'Report' })
+    const settings = page.getByRole('region', { name: 'Report settings' })
+    await settings.getByRole('button', { name: /^Report settings/ }).click()
+    const section = settings.getByRole('group', { name: 'Schedule' })
+    const save = section.getByRole('button', { name: 'Save' })
+    await section.locator('#report-alert-minutes').fill('90')
+    await expect(save).toBeEnabled()
+
+    // While the off is on its way, Save would send the on/off it is about to replace.
+    await toggle.click()
+    await expect(toggle).toBeDisabled()
+    await expect(save).toBeDisabled()
+    release()
+    await expect(toggle).toBeEnabled()
+    await expect(save).toBeEnabled()
+    await save.click()
+    await expect.poll(async () => (await settingsOf(human, project.id)).alertMinutes).toBe(90)
+    expect(await settingsOf(human, project.id)).toMatchObject({ enabled: false })
+    expect(sent).toEqual([{ enabled: false }, expect.objectContaining({ alertMinutes: 90, enabled: false })])
+    await expect(toggle).not.toBeChecked()
+  })
+
   test.describe('when the page moves to another project', () => {
     /** Two projects on, the other's shift ending a minute earlier so its card tells them apart. */
     async function twoProjects(human: APIRequestContext, project: Project) {
