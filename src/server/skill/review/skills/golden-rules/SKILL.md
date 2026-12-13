@@ -352,6 +352,7 @@ behaviour (rule 19).
 | 15  | Does each behaviour have a check that runs the real interface, none of them weakened?       | 19     |
 | 16  | Screenshots, a preview with what to try, and the lists of rules bent and extras?            | 20     |
 | 17  | Is help a person needs behind an info icon: named, focusable, and shown by hover, Tab and tap? | 21 |
+| 18  | Is an on or off state its own switch, with its state word, not an option in another control?  | 22 |
 
 The numbers come from long-standing practice: the 0.1 s, 1 s and 10 s limits of response time, WCAG
 2.2 level AA (contrast, visible focus, a 24 px minimum target), the 44 px touch target of the phone
