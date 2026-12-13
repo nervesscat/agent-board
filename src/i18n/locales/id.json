@@ -2139,6 +2139,7 @@
     "promptClosed": "Dialog passkey ditutup atau kedaluwarsa. Coba lagi."
   },
   "ticketBoard": {
+    "reviewRound": "Putaran {{round}}",
     "stage": "Tahap",
     "archiveTip_other": "Arsipkan {{count}} tiket di {{stage}}",
     "archiveAll": "Arsipkan semua",

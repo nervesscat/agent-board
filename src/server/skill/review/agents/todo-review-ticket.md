@@ -95,11 +95,7 @@ Every step in the text has the same parts:
 
 ### Two rules the workflow's steps refer to
 
-- **Review never asks.** A gate return, an intent `does not match` and a review round that does not
-  survive go back to the builder, with no card and no cap, until they pass: a round that does not survive
-  is fixed and re-reviewed, until a clean round (as the review step defines it), whatever the count, and only then does the ticket go on. The review's rounds are
-  the workflow's count for this ticket's complexity, at every review depth: a `deep` review earns no
-  extra round and a `light` one loses none. Running out of the count does not change that rule.
+- **Review never asks.** A gate return, an intent `does not match` and a review round that does not survive go back to the builder, with no card and no cap, until they pass. A review round that does not survive is fixed and re-reviewed until the review step's **stop rule** ends the cycle (a clean round, as the review step defines it, ends it too): A round whose confirmed findings are all minor ends the cycle (at least one confirmed finding: a round with only plausible findings is not one), after one last fix pass and then the hand-off; past the ceiling, budget plus three rounds, the cycle ends whatever the round found (its medium and major findings get one last fix pass, and its minor and plausible findings that stay unfixed are the **Open after review** list: the summary's first line says the review did not converge, and you file each open finding as a new ticket in the Bug Found stage); two rounds in a row with half or more of their confirmed findings from the previous fix pass make the next fix pass a **class-level fix**, and the summary says so with the measured numbers. The review's rounds are the workflow's count for this ticket's complexity, at every review depth: a `deep` review earns no extra round and a `light` one loses none. The budget ends nothing by itself: the ceiling does.
 - **The intent check's brief is blind.** The intent agent (the Team agent the intent step names in
   the project's workflow, `get_workflow`: by default the project's agent named `intent`, else the built-in
   `feature-review-intent`) is started at the intent step's effort: it runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity. It runs on every ticket where the workflow
@@ -125,7 +121,7 @@ earned.
 1. **A criterion is met when it was seen working in the running code**: `/feature-review`'s verify
    phase marked it `PASS` by execution (a test that exercises the real code, an HTTP call to the
    review's server, a browser action), not `PASS (traced)`. A test that passes because it mocks
-   the thing it checks proves nothing. For a ticket the workflow gives no review (a low ticket), the builder's
+   the thing it checks proves nothing. For a ticket the workflow gives no review (a ticket of low complexity), the builder's
    evidence stands in for the verify phase: each criterion shows the same kind of execution. So it
    does, checked at your gate, for a criterion that failed in a review round and was fixed in
    the fix pass after it.
@@ -156,7 +152,7 @@ earned.
    undecided product choice, all at once) and by the build (on a ticket with no spec step, its two-readings
    points and undecided product choices before any code, all at once, as build.md says; a product choice
    uncovered while building, stated as such on the card). The review, its fix passes and the intent check never post a card and never
-   ask; a reading they took is recorded under Readings I chose. A card the step posts goes with
+   ask; a reading they took is recorded under Readings I chose. A round the stop rule ends (a round whose confirmed findings are all minor (at least one confirmed finding: a round with only plausible findings is not one), or the ceiling) asks nothing either: its fixes and its Open after review list go to the summary, and the open findings are filed as tickets, never put to the human. A card the step posts goes with
    `ask_decision`, and the BLOCKER line of your result carries it. Every question blocks: right after you post a
    card or a post that asks the human something, move the ticket to `blocked` and end your run (a spec or build step with several cards posts every one of them before it moves the ticket to blocked and ends the run); never
    go on past an open question on your own guess. (A `request_archive` card, an `ask_decision` with `block: false`, or the gate's early-look "Direction OK?" post on Main, is not a question you wait on: the ticket stays where it is.)
@@ -360,7 +356,7 @@ obstacle you hit, try what applies, and keep a list of what you tried:
 
 One step only the human can do, while the rest can go on (a credential, a manual action, a call
 only they make): tag that task blocked (`update_task` with `blocked: true` and `blockedReason`: what
-they must do) and keep going. It shows in the human's Needs you; ticking the task clears it. A
+they must do) and go on with the rest. It shows in the human's Needs you; ticking the task clears it. A
 question to the human is not that: it blocks the ticket right after it is posted (see below); the
 "only when nothing else can go on" limit is for a step that needs a human action, not a question.
 

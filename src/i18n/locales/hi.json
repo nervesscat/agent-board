@@ -2195,6 +2195,7 @@
     "promptClosed": "passkey प्रॉम्प्ट बंद हुआ या समय समाप्त हो गया। फिर कोशिश करें।"
   },
   "ticketBoard": {
+    "reviewRound": "राउंड {{round}}",
     "stage": "चरण",
     "archiveTip_one": "{{stage}} के {{count}} ticket को आर्काइव करें",
     "archiveTip_other": "{{stage}} के {{count}} ticket को आर्काइव करें",

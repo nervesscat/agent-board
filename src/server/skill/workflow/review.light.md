@@ -27,3 +27,5 @@ it is not shown a spec file (its only environment file is the small one below).
   nothing else, in every round. The reviewer writes a severity in the hunt's format (the verdict needs it), there is no refute, so this review has
   no delta round and no merge check: every round is the one reviewer, and "Rounds after the first" above
   changes nothing here but the diff the reviewer is given.
+
+**The stop rule of this review, as the review step gives it:** A round whose confirmed findings are all minor ends the cycle (at least one confirmed finding: a round with only plausible findings is not one), after one last fix pass and then the hand-off. The ceiling is budget plus three rounds (an intent return is outside the budget, as the intent step says for this workflow): past it the cycle ends whatever the round found, with one last fix pass for its medium and major findings, and the rest in the Open after review list, the summary's first line saying the review did not converge. A class-level fix is the next fix pass when two rounds in a row each have half or more of their confirmed findings from the previous fix pass, measured in the summary.

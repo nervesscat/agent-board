@@ -2195,6 +2195,7 @@
     "promptClosed": "La richiesta della passkey è stata chiusa o è scaduta. Riprova."
   },
   "ticketBoard": {
+    "reviewRound": "Round {{round}}",
     "stage": "Colonna",
     "archiveTip_one": "Archivia {{count}} ticket in {{stage}}",
     "archiveTip_other": "Archivia {{count}} ticket in {{stage}}",

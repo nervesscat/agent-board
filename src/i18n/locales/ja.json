@@ -2139,6 +2139,7 @@
     "promptClosed": "パスキーの確認が閉じられたか、時間切れになりました。もう一度お試しください。"
   },
   "ticketBoard": {
+    "reviewRound": "ラウンド {{round}}",
     "stage": "ステージ",
     "archiveTip_other": "{{stage}} の{{count}}件のチケットをアーカイブ",
     "archiveAll": "すべてアーカイブ",

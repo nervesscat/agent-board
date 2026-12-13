@@ -28,5 +28,7 @@ of the two reviews (it is in the `phases=` of both).{{end}}
   (`WORKDIR/round-<n>-reconcile.md`) and post it `progress: true`.
 - **The round survives** only when both reviews survive and the reconciliation leaves no finding open{{if roundIntent}}, and
   the intent check at the end of the round matches. A `does not match` is an ordinary round of the
-  budget (the budget rule above: it replaces the intent step's rule that it is outside the budget), and
+  budget and of the ceiling (the budget rule above: it replaces the intent step's rule that it is outside the budget), and
   the round after it is a full round for both reviews, never a delta round{{end}}.
+
+**Maximum keeps the same stop rule.** A round whose confirmed findings are all minor ends the cycle (at least one confirmed finding: a round with only plausible findings is not one), after one last fix pass and then the hand-off. The ceiling is budget plus three rounds, counting a round an intent check sends back: once that round is reviewed, its medium and major findings get one last fix pass, and the minor and plausible findings left unfixed go under Open after review, the summary's first line saying the review did not converge. A class-level fix is the next fix pass when two rounds in a row each have half or more of their confirmed findings from the previous fix pass, and the summary gives the measured numbers.

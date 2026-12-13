@@ -2195,6 +2195,7 @@
     "promptClosed": "Se cerró el aviso de la passkey o caducó. Inténtalo de nuevo."
   },
   "ticketBoard": {
+    "reviewRound": "Ronda {{round}}",
     "stage": "Etapa",
     "archiveTip_one": "Archivar {{count}} ticket de {{stage}}",
     "archiveTip_other": "Archivar {{count}} tickets de {{stage}}",

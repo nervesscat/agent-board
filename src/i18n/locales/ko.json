@@ -2139,6 +2139,7 @@
     "promptClosed": "패스키 창이 닫혔거나 시간이 초과됐어요. 다시 시도하세요."
   },
   "ticketBoard": {
+    "reviewRound": "라운드 {{round}}",
     "stage": "단계",
     "archiveTip_other": "{{stage}}의 티켓 {{count}}개 보관",
     "archiveAll": "모두 보관",
