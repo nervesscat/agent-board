@@ -68,7 +68,7 @@ built. Build so it survives that.
 - Commit on the branch with messages that say what changed and why. Never push, never open a PR,
   never merge: the orchestrator hands off.
 - A product choice the spec step did not settle and the build uncovers (stated on the card as
-  "uncovered while building") (on a ticket with no spec step, the build itself asks, before it writes any code, its two-readings points (the human's words allow two readings with visibly different results) and its undecided product choices, each as its own \`ask_decision\` card, all at once, as the build step says): stop and return the question with the options, rather than picking one.
+  "uncovered while building") (on a ticket with no spec step, the build itself asks, before it writes any code, its decisive questions (at most three: the human's words allow two readings with visibly different results, or an undecided product choice) on one \`ask_decision\` card, all at once, with two options (\`Take every recommended reading\`, the first and recommended; \`Answer each question in the reply\`), as the build step says): stop and return the question with the options, rather than picking one.
   On a fix pass (after a review round or an intent return) it never asks: it takes the reading and records it under Readings I chose.
   Any other unclear point: take the assumption and record it under Readings I chose in the hand-off. Never
   answer a decision (\`answer_decision\`): the orchestrator asks the human and records their answer.
@@ -114,13 +114,13 @@ their answers, the attachments), the project's
 instructions, the worktree, and the diff when there is one (none before the first build).
 
 **Returns:** the spec: intent, acceptance criteria with how each is checked, out of scope, the
-runbook, the two-readings points and the undecided product choices.
+runbook, the decisive questions (at most three) and the details, each with its default.
 
 **Next:** the criteria become the subtasks of the ticket's Implementation phase (\`add_tasks\`
 with \`parentTaskId\` = its id). A ticket with no tasks gets the project's default phases first
-(\`defaultPhases\` from \`get_project\`). Every two-readings point (the human's words allow two readings
-with visibly different results) and every undecided product choice → one \`ask_decision\` card each, all at
-once, then wait. None → **builder**. A point that is not one of these takes the reading closest to the
+(\`defaultPhases\` from \`get_project\`). The decisive questions (at most three: the human's words allow two readings
+with visibly different results, or an undecided product choice) → one \`ask_decision\` card carrying them all, all at
+once, with two options (\`Take every recommended reading\`, the first and recommended; \`Answer each question in the reply\`), then wait. None → **builder**. A point that is not one of these takes the reading closest to the
 human's words, recorded under Readings I chose. After you post a decision card, an agent that can stay alive waits with \`wait_for_answer\` on the card for up to 30 minutes (the default window); an answer inside the window continues the same run at once; with no answer it ends its turn cleanly with the ticket blocked, and, when the project has a resume command or a resume template, the board resumes it when the human answers.`,
   },
   {
