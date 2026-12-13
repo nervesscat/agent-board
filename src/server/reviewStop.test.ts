@@ -125,6 +125,16 @@ describe('the review stop rule over the recorded long review', () => {
   })
 })
 
+describe('a round with only plausible findings', () => {
+  it('goes back to the builder, not to the minor-only end (no confirmed finding is not a minor-only round)', () => {
+    const rounds: ReviewRound[] = [
+      { round: 1, findings: [{ id: 'P1', severity: 'major', verdict: 'plausible', fromPreviousFix: false }] },
+    ]
+    expect(reviewStopStep(rounds, BUDGETS.high)).toEqual({ step: 'fix-and-review', fix: ['P1'] })
+    expect(replayReviewCycle(rounds, BUDGETS.high)).toBeNull()
+  })
+})
+
 describe('no cycle runs past the ceiling, for any budget', () => {
   it.each(Object.entries(BUDGETS))(
     'budget %s: a generated review of any mix ends by its ceiling',

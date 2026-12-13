@@ -4,7 +4,8 @@
  * the replay test can run it over the recorded rounds of a review. Change one, change the other.
  *
  * The rule, after review round `r` (the rounds so far are the input, the last one is round `r`):
- * 1. Only minor confirmed findings (or none): the minor-final-fix, one last fix pass, then the hand-off.
+ * 1. At least one confirmed finding and all of them minor: the minor-final-fix, one last fix pass, then the hand-off.
+ *    A round with no confirmed finding is not this end unless it has no plausible finding either (the clean round).
  * 2. Round `r` reached the ceiling (budget + 3): the ceiling-final-fix. Medium and major findings are
  *    fixed in one last pass; the minor and plausible ones are the open list.
  * 3. The last two rounds each had half or more of their confirmed findings from the previous fix pass:
@@ -81,8 +82,9 @@ export function reviewStopStep(rounds: ReviewRound[], budget: number): ReviewSte
   const plausible = plausibleOf(last).map((f) => f.id)
   const ids = (list: ReviewFinding[]) => list.map((f) => f.id)
 
-  // 1. Minor-only: an empty round is the clean round, the rule ends it with nothing to fix.
-  if (confirmed.every((f) => f.severity === 'minor')) {
+  // 1. Minor-only: at least one confirmed finding and all of them minor. A round with no confirmed finding
+  //    ends the cycle only when it has no plausible one either (the clean round).
+  if (confirmed.length > 0 ? confirmed.every((f) => f.severity === 'minor') : plausible.length === 0) {
     return { step: 'minor-final-fix', fix: ids(confirmed), open: plausible }
   }
   // 2. The ceiling: the last review of the cycle; medium and major are fixed, the rest is the open list.
