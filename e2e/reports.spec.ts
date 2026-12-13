@@ -537,6 +537,39 @@ test.describe('the Report switch', () => {
     expect(await settingsOf(human, project.id)).toMatchObject({ enabled: false })
   })
 
+  test('a refused Turn on gives way to a later change of the switch: only the last failure is shown', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(
+      human.patch(`/api/projects/${project.id}/report-settings`, { data: { ...schedule, enabled: false } }),
+    )
+    await page.route(`**/api/projects/${project.id}/report-settings`, (route) =>
+      route.request().method() !== 'PATCH'
+        ? route.fallback()
+        : route.fulfill({
+            status: 500,
+            contentType: 'application/json',
+            body: JSON.stringify({ error: 'the database is busy' }),
+          }),
+    )
+    await page.goto(`/projects/${project.id}/daily`)
+    const card = page.getByRole('region', { name: 'Report', exact: true })
+    const toggle = card.getByRole('switch', { name: 'Report' })
+    const settings = page.getByRole('region', { name: 'Report settings' })
+    await settings.getByRole('button', { name: /^Report settings/ }).click()
+    const section = settings.getByRole('group', { name: 'Schedule' })
+    await section.getByRole('button', { name: 'Turn on' }).click()
+    await expect(section.getByRole('alert')).toContainText('Could not turn the report on.')
+
+    await toggle.click()
+    await expect(card.getByRole('alert')).toContainText('Could not turn the report on.')
+    await expect(section.getByRole('alert')).toHaveCount(0)
+    await expect(toggle).not.toBeChecked()
+    expect(await settingsOf(human, project.id)).toMatchObject({ enabled: false })
+  })
+
   test('while Turn on is on its way the switch shows it, takes no other change, and Save waits', async ({
     page,
     project,
@@ -622,9 +655,10 @@ test.describe('the Report switch', () => {
 
   /**
    * Turns the report off (its toast stays up), on, then off again with that PATCH held until released;
-   * `fail` refuses the held off (1) or the change after it (2).
+   * `fail` refuses the held off (1) or the change after it (2). `leave` goes to the Roadmap and back
+   * after the first off, so the switch that made it (and its toast's Undo) is not the one on the page.
    */
-  async function offOnHeldOff(page: Page, projectId: number, fail?: 1 | 2) {
+  async function offOnHeldOff(page: Page, projectId: number, fail?: 1 | 2, leave = false) {
     const sent = patchesOf(page, projectId)
     await page.goto(`/projects/${projectId}/daily`)
     const card = page.getByRole('region', { name: 'Report', exact: true })
@@ -633,6 +667,14 @@ test.describe('the Report switch', () => {
     await toggle.click()
     await expect(toast).toBeVisible()
     await expect(toggle).toBeEnabled()
+    if (leave) {
+      await page.locator('aside nav').getByRole('link', { name: 'Roadmap' }).click()
+      await expect(page).toHaveURL(/\/roadmap$/)
+      await page.goBack()
+      await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/daily$`))
+      await expect(toggle).not.toBeChecked()
+      await expect(toast).toBeVisible()
+    }
     await toggle.click()
     await expect(toggle).toBeChecked()
     await expect(toggle).toBeEnabled()
@@ -715,6 +757,56 @@ test.describe('the Report switch', () => {
     await expect(toggle).toBeEnabled()
     await expect(alert).toHaveCount(0)
     expect(await settingsOf(human, project.id)).toMatchObject({ enabled: true })
+  })
+
+  test('back on the page, a later off refused with an older toast’s Undo behind it leaves no Retry', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: schedule }))
+    const { sent, card, toggle, toast, release } = await offOnHeldOff(page, project.id, 1, true)
+    await toast.getByRole('button', { name: 'Undo' }).click()
+    release()
+    await expect.poll(() => sent.length).toBe(4)
+    await expect.poll(async () => (await settingsOf(human, project.id)).enabled).toBe(true)
+    await expect(toggle).toBeEnabled()
+    await expect(toggle).toBeChecked()
+    // The Undo came from the switch that has left the page; it is still the last ask.
+    await page.waitForTimeout(300)
+    await expect(card.getByRole('alert')).toHaveCount(0)
+    expect(sent).toEqual([{ enabled: false }, { enabled: true }, { enabled: false }, { enabled: true }])
+  })
+
+  test('back on the page, an older toast’s Undo after a refused off takes its alert away as it is asked', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: schedule }))
+    const { sent, card, toggle, toast, release } = await offOnHeldOff(page, project.id, 1, true)
+    release()
+    const alert = card.getByRole('alert')
+    await expect(alert).toContainText('Could not turn the report off.')
+    await expect(toggle).toBeEnabled()
+    await expect(toggle).toBeChecked()
+
+    // The Undo, held on its way: the refused off is no longer the last ask, so its Retry goes at once.
+    let undo!: () => void
+    const held = new Promise<void>((r) => (undo = r))
+    await page.route(`**/api/projects/${project.id}/report-settings`, async (route) => {
+      if (route.request().method() === 'PATCH') await held
+      await route.fallback()
+    })
+    await toast.getByRole('button', { name: 'Undo' }).click()
+    await expect(toggle).toBeDisabled()
+    await expect(alert).toHaveCount(0)
+    undo()
+    await expect.poll(async () => (await settingsOf(human, project.id)).enabled).toBe(true)
+    await expect(toggle).toBeEnabled()
+    await expect(toggle).toBeChecked()
+    await expect(alert).toHaveCount(0)
+    expect(sent).toEqual([{ enabled: false }, { enabled: true }, { enabled: false }, { enabled: true }])
   })
 
   test.describe('when the page moves to another project', () => {
@@ -826,6 +918,45 @@ test.describe('the Report switch', () => {
       // The other project's own switch shows nothing of it.
       await expect(toggle(page)).toBeChecked()
       await expect(card(page).getByRole('alert')).toHaveCount(0)
+    })
+
+    test('a refused Turn on keeps its alert when the other project’s Undo lands', async ({
+      page,
+      project,
+      human,
+    }) => {
+      const other = await twoProjects(human, project)
+      await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: { enabled: false } }))
+      await page.route(`**/api/projects/${project.id}/report-settings`, (route) =>
+        route.request().method() !== 'PATCH'
+          ? route.fallback()
+          : route.fulfill({
+              status: 500,
+              contentType: 'application/json',
+              body: JSON.stringify({ error: 'the database is busy' }),
+            }),
+      )
+      await page.goto(`/projects/${other.id}/daily`)
+      await expect(card(page)).toContainText('daily by 23:58')
+      await toggle(page).click()
+      const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Report turned off' })
+      await expect(toast).toBeVisible()
+      await page.getByRole('button', { name: 'Project', exact: true }).click()
+      await page.getByRole('button', { name: new RegExp(`^${escapeRe(project.name)}`) }).click()
+      await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/daily$`))
+      const settings = page.getByRole('region', { name: 'Report settings' })
+      await settings.getByRole('button', { name: /^Report settings/ }).click()
+      const section = settings.getByRole('group', { name: 'Schedule' })
+      await section.getByRole('button', { name: 'Turn on' }).click()
+      const alert = section.getByRole('alert')
+      await expect(alert).toContainText('Could not turn the report on.')
+
+      // Another project's change is not this project's last ask: the failure stays.
+      await toast.getByRole('button', { name: 'Undo' }).click()
+      await expect.poll(async () => (await settingsOf(human, other.id)).enabled).toBe(true)
+      await page.waitForTimeout(300)
+      await expect(alert).toContainText('the database is busy')
+      expect(await settingsOf(human, project.id)).toMatchObject({ enabled: false })
     })
 
     test('a change refused after the page moved on says why in a toast', async ({ page, project, human }) => {

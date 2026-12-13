@@ -26,14 +26,24 @@ export const reportScheduleKey = (projectId: number) => ['report-schedule', proj
 /**
  * The project's on/off change on its way, whichever control made it (the switch, Turn on, a toast's Undo)
  * and whether or not that control is still on the page: `changing` while one is, `changingTo` the value
- * the last one asks for. Every control that changes or carries the on/off reads it from here.
+ * the last one asks for, `lastAskedAt` when the project's last change (on its way or done) was asked for.
+ * Every control that changes or carries the on/off reads it from here.
  */
 export function useReportChange(projectId: number) {
-  const pending = useMutationState({
-    filters: { mutationKey: reportEnabledKey(projectId), status: 'pending' },
-    select: (m) => m.state.variables as boolean,
+  const changes = useMutationState({
+    filters: { mutationKey: reportEnabledKey(projectId) },
+    select: (m) => ({
+      to: m.state.variables as boolean,
+      pending: m.state.status === 'pending',
+      at: m.state.submittedAt,
+    }),
   })
-  return { changing: pending.length > 0, changingTo: pending.at(-1) }
+  const pending = changes.filter((c) => c.pending)
+  return {
+    changing: pending.length > 0,
+    changingTo: pending.at(-1)?.to,
+    lastAskedAt: Math.max(0, ...changes.map((c) => c.at)),
+  }
 }
 
 /** The project's name for a toast, from the lists the page has read. */
@@ -115,10 +125,18 @@ export function useReportEnabled(projectId: number) {
     if (qc.isMutating({ mutationKey: reportEnabledKey(projectId) })) return
     mutation.mutate(enabled)
   }
-  const { changing, changingTo } = useReportChange(projectId)
+  const { changing, changingTo, lastAskedAt } = useReportChange(projectId)
+  // A failure is shown only while it is the project's last change: a later one, from any control (an older
+  // toast's Undo made by a switch that has left the page too), is what was asked now, and a Retry would
+  // undo it. Dropped then, so it does not come back once the later change leaves the cache.
+  const { isError, submittedAt, reset } = mutation
+  const failed = isError && submittedAt >= lastAskedAt
+  useEffect(() => {
+    if (isError && !failed) reset()
+  }, [isError, failed, reset])
   // A Save on its way carries the on/off as it was: a change now would be undone when it lands.
   const saving = useIsMutating({ mutationKey: reportScheduleKey(projectId) }) > 0
-  return { mutation, set, saving, changing, changingTo }
+  return { mutation, failed, set, saving, changing, changingTo }
 }
 
 /**
@@ -140,7 +158,7 @@ export function ReportSwitch({
   onFocused?: () => void
 }) {
   const { t } = useTranslation()
-  const { mutation, set, saving, changing, changingTo } = useReportEnabled(projectId)
+  const { mutation, failed, set, saving, changing, changingTo } = useReportEnabled(projectId)
   const checked = changingTo ?? settings.enabled
   const ref = useRef<HTMLElement>(null)
   const focused = useRef(false)
@@ -179,7 +197,7 @@ export function ReportSwitch({
           {checked ? t('reportSwitch.on') : t('reportSwitch.off')}
         </span>
       </label>
-      {mutation.isError && (
+      {failed && (
         <p role="alert" className="flex basis-full flex-wrap items-center gap-x-2 text-xs text-destructive">
           <span className="[overflow-wrap:anywhere]">
             {mutation.variables ? t('reportSwitch.failedOn') : t('reportSwitch.failedOff')}{' '}
@@ -206,7 +224,7 @@ export function ReportSwitch({
  */
 export function TurnReportOn({ projectId }: { projectId: number }) {
   const { t } = useTranslation()
-  const { mutation, set, saving, changing } = useReportEnabled(projectId)
+  const { mutation, failed, set, saving, changing } = useReportEnabled(projectId)
   return (
     <>
       <Button
@@ -218,7 +236,7 @@ export function TurnReportOn({ projectId }: { projectId: number }) {
       >
         {changing ? t('shift.saving') : t('reportSwitch.turnOn')}
       </Button>
-      {mutation.isError && (
+      {failed && (
         <p role="alert" className="basis-full text-xs text-destructive [overflow-wrap:anywhere]">
           {t('reportSwitch.failedOn')} {errorMessage(mutation.error, '')}
         </p>
