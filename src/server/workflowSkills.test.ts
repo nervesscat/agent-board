@@ -2292,7 +2292,7 @@ describe('the golden rules are named wherever an agent is told how to build or r
     expect(rule).toContain('hover, on keyboard focus and on a tap')
     expect(rule).toContain('`InfoTip`')
     expect(rule).toContain('`aria-describedby`')
-    // Each rule in the table is numbered 1 to 21 once, none missing.
+    // Each question in the table is numbered 1 to 18 once, none missing; they cover rules 1 to 22.
     const rows = [...skill.split('\n## The check\n')[1]!.matchAll(/^\| (\d+) +\|/gm)].map((m) => Number(m[1]))
     expect(rows).toEqual(Array.from({ length: rows.length }, (_, i) => i + 1))
     expect(rows.length).toBe(18)
