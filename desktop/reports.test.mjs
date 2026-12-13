@@ -50,6 +50,31 @@ describe('scrubText: each rule', () => {
       'REPORTS_TOKEN=[removed] and password=[removed]',
     )
   })
+
+  it('removes the value of a compound secret name (accessToken, clientSecret, githubApiKey)', () => {
+    expect(scrubText('accessToken=abc123')).toBe('accessToken=[removed]')
+    expect(scrubText('{"sessionSecret":"hunter2"}')).not.toContain('hunter2')
+    expect(scrubText('clientSecret: s3cr3t')).toBe('clientSecret=[removed]')
+    expect(scrubText('githubApiKey=abc123')).toBe('githubApiKey=[removed]')
+  })
+
+  it('removes a credential given as a command-line flag (--token x)', () => {
+    expect(scrubText('run --token abc123def now')).toBe('run --token [removed] now')
+  })
+
+  it('removes a Basic credential and the value of a JSON authorization or cookie key, mid-line', () => {
+    expect(scrubText('{"authorization":"Basic dXNlcjpwYXNzd29yZA=="}')).not.toContain('dXNlcjpwYXNz')
+    expect(scrubText('{"cookie":"reports_session=abcdef; other=1"}')).not.toContain('abcdef')
+    expect(scrubText('sent with Basic dXNlcjpwYXNzd29yZA== to x')).not.toContain('dXNlcjpwYXNz')
+  })
+
+  it('scrubs a long run of letters or of newlines in well under a second', () => {
+    for (const text of ['a'.repeat(60_000), '\n'.repeat(32_000) + 'x', ' '.repeat(60_000) + 'basic']) {
+      const started = performance.now()
+      scrubText(text)
+      expect(performance.now() - started).toBeLessThan(500)
+    }
+  })
 })
 
 describe('scrubLines: ticket text never leaves', () => {

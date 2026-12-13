@@ -42,16 +42,22 @@ const cut = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` :
  */
 export function scrubText(text) {
   return text
-    .replace(/^(\s*)authorization\s*:.*$/gim, '$1Authorization: [removed]')
-    .replace(/^(\s*)(set-)?cookie\s*:.*$/gim, '$1$2Cookie: [removed]')
+    .replace(/^([ \t]*)authorization[ \t]*:.*$/gim, '$1Authorization: [removed]')
+    .replace(/^([ \t]*)(set-)?cookie[ \t]*:.*$/gim, '$1$2Cookie: [removed]')
     .replace(/\bbearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [removed]')
-    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g, '[email]')
+    .replace(/\bbasic\s+[A-Za-z0-9+/=]{8,}/gi, 'Basic [removed]')
+    .replace(/(["']?(?:authorization|cookie)["']?\s*[:=]\s*["']?)[^"'\n}]+/gi, '$1[removed]')
+    .replace(/(--?(?:token|password|passwd|secret|api[_-]?key)\s+)[^\s"']+/gi, '$1[removed]')
+    .replace(
+      /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g,
+      '[email]',
+    )
     .replace(/\/home\/[^/\s:'"()]+/g, '~')
     .replace(/\/Users\/[^/\s:'"()]+/g, '~')
     .replace(/\/root(?=[/\s:'"()]|$)/g, '~')
     .replace(/[A-Za-z]:\\Users\\[^\\\s:'"()]+/g, '~')
     .replace(
-      /(?<![a-z])(token|secret|password|passwd|api[_-]?key|key)(["']?\s*[:=]\s*["']?)[^\s"',;&]+/gi,
+      /(token|secret|password|passwd|api[_-]?key|key)(["']?\s*[:=]\s*["']?)[^\s"',;&]+/gi,
       (_, name, sep) => `${name}${sep.includes(':') ? '=' : sep}[removed]`,
     )
     .replace(/[A-Za-z0-9_-]{32,}/g, (run) => (/\d/.test(run) && /[A-Za-z]/.test(run) ? '[secret]' : run))
