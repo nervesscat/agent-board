@@ -819,6 +819,25 @@ test('a double click on Skip whose second click comes 700 ms later still lands o
   expect(await memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: '0.3.0' })
 })
 
+test('Install now, then Skip 300 ms later: the release is recorded as skipped and the card goes', async ({
+  page,
+}) => {
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  // The install answers at once: only the card's own controls are under test here.
+  await page.route(/\/api\/updates\/install$/, (route) =>
+    route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) }),
+  )
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await card(page).getByRole('button', { name: 'Install now' }).click()
+  await page.waitForTimeout(300)
+  // Skip is another control: its press is not a repeat of Install now, so it is remembered and closes the card.
+  await card(page).getByRole('button', { name: 'Skip this version', exact: true }).click()
+  await expect(card(page)).toHaveCount(0, { timeout: 1500 })
+  expect(await memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: '0.3.0' })
+})
+
 for (const name of ['Skip this version', 'Close', 'Install now']) {
   test(`Enter on ${name} closes the card and leaves focus in the page, not on the body`, async ({ page }) => {
     await answer(page, () => desktop({ status: 'available', newest: offer }))

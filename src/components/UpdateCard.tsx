@@ -177,8 +177,12 @@ function UpdateCardPanel({
   const { t } = useTranslation()
   const titleId = useId()
   const dark = useDark()
-  // One guard for the card's controls: the first one's action runs, and any repeat within REPEAT_MS of it is ignored.
-  const once = useRepeatGuard()
+  // One guard per control: a control's first press runs its action, and a repeat of that same control within REPEAT_MS
+  // is ignored. Another control's press (Skip after Install now) is not a repeat, so it runs.
+  const closeOnce = useRepeatGuard()
+  const skipOnce = useRepeatGuard()
+  const installOnce = useRepeatGuard()
+  const downloadOnce = useRepeatGuard()
   const [broken, setBroken] = useState<string[]>([])
   const artwork = artworkCandidates(version, dark).find((file) => !broken.includes(file))
 
@@ -241,7 +245,7 @@ function UpdateCardPanel({
               size="icon-sm"
               variant="ghost"
               aria-label={t('common.close')}
-              onClick={once(onCloseClick)}
+              onClick={closeOnce(onCloseClick)}
             >
               <X />
             </Button>
@@ -265,7 +269,7 @@ function UpdateCardPanel({
           ) : null}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2 border-t px-4 py-3">
-          <Button size="sm" variant="outline" onClick={once(onSkip)}>
+          <Button size="sm" variant="outline" onClick={skipOnce(onSkip)}>
             {t('updates.card.skip')}
           </Button>
           {download ? (
@@ -273,13 +277,13 @@ function UpdateCardPanel({
               href={download}
               target="_blank"
               rel="noreferrer"
-              onClick={once(onDownload)}
+              onClick={downloadOnce(onDownload)}
               className={cn(buttonVariants({ size: 'sm' }))}
             >
               {t('updates.card.download')}
             </a>
           ) : (
-            <Button size="sm" onClick={once(onInstall)}>
+            <Button size="sm" onClick={installOnce(onInstall)}>
               {t('updates.card.installNow')}
             </Button>
           )}
