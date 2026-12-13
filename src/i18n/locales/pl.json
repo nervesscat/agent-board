@@ -2307,6 +2307,7 @@
     "promptClosed": "Okno klucza dostępu zostało zamknięte lub wygasło. Spróbuj ponownie."
   },
   "ticketBoard": {
+    "reviewRound": "Runda {{round}}",
     "stage": "Etap",
     "archiveTip_one": "Zarchiwizuj {{count}} zgłoszenie w {{stage}}",
     "archiveTip_other": "Zarchiwizuj {{count}} zgłoszenia w {{stage}}",

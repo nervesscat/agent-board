@@ -2139,6 +2139,7 @@
     "promptClosed": "Hộp thoại passkey đã bị đóng hoặc hết thời gian. Hãy thử lại."
   },
   "ticketBoard": {
+    "reviewRound": "Vòng {{round}}",
     "stage": "Cột",
     "archiveTip_other": "Lưu trữ {{count}} ticket trong {{stage}}",
     "archiveAll": "Lưu trữ tất cả",

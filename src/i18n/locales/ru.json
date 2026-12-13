@@ -2307,6 +2307,7 @@
     "promptClosed": "Окно ключа доступа закрыто или время вышло. Попробуйте снова."
   },
   "ticketBoard": {
+    "reviewRound": "Раунд {{round}}",
     "stage": "Этап",
     "archiveTip_one": "Архивировать {{count}} тикет в этапе {{stage}}",
     "archiveTip_other": "Архивировать {{count}} тикета в этапе {{stage}}",

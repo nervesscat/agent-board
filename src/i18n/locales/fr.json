@@ -2195,6 +2195,7 @@
     "promptClosed": "La fenêtre de la passkey a été fermée ou a expiré. Réessayez."
   },
   "ticketBoard": {
+    "reviewRound": "Tour {{round}}",
     "stage": "Étape",
     "archiveTip_one": "Archiver le {{count}} ticket de {{stage}}",
     "archiveTip_other": "Archiver les {{count}} tickets de {{stage}}",

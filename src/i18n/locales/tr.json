@@ -2195,6 +2195,7 @@
     "promptClosed": "Passkey penceresi kapandı ya da zaman aşımına uğradı. Yeniden dene."
   },
   "ticketBoard": {
+    "reviewRound": "Tur {{round}}",
     "stage": "Aşama",
     "archiveTip_one": "{{stage}} aşamasındaki {{count}} ticket'ı arşivle",
     "archiveTip_other": "{{stage}} aşamasındaki {{count}} ticket'ı arşivle",
