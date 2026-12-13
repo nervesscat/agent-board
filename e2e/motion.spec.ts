@@ -697,6 +697,30 @@ test.describe('navigation', () => {
     expect(sideways).toBeLessThanOrEqual(0)
   })
 
+  test('the marker adds nothing to scroll: a row of tabs is no taller inside than it is drawn', async ({
+    page,
+    api,
+    project,
+  }) => {
+    // The ticket page: its sections' tabs sit in a strip that scrolls sideways, its feed's in the page.
+    const ticket = await api.ticket({ title: 'With two rows of tabs', status: 'in_progress' })
+    await page.goto(`/projects/${project.id}/features/${ticket.id}`)
+    const lists = page.getByRole('tablist')
+    await expect(lists).toHaveCount(2)
+    await expect(lists.first().locator('> [data-slot="tabs-indicator"]')).toBeVisible()
+    await expect(lists.last().locator('> [data-slot="tabs-indicator"]')).toBeVisible()
+    // Each list and the box that holds it: nothing in them reaches below what is drawn.
+    const taller = await lists.evaluateAll((all) =>
+      all
+        .flatMap((list) => [list, list.parentElement!, list.parentElement!.parentElement!])
+        .map((box) => ({
+          box: box.getAttribute('data-slot') ?? box.className,
+          by: box.scrollHeight - box.clientHeight,
+        })),
+    )
+    expect(taller.filter((t) => t.by > 0)).toEqual([])
+  })
+
   for (const look of ['aero', 'pixel', 'editorial'])
     test(`the ${look} look has no marker: its active tab keeps its own drawing`, async ({
       page,

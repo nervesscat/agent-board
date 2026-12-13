@@ -1,7 +1,7 @@
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from 'cn'
-import { createContext, use, useEffect, useRef, useState } from 'react'
+import { createContext, memo, use, useEffect, useRef, useState } from 'react'
 
 import { useMarkerTravel } from '#/lib/motion'
 
@@ -67,18 +67,21 @@ function TabsList({
   )
 }
 
-// What the active tab wears in the default look, drawn once for the list and under its tabs.
+// What the active tab wears in the default look, drawn once for the list and under its tabs: the plate,
+// or the underline of a `line` list (drawn for that list only: a box under a plate would let its row scroll).
 const tabsMarkerClass = [
   'motion-tab-marker pointer-events-none absolute top-0 left-0 rounded-md border border-transparent',
   'group-data-[variant=default]/tabs-list:bg-background group-data-[variant=default]/tabs-list:shadow-sm dark:group-data-[variant=default]/tabs-list:border-input dark:group-data-[variant=default]/tabs-list:bg-input/30',
-  'after:absolute after:bg-foreground after:opacity-0 group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:after:opacity-100',
+  'group-data-[variant=line]/tabs-list:after:absolute group-data-[variant=line]/tabs-list:after:bg-foreground group-data-[variant=line]/tabs-list:group-data-horizontal/tabs:after:inset-x-0 group-data-[variant=line]/tabs-list:group-data-horizontal/tabs:after:bottom-[-5px] group-data-[variant=line]/tabs-list:group-data-horizontal/tabs:after:h-0.5 group-data-[variant=line]/tabs-list:group-data-vertical/tabs:after:inset-y-0 group-data-[variant=line]/tabs-list:group-data-vertical/tabs:after:-right-1 group-data-[variant=line]/tabs-list:group-data-vertical/tabs:after:w-0.5',
 ].join(' ')
 
 /**
  * The marker of the active tab: it slides from the tab that was active to the one that is now (the
  * tab marker of src/styles/motion.css). The default look draws it; a look keeps its own active tab.
+ * It is drawn again when the active tab changes or its list is resized, not each time the page around
+ * it is: placing it measures the page.
  */
-function TabsMarker() {
+const TabsMarker = memo(function TabsMarker() {
   const marker = useRef<HTMLSpanElement>(null)
   const travel = useMarkerTravel(marker, use(TabsActive))
   return (
@@ -89,7 +92,7 @@ function TabsMarker() {
       className={tabsMarkerClass}
     />
   )
-}
+})
 
 // A tab's look, also worn by chips that toggle on their own (src/components/Chips.tsx).
 const tabsTriggerClass = [
