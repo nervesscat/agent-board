@@ -12,7 +12,7 @@ import { expect, ok, test } from './fixtures'
 
 /** One animation the page ran: a CSS animation, a CSS transition, or one started from script. */
 interface Seen {
-  /** What it ran on: its `data-slot`, `card<id>` for a board card, else its tag. */
+  /** What it ran on: `card<id>` for a board card, `view` for the view of a page, its `data-slot`, else its tag. */
   on: string
   /** The keyframes' name, the property a transition changes, or `script`. */
   name: string
@@ -46,7 +46,11 @@ async function watchAnimations(page: Page) {
         const css = animation as Partial<CSSAnimation & CSSTransition>
         const meta = new Set(['offset', 'easing', 'composite', 'computedOffset'])
         seen.push({
-          on: el.dataset.card ? `card${el.dataset.card}` : (el.dataset.slot ?? el.tagName.toLowerCase()),
+          on: el.dataset.card
+            ? `card${el.dataset.card}`
+            : el.dataset.view
+              ? 'view'
+              : (el.dataset.slot ?? el.tagName.toLowerCase()),
           name: css.animationName ?? css.transitionProperty ?? 'script',
           props: [...new Set(frames.flatMap((frame) => Object.keys(frame)))].filter((p) => !meta.has(p)),
           duration: Number(timing.duration),
@@ -125,11 +129,71 @@ const moves = (a: Seen) => a.props.some((p) => MOVING.includes(p))
 /** A spinner keeps turning under reduced motion: a still one reads as stuck. */
 const spinner = (a: Seen) => /spin/.test(a.name)
 
-/** A change made elsewhere reaches the open page when the person comes back to its tab. */
-const comeBack = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+/**
+ * A change made elsewhere reaches the open page when the person comes back to its tab. The page is asked
+ * again until `arrived` holds: a read that was already on its way when the change was made answers with
+ * the old data, and the page counts an ask made meanwhile as that one.
+ */
+async function comeBack(page: Page, arrived: (within: { timeout: number }) => Promise<unknown>) {
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+    await arrived({ timeout: 1000 })
+  }).toPass({ timeout: 10_000 })
+}
+
+/** The page reads its data again and has the answer, with nothing changed elsewhere. */
+async function readAgain(page: Page, projectId: number) {
+  const answered = page.waitForResponse(
+    (res) => new URL(res.url()).pathname === `/api/projects/${projectId}/tickets` && res.ok(),
+  )
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  await answered
+}
 
 const column = (page: Page, status: string) => page.locator(`[data-column="${status}"]`)
 const card = (page: Page, id: number) => page.locator(`[data-card="${id}"]`)
+
+/** The marker of the active tab, in the tab list named `list` (or the only one of the page). */
+const tabMarker = (page: Page, list?: string) =>
+  (list ? page.getByRole('tablist', { name: list }) : page.getByRole('tablist')).locator(
+    '> [data-slot="tabs-indicator"]',
+  )
+const onMarker = (a: Seen) => a.on === 'tabs-indicator'
+
+/**
+ * How far the marker is drawn from the tab: the largest gap between their edges, in pixels. Half a pixel
+ * is none: the marker sits on whole pixels, where the browser draws a tab laid out between two.
+ */
+async function markerOff(page: Page, tab: string | RegExp, list?: string): Promise<number> {
+  const marker = await tabMarker(page, list).boundingBox()
+  const under = await page.getByRole('tab', { name: tab }).boundingBox()
+  if (!marker || !under) return Infinity
+  return Math.max(
+    Math.abs(marker.x - under.x),
+    Math.abs(marker.y - under.y),
+    Math.abs(marker.width - under.width),
+    Math.abs(marker.height - under.height),
+  )
+}
+
+/** Two frames drawn: what a state changes at once is on the page, and a transition it starts is noted. */
+const frames = (page: Page) =>
+  page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+
+/** An element's transition, per property: `{ transform: ['0.32s', 'cubic-bezier(0.16, 1, 0.3, 1)'], … }`. */
+function transitionOf(el: Element): Record<string, [string, string]> {
+  const style = getComputedStyle(el)
+  // A list of the computed style: its commas inside a curve's brackets do not separate.
+  const split = (list: string) => list.match(/[a-z-]+\([^)]*\)|[^,\s]+/g) ?? []
+  const durations = split(style.transitionDuration)
+  const curves = split(style.transitionTimingFunction)
+  return Object.fromEntries(
+    split(style.transitionProperty).map((property, i) => [
+      property,
+      [durations[i % durations.length]!, curves[i % curves.length]!],
+    ]),
+  )
+}
 
 test.describe('the tokens', () => {
   test('are on the page, feed the default transition and exist as utilities', async ({ page, project }) => {
@@ -308,8 +372,9 @@ test.describe('the board', () => {
     await seenSince(page)
 
     await ok(human.patch(`/api/tickets/${moved.id}`, { data: { status: 'in_progress' } }))
-    await comeBack(page)
-    await expect(column(page, 'in_progress').locator(`[data-card="${moved.id}"]`)).toBeVisible()
+    await comeBack(page, (within) =>
+      expect(column(page, 'in_progress').locator(`[data-card="${moved.id}"]`)).toBeVisible(within),
+    )
 
     const travel = await animationOf(page, `card${moved.id}`, 'script')
     expect(travel.props).toEqual(['transform'])
@@ -334,6 +399,73 @@ test.describe('the board', () => {
     expect(await column(page, 'in_progress').evaluate((el) => el.style.overflow)).toBe('')
     // It flew over the cards it crossed, and is back in its own layer.
     expect(await card(page, moved.id).evaluate((el) => (el as HTMLElement).style.zIndex)).toBe('')
+  })
+
+  test('a travel cut short by the next move starts from where the card is drawn, and leaves nothing behind', async ({
+    page,
+    api,
+    human,
+    project,
+  }) => {
+    // One card alone, so nothing else travels: what is left at the end is this card's.
+    const moved = await api.ticket({ title: 'Moved twice', status: 'todo' })
+    await watchAnimations(page)
+    await page.goto(`/projects/${project.id}/features`)
+    const t = await tokens(page)
+    await expect(column(page, 'todo').locator(`[data-card="${moved.id}"]`)).toBeVisible()
+    // Three columns side by side: it goes from the first to the second, then on to the third.
+    const [from, over, to] = await page.locator('[data-column]').evaluateAll((columns) => {
+      const stages = columns.map((el) => (el as HTMLElement).dataset.column!)
+      return stages.slice(stages.indexOf('todo'), stages.indexOf('todo') + 3)
+    })
+    expect([from, over]).toEqual(['todo', 'in_progress'])
+    const left = async (status: string) => (await column(page, status).boundingBox())!.x
+    const step = (await left(over!)) - (await left(from!))
+    const next = (await left(to!)) - (await left(over!))
+    expect(Math.min(step, next)).toBeGreaterThan(200)
+
+    // The first travel is stretched, so the second move is sure to come while it runs.
+    const stretch = await page.addStyleTag({ content: ':root { --motion-slow: 60s !important; }' })
+    await ok(human.patch(`/api/tickets/${moved.id}`, { data: { status: 'in_progress' } }))
+    await comeBack(page, (within) =>
+      expect(column(page, 'in_progress').locator(`[data-card="${moved.id}"]`)).toBeVisible(within),
+    )
+    const first = await animationOf(page, `card${moved.id}`, 'script')
+    expect(first.duration).toBe(60_000)
+    const [, firstX] = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(first.from.transform ?? '') ?? []
+    expect(Number(firstX)).toBeCloseTo(-step, 0)
+    await stretch.evaluate((el) => (el as Element).remove())
+    // Where the card is drawn now: still near the column it left, far from the one it is laid out in.
+    const drawn = (await card(page, moved.id).boundingBox())!.x
+    expect(drawn).toBeLessThan((await left(over!)) - step / 2)
+
+    await ok(human.patch(`/api/tickets/${moved.id}`, { data: { status: to } }))
+    await comeBack(page, (within) =>
+      expect(column(page, to!).locator(`[data-card="${moved.id}"]`)).toBeVisible(within),
+    )
+    await expect
+      .poll(async () => (await seenAll(page)).filter((a) => a.on === `card${moved.id}`).length)
+      .toBe(2)
+    const second = await animationOf(page, `card${moved.id}`, 'script')
+    expect(second.props).toEqual(['transform'])
+    expect([second.duration, second.easing]).toEqual([t.slow, t.move])
+    // It leaves from where it was drawn, almost two columns away: not from its old slot, one column away.
+    const [, secondX] = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(second.from.transform ?? '') ?? []
+    expect(Number(secondX)).toBeLessThan(-(next + step / 2))
+    // Once it has arrived it is where it is laid out, and that start was where it had been drawn.
+    await expect.poll(() => card(page, moved.id).evaluate((el) => el.getAnimations().length)).toBe(0)
+    const arrived = (await card(page, moved.id).boundingBox())!.x
+    // The stretched travel crept on between the measure and the move: a few pixels at most.
+    expect(Math.abs(Number(secondX) - (drawn - arrived))).toBeLessThan(step / 10)
+    // Nothing is left on the card, and every column clips again.
+    const after = await card(page, moved.id).evaluate((el) => ({
+      transform: getComputedStyle(el).transform,
+      zIndex: (el as HTMLElement).style.zIndex,
+      position: (el as HTMLElement).style.position,
+    }))
+    expect(after).toEqual({ transform: 'none', zIndex: '', position: '' })
+    for (const status of [from!, over!, to!])
+      await expect.poll(() => column(page, status).evaluate((el) => el.style.overflow), status).toBe('')
   })
 
   test('a card the person drops is in its new column at once and settles on the spring', async ({
@@ -434,8 +566,7 @@ test.describe('lists', () => {
     // A change of order that arrives: the row moves to another stage, so to another place in the list.
     const top = await rows.first().getAttribute('data-flip')
     await ok(human.patch(`/api/tickets/${top}`, { data: { status: 'done' } }))
-    await comeBack(page)
-    await expect(rows.last()).toHaveAttribute('data-flip', String(top))
+    await comeBack(page, (within) => expect(rows.last()).toHaveAttribute('data-flip', String(top), within))
     const travel = await animationOf(page, 'li', 'script')
     expect(travel.props).toEqual(['transform'])
     expect([travel.duration, travel.easing]).toEqual([t.slow, t.move])
@@ -480,6 +611,192 @@ test.describe('navigation', () => {
     expect(await section.evaluate((el) => getComputedStyle(el).transform)).toBe('none')
   })
 
+  test('the marker of the active tab slides to the tab picked, and is simply there on the first paint and after a resize', async ({
+    page,
+    api,
+    project,
+  }) => {
+    await api.ticket({ title: 'On the board', status: 'todo' })
+    await watchAnimations(page)
+    await page.goto(`/projects/${project.id}/features`)
+    const t = await tokens(page)
+    const marker = tabMarker(page)
+    await expect(marker).toBeVisible()
+    // On the first paint it is under the active tab, and it did not slide there.
+    await expect.poll(() => markerOff(page, 'Board')).toBeLessThanOrEqual(0.5)
+    await frames(page)
+    expect((await seenAll(page)).filter(onMarker)).toEqual([])
+    // The marker is the active tab's plate: the tab itself draws none, and no shadow.
+    const plate = (el: Element) => {
+      const style = getComputedStyle(el)
+      // A shadow is drawn when one of its layers has a colour that shows.
+      const layers = style.boxShadow === 'none' ? [] : style.boxShadow.split(/,(?![^(]*\))/)
+      return {
+        background: style.backgroundColor,
+        shadow: layers.some((layer) => !layer.includes('rgba(0, 0, 0, 0)')),
+      }
+    }
+    expect(await page.getByRole('tab', { name: 'Board' }).evaluate(plate)).toEqual({
+      background: 'rgba(0, 0, 0, 0)',
+      shadow: false,
+    })
+    const drawn = await marker.evaluate(plate)
+    expect(drawn.background).not.toBe('rgba(0, 0, 0, 0)')
+    expect(drawn.shadow).toBe(true)
+    // Under the labels: the tab is what a click in its middle lands on.
+    const box = (await page.getByRole('tab', { name: 'Board' }).boundingBox())!
+    const top = await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x!, y!)?.closest('[role="tab"]')?.textContent?.trim(),
+      [box.x + box.width / 2, box.y + box.height / 2],
+    )
+    expect(top).toBe('Board')
+
+    // Another tab picked: the marker travels there, over the base time on the move curve.
+    await page.getByRole('tab', { name: 'Archived' }).click()
+    const slide = await animationOf(page, 'tabs-indicator', 'translate')
+    expect([slide.duration, slide.easing]).toEqual([t.base, t.move])
+    const ran = (await seenAll(page)).filter(onMarker)
+    // Its place, and its size where the two tabs differ: nothing else of it changes.
+    for (const a of ran) {
+      expect(['translate', 'width', 'height']).toContain(a.name)
+      expect([a.duration, a.easing]).toEqual([t.base, t.move])
+    }
+    await expect.poll(() => marker.evaluate((el) => el.getAnimations().length)).toBe(0)
+    expect(await markerOff(page, 'Archived')).toBeLessThanOrEqual(0.5)
+    await expect(marker).not.toHaveAttribute('data-motion-travel', /.*/)
+
+    // A window resized moves it without a slide.
+    const before = (await seenAll(page)).filter(onMarker).length
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect.poll(() => markerOff(page, 'Archived')).toBeLessThanOrEqual(0.5)
+    await frames(page)
+    expect((await seenAll(page)).filter(onMarker).length).toBe(before)
+  })
+
+  test('a tab list that fills its row: the marker follows its tab as the window narrows, without a slide', async ({
+    page,
+    project,
+  }) => {
+    await watchAnimations(page)
+    await page.goto(`/projects/${project.id}`)
+    await page.getByRole('banner').getByRole('link', { name: 'Settings', exact: true }).click()
+    await expect(page).toHaveURL(/\/settings$/)
+    await expect(tabMarker(page, 'Settings')).toBeVisible()
+    await expect.poll(() => markerOff(page, 'Board', 'Settings')).toBeLessThanOrEqual(0.5)
+    const wide = (await tabMarker(page, 'Settings').boundingBox())!
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect.poll(() => markerOff(page, 'Board', 'Settings')).toBeLessThanOrEqual(0.5)
+    await frames(page)
+    const narrow = (await tabMarker(page, 'Settings').boundingBox())!
+    // The page did change under it (the marker is not where it was), and nothing slid.
+    expect([narrow.x, narrow.y, narrow.width]).not.toEqual([wide.x, wide.y, wide.width])
+    expect((await seenAll(page)).filter(onMarker)).toEqual([])
+    const sideways = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(sideways).toBeLessThanOrEqual(0)
+  })
+
+  for (const look of ['aero', 'pixel', 'editorial'])
+    test(`the ${look} look has no marker: its active tab keeps its own drawing`, async ({
+      page,
+      project,
+    }) => {
+      await page.addInitScript((slug) => localStorage.setItem('look', slug), look)
+      await watchAnimations(page)
+      await page.goto(`/projects/${project.id}/features`)
+      await expect(page.locator('html')).toHaveAttribute('data-theme', look)
+      await expect(page.getByRole('tab', { name: 'Board' })).toHaveAttribute('aria-selected', 'true')
+      await expect(tabMarker(page)).toBeHidden()
+      await page.getByRole('tab', { name: 'Archived' }).click()
+      await expect(page.getByRole('tab', { name: 'Archived' })).toHaveAttribute('aria-selected', 'true')
+      await frames(page)
+      await expect(tabMarker(page)).toBeHidden()
+      expect((await seenAll(page)).filter(onMarker)).toEqual([])
+    })
+
+  test('a view picked arrives like a page; a filter, tickets read again and the List’s own rows do not fade it', async ({
+    page,
+    api,
+    project,
+  }) => {
+    await api.ticket({ title: 'Tagged', status: 'todo', tags: ['alpha'] })
+    await api.ticket({ title: 'Plain', status: 'todo' })
+    await watchAnimations(page)
+    await page.goto(`/projects/${project.id}/features`)
+    const t = await tokens(page)
+    const view = page.locator('[data-view]')
+    await expect(view).toHaveAttribute('data-view', 'board')
+    await expect(column(page, 'todo').locator('[data-card]')).toHaveCount(2)
+    const arrivals = async () => (await seenAll(page)).filter((a) => a.on === 'view')
+    // The same element holds every view: it is marked here and looked for at the end.
+    await view.evaluate((el) => Object.assign(el, { marked: true }))
+    // The first paint did not arrive, tickets read again do not, and neither does a filter.
+    await readAgain(page, project.id)
+    await page.getByRole('combobox', { name: 'Filter by tag' }).click()
+    await page.getByRole('option', { name: /alpha/ }).click()
+    await expect(page).toHaveURL(/tag=alpha/)
+    await expect(column(page, 'todo').locator('[data-card]')).toHaveCount(1)
+    await frames(page)
+    expect(await arrivals()).toEqual([])
+
+    // The Archived tickets: the view fades in, with opacity alone, on the tokens.
+    await page.getByRole('tab', { name: 'Archived' }).click()
+    await expect(view).toHaveAttribute('data-view', 'archived')
+    const arrive = await animationOf(page, 'view', 'script')
+    expect(arrive.props).toEqual(['opacity'])
+    expect([arrive.duration, arrive.easing]).toEqual([t.base, t.enter])
+    expect(arrive.from.opacity).toBe('0')
+    expect((await arrivals()).length).toBe(1)
+
+    // The List: its rows arrive by themselves, so the view does not fade over them.
+    await page.getByRole('tab', { name: 'List' }).click()
+    await expect(view).toHaveAttribute('data-view', 'list')
+    await expect(page.locator('ul > li[data-flip]')).toHaveCount(1)
+    await animationOf(page, 'li', 'motion-fade-in')
+    // A search in the List is no arrival either.
+    await page.getByRole('searchbox').fill('Tagged')
+    await expect(page).toHaveURL(/q=Tagged/)
+    await frames(page)
+    expect((await arrivals()).length).toBe(1)
+
+    // Back to the Board: it arrives.
+    await page.getByRole('tab', { name: 'Board' }).click()
+    await expect(view).toHaveAttribute('data-view', 'board')
+    await expect.poll(async () => (await arrivals()).length).toBe(2)
+    await expect.poll(() => view.evaluate((el) => el.getAnimations().length)).toBe(0)
+    expect(
+      await view.evaluate((el) => [getComputedStyle(el).opacity, getComputedStyle(el).transform]),
+    ).toEqual(['1', 'none'])
+    expect(await view.evaluate((el) => (el as unknown as { marked?: boolean }).marked)).toBe(true)
+  })
+
+  test('the panel of a tab picked arrives like a page, and the one drawn with the page does not', async ({
+    page,
+    project,
+  }) => {
+    await watchAnimations(page)
+    await page.goto(`/projects/${project.id}`)
+    await page.getByRole('banner').getByRole('link', { name: 'Settings', exact: true }).click()
+    await expect(page).toHaveURL(/\/settings$/)
+    const t = await tokens(page)
+    const panel = page.locator('[data-slot="tabs-content"]')
+    await expect(panel).toBeVisible()
+    await frames(page)
+    const arrivals = async () =>
+      (await seenAll(page)).filter((a) => a.on === 'tabs-content' && a.name === 'motion-fade-in')
+    expect(await arrivals()).toEqual([])
+    await expect(panel).not.toHaveAttribute('data-motion-arrive', /.*/)
+
+    await page.getByRole('tab', { name: `This project: ${project.name}` }).click()
+    await expect(page).toHaveURL(/tab=project/)
+    const arrive = await animationOf(page, 'tabs-content', 'motion-fade-in')
+    expect(arrive.props).toEqual(['opacity'])
+    expect([arrive.duration, arrive.easing]).toEqual([t.base, t.enter])
+    await page.getByRole('tab', { name: 'Board', exact: true }).click()
+    await expect.poll(async () => (await arrivals()).length).toBe(2)
+  })
+
   test('the sidebar hides and shows as a travel: the slow token on the move curve', async ({
     page,
     project,
@@ -501,6 +818,113 @@ test.describe('navigation', () => {
         }),
       )
       .toEqual([`${t.slow / 1000}s`, t.move])
+  })
+})
+
+test.describe('feedback', () => {
+  test('a pressed button shrinks to the press size at once, and is released on the spring', async ({
+    page,
+    project,
+  }) => {
+    await watchAnimations(page)
+    await page.goto(`/projects/${project.id}/features`)
+    const t = await tokens(page)
+    const press = await page.evaluate(() =>
+      Number(getComputedStyle(document.documentElement).getPropertyValue('--motion-press')),
+    )
+    expect(press).toBe(0.97)
+    // Found by its text: once it has opened its dialog, the page behind is no longer offered by role.
+    const button = page.locator('button', { hasText: 'New ticket' })
+    await expect(button).toBeVisible()
+    expect(await button.evaluate((el) => getComputedStyle(el).scale)).toBe('none')
+    await button.hover()
+    await seenSince(page)
+    await page.mouse.down()
+    // Held: it is at the press size, and it got there in an instant.
+    await expect.poll(() => button.evaluate((el) => Number(getComputedStyle(el).scale))).toBe(press)
+    expect((await button.evaluate(transitionOf)).scale![0]).toBe(`${t.instant / 1000}s`)
+    const down = await animationOf(page, 'dialog-trigger', 'scale')
+    expect(down.duration).toBe(t.instant)
+    await page.mouse.up()
+    // Released: back to its size over the base time, on the spring.
+    await expect
+      .poll(
+        async () =>
+          (await seenAll(page)).filter((a) => a.on === 'dialog-trigger' && a.name === 'scale').length,
+      )
+      .toBe(2)
+    const release = await animationOf(page, 'dialog-trigger', 'scale')
+    expect(release.duration).toBe(t.base)
+    expect(release.easing).toMatch(/^linear\(/)
+    const rest = await button.evaluate(transitionOf)
+    expect(rest.scale![0]).toBe(`${t.base / 1000}s`)
+    expect(rest.scale![1]).toMatch(/^linear\(/)
+    // The press took the click.
+    await expect(page.getByRole('dialog')).toBeVisible()
+  })
+
+  test('a switch’s thumb moves over the base time on the spring', async ({ page }) => {
+    await watchAnimations(page)
+    await page.goto('/agents')
+    const t = await tokens(page)
+    const mode = page.getByRole('switch', { name: 'Setup mode: automatic or command' })
+    await expect(mode).toBeVisible()
+    const thumb = mode.locator('[data-slot="switch-thumb"]')
+    const was = (await thumb.boundingBox())!.x
+    const checked = await mode.getAttribute('aria-checked')
+    await mode.click()
+    await expect(mode).toHaveAttribute('aria-checked', checked === 'true' ? 'false' : 'true')
+    const move = await animationOf(page, 'switch-thumb', 'translate')
+    expect(move.props).toEqual(['translate'])
+    expect(move.duration).toBe(t.base)
+    expect(move.easing).toMatch(/^linear\(/)
+    // The spring of the tokens, stop for stop (a running transition prints each stop with its place).
+    const stops = (curve: string) => [...curve.matchAll(/[(,]\s*(-?[\d.]+)/g)].map((m) => Number(m[1]))
+    expect(stops(move.easing)).toEqual(stops(t.spring))
+    await expect.poll(() => thumb.evaluate((el) => el.getAnimations().length)).toBe(0)
+    expect(Math.abs((await thumb.boundingBox())!.x - was)).toBeGreaterThan(5)
+  })
+
+  test('a toast arrives on the enter curve and leaves faster on the exit curve', async ({
+    page,
+    api,
+    project,
+  }) => {
+    await api.ticket({ title: 'Finished', status: 'done' })
+    // Notes a toast's transition at the moment it is told to leave: it is gone a moment later.
+    await page.addInitScript(() => {
+      const left: string[][] = []
+      Object.assign(window, { __toastLeft: left })
+      new MutationObserver((changes) => {
+        for (const change of changes) {
+          const el = change.target as HTMLElement
+          if (!el.matches?.('[data-sonner-toast][data-removed="true"]')) continue
+          const style = getComputedStyle(el)
+          left.push([style.transitionProperty, style.transitionDuration, style.transitionTimingFunction])
+        }
+      }).observe(document, { attributes: true, attributeFilter: ['data-removed'], subtree: true })
+    })
+    await page.goto(`/projects/${project.id}/features`)
+    const t = await tokens(page)
+    const seconds = (ms: number) => `${ms / 1000}s`
+    await page.getByRole('button', { name: 'Archive all' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click()
+    const toast = page.locator('[data-sonner-toast]')
+    await expect(toast).toContainText('Archived 1 ticket')
+    const enter = await toast.evaluate(transitionOf)
+    expect(enter.transform).toEqual([seconds(t.slow), t.enter])
+    expect(enter.opacity).toEqual([seconds(t.base), t.enter])
+    // It leaves by itself: the transition it leaves with is shorter, on the exit curve.
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __toastLeft: string[][] }).__toastLeft.length))
+      .toBeGreaterThan(0)
+    const [properties, durations, curves] = await page.evaluate(
+      () => (window as unknown as { __toastLeft: string[][] }).__toastLeft[0]!,
+    )
+    expect(properties).toBe('transform, opacity, height')
+    expect(durations).toBe([t.base, t.fast, t.base].map(seconds).join(', '))
+    expect(curves).toBe([t.exit, t.exit, t.exit].join(', '))
+    await expect(toast).toHaveCount(0)
   })
 })
 
@@ -591,8 +1015,9 @@ test.describe('reduced motion', () => {
     // A card moved from outside is simply in its new column: no travel.
     const moved = await page.locator('[data-column="todo"] [data-card]').first().getAttribute('data-card')
     await patch()
-    await comeBack(page)
-    await expect(page.locator(`[data-column="in_progress"] [data-card="${moved}"]`)).toBeVisible()
+    await comeBack(page, (within) =>
+      expect(page.locator(`[data-column="in_progress"] [data-card="${moved}"]`)).toBeVisible(within),
+    )
 
     // A page change still fades the new page in, without a rise.
     await page.locator(`[data-card="${moved}"] a`).click()
@@ -623,6 +1048,72 @@ test.describe('reduced motion', () => {
         ok(human.patch(`/api/tickets/${ticket.id}`, { data: { status: 'in_progress' } })),
       )
     })
+
+  test('a pressed button keeps its size, a toast does not travel, and the tab marker is simply at the new tab', async ({
+    page,
+    api,
+    project,
+  }) => {
+    await api.ticket({ title: 'Finished', status: 'done' })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await watchAnimations(page)
+    await page.goto(`/projects/${project.id}/features`)
+    const button = page.getByRole('button', { name: 'Archive all' })
+    await expect(button).toBeVisible()
+    await button.hover()
+    await page.mouse.down()
+    await frames(page)
+    // Held, and not pressed in.
+    expect(['none', '1']).toContain(await button.evaluate((el) => getComputedStyle(el).scale))
+    expect(await button.evaluate((el) => el.matches(':active'))).toBe(true)
+    await page.mouse.up()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click()
+    const toast = page.locator('[data-sonner-toast]')
+    await expect(toast).toContainText('Archived 1 ticket')
+    // The toast still fades; its transition holds nothing that moves or resizes it.
+    const properties = Object.keys(await toast.evaluate(transitionOf))
+    expect(properties).toContain('opacity')
+    for (const moving of ['transform', 'translate', 'scale', 'height', 'all'])
+      expect(properties).not.toContain(moving)
+
+    // The marker is under the new tab, with no slide; the view still fades in.
+    await expect.poll(() => markerOff(page, 'Board')).toBeLessThanOrEqual(0.5)
+    await page.getByRole('tab', { name: 'Archived' }).click()
+    await expect.poll(() => markerOff(page, 'Archived')).toBeLessThanOrEqual(0.5)
+    const arrive = await animationOf(page, 'view', 'script')
+    expect([arrive.props, arrive.duration]).toEqual([['opacity'], 120])
+    await frames(page)
+    const all = await seenAll(page)
+    expect(all.filter(onMarker)).toEqual([])
+    expect(all.filter((a) => moves(a) && !spinner(a))).toEqual([])
+  })
+
+  test('a switch’s thumb is simply on its other side, and a tab’s panel still fades in', async ({
+    page,
+    project,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await watchAnimations(page)
+    await page.goto('/agents')
+    const mode = page.getByRole('switch', { name: 'Setup mode: automatic or command' })
+    await expect(mode).toBeVisible()
+    const thumb = mode.locator('[data-slot="switch-thumb"]')
+    const was = (await thumb.boundingBox())!.x
+    const checked = await mode.getAttribute('aria-checked')
+    await mode.click()
+    await expect(mode).toHaveAttribute('aria-checked', checked === 'true' ? 'false' : 'true')
+    await expect.poll(async () => Math.abs((await thumb.boundingBox())!.x - was)).toBeGreaterThan(5)
+    await frames(page)
+    expect((await seenAll(page)).filter((a) => a.on === 'switch-thumb')).toEqual([])
+
+    await page.goto(`/projects/${project.id}`)
+    await page.getByRole('banner').getByRole('link', { name: 'Settings', exact: true }).click()
+    await expect(page).toHaveURL(/\/settings$/)
+    await page.getByRole('tab', { name: `This project: ${project.name}` }).click()
+    const arrive = await animationOf(page, 'tabs-content', 'motion-fade-in')
+    expect([arrive.props, arrive.duration]).toEqual([['opacity'], 120])
+    expect((await seenAll(page)).filter((a) => moves(a) && !spinner(a))).toEqual([])
+  })
 
   test('the placeholder’s band and the loading bar stand still', async ({ page, project }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
