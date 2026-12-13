@@ -2411,13 +2411,13 @@ async function reviewTexts() {
 }
 
 describe('the review texts: no repeated paragraph, one review folder root, no phase with nothing to do', () => {
-  it('has no paragraph of 200 characters or more twice in one served text', async () => {
+  it('has no paragraph of 40 characters or more twice in one served text', async () => {
     const repeats: string[] = []
     for (const [name, text] of Object.entries(await reviewTexts())) {
       const seen = new Set<string>()
       for (const paragraph of text.split(/\n\s*\n/)) {
         const p = flat(paragraph).trim()
-        if (p.length < 200) continue
+        if (p.length < 40) continue
         if (seen.has(p)) repeats.push(`${name}: ${p.slice(0, 80)}`)
         seen.add(p)
       }
