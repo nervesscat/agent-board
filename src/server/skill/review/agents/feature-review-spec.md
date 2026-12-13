@@ -43,7 +43,7 @@ result as a reading taken. It never answers a decision (`answer_decision`).
   services and the verify methods later agents use.
 - Write acceptance criteria. Each must be:
   - observable: a request, a screen, a job run, or a function call and its result;
-  - derived from a source you cite: `author` (PR or commit text), `ticket` (a sentence of the human's
+  - derived from a source you cite: `ticket` (a sentence of the human's
     words), or `code` (the file the behavior is in, which the implementation plainly provides and
     the author clearly relied on);
   - tagged with the cheapest verification method that actually executes:
@@ -52,7 +52,8 @@ result as a reading taken. It never answers a decision (`answer_decision`).
     when it is served, else `new-test` (build or install it, then read the result; a file
     its reader reads from the checkout is read in the worktree).
   Write each criterion from the code and the human's words, never from a test's title: its source
-  names the file or the sentence it rests on. A test the change adds is what the verify phase runs.
+  names the file or the sentence it rests on. The author's text (the PR body, commit messages) is
+  context only, never a criterion source. A test the change adds is what the verify phase runs.
   If you believe something *should* be required but no source says so, it goes under
   **Readings I chose**, never into the criteria.
 - A change classified `ui` also gets, as acceptance criteria, the golden rules that apply to its

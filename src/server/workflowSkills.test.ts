@@ -1560,6 +1560,20 @@ describe('questions are asked at the spec step only', () => {
     expect(flat(await workflowText('standard', 'low'))).toContain('A fix pass never asks')
   })
 
+  it("the served spec agent takes its criteria from the human's words and the code, never from the author's text", () => {
+    const spec = flat(review('agents/feature-review-spec.md'))
+    const start = spec.indexOf('derived from a source you cite:')
+    const end = spec.indexOf('tagged with the cheapest verification method')
+    expect(start).toBeGreaterThan(-1)
+    expect(end).toBeGreaterThan(start)
+    const sources = spec.slice(start, end)
+    expect(sources).toContain("`ticket` (a sentence of the human's words)")
+    expect(sources).not.toMatch(/`author`|PR or commit text|commit message/)
+    expect(spec).toContain(
+      "The author's text (the PR body, commit messages) is context only, never a criterion source.",
+    )
+  })
+
   it('a ticket with no spec step asks its two-readings points and product choices before it writes any code, and a later product choice on a card', async () => {
     const build = workflowFile('build.md')
     expect(build).toContain('uncovered while building')
