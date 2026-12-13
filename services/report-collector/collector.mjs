@@ -9,6 +9,7 @@
 //   GET  /healthz                         liveness, no token
 //   GET  /reports, /reports/:group        the page, behind the login form (POST /login)
 //   GET  /api/groups?announced=false      the board's job: groups not yet made into tickets (Bearer token)
+//   GET  /api/groups/:group               one group with its sample, for the board's ticket (Bearer token)
 //   POST /api/groups/:group/announced     the board's job: the group has its ticket (Bearer token)
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 import fs from 'node:fs'
@@ -63,12 +64,22 @@ export function readConfig(env) {
  * @param {number} max
  * @param {() => number} now
  */
-export function limiter(max, now) {
+export function limiter(max, now, cap = 50_000) {
   /** @type {Map<string, number[]>} */
   const hits = new Map()
+  let sweepAt = 1024
+  let lastSweep = -Infinity
   return {
     allow(key) {
       const t = now()
+      // Keys whose hits have all aged out are dropped, and a new key is refused when the map is full, so the
+      // addresses and installs seen in an hour cannot grow the map without bound.
+      if (t - lastSweep >= 60_000 && (hits.size >= sweepAt || (!hits.has(key) && hits.size >= cap))) {
+        lastSweep = t
+        for (const [k, v] of hits) if (v.every((at) => t - at >= HOUR_MS)) hits.delete(k)
+        sweepAt = Math.max(1024, hits.size * 2)
+      }
+      if (!hits.has(key) && hits.size >= cap) return false
       const list = (hits.get(key) ?? []).filter((at) => t - at < HOUR_MS)
       if (list.length >= max) {
         hits.set(key, list)
@@ -79,6 +90,33 @@ export function limiter(max, now) {
       return true
     },
   }
+}
+
+/** The most bytes of JSON a group keeps as its sample (the report the page and the board's ticket read). */
+export const SAMPLE_MAX_BYTES = 4 * 1024
+
+/**
+ * The sample a group keeps: the report with its message and stack cut, and as many of its last log lines as fit
+ * in SAMPLE_MAX_BYTES. The reports themselves are kept 30 days; a group keeps only this, for good.
+ * @param {ReturnType<import('../../desktop/app/reports.mjs').buildReport>} report
+ */
+export function sampleOf(report) {
+  let message = report.message.slice(0, 500)
+  let stack = report.stack.slice(0, 1000)
+  const make = (logLines) => ({ ...report, message, stack, logLines })
+  const size = (value) => Buffer.byteLength(JSON.stringify(value))
+  // Multi-byte text is longer in bytes than in characters: the text shrinks until the sample fits.
+  while (size(make([])) > SAMPLE_MAX_BYTES && (stack || message)) {
+    if (stack) stack = stack.slice(0, Math.floor(stack.length / 2))
+    else message = message.slice(0, Math.floor(message.length / 2))
+  }
+  let lines = []
+  for (const line of [...report.logLines].reverse()) {
+    const next = [line, ...lines]
+    if (size(make(next)) > SAMPLE_MAX_BYTES) break
+    lines = next
+  }
+  return make(lines)
 }
 
 /** The collector's store: the reports (scrubbed, as they came) and one row per group, in node:sqlite. */
@@ -112,8 +150,8 @@ export function openStore(file) {
   const all = (sql, ...args) => db.prepare(sql).all(...args)
   const run = (sql, ...args) => db.prepare(sql).run(...args)
 
-  /** A group as the API and the page show it. */
-  const view = (row) => ({
+  /** A group as the lists show it: no sample, so a long list of groups stays small in memory. */
+  const summary = (row) => ({
     id: row.id,
     kind: row.kind,
     title: row.title,
@@ -122,8 +160,14 @@ export function openStore(file) {
     lastSeen: new Date(row.last_seen).toISOString(),
     versions: JSON.parse(row.versions),
     announced: row.announced === 1,
-    sample: JSON.parse(row.sample),
   })
+  /** One group with its sample, read one at a time (the detail page, the board's ticket). */
+  const detail = (row) => ({ ...summary(row), sample: JSON.parse(row.sample) })
+  /** The bytes the groups keep: their titles, version lists and samples. */
+  const groupBytes = () =>
+    one(
+      'SELECT COALESCE(SUM(LENGTH(CAST(title AS BLOB)) + LENGTH(CAST(versions AS BLOB)) + LENGTH(CAST(sample AS BLOB))), 0) AS bytes FROM groups',
+    ).bytes
 
   return {
     /** Keeps a checked report: its row, and its group's count, first and last seen and versions. */
@@ -131,6 +175,7 @@ export function openStore(file) {
       const id = randomUUID()
       const group = groupKey(report)
       const body = JSON.stringify(report)
+      const sample = JSON.stringify(sampleOf(report))
       db.exec('BEGIN IMMEDIATE')
       try {
         run(
@@ -149,7 +194,7 @@ export function openStore(file) {
             'UPDATE groups SET count = count + 1, last_seen = ?, versions = ?, sample = ? WHERE id = ?',
             Math.max(row.last_seen, receivedAt),
             JSON.stringify(versions.slice(-MAX_VERSIONS)),
-            body,
+            sample,
             group,
           )
         } else {
@@ -161,7 +206,7 @@ export function openStore(file) {
             receivedAt,
             receivedAt,
             JSON.stringify([report.version]),
-            body,
+            sample,
           )
         }
         db.exec('COMMIT')
@@ -171,17 +216,18 @@ export function openStore(file) {
       }
       return { id, group }
     },
-    /** The groups, newest first; `announced` narrows them to those made into tickets or not yet. */
+    /** The groups, newest first, without samples; `announced` narrows them to those made into tickets or not yet. */
     groups(announced = null) {
       const rows =
         announced === null
           ? all('SELECT * FROM groups ORDER BY last_seen DESC')
           : all('SELECT * FROM groups WHERE announced = ? ORDER BY last_seen DESC', announced ? 1 : 0)
-      return rows.map(view)
+      return rows.map(summary)
     },
+    /** One group with its sample, or null. */
     group: (id) => {
       const row = one('SELECT * FROM groups WHERE id = ?', id)
-      return row ? view(row) : null
+      return row ? detail(row) : null
     },
     markAnnounced(id) {
       return run('UPDATE groups SET announced = 1 WHERE id = ?', id).changes > 0
@@ -190,9 +236,13 @@ export function openStore(file) {
     deleteOlderThan(before) {
       return run('DELETE FROM reports WHERE received_at < ?', before).changes
     },
-    /** Deletes the oldest reports, one at a time, until the stored bytes are at most `max`. */
+    /**
+     * Deletes the oldest reports, one at a time, until the reports and the groups together are at most `max`.
+     * The groups are kept whatever the cap: when they alone are over it, every report goes and they stay.
+     */
     trimTo(max) {
       let { bytes } = one('SELECT COALESCE(SUM(bytes), 0) AS bytes FROM reports')
+      bytes += groupBytes()
       let removed = 0
       while (bytes > max) {
         const oldest = all('SELECT id, bytes FROM reports ORDER BY received_at LIMIT 100')
@@ -209,7 +259,7 @@ export function openStore(file) {
     stats() {
       const r = one('SELECT COUNT(*) AS reports, COALESCE(SUM(bytes), 0) AS bytes FROM reports')
       const g = one('SELECT COUNT(*) AS groups FROM groups')
-      return { reports: r.reports, bytes: r.bytes, groups: g.groups }
+      return { reports: r.reports, bytes: r.bytes, groups: g.groups, groupBytes: groupBytes() }
     },
     close: () => db.close(),
   }
@@ -321,10 +371,14 @@ export function createCollector({
       } catch {
         return send(res, 400, { error: 'the body is not JSON' })
       }
+      // The limits come before the body is checked and scrubbed: an address over its hour costs no scrubbing. The
+      // install's own limit counts the install id the body names (a body without one is refused below).
+      if (!perIp.allow(ipOf(req)))
+        return send(res, 429, { error: `at most ${REPORTS_PER_IP_HOUR} reports an hour from one address` })
+      if (typeof parsed?.installId === 'string' && !perInstall.allow(parsed.installId))
+        return send(res, 429, { error: `at most ${REPORTS_PER_HOUR} reports an hour from one install` })
       const checked = checkReport(parsed)
       if (!checked.ok) return send(res, checked.status, { error: checked.error })
-      if (!perIp.allow(ipOf(req)) || !perInstall.allow(checked.report.installId))
-        return send(res, 429, { error: `at most ${REPORTS_PER_HOUR} reports an hour from one install` })
       const { id } = store.insert(checked.report, now())
       return send(res, 202, { id })
     }
@@ -334,6 +388,14 @@ export function createCollector({
       const announced = url.searchParams.get('announced')
       const filter = announced === 'false' ? false : announced === 'true' ? true : null
       return send(res, 200, store.groups(filter))
+    }
+
+    const one = /^\/api\/groups\/([0-9a-f]{16})$/.exec(pathname)
+    if (method === 'GET' && one) {
+      if (!bearerOk(req)) return send(res, 401, { error: 'the token is needed' })
+      const group = store.group(one[1])
+      if (!group) return send(res, 404, { error: 'no such group' })
+      return send(res, 200, group)
     }
 
     const mark = /^\/api\/groups\/([0-9a-f]{16})\/announced$/.exec(pathname)

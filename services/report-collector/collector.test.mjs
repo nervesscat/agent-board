@@ -5,7 +5,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { buildReport } from '../../desktop/app/reports.mjs'
-import { createCollector, readConfig } from './collector.mjs'
+import { createCollector, limiter, readConfig } from './collector.mjs'
 
 const TOKEN = 'a'.repeat(40)
 const DAY = 24 * 60 * 60 * 1000
@@ -92,6 +92,22 @@ describe('POST /api/reports', () => {
       expect((await post(report({ installId: id }))).status).toBe(202)
     }
     expect((await post(report({ installId: 'f'.repeat(32) }))).status).toBe(429)
+  })
+
+  it('answers 429 to an address over its hourly limit before it looks at the body', async () => {
+    for (let i = 0; i < 60; i++) {
+      const id = i.toString(16).padStart(32, '0')
+      expect((await post(report({ installId: id }))).status).toBe(202)
+    }
+    // A body of the wrong shape would be a 400; the address is over its limit, so it is refused first.
+    expect((await post({ ...report(), kind: 'other' })).status).toBe(429)
+  })
+
+  it('keeps a group sample of at most 4 KB, however large the report it came from', async () => {
+    const logLines = Array.from({ length: 100 }, (_, i) => `line ${i} ${'z'.repeat(400)}`)
+    expect((await post(report({ stack: 'x'.repeat(60 * 1024), logLines }))).status).toBe(202)
+    const [{ id }] = collector.store.groups()
+    expect(Buffer.byteLength(JSON.stringify(collector.store.group(id).sample))).toBeLessThanOrEqual(4096)
   })
 
   it('groups the same crash on two machines, counting both', async () => {
@@ -183,6 +199,16 @@ describe('machine endpoints', () => {
     expect(all[0].announced).toBe(true)
   })
 
+  it('lists groups without their samples, and reads one sample by its id', async () => {
+    await post(report())
+    const [group] = await (await fetch(`${base}/api/groups`, { headers: bearer })).json()
+    expect(group).not.toHaveProperty('sample')
+    const one = await fetch(`${base}/api/groups/${group.id}`, { headers: bearer })
+    expect(one.status).toBe(200)
+    expect((await one.json()).sample).toMatchObject({ os: 'linux 6.8.0', mode: 'local' })
+    expect((await fetch(`${base}/api/groups/${'0'.repeat(16)}`, { headers: bearer })).status).toBe(404)
+  })
+
   it('answers the health check without a token', async () => {
     const res = await fetch(`${base}/healthz`)
     expect(res.status).toBe(200)
@@ -230,5 +256,43 @@ describe('readConfig', () => {
     const c = readConfig({ REPORTS_PAGE_TOKEN: TOKEN, DATA_DIR: '/tmp/x' })
     expect(c).toMatchObject({ retentionDays: 30, maxBytes: 500 * 1024 * 1024, port: 8080, dataDir: '/tmp/x' })
     expect(c.pageToken).toBe(TOKEN)
+  })
+})
+
+describe('the cap counts the groups, which keep a sample, not only the reports', () => {
+  it('removes reports while the reports and the groups are over the cap, and keeps the groups', () => {
+    const small = createCollector({
+      dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'c3-')),
+      pageToken: TOKEN,
+      now: () => clock,
+      maxBytes: 6000,
+    })
+    for (let i = 0; i < 10; i++) {
+      const r = report({
+        message: `${'abcdefghij'[i]} ${'y'.repeat(1000)}`,
+        installId: String(i).padStart(32, '0'),
+      })
+      small.store.insert(JSON.parse(JSON.stringify(r)), clock + i)
+    }
+    small.sweep()
+    expect(small.stats()).toMatchObject({ reports: 0, groups: 10 })
+    small.close()
+  })
+})
+
+describe('limiter', () => {
+  it('refuses a new address while its map is full, and forgets the addresses whose hour has passed', () => {
+    let t = 0
+    const lim = limiter(20, () => t)
+    for (let i = 0; i < 50_000; i++) expect(lim.allow(`ip-${i}`)).toBe(true)
+    expect(lim.allow('late')).toBe(false)
+    t += 60 * 60 * 1000 + 1
+    expect(lim.allow('later')).toBe(true)
+  })
+
+  it('still counts the hits of an address that is in the map', () => {
+    let t = 0
+    const lim = limiter(2, () => t)
+    expect([lim.allow('a'), lim.allow('a'), lim.allow('a')]).toEqual([true, true, false])
   })
 })
