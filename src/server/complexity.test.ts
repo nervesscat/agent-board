@@ -815,18 +815,18 @@ describe('the review texts the board ships', () => {
     )
   })
 
-  it('todo-review-ticket ends the cycle at a round that survives, and loops on a round that does not until one is clean', async () => {
+  it('todo-review-ticket ends the cycle at a round that survives, and loops on a round that does not until the stop rule ends it', async () => {
     const wf = await workflowText('standard', 'mid')
     expect(wf).toContain('A surviving round ends the cycle')
-    expect(wf).toContain('until a round is clean')
-    expect(wf).toContain('The count is the budget shown, not a stop')
-    // As a rule of every workflow, the ticket agent never asks for a review round, whatever the count.
+    expect(wf).toContain('until the stop rule ends the cycle')
+    expect(wf).toContain('The count is the budget shown, and the ceiling is budget plus three rounds')
+    // As a rule of every workflow, the ticket agent never asks for a review round, at any round.
     expect(flat(ticketAgent)).toContain('**Review never asks.**')
     expect(flat(ticketAgent)).toContain('`ask_decision`')
     expect(flat(ticketAgent)).toContain('the BLOCKER line of your result carries it')
   })
 
-  it('a round that does not survive goes back to the builder until a round is clean: no budget card and no Unreviewed fix line', async () => {
+  it('a round that does not survive goes back to the builder until the stop rule ends the cycle: no budget card and no Unreviewed fix line', async () => {
     const budgetOf = (text: string) =>
       text.slice(text.indexOf('**The budget**'), text.indexOf('**Who runs each phase.**'))
     for (const [preset, level] of [
@@ -838,11 +838,13 @@ describe('the review texts the board ships', () => {
     ] as const) {
       const text = await workflowText(preset, level)
       const at = `${preset} ${level}`
-      expect(budgetOf(text), at).toContain('the end rule above decides whether the cycle goes on')
+      expect(budgetOf(text), at).toContain('the stop rule above ends the cycle, at the ceiling at the latest')
       expect(budgetOf(text), at).toContain(
-        'The review never asks and never posts a decision card, whatever the count',
+        'The review never asks and never posts a decision card, at any round',
       )
-      expect(budgetOf(text), at).toContain('The count is the budget shown, not a stop')
+      expect(budgetOf(text), at).toContain(
+        'The count is the budget shown, and the ceiling is budget plus three rounds',
+      )
       expect(budgetOf(text), at).toContain('A surviving round ends the cycle at every level.')
       expect(budgetOf(text), at).toContain('a `deep` review earns no extra round')
       expect(text, at).not.toContain('the budget asks the human nothing')
@@ -918,13 +920,13 @@ describe('the review texts the board ships', () => {
   it('mid runs one build-and-review round: a round that does not survive goes back to the builder, and the count does not stop the loop', async () => {
     const text = await workflowText('standard', 'mid')
     expect(text).toContain('Review: up to 1 round.')
-    expect(text).toContain('the end rule above decides whether the cycle goes on')
+    expect(text).toContain('the stop rule above ends the cycle, at the ceiling at the latest')
     // No other sentence gives mid a second round.
     for (const phrase of [
       'mid two',
       'mid, two',
       'mid gets',
-      'two rounds',
+      'up to two rounds',
       'a second round',
       'another round',
     ]) {
@@ -942,13 +944,13 @@ describe('the review texts the board ships', () => {
       'Round 1 is the first build with its gate and its review; every later round is a fix pass, each followed by the gate and a review',
     )
     expect(text).toContain('A surviving round ends the cycle: go on to the next step.')
-    expect(text).toContain('The count is the budget shown, not a stop')
+    expect(text).toContain('The count is the budget shown, and the ceiling is budget plus three rounds')
     expect(text).toContain('a `deep` review earns no extra round')
     expect(text).not.toContain('fourth')
     expect(text).not.toContain('round 4')
   })
 
-  it('max runs up to ten rounds: round 1 the first build, later rounds fix passes, and the loop runs until a round is clean', async () => {
+  it('max runs up to ten rounds: round 1 the first build, later rounds fix passes, and the loop runs until the stop rule ends it', async () => {
     const text = await workflowText('standard', 'max')
     // The counts are the workflow's: the agent file's description no longer lists them.
     expect(ticketAgent).not.toMatch(/^description: .*max up to ten/m)
@@ -956,11 +958,11 @@ describe('the review texts the board ships', () => {
     expect(text).toContain('rounds: 10. Each round runs these phases')
     expect(text).toContain('the rounds are the count shown, not a quota')
     expect(text).toContain('A surviving round ends the cycle at every level.')
-    // Running out of the count is no stop: the loop runs until a round is clean.
+    // The ceiling ends the loop: the stop rule, not the count alone, decides.
     const budget = text.slice(text.indexOf('**The budget**'), text.indexOf('**The effort**'))
-    expect(budget).toContain('the end rule above decides whether the cycle goes on')
-    expect(budget).toContain('The review never asks and never posts a decision card, whatever the count')
-    expect(budget).toContain('The count is the budget shown, not a stop')
+    expect(budget).toContain('the stop rule above ends the cycle, at the ceiling at the latest')
+    expect(budget).toContain('The review never asks and never posts a decision card, at any round')
+    expect(budget).toContain('The count is the budget shown, and the ceiling is budget plus three rounds')
     expect(budget).not.toContain('before round')
     expect(budget).not.toContain('check in with the human')
     // Max is for work built from scratch, and a feature is never max.
@@ -1075,7 +1077,7 @@ describe('the review texts the board ships', () => {
     )
     expect(byName.builder).not.toContain('(ship as is, keep going, or drop)')
     expect(byName.builder).toContain(
-      'until a round is clean (as the review step defines it); running out of the count does not stop that loop',
+      "until the review step's stop rule ends the cycle (a round whose confirmed findings are all minor, or the ceiling of budget plus three rounds, whatever the round found).",
     )
     expect(byName.builder).toContain(
       'With no review, its checks return the build, again after each return with no card and no cap',
@@ -1110,11 +1112,13 @@ describe('the review texts the board ships', () => {
     expect(byName.runner).toContain(
       "except a low ticket's build, which goes to hand-off on the project's checks and the builder's evidence, with no runner",
     )
-    // A round that does not survive goes back to the builder, whatever the count: the review never asks.
+    // A round that does not survive goes back to the builder until the stop rule ends the cycle: the review never asks.
     expect(byName.runner).not.toContain('(ship as is, keep going, or drop)')
     expect(byName.runner).toContain('every other round goes back to **builder** with the findings')
     expect(byName.runner).toContain('a clean round (no confirmed or plausible finding')
-    expect(byName.runner).toContain('whatever the count: the review never asks.')
+    expect(byName.runner).toContain(
+      "until the review step's stop rule ends the cycle (a minor-only round, or the ceiling of budget plus three rounds): the review never asks.",
+    )
     for (const [name, text] of Object.entries(byName)) expect(text, name).not.toContain('three fix rounds')
   })
 

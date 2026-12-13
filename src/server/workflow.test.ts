@@ -332,13 +332,13 @@ describe('the project workflow routes (C1 to C5)', () => {
 })
 
 describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
-  it('the review header of a mid ticket says a round that goes back is still fixed and re-reviewed once the count is used up', async () => {
+  it('the review header of a mid ticket says a round that goes back is fixed and re-reviewed until the stop rule ends the cycle', async () => {
     const pid = await newProject()
     const t = ticket(pid, 'mid')
     const w = (await call('GET', `/api/projects/${pid}/workflow/effective?ticketId=${t.id}`)).body
     expect(w.text).toContain('Review: up to 1 round.')
     expect(w.text).toContain(
-      'A round that goes back to the build step is still fixed and re-reviewed once the count is used up.',
+      'A round that goes back to the build step is fixed and re-reviewed until the stop rule ends the cycle (the ceiling is budget plus three rounds).',
     )
   })
 
