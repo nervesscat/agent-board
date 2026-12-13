@@ -265,7 +265,8 @@ Numbered by its own ID, like rule 21.
 - Motion answers an action or explains a change: something opened, moved, arrived, left. Nothing moves
   by itself to decorate. Loading is the only motion nobody asked for.
 - From where it was. A menu grows out of its trigger, a card travels between its two places, a panel
-  slides from its edge. Never a fade from nowhere when there is an origin.
+  slides from its edge, the marker of the active tab slides from the tab that was active. Never a fade
+  from nowhere when there is an origin.
 - Arrive softly, leave quickly. What arrives decelerates; what leaves accelerates away in about two
   thirds of the time, and starts at once, even while the arrival is still running.
 - The tokens are the only numbers. Durations: `--motion-instant` (80 ms: a press, a tooltip leaving),
@@ -277,8 +278,9 @@ Numbered by its own ID, like rule 21.
   or curve: it uses the shared classes and the `duration-*` and `ease-*` utilities made from the tokens.
 - The spring is only for what was physically moved: a dropped card, a switch thumb, a released press.
   One small overshoot. An overlay never bounces.
-- Only `transform` and `opacity` animate (a folding panel's height is the one exception), so nothing
-  jumps or reflows on the way.
+- Only `transform` and `opacity` animate, so nothing jumps or reflows on the way. Two exceptions, which
+  reflow nothing around them: a folding panel's height, and the size of the tab marker (it is placed
+  over its list, and one tab may be wider than the next).
 - Motion never blocks input. What moved is already in its new place and takes clicks there; no state
   change waits for an animation; an animation cut short by the next action starts from where it is.
 - A list's first paint may stagger, `--motion-stagger` apart, eight items at most (the rest arrive
@@ -301,10 +303,13 @@ Numbered by its own ID, like rule 21.
 - **In CrossBoard:** the tokens and the shared classes (`motion-overlay`, `motion-dialog`,
   `motion-backdrop`, `motion-tooltip`, `motion-panel`, `motion-arrive`, `motion-fade`, `motion-press`,
   `data-motion-stagger`) are in `src/styles/motion.css`; `src/lib/motion.ts` has `useFlip` (a board card
-  and a list row travel to their new place), `useStagger`, `usePageArrive` and `useReducedMotion`; each
-  look sets the tokens in its folder under `src/themes`; `src/lib/motion.test.ts` fails when a file
-  under `src/components` or `src/routes` writes a duration or a curve; `e2e/motion.spec.ts` checks the
-  overlays, the board, a page change and the reduced variant in every look.
+  and a list row travel to their new place), `useStagger`, `usePageArrive` (a new page, and a new view
+  of a page such as the Board after the List, fade in) and `useReducedMotion`; `TabsList` (`ui/tabs`)
+  draws the tab marker (`motion-tab-marker`, in the default look; a look keeps its own active tab) and
+  `TabsContent` fades in the panel of a tab the person picked; each look sets the tokens in its folder
+  under `src/themes`; `src/lib/motion.test.ts` fails when a file under `src/components` or `src/routes`
+  writes a duration or a curve; `e2e/motion.spec.ts` checks the overlays, the board, a page, a view and
+  a tab change, press, switch, toast and the reduced variant in every look.
 
 ## Engineering that keeps it reliable
 

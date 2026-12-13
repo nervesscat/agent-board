@@ -1,15 +1,35 @@
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from 'cn'
+import { createContext, use, useEffect, useRef, useState } from 'react'
 
-function Tabs({ className, orientation = 'horizontal', ...props }: TabsPrimitive.Root.Props) {
+import { useMarkerTravel } from '#/lib/motion'
+
+/** Whether these tabs have been drawn already: a panel drawn after them is one the person picked. */
+const TabsDrawn = createContext(false)
+/** The value of the active tab, for the marker: it slides when this changes. */
+const TabsActive = createContext<unknown>(undefined)
+
+function Tabs({ className, orientation = 'horizontal', onValueChange, ...props }: TabsPrimitive.Root.Props) {
+  const [drawn, setDrawn] = useState(false)
+  useEffect(() => setDrawn(true), [])
+  // The active tab is the one given; tabs that keep their own state say which one was picked.
+  const [picked, setPicked] = useState<unknown>(props.defaultValue)
   return (
-    <TabsPrimitive.Root
-      data-slot="tabs"
-      data-orientation={orientation}
-      className={cn('group/tabs flex gap-2 data-horizontal:flex-col', className)}
-      {...props}
-    />
+    <TabsDrawn value={drawn}>
+      <TabsActive value={props.value !== undefined ? props.value : picked}>
+        <TabsPrimitive.Root
+          data-slot="tabs"
+          data-orientation={orientation}
+          className={cn('group/tabs flex gap-2 data-horizontal:flex-col', className)}
+          onValueChange={(value, details) => {
+            setPicked(value)
+            onValueChange?.(value, details)
+          }}
+          {...props}
+        />
+      </TabsActive>
+    </TabsDrawn>
   )
 }
 
@@ -31,6 +51,7 @@ const tabsListVariants = cva(
 function TabsList({
   className,
   variant = 'default',
+  children,
   ...props
 }: TabsPrimitive.List.Props & VariantProps<typeof tabsListVariants>) {
   return (
@@ -39,6 +60,33 @@ function TabsList({
       data-variant={variant}
       className={cn(tabsListVariants({ variant }), className)}
       {...props}
+    >
+      <TabsMarker />
+      {children}
+    </TabsPrimitive.List>
+  )
+}
+
+// What the active tab wears in the default look, drawn once for the list and under its tabs.
+const tabsMarkerClass = [
+  'motion-tab-marker pointer-events-none absolute top-0 left-0 rounded-md border border-transparent',
+  'group-data-[variant=default]/tabs-list:bg-background group-data-[variant=default]/tabs-list:shadow-sm dark:group-data-[variant=default]/tabs-list:border-input dark:group-data-[variant=default]/tabs-list:bg-input/30',
+  'after:absolute after:bg-foreground after:opacity-0 group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:after:opacity-100',
+].join(' ')
+
+/**
+ * The marker of the active tab: it slides from the tab that was active to the one that is now (the
+ * tab marker of src/styles/motion.css). The default look draws it; a look keeps its own active tab.
+ */
+function TabsMarker() {
+  const marker = useRef<HTMLSpanElement>(null)
+  const travel = useMarkerTravel(marker, use(TabsActive))
+  return (
+    <TabsPrimitive.Indicator
+      ref={marker}
+      data-slot="tabs-indicator"
+      data-motion-travel={travel || undefined}
+      className={tabsMarkerClass}
     />
   )
 }
@@ -56,9 +104,12 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
 }
 
 function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
+  // A panel drawn with its tabs is simply there; one drawn later, for the tab the person picked, arrives.
+  const [arrives] = useState(use(TabsDrawn))
   return (
     <TabsPrimitive.Panel
       data-slot="tabs-content"
+      data-motion-arrive={arrives || undefined}
       className={cn('flex-1 text-sm outline-none', className)}
       {...props}
     />

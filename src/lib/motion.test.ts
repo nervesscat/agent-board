@@ -328,6 +328,60 @@ const OWN_NUMBERS: [RegExp, string][] = [
   [/cubic-bezier\(|(?<![\w-])steps\(/, 'a curve written out (use a --motion-ease-* token)'],
 ]
 
+describe('the tab marker', () => {
+  const layer = block(bare, /@layer motion\b/)
+  const rule = (selector: string) =>
+    block(layer, new RegExp(`(?:^|[}\\s])${selector.replace(/[.[\]]/g, '\\$&')}\\s*\\{`))
+
+  it('is placed with translate from the active tab the primitive measured, and has no transition of its own', () => {
+    const placed = rule('.motion-tab-marker')
+    expect(placed).toContain('translate: var(--active-tab-left) var(--active-tab-top)')
+    expect(placed).toContain('width: var(--active-tab-width)')
+    expect(placed).toContain('height: var(--active-tab-height)')
+    // Without the travel attribute nothing slides: the first paint, a resize.
+    expect(placed).not.toContain('transition')
+    // Where the browser can round, it sits on whole pixels like the tab under it, still placed by translate.
+    const snapped = block(block(layer, /@supports \(translate: round\(/), /\.motion-tab-marker\s*\{/)
+    expect(snapped).toContain('--motion-marker-x: round(var(--active-tab-left), 1px)')
+    expect(snapped).toContain('translate: var(--motion-marker-x) var(--motion-marker-y)')
+    expect(snapped).not.toContain('transition')
+  })
+
+  it('slides only while it carries the travel attribute: its place and its size, over the base time on the move curve', () => {
+    const travel = rule('.motion-tab-marker[data-motion-travel]')
+    expect(travel).toMatch(/transition-property:\s*translate, width, height;/)
+    expect(travel).toContain('transition-duration: var(--motion-base)')
+    expect(travel).toContain('transition-timing-function: var(--motion-ease-move)')
+  })
+
+  it('is not drawn in a look, whatever the look says of the list’s children', () => {
+    expect(rule('[data-theme] .motion-tab-marker')).toMatch(/display:\s*none !important/)
+    // The active tab gives up its own plate in the default look only, and only beside a marker.
+    const plates = [...layer.matchAll(/([^{}]+)\{[^{}]*background-color:\s*transparent/g)].map((m) => m[1]!)
+    expect(plates.length).toBe(1)
+    expect(plates[0]).toContain(':root:not([data-theme])')
+    expect(plates[0]).toContain(':has(> .motion-tab-marker)')
+  })
+})
+
+describe('a view and a tab’s panel arriving', () => {
+  const layer = block(bare, /@layer motion\b/)
+
+  it('fades a panel drawn for a picked tab like a page: opacity alone, base time, enter curve', () => {
+    const fade = block(layer, /\.motion-fade,\s*\[data-slot='tabs-content'\]\[data-motion-arrive\]\s*\{/)
+    expect(fade).toContain('animation: motion-fade-in var(--motion-base) var(--motion-ease-enter) backwards')
+    // Only a panel that carries the attribute: one drawn with its page has none.
+    expect(layer).not.toMatch(/\[data-slot='tabs-content'\](?!\[data-motion-arrive\])/)
+  })
+
+  it('keeps the panel’s fade under reduced motion', () => {
+    const reducedLayer = block(block(bare, /@media \(prefers-reduced-motion: reduce\)/), /@layer motion\b/)
+    expect(reducedLayer).toMatch(
+      /\[data-slot='tabs-content'\]\[data-motion-arrive\],[^{]*\{\s*animation: motion-fade-in var\(--motion-base\) ease-out backwards !important/,
+    )
+  })
+})
+
 describe('components write no duration or curve of their own', () => {
   const folders = [here('../components'), here('../routes')]
   const files = folders.flatMap(sources)

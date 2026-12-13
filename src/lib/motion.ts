@@ -365,20 +365,51 @@ export function fadeIn(el: Element): void {
 }
 
 /**
- * Makes a page's content arrive when the page changes: `key` is what tells one page from the next (the
- * path, never the search). The element fades in over --motion-base on the enter curve, with opacity
- * alone: a page measures itself as it is drawn (the board's height, the place a link lands on, a sticky
- * header), and a transform on it would shift what it measures. There is no leaving animation, so
- * navigation never waits, and nothing is remounted: the element is animated where it is. The first page
- * does not arrive.
+ * Makes a page's content arrive when the page changes, or a view's when the view does: `key` is what
+ * tells one from the next (the path, or the view picked; never a search or a filter). The element fades
+ * in over --motion-base on the enter curve, with opacity alone: a page measures itself as it is drawn (the
+ * board's height, the place a link lands on, a sticky header), and a transform on it would shift what it
+ * measures. There is no leaving animation, so navigation never waits, and nothing is remounted: the
+ * element is animated where it is. The first page does not arrive, and neither does data read again.
+ * `quiet`: the change is noted and nothing fades (what is shown now arrives by itself, like a list whose
+ * rows come in one after the other).
  */
-export function usePageArrive(ref: RefObject<HTMLElement | null>, key: string): void {
+export function usePageArrive(ref: RefObject<HTMLElement | null>, key: string, quiet = false): void {
   const shown = useRef(key)
   useLayoutEffect(() => {
     if (shown.current === key) return
     shown.current = key
-    if (ref.current) fadeIn(ref.current)
-  }, [ref, key])
+    if (ref.current && !quiet) fadeIn(ref.current)
+  }, [ref, key, quiet])
+}
+
+/**
+ * Whether a marker may slide now, for `data-motion-travel` on it (src/styles/motion.css gives it its
+ * transition): true from the render in which `active` (what it marks: the active tab's value) changes
+ * until the marker has arrived, so the permission reaches the page with the new place, in one go. Anything
+ * else that moves the marker (the first paint, a window resized, a label that grows) finds it false, and
+ * the marker is simply in its new place. The first thing to be active did not come from anywhere.
+ */
+export function useMarkerTravel(marker: RefObject<HTMLElement | null>, active: unknown): boolean {
+  const [shown, setShown] = useState(active)
+  const [travel, setTravel] = useState(false)
+  if (shown !== active) {
+    setShown(active)
+    setTravel(shown != null && active != null)
+  }
+  useEffect(() => {
+    if (!travel) return
+    let timer: ReturnType<typeof setTimeout>
+    const wait = motionMs('--motion-base') + 50
+    const arrived = () => {
+      // Still on its way (a slow frame): ask again, so the slide is not cut.
+      if (marker.current?.getAnimations().length) timer = setTimeout(arrived, wait)
+      else setTravel(false)
+    }
+    timer = setTimeout(arrived, wait)
+    return () => clearTimeout(timer)
+  }, [marker, travel, active])
+  return travel
 }
 
 /**

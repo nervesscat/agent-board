@@ -45,6 +45,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, patch, post, type TicketRow } from '#/lib/api'
 import { rowWorkLine } from '#/lib/activityTimeline'
+import { usePageArrive } from '#/lib/motion'
 import { useProject, useStages } from '#/lib/project'
 import { boardLabel, leadKindOf } from '#/lib/kindWords'
 import {
@@ -284,6 +285,10 @@ function Features() {
   const kept = (t: TicketRow) => tagged(t) && stated(t)
   const shown = (data ?? []).filter(kept)
   const listed = searching ? (found.data ?? []).filter(kept) : shown
+  // A view picked arrives like a page does. The List's rows already arrive one after the other, so the
+  // List with rows to show is left to them; a filter, a search or tickets read again are no arrival.
+  const content = useRef<HTMLDivElement>(null)
+  usePageArrive(content, view, view === 'list' && listed.length > 0)
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
@@ -331,65 +336,67 @@ function Features() {
       </div>
       {/* The search of the List and the Archived tickets keeps its own row under the header. */}
       {view !== 'board' && <TicketSearch q={q} onSearch={search} />}
-      {searching ? (
-        // A search not answered yet says nothing about its query: the rows kept from the last one
-        // show, dimmed, or none at all: the skeleton.
-        found.data === undefined || (found.isPlaceholderData && listed.length === 0) ? (
-          found.isError ? (
-            <p className="text-sm text-destructive">{errorMessage(found.error)}</p>
-          ) : (
-            <RowsLoading />
-          )
-        ) : listed.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t('ticketList.noMatch', { query: searching })}{' '}
-            <button type="button" className="underline hover:text-foreground" onClick={() => search('')}>
-              {t('ticketList.clearSearch')}
-            </button>
-          </p>
-        ) : (
-          <div className={found.isPlaceholderData ? 'opacity-60 transition-opacity' : undefined}>
-            {view === 'archived' ? (
-              <ArchivedList
-                projectId={id}
-                items={listed}
-                onRestore={(ticketId) => restore.mutate(ticketId)}
-                restoring={restore.isPending ? restore.variables : undefined}
-              />
+      <div ref={content} data-view={view}>
+        {searching ? (
+          // A search not answered yet says nothing about its query: the rows kept from the last one
+          // show, dimmed, or none at all: the skeleton.
+          found.data === undefined || (found.isPlaceholderData && listed.length === 0) ? (
+            found.isError ? (
+              <p className="text-sm text-destructive">{errorMessage(found.error)}</p>
             ) : (
-              <TicketList projectId={id} items={listed} />
-            )}
-          </div>
-        )
-      ) : view === 'archived' ? (
-        archiveLoading ? (
-          <RowsLoading />
+              <RowsLoading />
+            )
+          ) : listed.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {t('ticketList.noMatch', { query: searching })}{' '}
+              <button type="button" className="underline hover:text-foreground" onClick={() => search('')}>
+                {t('ticketList.clearSearch')}
+              </button>
+            </p>
+          ) : (
+            <div className={found.isPlaceholderData ? 'opacity-60 transition-opacity' : undefined}>
+              {view === 'archived' ? (
+                <ArchivedList
+                  projectId={id}
+                  items={listed}
+                  onRestore={(ticketId) => restore.mutate(ticketId)}
+                  restoring={restore.isPending ? restore.variables : undefined}
+                />
+              ) : (
+                <TicketList projectId={id} items={listed} />
+              )}
+            </div>
+          )
+        ) : view === 'archived' ? (
+          archiveLoading ? (
+            <RowsLoading />
+          ) : (
+            <ArchivedList
+              projectId={id}
+              items={archived ?? []}
+              onRestore={(ticketId) => restore.mutate(ticketId)}
+              restoring={restore.isPending ? restore.variables : undefined}
+            />
+          )
+        ) : isLoading ? (
+          view === 'list' ? (
+            <RowsLoading />
+          ) : (
+            <BoardLoading projectId={id} />
+          )
+        ) : view === 'list' ? (
+          <TicketList projectId={id} items={shown} />
         ) : (
-          <ArchivedList
+          <TicketBoard
             projectId={id}
-            items={archived ?? []}
-            onRestore={(ticketId) => restore.mutate(ticketId)}
-            restoring={restore.isPending ? restore.variables : undefined}
+            items={shown}
+            onMove={(ticketId, status) => move.mutate({ ticketId, status })}
+            onPlace={placeBy}
+            onArchiveAll={(status) => archiveAll.mutate(status)}
+            scroller={boardScroller}
           />
-        )
-      ) : isLoading ? (
-        view === 'list' ? (
-          <RowsLoading />
-        ) : (
-          <BoardLoading projectId={id} />
-        )
-      ) : view === 'list' ? (
-        <TicketList projectId={id} items={shown} />
-      ) : (
-        <TicketBoard
-          projectId={id}
-          items={shown}
-          onMove={(ticketId, status) => move.mutate({ ticketId, status })}
-          onPlace={placeBy}
-          onArchiveAll={(status) => archiveAll.mutate(status)}
-          scroller={boardScroller}
-        />
-      )}
+        )}
+      </div>
     </div>
   )
 }
