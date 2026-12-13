@@ -122,3 +122,49 @@ test('with no project selected the back button goes to Home', async ({ page }) =
   await page.goto('/settings')
   await expect(back(page, 'Home')).toBeVisible()
 })
+
+// A hydration mismatch: error #418 in production, "Hydration failed" or "did not match" in development.
+const MISMATCH = /#418|Hydration failed|did not match the client/
+
+// The top bar asks for the projects once it has hydrated; the page below it hydrates after, and on a slow
+// machine the projects can answer before it does. The back button must first draw what the server drew.
+for (const { url, title } of [
+  { url: '/settings', title: 'Settings' },
+  { url: '/agents', title: 'Connect an agent' },
+]) {
+  // One load per test: two throttled loads in one test can use up its 30 s budget on a loaded machine.
+  for (let load = 1; load <= 2; load++) {
+    test(`${title} hydrates without a mismatch when the projects answer during hydration, then shows the back button, load ${load}`, async ({
+      page,
+      project,
+    }) => {
+      await page.goto(`/projects/${project.id}/roadmap`)
+      await kept(page, 'last-module', /roadmap/)
+      const mismatches: string[] = []
+      page.on('pageerror', (error) => {
+        if (MISMATCH.test(error.message)) mismatches.push(error.message)
+      })
+      page.on('console', (message) => {
+        if (message.type() === 'error' && MISMATCH.test(message.text())) mismatches.push(message.text())
+      })
+      // A slow CPU stretches hydration across the top bar's projects request: the order that mismatched.
+      const cdp = await page.context().newCDPSession(page)
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 20 })
+      const projectsAnswered = page.waitForResponse(
+        (response) => new URL(response.url()).pathname === '/api/projects',
+      )
+      await page.goto(url)
+      // Only hydrated elements carry React's props. The test's own budget bounds this wait.
+      await page.waitForFunction((name) => {
+        const heading = Array.from(document.querySelectorAll('h1')).find(
+          (h) => h.textContent?.trim() === name,
+        )
+        return heading !== undefined && Object.keys(heading).some((key) => key.startsWith('__reactProps$'))
+      }, title)
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+      await projectsAnswered
+      await expect(back(page, 'Roadmap')).toBeVisible()
+      expect(mismatches).toEqual([])
+    })
+  }
+}
