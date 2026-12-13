@@ -772,7 +772,11 @@ export const reportSettings = sqliteTable('report_settings', {
   prompt: text().notNull().default(''),
   // The markdown skeleton a generated report must fill (its headings, in order); '' is the default one.
   template: text().notNull().default(''),
-  cadence: text().$type<ReportCadence>().notNull().default('off'),
+  // Whether the project's report is tracked at all; while off the schedule below is kept, unused.
+  enabled: integer({ mode: 'boolean' }).notNull().default(false),
+  // The schedule: daily (on workdays) or weekly (on weekday). Rows written before `enabled` existed may
+  // still hold 'off'; the read side treats those as off with a daily schedule.
+  cadence: text().$type<ReportCadence>().notNull().default('daily'),
   // The day a weekly report is due, 1 (Monday) to 7 (Sunday).
   weekday: integer().notNull().default(5),
   // The project's working hours, local `HH:MM`; the report is due at the shift's end.
@@ -786,8 +790,8 @@ export const reportSettings = sqliteTable('report_settings', {
   // How long before the shift's end the board starts reminding that the report is due.
   alertMinutes: integer('alert_minutes').notNull().default(30),
   format: text().$type<ReportFormat>().notNull().default('text'),
-  // The first period tracked (YYYY-MM-DD), set when the cadence changes: earlier periods without a
-  // report are not counted as missing.
+  // The first period tracked (YYYY-MM-DD), set when the report is turned on or its cadence changes while
+  // on: earlier periods without a report are not counted as missing.
   since: text().notNull().default(''),
   updatedBy: text('updated_by').notNull().default(''),
   updatedAt: now(),
@@ -878,7 +882,7 @@ export const reports = sqliteTable(
     projectId: integer('project_id')
       .notNull()
       .references(() => projects.id, { onDelete: 'cascade' }),
-    cadence: text().$type<Exclude<ReportCadence, 'off'>>().notNull(),
+    cadence: text().$type<ReportCadence>().notNull(),
     period: text().notNull(),
     body: text().notNull().default(''),
     author: text().notNull(),

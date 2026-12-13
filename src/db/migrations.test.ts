@@ -3372,3 +3372,47 @@ describe('20261205085605_retired_kind_presets', () => {
     sqlite.close()
   })
 })
+
+describe('20261213045327_cynical_ink (the report on/off column)', () => {
+  it('turns rows stored as off into off with a daily schedule, and rows with a cadence into on, keeping the rest', () => {
+    const sqlite = databaseAt('20261207044900_chemical_lady_bullseye')
+    const project = (name: string) =>
+      Number(sqlite.prepare('INSERT INTO projects (name) VALUES (?)').run(name).lastInsertRowid)
+    const off = project('off')
+    const daily = project('daily')
+    const weekly = project('weekly')
+    const insert = sqlite.prepare(
+      `INSERT INTO report_settings (project_id, prompt, template, cadence, weekday, shift_start, shift_end, workdays, alert_minutes, format, since)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    insert.run(off, 'p off', '# T off', 'off', 3, '08:00', '16:30', '[1,2,3]', 15, 'file', '')
+    insert.run(daily, 'p daily', '', 'daily', 5, '09:00', '17:00', '[1,2,3,4,5]', 30, 'text', '2026-12-01')
+    insert.run(weekly, 'p weekly', '', 'weekly', 2, '10:00', '18:00', '[1,2,3,4,5]', 45, 'text', '2026-11-30')
+    const read = () =>
+      sqlite
+        .prepare(
+          'SELECT project_id, prompt, template, weekday, shift_start, shift_end, workdays, alert_minutes, format, since FROM report_settings ORDER BY project_id',
+        )
+        .all()
+    const before = read()
+
+    migrate(drizzle(sqlite), { migrationsFolder: migrationsUpTo('20261213045327_cynical_ink') })
+
+    const rows = sqlite
+      .prepare('SELECT project_id, enabled, cadence FROM report_settings ORDER BY project_id')
+      .all()
+    expect(rows).toEqual([
+      { project_id: off, enabled: 0, cadence: 'daily' },
+      { project_id: daily, enabled: 1, cadence: 'daily' },
+      { project_id: weekly, enabled: 1, cadence: 'weekly' },
+    ])
+    expect(read()).toEqual(before)
+    // A row written after it, with nothing set, is off with a daily schedule.
+    const fresh = project('fresh')
+    sqlite.prepare('INSERT INTO report_settings (project_id) VALUES (?)').run(fresh)
+    expect(
+      sqlite.prepare('SELECT enabled, cadence FROM report_settings WHERE project_id = ?').get(fresh),
+    ).toEqual({ enabled: 0, cadence: 'daily' })
+    sqlite.close()
+  })
+})
