@@ -268,3 +268,51 @@ test('a tag filter still lists the top-level tickets it matches when the every-t
     timeout: 25_000,
   })
 })
+
+test('a tag set on a lane after the lane-wide list was cached is kept when picked, not dropped as unknown', async ({
+  page,
+  api,
+  human,
+  project,
+}) => {
+  const parent = await api.ticket({ title: 'Parent for a cached list', status: 'todo' })
+  const top = await api.ticket({ title: 'Cached top ticket', status: 'todo' })
+  await ok(human.patch(`/api/tickets/${top.id}`, { data: { tags: ['cachefirst'] } }))
+  const lane = await ok<{ id: number }>(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Lane for a cached list', parentId: parent.id },
+    }),
+  )
+  await page.goto(`/projects/${project.id}/features?view=list&tag=cachefirst`)
+  await expect(page.getByRole('main').getByText('Cached top ticket')).toBeVisible()
+  // Reset clears the filter, so the lane-wide list is no longer watched and goes stale in the cache.
+  await page.getByRole('button', { name: 'Reset filters' }).click()
+  await page.waitForTimeout(6_000)
+  await ok(human.patch(`/api/tickets/${lane.id}`, { data: { tags: ['latetag'] } }))
+  // Picking the tag inside the app (no reload, so the cached list stays): the lane is listed under it.
+  await page.evaluate((path) => {
+    window.history.pushState({}, '', path)
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  }, `/projects/${project.id}/features?view=list&tag=latetag`)
+  await expect(page.getByRole('main').getByText('Lane for a cached list')).toBeVisible({ timeout: 20_000 })
+  expect(new URL(page.url()).searchParams.get('tag')).toBe('latetag')
+})
+
+test('the Board drops a tag only a lane carries, since it shows the top level only', async ({
+  page,
+  api,
+  human,
+  project,
+}) => {
+  const parent = await api.ticket({ title: 'Parent for a Board tag', status: 'todo' })
+  const lane = await ok<{ id: number }>(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Lane for a Board tag', parentId: parent.id },
+    }),
+  )
+  await ok(human.patch(`/api/tickets/${lane.id}`, { data: { tags: ['boardlanetag'] } }))
+  await page.goto(`/projects/${project.id}/features?view=list&tag=boardlanetag`)
+  await expect(page.getByRole('main').getByText('Lane for a Board tag')).toBeVisible()
+  await page.getByRole('tab', { name: 'Board' }).click()
+  await expect(page).not.toHaveURL(/tag=/)
+})

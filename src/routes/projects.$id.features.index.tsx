@@ -255,17 +255,31 @@ function Features() {
   // included, each row saying whose lane it is. With neither filter the List is the top level, as the board is.
   const filtering = Boolean(tag || parseWorkStates(state).length)
   const everyTicket = useQuery({ ...ticketsQuery(id, 'all'), enabled: filtering, refetchInterval: 10_000 })
+  // The List counts the lanes too; the Board draws the top level only, so a tag that only a lane carries is
+  // unknown to the Board and is dropped there, as it always was. The lane-wide list may be a cached copy
+  // (stale, or refetching now): a tag is not known to be gone until it has been fetched, and a failed load keeps it.
+  const lanesCount = view === 'list' && filtering
   useEffect(() => {
-    if (isLoading || everyTicket.isLoading || !data || !project || !tag) return
-    // Until the lane-wide list has loaded, a lane's tag is not known to be gone: a failed load keeps it.
-    if (filtering && !everyTicket.data) return
+    if (isLoading || !data || !project || !tag) return
+    if (lanesCount && (everyTicket.isFetching || !everyTicket.data)) return
     const lower = tag.toLowerCase()
-    const live = [...data, ...(everyTicket.data ?? [])]
+    const live = [...data, ...(lanesCount ? (everyTicket.data ?? []) : [])]
     if (live.some((t) => t.tags.some((x) => x.toLowerCase() === lower))) return
     if (project.tagSuggestions.some((x) => x.toLowerCase() === lower)) return
     navigate({ search: (s) => ({ ...s, tag: undefined }), replace: true })
     keepFilters(id, '', state)
-  }, [isLoading, everyTicket.isLoading, everyTicket.data, data, project, tag, id, state, navigate])
+  }, [
+    isLoading,
+    everyTicket.isFetching,
+    everyTicket.data,
+    data,
+    project,
+    tag,
+    id,
+    state,
+    navigate,
+    lanesCount,
+  ])
   // Reset clears the tag, the states and the search, and what the project remembers of them.
   // A state the page does not know is no filter: the list shows every ticket, and Reset is not offered.
   const filtered = Boolean(tag || parseWorkStates(state).length || searching)
