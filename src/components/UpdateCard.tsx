@@ -2,7 +2,15 @@ import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { X } from 'lucide-react'
-import { type MouseEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  type MouseEvent,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -86,12 +94,6 @@ export function UpdateCard() {
   useEffect(() => () => window.clearTimeout(pendingClose.current), [])
   const dismiss = (version: string) => {
     window.clearTimeout(pendingClose.current)
-    // The card is removed under focus: focus on the card (or on nothing) moves to the page, so the next Tab starts
-    // there. Focus the user has put elsewhere on the page stays where it is.
-    const focused = document.activeElement
-    if (!focused || focused === document.body || focused.closest('[data-testid="update-card"]')) {
-      document.querySelector('main')?.focus()
-    }
     setHeld(null)
     setDismissed(version)
   }
@@ -200,6 +202,20 @@ function UpdateCardPanel({
   const [broken, setBroken] = useState<string[]>([])
   const artwork = artworkCandidates(version, dark).find((file) => !broken.includes(file))
 
+  // However the card goes (Skip, Close, Esc, the hold's end, a status change that drops the release), it is removed
+  // under focus. Focus on the card (or on nothing) then moves to the page, once, so the next Tab starts there; the
+  // cleanup runs before the card leaves the DOM, while the focus is still in it. Focus the user has put elsewhere stays.
+  const card = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const element = card.current
+    return () => {
+      const focused = document.activeElement
+      if (!focused || focused === document.body || element?.contains(focused)) {
+        document.querySelector('main')?.focus()
+      }
+    }
+  }, [])
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
@@ -212,6 +228,7 @@ function UpdateCardPanel({
     // The overlay is transparent to the pointer: the page behind keeps its clicks and its scroll.
     <div className="pointer-events-none fixed inset-0 z-50 flex items-start justify-center px-4 pt-16 pb-4">
       <div
+        ref={card}
         role="dialog"
         aria-modal="false"
         aria-labelledby={titleId}

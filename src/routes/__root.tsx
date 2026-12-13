@@ -173,10 +173,11 @@ function Board() {
       </header>
       <HostToolsBanner />
       <ReportDueBanner />
-      {/* Focusable by script, not by Tab: the update card hands focus here when it closes under it. */}
+      {/* Focusable by script, not by Tab: the update card hands focus here when it closes under it. Its focus ring
+          is the browser's, drawn only for a keyboard focus (a click on the page's blank content draws none). */}
       <main
         tabIndex={-1}
-        className="mx-auto w-full max-w-7xl px-4 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] outline-none"
+        className="mx-auto w-full max-w-7xl px-4 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
       >
         {/* Remounted when the language changes, so every text, date and number is drawn again in it. */}
         <Fragment key={i18n.language}>

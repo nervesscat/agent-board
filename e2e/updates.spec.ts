@@ -862,6 +862,55 @@ test('Esc closes the card at once and leaves focus in the page, not on the body'
   expect(await page.evaluate(() => document.activeElement?.closest('main') !== null)).toBe(true)
 })
 
+test('a card that goes away under keyboard focus (a check starts) leaves focus on the page, not on the body', async ({
+  page,
+}) => {
+  let state = desktop({ status: 'available', newest: offer })
+  await answer(page, () => state)
+  await artwork(page)
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await card(page).getByRole('button', { name: 'Skip this version', exact: true }).focus()
+  expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('Skip this version')
+  // The app's next read is a check: the card has nothing to show while it runs. The page reads the state again
+  // when the browser comes back online, but only once its read is stale (the app's staleTime is 5 s).
+  await page.waitForTimeout(5_100)
+  state = desktop({ status: 'checking', newest: offer })
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('offline'))
+    window.dispatchEvent(new Event('online'))
+  })
+  await expect(card(page)).toHaveCount(0)
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('MAIN')
+})
+
+test('after a keyboard Skip, main shows a visible focus ring at 1280 px', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await card(page).getByRole('button', { name: 'Skip this version', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await expect(card(page)).toHaveCount(0, { timeout: 3000 })
+  const main = page.locator('main')
+  expect(await main.evaluate((el) => document.activeElement === el && el.matches(':focus-visible'))).toBe(
+    true,
+  )
+  expect(await main.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none')
+})
+
+test('a mouse click on blank page content draws no focus ring on main', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  const box = await page.locator('main').boundingBox()
+  // The left padding of main: blank content, not a child of it.
+  await page.mouse.click(box!.x + 4, box!.y + 100)
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('MAIN')
+  expect(await page.locator('main').evaluate((el) => el.matches(':focus-visible'))).toBe(false)
+  expect(await page.locator('main').evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none')
+})
+
 test('Enter pressed twice on Install now starts the install once', async ({ page }) => {
   await answer(page, () => desktop({ status: 'available', newest: offer }))
   await artwork(page)
