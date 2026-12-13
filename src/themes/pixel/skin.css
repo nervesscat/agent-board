@@ -743,6 +743,8 @@
  * roadmap rail's edge fade follows the scroll position: it is a mask, not motion. And every spinner
  * (animate-spin and motion-safe:animate-spin alike) keeps turning, in its eight frames: it is the one
  * sign that something is still working.
+ * One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+ * overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels.
  */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='pixel'] *:not(.scroll-rail, [class*='animate-spin']),

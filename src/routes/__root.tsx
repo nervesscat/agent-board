@@ -126,9 +126,10 @@ function Board() {
   const { t, i18n } = useTranslation()
   useEffect(followTheme, [])
   // The page arrives when the path changes. The pages of a project change inside its own layout, beside
-  // the sidebar, which stays where it is: that layout makes them arrive.
+  // the sidebar, which stays where it is: that layout makes them arrive. The path is the one of the page
+  // drawn (its match), not of the address, which changes before the new page is there.
   const main = useRef<HTMLElement>(null)
-  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const pathname = useRouterState({ select: (s) => s.matches.at(-1)?.pathname ?? s.location.pathname })
   usePageArrive(main, pathname.startsWith('/projects/') ? '/projects/' : pathname)
   return (
     <TooltipProvider delay={TOOLTIP_DELAY}>

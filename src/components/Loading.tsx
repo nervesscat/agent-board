@@ -1,13 +1,14 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
 
 import { Skeleton } from '#/components/ui/skeleton'
+import { useFadeInAfter } from '#/lib/motion'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { cn } from 'cn'
 
 /**
  * A loading region: marks its placeholders busy for assistive tech, with a visually hidden `label`
  * ("Loading ticket…") announced as a status. Wrap the skeletons of one thing that loads, and render it
- * only after `useDelayedFlag` says the load is slow.
+ * only after `useDelayedFlag` says the load is slow. What takes its place when the load ends fades in.
  */
 export function Loading({
   label,
@@ -18,8 +19,10 @@ export function Loading({
   className?: string
   children: ReactNode
 }) {
+  const region = useRef<HTMLDivElement>(null)
+  useFadeInAfter(region)
   return (
-    <div role="status" aria-label={label} aria-busy="true" className={className}>
+    <div ref={region} role="status" aria-label={label} aria-busy="true" className={className}>
       <span className="sr-only">{label}</span>
       {children}
     </div>

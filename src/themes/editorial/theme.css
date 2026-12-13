@@ -903,6 +903,8 @@
  * box holds while the link's target is marked, the skeleton and the loading rule are simply there, the
  * spinner is a still icon (deliberately: a turning one is motion). The Roadmap rail's edge fade is a
  * mask driven by its scroll position, not motion, and is left alone.
+ * One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+ * overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels.
  */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='editorial'] *:not(.scroll-rail),

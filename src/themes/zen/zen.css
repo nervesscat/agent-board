@@ -873,6 +873,8 @@
  * Without motion: no animation and no transition anywhere. Two things are left alone: the spinner,
  * which says work is going on, and the Roadmap rail's edge fade, which is a mask tied to the scroll
  * position, not a movement.
+ * One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+ * overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels.
  */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='zen'] *:not(.animate-spin, .scroll-rail),

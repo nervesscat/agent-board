@@ -1132,6 +1132,8 @@
  * placeholder keeps its still hatch, a spinner stands still, and what a link landed on keeps its
  * outline and tint for as long as it is marked. The fade at the ends of a sideways scroller is left
  * alone: it follows the scroll position, it is not motion.
+ * One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+ * overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels.
  */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='blueprint'] *:not(.scroll-rail),

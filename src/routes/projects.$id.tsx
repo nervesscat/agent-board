@@ -209,9 +209,10 @@ function ProjectLayout() {
     </Tip>
   )
   const slide = animated && SLIDE
-  // The page beside the sidebar arrives when the path changes; the sidebar stays where it is.
+  // The page beside the sidebar arrives when the path changes; the sidebar stays where it is. The path is
+  // the one of the page drawn (its match), not of the address, which changes before the new page is there.
   const page = useRef<HTMLElement>(null)
-  usePageArrive(page, pathname)
+  usePageArrive(page, useRouterState({ select: (s) => s.matches.at(-1)?.pathname ?? s.location.pathname }))
   return (
     <div className="flex flex-col gap-6 md:flex-row md:gap-0">
       {/* From md up the sidebar sticks below the sticky header (3rem + its 1px border) and main's

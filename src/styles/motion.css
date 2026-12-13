@@ -438,6 +438,19 @@
       animation: motion-fade-out var(--motion-instant) ease-out forwards !important;
     }
 
+    /*
+     * A transition changes colours, shadows and opacity only: a state still eases to its new colour, and
+     * whatever a state moves, turns or resizes (a pressed button, a switch thumb, a chevron, a folding
+     * panel) is there at once.
+     */
+    *,
+    ::before,
+    ::after {
+      transition-property:
+        color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, box-shadow,
+        opacity !important;
+    }
+
     /* Nothing is pressed in, grows, shimmers or runs. */
     .motion-press:active,
     :root:not([data-theme]) .motion-tick[data-starting-style] {

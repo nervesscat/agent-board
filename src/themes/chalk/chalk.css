@@ -1253,7 +1253,9 @@
 
 /* Without motion nothing animates or eases: things are there, or they are not. Spinners stop too,
    on purpose. The sideways rail is left alone: its edge fade follows the scroll position and is a
-   mask, not motion. */
+   mask, not motion.
+   One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+   overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='chalk'] *:not(.scroll-rail),
   [data-theme='chalk'] *::before,

@@ -459,7 +459,9 @@
 }
 
 /* Without motion: no load sequence, no strike, no pulse, no breathing; overlays, tips and rows appear
-   and go at once (the default theme's zooms and fades are off too), and states change at once. */
+   and go at once (the default theme's zooms and fades are off too), and states change at once.
+   One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+   overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='synthwave']
     :where(

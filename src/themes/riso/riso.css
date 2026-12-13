@@ -620,7 +620,9 @@
 }
 
 /* Without motion nothing of the theme or the app moves; the sideways scroller's edge fade is a mask,
-   not motion, and a spinner that says "still working" keeps turning. */
+   not motion, and a spinner that says "still working" keeps turning.
+   One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+   overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='riso'] *:not(.scroll-rail, .animate-spin, .motion-safe\:animate-spin),
   [data-theme='riso'] *::before,

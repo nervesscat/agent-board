@@ -242,9 +242,24 @@ export function useFlip(
 ): void {
   const seen = useRef<{ order: string; boxes: Map<string, Box> } | null>(null)
   const stale = useRef(false)
+  const watching = useRef<{ el: HTMLElement; stop: () => void } | null>(null)
 
   useLayoutEffect(() => {
     const el = root.current
+    // A scroll inside the list, or a new size, moves its elements without a render: what was measured is
+    // then wrong. Nothing travels from it while that goes on, and the places are measured again once it
+    // stops. The list may be drawn only later (it has no rows yet), so it is watched from the render it is in.
+    if (watching.current?.el !== el) {
+      watching.current?.stop()
+      watching.current = el
+        ? {
+            el,
+            stop: watchLayout(el, stale, () => {
+              if (seen.current) seen.current = { order: seen.current.order, boxes: measure(el).placed }
+            }),
+          }
+        : null
+    }
     if (!el) {
       seen.current = null
       return
@@ -281,41 +296,50 @@ export function useFlip(
     stale.current = false
   })
 
-  // A scroll inside the list, or a new size, moves its elements without a render: what was measured is
-  // then wrong. Nothing travels from it while that goes on, and the places are measured again once it stops.
-  useEffect(() => {
-    const el = root.current
-    if (!el) return
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const moved = () => {
-      stale.current = true
-      clearTimeout(timer)
-      timer = setTimeout(() => {
-        if (seen.current) seen.current = { order: seen.current.order, boxes: measure(el).placed }
-        stale.current = false
-      }, SETTLE_MS)
-    }
-    el.addEventListener('scroll', moved, { capture: true, passive: true })
-    let first = true
-    const resize =
-      typeof ResizeObserver === 'undefined'
-        ? null
-        : new ResizeObserver(() => {
-            // It reports once as it starts watching: that is not a change.
-            if (first) first = false
-            else moved()
-          })
-    resize?.observe(el)
-    return () => {
-      clearTimeout(timer)
-      el.removeEventListener('scroll', moved, { capture: true })
-      resize?.disconnect()
-    }
-  }, [root])
+  // Stop watching when the list goes.
+  useEffect(
+    () => () => {
+      watching.current?.stop()
+      watching.current = null
+    },
+    [],
+  )
 }
 
 /** How long after the last scroll or resize of a list its elements are measured again (not an animation). */
 const SETTLE_MS = 100
+
+/**
+ * Marks `stale` from the first scroll inside `el` or change of its size until SETTLE_MS after the last one,
+ * then calls `settled`. Gives back what stops it.
+ */
+function watchLayout(el: HTMLElement, stale: { current: boolean }, settled: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const moved = () => {
+    stale.current = true
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      settled()
+      stale.current = false
+    }, SETTLE_MS)
+  }
+  el.addEventListener('scroll', moved, { capture: true, passive: true })
+  let first = true
+  const resize =
+    typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver(() => {
+          // It reports once as it starts watching: that is not a change.
+          if (first) first = false
+          else moved()
+        })
+  resize?.observe(el)
+  return () => {
+    clearTimeout(timer)
+    el.removeEventListener('scroll', moved, { capture: true })
+    resize?.disconnect()
+  }
+}
 
 /**
  * Where each `[data-flip]` element of `el` is laid out now, without the travel it may be in the middle of
@@ -364,6 +388,29 @@ export function useStagger(ready = true): boolean {
 }
 
 /**
+ * Plays an arrival on `el` from script: a fade in, with a rise by --motion-shift when `rise` is asked for
+ * and motion is not reduced. Over --motion-base on the enter curve, as the page has them now.
+ */
+export function arrive(el: Element, rise = false): void {
+  if (typeof el.animate !== 'function') return
+  const shift = rise && !prefersReducedMotion() ? readMotionToken('--motion-shift') : ''
+  const frames =
+    shift && parseFloat(shift) !== 0
+      ? [
+          { opacity: 0, transform: `translateY(${shift})` },
+          { opacity: 1, transform: 'translateY(0px)' },
+        ]
+      : [{ opacity: 0 }, { opacity: 1 }]
+  const duration = motionMs('--motion-base')
+  try {
+    el.animate(frames, { duration, easing: readMotionToken('--motion-ease-enter') })
+  } catch {
+    // A curve this browser does not know, or none at all: the arrival still plays.
+    el.animate(frames, { duration, easing: 'ease-out' })
+  }
+}
+
+/**
  * Makes a page's content arrive when the page changes: `key` is what tells one page from the next (the
  * path, never the search). The element fades in and rises by --motion-shift over --motion-base on the
  * enter curve; under reduced motion it only fades. There is no leaving animation, so navigation never
@@ -374,21 +421,26 @@ export function usePageArrive(ref: RefObject<HTMLElement | null>, key: string): 
   useLayoutEffect(() => {
     if (shown.current === key) return
     shown.current = key
-    const el = ref.current
-    if (!el || typeof el.animate !== 'function') return
-    const shift = prefersReducedMotion() ? '' : readMotionToken('--motion-shift')
-    const frames =
-      shift && parseFloat(shift) !== 0
-        ? [
-            { opacity: 0, transform: `translateY(${shift})` },
-            { opacity: 1, transform: 'translateY(0px)' },
-          ]
-        : [{ opacity: 0 }, { opacity: 1 }]
-    const timing = { duration: motionMs('--motion-base'), easing: readMotionToken('--motion-ease-enter') }
-    try {
-      el.animate(frames, timing)
-    } catch {
-      el.animate(frames, { duration: timing.duration, easing: 'ease-out' })
-    }
+    if (ref.current) arrive(ref.current, true)
   }, [ref, key])
+}
+
+/**
+ * Makes what replaces a placeholder fade in. `ref` is the placeholder (a loading region that was drawn):
+ * when it goes, whatever was put beside it in the same commit, where it stood, fades in with opacity
+ * alone, so nothing jumps. Content that never had a placeholder (a fast load) is simply there.
+ */
+export function useFadeInAfter(ref: RefObject<HTMLElement | null>): void {
+  useLayoutEffect(() => {
+    const parent = ref.current?.parentElement
+    if (!parent) return
+    return () => {
+      // Still in place as this runs: what the parent holds now is what was there with the placeholder.
+      const before = new Set<Element>(parent.children)
+      queueMicrotask(() => {
+        if (!parent.isConnected) return
+        for (const child of parent.children) if (!before.has(child)) arrive(child)
+      })
+    }
+  }, [ref])
 }

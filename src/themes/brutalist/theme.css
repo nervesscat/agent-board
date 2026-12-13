@@ -1096,6 +1096,8 @@
  * Reduced motion: no transition and no animation of the theme's or the app's. Two things stay. Every spinner
  * keeps ticking, so that loading still reads as loading. The scroll rail's edge fade stays: it is drawn
  * by a scroll-driven animation, but it is a mask that follows the reader's own scrolling, not motion.
+ * One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+ * overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels.
  */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='brutalist'] *,

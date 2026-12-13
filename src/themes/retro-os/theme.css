@@ -1197,6 +1197,8 @@
    * scroll position, not a movement, and stays. A spinner would be the only sign that something is
    * loading, so both spinner classes blink instead of turning; what a link landed on is tinted instead
    * of flashing.
+   * One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+   * overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels.
    */
   @media (prefers-reduced-motion: reduce) {
     & *:not(.scroll-rail),
