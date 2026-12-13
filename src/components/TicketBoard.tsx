@@ -760,9 +760,16 @@ export function ArchivedList({
               </div>
               <SearchHit ticket={t} />
             </div>
-            <Button variant="outline" size="sm" disabled={restoring === t.id} onClick={() => onRestore(t.id)}>
-              <ArchiveRestore /> {tr('ticketBoard.restore')}
-            </Button>
+            {!t.parent && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={restoring === t.id}
+                onClick={() => onRestore(t.id)}
+              >
+                <ArchiveRestore /> {tr('ticketBoard.restore')}
+              </Button>
+            )}
           </li>
         )
       })}

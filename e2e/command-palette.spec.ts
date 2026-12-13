@@ -79,8 +79,8 @@ test('the palette finds a lane by its name and its number, and Enter opens the l
 })
 
 /** Opens a ticket through the palette: its title typed, and its row clicked once the search has found it. */
+/** Opens a ticket from the palette, from wherever the page is now (the app moves on inside the page). */
 async function openFromPalette(page: Page, projectId: number, title: string, ticketId: number) {
-  await page.goto(`/projects/${projectId}/features`)
   await openPalette(page)
   await box(page).fill(title)
   await page.getByRole('option').filter({ hasText: title }).first().click()
@@ -104,12 +104,13 @@ test('Recent lists the lanes opened from the palette with their parent line, and
       ),
     )
 
-  // The top-level ticket first, then the lanes: all of them are remembered.
+  // The top-level ticket first, then the lanes: all of them are remembered. One page load: the palette
+  // moves the app on inside the page, and the recents live in the browser.
+  await page.goto(`/projects/${project.id}/features`)
   await openFromPalette(page, project.id, 'Recent top ticket', top.id)
   for (const [i, title] of titles.entries()) await openFromPalette(page, project.id, title, lanes[i]!.id)
 
   // Opened again with nothing typed, every one of them is in Recent, the lanes with their parent.
-  await page.goto(`/projects/${project.id}/features`)
   await openPalette(page)
   await expect(page.getByText('Recent', { exact: true })).toBeVisible()
   for (const title of titles)

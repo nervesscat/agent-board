@@ -257,6 +257,8 @@ function Features() {
   const everyTicket = useQuery({ ...ticketsQuery(id, 'all'), enabled: filtering, refetchInterval: 10_000 })
   useEffect(() => {
     if (isLoading || everyTicket.isLoading || !data || !project || !tag) return
+    // Until the lane-wide list has loaded, a lane's tag is not known to be gone: a failed load keeps it.
+    if (filtering && !everyTicket.data) return
     const lower = tag.toLowerCase()
     const live = [...data, ...(everyTicket.data ?? [])]
     if (live.some((t) => t.tags.some((x) => x.toLowerCase() === lower))) return

@@ -219,6 +219,34 @@ test('the List and the archive search find a lane and say whose lane it is, whil
   await expect(rows).toHaveCount(1)
   await expect(rows.first()).toContainText('Lane quince step')
   await expect(rows.first().getByTestId('row-parent')).toContainText(`lane of #${parent.id} Parent for lanes`)
+  // A lane is restored with its ticket, so its row offers no Restore (the server would refuse it).
+  await expect(rows.first().getByRole('button', { name: 'Restore' })).toHaveCount(0)
   await page.goto(`/projects/${project.id}/features?view=archived`)
   await expect(page.getByText('Lane quince step')).toHaveCount(0)
+})
+
+test('a lane-only tag stays when the every-ticket list fails to load, so a failed request does not drop the filter', async ({
+  page,
+  api,
+  human,
+  project,
+}) => {
+  const parent = await api.ticket({ title: 'Parent for a failed list', status: 'todo' })
+  const lane = await ok<{ id: number }>(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Lane under a failed list', parentId: parent.id },
+    }),
+  )
+  await ok(human.patch(`/api/tickets/${lane.id}`, { data: { tags: ['failtag'] } }))
+  // The every-ticket list (no query string) fails every time, retries included: until it has failed for
+  // good, the lane's tag is not known to be gone, so the filter stays.
+  let failures = 0
+  await page.route(/\/api\/projects\/\d+\/tickets$/, (route) => {
+    failures += 1
+    return route.fulfill({ status: 500, body: 'failed' })
+  })
+  await page.goto(`/projects/${project.id}/features?view=list&tag=failtag`)
+  await expect.poll(() => failures, { timeout: 25_000 }).toBeGreaterThanOrEqual(4)
+  await page.waitForLoadState('networkidle')
+  expect(new URL(page.url()).searchParams.get('tag')).toBe('failtag')
 })
