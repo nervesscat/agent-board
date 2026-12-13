@@ -119,7 +119,7 @@ test('a report that misses the template twice is not stored and the card says wh
   expect(runs(log)).toHaveLength(2)
 })
 
-test('the button says why it is off: no cadence, or a project whose reports are files', async ({
+test('the button says why it is off: the report turned off, or a project whose reports are files', async ({
   page,
   project,
   human,
@@ -130,7 +130,7 @@ test('the button says why it is off: no cadence, or a project whose reports are 
   // The reason is on the disabled button's wrapper, in the shared tooltip.
   const why = generate.locator('..')
   await expect(generate).toBeDisabled()
-  await expectTooltip(why, /^Reports are off/)
+  await expectTooltip(why, /^Reports are off: turn them on first$/)
 
   await daily(human, project.id, 'A PDF.', { format: 'file' })
   await page.reload()

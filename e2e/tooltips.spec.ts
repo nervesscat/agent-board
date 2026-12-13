@@ -516,7 +516,7 @@ test('a button disabled for a reason says why on hover, and stays disabled', asy
   await page.goto(`/projects/${project.id}/daily`)
   const generate = page.getByRole('button', { name: 'Generate with claude' })
   await expect(generate).toBeDisabled()
-  await expectTooltip(generate.locator('..'), 'Reports are off: set a cadence in the report settings first')
+  await expectTooltip(generate.locator('..'), 'Reports are off: turn them on first')
   await expect(generate).toBeDisabled()
 
   // The gallery's zoom out, before any zoom.

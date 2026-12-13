@@ -2,6 +2,7 @@ import type { APIRequestContext, Page } from '@playwright/test'
 
 import type { ReportView } from '#/lib/api'
 import { localDate } from '#/lib/format'
+import { standsOut } from './dailyPage'
 import { expect, expectTooltip, ok, test } from './fixtures'
 
 const scrollsSideways = (page: Page) =>
@@ -151,6 +152,66 @@ test.describe('at 390px with touch, light and dark', () => {
         expect(color, colorScheme).not.toBe(back)
       }
       await card.screenshot({ path: test.info().outputPath(`report-card-${colorScheme}.png`) })
+    }
+  })
+
+  test('the Report switch fits the header with its word, a full tap target, and the off notice fits too', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await daily(human, project.id)
+    await post(human, project.id, '## Done\n- shipped')
+    await post(human, project.id, '## Done\n- shipped again')
+    await page.goto(`/projects/${project.id}/daily`)
+    const card = page.getByRole('region', { name: 'Report', exact: true })
+    const toggle = card.getByRole('switch', { name: 'Report' })
+    const title = card.getByRole('heading', { level: 2, name: 'Report', exact: true })
+    const row = toggle.locator('xpath=ancestor::label[1]')
+    const history = card.getByRole('button', { name: 'History (1)' })
+    const generate = card.getByRole('button', { name: 'Generate with claude' })
+
+    for (const state of ['on', 'off'] as const) {
+      if (state === 'off') {
+        await toggle.tap()
+        await expect(toggle).not.toBeChecked()
+        await expect(card).toContainText('Reports are off for this project.')
+      }
+      const rowBox = (await row.boundingBox())!
+      expect(rowBox.height, state).toBeGreaterThanOrEqual(44)
+      // The switch and its word on the title's line.
+      const titleBox = (await title.boundingBox())!
+      expect(Math.abs(rowBox.y + rowBox.height / 2 - (titleBox.y + titleBox.height / 2)), state).toBeLessThan(
+        6,
+      )
+      for (const el of [history, generate, title]) {
+        if (!(await el.count())) continue
+        expect(overlaps(rowBox, (await el.boundingBox())!), state).toBe(false)
+      }
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme })
+        if (colorScheme === 'dark') await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+        else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
+        expect(await scrollsSideways(page), `${state} ${colorScheme}`).toBe(false)
+        await card.screenshot({ path: test.info().outputPath(`report-switch-${state}-${colorScheme}.png`) })
+      }
+    }
+
+    // The Schedule section's notice while off, with its Turn on.
+    const settings = page.getByRole('region', { name: 'Report settings' })
+    await settings.getByRole('button', { name: /^Report settings/ }).tap()
+    const section = settings.getByRole('group', { name: 'Schedule' })
+    const notice = section.getByText('The report is off, so this schedule is not used.')
+    const turnOn = section.getByRole('button', { name: 'Turn on' })
+    await expect(notice).toBeVisible()
+    expect(overlaps((await notice.boundingBox())!, (await turnOn.boundingBox())!)).toBe(false)
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      expect(await scrollsSideways(page), colorScheme).toBe(false)
+      // Muted by its background and border, never by fading the text.
+      await standsOut(notice, 4.5)
+      await standsOut(section.locator('label[for="report-alert-minutes"]'), 4.5)
+      await section.screenshot({ path: test.info().outputPath(`schedule-off-${colorScheme}.png`) })
     }
   })
 })

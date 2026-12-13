@@ -952,7 +952,8 @@
     "notificationsOn": "Powiadomienia włączone w tej przeglądarce",
     "notificationsBlocked": "Powiadomienia zablokowane w tej przeglądarce",
     "notifyTip": "Powiadomienie przeglądarki, gdy raport jest do oddania (gdy karta tablicy jest otwarta)",
-    "notifyMe": "Powiadamiaj mnie"
+    "notifyMe": "Powiadamiaj mnie",
+    "settings": "Ustawienia raportów"
   },
   "activityLog": {
     "region": "Aktywność",
@@ -1024,7 +1025,7 @@
   "generateReport": {
     "wrote": "claude napisał raport",
     "loading": "Wczytywanie…",
-    "off": "Raporty są wyłączone: najpierw ustaw częstotliwość w ustawieniach raportów",
+    "off": "Raporty są wyłączone: najpierw je włącz",
     "file": "Raporty tego projektu są plikami: claude pisze tylko raporty tekstowe",
     "none": "Na ten dzień nie jest wymagany żaden raport",
     "fix": "{{problem}}. Naprawa: {{fix}}.",
@@ -1059,7 +1060,7 @@
   "reportCard": {
     "region": "Raport",
     "title": "Raport",
-    "off": "Raporty są wyłączone dla tego projektu: wybierz w ustawieniach raportów, jak często jest wymagany.",
+    "off": "Raporty są wyłączone dla tego projektu.",
     "notAsked": "Na {{date}} nie jest wymagany żaden raport.",
     "due": "termin {{date}}",
     "replace": "zastąp",
@@ -1081,6 +1082,18 @@
     "postButton": "Opublikuj",
     "versions_few": "{{count}} wersje",
     "versions_many": "{{count}} wersji"
+  },
+  "reportSwitch": {
+    "label": "Raport",
+    "on": "Włączone",
+    "off": "Wyłączone",
+    "failedOn": "Nie udało się włączyć raportu.",
+    "failedOff": "Nie udało się wyłączyć raportu.",
+    "retry": "Spróbuj ponownie",
+    "turnedOff": "Raport wyłączony",
+    "undo": "Cofnij",
+    "turnOn": "Włącz",
+    "notice": "Raport jest wyłączony, więc ten harmonogram nie jest używany."
   },
   "reportSettings": {
     "region": "Ustawienia raportów",
@@ -1143,7 +1156,6 @@
     "tip": "Dzisiejsza zmiana {{span}}; teraz {{now}}, {{where}}. Raport jest do oddania na jej końcu.",
     "label": "Zmiana {{span}}, teraz {{now}}: {{where}}",
     "cadence": {
-      "off": "Wyłączone",
       "daily": "Dzienny",
       "weekly": "Tygodniowy"
     },

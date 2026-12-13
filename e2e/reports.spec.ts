@@ -1,6 +1,6 @@
-import type { APIRequestContext } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 
-import type { Attachment, ReportsOverview } from '#/lib/api'
+import type { Attachment, ReportSettingsView, ReportsOverview } from '#/lib/api'
 import { localDate } from '#/lib/format'
 import { periodLabel } from '#/lib/reports'
 import { pdf } from './files'
@@ -39,14 +39,19 @@ test('sets the report prompt and a daily cadence, posts today’s report; an age
   await prompt.getByRole('button', { name: 'Save' }).click()
   await expect(prompt.getByRole('textbox', { name: 'Report prompt' })).toBeHidden()
   await expect(prompt).toContainText('Two lines: what shipped, what is next.')
+  // Due is only the schedule; the Report switch in the card's header turns the report on.
   const schedule = settings.getByRole('group', { name: 'Schedule' })
   await schedule.locator('#report-cadence').click()
+  await expect(page.getByRole('option')).toHaveText(['Daily', 'Weekly'])
   await page.getByRole('option', { name: 'Daily' }).click()
-  await schedule.getByRole('button', { name: 'Save' }).click()
+  const toggle = card.getByRole('switch', { name: 'Report' })
+  await expect(toggle).not.toBeChecked()
+  await toggle.click()
+  await expect(toggle).toBeChecked()
   await expect(card).toContainText('daily by 23:59, text')
   await expect(settings).toContainText('daily by 23:59, text')
 
-  // Today is the only period (none before the cadence was set), not due yet.
+  // Today is the only period (none before the report was turned on), not due yet.
   const day = (status: string) =>
     calendar.getByRole('button', { name: `${monthDay}: ${status}`, exact: true })
   await expect(calendar.getByRole('button', { name: /: (done|missing)$/ })).toHaveCount(0)
@@ -127,4 +132,231 @@ test('the reports overview has each tracked project’s report for the day', asy
     report: { body: '## Done\n- the docs' },
   })
   expect(byId.get(waiting.id)).toMatchObject({ status: 'upcoming', versions: 0, report: null })
+})
+
+const settingsOf = (human: APIRequestContext, projectId: number) =>
+  ok<ReportSettingsView>(human.get(`/api/projects/${projectId}/report-settings`))
+
+/** The PATCHes the page sends to the project's report settings, as their bodies. */
+function patchesOf(page: Page, projectId: number) {
+  const sent: unknown[] = []
+  page.on('request', (r) => {
+    if (r.method() === 'PATCH' && r.url().endsWith(`/api/projects/${projectId}/report-settings`))
+      sent.push(r.postDataJSON())
+  })
+  return sent
+}
+
+test.describe('the Report switch', () => {
+  const all = [1, 2, 3, 4, 5, 6, 7]
+  const schedule = { cadence: 'daily', weekday: 3, shiftStart: '00:00', shiftEnd: '23:59', workdays: all }
+
+  test('turns the report off and on at once from the card, with Undo, and the schedule comes back', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(
+      human.patch(`/api/projects/${project.id}/report-settings`, { data: { ...schedule, alertMinutes: 45 } }),
+    )
+    const sent = patchesOf(page, project.id)
+    await page.goto(`/projects/${project.id}/daily`)
+    const card = page.getByRole('region', { name: 'Report', exact: true })
+    const calendar = page.getByRole('region', { name: 'Report calendar' })
+    const clock = page.getByRole('img', { name: /^Shift / })
+    const toggle = card.getByRole('switch', { name: 'Report' })
+    // Seen without unfolding anything, its state in a word beside it.
+    await expect(toggle).toBeVisible()
+    await expect(toggle).toBeChecked()
+    await expect(card.getByText('On', { exact: true })).toBeVisible()
+    await expect(card).toContainText('daily by 23:59, text')
+    await expect(calendar).toBeVisible()
+    await expect(clock).toBeVisible()
+
+    await toggle.click()
+    await expect(toggle).not.toBeChecked()
+    await expect(card.getByText('Off', { exact: true })).toBeVisible()
+    await expect(card).toContainText('Reports are off for this project.')
+    await expect(card).not.toContainText('daily by 23:59')
+    await expect(calendar).toHaveCount(0)
+    await expect(clock).toHaveCount(0)
+    expect(sent).toEqual([{ enabled: false }])
+    expect(await settingsOf(human, project.id)).toMatchObject({
+      enabled: false,
+      ...schedule,
+      alertMinutes: 45,
+    })
+
+    // Undo, offered in a toast, turns it back on with the same schedule.
+    const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Report turned off' })
+    await expect(toast).toBeVisible()
+    await toast.getByRole('button', { name: 'Undo' }).click()
+    await expect(toggle).toBeChecked()
+    await expect(calendar).toBeVisible()
+    await expect(clock).toBeVisible()
+    expect(await settingsOf(human, project.id)).toMatchObject({
+      enabled: true,
+      ...schedule,
+      alertMinutes: 45,
+    })
+    expect(sent).toEqual([{ enabled: false }, { enabled: true }])
+  })
+
+  test('while off the schedule says it is not used, saves without turning the report on, and Turn on uses it', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(
+      human.patch(`/api/projects/${project.id}/report-settings`, { data: { ...schedule, enabled: false } }),
+    )
+    await page.goto(`/projects/${project.id}/daily`)
+    const card = page.getByRole('region', { name: 'Report', exact: true })
+    const toggle = card.getByRole('switch', { name: 'Report' })
+    const settings = page.getByRole('region', { name: 'Report settings' })
+    await expect(toggle).not.toBeChecked()
+    await expect(settings.getByRole('button', { name: /^Report settings/ })).toContainText('off')
+    await settings.getByRole('button', { name: /^Report settings/ }).click()
+    const section = settings.getByRole('group', { name: 'Schedule' })
+    const notice = section.getByText('The report is off, so this schedule is not used.')
+    await expect(notice).toBeVisible()
+
+    // Still editable: a weekly schedule is saved, and the report stays off.
+    await section.locator('#report-cadence').click()
+    await expect(page.getByRole('option')).toHaveText(['Daily', 'Weekly'])
+    await page.getByRole('option', { name: 'Weekly' }).click()
+    await section.getByRole('button', { name: 'Save' }).click()
+    await expect.poll(async () => (await settingsOf(human, project.id)).cadence).toBe('weekly')
+    expect(await settingsOf(human, project.id)).toMatchObject({
+      enabled: false,
+      cadence: 'weekly',
+      weekday: 3,
+    })
+    await expect(toggle).not.toBeChecked()
+    await expect(notice).toBeVisible()
+
+    // Turn on, by keyboard: the report is on with that schedule, and the notice goes.
+    await section.getByRole('button', { name: 'Turn on' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(toggle).toBeChecked()
+    await expect(notice).toHaveCount(0)
+    await expect(card).toContainText('weekly on Wednesdays by 23:59, text')
+    expect(await settingsOf(human, project.id)).toMatchObject({
+      enabled: true,
+      cadence: 'weekly',
+      weekday: 3,
+    })
+  })
+
+  test('keeps an unsaved schedule draft while it is switched, and Save while on keeps it on', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: schedule }))
+    await page.goto(`/projects/${project.id}/daily`)
+    const card = page.getByRole('region', { name: 'Report', exact: true })
+    const toggle = card.getByRole('switch', { name: 'Report' })
+    const settings = page.getByRole('region', { name: 'Report settings' })
+    await settings.getByRole('button', { name: /^Report settings/ }).click()
+    const section = settings.getByRole('group', { name: 'Schedule' })
+    const remind = section.locator('#report-alert-minutes')
+    await remind.fill('90')
+
+    await toggle.click()
+    await expect(toggle).not.toBeChecked()
+    await expect(section.getByText('The report is off, so this schedule is not used.')).toBeVisible()
+    await toggle.click()
+    await expect(toggle).toBeChecked()
+    await expect(remind).toHaveValue('90')
+    const save = section.getByRole('button', { name: 'Save' })
+    await expect(save).toBeEnabled()
+    await save.click()
+    await expect.poll(async () => (await settingsOf(human, project.id)).alertMinutes).toBe(90)
+    expect(await settingsOf(human, project.id)).toMatchObject({ enabled: true })
+    await expect(toggle).toBeChecked()
+  })
+
+  test('is disabled while a change is on its way, sends it once, and goes back with Retry when it fails', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: schedule }))
+    const url = `**/api/projects/${project.id}/report-settings`
+    let patches = 0
+    let release!: () => void
+    const held = new Promise<void>((r) => (release = r))
+    await page.route(url, async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback()
+      patches++
+      await held
+      await route.fallback()
+    })
+    await page.goto(`/projects/${project.id}/daily`)
+    const card = page.getByRole('region', { name: 'Report', exact: true })
+    const toggle = card.getByRole('switch', { name: 'Report' })
+
+    // Saving: the switch already shows the change and takes no other.
+    await toggle.click()
+    await expect(toggle).not.toBeChecked()
+    await expect(toggle).toBeDisabled()
+    await toggle.dblclick({ force: true })
+    await page.waitForTimeout(300)
+    expect(patches).toBe(1)
+    release()
+    await expect(toggle).toBeEnabled()
+    await expect(toggle).not.toBeChecked()
+    await expect(card).toContainText('Reports are off for this project.')
+    expect(patches).toBe(1)
+    await page.unroute(url)
+
+    // Failed: back where it was, why beside it, and Retry sends it again.
+    let fail = true
+    await page.route(url, (route) => {
+      if (route.request().method() !== 'PATCH' || !fail) return route.fallback()
+      fail = false
+      return route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'the database is busy' }),
+      })
+    })
+    await toggle.click()
+    const alert = card.getByRole('alert')
+    await expect(alert).toContainText('Could not turn the report on.')
+    await expect(alert).toContainText('the database is busy')
+    await expect(toggle).not.toBeChecked()
+    await expect(card).toContainText('Reports are off for this project.')
+    await alert.getByRole('button', { name: 'Retry' }).click()
+    await expect(toggle).toBeChecked()
+    await expect(alert).toHaveCount(0)
+    expect(await settingsOf(human, project.id)).toMatchObject({ enabled: true })
+  })
+
+  test('is reached by Tab right after the card title, toggles with Space, and shows its focus ring', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: schedule }))
+    await page.goto(`/projects/${project.id}/daily`)
+    const card = page.getByRole('region', { name: 'Report', exact: true })
+    const toggle = card.getByRole('switch', { name: 'Report' })
+    await expect(toggle).toBeChecked()
+    // Tab from the title (the click only places the starting point, the title takes no focus).
+    await card.getByRole('heading', { level: 2, name: 'Report', exact: true }).click()
+    await page.keyboard.press('Tab')
+    await expect(toggle).toBeFocused()
+    expect(await toggle.evaluate((el) => el.matches(':focus-visible'))).toBe(true)
+    expect(await toggle.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none')
+    await page.keyboard.press('Space')
+    await expect(toggle).not.toBeChecked()
+    await expect(toggle).toBeEnabled()
+    await expect.poll(async () => (await settingsOf(human, project.id)).enabled).toBe(false)
+    await toggle.focus()
+    await page.keyboard.press('Space')
+    await expect(toggle).toBeChecked()
+    await expect.poll(async () => (await settingsOf(human, project.id)).enabled).toBe(true)
+  })
 })

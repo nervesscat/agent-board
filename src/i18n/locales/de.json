@@ -930,7 +930,8 @@
     "notificationsOn": "Benachrichtigungen in diesem Browser an",
     "notificationsBlocked": "Benachrichtigungen in diesem Browser blockiert",
     "notifyTip": "Eine Browser-Benachrichtigung, wenn ein Bericht fällig ist (solange ein Board-Tab offen ist)",
-    "notifyMe": "Benachrichtigen"
+    "notifyMe": "Benachrichtigen",
+    "settings": "Berichtseinstellungen"
   },
   "activityLog": {
     "region": "Aktivität",
@@ -974,7 +975,7 @@
   "generateReport": {
     "wrote": "claude hat den Bericht geschrieben",
     "loading": "Lade…",
-    "off": "Berichte sind aus: Lege zuerst in den Berichtseinstellungen einen Rhythmus fest",
+    "off": "Berichte sind aus: Schalte sie zuerst ein",
     "file": "Die Berichte dieses Projekts sind Dateien: claude schreibt nur Textberichte",
     "none": "Für diesen Tag wird kein Bericht verlangt",
     "fix": "{{problem}}. Lösung: {{fix}}.",
@@ -1007,7 +1008,7 @@
   "reportCard": {
     "region": "Bericht",
     "title": "Bericht",
-    "off": "Berichte sind für dieses Projekt aus: Lege in den Berichtseinstellungen fest, wie oft einer fällig ist.",
+    "off": "Berichte sind für dieses Projekt aus.",
     "notAsked": "Am {{date}} wird kein Bericht verlangt.",
     "due": "fällig {{date}}",
     "replace": "ersetzen",
@@ -1027,6 +1028,18 @@
     "posting": "Poste…",
     "replaceButton": "Ersetzen",
     "postButton": "Posten"
+  },
+  "reportSwitch": {
+    "label": "Bericht",
+    "on": "An",
+    "off": "Aus",
+    "failedOn": "Der Bericht konnte nicht eingeschaltet werden.",
+    "failedOff": "Der Bericht konnte nicht ausgeschaltet werden.",
+    "retry": "Erneut versuchen",
+    "turnedOff": "Bericht ausgeschaltet",
+    "undo": "Rückgängig",
+    "turnOn": "Einschalten",
+    "notice": "Der Bericht ist aus, daher wird dieser Zeitplan nicht verwendet."
   },
   "reportSettings": {
     "region": "Berichtseinstellungen",
@@ -1089,7 +1102,6 @@
     "tip": "Schicht heute {{span}}; jetzt {{now}}, {{where}}. Der Bericht ist an ihrem Ende fällig.",
     "label": "Schicht {{span}}, jetzt {{now}}: {{where}}",
     "cadence": {
-      "off": "Aus",
       "daily": "Täglich",
       "weekly": "Wöchentlich"
     },

@@ -930,7 +930,8 @@
     "notificationsOn": "Bildirimler bu tarayıcıda açık",
     "notificationsBlocked": "Bildirimler bu tarayıcıda engelli",
     "notifyTip": "Bir rapor zamanı gelince tarayıcı bildirimi (bir pano sekmesi açıkken)",
-    "notifyMe": "Bildir"
+    "notifyMe": "Bildir",
+    "settings": "Rapor ayarları"
   },
   "activityLog": {
     "region": "Etkinlik",
@@ -974,7 +975,7 @@
   "generateReport": {
     "wrote": "claude raporu yazdı",
     "loading": "Yükleniyor…",
-    "off": "Raporlar kapalı: önce rapor ayarlarında bir sıklık belirle",
+    "off": "Raporlar kapalı: önce aç",
     "file": "Bu projenin raporları dosyadır: claude yalnızca metin raporu yazar",
     "none": "Bu gün için rapor istenmiyor",
     "fix": "{{problem}}. Çözüm: {{fix}}.",
@@ -1007,7 +1008,7 @@
   "reportCard": {
     "region": "Rapor",
     "title": "Rapor",
-    "off": "Bu proje için raporlar kapalı: rapor ayarlarında ne sıklıkla gerektiğini seç.",
+    "off": "Bu proje için raporlar kapalı.",
     "notAsked": "{{date}} için rapor istenmiyor.",
     "due": "son {{date}}",
     "replace": "değiştir",
@@ -1027,6 +1028,18 @@
     "posting": "Gönderiliyor…",
     "replaceButton": "Değiştir",
     "postButton": "Gönder"
+  },
+  "reportSwitch": {
+    "label": "Rapor",
+    "on": "Açık",
+    "off": "Kapalı",
+    "failedOn": "Rapor açılamadı.",
+    "failedOff": "Rapor kapatılamadı.",
+    "retry": "Yeniden dene",
+    "turnedOff": "Rapor kapatıldı",
+    "undo": "Geri al",
+    "turnOn": "Aç",
+    "notice": "Rapor kapalı, bu yüzden bu program kullanılmıyor."
   },
   "reportSettings": {
     "region": "Rapor ayarları",
@@ -1089,7 +1102,6 @@
     "tip": "Bugünkü vardiya {{span}}; şimdi {{now}}, {{where}}. Rapor vardiya bitince teslim edilir.",
     "label": "Vardiya {{span}}, şimdi {{now}}: {{where}}",
     "cadence": {
-      "off": "Kapalı",
       "daily": "Günlük",
       "weekly": "Haftalık"
     },

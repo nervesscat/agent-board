@@ -29,7 +29,7 @@ export function ShiftClock({ projectId }: { projectId: number }) {
         <Skeleton className="h-8 w-28 rounded-full" />
       </DelayedLoading>
     )
-  if (settings.cadence === 'off' || !now) return null
+  if (!settings.enabled || !now) return null
 
   const start = minutesOf(settings.shiftStart)
   const end = minutesOf(settings.shiftEnd)

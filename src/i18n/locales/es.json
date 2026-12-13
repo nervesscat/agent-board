@@ -930,7 +930,8 @@
     "notificationsOn": "Notificaciones activadas en este navegador",
     "notificationsBlocked": "Notificaciones bloqueadas en este navegador",
     "notifyTip": "Una notificación del navegador cuando un informe vence (mientras haya una pestaña del tablero abierta)",
-    "notifyMe": "Avisarme"
+    "notifyMe": "Avisarme",
+    "settings": "Ajustes del informe"
   },
   "activityLog": {
     "region": "Actividad",
@@ -974,7 +975,7 @@
   "generateReport": {
     "wrote": "claude escribió el informe",
     "loading": "Cargando…",
-    "off": "Los informes están desactivados: primero elige una frecuencia en los ajustes del informe",
+    "off": "Los informes están desactivados: actívalos primero",
     "file": "Los informes de este proyecto son archivos: claude solo escribe informes de texto",
     "none": "No se pide informe para este día",
     "fix": "{{problem}}. Solución: {{fix}}.",
@@ -1007,7 +1008,7 @@
   "reportCard": {
     "region": "Informe",
     "title": "Informe",
-    "off": "Los informes están desactivados en este proyecto: elige cada cuánto vence uno en los ajustes del informe.",
+    "off": "Los informes están desactivados en este proyecto.",
     "notAsked": "No se pide informe para el {{date}}.",
     "due": "vence {{date}}",
     "replace": "reemplazar",
@@ -1027,6 +1028,18 @@
     "posting": "Publicando…",
     "replaceButton": "Reemplazar",
     "postButton": "Publicar"
+  },
+  "reportSwitch": {
+    "label": "Informe",
+    "on": "Activado",
+    "off": "Desactivado",
+    "failedOn": "No se pudo activar el informe.",
+    "failedOff": "No se pudo desactivar el informe.",
+    "retry": "Reintentar",
+    "turnedOff": "Informe desactivado",
+    "undo": "Deshacer",
+    "turnOn": "Activar",
+    "notice": "El informe está desactivado, así que este horario no se usa."
   },
   "reportSettings": {
     "region": "Ajustes del informe",
@@ -1089,7 +1102,6 @@
     "tip": "Turno de hoy {{span}}; ahora {{now}}, {{where}}. El informe vence al terminar.",
     "label": "Turno {{span}}, ahora {{now}}: {{where}}",
     "cadence": {
-      "off": "Desactivado",
       "daily": "Diario",
       "weekly": "Semanal"
     },

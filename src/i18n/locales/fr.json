@@ -930,7 +930,8 @@
     "notificationsOn": "Notifications activées dans ce navigateur",
     "notificationsBlocked": "Notifications bloquées dans ce navigateur",
     "notifyTip": "Une notification du navigateur quand un rapport est attendu (tant qu’un onglet du tableau est ouvert)",
-    "notifyMe": "Me notifier"
+    "notifyMe": "Me notifier",
+    "settings": "Paramètres de rapport"
   },
   "activityLog": {
     "region": "Activité",
@@ -974,7 +975,7 @@
   "generateReport": {
     "wrote": "claude a écrit le rapport",
     "loading": "Chargement…",
-    "off": "Les rapports sont désactivés : définissez d’abord une cadence dans les paramètres de rapport",
+    "off": "Les rapports sont désactivés : activez-les d’abord",
     "file": "Les rapports de ce projet sont des fichiers : claude n’écrit que des rapports texte",
     "none": "Aucun rapport n’est attendu ce jour-là",
     "fix": "{{problem}}. Solution : {{fix}}.",
@@ -1007,7 +1008,7 @@
   "reportCard": {
     "region": "Rapport",
     "title": "Rapport",
-    "off": "Les rapports sont désactivés pour ce projet : choisissez la fréquence dans les paramètres de rapport.",
+    "off": "Les rapports sont désactivés pour ce projet.",
     "notAsked": "Aucun rapport n’est attendu le {{date}}.",
     "due": "attendu {{date}}",
     "replace": "remplacer",
@@ -1027,6 +1028,18 @@
     "posting": "Publication…",
     "replaceButton": "Remplacer",
     "postButton": "Publier"
+  },
+  "reportSwitch": {
+    "label": "Rapport",
+    "on": "Activé",
+    "off": "Désactivé",
+    "failedOn": "Impossible d’activer le rapport.",
+    "failedOff": "Impossible de désactiver le rapport.",
+    "retry": "Réessayer",
+    "turnedOff": "Rapport désactivé",
+    "undo": "Annuler",
+    "turnOn": "Activer",
+    "notice": "Le rapport est désactivé, ce planning n’est donc pas utilisé."
   },
   "reportSettings": {
     "region": "Paramètres de rapport",
@@ -1089,7 +1102,6 @@
     "tip": "Service du jour {{span}} ; il est {{now}}, {{where}}. Le rapport est attendu à la fin du service.",
     "label": "Service {{span}}, il est {{now}} : {{where}}",
     "cadence": {
-      "off": "Désactivé",
       "daily": "Quotidien",
       "weekly": "Hebdomadaire"
     },
