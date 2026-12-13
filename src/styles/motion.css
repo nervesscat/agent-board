@@ -167,11 +167,13 @@
   /*
    * An overlay arriving and leaving. `motion-overlay`: a surface anchored to its trigger (popover, menu,
    * picker), which grows out of it (the primitive gives the transform origin and the side). `motion-dialog`:
-   * a centred window, which rises a little. `motion-backdrop`: what dims the page behind, and a surface that fills the screen (fade only). `motion-tooltip`:
-   * the quickest, in fast and gone at once. `motion-panel`: a surface that slides from the edge named by
-   * `data-motion-edge` (right, left, bottom) across its own size.
+   * a centred window, which rises a little. `motion-backdrop`: what dims the page behind, and a surface that
+   * fills the screen (fade only). `motion-tooltip`: the quickest, in fast and gone in an instant.
+   * `motion-panel`: a surface that slides from the edge named by `data-motion-edge` (right, left, bottom)
+   * across its own size.
    * They arrive over --motion-base on the enter curve and leave over --motion-fast on the exit curve; a panel
-   * travels, so it takes --motion-slow. The leave starts the moment the state changes, never after the enter.
+   * travels in, so it takes --motion-slow. The leave starts the moment the state changes, never after the
+   * enter.
    */
   .motion-overlay,
   .motion-dialog,
@@ -260,9 +262,11 @@
   }
 
   /*
-   * Content arriving: `motion-arrive` fades in and rises by --motion-shift; `motion-fade` only fades (what
-   * replaces a skeleton, so nothing jumps, and any surface that holds `position: fixed` or sticky parts).
-   * It runs once, when the element is first drawn.
+   * Content arriving: `motion-arrive` fades in and rises by --motion-shift (a small surface: a card, a panel,
+   * an empty state); `motion-fade` only fades (a surface that holds `position: fixed` parts or is measured
+   * as it is drawn, which a transform on it would shift). It runs once, when the element is first drawn.
+   * What replaces a placeholder and a new page fade in from script (useFadeInAfter, usePageArrive in
+   * src/lib/motion.ts), on the same tokens.
    */
   .motion-arrive {
     animation: motion-arrive var(--motion-base) var(--motion-ease-enter) backwards;
@@ -274,10 +278,11 @@
   /*
    * A list's first paint: its items arrive one after the other, --motion-stagger apart, eight at most (the
    * items after the eighth arrive with it). The list carries `data-motion-stagger` for that first paint only
-   * (useStagger in src/lib/motion.ts), so a refetch or a filter never plays it again.
+   * (useStagger in src/lib/motion.ts), so a refetch or a filter never plays it again. The items fade in
+   * where they are: a row is something a link lands on and scrolls to, so it is not moved as it arrives.
    */
   [data-motion-stagger] > * {
-    animation: motion-arrive var(--motion-base) var(--motion-ease-enter) backwards;
+    animation: motion-fade-in var(--motion-base) var(--motion-ease-enter) backwards;
   }
   [data-motion-stagger] > :nth-child(2) {
     animation-delay: calc(var(--motion-stagger) * 1);

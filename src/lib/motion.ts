@@ -225,150 +225,91 @@ function travel(el: Element, root: Element, from: Shift, duration: number, easin
  *
  * `root` holds the elements; each one that takes part carries `data-flip="<its id>"`. `order` is the list as
  * a string (the ids in order, with whatever groups them): the elements travel when it changes, whoever
- * changed it (the person, or data that arrived). Every render measures where the elements are; when `order`
- * has changed, each one that moved is put back where it was with a `transform` and released over
+ * changed it (the person, or data that arrived). In the render that brings a new `order`, before the page
+ * is touched, the elements are measured where they are drawn; once the page has its new order they are
+ * measured again, and each one that moved is put back where it was with a `transform` and released over
  * --motion-slow on the move curve. The one in `dropped` (what the person just let go of) starts from where
  * they let go and settles on the spring.
  *
  * Nothing waits for it: the elements are already in their new places and take input there. A travel cut
- * short by the next change starts from where the element is. No travel under reduced motion, for an element
- * whose new place is outside the window, after the list was scrolled or resized without a render (the
- * measures are then stale), or when more than FLIP_MAX would move at once.
+ * short by the next change starts from where the element is. Nothing is measured in a render that keeps
+ * the order, so a page that draws often pays nothing. No travel under reduced motion, for an element
+ * whose new place is outside the window, or when more than FLIP_MAX would move at once.
  */
 export function useFlip(
   root: RefObject<HTMLElement | null>,
   order: string,
   dropped?: RefObject<Dropped | null>,
 ): void {
-  const seen = useRef<{ order: string; boxes: Map<string, Box> } | null>(null)
-  const stale = useRef(false)
-  const watching = useRef<{ el: HTMLElement; stop: () => void } | null>(null)
+  /** The order the page shows now. */
+  const shown = useRef(order)
+  /** Where the elements were, measured in the render that changes the order. */
+  const before = useRef<{ order: string; places: Places } | null>(null)
+
+  // The one moment the old places can be read: the page still shows the old order, and nothing has been
+  // written to it, so reading costs no layout. A render that is thrown away just measures again next time.
+  if (order !== shown.current && root.current && !prefersReducedMotion())
+    before.current = { order, places: measure(root.current) }
 
   useLayoutEffect(() => {
-    const el = root.current
-    // A scroll inside the list, or a new size, moves its elements without a render: what was measured is
-    // then wrong. Nothing travels from it while that goes on, and the places are measured again once it
-    // stops. The list may be drawn only later (it has no rows yet), so it is watched from the render it is in.
-    if (watching.current?.el !== el) {
-      watching.current?.stop()
-      watching.current = el
-        ? {
-            el,
-            stop: watchLayout(el, stale, () => {
-              if (seen.current) seen.current = { order: seen.current.order, boxes: measure(el).placed }
-            }),
-          }
-        : null
-    }
-    if (!el) {
-      seen.current = null
-      return
-    }
-    const now = measure(el)
-    const before = seen.current
+    if (shown.current === order) return
+    shown.current = order
+    const was = before.current?.order === order ? before.current.places : null
+    before.current = null
     const released = dropped?.current
-    if (before && before.order !== order) {
-      if (dropped) dropped.current = null
-      if (!stale.current && !prefersReducedMotion()) {
-        // Where each element was, had the list itself not moved on the page since (a scroll of the page).
-        const prev = new Map<string, Box>()
-        for (const [id, box] of before.boxes)
-          prev.set(id, { ...box, left: box.left + now.origin.left, top: box.top + now.origin.top })
-        const held = released ? prev.get(released.id) : undefined
-        if (released?.at && held) {
-          prev.set(released.id, { ...held, left: released.at.x, top: released.at.y })
-          now.offsets.delete(released.id)
-        }
-        const viewport = { width: window.innerWidth, height: window.innerHeight }
-        const plan = planFlip(prev, now.boxes, viewport, now.offsets)
-        const slow = motionMs('--motion-slow')
-        const move = readMotionToken('--motion-ease-move') || 'ease-in-out'
-        const spring = readMotionToken('--motion-ease-spring') || 'ease-out'
-        for (const [id, from] of plan) {
-          const item = now.elements.get(id)
-          if (!item) continue
-          travelling.get(item)?.cancel()
-          travel(item, el, from, slow, id === released?.id ? spring : move)
-        }
-      }
+    if (dropped) dropped.current = null
+    const el = root.current
+    if (!el || !was || prefersReducedMotion()) return
+    const now = measure(el)
+    const held = released ? was.boxes.get(released.id) : undefined
+    if (released?.at && held) {
+      was.boxes.set(released.id, { ...held, left: released.at.x, top: released.at.y })
+      was.offsets.delete(released.id)
     }
-    seen.current = { order, boxes: now.placed }
-    stale.current = false
-  })
-
-  // Stop watching when the list goes.
-  useEffect(
-    () => () => {
-      watching.current?.stop()
-      watching.current = null
-    },
-    [],
-  )
+    const viewport = { width: window.innerWidth, height: window.innerHeight }
+    const plan = planFlip(was.boxes, now.boxes, viewport, was.offsets)
+    const slow = motionMs('--motion-slow')
+    const move = readMotionToken('--motion-ease-move') || 'ease-in-out'
+    const spring = readMotionToken('--motion-ease-spring') || 'ease-out'
+    for (const [id, from] of plan) {
+      const item = now.elements.get(id)
+      if (!item) continue
+      travelling.get(item)?.cancel()
+      travel(item, el, from, slow, id === released?.id ? spring : move)
+    }
+  }, [root, order, dropped])
 }
 
-/** How long after the last scroll or resize of a list its elements are measured again (not an animation). */
-const SETTLE_MS = 100
-
-/**
- * Marks `stale` from the first scroll inside `el` or change of its size until SETTLE_MS after the last one,
- * then calls `settled`. Gives back what stops it.
- */
-function watchLayout(el: HTMLElement, stale: { current: boolean }, settled: () => void): () => void {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const moved = () => {
-    stale.current = true
-    clearTimeout(timer)
-    timer = setTimeout(() => {
-      settled()
-      stale.current = false
-    }, SETTLE_MS)
-  }
-  el.addEventListener('scroll', moved, { capture: true, passive: true })
-  let first = true
-  const resize =
-    typeof ResizeObserver === 'undefined'
-      ? null
-      : new ResizeObserver(() => {
-          // It reports once as it starts watching: that is not a change.
-          if (first) first = false
-          else moved()
-        })
-  resize?.observe(el)
-  return () => {
-    clearTimeout(timer)
-    el.removeEventListener('scroll', moved, { capture: true })
-    resize?.disconnect()
-  }
+/** Where each element of a list is laid out, and how far each is drawn from there. */
+interface Places {
+  elements: Map<string, HTMLElement>
+  boxes: Map<string, Box>
+  offsets: Map<string, Shift>
 }
 
 /**
- * Where each `[data-flip]` element of `el` is laid out now, without the travel it may be in the middle of
- * (`boxes`, in the window; `placed`, from the list's own corner, which a scroll of the page does not
- * change), with how far each is drawn from there (`offsets`).
+ * Where each `[data-flip]` element of `el` is laid out now, in the window, without the travel it may be in
+ * the middle of (`boxes`), with how far each is drawn from there (`offsets`).
  */
-function measure(el: HTMLElement) {
-  const origin = el.getBoundingClientRect()
+function measure(el: HTMLElement): Places {
   const elements = new Map<string, HTMLElement>()
   const boxes = new Map<string, Box>()
-  const placed = new Map<string, Box>()
   const offsets = new Map<string, Shift>()
   for (const item of el.querySelectorAll<HTMLElement>('[data-flip]')) {
     const id = item.dataset.flip
     if (!id) continue
     const rect = item.getBoundingClientRect()
     const offset = travelling.has(item) ? currentShift(item) : NO_SHIFT
-    const box = {
+    elements.set(id, item)
+    offsets.set(id, offset)
+    boxes.set(id, {
       left: rect.left - offset.x,
       top: rect.top - offset.y,
       width: rect.width,
       height: rect.height,
-    }
-    elements.set(id, item)
-    offsets.set(id, offset)
-    boxes.set(id, box)
-    placed.set(id, { ...box, left: box.left - origin.left, top: box.top - origin.top })
+    })
   }
-  return { origin, elements, boxes, placed, offsets }
+  return { elements, boxes, offsets }
 }
 
 /**
@@ -388,40 +329,35 @@ export function useStagger(ready = true): boolean {
 }
 
 /**
- * Plays an arrival on `el` from script: a fade in, with a rise by --motion-shift when `rise` is asked for
- * and motion is not reduced. Over --motion-base on the enter curve, as the page has them now.
+ * Fades `el` in from script, with opacity alone, over --motion-base on the enter curve, as the page has
+ * them now (a look's own, or the short one of reduced motion).
  */
-export function arrive(el: Element, rise = false): void {
+export function fadeIn(el: Element): void {
   if (typeof el.animate !== 'function') return
-  const shift = rise && !prefersReducedMotion() ? readMotionToken('--motion-shift') : ''
-  const frames =
-    shift && parseFloat(shift) !== 0
-      ? [
-          { opacity: 0, transform: `translateY(${shift})` },
-          { opacity: 1, transform: 'translateY(0px)' },
-        ]
-      : [{ opacity: 0 }, { opacity: 1 }]
+  const frames = [{ opacity: 0 }, { opacity: 1 }]
   const duration = motionMs('--motion-base')
   try {
     el.animate(frames, { duration, easing: readMotionToken('--motion-ease-enter') })
   } catch {
-    // A curve this browser does not know, or none at all: the arrival still plays.
+    // A curve this browser does not know, or none at all: the fade still plays.
     el.animate(frames, { duration, easing: 'ease-out' })
   }
 }
 
 /**
  * Makes a page's content arrive when the page changes: `key` is what tells one page from the next (the
- * path, never the search). The element fades in and rises by --motion-shift over --motion-base on the
- * enter curve; under reduced motion it only fades. There is no leaving animation, so navigation never
- * waits, and nothing is remounted: the element is animated where it is. The first page does not arrive.
+ * path, never the search). The element fades in over --motion-base on the enter curve, with opacity
+ * alone: a page measures itself as it is drawn (the board's height, the place a link lands on, a sticky
+ * header), and a transform on it would shift what it measures. There is no leaving animation, so
+ * navigation never waits, and nothing is remounted: the element is animated where it is. The first page
+ * does not arrive.
  */
 export function usePageArrive(ref: RefObject<HTMLElement | null>, key: string): void {
   const shown = useRef(key)
   useLayoutEffect(() => {
     if (shown.current === key) return
     shown.current = key
-    if (ref.current) arrive(ref.current, true)
+    if (ref.current) fadeIn(ref.current)
   }, [ref, key])
 }
 
@@ -439,7 +375,7 @@ export function useFadeInAfter(ref: RefObject<HTMLElement | null>): void {
       const before = new Set<Element>(parent.children)
       queueMicrotask(() => {
         if (!parent.isConnected) return
-        for (const child of parent.children) if (!before.has(child)) arrive(child)
+        for (const child of parent.children) if (!before.has(child)) fadeIn(child)
       })
     }
   }, [ref])

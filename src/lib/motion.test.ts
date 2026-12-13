@@ -127,6 +127,28 @@ describe('reduced motion', () => {
     expect(plain.map((m) => m[0])).toEqual([])
   })
 
+  it('lets a transition change colours, shadows and opacity only, so no state change moves anything', () => {
+    const everything = block(reduced, /\*,\s*::before,\s*::after\s*\{/)
+    const properties = /transition-property:\s*([^;]+?)\s*!important;/.exec(everything)?.[1] ?? ''
+    const list = properties.split(',').map((property) => property.trim())
+    expect(list).toContain('color')
+    expect(list).toContain('background-color')
+    expect(list).toContain('box-shadow')
+    expect(list).toContain('opacity')
+    for (const moving of [
+      'all',
+      'transform',
+      'translate',
+      'scale',
+      'rotate',
+      'width',
+      'height',
+      'top',
+      'left',
+    ])
+      expect(list, moving).not.toContain(moving)
+  })
+
   it('cross-fades what arrives with opacity alone', () => {
     const fades = [...reduced.matchAll(/animation:\s*([\w-]+)/g)].map((m) => m[1])
     expect(new Set(fades)).toEqual(new Set(['motion-fade-in', 'motion-fade-out', 'none']))

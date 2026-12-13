@@ -126,7 +126,7 @@ const moves = (a: Seen) => a.props.some((p) => MOVING.includes(p))
 const spinner = (a: Seen) => /spin/.test(a.name)
 
 /** A change made elsewhere reaches the open page when the person comes back to its tab. */
-const comeBack = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+const comeBack = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
 
 const column = (page: Page, status: string) => page.locator(`[data-column="${status}"]`)
 const card = (page: Page, id: number) => page.locator(`[data-card="${id}"]`)
@@ -416,7 +416,7 @@ test.describe('lists', () => {
     const arrivals: Seen[] = []
     await expect
       .poll(async () => {
-        arrivals.push(...(await seenSince(page)).filter((a) => a.on === 'li' && a.name === 'motion-arrive'))
+        arrivals.push(...(await seenSince(page)).filter((a) => a.on === 'li' && a.name === 'motion-fade-in'))
         return arrivals.length
       })
       .toBe(10)
@@ -424,7 +424,8 @@ test.describe('lists', () => {
     const steps = [0, 1, 2, 3, 4, 5, 6, 7, 7, 7]
     expect(delays.length).toBe(steps.length)
     steps.forEach((step, i) => expect(delays[i], `row ${i + 1}`).toBeCloseTo(step * t.stagger, 3))
-    for (const a of arrivals) expect([a.duration, a.easing]).toEqual([t.base, t.enter])
+    // They fade in where they are: a row is not moved as it arrives.
+    for (const a of arrivals) expect([a.duration, a.easing, a.props]).toEqual([t.base, t.enter, ['opacity']])
     // The list is no longer at its first paint.
     await expect(page.locator('ul[data-motion-stagger]')).toHaveCount(0)
 
@@ -437,7 +438,7 @@ test.describe('lists', () => {
     expect(travel.props).toEqual(['transform'])
     expect([travel.duration, travel.easing]).toEqual([t.slow, t.move])
     // Nothing staggered again: the rows only travelled.
-    const again = (await seenSince(page)).filter((a) => a.name === 'motion-arrive')
+    const again = (await seenSince(page)).filter((a) => a.name === 'motion-fade-in')
     expect(again).toEqual([])
   })
 })
@@ -467,10 +468,11 @@ test.describe('navigation', () => {
     await page.locator('ul > li[data-flip] a').first().click()
     await expect(page).toHaveURL(new RegExp(`/features/${ticket.id}$`))
     const arrive = await animationOf(page, 'section', 'script')
-    expect(arrive.props.sort()).toEqual(['opacity', 'transform'])
+    // With opacity alone: the page measures itself as it is drawn, and a transform would shift that.
+    expect(arrive.props).toEqual(['opacity'])
     expect([arrive.duration, arrive.easing]).toEqual([t.base, t.enter])
-    expect(arrive.from).toEqual({ opacity: '0', transform: 'translateY(8px)' })
-    // Nothing is left on the page once it has arrived: no transform an ancestor would keep.
+    expect(arrive.from.opacity).toBe('0')
+    // Nothing is left on the page once it has arrived.
     const section = page.locator('main section').first()
     await expect.poll(() => section.evaluate((el) => el.getAnimations().length)).toBe(0)
     expect(await section.evaluate((el) => getComputedStyle(el).transform)).toBe('none')
