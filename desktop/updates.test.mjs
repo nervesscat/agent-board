@@ -1639,6 +1639,38 @@ describe('Download and install', () => {
         await vi.waitFor(() => expect(fs.readFileSync(marker, 'utf8')).toMatch(/silent=true/))
       },
     )
+
+    it.runIf(process.platform === 'linux')(
+      'the new AppImage starts without FUSE: APPIMAGE_EXTRACT_AND_RUN=1 for that install only, the variable restored after',
+      async () => {
+        // electron-updater starts the new AppImage with a copy of the process environment, taken inside
+        // install(): the file records what it was given. Without FUSE the AppImage runtime needs the
+        // variable to run at all, and the app's own variable is put back as it was.
+        const before = process.env.APPIMAGE_EXTRACT_AND_RUN
+        try {
+          process.env.APPIMAGE_EXTRACT_AND_RUN = 'kept'
+          const apps = fs.mkdtempSync(path.join(tmp, 'apps-'))
+          const old = path.join(apps, 'agent-board-0.2.0-x86_64.AppImage')
+          fs.writeFileSync(old, 'old')
+          process.env.APPIMAGE = old
+          const marker = path.join(tmp, 'appimage-extract')
+          const records = `#!/bin/sh\necho "extract=$APPIMAGE_EXTRACT_AND_RUN" > ${shellQuote(marker)}\n`
+          release({
+            version: '0.3.0',
+            files: { ...linuxFiles('0.3.0'), 'agent-board-0.3.0-x86_64.AppImage': Buffer.from(records) },
+          })
+          const { updater } = realUpdater('AppImageUpdater')
+          const { updates, order } = await offered(updater, { type: 'appimage' })
+          await updates.install()
+          expect(order).toEqual(['stopServer', 'releaseLock', 'quit'])
+          expect(process.env.APPIMAGE_EXTRACT_AND_RUN).toBe('kept')
+          await vi.waitFor(() => expect(fs.readFileSync(marker, 'utf8')).toBe('extract=1\n'))
+        } finally {
+          if (before === undefined) delete process.env.APPIMAGE_EXTRACT_AND_RUN
+          else process.env.APPIMAGE_EXTRACT_AND_RUN = before
+        }
+      },
+    )
   })
 })
 

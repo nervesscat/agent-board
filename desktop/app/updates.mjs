@@ -1113,11 +1113,21 @@ export function createUpdates({
       // first (its port, its database), and the new copy must be able to take the single-instance lock.
       await stopServer()
       let installed = false
+      const extractBefore = process.env.APPIMAGE_EXTRACT_AND_RUN
       try {
         releaseLock()
+        // On a machine without FUSE 2 the AppImage runtime runs an image only with APPIMAGE_EXTRACT_AND_RUN=1.
+        // electron-updater starts the new AppImage with a copy of the process environment, taken inside
+        // install(), so the variable is set for that call alone and put back as it was after.
+        if (type === 'appimage') process.env.APPIMAGE_EXTRACT_AND_RUN = '1'
         installed = updater.install(true, true)
       } catch (err) {
         log.error(`updates: the install failed: ${updateError(err)}`)
+      } finally {
+        if (type === 'appimage') {
+          if (extractBefore === undefined) delete process.env.APPIMAGE_EXTRACT_AND_RUN
+          else process.env.APPIMAGE_EXTRACT_AND_RUN = extractBefore
+        }
       }
       if (installed) return quit()
       // electron-updater's install marks itself called before it runs and ignores every later call;
