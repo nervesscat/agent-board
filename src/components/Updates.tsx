@@ -204,6 +204,10 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
               href={state.newest.download}
               target="_blank"
               rel="noreferrer"
+              // A double click's second click would open a second window: the first one already did.
+              onClick={(e) => {
+                if (e.detail > 1) e.preventDefault()
+              }}
               className={buttonVariants({ size: 'sm' })}
             >
               {t('updates.download')}
@@ -264,7 +268,7 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
             />
             <Label htmlFor="updates-prereleases">{t('updates.prereleases')}</Label>
           </div>
-          <p className="text-xs text-muted-foreground">{t('updates.note')}</p>
+          {!byHand && <p className="text-xs text-muted-foreground">{t('updates.note')}</p>}
         </div>
       )}
     </div>

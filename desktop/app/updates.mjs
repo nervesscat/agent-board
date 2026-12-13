@@ -190,8 +190,12 @@ export const releaseAsset = (version, name) =>
 
 /** Whether a folder can be written to (a file made or replaced in it). @param {string} dir */
 function dirWritable(dir) {
+  // access(2) and W_OK tell only the read-only flag on Windows, not the folder's permissions: the folder
+  // is tried, a file made in it and removed again.
+  const probe = path.join(dir, `.agent-board-write-${process.pid}`)
   try {
-    fs.accessSync(dir, fs.constants.W_OK)
+    fs.writeFileSync(probe, '', { flag: 'wx' })
+    fs.rmSync(probe, { force: true })
     return true
   } catch {
     return false
@@ -371,6 +375,18 @@ export function updateMenuEntry(state, mode) {
   if (mode === 'remote') return { version, open: 'release', url: releasePage(version) }
   if (!state.canInstall) return { version, open: 'download', url: state.newest.download }
   return { version, open: 'settings', url: '/settings#updates' }
+}
+
+/**
+ * The text key of the native notification of a newer release, by what its click leads to (updateMenuEntry):
+ * the release page in remote mode; the file to download for a copy that cannot install; else Settings.
+ * @param {'local' | 'remote'} mode
+ * @param {boolean} canInstall
+ * @returns {'updateNotifyRemote' | 'updateNotifyDownload' | 'updateNotifyLocal'}
+ */
+export function updateNotifyKey(mode, canInstall) {
+  if (mode === 'remote') return 'updateNotifyRemote'
+  return canInstall ? 'updateNotifyLocal' : 'updateNotifyDownload'
 }
 
 /**

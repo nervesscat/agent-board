@@ -38,6 +38,7 @@ import {
   UPDATES_FILE,
   updateError,
   updateMenuEntry,
+  updateNotifyKey,
   writeNotifiedVersion,
   writeUpdateSettings,
 } from './app/updates.mjs'
@@ -434,6 +435,32 @@ describe('canInstallPackage and the download offered', () => {
     )
     expect(downloadFor('0.3.0', [{ url: 'agent-board_0.3.0_amd64.deb' }], 'linux')).toBe(releasePage('0.3.0'))
     expect(downloadFor('0.3.0', undefined, 'win32')).toBe(releasePage('0.3.0'))
+  })
+
+  it('takes a folder as writable only when a file can be made in it, and leaves no file behind', () => {
+    const folder = fs.mkdtempSync(path.join(tmp, 'writable-'))
+    const nsis = path.join(folder, 'agent-board.exe')
+    expect(canInstallPackage({ type: 'nsis', env: {}, execPath: nsis })).toBe(true)
+    expect(fs.readdirSync(folder)).toEqual([])
+    expect(
+      canInstallPackage({ type: 'nsis', env: {}, execPath: path.join(folder, 'missing', 'agent-board.exe') }),
+    ).toBe(false)
+  })
+
+  it('is not writable where making a file in the folder is refused, though its mode bits say it is', () => {
+    // Windows reads only the read-only flag for access(W_OK): an installed copy in a folder whose ACL denies
+    // the user still looks writable to it. The refused write stands in for that denial.
+    const folder = fs.mkdtempSync(path.join(tmp, 'denied-'))
+    const refused = vi.spyOn(fs, 'writeFileSync').mockImplementation(() => {
+      throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' })
+    })
+    try {
+      expect(
+        canInstallPackage({ type: 'nsis', env: {}, execPath: path.join(folder, 'agent-board.exe') }),
+      ).toBe(false)
+    } finally {
+      refused.mockRestore()
+    }
   })
 })
 
@@ -1145,6 +1172,13 @@ describe('remote mode and the notice of a release', () => {
         'local',
       ),
     ).toEqual({ version: '0.2.9', open: 'download', url: 'https://f/0.2.9.exe' })
+  })
+
+  it('the notification names what the click does: the download for a copy that cannot install', () => {
+    expect(updateNotifyKey('local', true)).toBe('updateNotifyLocal')
+    expect(updateNotifyKey('local', false)).toBe('updateNotifyDownload')
+    expect(updateNotifyKey('remote', true)).toBe('updateNotifyRemote')
+    expect(updateNotifyKey('remote', false)).toBe('updateNotifyRemote')
   })
 
   it('main.mjs starts a check-only updater in remote mode, and tells of a release in both modes', () => {

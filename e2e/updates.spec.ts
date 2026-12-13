@@ -205,6 +205,9 @@ test('a newer release: the badge, its notes and Download and install, which show
   const section = page.locator('section#updates')
   await expect(section.getByTestId('updates-newest')).toHaveText('CrossBoard 0.3.0')
   await expect(section.getByTestId('updates-notes')).toHaveText("What's new\n\n- Updates from the app")
+  await expect(section).toContainText(
+    'Nothing is downloaded or installed until you press Download and install',
+  )
   // Nothing has been asked of the app but its state until the button.
   expect(asked).toEqual([])
   await section.getByRole('button', { name: 'Download and install' }).click()
@@ -286,8 +289,26 @@ test('an unpacked copy checks, offers its file to download instead of the instal
     'href',
     'https://example.test/download',
   )
+  // Nothing is installed here, so the note on what an install downloads does not apply.
+  await expect(section).not.toContainText('Nothing is downloaded or installed')
   // Still checks of its own: Check now is there, as for any copy.
   await expect(section.getByRole('button', { name: 'Check now' })).toBeVisible()
+})
+
+test('a double click on Download of a copy that cannot install opens the file once', async ({ page }) => {
+  await answer(page, () =>
+    desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
+  )
+  await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  const opened: Page[] = []
+  page.context().on('page', (tab) => opened.push(tab))
+  await section.getByRole('link', { name: 'Download', exact: true }).dblclick()
+  await expect.poll(() => opened.length).toBeGreaterThan(0)
+  // A second window would come a moment after the first one's click.
+  await page.waitForTimeout(1000)
+  expect(opened).toHaveLength(1)
 })
 
 // The update card: the release's artwork and notes over the board at start, once per release this

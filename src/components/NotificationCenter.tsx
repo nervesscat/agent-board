@@ -690,14 +690,23 @@ function AlertButtonView({
 }) {
   const { t } = useTranslation()
   if (button.kind === 'link') {
-    const className = buttonVariants({ variant: 'outline', size: 'sm' })
+    const className = buttonVariants({ variant: button.primary ? 'default' : 'outline', size: 'sm' })
     // A board path stays inside the board's router; an absolute URL opens outside it.
     return button.href.startsWith('/') ? (
       <Link to={button.href as never} className={className}>
         {button.label}
       </Link>
     ) : (
-      <a href={button.href} target="_blank" rel="noreferrer" className={className}>
+      <a
+        href={button.href}
+        target="_blank"
+        rel="noreferrer"
+        // A double click's second click would open a second window: the first one already did.
+        onClick={(e) => {
+          if (e.detail > 1) e.preventDefault()
+        }}
+        className={className}
+      >
         {button.label}
       </a>
     )

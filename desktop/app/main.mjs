@@ -75,6 +75,7 @@ import {
   readNotifiedVersion,
   readUpdateSettings,
   updateMenuEntry,
+  updateNotifyKey,
   writeNotifiedVersion,
   writeUpdateSettings,
 } from './updates.mjs'
@@ -420,7 +421,7 @@ function notifyUpdate(version) {
   if (!Notification.isSupported()) return
   const note = new Notification({
     title: t('updateAvailable', { name: app.getName(), version }),
-    body: t(settings.mode === 'remote' ? 'updateNotifyRemote' : 'updateNotifyLocal'),
+    body: t(updateNotifyKey(settings.mode, updates?.state()?.canInstall ?? true)),
     icon: icon(),
   })
   const release = () => {
