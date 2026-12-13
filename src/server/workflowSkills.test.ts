@@ -2502,6 +2502,15 @@ describe('the review stop rule is the same in every served review text', () => {
       expect(stopRuleTexts[name as keyof typeof stopRuleTexts], phrase).toContain(phrase)
   })
 
+  it('says the minor-only end needs a confirmed finding, and the light text counts no intent return in its ceiling', () => {
+    for (const name of ['review.md', 'review.light.md', 'review.thorough.md', 'review.maximum.md'])
+      expect(stopRuleTexts[name as keyof typeof stopRuleTexts], name).toContain(
+        'at least one confirmed finding: a round with only plausible findings is not one',
+      )
+    expect(stopRuleTexts['review.light.md']).toContain('an intent return is outside the budget')
+    expect(stopRuleTexts['review.light.md']).not.toContain('counts in it')
+  })
+
   it.each(Object.entries(stopRuleTexts))(
     '%s never asks the human about a round and never says keep going',
     (name, text) => {
