@@ -92,6 +92,7 @@ Parse `$ARGUMENTS` as space-separated tokens:
 | `slots=<dir>` | the directory holding the repo's heavy-run test slots (`tests-<repo id>-1` … `-N`, and `tests-<repo id>-full`): a heavy run takes the first free one and releases it right after, a light run takes none | none: each heavy run starts without a slot |
 | `build=<path>` | a build record the caller's gate wrote after its end-to-end build: the head SHA, the `.output-e2e` path and the time. The env phase reuses that artifact when the SHA is the commit under review, and builds once when it is not | none |
 | `repoId=<id>` | the repo id the test slot folders are named with (`tests-<id>-1` … `-N`, `tests-<id>-full`), passed to every phase; the env phase writes the exact folders into `00-env.md` | none |
+| `queue=<path>` | the review folder root (`QUEUE`): the folder the ledger, the notes, the claims and every review's folder sit in; the ticket agent and the review queue pass theirs. Absent, a standalone run uses `~/.claude/feature-review/` | `~/.claude/feature-review/` |
 | `post` | post the report as a PR comment when the target is a PR | off |
 | `effort=<low\|medium\|high>` | the thinking effort of every phase agent, passed as the Agent tool's `effort`; a board cycle's ticket agent passes the effort its workflow's review step names (`auto` means `low` for a low ticket, `medium` for mid and high, `high` for max) | the session's |
 | `round=<n>` | the review round this run is: every phase span (`start_span` / `end_span` with `agent` = the phase's agent name, e.g. `spec`, `env`, `verify`, `hunt-1`, `hunt-2`, `hunt-3`, `hunt-security`, `reviewer`, `refute`, `merge`, and `round`; the board counts any `hunt-<name>` or `reviewer` as a hunt) and every phase's run report (`write_run_report` with `round`) carry it, because the board counts a phase only when its span or report carries the round; the board's span round is 1 to 20, so a round past 20 passes 20 to its spans | `1` when a board ticket is given and no round is |
@@ -197,11 +198,10 @@ checks each read `not run: single-reviewer plan`.
    `webapp-diff`), and `<repo-dir-name>-<target>-<AGENT_TAG>` when `agent=<prefix>` was given
    (`AGENT_TAG` = the prefix's last segment, e.g. `myapp-feature-x-review-second`): two runs of one
    target under different prefixes never share a folder, a claim or a worktree, so they may run at once
-   or one after the other and neither removes the other's files. `WORKDIR` = `~/.claude/feature-review/<SLUG>/` (resolve `~` with
-   `echo ~`). `WORKTREE` = `WORKDIR/wt`.
+   or one after the other and neither removes the other's files. `WORKDIR` = `QUEUE/<SLUG>/` (`QUEUE`: the `queue=` argument, or `~/.claude/feature-review/` for a standalone run, `echo ~` resolves `~`). `WORKTREE` = `WORKDIR/wt`.
    **Claim before you clean.** Another session may be reviewing the same target. A claim
    is live when `WORKDIR/CLAIM.md` exists, is less than 6 hours old, and
-   `~/.claude/feature-review/ledger.jsonl` has no entry for this target (and this `agent`, when
+   `QUEUE/ledger.jsonl` has no entry for this target (and this `agent`, when
    `agent=` was given) written after the claim (a finished review that forgot to remove its claim is not live). When the
    claim is not live and `WORKDIR/LEFTOVER.md` exists, an earlier review of this target
    could not remove its worktree for a git lock (Teardown step 2): remove `WORKTREE` now as
@@ -253,7 +253,7 @@ checks each read `not run: single-reviewer plan`.
    - In a round after the first (`round=` above 1), `00-diff.patch` is instead the **fix diff**,
      `git -C WORKTREE diff <last reviewed sha> <commit>`, and the full diff above goes to
      `00-diff-full.patch` for reference. `<last reviewed sha>` is the commit the previous round
-     reviewed: the `sha` of the newest line of `~/.claude/feature-review/ledger.jsonl` for this
+     reviewed: the `sha` of the newest line of `QUEUE/ledger.jsonl` for this
      target (and this `agent=`, when given) with a round below this one. Round 1 has only the full
      diff, as `00-diff.patch`.
    - `00-context.md`: PR title, body and URL, commit messages since the merge base, any
@@ -284,7 +284,7 @@ checks each read `not run: single-reviewer plan`.
    ignored and the env agent builds once at this commit. Nothing is reused across heads.
 6. The skill's own files are in `${CLAUDE_SKILL_DIR}`. Agents receive absolute paths to
    `${CLAUDE_SKILL_DIR}/checklists.md` and `${CLAUDE_SKILL_DIR}/report-template.md`.
-7. `NOTES` = `~/.claude/feature-review/notes/<repo-dir-name>.md`, the per-repo memory of
+7. `NOTES` = `QUEUE/notes/<repo-dir-name>.md`, the per-repo memory of
    environment facts earlier reviews learned on this machine (what is installed, which
    ports are taken, runbook corrections). Pass its path to the spec and env agents whether
    or not it exists yet; the env agent appends to it.
@@ -471,8 +471,10 @@ is visible.
 
 ## Phase 3: Refute (1 agent; token `refute`)
 
-When the plan lists it, refute always runs, also when `03-all-candidates.md` has no candidate at all: it then verifies that
-nothing is left to refute and records that.
+When the plan lists it and `03-all-candidates.md` has at least one candidate, refute runs. When it has none, no refute
+agent is started: the round's `04-verdicts.md` records the refute as `no candidates` (the candidates table is empty, the
+Verdict column is not written) and the round goes on to the merge check and the summary. A round with no candidate is
+not a reason to start a phase with nothing to judge.
 
 Spawn `feature-review-refute` with temp-file prefix `_frr_` and paths to `01-spec.md`,
 `00-env.md`, `00-diff.patch`, `00-context.md`, `00-focus.md`, `02-verification.md`,
@@ -573,7 +575,7 @@ without spawning the agent.
    | Is this reliable? | verdict is `SHIP` | the finding IDs, or "not verified: <reason>" |
    | Did you make sure this works and is running? | every acceptance criterion is `PASS` by execution, not traced (an `instructions` criterion read where its reader gets it and quoted is execution), and verify's test run (scoped, or full where no CI runs it) passed apart from pre-existing failures | which criteria are unverified or failed, and why |
    | Will this have any issue with the latest version of the base branch? | this one is inverted: **NO** when the merge check result is `NO ISSUE` (`NO ISSUE (up to date)` and `NO ISSUE (base unchanged)`, the merge skipped because the base was unchanged, included); **YES** for `CONFLICTS`, `TESTS FAIL AFTER MERGE`, or `UNVERIFIED` | the conflicting files, the new failures, or "not verified: <reason>" |
-4. Append one line to `~/.claude/feature-review/ledger.jsonl`:
+4. Append one line to `QUEUE/ledger.jsonl`:
    `{"repo": "<origin url, or MAIN path if none>", "target": "<pr N | branch | diff>", "sha": "<commit>", "round": <ROUND>, "verdict": "<verdict>", "confirmed": n, "plausible": n, "refuted": n, "unverified": n, "merge": "<merge result>", "checks": {"reliable": "YES|NO", "works": "YES|NO", "base_issue": "YES|NO"}, "stale": bool, "path": "<WORKDIR>/review.md", "at": "<ISO timestamp>"}`, plus `"agent": "<the agent= prefix>"`
    when `agent=` was given: a line with an `agent` is that run's review only (its `path` is its own
    folder), never the review of the same target by a run with another prefix or none.

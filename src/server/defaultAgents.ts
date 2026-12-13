@@ -213,8 +213,9 @@ review folder, or \`none\` with its reason), and its notes.
   {
     name: 'refute',
     instructions: brief('refute'),
-    delegation: `**When:** in a review, after **verify** and every **hunt** the workflow lists, every round, also when there is no
-candidate or FAIL: it then verifies that nothing is left to refute and records that.
+    delegation: `**When:** in a review, after **verify** and every **hunt** the workflow lists, every round that has a candidate
+(a CONFIRMED or PLAUSIBLE finding or a FAIL row to judge). With no candidate it is not started: the round records the
+refute as \`no candidates\`.
 
 **Give it:** the spec, the environment, the diff, the verification and the candidates, renumbered.
 Never the hunt's reasoning.

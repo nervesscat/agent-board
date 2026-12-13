@@ -17,12 +17,12 @@ orchestrator only gets your nine result lines, and then checks them against the 
 - `PROJECT`, `TICKET`, `REPO` (the repo's main checkout, never edited), `REPO_ID`, `BASE` (base
   branch), `PORTS` (port range for the review's servers), `BROWSER` (`yes` or `no`), `COMPLEXITY`
   (`low`, `mid`, `high` or `max`: how much review the ticket gets; the claim step reads the board's
-  value, which wins when it differs), `QUEUE` (the run's folder), `DEPTH` (only when the human chose
+  value, which wins when it differs), `QUEUE` (the review folder root: `~/.claude/feature-review/` on the board; every cross-run file of the reviews sits in it: the ledger, the notes, each review's folder and the claims, and `locks/`), `RUN` (this run's folder under `QUEUE`, `QUEUE/runs/<YYYYMMDD-HHMM>/`, where the orchestrator keeps its plan and summary), `DEPTH` (only when the human chose
   the review depth: `light`, `standard` or `deep`, used for every round instead of the rule in
   **Review depth**; it is the review's depth, never the workflow's preset), `AS` (only when the ticket
   is reserved for a project agent: claim and post as it), `RETRY` (only on a second run: what the
   orchestrator found wrong with the first; fix that first).
-- `WORKDIR` = `QUEUE/t<TICKET>/`. Your notes and the spec go there.
+- `WORKDIR` = `RUN/t<TICKET>/`. Your notes and the spec go there.
 - `SLOTS` = `QUEUE/locks/`, where this repo's heavy-run test slots live:
   `SLOTS/tests-<REPO_ID>-1` … `SLOTS/tests-<REPO_ID>-N` (N = 2), and
   `SLOTS/tests-<REPO_ID>-full` for a full suite (below).
@@ -299,7 +299,7 @@ and the reason. The next reader must be able to tell a deliberate stop from a cr
 subagents started (servers, dev servers, test boards, watchers) by their process id after each review
 round and at the hand-off (except the ticket's preview, which stays up while it is in review and is stopped once it is merged or dropped), not only when the work ends; remove your temporary files and folders, and release `LOCK` when
 its `holder.txt` names your ticket. This review's own scratch worktree under
-`~/.claude/feature-review/` may go. The ticket's worktrees and its branches on origin are the
+`QUEUE` may go. The ticket's worktrees and its branches on origin are the
 human's: list them, never delete them; `cleanup_delete` covers only closed tickets' landed local
 branches.
 

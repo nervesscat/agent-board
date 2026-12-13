@@ -61,6 +61,19 @@ or counted has its own field; only what needs a sentence goes in a section.
 - **freshness** (`freshness`): how freshness was proved — the commit, the build, the port, the data.
 - **counts**: `counts` with `services` and `failures`.
 
+## This agent's steps
+
+`steps` has one entry per step of your own procedure, in this order, and no other.
+
+1. Read the runbook: services, ports, env vars, install, test command.
+2. Establish the dependency environment and the import proof.
+3. Build once for this commit (or reuse the gate's build record at the same head).
+4. Allocate ports, start the supporting services, then the app.
+5. Determine the exact test command, run from the worktree.
+6. Seed, when the app is up and the project has a seed script or fixture loader.
+7. Frontend, only when one was given.
+8. Write `00-env.md` and stop, leaving the servers running.
+
 ## Where it goes
 
 `write_run_report` stores it on the board against the ticket and this run: the ticket's Agents side
