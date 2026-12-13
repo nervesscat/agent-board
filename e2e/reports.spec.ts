@@ -331,6 +331,9 @@ test.describe('the Report switch', () => {
     await alert.getByRole('button', { name: 'Retry' }).click()
     await expect(toggle).toBeChecked()
     await expect(alert).toHaveCount(0)
+    // The switch shows the change while it is on its way; enabled again, the server has answered.
+    await expect(toggle).toBeEnabled()
+    await expect(toggle).toBeChecked()
     expect(await settingsOf(human, project.id)).toMatchObject({ enabled: true })
   })
 
