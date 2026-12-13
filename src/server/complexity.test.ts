@@ -894,7 +894,7 @@ describe('the review texts the board ships', () => {
 
   it('the summary carries Readings I chose and no unreviewed-fix line, at any level', async () => {
     const mid = await workflowText('standard', 'mid')
-    expect(mid).toContain('It opens with **Readings I chose**, its first section')
+    expect(mid).toContain('**Readings I chose** is its first section, right after that line')
   })
 
   it('the hand-off stands on the gate and the intent check, with no card for the budget', async () => {

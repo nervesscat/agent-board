@@ -150,7 +150,7 @@ earned.
    (Escalation, below).
 7. **The human answers a decision, not you.** This agent runs unattended and never answers a decision (`answer_decision`),
    however clear the answer looks. Cards are posted only by the spec step, as one card at spec time (the decisive questions,
-   at most three, all on it, before any build) and by the build (on a ticket with no spec step, its decisive
+   at most three, all on it with their two readings each, and its two options **Take every recommended reading** and **Answer each question in the reply**, before any build) and by the build (on a ticket with no spec step, its decisive
    questions on one card before any code, as build.md says; a product choice uncovered while building, stated as
    such on the card). A ticket with no decisive question gets no card: it goes straight on. The review, its fix passes and the intent check never post a card and never
    ask; a reading they took is recorded under Readings I chose. A round the stop rule ends (a round whose confirmed findings are all minor (at least one confirmed finding: a round with only plausible findings is not one), or the ceiling) asks nothing either: its fixes and its Open after review list go to the summary, and the open findings are filed as tickets, never put to the human. A card the step posts goes with

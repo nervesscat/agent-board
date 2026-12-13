@@ -442,8 +442,13 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
       "first note from the old `WORKDIR/02-verification.md` every criterion whose result is not `PASS`, for the spec's **Not yet passed** list",
     )
     expect(text).toContain(
-      "Then write the spec's **Not yet passed** list anew: every earlier criterion that no round's verify has recorded `PASS`",
+      "Then append to the spec a **Not yet passed** section for this round (headed `## Not yet passed, round <n>`; the earlier sections stay, and the last one is the list in force): every earlier criterion that no round's verify has recorded `PASS`",
     )
+    // The spec is never rewritten, not by the orchestrator either: a decision is appended as its own criterion.
+    expect(text).toContain(
+      'the decided option is appended as its own criterion, source `decision`, and the criterion it replaces is marked `replaced by C<n>`',
+    )
+    expect(text).toContain('the orchestrator never rewrites it: the spec is append-only')
     expect(text).toContain(
       "A criterion leaves the list only when a round's verify passes it, so a `FAIL` whose candidate refute refuted stays on it.",
     )
@@ -2582,6 +2587,25 @@ describe('the spec returns its questions sorted, asks one card at spec time, and
     expect(workflowFile('build.md')).toContain('at most three')
   })
 
+  it('the spec card has two options in every text that gives them: one recommended, the reply names the readings', async () => {
+    const texts = [
+      workflowFile('spec.md'),
+      workflowFile('spec2.md'),
+      workflowFile('build.md'),
+      flat(review('agents/todo-review-ticket.md')),
+      flat(await workflowText('standard', 'mid')),
+      flat(read(skillDir, '..', 'defaultAgents.ts')),
+      flat(read(skillDir, '..', '..', 'lib', 'workflow.ts')),
+    ]
+    for (const text of texts) {
+      expect(text).toContain('Take every recommended reading')
+      expect(text).toContain('Answer each question in the reply')
+      expect(text).not.toContain('the recommended readings first')
+      expect(text).not.toContain('the recommended readings as the first options')
+    }
+    expect(workflowFile('spec.md')).toContain('It has exactly two options')
+  })
+
   it('the ticket agent posts one card at spec time, and a ticket with no decisive question gets no card', async () => {
     const ticket = flat(review('agents/todo-review-ticket.md'))
     expect(ticket).toContain('as one card at spec time')
@@ -2592,8 +2616,10 @@ describe('the spec returns its questions sorted, asks one card at spec time, and
   it('the summary text puts Readings I chose first, before the state line, Rules I bent and Extras I added', () => {
     const summary = workflowFile('summary.md')
     expect(summary.startsWith("The ticket's summary")).toBe(true)
-    const at = summary.indexOf('It opens with **Readings I chose**, its first section')
+    const at = summary.indexOf('**Readings I chose** is its first section, right after that line')
     expect(at).toBeGreaterThan(-1)
+    expect(summary).toContain('Its first line is its state line')
+    expect(summary).toContain('the line saying the review did not converge when it did not')
     expect(at).toBeLessThan(summary.indexOf('Then, short and to the point'))
     expect(at).toBeLessThan(summary.indexOf('**Rules I bent**'))
     expect(summary).not.toContain('listed last')
@@ -2610,6 +2636,8 @@ describe('the spec returns its questions sorted, asks one card at spec time, and
     }
     const verify = flat(review('agents/feature-review-verify.md'))
     expect(verify).toContain('replaced by C<n>')
+    expect(flat(review('skills/feature-review/SKILL.md'))).toContain('the spec is append-only')
+    expect(flat(review('skills/feature-review/SKILL.md'))).toContain('replaced by C<n>')
     expect(verify).toContain('is not judged')
     expect(verify).toContain('never a `FAIL`')
   })

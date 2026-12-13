@@ -1,5 +1,5 @@
 The ticket's summary (`set_ticket_summary`, not a new hand-off post), the one post the human reads on top
-of Main. It opens with **Readings I chose**, its first section, so the human sees every default in one place: each reading the cycle took where the human's words allow two
+of Main. Its first line is its state line (the line saying the review did not converge when it did not, otherwise the state), and **Readings I chose** is its first section, right after that line, so the human sees every default in one place: each reading the cycle took where the human's words allow two
 readings with visibly different results (the spec's, the build's or a late one), the reading taken, the other
 reading and the spec line it touched; `none` when there was none. It is what the intent check accepts.
 

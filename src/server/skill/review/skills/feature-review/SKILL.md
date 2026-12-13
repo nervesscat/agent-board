@@ -314,14 +314,14 @@ plan has no `spec` token); `01-spec.md` is round 1's, carried over (Setup step 1
 orchestrator, extend it** before the round's phases start: append one acceptance criterion per
 finding the fix pass fixed (its claim turned into the observable outcome that shows it is fixed,
 source `finding C<n>, round <n-1>`, method the one that reproduced it), and apply every decision the
-human answered on the ticket since (`get_ticket`: the decided option rewrites the criterion or the
-open question it settles). Then write the spec's **Not yet passed** list anew: every earlier
+human answered on the ticket since (`get_ticket`: the decided option is appended as its own criterion,
+source `decision`, and the criterion it replaces is marked `replaced by C<n>`). Then append to the spec a **Not yet passed** section for this round (headed `## Not yet passed, round <n>`; the earlier sections stay, and the last one is the list in force): every earlier
 criterion that no round's verify has recorded `PASS` (the ones on the list before, less those the
 previous round's `02-verification.md` records `PASS`, plus those it ran and records anything but
 plain `PASS` (`PASS (traced)`, `FAIL`, `FAIL (traced)`, `UNVERIFIED`), noted in Setup step 1; `none`
 when every one was passed). A criterion leaves the list
 only when a round's verify passes it, so a `FAIL` whose candidate refute refuted stays on it. No
-agent edits the spec after round 1.
+agent edits the spec after round 1, and the orchestrator never rewrites it: the spec is append-only, and a criterion a decision replaces stays where it is, marked `replaced by C<n>`.
 
 Spawn `feature-review-spec` with paths to `00-diff.patch`, `00-context.md`, `00-focus.md`, and
 the output path `01-spec.md`. It writes what it establishes — the changed files, their tests,

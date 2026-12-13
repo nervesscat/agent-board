@@ -4,7 +4,7 @@ with them as the subtasks of its Implementation phase (`parentTaskId` = its id),
 cover them (a ticket with no tasks gets the default phases first). The builder's brief then uses the
 ticket's instructions as its spec. The build asks, before it writes any code, its decisive questions (at most three: a point where the human's
 words allow two readings with visibly different results, or an undecided product choice) on one `ask_decision`
-card, each with its two readings and the recommendation; the ticket blocks only if there is one. The details are taken as defaults. A point that is neither takes the reading closest to the
+card, each with its two readings and the recommendation, and exactly two options (**Take every recommended reading**, the first and recommended; **Answer each question in the reply**); the ticket blocks only if there is one. The details are taken as defaults. A point that is neither takes the reading closest to the
 human's words and is recorded under **Readings I chose** in the summary. A product choice uncovered later, while
 building, goes on its own card stated as "uncovered while building". {{if review}}On a fix pass after a review round or an intent
 return it never asks: it takes the reading and records it under Readings I chose.{{else}}A fix pass never asks: it takes the reading and
