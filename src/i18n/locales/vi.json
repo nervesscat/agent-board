@@ -128,6 +128,8 @@
         "bugTitleField": "Tiêu đề (không bắt buộc)",
         "bugPreview": "Những gì được gửi",
         "bugEmpty": "Hãy viết chuyện gì đã xảy ra trước.",
+        "retry": "Thử lại",
+        "bugTooLong": "Báo cáo vượt quá giới hạn {{max}} ký tự. Hãy rút ngắn để gửi.",
         "bugSend": "Gửi báo cáo",
         "bugSending": "Đang gửi",
         "bugFailed": "Báo cáo chưa được gửi: {{error}}",

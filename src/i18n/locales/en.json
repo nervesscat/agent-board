@@ -132,6 +132,8 @@
         "bugTitleField": "Title (optional)",
         "bugPreview": "What is sent",
         "bugEmpty": "Write what happened first.",
+        "retry": "Try again",
+        "bugTooLong": "The report is over the limit of {{max}} characters. Shorten it to send.",
         "bugSend": "Send report",
         "bugSending": "Sending",
         "bugFailed": "The report was not sent: {{error}}",

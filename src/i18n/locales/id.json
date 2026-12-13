@@ -128,6 +128,8 @@
         "bugTitleField": "Judul (opsional)",
         "bugPreview": "Yang dikirim",
         "bugEmpty": "Tulis dulu apa yang terjadi.",
+        "retry": "Coba lagi",
+        "bugTooLong": "Laporan melebihi batas {{max}} karakter. Persingkat untuk mengirim.",
         "bugSend": "Kirim laporan",
         "bugSending": "Mengirim",
         "bugFailed": "Laporan tidak terkirim: {{error}}",

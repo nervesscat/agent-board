@@ -132,6 +132,8 @@
         "bugTitleField": "Başlık (isteğe bağlı)",
         "bugPreview": "Gönderilecek olan",
         "bugEmpty": "Önce ne olduğunu yaz.",
+        "retry": "Yeniden dene",
+        "bugTooLong": "Rapor {{max}} karakter sınırını aşıyor. Göndermek için kısaltın.",
         "bugSend": "Raporu gönder",
         "bugSending": "Gönderiliyor",
         "bugFailed": "Rapor gönderilmedi: {{error}}",

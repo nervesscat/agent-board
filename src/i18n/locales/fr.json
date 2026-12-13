@@ -132,6 +132,8 @@
         "bugTitleField": "Titre (facultatif)",
         "bugPreview": "Ce qui est envoyé",
         "bugEmpty": "Écrivez d'abord ce qui s'est passé.",
+        "retry": "Réessayer",
+        "bugTooLong": "Le rapport dépasse la limite de {{max}} caractères. Raccourcissez-le pour l'envoyer.",
         "bugSend": "Envoyer le rapport",
         "bugSending": "Envoi en cours",
         "bugFailed": "Le rapport n'a pas été envoyé : {{error}}",

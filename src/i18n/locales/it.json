@@ -132,6 +132,8 @@
         "bugTitleField": "Titolo (facoltativo)",
         "bugPreview": "Cosa viene inviato",
         "bugEmpty": "Scrivi prima cosa è successo.",
+        "retry": "Riprova",
+        "bugTooLong": "Il rapporto supera il limite di {{max}} caratteri. Accorcialo per inviarlo.",
         "bugSend": "Invia segnalazione",
         "bugSending": "Invio in corso",
         "bugFailed": "La segnalazione non è stata inviata: {{error}}",

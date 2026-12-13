@@ -132,6 +132,8 @@
         "bugTitleField": "Titel (optional)",
         "bugPreview": "Was gesendet wird",
         "bugEmpty": "Schreibe zuerst, was passiert ist.",
+        "retry": "Erneut versuchen",
+        "bugTooLong": "Der Bericht ist länger als {{max}} Zeichen. Kürzen Sie ihn, um ihn zu senden.",
         "bugSend": "Bericht senden",
         "bugSending": "Wird gesendet",
         "bugFailed": "Der Bericht wurde nicht gesendet: {{error}}",

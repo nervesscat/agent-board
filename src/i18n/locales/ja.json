@@ -128,6 +128,8 @@
         "bugTitleField": "タイトル（任意）",
         "bugPreview": "送られる内容",
         "bugEmpty": "まず何が起きたかを書いてください。",
+        "retry": "もう一度試す",
+        "bugTooLong": "報告が{{max}}文字の上限を超えています。短くしてから送信してください。",
         "bugSend": "レポートを送る",
         "bugSending": "送信中",
         "bugFailed": "レポートは送られませんでした: {{error}}",

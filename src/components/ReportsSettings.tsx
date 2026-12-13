@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bug, Eye } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -37,12 +37,35 @@ export function ReportsSettings() {
   const [bugOpen, setBugOpen] = useState(false)
   const save = useMutation({
     mutationFn: (enabled: boolean) => patch<Settings>('/api/reports/settings', { enabled }),
+    // The switch shows the change at once, and goes back if the board refuses it (GR-8).
+    onMutate: async (enabled: boolean) => {
+      await qc.cancelQueries({ queryKey: ['reports-settings'] })
+      const previous = qc.getQueryData<Settings>(['reports-settings'])
+      if (previous) qc.setQueryData(['reports-settings'], { ...previous, enabled })
+      return { previous }
+    },
     onSuccess: (s) => {
       qc.setQueryData(['reports-settings'], s)
       toast.success(t('common.saved'))
     },
-    onError: (err) => toast.error(errorMessage(err)),
+    onError: (err, _enabled, context) => {
+      if (context?.previous) qc.setQueryData(['reports-settings'], context.previous)
+      toast.error(errorMessage(err))
+    },
   })
+  // A failed read says so, with a way to read again; the section stays, so the page never loses it.
+  if (query.isError)
+    return (
+      <section id="reports" className="scroll-mt-16 space-y-2">
+        <h2 className="text-sm font-medium">{t('settings.board.reports.title')}</h2>
+        <p role="alert" className="text-sm text-destructive">
+          {errorMessage(query.error)}
+        </p>
+        <Button variant="outline" size="sm" onClick={() => query.refetch()}>
+          {t('settings.board.reports.retry')}
+        </Button>
+      </section>
+    )
   if (!query.data) return null
   const s = query.data
   return (
@@ -141,6 +164,9 @@ function PreviewDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
   )
 }
 
+/** The most characters a report's message may have: the board's limit on POST /api/reports/bug, counted trimmed. */
+const MESSAGE_MAX = 2000
+
 /**
  * Report a bug: what the person wrote, the exact body that goes with it, and Send. Sending is their explicit
  * action for this one report; the switch in Settings is not changed by it.
@@ -161,6 +187,8 @@ function ReportBugDialog({
   const [message, setMessage] = useState('')
   const [showBody, setShowBody] = useState(false)
   const [empty, setEmpty] = useState(false)
+  // Set from the press until its send settles: a second press in the same moment sends nothing.
+  const sending = useRef(false)
   const debounced = useDebounced(message.trim(), 250)
   const preview = useQuery({
     queryKey: ['reports-preview', debounced, title],
@@ -181,6 +209,8 @@ function ReportBugDialog({
     },
   })
   const failure = send.isError ? errorMessage(send.error) : null
+  const length = message.trim().length
+  const tooLong = length > MESSAGE_MAX
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
@@ -193,7 +223,13 @@ function ReportBugDialog({
               setEmpty(true)
               return
             }
-            send.mutate()
+            if (tooLong || sending.current) return
+            sending.current = true
+            send.mutate(undefined, {
+              onSettled: () => {
+                sending.current = false
+              },
+            })
           }}
         >
           <DialogHeader>
@@ -208,8 +244,10 @@ function ReportBugDialog({
               id="report-bug-message"
               rows={5}
               required
-              aria-invalid={empty && message.trim() === '' ? true : undefined}
-              aria-describedby={empty && message.trim() === '' ? 'report-bug-empty' : undefined}
+              aria-invalid={(empty && message.trim() === '') || tooLong ? true : undefined}
+              aria-describedby={
+                empty && message.trim() === '' ? 'report-bug-empty' : tooLong ? 'report-bug-long' : undefined
+              }
               value={message}
               onChange={(e) => {
                 setMessage(e.target.value)
@@ -220,6 +258,16 @@ function ReportBugDialog({
             {empty && message.trim() === '' && (
               <p id="report-bug-empty" role="alert" className="text-sm text-destructive">
                 {t('settings.board.reports.bugEmpty')}
+              </p>
+            )}
+            <p
+              className={`text-right text-xs tabular-nums ${tooLong ? 'text-destructive' : 'text-muted-foreground'}`}
+            >
+              {length} / {MESSAGE_MAX}
+            </p>
+            {tooLong && (
+              <p id="report-bug-long" role="alert" className="text-sm text-destructive">
+                {t('settings.board.reports.bugTooLong', { max: MESSAGE_MAX })}
               </p>
             )}
           </div>
@@ -267,7 +315,7 @@ function ReportBugDialog({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" disabled={!configured || send.isPending}>
+            <Button type="submit" disabled={!configured || send.isPending || tooLong}>
               {send.isPending ? t('settings.board.reports.bugSending') : t('settings.board.reports.bugSend')}
             </Button>
           </DialogFooter>
