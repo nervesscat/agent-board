@@ -24,3 +24,22 @@ export function useRepeatGuard() {
     action?.()
   }
 }
+
+/**
+ * The guard of a control on a card that goes away by itself (Skip, Close, Install now and Download, one second after
+ * the press). Its first press runs the action; every repeat of this control while the card is mounted is ignored,
+ * however late it comes: the card's own timer can lag behind REPEAT_MS on a loaded page, and a press that lands
+ * after the window but before the card goes would otherwise run its action again. Each control keeps its own latch,
+ * so a press of another control still runs.
+ */
+export function useOnceGuard() {
+  const done = useRef(false)
+  return (action?: () => void) => (event: { preventDefault: () => void }) => {
+    if (done.current) {
+      event.preventDefault()
+      return
+    }
+    done.current = true
+    action?.()
+  }
+}

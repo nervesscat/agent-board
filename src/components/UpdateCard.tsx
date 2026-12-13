@@ -23,7 +23,7 @@ import {
 } from '#/lib/updateCard'
 import type { UpdatesState } from '#/lib/updates'
 import { useHydrated } from '#/lib/useHydrated'
-import { REPEAT_MS, useRepeatGuard } from '#/lib/useRepeatGuard'
+import { REPEAT_MS, useOnceGuard } from '#/lib/useRepeatGuard'
 import { cn } from 'cn'
 
 /**
@@ -180,12 +180,13 @@ function UpdateCardPanel({
   const { t } = useTranslation()
   const titleId = useId()
   const dark = useDark()
-  // One guard per control: a control's first press runs its action, and a repeat of that same control within REPEAT_MS
-  // is ignored. Another control's press (Skip after Install now) is not a repeat, so it runs.
-  const closeOnce = useRepeatGuard()
-  const skipOnce = useRepeatGuard()
-  const installOnce = useRepeatGuard()
-  const downloadOnce = useRepeatGuard()
+  // One latch per control, for as long as the card is mounted: a control's first press runs its action, and a repeat of
+  // that same control is ignored, even one after REPEAT_MS while the card's own close timer still runs. Another
+  // control's press (Skip after Install now) is not a repeat, so it runs.
+  const closeOnce = useOnceGuard()
+  const skipOnce = useOnceGuard()
+  const installOnce = useOnceGuard()
+  const downloadOnce = useOnceGuard()
   const [broken, setBroken] = useState<string[]>([])
   const artwork = artworkCandidates(version, dark).find((file) => !broken.includes(file))
 

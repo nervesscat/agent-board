@@ -1242,6 +1242,42 @@ test('a double click on Install now posts once, and the card closes within a sec
   expect(posts).toBe(1)
 })
 
+test('a repeat of Install now after the one-second window, while the card’s close timer has not fired, posts nothing', async ({
+  page,
+}) => {
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  let posts = 0
+  let release!: () => void
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/\/api\/updates\/install$/, async (route) => {
+    posts += 1
+    await held
+    return route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) })
+  })
+  await page.clock.install()
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await pauseClock(page)
+  const install = card(page).getByRole('button', { name: 'Install now' })
+  await install.click()
+  await expect.poll(() => posts).toBe(1)
+  // The guard's time has passed the one-second window while the card's close timer has not fired (the fake clock runs no
+  // timer until the test runs it): what a loaded page does when its timer lags. performance.now is moved two seconds ahead.
+  await page.evaluate(() => {
+    const real = performance.now.bind(performance)
+    performance.now = () => real() + 2_000
+  })
+  await expect(card(page)).toBeVisible()
+  await install.click()
+  await page.clock.runFor(1_000)
+  await expect(card(page)).toHaveCount(0)
+  release()
+  await page.waitForTimeout(250)
+  // The late repeat was ignored: one install.
+  expect(posts).toBe(1)
+})
+
 test('a double click on the card’s Download opens the file once, and the card closes', async ({ page }) => {
   await answer(page, () =>
     desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
