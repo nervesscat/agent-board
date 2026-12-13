@@ -17,12 +17,12 @@ orchestrator only gets your nine result lines, and then checks them against the 
 - `PROJECT`, `TICKET`, `REPO` (the repo's main checkout, never edited), `REPO_ID`, `BASE` (base
   branch), `PORTS` (port range for the review's servers), `BROWSER` (`yes` or `no`), `COMPLEXITY`
   (`low`, `mid`, `high` or `max`: how much review the ticket gets; the claim step reads the board's
-  value, which wins when it differs), `QUEUE` (the run's folder), `DEPTH` (only when the human chose
+  value, which wins when it differs), `QUEUE` (the review folder root, the one the feature-review skill's `queue=` argument names; every cross-run file of the reviews sits in it: the ledger, the notes, each review's folder and the claims, and `locks/`), `RUN` (this run's folder under `QUEUE`, `QUEUE/runs/<YYYYMMDD-HHMM>/`, where the orchestrator keeps its plan and summary), `DEPTH` (only when the human chose
   the review depth: `light`, `standard` or `deep`, used for every round instead of the rule in
   **Review depth**; it is the review's depth, never the workflow's preset), `AS` (only when the ticket
   is reserved for a project agent: claim and post as it), `RETRY` (only on a second run: what the
   orchestrator found wrong with the first; fix that first).
-- `WORKDIR` = `QUEUE/t<TICKET>/`. Your notes and the spec go there.
+- `WORKDIR` = `RUN/t<TICKET>/`. Your notes and the spec go there.
 - `SLOTS` = `QUEUE/locks/`, where this repo's heavy-run test slots live:
   `SLOTS/tests-<REPO_ID>-1` … `SLOTS/tests-<REPO_ID>-N` (N = 2), and
   `SLOTS/tests-<REPO_ID>-full` for a full suite (below).
@@ -78,8 +78,8 @@ Every step in the text has the same parts:
   `effort=<level>` for `/feature-review`, so its phase agents run at it. The intent agent runs at the
   intent step's effort, `low` unless the human set another.
 - **The fix pass's brief.** A fix pass after a review round is briefed with the surviving findings and
-  their patches: each confirmed or plausible finding's `Patch:` path in the round's `review.md` (the
-  review folder's `patches/`, or `none: <reason>`), the failed criteria, the round's `Round ended`
+  their patches: each confirmed or plausible finding's `Patch:` line in the round's `review.md`
+  (`patches/<suffix>C<n>.patch` in the review folder, or `none: <reason>`), the failed criteria, the round's `Round ended`
   time, and the reviewed commit (`Commit reviewed` in that `review.md`). The builder starts from those patches, and its return records one outcome per finding: `applied
   as proposed`, `adapted` or `written anew`, each with its why, and `discarded` with its reason for the
   findings it does not fix. It applies the patches and discards the rest. A return without that record
@@ -160,6 +160,8 @@ earned.
    `ask_decision`, and the BLOCKER line of your result carries it. Every question blocks: right after you post a
    card or a post that asks the human something, move the ticket to `blocked` and end your run (a spec or build step with several cards posts every one of them before it moves the ticket to blocked and ends the run); never
    go on past an open question on your own guess. (A `request_archive` card, an `ask_decision` with `block: false`, or the gate's early-look "Direction OK?" post on Main, is not a question you wait on: the ticket stays where it is.)
+8. **Build an experience, not the example.** An example the human gives is an example, not the scope: "like Claude" means every supported CLI and agent (Claude Code, OpenCode and Codex), and "like this page" means every place where the same thing happens. An automatic mode means no manual step for anyone, unless the human chose the command mode. Design the whole flow to be clear, reliable and easy to remember: clear empty, working, done and failed states with what to do next, sensible defaults, wording a newcomer understands, keyboard use, 390 px width, light and dark; not only a button or a tag. Be proactive: an improvement the human did not ask for that clearly helps and stays within the ticket's purpose is built and listed under "Extras I added" in the summary; anything large or risky is named as a suggestion instead. A ticket whose words are exact keeps to exactly them.
+9. **Find the cause, then its siblings.** For every bug, reported or confirmed by a review round: first reproduce it with a test that fails. Explain why it happens: the root cause (the wrong assumption, the missing case, the shared helper, the build or environment fact), not only the line that threw. Hunt the close cases the same cause can break (other callers, platforms, modes, CLIs, kinds, locales, inputs and states that make the same assumption) and fix every one that is broken, each with its own test. Fix it where it lives, and add a guard (a test or a CI check) that would have caught it. The summary has a "Why it happened" section (the root cause in plain words) and a "Close cases checked" table (case, broken or fine, fixed how); bugs found beyond the report go under "Extras I added".
 
 **The preview comes before the move to review, never after it**, whatever order the workflow gives:
 it is started before the ticket moves to review whenever the project has a preview setup and the
@@ -299,7 +301,7 @@ and the reason. The next reader must be able to tell a deliberate stop from a cr
 subagents started (servers, dev servers, test boards, watchers) by their process id after each review
 round and at the hand-off (except the ticket's preview, which stays up while it is in review and is stopped once it is merged or dropped), not only when the work ends; remove your temporary files and folders, and release `LOCK` when
 its `holder.txt` names your ticket. This review's own scratch worktree under
-`~/.claude/feature-review/` may go. The ticket's worktrees and its branches on origin are the
+`QUEUE` may go. The ticket's worktrees and its branches on origin are the
 human's: list them, never delete them; `cleanup_delete` covers only closed tickets' landed local
 branches.
 

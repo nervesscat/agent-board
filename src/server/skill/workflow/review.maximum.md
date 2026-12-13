@@ -10,9 +10,9 @@ of the two reviews (it is in the `phases=` of both).{{end}}
   `agent=<your name>/review-first` and the second as `agent=<your name>/review-second`, passed to
   `/feature-review`, so the timeline, the run reports and the phase agents of each stay apart).
   `/feature-review` gives each run its own working folder from that name: for target `<branch>` and the
-  agent name `<your name>/review-first` the first run's folder is
-  `~/.claude/feature-review/<repo-dir>-<branch>-review-first/` (its `review.md`, `summary.md`, verdicts
-  and worktree), and the second's is `.../<repo-dir>-<branch>-review-second/`; each has its own claim,
+  agent name `<your name>/review-first` the first run's folder is `QUEUE/<SLUG>/` for that agent's SLUG (its
+  `review.md`, `summary.md`, verdicts and worktree), and the second's is the folder of its own SLUG for
+  `<your name>/review-second`; each has its own claim,
   worktree and ledger line (which names its agent). Neither is shown the other's findings, results or
   folder: the second review must not inherit the first one's reading. They may run at once, but each
   takes its own test slots, one heavy run at a time.

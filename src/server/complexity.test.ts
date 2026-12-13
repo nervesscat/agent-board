@@ -617,7 +617,7 @@ describe('the review texts the board ships', () => {
       expect(flat(agentsDoc)).toContain(
         'None is skipped because findings look obvious, the change looks small or a finding was already reproduced',
       )
-      expect(fr).toContain('refute always runs, also when `03-all-candidates.md` has no candidate at all')
+      expect(fr).toContain('When it has none, no refute agent is started')
       expect(fr).toContain('**Every hunt the plan lists runs.**')
       expect(fr).toContain(
         '`light` | a depth name only: it has no effect on the phases, every phase the plan lists runs (every hunt included)',
@@ -652,7 +652,7 @@ describe('the review texts the board ships', () => {
       expect(flat(report)).toContain('Hunts: <how many ran: two for the standard plan> (independent)')
       expect(notes).toContain('As many independent hunts run as the workflow lists')
       expect(notes).toContain('a hunt is never skipped because another found nothing')
-      expect(notes).toContain('every round, also when there is no candidate or FAIL')
+      expect(notes).toContain('With no candidate it is not started: the round records the')
       const depths = flat(between(ticketAgent, '| Depth | When |', 'A `RETRY` run (it reads'))
       expect(depths).toContain('with `light`: the same phases the workflow lists, none dropped')
       expect(depths).not.toContain('one hunt')

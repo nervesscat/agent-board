@@ -612,7 +612,7 @@ worked:
   agents started (previews, dev servers, test boards, watchers) by their process id after each review
   round and at the hand-off (except the ticket's preview, which stays up while it is in review and
   is stopped once it is merged or dropped), remove your temporary files and folders, and release any test lock you
-  hold. The review's own scratch worktree under `~/.claude/feature-review/` may go; the ticket's
+  hold. The review's own scratch worktree under the review folder root (`QUEUE`) may go; the ticket's
   worktrees and origin branches stay the human's, listed below.
 
 - A **lane** can go once its work is on its parent's branch (a lane's base branch is the parent's
