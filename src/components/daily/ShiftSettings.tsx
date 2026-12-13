@@ -1,4 +1,4 @@
-import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -7,7 +7,7 @@ import { AnalogClock } from '#/components/AnalogClock'
 import { InfoTip } from '#/components/InfoTip'
 import { NotifyMe } from '#/components/ReportDueBanner'
 import { refreshReports } from '#/components/daily/refresh'
-import { reportEnabledKey, reportScheduleKey, TurnReportOn } from '#/components/daily/ReportSwitch'
+import { reportScheduleKey, TurnReportOn, useReportChange } from '#/components/daily/ReportSwitch'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Input } from '#/components/ui/input'
@@ -67,7 +67,7 @@ export function ShiftSettings({ projectId, settings }: { projectId: number; sett
     next.workdays.join() !== settings.workdays.join() ||
     next.alertMinutes !== settings.alertMinutes
   // Save carries the stored on/off: while a switch is on its way that value is about to be stale.
-  const switching = useIsMutating({ mutationKey: reportEnabledKey(projectId) }) > 0
+  const switching = useReportChange(projectId).changing
   const save = useMutation({
     mutationKey: reportScheduleKey(projectId),
     // On/off as stored goes with it: a cadence alone would turn the report on.

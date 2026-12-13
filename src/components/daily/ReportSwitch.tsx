@@ -1,4 +1,10 @@
-import { type QueryClient, useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  type QueryClient,
+  useIsMutating,
+  useMutation,
+  useMutationState,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -17,6 +23,19 @@ export const reportEnabledKey = (projectId: number) => ['report-enabled', projec
 /** The Schedule section's Save of one project: it carries the stored on/off, so no change while it is on its way. */
 export const reportScheduleKey = (projectId: number) => ['report-schedule', projectId] as const
 
+/**
+ * The project's on/off change on its way, whichever control made it (the switch, Turn on, a toast's Undo)
+ * and whether or not that control is still on the page: `changing` while one is, `changingTo` the value
+ * the last one asks for. Every control that changes or carries the on/off reads it from here.
+ */
+export function useReportChange(projectId: number) {
+  const pending = useMutationState({
+    filters: { mutationKey: reportEnabledKey(projectId), status: 'pending' },
+    select: (m) => m.state.variables as boolean,
+  })
+  return { changing: pending.length > 0, changingTo: pending.at(-1) }
+}
+
 /** Resolves once no Schedule Save of the project is on its way. */
 function afterSave(qc: QueryClient, projectId: number): Promise<void> {
   const key = { mutationKey: reportScheduleKey(projectId) }
@@ -32,14 +51,14 @@ function afterSave(qc: QueryClient, projectId: number): Promise<void> {
 
 /**
  * Turns the project's report on or off, saved at once. Only `enabled` is sent, so the schedule stays as
- * stored and comes back when the report is turned on again. One change at a time: a second one while
- * the first is on its way is dropped, and one made while a Schedule Save is on its way goes after it.
- * Turning off offers Undo.
+ * stored and comes back when the report is turned on again. One change of the project at a time: a
+ * control's change while another is on its way is dropped (the controls are disabled then), the toast's
+ * Undo goes after it, and one made while a Schedule Save is on its way goes after the Save. Turning off
+ * offers Undo.
  */
 export function useReportEnabled(projectId: number) {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const sending = useRef(false)
   // A change can outlive the switch that made it (the toast's Undo, or the page moved on while it was on
   // its way): its failure then has no switch to show it, so it says why in a toast.
   const mounted = useRef(true)
@@ -51,6 +70,8 @@ export function useReportEnabled(projectId: number) {
   }, [])
   const mutation = useMutation({
     mutationKey: reportEnabledKey(projectId),
+    // The project's changes go one after another, in the order they were made.
+    scope: { id: `report-enabled-${projectId}` },
     mutationFn: async (enabled: boolean) => {
       // The toast's Undo is not disabled by a Save: it goes after it, so the Save cannot undo it.
       await afterSave(qc, projectId)
@@ -63,7 +84,7 @@ export function useReportEnabled(projectId: number) {
       if (!enabled)
         toast(t('reportSwitch.turnedOff'), {
           duration: UNDO_MS,
-          action: { label: t('reportSwitch.undo'), onClick: () => set(true) },
+          action: { label: t('reportSwitch.undo'), onClick: () => mutation.mutate(true) },
         })
     },
     onError: (err, enabled) => {
@@ -72,23 +93,22 @@ export function useReportEnabled(projectId: number) {
           `${enabled ? t('reportSwitch.failedOn') : t('reportSwitch.failedOff')} ${errorMessage(err, '')}`,
         )
     },
-    onSettled: () => {
-      sending.current = false
-    },
   })
   const set = (enabled: boolean) => {
-    if (sending.current) return
-    sending.current = true
+    // Read from the cache, not the render: a double click comes before the controls are disabled.
+    if (qc.isMutating({ mutationKey: reportEnabledKey(projectId) })) return
     mutation.mutate(enabled)
   }
+  const { changing, changingTo } = useReportChange(projectId)
   // A Save on its way carries the on/off as it was: a change now would be undone when it lands.
   const saving = useIsMutating({ mutationKey: reportScheduleKey(projectId) }) > 0
-  return { mutation, set, saving }
+  return { mutation, set, saving, changing, changingTo }
 }
 
 /**
  * The report's on/off switch in the Report card's header, with its state in a word beside it. While a
- * change is on its way the switch already shows it and takes no other; a refused change goes back,
+ * change of the project is on its way (its own, Turn on's, or one made before the page left and came
+ * back) the switch already shows it and takes no other; a refused change goes back,
  * with why beside it and a Retry. `autoFocus` puts keyboard focus on it once (the Daily page's
  * `?focus=report`), then `onFocused` says so.
  */
@@ -104,8 +124,8 @@ export function ReportSwitch({
   onFocused?: () => void
 }) {
   const { t } = useTranslation()
-  const { mutation, set, saving } = useReportEnabled(projectId)
-  const checked = mutation.isPending ? mutation.variables : settings.enabled
+  const { mutation, set, saving, changing, changingTo } = useReportEnabled(projectId)
+  const checked = changingTo ?? settings.enabled
   const ref = useRef<HTMLElement>(null)
   const focused = useRef(false)
 
@@ -136,7 +156,7 @@ export function ReportSwitch({
           ref={ref}
           aria-label={t('reportSwitch.label')}
           checked={checked}
-          disabled={mutation.isPending || saving}
+          disabled={changing || saving}
           onCheckedChange={(on) => set(on)}
         />
         <span className={checked ? 'font-medium' : 'text-muted-foreground'}>
@@ -153,6 +173,7 @@ export function ReportSwitch({
             type="button"
             variant="outline"
             size="xs"
+            disabled={changing}
             onClick={() => mutation.variables !== undefined && set(mutation.variables)}
           >
             {t('reportSwitch.retry')}
@@ -165,21 +186,21 @@ export function ReportSwitch({
 
 /**
  * The Turn on of a place that says the report is off (the Schedule section): the same change as the
- * switch, with its own saving and failed states.
+ * switch, saving while any change of the project is on its way, and with its own failed state.
  */
 export function TurnReportOn({ projectId }: { projectId: number }) {
   const { t } = useTranslation()
-  const { mutation, set, saving } = useReportEnabled(projectId)
+  const { mutation, set, saving, changing } = useReportEnabled(projectId)
   return (
     <>
       <Button
         type="button"
         size="sm"
         variant="outline"
-        disabled={mutation.isPending || saving}
+        disabled={changing || saving}
         onClick={() => set(true)}
       >
-        {mutation.isPending ? t('shift.saving') : t('reportSwitch.turnOn')}
+        {changing ? t('shift.saving') : t('reportSwitch.turnOn')}
       </Button>
       {mutation.isError && (
         <p role="alert" className="basis-full text-xs text-destructive [overflow-wrap:anywhere]">

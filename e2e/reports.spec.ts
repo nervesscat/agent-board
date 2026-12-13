@@ -537,6 +537,89 @@ test.describe('the Report switch', () => {
     expect(await settingsOf(human, project.id)).toMatchObject({ enabled: false })
   })
 
+  test('while Turn on is on its way the switch shows it, takes no other change, and Save waits', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(
+      human.patch(`/api/projects/${project.id}/report-settings`, { data: { ...schedule, enabled: false } }),
+    )
+    const sent = patchesOf(page, project.id)
+    let release!: () => void
+    const held = new Promise<void>((r) => (release = r))
+    await page.route(`**/api/projects/${project.id}/report-settings`, async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback()
+      await held
+      await route.fallback()
+    })
+    await page.goto(`/projects/${project.id}/daily`)
+    const toggle = page
+      .getByRole('region', { name: 'Report', exact: true })
+      .getByRole('switch', { name: 'Report' })
+    const settings = page.getByRole('region', { name: 'Report settings' })
+    await settings.getByRole('button', { name: /^Report settings/ }).click()
+    const section = settings.getByRole('group', { name: 'Schedule' })
+    await section.locator('#report-alert-minutes').fill('90')
+    await section.getByRole('button', { name: 'Turn on' }).click()
+
+    // The card's switch shows the change on its way and takes no other; Save waits for it too.
+    await expect(toggle).toBeChecked()
+    await expect(toggle).toBeDisabled()
+    await expect(section.getByRole('button', { name: 'Saving…' })).toBeDisabled()
+    await expect(section.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await toggle.click({ force: true })
+    await page.waitForTimeout(300)
+    expect(sent).toEqual([{ enabled: true }])
+    release()
+    await expect.poll(async () => (await settingsOf(human, project.id)).enabled).toBe(true)
+    await expect(toggle).toBeEnabled()
+    await expect(toggle).toBeChecked()
+    expect(sent).toEqual([{ enabled: true }])
+  })
+
+  test('Undo clicked while Turn on is on its way goes after it, so the report ends on', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: schedule }))
+    const sent = patchesOf(page, project.id)
+    await page.goto(`/projects/${project.id}/daily`)
+    const toggle = page
+      .getByRole('region', { name: 'Report', exact: true })
+      .getByRole('switch', { name: 'Report' })
+    await toggle.click()
+    await expect(toggle).not.toBeChecked()
+    await expect(toggle).toBeEnabled()
+    const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Report turned off' })
+    await expect(toast).toBeVisible()
+
+    let release!: () => void
+    const held = new Promise<void>((r) => (release = r))
+    const order: boolean[] = []
+    await page.route(`**/api/projects/${project.id}/report-settings`, async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback()
+      order.push(route.request().postDataJSON().enabled)
+      if (order.length === 1) await held
+      await route.fallback()
+    })
+    const settings = page.getByRole('region', { name: 'Report settings' })
+    await settings.getByRole('button', { name: /^Report settings/ }).click()
+    await settings.getByRole('group', { name: 'Schedule' }).getByRole('button', { name: 'Turn on' }).click()
+    await expect(toggle).toBeDisabled()
+    await toast.getByRole('button', { name: 'Undo' }).click()
+    await page.waitForTimeout(300)
+    // The Undo waits for the Turn on rather than racing it.
+    expect(order).toEqual([true])
+    release()
+    await expect.poll(() => order.length).toBe(2)
+    await expect(toggle).toBeEnabled()
+    await expect(toggle).toBeChecked()
+    expect(await settingsOf(human, project.id)).toMatchObject({ enabled: true })
+    expect(sent).toEqual([{ enabled: false }, { enabled: true }, { enabled: true }])
+  })
+
   test.describe('when the page moves to another project', () => {
     /** Two projects on, the other's shift ending a minute earlier so its card tells them apart. */
     async function twoProjects(human: APIRequestContext, project: Project) {
@@ -671,6 +754,42 @@ test.describe('the Report switch', () => {
       await expect(failedToast(page)).toContainText('refused here')
       await expect(card(page).getByRole('alert')).toHaveCount(0)
       expect(await settingsOf(human, project.id)).toMatchObject({ enabled: true })
+    })
+
+    test('back on the project while its change is on its way, the switch shows it and takes no other', async ({
+      page,
+      project,
+      human,
+    }) => {
+      const other = await twoProjects(human, project)
+      const sent = patchesOf(page, project.id)
+      let release!: () => void
+      const held = new Promise<void>((r) => (release = r))
+      await page.route(`**/api/projects/${project.id}/report-settings`, async (route) => {
+        if (route.request().method() !== 'PATCH') return route.fallback()
+        await held
+        await route.fallback()
+      })
+      await fromOther(page, project, other)
+      await toggle(page).click()
+      await expect(toggle(page)).toBeDisabled()
+
+      await backToOther(page, other)
+      await page.goForward()
+      await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/daily$`))
+      await expect(card(page)).toContainText('daily by 23:59')
+      await expect(toggle(page)).not.toBeChecked()
+      await expect(toggle(page)).toBeDisabled()
+      await toggle(page).click({ force: true })
+      await page.waitForTimeout(300)
+      expect(sent).toEqual([{ enabled: false }])
+      release()
+      await expect(toggle(page)).toBeEnabled()
+      await expect(toggle(page)).not.toBeChecked()
+      expect(sent).toEqual([{ enabled: false }])
+      await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Report turned off' })).toHaveCount(
+        1,
+      )
     })
 
     test('an unsaved schedule draft stays with its project', async ({ page, project, human }) => {
