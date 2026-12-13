@@ -38,6 +38,15 @@ for (const view of ['board', 'list'] as const) {
   })
 }
 
+test('a tag no ticket carries shows 0, not an empty space', async ({ page, project, api }) => {
+  await seed(api)
+  await page.goto(`/projects/${project.id}/features?view=board&tag=NoOneHasThis`)
+  const pill = count(page)
+  await expect(pill).toHaveAccessibleName('0 tickets')
+  await expect(pill).toBeVisible()
+  await expect(pill.getByText('0', { exact: true })).toBeVisible()
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
