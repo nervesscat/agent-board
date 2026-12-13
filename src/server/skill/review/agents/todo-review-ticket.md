@@ -152,7 +152,7 @@ earned.
    undecided product choice, all at once) and by the build (on a ticket with no spec step, its two-readings
    points and undecided product choices before any code, all at once, as build.md says; a product choice
    uncovered while building, stated as such on the card). The review, its fix passes and the intent check never post a card and never
-   ask; a reading they took is recorded under Readings I chose. A round the stop rule ends (its minor-only end or the ceiling) asks nothing either: its fixes and its Open after review list go to the summary, and the open findings are filed as tickets, never put to the human. A card the step posts goes with
+   ask; a reading they took is recorded under Readings I chose. A round the stop rule ends (a round whose findings are all small, or the ceiling) asks nothing either: its fixes and its Open after review list go to the summary, and the open findings are filed as tickets, never put to the human. A card the step posts goes with
    `ask_decision`, and the BLOCKER line of your result carries it. Every question blocks: right after you post a
    card or a post that asks the human something, move the ticket to `blocked` and end your run (a spec or build step with several cards posts every one of them before it moves the ticket to blocked and ends the run); never
    go on past an open question on your own guess. (A `request_archive` card, an `ask_decision` with `block: false`, or the gate's early-look "Direction OK?" post on Main, is not a question you wait on: the ticket stays where it is.)
