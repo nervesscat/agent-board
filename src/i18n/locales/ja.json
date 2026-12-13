@@ -2187,6 +2187,7 @@
     "retry": "再試行",
     "searchTickets": "チケットを検索",
     "searchPlaceholder": "名前またはスレッドで検索",
+    "laneTagHint": "「{{tag}}」はレーンだけに付いています。レーンはリストに表示されます。",
     "clearSearchAria": "検索をクリア"
   },
   "needs": {

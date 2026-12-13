@@ -2187,6 +2187,7 @@
     "retry": "Thử lại",
     "searchTickets": "Tìm ticket",
     "searchPlaceholder": "Tìm theo tên hoặc luồng",
+    "laneTagHint": "Chỉ các lane có “{{tag}}”. Các lane hiển thị trong danh sách.",
     "clearSearchAria": "Xóa tìm kiếm"
   },
   "needs": {

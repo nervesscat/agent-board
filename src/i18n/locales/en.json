@@ -2250,6 +2250,7 @@
     "retry": "Retry",
     "searchTickets": "Search tickets",
     "searchPlaceholder": "Search by name or thread",
+    "laneTagHint": "Only lanes carry “{{tag}}”. Lanes are listed on the List.",
     "clearSearchAria": "Clear search"
   },
   "needs": {

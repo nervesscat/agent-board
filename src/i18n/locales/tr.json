@@ -2250,6 +2250,7 @@
     "retry": "Yeniden dene",
     "searchTickets": "Ticket ara",
     "searchPlaceholder": "Ada ya da konuşmaya göre ara",
+    "laneTagHint": "Yalnızca lane’ler “{{tag}}” etiketini taşıyor. Lane’ler listede görünür.",
     "clearSearchAria": "Aramayı temizle"
   },
   "needs": {
