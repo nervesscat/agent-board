@@ -1,0 +1,392 @@
+// The report collector: receives bug and crash reports from the desktop app and the board, keeps them for
+// 30 days (and at most 500 MB), groups them, and shows the groups to the person behind a token. Plain Node:
+// node:http for the server, node:sqlite for the store (Node 22.13 and later, no native build), no framework,
+// so it fits in a 64 MB container. The format and the scrubber are the desktop app's own module
+// (desktop/app/reports.mjs), copied into the image beside this file (Dockerfile).
+//
+// Endpoints (DEPLOY.md says how the page and the board use them):
+//   POST /api/reports                     a report from an install (no token; limited per install and per address)
+//   GET  /healthz                         liveness, no token
+//   GET  /reports, /reports/:group        the page, behind the login form (POST /login)
+//   GET  /api/groups?announced=false      the board's job: groups not yet made into tickets (Bearer token)
+//   POST /api/groups/:group/announced     the board's job: the group has its ticket (Bearer token)
+import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
+import fs from 'node:fs'
+import http from 'node:http'
+import path from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+
+import {
+  checkReport,
+  groupKey,
+  HOUR_MS,
+  MAX_BODY_BYTES,
+  REPORTS_PER_HOUR,
+  reportTitle,
+} from '../../desktop/app/reports.mjs'
+import { detailPage, listPage, loginPage } from './pages.mjs'
+
+export const DAY_MS = 24 * HOUR_MS
+export const DEFAULT_RETENTION_DAYS = 30
+export const DEFAULT_MAX_BYTES = 500 * 1024 * 1024
+/** Most reports one address may send in an hour, whatever the install (the install's own limit is REPORTS_PER_HOUR). */
+export const REPORTS_PER_IP_HOUR = 60
+const SESSION_COOKIE = 'reports_session'
+const MAX_VERSIONS = 20
+
+/**
+ * The collector's settings, from the environment only. REPORTS_PAGE_TOKEN is required and at least 32
+ * characters; the error never shows it.
+ * @param {Record<string, string | undefined>} env
+ */
+export function readConfig(env) {
+  const pageToken = env.REPORTS_PAGE_TOKEN ?? ''
+  if (!pageToken) throw new Error('REPORTS_PAGE_TOKEN is required: a secret of at least 32 characters')
+  if (pageToken.length < 32) throw new Error('REPORTS_PAGE_TOKEN must be at least 32 characters')
+  const whole = (raw, fallback) => {
+    if (raw === undefined || raw.trim() === '') return fallback
+    const n = Number(raw)
+    if (!Number.isInteger(n) || n <= 0) throw new Error(`expected a whole number above 0, got "${raw}"`)
+    return n
+  }
+  return {
+    pageToken,
+    port: whole(env.PORT, 8080),
+    dataDir: env.DATA_DIR || './data',
+    retentionDays: whole(env.REPORTS_RETENTION_DAYS, DEFAULT_RETENTION_DAYS),
+    maxBytes: whole(env.REPORTS_MAX_BYTES, DEFAULT_MAX_BYTES),
+  }
+}
+
+/**
+ * A sliding-window counter per key: `allow` says whether a hit may be counted, and counts it when so. In
+ * memory, which is right for the one process the collector runs as.
+ * @param {number} max
+ * @param {() => number} now
+ */
+export function limiter(max, now) {
+  /** @type {Map<string, number[]>} */
+  const hits = new Map()
+  return {
+    allow(key) {
+      const t = now()
+      const list = (hits.get(key) ?? []).filter((at) => t - at < HOUR_MS)
+      if (list.length >= max) {
+        hits.set(key, list)
+        return false
+      }
+      list.push(t)
+      hits.set(key, list)
+      return true
+    },
+  }
+}
+
+/** The collector's store: the reports (scrubbed, as they came) and one row per group, in node:sqlite. */
+export function openStore(file) {
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  const db = new DatabaseSync(file)
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA busy_timeout = 5000;
+    CREATE TABLE IF NOT EXISTS reports (
+      id TEXT PRIMARY KEY,
+      group_id TEXT NOT NULL,
+      received_at INTEGER NOT NULL,
+      bytes INTEGER NOT NULL,
+      body TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS reports_received ON reports (received_at);
+    CREATE TABLE IF NOT EXISTS groups (
+      id TEXT PRIMARY KEY,
+      kind TEXT NOT NULL,
+      title TEXT NOT NULL,
+      first_seen INTEGER NOT NULL,
+      last_seen INTEGER NOT NULL,
+      count INTEGER NOT NULL,
+      versions TEXT NOT NULL,
+      announced INTEGER NOT NULL DEFAULT 0,
+      sample TEXT NOT NULL
+    );
+  `)
+  const one = (sql, ...args) => db.prepare(sql).get(...args)
+  const all = (sql, ...args) => db.prepare(sql).all(...args)
+  const run = (sql, ...args) => db.prepare(sql).run(...args)
+
+  /** A group as the API and the page show it. */
+  const view = (row) => ({
+    id: row.id,
+    kind: row.kind,
+    title: row.title,
+    count: row.count,
+    firstSeen: new Date(row.first_seen).toISOString(),
+    lastSeen: new Date(row.last_seen).toISOString(),
+    versions: JSON.parse(row.versions),
+    announced: row.announced === 1,
+    sample: JSON.parse(row.sample),
+  })
+
+  return {
+    /** Keeps a checked report: its row, and its group's count, first and last seen and versions. */
+    insert(report, receivedAt) {
+      const id = randomUUID()
+      const group = groupKey(report)
+      const body = JSON.stringify(report)
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        run(
+          'INSERT INTO reports (id, group_id, received_at, bytes, body) VALUES (?, ?, ?, ?, ?)',
+          id,
+          group,
+          receivedAt,
+          Buffer.byteLength(body),
+          body,
+        )
+        const row = one('SELECT * FROM groups WHERE id = ?', group)
+        if (row) {
+          const versions = JSON.parse(row.versions)
+          if (!versions.includes(report.version)) versions.push(report.version)
+          run(
+            'UPDATE groups SET count = count + 1, last_seen = ?, versions = ?, sample = ? WHERE id = ?',
+            Math.max(row.last_seen, receivedAt),
+            JSON.stringify(versions.slice(-MAX_VERSIONS)),
+            body,
+            group,
+          )
+        } else {
+          run(
+            'INSERT INTO groups (id, kind, title, first_seen, last_seen, count, versions, sample) VALUES (?, ?, ?, ?, ?, 1, ?, ?)',
+            group,
+            report.kind,
+            reportTitle(report),
+            receivedAt,
+            receivedAt,
+            JSON.stringify([report.version]),
+            body,
+          )
+        }
+        db.exec('COMMIT')
+      } catch (err) {
+        db.exec('ROLLBACK')
+        throw err
+      }
+      return { id, group }
+    },
+    /** The groups, newest first; `announced` narrows them to those made into tickets or not yet. */
+    groups(announced = null) {
+      const rows =
+        announced === null
+          ? all('SELECT * FROM groups ORDER BY last_seen DESC')
+          : all('SELECT * FROM groups WHERE announced = ? ORDER BY last_seen DESC', announced ? 1 : 0)
+      return rows.map(view)
+    },
+    group: (id) => {
+      const row = one('SELECT * FROM groups WHERE id = ?', id)
+      return row ? view(row) : null
+    },
+    markAnnounced(id) {
+      return run('UPDATE groups SET announced = 1 WHERE id = ?', id).changes > 0
+    },
+    /** Deletes the reports received before `before`. */
+    deleteOlderThan(before) {
+      return run('DELETE FROM reports WHERE received_at < ?', before).changes
+    },
+    /** Deletes the oldest reports, one at a time, until the stored bytes are at most `max`. */
+    trimTo(max) {
+      let { bytes } = one('SELECT COALESCE(SUM(bytes), 0) AS bytes FROM reports')
+      let removed = 0
+      while (bytes > max) {
+        const oldest = all('SELECT id, bytes FROM reports ORDER BY received_at LIMIT 100')
+        if (oldest.length === 0) break
+        for (const row of oldest) {
+          if (bytes <= max) break
+          run('DELETE FROM reports WHERE id = ?', row.id)
+          bytes -= row.bytes
+          removed++
+        }
+      }
+      return removed
+    },
+    stats() {
+      const r = one('SELECT COUNT(*) AS reports, COALESCE(SUM(bytes), 0) AS bytes FROM reports')
+      const g = one('SELECT COUNT(*) AS groups FROM groups')
+      return { reports: r.reports, bytes: r.bytes, groups: g.groups }
+    },
+    close: () => db.close(),
+  }
+}
+
+const digest = (text) => createHash('sha256').update(text).digest()
+/** Equal text, compared in constant time (both sides hashed to one length). */
+const same = (a, b) => timingSafeEqual(digest(a), digest(b))
+
+/**
+ * The collector: its request handler, the store and the retention sweep. Nothing runs on a timer here (the
+ * entry point, server.mjs, sweeps); tests call `sweep` on a fake clock.
+ * @param {{ dataDir: string, pageToken: string, now?: () => number, retentionDays?: number,
+ *   maxBytes?: number }} opts
+ */
+export function createCollector({
+  dataDir,
+  pageToken,
+  now = Date.now,
+  retentionDays = DEFAULT_RETENTION_DAYS,
+  maxBytes = DEFAULT_MAX_BYTES,
+}) {
+  const store = openStore(path.join(dataDir, 'reports.db'))
+  const perInstall = limiter(REPORTS_PER_HOUR, now)
+  const perIp = limiter(REPORTS_PER_IP_HOUR, now)
+  // The session the login form sets: a keyed hash of the token, never the token itself.
+  const session = createHmac('sha256', pageToken).update('reports-session').digest('hex')
+
+  const sweep = () => {
+    const removed = store.deleteOlderThan(now() - retentionDays * DAY_MS)
+    return removed + store.trimTo(maxBytes)
+  }
+
+  const send = (res, status, body, headers = {}) => {
+    const isText = typeof body === 'string'
+    res.writeHead(status, {
+      'content-type': headers['content-type'] ?? (isText ? 'text/html; charset=utf-8' : 'application/json'),
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+      'referrer-policy': 'no-referrer',
+      'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'",
+      ...headers,
+    })
+    res.end(isText ? body : JSON.stringify(body))
+  }
+
+  /** The body as text, or null when it is over the limit (the request is then answered 413 and closed). */
+  const readBody = (req) =>
+    new Promise((resolve) => {
+      const chunks = []
+      let size = 0
+      req.on('data', (chunk) => {
+        size += chunk.length
+        if (size > MAX_BODY_BYTES) {
+          resolve(null)
+          req.removeAllListeners('data')
+          req.resume()
+          return
+        }
+        chunks.push(chunk)
+      })
+      req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
+      req.on('error', () => resolve(''))
+    })
+
+  const ipOf = (req) => {
+    // Behind the proxy, the last address it added is the client's own.
+    const forwarded = String(req.headers['x-forwarded-for'] ?? '')
+      .split(',')
+      .pop()
+      ?.trim()
+    return forwarded || req.socket.remoteAddress || 'unknown'
+  }
+
+  const cookies = (req) =>
+    Object.fromEntries(
+      String(req.headers.cookie ?? '')
+        .split(';')
+        .map((part) => part.trim().split('='))
+        .filter((p) => p.length >= 2)
+        .map(([k, ...v]) => [k, v.join('=')]),
+    )
+
+  const bearerOk = (req) => {
+    const m = /^Bearer (.+)$/.exec(String(req.headers.authorization ?? ''))
+    return m !== null && same(m[1], pageToken)
+  }
+  const sessionOk = (req) => {
+    const value = cookies(req)[SESSION_COOKIE]
+    return value !== undefined && same(value, session)
+  }
+
+  const route = async (req, res) => {
+    const url = new URL(req.url ?? '/', 'http://collector')
+    const { pathname } = url
+    const method = req.method ?? 'GET'
+
+    if (method === 'GET' && pathname === '/healthz') return send(res, 200, { ok: true })
+
+    if (method === 'POST' && pathname === '/api/reports') {
+      if (Number(req.headers['content-length'] ?? 0) > MAX_BODY_BYTES)
+        return send(res, 413, { error: 'a report is at most 64 KB' }, { connection: 'close' })
+      const text = await readBody(req)
+      if (text === null)
+        return send(res, 413, { error: 'a report is at most 64 KB' }, { connection: 'close' })
+      let parsed
+      try {
+        parsed = JSON.parse(text)
+      } catch {
+        return send(res, 400, { error: 'the body is not JSON' })
+      }
+      const checked = checkReport(parsed)
+      if (!checked.ok) return send(res, checked.status, { error: checked.error })
+      if (!perIp.allow(ipOf(req)) || !perInstall.allow(checked.report.installId))
+        return send(res, 429, { error: `at most ${REPORTS_PER_HOUR} reports an hour from one install` })
+      const { id } = store.insert(checked.report, now())
+      return send(res, 202, { id })
+    }
+
+    if (method === 'GET' && pathname === '/api/groups') {
+      if (!bearerOk(req)) return send(res, 401, { error: 'the token is needed' })
+      const announced = url.searchParams.get('announced')
+      const filter = announced === 'false' ? false : announced === 'true' ? true : null
+      return send(res, 200, store.groups(filter))
+    }
+
+    const mark = /^\/api\/groups\/([0-9a-f]{16})\/announced$/.exec(pathname)
+    if (method === 'POST' && mark) {
+      if (!bearerOk(req)) return send(res, 401, { error: 'the token is needed' })
+      if (!store.markAnnounced(mark[1])) return send(res, 404, { error: 'no such group' })
+      res.writeHead(204, { 'cache-control': 'no-store' })
+      return res.end()
+    }
+
+    if (method === 'POST' && pathname === '/login') {
+      const form = new URLSearchParams(String((await readBody(req)) ?? ''))
+      const given = form.get('token') ?? ''
+      if (!same(given, pageToken)) return send(res, 401, loginPage({ failed: true }))
+      return send(res, 303, '', {
+        location: '/reports',
+        'set-cookie': `${SESSION_COOKIE}=${session}; HttpOnly; SameSite=Strict; Secure; Path=/; Max-Age=2592000`,
+      })
+    }
+
+    if (method === 'POST' && pathname === '/logout') {
+      return send(res, 303, '', {
+        location: '/reports',
+        'set-cookie': `${SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Secure; Path=/; Max-Age=0`,
+      })
+    }
+
+    if (method === 'GET' && (pathname === '/reports' || pathname === '/reports/')) {
+      if (!sessionOk(req)) return send(res, 200, loginPage({}))
+      return send(res, 200, listPage(store.groups(null)))
+    }
+
+    const detail = /^\/reports\/([0-9a-f]{16})$/.exec(pathname)
+    if (method === 'GET' && detail) {
+      if (!sessionOk(req)) return send(res, 200, loginPage({}))
+      const group = store.group(detail[1])
+      if (!group) return send(res, 404, '<!doctype html><title>Not found</title><p>No such group.</p>')
+      return send(res, 200, detailPage(group))
+    }
+
+    return send(res, 404, { error: 'not found' })
+  }
+
+  return {
+    handle(req, res) {
+      route(req, res).catch(() => {
+        if (!res.headersSent) send(res, 500, { error: 'the collector failed to answer' })
+      })
+    },
+    sweep,
+    stats: () => store.stats(),
+    store,
+    close: () => store.close(),
+  }
+}

@@ -1,0 +1,234 @@
+import fs from 'node:fs'
+import http from 'node:http'
+import os from 'node:os'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import { buildReport } from '../../desktop/app/reports.mjs'
+import { createCollector, readConfig } from './collector.mjs'
+
+const TOKEN = 'a'.repeat(40)
+const DAY = 24 * 60 * 60 * 1000
+const INSTALL = '0123456789abcdef0123456789abcdef'
+
+let dir = ''
+let clock = 0
+let collector
+let server
+let base = ''
+
+beforeEach(async () => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'collector-'))
+  clock = Date.UTC(2026, 11, 13, 10)
+  collector = createCollector({ dataDir: dir, pageToken: TOKEN, now: () => clock })
+  server = http.createServer(collector.handle)
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  base = `http://127.0.0.1:${server.address().port}`
+})
+
+afterEach(async () => {
+  await new Promise((r) => server.close(r))
+  collector.close()
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+/** A report as the desktop app or the board sends it. */
+const report = (over = {}) =>
+  buildReport({
+    kind: 'crash',
+    message: 'Cannot start: GLIBC_2.33 not found',
+    stack: 'Error: boom\n    at startServer (/home/alice/app.mjs:4:2)',
+    logLines: ['started'],
+    version: '0.2.12',
+    os: 'linux 6.8.0',
+    glibc: '2.31',
+    mode: 'local',
+    installId: INSTALL,
+    createdAt: new Date(clock).toISOString(),
+    ...over,
+  })
+
+const post = (body, headers = {}) =>
+  fetch(`${base}/api/reports`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  })
+
+const bearer = { authorization: `Bearer ${TOKEN}` }
+
+describe('POST /api/reports', () => {
+  it('takes a report with 202 and its id, and keeps it under a group', async () => {
+    const res = await post(report())
+    expect(res.status).toBe(202)
+    const { id } = await res.json()
+    expect(id).toMatch(/^[0-9a-f-]{36}$/)
+    const groups = await (await fetch(`${base}/api/groups?announced=false`, { headers: bearer })).json()
+    expect(groups).toHaveLength(1)
+    expect(groups[0]).toMatchObject({ kind: 'crash', count: 1, versions: ['0.2.12'] })
+  })
+
+  it('answers 400 for a body of the wrong shape, and 400 for text that is not JSON', async () => {
+    expect((await post({ ...report(), kind: 'other' })).status).toBe(400)
+    expect((await post('{not json')).status).toBe(400)
+  })
+
+  it('answers 413 for a body over 64 KB', async () => {
+    const big = { ...report(), stack: 'x'.repeat(70 * 1024) }
+    const res = await post(big)
+    expect(res.status).toBe(413)
+  })
+
+  it('answers 429 for the 21st report of one install within an hour, and takes one again after it', async () => {
+    for (let i = 0; i < 20; i++) expect((await post(report())).status).toBe(202)
+    expect((await post(report())).status).toBe(429)
+    clock += 60 * 60 * 1000 + 1
+    expect((await post(report())).status).toBe(202)
+  })
+
+  it('answers 429 for the 61st report from one address within an hour, whatever the install', async () => {
+    for (let i = 0; i < 60; i++) {
+      const id = i.toString(16).padStart(32, '0')
+      expect((await post(report({ installId: id }))).status).toBe(202)
+    }
+    expect((await post(report({ installId: 'f'.repeat(32) }))).status).toBe(429)
+  })
+
+  it('groups the same crash on two machines, counting both', async () => {
+    await post(report())
+    await post(report({ installId: 'f'.repeat(32), os: 'linux 6.9', version: '0.2.13' }))
+    const groups = await (await fetch(`${base}/api/groups?announced=false`, { headers: bearer })).json()
+    expect(groups).toHaveLength(1)
+    expect(groups[0].count).toBe(2)
+    expect(groups[0].versions.sort()).toEqual(['0.2.12', '0.2.13'])
+  })
+})
+
+describe('the page', () => {
+  it('shows the login form without a session, and refuses a wrong token', async () => {
+    const page = await fetch(`${base}/reports`)
+    expect(page.status).toBe(200)
+    expect(await page.text()).toContain('name="token"')
+    const bad = await fetch(`${base}/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: 'token=wrong',
+      redirect: 'manual',
+    })
+    expect(bad.status).toBe(401)
+  })
+
+  it('sets an HttpOnly, SameSite=Strict session that is not the token, then lists the groups', async () => {
+    await post(report())
+    const login = await fetch(`${base}/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: `token=${TOKEN}`,
+      redirect: 'manual',
+    })
+    expect(login.status).toBe(303)
+    const cookie = login.headers.get('set-cookie')
+    expect(cookie).toMatch(/HttpOnly/)
+    expect(cookie).toMatch(/SameSite=Strict/)
+    expect(cookie).not.toContain(TOKEN)
+    const session = /reports_session=([^;]+)/.exec(cookie)?.[1]
+    const list = await fetch(`${base}/reports`, { headers: { cookie: `reports_session=${session}` } })
+    const html = await list.text()
+    expect(list.status).toBe(200)
+    expect(html).toContain('Crash: Cannot start: GLIBC_2.33 not found')
+    expect(html).toContain('prefers-color-scheme')
+    const detail = await fetch(`${base}/reports/${/reports\/([0-9a-f]{16})/.exec(html)?.[1]}`, {
+      headers: { cookie: `reports_session=${session}` },
+    })
+    expect(detail.status).toBe(200)
+    expect(await detail.text()).toContain('startServer')
+  })
+
+  it('escapes what a report says in the page', async () => {
+    await post(report({ message: '<script>alert(1)</script>' }))
+    const session = /reports_session=([^;]+)/.exec(
+      (
+        await fetch(`${base}/login`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          body: `token=${TOKEN}`,
+          redirect: 'manual',
+        })
+      ).headers.get('set-cookie'),
+    )?.[1]
+    const html = await (
+      await fetch(`${base}/reports`, { headers: { cookie: `reports_session=${session}` } })
+    ).text()
+    expect(html).not.toContain('<script>alert(1)</script>')
+    expect(html).toContain('&lt;script&gt;')
+  })
+})
+
+describe('machine endpoints', () => {
+  it('need the token as a bearer header', async () => {
+    expect((await fetch(`${base}/api/groups?announced=false`)).status).toBe(401)
+    expect(
+      (await fetch(`${base}/api/groups?announced=false`, { headers: { authorization: 'Bearer nope' } }))
+        .status,
+    ).toBe(401)
+  })
+
+  it('list the groups not yet turned into tickets, and mark one announced', async () => {
+    await post(report())
+    const [group] = await (await fetch(`${base}/api/groups?announced=false`, { headers: bearer })).json()
+    const mark = await fetch(`${base}/api/groups/${group.id}/announced`, { method: 'POST', headers: bearer })
+    expect(mark.status).toBe(204)
+    expect(await (await fetch(`${base}/api/groups?announced=false`, { headers: bearer })).json()).toEqual([])
+    const all = await (await fetch(`${base}/api/groups`, { headers: bearer })).json()
+    expect(all[0].announced).toBe(true)
+  })
+
+  it('answers the health check without a token', async () => {
+    const res = await fetch(`${base}/healthz`)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ ok: true })
+  })
+})
+
+describe('retention, with a fake clock', () => {
+  it('deletes reports older than the retention days on a sweep', async () => {
+    await post(report())
+    clock += 31 * DAY
+    collector.sweep()
+    expect(collector.stats()).toMatchObject({ reports: 0 })
+    // The group stays, with its count: the history of how often it happened.
+    const [group] = await (await fetch(`${base}/api/groups`, { headers: bearer })).json()
+    expect(group.count).toBe(1)
+  })
+
+  it('deletes the oldest reports while the stored bytes are over the cap', async () => {
+    const small = createCollector({
+      dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'c2-')),
+      pageToken: TOKEN,
+      now: () => clock,
+      maxBytes: 3000,
+    })
+    const body = (n) =>
+      JSON.stringify(report({ message: `m${n} ${'y'.repeat(400)}`, installId: String(n).padStart(32, '0') }))
+    for (let i = 0; i < 10; i++) small.store.insert(JSON.parse(body(i)), clock + i)
+    small.sweep()
+    const stats = small.stats()
+    expect(stats.bytes).toBeLessThanOrEqual(3000)
+    expect(stats.reports).toBeGreaterThan(0)
+    expect(stats.reports).toBeLessThan(10)
+    small.close()
+  })
+})
+
+describe('readConfig', () => {
+  it('needs a page token of at least 32 characters', () => {
+    expect(() => readConfig({})).toThrow(/REPORTS_PAGE_TOKEN/)
+    expect(() => readConfig({ REPORTS_PAGE_TOKEN: 'short' })).toThrow(/32/)
+  })
+
+  it('reads the defaults: 30 days, 500 MB, port 8080', () => {
+    const c = readConfig({ REPORTS_PAGE_TOKEN: TOKEN, DATA_DIR: '/tmp/x' })
+    expect(c).toMatchObject({ retentionDays: 30, maxBytes: 500 * 1024 * 1024, port: 8080, dataDir: '/tmp/x' })
+    expect(c.pageToken).toBe(TOKEN)
+  })
+})
