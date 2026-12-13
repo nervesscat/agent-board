@@ -635,7 +635,8 @@
     [data-slot='popover-content'],
     [data-slot='select-content'],
     [data-slot='combobox-content'],
-    .tiptap
+    .tiptap,
+    [class*='focus-visible:ring-0']
   ) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;

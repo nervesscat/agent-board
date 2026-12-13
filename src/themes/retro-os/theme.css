@@ -534,7 +534,7 @@
   }
 
   /* Keyboard focus: the dotted rectangle, just outside a field or a link, inside a button. */
-  & :focus-visible:not([tabindex='-1'], [role='option']) {
+  & :focus-visible:not([tabindex='-1'], [role='option'], [class*='focus-visible:ring-0']) {
     outline: 2px dotted var(--retro-os-focus);
     outline-offset: 2px;
   }

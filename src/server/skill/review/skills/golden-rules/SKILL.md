@@ -6,7 +6,7 @@ user-invocable: true
 
 # Golden rules
 
-For anything a person sees or uses. Twenty-one rules, each one checkable: open the page and the answer is
+For anything a person sees or uses. Twenty-two rules, each one checkable: open the page and the answer is
 yes or no.
 
 - **Building:** read them before you design. The ticket's own words win over a rule; a rule wins over
@@ -257,6 +257,27 @@ The number is the rule's own ID (the GR-n names in tickets and reviews do not ch
   instructions and delegation on Team, the stall threshold and the waiting-too-long days in Project
   settings, and the notification switches on Settings.
 
+### 22. A field inside its own box shows focus on the box, not inside it
+
+- A field that sits inside a box the app draws around it (a tag box, a search row in a popup, a rich
+  editor's frame) gets its focus from that box (its border and ring, or `focus-within`). The field
+  itself draws no outline.
+- A look's global focus outline is the trap: on a field it draws a second rectangle inside the box,
+  offset from it, which reads as a stray border that does not line up with the box's edges.
+- The opt-out is the class `focus-visible:ring-0`, the one every look's focus rule reads. `outline-none`
+  looks like an opt-out but is not one: the look's rule overrides it and the field keeps the outline.
+- A plain field with its own border (a text input, a select's trigger) keeps its own focus mark, the
+  outline drawn outside its border. This rule is only for a field whose frame is a box around it.
+- **Why:** the box is the field as the person sees it. A second line inside it makes the control look
+  broken, and it is drawn only in some looks, so it is missed in the default one.
+- **Don't:** `outline-none` as the only opt-out; a focus ring on the field and on its box at once; a
+  new look's focus rule that does not read `focus-visible:ring-0`.
+- **Check:** in each look, light and dark, focus the field through Tab and by a click: one line of focus,
+  on the box, and nothing drawn inside it. An end-to-end check that reads the computed outline while the
+  field has focus, in every look, keeps it so.
+- **In CrossBoard:** the tag filter's search row, the Tags box of New ticket and of the project's tags,
+  the Instructions and New post rich editors, and the command palette's search.
+
 ## Engineering that keeps it reliable
 
 ### 15. The screen tells the truth
@@ -333,6 +354,7 @@ behaviour (rule 19).
 | 15  | Does each behaviour have a check that runs the real interface, none of them weakened?       | 19     |
 | 16  | Screenshots, a preview with what to try, and the lists of rules bent and extras?            | 20     |
 | 17  | Is help a person needs behind an info icon: named, focusable, and shown by hover, Tab and tap? | 21 |
+| 18  | Does a field inside its own box show focus on the box only, with no second outline inside it, in every look? | 22 |
 
 The numbers come from long-standing practice: the 0.1 s, 1 s and 10 s limits of response time, WCAG
 2.2 level AA (contrast, visible focus, a 24 px minimum target), the 44 px touch target of the phone

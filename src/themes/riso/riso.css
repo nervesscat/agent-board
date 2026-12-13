@@ -383,7 +383,7 @@
 }
 
 /* Focus: a yellow band with a key line outside it. It does not use the second ink, so it shows on any colour. */
-[data-theme='riso'] :focus-visible:not([tabindex='-1'], .ProseMirror) {
+[data-theme='riso'] :focus-visible:not([tabindex='-1'], .ProseMirror, [class*='focus-visible:ring-0']) {
   outline: 2px solid var(--foreground);
   outline-offset: 3px;
   box-shadow: 0 0 0 3px var(--riso-yellow) !important;
