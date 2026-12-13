@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  buildReport,
+  checkReport,
+  groupKey,
+  LOG_LINES,
+  MAX_BODY_BYTES,
+  scrubLines,
+  scrubText,
+} from './app/reports.mjs'
+
+describe('scrubText: each rule', () => {
+  it('removes a bearer token', () => {
+    expect(scrubText('sent Bearer abc.DEF_123~x+y/z=')).toBe('sent Bearer [removed]')
+  })
+
+  it('removes an Authorization header line', () => {
+    expect(scrubText('Authorization: Basic dXNlcjpwYXNz\nnext')).toBe('Authorization: [removed]\nnext')
+  })
+
+  it('removes Cookie and Set-Cookie lines', () => {
+    expect(scrubText('Cookie: session=abc\nSet-Cookie: x=1; HttpOnly\nok')).toBe(
+      'Cookie: [removed]\nSet-Cookie: [removed]\nok',
+    )
+  })
+
+  it('replaces an email address', () => {
+    expect(scrubText('contact jane.doe+tag@example.org now')).toBe('contact [email] now')
+  })
+
+  it('replaces a home folder with ~ on Linux, macOS and Windows', () => {
+    expect(scrubText('at /home/alice/app/x.mjs:1:2')).toBe('at ~/app/x.mjs:1:2')
+    expect(scrubText('at /Users/bob/Library/a.js')).toBe('at ~/Library/a.js')
+    expect(scrubText('at C:\\Users\\carol\\AppData\\b.mjs')).toBe('at ~\\AppData\\b.mjs')
+  })
+
+  it('replaces a long secret-looking string', () => {
+    expect(scrubText('key 9f8e7d6c5b4a39281706f5e4d3c2b1a0 end')).toBe('key [secret] end')
+    expect(scrubText('id aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3z done')).toBe('id [secret] done')
+  })
+
+  it('keeps ordinary words, short ids and paths that are not homes', () => {
+    const text = 'Error at /opt/app/server.mjs:10:4 in renderPage (version 0.2.12)'
+    expect(scrubText(text)).toBe(text)
+  })
+
+  it('removes the value of a secret-named setting', () => {
+    expect(scrubText('REPORTS_TOKEN=hunter2 and password: hunter3')).toBe(
+      'REPORTS_TOKEN=[removed] and password=[removed]',
+    )
+  })
+})
+
+describe('scrubLines: ticket text never leaves', () => {
+  it('blanks the values of title, body and text keys in a logged JSON line', () => {
+    const lines = scrubLines(['{"title":"Pay the rent","body":"line\\"x\\"","status":"todo"}'])
+    expect(lines).toEqual(['{"title":"[removed]","body":"[removed]","status":"todo"}'])
+  })
+
+  it('caps the count of lines at LOG_LINES and the length of each', () => {
+    const many = Array.from({ length: LOG_LINES + 5 }, (_, i) => `line ${i}`)
+    expect(scrubLines(many)).toHaveLength(LOG_LINES)
+    expect(scrubLines(['x'.repeat(2000)])[0].length).toBeLessThanOrEqual(500)
+  })
+})
+
+const base = {
+  kind: 'crash',
+  message: 'Cannot find module "/home/alice/x.mjs"',
+  stack: 'Error: boom\n    at load (/home/alice/x.mjs:3:9)\n    at main (/home/alice/y.mjs:1:1)',
+  logLines: ['started with Bearer abc123def456ghi789'],
+  version: '0.2.12',
+  os: 'linux 6.8.0',
+  glibc: '2.31',
+  mode: 'local',
+  installId: '0123456789abcdef0123456789abcdef',
+  createdAt: '2026-12-13T10:00:00.000Z',
+}
+
+describe('buildReport', () => {
+  it('scrubs every free text field and keeps the rest', () => {
+    const report = buildReport({ ...base, kind: 'bug', title: 'Pay rent for jane@example.org' })
+    expect(report.message).toBe('Cannot find module "~/x.mjs"')
+    expect(report.stack).toContain('at load (~/x.mjs:3:9)')
+    expect(report.logLines).toEqual(['started with Bearer [removed]'])
+    expect(report.title).toBe('Pay rent for [email]')
+    expect(report).toMatchObject({ kind: 'bug', version: '0.2.12', glibc: '2.31', mode: 'local' })
+  })
+
+  it('drops a title for a crash, which is not the person text', () => {
+    expect(buildReport({ ...base, title: 'secret plan' }).title).toBeUndefined()
+  })
+})
+
+describe('checkReport', () => {
+  it('accepts a built report', () => {
+    const r = checkReport(buildReport(base))
+    expect(r.ok).toBe(true)
+  })
+
+  it('refuses a bad shape with a 400 reason', () => {
+    expect(checkReport({ ...buildReport(base), kind: 'other' })).toMatchObject({ ok: false, status: 400 })
+    expect(checkReport({ ...buildReport(base), installId: 'nothex' })).toMatchObject({
+      ok: false,
+      status: 400,
+    })
+    expect(checkReport({ ...buildReport(base), createdAt: 'yesterday' })).toMatchObject({ ok: false })
+    expect(checkReport('not an object')).toMatchObject({ ok: false, status: 400 })
+  })
+
+  it('refuses a body over 64 KB with a 413', () => {
+    const big = { ...buildReport(base), stack: 'x'.repeat(MAX_BODY_BYTES) }
+    expect(checkReport(big)).toMatchObject({ ok: false, status: 413 })
+  })
+})
+
+describe('groupKey', () => {
+  it('is the same for the same crash with other numbers, paths and user names', () => {
+    const a = buildReport(base)
+    const b = buildReport({
+      ...base,
+      message: 'Cannot find module "/home/bob/z.mjs"',
+      stack: 'Error: boom\n    at load (/home/bob/q.mjs:99:1)',
+    })
+    expect(groupKey(a)).toBe(groupKey(b))
+  })
+
+  it('differs when the first line of the message differs', () => {
+    expect(groupKey(buildReport(base))).not.toBe(groupKey(buildReport({ ...base, message: 'Other' })))
+  })
+})
