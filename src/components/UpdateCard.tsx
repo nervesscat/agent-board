@@ -137,7 +137,9 @@ export function UpdateCard() {
         closeLater(version)
       }}
       onInstall={() => {
-        // The install starts at the first press; the card holds for REPEAT_MS, then closes.
+        // The install starts at the first press; the card holds for REPEAT_MS, then closes. The release is seen and
+        // not skipped from here on, so a Skip pressed before this one does not stand.
+        rememberUpdateSeen(version)
         install.mutate()
         hold(version)
       }}

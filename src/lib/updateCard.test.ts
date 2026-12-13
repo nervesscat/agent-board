@@ -176,6 +176,20 @@ describe('what this browser remembers', () => {
     rememberUpdateSkipped('0.4.0', store)
     expect(heard).toHaveBeenCalledTimes(2)
   })
+
+  it('an Install of the skipped release replaces its Skip; another release keeps it', () => {
+    const store = fakeStore()
+    const heard = vi.fn()
+    const stop = subscribeUpdateMemory(heard)
+    rememberUpdateSkipped('0.3.0', store)
+    rememberUpdateSeen('0.4.0', store)
+    expect(recallUpdateMemory(store)).toEqual({ seenVersion: '0.4.0', skippedVersion: '0.3.0' })
+    expect(heard).toHaveBeenCalledTimes(1)
+    rememberUpdateSeen('0.3.0', store)
+    expect(recallUpdateMemory(store)).toEqual({ seenVersion: '0.3.0', skippedVersion: null })
+    expect(heard).toHaveBeenCalledTimes(2)
+    stop()
+  })
 })
 
 describe('the artwork files', () => {

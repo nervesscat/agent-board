@@ -838,6 +838,27 @@ test('Install now, then Skip 300 ms later: the release is recorded as skipped an
   expect(await memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: '0.3.0' })
 })
 
+test('Skip, then Install now 300 ms later: the install starts once and the release is recorded as installed, not skipped', async ({
+  page,
+}) => {
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  let posts = 0
+  await page.route(/\/api\/updates\/install$/, (route) => {
+    posts += 1
+    return route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) })
+  })
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await card(page).getByRole('button', { name: 'Skip this version', exact: true }).click()
+  await page.waitForTimeout(300)
+  // Install now is the later explicit choice: it replaces the Skip, so Settings has no skipped release to list.
+  await card(page).getByRole('button', { name: 'Install now' }).click()
+  await expect(card(page)).toHaveCount(0, { timeout: 1500 })
+  await expect.poll(() => posts).toBe(1)
+  expect(await memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: null })
+})
+
 for (const name of ['Skip this version', 'Close', 'Install now']) {
   test(`Enter on ${name} closes the card and leaves focus in the page, not on the body`, async ({ page }) => {
     await answer(page, () => desktop({ status: 'available', newest: offer }))
