@@ -205,6 +205,26 @@ describe('turning the report on and off', () => {
     ])
   })
 
+  it('logs the new schedule when turning off changes it too, its workdays included', () => {
+    const p = newProject('off with schedule log')
+    reports.setReportSettings(p, { enabled: true }, 'me', {}, at('2026-10-05'))
+    reports.setReportSettings(
+      p,
+      { enabled: false, cadence: 'weekly', weekday: 2, shiftEnd: '18:00' },
+      'me',
+      {},
+      at('2026-10-05'),
+    )
+    reports.setReportSettings(p, { enabled: true }, 'me', {}, at('2026-10-05'))
+    reports.setReportSettings(p, { enabled: false, workdays: [1, 2, 3] }, 'me', {}, at('2026-10-05'))
+    expect(activity(p).map((a) => a.text)).toEqual([
+      'turned the report on (daily by 17:00, text)',
+      'turned the report off and changed its schedule (weekly on Tuesdays by 18:00, text)',
+      'turned the report on (weekly on Tuesdays by 18:00, text)',
+      'turned the report off and changed its schedule (weekly on Tuesdays by 18:00, text)',
+    ])
+  })
+
   it('reads a row still stored with the cadence off as off with a daily schedule', () => {
     const p = newProject('legacy off')
     reports.setReportSettings(

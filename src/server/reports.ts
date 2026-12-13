@@ -212,7 +212,10 @@ export function setReportSettings(
       text: switched
         ? row.enabled
           ? `turned the report on (${describeSchedule(row)})`
-          : 'turned the report off'
+          : SCHEDULE.some((k) => k !== 'enabled' && row[k] !== before[k]) ||
+              row.workdays.join() !== before.workdays.join()
+            ? `turned the report off and changed its schedule (${describeSchedule({ ...row, enabled: true })})`
+            : 'turned the report off'
         : row.enabled
           ? `changed the report schedule (${describeSchedule(row)})`
           : `changed the report schedule while it is off (${describeSchedule({ ...row, enabled: true })})`,
