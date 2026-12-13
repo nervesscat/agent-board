@@ -40,6 +40,15 @@ export function useReportEnabled(projectId: number) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const sending = useRef(false)
+  // A change can outlive the switch that made it (the toast's Undo, or the page moved on while it was on
+  // its way): its failure then has no switch to show it, so it says why in a toast.
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
   const mutation = useMutation({
     mutationKey: reportEnabledKey(projectId),
     mutationFn: async (enabled: boolean) => {
@@ -56,6 +65,12 @@ export function useReportEnabled(projectId: number) {
           duration: UNDO_MS,
           action: { label: t('reportSwitch.undo'), onClick: () => set(true) },
         })
+    },
+    onError: (err, enabled) => {
+      if (!mounted.current)
+        toast.error(
+          `${enabled ? t('reportSwitch.failedOn') : t('reportSwitch.failedOff')} ${errorMessage(err, '')}`,
+        )
     },
     onSettled: () => {
       sending.current = false

@@ -615,6 +615,64 @@ test.describe('the Report switch', () => {
       await expect(toggle(page)).toBeEnabled()
     })
 
+    const failedToast = (page: Page) => page.locator('[data-sonner-toast][data-type="error"]')
+
+    test('a refused Undo from the other project’s page says why in a toast', async ({
+      page,
+      project,
+      human,
+    }) => {
+      const other = await twoProjects(human, project)
+      await fromOther(page, project, other)
+      await toggle(page).click()
+      await expect(toggle(page)).not.toBeChecked()
+      const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Report turned off' })
+      await expect(toast).toBeVisible()
+
+      await backToOther(page, other)
+      await page.route(`**/api/projects/${project.id}/report-settings`, (route) =>
+        route.request().method() !== 'PATCH'
+          ? route.fallback()
+          : route.fulfill({
+              status: 500,
+              contentType: 'application/json',
+              body: JSON.stringify({ error: 'the database is busy' }),
+            }),
+      )
+      await toast.getByRole('button', { name: 'Undo' }).click()
+      await expect(failedToast(page)).toContainText('Could not turn the report on.')
+      await expect(failedToast(page)).toContainText('the database is busy')
+      expect(await settingsOf(human, project.id)).toMatchObject({ enabled: false })
+      // The other project's own switch shows nothing of it.
+      await expect(toggle(page)).toBeChecked()
+      await expect(card(page).getByRole('alert')).toHaveCount(0)
+    })
+
+    test('a change refused after the page moved on says why in a toast', async ({ page, project, human }) => {
+      const other = await twoProjects(human, project)
+      let refuse!: () => void
+      const refused = new Promise<void>((r) => (refuse = r))
+      await page.route(`**/api/projects/${project.id}/report-settings`, async (route) => {
+        if (route.request().method() !== 'PATCH') return route.fallback()
+        await refused
+        await route.fulfill({
+          status: 400,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'refused here' }),
+        })
+      })
+      await fromOther(page, project, other)
+      await toggle(page).click()
+      await expect(toggle(page)).toBeDisabled()
+
+      await backToOther(page, other)
+      refuse()
+      await expect(failedToast(page)).toContainText('Could not turn the report off.')
+      await expect(failedToast(page)).toContainText('refused here')
+      await expect(card(page).getByRole('alert')).toHaveCount(0)
+      expect(await settingsOf(human, project.id)).toMatchObject({ enabled: true })
+    })
+
     test('an unsaved schedule draft stays with its project', async ({ page, project, human }) => {
       const other = await twoProjects(human, project)
       await fromOther(page, project, other)
