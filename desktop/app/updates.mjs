@@ -194,12 +194,18 @@ function dirWritable(dir) {
   // is tried, a file made in it and removed again.
   const probe = path.join(dir, `.agent-board-write-${process.pid}`)
   try {
-    fs.writeFileSync(probe, '', { flag: 'wx' })
-    fs.rmSync(probe, { force: true })
-    return true
+    fs.writeFileSync(probe, '')
   } catch {
     return false
   }
+  // The file was made, so the folder takes files whatever becomes of the probe: one that will not go
+  // (a scanner holding it, say) is left under this process's name.
+  try {
+    fs.rmSync(probe, { force: true })
+  } catch {
+    /* left behind: the folder still takes files */
+  }
+  return true
 }
 
 /** @param {string} file */

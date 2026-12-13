@@ -181,7 +181,7 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
         <dt className="text-muted-foreground">{t('updates.newestRelease')}</dt>
         <dd data-testid="updates-newest">{newestText(state)}</dd>
       </dl>
-      {byHand && <p className="text-muted-foreground">{t('updates.byHand')}</p>}
+      {offered && byHand && <p className="text-muted-foreground">{t('updates.byHand')}</p>}
       {unsupported ? (
         <p className="text-muted-foreground">{t('updates.unsupported')}</p>
       ) : (

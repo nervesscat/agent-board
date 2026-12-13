@@ -462,6 +462,22 @@ describe('canInstallPackage and the download offered', () => {
       refused.mockRestore()
     }
   })
+
+  it('is still writable when the probe file made in it cannot be removed (a scanner holding it)', () => {
+    // The write succeeded, so the folder takes the install whatever becomes of the probe: a failed removal
+    // must not read as a folder that cannot be written to.
+    const folder = fs.mkdtempSync(path.join(tmp, 'probe-held-'))
+    const held = vi.spyOn(fs, 'rmSync').mockImplementation(() => {
+      throw Object.assign(new Error('EBUSY: resource busy or locked'), { code: 'EBUSY' })
+    })
+    try {
+      expect(
+        canInstallPackage({ type: 'nsis', env: {}, execPath: path.join(folder, 'agent-board.exe') }),
+      ).toBe(true)
+    } finally {
+      held.mockRestore()
+    }
+  })
 })
 
 describe('the manual command', () => {

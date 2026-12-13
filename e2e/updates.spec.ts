@@ -295,6 +295,19 @@ test('an unpacked copy checks, offers its file to download instead of the instal
   await expect(section.getByRole('button', { name: 'Check now' })).toBeVisible()
 })
 
+test('an unpacked copy with nothing newer says nothing about installing and offers no Download', async ({
+  page,
+}) => {
+  await answer(page, () => desktop({ status: 'none', packageType: null, canInstall: false, newest: null }))
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  await expect(section.getByTestId('updates-newest')).toHaveText(/^None newer/)
+  await expect(section).not.toContainText('This copy cannot install updates itself')
+  await expect(section.getByRole('link', { name: 'Download', exact: true })).toHaveCount(0)
+  await expect(section.getByRole('button', { name: 'Download and install' })).toHaveCount(0)
+  await expect(section.getByRole('button', { name: 'Check now' })).toBeVisible()
+})
+
 test('a double click on Download of a copy that cannot install opens the file once', async ({ page }) => {
   await answer(page, () =>
     desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
