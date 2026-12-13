@@ -195,27 +195,24 @@ const stubQueue = (page: Page, projectId: number, rows: PrRow[]) =>
     (route) => route.fulfill({ json: rows }),
   )
 
-test('hovering shows what the title said, and each element stays what it was, with its name', async ({
-  page,
-  api,
-  human,
-  agent,
-  project,
-}) => {
-  await ok(human.post(`/api/projects/${project.id}/agents/defaults`, { data: {} }))
-  const t = await api.ticket({ title: 'Hover over me', status: 'in_progress' })
-  await postWithPicture(human, t.id, 'A post to act on.')
-  await ok(human.post(`/api/tickets/${t.id}/tasks`, { data: { tasks: ['One task'] } }))
-  await ok(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name: 'sandbox', branch: 'sb' } }))
-  const byAgent = await ok<TicketFull>(
-    agent.post(`/api/projects/${project.id}/tickets`, { data: { title: 'Opened by an agent' } }),
-  )
+// One test per page: the four pages in one test did not fit its 30 s budget on a loaded machine.
+const HOVER = 'hovering shows what the title said, and each element stays what it was, with its name'
+
+test(`${HOVER}: the project's board card`, async ({ page, api, project }) => {
+  await api.ticket({ title: 'Hover over me', status: 'in_progress' })
 
   // A board card: still one link, with no button inside, its title in the tooltip.
   const card = (await board(page, project.id))('in_progress', /Hover over me/)
   await expectTooltip(card, 'Hover over me')
   expect(await tagOf(card)).toBe('a')
   await expect(card.getByRole('button')).toHaveCount(0)
+})
+
+test(`${HOVER}: a ticket page`, async ({ page, api, human, project }) => {
+  const t = await api.ticket({ title: 'Hover over me', status: 'in_progress' })
+  await postWithPicture(human, t.id, 'A post to act on.')
+  await ok(human.post(`/api/tickets/${t.id}/tasks`, { data: { tasks: ['One task'] } }))
+  await ok(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name: 'sandbox', branch: 'sb' } }))
 
   // The ticket page.
   await page.goto(`/projects/${project.id}/features/${t.id}`)
@@ -264,6 +261,12 @@ test('hovering shows what the title said, and each element stays what it was, wi
   const removeWorkspace = sectionOf('Workspaces').getByRole('button', { name: 'remove', exact: true })
   await expect(removeWorkspace).toHaveAccessibleName('remove')
   await expectTooltip(removeWorkspace, 'remove')
+})
+
+test(`${HOVER}: a ticket opened by an agent`, async ({ page, agent, project }) => {
+  const byAgent = await ok<TicketFull>(
+    agent.post(`/api/projects/${project.id}/tickets`, { data: { title: 'Opened by an agent' } }),
+  )
 
   // An agent's name.
   await page.goto(`/projects/${project.id}/features/${byAgent.id}`)
@@ -271,6 +274,10 @@ test('hovering shows what the title said, and each element stays what it was, wi
     page.locator('[data-fact]').first().locator('span[data-slot="tooltip-trigger"]'),
     new RegExp(`^Opened by ${AGENT} \\(Agent\\) on .+`),
   )
+})
+
+test(`${HOVER}: the project's agents page`, async ({ page, human, project }) => {
+  await ok(human.post(`/api/projects/${project.id}/agents/defaults`, { data: {} }))
 
   // The project's agents: icon buttons named as their tooltips say.
   const name = DEFAULT_AGENT_NAMES[0]
