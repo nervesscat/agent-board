@@ -313,14 +313,18 @@ test('a double click on Download of a copy that cannot install opens the file on
     desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
   )
   await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
+  await page.clock.install()
   await page.goto('/settings')
   const section = page.locator('section#updates')
+  const download = section.getByRole('link', { name: 'Download', exact: true })
+  await expect(download).toBeVisible()
+  await pauseClock(page)
   const opened: Page[] = []
   page.context().on('page', (tab) => opened.push(tab))
-  await section.getByRole('link', { name: 'Download', exact: true }).dblclick()
+  await download.dblclick()
   await expect.poll(() => opened.length).toBeGreaterThan(0)
-  // A second window would come a moment after the first one's click.
-  await page.waitForTimeout(1000)
+  // A second window would come a moment after the first one's click: the repeat window is a second on the clock.
+  await page.clock.runFor(1000)
   expect(opened).toHaveLength(1)
 })
 
@@ -329,16 +333,20 @@ test('Enter pressed twice on Download in Settings opens the file once', async ({
     desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
   )
   await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
+  await page.clock.install()
   await page.goto('/settings')
   const section = page.locator('section#updates')
+  const download = section.getByRole('link', { name: 'Download', exact: true })
+  await expect(download).toBeVisible()
+  await pauseClock(page)
   const opened: Page[] = []
   page.context().on('page', (tab) => opened.push(tab))
   // Keyboard Enter is a click with no mouse detail: the second Enter comes while the link is still there.
-  await section.getByRole('link', { name: 'Download', exact: true }).focus()
+  await download.focus()
   await page.keyboard.press('Enter')
   await page.keyboard.press('Enter')
   await expect.poll(() => opened.length).toBeGreaterThan(0)
-  await page.waitForTimeout(1000)
+  await page.clock.runFor(1000)
   expect(opened).toHaveLength(1)
 })
 
@@ -359,6 +367,20 @@ const memory = (page: Page): Promise<unknown> =>
  * new one, show the card and write it as seen, and the reload after it would find nothing to show.
  */
 const stateRead = (page: Page) => expect(page.getByRole('link', { name: 'Update available' })).toBeVisible()
+
+/**
+ * The card's hold (one second after Skip, Close, Install now or Download) and its repeat window are timers on the
+ * page's clock: setTimeout, and performance.now for the guard. A test installs the clock before it loads the page
+ * (`page.clock.install()`), and pauses it once the card is on the page, so the hold runs exactly as far as the test
+ * runs it (`page.clock.runFor`), not on the machine's time, which a loaded runner stretches past any wait.
+ * Paused, the clock fires no timers at all, so nothing waits on one: the page's own queries (TanStack Query
+ * schedules its updates with setTimeout) must have been drawn before the pause, which the visible card shows.
+ */
+async function pauseClock(page: Page) {
+  // The fake clock runs with the system's time, so ten seconds past it is ahead of the page's time whenever this is
+  // called; the jump fires only what is already due, and the card has no timer yet.
+  await page.clock.pauseAt(Date.now() + 10_000)
+}
 
 /** A picture the artwork route can answer, one per theme. */
 const SVG = (fill: string) =>
@@ -721,11 +743,16 @@ test('Install now starts the existing install once and then closes the card', as
     await held
     return route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) })
   })
+  await page.clock.install()
   await page.goto('/')
   await expect(card(page)).toBeVisible()
+  await pauseClock(page)
   await card(page).getByRole('button', { name: 'Install now' }).click()
   // The card holds for a second after the click (repeats are ignored in that time), then closes.
-  await expect(card(page)).toHaveCount(0, { timeout: 1500 })
+  await page.clock.runFor(999)
+  await expect(card(page)).toBeVisible()
+  await page.clock.runFor(1)
+  await expect(card(page)).toHaveCount(0)
   await expect.poll(() => posts).toBe(1)
   release()
   await page.waitForTimeout(250)
@@ -805,8 +832,10 @@ test('a double click on Skip whose second click comes 700 ms later still lands o
 }) => {
   await answer(page, () => desktop({ status: 'available', newest: offer }))
   await artwork(page)
+  await page.clock.install()
   await page.goto('/')
   await expect(card(page)).toBeVisible()
+  await pauseClock(page)
   await page.evaluate(() => {
     const clicks: { detail: number; onCard: boolean }[] = []
     ;(window as unknown as { clicks: typeof clicks }).clicks = clicks
@@ -826,15 +855,16 @@ test('a double click on Skip whose second click comes 700 ms later still lands o
   await page.mouse.move(x, y)
   await page.mouse.down({ clickCount: 1 })
   await page.mouse.up({ clickCount: 1 })
-  const first = Date.now()
-  await page.waitForTimeout(700)
+  await page.clock.runFor(700)
   await page.mouse.down({ clickCount: 2 })
   await page.mouse.up({ clickCount: 2 })
   // The second click lands while the card is still there, so no click reaches the page behind it.
   await expect(card(page)).toBeVisible()
+  // Closed once, a second after the first click: still there just before it, gone at it (the second click restarts nothing).
+  await page.clock.runFor(299)
+  await expect(card(page)).toBeVisible()
+  await page.clock.runFor(1)
   await expect(card(page)).toHaveCount(0)
-  // Closed once, about a second after the first click (not at once, and not later than the hold).
-  expect(Date.now() - first).toBeGreaterThanOrEqual(900)
   const clicks = await page.evaluate(
     () => (window as unknown as { clicks: { detail: number; onCard: boolean }[] }).clicks,
   )
@@ -852,13 +882,19 @@ test('Install now, then Skip 300 ms later: the release is recorded as skipped an
   await page.route(/\/api\/updates\/install$/, (route) =>
     route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) }),
   )
+  await page.clock.install()
   await page.goto('/')
   await expect(card(page)).toBeVisible()
+  await pauseClock(page)
   await card(page).getByRole('button', { name: 'Install now' }).click()
-  await page.waitForTimeout(300)
+  await page.clock.runFor(300)
   // Skip is another control: its press is not a repeat of Install now, so it is remembered and closes the card.
   await card(page).getByRole('button', { name: 'Skip this version', exact: true }).click()
-  await expect(card(page)).toHaveCount(0, { timeout: 1500 })
+  // The Skip's hold runs a second from its own press, 300 ms after the Install now's.
+  await page.clock.runFor(999)
+  await expect(card(page)).toBeVisible()
+  await page.clock.runFor(1)
+  await expect(card(page)).toHaveCount(0)
   expect(await memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: '0.3.0' })
 })
 
@@ -872,13 +908,19 @@ test('Skip, then Install now 300 ms later: the install starts once and the relea
     posts += 1
     return route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) })
   })
+  await page.clock.install()
   await page.goto('/')
   await expect(card(page)).toBeVisible()
+  await pauseClock(page)
   await card(page).getByRole('button', { name: 'Skip this version', exact: true }).click()
-  await page.waitForTimeout(300)
+  await page.clock.runFor(300)
   // Install now is the later explicit choice: it replaces the Skip, so Settings has no skipped release to list.
   await card(page).getByRole('button', { name: 'Install now' }).click()
-  await expect(card(page)).toHaveCount(0, { timeout: 1500 })
+  // The hold runs a second from the Install now, 300 ms after the Skip: the card is there until then.
+  await page.clock.runFor(999)
+  await expect(card(page)).toBeVisible()
+  await page.clock.runFor(1)
+  await expect(card(page)).toHaveCount(0)
   await expect.poll(() => posts).toBe(1)
   expect(await memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: null })
 })
@@ -890,6 +932,9 @@ test('a status flap shows the card again on a page that read it before the Skip,
   let state = desktop({ status: 'available', newest: offer })
   await answer(page, () => state)
   await artwork(page)
+  // The clock runs on (no pause): fastForward moves it past the 5 s staleTime without the real wait, and the page's
+  // own queries keep their timers.
+  await page.clock.install()
   await page.goto('/')
   await expect(card(page)).toBeVisible()
   // The Skip is pressed on another page of this browser. The first page still holds the card it read before it.
@@ -903,14 +948,14 @@ test('a status flap shows the card again on a page that read it before the Skip,
   await expect(card(other)).toHaveCount(0)
   await expect.poll(() => memory(other)).toEqual({ seenVersion: '0.3.0', skippedVersion: '0.3.0' })
   // The first page's check runs (checking) and then answers the release again: its card is shown again.
-  await page.waitForTimeout(5_100)
+  await page.clock.fastForward(5_100)
   state = desktop({ status: 'checking', newest: offer })
   await page.evaluate(() => {
     window.dispatchEvent(new Event('offline'))
     window.dispatchEvent(new Event('online'))
   })
   await expect(card(page)).toHaveCount(0)
-  await page.waitForTimeout(5_100)
+  await page.clock.fastForward(5_100)
   state = desktop({ status: 'available', newest: offer })
   await page.evaluate(() => {
     window.dispatchEvent(new Event('offline'))
@@ -930,11 +975,14 @@ for (const name of ['Skip this version', 'Close', 'Install now']) {
     await page.route(/\/api\/updates\/install$/, (route) =>
       route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) }),
     )
+    await page.clock.install()
     await page.goto('/')
     await expect(card(page)).toBeVisible()
+    await pauseClock(page)
     await card(page).getByRole('button', { name, exact: true }).focus()
     await page.keyboard.press('Enter')
-    await expect(card(page)).toHaveCount(0, { timeout: 3000 })
+    await page.clock.runFor(1000)
+    await expect(card(page)).toHaveCount(0)
     expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY')
     expect(await page.evaluate(() => document.activeElement?.closest('main') !== null)).toBe(true)
   })
@@ -946,11 +994,14 @@ test('Enter on Download closes the card and leaves focus in the page, not on the
   )
   await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
   await artwork(page)
+  await page.clock.install()
   await page.goto('/')
   await expect(card(page)).toBeVisible()
+  await pauseClock(page)
   await card(page).getByRole('link', { name: 'Download', exact: true }).focus()
   await page.keyboard.press('Enter')
-  await expect(card(page)).toHaveCount(0, { timeout: 3000 })
+  await page.clock.runFor(1000)
+  await expect(card(page)).toHaveCount(0)
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY')
   expect(await page.evaluate(() => document.activeElement?.closest('main') !== null)).toBe(true)
 })
@@ -1016,8 +1067,10 @@ test('a second Enter on Skip within the hold is ignored: the card closes once, a
 }) => {
   await answer(page, () => desktop({ status: 'available', newest: offer }))
   await artwork(page)
+  await page.clock.install()
   await page.goto('/')
   await expect(card(page)).toBeVisible()
+  await pauseClock(page)
   // The times of the Skip clicks and of the card's removal, on the page's own clock (the presses are 200 ms apart).
   await page.evaluate(() => {
     const times = { presses: [] as number[], gone: null as number | null }
@@ -1039,9 +1092,12 @@ test('a second Enter on Skip within the hold is ignored: the card closes once, a
   })
   await card(page).getByRole('button', { name: 'Skip this version', exact: true }).focus()
   await page.keyboard.press('Enter')
-  await page.waitForTimeout(200)
+  await page.clock.runFor(200)
   await page.keyboard.press('Enter')
-  await expect(card(page)).toHaveCount(0, { timeout: 3000 })
+  await page.clock.runFor(799)
+  await expect(card(page)).toBeVisible()
+  await page.clock.runFor(1)
+  await expect(card(page)).toHaveCount(0)
   const times = await page.evaluate(
     () => (window as unknown as { times: { presses: number[]; gone: number | null } }).times,
   )
@@ -1058,12 +1114,15 @@ test('under the aero look, main shows a visible focus ring after a keyboard Skip
   await page.setViewportSize({ width: 1280, height: 800 })
   await answer(page, () => desktop({ status: 'available', newest: offer }))
   await artwork(page)
+  await page.clock.install()
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'aero')
   await expect(card(page)).toBeVisible()
+  await pauseClock(page)
   await card(page).getByRole('button', { name: 'Skip this version', exact: true }).focus()
   await page.keyboard.press('Enter')
-  await expect(card(page)).toHaveCount(0, { timeout: 3000 })
+  await page.clock.runFor(1000)
+  await expect(card(page)).toHaveCount(0)
   const main = page.locator('main')
   expect(await main.evaluate((el) => document.activeElement === el && el.matches(':focus-visible'))).toBe(
     true,
@@ -1075,11 +1134,14 @@ test('after a keyboard Skip, main shows a visible focus ring at 1280 px', async 
   await page.setViewportSize({ width: 1280, height: 800 })
   await answer(page, () => desktop({ status: 'available', newest: offer }))
   await artwork(page)
+  await page.clock.install()
   await page.goto('/')
   await expect(card(page)).toBeVisible()
+  await pauseClock(page)
   await card(page).getByRole('button', { name: 'Skip this version', exact: true }).focus()
   await page.keyboard.press('Enter')
-  await expect(card(page)).toHaveCount(0, { timeout: 3000 })
+  await page.clock.runFor(1000)
+  await expect(card(page)).toHaveCount(0)
   const main = page.locator('main')
   expect(await main.evaluate((el) => document.activeElement === el && el.matches(':focus-visible'))).toBe(
     true,
@@ -1128,36 +1190,55 @@ test('Enter pressed twice on Download opens the file once', async ({ page }) => 
   )
   await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
   await artwork(page)
+  await page.clock.install()
   await page.goto('/')
   await expect(card(page)).toBeVisible()
+  await pauseClock(page)
   const opened: Page[] = []
   page.context().on('page', (tab) => opened.push(tab))
   await card(page).getByRole('link', { name: 'Download', exact: true }).focus()
   await page.keyboard.press('Enter')
   await page.keyboard.press('Enter')
-  await expect(card(page)).toHaveCount(0, { timeout: 1500 })
+  // The first press opens the file in a new window (a real event, not the clock's): wait for it, then run the hold out.
+  await expect.poll(() => opened.length).toBeGreaterThan(0)
+  await page.clock.runFor(999)
+  await expect(card(page)).toBeVisible()
+  await page.clock.runFor(1)
+  await expect(card(page)).toHaveCount(0)
   expect(opened).toHaveLength(1)
 })
 
 test('a double click on Install now posts once, and the card closes within a second', async ({ page }) => {
   await answer(page, () => desktop({ status: 'available', newest: offer }))
   await artwork(page)
+  // The install's answer is held until the test lets it go, as the server's is while the download runs: the card is
+  // still on the page for the second click whatever the machine's speed.
   let posts = 0
+  let release!: () => void
+  const held = new Promise<void>((resolve) => (release = resolve))
   await page.route(/\/api\/updates\/install$/, async (route) => {
     posts += 1
-    // The server's answer comes about 250 ms after the click: the card is still on the page then.
-    await new Promise((resolve) => setTimeout(resolve, 250))
+    await held
     return route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) })
   })
+  await page.clock.install()
   await page.goto('/')
   await expect(card(page)).toBeVisible()
+  await pauseClock(page)
   // A person's double click: the second click 400 ms after the first, inside the system's double-click time.
   const install = card(page).getByRole('button', { name: 'Install now' })
   await install.click()
-  await page.waitForTimeout(400)
+  await expect.poll(() => posts).toBe(1)
+  await page.clock.runFor(400)
   await install.click()
-  // The hold is one second from the first click; the bound leaves the poll room to see it go.
-  await expect(card(page)).toHaveCount(0, { timeout: 1500 })
+  // The hold is one second from the first click: the card is there until then, and gone at it.
+  await page.clock.runFor(599)
+  await expect(card(page)).toBeVisible()
+  await page.clock.runFor(1)
+  await expect(card(page)).toHaveCount(0)
+  release()
+  await page.waitForTimeout(250)
+  // The second click posted nothing: one install, however long the card was there.
   expect(posts).toBe(1)
 })
 
@@ -1167,16 +1248,23 @@ test('a double click on the card’s Download opens the file once, and the card 
   )
   await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
   await artwork(page)
+  await page.clock.install()
   await page.goto('/')
   await expect(card(page)).toBeVisible()
+  await pauseClock(page)
   const opened: Page[] = []
   page.context().on('page', (tab) => opened.push(tab))
   // A person's double click: the second click 400 ms after the first.
   const download = card(page).getByRole('link', { name: 'Download', exact: true })
   await download.click()
-  await page.waitForTimeout(400)
+  // The first click opens the file in a new window (a real event, not the clock's): wait for it before the second.
+  await expect.poll(() => opened.length).toBeGreaterThan(0)
+  await page.clock.runFor(400)
   await download.click()
-  await expect(card(page)).toHaveCount(0, { timeout: 1500 })
+  await page.clock.runFor(599)
+  await expect(card(page)).toBeVisible()
+  await page.clock.runFor(1)
+  await expect(card(page)).toHaveCount(0)
   expect(opened).toHaveLength(1)
 })
 
