@@ -78,8 +78,8 @@ Every step in the text has the same parts:
   `effort=<level>` for `/feature-review`, so its phase agents run at it. The intent agent runs at the
   intent step's effort, `low` unless the human set another.
 - **The fix pass's brief.** A fix pass after a review round is briefed with the surviving findings and
-  their patches: each confirmed or plausible finding's `Patch:` path in the round's `review.md` (the
-  review folder's `patches/`, or `none: <reason>`), the failed criteria, the round's `Round ended`
+  their patches: each confirmed or plausible finding's `Patch:` line in the round's `review.md`
+  (`patches/<suffix>C<n>.patch` in the review folder, or `none: <reason>`), the failed criteria, the round's `Round ended`
   time, and the reviewed commit (`Commit reviewed` in that `review.md`). The builder starts from those patches, and its return records one outcome per finding: `applied
   as proposed`, `adapted` or `written anew`, each with its why, and `discarded` with its reason for the
   findings it does not fix. It applies the patches and discards the rest. A return without that record

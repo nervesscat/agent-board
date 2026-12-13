@@ -1770,11 +1770,11 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
   })
 
   it('has the round’s verdict file link each finding to its patch, and record what the builder did with it', () => {
-    expect(template().split('- Patch: `patches/<file>.patch` | none: <reason>').length - 1).toBe(2)
+    expect(template().split('- Patch: `patches/<suffix>C<n>.patch` | none: <reason>').length - 1).toBe(2)
     expect(template()).toContain(
       '- Fix pass: pending (applied as proposed | adapted | written anew | discarded',
     )
-    expect(skill()).toContain("Each finding's `Patch:` line is the path of its patch")
+    expect(skill()).toContain("Each finding's `Patch:` line is the path the hunt gave its patch")
   })
 
   it('has the fix pass start from the patches, record one outcome per finding with its why, and discard the rest', async () => {
@@ -2100,9 +2100,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
 
   it('keeps probe scripts in the review folder for the next round, and keeps the worktree clean', () => {
     const hunt = flat(review('agents/feature-review-hunt.md'))
-    expect(hunt).toContain(
-      '**Kept probes.** `WORKDIR/probes/` keeps probe scripts from one round to the next',
-    )
+    expect(hunt).toContain('`WORKDIR/probes/` keeps probe scripts from one round to the next')
     expect(hunt).toContain('Look there first: rerun each script that fits the change at this head')
     expect(hunt).toContain('write new ones only for what they miss')
     expect(hunt).toContain('Save a copy of each probe worth rerunning')
@@ -2122,7 +2120,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
     const skill = flat(review('skills/feature-review/SKILL.md'))
     const recreate = [...skill.matchAll(/recreate `WORKDIR`[^.]*/g)].map((m) => m[0])
     expect(recreate.length).toBeGreaterThan(0)
-    for (const sentence of recreate) expect(sentence).toContain('keeping only its `probes/` folder')
+    for (const sentence of recreate) expect(sentence).toContain('keeping only its `WORKDIR/probes/` folder')
     expect(flat(review('agents/feature-review-hunt.md'))).toContain(
       "the review's setup keeps that folder when it recreates `WORKDIR`",
     )
@@ -2137,7 +2135,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
     ]
     for (const text of texts) expect(text).not.toMatch(/(rm|remove|delete)[^.]{0,40}probes\//i)
     expect(flat(await workflowText('standard', 'mid'))).toContain(
-      "It names the review's kept probe scripts (`probes/` in the review folder), which the builder reruns on its fix.",
+      "It names the review's kept probe scripts (`WORKDIR/probes/` of the review's own folder, not this ticket's), which the builder reruns on its fix.",
     )
   })
 

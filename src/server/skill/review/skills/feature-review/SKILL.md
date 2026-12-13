@@ -209,7 +209,7 @@ checks each read `not run: single-reviewer plan`.
    "git lock on MAIN: <path>". If the claim
    is live, or `git -C MAIN worktree list` already registers `WORKTREE`, stop with the
    error "review of <target> already in flight (see WORKDIR/CLAIM.md)" and do nothing else. Otherwise remove and recreate `WORKDIR`,
-   keeping only its `probes/` folder (the hunt's kept probe scripts, rerun in the next round; in a round
+   keeping only its `WORKDIR/probes/` folder (the hunt's kept probe scripts, rerun in the next round; in a round
    after the first, copy `WORKDIR/01-spec.md` aside first and put it back into the new `WORKDIR`: round 1's
    spec, with the criteria appended since, is the spec of every later round; and first note from the old
    `WORKDIR/02-verification.md` every criterion whose result is not `PASS`, for the spec's **Not yet
@@ -268,6 +268,8 @@ checks each read `not run: single-reviewer plan`.
      agent reads it there; one may also read the ticket itself.
    - `patches/`, an empty folder in `WORKDIR`: the hunts write one patch per candidate there (the
      hunt's own patches, never the worktree).
+   - Probes: the review agents keep theirs in `WORKDIR/probes/` of this review folder, never in the worktree;
+     the ticket's own folder (`RUN/t<TICKET>/`, the gate's and the builder's `WORKDIR`) keeps the gate's and the builder's probe scripts in its `WORKDIR/probes/`.
    - `00-focus.md`, one path per line with a few words on why: the changed files
      (`git -C WORKTREE diff --name-only <merge-base> <commit>`, the same range as
      `00-diff.patch`, plus the working patch's files and the untracked files copied in step 3;
@@ -445,7 +447,7 @@ Wait for all. Then build the refutation input, `03-all-candidates.md`:
 - **nothing from the hunt notes files.** The refute agent never sees hunt reasoning.
 - **no `Patch:` line and no patch.** The refute agent judges the candidate as written, blind to its fix.
 
-Renumber candidates C1..Cn. Each hunt's `Patch:` line names its patch in `WORKDIR/patches/`: keep
+Renumber candidates C1..Cn. Each hunt's `Patch:` line names its patch, `patches/<suffix>C<n>.patch` in the review folder: keep
 a private map from every patch to its candidate's renumbered ID, and drop each candidate's `Patch:`
 line from `03-all-candidates.md`. Refute is not given the patches: it judges each candidate without
 its fix, and the patches are attached only after its verdicts (Phase 4).
@@ -540,7 +542,8 @@ without spawning the agent.
    - Findings are the candidates with verdict `CONFIRMED` or `PLAUSIBLE` in
      `04-verdicts.md`, using the refute agent's final severity (`major`, `medium` or `minor`). In deep mode add
      `Stability: both hunts` or `one hunt` to each (of the hunts that ran). Each finding's `Patch:` line
-     is the path of its patch in `WORKDIR/patches/` (from the map, Phase 3) or `none: <reason>` as the
+     is the path the hunt gave its patch, `patches/<suffix>C<n>.patch` (the hunt's candidate number, not the
+     renumbered ID; the map of Phase 3 finds the finding's candidate), or `none: <reason>` as the
      hunt wrote it; a `FAIL` row from verify has no hunt patch, so its line is `none: verify FAIL row, no hunt patch`,
      and a candidate with two patches lists both paths; its `Fix pass:` line stays `pending` (the builder's outcome is recorded in its run
      report, and the next round's report carries it).

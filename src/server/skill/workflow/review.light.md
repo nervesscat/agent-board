@@ -15,7 +15,7 @@ it is not shown a spec file (its only environment file is the small one below).
   suspected problem (a probe test, a request, the changed page), and reports each finding in the hunt's
   format with a concrete failure scenario; a finding it could not reproduce is reported as plausible (unconfirmed), not as a confirmed defect. It writes its run report like every subagent.
 - The reviewer writes one patch per candidate, as the hunt does: the fix it would make, in the review
-  folder's `patches/`, and it never modifies the worktree; the candidate's `Patch:` line names it (or `none: <reason>`
+  folder's `patches/`, and it never modifies the worktree; the candidate's `Patch:` line names it as `patches/C<n>.patch` (or `none: <reason>`
   when there is no sensible fix). The round's `review.md` links each reproduced finding to its patch, and
   the builder applies the patch of a confirmed finding, and the patch of a plausible one only when it decides
   to fix that finding (build.md), so a finding the reviewer could not reproduce is applied only on that decision.
