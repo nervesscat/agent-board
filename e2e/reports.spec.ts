@@ -1,127 +1,130 @@
-import { expect, test } from './fixtures'
+import type { APIRequestContext } from '@playwright/test'
 
-// Bug and crash reports on the Settings page (README: "Bug and crash reports"), on the built board in test mode. The
-// test board has no REPORTS_URL, so the send paths are driven by intercepting the board's own report routes, at the
-// edge: the switch, the preview, the Report a bug dialog and its failure and success, the keyboard, and 390 px.
+import type { Attachment, ReportsOverview } from '#/lib/api'
+import { localDate } from '#/lib/format'
+import { periodLabel } from '#/lib/reports'
+import { pdf } from './files'
+import { expect, ok, seedProject, test } from './fixtures'
 
-const SWITCH = 'Send crash reports'
-const PREVIEW = 'Preview what is sent'
-const REPORT = 'Report a bug'
+test('sets the report prompt and a daily cadence, posts today’s report; an agent posts a PDF that opens', async ({
+  page,
+  project,
+  human,
+  agent,
+}) => {
+  const today = localDate()
+  const label = periodLabel('daily', today)
+  const monthDay = new Date(`${today}T00:00:00`).toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+  })
+  // A shift that covers the whole day, every day: today's report is not due before the test is over.
+  await ok(
+    human.patch(`/api/projects/${project.id}/report-settings`, {
+      data: { shiftStart: '00:00', shiftEnd: '23:59', workdays: [1, 2, 3, 4, 5, 6, 7] },
+    }),
+  )
+  await page.goto(`/projects/${project.id}/daily`)
+  const card = page.getByRole('region', { name: 'Report', exact: true })
+  const settings = page.getByRole('region', { name: 'Report settings' })
+  const calendar = page.getByRole('region', { name: 'Report calendar' })
+  await expect(card).toContainText('Reports are off for this project')
+  await expect(calendar).toHaveCount(0)
 
-/** The settings route as the page reads it: configured or not, the switch as the test set it. */
-const settingsRoute = (state: { enabled: boolean; configured: boolean }) => ({
-  enabled: state.enabled,
-  configured: state.configured,
-  queued: 0,
+  // The prompt, then the schedule, each saved on its own.
+  await settings.getByRole('button', { name: /^Report settings/ }).click()
+  const prompt = settings.getByRole('group', { name: 'Prompt' })
+  await prompt.getByRole('button', { name: /^No report prompt yet/ }).click()
+  await prompt.getByRole('textbox', { name: 'Report prompt' }).fill('Two lines: what shipped, what is next.')
+  await prompt.getByRole('button', { name: 'Save' }).click()
+  await expect(prompt.getByRole('textbox', { name: 'Report prompt' })).toBeHidden()
+  await expect(prompt).toContainText('Two lines: what shipped, what is next.')
+  const schedule = settings.getByRole('group', { name: 'Schedule' })
+  await schedule.locator('#report-cadence').click()
+  await page.getByRole('option', { name: 'Daily' }).click()
+  await schedule.getByRole('button', { name: 'Save' }).click()
+  await expect(card).toContainText('daily by 23:59, text')
+  await expect(settings).toContainText('daily by 23:59, text')
+
+  // Today is the only period (none before the cadence was set), not due yet.
+  const day = (status: string) =>
+    calendar.getByRole('button', { name: `${monthDay}: ${status}`, exact: true })
+  await expect(calendar.getByRole('button', { name: /: (done|missing)$/ })).toHaveCount(0)
+  await expect(day('upcoming')).toBeVisible()
+  await expect(card).toContainText(`No report for ${label} yet.`)
+
+  await card.getByRole('button', { name: 'post the report' }).click()
+  await card.getByRole('textbox', { name: `Report for ${label}` }).fill('Shipped the parser. Next: tests.')
+  await card.getByRole('button', { name: 'Post', exact: true }).click()
+  await expect(day('done')).toBeVisible()
+  await expect(card).toContainText('Shipped the parser. Next: tests.')
+  await expect(calendar).toContainText('1 done · 0 missing')
+
+  // An agent switches the report to a file and posts a PDF it uploaded: a newer version of today's.
+  await ok(agent.patch(`/api/projects/${project.id}/report-settings`, { data: { format: 'file' } }))
+  const file = await ok<Attachment & { url: string }>(
+    agent.post('/api/uploads', {
+      multipart: { file: { name: 'report.pdf', mimeType: 'application/pdf', buffer: pdf('Daily report') } },
+    }),
+  )
+  await ok(
+    agent.post(`/api/projects/${project.id}/reports`, { data: { period: today, attachmentIds: [file.id] } }),
+  )
+
+  await page.reload()
+  await expect(card).toContainText('daily by 23:59, a file')
+  await expect(day('done')).toBeVisible()
+  const thumb = card.getByRole('link', { name: /report\.pdf/ })
+  // pdf.js read it: the thumbnail counts its pages.
+  await expect(thumb).toContainText('1 page')
+  // The text report before it is kept as an earlier version.
+  await expect(card.getByText('Shipped the parser. Next: tests.')).toHaveCount(0)
+  await card.getByRole('button', { name: 'History (1)' }).click()
+  await expect(card.getByText('Shipped the parser. Next: tests.')).toBeVisible()
+
+  // A click opens it in the gallery; the file itself is served as a PDF.
+  await thumb.click()
+  const viewer = page.locator('iframe[title="report.pdf"]')
+  await expect(viewer).toBeVisible()
+  await expect(viewer).toHaveAttribute('src', file.url)
+  const served = await page.request.get(file.url)
+  expect(served.ok()).toBe(true)
+  expect(served.headers()['content-type']).toContain('application/pdf')
+  expect((await served.body()).subarray(0, 5).toString()).toBe('%PDF-')
 })
 
-test.describe('bug and crash reports in Settings', () => {
-  test('without REPORTS_URL the switch is off, disabled, and says why', async ({ page }) => {
-    await page.goto('/settings')
-    const sw = page.getByRole('switch', { name: SWITCH })
-    await expect(sw).toBeDisabled()
-    await expect(sw).not.toBeChecked()
-    await expect(page.getByRole('alert').filter({ hasText: 'REPORTS_URL' })).toBeVisible()
-  })
+/** A daily project whose report is never due during the test. */
+const trackDaily = (human: APIRequestContext, projectId: number) =>
+  ok(
+    human.patch(`/api/projects/${projectId}/report-settings`, {
+      data: { cadence: 'daily', shiftStart: '00:00', shiftEnd: '23:59', workdays: [1, 2, 3, 4, 5, 6, 7] },
+    }),
+  )
 
-  test('Preview shows the exact body with nothing sent', async ({ page }) => {
-    await page.goto('/settings')
-    await page.getByRole('button', { name: PREVIEW }).click()
-    const dialog = page.getByRole('dialog')
-    await expect(dialog).toBeVisible()
-    await expect(dialog.locator('pre')).toContainText('"kind": "bug"')
-    await expect(dialog.locator('pre')).toContainText('"mode": "board"')
-    await expect(dialog.locator('pre')).not.toContainText('Bearer')
-  })
+test('the reports overview has each tracked project’s report for the day', async ({ project, human }) => {
+  const today = localDate()
+  const other = await seedProject(human, `${project.name} other`)
+  const untracked = await seedProject(human, `${project.name} untracked`)
+  const waiting = await seedProject(human, `${project.name} waiting`)
+  for (const p of [project, other, waiting]) await trackDaily(human, p.id)
+  await ok(
+    human.post(`/api/projects/${project.id}/reports`, {
+      data: { body: '## Done\n- shipped the **parser**' },
+    }),
+  )
+  await ok(human.post(`/api/projects/${other.id}/reports`, { data: { body: 'A first take.' } }))
+  await ok(human.post(`/api/projects/${other.id}/reports`, { data: { body: '## Done\n- the docs' } }))
 
-  test('a switch that is on sends its change to the board and shows it', async ({ page }) => {
-    let state = { enabled: false, configured: true }
-    let patched: unknown = null
-    await page.route('**/api/reports/settings', async (route) => {
-      if (route.request().method() === 'PATCH') {
-        patched = route.request().postDataJSON()
-        state = { ...state, enabled: (patched as { enabled: boolean }).enabled }
-      }
-      await route.fulfill({ json: settingsRoute(state) })
-    })
-    await page.goto('/settings')
-    const sw = page.getByRole('switch', { name: SWITCH })
-    await expect(sw).not.toBeChecked()
-    await sw.click()
-    await expect(sw).toBeChecked()
-    expect(patched).toEqual({ enabled: true })
+  // One entry per tracked project, none for the one that does not track reports.
+  const overview = await ok<ReportsOverview>(human.get(`/api/reports/overview?date=${today}`))
+  expect(overview.date).toBe(today)
+  const byId = new Map(overview.projects.map((p) => [p.id, p]))
+  expect(byId.has(untracked.id)).toBe(false)
+  expect(byId.get(project.id)).toMatchObject({ period: today, status: 'done', versions: 1 })
+  expect(byId.get(other.id)).toMatchObject({
+    status: 'done',
+    versions: 2,
+    report: { body: '## Done\n- the docs' },
   })
-
-  test('a failed send keeps what was written and says why; Send is once per press', async ({ page }) => {
-    await page.route('**/api/reports/settings', (route) =>
-      route.fulfill({ json: settingsRoute({ enabled: false, configured: true }) }),
-    )
-    let sends = 0
-    await page.route('**/api/reports/bug', async (route) => {
-      sends++
-      await route.fulfill({ status: 503, json: { error: 'the collector did not answer' } })
-    })
-    await page.goto('/settings')
-    await page.getByRole('button', { name: REPORT }).click()
-    const dialog = page.getByRole('dialog')
-    await dialog.getByLabel('What happened').fill('The board froze on start')
-    await dialog.getByRole('button', { name: 'Send report' }).click()
-    await expect(dialog.getByRole('alert')).toContainText('the collector did not answer')
-    await expect(dialog.getByLabel('What happened')).toHaveValue('The board froze on start')
-    expect(sends).toBe(1)
-  })
-
-  test('a sent report closes the dialog, and focus goes back to the button that opened it', async ({
-    page,
-  }) => {
-    await page.route('**/api/reports/settings', (route) =>
-      route.fulfill({ json: settingsRoute({ enabled: false, configured: true }) }),
-    )
-    await page.route('**/api/reports/bug', (route) => route.fulfill({ json: { state: 'sent' } }))
-    await page.goto('/settings')
-    const trigger = page.getByRole('button', { name: REPORT })
-    await trigger.click()
-    const dialog = page.getByRole('dialog')
-    await dialog.getByLabel('What happened').fill('It froze')
-    await dialog.getByRole('button', { name: 'Send report' }).click()
-    await expect(dialog).toBeHidden()
-    await expect(trigger).toBeFocused()
-    await expect(page.getByText('Report sent. Thank you.')).toBeVisible()
-  })
-
-  test('an empty report is not sent, and Escape closes the dialog back to its button', async ({ page }) => {
-    await page.route('**/api/reports/settings', (route) =>
-      route.fulfill({ json: settingsRoute({ enabled: false, configured: true }) }),
-    )
-    let sends = 0
-    await page.route('**/api/reports/bug', (route) => {
-      sends++
-      return route.fulfill({ json: { state: 'sent' } })
-    })
-    await page.goto('/settings')
-    const trigger = page.getByRole('button', { name: REPORT })
-    await trigger.focus()
-    await page.keyboard.press('Enter')
-    const dialog = page.getByRole('dialog')
-    await expect(dialog).toBeVisible()
-    await dialog.getByRole('button', { name: 'Send report' }).click()
-    await expect(dialog.getByRole('alert')).toContainText('Write what happened first.')
-    expect(sends).toBe(0)
-    await page.keyboard.press('Escape')
-    await expect(dialog).toBeHidden()
-    await expect(trigger).toBeFocused()
-  })
-
-  test('the dialog fits 390 px wide with no sideways scroll', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.route('**/api/reports/settings', (route) =>
-      route.fulfill({ json: settingsRoute({ enabled: false, configured: true }) }),
-    )
-    await page.goto('/settings')
-    await page.getByRole('button', { name: REPORT }).click()
-    const dialog = page.getByRole('dialog')
-    await expect(dialog).toBeVisible()
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-    expect(overflow).toBeLessThanOrEqual(0)
-  })
+  expect(byId.get(waiting.id)).toMatchObject({ status: 'upcoming', versions: 0, report: null })
 })
