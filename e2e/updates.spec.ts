@@ -859,6 +859,46 @@ test('Skip, then Install now 300 ms later: the install starts once and the relea
   expect(await memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: null })
 })
 
+test('a status flap shows the card again on a page that read it before the Skip, and the Skip still stands', async ({
+  page,
+  context,
+}) => {
+  let state = desktop({ status: 'available', newest: offer })
+  await answer(page, () => state)
+  await artwork(page)
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  // The Skip is pressed on another page of this browser. The first page still holds the card it read before it.
+  await page.evaluate(() => localStorage.removeItem('update-card'))
+  const other = await context.newPage()
+  await answer(other, () => state)
+  await artwork(other)
+  await other.goto('/')
+  await expect(card(other)).toBeVisible()
+  await card(other).getByRole('button', { name: 'Skip this version', exact: true }).click()
+  await expect(card(other)).toHaveCount(0)
+  await expect.poll(() => memory(other)).toEqual({ seenVersion: '0.3.0', skippedVersion: '0.3.0' })
+  // The first page's check runs (checking) and then answers the release again: its card is shown again.
+  await page.waitForTimeout(5_100)
+  state = desktop({ status: 'checking', newest: offer })
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('offline'))
+    window.dispatchEvent(new Event('online'))
+  })
+  await expect(card(page)).toHaveCount(0)
+  await page.waitForTimeout(5_100)
+  state = desktop({ status: 'available', newest: offer })
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('offline'))
+    window.dispatchEvent(new Event('online'))
+  })
+  await expect(card(page)).toBeVisible()
+  // The show is not a choice: the release stays skipped, and Settings still lists it.
+  await expect.poll(() => memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: '0.3.0' })
+  await page.goto('/settings')
+  await expect(page.getByTestId('updates-skipped')).toContainText('0.3.0')
+})
+
 for (const name of ['Skip this version', 'Close', 'Install now']) {
   test(`Enter on ${name} closes the card and leaves focus in the page, not on the body`, async ({ page }) => {
     await answer(page, () => desktop({ status: 'available', newest: offer }))
