@@ -237,6 +237,7 @@ test("today's marker sits on its day's button, not on the square cell behind it,
   test.setTimeout(3 * 60_000)
   await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: { cadence: 'daily' } }))
   await page.goto(`/projects/${project.id}/daily`)
+  const missing: string[] = []
   for (const scheme of SCHEMES)
     for (const look of LOOKS) {
       await applyLook(page, look, scheme)
@@ -253,43 +254,115 @@ test("today's marker sits on its day's button, not on the square cell behind it,
         'border-top-left-radius',
         await otherButton.evaluate((el) => getComputedStyle(el).borderTopLeftRadius),
       )
-      // Today's mark must paint: a line drawn in a colour that is not transparent, in its border or
-      // its outline. A look can reset a border's colour, so the paint is read, not the class.
-      const paints = await todayMarkPaints(todayButton)
-      const drawn = Object.entries(paints).filter(([, p]) => p.style !== 'none' && p.width > 0 && p.alpha > 0)
-      expect(drawn, `${label}: today's mark paints nothing ${JSON.stringify(paints)}`).not.toEqual([])
+      // Today's mark is the day button's ::after: a 1px line of its own, so no look's border, outline or
+      // focus ring is ever what draws it. It must paint, and it must show on the surface under it.
+      const mark = await todayMark(todayButton)
+      if (mark.style !== 'solid' || mark.width <= 0 || mark.contrast < MARK_CONTRAST)
+        missing.push(`${label}: ${JSON.stringify(mark)}`)
     }
+  // Every look is read before the verdict, so a failure names each look it breaks.
+  expect(missing, "today's mark does not paint, or is hard to see, in these looks").toEqual([])
 })
 
 /**
- * The lines today's day button can draw, as the browser paints them: each with its style, its width
- * and the alpha of its colour (resolved by a canvas, so any colour syntax the page uses reads the same).
+ * The contrast a today mark needs against the surface it sits on. WCAG 1.4.11 asks 3:1 for a graphic
+ * that is the only way to tell a state apart, and today's mark is that for a day with nothing else
+ * (the grid's day numbers say the date, not that it is today).
  */
-async function todayMarkPaints(button: Locator) {
+const MARK_CONTRAST = 3
+
+test("keyboard focus on today's day draws the look's focus, as a button focused by keyboard does, in every look", async ({
+  page,
+  project,
+  human,
+}) => {
+  test.setTimeout(3 * 60_000)
+  await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: { cadence: 'daily' } }))
+  await page.goto(`/projects/${project.id}/daily`)
+  // The focus a look draws: its outline (style and width, when it draws one) and its shadow (a ring).
+  const focusStyle = (locator: Locator) =>
+    locator.evaluate((el) => {
+      const s = getComputedStyle(el)
+      return {
+        outline: s.outlineStyle === 'none' ? 'none' : `${s.outlineStyle} ${s.outlineWidth}`,
+        shadow: s.boxShadow,
+      }
+    })
+  const broken: string[] = []
+  for (const scheme of SCHEMES)
+    for (const look of LOOKS) {
+      await applyLook(page, look, scheme)
+      const calendar = calendarOf(page)
+      const label = `${look || 'default'} ${scheme}`
+      const todayButton = calendar.getByRole('button', { name: new RegExp(`^${named(today)}: `) })
+      const nextMonth = calendar.getByRole('button', { name: 'Go to the Next Month' })
+      // Tab from the next-month button lands on the day the grid keeps in the tab order: today.
+      await nextMonth.focus()
+      for (let i = 0; i < 6; i++) {
+        if (await todayButton.evaluate((el) => el === document.activeElement)) break
+        await page.keyboard.press('Tab')
+      }
+      await expect(todayButton, label).toBeFocused()
+      const onToday = await focusStyle(todayButton)
+      // Shift+Tab goes back to the next-month button, focused by the keyboard too: its focus is the look's
+      // own for a button, and today's must be the same (a day's mark must not take the outline).
+      await page.keyboard.press('Shift+Tab')
+      await expect(nextMonth, label).toBeFocused()
+      const onButton = await focusStyle(nextMonth)
+      const drawn = onToday.shadow !== 'none' || onToday.outline !== 'none'
+      if (!drawn || onToday.outline !== onButton.outline)
+        broken.push(
+          `${label}: today ${JSON.stringify(onToday)}, next-month button ${JSON.stringify(onButton)}`,
+        )
+    }
+  // Every look is read before the verdict, so a failure names each look it breaks.
+  expect(broken, "focus on today's day is not the look's focus in these looks").toEqual([])
+})
+
+/**
+ * Today's mark as the browser paints it: the ::after's top border (style and width), and the contrast
+ * of its colour, composited over the fill of the button it sits on (or the first opaque surface above
+ * the button when the day has no fill), against that surface. Colours go through a canvas, so any
+ * colour syntax the page uses (oklch, color-mix) reads the same.
+ */
+async function todayMark(button: Locator) {
   return button.evaluate((el) => {
-    const s = getComputedStyle(el)
+    const s = getComputedStyle(el, '::after')
     const ctx = document.createElement('canvas').getContext('2d')
     if (!ctx) throw new Error('no canvas')
-    const alphaOf = (color: string) => {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0)'
-      ctx.fillStyle = color
+    // [r, g, b, alpha 0..1] of a CSS colour.
+    const rgba = (color: string): number[] => {
       ctx.clearRect(0, 0, 1, 1)
+      ctx.fillStyle = color
       ctx.fillRect(0, 0, 1, 1)
-      return ctx.getImageData(0, 0, 1, 1).data[3]
+      const d = ctx.getImageData(0, 0, 1, 1).data
+      return [d[0], d[1], d[2], d[3] / 255]
     }
+    // The surface: every background from the button up to the first opaque one, painted bottom up.
+    const layers: number[][] = []
+    for (let node: Element | null = el; node; node = node.parentElement) {
+      const c = rgba(getComputedStyle(node).backgroundColor)
+      if (c[3] > 0) layers.push(c)
+      if (c[3] === 1) break
+    }
+    let surface = [255, 255, 255]
+    for (const c of layers.reverse()) surface = [0, 1, 2].map((i) => c[i] * c[3] + surface[i] * (1 - c[3]))
+    const mark = rgba(s.borderTopColor)
+    const over = [0, 1, 2].map((i) => mark[i] * mark[3] + surface[i] * (1 - mark[3]))
+    const lum = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((v) => {
+        const c = v / 255
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const a = lum(over)
+    const b = lum(surface)
     return {
-      border: {
-        style: s.borderTopStyle,
-        width: parseFloat(s.borderTopWidth),
-        color: s.borderTopColor,
-        alpha: alphaOf(s.borderTopColor),
-      },
-      outline: {
-        style: s.outlineStyle,
-        width: parseFloat(s.outlineWidth),
-        color: s.outlineColor,
-        alpha: alphaOf(s.outlineColor),
-      },
+      style: s.borderTopStyle,
+      width: parseFloat(s.borderTopWidth),
+      color: s.borderTopColor,
+      contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
     }
   })
 }
