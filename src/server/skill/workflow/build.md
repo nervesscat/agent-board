@@ -2,9 +2,9 @@
 is no spec and no spec agent: write its acceptance criteria yourself from its instructions. `add_tasks`
 with them as the subtasks of its Implementation phase (`parentTaskId` = its id), unless its tasks already
 cover them (a ticket with no tasks gets the default phases first). The builder's brief then uses the
-ticket's instructions as its spec. The build asks, before it writes any code, every point where the human's words
-allow two readings with visibly different results, and every undecided product choice, each as its own `ask_decision`
-card, all at once; the ticket blocks only if there are any. A point that is neither takes the reading closest to the
+ticket's instructions as its spec. The build asks, before it writes any code, its decisive questions (at most three: a point where the human's
+words allow two readings with visibly different results, or an undecided product choice) on one `ask_decision`
+card, each with its two readings and the recommendation; the ticket blocks only if there is one. The details are taken as defaults. A point that is neither takes the reading closest to the
 human's words and is recorded under **Readings I chose** in the summary. A product choice uncovered later, while
 building, goes on its own card stated as "uncovered while building". {{if review}}On a fix pass after a review round or an intent
 return it never asks: it takes the reading and records it under Readings I chose.{{else}}A fix pass never asks: it takes the reading and

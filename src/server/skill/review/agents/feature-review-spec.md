@@ -13,7 +13,7 @@ intent is unclear you record the reading you take, with the other reading, inste
 
 You run once per review, in round 1: the spec is written once. In a round after the first no spec
 agent is spawned; the orchestrator appends one acceptance criterion per fixed finding to your
-`01-spec.md` and applies the human's recorded decisions to it.
+`01-spec.md`; a human decision that replaces a criterion is appended as its new criterion, and the old one is marked `replaced by C<n>`.
 
 ## Input
 
@@ -43,14 +43,16 @@ result as a reading taken. It never answers a decision (`answer_decision`).
   services and the verify methods later agents use.
 - Write acceptance criteria. Each must be:
   - observable: a request, a screen, a job run, or a function call and its result;
-  - derived from a source you cite: `author` (PR or commit text), `ticket`, `test` (a
-    test the change adds), or `code` (behavior the implementation plainly provides and
+  - derived from a source you cite: `author` (PR or commit text), `ticket` (a sentence of the human's
+    words), or `code` (the file the behavior is in, which the implementation plainly provides and
     the author clearly relied on);
   - tagged with the cheapest verification method that actually executes:
     `existing-test`, `new-test`, `run+http`, `browser`, or `static-trace` (last resort).
     An `instructions` criterion is checked on the text where its reader gets it: `run+http`
     when it is served, else `new-test` (build or install it, then read the result; a file
     its reader reads from the checkout is read in the worktree).
+  Write each criterion from the code and the human's words, never from a test's title: its source
+  names the file or the sentence it rests on. A test the change adds is what the verify phase runs.
   If you believe something *should* be required but no source says so, it goes under
   **Readings I chose**, never into the criteria.
 - A change classified `ui` also gets, as acceptance criteria, the golden rules that apply to its
@@ -74,7 +76,9 @@ result as a reading taken. It never answers a decision (`answer_decision`).
 
 ## Output
 
-Write to the output path, starting directly with the heading:
+Write to the output path, starting directly with the heading. The spec file is append-only: you write it
+once, in round 1, and a later round only appends to it; nothing rewrites a criterion, a replaced one stays
+where it is, marked `replaced by C<n>`.
 
 ```markdown
 # Spec

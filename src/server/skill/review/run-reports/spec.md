@@ -62,7 +62,11 @@ later round no spec agent runs; the orchestrator appends the criteria for the fi
 - **intent** (`intent`): where the intent came from (the ticket, its posts, replies, decisions and
   attachments) and what it says.
 - **inferences** (`inferences`): what you had to infer, and what you based each inference on.
-- **questions** (`questions`): questions the ticket could not answer, and what you assumed for each.
+- **questions** (`questions`): the questions the ticket could not answer, sorted: the decisive ones first (at most
+  three; each with its two readings, what each would produce and the reading you recommend), then the details, each
+  with the reading you took and the other reading.
+- **criteria** (`criteria`): how you wrote them: from the code and the human's words, each naming the file or the
+  sentence it rests on; none written from a test's title.
 - **counts**: `counts` with `criteria` and `questions`.
 
 ## Where it goes

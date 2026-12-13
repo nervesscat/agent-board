@@ -425,7 +425,7 @@ describe('the review texts the board ships', () => {
         expect(t, name).toContain('`matches`')
       }
       // The blind brief and the intent agent's effort stay in the ticket agent, as rules of every workflow.
-      const rules = flat(between(ticketAgent, '### Two rules the workflow', '## The contract'))
+      const rules = flat(between(ticketAgent, "### Rules the workflow's steps refer to", '## The contract'))
       expect(rules).toContain(
         'a low ticket skips the review, never the intent check, unless the human turned the step off for low tickets',
       )
@@ -894,7 +894,7 @@ describe('the review texts the board ships', () => {
 
   it('the summary carries Readings I chose and no unreviewed-fix line, at any level', async () => {
     const mid = await workflowText('standard', 'mid')
-    expect(mid).toContain('**Readings I chose** is a section of its own, listed last')
+    expect(mid).toContain('It opens with **Readings I chose**, its first section')
   })
 
   it('the hand-off stands on the gate and the intent check, with no card for the budget', async () => {
@@ -1095,7 +1095,7 @@ describe('the review texts the board ships', () => {
     const { DEFAULT_AGENTS } = await import('./defaultAgents')
     const builder = flat(DEFAULT_AGENTS.find((a) => a.name === 'builder')!.instructions)
     expect(builder).toContain(
-      'on a ticket with no spec step, the build itself asks, before it writes any code, its two-readings points',
+      'on a ticket with no spec step, the build itself asks, before it writes any code, its decisive questions',
     )
   })
 
