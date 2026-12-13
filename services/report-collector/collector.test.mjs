@@ -246,6 +246,31 @@ describe('retention, with a fake clock', () => {
   })
 })
 
+describe('the image build context', () => {
+  it("leaves the operator's .env out, so the page token never enters the image", () => {
+    const ignore = fs
+      .readFileSync(new URL('../../.dockerignore', import.meta.url), 'utf8')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line !== '' && !line.startsWith('#'))
+    const kept = (file) => !ignore.some((pattern) => path.matchesGlob(file, pattern))
+    expect(kept('services/report-collector/.env')).toBe(false)
+    expect(kept('.env')).toBe(false)
+    expect(kept('services/report-collector/.env.example')).toBe(true)
+  })
+})
+
+describe('the README tells how long reports are kept', () => {
+  it('states the 30 days and the 500 MB the collector keeps', () => {
+    const readme = fs.readFileSync(new URL('../../README.md', import.meta.url), 'utf8')
+    const from = readme.indexOf('## Bug and crash reports')
+    const section = readme.slice(from, readme.indexOf('## Reviews', from))
+    expect(from).toBeGreaterThan(-1)
+    expect(section).toMatch(/30 days/)
+    expect(section).toMatch(/500 MB/)
+  })
+})
+
 describe('readConfig', () => {
   it('needs a page token of at least 32 characters', () => {
     expect(() => readConfig({})).toThrow(/REPORTS_PAGE_TOKEN/)

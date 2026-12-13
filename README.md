@@ -1387,6 +1387,8 @@ reports". It is off by default, and the eye button shows the exact body of a rep
 - `REPORTS_URL` names the collector (`services/report-collector/`, with its own DEPLOY.md). A board also reads new
   groups from it with `REPORTS_TOKEN` and makes a ticket for each one in the Bug Found stage (every ten minutes), so
   it needs both settings. Without `REPORTS_URL` the switch is off and says why.
+- The collector keeps each report 30 days and at most 500 MB in all, the groups' own bytes included; a group keeps
+  its count, its versions and a sample of at most 4 KB, for good.
 
 ## Reviews
 

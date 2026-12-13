@@ -5,3 +5,4 @@ data
 .output-e2e
 desktop/.stage
 desktop/dist
+**/.env
