@@ -1,6 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 
-import type { Attachment, ReportSettingsView, ReportsOverview } from '#/lib/api'
+import type { Attachment, Project, ReportSettingsView, ReportsOverview } from '#/lib/api'
 import { localDate } from '#/lib/format'
 import { periodLabel } from '#/lib/reports'
 import { pdf } from './files'
@@ -136,6 +136,9 @@ test('the reports overview has each tracked project’s report for the day', asy
 
 const settingsOf = (human: APIRequestContext, projectId: number) =>
   ok<ReportSettingsView>(human.get(`/api/projects/${projectId}/report-settings`))
+
+/** A name matched as it is written. */
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** The PATCHes the page sends to the project's report settings, as their bodies. */
 function patchesOf(page: Page, projectId: number) {
@@ -361,5 +364,100 @@ test.describe('the Report switch', () => {
     await page.keyboard.press('Space')
     await expect(toggle).toBeChecked()
     await expect.poll(async () => (await settingsOf(human, project.id)).enabled).toBe(true)
+  })
+
+  test.describe('when the page moves to another project', () => {
+    /** Two projects on, the other's shift ending a minute earlier so its card tells them apart. */
+    async function twoProjects(human: APIRequestContext, project: Project) {
+      const other = await seedProject(human, `Other of ${project.id} for the switch`)
+      await ok(
+        human.patch(`/api/projects/${project.id}/report-settings`, {
+          data: { ...schedule, alertMinutes: 45 },
+        }),
+      )
+      await ok(
+        human.patch(`/api/projects/${other.id}/report-settings`, {
+          data: { ...schedule, shiftEnd: '23:58', alertMinutes: 30 },
+        }),
+      )
+      return other
+    }
+    const card = (page: Page) => page.getByRole('region', { name: 'Report', exact: true })
+    const toggle = (page: Page) => card(page).getByRole('switch', { name: 'Report' })
+
+    /** The other project's Daily page first, so it is known when the page comes back to it. */
+    async function fromOther(page: Page, project: Project, other: Project) {
+      await page.goto(`/projects/${other.id}/daily`)
+      await expect(card(page)).toContainText('daily by 23:58')
+      await page.getByRole('button', { name: 'Project', exact: true }).click()
+      await page.getByRole('button', { name: new RegExp(`^${escapeRe(project.name)}`) }).click()
+      await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/daily$`))
+      await expect(card(page)).toContainText('daily by 23:59')
+    }
+    async function backToOther(page: Page, other: Project) {
+      await page.goBack()
+      await expect(page).toHaveURL(new RegExp(`/projects/${other.id}/daily$`))
+      await expect(card(page)).toContainText('daily by 23:58')
+    }
+
+    test('a refused change and its Retry stay with their project', async ({ page, project, human }) => {
+      const other = await twoProjects(human, project)
+      const sentOther = patchesOf(page, other.id)
+      await page.route(`**/api/projects/${project.id}/report-settings`, (route) =>
+        route.request().method() !== 'PATCH'
+          ? route.fallback()
+          : route.fulfill({
+              status: 400,
+              contentType: 'application/json',
+              body: JSON.stringify({ error: 'refused here' }),
+            }),
+      )
+      await fromOther(page, project, other)
+      await toggle(page).click()
+      await expect(card(page).getByRole('alert')).toContainText('Could not turn the report off.')
+
+      await backToOther(page, other)
+      await expect(toggle(page)).toBeChecked()
+      await expect(card(page).getByRole('alert')).toHaveCount(0)
+      expect(sentOther).toEqual([])
+      expect(await settingsOf(human, other.id)).toMatchObject({ enabled: true })
+    })
+
+    test('Undo turns back on the project it turned off, from the other project’s page too', async ({
+      page,
+      project,
+      human,
+    }) => {
+      const other = await twoProjects(human, project)
+      const sentOther = patchesOf(page, other.id)
+      await fromOther(page, project, other)
+      await toggle(page).click()
+      await expect(toggle(page)).not.toBeChecked()
+      const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Report turned off' })
+      await expect(toast).toBeVisible()
+
+      await backToOther(page, other)
+      await toast.getByRole('button', { name: 'Undo' }).click()
+      await expect.poll(async () => (await settingsOf(human, project.id)).enabled).toBe(true)
+      expect(sentOther).toEqual([])
+      await expect(toggle(page)).toBeChecked()
+      await expect(toggle(page)).toBeEnabled()
+    })
+
+    test('an unsaved schedule draft stays with its project', async ({ page, project, human }) => {
+      const other = await twoProjects(human, project)
+      await fromOther(page, project, other)
+      const settings = page.getByRole('region', { name: 'Report settings' })
+      const head = settings.getByRole('button', { name: /^Report settings/ })
+      await head.click()
+      await settings.locator('#report-alert-minutes').fill('90')
+
+      await backToOther(page, other)
+      if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click()
+      await expect(settings.locator('#report-alert-minutes')).toHaveValue('30')
+      await expect(
+        settings.getByRole('group', { name: 'Schedule' }).getByRole('button', { name: 'Save' }),
+      ).toBeDisabled()
+    })
   })
 })

@@ -15,6 +15,9 @@ const isDay = (value: string) => {
 
 export const Route = createFileRoute('/projects/$id/daily')({
   component: ProjectDaily,
+  // Another project's Daily page is a new page: no draft, pending change, failure or Undo of the last
+  // project's report carries over to it.
+  remountDeps: ({ params }) => params.id,
   validateSearch: z.object({
     date: z.string().refine(isDay).optional().catch(undefined),
     focus: z.literal('report').optional().catch(undefined),

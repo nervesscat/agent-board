@@ -11,6 +11,9 @@ import { errorMessage, patch, type ReportSettingsView } from '#/lib/api'
 /** How long the Undo of turning the report off stays offered. */
 const UNDO_MS = 8_000
 
+/** The on/off change of one project: another project's page starts with none pending or failed. */
+export const reportEnabledKey = (projectId: number) => ['report-enabled', projectId] as const
+
 /**
  * Turns the project's report on or off, saved at once. Only `enabled` is sent, so the schedule stays as
  * stored and comes back when the report is turned on again. One change at a time: a second one while
@@ -21,6 +24,7 @@ export function useReportEnabled(projectId: number) {
   const qc = useQueryClient()
   const sending = useRef(false)
   const mutation = useMutation({
+    mutationKey: reportEnabledKey(projectId),
     mutationFn: (enabled: boolean) =>
       patch<ReportSettingsView>(`/api/projects/${projectId}/report-settings`, { enabled }),
     onSuccess: (saved, enabled) => {
