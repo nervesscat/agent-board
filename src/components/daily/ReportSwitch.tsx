@@ -62,7 +62,8 @@ function afterSave(qc: QueryClient, projectId: number): Promise<void> {
  * stored and comes back when the report is turned on again. One change of the project at a time: a
  * control's change while another is on its way is dropped (the controls are disabled then), the toast's
  * Undo goes after it, and one made while a Schedule Save is on its way goes after the Save. Turning off
- * offers Undo. Its toasts name the project, as they can outlive its page.
+ * offers Undo, unless a change is queued behind it. Its toasts name the project, as they can outlive its
+ * page.
  */
 export function useReportEnabled(projectId: number) {
   const { t } = useTranslation()
@@ -91,7 +92,10 @@ export function useReportEnabled(projectId: number) {
       // The answer is the settings now: the switch reads it at once, before the views read again.
       qc.setQueryData(['report-settings', projectId], saved)
       refreshReports(qc, projectId)
-      if (!enabled)
+      // Only the project's last change says how it went: one queued behind this one (a toast's Undo) is
+      // still pending and says its own, so "turned off" would not hold. The count includes this change.
+      const last = qc.isMutating({ mutationKey: reportEnabledKey(projectId) }) <= 1
+      if (!enabled && last)
         toast(t('reportSwitch.turnedOff'), {
           duration: UNDO_MS,
           description: context?.name,

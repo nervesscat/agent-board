@@ -620,6 +620,103 @@ test.describe('the Report switch', () => {
     expect(sent).toEqual([{ enabled: false }, { enabled: true }, { enabled: true }])
   })
 
+  /**
+   * Turns the report off (its toast stays up), on, then off again with that PATCH held until released;
+   * `fail` refuses the held off (1) or the change after it (2).
+   */
+  async function offOnHeldOff(page: Page, projectId: number, fail?: 1 | 2) {
+    const sent = patchesOf(page, projectId)
+    await page.goto(`/projects/${projectId}/daily`)
+    const card = page.getByRole('region', { name: 'Report', exact: true })
+    const toggle = card.getByRole('switch', { name: 'Report' })
+    const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Report turned off' })
+    await toggle.click()
+    await expect(toast).toBeVisible()
+    await expect(toggle).toBeEnabled()
+    await toggle.click()
+    await expect(toggle).toBeChecked()
+    await expect(toggle).toBeEnabled()
+    let release!: () => void
+    const held = new Promise<void>((r) => (release = r))
+    let patches = 0
+    await page.route(`**/api/projects/${projectId}/report-settings`, async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback()
+      const n = ++patches
+      if (n === 1) await held
+      if (n !== fail) return route.fallback()
+      return route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'the database is busy' }),
+      })
+    })
+    await toggle.click()
+    await expect(toggle).toBeDisabled()
+    return { sent, card, toggle, toast, release }
+  }
+
+  test('Undo of an older toast clicked while a later off is on its way leaves no “turned off” toast once on', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: schedule }))
+    const { sent, toggle, toast, release } = await offOnHeldOff(page, project.id)
+    await toast.getByRole('button', { name: 'Undo' }).click()
+    await expect(toast).toHaveCount(0)
+    release()
+    // The last click was the Undo: the report ends on, and the off before it does not say "turned off".
+    await expect.poll(() => sent.length).toBe(4)
+    await expect.poll(async () => (await settingsOf(human, project.id)).enabled).toBe(true)
+    await expect(toggle).toBeEnabled()
+    await expect(toggle).toBeChecked()
+    await page.waitForTimeout(300)
+    await expect(toast).toHaveCount(0)
+    expect(sent).toEqual([{ enabled: false }, { enabled: true }, { enabled: false }, { enabled: true }])
+  })
+
+  test('a later off refused with an older toast’s Undo behind it: the Undo still runs, and the report ends on', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: schedule }))
+    const { sent, card, toggle, toast, release } = await offOnHeldOff(page, project.id, 1)
+    await toast.getByRole('button', { name: 'Undo' }).click()
+    release()
+    await expect.poll(() => sent.length).toBe(4)
+    await expect.poll(async () => (await settingsOf(human, project.id)).enabled).toBe(true)
+    await expect(toggle).toBeEnabled()
+    await expect(toggle).toBeChecked()
+    // The refused off is no longer what was asked: no Retry that would turn the report off again.
+    await expect(card.getByRole('alert')).toHaveCount(0)
+    await expect(toast).toHaveCount(0)
+  })
+
+  test('an older toast’s Undo refused after the later off lands says why, beside a switch that says Off', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: schedule }))
+    const { sent, card, toggle, toast, release } = await offOnHeldOff(page, project.id, 2)
+    await toast.getByRole('button', { name: 'Undo' }).click()
+    release()
+    await expect.poll(() => sent.length).toBe(4)
+    const alert = card.getByRole('alert')
+    await expect(alert).toContainText('Could not turn the report on.')
+    await expect(alert).toContainText('the database is busy')
+    await expect(toggle).toBeEnabled()
+    await expect(toggle).not.toBeChecked()
+    expect(await settingsOf(human, project.id)).toMatchObject({ enabled: false })
+    // Retry is the way back on.
+    await alert.getByRole('button', { name: 'Retry' }).click()
+    await expect(toggle).toBeChecked()
+    await expect(toggle).toBeEnabled()
+    await expect(alert).toHaveCount(0)
+    expect(await settingsOf(human, project.id)).toMatchObject({ enabled: true })
+  })
+
   test.describe('when the page moves to another project', () => {
     /** Two projects on, the other's shift ending a minute earlier so its card tells them apart. */
     async function twoProjects(human: APIRequestContext, project: Project) {
