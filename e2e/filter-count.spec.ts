@@ -38,9 +38,10 @@ for (const view of ['board', 'list'] as const) {
   })
 }
 
-test('a tag no ticket carries shows 0, not an empty space', async ({ page, project, api }) => {
+test('a tag and a search that match nothing show 0, not an empty space', async ({ page, project, api }) => {
   await seed(api)
-  await page.goto(`/projects/${project.id}/features?view=board&tag=NoOneHasThis`)
+  await page.goto(`/projects/${project.id}/features?view=list&tag=Counted`)
+  await page.getByRole('searchbox', { name: 'Search tickets' }).fill('zzqxnomatch')
   const pill = count(page)
   await expect(pill).toHaveAccessibleName('0 tickets')
   await expect(pill).toBeVisible()
