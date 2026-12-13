@@ -64,6 +64,7 @@ import {
 } from './settings.mjs'
 import { watchLiveness } from './liveness.mjs'
 import { exitLine, logServer, missingGlibc, spawnFailedLine, startLine } from './serverLog.mjs'
+import { reportDesktopCrash } from './crashReport.mjs'
 import { languageOfTag, resolveLanguage, t as translate } from './strings.mjs'
 import {
   BRIDGE,
@@ -190,6 +191,30 @@ let retryTimer = null
 let liveness = null
 /** @type {import('./updates.mjs').Updates | null} */
 let updates = null
+
+/**
+ * A crash of the app or of its server, made into a report and sent when the person turned reports on
+ * (crashReport.mjs). Nothing is written or sent while they have not; it never throws.
+ * @param {string} message
+ * @param {string} stack
+ * @returns {Promise<unknown>}
+ */
+function reportCrash(message, stack) {
+  if (!settings) return Promise.resolve()
+  return reportDesktopCrash({
+    dataDir: settings.dataDir,
+    env: settings.serverEnv,
+    version: app.getVersion(),
+    mode: settings.mode === 'remote' ? 'desktop-remote' : 'desktop-local',
+    message,
+    stack,
+  })
+}
+
+// An error the app did not expect is a crash too. A monitor changes nothing: the process still ends as it would.
+process.on('uncaughtExceptionMonitor', (err) => {
+  void reportCrash(errorText(err), err instanceof Error ? (err.stack ?? err.message) : String(err))
+})
 
 if (homeError) {
   void app
@@ -733,11 +758,17 @@ async function fatal(message, detail, target, open) {
   failed = true
   quitting = true
   console.error(`agent-board desktop: ${translate('en', message)} ${detail()}`)
+  // The report goes out while the server stops, and the dialog waits for it three seconds at most.
+  const reported = Promise.race([
+    reportCrash(translate('en', message), detail()),
+    new Promise((r) => setTimeout(r, 3000)),
+  ])
   try {
     await stopServer()
     // The language the window's session says now, but never a reason for the dialog not to show: a session that
     // does not answer in half a second leaves the language as it was.
     await Promise.race([refreshLanguage(), new Promise((r) => setTimeout(r, 500))])
+    await reported
     const { response } = await dialog.showMessageBox({
       type: 'error',
       title: app.getName(),

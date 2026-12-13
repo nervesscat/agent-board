@@ -1,0 +1,92 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import { reportDesktopCrash, tailLines } from './app/crashReport.mjs'
+import { writeConsent } from './app/reports.mjs'
+
+let dir = ''
+beforeEach(() => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'desktop-crash-'))
+  fs.mkdirSync(path.join(dir, 'logs'), { recursive: true })
+  fs.writeFileSync(path.join(dir, 'logs', 'board.err.log'), 'first line\nBearer abc123def456ghi789 used\n')
+})
+afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
+
+/** A fetch that records each POST and answers 202. */
+function recorder() {
+  /** @type {{ url: string, body: any }[]} */
+  const calls = []
+  /** @param {string | URL | Request} url @param {RequestInit} [init] */
+  const fetchImpl = async (url, init) => {
+    calls.push({ url: String(url), body: JSON.parse(String(init?.body)) })
+    return new Response(null, { status: 202 })
+  }
+  return { calls, fetchImpl }
+}
+
+const crash = (over = {}) => ({
+  dataDir: dir,
+  env: { REPORTS_URL: 'https://reports.example.com' },
+  version: '0.2.12',
+  mode: 'desktop-local',
+  message: 'The board could not start: GLIBC_2.33 not found',
+  stack: 'Error: GLIBC_2.33 not found\n    at start (/home/alice/app.mjs:3:1)',
+  now: Date.UTC(2026, 11, 13),
+  ...over,
+})
+
+describe('a crash in the desktop app', () => {
+  it('writes nothing and sends nothing while the person has not turned reports on', async () => {
+    const { calls, fetchImpl } = recorder()
+    const result = await reportDesktopCrash({ ...crash(), fetch: fetchImpl })
+    expect(result).toEqual({ state: 'off' })
+    expect(calls).toHaveLength(0)
+    expect(fs.existsSync(path.join(dir, 'reports', 'outbox'))).toBe(false)
+  })
+
+  it('is sent with the version, the mode, the scrubbed stack and the last log lines, when on', async () => {
+    writeConsent(dir, true)
+    const { calls, fetchImpl } = recorder()
+    const result = await reportDesktopCrash({ ...crash(), fetch: fetchImpl })
+    expect(result.state).toBe('sent')
+    expect(calls[0].url).toBe('https://reports.example.com/api/reports')
+    expect(calls[0].body).toMatchObject({ kind: 'crash', version: '0.2.12', mode: 'desktop-local' })
+    expect(calls[0].body.stack).toContain('at start (~/app.mjs:3:1)')
+    expect(calls[0].body.logLines.join('\n')).toContain('Bearer [removed]')
+    expect(JSON.stringify(calls[0].body)).not.toContain('alice')
+  })
+
+  it('stays in the outbox when the collector cannot be reached', async () => {
+    writeConsent(dir, true)
+    const down = async () => {
+      throw new TypeError('fetch failed')
+    }
+    expect((await reportDesktopCrash({ ...crash(), fetch: down })).state).toBe('queued')
+    expect(
+      fs
+        .readdirSync(path.join(dir, 'reports', 'outbox'))
+        .filter((n) => n.endsWith('.json') && n !== 'index.json'),
+    ).toHaveLength(1)
+  })
+
+  it('is not sent when no collector is configured, and stays queued for when one is', async () => {
+    writeConsent(dir, true)
+    const { calls, fetchImpl } = recorder()
+    const result = await reportDesktopCrash({ ...crash(), env: {}, fetch: fetchImpl })
+    expect(result.state).toBe('queued')
+    expect(calls).toHaveLength(0)
+  })
+})
+
+describe('tailLines', () => {
+  it('returns the last lines of a file, and none for a missing file', () => {
+    const file = path.join(dir, 'many.log')
+    fs.writeFileSync(file, Array.from({ length: 300 }, (_, i) => `line ${i}`).join('\n'))
+    const lines = tailLines(file)
+    expect(lines.at(-1)).toBe('line 299')
+    expect(lines.length).toBeLessThanOrEqual(300)
+    expect(tailLines(path.join(dir, 'nope.log'))).toEqual([])
+  })
+})
