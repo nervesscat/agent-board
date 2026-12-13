@@ -177,8 +177,8 @@ test('notifications are asked for only from Notify me, and come once per project
 const settingsButton = (page: Page, project: Project) =>
   banner(page)
     .getByRole('listitem')
-    .filter({ has: reminder(page, project) })
-    .getByRole('link', { name: 'Report settings' })
+    .filter({ has: page.getByRole('link', { name: project.name }) })
+    .getByRole('link', { name: 'Report settings', exact: true })
 
 test('each reminder has a Report settings button to the switch, and turning the report off ends the reminder', async ({
   page,

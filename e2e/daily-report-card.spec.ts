@@ -181,9 +181,12 @@ test.describe('at 390px with touch, light and dark', () => {
       expect(rowBox.height, state).toBeGreaterThanOrEqual(44)
       // The switch and its word on the title's line.
       const titleBox = (await title.boundingBox())!
-      expect(Math.abs(rowBox.y + rowBox.height / 2 - (titleBox.y + titleBox.height / 2)), state).toBeLessThan(
-        6,
-      )
+      for (const el of [toggle, card.getByText(state === 'on' ? 'On' : 'Off', { exact: true })]) {
+        const box = (await el.boundingBox())!
+        const middle = box.y + box.height / 2
+        expect(middle, state).toBeGreaterThan(titleBox.y)
+        expect(middle, state).toBeLessThan(titleBox.y + titleBox.height)
+      }
       for (const el of [history, generate, title]) {
         if (!(await el.count())) continue
         expect(overlaps(rowBox, (await el.boundingBox())!), state).toBe(false)
