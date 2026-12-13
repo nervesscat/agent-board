@@ -2432,6 +2432,11 @@ describe('the review texts: no repeated paragraph, one review folder root, no ph
     expect(text).toContain('`bug_found` stage takes it when the project has no work stage')
   })
 
+  it('passes the review folder root and this run’s folder to each ticket agent, the todo-review skill’s brief', () => {
+    const brief = flat(review('skills/todo-review/SKILL.md'))
+    expect(brief).toContain('`QUEUE` and `RUN` (the ticket agent takes its test slots from `QUEUE/locks/`)')
+  })
+
   it('names the review folder root through QUEUE only: no other folder form, and every literal feature-review path sits on a QUEUE line', async () => {
     const offenders: string[] = []
     for (const [name, text] of Object.entries(await reviewTexts())) {

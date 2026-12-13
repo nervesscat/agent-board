@@ -125,7 +125,7 @@ Loop until nothing is pending or running:
   `PORTS=<slot range>`, `BROWSER=<yes|no>`, `COMPLEXITY=<low, mid, high or max>`,
   `DEPTH=<light|standard|deep>` when
   `depth=` was given and is not `auto`, `AS=<agent name>` when the ticket is reserved, and
-  `RUN`. Pass `model` on the Agent call when `model=` was given. Pass `effort` on the Agent call
+  `QUEUE` and `RUN` (the ticket agent takes its test slots from `QUEUE/locks/`). Pass `model` on the Agent call when `model=` was given. Pass `effort` on the Agent call
   as the ticket's complexity sets it: `low` for low, `medium` for mid and high, `high` for max; the ticket agent passes
   each step's own effort, as the ticket's workflow names it, to every agent it starts (spec, builder,
   the review's phase agents), except the intent agent, which runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity (only the human changes it). The ticket agent reads
