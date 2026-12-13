@@ -102,6 +102,14 @@ describe('the review stop rule over the recorded long review', () => {
     }
   })
 
+  it('the recorded review at its own budget (a low ticket, budget 0, ceiling 3) ends at round 3, by round 6 at the latest', () => {
+    // The recorded ticket is a low ticket, so its budget is 0 and its ceiling is budget plus three (3).
+    const end = replayReviewCycle(recorded, BUDGETS.low)!
+    expect(end.step.step).toBe('ceiling-final-fix')
+    expect(recorded[end.endedAfter]!.round).toBe(3)
+    expect(recorded[end.endedAfter]!.round).toBeLessThanOrEqual(6)
+  })
+
   it('a mid ticket (budget 1, ceiling 4) ends at round 4 and a low one (budget 0, ceiling 3) at round 3, never later', () => {
     const mid = replayReviewCycle(recorded, BUDGETS.mid)!
     expect(recorded[mid.endedAfter]!.round).toBe(4)
