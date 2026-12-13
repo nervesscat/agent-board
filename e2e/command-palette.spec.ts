@@ -85,6 +85,8 @@ async function openFromPalette(page: Page, projectId: number, title: string, tic
   await box(page).fill(title)
   await page.getByRole('option').filter({ hasText: title }).first().click()
   await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/features/${ticketId}$`))
+  // The palette closes and gives focus back once the app has moved on: reopen it only after that.
+  await expect(page.getByRole('dialog', { name: 'Search the board' })).toBeHidden()
 }
 
 test('Recent lists the lanes opened from the palette with their parent line, and a top-level ticket opened before them stays', async ({
