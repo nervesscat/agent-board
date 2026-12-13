@@ -402,17 +402,12 @@ test('a tooltip of several lines keeps them, each on its own row', async ({ page
   expect(lines).toBe(3)
 })
 
-test('a trigger that also opens a dialog, a select or a tab shows its tooltip and still does that', async ({
-  page,
-  api,
-  human,
-  project,
-}) => {
-  await ok(human.post(`/api/projects/${project.id}/agents/defaults`, { data: {} }))
-  const t = await api.ticket({ title: 'Finished', status: 'done' })
-  await postWithPicture(human, t.id, 'A post with a picture.')
+// A trigger that also opens a dialog, a select or a tab shows its tooltip and still does that. One test per
+// trigger: the seven pages in one test did not fit its 30 s budget on a loaded machine.
+const ALSO = 'a trigger that also opens a dialog, a select or a tab shows its tooltip and still does that'
 
-  // Archive all, on the Done column.
+test(`${ALSO}: Archive all, on the Done column`, async ({ page, api, project }) => {
+  await api.ticket({ title: 'Finished', status: 'done' })
   await board(page, project.id)
   const archiveAll = page.getByRole('button', { name: 'Archive all' })
   await expectTooltip(archiveAll, 'Archive the 1 ticket in Done')
@@ -420,6 +415,11 @@ test('a trigger that also opens a dialog, a select or a tab shows its tooltip an
   await expect(page.getByRole('alertdialog')).toContainText('Archive 1 ticket?')
   await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
+})
+
+test(`${ALSO}: a post's delete, and the gallery's close`, async ({ page, api, human, project }) => {
+  const t = await api.ticket({ title: 'Finished', status: 'done' })
+  await postWithPicture(human, t.id, 'A post with a picture.')
 
   // A post's delete.
   await page.goto(`/projects/${project.id}/features/${t.id}`)
@@ -437,8 +437,9 @@ test('a trigger that also opens a dialog, a select or a tab shows its tooltip an
   await expectTooltip(close, 'Close (Esc)')
   await close.click()
   await expect(gallery).toHaveCount(0)
+})
 
-  // A stage's kind, in the stages editor.
+test(`${ALSO}: a stage's kind, in the stages editor`, async ({ page, project }) => {
   await page.goto(`/projects/${project.id}/settings`)
   const kind = page.getByRole('combobox').filter({ hasText: 'Open' }).first()
   await expectTooltip(kind, 'waiting to be picked up; claiming moves it to the stage work starts in')
@@ -446,8 +447,10 @@ test('a trigger that also opens a dialog, a select or a tab shows its tooltip an
   await expect(page.getByRole('option', { name: 'Active' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('option')).toHaveCount(0)
+})
 
-  // An agent's remove.
+test(`${ALSO}: an agent's remove`, async ({ page, human, project }) => {
+  await ok(human.post(`/api/projects/${project.id}/agents/defaults`, { data: {} }))
   const name = DEFAULT_AGENT_NAMES[0]
   await page.goto(`/projects/${project.id}/agents`)
   const removeAgent = page.getByRole('button', { name: `Remove ${name}` })
@@ -455,8 +458,9 @@ test('a trigger that also opens a dialog, a select or a tab shows its tooltip an
   await removeAgent.click()
   await expect(page.getByRole('alertdialog')).toContainText(`Remove ${name}?`)
   await page.getByRole('alertdialog').getByRole('button', { name: 'Keep' }).click()
+})
 
-  // A PR filter.
+test(`${ALSO}: a PR filter`, async ({ page, project }) => {
   await page.goto(`/projects/${project.id}/prs`)
   const waiting = page.getByRole('tab', { name: /^Waiting on others/ })
   await expectTooltip(
@@ -465,8 +469,9 @@ test('a trigger that also opens a dialog, a select or a tab shows its tooltip an
   )
   await waiting.click()
   await expect(waiting).toHaveAttribute('aria-selected', 'true')
+})
 
-  // A review result in the daily log opens in its dialog.
+test(`${ALSO}: a review result in the daily log opens in its dialog`, async ({ page, human, project }) => {
   await ok(
     human.post(`/api/projects/${project.id}/reviews/results`, {
       data: { prNumber: 3, sha: 'abcdef0123456789', verdict: 'SHIP IT', summaryMd: 'Looks right.' },
