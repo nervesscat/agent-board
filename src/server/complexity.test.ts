@@ -995,7 +995,9 @@ describe('the review texts the board ships', () => {
     expect(text).toContain('When the workflow has no review for this ticket')
     expect(text).toContain('the builder codes and verifies itself')
     expect(text).toContain('Its return gives the evidence per criterion')
-    expect(flat(ticketAgent)).toContain('For a ticket the workflow gives no review (a low ticket)')
+    expect(flat(ticketAgent)).toContain(
+      'For a ticket the workflow gives no review (a ticket of low complexity)',
+    )
   })
 
   it("low survives on the gate and the builder's evidence, a criterion without evidence is a gate return, and the preview and hand-off follow as for any ticket", async () => {

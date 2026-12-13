@@ -121,7 +121,7 @@ earned.
 1. **A criterion is met when it was seen working in the running code**: `/feature-review`'s verify
    phase marked it `PASS` by execution (a test that exercises the real code, an HTTP call to the
    review's server, a browser action), not `PASS (traced)`. A test that passes because it mocks
-   the thing it checks proves nothing. For a ticket the workflow gives no review (a low ticket), the builder's
+   the thing it checks proves nothing. For a ticket the workflow gives no review (a ticket of low complexity), the builder's
    evidence stands in for the verify phase: each criterion shows the same kind of execution. So it
    does, checked at your gate, for a criterion that failed in a review round and was fixed in
    the fix pass after it.
