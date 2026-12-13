@@ -389,7 +389,11 @@ export function CommandPalette() {
     enabled: open && projectId !== null && ticketSearch !== '',
     placeholderData: keepSearchRows(projectId ?? 0, 'all'),
   })
-  const ticketItems = (found.data ?? []).map((row) => ticketEntry(row, projectId!, stages, navigate, t))
+  // With no search (the box is empty, or the debounce has not passed yet) `found` is the unsearched list,
+  // which shares its cache key with the Recent list: its rows are no search results, so they are not ranked.
+  const ticketItems = (ticketSearch === '' ? [] : (found.data ?? [])).map((row) =>
+    ticketEntry(row, projectId!, stages, navigate, t),
+  )
   const allTicketItems = (allTickets.data ?? []).map((row) =>
     ticketEntry(row, projectId!, stages, navigate, t),
   )
