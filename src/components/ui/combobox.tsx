@@ -81,12 +81,12 @@ function ComboboxContent({
 /** The search field at the top of the popup. */
 function ComboboxInput({ className, ...props }: ComboboxPrimitive.Input.Props) {
   return (
-    <div className="flex shrink-0 items-center gap-1.5 border-b px-2.5">
+    <div className="flex shrink-0 items-center gap-1.5 border-b px-2.5 focus-within:border-ring">
       <SearchIcon className="pointer-events-none size-4 shrink-0 text-muted-foreground" />
       <ComboboxPrimitive.Input
         data-slot="combobox-input"
         className={cn(
-          'h-8 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm',
+          'h-8 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground focus-visible:ring-0 md:text-sm',
           className,
         )}
         {...props}

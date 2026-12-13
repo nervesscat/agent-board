@@ -860,7 +860,7 @@
  * Focus: a thick ring in the primary colour, off the element, never a glow.
  * ---------------------------------------------------------------------------------------------- */
 
-[data-theme='brutalist'] :focus-visible {
+[data-theme='brutalist'] :focus-visible:not([class*='focus-visible:ring-0']) {
   outline: 3px solid var(--bru-primary-ink);
   outline-offset: 2px;
   --tw-ring-shadow: 0 0 #0000;

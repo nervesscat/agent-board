@@ -318,7 +318,7 @@ export function RichEditor({
         'aria-multiline': 'true',
         'aria-label': label ?? t('editor.text'),
         class: cn(
-          'prose prose-sm dark:prose-invert max-w-none break-words px-3 py-2 focus:outline-none',
+          'prose prose-sm dark:prose-invert max-w-none break-words px-3 py-2 focus:outline-none focus-visible:ring-0',
           minHeight,
         ),
       },

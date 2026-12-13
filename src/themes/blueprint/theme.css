@@ -554,7 +554,8 @@
  */
 
 /* Focus: a 2px ring in the primary colour, clear of the control, instead of the soft glow. */
-[data-theme='blueprint'] :focus-visible:not([data-slot$='-content'], .tiptap) {
+[data-theme='blueprint']
+  :focus-visible:not([data-slot$='-content'], .tiptap, [class*='focus-visible:ring-0']) {
   --tw-ring-color: transparent;
   outline: 2px solid var(--ring);
   outline-offset: 2px;
