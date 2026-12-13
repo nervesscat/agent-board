@@ -171,13 +171,14 @@ test('the first search shows a skeleton, not the whole list, and the next keeps 
   await expect(noMatch).toHaveCount(0)
 })
 
-test('the List search finds a lane and says whose lane it is, while the unsearched List and the archive stay top level', async ({
+test('the List and the archive search find a lane and say whose lane it is, while the unsearched List stays top level', async ({
   page,
   api,
   human,
   project,
 }) => {
-  const parent = await api.ticket({ title: 'Parent for lanes', status: 'todo' })
+  // Done, so it can be archived (its lanes are archived with it).
+  const parent = await api.ticket({ title: 'Parent for lanes', status: 'done' })
   const lane = await ok<{ id: number }>(
     human.post(`/api/projects/${project.id}/tickets`, {
       data: { title: 'Lane quince step', parentId: parent.id },
@@ -201,7 +202,23 @@ test('the List search finds a lane and says whose lane it is, while the unsearch
   await expect(page.getByText('Lane quince step')).toHaveCount(0)
   await expect(page.getByRole('main').getByText('Parent for lanes').first()).toBeVisible()
 
-  // The archive's search stays top level: the lane is not an archived ticket of its own.
+  // The List's Tags filter reaches the lanes too, unsearched: the tagged lane is a row with its parent line.
+  await ok(human.patch(`/api/tickets/${lane.id}`, { data: { tags: ['quincetag'] } }))
+  await page.goto(`/projects/${project.id}/features?view=list&tag=quincetag`)
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first()).toContainText('Lane quince step')
+  await expect(rows.first().getByTestId('row-parent')).toContainText(`lane of #${parent.id} Parent for lanes`)
+  // Without the tag the List is top level again: the lane is not a row.
+  await page.goto(`/projects/${project.id}/features?view=list`)
+  await expect(page.getByText('Lane quince step')).toHaveCount(0)
+
+  // The archive's search covers archived lanes too, each with its parent line: lanes are archived with
+  // their ticket. The archive without a search stays top level.
+  await ok(human.post(`/api/tickets/${parent.id}/archive`))
   await page.goto(`/projects/${project.id}/features?view=archived&q=quince`)
-  await expect(rows).toHaveCount(0)
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first()).toContainText('Lane quince step')
+  await expect(rows.first().getByTestId('row-parent')).toContainText(`lane of #${parent.id} Parent for lanes`)
+  await page.goto(`/projects/${project.id}/features?view=archived`)
+  await expect(page.getByText('Lane quince step')).toHaveCount(0)
 })

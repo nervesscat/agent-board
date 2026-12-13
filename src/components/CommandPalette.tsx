@@ -373,14 +373,15 @@ export function CommandPalette() {
     staleTime: Infinity,
   })
 
-  // Every ticket, for the recents an empty box shows; the search itself uses the existing ticket search.
+  // Every ticket not archived, lanes included, for the recents an empty box shows: a lane opened here is
+  // remembered, so it has to resolve from the same list the search reads.
   const allTickets = useQuery({
-    ...ticketsQuery(projectId ?? 0, 'root'),
+    ...ticketsQuery(projectId ?? 0, 'all'),
     enabled: open && projectId !== null,
   })
   // `#12` searches the board for 12 (the server finds a ticket by its number); the rest of a query
   // such as `#12 deploy` is kept for the ranking, which then needs the title to match it too.
-  // The search covers every ticket not archived, lanes included (the top level is the Recent list's).
+  // The search covers every ticket not archived, lanes included, as the Recent list does.
   const number = /^#?(\d+)(?:\s+(.+))?$/.exec(debounced)
   const ticketSearch = number ? number[1]! : debounced
   const found = useQuery({
@@ -766,8 +767,18 @@ export function CommandPalette() {
                         )}
                         {entry.title}
                       </div>
+                      {entry.parent && (
+                        <div data-testid="palette-parent" className="truncate text-xs text-muted-foreground">
+                          {entry.parent}
+                        </div>
+                      )}
                       {entry.subtitle && (
-                        <div className="truncate text-xs text-muted-foreground">{entry.subtitle}</div>
+                        <div
+                          data-testid="palette-meta"
+                          className="min-w-0 text-xs break-words text-muted-foreground"
+                        >
+                          {entry.subtitle}
+                        </div>
                       )}
                     </div>
                     {entry.stage && (
@@ -838,15 +849,16 @@ function ticketEntry(
   t: TFunction,
 ): Entry {
   const stage = stageOf(stages, ticket.status)
-  // A lane names its parent first, so a row found under its parent's name reads as that lane.
-  const lane = ticket.parent
-    ? `${t('overview.laneOf', { id: ticket.parent.id })} ${ticket.parent.title}`
-    : null
+  // A lane names its parent on a line of its own, so a row found under its parent's name reads as that
+  // lane; the assignee and the tags stay on the line below, which wraps rather than being cut off.
   return {
     key: `ticket:${projectId}:${ticket.id}`,
     kind: 'ticket',
     title: ticket.title,
-    subtitle: [lane, ticket.assignee, ...(ticket.tags ?? [])].filter(Boolean).join(' · ') || undefined,
+    parent: ticket.parent
+      ? `${t('overview.laneOf', { id: ticket.parent.id })} ${ticket.parent.title}`
+      : undefined,
+    subtitle: [ticket.assignee, ...(ticket.tags ?? [])].filter(Boolean).join(' · ') || undefined,
     ticketId: ticket.id,
     keywords: [String(ticket.id), `#${ticket.id}`, ticket.assignee ?? '', ...(ticket.tags ?? [])],
     stage: { name: stage.name, color: stage.color, kind: stage.kind },

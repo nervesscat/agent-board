@@ -251,6 +251,10 @@ describe('searching lanes', () => {
     expect(sorted(features.listTickets(pid, { q: 'kiwi', archived: 'include' }))).toEqual(
       sorted([top.id, lane.id, deep.id]),
     )
+    // The archive's search (no parentId) finds the archived lanes with their ticket, lanes included.
+    expect(sorted(features.listTickets(pid, { q: 'kiwi', archived: 'only' }))).toEqual(
+      sorted([lane.id, deep.id]),
+    )
 
     // MCP list_tickets with q and no parentId finds the lanes too.
     const mcp = async (args: Record<string, unknown>) => {

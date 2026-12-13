@@ -78,6 +78,47 @@ test('the palette finds a lane by its name and its number, and Enter opens the l
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${lane.id}$`))
 })
 
+/** Opens a ticket through the palette: its title typed, and its row clicked once the search has found it. */
+async function openFromPalette(page: Page, projectId: number, title: string, ticketId: number) {
+  await page.goto(`/projects/${projectId}/features`)
+  await openPalette(page)
+  await box(page).fill(title)
+  await page.getByRole('option').filter({ hasText: title }).first().click()
+  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/features/${ticketId}$`))
+}
+
+test('Recent lists the lanes opened from the palette with their parent line, and a top-level ticket opened before them stays', async ({
+  page,
+  api,
+  human,
+  project,
+}) => {
+  const top = await api.ticket({ title: 'Recent top ticket', status: 'todo' })
+  const parent = await api.ticket({ title: 'Recent parent', status: 'todo' })
+  const titles = ['Recent lane one', 'Recent lane two', 'Recent lane three']
+  const lanes: TicketFull[] = []
+  for (const title of titles)
+    lanes.push(
+      await ok<TicketFull>(
+        human.post(`/api/projects/${project.id}/tickets`, { data: { title, parentId: parent.id } }),
+      ),
+    )
+
+  // The top-level ticket first, then the lanes: all of them are remembered.
+  await openFromPalette(page, project.id, 'Recent top ticket', top.id)
+  for (const [i, title] of titles.entries()) await openFromPalette(page, project.id, title, lanes[i]!.id)
+
+  // Opened again with nothing typed, every one of them is in Recent, the lanes with their parent.
+  await page.goto(`/projects/${project.id}/features`)
+  await openPalette(page)
+  await expect(page.getByText('Recent', { exact: true })).toBeVisible()
+  for (const title of titles)
+    await expect(page.getByRole('option').filter({ hasText: title })).toContainText(
+      `lane of #${parent.id} Recent parent`,
+    )
+  await expect(page.getByRole('option').filter({ hasText: 'Recent top ticket' })).toBeVisible()
+})
+
 test('pages, settings and actions are searchable, recents come back when the box is empty, and no match says so', async ({
   page,
   project,
@@ -150,5 +191,34 @@ test.describe('on a phone', () => {
 
     await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${ticket.id}$`))
     await expect(page.getByRole('heading', { name: /Phone palette ticket/ })).toBeVisible()
+  })
+
+  test('a lane with a long parent title keeps its tags in view on a phone', async ({
+    page,
+    api,
+    human,
+    project,
+  }) => {
+    const parent = await api.ticket({
+      title:
+        'A long parent ticket about checkout reliability, retries and the nightly payment reconciliation job',
+      status: 'todo',
+    })
+    const lane = await ok<TicketFull>(
+      human.post(`/api/projects/${project.id}/tickets`, {
+        data: { title: 'Phone lane tagged step', parentId: parent.id },
+      }),
+    )
+    await ok(human.patch(`/api/tickets/${lane.id}`, { data: { tags: ['phonetag'] } }))
+    await page.goto(`/projects/${project.id}/features`)
+    await searchButton(page).tap()
+
+    await box(page).fill('phone lane tagged')
+    const found = page.getByRole('option').filter({ hasText: 'Phone lane tagged step' })
+    await expect(found).toContainText('phonetag')
+    // The line with the assignee and the tags is drawn whole: nothing of it is cut off at the row's edge.
+    const meta = found.getByTestId('palette-meta')
+    await expect(meta).toBeInViewport()
+    expect(await meta.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
   })
 })

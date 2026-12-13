@@ -735,6 +735,11 @@ export function ArchivedList({
               >
                 <span className="text-muted-foreground">#{t.id}</span> {t.title}
               </Link>
+              {t.parent && (
+                <div data-testid="row-parent" className="mt-0.5 truncate text-xs text-muted-foreground">
+                  {tr('overview.laneOf', { id: t.parent.id })} {t.parent.title}
+                </div>
+              )}
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 <span>
                   {t.archivedBy ? (

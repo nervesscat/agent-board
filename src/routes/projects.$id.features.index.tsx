@@ -216,11 +216,10 @@ function Features() {
     const position = self && positionBy(stageColumn(rows, self.status), ticketId, to.anchor, to.side)
     if (position) place.mutate({ ticketId, position })
   }
-  // The search of the List or the Archived tickets: the server finds them, those found by name first. The
-  // List's covers the lanes too (each row says whose lane it is); the archive's stays top-level, as it is
-  // the archived tickets with their lanes kept under them.
+  // The search of the List or the Archived tickets: the server finds them, those found by name first. Both
+  // cover the lanes (each row says whose lane it is): lanes are archived with their ticket.
   const searching = view === 'board' ? '' : q.trim()
-  const scope: TicketsScope = view === 'archived' ? 'archived' : 'all'
+  const scope: TicketsScope = view === 'archived' ? 'archivedAll' : 'all'
   const found = useQuery({
     ...ticketsQuery(id, scope, searching),
     enabled: searching !== '',
@@ -252,14 +251,19 @@ function Features() {
   // loaded: it would show an empty list. A tag the project offers stays, so a suggestion picked before
   // any ticket carries it still filters.
   const { data: project } = useProject(id)
+  // The Tags and State filters of the List reach the lanes too, unsearched: every ticket not archived, lanes
+  // included, each row saying whose lane it is. With neither filter the List is the top level, as the board is.
+  const filtering = Boolean(tag || parseWorkStates(state).length)
+  const everyTicket = useQuery({ ...ticketsQuery(id, 'all'), enabled: filtering, refetchInterval: 10_000 })
   useEffect(() => {
-    if (isLoading || !data || !project || !tag) return
+    if (isLoading || everyTicket.isLoading || !data || !project || !tag) return
     const lower = tag.toLowerCase()
-    if (data.some((t) => t.tags.some((x) => x.toLowerCase() === lower))) return
+    const live = [...data, ...(everyTicket.data ?? [])]
+    if (live.some((t) => t.tags.some((x) => x.toLowerCase() === lower))) return
     if (project.tagSuggestions.some((x) => x.toLowerCase() === lower)) return
     navigate({ search: (s) => ({ ...s, tag: undefined }), replace: true })
     keepFilters(id, '', state)
-  }, [isLoading, data, project, tag, id, state, navigate])
+  }, [isLoading, everyTicket.isLoading, everyTicket.data, data, project, tag, id, state, navigate])
   // Reset clears the tag, the states and the search, and what the project remembers of them.
   // A state the page does not know is no filter: the list shows every ticket, and Reset is not offered.
   const filtered = Boolean(tag || parseWorkStates(state).length || searching)
@@ -277,14 +281,17 @@ function Features() {
     navigate({ search: (s) => ({ ...s, state: joined || undefined }), replace: true })
     keepFilters(id, tag, joined)
   }
+  // The rows the List draws unsearched: with a filter on, every ticket not archived; else the top level.
+  const laneWide = view === 'list' && filtering
+  const unsearched = laneWide ? (everyTicket.data ?? []) : (data ?? [])
   // How many of the rows the Tags filter leaves are in each state, so the State filter can say.
-  const inTag = (searching ? (found.data ?? []) : (data ?? [])).filter(tagged)
+  const inTag = (searching ? (found.data ?? []) : unsearched).filter(tagged)
   const counts = Object.fromEntries(
     WORK_LINE_STATES.map((s) => [s, inTag.filter((t) => stateOf(t) === s).length]),
   ) as Record<WorkLineState, number>
   // The search narrows the List and the Archived tickets: the archive shows every ticket it finds.
   const kept = (t: TicketRow) => tagged(t) && stated(t)
-  const shown = (data ?? []).filter(kept)
+  const shown = unsearched.filter(kept)
   const listed = searching ? (found.data ?? []).filter(kept) : shown
   return (
     <div className="space-y-4">
@@ -374,7 +381,7 @@ function Features() {
             restoring={restore.isPending ? restore.variables : undefined}
           />
         )
-      ) : isLoading ? (
+      ) : (laneWide ? everyTicket.isLoading : isLoading) ? (
         view === 'list' ? (
           <RowsLoading />
         ) : (

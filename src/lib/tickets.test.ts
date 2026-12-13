@@ -4,18 +4,20 @@ import { describe, expect, it } from 'vitest'
 import type { TicketRow } from '#/lib/api'
 import { type TicketsScope, keepSearchRows, nameFirst, ticketsKey, ticketsQuery, ticketsUrl } from './tickets'
 
-const scopes: TicketsScope[] = ['root', 'archived', 'all']
+const scopes: TicketsScope[] = ['root', 'archived', 'archivedAll', 'all']
 
 describe('ticket list keys', () => {
   it('give each list its own key and URL', () => {
     expect(scopes.map((s) => ticketsKey('3', s))).toEqual([
       ['tickets', '3', 'root'],
       ['tickets', '3', 'archived'],
+      ['tickets', '3', 'archivedAll'],
       ['tickets', '3', 'all'],
     ])
     expect(scopes.map((s) => ticketsUrl('3', s))).toEqual([
       '/api/projects/3/tickets?parent=root',
       '/api/projects/3/tickets?parent=root&archived=only',
+      '/api/projects/3/tickets?archived=only',
       '/api/projects/3/tickets',
     ])
   })
@@ -98,6 +100,20 @@ describe('ticket list keys', () => {
     const last = { queryKey: ticketsKey('3', 'all', 'orchid') }
     expect(keepSearchRows('3', 'all')(rows, last)).toBe(rows)
     expect(keepSearchRows('3', 'root')(rows, last)).toBeUndefined()
+  })
+
+  it('search the archive with its lanes, and keep rows only for that search', () => {
+    // The archive's search: every archived ticket, lanes included (archived with their ticket); the
+    // unsearched archive stays top level ('archived'), and its rows are no search of 'archivedAll'.
+    expect(ticketsUrl('3', 'archivedAll', 'orchid')).toBe('/api/projects/3/tickets?archived=only&q=orchid')
+    expect(ticketsKey('3', 'archivedAll', 'orchid')).toEqual(['tickets', '3', 'archivedAll', 'orchid'])
+    const rows = [{ id: 7, parentId: 1 }] as TicketRow[]
+    const last = { queryKey: ticketsKey('3', 'archivedAll', 'orchid') }
+    expect(keepSearchRows('3', 'archivedAll')(rows, last)).toBe(rows)
+    expect(keepSearchRows('3', 'archived')(rows, last)).toBeUndefined()
+    expect(
+      keepSearchRows('3', 'archivedAll')(rows, { queryKey: ticketsKey('3', 'archived', 'orchid') }),
+    ).toBeUndefined()
   })
 
   it("show no other project's search while a project's loads, though the page stays the same", () => {
