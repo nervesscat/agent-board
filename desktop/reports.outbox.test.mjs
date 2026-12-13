@@ -1,0 +1,167 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import {
+  buildReport,
+  collectorUrl,
+  enqueue,
+  flush,
+  installId,
+  outboxSize,
+  pending,
+  readConsent,
+  REPORTS_PER_HOUR,
+  HOUR_MS,
+  submit,
+  writeConsent,
+} from './app/reports.mjs'
+
+let dir = ''
+beforeEach(() => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reports-outbox-'))
+})
+afterEach(() => {
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+const report = (message = 'boom') =>
+  buildReport({
+    kind: 'crash',
+    message,
+    stack: 'Error: boom\n    at main (/home/alice/x.mjs:1:1)',
+    logLines: ['a line'],
+    version: '0.2.12',
+    os: 'linux',
+    glibc: '2.31',
+    mode: 'local',
+    installId: installId(dir),
+    createdAt: '2026-12-13T10:00:00.000Z',
+  })
+
+/** A fetch that answers each call with the next status (the last one again). */
+/** @param {...(number | 'network')} statuses */
+function fetchAnswers(...statuses) {
+  /** @type {{ url: string, body: any }[]} */
+  const calls = []
+  /** @param {string | URL | Request} url @param {RequestInit} [init] */
+  const fn = async (url, init) => {
+    calls.push({ url: String(url), body: JSON.parse(String(init?.body)) })
+    const status = statuses[Math.min(calls.length - 1, statuses.length - 1)]
+    if (status === 'network') throw new TypeError('fetch failed')
+    return new Response(null, { status })
+  }
+  return { fn, calls }
+}
+
+describe('consent', () => {
+  it('is off until the person turns it on, and writes a small file in the data folder', () => {
+    expect(readConsent(dir)).toBe(false)
+    writeConsent(dir, true)
+    expect(readConsent(dir)).toBe(true)
+    expect(fs.existsSync(path.join(dir, 'reports', 'settings.json'))).toBe(true)
+    writeConsent(dir, false)
+    expect(readConsent(dir)).toBe(false)
+  })
+})
+
+describe('installId', () => {
+  it('is 32 hex characters, made once and kept', () => {
+    const id = installId(dir)
+    expect(id).toMatch(/^[0-9a-f]{32}$/)
+    expect(installId(dir)).toBe(id)
+  })
+})
+
+describe('collectorUrl', () => {
+  it('reads REPORTS_URL as an http or https origin, and null when it is missing or not one', () => {
+    expect(collectorUrl({ REPORTS_URL: 'https://reports.example.com/' })).toBe('https://reports.example.com')
+    expect(collectorUrl({})).toBeNull()
+    expect(collectorUrl({ REPORTS_URL: 'ftp://x' })).toBeNull()
+    expect(collectorUrl({ REPORTS_URL: 'not a url' })).toBeNull()
+  })
+})
+
+describe('outbox', () => {
+  it('writes one file per report, oldest first, and counts them in the index', () => {
+    enqueue(dir, report('first'), 1_000)
+    enqueue(dir, report('second'), 2_000)
+    const names = pending(dir).map((p) => p.report.message)
+    expect(names).toEqual(['first', 'second'])
+    const size = outboxSize(dir)
+    expect(size.count).toBe(2)
+    expect(size.bytes).toBeGreaterThan(0)
+  })
+
+  it('refuses the 21st report of an install within an hour, and takes one again after the hour', () => {
+    for (let i = 0; i < REPORTS_PER_HOUR; i++) expect(enqueue(dir, report(), 1_000 + i).ok).toBe(true)
+    expect(enqueue(dir, report(), 5_000)).toEqual({ ok: false, reason: 'rate' })
+    expect(enqueue(dir, report(), 1_000 + HOUR_MS + 1).ok).toBe(true)
+  })
+})
+
+describe('flush', () => {
+  it('sends oldest first and removes each one the collector takes (202)', async () => {
+    enqueue(dir, report('a'), 1_000)
+    enqueue(dir, report('b'), 2_000)
+    const { fn, calls } = fetchAnswers(202)
+    const result = await flush(dir, { url: 'https://c.example', fetch: fn, now: 10_000 })
+    expect(calls.map((c) => c.body.message)).toEqual(['a', 'b'])
+    expect(calls[0].url).toBe('https://c.example/api/reports')
+    expect(result).toMatchObject({ sent: 2, kept: 0 })
+    expect(outboxSize(dir).count).toBe(0)
+  })
+
+  it('drops a report the collector refuses for its shape or size (400, 413)', async () => {
+    enqueue(dir, report('bad'), 1_000)
+    const { fn } = fetchAnswers(400)
+    await flush(dir, { url: 'https://c.example', fetch: fn, now: 10_000 })
+    expect(outboxSize(dir).count).toBe(0)
+  })
+
+  it('keeps a report when the send fails, and waits before the next try', async () => {
+    enqueue(dir, report('a'), 1_000)
+    const { fn, calls } = fetchAnswers('network')
+    await flush(dir, { url: 'https://c.example', fetch: fn, now: 10_000 })
+    expect(outboxSize(dir).count).toBe(1)
+    // Too soon: no call.
+    await flush(dir, { url: 'https://c.example', fetch: fn, now: 10_500 })
+    expect(calls).toHaveLength(1)
+    // After the backoff: tried again, and sent when the collector answers.
+    const later = fetchAnswers(202)
+    await flush(dir, { url: 'https://c.example', fetch: later.fn, now: 10_000 + 10 * 60_000 })
+    expect(later.calls).toHaveLength(1)
+    expect(outboxSize(dir).count).toBe(0)
+  })
+
+  it('keeps the report on a 429 from the collector', async () => {
+    enqueue(dir, report('a'), 1_000)
+    const { fn } = fetchAnswers(429)
+    await flush(dir, { url: 'https://c.example', fetch: fn, now: 10_000 })
+    expect(outboxSize(dir).count).toBe(1)
+  })
+})
+
+describe('submit', () => {
+  it('does nothing at all while consent is off: no file, no call', async () => {
+    const { fn, calls } = fetchAnswers(202)
+    const result = await submit(dir, report(), { url: 'https://c.example', fetch: fn })
+    expect(result).toEqual({ state: 'off' })
+    expect(calls).toHaveLength(0)
+    expect(fs.existsSync(path.join(dir, 'reports', 'outbox'))).toBe(false)
+  })
+
+  it('queues and sends at once when consent is on, and keeps it queued when that fails', async () => {
+    writeConsent(dir, true)
+    const sent = fetchAnswers(202)
+    expect(await submit(dir, report(), { url: 'https://c.example', fetch: sent.fn })).toMatchObject({
+      state: 'sent',
+    })
+    const failed = fetchAnswers('network')
+    expect(await submit(dir, report(), { url: 'https://c.example', fetch: failed.fn })).toMatchObject({
+      state: 'queued',
+    })
+    expect(outboxSize(dir).count).toBe(1)
+  })
+})

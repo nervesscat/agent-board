@@ -80,7 +80,9 @@ const base = {
 
 describe('buildReport', () => {
   it('scrubs every free text field and keeps the rest', () => {
-    const report = buildReport({ ...base, kind: 'bug', title: 'Pay rent for jane@example.org' })
+    const report = /** @type {any} */ (
+      buildReport({ ...base, kind: 'bug', title: 'Pay rent for jane@example.org' })
+    )
     expect(report.message).toBe('Cannot find module "~/x.mjs"')
     expect(report.stack).toContain('at load (~/x.mjs:3:9)')
     expect(report.logLines).toEqual(['started with Bearer [removed]'])
@@ -89,7 +91,7 @@ describe('buildReport', () => {
   })
 
   it('drops a title for a crash, which is not the person text', () => {
-    expect(buildReport({ ...base, title: 'secret plan' }).title).toBeUndefined()
+    expect(/** @type {any} */ (buildReport({ ...base, title: 'secret plan' })).title).toBeUndefined()
   })
 })
 

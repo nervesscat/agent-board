@@ -3,7 +3,9 @@
 // the report's format, the scrubber every report passes before it is stored or sent, the consent switch,
 // the outbox a report waits in when it cannot be sent, the rate limit and the sender. Nothing here reads
 // or writes the database; the data folder (`<dataDir>/reports`) is the only place it touches.
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
 
 /** A body the collector takes at most, in bytes of JSON. */
 export const MAX_BODY_BYTES = 64 * 1024
@@ -23,7 +25,11 @@ const VERSION_MAX = 64
 /** The kinds of report: a crash the app or the board saw, or a bug the person wrote down. */
 export const KINDS = /** @type {const} */ (['crash', 'bug'])
 
-/** Cuts `text` to `max` characters, with an ellipsis when it had to. */
+/**
+ * Cuts `text` to `max` characters, with an ellipsis when it had to.
+ * @param {string} text
+ * @param {number} max
+ */
 const cut = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
 
 /**
@@ -97,11 +103,16 @@ export function buildReport(input) {
   return report
 }
 
-/** A short text field, scrubbed and cut; an unset one is empty. */
+/**
+ * A short text field, scrubbed and cut; an unset one is empty.
+ * @param {unknown} value
+ * @param {number} max
+ */
 function cuts(value, max) {
   return cut(scrubText(String(value ?? '')), max)
 }
 
+/** @param {string} text */
 const isoTime = (text) =>
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(text) && !Number.isNaN(Date.parse(text))
 
@@ -117,7 +128,8 @@ export function checkReport(input) {
   if (Buffer.byteLength(JSON.stringify(input)) > MAX_BODY_BYTES)
     return { ok: false, status: 413, error: `a report is at most ${MAX_BODY_BYTES} bytes` }
   const r = /** @type {Record<string, unknown>} */ (input)
-  const bad = (error) => ({ ok: false, status: 400, error })
+  /** @param {string} error */
+  const bad = (error) => /** @type {const} */ ({ ok: false, status: 400, error })
   if (!KINDS.includes(/** @type {never} */ (r.kind))) return bad('kind is crash or bug')
   if (typeof r.message !== 'string' || r.message.trim() === '') return bad('message is required')
   if (typeof r.stack !== 'string' && r.stack !== undefined) return bad('stack is text')
@@ -136,7 +148,10 @@ export function checkReport(input) {
   return { ok: true, report: buildReport(/** @type {never} */ (r)) }
 }
 
-/** The first line of a text. */
+/**
+ * The first line of a text.
+ * @param {string} text
+ */
 const firstLine = (text) => text.split('\n')[0].trim()
 
 /**
@@ -160,4 +175,226 @@ export function groupKey(report) {
 export function reportTitle(report) {
   const what = report.kind === 'bug' ? 'Bug report' : 'Crash'
   return cut(`${what}: ${firstLine(report.message)}`, TITLE_MAX)
+}
+
+// --- the consent switch, the install id, the outbox and the sender: the data folder's reports/ ---
+
+/** @typedef {ReturnType<typeof buildReport>} Report */
+
+/** Most reports the outbox keeps; past it the oldest waiting one goes. */
+export const MAX_QUEUED = 100
+/** How long one send may take before it counts as failed. */
+const SEND_TIMEOUT_MS = 15_000
+/** The first wait after a failed send, doubled for each failure after, up to an hour. */
+const BACKOFF_MS = 60_000
+
+/** @param {string} dataDir */
+const reportsDir = (dataDir) => path.join(dataDir, 'reports')
+/** @param {string} dataDir */
+const outboxDir = (dataDir) => path.join(reportsDir(dataDir), 'outbox')
+/** @param {string} dataDir */
+const indexFile = (dataDir) => path.join(outboxDir(dataDir), 'index.json')
+
+/** The collector's origin from REPORTS_URL, or null when it is unset or not an http(s) URL. */
+/**
+ * @param {Record<string, string | undefined>} env
+ */
+export function collectorUrl(env) {
+  const raw = (env.REPORTS_URL ?? '').trim()
+  if (!raw) return null
+  try {
+    const url = new URL(raw)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+    return `${url.origin}${url.pathname.replace(/\/$/, '')}`
+  } catch {
+    return null
+  }
+}
+
+/** Whether the person turned reports on. Off unless the file says on: a missing or broken file is off. */
+/** @param {string} dataDir */
+export function readConsent(dataDir) {
+  try {
+    return (
+      JSON.parse(fs.readFileSync(path.join(reportsDir(dataDir), 'settings.json'), 'utf8')).enabled === true
+    )
+  } catch {
+    return false
+  }
+}
+
+/** Saves the switch (the Settings page and the desktop app read the same file). */
+/**
+ * @param {string} dataDir
+ * @param {boolean} enabled
+ */
+export function writeConsent(dataDir, enabled) {
+  fs.mkdirSync(reportsDir(dataDir), { recursive: true })
+  const file = path.join(reportsDir(dataDir), 'settings.json')
+  fs.writeFileSync(`${file}.tmp`, `${JSON.stringify({ enabled: enabled === true }, null, 2)}\n`)
+  fs.renameSync(`${file}.tmp`, file)
+}
+
+/** The random id of this install, made once and kept in the data folder; it is sent with each report. */
+/** @param {string} dataDir */
+export function installId(dataDir) {
+  const file = path.join(reportsDir(dataDir), 'install-id')
+  try {
+    const id = fs.readFileSync(file, 'utf8').trim()
+    if (/^[0-9a-f]{32}$/.test(id)) return id
+  } catch {
+    // not made yet
+  }
+  fs.mkdirSync(reportsDir(dataDir), { recursive: true })
+  const id = randomBytes(16).toString('hex')
+  fs.writeFileSync(file, `${id}\n`)
+  return id
+}
+
+/** @param {string} dataDir */
+const readIndex = (dataDir) => {
+  try {
+    return { recent: [], retryAt: 0, failures: 0, ...JSON.parse(fs.readFileSync(indexFile(dataDir), 'utf8')) }
+  } catch {
+    return { recent: [], retryAt: 0, failures: 0 }
+  }
+}
+
+/**
+ * @param {string} dataDir
+ * @param {Record<string, unknown>} index
+ */
+const writeIndex = (dataDir, index) => {
+  fs.mkdirSync(outboxDir(dataDir), { recursive: true })
+  fs.writeFileSync(indexFile(dataDir), `${JSON.stringify(index)}\n`)
+}
+
+/** The waiting reports, oldest first: their file names start with the time they were queued. */
+/** @param {string} dataDir */
+function waiting(dataDir) {
+  /** @type {string[]} */
+  let names = []
+  try {
+    names = fs.readdirSync(outboxDir(dataDir)).filter((n) => n.endsWith('.json') && n !== 'index.json')
+  } catch {
+    // no outbox yet
+  }
+  return names.sort()
+}
+
+/** The waiting reports with their names, oldest first. */
+/** @param {string} dataDir */
+export function pending(dataDir) {
+  return waiting(dataDir).map((/** @type {string} */ name) => ({
+    name,
+    report: JSON.parse(fs.readFileSync(path.join(outboxDir(dataDir), name), 'utf8')),
+  }))
+}
+
+/** How many reports wait and how many bytes they take (the Settings page shows it). */
+/** @param {string} dataDir */
+export function outboxSize(dataDir) {
+  const names = waiting(dataDir)
+  const bytes = names.reduce(
+    (/** @type {number} */ sum, n) => sum + fs.statSync(path.join(outboxDir(dataDir), n)).size,
+    0,
+  )
+  return { count: names.length, bytes }
+}
+
+/**
+ * Writes a report to the outbox, unless this install already queued REPORTS_PER_HOUR in the last hour. Returns
+ * the file's name when it was written.
+ * @param {string} dataDir
+ * @param {ReturnType<typeof buildReport>} report
+ * @param {number} [now]
+ * @returns {{ ok: true, name: string } | { ok: false, reason: 'rate' }}
+ */
+/**
+ * @param {string} dataDir
+ * @param {Report} report
+ * @param {number} [now]
+ */
+export function enqueue(dataDir, report, now = Date.now()) {
+  const index = readIndex(dataDir)
+  const recent = index.recent.filter((/** @type {number} */ t) => now - t < HOUR_MS)
+  if (recent.length >= REPORTS_PER_HOUR) return { ok: false, reason: 'rate' }
+  const name = `${String(now).padStart(15, '0')}-${randomBytes(4).toString('hex')}.json`
+  fs.mkdirSync(outboxDir(dataDir), { recursive: true })
+  fs.writeFileSync(path.join(outboxDir(dataDir), name), `${JSON.stringify(report)}\n`)
+  // Past the cap, the oldest waiting report goes: a long offline spell cannot fill the disk.
+  const names = waiting(dataDir)
+  for (const old of names.slice(0, Math.max(0, names.length - MAX_QUEUED)))
+    fs.rmSync(path.join(outboxDir(dataDir), old), { force: true })
+  writeIndex(dataDir, { ...index, recent: [...recent, now] })
+  return { ok: true, name }
+}
+
+/**
+ * One POST of a report to the collector: its status, or 0 when the request did not get an answer.
+ * @param {string} url The collector's origin.
+ * @param {unknown} report
+ * @param {typeof fetch} fetchImpl
+ */
+export async function sendReport(url, report, fetchImpl = fetch) {
+  try {
+    const res = await fetchImpl(`${url}/api/reports`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(report),
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+    })
+    return { status: res.status }
+  } catch {
+    return { status: 0 }
+  }
+}
+
+/**
+ * Sends the waiting reports, oldest first. Each one the collector takes (202), or refuses for good (400,
+ * 413), leaves the outbox. Any other answer keeps the rest and waits before trying again, longer after each
+ * failure. Never throws.
+ * @param {string} dataDir
+ * @param {{ url: string | null, fetch?: typeof fetch, now?: number }} opts
+ */
+export async function flush(dataDir, { url, fetch: fetchImpl = fetch, now = Date.now() }) {
+  const result = { sent: 0, dropped: 0, kept: 0 }
+  if (!url) return { ...result, kept: outboxSize(dataDir).count }
+  const index = readIndex(dataDir)
+  if (now < index.retryAt) return { ...result, kept: outboxSize(dataDir).count }
+  for (const { name, report } of pending(dataDir)) {
+    const { status } = await sendReport(url, report, fetchImpl)
+    if (status === 202 || status === 400 || status === 413) {
+      fs.rmSync(path.join(outboxDir(dataDir), name), { force: true })
+      if (status === 202) result.sent++
+      else result.dropped++
+      writeIndex(dataDir, { ...readIndex(dataDir), retryAt: 0, failures: 0 })
+      continue
+    }
+    // Refused for now (429), no answer, or a server error: keep the rest and wait.
+    const failures = readIndex(dataDir).failures + 1
+    const wait = Math.min(BACKOFF_MS * 2 ** (failures - 1), HOUR_MS)
+    writeIndex(dataDir, { ...readIndex(dataDir), failures, retryAt: now + wait })
+    break
+  }
+  result.kept = outboxSize(dataDir).count
+  return result
+}
+
+/**
+ * What a report does when it is made: nothing unless consent is on (a crash), or always (`explicit`: the
+ * person pressed Send on a bug report, which is their own consent for that one). It is queued, then sent
+ * now; a send that fails leaves it queued.
+ * @param {string} dataDir
+ * @param {ReturnType<typeof buildReport>} report
+ * @param {{ url: string | null, fetch?: typeof fetch, now?: number, explicit?: boolean }} opts
+ * @returns {Promise<{ state: 'off' } | { state: 'rate' } | { state: 'sent' } | { state: 'queued' }>}
+ */
+export async function submit(dataDir, report, { url, fetch: fetchImpl, now = Date.now(), explicit = false }) {
+  if (!explicit && !readConsent(dataDir)) return { state: 'off' }
+  const queued = enqueue(dataDir, report, now)
+  if (queued.ok !== true) return { state: 'rate' }
+  const name = /** @type {{ name: string }} */ (queued).name
+  await flush(dataDir, { url, fetch: fetchImpl, now })
+  return { state: fs.existsSync(path.join(outboxDir(dataDir), name)) ? 'queued' : 'sent' }
 }
