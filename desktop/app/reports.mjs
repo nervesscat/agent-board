@@ -5,6 +5,7 @@
 // or writes the database; the data folder (`<dataDir>/reports`) is the only place it touches.
 import { createHash, randomBytes } from 'node:crypto'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 
 /** A body the collector takes at most, in bytes of JSON. */
@@ -397,4 +398,16 @@ export async function submit(dataDir, report, { url, fetch: fetchImpl, now = Dat
   const name = /** @type {{ name: string }} */ (queued).name
   await flush(dataDir, { url, fetch: fetchImpl, now })
   return { state: fs.existsSync(path.join(outboxDir(dataDir), name)) ? 'queued' : 'sent' }
+}
+
+/**
+ * The system a report comes from: the OS and its release, and the glibc this process runs on (Linux only, else
+ * null). A person's machine is never named: only what the crash needs to be reproduced.
+ * @returns {{ os: string, glibc: string | null }}
+ */
+export function systemFacts() {
+  /** @type {{ header?: { glibcVersionRuntime?: string } } | undefined} */
+  const report = process.platform === 'linux' ? /** @type {any} */ (process.report?.getReport()) : undefined
+  const glibc = report?.header?.glibcVersionRuntime ?? null
+  return { os: `${process.platform} ${os.release()}`, glibc }
 }

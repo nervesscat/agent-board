@@ -12,7 +12,6 @@
 //   POST /api/groups/:group/announced     the board's job: the group has its ticket (Bearer token)
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 import fs from 'node:fs'
-import http from 'node:http'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
