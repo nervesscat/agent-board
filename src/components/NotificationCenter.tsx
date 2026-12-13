@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { shared } from '#/i18n'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '#/components/ui/popover'
+import { useFlip } from '#/lib/motion'
 import { Progress } from '#/components/ui/progress'
 import {
   type AlertButton,
@@ -223,12 +224,16 @@ export function NotificationCenter() {
 
   const grouped = alerts.length > GROUPED_FROM
   const plain = grouped ? items.filter((item) => item.source !== 'alert') : items
+  // A row travels to its new place when one above it is dismissed or a new one arrives.
+  const list = useRef<HTMLUListElement>(null)
+  useFlip(list, items.map((item) => item.key).join(','))
 
   const view = (item: FeedItem) => {
     if (item.source === 'job' && item.job)
       return (
         <JobCard
           key={item.key}
+          flip={item.key}
           job={item.job}
           severity={item.severity}
           onDismiss={() => dismissItem.mutate(item)}
@@ -240,6 +245,7 @@ export function NotificationCenter() {
       return (
         <NoticeCardView
           key={item.key}
+          flip={item.key}
           card={item.card}
           severity={item.severity}
           onDismiss={() => dismissItem.mutate(item)}
@@ -249,6 +255,7 @@ export function NotificationCenter() {
       return (
         <TrackedCardView
           key={item.key}
+          flip={item.key}
           card={item.card}
           severity={item.severity}
           onDismiss={() => dismissItem.mutate(item)}
@@ -303,7 +310,7 @@ export function NotificationCenter() {
         {items.length === 0 ? (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">{t('notifications.empty')}</p>
         ) : (
-          <ul className="max-h-[min(70vh,32rem)] divide-y overflow-y-auto">
+          <ul ref={list} className="max-h-[min(70vh,32rem)] divide-y overflow-y-auto">
             {plain.map(view)}
             {grouped &&
               ALERT_GROUPS.flatMap((group) => {
@@ -396,12 +403,15 @@ function Dismiss({ label, onDismiss }: { label: string; onDismiss: () => void })
 function JobCard({
   job,
   severity,
+  flip,
   onDismiss,
   onRetry,
   retrying,
 }: {
   job: JobState
   severity: AlertSeverity
+  /** The item's key: its row travels when the list changes order (useFlip). */
+  flip: string
   onDismiss: () => void
   onRetry: (items: DeleteItem[]) => void
   retrying: boolean
@@ -413,7 +423,7 @@ function JobCard({
       ? keptItems(deleteResults(job.result) ?? [])
       : []
   return (
-    <li className="flex flex-col gap-1.5 p-3">
+    <li data-flip={flip} className="flex flex-col gap-1.5 p-3">
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
         {job.href ? (
@@ -479,15 +489,18 @@ function JobCard({
 function TrackedCardView({
   card,
   severity,
+  flip,
   onDismiss,
 }: {
   card: TrackedCard
   severity: AlertSeverity
+  /** The item's key: its row travels when the list changes order (useFlip). */
+  flip: string
   onDismiss: () => void
 }) {
   const { t } = useTranslation()
   return (
-    <li className="flex flex-col gap-1.5 p-3">
+    <li data-flip={flip} className="flex flex-col gap-1.5 p-3">
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
         <CardTitle card={card} />
@@ -541,15 +554,18 @@ function TrackedCardView({
 function NoticeCardView({
   card,
   severity,
+  flip,
   onDismiss,
 }: {
   card: NoticeCard
   severity: AlertSeverity
+  /** The item's key: its row travels when the list changes order (useFlip). */
+  flip: string
   onDismiss: () => void
 }) {
   const { t } = useTranslation()
   return (
-    <li className="flex flex-col gap-1.5 p-3">
+    <li data-flip={flip} className="flex flex-col gap-1.5 p-3">
       <div className="flex items-start gap-1">
         <SeverityMark severity={severity} />
         <span className="mt-0.5 shrink-0 rounded-full bg-amber-100 px-1.5 text-[10px] leading-4 font-medium tracking-wide text-amber-900 uppercase dark:bg-amber-950 dark:text-amber-200">
@@ -606,7 +622,7 @@ function AlertCardView({
   const { t } = useTranslation()
   const [snoozing, setSnoozing] = useState(false)
   return (
-    <li data-severity={item.severity} className="flex flex-col gap-1.5 p-3">
+    <li data-severity={item.severity} data-flip={item.key} className="flex flex-col gap-1.5 p-3">
       <div className="flex items-start gap-1">
         <SeverityMark severity={item.severity} />
         {item.isNew && (

@@ -11,6 +11,7 @@ import { Tip } from '#/components/ui/tooltip'
 import { visibleNavPages } from '#/lib/kinds'
 import { type AreaId, defaultLayout, layoutLabel, shownIn } from '#/lib/layout'
 import { leadKindOf } from '#/lib/kindWords'
+import { usePageArrive } from '#/lib/motion'
 import { LAST_MODULE, encodeModule } from '#/lib/lastModule'
 import { rememberCurrentProject, useProject } from '#/lib/project'
 import { remember } from '#/lib/remembered'
@@ -58,8 +59,8 @@ const HIDDEN_SHIFT = 'md:-translate-x-[calc(100%+max(1rem,(100vw-80rem)/2+1rem)+
 /** How far from the window's left border the pointer shows a hidden sidebar. */
 const EDGE_PX = 40
 
-/** The slide's length and easing; the transitions themselves are `motion-safe`, so reduced motion changes at once. */
-const SLIDE = 'md:motion-safe:duration-200 md:motion-safe:ease-out'
+/** The slide's length and easing, from the motion tokens (a travel); the transitions themselves are `motion-safe`, so reduced motion changes at once. */
+const SLIDE = 'md:motion-safe:duration-slow md:motion-safe:ease-move'
 
 function ProjectLayout() {
   const { t } = useTranslation()
@@ -208,6 +209,9 @@ function ProjectLayout() {
     </Tip>
   )
   const slide = animated && SLIDE
+  // The page beside the sidebar arrives when the path changes; the sidebar stays where it is.
+  const page = useRef<HTMLElement>(null)
+  usePageArrive(page, pathname)
   return (
     <div className="flex flex-col gap-6 md:flex-row md:gap-0">
       {/* From md up the sidebar sticks below the sticky header (3rem + its 1px border) and main's
@@ -271,7 +275,8 @@ function ProjectLayout() {
             // reach once it has slid out (visibility follows the slide), and slid back in to its place while
             // the mouse has shown it.
             hiddenNow && 'md:w-52',
-            hiddenNow && !showPeek && [HIDDEN_SHIFT, 'md:invisible md:[transition-delay:0s,0s,200ms]'],
+            hiddenNow &&
+              !showPeek && [HIDDEN_SHIFT, 'md:invisible md:[transition-delay:0s,0s,var(--motion-slow)]'],
             showPeek && 'md:visible md:translate-x-0',
           )}
         >
@@ -355,7 +360,7 @@ function ProjectLayout() {
           </nav>
         </aside>
       </div>
-      <section className="min-w-0 flex-1">
+      <section ref={page} className="min-w-0 flex-1">
         <Outlet />
       </section>
     </div>

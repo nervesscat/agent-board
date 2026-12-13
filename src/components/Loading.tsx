@@ -59,13 +59,13 @@ export function SkeletonCard({
 }
 
 /**
- * A slim bar across the top of the content while the next page loads, next to its skeleton. Static
- * (not pulsing) under reduced motion.
+ * A slim bar across the top of the content while the next page loads, next to its skeleton: a third of
+ * the track running along it. Static under reduced motion.
  */
 export function LoadingBar({ className }: { className?: string }) {
   return (
     <div aria-hidden className={cn('h-0.5 w-full overflow-hidden rounded-full bg-muted', className)}>
-      <div className="h-full w-1/3 rounded-full bg-primary/70 motion-safe:animate-pulse" />
+      <div className="h-full w-1/3 rounded-full bg-primary/70 motion-loading-bar motion-safe:animate-pulse" />
     </div>
   )
 }

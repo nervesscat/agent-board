@@ -1,0 +1,358 @@
+import fs from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+import { describe, expect, it } from 'vitest'
+
+import { LOOKS } from '#/themes'
+import {
+  type Box,
+  FLIP_MAX,
+  MOTION_TOKENS,
+  REDUCED_TOKENS,
+  STAGGER_MAX,
+  flipInverse,
+  inViewport,
+  parseTime,
+  planFlip,
+  staggerStep,
+} from './motion'
+
+const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
+const css = fs.readFileSync(here('../styles/motion.css'), 'utf8')
+/** The sheet without its comments, so a name in a comment is not read as a declaration. */
+const bare = css.replace(/\/\*[\s\S]*?\*\//g, '')
+
+/** The body of the first block whose prelude matches, braces balanced. */
+function block(sheet: string, prelude: RegExp): string {
+  const at = sheet.search(prelude)
+  if (at < 0) return ''
+  const open = sheet.indexOf('{', at)
+  let depth = 0
+  for (let i = open; i < sheet.length; i++) {
+    if (sheet[i] === '{') depth++
+    else if (sheet[i] === '}' && --depth === 0) return sheet.slice(open + 1, i)
+  }
+  return ''
+}
+
+/** The custom properties a block declares, with their values. */
+function declared(body: string): Map<string, string> {
+  return new Map([...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]))
+}
+
+describe('the motion tokens', () => {
+  const root = declared(block(bare, /^:root\s*\{/m))
+
+  it('defines every token on :root, with the values of the language', () => {
+    for (const token of MOTION_TOKENS) expect(root.has(token), token).toBe(true)
+    expect(Object.fromEntries(root)).toMatchObject({
+      '--motion-instant': '80ms',
+      '--motion-fast': '140ms',
+      '--motion-base': '200ms',
+      '--motion-slow': '320ms',
+      '--motion-stagger': '24ms',
+      '--motion-ease-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      '--motion-ease-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+      '--motion-ease-move': 'cubic-bezier(0.65, 0, 0.35, 1)',
+      '--motion-ease-standard': 'cubic-bezier(0.2, 0, 0, 1)',
+      '--motion-shift': '8px',
+      '--motion-scale-from': '0.96',
+      '--motion-press': '0.97',
+    })
+  })
+
+  it('has a real linear() spring, one overshoot of about 6 %, behind a cubic-bezier for browsers without it', () => {
+    expect(root.get('--motion-ease-spring')).toMatch(/^cubic-bezier\(/)
+    const supported = block(bare, /@supports \(animation-timing-function: linear\(0, 1\)\)/)
+    const spring = declared(supported).get('--motion-ease-spring') ?? ''
+    expect(spring).toMatch(/^linear\(/)
+    const points = spring
+      .slice('linear('.length, -1)
+      .split(',')
+      .map((point) => Number(point.trim()))
+    expect(points.length).toBeGreaterThan(10)
+    expect(points[0]).toBe(0)
+    expect(points.at(-1)).toBe(1)
+    const peak = Math.max(...points)
+    expect(peak).toBeGreaterThan(1.04)
+    expect(peak).toBeLessThan(1.08)
+    // One overshoot: it rises to the peak, and never goes back under 0.99 after it.
+    const after = points.slice(points.indexOf(peak))
+    expect(Math.min(...after)).toBeGreaterThan(0.99)
+  })
+
+  it('maps the curves and durations to utilities and feeds the default transition', () => {
+    const inline = declared(block(bare, /@theme inline/))
+    for (const curve of ['enter', 'exit', 'move', 'standard', 'spring'])
+      expect(inline.get(`--ease-${curve}`)).toBe(`var(--motion-ease-${curve})`)
+    for (const time of ['instant', 'fast', 'base', 'slow'])
+      expect(inline.get(`--transition-duration-${time}`)).toBe(`var(--motion-${time})`)
+    const theme = declared(block(bare, /@theme\s*\{/))
+    expect(theme.get('--default-transition-duration')).toBe('var(--motion-fast)')
+    expect(theme.get('--default-transition-timing-function')).toBe('var(--motion-ease-standard)')
+  })
+
+  it('is imported before the looks, so a look sets the tokens after them', () => {
+    const styles = fs.readFileSync(here('../styles.css'), 'utf8')
+    const at = styles.indexOf("@import './styles/motion.css'")
+    expect(at).toBeGreaterThan(-1)
+    for (const look of LOOKS) expect(styles.indexOf(`@import './themes/${look.slug}/`)).toBeGreaterThan(at)
+  })
+})
+
+describe('reduced motion', () => {
+  const reduced = block(bare, /@media \(prefers-reduced-motion: reduce\)/)
+  const tokens = declared(block(reduced, /:root\s*\{/))
+
+  it('changes the tokens of the reduced variant, and only those', () => {
+    expect([...tokens.keys()].sort()).toEqual([...REDUCED_TOKENS].sort())
+    expect(Object.fromEntries(tokens)).toEqual({
+      '--motion-base': '120ms !important',
+      '--motion-slow': '120ms !important',
+      '--motion-stagger': '0ms !important',
+      '--motion-ease-enter': 'ease-out !important',
+      '--motion-ease-spring': 'ease-out !important',
+      '--motion-shift': '0px !important',
+      '--motion-scale-from': '1 !important',
+      '--motion-press': '1 !important',
+    })
+  })
+
+  it('sits in the motion layer, where its !important wins over what a look switches off', () => {
+    expect(reduced.trimStart().startsWith('@layer motion')).toBe(true)
+    // Every declaration of the block is !important: a normal one would lose to a look's unlayered rule.
+    const plain = [...reduced.matchAll(/[\w-]+\s*:\s*([^;{}]+);/g)].filter(
+      (m) => !m[1].includes('!important'),
+    )
+    expect(plain.map((m) => m[0])).toEqual([])
+  })
+
+  it('cross-fades what arrives with opacity alone', () => {
+    const fades = [...reduced.matchAll(/animation:\s*([\w-]+)/g)].map((m) => m[1])
+    expect(new Set(fades)).toEqual(new Set(['motion-fade-in', 'motion-fade-out', 'none']))
+    for (const name of ['motion-fade-in', 'motion-fade-out']) {
+      const frames = block(bare, new RegExp(`@keyframes ${name}\\b`))
+      expect(frames).toContain('opacity')
+      expect(frames).not.toMatch(/transform|translate|scale/)
+    }
+  })
+})
+
+describe('a list arriving', () => {
+  it('delays each item one step more, up to the eighth', () => {
+    expect([0, 1, 2, 6, 7].map(staggerStep)).toEqual([0, 1, 2, 6, 7])
+    expect([8, 9, 40, 1000].map(staggerStep)).toEqual([7, 7, 7, 7])
+    expect(staggerStep(-1)).toBe(0)
+    expect(STAGGER_MAX).toBe(8)
+  })
+
+  it('has the same cap in the stylesheet: the items after the eighth share its delay', () => {
+    const delays = [
+      ...bare.matchAll(
+        /\[data-motion-stagger\] > :nth-child\(([^)]+)\) \{\s*animation-delay: calc\(var\(--motion-stagger\) \* (\d+)\);/g,
+      ),
+    ].map((m) => [m[1], Number(m[2])])
+    expect(delays).toEqual([
+      ['2', 1],
+      ['3', 2],
+      ['4', 3],
+      ['5', 4],
+      ['6', 5],
+      ['7', 6],
+      [`n + ${STAGGER_MAX}`, staggerStep(STAGGER_MAX)],
+    ])
+  })
+})
+
+describe('parseTime', () => {
+  it('reads milliseconds and seconds', () => {
+    expect(parseTime('200ms')).toBe(200)
+    expect(parseTime('0.2s')).toBe(200)
+    expect(parseTime('.32s')).toBe(320)
+    expect(parseTime(' 80ms ')).toBe(80)
+    expect(parseTime('0ms')).toBe(0)
+  })
+
+  it('reads anything else as no time', () => {
+    expect(parseTime('')).toBe(0)
+    expect(parseTime('fast')).toBe(0)
+    expect(parseTime('calc(1s * 2)')).toBe(0)
+  })
+})
+
+const box = (left: number, top: number, width = 100, height = 40): Box => ({ left, top, width, height })
+const WINDOW = { width: 1280, height: 800 }
+
+describe('flipInverse', () => {
+  it('is the way back from the new place to the old one', () => {
+    expect(flipInverse(box(10, 20), box(310, 20))).toEqual({ x: -300, y: 0 })
+    expect(flipInverse(box(310, 220), box(10, 20))).toEqual({ x: 300, y: 200 })
+  })
+
+  it('is nothing when the element did not move by half a pixel', () => {
+    expect(flipInverse(box(10, 20), box(10, 20))).toBeNull()
+    expect(flipInverse(box(10, 20), box(10.4, 19.6))).toBeNull()
+    expect(flipInverse(box(10, 20), box(10.5, 20))).toEqual({ x: -0.5, y: 0 })
+  })
+
+  it('starts an interrupted travel from where the element is, not from where it was heading', () => {
+    // Laid out at 310 and still drawn 120px short of it (at 190) when it moves on to 610.
+    expect(flipInverse(box(310, 20), box(610, 20), { x: -120, y: 0 })).toEqual({ x: -420, y: 0 })
+    // Sent back to where it is drawn right now: nothing to play.
+    expect(flipInverse(box(310, 20), box(190, 20), { x: -120, y: 0 })).toBeNull()
+  })
+})
+
+describe('inViewport', () => {
+  it('is true for a box with any part in the window', () => {
+    expect(inViewport(box(0, 0), WINDOW)).toBe(true)
+    expect(inViewport(box(-99, 10), WINDOW)).toBe(true)
+    expect(inViewport(box(1279, 799), WINDOW)).toBe(true)
+  })
+
+  it('is false for a box past any edge', () => {
+    expect(inViewport(box(-100, 10), WINDOW)).toBe(false)
+    expect(inViewport(box(1280, 10), WINDOW)).toBe(false)
+    expect(inViewport(box(10, 800), WINDOW)).toBe(false)
+    expect(inViewport(box(10, -40), WINDOW)).toBe(false)
+  })
+})
+
+describe('planFlip', () => {
+  it('moves what changed place and leaves the rest', () => {
+    const prev = new Map([
+      ['a', box(0, 0)],
+      ['b', box(0, 50)],
+      ['c', box(300, 0)],
+    ])
+    const next = new Map([
+      ['a', box(300, 50)],
+      ['b', box(0, 0)],
+      ['c', box(300, 0)],
+    ])
+    expect(planFlip(prev, next, WINDOW)).toEqual(
+      new Map([
+        ['a', { x: -300, y: -50 }],
+        ['b', { x: 0, y: 50 }],
+      ]),
+    )
+  })
+
+  it('skips what is new, what was hidden, what is hidden now and what lands outside the window', () => {
+    const prev = new Map([
+      ['was-hidden', box(0, 0, 0, 0)],
+      ['hidden-now', box(0, 50)],
+      ['below-the-fold', box(0, 100)],
+      ['from-outside', box(0, 2000)],
+    ])
+    const next = new Map([
+      ['new', box(0, 0)],
+      ['was-hidden', box(0, 50)],
+      ['hidden-now', box(0, 0, 0, 0)],
+      ['below-the-fold', box(0, 900)],
+      ['from-outside', box(0, 100)],
+    ])
+    // Only the one whose new place is in the window travels, even from outside it.
+    expect(planFlip(prev, next, WINDOW)).toEqual(new Map([['from-outside', { x: 0, y: 1900 }]]))
+  })
+
+  it('moves nothing when more than the limit would move at once', () => {
+    const many = (n: number, shift: number) =>
+      new Map(Array.from({ length: n }, (_, i) => [i, box(shift, i * 10, 100, 8)] as const))
+    expect(planFlip(many(FLIP_MAX, 0), many(FLIP_MAX, 50), WINDOW).size).toBe(FLIP_MAX)
+    expect(planFlip(many(FLIP_MAX + 1, 0), many(FLIP_MAX + 1, 50), WINDOW).size).toBe(0)
+    expect(planFlip(many(5, 0), many(5, 50), WINDOW, new Map(), 4).size).toBe(0)
+  })
+
+  it('takes the travel an element is in the middle of into account', () => {
+    const prev = new Map([['a', box(300, 0)]])
+    const next = new Map([['a', box(600, 0)]])
+    expect(planFlip(prev, next, WINDOW, new Map([['a', { x: -100, y: 0 }]]))).toEqual(
+      new Map([['a', { x: -400, y: 0 }]]),
+    )
+  })
+})
+
+/** Every source file under a folder, tests left out. */
+function sources(folder: string): string[] {
+  return fs
+    .readdirSync(folder, { recursive: true })
+    .map(String)
+    .filter((name) => /\.(tsx?|css)$/.test(name) && !/\.test\.tsx?$/.test(name))
+    .map((name) => `${folder}/${name}`)
+}
+
+/**
+ * What a component must not write: a duration or a curve of its own. Tailwind's numbered and arbitrary
+ * `duration-*`, its `ease-in`/`ease-out`/`ease-in-out`/`ease-linear` keywords and arbitrary `ease-[...]`,
+ * a `delay-<n>`, and a time literal in a `transition` or `animation` style (a zero is no time). The token utilities
+ * (`duration-base`, `ease-enter`, …) and `var(--motion-*)` are what it writes instead.
+ */
+const OWN_NUMBERS: [RegExp, string][] = [
+  [/(?<![\w-])duration-(?:\d|\[)/, 'a duration of its own (use duration-instant, -fast, -base or -slow)'],
+  [
+    /(?<![\w-])ease-(?:\[|in\b|out\b|in-out\b|linear\b)/,
+    'a curve of its own (use ease-enter, -exit, -move, -standard or -spring)',
+  ],
+  [/(?<![\w-])delay-(?:\d|\[)/, 'a delay of its own'],
+  [
+    /(?:transition|animation)[A-Za-z]*\s*:\s*[^,;}\n]*?(?<![\w.(-])(?!0+m?s\b)\d*\.?\d+m?s\b/,
+    'a time written in a transition or animation style (use a --motion-* token)',
+  ],
+  [
+    /\[(?:transition|animation)[\w-]*:[^\]]*?(?<![\w.(-])(?!0+m?s\b)\d*\.?\d+m?s\b/,
+    'a time written in an arbitrary class',
+  ],
+  [/cubic-bezier\(|(?<![\w-])steps\(/, 'a curve written out (use a --motion-ease-* token)'],
+]
+
+describe('components write no duration or curve of their own', () => {
+  const folders = [here('../components'), here('../routes')]
+  const files = folders.flatMap(sources)
+
+  it('scans the components and the routes', () => {
+    expect(files.length).toBeGreaterThan(100)
+    expect(files.some((file) => file.endsWith('components/ui/dialog.tsx'))).toBe(true)
+    expect(files.some((file) => file.endsWith('routes/__root.tsx'))).toBe(true)
+  })
+
+  it('finds none', () => {
+    const found: string[] = []
+    for (const file of files) {
+      const lines = fs.readFileSync(file, 'utf8').split('\n')
+      lines.forEach((line, i) => {
+        for (const [pattern, what] of OWN_NUMBERS)
+          if (pattern.test(line)) found.push(`${file.slice(file.indexOf('src/'))}:${i + 1}: ${what}`)
+      })
+    }
+    expect(found).toEqual([])
+  })
+
+  it('catches each kind when one is written', () => {
+    const caught = (line: string) => OWN_NUMBERS.some(([pattern]) => pattern.test(line))
+    for (const line of [
+      'className="transition-opacity duration-150"',
+      "'md:motion-safe:duration-200 md:motion-safe:ease-out'",
+      'className="duration-[250ms]"',
+      'className="transition ease-[cubic-bezier(0.2,0,0,1)]"',
+      'className="ease-in-out"',
+      'className="animate-in delay-150"',
+      "style={{ transition: 'opacity 200ms' }}",
+      "style={{ transitionDuration: '0.3s' }}",
+      "style={{ animation: 'spin 1s linear infinite' }}",
+      'className="md:[transition-delay:0s,0s,200ms]"',
+      "easing: 'cubic-bezier(0.4, 0, 0.2, 1)'",
+    ])
+      expect(caught(line), line).toBe(true)
+    for (const line of [
+      'className="transition-opacity duration-base ease-enter"',
+      "'md:motion-safe:duration-slow md:motion-safe:ease-move'",
+      'className="md:[transition-delay:0s,0s,var(--motion-slow)]"',
+      "style={{ transition: 'opacity var(--motion-fast) var(--motion-ease-standard)' }}",
+      'className="animate-spin"',
+      'const PEEK_CLOSE_MS = 250',
+      'className="pt-2 ease-spring"',
+    ])
+      expect(caught(line), line).toBe(false)
+  })
+})

@@ -3,6 +3,7 @@
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/bricolage-grotesque';
+@import './styles/motion.css';
 @import './themes/terminal/theme.css';
 @import './themes/editorial/index.css';
 @import './themes/blueprint/theme.css';
@@ -413,13 +414,13 @@
 .trash-icon {
   /* The lid lifts above the icon's box as it opens, so it must not be clipped there. */
   overflow: visible;
-  transition: color 150ms ease-out;
+  transition: color var(--motion-fast) var(--motion-ease-standard);
 }
 .trash-icon .trash-icon-lid {
   /* Its hinge is the lid's left end, on the can's rim: it swings up from there. */
   transform-box: view-box;
   transform-origin: 3px 6px;
-  transition: transform 200ms ease-out;
+  transition: transform var(--motion-base) var(--motion-ease-enter);
 }
 button:hover:not(:disabled) .trash-icon,
 button:focus-visible .trash-icon {

@@ -645,7 +645,7 @@ function TagFilter({
                   <ComboboxItem
                     key={t}
                     value={t}
-                    className="duration-200 animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
+                    className="duration-base ease-enter animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
                   >
                     <span className={tagTextClass(t)}>{t}</span>
                   </ComboboxItem>

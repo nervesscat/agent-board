@@ -139,6 +139,7 @@ import {
   validateLaneSearch,
 } from '#/lib/lanes'
 import { type AreaId, type Layout, defaultLayout, layoutLabel, shownIn } from '#/lib/layout'
+import { useFlip, useStagger } from '#/lib/motion'
 import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
 import { useProject, useStages } from '#/lib/project'
 import { type Anchor, anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
@@ -755,7 +756,7 @@ function SideEdge({
       data-side-edge={edge}
       aria-hidden={!shown}
       className={cn(
-        'pointer-events-none absolute inset-x-0 hidden h-11 transition-opacity duration-150 motion-reduce:transition-none lg:block',
+        'pointer-events-none absolute inset-x-0 hidden h-11 transition-opacity motion-reduce:transition-none lg:block',
         top ? 'top-0' : 'bottom-0',
         shown ? 'opacity-100' : 'invisible opacity-0',
       )}
@@ -2037,6 +2038,10 @@ function Lanes({
     t.lanes.filter((l) => stageOk(l, filter) && tagOk(l, filter)),
     stages,
   )
+  // The rows arrive one after the other the first time, and travel when a filter or a change reorders them.
+  const laneList = useRef<HTMLUListElement>(null)
+  const stagger = useStagger(lanes.length > 0)
+  useFlip(laneList, lanes.map((l) => l.id).join(','))
   return (
     <section className="rounded-lg border p-4">
       <div className="mb-3 flex items-center gap-3">
@@ -2093,10 +2098,15 @@ function Lanes({
               </div>
             )}
           </div>
-          <ul className="divide-y rounded-md border sm:max-h-[36rem] sm:overflow-y-auto">
+          <ul
+            ref={laneList}
+            data-motion-stagger={stagger || undefined}
+            className="divide-y rounded-md border sm:max-h-[36rem] sm:overflow-y-auto"
+          >
             {lanes.map((l) => (
               <li
                 key={l.id}
+                data-flip={l.id}
                 className="flex flex-col gap-1 p-3 transition-colors hover:bg-muted/50 sm:flex-row sm:items-start sm:p-0"
               >
                 <Link
@@ -2362,9 +2372,14 @@ function Activity({
               : tr('ticketPage.noAgentPosts')}
         </Empty>
       ) : (
-        <Timeline>
+        <Timeline order={feed.map((u) => u.id).join(',')}>
           {feed.map((u) => (
-            <TimelineRow key={u.id} at={u.createdAt} dot={u.progress ? undefined : 'bg-sky-500/70'}>
+            <TimelineRow
+              key={u.id}
+              flip={u.id}
+              at={u.createdAt}
+              dot={u.progress ? undefined : 'bg-sky-500/70'}
+            >
               <PostCard u={u} projectId={String(t.projectId)} onChange={onChange} />
             </TimelineRow>
           ))}
@@ -2688,7 +2703,17 @@ function SummaryReplies({ postId, count }: { postId: number; count: number }) {
 const TimelineMinute = createContext(0)
 
 /** A rail down the left of its rows; moves them on every minute so "5 minutes ago" keeps counting. */
-function Timeline({ children }: { children: ReactNode }) {
+function Timeline({
+  order,
+  children,
+}: {
+  /** The rows' ids in order: the rows arrive one after the other the first time, and travel when it changes. */
+  order: string
+  children: ReactNode
+}) {
+  const list = useRef<HTMLOListElement>(null)
+  const stagger = useStagger()
+  useFlip(list, order)
   const [minute, tick] = useState(0)
   useEffect(() => {
     const id = setInterval(() => tick((n) => n + 1), 60_000)
@@ -2696,7 +2721,9 @@ function Timeline({ children }: { children: ReactNode }) {
   }, [])
   return (
     <TimelineMinute value={minute}>
-      <ol>{children}</ol>
+      <ol ref={list} data-motion-stagger={stagger || undefined}>
+        {children}
+      </ol>
     </TimelineMinute>
   )
 }
@@ -2709,10 +2736,13 @@ function Timeline({ children }: { children: ReactNode }) {
  * padding is pt/pb: py pads the block axis, which runs sideways in vertical text.
  */
 function TimelineRow({
+  flip,
   at,
   dot = 'bg-muted-foreground/60',
   children,
 }: {
+  /** The row's id, for its Timeline to move it when the order changes. */
+  flip: number | string
   at: string
   dot?: string
   children: ReactNode
@@ -2720,7 +2750,10 @@ function TimelineRow({
   useContext(TimelineMinute)
   const today = new Date(at).toDateString() === new Date().toDateString()
   return (
-    <li className="group grid grid-cols-[minmax(2.25rem,max-content)_1.25rem_minmax(0,1fr)] sm:grid-cols-[minmax(2.25rem,max-content)_1.5rem_minmax(0,1fr)]">
+    <li
+      data-flip={flip}
+      className="group grid grid-cols-[minmax(2.25rem,max-content)_1.25rem_minmax(0,1fr)] sm:grid-cols-[minmax(2.25rem,max-content)_1.5rem_minmax(0,1fr)]"
+    >
       <Tip content={stamp(at)}>
         <time
           dateTime={at}

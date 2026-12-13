@@ -6,10 +6,11 @@ import {
   ScriptOnce,
   Scripts,
   createRootRouteWithContext,
+  useRouterState,
 } from '@tanstack/react-router'
 import type { i18n as I18n } from 'i18next'
 import { Menu, Plug, Settings } from 'lucide-react'
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { I18nextProvider, useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 
@@ -33,6 +34,7 @@ import { useLanguageOf } from '#/i18n/react'
 import { LanguageSync } from '#/i18n/LanguageSync'
 import { get, type Me } from '#/lib/api'
 import { LOOK_BOOT } from '#/lib/look'
+import { usePageArrive } from '#/lib/motion'
 import { KEY_ENTRIES } from '#/lib/reveal'
 import { followTheme } from '#/lib/theme'
 import { useHydrated } from '#/lib/useHydrated'
@@ -123,6 +125,11 @@ function App() {
 function Board() {
   const { t, i18n } = useTranslation()
   useEffect(followTheme, [])
+  // The page arrives when the path changes. The pages of a project change inside its own layout, beside
+  // the sidebar, which stays where it is: that layout makes them arrive.
+  const main = useRef<HTMLElement>(null)
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  usePageArrive(main, pathname.startsWith('/projects/') ? '/projects/' : pathname)
   return (
     <TooltipProvider delay={TOOLTIP_DELAY}>
       <LanguageSync />
@@ -173,7 +180,10 @@ function Board() {
       </header>
       <HostToolsBanner />
       <ReportDueBanner />
-      <main className="mx-auto w-full max-w-7xl px-4 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <main
+        ref={main}
+        className="mx-auto w-full max-w-7xl px-4 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+      >
         {/* Remounted when the language changes, so every text, date and number is drawn again in it. */}
         <Fragment key={i18n.language}>
           <Outlet />
