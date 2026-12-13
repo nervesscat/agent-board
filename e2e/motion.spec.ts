@@ -332,6 +332,8 @@ test.describe('the board', () => {
     await expect.poll(() => card(page, moved.id).evaluate((el) => el.getAnimations().length)).toBe(0)
     expect(await card(page, moved.id).evaluate((el) => getComputedStyle(el).transform)).toBe('none')
     expect(await column(page, 'in_progress').evaluate((el) => el.style.overflow)).toBe('')
+    // It flew over the cards it crossed, and is back in its own layer.
+    expect(await card(page, moved.id).evaluate((el) => (el as HTMLElement).style.zIndex)).toBe('')
   })
 
   test('a card the person drops is in its new column at once and settles on the spring', async ({

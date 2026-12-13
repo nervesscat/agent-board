@@ -201,8 +201,17 @@ function unclip(el: Element, root: Element): () => void {
   }
 }
 
-function travel(el: Element, root: Element, from: Shift, duration: number, easing: string) {
+/** What a travelling element had as its own `position` and `z-index`, to give back when it arrives. */
+const lifted = new WeakMap<Element, { position: string; zIndex: string }>()
+
+function travel(el: HTMLElement, root: Element, from: Shift, duration: number, easing: string) {
   const restore = unclip(el, root)
+  // It passes over what it crosses, not under it. Set, not animated; given back when it arrives.
+  if (!lifted.has(el)) {
+    lifted.set(el, { position: el.style.position, zIndex: el.style.zIndex })
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative'
+    el.style.zIndex = '1'
+  }
   const frames = [{ transform: `translate(${from.x}px, ${from.y}px)` }, { transform: 'translate(0px, 0px)' }]
   let animation: Animation
   try {
@@ -214,7 +223,15 @@ function travel(el: Element, root: Element, from: Shift, duration: number, easin
   travelling.set(el, animation)
   const done = () => {
     restore()
-    if (travelling.get(el) === animation) travelling.delete(el)
+    // Cut short by a new travel: that one gives the element back.
+    if (travelling.get(el) !== animation) return
+    travelling.delete(el)
+    const own = lifted.get(el)
+    if (own) {
+      el.style.position = own.position
+      el.style.zIndex = own.zIndex
+      lifted.delete(el)
+    }
   }
   animation.addEventListener('finish', done)
   animation.addEventListener('cancel', done)
