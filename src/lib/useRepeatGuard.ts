@@ -15,7 +15,7 @@ export const REPEAT_MS = 1000
 export function useRepeatGuard() {
   const first = useRef<number | null>(null)
   return (action?: () => void) => (event: { preventDefault: () => void }) => {
-    const now = Date.now()
+    const now = performance.now()
     if (first.current !== null && now - first.current < REPEAT_MS) {
       event.preventDefault()
       return
