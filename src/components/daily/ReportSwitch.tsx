@@ -12,7 +12,7 @@ import { toast } from 'sonner'
 import { refreshReports } from '#/components/daily/refresh'
 import { Button } from '#/components/ui/button'
 import { Switch } from '#/components/ui/switch'
-import { errorMessage, patch, type ReportSettingsView } from '#/lib/api'
+import { errorMessage, patch, type Project, type ProjectRow, type ReportSettingsView } from '#/lib/api'
 
 /** How long the Undo of turning the report off stays offered. */
 const UNDO_MS = 8_000
@@ -36,6 +36,14 @@ export function useReportChange(projectId: number) {
   return { changing: pending.length > 0, changingTo: pending.at(-1) }
 }
 
+/** The project's name for a toast, from the lists the page has read. */
+function projectName(qc: QueryClient, projectId: number): string | undefined {
+  return (
+    qc.getQueryData<ProjectRow[]>(['projects'])?.find((p) => p.id === projectId)?.name ??
+    qc.getQueryData<Project>(['project', String(projectId)])?.name
+  )
+}
+
 /** Resolves once no Schedule Save of the project is on its way. */
 function afterSave(qc: QueryClient, projectId: number): Promise<void> {
   const key = { mutationKey: reportScheduleKey(projectId) }
@@ -54,7 +62,7 @@ function afterSave(qc: QueryClient, projectId: number): Promise<void> {
  * stored and comes back when the report is turned on again. One change of the project at a time: a
  * control's change while another is on its way is dropped (the controls are disabled then), the toast's
  * Undo goes after it, and one made while a Schedule Save is on its way goes after the Save. Turning off
- * offers Undo.
+ * offers Undo. Its toasts name the project, as they can outlive its page.
  */
 export function useReportEnabled(projectId: number) {
   const { t } = useTranslation()
@@ -72,25 +80,29 @@ export function useReportEnabled(projectId: number) {
     mutationKey: reportEnabledKey(projectId),
     // The project's changes go one after another, in the order they were made.
     scope: { id: `report-enabled-${projectId}` },
+    // The name as the change starts, for its toasts after the page has moved on.
+    onMutate: () => ({ name: projectName(qc, projectId) }),
     mutationFn: async (enabled: boolean) => {
       // The toast's Undo is not disabled by a Save: it goes after it, so the Save cannot undo it.
       await afterSave(qc, projectId)
       return patch<ReportSettingsView>(`/api/projects/${projectId}/report-settings`, { enabled })
     },
-    onSuccess: (saved, enabled) => {
+    onSuccess: (saved, enabled, context) => {
       // The answer is the settings now: the switch reads it at once, before the views read again.
       qc.setQueryData(['report-settings', projectId], saved)
       refreshReports(qc, projectId)
       if (!enabled)
         toast(t('reportSwitch.turnedOff'), {
           duration: UNDO_MS,
+          description: context?.name,
           action: { label: t('reportSwitch.undo'), onClick: () => mutation.mutate(true) },
         })
     },
-    onError: (err, enabled) => {
+    onError: (err, enabled, context) => {
       if (!mounted.current)
         toast.error(
           `${enabled ? t('reportSwitch.failedOn') : t('reportSwitch.failedOff')} ${errorMessage(err, '')}`,
+          { description: context?.name },
         )
     },
   })

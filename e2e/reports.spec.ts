@@ -792,6 +792,44 @@ test.describe('the Report switch', () => {
       )
     })
 
+    test('the toasts of a change name its project once the page has moved on', async ({
+      page,
+      project,
+      human,
+    }) => {
+      const other = await twoProjects(human, project)
+      let refuse!: () => void
+      const refused = new Promise<void>((r) => (refuse = r))
+      await page.route(`**/api/projects/${project.id}/report-settings`, async (route) => {
+        if (route.request().method() !== 'PATCH') return route.fallback()
+        await refused
+        await route.fulfill({
+          status: 400,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'refused here' }),
+        })
+      })
+      await fromOther(page, project, other)
+      await toggle(page).click()
+      await expect(toggle(page)).toBeDisabled()
+
+      await backToOther(page, other)
+      refuse()
+      await expect(failedToast(page)).toContainText('Could not turn the report off.')
+      await expect(failedToast(page)).toContainText(project.name)
+      await expect(failedToast(page)).not.toContainText(other.name)
+
+      // A change that lands names its project too: its toast outlives the page it was made on.
+      await page.unroute(`**/api/projects/${project.id}/report-settings`)
+      await page.goForward()
+      await expect(card(page)).toContainText('daily by 23:59')
+      await toggle(page).click()
+      const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Report turned off' })
+      await expect(toast).toContainText(project.name)
+      await backToOther(page, other)
+      await expect(toast).toContainText(project.name)
+    })
+
     test('an unsaved schedule draft stays with its project', async ({ page, project, human }) => {
       const other = await twoProjects(human, project)
       await fromOther(page, project, other)
