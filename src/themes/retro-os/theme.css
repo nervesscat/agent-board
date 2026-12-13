@@ -542,6 +542,11 @@
   & :focus-visible:not([class~='ring-1'], [class~='ring-2']) {
     --tw-ring-shadow: 0 0 #0000;
   }
+  /* A frame that shows focus on its box (a field inside it draws no mark of its own): the dotted rectangle round the box. */
+  & [class*='focus-within:ring-3']:focus-within {
+    outline: 2px dotted var(--retro-os-focus);
+    outline-offset: 2px;
+  }
   & :is(button, [role='button'], .group\/button, [role='tab'], summary):focus-visible {
     outline-offset: -4px;
   }

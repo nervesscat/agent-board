@@ -668,7 +668,7 @@ export function CommandPalette() {
         >
           <DialogTitle className="sr-only">{t('palette.search')}</DialogTitle>
           <DialogDescription className="sr-only">{t('palette.description')}</DialogDescription>
-          <div className="flex items-center gap-2 border-b px-3">
+          <div className="flex items-center gap-2 border-b px-3 focus-within:border-ring">
             <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             <Input
               ref={input}

@@ -264,7 +264,8 @@ The number is the rule's own ID (the GR-n names in tickets and reviews do not ch
   itself draws no outline.
 - A look's global focus outline is the trap: on a field it draws a second rectangle inside the box,
   offset from it, which reads as a stray border that does not line up with the box's edges.
-- The opt-out is the class `focus-visible:ring-0`, the one every look's focus rule reads. `outline-none`
+- The opt-out is the class `focus-visible:ring-0`, the one most looks' focus rules read (aero does not:
+  its text fields draw no outline at all). `outline-none`
   looks like an opt-out but is not one: the look's rule overrides it and the field keeps the outline.
 - A plain field with its own border (a text input, a select's trigger) keeps its own focus mark, the
   outline drawn outside its border. This rule is only for a field whose frame is a box around it.
