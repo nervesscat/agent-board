@@ -7,7 +7,7 @@ import { AnalogClock } from '#/components/AnalogClock'
 import { InfoTip } from '#/components/InfoTip'
 import { NotifyMe } from '#/components/ReportDueBanner'
 import { refreshReports } from '#/components/daily/refresh'
-import { reportEnabledKey, TurnReportOn } from '#/components/daily/ReportSwitch'
+import { reportEnabledKey, reportScheduleKey, TurnReportOn } from '#/components/daily/ReportSwitch'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Input } from '#/components/ui/input'
@@ -69,6 +69,7 @@ export function ShiftSettings({ projectId, settings }: { projectId: number; sett
   // Save carries the stored on/off: while a switch is on its way that value is about to be stale.
   const switching = useIsMutating({ mutationKey: reportEnabledKey(projectId) }) > 0
   const save = useMutation({
+    mutationKey: reportScheduleKey(projectId),
     // On/off as stored goes with it: a cadence alone would turn the report on.
     mutationFn: () =>
       patch(`/api/projects/${projectId}/report-settings`, { ...next, enabled: settings.enabled }),

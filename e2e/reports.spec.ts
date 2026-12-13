@@ -406,6 +406,137 @@ test.describe('the Report switch', () => {
     await expect(toggle).not.toBeChecked()
   })
 
+  /** Holds the Schedule Save's PATCH (the one with a schedule in it) until released; the switch's go through. */
+  async function holdSave(page: Page, projectId: number) {
+    let release!: () => void
+    const held = new Promise<void>((r) => (release = r))
+    await page.route(`**/api/projects/${projectId}/report-settings`, async (route) => {
+      const body = route.request().method() === 'PATCH' ? route.request().postDataJSON() : null
+      if (body && 'alertMinutes' in body) await held
+      await route.fallback()
+    })
+    return release
+  }
+
+  test('the switch waits while a Save is on its way, so the Save never undoes it', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: schedule }))
+    const release = await holdSave(page, project.id)
+    await page.goto(`/projects/${project.id}/daily`)
+    const toggle = page
+      .getByRole('region', { name: 'Report', exact: true })
+      .getByRole('switch', { name: 'Report' })
+    const settings = page.getByRole('region', { name: 'Report settings' })
+    await settings.getByRole('button', { name: /^Report settings/ }).click()
+    const section = settings.getByRole('group', { name: 'Schedule' })
+    await section.locator('#report-alert-minutes').fill('90')
+    await section.getByRole('button', { name: 'Save' }).click()
+
+    // The Save carries the on/off as it was: a change now would be undone when it lands.
+    await expect(toggle).toBeDisabled()
+    release()
+    await expect.poll(async () => (await settingsOf(human, project.id)).alertMinutes).toBe(90)
+    await expect(toggle).toBeEnabled()
+    await toggle.click()
+    await expect(toggle).not.toBeChecked()
+    await expect(toggle).toBeEnabled()
+    expect(await settingsOf(human, project.id)).toMatchObject({ enabled: false, alertMinutes: 90 })
+  })
+
+  test('Turn on waits while a Save is on its way, then turns the report on with it', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(
+      human.patch(`/api/projects/${project.id}/report-settings`, { data: { ...schedule, enabled: false } }),
+    )
+    const release = await holdSave(page, project.id)
+    await page.goto(`/projects/${project.id}/daily`)
+    const settings = page.getByRole('region', { name: 'Report settings' })
+    await settings.getByRole('button', { name: /^Report settings/ }).click()
+    const section = settings.getByRole('group', { name: 'Schedule' })
+    const turnOn = section.getByRole('button', { name: 'Turn on' })
+    await section.locator('#report-alert-minutes').fill('91')
+    await section.getByRole('button', { name: 'Save' }).click()
+
+    await expect(turnOn).toBeDisabled()
+    release()
+    await expect.poll(async () => (await settingsOf(human, project.id)).alertMinutes).toBe(91)
+    await expect(turnOn).toBeEnabled()
+    await turnOn.click()
+    await expect(turnOn).toHaveCount(0)
+    expect(await settingsOf(human, project.id)).toMatchObject({ enabled: true, alertMinutes: 91 })
+  })
+
+  test('Undo clicked while a Save is on its way goes after it, so the report ends on', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: schedule }))
+    const sent = patchesOf(page, project.id)
+    const release = await holdSave(page, project.id)
+    await page.goto(`/projects/${project.id}/daily`)
+    const toggle = page
+      .getByRole('region', { name: 'Report', exact: true })
+      .getByRole('switch', { name: 'Report' })
+    const settings = page.getByRole('region', { name: 'Report settings' })
+    await settings.getByRole('button', { name: /^Report settings/ }).click()
+    const section = settings.getByRole('group', { name: 'Schedule' })
+    await toggle.click()
+    await expect(toggle).not.toBeChecked()
+    await expect(toggle).toBeEnabled()
+    const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Report turned off' })
+    await expect(toast).toBeVisible()
+
+    // The Save goes out with the report off; the Undo after it must not be overtaken by it.
+    await section.locator('#report-alert-minutes').fill('90')
+    await section.getByRole('button', { name: 'Save' }).click()
+    await toast.getByRole('button', { name: 'Undo' }).click()
+    await page.waitForTimeout(300)
+    release()
+    await expect.poll(async () => (await settingsOf(human, project.id)).alertMinutes).toBe(90)
+    await expect.poll(async () => (await settingsOf(human, project.id)).enabled).toBe(true)
+    await expect(toggle).toBeChecked()
+    await expect(toggle).toBeEnabled()
+    expect(sent).toEqual([
+      { enabled: false },
+      expect.objectContaining({ alertMinutes: 90, enabled: false }),
+      { enabled: true },
+    ])
+  })
+
+  test('Turn on that is refused goes back, with why beside it', async ({ page, project, human }) => {
+    await ok(
+      human.patch(`/api/projects/${project.id}/report-settings`, { data: { ...schedule, enabled: false } }),
+    )
+    await page.route(`**/api/projects/${project.id}/report-settings`, (route) =>
+      route.request().method() !== 'PATCH'
+        ? route.fallback()
+        : route.fulfill({
+            status: 500,
+            contentType: 'application/json',
+            body: JSON.stringify({ error: 'the database is busy' }),
+          }),
+    )
+    await page.goto(`/projects/${project.id}/daily`)
+    const settings = page.getByRole('region', { name: 'Report settings' })
+    await settings.getByRole('button', { name: /^Report settings/ }).click()
+    const section = settings.getByRole('group', { name: 'Schedule' })
+    const turnOn = section.getByRole('button', { name: 'Turn on' })
+    await turnOn.click()
+    const alert = section.getByRole('alert')
+    await expect(alert).toContainText('Could not turn the report on.')
+    await expect(alert).toContainText('the database is busy')
+    await expect(turnOn).toBeEnabled()
+    await expect(section.getByText('The report is off, so this schedule is not used.')).toBeVisible()
+    expect(await settingsOf(human, project.id)).toMatchObject({ enabled: false })
+  })
+
   test.describe('when the page moves to another project', () => {
     /** Two projects on, the other's shift ending a minute earlier so its card tells them apart. */
     async function twoProjects(human: APIRequestContext, project: Project) {
