@@ -110,6 +110,29 @@
         "search": "Cari bahasa",
         "none": "Tidak ada bahasa yang cocok",
         "failed": "Tidak dapat memuat bahasa itu. Muat ulang halaman, lalu coba lagi."
+      },
+      "reports": {
+        "title": "Laporan bug dan crash",
+        "text": "Saat aktif, crash papan ini dikirim ke layanan pengumpul laporan yang disiapkan untuknya. Saat nonaktif, tidak ada yang dikirim.",
+        "switch": "Kirim laporan crash",
+        "aboutTitle": "Tentang laporan",
+        "about": "Laporan berisi versi, sistem operasi dan glibc, mode, stack atau teks yang ditulis, serta 100 baris log terakhir. Token, alamat email, folder dengan nama pengguna, dan teks tiket dihapus sebelum dikirim. Isi permintaan tidak pernah disertakan. Laporan disimpan 30 hari, paling banyak 20 per jam dari satu instalasi.",
+        "notConfigured": "Belum disiapkan: REPORTS_URL tidak diatur di papan ini, jadi tidak ada yang bisa dikirim.",
+        "preview": "Pratinjau yang akan dikirim",
+        "report": "Laporkan bug",
+        "previewTitle": "Yang akan dikirim",
+        "previewText": "Isi laporan yang persis, sudah dibersihkan. Tidak ada yang dikirim dari sini.",
+        "bugTitle": "Laporkan bug",
+        "bugText": "Ceritakan apa yang terjadi. Mengirim laporan ini tidak menyalakan laporan crash.",
+        "bugMessage": "Apa yang terjadi",
+        "bugTitleField": "Judul (opsional)",
+        "bugPreview": "Yang dikirim",
+        "bugEmpty": "Tulis dulu apa yang terjadi.",
+        "bugSend": "Kirim laporan",
+        "bugSending": "Mengirim",
+        "bugFailed": "Laporan tidak terkirim: {{error}}",
+        "sent": "Laporan terkirim. Terima kasih.",
+        "queued": "Layanan tidak menjawab. Laporan disimpan di sini dan akan dikirim nanti."
       }
     }
   },

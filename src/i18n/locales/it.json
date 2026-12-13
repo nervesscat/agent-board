@@ -114,6 +114,29 @@
         "search": "Cerca lingue",
         "none": "Nessuna lingua corrisponde",
         "failed": "Impossibile caricare quella lingua. Ricarica la pagina e riprova."
+      },
+      "reports": {
+        "title": "Segnalazioni di bug e crash",
+        "text": "Quando è attivo, i crash di questa board vengono inviati al servizio di raccolta configurato per essa. Finché è disattivato non viene inviato nulla.",
+        "switch": "Invia segnalazioni di crash",
+        "aboutTitle": "Info sulle segnalazioni",
+        "about": "Una segnalazione contiene la versione, il sistema operativo e glibc, la modalità, lo stack o il testo scritto e le ultime 100 righe di log. Token, indirizzi e-mail, cartelle con un nome utente e il testo dei ticket vengono rimossi prima dell'invio. I corpi delle richieste non sono mai inclusi. Le segnalazioni restano 30 giorni, al massimo 20 all'ora per installazione.",
+        "notConfigured": "Non configurato: questa board non ha REPORTS_URL, quindi non si può inviare nulla.",
+        "preview": "Anteprima di ciò che viene inviato",
+        "report": "Segnala un bug",
+        "previewTitle": "Cosa verrebbe inviato",
+        "previewText": "Il corpo esatto di una segnalazione, ripulito. Da qui non viene inviato nulla.",
+        "bugTitle": "Segnala un bug",
+        "bugText": "Descrivi cosa è successo. Inviare questa segnalazione non attiva le segnalazioni di crash.",
+        "bugMessage": "Cosa è successo",
+        "bugTitleField": "Titolo (facoltativo)",
+        "bugPreview": "Cosa viene inviato",
+        "bugEmpty": "Scrivi prima cosa è successo.",
+        "bugSend": "Invia segnalazione",
+        "bugSending": "Invio in corso",
+        "bugFailed": "La segnalazione non è stata inviata: {{error}}",
+        "sent": "Segnalazione inviata. Grazie.",
+        "queued": "Il servizio non ha risposto. La segnalazione resta qui e verrà inviata più tardi."
       }
     }
   },

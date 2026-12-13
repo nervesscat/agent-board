@@ -106,3 +106,23 @@ describe('a crash on the board', () => {
     expect(calls[0].body.title).toBeUndefined()
   })
 })
+
+describe('the routes', () => {
+  it('refuse an agent and answer the human', async () => {
+    const { api } = await import('./api')
+    const { api: guard } = await import('./http')
+    // As the server answers: a bearer token is an agent, anything else the human.
+    const guarded = guard(({ request }: { request: Request }) =>
+      api.handle(request, request.headers.has('authorization') ? 'claude' : 'human'),
+    )
+    const agent = await guarded({
+      request: new Request('http://localhost/api/reports/settings', {
+        headers: { authorization: 'Bearer token-of-test' },
+      }),
+    })
+    expect(agent.status).toBe(403)
+    const human = await guarded({ request: new Request('http://localhost/api/reports/settings') })
+    expect(human.status).toBe(200)
+    expect(await human.json()).toMatchObject({ enabled: false })
+  })
+})

@@ -122,6 +122,29 @@
         "search": "Szukaj języków",
         "none": "Brak pasujących języków",
         "failed": "Nie udało się wczytać tego języka. Przeładuj stronę i spróbuj ponownie."
+      },
+      "reports": {
+        "title": "Raporty o błędach i awariach",
+        "text": "Gdy to jest włączone, awarie tej tablicy są wysyłane do usługi raportów skonfigurowanej dla niej. Gdy wyłączone, nic nie jest wysyłane.",
+        "switch": "Wysyłaj raporty o awariach",
+        "aboutTitle": "O raportach",
+        "about": "Raport zawiera wersję, system i glibc, tryb, stos lub napisany tekst oraz ostatnie 100 linii dziennika. Tokeny, adresy e-mail, foldery z nazwą użytkownika i treść zgłoszeń są usuwane przed wysłaniem. Treści żądań nigdy nie są dołączane. Raporty są przechowywane 30 dni, najwyżej 20 na godzinę z jednej instalacji.",
+        "notConfigured": "Nie skonfigurowano: na tej tablicy nie ustawiono REPORTS_URL, więc nic nie może zostać wysłane.",
+        "preview": "Podgląd tego, co zostanie wysłane",
+        "report": "Zgłoś błąd",
+        "previewTitle": "Co zostałoby wysłane",
+        "previewText": "Dokładna treść raportu, oczyszczona. Stąd nic nie jest wysyłane.",
+        "bugTitle": "Zgłoś błąd",
+        "bugText": "Opisz, co się stało. Wysłanie tego raportu nie włącza raportów o awariach.",
+        "bugMessage": "Co się stało",
+        "bugTitleField": "Tytuł (opcjonalnie)",
+        "bugPreview": "Co zostanie wysłane",
+        "bugEmpty": "Najpierw opisz, co się stało.",
+        "bugSend": "Wyślij raport",
+        "bugSending": "Wysyłanie",
+        "bugFailed": "Raport nie został wysłany: {{error}}",
+        "sent": "Raport wysłany. Dziękujemy.",
+        "queued": "Usługa nie odpowiedziała. Raport czeka tutaj i zostanie wysłany później."
       }
     }
   },
