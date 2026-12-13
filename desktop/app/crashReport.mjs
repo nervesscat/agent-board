@@ -58,20 +58,25 @@ export async function reportDesktopCrash({
   try {
     if (!readConsent(dataDir)) return { state: 'off' }
     const facts = systemFacts()
-    const checked = checkReport(
-      buildReport({
-        kind: 'crash',
-        message: String(message).split('\n')[0] || 'unknown error',
-        stack,
-        logLines: tailLines(path.join(dataDir, 'logs', 'board.err.log')),
-        version,
-        os: facts.os,
-        glibc: facts.glibc,
-        mode,
-        installId: installId(dataDir),
-        createdAt: new Date(now).toISOString(),
-      }),
-    )
+    /** @param {string[]} logLines */
+    const make = (logLines) =>
+      checkReport(
+        buildReport({
+          kind: 'crash',
+          message: String(message).split('\n')[0] || 'unknown error',
+          stack,
+          logLines,
+          version,
+          os: facts.os,
+          glibc: facts.glibc,
+          mode,
+          installId: installId(dataDir),
+          createdAt: new Date(now).toISOString(),
+        }),
+      )
+    // Over the body limit with its log lines (a long tail of structured lines): the report goes without them, as the board's does.
+    let checked = make(tailLines(path.join(dataDir, 'logs', 'board.err.log')))
+    if (!checked.ok && checked.status === 413) checked = make([])
     if (!checked.ok) return { state: 'invalid' }
     return await submit(dataDir, checked.report, { url: collectorUrl(env), fetch, now })
   } catch {

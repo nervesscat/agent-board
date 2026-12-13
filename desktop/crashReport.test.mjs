@@ -46,6 +46,18 @@ describe('a crash in the desktop app', () => {
     expect(fs.existsSync(path.join(dir, 'reports', 'outbox'))).toBe(false)
   })
 
+  it('is still sent, without its log lines, when the lines make the report too big', async () => {
+    writeConsent(dir, true)
+    // Each line is 500 characters, every other one a quote: escaped in JSON, a hundred of them pass 64 KB.
+    const line = Array.from({ length: 500 }, (_, i) => (i % 2 === 0 ? '"' : 'a')).join('')
+    fs.writeFileSync(path.join(dir, 'logs', 'board.err.log'), `${Array(100).fill(line).join('\n')}\n`)
+    const { calls, fetchImpl } = recorder()
+    const result = await reportDesktopCrash({ ...crash(), fetch: fetchImpl })
+    expect(result.state).toBe('sent')
+    expect(calls).toHaveLength(1)
+    expect(calls[0].body).toMatchObject({ kind: 'crash', logLines: [] })
+  })
+
   it('is sent with the version, the mode, the scrubbed stack and the last log lines, when on', async () => {
     writeConsent(dir, true)
     const { calls, fetchImpl } = recorder()
