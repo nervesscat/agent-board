@@ -89,6 +89,17 @@ describe('ticket list keys', () => {
     expect(keepSearchRows('3', 'root')(undefined, undefined)).toBeUndefined()
   })
 
+  it('search the scope that holds lanes, and keep rows only for that scope', () => {
+    // The palette's and the List's search: every ticket not archived, lanes included, so the query and
+    // its placeholder share the 'all' scope, and the top-level 'root' rows are no search of it.
+    expect(ticketsUrl('3', 'all', 'orchid')).toBe('/api/projects/3/tickets?q=orchid')
+    expect(ticketsKey('3', 'all', 'orchid')).toEqual(['tickets', '3', 'all', 'orchid'])
+    const rows = [{ id: 7, parentId: 1 }] as TicketRow[]
+    const last = { queryKey: ticketsKey('3', 'all', 'orchid') }
+    expect(keepSearchRows('3', 'all')(rows, last)).toBe(rows)
+    expect(keepSearchRows('3', 'root')(rows, last)).toBeUndefined()
+  })
+
   it("show no other project's search while a project's loads, though the page stays the same", () => {
     const qc = new QueryClient()
     const search = (projectId: string, q: string) => ({

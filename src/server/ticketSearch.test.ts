@@ -224,3 +224,55 @@ describe('searching tickets', () => {
     expect((await rest('parent=root'))[0]).not.toHaveProperty('match')
   })
 })
+
+describe('searching lanes', () => {
+  it('finds a lane, a lane of a lane and a lane of a done ticket by name and number, top level left out', async () => {
+    const { handleMcp } = await import('./mcp')
+    const pid = newProject('lanes')
+    const parent = ticket(pid, 'checkout', { status: 'done' })
+    const lane = features.createTicket(pid, { title: 'lane kiwi', parentId: parent.id }, 'enrique')
+    const deep = features.createTicket(pid, { title: 'deep kiwi', parentId: lane.id }, 'enrique')
+    const top = ticket(pid, 'kiwi on top')
+    ticket(pid, 'unrelated')
+    const sorted = (x: { id: number }[] | number[]) =>
+      x.map((t) => (typeof t === 'number' ? t : t.id)).sort((a, b) => a - b)
+
+    // The search covers every non-archived ticket, lanes included, as the palette and the List do.
+    expect(sorted(features.listTickets(pid, { q: 'kiwi' }))).toEqual(sorted([top.id, lane.id, deep.id]))
+    expect(ids(pid, { q: `#${lane.id}` })).toEqual([lane.id])
+    expect(ids(pid, { q: `#${deep.id}` })).toEqual([deep.id])
+    // Top level only when asked: the board's columns and the List's unsearched rows.
+    expect(ids(pid, { q: 'kiwi', parentId: null })).toEqual([top.id])
+    expect(ids(pid, { parentId: null })).not.toContain(lane.id)
+
+    // Lanes are archived with their ticket, so an archived ticket's lanes are left out with it.
+    features.archiveTicket(parent.id, 'enrique')
+    expect(ids(pid, { q: 'kiwi' })).toEqual([top.id])
+    expect(sorted(features.listTickets(pid, { q: 'kiwi', archived: 'include' }))).toEqual(
+      sorted([top.id, lane.id, deep.id]),
+    )
+
+    // MCP list_tickets with q and no parentId finds the lanes too.
+    const mcp = async (args: Record<string, unknown>) => {
+      const res = await handleMcp(
+        new Request('http://localhost/api/mcp', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'tools/call',
+            params: { name: 'list_tickets', arguments: { projectId: pid, ...args } },
+          }),
+        }),
+        'claude',
+      )
+      const body = (await res.json()) as { result: { content: { text: string }[] } }
+      return (JSON.parse(body.result.content[0]!.text) as { id: number }[]).map((t) => t.id)
+    }
+    expect(await mcp({ q: 'kiwi' })).toEqual([top.id])
+    expect(await mcp({ q: 'kiwi', archived: 'include' }).then(sorted)).toEqual(
+      sorted([top.id, lane.id, deep.id]),
+    )
+  })
+})

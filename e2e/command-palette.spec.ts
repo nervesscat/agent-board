@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 
-import { expect, test } from './fixtures'
+import type { TicketFull } from '#/lib/api'
+import { expect, ok, test } from './fixtures'
 
 const box = (page: Page) => page.getByRole('combobox', { name: 'Search the board' })
 const searchButton = (page: Page) => page.getByRole('button', { name: 'Search the board' })
@@ -42,6 +43,38 @@ test('Ctrl+F opens the palette, a ticket number finds its ticket, Enter opens it
   await page.keyboard.press('Escape')
   await expect(box(page)).toBeHidden()
   await expect(searchButton(page)).toBeFocused()
+})
+
+test('the palette finds a lane by its name and its number, and Enter opens the lane', async ({
+  page,
+  api,
+  project,
+  human,
+}) => {
+  const parent: TicketFull = await api.ticket({ title: 'Parent of a lane', status: 'done' })
+  const lane = await ok<TicketFull>(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Lane orchid mapping', parentId: parent.id },
+    }),
+  )
+  await page.goto(`/projects/${project.id}/features`)
+  await openPalette(page)
+
+  await box(page).fill('orchid mapping')
+  const found = page.getByRole('option').filter({ hasText: 'Lane orchid mapping' })
+  await expect(found).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${lane.id}$`))
+  await expect(page.getByRole('heading', { name: /Lane orchid mapping/ })).toBeVisible()
+
+  // The number finds the lane too.
+  await openPalette(page)
+  await box(page).fill(`#${lane.id}`)
+  await expect(page.getByRole('option').filter({ hasText: `#${lane.id}` })).toContainText(
+    'Lane orchid mapping',
+  )
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${lane.id}$`))
 })
 
 test('pages, settings and actions are searchable, recents come back when the box is empty, and no match says so', async ({

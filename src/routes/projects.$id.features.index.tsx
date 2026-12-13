@@ -216,9 +216,11 @@ function Features() {
     const position = self && positionBy(stageColumn(rows, self.status), ticketId, to.anchor, to.side)
     if (position) place.mutate({ ticketId, position })
   }
-  // The search of the List or the Archived tickets: the server finds them, those found by name first.
+  // The search of the List or the Archived tickets: the server finds them, those found by name first. The
+  // List's covers the lanes too (each row says whose lane it is); the archive's stays top-level, as it is
+  // the archived tickets with their lanes kept under them.
   const searching = view === 'board' ? '' : q.trim()
-  const scope: TicketsScope = view === 'archived' ? 'archived' : 'root'
+  const scope: TicketsScope = view === 'archived' ? 'archived' : 'all'
   const found = useQuery({
     ...ticketsQuery(id, scope, searching),
     enabled: searching !== '',

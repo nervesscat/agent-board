@@ -657,6 +657,11 @@ export function TicketList({ projectId, items }: { projectId: string; items: Tic
                   )}
                   <NeedsBadge needs={t.needs} className="ml-2 align-[1px]" />
                 </div>
+                {t.parent && (
+                  <div data-testid="row-parent" className="mt-0.5 truncate text-xs text-muted-foreground">
+                    {tr('overview.laneOf', { id: t.parent.id })} {t.parent.title}
+                  </div>
+                )}
                 {t.lanes.total > 0 && (
                   <div
                     data-testid="row-meta"

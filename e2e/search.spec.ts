@@ -170,3 +170,38 @@ test('the first search shows a skeleton, not the whole list, and the next keeps 
   await expect(skeleton).toHaveCount(0)
   await expect(noMatch).toHaveCount(0)
 })
+
+test('the List search finds a lane and says whose lane it is, while the unsearched List and the archive stay top level', async ({
+  page,
+  api,
+  human,
+  project,
+}) => {
+  const parent = await api.ticket({ title: 'Parent for lanes', status: 'todo' })
+  const lane = await ok<{ id: number }>(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Lane quince step', parentId: parent.id },
+    }),
+  )
+  const rows = page
+    .getByRole('main')
+    .getByRole('listitem')
+    .filter({ has: page.locator('a[href*="/features/"]') })
+
+  // Searched, the lane is a row, under its parent's number and title.
+  await page.goto(`/projects/${project.id}/features?view=list&q=quince`)
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first()).toContainText('Lane quince step')
+  await expect(rows.first().getByTestId('row-parent')).toContainText(`lane of #${parent.id} Parent for lanes`)
+  await rows.first().click()
+  await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${lane.id}$`))
+
+  // Unsearched, the List shows the top level only: the lane is not a row of its own.
+  await page.goto(`/projects/${project.id}/features?view=list`)
+  await expect(page.getByText('Lane quince step')).toHaveCount(0)
+  await expect(page.getByRole('main').getByText('Parent for lanes').first()).toBeVisible()
+
+  // The archive's search stays top level: the lane is not an archived ticket of its own.
+  await page.goto(`/projects/${project.id}/features?view=archived&q=quince`)
+  await expect(rows).toHaveCount(0)
+})

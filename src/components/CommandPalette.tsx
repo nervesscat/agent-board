@@ -380,12 +380,13 @@ export function CommandPalette() {
   })
   // `#12` searches the board for 12 (the server finds a ticket by its number); the rest of a query
   // such as `#12 deploy` is kept for the ranking, which then needs the title to match it too.
+  // The search covers every ticket not archived, lanes included (the top level is the Recent list's).
   const number = /^#?(\d+)(?:\s+(.+))?$/.exec(debounced)
   const ticketSearch = number ? number[1]! : debounced
   const found = useQuery({
-    ...ticketsQuery(projectId ?? 0, 'root', ticketSearch),
+    ...ticketsQuery(projectId ?? 0, 'all', ticketSearch),
     enabled: open && projectId !== null && ticketSearch !== '',
-    placeholderData: keepSearchRows(projectId ?? 0, 'root'),
+    placeholderData: keepSearchRows(projectId ?? 0, 'all'),
   })
   const ticketItems = (found.data ?? []).map((row) => ticketEntry(row, projectId!, stages, navigate))
   const allTicketItems = (allTickets.data ?? []).map((row) => ticketEntry(row, projectId!, stages, navigate))
