@@ -257,7 +257,14 @@ test("today's marker sits on its day's button, not on the square cell behind it,
       // Today's mark is the day button's ::after: a 1px line of its own, so no look's border, outline or
       // focus ring is ever what draws it. It must paint, and it must show on the surface under it.
       const mark = await todayMark(todayButton)
-      if (mark.style !== 'solid' || mark.width <= 0 || mark.contrast < MARK_CONTRAST)
+      if (
+        mark.content === 'none' ||
+        mark.position !== 'absolute' ||
+        !mark.covers ||
+        mark.style !== 'solid' ||
+        mark.width <= 0 ||
+        mark.contrast < MARK_CONTRAST
+      )
         missing.push(`${label}: ${JSON.stringify(mark)}`)
     }
   // Every look is read before the verdict, so a failure names each look it breaks.
@@ -296,6 +303,8 @@ test("keyboard focus on today's day draws the look's focus, as a button focused 
       const label = `${look || 'default'} ${scheme}`
       const todayButton = calendar.getByRole('button', { name: new RegExp(`^${named(today)}: `) })
       const nextMonth = calendar.getByRole('button', { name: 'Go to the Next Month' })
+      // Today at rest, before any focus: a focus ring must be what differs from it.
+      const resting = await focusStyle(todayButton)
       // Tab from the next-month button lands on the day the grid keeps in the tab order: today.
       await nextMonth.focus()
       for (let i = 0; i < 6; i++) {
@@ -309,7 +318,7 @@ test("keyboard focus on today's day draws the look's focus, as a button focused 
       await page.keyboard.press('Shift+Tab')
       await expect(nextMonth, label).toBeFocused()
       const onButton = await focusStyle(nextMonth)
-      const drawn = onToday.shadow !== 'none' || onToday.outline !== 'none'
+      const drawn = onToday.shadow !== resting.shadow || onToday.outline !== resting.outline
       if (!drawn || onToday.outline !== onButton.outline)
         broken.push(
           `${label}: today ${JSON.stringify(onToday)}, next-month button ${JSON.stringify(onButton)}`,
@@ -358,7 +367,15 @@ async function todayMark(button: Locator) {
     }
     const a = lum(over)
     const b = lum(surface)
+    // A ::after with no content, or not sized to the day, paints nothing or a sliver, yet its border reads the same.
+    const box = el.getBoundingClientRect()
+    const bw = parseFloat(s.borderTopWidth)
+    const covers =
+      parseFloat(s.width) + 2 * bw >= box.width - 2 && parseFloat(s.height) + 2 * bw >= box.height - 2
     return {
+      content: s.content,
+      position: s.position,
+      covers,
       style: s.borderTopStyle,
       width: parseFloat(s.borderTopWidth),
       color: s.borderTopColor,
