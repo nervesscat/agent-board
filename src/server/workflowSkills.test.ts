@@ -2606,6 +2606,15 @@ describe('the spec returns its questions sorted, asks one card at spec time, and
     expect(workflowFile('spec.md')).toContain('It has exactly two options')
   })
 
+  it('the spec agent returns its questions in two groups: decisive ones (at most three, with two readings) and details taken as defaults', () => {
+    const agent = flat(review('agents/feature-review-spec.md'))
+    expect(agent).toContain('decisive')
+    expect(agent).toContain('details')
+    expect(agent).toContain('at most three')
+    expect(agent).toContain('default')
+    expect(agent).toContain('Readings I chose')
+  })
+
   it('the ticket agent posts one card at spec time, and a ticket with no decisive question gets no card', async () => {
     const ticket = flat(review('agents/todo-review-ticket.md'))
     expect(ticket).toContain('as one card at spec time')
@@ -2613,7 +2622,7 @@ describe('the spec returns its questions sorted, asks one card at spec time, and
     expect(flat(await workflowText('standard', 'mid'))).toContain('on one decision card')
   })
 
-  it('the summary text puts Readings I chose first, before the state line, Rules I bent and Extras I added', () => {
+  it('the summary text puts the state line first, then Readings I chose as the first section, before Rules I bent and Extras I added', () => {
     const summary = workflowFile('summary.md')
     expect(summary.startsWith("The ticket's summary")).toBe(true)
     const at = summary.indexOf('**Readings I chose** is its first section, right after that line')

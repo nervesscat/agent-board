@@ -71,14 +71,23 @@ result as a reading taken. It never answers a decision (`answer_decision`).
   were given exists, its entries override what the project docs say: they are what
   earlier reviews found to be true on this machine. Do not run anything yourself.
 - **Readings I chose**: every point where the human's words allow two readings with visibly different
-  results, and every product choice the ticket leaves open, each with the reading you take and the other
-  reading. Nobody is asked: the review goes on with the reading you take, and the summary records it.
+  results, and every product choice the ticket leaves open. Sort them into two groups. The **decisive**
+  questions: a point with two readings and visibly different results, or an undecided product choice (the
+  ticket does not settle it and the answer changes what counts as correct). Give at most three, each with
+  its two readings, the visible difference between them, and the reading you recommend. Every other
+  question is a **detail**, taken as a default: the reading closest to the human's words, with the other
+  reading. If more than three are decisive, merge or demote the extra ones into details, and give the reason
+  in the reading. Nobody is asked: the review goes on with the reading you take, and the summary records it.
 
 ## Output
 
 Write to the output path, starting directly with the heading. The spec file is append-only: you write it
 once, in round 1, and a later round only appends to it; nothing rewrites a criterion, a replaced one stays
 where it is, marked `replaced by C<n>`.
+
+Its questions go under **Readings I chose**, in two groups, decisive first: the decisive ones (at most three,
+each with its two readings, the visible difference and the recommendation), then the details (each taken as a
+default, with the reading you took and the other reading). A question that is not decisive is a detail.
 
 ```markdown
 # Spec
@@ -103,7 +112,10 @@ where it is, marked `replaced by C<n>`.
 [commands, prerequisites, what may be unavailable]
 
 ## Readings I chose
-- Reading: ... Other reading: ... Touches: <criterion or surface>
+Decisive (at most three):
+- Decisive: Reading: ... Other reading: ... Visible difference: ... Recommended: ...
+Details (each taken as a default):
+- Detail: Reading: ... Other reading: ... Touches: <criterion or surface>
 ```
 
 ## Run report
