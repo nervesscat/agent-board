@@ -278,6 +278,9 @@ export function useFlip(
     const el = root.current
     if (!el || !was || prefersReducedMotion()) return
     const now = measure(el)
+    // A travel whose element is gone from the list (a card is drawn anew in the column it moves to) ends
+    // here, not when its time is up: it gives back what it held, and the new element starts from its place.
+    for (const [id, item] of was.elements) if (now.elements.get(id) !== item) travelling.get(item)?.cancel()
     const held = released ? was.boxes.get(released.id) : undefined
     if (released?.at && held) {
       was.boxes.set(released.id, { ...held, left: released.at.x, top: released.at.y })
