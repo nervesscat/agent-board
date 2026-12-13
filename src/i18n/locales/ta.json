@@ -2250,6 +2250,7 @@
     "retry": "மீண்டும் முயல்",
     "searchTickets": "tickets-இல் தேடு",
     "searchPlaceholder": "பெயர் அல்லது thread மூலம் தேடு",
+    "laneTagHint": "“{{tag}}” lane-களில் மட்டுமே உள்ளது. Lane-கள் பட்டியலில் உள்ளன.",
     "clearSearchAria": "தேடலை நீக்கு"
   },
   "needs": {

@@ -298,7 +298,7 @@ test('a tag set on a lane after the lane-wide list was cached is kept when picke
   expect(new URL(page.url()).searchParams.get('tag')).toBe('latetag')
 })
 
-test('the Board drops a tag only a lane carries, since it shows the top level only', async ({
+test('the Board keeps a tag only a lane carries and says where its lanes are', async ({
   page,
   api,
   human,
@@ -313,6 +313,59 @@ test('the Board drops a tag only a lane carries, since it shows the top level on
   await ok(human.patch(`/api/tickets/${lane.id}`, { data: { tags: ['boardlanetag'] } }))
   await page.goto(`/projects/${project.id}/features?view=list&tag=boardlanetag`)
   await expect(page.getByRole('main').getByText('Lane for a Board tag')).toBeVisible()
+  // The Board keeps the tag (no lane is lost from the filter) and says where the lanes with it are.
   await page.getByRole('tab', { name: 'Board' }).click()
-  await expect(page).not.toHaveURL(/tag=/)
+  await expect(page.getByRole('main').getByText('Only lanes carry')).toBeVisible()
+  expect(new URL(page.url()).searchParams.get('tag')).toBe('boardlanetag')
+  await page.getByRole('tab', { name: 'List' }).click()
+  await expect(page.getByRole('main').getByText('Lane for a Board tag')).toBeVisible()
+})
+
+test('the Archived tab keeps a tag that only a lane carries, so the List keeps its filter', async ({
+  page,
+  api,
+  human,
+  project,
+}) => {
+  const parent = await api.ticket({ title: 'Parent for an archive tag', status: 'todo' })
+  const lane = await ok<{ id: number }>(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Lane for an archive tag', parentId: parent.id },
+    }),
+  )
+  await ok(human.patch(`/api/tickets/${lane.id}`, { data: { tags: ['archivelanetag'] } }))
+  await page.goto(`/projects/${project.id}/features?view=list&tag=archivelanetag`)
+  await expect(page.getByRole('main').getByText('Lane for an archive tag')).toBeVisible()
+  await page.getByRole('tab', { name: 'Archived' }).click()
+  await expect(page).toHaveURL(/view=archived/)
+  await expect(page).toHaveURL(/tag=archivelanetag/)
+  await page.getByRole('tab', { name: 'List' }).click()
+  await expect(page.getByRole('main').getByText('Lane for an archive tag')).toBeVisible()
+})
+
+test('a tag a lane gets within the refresh window of a filtered List is kept when picked', async ({
+  page,
+  api,
+  human,
+  project,
+}) => {
+  const parent = await api.ticket({ title: 'Parent for a window tag', status: 'todo' })
+  const top = await api.ticket({ title: 'Window first ticket', status: 'todo' })
+  await ok(human.patch(`/api/tickets/${top.id}`, { data: { tags: ['windowfirst'] } }))
+  const lane = await ok<{ id: number }>(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Lane for a window tag', parentId: parent.id },
+    }),
+  )
+  // The filter is on, so the lane-wide list is watched and cached; the lane is tagged after that fetch.
+  await page.goto(`/projects/${project.id}/features?view=list&tag=windowfirst`)
+  await expect(page.getByRole('main').getByText('Window first ticket')).toBeVisible()
+  await ok(human.patch(`/api/tickets/${lane.id}`, { data: { tags: ['windowlate'] } }))
+  // Picked at once, inside the refresh window: the cached list does not show the new tag yet.
+  await page.evaluate((path) => {
+    window.history.pushState({}, '', path)
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  }, `/projects/${project.id}/features?view=list&tag=windowlate`)
+  await expect(page.getByRole('main').getByText('Lane for a window tag')).toBeVisible({ timeout: 20_000 })
+  expect(new URL(page.url()).searchParams.get('tag')).toBe('windowlate')
 })

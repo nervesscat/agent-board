@@ -2250,6 +2250,7 @@
     "retry": "Wiederholen",
     "searchTickets": "Tickets suchen",
     "searchPlaceholder": "Nach Name oder Thread suchen",
+    "laneTagHint": "Nur Lanes tragen „{{tag}}“. Lanes stehen in der Liste.",
     "clearSearchAria": "Suche zurücksetzen"
   },
   "needs": {

@@ -2250,6 +2250,7 @@
     "retry": "Réessayer",
     "searchTickets": "Rechercher des tickets",
     "searchPlaceholder": "Rechercher par nom ou fil",
+    "laneTagHint": "Seules des lanes portent « {{tag}} ». Les lanes sont dans la liste.",
     "clearSearchAria": "Effacer la recherche"
   },
   "needs": {

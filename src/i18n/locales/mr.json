@@ -2250,6 +2250,7 @@
     "retry": "पुन्हा प्रयत्न करा",
     "searchTickets": "ticket शोधा",
     "searchPlaceholder": "नावाने किंवा थ्रेडने शोधा",
+    "laneTagHint": "“{{tag}}” फक्त lane वर आहे. Lane यादीत दिसतात.",
     "clearSearchAria": "शोध साफ करा"
   },
   "needs": {

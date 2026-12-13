@@ -255,13 +255,22 @@ function Features() {
   // included, each row saying whose lane it is. With neither filter the List is the top level, as the board is.
   const filtering = Boolean(tag || parseWorkStates(state).length)
   const everyTicket = useQuery({ ...ticketsQuery(id, 'all'), enabled: filtering, refetchInterval: 10_000 })
-  // The List counts the lanes too; the Board draws the top level only, so a tag that only a lane carries is
-  // unknown to the Board and is dropped there, as it always was. The lane-wide list may be a cached copy
-  // (stale, or refetching now): a tag is not known to be gone until it has been fetched, and a failed load keeps it.
-  const lanesCount = view === 'list' && filtering
+  // The List and the Board both know the lanes' tags: a tag only a lane carries is kept (the Board says
+  // where its lanes are), and a tag nobody carries is dropped. The archive applies no tags, so it is left alone. The lane-wide list may be a cached copy: before
+  // a picked tag is judged unknown, that list is fetched afresh (once per tag), and a failed load keeps the tag.
+  const lanesCount = view !== 'archived' && filtering
+  const checkedTag = useRef<string | null>(null)
   useEffect(() => {
-    if (isLoading || !data || !project || !tag) return
-    if (lanesCount && (everyTicket.isFetching || !everyTicket.data)) return
+    if (!tag) checkedTag.current = null
+    if (isLoading || !data || !project || !tag || view === 'archived') return
+    if (lanesCount) {
+      if (everyTicket.isFetching || !everyTicket.data) return
+      if (checkedTag.current !== tag) {
+        checkedTag.current = tag
+        void everyTicket.refetch()
+        return
+      }
+    }
     const lower = tag.toLowerCase()
     const live = [...data, ...(lanesCount ? (everyTicket.data ?? []) : [])]
     if (live.some((t) => t.tags.some((x) => x.toLowerCase() === lower))) return
@@ -279,6 +288,7 @@ function Features() {
     state,
     navigate,
     lanesCount,
+    view,
   ])
   // Reset clears the tag, the states and the search, and what the project remembers of them.
   // A state the page does not know is no filter: the list shows every ticket, and Reset is not offered.
@@ -407,14 +417,21 @@ function Features() {
       ) : view === 'list' ? (
         <TicketList projectId={id} items={shown} />
       ) : (
-        <TicketBoard
-          projectId={id}
-          items={shown}
-          onMove={(ticketId, status) => move.mutate({ ticketId, status })}
-          onPlace={placeBy}
-          onArchiveAll={(status) => archiveAll.mutate(status)}
-          scroller={boardScroller}
-        />
+        <>
+          {tag &&
+            shown.length === 0 &&
+            (everyTicket.data ?? []).some((t) =>
+              t.tags.some((x) => x.toLowerCase() === tag.toLowerCase()),
+            ) && <p className="text-sm text-muted-foreground">{t('ticketList.laneTagHint', { tag })}</p>}
+          <TicketBoard
+            projectId={id}
+            items={shown}
+            onMove={(ticketId, status) => move.mutate({ ticketId, status })}
+            onPlace={placeBy}
+            onArchiveAll={(status) => archiveAll.mutate(status)}
+            scroller={boardScroller}
+          />
+        </>
       )}
     </div>
   )
