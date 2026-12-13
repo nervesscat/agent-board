@@ -83,8 +83,8 @@ docker stats --no-stream                        # memory of the container
 ```
 
 Retention runs when the container starts and then every hour: reports older than `REPORTS_RETENTION_DAYS` (30) are
-deleted, and while the stored bytes are over `REPORTS_MAX_BYTES` (500 MB), the oldest are deleted. The groups and
-their counts are kept.
+deleted, and while the stored bytes (the reports, and the groups' titles and samples) are over `REPORTS_MAX_BYTES`
+(500 MB), the oldest reports are deleted. The groups and their counts are kept; a group's sample is at most 4 KB.
 
 ## 8. Stop it, or remove it
 
