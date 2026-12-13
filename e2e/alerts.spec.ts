@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import type { FeedItem, Project } from '#/lib/api'
 import { ALERT_GROUP_LABELS } from '#/lib/alerts'
@@ -69,6 +69,19 @@ test('an alert link the alert marks primary is styled as the primary button, as 
   // The class of the primary variant: its own bg-primary, not the hover one.
   await expect(item.getByRole('link', { name: 'Download' })).toHaveClass(/(^| )bg-primary( |$)/)
   await expect(item.getByRole('link', { name: 'Open' })).not.toHaveClass(/(^| )bg-primary( |$)/)
+})
+
+test('an alert link has the corner radius of the button beside it', async ({ page, project, human }) => {
+  await seed(human, project, { title: 'CrossBoard 0.3.0 is available', download: true })
+  await page.goto(`/projects/${project.id}`)
+  const bell = bellOf(page)
+  await expect(bell).toHaveText('1', { timeout: 15_000 })
+  await bell.click()
+  const item = itemOf(page, 'CrossBoard 0.3.0 is available')
+  const radiusOf = (control: Locator) => control.evaluate((el) => getComputedStyle(el).borderRadius)
+  const button = await radiusOf(item.getByRole('button', { name: 'Acknowledge' }))
+  expect(button).not.toBe('')
+  expect(await radiusOf(item.getByRole('link', { name: 'Download' }))).toBe(button)
 })
 
 test('a double click on an alert link that opens a file opens it once', async ({ page, project, human }) => {

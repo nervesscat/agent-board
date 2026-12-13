@@ -25,6 +25,7 @@ import {
 } from '#/lib/updates'
 import { useHydrated } from '#/lib/useHydrated'
 import { useRepeatGuard } from '#/lib/useRepeatGuard'
+import { cn } from 'cn'
 
 /** How often the page reads the state again while nothing is under way: a check of the app's own shows. */
 const IDLE_REFRESH_MS = 5 * 60_000
@@ -208,7 +209,7 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
               rel="noreferrer"
               // A repeat within a second (a double click, or Enter pressed again) would open a second window.
               onClick={once()}
-              className={buttonVariants({ size: 'sm' })}
+              className={cn(buttonVariants({ size: 'sm' }))}
             >
               {t('updates.download')}
             </a>

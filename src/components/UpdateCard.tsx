@@ -23,6 +23,7 @@ import {
 import type { UpdatesState } from '#/lib/updates'
 import { useHydrated } from '#/lib/useHydrated'
 import { REPEAT_MS, useRepeatGuard } from '#/lib/useRepeatGuard'
+import { cn } from 'cn'
 
 /**
  * Whether the page is dark: the `dark` class src/lib/theme.ts puts on <html>, followed while it is open
@@ -42,14 +43,6 @@ function subscribeToDark(onChange: () => void) {
 
 const darkNow = () => document.documentElement.classList.contains('dark')
 const useDark = () => useSyncExternalStore(subscribeToDark, darkNow, () => false)
-
-/**
- * How long a Skip or Close click leaves the card on the page. A double click's second click comes within the
- * system's double-click time (500 ms by default on Windows, 400 ms on GTK), and it must still land on the card,
- * where firstClick ignores it. Closed at once, the card is gone before that click arrives and the click falls on
- * the page behind. 500 ms covers both defaults.
- */
-const CLOSE_AFTER_CLICK_MS = 500
 
 /**
  * A Skip or Close click, without a repeated one: a double click's second click (detail > 1) lands on the same
@@ -93,16 +86,24 @@ export function UpdateCard() {
   useEffect(() => () => window.clearTimeout(pendingClose.current), [])
   const dismiss = (version: string) => {
     window.clearTimeout(pendingClose.current)
+    // The card is removed under focus: focus on the card (or on nothing) moves to the page, so the next Tab starts
+    // there. Focus the user has put elsewhere on the page stays where it is.
+    const focused = document.activeElement
+    if (!focused || focused === document.body || focused.closest('[data-testid="update-card"]')) {
+      document.querySelector('main')?.focus()
+    }
     setHeld(null)
     setDismissed(version)
   }
-  const closeAfter = (ms: number, version: string) => {
+  // Skip, Close, Install now and Download leave the card REPEAT_MS after the click: a double click's second click
+  // (up to 900 ms on Windows) must still land on the card, where the repeat is ignored. Esc closes at once.
+  const closeLater = (version: string) => {
     window.clearTimeout(pendingClose.current)
-    pendingClose.current = window.setTimeout(() => dismiss(version), ms)
+    pendingClose.current = window.setTimeout(() => dismiss(version), REPEAT_MS)
   }
   const hold = (version: string) => {
     setHeld(version)
-    closeAfter(REPEAT_MS, version)
+    closeLater(version)
   }
   useEffect(() => setMemory(recallUpdateMemory()), [])
   // Settings' Undo clears this browser's memory under a mounted page. On the next move, read it again, so
@@ -149,10 +150,10 @@ export function UpdateCard() {
       download={updates.canInstall ? null : download}
       // Esc has no second click to wait for: it closes the card at once.
       onClose={() => dismiss(version)}
-      onCloseClick={() => closeAfter(CLOSE_AFTER_CLICK_MS, version)}
+      onCloseClick={() => closeLater(version)}
       onSkip={() => {
         rememberUpdateSkipped(version)
-        closeAfter(CLOSE_AFTER_CLICK_MS, version)
+        closeLater(version)
       }}
       onInstall={() => {
         // The install starts at the first press; the card holds for REPEAT_MS, then closes.
@@ -279,7 +280,7 @@ function UpdateCardPanel({
               target="_blank"
               rel="noreferrer"
               onClick={once(onDownload)}
-              className={buttonVariants({ size: 'sm' })}
+              className={cn(buttonVariants({ size: 'sm' }))}
             >
               {t('updates.card.download')}
             </a>

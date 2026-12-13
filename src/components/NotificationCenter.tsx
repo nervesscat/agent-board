@@ -30,6 +30,7 @@ import { CLEANUP_DELETE_JOB, countsOf, deleteResults, keptItems } from '#/lib/cl
 import { formatNumber } from '#/lib/format'
 import { currentProjectId, useProjects } from '#/lib/project'
 import { useRepeatGuard } from '#/lib/useRepeatGuard'
+import { cn } from 'cn'
 
 /**
  * The top bar's notifications: a bell with the number of things the human should see in the project the
@@ -692,7 +693,7 @@ function AlertButtonView({
   const { t } = useTranslation()
   const once = useRepeatGuard()
   if (button.kind === 'link') {
-    const className = buttonVariants({ variant: button.primary ? 'default' : 'outline', size: 'sm' })
+    const className = cn(buttonVariants({ variant: button.primary ? 'default' : 'outline', size: 'sm' }))
     // A board path stays inside the board's router; an absolute URL opens outside it.
     return button.href.startsWith('/') ? (
       <Link to={button.href as never} className={className}>

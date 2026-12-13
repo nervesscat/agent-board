@@ -173,7 +173,11 @@ function Board() {
       </header>
       <HostToolsBanner />
       <ReportDueBanner />
-      <main className="mx-auto w-full max-w-7xl px-4 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      {/* Focusable by script, not by Tab: the update card hands focus here when it closes under it. */}
+      <main
+        tabIndex={-1}
+        className="mx-auto w-full max-w-7xl px-4 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] outline-none"
+      >
         {/* Remounted when the language changes, so every text, date and number is drawn again in it. */}
         <Fragment key={i18n.language}>
           <Outlet />
