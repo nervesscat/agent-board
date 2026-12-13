@@ -326,7 +326,7 @@
     "installed": "Installed",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Newest release",
-    "unsupported": "This copy of the app cannot update itself: it runs from an unpacked folder, not from its installer or a package. Install a release from GitHub to get updates here.",
+    "unsupported": "This copy of the app runs from source, not from an installed build, so it has no release to check against. Install a release from GitHub to get updates here.",
     "checking": "Checking…",
     "checkNow": "Check now",
     "install": "Download and install",
@@ -348,8 +348,11 @@
       "artwork": "Release artwork",
       "available": "CrossBoard {{version}} is available",
       "skip": "Skip this version",
-      "installNow": "Install now"
-    }
+      "installNow": "Install now",
+      "download": "Download"
+    },
+    "download": "Download",
+    "byHand": "This copy cannot install updates itself: it runs from an unpacked folder, or from a folder the app cannot write to. Download the new release and install it over this copy. The release page lists every package."
   },
   "skills": {
     "install": "Install skill",

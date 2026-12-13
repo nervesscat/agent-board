@@ -326,7 +326,7 @@
     "installed": "Installée",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Dernière version",
-    "unsupported": "Cette copie de l’application ne peut pas se mettre à jour elle-même : elle s’exécute depuis un dossier décompressé, pas depuis son installateur ni un paquet. Installez une version depuis GitHub pour recevoir les mises à jour ici.",
+    "unsupported": "Cette copie tourne depuis les sources, et non depuis une version installée : elle n'a donc aucune version à vérifier. Installe une version publiée sur GitHub pour recevoir les mises à jour ici.",
     "checking": "Vérification…",
     "checkNow": "Vérifier maintenant",
     "install": "Télécharger et installer",
@@ -348,8 +348,11 @@
       "artwork": "Illustration de la version",
       "available": "CrossBoard {{version}} est disponible",
       "skip": "Ignorer cette version",
-      "installNow": "Installer maintenant"
-    }
+      "installNow": "Installer maintenant",
+      "download": "Télécharger"
+    },
+    "download": "Télécharger",
+    "byHand": "Cette copie ne peut pas installer les mises à jour elle-même : elle tourne depuis un dossier décompressé, ou depuis un dossier dans lequel l'application ne peut pas écrire. Télécharge la nouvelle version et installe-la par-dessus cette copie. La page de la version liste tous les paquets."
   },
   "skills": {
     "install": "Installer le skill",

@@ -326,7 +326,7 @@
     "installed": "Instalada",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Última versión",
-    "unsupported": "Esta copia de la app no puede actualizarse sola: se ejecuta desde una carpeta descomprimida, no desde su instalador ni desde un paquete. Instala una versión desde GitHub para recibir actualizaciones aquí.",
+    "unsupported": "Esta copia se ejecuta desde el código fuente, no desde una versión instalada, así que no tiene una versión contra la que comprobar. Instala una versión de GitHub para recibir actualizaciones aquí.",
     "checking": "Comprobando…",
     "checkNow": "Comprobar ahora",
     "install": "Descargar e instalar",
@@ -348,8 +348,11 @@
       "artwork": "Ilustración de la versión",
       "available": "CrossBoard {{version}} está disponible",
       "skip": "Omitir esta versión",
-      "installNow": "Instalar ahora"
-    }
+      "installNow": "Instalar ahora",
+      "download": "Descargar"
+    },
+    "download": "Descargar",
+    "byHand": "Esta copia no puede instalar actualizaciones por sí misma: se ejecuta desde una carpeta descomprimida o desde una carpeta en la que la app no puede escribir. Descarga la nueva versión e instálala sobre esta copia. La página de la versión lista todos los paquetes."
   },
   "skills": {
     "install": "Instalar skill",

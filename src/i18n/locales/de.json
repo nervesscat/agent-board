@@ -326,7 +326,7 @@
     "installed": "Installiert",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Neuester Release",
-    "unsupported": "Diese Kopie der App kann sich nicht selbst aktualisieren: Sie läuft aus einem entpackten Ordner, nicht aus ihrem Installer oder einem Paket. Installiere einen Release von GitHub, um hier Updates zu erhalten.",
+    "unsupported": "Diese Kopie läuft aus dem Quellcode, nicht aus einem installierten Build, und hat daher keine Version zum Prüfen. Installiere ein Release von GitHub, um hier Updates zu bekommen.",
     "checking": "Prüfe…",
     "checkNow": "Jetzt prüfen",
     "install": "Laden und installieren",
@@ -348,8 +348,11 @@
       "artwork": "Release-Grafik",
       "available": "CrossBoard {{version}} ist verfügbar",
       "skip": "Diese Version überspringen",
-      "installNow": "Jetzt installieren"
-    }
+      "installNow": "Jetzt installieren",
+      "download": "Herunterladen"
+    },
+    "download": "Herunterladen",
+    "byHand": "Diese Kopie kann Updates nicht selbst installieren: Sie läuft aus einem entpackten Ordner oder aus einem Ordner, in den die App nicht schreiben kann. Lade die neue Version herunter und installiere sie über dieser Kopie. Die Release-Seite listet alle Pakete auf."
   },
   "skills": {
     "install": "Skill installieren",

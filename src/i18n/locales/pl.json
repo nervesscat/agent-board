@@ -338,7 +338,7 @@
     "installed": "Zainstalowana",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Najnowsze wydanie",
-    "unsupported": "Ta kopia aplikacji nie potrafi się sama aktualizować: działa z rozpakowanego folderu, nie z instalatora ani pakietu. Zainstaluj wydanie z GitHuba, aby dostawać tu aktualizacje.",
+    "unsupported": "Ta kopia działa ze źródeł, a nie z zainstalowanej wersji, więc nie ma wydania do sprawdzenia. Zainstaluj wydanie z GitHuba, aby dostawać tu aktualizacje.",
     "checking": "Sprawdzanie…",
     "checkNow": "Sprawdź teraz",
     "install": "Pobierz i zainstaluj",
@@ -360,8 +360,11 @@
       "artwork": "Grafika wydania",
       "available": "Dostępny jest CrossBoard {{version}}",
       "skip": "Pomiń tę wersję",
-      "installNow": "Zainstaluj teraz"
-    }
+      "installNow": "Zainstaluj teraz",
+      "download": "Pobierz"
+    },
+    "download": "Pobierz",
+    "byHand": "Ta kopia nie może sama zainstalować aktualizacji: działa z rozpakowanego folderu albo z folderu, do którego aplikacja nie może zapisywać. Pobierz nowe wydanie i zainstaluj je nad tą kopią. Na stronie wydania są wszystkie pakiety."
   },
   "skills": {
     "install": "Zainstaluj skill",

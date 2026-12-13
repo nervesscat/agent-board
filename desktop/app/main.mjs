@@ -70,6 +70,7 @@ import {
   createReleaseNotice,
   createUpdates,
   handleBridgeMessage,
+  canInstallPackage,
   packageType,
   readNotifiedVersion,
   readUpdateSettings,
@@ -332,6 +333,13 @@ function startUpdates({ checkOnly = false } = {}) {
     write: (version) => writeNotifiedVersion(home, version),
     notify: notifyUpdate,
   })
+  const type = packageType({
+    platform: process.platform,
+    env: process.env,
+    resourcesPath: process.resourcesPath,
+    execPath: process.execPath,
+    isPackaged: app.isPackaged,
+  })
   return createUpdates({
     updater,
     checkOnly,
@@ -340,12 +348,9 @@ function startUpdates({ checkOnly = false } = {}) {
       refreshMenus()
     },
     installed: app.getVersion(),
-    type: packageType({
-      platform: process.platform,
-      env: process.env,
-      resourcesPath: process.resourcesPath,
-      isPackaged: app.isPackaged,
-    }),
+    type,
+    canInstall: canInstallPackage({ type, env: process.env, execPath: process.execPath }),
+    packaged: app.isPackaged,
     settings: readUpdateSettings(home),
     saveSettings: (s) => writeUpdateSettings(home, s),
     spawnSync,
@@ -430,13 +435,14 @@ function notifyUpdate(version) {
 }
 
 /**
- * The tray's entry for a newer release: remote mode opens the release's page in the browser; local
- * mode the board's Settings, Updates, in the window, where it installs.
+ * The tray's entry for a newer release: remote mode opens the release's page in the browser, a copy
+ * that cannot install it its file to download; local mode the board's Settings, Updates, in the window,
+ * where it installs.
  */
 function openUpdate() {
   const entry = updateMenuEntry(updates?.state(), settings.mode)
   if (!entry) return
-  if (entry.open === 'release') {
+  if (entry.open === 'release' || entry.open === 'download') {
     void shell.openExternal(entry.url)
     return
   }

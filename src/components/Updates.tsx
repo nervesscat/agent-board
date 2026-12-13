@@ -6,7 +6,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Badge } from '#/components/ui/badge'
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
 import { Progress } from '#/components/ui/progress'
 import { Switch } from '#/components/ui/switch'
@@ -167,8 +167,11 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
     onError,
   })
   const busy = UPDATE_IN_PROGRESS.includes(state.status)
+  // Not from a run from source: nothing to check against (the app is not packaged).
   const unsupported = state.status === 'unsupported'
   const offered = updateOffered(state) && ['available', 'error', 'manual'].includes(state.status)
+  // A copy that cannot install itself (unpacked, or in a folder it cannot write to) offers its download.
+  const byHand = !unsupported && !state.canInstall
 
   return (
     <div className="space-y-3 text-sm">
@@ -178,6 +181,7 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
         <dt className="text-muted-foreground">{t('updates.newestRelease')}</dt>
         <dd data-testid="updates-newest">{newestText(state)}</dd>
       </dl>
+      {byHand && <p className="text-muted-foreground">{t('updates.byHand')}</p>}
       {unsupported ? (
         <p className="text-muted-foreground">{t('updates.unsupported')}</p>
       ) : (
@@ -190,10 +194,20 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
           >
             {state.status === 'checking' ? t('updates.checking') : t('updates.checkNow')}
           </Button>
-          {offered && (
+          {offered && !byHand && (
             <Button size="sm" onClick={() => install.mutate()} disabled={install.isPending}>
               {t('updates.install')}
             </Button>
+          )}
+          {offered && byHand && state.newest && (
+            <a
+              href={state.newest.download}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonVariants({ size: 'sm' })}
+            >
+              {t('updates.download')}
+            </a>
           )}
         </div>
       )}

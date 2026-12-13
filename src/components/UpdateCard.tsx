@@ -10,7 +10,7 @@ import { toast } from 'sonner'
 
 import { CrossBoardMark } from '#/components/CrossBoardMark'
 import { useUpdates } from '#/components/Updates'
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { errorMessage, get, type Me, post } from '#/lib/api'
 import {
   artworkCandidates,
@@ -97,12 +97,14 @@ export function UpdateCard() {
   }, [show, shownVersion])
 
   if (!show || updates?.mode !== 'desktop' || !updates.newest) return null
-  const { version, notes, notesMarkdown } = updates.newest
+  const { version, notes, notesMarkdown, download } = updates.newest
   return (
     <UpdateCardPanel
       version={version}
       notes={notes}
       notesMarkdown={notesMarkdown}
+      // A copy that cannot install the release itself offers its file instead (Settings, Updates says why).
+      download={updates.canInstall ? null : download}
       onClose={() => setDismissed(version)}
       onSkip={() => {
         rememberUpdateSkipped(version)
@@ -113,6 +115,7 @@ export function UpdateCard() {
         setDismissed(version)
         install.mutate()
       }}
+      onDownload={() => setDismissed(version)}
     />
   )
 }
@@ -122,16 +125,21 @@ function UpdateCardPanel({
   version,
   notes,
   notesMarkdown,
+  download,
   onClose,
   onSkip,
   onInstall,
+  onDownload,
 }: {
   version: string
   notes: string
   notesMarkdown: string
+  /** The file to download when the app cannot install the release itself; null when it can. */
+  download: string | null
   onClose: () => void
   onSkip: () => void
   onInstall: () => void
+  onDownload: () => void
 }) {
   const { t } = useTranslation()
   const titleId = useId()
@@ -208,9 +216,21 @@ function UpdateCardPanel({
           <Button size="sm" variant="outline" onClick={onSkip}>
             {t('updates.card.skip')}
           </Button>
-          <Button size="sm" onClick={onInstall}>
-            {t('updates.card.installNow')}
-          </Button>
+          {download ? (
+            <a
+              href={download}
+              target="_blank"
+              rel="noreferrer"
+              onClick={onDownload}
+              className={buttonVariants({ size: 'sm' })}
+            >
+              {t('updates.card.download')}
+            </a>
+          ) : (
+            <Button size="sm" onClick={onInstall}>
+              {t('updates.card.installNow')}
+            </Button>
+          )}
         </div>
       </div>
     </div>

@@ -320,7 +320,7 @@
     "installed": "已安装",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "最新发布版",
-    "unsupported": "此应用副本无法自行更新：它从解压后的文件夹运行，而不是从安装程序或软件包运行。请从 GitHub 安装发布版，以便在这里获取更新。",
+    "unsupported": "此副本从源代码运行，而不是从已安装的版本运行，因此没有可检查的发布版本。请从 GitHub 安装一个发布版本，以便在此获得更新。",
     "checking": "检查中…",
     "checkNow": "立即检查",
     "install": "下载并安装",
@@ -342,8 +342,11 @@
       "artwork": "发布版插图",
       "available": "CrossBoard {{version}} 可用",
       "skip": "跳过此版本",
-      "installNow": "立即安装"
-    }
+      "installNow": "立即安装",
+      "download": "下载"
+    },
+    "download": "下载",
+    "byHand": "此副本无法自行安装更新：它从解压的文件夹运行，或从应用无法写入的文件夹运行。请下载新版本，并安装到此副本之上。发布页面列出了所有安装包。"
   },
   "skills": {
     "install": "安装 skill",

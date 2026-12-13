@@ -91,6 +91,7 @@ const desktop = (over: Partial<DesktopUpdates> = {}): DesktopUpdates => ({
   mode: 'desktop',
   installed: '1.0.0',
   packageType: 'appimage',
+  canInstall: true,
   status: 'none',
   newest: null,
   progress: null,
@@ -461,7 +462,13 @@ describe("idea 1: the golden rules skill in a CLI's own skills folder", () => {
 })
 
 describe('idea 2: a board update is available', () => {
-  const newest = { version: '1.2.0', notes: '', notesMarkdown: '', date: '2030-06-10T00:00:00.000Z' }
+  const newest = {
+    version: '1.2.0',
+    notes: '',
+    notesMarkdown: '',
+    date: '2030-06-10T00:00:00.000Z',
+    download: 'https://example.test/download',
+  }
 
   it('is raised for an offered release, whether or not a browser skipped it, with its version as the subject', async () => {
     fakes.state = desktop({ status: 'available', newest })
@@ -479,6 +486,20 @@ describe('idea 2: a board update is available', () => {
       kind: 'action',
       primary: true,
     })
+  })
+
+  it('offers the file to download, not the install, for a copy that cannot install the release itself', async () => {
+    fakes.state = desktop({ status: 'available', newest, canInstall: false })
+    const t = typeOf(types(), 'board-update-available')
+    const [alert] = await check(t)
+    expect(alert!.buttons).toContainEqual({
+      id: 'download',
+      label: 'Download',
+      kind: 'link',
+      href: 'https://example.test/download',
+      primary: true,
+    })
+    expect(alert!.buttons!.some((b) => b.kind === 'action')).toBe(false)
   })
 
   it('is silent when none is offered, while one downloads or installs, and when the check is off', async () => {
@@ -797,7 +818,13 @@ describe('idea 17: an update stuck in the desktop app', () => {
     const t = typeOf(types(), 'desktop-update-stuck')
     fakes.state = desktop({
       status: 'manual',
-      newest: { version: '1.3.0', notes: '', notesMarkdown: '', date: null },
+      newest: {
+        version: '1.3.0',
+        notes: '',
+        notesMarkdown: '',
+        date: null,
+        download: 'https://example.test/download',
+      },
       manual: { command: 'sudo dpkg -i /tmp/board.deb', file: '/tmp/board.deb' },
     })
     const [alert] = await check(t)

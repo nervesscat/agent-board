@@ -34,9 +34,23 @@ export interface DesktopUpdates {
   /** The app's version. */
   installed: string
   packageType: 'nsis' | 'appimage' | 'deb' | 'rpm' | 'pacman' | null
+  /**
+   * Whether the app installs an update to this copy itself. False for a copy that did not come from a
+   * package (unpacked) or sits in a folder it cannot write to: it still checks, and offers `newest.download`.
+   */
+  canInstall: boolean
   status: UpdateStatus
-  /** The newer release offered, its notes as plain text and as markdown; null when none is. */
-  newest: { version: string; notes: string; notesMarkdown: string; date: string | null } | null
+  /**
+   * The newer release offered, its notes as plain text and as markdown; null when none is. `download` is
+   * the file for this platform (the release page when the feed names none).
+   */
+  newest: {
+    version: string
+    notes: string
+    notesMarkdown: string
+    date: string | null
+    download: string
+  } | null
   progress: { percent: number; transferred: number; total: number } | null
   error: string | null
   /** The command that installs the downloaded package, and that file's absolute path. */

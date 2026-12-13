@@ -18,6 +18,7 @@ const desktop = (over: Partial<DesktopUpdates> = {}): DesktopUpdates => ({
   mode: 'desktop',
   installed: '0.2.0',
   packageType: 'pacman',
+  canInstall: true,
   status: 'none',
   newest: null,
   progress: null,
@@ -29,7 +30,16 @@ const desktop = (over: Partial<DesktopUpdates> = {}): DesktopUpdates => ({
 })
 
 const available = (version = '0.3.0'): DesktopUpdates =>
-  desktop({ status: 'available', newest: { version, notes: 'Fixes', notesMarkdown: 'Fixes', date: null } })
+  desktop({
+    status: 'available',
+    newest: {
+      version,
+      notes: 'Fixes',
+      notesMarkdown: 'Fixes',
+      date: null,
+      download: 'https://example.test/download',
+    },
+  })
 
 /** A storage like localStorage, with whatever is already in it. */
 function fakeStore(saved: string | null = null) {

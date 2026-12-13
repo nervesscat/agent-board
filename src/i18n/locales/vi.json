@@ -320,7 +320,7 @@
     "installed": "Đã cài",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Bản phát hành mới nhất",
-    "unsupported": "Bản ứng dụng này không tự cập nhật được: nó chạy từ thư mục đã giải nén, không phải từ trình cài đặt hay gói. Hãy cài một bản phát hành từ GitHub để nhận cập nhật tại đây.",
+    "unsupported": "Bản này chạy từ mã nguồn, không phải bản dựng đã cài, nên không có bản phát hành nào để kiểm tra. Hãy cài một bản phát hành từ GitHub để nhận cập nhật tại đây.",
     "checking": "Đang kiểm tra…",
     "checkNow": "Kiểm tra ngay",
     "install": "Tải xuống và cài đặt",
@@ -342,8 +342,11 @@
       "artwork": "Ảnh phát hành",
       "available": "CrossBoard {{version}} đã có",
       "skip": "Bỏ qua phiên bản này",
-      "installNow": "Cài ngay"
-    }
+      "installNow": "Cài ngay",
+      "download": "Tải về"
+    },
+    "download": "Tải về",
+    "byHand": "Bản này không tự cài được bản cập nhật: nó chạy từ thư mục đã giải nén, hoặc từ thư mục mà ứng dụng không ghi được. Hãy tải bản phát hành mới và cài đè lên bản này. Trang phát hành có mọi gói cài đặt."
   },
   "skills": {
     "install": "Cài skill",

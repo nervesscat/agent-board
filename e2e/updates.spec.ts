@@ -127,6 +127,7 @@ const desktop = (over: Partial<DesktopUpdates> = {}): DesktopUpdates => ({
   mode: 'desktop',
   installed: '0.2.0',
   packageType: 'pacman',
+  canInstall: true,
   status: 'none',
   newest: null,
   progress: null,
@@ -140,6 +141,7 @@ const offer = {
   version: '0.3.0',
   notes: "What's new\n\n- Updates from the app",
   notesMarkdown: "## What's new\n\n- Updates from the app",
+  download: 'https://example.test/download',
   date: null,
 }
 
@@ -260,12 +262,32 @@ test('the automatic check and pre-releases are switches the app saves', async ({
   await expect(pre).toBeChecked()
 })
 
-test('a copy that cannot update itself says so and offers no buttons', async ({ page }) => {
-  await answer(page, () => desktop({ status: 'unsupported', packageType: null, checkedAt: null }))
+test('a run from source says so and offers no buttons', async ({ page }) => {
+  await answer(page, () =>
+    desktop({ status: 'unsupported', packageType: null, canInstall: false, checkedAt: null }),
+  )
   await page.goto('/settings')
   const section = page.locator('section#updates')
-  await expect(section).toContainText('This copy of the app cannot update itself')
+  await expect(section).toContainText('This copy of the app runs from source')
   await expect(section.getByRole('button')).toHaveCount(0)
+})
+
+test('an unpacked copy checks, offers its file to download instead of the install, and says why', async ({
+  page,
+}) => {
+  await answer(page, () =>
+    desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
+  )
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  await expect(section).toContainText('This copy cannot install updates itself')
+  await expect(section.getByRole('button', { name: 'Download and install' })).toHaveCount(0)
+  await expect(section.getByRole('link', { name: 'Download', exact: true })).toHaveAttribute(
+    'href',
+    'https://example.test/download',
+  )
+  // Still checks of its own: Check now is there, as for any copy.
+  await expect(section.getByRole('button', { name: 'Check now' })).toBeVisible()
 })
 
 // The update card: the release's artwork and notes over the board at start, once per release this
@@ -558,6 +580,22 @@ test('without markdown the card shows the plain notes; empty notes leave the reg
   await expect(notes).toBeVisible()
   await expect(notes).toHaveText('')
   await expect(card(page).getByRole('button', { name: 'Install now' })).toBeVisible()
+})
+
+test('a copy that cannot install offers the download on the card, and the card goes', async ({ page }) => {
+  await answer(page, () =>
+    desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
+  )
+  await artwork(page)
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await expect(card(page).getByRole('button', { name: 'Install now' })).toHaveCount(0)
+  await expect(card(page).getByRole('link', { name: 'Download', exact: true })).toHaveAttribute(
+    'href',
+    'https://example.test/download',
+  )
+  await card(page).getByRole('link', { name: 'Download', exact: true }).click({ noWaitAfter: true })
+  await expect(card(page)).toHaveCount(0)
 })
 
 test('Install now starts the existing install once and closes the card at once', async ({ page }) => {
