@@ -1072,6 +1072,15 @@ describe('review fix pass: the intent effort, the browser rule and the screensho
     expect(offText).not.toContain('needs-browser')
   })
 
+  it('keeps the experience and root-cause rules and the summary sections in the ticket agent contract', () => {
+    const agent = flat(review('agents/todo-review-ticket.md'))
+    const contract = agent.slice(agent.indexOf('## The contract: proof, not claims'))
+    expect(contract).toContain('8. **Build an experience, not the example.**')
+    expect(contract).toContain('9. **Find the cause, then its siblings.**')
+    expect(contract).toContain('"Why it happened"')
+    expect(contract).toContain('"Close cases checked"')
+  })
+
   it('has the orchestrator and the hand-off require screenshots of a UI change only where there is a preview step or the review took some (C3)', async () => {
     const orchestrator = flat(review('skills/todo-review/SKILL.md'))
     expect(orchestrator).toContain(
