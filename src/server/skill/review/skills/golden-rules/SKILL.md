@@ -6,7 +6,7 @@ user-invocable: true
 
 # Golden rules
 
-For anything a person sees or uses. Twenty-one rules, each one checkable: open the page and the answer is
+For anything a person sees or uses. Twenty-two rules, each one checkable: open the page and the answer is
 yes or no.
 
 - **Building:** read them before you design. The ticket's own words win over a rule; a rule wins over
@@ -257,6 +257,21 @@ The number is the rule's own ID (the GR-n names in tickets and reviews do not ch
   instructions and delegation on Team, the stall threshold and the waiting-too-long days in Project
   settings, and the notification switches on Settings.
 
+### 22. A long list with filters shows its count the same way
+
+- When a list that grows (tickets, PRs, files, members) gets filters, the one count of the rows the
+  filters leave is shown beside the filters, through the shared `FilterCount`: a ticket icon with the
+  number, the words ("N tickets") in its tooltip and for screen readers, at the filter controls'
+  height.
+- Not the word beside the filters, not a separate line below them, not a different icon per page.
+- It shows 0 as 0 and is hidden only while the count is still loading.
+- **Why:** a count is read at a glance; the same icon and place on every list means a person learns
+  it once.
+- **Don't:** a sentence like "0 tickets" in the filter bar; a count that wraps to its own row at
+  390 px.
+- **In CrossBoard:** the Board and List of Ongoing features share `FilterCount` (the tag filter,
+  `TagFilter`).
+
 ## Engineering that keeps it reliable
 
 ### 15. The screen tells the truth
@@ -333,6 +348,7 @@ behaviour (rule 19).
 | 15  | Does each behaviour have a check that runs the real interface, none of them weakened?       | 19     |
 | 16  | Screenshots, a preview with what to try, and the lists of rules bent and extras?            | 20     |
 | 17  | Is help a person needs behind an info icon: named, focusable, and shown by hover, Tab and tap? | 21 |
+| 18  | Does a filtered list show its count the same way, from the shared FilterCount?             | 22     |
 
 The numbers come from long-standing practice: the 0.1 s, 1 s and 10 s limits of response time, WCAG
 2.2 level AA (contrast, visible focus, a 24 px minimum target), the 44 px touch target of the phone
