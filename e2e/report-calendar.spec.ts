@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import type { ReportList } from '#/lib/api'
 import { localDate, shiftDate } from '#/lib/format'
@@ -42,6 +42,8 @@ const trackSince = (projectId: number, since: string) =>
 const calendarOf = (page: Page) => page.getByRole('region', { name: 'Report calendar' })
 const dayButton = (page: Page, day: string, status: string) =>
   calendarOf(page).getByRole('button', { name: `${named(day)}: ${status}`, exact: true })
+/** The footer's counts line, read whole: its text is matched exactly, never as a substring. */
+const footerOf = (page: Page) => calendarOf(page).locator('p[aria-live="polite"]')
 
 async function report(human: APIRequestContext, projectId: number, period: string, body: string) {
   await ok(human.post(`/api/projects/${projectId}/reports`, { data: { period, body } }))
@@ -90,7 +92,7 @@ test('a month of daily reports: done, missing and off days, a day opens, the jum
   // Every weekday of last month but that Monday is missing.
   let weekdays = 0
   for (let d = lastMonth; d <= lastMonthEnd; d = shiftDate(d, 1)) if (isoWeekday(d) <= 5) weekdays++
-  await expect(calendar).toContainText(`1 done · ${weekdays - 1} missing`)
+  await expect(footerOf(page)).toHaveText(`1 done · ${weekdays - 1} missing`)
 
   // A day opens on the page: its report, and its activity.
   const card = page.getByRole('region', { name: 'Report', exact: true })
@@ -115,7 +117,7 @@ test('the jump to a missing report is off while nothing is missing', async ({ pa
   await page.goto(`/projects/${p.id}/daily`)
   const calendar = calendarOf(page)
   await expect(dayButton(page, today, 'upcoming')).toBeVisible()
-  await expect(calendar).toContainText('0 done · 0 missing')
+  await expect(footerOf(page)).toHaveText('0 done · 0 missing')
   await expect(calendar.getByRole('button', { name: 'Next missing' })).toBeDisabled()
 })
 
@@ -251,11 +253,46 @@ test("today's marker sits on its day's button, not on the square cell behind it,
         'border-top-left-radius',
         await otherButton.evaluate((el) => getComputedStyle(el).borderTopLeftRadius),
       )
-      // Today's visible outline: its border must draw (a width, in solid style) in every look.
-      await expect(todayButton, label).not.toHaveCSS('border-top-width', '0px')
-      await expect(todayButton, label).toHaveCSS('border-top-style', 'solid')
+      // Today's mark must paint: a line drawn in a colour that is not transparent, in its border or
+      // its outline. A look can reset a border's colour, so the paint is read, not the class.
+      const paints = await todayMarkPaints(todayButton)
+      const drawn = Object.entries(paints).filter(([, p]) => p.style !== 'none' && p.width > 0 && p.alpha > 0)
+      expect(drawn, `${label}: today's mark paints nothing ${JSON.stringify(paints)}`).not.toEqual([])
     }
 })
+
+/**
+ * The lines today's day button can draw, as the browser paints them: each with its style, its width
+ * and the alpha of its colour (resolved by a canvas, so any colour syntax the page uses reads the same).
+ */
+async function todayMarkPaints(button: Locator) {
+  return button.evaluate((el) => {
+    const s = getComputedStyle(el)
+    const ctx = document.createElement('canvas').getContext('2d')
+    if (!ctx) throw new Error('no canvas')
+    const alphaOf = (color: string) => {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0)'
+      ctx.fillStyle = color
+      ctx.clearRect(0, 0, 1, 1)
+      ctx.fillRect(0, 0, 1, 1)
+      return ctx.getImageData(0, 0, 1, 1).data[3]
+    }
+    return {
+      border: {
+        style: s.borderTopStyle,
+        width: parseFloat(s.borderTopWidth),
+        color: s.borderTopColor,
+        alpha: alphaOf(s.borderTopColor),
+      },
+      outline: {
+        style: s.outlineStyle,
+        width: parseFloat(s.outlineWidth),
+        color: s.outlineColor,
+        alpha: alphaOf(s.outlineColor),
+      },
+    }
+  })
+}
 
 /**
  * The footer's counts are the marks the grid shows: one per day, in the month on show, whatever the
@@ -263,10 +300,10 @@ test("today's marker sits on its day's button, not on the square cell behind it,
  */
 async function expectCountsToMatchMarks(page: Page) {
   const calendar = calendarOf(page)
-  await expect(calendar.locator('p[aria-live="polite"]')).not.toHaveText('…')
+  await expect(footerOf(page)).not.toHaveText('…')
   const done = await calendar.locator('i[data-status="done"]').count()
   const missing = await calendar.locator('i[data-status="missing"]').count()
-  await expect(calendar).toContainText(`${done} done · ${missing} missing`)
+  await expect(footerOf(page)).toHaveText(`${done} done · ${missing} missing`)
 }
 
 test('the counts of a daily month are the days the grid marks', async ({ page, project, human }) => {
@@ -293,7 +330,7 @@ test('the counts of a weekly month are the days the grid marks, not the weeks', 
   await expectCountsToMatchMarks(page)
   await calendarOf(page).getByRole('button', { name: 'Go to the Previous Month' }).click()
   await expectCountsToMatchMarks(page)
-  await expect(calendarOf(page)).toContainText('7 done')
+  await expect(footerOf(page)).toHaveText(/^7 done · \d+ missing$/)
 })
 
 test('keyboard focus reaches a day and draws its ring', async ({ page, project, human }) => {
