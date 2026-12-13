@@ -449,6 +449,19 @@
     scale: 0.3;
   }
 }
+/*
+ * The shared motion tokens (src/styles/motion.css) in this look's feel: what was physically moved settles
+ * on the clay spring, what arrives starts as small as a piece popping in, and what leaves goes fast. The
+ * press is the squish below, so the shared one is off.
+ */
+[data-theme='clay'] {
+  --motion-instant: 90ms;
+  --motion-ease-exit: ease-in;
+  --motion-ease-standard: ease-out;
+  --motion-ease-spring: var(--clay-spring);
+  --motion-scale-from: 0.92;
+  --motion-press: 1;
+}
 @media (prefers-reduced-motion: no-preference) {
   [data-theme='clay'] :is(.group\/button, button.border-input:not([role='checkbox'])) {
     transition:

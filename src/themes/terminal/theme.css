@@ -604,6 +604,26 @@
     animation: none;
   }
 }
+/*
+ * The shared motion tokens (src/styles/motion.css) in this look's feel: what the app moves by itself (a
+ * card to its new place, a page's content, a list's rows) moves in the steps and times of the rules above,
+ * in place and at full size. The press is the reverse video, the placeholder the still shade block.
+ */
+[data-theme='terminal'] {
+  --motion-instant: 80ms;
+  --motion-fast: 80ms;
+  --motion-base: 80ms;
+  --motion-slow: 300ms;
+  --motion-stagger: 40ms;
+  --motion-ease-enter: steps(2, end);
+  --motion-ease-exit: steps(2, end);
+  --motion-ease-move: steps(6, end);
+  --motion-ease-standard: steps(1, start);
+  --motion-ease-spring: steps(2, end);
+  --motion-shift: 0px;
+  --motion-scale-from: 1;
+  --motion-press: 1;
+}
 @media (prefers-reduced-motion: no-preference) {
   [data-theme='terminal'] {
     /* Once, as the page opens: the first screenful is painted in fourteen steps. */

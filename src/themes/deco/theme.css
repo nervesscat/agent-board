@@ -499,6 +499,17 @@
 }
 
 /* ---------- Motion ---------- */
+/* The shared motion tokens (src/styles/motion.css) in this look's feel: measured, and nothing bounces.
+   What arrives lands on the dialog's curve, what leaves eases in, a travel takes the veil's time, and the
+   placeholder keeps its own brass sheen. */
+[data-theme='deco'] {
+  --motion-slow: 420ms;
+  --motion-ease-enter: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --motion-ease-exit: ease-in;
+  --motion-ease-standard: ease-out;
+  --motion-ease-spring: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --motion-scale-from: 1;
+}
 @media (prefers-reduced-motion: no-preference) {
   [data-theme='deco'] :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
     animation-duration: 420ms;

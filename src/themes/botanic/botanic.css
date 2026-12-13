@@ -541,6 +541,18 @@
 
 /* ---------- Motion ---------- */
 
+/* The shared motion tokens (src/styles/motion.css) in this look's feel: growth, not a snap. What arrives
+   unfurls on the growth curve from the size a leaf opens at and settles without a bounce; what leaves
+   just goes. */
+[data-theme='botanic'] {
+  --motion-base: 220ms;
+  --motion-ease-enter: var(--botanic-grow);
+  --motion-ease-exit: ease-in;
+  --motion-ease-standard: ease-out;
+  --motion-ease-spring: var(--botanic-grow);
+  --motion-scale-from: 0.94;
+}
+
 @keyframes botanic-unfurl {
   from {
     opacity: 0;

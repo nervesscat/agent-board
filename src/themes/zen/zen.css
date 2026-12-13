@@ -636,6 +636,27 @@
  * skeleton, a live dot, a spinner, the pets) move at the pace of breathing. Every moving thing the
  * app has is given its pace here; none keeps the default's.
  */
+/*
+ * The shared motion tokens (src/styles/motion.css) in this look's feel: slow and even. What arrives fades
+ * in where it is over the settle (no rise, no zoom), what leaves fades faster, a card travels over the
+ * settle too, and every curve is the one even ease: nothing springs. A list arrives at twice the step.
+ */
+[data-theme='zen'] {
+  --motion-instant: 180ms;
+  --motion-fast: var(--zen-leave);
+  --motion-base: var(--zen-settle);
+  --motion-slow: var(--zen-settle);
+  --motion-stagger: 48ms;
+  --motion-ease-enter: var(--zen-ease);
+  --motion-ease-exit: ease-in;
+  --motion-ease-move: var(--zen-ease);
+  --motion-ease-standard: var(--zen-ease);
+  --motion-ease-spring: var(--zen-ease);
+  --motion-shift: 0px;
+  --motion-scale-from: 1;
+  --motion-press: 1;
+}
+
 @keyframes zen-settle {
   from {
     opacity: 0;

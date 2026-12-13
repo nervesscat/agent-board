@@ -415,6 +415,24 @@
    * tabs, tooltips and the lid of the bin swap at once. With reduced motion nothing travels or scales
    * (the last rule of this file): every change is at once and what waits blinks.
    */
+  /* The shared motion tokens (src/styles/motion.css) in this look's feel: whole frames, never a tween.
+   * What arrives is drawn in three frames like a dialog opening, in place and at full size; a card or a
+   * row travels in three like a notice rising; what was dropped lands in two like a switch thrown. */
+  & {
+    --motion-instant: 80ms;
+    --motion-fast: 90ms;
+    --motion-base: 90ms;
+    --motion-slow: 150ms;
+    --motion-stagger: 30ms;
+    --motion-ease-enter: steps(3, end);
+    --motion-ease-exit: steps(3, start);
+    --motion-ease-move: steps(3, start);
+    --motion-ease-standard: steps(1, start);
+    --motion-ease-spring: steps(2, start);
+    --motion-shift: 0px;
+    --motion-scale-from: 1;
+    --motion-press: 1;
+  }
   & *,
   & *::before,
   & *::after {
