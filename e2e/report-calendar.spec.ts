@@ -3,6 +3,7 @@ import type { APIRequestContext, Page } from '@playwright/test'
 import type { ReportList } from '#/lib/api'
 import { localDate, shiftDate } from '#/lib/format'
 import { isoWeekday, periodLabel } from '#/lib/reports'
+import { LOOK_SLUGS } from '#/themes'
 import { inDatabase } from './db'
 import { expect, ok, seedProject, test } from './fixtures'
 
@@ -193,4 +194,141 @@ test.describe('on a phone', () => {
       await calendar.screenshot({ path: test.info().outputPath(`report-calendar-${colorScheme}.png`) })
     }
   })
+})
+
+/** The default look (no look stored) and every look the board offers, each in light and dark. */
+const LOOKS = ['', ...LOOK_SLUGS]
+const SCHEMES = ['light', 'dark'] as const
+
+/** Puts a look and a colour scheme on the page, and reloads the page there. */
+async function applyLook(page: Page, look: string, colorScheme: (typeof SCHEMES)[number]) {
+  await page.emulateMedia({ colorScheme })
+  await page.evaluate((slug) => {
+    if (slug) localStorage.setItem('look', slug)
+    else localStorage.removeItem('look')
+  }, look)
+  await page.reload()
+}
+
+test('the month grid is see-through: the card it sits on shows in every look, light and dark', async ({
+  page,
+  project,
+  human,
+}) => {
+  test.setTimeout(3 * 60_000)
+  await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: { cadence: 'weekly' } }))
+  await page.goto(`/projects/${project.id}/daily`)
+  for (const scheme of SCHEMES)
+    for (const look of LOOKS) {
+      await applyLook(page, look, scheme)
+      const grid = calendarOf(page).locator('[data-slot="calendar"]')
+      await expect(grid, `${look || 'default'} ${scheme}`).toBeVisible()
+      await expect(grid, `${look || 'default'} ${scheme}`).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    }
+})
+
+test("today's marker sits on its day's button, not on the square cell behind it, in every look", async ({
+  page,
+  project,
+  human,
+}) => {
+  test.setTimeout(3 * 60_000)
+  await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: { cadence: 'daily' } }))
+  await page.goto(`/projects/${project.id}/daily`)
+  for (const scheme of SCHEMES)
+    for (const look of LOOKS) {
+      await applyLook(page, look, scheme)
+      const todayButton = calendarOf(page).getByRole('button', { name: new RegExp(`^${named(today)}: `) })
+      const label = `${look || 'default'} ${scheme}`
+      await expect(todayButton, label).toHaveAttribute('data-today', 'true')
+      await expect(todayButton.locator('xpath=ancestor::td[1]'), label).toHaveCSS(
+        'background-color',
+        'rgba(0, 0, 0, 0)',
+      )
+      // Round like an ordinary day: the same corner radius as another day button in the same grid.
+      const otherButton = calendarOf(page).locator('button[data-day]:not([data-today])').first()
+      await expect(todayButton, label).toHaveCSS(
+        'border-top-left-radius',
+        await otherButton.evaluate((el) => getComputedStyle(el).borderTopLeftRadius),
+      )
+    }
+})
+
+/**
+ * The footer's counts are the marks the grid shows: one per day, in the month on show, whatever the
+ * cadence (a weekly report marks its seven days, so its week counts seven).
+ */
+async function expectCountsToMatchMarks(page: Page) {
+  const calendar = calendarOf(page)
+  await expect(calendar.locator('p[aria-live="polite"]')).not.toHaveText('…')
+  const done = await calendar.locator('i[data-status="done"]').count()
+  const missing = await calendar.locator('i[data-status="missing"]').count()
+  await expect(calendar).toContainText(`${done} done · ${missing} missing`)
+}
+
+test('the counts of a daily month are the days the grid marks', async ({ page, project, human }) => {
+  await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: { cadence: 'daily' } }))
+  trackSince(project.id, lastMonth)
+  await report(human, project.id, monday, 'Monday shipped the parser.')
+  await page.goto(`/projects/${project.id}/daily`)
+  await expectCountsToMatchMarks(page)
+  await calendarOf(page).getByRole('button', { name: 'Go to the Previous Month' }).click()
+  await expectCountsToMatchMarks(page)
+})
+
+test('the counts of a weekly month are the days the grid marks, not the weeks', async ({
+  page,
+  project,
+  human,
+}) => {
+  await ok(
+    human.patch(`/api/projects/${project.id}/report-settings`, { data: { cadence: 'weekly', weekday: 5 } }),
+  )
+  trackSince(project.id, shiftDate(monday, -7))
+  await report(human, project.id, monday, 'The week of the parser.')
+  await page.goto(`/projects/${project.id}/daily`)
+  await expectCountsToMatchMarks(page)
+  await calendarOf(page).getByRole('button', { name: 'Go to the Previous Month' }).click()
+  await expectCountsToMatchMarks(page)
+  await expect(calendarOf(page)).toContainText('7 done')
+})
+
+test('keyboard focus reaches a day and draws its ring', async ({ page, project, human }) => {
+  await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: { cadence: 'daily' } }))
+  trackSince(project.id, lastMonth)
+  await page.goto(`/projects/${project.id}/daily`)
+  const calendar = calendarOf(page)
+  await expect(calendar.getByRole('grid')).toBeVisible()
+  await calendar.getByRole('button', { name: 'Go to the Next Month' }).focus()
+  let onDay = false
+  for (let i = 0; i < 6 && !onDay; i++) {
+    await page.keyboard.press('Tab')
+    onDay = await page.evaluate(() => document.activeElement?.hasAttribute('data-day') ?? false)
+  }
+  expect(onDay).toBe(true)
+  expect(await page.evaluate(() => getComputedStyle(document.activeElement!).boxShadow)).not.toBe('none')
+})
+
+test('the date picker calendar sits on its popover: see-through in every look, light and dark', async ({
+  page,
+  project,
+}) => {
+  test.setTimeout(3 * 60_000)
+  await page.goto(`/projects/${project.id}/gallery`)
+  for (const scheme of SCHEMES)
+    for (const look of LOOKS) {
+      await applyLook(page, look, scheme)
+      await page.getByRole('button', { name: 'From', exact: true }).click()
+      const popover = page.locator('[data-slot="popover-content"]')
+      await expect(popover.locator('[data-slot="calendar"]'), `${look || 'default'} ${scheme}`).toBeVisible()
+      await expect(popover.locator('[data-slot="calendar"]'), `${look || 'default'} ${scheme}`).toHaveCSS(
+        'background-color',
+        'rgba(0, 0, 0, 0)',
+      )
+      await expect(popover, `${look || 'default'} ${scheme}`).not.toHaveCSS(
+        'background-color',
+        'rgba(0, 0, 0, 0)',
+      )
+      await page.keyboard.press('Escape')
+    }
 })

@@ -12,7 +12,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { currentLocale } from '#/i18n'
 import { get, type ReportList, type ReportSettingsView, type ReportStatus } from '#/lib/api'
-import { localDate } from '#/lib/format'
+import { localDate, shiftDate } from '#/lib/format'
 import { periodOf } from '#/lib/reports'
 import { cn } from '#/lib/utils'
 
@@ -76,8 +76,13 @@ export function ReportCalendar({
   // A day the list leaves out came before tracking began: off.
   const statusOf = (d: Date): ReportStatus | null =>
     list ? (byPeriod.get(periodOf(cadence, localDate(d))) ?? 'off') : null
-  const counts = { done: 0, missing: 0, upcoming: 0, off: 0 }
-  for (const p of list?.periods ?? []) counts[p.status]++
+  // The footer counts the days the grid marks, so it agrees with the dots: a weekly report marks its seven days.
+  const counts = { done: 0, missing: 0 }
+  if (list)
+    for (let day = month; day <= last; day = shiftDate(day, 1)) {
+      const s = statusOf(new Date(`${day}T00:00:00`))
+      if (s === 'done' || s === 'missing') counts[s]++
+    }
 
   const open = periodOf(cadence, date)
   const missing = (all?.periods ?? []).filter((p) => p.status === 'missing').map((p) => p.period)
