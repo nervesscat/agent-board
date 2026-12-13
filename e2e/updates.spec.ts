@@ -632,7 +632,41 @@ test('a copy that cannot install offers the download on the card, and the card g
   await expect(card(page)).toHaveCount(0)
 })
 
-test('Install now starts the existing install once and closes the card at once', async ({ page }) => {
+test('a double click on the card’s Download opens the file once, and the second click stays on the card', async ({
+  page,
+}) => {
+  await answer(page, () =>
+    desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
+  )
+  await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
+  await artwork(page)
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  const opened: Page[] = []
+  page.context().on('page', (tab) => opened.push(tab))
+  // Where each click of the double click lands: the card, or the page behind it once the card has gone.
+  await page.evaluate(() => {
+    const clicks: { detail: number; onCard: boolean }[] = []
+    ;(window as unknown as { clicks: typeof clicks }).clicks = clicks
+    window.addEventListener('click', (e) => {
+      clicks.push({
+        detail: e.detail,
+        onCard: (e.target as Element).closest('[data-testid="update-card"]') !== null,
+      })
+    })
+  })
+  const url = page.url()
+  await card(page).getByRole('link', { name: 'Download', exact: true }).dblclick()
+  await expect(card(page)).toHaveCount(0)
+  expect(opened).toHaveLength(1)
+  expect(page.url()).toBe(url)
+  const clicks = await page.evaluate(
+    () => (window as unknown as { clicks: { detail: number; onCard: boolean }[] }).clicks,
+  )
+  expect(clicks.filter((c) => c.detail === 2)).toEqual([{ detail: 2, onCard: true }])
+})
+
+test('Install now starts the existing install once and then closes the card', async ({ page }) => {
   // The state reads answer as usual; the install itself is held until the test lets it answer, so a card
   // waiting for it would still be on the page.
   const asked = await answer(page, () => desktop({ status: 'available', newest: offer }))
@@ -657,6 +691,41 @@ test('Install now starts the existing install once and closes the card at once',
   expect(asked).toEqual([])
   await expect(card(page)).toHaveCount(0)
 })
+
+for (const [name, action] of [
+  ['Install now', 'installs once'],
+  ['Skip this version', 'skips once'],
+  ['Close', 'closes once'],
+] as const) {
+  test(`a double click on ${name} ${action}, and the second click stays on the card`, async ({ page }) => {
+    await answer(page, () => desktop({ status: 'available', newest: offer }))
+    await artwork(page)
+    let posts = 0
+    await page.route(/\/api\/updates\/install$/, async (route) => {
+      posts += 1
+      return route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) })
+    })
+    await page.goto('/')
+    await expect(card(page)).toBeVisible()
+    await page.evaluate(() => {
+      const clicks: { detail: number; onCard: boolean }[] = []
+      ;(window as unknown as { clicks: typeof clicks }).clicks = clicks
+      window.addEventListener('click', (e) => {
+        clicks.push({
+          detail: e.detail,
+          onCard: (e.target as Element).closest('[data-testid="update-card"]') !== null,
+        })
+      })
+    })
+    await card(page).getByRole('button', { name, exact: true }).dblclick()
+    await expect(card(page)).toHaveCount(0)
+    const clicks = await page.evaluate(
+      () => (window as unknown as { clicks: { detail: number; onCard: boolean }[] }).clicks,
+    )
+    expect(clicks.filter((c) => c.detail === 2)).toEqual([{ detail: 2, onCard: true }])
+    expect(posts).toBe(name === 'Install now' ? 1 : 0)
+  })
+}
 
 for (const [width, height] of [
   [720, 800],

@@ -2,7 +2,7 @@ import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { X } from 'lucide-react'
-import { useEffect, useId, useState, useSyncExternalStore } from 'react'
+import { type MouseEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -43,6 +43,26 @@ const darkNow = () => document.documentElement.classList.contains('dark')
 const useDark = () => useSyncExternalStore(subscribeToDark, darkNow, () => false)
 
 /**
+ * How long a click that closes the card leaves it on the page. A double click's second click comes within the
+ * system's double-click time (500 ms by default on Windows, 400 ms on GTK), and it must still land on the card,
+ * where firstClick ignores it. Closed at once, the card is gone before that click arrives and the click falls on
+ * the page behind. 500 ms covers both defaults.
+ */
+const CLOSE_AFTER_CLICK_MS = 500
+
+/**
+ * A control's click, without a repeated one: a double click's second click (detail > 1) lands on the same control
+ * while the card is still open, and is not a second action (no second window, no second install).
+ */
+const firstClick = (action: () => void) => (event: MouseEvent) => {
+  if (event.detail > 1) {
+    event.preventDefault()
+    return
+  }
+  action()
+}
+
+/**
  * The release announcement: what a newer version brings, over the board as the desktop app starts, once
  * per release this browser has not seen. It is deliberately not a modal — nothing is focused or trapped,
  * the page behind stays clickable and scrollable, Esc and Close dismiss it. Install is the Settings
@@ -62,6 +82,13 @@ export function UpdateCard() {
   const [memory, setMemory] = useState<UpdateMemory | null>(null)
   // The release this page has dismissed: seen alone keeps the query data as it is, so the card needs its own.
   const [dismissed, setDismissed] = useState<string | null>(null)
+  // The timer of a click that closes the card, cleared on unmount so it cannot set state after the card is gone.
+  const pendingClose = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(pendingClose.current), [])
+  const closeAfterClick = (close: () => void) => {
+    window.clearTimeout(pendingClose.current)
+    pendingClose.current = window.setTimeout(close, CLOSE_AFTER_CLICK_MS)
+  }
   useEffect(() => setMemory(recallUpdateMemory()), [])
   // Settings' Undo clears this browser's memory under a mounted page. On the next move, read it again, so
   // the release is offered without a reload; anything else the memory says keeps what this page decided.
@@ -105,17 +132,19 @@ export function UpdateCard() {
       notesMarkdown={notesMarkdown}
       // A copy that cannot install the release itself offers its file instead (Settings, Updates says why).
       download={updates.canInstall ? null : download}
+      // Esc has no second click to wait for: it closes the card at once.
       onClose={() => setDismissed(version)}
+      onCloseClick={() => closeAfterClick(() => setDismissed(version))}
       onSkip={() => {
         rememberUpdateSkipped(version)
-        setDismissed(version)
+        closeAfterClick(() => setDismissed(version))
       }}
       onInstall={() => {
-        // The card goes at once: the download is the app's, and Settings follows it as before.
-        setDismissed(version)
+        // The install starts now; the card follows it after the click (CLOSE_AFTER_CLICK_MS).
         install.mutate()
+        closeAfterClick(() => setDismissed(version))
       }}
-      onDownload={() => setDismissed(version)}
+      onDownload={() => closeAfterClick(() => setDismissed(version))}
     />
   )
 }
@@ -127,6 +156,7 @@ function UpdateCardPanel({
   notesMarkdown,
   download,
   onClose,
+  onCloseClick,
   onSkip,
   onInstall,
   onDownload,
@@ -136,7 +166,10 @@ function UpdateCardPanel({
   notesMarkdown: string
   /** The file to download when the app cannot install the release itself; null when it can. */
   download: string | null
+  /** Esc: closes the card at once. */
   onClose: () => void
+  /** The close button, the Skip and Install buttons and Download: each closes the card after the click. */
+  onCloseClick: () => void
   onSkip: () => void
   onInstall: () => void
   onDownload: () => void
@@ -190,7 +223,12 @@ function UpdateCardPanel({
             {t('updates.card.available', { version })}
           </h2>
           <Tip content={t('common.close')} hoverOnly>
-            <Button size="icon-sm" variant="ghost" aria-label={t('common.close')} onClick={onClose}>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t('common.close')}
+              onClick={firstClick(onCloseClick)}
+            >
               <X />
             </Button>
           </Tip>
@@ -213,7 +251,7 @@ function UpdateCardPanel({
           ) : null}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2 border-t px-4 py-3">
-          <Button size="sm" variant="outline" onClick={onSkip}>
+          <Button size="sm" variant="outline" onClick={firstClick(onSkip)}>
             {t('updates.card.skip')}
           </Button>
           {download ? (
@@ -221,13 +259,13 @@ function UpdateCardPanel({
               href={download}
               target="_blank"
               rel="noreferrer"
-              onClick={onDownload}
+              onClick={firstClick(onDownload)}
               className={buttonVariants({ size: 'sm' })}
             >
               {t('updates.card.download')}
             </a>
           ) : (
-            <Button size="sm" onClick={onInstall}>
+            <Button size="sm" onClick={firstClick(onInstall)}>
               {t('updates.card.installNow')}
             </Button>
           )}
