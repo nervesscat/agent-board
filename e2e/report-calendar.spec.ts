@@ -251,6 +251,9 @@ test("today's marker sits on its day's button, not on the square cell behind it,
         'border-top-left-radius',
         await otherButton.evaluate((el) => getComputedStyle(el).borderTopLeftRadius),
       )
+      // Today's visible outline: its border must draw (a width, in solid style) in every look.
+      await expect(todayButton, label).not.toHaveCSS('border-top-width', '0px')
+      await expect(todayButton, label).toHaveCSS('border-top-style', 'solid')
     }
 })
 
