@@ -24,6 +24,7 @@ import {
   updateOffered,
 } from '#/lib/updates'
 import { useHydrated } from '#/lib/useHydrated'
+import { useRepeatGuard } from '#/lib/useRepeatGuard'
 
 /** How often the page reads the state again while nothing is under way: a check of the app's own shows. */
 const IDLE_REFRESH_MS = 5 * 60_000
@@ -148,6 +149,7 @@ function CheckoutUpdatesSection({ state }: { state: CheckoutUpdates }) {
 
 function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
   const { t } = useTranslation()
+  const once = useRepeatGuard()
   const qc = useQueryClient()
   const onState = (s: UpdatesState) => qc.setQueryData(['updates'], s)
   const onError = (err: unknown) => toast.error(errorMessage(err))
@@ -204,10 +206,8 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
               href={state.newest.download}
               target="_blank"
               rel="noreferrer"
-              // A double click's second click would open a second window: the first one already did.
-              onClick={(e) => {
-                if (e.detail > 1) e.preventDefault()
-              }}
+              // A repeat within a second (a double click, or Enter pressed again) would open a second window.
+              onClick={once()}
               className={buttonVariants({ size: 'sm' })}
             >
               {t('updates.download')}

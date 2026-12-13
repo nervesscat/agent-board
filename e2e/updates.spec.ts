@@ -324,6 +324,24 @@ test('a double click on Download of a copy that cannot install opens the file on
   expect(opened).toHaveLength(1)
 })
 
+test('Enter pressed twice on Download in Settings opens the file once', async ({ page }) => {
+  await answer(page, () =>
+    desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
+  )
+  await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  const opened: Page[] = []
+  page.context().on('page', (tab) => opened.push(tab))
+  // Keyboard Enter is a click with no mouse detail: the second Enter comes while the link is still there.
+  await section.getByRole('link', { name: 'Download', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => opened.length).toBeGreaterThan(0)
+  await page.waitForTimeout(1000)
+  expect(opened).toHaveLength(1)
+})
+
 // The update card: the release's artwork and notes over the board at start, once per release this
 // browser has not seen. It only exists under the app, so every desktop state here is faked.
 
@@ -682,7 +700,8 @@ test('Install now starts the existing install once and then closes the card', as
   await page.goto('/')
   await expect(card(page)).toBeVisible()
   await card(page).getByRole('button', { name: 'Install now' }).click()
-  await expect(card(page)).toHaveCount(0)
+  // The card holds for a second after the click (repeats are ignored in that time), then closes.
+  await expect(card(page)).toHaveCount(0, { timeout: 1500 })
   await expect.poll(() => posts).toBe(1)
   release()
   await page.waitForTimeout(250)
@@ -726,6 +745,88 @@ for (const [name, action] of [
     expect(posts).toBe(name === 'Install now' ? 1 : 0)
   })
 }
+
+test('Enter pressed twice on Install now starts the install once', async ({ page }) => {
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  // The install's answer is held, as the server's is while the download runs: the card is still there for a
+  // second Enter, which on the old card posted again (and the server answers that with a conflict).
+  let posts = 0
+  let release!: () => void
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/\/api\/updates\/install$/, async (route) => {
+    posts += 1
+    await held
+    return route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) })
+  })
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await card(page).getByRole('button', { name: 'Install now' }).focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => posts).toBeGreaterThan(0)
+  await page.waitForTimeout(1200)
+  release()
+  expect(posts).toBe(1)
+})
+
+test('Enter pressed twice on Download opens the file once', async ({ page }) => {
+  await answer(page, () =>
+    desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
+  )
+  await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
+  await artwork(page)
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  const opened: Page[] = []
+  page.context().on('page', (tab) => opened.push(tab))
+  await card(page).getByRole('link', { name: 'Download', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect(card(page)).toHaveCount(0, { timeout: 1500 })
+  expect(opened).toHaveLength(1)
+})
+
+test('a double click on Install now posts once, and the card closes within a second', async ({ page }) => {
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  let posts = 0
+  await page.route(/\/api\/updates\/install$/, async (route) => {
+    posts += 1
+    // The server's answer comes about 250 ms after the click: the card is still on the page then.
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    return route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) })
+  })
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  // A person's double click: the second click 400 ms after the first, inside the system's double-click time.
+  const install = card(page).getByRole('button', { name: 'Install now' })
+  await install.click()
+  await page.waitForTimeout(400)
+  await install.click()
+  // The hold is one second from the first click; the bound leaves the poll room to see it go.
+  await expect(card(page)).toHaveCount(0, { timeout: 1500 })
+  expect(posts).toBe(1)
+})
+
+test('a double click on the card’s Download opens the file once, and the card closes', async ({ page }) => {
+  await answer(page, () =>
+    desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
+  )
+  await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
+  await artwork(page)
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  const opened: Page[] = []
+  page.context().on('page', (tab) => opened.push(tab))
+  // A person's double click: the second click 400 ms after the first.
+  const download = card(page).getByRole('link', { name: 'Download', exact: true })
+  await download.click()
+  await page.waitForTimeout(400)
+  await download.click()
+  await expect(card(page)).toHaveCount(0, { timeout: 1500 })
+  expect(opened).toHaveLength(1)
+})
 
 for (const [width, height] of [
   [720, 800],

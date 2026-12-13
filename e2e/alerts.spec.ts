@@ -87,6 +87,29 @@ test('a double click on an alert link that opens a file opens it once', async ({
   expect(opened).toHaveLength(1)
 })
 
+test('Enter pressed twice on an alert link that opens a file opens it once', async ({
+  page,
+  project,
+  human,
+}) => {
+  await seed(human, project, { title: 'CrossBoard 0.3.0 is available', download: true })
+  await page.goto(`/projects/${project.id}`)
+  const bell = bellOf(page)
+  await expect(bell).toHaveText('1', { timeout: 15_000 })
+  await bell.click()
+  const item = itemOf(page, 'CrossBoard 0.3.0 is available')
+  await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
+  const opened: Page[] = []
+  page.context().on('page', (tab) => opened.push(tab))
+  // Keyboard Enter is a click with no mouse detail: the alert stays, so the second Enter reaches the link.
+  await item.getByRole('link', { name: 'Download' }).focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => opened.length).toBeGreaterThan(0)
+  await page.waitForTimeout(1000)
+  expect(opened).toHaveLength(1)
+})
+
 test('the badge is coloured by the worst severity', async ({ page, project, human }) => {
   await seed(human, project, { title: 'Just so you know', severity: 'info' })
   await page.goto(`/projects/${project.id}`)

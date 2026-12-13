@@ -29,6 +29,7 @@ import { alertGroupLabel, snoozeLabel } from '#/lib/alertText'
 import { CLEANUP_DELETE_JOB, countsOf, deleteResults, keptItems } from '#/lib/cleanupResults'
 import { formatNumber } from '#/lib/format'
 import { currentProjectId, useProjects } from '#/lib/project'
+import { useRepeatGuard } from '#/lib/useRepeatGuard'
 
 /**
  * The top bar's notifications: a bell with the number of things the human should see in the project the
@@ -689,6 +690,7 @@ function AlertButtonView({
   onAction: (button: AlertButton) => void
 }) {
   const { t } = useTranslation()
+  const once = useRepeatGuard()
   if (button.kind === 'link') {
     const className = buttonVariants({ variant: button.primary ? 'default' : 'outline', size: 'sm' })
     // A board path stays inside the board's router; an absolute URL opens outside it.
@@ -701,10 +703,8 @@ function AlertButtonView({
         href={button.href}
         target="_blank"
         rel="noreferrer"
-        // A double click's second click would open a second window: the first one already did.
-        onClick={(e) => {
-          if (e.detail > 1) e.preventDefault()
-        }}
+        // A repeat within a second (a double click, or Enter pressed again) would open a second window.
+        onClick={once()}
         className={className}
       >
         {button.label}

@@ -22,6 +22,7 @@ import {
 } from '#/lib/updateCard'
 import type { UpdatesState } from '#/lib/updates'
 import { useHydrated } from '#/lib/useHydrated'
+import { REPEAT_MS, useRepeatGuard } from '#/lib/useRepeatGuard'
 
 /**
  * Whether the page is dark: the `dark` class src/lib/theme.ts puts on <html>, followed while it is open
@@ -43,7 +44,7 @@ const darkNow = () => document.documentElement.classList.contains('dark')
 const useDark = () => useSyncExternalStore(subscribeToDark, darkNow, () => false)
 
 /**
- * How long a click that closes the card leaves it on the page. A double click's second click comes within the
+ * How long a Skip or Close click leaves the card on the page. A double click's second click comes within the
  * system's double-click time (500 ms by default on Windows, 400 ms on GTK), and it must still land on the card,
  * where firstClick ignores it. Closed at once, the card is gone before that click arrives and the click falls on
  * the page behind. 500 ms covers both defaults.
@@ -51,8 +52,9 @@ const useDark = () => useSyncExternalStore(subscribeToDark, darkNow, () => false
 const CLOSE_AFTER_CLICK_MS = 500
 
 /**
- * A control's click, without a repeated one: a double click's second click (detail > 1) lands on the same control
- * while the card is still open, and is not a second action (no second window, no second install).
+ * A Skip or Close click, without a repeated one: a double click's second click (detail > 1) lands on the same
+ * control while the card is still open, and is not a second action. Install now and Download are guarded by time
+ * (useRepeatGuard), which also covers the keyboard, where detail is 0.
  */
 const firstClick = (action: () => void) => (event: MouseEvent) => {
   if (event.detail > 1) {
@@ -82,12 +84,25 @@ export function UpdateCard() {
   const [memory, setMemory] = useState<UpdateMemory | null>(null)
   // The release this page has dismissed: seen alone keeps the query data as it is, so the card needs its own.
   const [dismissed, setDismissed] = useState<string | null>(null)
-  // The timer of a click that closes the card, cleared on unmount so it cannot set state after the card is gone.
+  // The release whose card is held after Install now or Download: the install's answer takes the release out of
+  // the state (shouldShow goes false), and the card must stay for the repeats the guard ignores.
+  const [held, setHeld] = useState<string | null>(null)
+  // The timer of the click that closes the card; cleared on Esc, on a later close and on unmount, so the card is
+  // closed once and never sets state after it is gone.
   const pendingClose = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(pendingClose.current), [])
-  const closeAfterClick = (close: () => void) => {
+  const dismiss = (version: string) => {
     window.clearTimeout(pendingClose.current)
-    pendingClose.current = window.setTimeout(close, CLOSE_AFTER_CLICK_MS)
+    setHeld(null)
+    setDismissed(version)
+  }
+  const closeAfter = (ms: number, version: string) => {
+    window.clearTimeout(pendingClose.current)
+    pendingClose.current = window.setTimeout(() => dismiss(version), ms)
+  }
+  const hold = (version: string) => {
+    setHeld(version)
+    closeAfter(REPEAT_MS, version)
   }
   useEffect(() => setMemory(recallUpdateMemory()), [])
   // Settings' Undo clears this browser's memory under a mounted page. On the next move, read it again, so
@@ -110,13 +125,13 @@ export function UpdateCard() {
   })
 
   const shownVersion = updates?.mode === 'desktop' ? (updates.newest?.version ?? null) : null
+  const holding = held !== null && held === shownVersion
   const show =
     hydrated &&
     me !== undefined &&
     !me.agent &&
     memory !== null &&
-    shouldShow(updates, memory) &&
-    dismissed !== shownVersion
+    (holding || (shouldShow(updates, memory) && dismissed !== shownVersion))
 
   // Seen as it is shown (not skipped): a reload, or the app started again, does not announce it twice.
   useEffect(() => {
@@ -133,18 +148,18 @@ export function UpdateCard() {
       // A copy that cannot install the release itself offers its file instead (Settings, Updates says why).
       download={updates.canInstall ? null : download}
       // Esc has no second click to wait for: it closes the card at once.
-      onClose={() => setDismissed(version)}
-      onCloseClick={() => closeAfterClick(() => setDismissed(version))}
+      onClose={() => dismiss(version)}
+      onCloseClick={() => closeAfter(CLOSE_AFTER_CLICK_MS, version)}
       onSkip={() => {
         rememberUpdateSkipped(version)
-        closeAfterClick(() => setDismissed(version))
+        closeAfter(CLOSE_AFTER_CLICK_MS, version)
       }}
       onInstall={() => {
-        // The install starts now; the card follows it after the click (CLOSE_AFTER_CLICK_MS).
+        // The install starts at the first press; the card holds for REPEAT_MS, then closes.
         install.mutate()
-        closeAfterClick(() => setDismissed(version))
+        hold(version)
       }}
-      onDownload={() => closeAfterClick(() => setDismissed(version))}
+      onDownload={() => hold(version)}
     />
   )
 }
@@ -168,15 +183,19 @@ function UpdateCardPanel({
   download: string | null
   /** Esc: closes the card at once. */
   onClose: () => void
-  /** The close button, the Skip and Install buttons and Download: each closes the card after the click. */
+  /** The close button: closes the card after the click. */
   onCloseClick: () => void
+  /** Skip: remembers the release and closes the card after the click. */
   onSkip: () => void
+  /** Install now: starts the install. Only its first press counts (the guard ignores the repeats). */
   onInstall: () => void
+  /** Download: the link opens the file; only its first press counts. */
   onDownload: () => void
 }) {
   const { t } = useTranslation()
   const titleId = useId()
   const dark = useDark()
+  const once = useRepeatGuard()
   const [broken, setBroken] = useState<string[]>([])
   const artwork = artworkCandidates(version, dark).find((file) => !broken.includes(file))
 
@@ -259,13 +278,13 @@ function UpdateCardPanel({
               href={download}
               target="_blank"
               rel="noreferrer"
-              onClick={firstClick(onDownload)}
+              onClick={once(onDownload)}
               className={buttonVariants({ size: 'sm' })}
             >
               {t('updates.card.download')}
             </a>
           ) : (
-            <Button size="sm" onClick={firstClick(onInstall)}>
+            <Button size="sm" onClick={once(onInstall)}>
               {t('updates.card.installNow')}
             </Button>
           )}
