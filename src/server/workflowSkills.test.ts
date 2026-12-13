@@ -2674,4 +2674,37 @@ describe('the spec returns its questions sorted, asks one card at spec time, and
     expect(flat(review('agents/feature-review-spec.md'))).toContain("never from a test's title")
     expect(workflowFile('spec.md')).toContain("never a test's title")
   })
+
+  it('the spec agent names the decision source, the one a criterion takes when the human answers a card', () => {
+    expect(flat(review('agents/feature-review-spec.md'))).toContain(
+      "`decision` (the human's answer on a decision card, in the human's words)",
+    )
+  })
+
+  it('no served spec text demotes a decisive question into a default: every decisive question goes on the one card', async () => {
+    const texts = [
+      workflowFile('spec.md'),
+      workflowFile('spec2.md'),
+      flat(review('agents/feature-review-spec.md')),
+      flat(review('agents/todo-review-ticket.md')),
+      flat(review('run-reports/spec.md')),
+      flat(await workflowText('standard', 'mid')),
+    ]
+    for (const text of texts) expect(text).not.toMatch(/demot/)
+    for (const text of [
+      workflowFile('spec.md'),
+      workflowFile('spec2.md'),
+      flat(review('agents/feature-review-spec.md')),
+      flat(review('agents/todo-review-ticket.md')),
+    ]) {
+      expect(text).toContain('every decisive question goes on the one card')
+    }
+  })
+
+  it('spec.md and spec2.md say a two-readings point is always asked at the spec step, so a card after the build is only for a product choice the spec could not have known', () => {
+    const sentence =
+      'A two-readings point is always asked here, at the spec step: a card after the build is only for a product choice the spec could not have known.'
+    expect(workflowFile('spec.md')).toContain(sentence)
+    expect(workflowFile('spec2.md')).toContain(sentence)
+  })
 })
