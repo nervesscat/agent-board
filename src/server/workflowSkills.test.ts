@@ -2511,6 +2511,35 @@ describe('the review stop rule is the same in every served review text', () => {
     expect(stopRuleTexts['review.light.md']).not.toContain('counts in it')
   })
 
+  it('every served text that says "are all minor" also says a confirmed finding is needed, in the same paragraph', async () => {
+    const { DEFAULT_AGENTS, FILES_AGENTS } = await import('./defaultAgents')
+    const texts: Record<string, string> = { ...(await servedTexts()) }
+    texts['board.md'] = read(skillDir, 'board.md')
+    for (const dir of ['workflow', 'review/agents', 'review/run-reports']) {
+      for (const file of fs.readdirSync(path.join(skillDir, dir)))
+        if (file.endsWith('.md')) texts[`${dir}/${file}`] = read(skillDir, dir, file)
+    }
+    for (const skill of fs.readdirSync(path.join(skillDir, 'review', 'skills')))
+      texts[`review/skills/${skill}/SKILL.md`] = read(skillDir, 'review', 'skills', skill, 'SKILL.md')
+    for (const agent of [...DEFAULT_AGENTS, ...FILES_AGENTS])
+      texts[`default agent ${agent.name}`] = `${agent.instructions}\n\n${agent.delegation}`
+    for (const preset of WORKFLOW_PRESETS)
+      for (const complexity of COMPLEXITIES)
+        texts[`workflow ${preset} ${complexity}`] = await workflowText(preset, complexity)
+    texts['workflow.ts'] = read(skillDir, '..', '..', 'lib', 'workflow.ts')
+    texts['reviewStop.ts'] = read(skillDir, '..', 'reviewStop.ts')
+
+    const missing: string[] = []
+    for (const [name, text] of Object.entries(texts))
+      for (const paragraph of text.split(/\n\s*\n/))
+        if (
+          flat(paragraph).includes('are all minor') &&
+          !flat(paragraph).includes('at least one confirmed finding')
+        )
+          missing.push(`${name}: ${flat(paragraph).slice(0, 120)}…`)
+    expect(missing).toEqual([])
+  })
+
   it.each(Object.entries(stopRuleTexts))(
     '%s never asks the human about a round and never says keep going',
     (name, text) => {

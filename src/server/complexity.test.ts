@@ -1077,7 +1077,7 @@ describe('the review texts the board ships', () => {
     )
     expect(byName.builder).not.toContain('(ship as is, keep going, or drop)')
     expect(byName.builder).toContain(
-      "until the review step's stop rule ends the cycle (a round whose confirmed findings are all minor, or the ceiling of budget plus three rounds, whatever the round found).",
+      "until the review step's stop rule ends the cycle (a round whose confirmed findings are all minor (at least one confirmed finding: a round with only plausible findings is not one), or the ceiling of budget plus three rounds, whatever the round found).",
     )
     expect(byName.builder).toContain(
       'With no review, its checks return the build, again after each return with no card and no cap',
