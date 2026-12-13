@@ -63,6 +63,7 @@ test('the palette finds a lane by its name and its number, and Enter opens the l
   await box(page).fill('orchid mapping')
   const found = page.getByRole('option').filter({ hasText: 'Lane orchid mapping' })
   await expect(found).toBeVisible()
+  await expect(found).toContainText(`lane of #${parent.id} Parent of a lane`)
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${lane.id}$`))
   await expect(page.getByRole('heading', { name: /Lane orchid mapping/ })).toBeVisible()

@@ -388,8 +388,10 @@ export function CommandPalette() {
     enabled: open && projectId !== null && ticketSearch !== '',
     placeholderData: keepSearchRows(projectId ?? 0, 'all'),
   })
-  const ticketItems = (found.data ?? []).map((row) => ticketEntry(row, projectId!, stages, navigate))
-  const allTicketItems = (allTickets.data ?? []).map((row) => ticketEntry(row, projectId!, stages, navigate))
+  const ticketItems = (found.data ?? []).map((row) => ticketEntry(row, projectId!, stages, navigate, t))
+  const allTicketItems = (allTickets.data ?? []).map((row) =>
+    ticketEntry(row, projectId!, stages, navigate, t),
+  )
 
   const startStop = useMutation({
     mutationFn: (what: 'start' | 'stop') =>
@@ -833,13 +835,18 @@ function ticketEntry(
   projectId: number,
   stages: Project['stages'],
   navigate: ReturnType<typeof useNavigate>,
+  t: TFunction,
 ): Entry {
   const stage = stageOf(stages, ticket.status)
+  // A lane names its parent first, so a row found under its parent's name reads as that lane.
+  const lane = ticket.parent
+    ? `${t('overview.laneOf', { id: ticket.parent.id })} ${ticket.parent.title}`
+    : null
   return {
     key: `ticket:${projectId}:${ticket.id}`,
     kind: 'ticket',
     title: ticket.title,
-    subtitle: [ticket.assignee, ...(ticket.tags ?? [])].filter(Boolean).join(' · ') || undefined,
+    subtitle: [lane, ticket.assignee, ...(ticket.tags ?? [])].filter(Boolean).join(' · ') || undefined,
     ticketId: ticket.id,
     keywords: [String(ticket.id), `#${ticket.id}`, ticket.assignee ?? '', ...(ticket.tags ?? [])],
     stage: { name: stage.name, color: stage.color, kind: stage.kind },
