@@ -1369,6 +1369,25 @@ muted per project):
   and file storage that does not answer (S3 only).
 - **Housekeeping**: cleanup ready, report due, and report generation failed (Try again).
 
+## Bug and crash reports
+
+A crash of the desktop app or of a board, and a bug the person writes down, can reach the people who run the board.
+Nothing is sent until the person turns it on: Settings, Board, **Bug and crash reports**, the switch "Send crash
+reports". It is off by default, and the eye button shows the exact body of a report before anything leaves.
+
+- **Crashes** (the board failing to start, an error that escapes, a native module that will not load, a server that
+  keeps stopping) are written to an outbox and sent when the switch is on. With it off, nothing is written or sent.
+- **Report a bug** (the bug button beside the switch) sends what the person wrote, once, when they press Send. That
+  press is their consent for that one report and turns nothing on.
+- Each report carries the version, the operating system and glibc, the mode, the stack or the text written, and the
+  last 100 log lines. Tokens, cookies, e-mail addresses, folder names with a user name and the text of tickets are
+  removed first; request bodies are never included.
+- A report waits in `data/reports/outbox` when it cannot be sent, and goes out later. A board sends at most 20 reports
+  an hour per install.
+- `REPORTS_URL` names the collector (`services/report-collector/`, with its own DEPLOY.md). A board also reads new
+  groups from it with `REPORTS_TOKEN` and makes a ticket for each one in the Bug Found stage (every ten minutes), so
+  it needs both settings. Without `REPORTS_URL` the switch is off and says why.
+
 ## Reviews
 
 An agent that reviews a PR records it with `post_review_result` (REST:

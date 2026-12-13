@@ -1,0 +1,7 @@
+.git
+node_modules
+data
+.output
+.output-e2e
+desktop/.stage
+desktop/dist
