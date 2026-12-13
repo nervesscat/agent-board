@@ -17,7 +17,7 @@ orchestrator only gets your nine result lines, and then checks them against the 
 - `PROJECT`, `TICKET`, `REPO` (the repo's main checkout, never edited), `REPO_ID`, `BASE` (base
   branch), `PORTS` (port range for the review's servers), `BROWSER` (`yes` or `no`), `COMPLEXITY`
   (`low`, `mid`, `high` or `max`: how much review the ticket gets; the claim step reads the board's
-  value, which wins when it differs), `QUEUE` (the review folder root: `~/.claude/feature-review/` on the board; every cross-run file of the reviews sits in it: the ledger, the notes, each review's folder and the claims, and `locks/`), `RUN` (this run's folder under `QUEUE`, `QUEUE/runs/<YYYYMMDD-HHMM>/`, where the orchestrator keeps its plan and summary), `DEPTH` (only when the human chose
+  value, which wins when it differs), `QUEUE` (the review folder root, the one the feature-review skill's `queue=` argument names; every cross-run file of the reviews sits in it: the ledger, the notes, each review's folder and the claims, and `locks/`), `RUN` (this run's folder under `QUEUE`, `QUEUE/runs/<YYYYMMDD-HHMM>/`, where the orchestrator keeps its plan and summary), `DEPTH` (only when the human chose
   the review depth: `light`, `standard` or `deep`, used for every round instead of the rule in
   **Review depth**; it is the review's depth, never the workflow's preset), `AS` (only when the ticket
   is reserved for a project agent: claim and post as it), `RETRY` (only on a second run: what the

@@ -2425,8 +2425,11 @@ describe('the review texts: no repeated paragraph, one review folder root, no ph
     expect(repeats).toEqual([])
   })
 
-  it('tells the claim step to read an overflowing ticket with get_ticket short: true', async () => {
-    expect(flat(await workflowText('light', null))).toContain('`get_ticket` and `short: true`')
+  it('has the claim step read the project’s notes, read an overflowing ticket short, and move a claim out of a non-active stage', async () => {
+    const text = flat(await workflowText('light', null))
+    expect(text).toContain('its `notes` hold the facts every run of this repo needs')
+    expect(text).toContain('`get_ticket` and `short: true`')
+    expect(text).toContain('`bug_found` stage takes it when the project has no work stage')
   })
 
   it('names the review folder root through QUEUE only: no other folder form, and every literal feature-review path sits on a QUEUE line', async () => {

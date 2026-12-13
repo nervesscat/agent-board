@@ -49,7 +49,7 @@ Parse `$ARGUMENTS` as space-separated tokens:
 
 ## Step 1: Inventory
 
-`QUEUE` = `~/.claude/feature-review/` (resolve `~` with `echo ~`), the review folder root, and create
+`QUEUE` = the review folder root: the feature-review skill's `queue=` argument (its default, resolved with `echo ~`), and create
 `RUN = QUEUE/runs/<YYYYMMDD-HHMM>/` for this run and `QUEUE/locks/`, where the ticket agents keep their repos' test slots (Step 2).
 
 1. `whoami` (your board name) and `get_project`: its `instructions`, `repos[]` (id, checkout path,

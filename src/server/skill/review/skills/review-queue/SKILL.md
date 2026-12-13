@@ -55,7 +55,7 @@ Parse `$ARGUMENTS` as space-separated tokens:
 
 ## Step 1: Inventory
 
-`QUEUE` = `~/.claude/feature-review/` (resolve `~` with `echo ~`), the review folder root, and create
+`QUEUE` = the review folder root: the feature-review skill's `queue=` argument (its default, resolved with `echo ~`), and create
 `RUN = QUEUE/runs/<YYYYMMDD-HHMM>/` for this run. For each repo, from its directory:
 
 1. `gh auth status` must succeed. If it does not, stop and tell the user.
@@ -157,7 +157,7 @@ Each PR is re-queued at most once.
 
 1. For every PR that ended in `STATUS: error` after its re-queue, write a stand-in
    `RUN/<repo>-pr-<N>/summary.md` in the same format as
-   `~/.claude/skills/feature-review/summary-template.md`: *What it does* from the PR
+   the summary template of the feature-review skill (`summary-template.md` in its bundle folder): *What it does* from the PR
    title and body, *How to test it* as "not established: the review could not run",
    *Findings* as one line with the error reason, and the checks `NO`, `NO`, `YES` with
    "not verified" as the reason. Every PR in the inventory gets a page.
