@@ -283,9 +283,10 @@ function Features() {
     navigate({ search: (s) => ({ ...s, state: joined || undefined }), replace: true })
     keepFilters(id, tag, joined)
   }
-  // The rows the List draws unsearched: with a filter on, every ticket not archived; else the top level.
+  // The rows the List draws unsearched: with a filter on, every ticket not archived, or, while that list
+  // has not loaded (or failed), the top level, so a filter still finds the top-level tickets it matches.
   const laneWide = view === 'list' && filtering
-  const unsearched = laneWide ? (everyTicket.data ?? []) : (data ?? [])
+  const unsearched = laneWide && everyTicket.data ? everyTicket.data : (data ?? [])
   // How many of the rows the Tags filter leaves are in each state, so the State filter can say.
   const inTag = (searching ? (found.data ?? []) : unsearched).filter(tagged)
   const counts = Object.fromEntries(

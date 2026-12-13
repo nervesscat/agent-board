@@ -250,3 +250,21 @@ test('a lane-only tag stays when the every-ticket list fails to load, so a faile
   await page.waitForLoadState('networkidle')
   expect(new URL(page.url()).searchParams.get('tag')).toBe('failtag')
 })
+
+test('a tag filter still lists the top-level tickets it matches when the every-ticket list fails', async ({
+  page,
+  api,
+  human,
+  project,
+}) => {
+  const top = await api.ticket({ title: 'Top tagged for a failed list', status: 'todo' })
+  await ok(human.patch(`/api/tickets/${top.id}`, { data: { tags: ['toptag'] } }))
+  await page.route(/\/api\/projects\/\d+\/tickets$/, (route) =>
+    route.fulfill({ status: 500, body: 'failed' }),
+  )
+  await page.goto(`/projects/${project.id}/features?view=list&tag=toptag`)
+  // The every-ticket list fails for good (its retries included): the top-level ticket is still listed.
+  await expect(page.getByRole('main').getByText('Top tagged for a failed list')).toBeVisible({
+    timeout: 25_000,
+  })
+})
