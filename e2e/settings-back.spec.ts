@@ -11,20 +11,29 @@ const openConnect = (page: Page) => bar(page).getByRole('link', { name: 'Connect
 const kept = (page: Page, key: string, pattern: RegExp) =>
   expect.poll(() => page.evaluate((k) => localStorage.getItem(k), key)).toMatch(pattern)
 
-test('Settings and Connect go back to the last page of the project, with its state', async ({
-  page,
-  project,
-  api,
-}) => {
-  const t = await api.ticket({ title: 'A ticket to come back to' })
-  const pages = [
-    { url: `/projects/${project.id}/features?view=list&q=login`, label: 'Ongoing features' },
-    { url: `/projects/${project.id}/features/${t.id}#tasks`, label: 'Ongoing features' },
-    { url: `/projects/${project.id}/prs?filter=me`, label: 'PR queue' },
-    { url: `/projects/${project.id}/roadmap`, label: 'Roadmap' },
-  ]
-  for (const { url, label } of pages) {
-    for (const open of [openSettings, openConnect]) {
+// One test per page and opener: eight loads and returns in one test do not fit its 30 s budget on a loaded machine.
+const backPages = [
+  { name: 'the features list', path: 'features?view=list&q=login', label: 'Ongoing features' },
+  { name: 'a ticket', path: 'features/:ticket#tasks', label: 'Ongoing features' },
+  { name: 'the PR queue', path: 'prs?filter=me', label: 'PR queue' },
+  { name: 'the roadmap', path: 'roadmap', label: 'Roadmap' },
+]
+for (const { name, path, label } of backPages) {
+  for (const [opener, open] of [
+    ['Settings', openSettings],
+    ['Connect', openConnect],
+  ] as const) {
+    test(`${opener} goes back to the last page of the project, with its state: ${name}`, async ({
+      page,
+      project,
+      api,
+    }) => {
+      let rest = path
+      if (rest.includes(':ticket')) {
+        const t = await api.ticket({ title: 'A ticket to come back to' })
+        rest = rest.replace(':ticket', String(t.id))
+      }
+      const url = `/projects/${project.id}/${rest}`
       await page.goto(url)
       await kept(page, 'last-module', /projects/)
       await open(page)
@@ -34,9 +43,9 @@ test('Settings and Connect go back to the last page of the project, with its sta
       await expect.poll(() => new URL(page.url()).pathname).toBe(want.pathname)
       expect(new URL(page.url()).search).toBe(want.search)
       expect(new URL(page.url()).hash).toBe(want.hash)
-    }
+    })
   }
-})
+}
 
 test('the back button is a link with a name, reachable by keyboard, on both pages', async ({
   page,
@@ -72,14 +81,16 @@ test('Connect keeps the project in the selector, and so does Settings', async ({
   await expect(selector(page)).toContainText(project.name)
 })
 
-test('a project chosen on Settings or Connect sends the back button to its Overview, and the page stays', async ({
-  page,
-  project,
-  human,
-}) => {
-  const other = await seedProject(human, `Other for back (${project.id})`)
-
-  for (const open of [openConnect, openSettings]) {
+for (const [opener, open] of [
+  ['Connect', openConnect],
+  ['Settings', openSettings],
+] as const) {
+  test(`a project chosen on ${opener} sends the back button to its Overview, and the page stays`, async ({
+    page,
+    project,
+    human,
+  }) => {
+    const other = await seedProject(human, `Other for back (${project.id})`)
     await page.goto(`/projects/${project.id}/prs?filter=me`)
     await kept(page, 'last-module', /prs/)
     await open(page)
@@ -93,8 +104,8 @@ test('a project chosen on Settings or Connect sends the back button to its Overv
     await back(page, 'Overview').click()
     await expect(page).toHaveURL(new RegExp(`/projects/${other.id}$`))
     await expect(selector(page)).toContainText(other.name)
-  }
-})
+  })
+}
 
 test('on the Settings project tab, choosing a project opens its tab and the back button follows', async ({
   page,
