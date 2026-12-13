@@ -236,6 +236,30 @@ test('the Daily page link with focus=report lands focus on the switch, then leav
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/daily$`))
 })
 
+test('the reminder’s Report settings followed again on the open Daily page lands focus on the switch again', async ({
+  page,
+  project,
+  human,
+}) => {
+  await remind(human, project, 'due')
+  try {
+    await page.goto(`/projects/${project.id}/daily?focus=report`)
+    const card = page.getByRole('region', { name: 'Report', exact: true })
+    const toggle = card.getByRole('switch', { name: 'Report' })
+    await expect(toggle).toBeFocused()
+    await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/daily$`))
+
+    // Focus elsewhere, then the same link again from the banner: the page stays mounted.
+    await settingsButton(page, project).focus()
+    await expect(toggle).not.toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(toggle).toBeFocused()
+    await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/daily$`))
+  } finally {
+    await quiet(human, project)
+  }
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 

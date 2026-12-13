@@ -69,7 +69,12 @@ export function ReportSwitch({
   const focused = useRef(false)
 
   useEffect(() => {
-    if (!autoFocus || focused.current || !ref.current) return
+    // Asked again once the last ask was dropped from the URL (the banner's link followed a second time).
+    if (!autoFocus) {
+      focused.current = false
+      return
+    }
+    if (focused.current || !ref.current) return
     focused.current = true
     ref.current.scrollIntoView({ block: 'center' })
     ref.current.focus()
