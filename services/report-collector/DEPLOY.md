@@ -11,7 +11,7 @@ because it uses `desktop/app/reports.mjs`, the module the boards share. Only the
 `services/report-collector/` and `desktop/app/`.
 
 ```
-git clone https://github.com/nervesscat/agent-board.git
+git clone <repository-url> agent-board
 cd agent-board/services/report-collector
 ```
 
