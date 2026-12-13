@@ -10,9 +10,12 @@ import { localDate, shiftDate } from './format'
 
 /** `off`: not asked for (not a workday, or before tracking began). */
 export type ReportStatus = 'done' | 'missing' | 'upcoming' | 'off'
-export type TrackedCadence = Exclude<ReportCadence, 'off'>
+/** The cadence of a tracked report; every cadence is one now that on/off is `enabled`. */
+export type TrackedCadence = ReportCadence
 
 export interface ReportSchedule {
+  /** Whether the report is tracked at all; while off the schedule is kept but nothing is asked for. */
+  enabled: boolean
   cadence: ReportCadence
   /** The day a weekly report is due, 1 (Monday) to 7 (Sunday). */
   weekday: number
@@ -60,6 +63,14 @@ export function isDay(day: string): boolean {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === day
 }
 
+/**
+ * Settings as the board reads them: a row stored before on/off had its own column may still hold the
+ * cadence `off`, which reads as off with a daily schedule, so nothing past the read ever sees `off`.
+ */
+export function withoutLegacyOff<T extends { enabled: boolean; cadence: ReportCadence }>(row: T): T {
+  return (row.cadence as string) === 'off' ? { ...row, enabled: false, cadence: 'daily' } : row
+}
+
 /** The period a moment or a day falls in: the day itself, or the Monday of its week. */
 export function periodOf(cadence: TrackedCadence, at: Date | string): string {
   const day = typeof at === 'string' ? at : localDate(at)
@@ -97,9 +108,9 @@ export function periodEnd(cadence: TrackedCadence, period: string): string {
 /**
  * Whether the board should be reminding about the report of `period` at `now`: from `alertMinutes`
  * before the shift's end (not before the period starts) while it has no report, `due` before the end
- * and `missing` after it, until the period is over. Null when there is nothing to remind about: no
- * cadence, a report already, a daily period on a day off, or outside that window. A weekly report is
- * due on its weekday whatever the workdays.
+ * and `missing` after it, until the period is over. Null when there is nothing to remind about: a
+ * report already, a daily period on a day off, or outside that window. A weekly report is
+ * due on its weekday whatever the workdays. Null too while the report is off.
  */
 export function reportDueOf(
   s: ReportSchedule,
@@ -107,7 +118,7 @@ export function reportDueOf(
   hasReport: boolean,
   now = new Date(),
 ): ReportDueState | null {
-  if (s.cadence === 'off' || hasReport || !isAskedFor(s, period)) return null
+  if (!s.enabled || hasReport || !isAskedFor(s, period)) return null
   const due = dueAt(s, period).getTime()
   const alert = Math.max(due - s.alertMinutes * 60_000, new Date(`${period}T00:00:00`).getTime())
   const end = new Date(`${periodEnd(s.cadence, period)}T00:00:00`).getTime()
@@ -159,10 +170,10 @@ export function periodLabel(cadence: TrackedCadence, period: string, t: TFunctio
 
 /** "daily by 18:00, a file", "weekly on Fridays by 17:00, text", "off". */
 export function describeSchedule(
-  s: Pick<ReportSchedule, 'cadence' | 'weekday' | 'shiftEnd'> & { format: ReportFormat },
+  s: Pick<ReportSchedule, 'enabled' | 'cadence' | 'weekday' | 'shiftEnd'> & { format: ReportFormat },
   t: TFunction = shared.t,
 ): string {
-  if (s.cadence === 'off') return t('reports.scheduleOff')
+  if (!s.enabled) return t('reports.scheduleOff')
   const format = s.format === 'file' ? t('reports.formatFile') : t('reports.formatText')
   return s.cadence === 'weekly'
     ? t('reports.scheduleWeekly', { day: weekdayName(s.weekday, t), end: s.shiftEnd, format })

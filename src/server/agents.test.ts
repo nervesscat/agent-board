@@ -401,7 +401,7 @@ describe('the golden rules skill', () => {
     expect(identities).toMatch(
       /<Tip content=\{label\}>[\s\S]{0,400}?aria-label=\{label\}[\s\S]{0,200}?<Eye aria-hidden \/>/,
     )
-    const refusal = 'reports are off for this project: set a cadence first (report settings)'
+    const refusal = 'reports are off for this project: turn them on first (report settings)'
     expect(rule(13).replace(/\s+/g, ' ')).toContain(`a refused report says "${refusal}"`)
     expect(source('src/server/reports.ts')).toContain(`'${refusal}'`)
   })

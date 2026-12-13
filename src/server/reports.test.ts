@@ -28,7 +28,8 @@ describe('report settings', () => {
     const p = newProject('settings')
     const fresh = reports.getReportSettings(p)
     expect(fresh).toMatchObject({
-      cadence: 'off',
+      enabled: false,
+      cadence: 'daily',
       prompt: '',
       format: 'text',
       template: DEFAULT_REPORT_TEMPLATE,
@@ -52,7 +53,7 @@ describe('report settings', () => {
     expect(reports.getReportSettings(p).prompt).toBe('## By the hour\nWhat was done each hour.')
     expect(activity(p).map((a) => a.text)).toEqual([
       'changed the report prompt',
-      'changed the report schedule (daily by 18:00, text)',
+      'turned the report on (daily by 18:00, text)',
     ])
 
     // Only what changed is logged; nothing changed logs nothing.
@@ -67,7 +68,7 @@ describe('report settings', () => {
     )
     expect(activity(p).map((a) => a.text)).toEqual([
       'changed the report prompt',
-      'changed the report schedule (daily by 18:00, text)',
+      'turned the report on (daily by 18:00, text)',
       'changed the report prompt',
       'changed the report schedule (daily by 18:00, text)',
     ])
@@ -127,10 +128,119 @@ describe('report settings', () => {
   })
 })
 
+describe('turning the report on and off', () => {
+  it('keeps the whole schedule while off and brings it back on, counting nothing of the off gap missing', () => {
+    const p = newProject('on off')
+    reports.setReportSettings(
+      p,
+      {
+        cadence: 'weekly',
+        weekday: 3,
+        shiftStart: '08:00',
+        shiftEnd: '16:00',
+        workdays: [1, 2, 3],
+        alertMinutes: 60,
+      },
+      'me',
+      {},
+      at('2026-09-01'),
+    )
+    const schedule = {
+      cadence: 'weekly',
+      weekday: 3,
+      shiftStart: '08:00',
+      shiftEnd: '16:00',
+      workdays: [1, 2, 3],
+    }
+    const off = reports.setReportSettings(p, { enabled: false }, 'me', {}, at('2026-09-10'))
+    expect(off).toMatchObject({ enabled: false, ...schedule, alertMinutes: 60 })
+    expect(reports.listReports(p, {}, at('2026-10-14'))).toMatchObject({
+      enabled: false,
+      current: null,
+      periods: [],
+    })
+
+    // Back on five weeks later: the same schedule, tracked from the current week only.
+    const on = reports.setReportSettings(p, { enabled: true }, 'me', {}, at('2026-10-14'))
+    expect(on).toMatchObject({ enabled: true, ...schedule, alertMinutes: 60, since: '2026-10-12' })
+    // Before Wednesday's 16:00: the weeks it was off for, and the ones before, are not missing.
+    const list = reports.listReports(p, { from: '2026-09-01', to: '2026-10-14' }, at('2026-10-14', '12:00'))
+    expect(list.periods.filter((x) => x.status === 'missing')).toEqual([])
+    expect(list.periods[0]).toMatchObject({ period: '2026-10-12', status: 'upcoming' })
+  })
+
+  it('takes the old callers: cadence off turns it off and keeps the schedule, a cadence alone turns it on', () => {
+    const p = newProject('old callers')
+    reports.setReportSettings(p, { cadence: 'weekly', weekday: 2 }, 'me', {}, at('2026-10-01'))
+    expect(reports.setReportSettings(p, { cadence: 'off' }, 'me')).toMatchObject({
+      enabled: false,
+      cadence: 'weekly',
+      weekday: 2,
+    })
+    expect(reports.setReportSettings(p, { enabled: false, cadence: 'daily' }, 'me')).toMatchObject({
+      enabled: false,
+      cadence: 'daily',
+    })
+    expect(reports.setReportSettings(p, { cadence: 'weekly' }, 'me')).toMatchObject({
+      enabled: true,
+      cadence: 'weekly',
+    })
+    expect(() => reports.setReportSettings(p, { enabled: true, cadence: 'off' }, 'me')).toThrow(
+      expect.objectContaining({ status: 400 }),
+    )
+    expect(() => reports.setReportSettings(p, { enabled: 'yes' } as never, 'me')).toThrow(
+      expect.objectContaining({ status: 400 }),
+    )
+  })
+
+  it('logs turning on and off with the schedule, and nothing for a change that changes nothing', () => {
+    const p = newProject('on off log')
+    reports.setReportSettings(p, { enabled: true }, 'me', {}, at('2026-10-05'))
+    reports.setReportSettings(p, { enabled: true }, 'me', {}, at('2026-10-05'))
+    reports.setReportSettings(p, { enabled: false }, 'me', {}, at('2026-10-05'))
+    reports.setReportSettings(p, { cadence: 'off' }, 'me', {}, at('2026-10-05'))
+    expect(activity(p).map((a) => a.text)).toEqual([
+      'turned the report on (daily by 17:00, text)',
+      'turned the report off',
+    ])
+  })
+
+  it('reads a row still stored with the cadence off as off with a daily schedule', () => {
+    const p = newProject('legacy off')
+    reports.setReportSettings(
+      p,
+      { cadence: 'weekly', weekday: 4, shiftEnd: '18:00' },
+      'me',
+      {},
+      at('2026-10-01'),
+    )
+    dbm.db
+      .update(dbm.schema.reportSettings)
+      .set({ cadence: 'off' as never, enabled: true })
+      .where(eq(dbm.schema.reportSettings.projectId, p))
+      .run()
+    expect(reports.getReportSettings(p)).toMatchObject({
+      enabled: false,
+      cadence: 'daily',
+      weekday: 4,
+      shiftEnd: '18:00',
+    })
+    expect(reports.listReports(p, {}, at('2026-10-05'))).toMatchObject({
+      enabled: false,
+      cadence: 'daily',
+      current: null,
+      periods: [],
+    })
+  })
+})
+
 describe('reports', () => {
-  it('cannot be posted while the cadence is off, nor for a period that has not started', async () => {
+  it('cannot be posted while the report is off, nor for a period that has not started', async () => {
     const p = newProject('off')
-    await expect(reports.postReport(p, { body: 'hi' }, 'claude')).rejects.toMatchObject({ status: 400 })
+    await expect(reports.postReport(p, { body: 'hi' }, 'claude')).rejects.toMatchObject({
+      status: 400,
+      message: 'reports are off for this project: turn them on first (report settings)',
+    })
     reports.setReportSettings(p, { cadence: 'daily' }, 'me', {}, at('2026-10-04'))
     await expect(
       reports.postReport(p, { body: 'hi', period: '2026-10-05' }, 'claude', at('2026-10-04')),

@@ -1,7 +1,15 @@
-import { eq, ne } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
-import { dueAt, isDay, periodLabel, periodOf, reportStatus, type ReportStatus } from '#/lib/reports'
+import {
+  dueAt,
+  isDay,
+  periodLabel,
+  periodOf,
+  reportStatus,
+  withoutLegacyOff,
+  type ReportStatus,
+} from '#/lib/reports'
 import { HttpError } from './http'
 import { reportVersions, type ReportView } from './reports'
 
@@ -23,7 +31,7 @@ export interface ReportsOverview {
 }
 
 /**
- * For each project that tracks reports (its cadence is not off), by name: the period holding `date`
+ * For each project whose report is on, by name: the period holding `date`
  * (the day, or its week), when it is due, its status, and its latest report with how many versions it
  * has. A period from before the project began tracking is off unless it has a report: it was never
  * asked for.
@@ -34,14 +42,15 @@ export function reportsOverview(date: string, now = new Date()): ReportsOverview
     .select({ settings: schema.reportSettings, name: schema.projects.name })
     .from(schema.reportSettings)
     .innerJoin(schema.projects, eq(schema.projects.id, schema.reportSettings.projectId))
-    .where(ne(schema.reportSettings.cadence, 'off'))
+    .where(eq(schema.reportSettings.enabled, true))
     .all()
+    .map((r) => ({ ...r, settings: withoutLegacyOff(r.settings) }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.settings.projectId - b.settings.projectId)
 
   return {
     date,
     projects: rows.flatMap(({ settings, name }) => {
-      if (settings.cadence === 'off') return []
+      if (!settings.enabled) return []
       const cadence = settings.cadence
       const period = periodOf(cadence, date)
       const versions = reportVersions(settings.projectId, period)

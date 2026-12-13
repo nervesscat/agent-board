@@ -581,9 +581,9 @@ After that:
 Then the project's report, if it keeps one: one report per period, due at the end of the project's
 shift.
 
-1. `get_report_settings`: `cadence` `off` means no reports; stop here. Otherwise it is `daily` (on
-   the `workdays`, ISO 1 Monday to 7 Sunday) or `weekly` (due on `weekday`), at `shiftEnd` (local), as
-   `format` `text` or `file`. `prompt` says what the report must say and how (who reads it, tone,
+1. `get_report_settings`: `enabled` false means the report is off, so no reports; stop here. Otherwise
+   its `cadence` is `daily` (on the `workdays`, ISO 1 Monday to 7 Sunday) or `weekly` (due on
+   `weekday`), at `shiftEnd` (local), as `format` `text` or `file`. `prompt` says what the report must say and how (who reads it, tone,
    what to stress, a short text or a PDF); `template` is its shape: a markdown skeleton whose
    headings, in order, are the report's sections.
 2. `list_reports`: each recent period with `status` `done`, `missing` (due, nothing posted),
@@ -597,8 +597,9 @@ shift.
    asks for one, make it yourself and attach it. Posting again for a period adds a newer version;
    the old one stays as history.
 
-`set_report_settings` changes the schedule (cadence, weekday, shift, workdays, alert minutes,
-format), and the prompt or the template only when the human asked for that change in this
+`set_report_settings` turns the report on or off (`enabled`; the schedule is kept while off; `cadence`
+`off` is still taken as `enabled` false), changes the schedule (cadence, weekday, shift, workdays,
+alert minutes, format), and the prompt or the template only when the human asked for that change in this
 conversation: each such change is kept with the previous version, shows in the project's activity
 and stays flagged for the human until they accept or revert it. `post_daily_summary` is an old name
 for `post_report` on the current period: use `post_report`.

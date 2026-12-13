@@ -215,7 +215,7 @@ More than 7 options, or any list that grows with use (tags, people, branches, pr
 - Offer Retry when the same action can work. Say who can do it when this person cannot.
 - **In CrossBoard:** a failed install shows the HTTP status, the cause, "Check that the folder
   belongs to the user the board runs as, and that it can be written to" and Retry; a refused report
-  says "reports are off for this project: set a cadence first (report settings)".
+  says "reports are off for this project: turn them on first (report settings)".
 
 ### 14. Never lose what a person typed
 

@@ -8,7 +8,7 @@ import { listActivity } from './activity'
 import { runClaude } from './claude'
 import { HttpError } from './http'
 import { getProject } from './projects'
-import { postReport, readReportSettings, type ReportView } from './reports'
+import { postReport, readReportSettings, REPORTS_OFF, type ReportView } from './reports'
 
 /**
  * A project's report for a period, written by claude from the project's prompt, its template and the
@@ -57,8 +57,7 @@ export async function generateReport(
 ): Promise<ReportView> {
   const project = getProject(projectId)
   const settings = readReportSettings(projectId)
-  if (settings.cadence === 'off')
-    throw new HttpError(400, 'reports are off for this project: set a cadence first (report settings)')
+  if (!settings.enabled) throw new HttpError(400, REPORTS_OFF)
   if (settings.format === 'file')
     throw new HttpError(400, "this project's reports are files: claude only writes text reports")
   const cadence = settings.cadence
@@ -122,8 +121,8 @@ export async function generateReport(
 export function standingFailure(projectId: number): NonNullable<GenerationState['error']> | null {
   const error = failed.get(projectId)
   if (!error) return null
-  const { cadence } = readReportSettings(projectId)
-  if (cadence === 'off') return null
+  const { enabled, cadence } = readReportSettings(projectId)
+  if (!enabled) return null
   const written = db
     .select({ id: schema.reports.id })
     .from(schema.reports)
