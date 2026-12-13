@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { FilterCount } from '#/components/FilterCount'
 import { DelayedLoading } from '#/components/Loading'
 import { NewTicket } from '#/components/NewTicket'
 import { toastRefusal } from '#/components/Needs'
@@ -681,11 +682,7 @@ function TagFilter({
       </Combobox>
       {value && (
         <>
-          {count !== undefined && (
-            <span className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
-              {tr('ticketList.tickets', { count })}
-            </span>
-          )}
+          {count !== undefined && <FilterCount count={count} />}
           <Tip content={tr('ticketList.showEveryTag')}>
             <Button
               variant="ghost"
