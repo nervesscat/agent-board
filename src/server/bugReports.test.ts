@@ -107,6 +107,18 @@ describe('a crash on the board', () => {
   })
 })
 
+describe('a crash the outbox cannot keep', () => {
+  it('resolves with a state and does not throw: the crash hook would call it again on its own rejection', async () => {
+    process.env.REPORTS_URL = 'https://reports.example.com'
+    reports.setReportsEnabled(true)
+    // The outbox is a file, so a report cannot be written to it.
+    fs.mkdirSync(path.join(tmp, 'reports'), { recursive: true })
+    fs.writeFileSync(path.join(tmp, 'reports', 'outbox'), 'not a folder')
+    const result = await reports.captureCrash(new Error('boom'), { fetch: collector(202).fetchImpl })
+    expect(result.state).toBe('failed')
+  })
+})
+
 describe('the routes', () => {
   it('refuse an agent and answer the human', async () => {
     const { api } = await import('./api')

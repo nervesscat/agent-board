@@ -132,14 +132,23 @@ export async function sendBugReport(
 export async function captureCrash(
   err: unknown,
   opts: { fetch?: typeof fetch; now?: number } = {},
-): Promise<{ state: 'off' | 'rate' | 'sent' | 'queued' }> {
+): Promise<{ state: 'off' | 'rate' | 'sent' | 'queued' | 'failed' }> {
   if (!shared.readConsent(config.dataDir)) return { state: 'off' }
-  const message = (err instanceof Error ? err.message : String(err)).split('\n')[0] || 'unknown error'
-  return shared.submit(config.dataDir, boardReport({ kind: 'crash', message, stack: errorStack(err) }), {
-    url: collectorUrl(),
-    fetch: opts.fetch,
-    now: opts.now,
-  })
+  try {
+    const message = (err instanceof Error ? err.message : String(err)).split('\n')[0] || 'unknown error'
+    return await shared.submit(
+      config.dataDir,
+      boardReport({ kind: 'crash', message, stack: errorStack(err) }),
+      {
+        url: collectorUrl(),
+        fetch: opts.fetch,
+        now: opts.now,
+      },
+    )
+  } catch {
+    // The outbox cannot be written: the crash is lost, and the hook that called this does not hear it again.
+    return { state: 'failed' }
+  }
 }
 
 /** Sends what waits in the outbox (at start, and each time the Bug Found job runs). */
