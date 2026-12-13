@@ -472,6 +472,30 @@ test('Settings lists the skipped release, and Undo offers it again', async ({ pa
   await expect(card(page)).toBeVisible()
 })
 
+test('Skip, then Download and install in Settings: the install starts once and the release is recorded as installed, not skipped', async ({
+  page,
+}) => {
+  let state = desktop({ status: 'available', newest: offer })
+  const asked = await answer(page, () => state, {
+    install: () => (state = desktop({ status: 'downloading', newest: offer })),
+  })
+  await artwork(page)
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await card(page).getByRole('button', { name: 'Skip this version', exact: true }).click()
+  await expect(card(page)).toHaveCount(0)
+  expect(await memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: '0.3.0' })
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  await expect(section.getByTestId('updates-skipped')).toContainText('0.3.0')
+  await section.getByRole('button', { name: 'Download and install' }).click()
+  await expect(section).toContainText('Downloading 0.3.0…')
+  // The install is the human's explicit choice: it replaces the Skip, as Install now on the card does.
+  await expect.poll(() => memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: null })
+  expect(asked).toEqual(['install'])
+  await expect(section.getByTestId('updates-skipped')).toHaveCount(0)
+})
+
 test('no card for an agent, nor on a checkout board, nor when the updates route fails', async ({
   page,
   human,

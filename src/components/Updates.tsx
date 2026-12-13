@@ -14,7 +14,12 @@ import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, type Me, patch, post } from '#/lib/api'
 import { shared } from '#/i18n'
 import { ago } from '#/lib/format'
-import { forgetUpdateMemory, recallUpdateMemory, subscribeUpdateMemory } from '#/lib/updateCard'
+import {
+  forgetUpdateMemory,
+  recallUpdateMemory,
+  rememberUpdateInstalled,
+  subscribeUpdateMemory,
+} from '#/lib/updateCard'
 import {
   type CheckoutUpdates,
   type DesktopUpdates,
@@ -198,7 +203,15 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
             {state.status === 'checking' ? t('updates.checking') : t('updates.checkNow')}
           </Button>
           {offered && !byHand && (
-            <Button size="sm" onClick={() => install.mutate()} disabled={install.isPending}>
+            <Button
+              size="sm"
+              onClick={() => {
+                // An explicit choice, as the card's Install now is: it replaces a Skip of this release, before the install.
+                if (state.newest) rememberUpdateInstalled(state.newest.version)
+                install.mutate()
+              }}
+              disabled={install.isPending}
+            >
               {t('updates.install')}
             </Button>
           )}
