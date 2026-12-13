@@ -856,6 +856,8 @@ test('Esc closes the card at once and leaves focus in the page, not on the body'
   await artwork(page)
   await page.goto('/')
   await expect(card(page)).toBeVisible()
+  // Focus starts in the card, as it does for a keyboard user who has tabbed to it: from the body, Esc leaves it there.
+  await card(page).getByRole('button', { name: 'Close', exact: true }).focus()
   await page.keyboard.press('Escape')
   await expect(card(page)).toHaveCount(0, { timeout: 600 })
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY')
@@ -882,6 +884,87 @@ test('a card that goes away under keyboard focus (a check starts) leaves focus o
   })
   await expect(card(page)).toHaveCount(0)
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('MAIN')
+})
+
+test('a card that goes away with focus on the body leaves focus on the body, and main shows no ring', async ({
+  page,
+}) => {
+  let state = desktop({ status: 'available', newest: offer })
+  await answer(page, () => state)
+  await artwork(page)
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY')
+  // The same status change as the test above, with nothing focused in the card: the hand-off is not for the body.
+  await page.waitForTimeout(5_100)
+  state = desktop({ status: 'checking', newest: offer })
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('offline'))
+    window.dispatchEvent(new Event('online'))
+  })
+  await expect(card(page)).toHaveCount(0)
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY')
+  expect(await page.locator('main').evaluate((el) => el.matches(':focus-visible'))).toBe(false)
+})
+
+test('a second Enter on Skip within the hold is ignored: the card closes once, about a second after the first press', async ({
+  page,
+}) => {
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  // The times of the Skip clicks and of the card's removal, on the page's own clock (the presses are 200 ms apart).
+  await page.evaluate(() => {
+    const times = { presses: [] as number[], gone: null as number | null }
+    ;(window as unknown as { times: typeof times }).times = times
+    document.addEventListener(
+      'click',
+      (e) => {
+        if ((e.target as Element).closest('button')?.textContent === 'Skip this version') {
+          times.presses.push(performance.now())
+        }
+      },
+      true,
+    )
+    new MutationObserver(() => {
+      if (times.gone === null && !document.querySelector('[data-testid="update-card"]')) {
+        times.gone = performance.now()
+      }
+    }).observe(document.body, { childList: true, subtree: true })
+  })
+  await card(page).getByRole('button', { name: 'Skip this version', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(200)
+  await page.keyboard.press('Enter')
+  await expect(card(page)).toHaveCount(0, { timeout: 3000 })
+  const times = await page.evaluate(
+    () => (window as unknown as { times: { presses: number[]; gone: number | null } }).times,
+  )
+  expect(times.presses).toHaveLength(2)
+  // Closed once the hold (1 s) ran from the first press. A restart by the second press would close it about 1.2 s after.
+  const held = times.gone! - times.presses[0]
+  expect(held).toBeGreaterThanOrEqual(900)
+  expect(held).toBeLessThan(1150)
+  expect(await memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: '0.3.0' })
+})
+
+test('under the aero look, main shows a visible focus ring after a keyboard Skip', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('look', 'aero'))
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'aero')
+  await expect(card(page)).toBeVisible()
+  await card(page).getByRole('button', { name: 'Skip this version', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await expect(card(page)).toHaveCount(0, { timeout: 3000 })
+  const main = page.locator('main')
+  expect(await main.evaluate((el) => document.activeElement === el && el.matches(':focus-visible'))).toBe(
+    true,
+  )
+  expect(await main.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none')
 })
 
 test('after a keyboard Skip, main shows a visible focus ring at 1280 px', async ({ page }) => {

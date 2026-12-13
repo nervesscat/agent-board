@@ -2,15 +2,7 @@ import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { X } from 'lucide-react'
-import {
-  type MouseEvent,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -51,19 +43,6 @@ function subscribeToDark(onChange: () => void) {
 
 const darkNow = () => document.documentElement.classList.contains('dark')
 const useDark = () => useSyncExternalStore(subscribeToDark, darkNow, () => false)
-
-/**
- * A Skip or Close click, without a repeated one: a double click's second click (detail > 1) lands on the same
- * control while the card is still open, and is not a second action. Install now and Download are guarded by time
- * (useRepeatGuard), which also covers the keyboard, where detail is 0.
- */
-const firstClick = (action: () => void) => (event: MouseEvent) => {
-  if (event.detail > 1) {
-    event.preventDefault()
-    return
-  }
-  action()
-}
 
 /**
  * The release announcement: what a newer version brings, over the board as the desktop app starts, once
@@ -198,21 +177,19 @@ function UpdateCardPanel({
   const { t } = useTranslation()
   const titleId = useId()
   const dark = useDark()
+  // One guard for the card's controls: the first one's action runs, and any repeat within REPEAT_MS of it is ignored.
   const once = useRepeatGuard()
   const [broken, setBroken] = useState<string[]>([])
   const artwork = artworkCandidates(version, dark).find((file) => !broken.includes(file))
 
   // However the card goes (Skip, Close, Esc, the hold's end, a status change that drops the release), it is removed
-  // under focus. Focus on the card (or on nothing) then moves to the page, once, so the next Tab starts there; the
-  // cleanup runs before the card leaves the DOM, while the focus is still in it. Focus the user has put elsewhere stays.
+  // under focus. Focus that was in the card then moves to the page, once, so the next Tab starts there; the cleanup
+  // runs before the card leaves the DOM, while the focus is still in it. Focus on the body, or anywhere else, stays.
   const card = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const element = card.current
     return () => {
-      const focused = document.activeElement
-      if (!focused || focused === document.body || element?.contains(focused)) {
-        document.querySelector('main')?.focus()
-      }
+      if (element?.contains(document.activeElement)) document.querySelector('main')?.focus()
     }
   }, [])
 
@@ -264,7 +241,7 @@ function UpdateCardPanel({
               size="icon-sm"
               variant="ghost"
               aria-label={t('common.close')}
-              onClick={firstClick(onCloseClick)}
+              onClick={once(onCloseClick)}
             >
               <X />
             </Button>
@@ -288,7 +265,7 @@ function UpdateCardPanel({
           ) : null}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2 border-t px-4 py-3">
-          <Button size="sm" variant="outline" onClick={firstClick(onSkip)}>
+          <Button size="sm" variant="outline" onClick={once(onSkip)}>
             {t('updates.card.skip')}
           </Button>
           {download ? (
