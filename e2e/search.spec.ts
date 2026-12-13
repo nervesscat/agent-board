@@ -317,6 +317,9 @@ test('the Board keeps a tag only a lane carries and says where its lanes are', a
   await page.getByRole('tab', { name: 'Board' }).click()
   await expect(page.getByRole('main').getByText('Only lanes carry')).toBeVisible()
   expect(new URL(page.url()).searchParams.get('tag')).toBe('boardlanetag')
+  // The hint names the tag as the project spells it, whatever the case of the link.
+  await page.goto(`/projects/${project.id}/features?view=board&tag=BOARDLANETAG`)
+  await expect(page.getByRole('main').getByText('Only lanes carry “boardlanetag”')).toBeVisible()
   await page.getByRole('tab', { name: 'List' }).click()
   await expect(page.getByRole('main').getByText('Lane for a Board tag')).toBeVisible()
 })
@@ -368,4 +371,18 @@ test('a tag a lane gets within the refresh window of a filtered List is kept whe
   }, `/projects/${project.id}/features?view=list&tag=windowlate`)
   await expect(page.getByRole('main').getByText('Lane for a window tag')).toBeVisible({ timeout: 20_000 })
   expect(new URL(page.url()).searchParams.get('tag')).toBe('windowlate')
+})
+
+test('the Board hint stays off when a top-level ticket carries the tag, even if the State filter hides it', async ({
+  page,
+  api,
+  human,
+  project,
+}) => {
+  const top = await api.ticket({ title: 'Hint state top ticket', status: 'done' })
+  await ok(human.patch(`/api/tickets/${top.id}`, { data: { tags: ['hintstate'] } }))
+  await page.goto(`/projects/${project.id}/features?view=board&tag=hintstate&state=waiting`)
+  await expect(page.getByRole('tab', { name: 'Board' })).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByRole('main').getByText('Only lanes carry')).toHaveCount(0)
 })

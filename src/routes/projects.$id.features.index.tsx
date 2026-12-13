@@ -259,6 +259,17 @@ function Features() {
   // where its lanes are), and a tag nobody carries is dropped. The archive applies no tags, so it is left alone. The lane-wide list may be a cached copy: before
   // a picked tag is judged unknown, that list is fetched afresh (once per tag), and a failed load keeps the tag.
   const lanesCount = view !== 'archived' && filtering
+  // The Board's hint: a tag that no top-level ticket carries (whatever the State filter) but a lane does, named
+  // as the project spells it. The Board shows the top level only, so the hint says where the lanes are.
+  const laneTagName =
+    view === 'board' &&
+    tag &&
+    data !== undefined &&
+    !data.some((x) => x.tags.some((y) => y.toLowerCase() === tag.toLowerCase()))
+      ? (everyTicket.data ?? [])
+          .flatMap((x) => (x.parent ? x.tags : []))
+          .find((y) => y.toLowerCase() === tag.toLowerCase())
+      : undefined
   const checkedTag = useRef<string | null>(null)
   useEffect(() => {
     if (!tag) checkedTag.current = null
@@ -418,11 +429,11 @@ function Features() {
         <TicketList projectId={id} items={shown} />
       ) : (
         <>
-          {tag &&
-            shown.length === 0 &&
-            (everyTicket.data ?? []).some((t) =>
-              t.tags.some((x) => x.toLowerCase() === tag.toLowerCase()),
-            ) && <p className="text-sm text-muted-foreground">{t('ticketList.laneTagHint', { tag })}</p>}
+          {laneTagName && (
+            <p className="text-sm text-muted-foreground">
+              {t('ticketList.laneTagHint', { tag: laneTagName })}
+            </p>
+          )}
           <TicketBoard
             projectId={id}
             items={shown}
