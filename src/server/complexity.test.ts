@@ -1117,7 +1117,7 @@ describe('the review texts the board ships', () => {
     expect(byName.runner).toContain('every other round goes back to **builder** with the findings')
     expect(byName.runner).toContain('a clean round (no confirmed or plausible finding')
     expect(byName.runner).toContain(
-      "until the review step's stop rule ends the cycle (a minor-only round, or the ceiling of budget plus three rounds): the review never asks.",
+      "until the review step's stop rule ends the cycle (a round whose confirmed findings are all minor (at least one confirmed finding: a round with only plausible findings is not one), or the ceiling of budget plus three rounds): the review never asks.",
     )
     for (const [name, text] of Object.entries(byName)) expect(text, name).not.toContain('three fix rounds')
   })

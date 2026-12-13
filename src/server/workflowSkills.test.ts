@@ -2511,7 +2511,16 @@ describe('the review stop rule is the same in every served review text', () => {
     expect(stopRuleTexts['review.light.md']).not.toContain('counts in it')
   })
 
-  it('every served text that says "are all minor" also says a confirmed finding is needed, in the same paragraph', async () => {
+  it('every served paragraph that states the minor-only end also says a confirmed finding is needed, in the same paragraph', async () => {
+    // Every phrasing a served text uses for the minor-only end; matched case-insensitively, so the guard only widens.
+    const minorOnlyPhrasings = [
+      'are all minor',
+      'all minor',
+      'all small',
+      'minor-only',
+      'minor only',
+      'only small findings',
+    ]
     const { DEFAULT_AGENTS, FILES_AGENTS } = await import('./defaultAgents')
     const texts: Record<string, string> = { ...(await servedTexts()) }
     texts['board.md'] = read(skillDir, 'board.md')
@@ -2533,7 +2542,7 @@ describe('the review stop rule is the same in every served review text', () => {
     for (const [name, text] of Object.entries(texts))
       for (const paragraph of text.split(/\n\s*\n/))
         if (
-          flat(paragraph).includes('are all minor') &&
+          minorOnlyPhrasings.some((phrase) => flat(paragraph).toLowerCase().includes(phrase)) &&
           !flat(paragraph).includes('at least one confirmed finding')
         )
           missing.push(`${name}: ${flat(paragraph).slice(0, 120)}…`)
