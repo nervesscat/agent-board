@@ -141,6 +141,36 @@ describe('flush', () => {
     await flush(dir, { url: 'https://c.example', fetch: fn, now: 10_000 })
     expect(outboxSize(dir).count).toBe(1)
   })
+
+  it('drops a truncated outbox file and sends the rest, instead of failing every pass', async () => {
+    enqueue(dir, report('whole'), 1_000)
+    const cut = path.join(dir, 'reports', 'outbox', `${String(2_000).padStart(15, '0')}-aaaaaaaa.json`)
+    fs.writeFileSync(cut, '{"kind":"crash","message":"half wri')
+    const { fn, calls } = fetchAnswers(202)
+    const result = await flush(dir, { url: 'https://c.example', fetch: fn, now: 10_000 })
+    expect(calls.map((c) => c.body.message)).toEqual(['whole'])
+    expect(result).toMatchObject({ sent: 1, kept: 0 })
+    expect(fs.existsSync(cut)).toBe(false)
+  })
+
+  it('sends a report once when two passes run at the same time in this process', async () => {
+    enqueue(dir, report('queued once'), 1_000)
+    /** @type {string[]} */
+    const posted = []
+    /** @param {string | URL | Request} _url @param {RequestInit} [init] */
+    const slow = async (_url, init) => {
+      posted.push(JSON.parse(String(init?.body)).message)
+      await new Promise((r) => setTimeout(r, 50))
+      return new Response(null, { status: 202 })
+    }
+    const [a, b] = await Promise.all([
+      flush(dir, { url: 'https://c.example', fetch: slow, now: 10_000 }),
+      flush(dir, { url: 'https://c.example', fetch: slow, now: 10_000 }),
+    ])
+    expect(posted).toEqual(['queued once'])
+    expect(a.sent + b.sent).toBe(1)
+    expect(outboxSize(dir).count).toBe(0)
+  })
 })
 
 describe('submit', () => {
@@ -150,6 +180,23 @@ describe('submit', () => {
     expect(result).toEqual({ state: 'off' })
     expect(calls).toHaveLength(0)
     expect(fs.existsSync(path.join(dir, 'reports', 'outbox'))).toBe(false)
+  })
+
+  it('sends a bug press alone: a crash queued while reports were on stays queued once they are off', async () => {
+    writeConsent(dir, true)
+    const failed = fetchAnswers('network')
+    await submit(dir, report('crash while on'), { url: 'https://c.example', fetch: failed.fn, now: 1_000 })
+    writeConsent(dir, false)
+    const sent = fetchAnswers(202)
+    const result = await submit(dir, report('bug pressed'), {
+      url: 'https://c.example',
+      fetch: sent.fn,
+      explicit: true,
+      now: 1_000 + 10 * 60_000,
+    })
+    expect(result).toMatchObject({ state: 'sent' })
+    expect(sent.calls.map((c) => c.body.message)).toEqual(['bug pressed'])
+    expect(outboxSize(dir).count).toBe(1)
   })
 
   it('queues and sends at once when consent is on, and keeps it queued when that fails', async () => {

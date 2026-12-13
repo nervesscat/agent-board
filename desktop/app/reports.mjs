@@ -292,10 +292,15 @@ function waiting(dataDir) {
 /** The waiting reports with their names, oldest first. */
 /** @param {string} dataDir */
 export function pending(dataDir) {
-  return waiting(dataDir).map((/** @type {string} */ name) => ({
-    name,
-    report: JSON.parse(fs.readFileSync(path.join(outboxDir(dataDir), name), 'utf8')),
-  }))
+  return waiting(dataDir).flatMap((/** @type {string} */ name) => {
+    try {
+      return [{ name, report: JSON.parse(fs.readFileSync(path.join(outboxDir(dataDir), name), 'utf8')) }]
+    } catch {
+      // A file cut short (a full disk, a kill while it was written) can never be sent: it is dropped, not kept.
+      fs.rmSync(path.join(outboxDir(dataDir), name), { force: true })
+      return []
+    }
+  })
 }
 
 /** How many reports wait and how many bytes they take (the Settings page shows it). */
@@ -357,19 +362,38 @@ export async function sendReport(url, report, fetchImpl = fetch) {
   }
 }
 
+/** One pass at a time per data folder in this process: two passes at once would post the same report twice. */
+const passes = new Map()
+
 /**
- * Sends the waiting reports, oldest first. Each one the collector takes (202), or refuses for good (400,
- * 413), leaves the outbox. Any other answer keeps the rest and waits before trying again, longer after each
- * failure. Never throws.
+ * Sends the waiting reports, oldest first (only `only`, a file name, when it is given). Each one the collector
+ * takes (202), or refuses for good (400, 413), leaves the outbox. Any other answer keeps the rest and waits before
+ * trying again, longer after each failure. Passes for one data folder run one after another. Never throws.
  * @param {string} dataDir
  * @param {{ url: string | null, fetch?: typeof fetch, now?: number }} opts
+ * @param {string} [only]
  */
-export async function flush(dataDir, { url, fetch: fetchImpl = fetch, now = Date.now() }) {
+export function flush(dataDir, opts, only) {
+  const previous = passes.get(dataDir) ?? Promise.resolve()
+  const next = previous.then(() => flushNow(dataDir, opts, only))
+  passes.set(
+    dataDir,
+    next.catch(() => {}),
+  )
+  return next
+}
+
+/**
+ * @param {string} dataDir
+ * @param {{ url: string | null, fetch?: typeof fetch, now?: number }} opts
+ * @param {string} [only]
+ */
+async function flushNow(dataDir, { url, fetch: fetchImpl = fetch, now = Date.now() }, only) {
   const result = { sent: 0, dropped: 0, kept: 0 }
   if (!url) return { ...result, kept: outboxSize(dataDir).count }
   const index = readIndex(dataDir)
   if (now < index.retryAt) return { ...result, kept: outboxSize(dataDir).count }
-  for (const { name, report } of pending(dataDir)) {
+  for (const { name, report } of pending(dataDir).filter((p) => only === undefined || p.name === only)) {
     const { status } = await sendReport(url, report, fetchImpl)
     if (status === 202 || status === 400 || status === 413) {
       fs.rmSync(path.join(outboxDir(dataDir), name), { force: true })
@@ -391,7 +415,8 @@ export async function flush(dataDir, { url, fetch: fetchImpl = fetch, now = Date
 /**
  * What a report does when it is made: nothing unless consent is on (a crash), or always (`explicit`: the
  * person pressed Send on a bug report, which is their own consent for that one). It is queued, then sent
- * now; a send that fails leaves it queued.
+ * now; a send that fails leaves it queued. A bug press sends its own report only: crash reports queued
+ * earlier stay queued (they go with the next pass, which runs only while reports are on).
  * @param {string} dataDir
  * @param {ReturnType<typeof buildReport>} report
  * @param {{ url: string | null, fetch?: typeof fetch, now?: number, explicit?: boolean }} opts
@@ -402,7 +427,7 @@ export async function submit(dataDir, report, { url, fetch: fetchImpl, now = Dat
   const queued = enqueue(dataDir, report, now)
   if (queued.ok !== true) return { state: 'rate' }
   const name = /** @type {{ name: string }} */ (queued).name
-  await flush(dataDir, { url, fetch: fetchImpl, now })
+  await flush(dataDir, { url, fetch: fetchImpl, now }, explicit ? name : undefined)
   return { state: fs.existsSync(path.join(outboxDir(dataDir), name)) ? 'queued' : 'sent' }
 }
 
