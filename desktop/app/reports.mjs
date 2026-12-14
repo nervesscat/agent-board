@@ -66,6 +66,14 @@ const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** What may follow a name in a text: the end, a separator, a space or a quote or a punctuation mark. */
 const NAME_END = String.raw`(?=$|[\\/\s:'"().,;])`
+/**
+ * What may follow the machine's home folder when that folder has no space in its name. A space and a word after it
+ * may be the start of another folder's name (`/home/John Smith` for the home `/home/John`), so the home is not
+ * matched there and the generic rules remove the whole name. A folder with a space keeps its NAME_END.
+ */
+const PLAIN_HOME_END = String.raw`(?=$|[\\/:'"().,;\r\n]|[ \t]+(?=$|[\\/:'"().,;\r\n]))`
+/** The text that comes before a home folder's name: `/home/`, `/Users/` or a Windows drive and `\Users\`. */
+const HOME_PREFIX = String.raw`(?:/home/|/Users/|[A-Za-z]:[\\/]+Users[\\/]+)`
 
 /**
  * The home folder's segments, joined by any run of slashes or backslashes, so the path matches the way the OS
@@ -82,17 +90,22 @@ function folderPattern(dir) {
 }
 
 /**
- * Replaces the machine's own home folder with `~`, and its user name where it is a whole path segment with `~`.
- * Runs before every other rule, so a folder with a space in its name is removed whole.
+ * Replaces the machine's own home folder with `~`, and its user name where it is a home folder's name with `~`.
+ * Runs before the generic rules. A user name is replaced only right after a home prefix and as a whole segment:
+ * a segment of an ordinary path (`/app/server.js`, `test/dev page`) keeps its words.
  * @param {string} text
  * @param {Home} home
  */
 function scrubMachineHome(text, home) {
   let out = text
   const pattern = home.dir ? folderPattern(home.dir) : null
-  if (pattern) out = out.replace(new RegExp(`${pattern}${NAME_END}`, 'gi'), '~')
+  if (pattern)
+    out = out.replace(new RegExp(`${pattern}${/\s/.test(home.dir) ? NAME_END : PLAIN_HOME_END}`, 'gi'), '~')
   if (home.user) {
-    out = out.replace(new RegExp(String.raw`(?<=[\\/])${escapeRegExp(home.user)}${NAME_END}`, 'gi'), '~')
+    out = out.replace(
+      new RegExp(String.raw`(?<=${HOME_PREFIX})${escapeRegExp(home.user)}(?=[\\/\r\n]|$)`, 'gi'),
+      '~',
+    )
   }
   return out
 }
@@ -117,40 +130,41 @@ export function scrubText(text, home = defaultHome()) {
  * @returns {string}
  */
 function scrubRules(text) {
-  return text
-    .replace(/^([ \t]*)authorization[ \t]*:.*$/gim, '$1Authorization: [removed]')
-    .replace(/^([ \t]*)(set-)?cookie[ \t]*:.*$/gim, '$1$2Cookie: [removed]')
-    .replace(/\bbearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [removed]')
-    .replace(/\bbasic\s+[A-Za-z0-9+/=]{8,}/gi, 'Basic [removed]')
-    .replace(/(["']?(?:authorization|cookie)["']?\s*[:=]\s*["']?)[^"'\n}]+/gi, '$1[removed]')
-    .replace(
-      /(--?(?:token|password|passwd|secret|api[_-]?key)\s+)("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?|[^\s"']+)/gi,
-      (_, flag, value) => `${flag}${/^["']/.test(value) ? `${value[0]}[removed]${value[0]}` : '[removed]'}`,
-    )
-    .replace(
-      /((?:token|secret|password|passwd|api[_-]?key)["']?\s*[:=]\s*)("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)/gi,
-      (_, name, value) => `${name}${value[0]}[removed]${value[0]}`,
-    )
-    .replace(
-      /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g,
-      '[email]',
-    )
-    .replace(/\/home\/(?:(?:[^/\s:'"()]+ )+[^/\s:'"()]+(?=\/)|[^/\s:'"()]+)/g, '~')
-    .replace(/\/Users\/(?:(?:[^/\s:'"()]+ )+[^/\s:'"()]+(?=\/)|[^/\s:'"()]+)/g, '~')
-    .replace(/\/root(?=[/\s:'"()]|$)/g, '~')
-    .replace(
-      /[A-Za-z]:[\\/]+users[\\/]+(?:(?:[^\\/\s:'"()]+ )+[^\\/\s:'"()]+(?=[\\/])|[^\\/\s:'"()]+)/gi,
-      '~',
-    )
-    .replace(
-      /(token|secret|password|passwd|api[_-]?key|key)(["']?\s*[:=]\s*)("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?|["']?[^\s"',;&]+)/gi,
-      (match, name, sep, value) => {
-        if (/^(["']?)\[removed\]\1$/.test(value)) return match
-        const quote = /^(["'])[\s\S]*\1$/.test(value) ? value[0] : ''
-        return `${name}${sep.includes(':') ? '=' : sep}${quote}[removed]${quote}`
-      },
-    )
-    .replace(/[A-Za-z0-9_-]{32,}/g, (run) => (/\d/.test(run) && /[A-Za-z]/.test(run) ? '[secret]' : run))
+  return (
+    text
+      .replace(/^([ \t]*)authorization[ \t]*:.*$/gim, '$1Authorization: [removed]')
+      .replace(/^([ \t]*)(set-)?cookie[ \t]*:.*$/gim, '$1$2Cookie: [removed]')
+      .replace(/\bbearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [removed]')
+      .replace(/\bbasic\s+[A-Za-z0-9+/=]{8,}/gi, 'Basic [removed]')
+      .replace(/(["']?(?:authorization|cookie)["']?\s*[:=]\s*["']?)[^"'\n}]+/gi, '$1[removed]')
+      .replace(
+        /(--?(?:token|password|passwd|secret|api[_-]?key)\s+)("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?|[^\s"']+)/gi,
+        (_, flag, value) => `${flag}${/^["']/.test(value) ? `${value[0]}[removed]${value[0]}` : '[removed]'}`,
+      )
+      .replace(
+        /((?:token|secret|password|passwd|api[_-]?key)["']?\s*[:=]\s*)("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)/gi,
+        (_, name, value) => `${name}${value[0]}[removed]${value[0]}`,
+      )
+      .replace(
+        /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g,
+        '[email]',
+      )
+      // A home folder's name runs to the next separator or the end of the line, so a name with spaces is removed
+      // whole. The words after it on the same line go with it: a name cannot be told from the words after it.
+      .replace(/\/home\/[^\\/\r\n]+/g, '~')
+      .replace(/\/Users\/[^\\/\r\n]+/g, '~')
+      .replace(/\/root(?=[/\s:'"()]|$)/g, '~')
+      .replace(/[A-Za-z]:[\\/]+users[\\/]+[^\\/\r\n]+/gi, '~')
+      .replace(
+        /(token|secret|password|passwd|api[_-]?key|key)(["']?\s*[:=]\s*)("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?|["']?[^\s"',;&]+)/gi,
+        (match, name, sep, value) => {
+          if (/^(["']?)\[removed\]\1$/.test(value)) return match
+          const quote = /^(["'])[\s\S]*\1$/.test(value) ? value[0] : ''
+          return `${name}${sep.includes(':') ? '=' : sep}${quote}[removed]${quote}`
+        },
+      )
+      .replace(/[A-Za-z0-9_-]{32,}/g, (run) => (/\d/.test(run) && /[A-Za-z]/.test(run) ? '[secret]' : run))
+  )
 }
 
 /**
@@ -288,8 +302,10 @@ export const MAX_QUEUED = 100
 const SEND_TIMEOUT_MS = 15_000
 /** The suffix of a report a pass has claimed: `<name>.json.sending`. */
 const CLAIM = '.sending'
-/** A claim older than this is a pass that died: its report goes back to the outbox (see recoverStale). */
-export const CLAIM_STALE_MS = 10 * 60_000
+/** The suffix of a claim the collector took that could not be removed: `<name>.json.sent`, never posted. */
+const SENT = '.sent'
+/** A claim older than this is a pass that died: its report goes back to the outbox (see recoverStale). A live send ends within SEND_TIMEOUT_MS, so twice that is a dead one. */
+export const CLAIM_STALE_MS = 2 * SEND_TIMEOUT_MS
 /** The first wait after a failed send, doubled for each failure after, up to an hour. */
 const BACKOFF_MS = 60_000
 
@@ -452,16 +468,46 @@ function claim(dataDir, name) {
 
 /**
  * Lets go of a claim: removed when the collector took the report (`done`), else renamed back to `.json` so the
- * next pass sends it. Never throws; a claim that cannot be moved is left, and the stale rule takes it back later.
+ * next pass sends it. A taken report whose claim cannot be removed is renamed to `<name>.json.sent` instead, which
+ * no pass posts (clearSent deletes it), so the stale rule cannot give the report back. Never throws; a claim that
+ * cannot be moved is left, and the stale rule takes it back later.
  * @param {string} claimFile
  * @param {boolean} done
  */
 function release(claimFile, done) {
+  const back = claimFile.slice(0, -CLAIM.length)
   try {
     if (done) fs.rmSync(claimFile, { force: true })
-    else fs.renameSync(claimFile, claimFile.slice(0, -CLAIM.length))
+    else fs.renameSync(claimFile, back)
   } catch {
-    // left for the stale rule
+    if (!done) return
+    try {
+      fs.renameSync(claimFile, `${back}${SENT}`)
+    } catch {
+      // left for the stale rule
+    }
+  }
+}
+
+/**
+ * Deletes the sent markers (see release): a report the collector took, never posted again. A removal that fails is
+ * tried again by the next pass. Never throws.
+ * @param {string} dataDir
+ */
+function clearSent(dataDir) {
+  /** @type {string[]} */
+  let names = []
+  try {
+    names = fs.readdirSync(outboxDir(dataDir)).filter((n) => n.endsWith(`.json${SENT}`))
+  } catch {
+    // no outbox yet
+  }
+  for (const name of names) {
+    try {
+      fs.rmSync(path.join(outboxDir(dataDir), name), { force: true })
+    } catch {
+      // kept for the next pass
+    }
   }
 }
 
@@ -484,12 +530,17 @@ function recoverStale(dataDir) {
 /** How many reports wait and how many bytes they take (the Settings page shows it). */
 /** @param {string} dataDir */
 export function outboxSize(dataDir) {
-  const names = [...waiting(dataDir), ...claimed(dataDir)]
-  const bytes = names.reduce(
-    (/** @type {number} */ sum, n) => sum + fs.statSync(path.join(outboxDir(dataDir), n)).size,
-    0,
-  )
-  return { count: names.length, bytes }
+  let count = 0
+  let bytes = 0
+  for (const n of [...waiting(dataDir), ...claimed(dataDir)]) {
+    try {
+      bytes += fs.statSync(path.join(outboxDir(dataDir), n)).size
+      count++
+    } catch {
+      // taken or sent by another process since the listing
+    }
+  }
+  return { count, bytes }
 }
 
 /**
@@ -511,7 +562,9 @@ export function enqueue(dataDir, report, now = Date.now()) {
   if (recent.length >= REPORTS_PER_HOUR) return { ok: false, reason: 'rate' }
   const name = `${String(now).padStart(15, '0')}-${randomBytes(4).toString('hex')}.json`
   fs.mkdirSync(outboxDir(dataDir), { recursive: true })
-  fs.writeFileSync(path.join(outboxDir(dataDir), name), `${JSON.stringify(report)}\n`)
+  const file = path.join(outboxDir(dataDir), name)
+  fs.writeFileSync(`${file}.tmp`, `${JSON.stringify(report)}\n`)
+  fs.renameSync(`${file}.tmp`, file)
   // Past the cap, the oldest waiting report goes: a long offline spell cannot fill the disk.
   const names = waiting(dataDir)
   for (const old of names.slice(0, Math.max(0, names.length - MAX_QUEUED)))
@@ -572,6 +625,7 @@ async function flushNow(dataDir, { url, fetch: fetchImpl = fetch, now = Date.now
   const result = { sent: 0, dropped: 0, kept: 0 }
   if (!url) return { ...result, kept: outboxSize(dataDir).count }
   recoverStale(dataDir)
+  clearSent(dataDir)
   const index = readIndex(dataDir)
   if (now < index.retryAt) return { ...result, kept: outboxSize(dataDir).count }
   const busy = posting.get(dataDir) ?? new Set()

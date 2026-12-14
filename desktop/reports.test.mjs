@@ -212,17 +212,14 @@ describe('scrubText: an unclosed quote runs to the end of its line, and a home f
     expect(scrubLines(['{"body":"the ticket words'])).toEqual(['{"body":"[removed]"'])
   })
 
-  it('keeps the words after a home folder, and removes only the name', () => {
-    expect(scrubText('Cannot read /home/alice. Please check permissions.')).toBe(
-      'Cannot read ~ Please check permissions.',
-    )
-    expect(scrubText('Cannot open /home/alice when reading config, retry later')).toBe(
-      'Cannot open ~ when reading config, retry later',
-    )
-    expect(scrubText('open /home/alice and /home/bob now')).toBe('open ~ and ~ now')
-    expect(scrubText('Cannot read C:\\Users\\bob failed to read the file')).toBe(
-      'Cannot read ~ failed to read the file',
-    )
+  it('removes a home folder whose name ends the path, and the words after it on the same line', () => {
+    expect(scrubText('Cannot read /home/alice. Please check permissions.')).toBe('Cannot read ~')
+    expect(scrubText('Cannot open /home/alice when reading config, retry later')).toBe('Cannot open ~')
+    expect(scrubText('Cannot read C:\\Users\\bob failed to read the file')).toBe('Cannot read ~')
+  })
+
+  it('keeps the words between two paths that are followed by a separator', () => {
+    expect(scrubText('open /home/alice/a and /home/bob/b now')).toBe('open ~/a and ~/b now')
   })
 
   it('still removes a user name with a space when a path separator follows it', () => {
@@ -265,11 +262,53 @@ describe('scrubText: the real home folder and user name of the machine, with the
     )
   })
 
-  it('removes the OS user name where it is a whole path segment, and leaves it in ordinary words', () => {
+  it('removes the OS user name right after a home prefix, and keeps it in ordinary paths and words', () => {
+    expect(scrubText('at /home/jsmith/x.js', { dir: '/home/x', user: 'jsmith' })).toBe('at ~/x.js')
+    expect(scrubText('at C:\\Users\\John Smith\\x.js', home)).toBe('at ~\\x.js')
+    // Not a home folder: the segment keeps its words and its name.
     expect(scrubText('cache at /var/cache/jsmith/x', { dir: '/home/x', user: 'jsmith' })).toBe(
-      'cache at /var/cache/~/x',
+      'cache at /var/cache/jsmith/x',
     )
-    expect(scrubText('/mnt/John Smith/x', home)).toBe('/mnt/~/x')
+    expect(scrubText('/mnt/John Smith/x', home)).toBe('/mnt/John Smith/x')
     expect(scrubText('John Smith wrote the ticket', home)).toBe('John Smith wrote the ticket')
+  })
+})
+
+describe('scrubText: the OS user name only where it is a home folder (R1)', () => {
+  it('keeps ordinary paths and words whose segment equals the user name', () => {
+    expect(scrubText('the test/dev page broke', { dir: '/home/x', user: 'dev' })).toBe(
+      'the test/dev page broke',
+    )
+    expect(scrubText('Yes/no, I can reproduce it', { dir: '/home/x', user: 'no' })).toBe(
+      'Yes/no, I can reproduce it',
+    )
+    expect(scrubText('at start (/app/server.js:10:3)', { dir: '/home/x', user: 'app' })).toBe(
+      'at start (/app/server.js:10:3)',
+    )
+    expect(scrubText('cache at /var/cache/jsmith/x', { dir: '/home/x', user: 'jsmith' })).toBe(
+      'cache at /var/cache/jsmith/x',
+    )
+  })
+})
+
+describe("scrubText: another account's home folder with a space leaves no word of its name (R2, R6)", () => {
+  const machine = { dir: '/home/John', user: 'John' }
+
+  it('removes the whole name of a folder that begins with the machine user name', () => {
+    expect(scrubText('read /home/John Smith/x.js', machine)).toBe('read ~/x.js')
+    expect(scrubText('open C:\\Users\\John Smith\\a', { dir: 'C:\\Users\\John', user: 'John' })).toBe(
+      'open ~\\a',
+    )
+  })
+
+  it('removes a folder with a space in its name that ends the text or is followed by a word', () => {
+    expect(scrubText('cannot open /home/Mary Jo Smith', machine)).toBe('cannot open ~')
+    expect(scrubText("ENOENT: open '/home/Mary Jo Smith'", machine)).not.toMatch(/Jo|Smith/)
+    expect(scrubText('cwd /home/John Smith', machine)).toBe('cwd ~')
+    expect(scrubText('cannot open C:\\Users\\John Smith', machine)).not.toMatch(/Smith/)
+  })
+
+  it('removes the machine home without a space, and keeps the punctuation after it', () => {
+    expect(scrubText('Cannot read /home/John.', machine)).toBe('Cannot read ~.')
   })
 })

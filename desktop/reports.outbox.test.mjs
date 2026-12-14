@@ -300,12 +300,13 @@ describe('two processes that share one outbox', () => {
     expect(outboxSize(dir).count).toBe(0)
   })
 
-  it('a claim left by a pass that crashed is sent again once it is ten minutes old', async () => {
+  it('a claim left by a pass that crashed is sent again once it is older than the stale window (30 s)', async () => {
+    // The window is twice the send timeout (15 s): a live send ends before its claim is that old (see CLAIM_STALE_MS).
     enqueue(dir, report('crashed mid-send'), 1_000)
     const json = fs.readdirSync(outbox()).find((n) => n.endsWith('.json'))
     const claim = path.join(outbox(), `${json}.sending`)
     fs.renameSync(path.join(outbox(), /** @type {string} */ (json)), claim)
-    const old = new Date(Date.now() - 11 * 60_000)
+    const old = new Date(Date.now() - 31_000)
     fs.utimesSync(claim, old, old)
     const { fn, calls } = fetchAnswers(202)
     const result = await flush(dir, { url, fetch: fn, now: 10_000 })
@@ -330,5 +331,127 @@ describe('two processes that share one outbox', () => {
     await flush(dir, { url, fetch: fn, now: 10_000 })
     expect(fs.readdirSync(outbox()).filter((n) => n.includes('.sending'))).toEqual([])
     expect(pending(dir).map((p) => p.report.message)).toEqual(['retry me'])
+  })
+})
+
+describe('the failures found in review round 6', () => {
+  const url = 'https://c.example'
+  const outbox = () => path.join(dir, 'reports', 'outbox')
+  const isReport = (/** @type {unknown} */ p) =>
+    String(p).startsWith(outbox()) && String(p).endsWith('.json') && !String(p).endsWith('index.json')
+
+  it('R3: a report being written is neither claimed nor dropped by a pass, and a completed write is sent once', async () => {
+    const realWrite = fs.writeFileSync
+    /** @type {string[][]} */
+    const seen = []
+    const spy = vi.spyOn(fs, 'writeFileSync').mockImplementation((file, data, opts) => {
+      // The writer of a report: its file in the outbox, under the report's name or a temporary one beside it.
+      const writer = isReport(file) || String(file).endsWith('.json.tmp')
+      if (!writer || !String(file).startsWith(outbox())) return realWrite(file, data, opts)
+      // A writer that has opened its file and written half of it; the rest comes after the pass below.
+      const text = String(data)
+      const half = Math.floor(text.length / 2)
+      realWrite(file, text.slice(0, half), opts)
+      seen.push(fs.readdirSync(outbox()).filter((n) => n.endsWith('.json') && n !== 'index.json'))
+      const fd = fs.openSync(/** @type {string} */ (file), 'a')
+      try {
+        fs.writeSync(fd, text.slice(half))
+      } finally {
+        fs.closeSync(fd)
+      }
+    })
+    try {
+      enqueue(dir, report('being written'), 1_000)
+    } finally {
+      spy.mockRestore()
+    }
+    expect(seen).toEqual([[]])
+    const { fn, calls } = fetchAnswers(202)
+    const result = await flush(dir, { url, fetch: fn, now: 10_000 })
+    expect(calls.map((c) => c.body.message)).toEqual(['being written'])
+    expect(result).toMatchObject({ sent: 1, dropped: 0 })
+    expect(outboxSize(dir).count).toBe(0)
+  })
+
+  it('R4: a claim that cannot be removed after a 202 is not posted again by the next pass', async () => {
+    enqueue(dir, report('posted once'), 1_000)
+    const realRm = fs.rmSync
+    const first = fetchAnswers(202)
+    const spy = vi.spyOn(fs, 'rmSync').mockImplementation((p, o) => {
+      if (String(p).endsWith('.sending')) throw Object.assign(new Error('busy'), { code: 'EBUSY' })
+      return realRm(p, o)
+    })
+    try {
+      await flush(dir, { url, fetch: first.fn, now: 10_000 })
+    } finally {
+      spy.mockRestore()
+    }
+    expect(first.calls).toHaveLength(1)
+    // Ten minutes on, whatever claim the first pass left is old enough to be taken back.
+    const old = new Date(Date.now() - 11 * 60_000)
+    for (const n of fs.readdirSync(outbox()))
+      if (n.endsWith('.sending')) fs.utimesSync(path.join(outbox(), n), old, old)
+    const second = fetchAnswers(202)
+    await flush(dir, { url, fetch: second.fn, now: 10_000 + 11 * 60_000 })
+    expect(second.calls).toHaveLength(0)
+    expect(fs.readdirSync(outbox()).filter((n) => n !== 'index.json')).toEqual([])
+  })
+
+  it('R4: a sent marker whose removal keeps failing is never posted, and goes once the removal works', async () => {
+    enqueue(dir, report('sent marker'), 1_000)
+    const realRm = fs.rmSync
+    const first = fetchAnswers(202)
+    const failRm = vi.spyOn(fs, 'rmSync').mockImplementation((p, o) => {
+      if (String(p).endsWith('.sending') || String(p).endsWith('.sent'))
+        throw Object.assign(new Error('busy'), { code: 'EBUSY' })
+      return realRm(p, o)
+    })
+    try {
+      await flush(dir, { url, fetch: first.fn, now: 10_000 })
+      const stuck = fetchAnswers(202)
+      await flush(dir, { url, fetch: stuck.fn, now: 10_000 })
+      expect(stuck.calls).toHaveLength(0)
+    } finally {
+      failRm.mockRestore()
+    }
+    const later = fetchAnswers(202)
+    await flush(dir, { url, fetch: later.fn, now: 10_000 })
+    expect(later.calls).toHaveLength(0)
+    expect(fs.readdirSync(outbox()).filter((n) => n !== 'index.json')).toEqual([])
+  })
+
+  it('R5: the outbox count skips a report another process removes between its listing and its size read', () => {
+    enqueue(dir, report('a'), 1_000)
+    enqueue(dir, report('b'), 2_000)
+    const realStat = fs.statSync
+    const realRm = fs.rmSync
+    let removed = false
+    const spy = vi.spyOn(fs, 'statSync').mockImplementation((p, o) => {
+      if (!removed && isReport(p)) {
+        removed = true
+        realRm(String(p))
+      }
+      return realStat(p, o)
+    })
+    try {
+      const size = outboxSize(dir)
+      expect(size.count).toBe(1)
+      expect(size.bytes).toBeGreaterThan(0)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('R7: a claim whose pass died a minute ago is sent by the next pass, not ten minutes later', async () => {
+    enqueue(dir, report('crashed after the post began'), 1_000)
+    const json = /** @type {string} */ (fs.readdirSync(outbox()).find((n) => n.endsWith('.json')))
+    const claim = path.join(outbox(), `${json}.sending`)
+    fs.renameSync(path.join(outbox(), json), claim)
+    const old = new Date(Date.now() - 60_000)
+    fs.utimesSync(claim, old, old)
+    const { fn, calls } = fetchAnswers(202)
+    const result = await flush(dir, { url, fetch: fn, now: 10_000 })
+    expect(calls.map((c) => c.body.message)).toEqual(['crashed after the post began'])
+    expect(result).toMatchObject({ sent: 1, kept: 0 })
   })
 })
