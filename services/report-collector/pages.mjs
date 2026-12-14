@@ -18,7 +18,7 @@ const STYLE = `
 * { box-sizing: border-box; }
 body { margin: 0; padding: 16px; font: 15px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
 main { max-width: 52rem; margin: 0 auto; }
-h1 { font-size: 1.25rem; margin: 0 0 12px; }
+h1 { font-size: 1.25rem; margin: 0 0 12px; overflow-wrap: anywhere; }
 a { color: var(--accent); }
 .card { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 8px 0; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
 .card:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

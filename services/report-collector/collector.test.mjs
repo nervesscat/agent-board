@@ -355,7 +355,14 @@ describe('the group list fits the heap the collector runs with', () => {
       'const { openStore } = await import(process.argv[1]); const s = openStore(process.argv[2]); console.log(s.groups(null).length); s.close()'
     const child = spawnSync(
       process.execPath,
-      ['--max-old-space-size=40', '--input-type=module', '-e', script, new URL('./collector.mjs', import.meta.url).href, file],
+      [
+        '--max-old-space-size=40',
+        '--input-type=module',
+        '-e',
+        script,
+        new URL('./collector.mjs', import.meta.url).href,
+        file,
+      ],
       { encoding: 'utf8' },
     )
     expect(child.stderr).not.toMatch(/heap/i)
@@ -367,7 +374,9 @@ describe('the group list fits the heap the collector runs with', () => {
 describe('the store keeps at most a bounded number of groups', () => {
   it('drops the least recently seen group when a new one would pass the bound', async () => {
     const { openStore } = await import('./collector.mjs')
-    const store = openStore(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bound-')), 'r.db'), { maxGroups: 3 })
+    const store = openStore(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bound-')), 'r.db'), {
+      maxGroups: 3,
+    })
     const words = ['alpha', 'beta', 'gamma', 'delta']
     for (let i = 0; i < 4; i++) {
       store.insert(JSON.parse(JSON.stringify(report({ message: `${words[i]} failed here` }))), clock + i)
@@ -377,5 +386,24 @@ describe('the store keeps at most a bounded number of groups', () => {
     expect(titles.some((t) => t.includes('alpha'))).toBe(false)
     expect(titles.some((t) => t.includes('delta'))).toBe(true)
     store.close()
+  })
+})
+
+describe('the group page wraps a long unbroken title at a phone width', () => {
+  it('lets the h1 break an unbroken run, so the page does not scroll sideways', async () => {
+    const { detailPage } = await import('./pages.mjs')
+    const title = 'x'.repeat(120)
+    const html = detailPage({
+      title,
+      kind: 'crash',
+      count: 1,
+      firstSeen: '2026-12-13',
+      lastSeen: '2026-12-13',
+      versions: ['0.2.12'],
+      announced: false,
+      sample: { os: 'linux', glibc: null, mode: 'local' },
+    })
+    expect(html).toMatch(/h1 \{[^}]*overflow-wrap: anywhere/)
+    expect(html).toContain(`<h1>${title}</h1>`)
   })
 })

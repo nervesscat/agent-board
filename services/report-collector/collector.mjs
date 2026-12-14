@@ -229,8 +229,13 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
     groups(announced = null) {
       const rows =
         announced === null
-          ? all('SELECT id, kind, title, first_seen, last_seen, count, versions, announced FROM groups ORDER BY last_seen DESC')
-          : all('SELECT id, kind, title, first_seen, last_seen, count, versions, announced FROM groups WHERE announced = ? ORDER BY last_seen DESC', announced ? 1 : 0)
+          ? all(
+              'SELECT id, kind, title, first_seen, last_seen, count, versions, announced FROM groups ORDER BY last_seen DESC',
+            )
+          : all(
+              'SELECT id, kind, title, first_seen, last_seen, count, versions, announced FROM groups WHERE announced = ? ORDER BY last_seen DESC',
+              announced ? 1 : 0,
+            )
       return rows.map(summary)
     },
     /** One group with its sample, or null. */
