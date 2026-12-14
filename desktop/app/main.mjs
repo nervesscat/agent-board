@@ -338,6 +338,8 @@ async function start() {
 async function startConnect() {
   console.log(`agent-board desktop: the board runs elsewhere; the window opens ${settings.url}`)
   updates = startUpdates({ checkOnly: true })
+  // Reports queued by a local run of this data folder go out now, as at a local start, if reports are on.
+  void sendQueuedReports({ dataDir: settings.dataDir, env: settings.serverEnv })
   if (LINUX) trayShown = await trayHostPresent()
   createTray()
   if (LINUX) Menu.setApplicationMenu(linuxMenu())

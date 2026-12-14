@@ -182,4 +182,16 @@ describe('the outbox at the start of the desktop app', () => {
     const source = fs.readFileSync(new URL('./app/main.mjs', import.meta.url), 'utf8')
     expect(source).toMatch(/ready = true\n[^]*?sendQueuedReports\(\{ dataDir: settings\.dataDir/)
   })
+
+  it('is also sent when the app starts in remote mode, through the same call as the local start (R4)', () => {
+    // main.mjs runs Electron when it loads, so startConnect is taken from its source. sendQueuedReports checks the
+    // switch itself, so with reports off the remote start sends nothing, as the local one does.
+    const source = fs.readFileSync(new URL('./app/main.mjs', import.meta.url), 'utf8')
+    const connect = /** @type {RegExpExecArray} */ (
+      /async function startConnect\(\) \{[\s\S]*?\n\}\n/.exec(source)
+    )[0]
+    expect(connect).toMatch(
+      /void sendQueuedReports\(\{ dataDir: settings\.dataDir, env: settings\.serverEnv \}\)/,
+    )
+  })
 })
