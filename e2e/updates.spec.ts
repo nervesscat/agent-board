@@ -321,10 +321,13 @@ test('a double click on Download of a copy that cannot install opens the file on
   await pauseClock(page)
   const opened: Page[] = []
   page.context().on('page', (tab) => opened.push(tab))
+  const clicks = await recordLinkClicks(page)
   await download.dblclick()
   await expect.poll(() => opened.length).toBeGreaterThan(0)
-  // A second window would come a moment after the first one's click: the repeat window is a second on the clock.
-  await page.clock.runFor(1000)
+  // The second click is a repeat: the guard prevents its default, which is the second window. A removed guard lets it
+  // through, and the record says so as the click is made. The page's clock is paused, so the repeat is always inside
+  // the window; the link has no hold, so the clock does not run.
+  expect(await clicks()).toEqual([false, true])
   expect(opened).toHaveLength(1)
 })
 
@@ -341,14 +344,31 @@ test('Enter pressed twice on Download in Settings opens the file once', async ({
   await pauseClock(page)
   const opened: Page[] = []
   page.context().on('page', (tab) => opened.push(tab))
+  const clicks = await recordLinkClicks(page)
   // Keyboard Enter is a click with no mouse detail: the second Enter comes while the link is still there.
   await download.focus()
   await page.keyboard.press('Enter')
   await page.keyboard.press('Enter')
   await expect.poll(() => opened.length).toBeGreaterThan(0)
-  await page.clock.runFor(1000)
+  // As in the double click test: the second Enter's click is the repeat the guard prevents.
+  expect(await clicks()).toEqual([false, true])
   expect(opened).toHaveLength(1)
 })
+
+/**
+ * Records each click on a link of the page, as the click is dispatched: whether its default was prevented (a repeat the
+ * guard ignores). Returns the reader of the record.
+ */
+async function recordLinkClicks(page: Page) {
+  await page.evaluate(() => {
+    const clicks: boolean[] = []
+    ;(window as unknown as { linkClicks: boolean[] }).linkClicks = clicks
+    window.addEventListener('click', (e) => {
+      if (e.target instanceof HTMLAnchorElement) clicks.push(e.defaultPrevented)
+    })
+  })
+  return () => page.evaluate(() => (window as unknown as { linkClicks: boolean[] }).linkClicks)
+}
 
 // The update card: the release's artwork and notes over the board at start, once per release this
 // browser has not seen. It only exists under the app, so every desktop state here is faked.
@@ -760,6 +780,52 @@ test('Install now starts the existing install once and then closes the card', as
   expect(posts).toBe(1)
   expect(asked).toEqual([])
   await expect(card(page)).toHaveCount(0)
+})
+
+test('a newer release that arrives during the hold of Install now gets its own Install now, which installs it', async ({
+  page,
+}) => {
+  const newer = { ...offer, version: '0.3.1', notes: 'Newer', notesMarkdown: '## Newer' }
+  let state = desktop({ status: 'available', newest: offer })
+  await answer(page, () => state)
+  await artwork(page)
+  // The first install's answer is held, as the server's is while the download runs. When the test lets it go, the app
+  // says 0.3.1 is available: the state moved while the 0.3.0 card was still held.
+  let posts = 0
+  let release!: () => void
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/\/api\/updates\/install$/, async (route) => {
+    posts += 1
+    if (posts === 1) {
+      await held
+      state = desktop({ status: 'available', newest: newer })
+    } else {
+      state = desktop({ status: 'downloading', newest: newer })
+    }
+    return route.fulfill({ json: state })
+  })
+  await page.clock.install()
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await pauseClock(page)
+  await card(page).getByRole('button', { name: 'Install now' }).click()
+  await expect.poll(() => posts).toBe(1)
+  release()
+  // The answer reaches the page's render through the query cache, which schedules it on the page's timers, so the
+  // paused clock runs a millisecond at a time until the card shows 0.3.1 (the hold lasts a second: it does not end).
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(1)
+      return card(page).textContent()
+    })
+    .toContain('0.3.1')
+  // Not held: its Install now is not the spent press of 0.3.0.
+  await card(page).getByRole('button', { name: 'Install now' }).click()
+  await expect.poll(() => posts).toBe(2)
+  // The 0.3.1 press has its own one-second hold, which closes the card.
+  await page.clock.runFor(1000)
+  await expect(card(page)).toHaveCount(0)
+  expect(posts).toBe(2)
 })
 
 for (const [name, action] of [

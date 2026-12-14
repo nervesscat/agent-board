@@ -68,10 +68,9 @@ export function UpdateCard() {
   // The release whose card is held after Install now or Download: the install's answer takes the release out of
   // the state (shouldShow goes false), and the card must stay for the repeats the guard ignores.
   const [held, setHeld] = useState<string | null>(null)
-  // The timer of the click that closes the card; cleared on Esc, on a later close and on unmount, so the card is
-  // closed once and never sets state after it is gone.
+  // The timer of the click that closes the card; cleared on Esc, on a later close, on a change of the release shown and
+  // on unmount, so the card is closed once and never sets state after it is gone.
   const pendingClose = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(pendingClose.current), [])
   const dismiss = (version: string) => {
     window.clearTimeout(pendingClose.current)
     setHeld(null)
@@ -116,6 +115,11 @@ export function UpdateCard() {
     memory !== null &&
     (holding || (shouldShow(updates, memory) && dismissed !== shownVersion))
 
+  // The close timer of a held release belongs to that release's card: when a newer one takes its place (or the release
+  // goes), the timer is cleared, so it cannot close the card that now shows the newer release. The newer release is not
+  // held, so it stays until it is dismissed; its own Install now or Download starts its own hold.
+  useEffect(() => () => window.clearTimeout(pendingClose.current), [shownVersion])
+
   // Seen as it is shown (not skipped): a reload, or the app started again, does not announce it twice.
   useEffect(() => {
     if (show && shownVersion) rememberUpdateSeen(shownVersion)
@@ -125,6 +129,9 @@ export function UpdateCard() {
   const { version, notes, notesMarkdown, download } = updates.newest
   return (
     <UpdateCardPanel
+      // Keyed by the release: each release gets its own latches and its own hold, so a newer release that arrives
+      // during the hold of an Install now or Download is not answered by the spent press of the older one.
+      key={version}
       version={version}
       notes={notes}
       notesMarkdown={notesMarkdown}
