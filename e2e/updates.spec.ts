@@ -929,6 +929,9 @@ test('a status flap shows the card again on a page that read it before the Skip,
   page,
   context,
 }) => {
+  // Two pages each load the whole app: under two workers the flow took 19 to 31 s of the default 30 s, with no step
+  // stalled. The budget is sized to that flow; a wait that hangs still fails at its own expect timeout.
+  test.setTimeout(60_000)
   let state = desktop({ status: 'available', newest: offer })
   await answer(page, () => state)
   await artwork(page)
@@ -947,6 +950,9 @@ test('a status flap shows the card again on a page that read it before the Skip,
   await card(other).getByRole('button', { name: 'Skip this version', exact: true }).click()
   await expect(card(other)).toHaveCount(0)
   await expect.poll(() => memory(other)).toEqual({ seenVersion: '0.3.0', skippedVersion: '0.3.0' })
+  // The other page has done its part. Closing it ends its requests, which would otherwise still share the browser's
+  // connections with the first page's Settings, and the Skip is in the browser's storage, not in that page.
+  await other.close()
   // The first page's check runs (checking) and then answers the release again: its card is shown again.
   await page.clock.fastForward(5_100)
   state = desktop({ status: 'checking', newest: offer })
@@ -964,7 +970,10 @@ test('a status flap shows the card again on a page that read it before the Skip,
   await expect(card(page)).toBeVisible()
   // The show is not a choice: the release stays skipped, and Settings still lists it.
   await expect.poll(() => memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: '0.3.0' })
-  await page.goto('/settings')
+  // Settings is opened from the badge, in the same page: a reload would load the whole app again, and under load
+  // that takes longer than the rest of this test has left.
+  await page.getByRole('link', { name: 'Update available' }).click()
+  await expect(page).toHaveURL(/\/settings#updates$/)
   await expect(page.getByTestId('updates-skipped')).toContainText('0.3.0')
 })
 
