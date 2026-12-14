@@ -40,6 +40,14 @@ const MAX_VERSIONS = 20
  * of 4 KB are about 86 MB, inside the 500 MB cap.
  */
 export const MAX_GROUPS = 20_000
+/**
+ * How long the collector remembers the report ids it took (a report's `reportId`, see enqueue in the desktop module):
+ * a day, far past a claim's stale window (ten minutes), so a report posted again after a lost claim is answered 202
+ * without a second copy.
+ */
+export const ACCEPTED_KEEP_MS = DAY_MS
+/** The most report ids the store remembers; past it the oldest go first. About 100 bytes each. */
+export const MAX_ACCEPTED = 100_000
 
 /**
  * The collector's settings, from the environment only. REPORTS_PAGE_TOKEN is required and at least 32
@@ -141,6 +149,12 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
       body TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS reports_received ON reports (received_at);
+    CREATE TABLE IF NOT EXISTS accepted (
+      report_id TEXT PRIMARY KEY,
+      stored_id TEXT NOT NULL,
+      received_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS accepted_received ON accepted (received_at);
     CREATE TABLE IF NOT EXISTS groups (
       id TEXT PRIMARY KEY,
       kind TEXT NOT NULL,
@@ -177,14 +191,26 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
     ).bytes
 
   return {
-    /** Keeps a checked report: its row, and its group's count, first and last seen and versions. */
+    /**
+     * Keeps a checked report: its row, and its group's count, first and last seen and versions. A report whose id
+     * was taken before is not kept again: the answer is the id it was kept under, with `duplicate` set.
+     */
     insert(report, receivedAt) {
-      const id = randomUUID()
       const group = groupKey(report)
-      const body = JSON.stringify(report)
-      const sample = JSON.stringify(sampleOf(report))
       db.exec('BEGIN IMMEDIATE')
       try {
+        // Ids past their day are forgotten first, so a report that comes back after it is kept again.
+        run('DELETE FROM accepted WHERE received_at < ?', receivedAt - ACCEPTED_KEEP_MS)
+        if (report.reportId) {
+          const seen = one('SELECT stored_id FROM accepted WHERE report_id = ?', report.reportId)
+          if (seen) {
+            db.exec('COMMIT')
+            return { id: seen.stored_id, group, duplicate: true }
+          }
+        }
+        const id = randomUUID()
+        const body = JSON.stringify(report)
+        const sample = JSON.stringify(sampleOf(report))
         run(
           'INSERT INTO reports (id, group_id, received_at, bytes, body) VALUES (?, ?, ?, ?, ?)',
           id,
@@ -218,12 +244,26 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
             sample,
           )
         }
+        if (report.reportId) {
+          run(
+            'INSERT INTO accepted (report_id, stored_id, received_at) VALUES (?, ?, ?)',
+            report.reportId,
+            id,
+            receivedAt,
+          )
+          const excess = one('SELECT COUNT(*) AS n FROM accepted').n - MAX_ACCEPTED
+          if (excess > 0)
+            run(
+              'DELETE FROM accepted WHERE report_id IN (SELECT report_id FROM accepted ORDER BY received_at LIMIT ?)',
+              excess,
+            )
+        }
         db.exec('COMMIT')
+        return { id, group, duplicate: false }
       } catch (err) {
         db.exec('ROLLBACK')
         throw err
       }
-      return { id, group }
     },
     /** The groups, newest first, without samples; `announced` narrows them to those made into tickets or not yet. */
     groups(announced = null) {

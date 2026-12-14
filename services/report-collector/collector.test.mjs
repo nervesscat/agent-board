@@ -120,6 +120,40 @@ describe('POST /api/reports', () => {
   })
 })
 
+describe('a report the collector already took under its id', () => {
+  it('is answered 202 again but stored once, so a claim that was posted twice counts once', async () => {
+    const withId = { ...report(), reportId: 'c'.repeat(32) }
+    const first = await post(withId)
+    const again = await post(withId)
+    expect(first.status).toBe(202)
+    expect(again.status).toBe(202)
+    expect(await again.json()).toEqual(await first.clone().json())
+    expect(collector.stats()).toMatchObject({ reports: 1 })
+    const [group] = await (await fetch(`${base}/api/groups?announced=false`, { headers: bearer })).json()
+    expect(group.count).toBe(1)
+  })
+
+  it('forgets an id after a day, which is past any claim window, and stores a report with it again', async () => {
+    const withId = { ...report(), reportId: 'd'.repeat(32) }
+    await post(withId)
+    clock += 25 * 60 * 60 * 1000
+    await post(withId)
+    expect(collector.stats()).toMatchObject({ reports: 2 })
+  })
+
+  it('takes a report of another id, and a report with no id as before', async () => {
+    await post({ ...report(), reportId: 'e'.repeat(32) })
+    await post({ ...report(), reportId: 'f'.repeat(32) })
+    await post(report())
+    await post(report())
+    expect(collector.stats()).toMatchObject({ reports: 4 })
+  })
+
+  it('refuses an id that is not 32 hex characters', async () => {
+    expect((await post({ ...report(), reportId: 'not-an-id' })).status).toBe(400)
+  })
+})
+
 describe('the page', () => {
   it('shows the login form without a session, and refuses a wrong token', async () => {
     const page = await fetch(`${base}/reports`)
