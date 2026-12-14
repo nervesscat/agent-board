@@ -54,7 +54,7 @@ export function ReportsSettings() {
     },
   })
   // A failed read says so, with a way to read again; the section stays, so the page never loses it.
-  if (query.isError)
+  if (query.isError && !query.data)
     return (
       <section id="reports" className="scroll-mt-16 space-y-2">
         <h2 className="text-sm font-medium">{t('settings.board.reports.title')}</h2>
