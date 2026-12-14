@@ -218,6 +218,27 @@ test('a newer release: the badge, its notes and Download and install, which show
   expect(asked).toEqual(['install'])
 })
 
+test('a check that finds nothing newer leaves the section as tall as it was: the notes region stays', async ({
+  page,
+}) => {
+  let state = desktop({ status: 'available', newest: offer })
+  await answer(page, () => state, {
+    check: () => (state = desktop({ status: 'none' })),
+  })
+  await page.goto('/settings')
+  await expect(page.getByTestId('update-card')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('update-card')).toHaveCount(0)
+  const section = page.locator('section#updates')
+  await expect(section.getByTestId('updates-notes')).toHaveText("What's new\n\n- Updates from the app")
+  const before = (await section.boundingBox())!.height
+  await section.getByRole('button', { name: 'Check now' }).click()
+  await expect(section.getByTestId('updates-newest')).toHaveText(/^None newer/)
+  const after = (await section.boundingBox())!.height
+  // The check's answer is 32 ms; the section must not jump when it lands (the notes region held its height).
+  expect(Math.abs(after - before)).toBeLessThanOrEqual(4)
+})
+
 test('polkit declined: the exact command with the downloaded file, and the button again', async ({
   page,
 }) => {
@@ -1395,7 +1416,8 @@ test('a mouse click on blank page content draws no focus ring on main', async ({
   const box = await page.locator('main').boundingBox()
   // The left padding of main: blank content, not a child of it.
   await page.mouse.click(box!.x + 4, box!.y + 100)
-  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('MAIN')
+  // A click on blank content leaves focus on the body: main is not focused, so it draws no ring.
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
   expect(await page.locator('main').evaluate((el) => el.matches(':focus-visible'))).toBe(false)
   expect(await page.locator('main').evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none')
 })

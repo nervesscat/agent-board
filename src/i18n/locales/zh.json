@@ -329,6 +329,7 @@
     "downloading": "正在下载 {{version}}… {{percent}}%",
     "installing": "正在安装 {{version}}：看板会短暂停止，应用随后以新版本重新启动。",
     "whatsNew": "{{version}} 的新变化",
+    "noNotes": "没有发布说明。",
     "autoCheck": "启动时及每六小时检查更新",
     "prereleases": "包含预发布版（如 0.3.0-beta.1）",
     "note": "在你点击“下载并安装”之前，不会下载或安装任何内容。每次下载都会先对照发布元数据中的 sha512 校验。",

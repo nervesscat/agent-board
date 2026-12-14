@@ -335,6 +335,7 @@
     "downloading": "{{version}} indiriliyor… %{{percent}}",
     "installing": "{{version}} kuruluyor: pano bir an durur ve uygulama yeni sürümle yeniden başlar.",
     "whatsNew": "{{version}} yenilikleri",
+    "noNotes": "Sürüm notu yok.",
     "autoCheck": "Güncellemeleri başlangıçta ve altı saatte bir denetle",
     "prereleases": "Ön sürümleri dahil et (0.3.0-beta.1 gibi)",
     "note": "İndir ve kur'a basana kadar hiçbir şey indirilmez ya da kurulmaz. Her indirme önce sürümün meta verisindeki sha512 ile doğrulanır.",

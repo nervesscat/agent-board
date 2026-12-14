@@ -257,16 +257,20 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
         </p>
       )}
       {state.manual && <ManualCommand command={state.manual.command} />}
-      {updateOffered(state) && state.newest.notes && (
-        <div className="space-y-1">
-          <h3 className="text-xs font-medium text-muted-foreground">
-            {t('updates.whatsNew', { version: state.newest.version })}
-          </h3>
+      {/* One height in every state: a check that finds nothing newer takes the notes away, and the section must
+          not jump when it answers. With no notes to show, the box says so. */}
+      {!unsupported && (
+        <div className="flex h-32 flex-col gap-1">
+          {updateOffered(state) && (
+            <h3 className="text-xs font-medium text-muted-foreground">
+              {t('updates.whatsNew', { version: state.newest.version })}
+            </h3>
+          )}
           <div
             data-testid="updates-notes"
-            className="max-h-64 overflow-auto rounded-md border bg-muted/30 p-3 text-xs whitespace-pre-wrap [overflow-wrap:anywhere]"
+            className="min-h-0 flex-1 overflow-auto rounded-md border bg-muted/30 p-3 text-xs whitespace-pre-wrap [overflow-wrap:anywhere]"
           >
-            {state.newest.notes}
+            {(updateOffered(state) && state.newest.notes) || t('updates.noNotes')}
           </div>
         </div>
       )}

@@ -335,6 +335,7 @@
     "downloading": "Download di {{version}}… {{percent}}%",
     "installing": "Installazione di {{version}}: la bacheca si ferma un momento e l'app riparte nella nuova versione.",
     "whatsNew": "Novità di {{version}}",
+    "noNotes": "Nessuna nota di rilascio.",
     "autoCheck": "Cerca aggiornamenti all'avvio e ogni sei ore",
     "prereleases": "Includi le pre-release (0.3.0-beta.1 e simili)",
     "note": "Nulla viene scaricato o installato finché non premi Scarica e installa. Ogni download viene prima verificato con lo sha512 dei metadati della release.",

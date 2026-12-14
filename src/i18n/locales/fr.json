@@ -335,6 +335,7 @@
     "downloading": "Téléchargement de {{version}}… {{percent}} %",
     "installing": "Installation de {{version}} : le tableau s’arrête un instant et l’application redémarre dans la nouvelle version.",
     "whatsNew": "Nouveautés de {{version}}",
+    "noNotes": "Aucune note de version.",
     "autoCheck": "Vérifier les mises à jour au démarrage et toutes les six heures",
     "prereleases": "Inclure les préversions (0.3.0-beta.1 et similaires)",
     "note": "Rien n’est téléchargé ni installé tant que vous n’appuyez pas sur Télécharger et installer. Chaque téléchargement est d’abord vérifié avec le sha512 des métadonnées de la version.",

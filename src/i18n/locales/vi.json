@@ -329,6 +329,7 @@
     "downloading": "Đang tải {{version}}… {{percent}}%",
     "installing": "Đang cài {{version}}: board dừng một lúc và ứng dụng khởi động lại với phiên bản mới.",
     "whatsNew": "Có gì mới trong {{version}}",
+    "noNotes": "Không có ghi chú phát hành.",
     "autoCheck": "Kiểm tra cập nhật khi khởi động và mỗi sáu giờ",
     "prereleases": "Gồm cả bản tiền phát hành (0.3.0-beta.1 và tương tự)",
     "note": "Không có gì được tải hay cài cho đến khi bạn bấm Tải xuống và cài đặt. Mỗi bản tải xuống được đối chiếu với sha512 trong metadata của bản phát hành trước.",

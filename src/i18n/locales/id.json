@@ -329,6 +329,7 @@
     "downloading": "Mengunduh {{version}}… {{percent}}%",
     "installing": "Memasang {{version}}: papan berhenti sebentar dan aplikasi mulai lagi sebagai versi baru.",
     "whatsNew": "Yang baru di {{version}}",
+    "noNotes": "Tidak ada catatan rilis.",
     "autoCheck": "Periksa pembaruan saat mulai dan setiap enam jam",
     "prereleases": "Sertakan pra-rilis (0.3.0-beta.1 dan sejenisnya)",
     "note": "Tidak ada yang diunduh atau dipasang sampai Anda menekan Unduh dan pasang. Setiap unduhan diperiksa dulu terhadap sha512 di metadata rilis.",

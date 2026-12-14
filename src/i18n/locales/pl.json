@@ -347,6 +347,7 @@
     "downloading": "Pobieranie {{version}}… {{percent}}%",
     "installing": "Instalacja {{version}}: tablica na chwilę się zatrzymuje, a aplikacja uruchamia się ponownie jako nowa wersja.",
     "whatsNew": "Co nowego w {{version}}",
+    "noNotes": "Brak informacji o wydaniu.",
     "autoCheck": "Sprawdzaj aktualizacje przy starcie i co sześć godzin",
     "prereleases": "Uwzględniaj wersje wstępne (0.3.0-beta.1 i podobne)",
     "note": "Nic nie jest pobierane ani instalowane, dopóki nie naciśniesz Pobierz i zainstaluj. Każde pobranie jest wcześniej sprawdzane z sha512 z metadanych wydania.",

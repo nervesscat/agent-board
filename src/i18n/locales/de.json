@@ -335,6 +335,7 @@
     "downloading": "Lade {{version}}… {{percent}} %",
     "installing": "Installiere {{version}}: Das Board hält kurz an, und die App startet als neue Version neu.",
     "whatsNew": "Neu in {{version}}",
+    "noNotes": "Keine Versionshinweise.",
     "autoCheck": "Beim Start und alle sechs Stunden nach Updates suchen",
     "prereleases": "Vorabversionen einbeziehen (0.3.0-beta.1 und ähnliche)",
     "note": "Nichts wird geladen oder installiert, bis du „Laden und installieren“ drückst. Jeder Download wird vorher gegen die sha512 in den Metadaten des Releases geprüft.",

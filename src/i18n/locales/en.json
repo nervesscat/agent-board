@@ -335,6 +335,7 @@
     "downloading": "Downloading {{version}}… {{percent}}%",
     "installing": "Installing {{version}}: the board stops for a moment and the app starts again as the new version.",
     "whatsNew": "What's new in {{version}}",
+    "noNotes": "No release notes.",
     "autoCheck": "Check for updates at start and every six hours",
     "prereleases": "Include pre-releases (0.3.0-beta.1 and the like)",
     "note": "Nothing is downloaded or installed until you press Download and install. Each download is checked against the sha512 in the release's metadata first.",
