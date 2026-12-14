@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { buildReport } from '../../desktop/app/reports.mjs'
@@ -417,26 +418,51 @@ describe('an install id that is not 32 hex characters does not use up a limit', 
   })
 })
 
+/**
+ * Writes `n` groups straight into a store file, with the store's own columns: group i has `versionsOf(i)` as its
+ * version list and was last seen at clock + i (so the highest i is the newest).
+ */
+const seedGroups = (file, n, versionsOf) => {
+  const db = new DatabaseSync(file)
+  db.exec('BEGIN')
+  const insert = db.prepare(
+    'INSERT INTO groups (id, kind, title, first_seen, last_seen, count, versions, announced, sample) VALUES (?, ?, ?, ?, ?, 1, ?, 0, ?)',
+  )
+  for (let i = 0; i < n; i++) {
+    insert.run(
+      i.toString(16).padStart(16, '0'),
+      'crash',
+      `Crash ${i}`,
+      clock + i,
+      clock + i,
+      JSON.stringify(versionsOf(i)),
+      JSON.stringify({ stack: 'x'.repeat(3900) }),
+    )
+  }
+  db.exec('COMMIT')
+  db.close()
+}
+
+/** Twenty versions of 64 characters each, distinct per group: the longest list a group keeps. */
+const longVersions = (i) => Array.from({ length: 20 }, (_, v) => `${i}.${v}`.padEnd(64, 'x'))
+
 describe('the group list fits the heap the collector runs with', () => {
-  it('lists 20,000 groups (the bound) under a 40 MB heap, without reading their samples', async () => {
+  it('lists at most 500 of 20,000 groups with 20 long versions each, under a 40 MB heap, for the page and the job', async () => {
     const { spawnSync } = await import('node:child_process')
-    const { DatabaseSync } = await import('node:sqlite')
     const { openStore } = await import('./collector.mjs')
     const file = path.join(dir, 'many.db')
     openStore(file).close()
-    const db = new DatabaseSync(file)
-    const sample = JSON.stringify({ stack: 'x'.repeat(3900) })
-    db.exec('BEGIN')
-    const insert = db.prepare(
-      'INSERT INTO groups (id, kind, title, first_seen, last_seen, count, versions, announced, sample) VALUES (?, ?, ?, ?, ?, 1, ?, 0, ?)',
-    )
-    for (let i = 0; i < 20_000; i++) {
-      insert.run(i.toString(16).padStart(16, '0'), 'crash', `Crash ${i}`, clock, clock, '["0.2.12"]', sample)
-    }
-    db.exec('COMMIT')
-    db.close()
-    const script =
-      'const { openStore } = await import(process.argv[1]); const s = openStore(process.argv[2]); console.log(s.groups(null).length); s.close()'
+    seedGroups(file, 20_000, longVersions)
+    const script = [
+      'const { openStore, JOB_BATCH } = await import(process.argv[1])',
+      'const { listPage } = await import(process.argv[3])',
+      'const s = openStore(process.argv[2])',
+      'const rows = s.groups(null)',
+      'const page = listPage(rows, 20000)',
+      'const job = s.groups(false, JOB_BATCH)',
+      'console.log(JSON.stringify({ rows: rows.length, page: page.length, job: job.length }))',
+      's.close()',
+    ].join('; ')
     const child = spawnSync(
       process.execPath,
       [
@@ -446,12 +472,60 @@ describe('the group list fits the heap the collector runs with', () => {
         script,
         new URL('./collector.mjs', import.meta.url).href,
         file,
+        new URL('./pages.mjs', import.meta.url).href,
       ],
       { encoding: 'utf8' },
     )
     expect(child.stderr).not.toMatch(/heap/i)
     expect(child.status).toBe(0)
-    expect(child.stdout.trim()).toBe('20000')
+    const shown = JSON.parse(child.stdout.trim())
+    expect(shown.rows).toBe(500)
+    expect(shown.job).toBe(200)
+  })
+})
+
+describe('the group list is bounded in what it lists', () => {
+  it('shows the 20 most recent versions of a group, however many the store holds', async () => {
+    const { openStore } = await import('./collector.mjs')
+    const file = path.join(dir, 'versions.db')
+    openStore(file).close()
+    seedGroups(file, 1, (i) => Array.from({ length: 25 }, (_, v) => `${i}.${v}`))
+    const store = openStore(file)
+    const [group] = store.groups(null)
+    expect(group.versions).toHaveLength(20)
+    expect(group.versions[0]).toBe('0.5')
+    expect(group.versions[19]).toBe('0.24')
+    store.close()
+  })
+
+  it('lists 500 of the most recently seen groups, and the page says how many are not shown', async () => {
+    const { openStore } = await import('./collector.mjs')
+    const { listPage } = await import('./pages.mjs')
+    const file = path.join(dir, 'pages.db')
+    openStore(file).close()
+    seedGroups(file, 501, () => ['0.2.12'])
+    const store = openStore(file)
+    const rows = store.groups(null)
+    expect(rows).toHaveLength(500)
+    expect(rows[0].title).toBe('Crash 500')
+    expect(rows.some((g) => g.title === 'Crash 0')).toBe(false)
+    expect(listPage(rows, 501)).toContain('500 of 501 groups')
+    expect(listPage(rows, 501)).toContain('1 not shown')
+    store.close()
+  })
+
+  it("answers the board's job a batch of 200 new groups a pass, and the next 200 in the pass after", async () => {
+    const file = path.join(dir, 'reports.db')
+    seedGroups(file, 250, () => ['0.2.12'])
+    const first = await (await fetch(`${base}/api/groups?announced=false`, { headers: bearer })).json()
+    expect(first).toHaveLength(200)
+    expect(first[0].title).toBe('Crash 249')
+    for (const g of first) {
+      const mark = await fetch(`${base}/api/groups/${g.id}/announced`, { method: 'POST', headers: bearer })
+      expect(mark.status).toBe(204)
+    }
+    const second = await (await fetch(`${base}/api/groups?announced=false`, { headers: bearer })).json()
+    expect(second).toHaveLength(50)
   })
 })
 

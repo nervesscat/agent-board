@@ -72,8 +72,17 @@ const when = (iso) =>
       .replace(/Z$/, ' UTC'),
   )
 
-/** @param {{ id: string, kind: string, title: string, count: number, firstSeen: string, lastSeen: string, versions: string[], announced: boolean }[]} groups */
-export function listPage(groups) {
+/**
+ * @param {{ id: string, kind: string, title: string, count: number, firstSeen: string, lastSeen: string, versions: string[], announced: boolean }[]} groups
+ * the groups shown, newest first
+ * @param {number} total every group the store keeps; the page says how many of them it leaves out
+ */
+export function listPage(groups, total = groups.length) {
+  const left = total - groups.length
+  const note =
+    left > 0
+      ? `<p class="meta">Showing ${groups.length.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} groups, the most recently seen. ${left.toLocaleString('en-US')} not shown.</p>`
+      : ''
   const rows = groups.length
     ? groups
         .map(
@@ -89,7 +98,7 @@ export function listPage(groups) {
     'Bug and crash reports',
     `<div class="top"><h1>Bug and crash reports</h1>
 <form method="post" action="/logout"><button type="submit">Sign out</button></form></div>
-${rows}`,
+${note}${rows}`,
   )
 }
 

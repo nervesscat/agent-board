@@ -7,8 +7,8 @@
 // Endpoints (DEPLOY.md says how the page and the board use them):
 //   POST /api/reports                     a report from an install (no token; limited per install and per address)
 //   GET  /healthz                         liveness, no token
-//   GET  /reports, /reports/:group        the page, behind the login form (POST /login)
-//   GET  /api/groups?announced=false      the board's job: groups not yet made into tickets (Bearer token)
+//   GET  /reports, /reports/:group        the page, behind the login form (POST /login); 500 groups at most
+//   GET  /api/groups?announced=false      the board's job: groups not yet made into tickets, 200 at most (Bearer token)
 //   GET  /api/groups/:group               one group with its sample, for the board's ticket (Bearer token)
 //   POST /api/groups/:group/announced     the board's job: the group has its ticket (Bearer token)
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
@@ -32,14 +32,20 @@ export const DEFAULT_MAX_BYTES = 500 * 1024 * 1024
 /** Most reports one address may send in an hour, whatever the install (the install's own limit is REPORTS_PER_HOUR). */
 export const REPORTS_PER_IP_HOUR = 60
 const SESSION_COOKIE = 'reports_session'
-const MAX_VERSIONS = 20
+/** The most versions a group keeps, the latest ones (the store and the lists both). */
+export const MAX_VERSIONS = 20
 /**
  * The most groups the store keeps. A new group past it takes the place of the least recently seen one (its sample
- * goes with it). The list and the page read every group at once, under the 40 MB heap cap: they were measured to fit
- * at 30,000 groups with 200-character titles and fail at 40,000, so the bound leaves room below that. 20,000 samples
- * of 4 KB are about 86 MB, inside the 500 MB cap.
+ * goes with it). 20,000 samples of 4 KB are about 86 MB, inside the 500 MB cap.
  */
 export const MAX_GROUPS = 20_000
+/**
+ * The most groups the page and the group list read at once, the most recently seen ones, under the 40 MB heap cap.
+ * The page says how many of the store's groups it leaves out.
+ */
+export const LIST_GROUPS = 500
+/** The most new groups one list of `announced=false` answers: the board's Bug Found job reads them a pass at a time. */
+export const JOB_BATCH = 200
 /**
  * How long the collector remembers the report ids it took (a report's `reportId`, see enqueue in the desktop module):
  * a day, far past a claim's stale window (ten minutes), so a report posted again after a lost claim is answered 202
@@ -179,7 +185,7 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
     count: row.count,
     firstSeen: new Date(row.first_seen).toISOString(),
     lastSeen: new Date(row.last_seen).toISOString(),
-    versions: JSON.parse(row.versions),
+    versions: JSON.parse(row.versions).slice(-MAX_VERSIONS),
     announced: row.announced === 1,
   })
   /** One group with its sample, read one at a time (the detail page, the board's ticket). */
@@ -265,19 +271,26 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
         throw err
       }
     },
-    /** The groups, newest first, without samples; `announced` narrows them to those made into tickets or not yet. */
-    groups(announced = null) {
+    /**
+     * The groups, newest first, without samples, at most `limit` of them; `announced` narrows them to those made
+     * into tickets or not yet.
+     */
+    groups(announced = null, limit = LIST_GROUPS) {
       const rows =
         announced === null
           ? all(
-              'SELECT id, kind, title, first_seen, last_seen, count, versions, announced FROM groups ORDER BY last_seen DESC',
+              'SELECT id, kind, title, first_seen, last_seen, count, versions, announced FROM groups ORDER BY last_seen DESC LIMIT ?',
+              limit,
             )
           : all(
-              'SELECT id, kind, title, first_seen, last_seen, count, versions, announced FROM groups WHERE announced = ? ORDER BY last_seen DESC',
+              'SELECT id, kind, title, first_seen, last_seen, count, versions, announced FROM groups WHERE announced = ? ORDER BY last_seen DESC LIMIT ?',
               announced ? 1 : 0,
+              limit,
             )
       return rows.map(summary)
     },
+    /** How many groups the store keeps, whatever a list shows. */
+    groupCount: () => one('SELECT COUNT(*) AS n FROM groups').n,
     /** One group with its sample, or null. */
     group: (id) => {
       const row = one('SELECT * FROM groups WHERE id = ?', id)
@@ -445,7 +458,7 @@ export function createCollector({
       if (!bearerOk(req)) return send(res, 401, { error: 'the token is needed' })
       const announced = url.searchParams.get('announced')
       const filter = announced === 'false' ? false : announced === 'true' ? true : null
-      return send(res, 200, store.groups(filter))
+      return send(res, 200, store.groups(filter, filter === false ? JOB_BATCH : LIST_GROUPS))
     }
 
     const one = /^\/api\/groups\/([0-9a-f]{16})$/.exec(pathname)
@@ -483,7 +496,7 @@ export function createCollector({
 
     if (method === 'GET' && (pathname === '/reports' || pathname === '/reports/')) {
       if (!sessionOk(req)) return send(res, 200, loginPage({}))
-      return send(res, 200, listPage(store.groups(null)))
+      return send(res, 200, listPage(store.groups(null), store.groupCount()))
     }
 
     const detail = /^\/reports\/([0-9a-f]{16})$/.exec(pathname)
