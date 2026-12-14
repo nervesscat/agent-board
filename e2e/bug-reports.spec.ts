@@ -203,4 +203,29 @@ test.describe('bug and crash reports: the Settings states', () => {
     await expect(send).toBeDisabled()
     expect(sends).toBe(0)
   })
+
+  test('a failed background refetch of the settings keeps an open Report a bug draft', async ({ page }) => {
+    let failing = false
+    let refusals = 0
+    await page.route('**/api/reports/settings', (route) => {
+      if (!failing) return route.fulfill({ json: settingsRoute({ enabled: false, configured: true }) })
+      refusals++
+      return route.fulfill({ status: 500, json: { error: 'the settings could not be read' } })
+    })
+    await page.goto('/settings')
+    await page.getByRole('button', { name: REPORT }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('What happened').fill('The draft that must survive')
+    // The settings go stale five seconds after they are read; a return to the page refetches only stale queries.
+    await page.waitForTimeout(5_500)
+    failing = true
+    // Coming back to the page refetches every query that is stale, the settings among them.
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+    // The app retries a failed read once: two refusals, then the error has settled on the page (a short wait for the render).
+    await expect.poll(() => refusals).toBe(2)
+    await page.waitForTimeout(1_000)
+    await expect(dialog.getByLabel('What happened')).toHaveValue('The draft that must survive')
+    // The dialog is open, so getByRole leaves the page behind it out; the section's own switch is found by its place.
+    await expect(page.locator(`#reports [role="switch"][aria-label="${SWITCH}"]`)).toBeVisible()
+  })
 })
