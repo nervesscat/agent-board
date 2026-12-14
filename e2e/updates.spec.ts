@@ -1270,6 +1270,38 @@ test('a card that goes away with focus on the body leaves focus on the body, and
   expect(await page.locator('main').evaluate((el) => el.matches(':focus-visible'))).toBe(false)
 })
 
+test('a click on blank content leaves focus on the body and draws no ring on main; a keyboard Skip hands focus to main with a ring', async ({
+  page,
+}) => {
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  await page.clock.install()
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await pauseClock(page)
+  // The left padding of main, near its top and in the window: a click there lands on main itself, the page's blank content.
+  const main = page.locator('main')
+  const box = (await main.boundingBox())!
+  const blank = { x: box.x + 4, y: box.y + 100 }
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, blank)).toBe('MAIN')
+  await page.mouse.click(blank.x, blank.y)
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
+  expect(await main.evaluate((el) => el.matches(':focus-visible'))).toBe(false)
+  // main is not focusable by Tab or click at rest: no tabindex on it until the hand-off gives one.
+  expect(await main.getAttribute('tabindex')).toBeNull()
+
+  await card(page).getByRole('button', { name: 'Skip this version', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await page.clock.runFor(1000)
+  await expect(card(page)).toHaveCount(0)
+  expect(await page.evaluate(() => document.activeElement === document.querySelector('main'))).toBe(true)
+  expect(await main.evaluate((el) => el.matches(':focus-visible'))).toBe(true)
+  expect(await main.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none')
+  // Once main blurs, the hand-off's tabindex is gone again.
+  await page.keyboard.press('Tab')
+  expect(await main.getAttribute('tabindex')).toBeNull()
+})
+
 test('a second Enter on Skip within the hold is ignored: the card closes once, about a second after the first press', async ({
   page,
 }) => {

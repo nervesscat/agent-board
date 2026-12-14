@@ -46,6 +46,25 @@ const darkNow = () => document.documentElement.classList.contains('dark')
 const useDark = () => useSyncExternalStore(subscribeToDark, darkNow, () => false)
 
 /**
+ * Moves focus to the page's main, the card's hand-off. main is not focusable otherwise (a click on the page's blank
+ * content must leave focus on the body), so it takes a tabindex for as long as it holds this focus, and the tabindex
+ * goes when main blurs.
+ */
+function handFocusToPage() {
+  const main = document.querySelector('main')
+  if (!main) return
+  const release = () => {
+    main.removeAttribute('tabindex')
+    main.removeEventListener('blur', release)
+  }
+  main.setAttribute('tabindex', '-1')
+  main.addEventListener('blur', release)
+  main.focus({ preventScroll: true })
+  // main could not take focus (not rendered): nothing is left focusable behind it.
+  if (document.activeElement !== main) release()
+}
+
+/**
  * The release announcement: what a newer version brings, over the board as the desktop app starts, once
  * per release this browser has not seen. It is deliberately not a modal — nothing is focused or trapped,
  * the page behind stays clickable and scrollable, Esc and Close dismiss it. Install is the Settings
@@ -209,7 +228,7 @@ function UpdateCardPanel({
   useLayoutEffect(() => {
     const element = card.current
     return () => {
-      if (element?.contains(document.activeElement)) document.querySelector('main')?.focus()
+      if (element?.contains(document.activeElement)) handFocusToPage()
     }
   }, [])
 
