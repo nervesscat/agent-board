@@ -118,7 +118,7 @@
       "reports": {
         "title": "Fehler- und Absturzberichte",
         "text": "Wenn das an ist, werden Abstürze dieses Boards an den dafür eingerichteten Berichte-Sammeldienst gesendet. Solange es aus ist, wird nichts gesendet.",
-        "remoteDesktop": "Die eigenen Absturzberichte dieser Desktop-App folgen dem Schalter für Absturzberichte in ihrem eigenen lokalen Modus auf diesem Computer, auch während sie ein entferntes Board zeigt, nicht dem Schalter dieses Boards.",
+        "remoteDesktop": "Die Absturzberichte der App folgen ihrem lokalen Schalter, nicht dem des Boards.",
         "switch": "Absturzberichte senden",
         "aboutTitle": "Über Berichte",
         "about": "Ein Bericht enthält die Version, das Betriebssystem und glibc, den Modus, den Stack oder den geschriebenen Text sowie die letzten 100 Protokollzeilen. Tokens, E-Mail-Adressen, Ordnernamen mit einem Benutzernamen und der Text von Tickets werden vorher entfernt. Anfrageinhalte werden nie mitgesendet. Berichte bleiben 30 Tage erhalten, höchstens 20 pro Stunde von einer Installation.",
