@@ -252,10 +252,24 @@ test('a desktop check that failed says what to do next, with the release page, a
   await expect(next).toContainText('Check now')
   await expect(next.getByRole('link', { name: 'Release page' })).toHaveAttribute(
     'href',
-    'https://github.com/nervesscat/agent-board/releases/latest',
+    'https://github.com/nervesscat/agent-board/releases',
   )
   await expect(section.getByRole('alert')).toHaveText('the release feed answered 503 for latest-linux.yml')
   await expect(section.getByRole('button', { name: 'Check now' })).toBeVisible()
+})
+
+test('a failed download keeps the release it found: no check-failed paragraph, the raw error and the install button', async ({
+  page,
+}) => {
+  await answer(page, () =>
+    desktop({ status: 'error', newest: offer, error: 'the download of 0.3.0 failed: ECONNRESET' }),
+  )
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  await expect(section.getByTestId('updates-newest')).toHaveText('CrossBoard 0.3.0')
+  await expect(section.getByTestId('updates-check-failed')).toHaveCount(0)
+  await expect(section.getByRole('alert')).toHaveText('the download of 0.3.0 failed: ECONNRESET')
+  await expect(section.getByRole('button', { name: 'Download and install' })).toBeVisible()
 })
 
 test('the automatic check and pre-releases are switches the app saves', async ({ page }) => {
