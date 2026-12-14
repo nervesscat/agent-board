@@ -1,4 +1,4 @@
-import type { APIRequestContext, ElementHandle, Page } from '@playwright/test'
+import type { APIRequestContext, ElementHandle, Locator, Page } from '@playwright/test'
 
 import type { Attachment, Project, ReportSettingsView, ReportsOverview } from '#/lib/api'
 import { localDate } from '#/lib/format'
@@ -665,6 +665,64 @@ test.describe('the Report switch', () => {
     await expect(page.getByText('the database is busy')).toBeVisible()
     await expect(save).toBeEnabled()
     expect(await hasFocus(el!)).toBe(true)
+  })
+
+  test('in the Brutalist look, Turn on and Save lie flat while on their way, as a disabled button does', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await page.addInitScript(() => localStorage.setItem('look', 'brutalist'))
+    await ok(
+      human.patch(`/api/projects/${project.id}/report-settings`, { data: { ...schedule, enabled: false } }),
+    )
+    let release = () => {}
+    let held = Promise.resolve()
+    await page.route(`**/api/projects/${project.id}/report-settings`, async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback()
+      await held
+      return route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'the database is busy' }),
+      })
+    })
+    const hold = () => (held = new Promise<void>((r) => (release = r)))
+    const shadow = (el: Locator) => el.evaluate((n) => getComputedStyle(n).boxShadow)
+    await page.goto(`/projects/${project.id}/daily`)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'brutalist')
+    const settings = page.getByRole('region', { name: 'Report settings' })
+    await settings.getByRole('button', { name: /^Report settings/ }).click()
+    const section = settings.getByRole('group', { name: 'Schedule' })
+    const turnOn = section.getByRole('button', { name: 'Turn on' })
+    const save = section.getByRole('button', { name: 'Save' })
+
+    // Enabled, a button stands on its shadow; disabled (nothing to save), it lies flat.
+    await expect(save).toBeDisabled()
+    expect(await shadow(save)).toBe('none')
+    expect(await shadow(turnOn)).not.toBe('none')
+
+    hold()
+    await turnOn.focus()
+    await page.keyboard.press('Enter')
+    const turningOn = section.getByRole('button', { name: 'Saving…' })
+    await expect(turningOn).toHaveAttribute('aria-disabled', 'true')
+    await expect.poll(() => shadow(turningOn)).toBe('none')
+    release()
+    await expect(section.getByRole('alert')).toContainText('Could not turn the report on.')
+    await expect.poll(() => shadow(turnOn)).not.toBe('none')
+
+    await section.locator('#report-alert-minutes').fill('90')
+    await expect(save).toBeEnabled()
+    await expect.poll(() => shadow(save)).not.toBe('none')
+    hold()
+    await save.focus()
+    await page.keyboard.press('Enter')
+    const saving = section.getByRole('button', { name: 'Saving…' })
+    await expect(saving).toHaveAttribute('aria-disabled', 'true')
+    await expect.poll(() => shadow(saving)).toBe('none')
+    release()
+    await expect(page.getByText('the database is busy').first()).toBeVisible()
   })
 
   test('a refused Turn on gives way to a later change of the switch: only the last failure is shown', async ({
