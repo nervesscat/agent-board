@@ -118,7 +118,7 @@
       "reports": {
         "title": "Relatórios de erros e falhas",
         "text": "Quando isto está ligado, as falhas deste quadro são enviadas ao serviço de relatórios configurado para ele. Enquanto estiver desligado, nada é enviado.",
-        "remoteDesktop": "Os relatórios de falhas do próprio aplicativo de desktop ficam desligados enquanto ele mostra um quadro remoto. Eles seguem a chave de relatórios de falhas do computador onde o aplicativo roda, não a deste quadro.",
+        "remoteDesktop": "Os relatórios de falhas do próprio aplicativo de desktop seguem a chave de relatórios de falhas do modo local dele neste computador, também enquanto ele mostra um quadro remoto, não a deste quadro.",
         "switch": "Enviar relatórios de falhas",
         "aboutTitle": "Sobre os relatórios",
         "about": "Um relatório contém a versão, o sistema operativo e a glibc, o modo, a pilha ou o texto escrito e as últimas 100 linhas do registo. Tokens, endereços de e-mail, pastas com um nome de utilizador e o texto dos tickets são removidos antes de sair. Os corpos dos pedidos nunca são incluídos. Os relatórios ficam guardados 30 dias, no máximo 20 por hora por instalação.",
