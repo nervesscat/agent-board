@@ -33,6 +33,13 @@ export const DEFAULT_MAX_BYTES = 500 * 1024 * 1024
 export const REPORTS_PER_IP_HOUR = 60
 const SESSION_COOKIE = 'reports_session'
 const MAX_VERSIONS = 20
+/**
+ * The most groups the store keeps. A new group past it takes the place of the least recently seen one (its sample
+ * goes with it). The list and the page read every group at once, under the 40 MB heap cap: they were measured to fit
+ * at 30,000 groups with 200-character titles and fail at 40,000, so the bound leaves room below that. 20,000 samples
+ * of 4 KB are about 86 MB, inside the 500 MB cap.
+ */
+export const MAX_GROUPS = 20_000
 
 /**
  * The collector's settings, from the environment only. REPORTS_PAGE_TOKEN is required and at least 32
@@ -120,7 +127,7 @@ export function sampleOf(report) {
 }
 
 /** The collector's store: the reports (scrubbed, as they came) and one row per group, in node:sqlite. */
-export function openStore(file) {
+export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
   fs.mkdirSync(path.dirname(file), { recursive: true })
   const db = new DatabaseSync(file)
   db.exec(`
@@ -198,6 +205,8 @@ export function openStore(file) {
             group,
           )
         } else {
+          for (let n = one('SELECT COUNT(*) AS n FROM groups').n; n >= maxGroups; n--)
+            run('DELETE FROM groups WHERE id = (SELECT id FROM groups ORDER BY last_seen LIMIT 1)')
           run(
             'INSERT INTO groups (id, kind, title, first_seen, last_seen, count, versions, sample) VALUES (?, ?, ?, ?, ?, 1, ?, ?)',
             group,
@@ -220,8 +229,8 @@ export function openStore(file) {
     groups(announced = null) {
       const rows =
         announced === null
-          ? all('SELECT * FROM groups ORDER BY last_seen DESC')
-          : all('SELECT * FROM groups WHERE announced = ? ORDER BY last_seen DESC', announced ? 1 : 0)
+          ? all('SELECT id, kind, title, first_seen, last_seen, count, versions, announced FROM groups ORDER BY last_seen DESC')
+          : all('SELECT id, kind, title, first_seen, last_seen, count, versions, announced FROM groups WHERE announced = ? ORDER BY last_seen DESC', announced ? 1 : 0)
       return rows.map(summary)
     },
     /** One group with its sample, or null. */
@@ -375,7 +384,9 @@ export function createCollector({
       // install's own limit counts the install id the body names (a body without one is refused below).
       if (!perIp.allow(ipOf(req)))
         return send(res, 429, { error: `at most ${REPORTS_PER_IP_HOUR} reports an hour from one address` })
-      if (typeof parsed?.installId === 'string' && !perInstall.allow(parsed.installId))
+      // Only an id of the install's form is counted: any longer string would be kept as a key of the limiter.
+      const install = typeof parsed?.installId === 'string' ? parsed.installId : ''
+      if (/^[0-9a-f]{32}$/.test(install) && !perInstall.allow(install))
         return send(res, 429, { error: `at most ${REPORTS_PER_HOUR} reports an hour from one install` })
       const checked = checkReport(parsed)
       if (!checked.ok) return send(res, checked.status, { error: checked.error })

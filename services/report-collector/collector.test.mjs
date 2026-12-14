@@ -321,3 +321,61 @@ describe('limiter', () => {
     expect([lim.allow('a'), lim.allow('a'), lim.allow('a')]).toEqual([true, true, false])
   })
 })
+
+describe('an install id that is not 32 hex characters does not use up a limit', () => {
+  it('refuses each such report for its shape (400) and never answers 429 for the install', async () => {
+    const statuses = []
+    for (let i = 0; i < 21; i++) {
+      const body = JSON.stringify({ ...report(), installId: 'x'.repeat(60_000) })
+      statuses.push((await post(body)).status)
+    }
+    expect(statuses.every((s) => s === 400)).toBe(true)
+  })
+})
+
+describe('the group list fits the heap the collector runs with', () => {
+  it('lists 20,000 groups (the bound) under a 40 MB heap, without reading their samples', async () => {
+    const { spawnSync } = await import('node:child_process')
+    const { DatabaseSync } = await import('node:sqlite')
+    const { openStore } = await import('./collector.mjs')
+    const file = path.join(dir, 'many.db')
+    openStore(file).close()
+    const db = new DatabaseSync(file)
+    const sample = JSON.stringify({ stack: 'x'.repeat(3900) })
+    db.exec('BEGIN')
+    const insert = db.prepare(
+      'INSERT INTO groups (id, kind, title, first_seen, last_seen, count, versions, announced, sample) VALUES (?, ?, ?, ?, ?, 1, ?, 0, ?)',
+    )
+    for (let i = 0; i < 20_000; i++) {
+      insert.run(i.toString(16).padStart(16, '0'), 'crash', `Crash ${i}`, clock, clock, '["0.2.12"]', sample)
+    }
+    db.exec('COMMIT')
+    db.close()
+    const script =
+      'const { openStore } = await import(process.argv[1]); const s = openStore(process.argv[2]); console.log(s.groups(null).length); s.close()'
+    const child = spawnSync(
+      process.execPath,
+      ['--max-old-space-size=40', '--input-type=module', '-e', script, new URL('./collector.mjs', import.meta.url).href, file],
+      { encoding: 'utf8' },
+    )
+    expect(child.stderr).not.toMatch(/heap/i)
+    expect(child.status).toBe(0)
+    expect(child.stdout.trim()).toBe('20000')
+  })
+})
+
+describe('the store keeps at most a bounded number of groups', () => {
+  it('drops the least recently seen group when a new one would pass the bound', async () => {
+    const { openStore } = await import('./collector.mjs')
+    const store = openStore(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bound-')), 'r.db'), { maxGroups: 3 })
+    const words = ['alpha', 'beta', 'gamma', 'delta']
+    for (let i = 0; i < 4; i++) {
+      store.insert(JSON.parse(JSON.stringify(report({ message: `${words[i]} failed here` }))), clock + i)
+    }
+    const titles = store.groups(null).map((g) => g.title)
+    expect(titles).toHaveLength(3)
+    expect(titles.some((t) => t.includes('alpha'))).toBe(false)
+    expect(titles.some((t) => t.includes('delta'))).toBe(true)
+    store.close()
+  })
+})
