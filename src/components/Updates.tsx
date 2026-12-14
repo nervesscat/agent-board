@@ -190,7 +190,9 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
         <dt className="text-muted-foreground">{t('updates.newestRelease')}</dt>
         <dd data-testid="updates-newest">{newestText(state)}</dd>
       </dl>
-      {offered && byHand && <p className="text-muted-foreground">{t('updates.byHand')}</p>}
+      {/* A copy that cannot install keeps this paragraph's space in every state (the buttons do not move when a
+          release is found), at the height of the longest translation at 390 px; it says why only when one is offered. */}
+      {byHand && <p className="min-h-30 text-muted-foreground">{offered ? t('updates.byHand') : null}</p>}
       {unsupported ? (
         <p className="text-muted-foreground">{t('updates.unsupported')}</p>
       ) : (

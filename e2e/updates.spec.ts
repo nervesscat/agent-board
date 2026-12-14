@@ -394,6 +394,31 @@ test('an unpacked copy with nothing newer says nothing about installing and offe
   await expect(section.getByRole('button', { name: 'Check now' })).toBeVisible()
 })
 
+test('an unpacked copy: a check that finds a newer release does not move the section nor Check now', async ({
+  page,
+}) => {
+  let state = desktop({ status: 'none', packageType: null, canInstall: false, newest: null })
+  await answer(page, () => state, {
+    check: () =>
+      (state = desktop({ status: 'available', packageType: null, canInstall: false, newest: offer })),
+  })
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  const check = section.getByRole('button', { name: 'Check now' })
+  await expect(section.getByTestId('updates-newest')).toHaveText(/^None newer/)
+  // Check now may sit below the fold (the click scrolls to it), so its place is measured from the section's top.
+  const offset = async () => (await check.boundingBox())!.y - (await section.boundingBox())!.y
+  const before = (await section.boundingBox())!.height
+  const buttonAt = await offset()
+  await check.click()
+  await expect(section.getByRole('link', { name: 'Download', exact: true })).toBeVisible()
+  await expect(section).toContainText('This copy cannot install updates itself')
+  const after = (await section.boundingBox())!.height
+  // The paragraph keeps its space in every state of an unpacked copy: the buttons stay where they were.
+  expect(Math.abs(after - before)).toBeLessThanOrEqual(4)
+  expect(Math.abs((await offset()) - buttonAt)).toBeLessThanOrEqual(4)
+})
+
 test('a double click on Download of a copy that cannot install opens the file once', async ({ page }) => {
   await answer(page, () =>
     desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
