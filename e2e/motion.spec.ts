@@ -176,6 +176,130 @@ async function markerOff(page: Page, tab: string | RegExp, list?: string): Promi
   )
 }
 
+/** What an element draws as its own plate: its background, and whether it casts a shadow that shows. */
+function plateOf(el: Element) {
+  const style = getComputedStyle(el)
+  // A shadow is drawn when one of its layers has a colour that shows.
+  const layers = style.boxShadow === 'none' ? [] : style.boxShadow.split(/,(?![^(]*\))/)
+  return {
+    background: style.backgroundColor,
+    shadow: layers.some((layer) => !layer.includes('rgba(0, 0, 0, 0)')),
+  }
+}
+const NO_PLATE = { background: 'rgba(0, 0, 0, 0)', shadow: false }
+
+/**
+ * Every tab list of the page, with what marks its active tab: the tab's own plate, the marker's, and the
+ * `data-slot` the active tab carries (a tab inside a tooltip carries the tooltip's).
+ */
+const tabLists = (page: Page) =>
+  page.getByRole('tablist').evaluateAll((lists) =>
+    lists.map((list) => {
+      const plate = (el: Element) => {
+        const style = getComputedStyle(el)
+        const layers = style.boxShadow === 'none' ? [] : style.boxShadow.split(/,(?![^(]*\))/)
+        return {
+          background: style.backgroundColor,
+          shadow: layers.some((layer) => !layer.includes('rgba(0, 0, 0, 0)')),
+        }
+      }
+      const active = list.querySelector('[role="tab"][aria-selected="true"]')
+      const marker = list.querySelector<HTMLElement>(':scope > [data-slot="tabs-indicator"]')
+      return {
+        list: list.getAttribute('aria-label'),
+        // A `line` list marks its active tab with an underline, not a plate.
+        underlined:
+          list.getAttribute('data-variant') === 'line' &&
+          !!active &&
+          getComputedStyle(active, '::after').content !== 'none' &&
+          getComputedStyle(active, '::after').opacity === '1',
+        slot: active?.getAttribute('data-slot'),
+        tab: active ? plate(active) : null,
+        marker: marker && !marker.hidden ? plate(marker) : null,
+      }
+    }),
+  )
+
+/**
+ * A mouse press held as long as a click is (150 ms) at a point, then let go there: what a person does. The
+ * page's own `click()` lets go at once, before a pressed control has changed size.
+ */
+async function pressAt(page: Page, x: number, y: number) {
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.waitForTimeout(150)
+  await page.mouse.up()
+}
+
+/** The points just inside each edge of a box, `inset` pixels in. */
+function edgesOf(box: { x: number; y: number; width: number; height: number }, inset = 1) {
+  return {
+    left: [box.x + inset, box.y + box.height / 2],
+    right: [box.x + box.width - inset, box.y + box.height / 2],
+    top: [box.x + box.width / 2, box.y + inset],
+    bottom: [box.x + box.width / 2, box.y + box.height - inset],
+  } as const
+}
+
+/**
+ * Stops every travel of a card or a row where it is after `part` of its way (0 to 1), and says which of
+ * them are drawn across `id`'s and which element is on top where they cross: `over` lists the ones drawn
+ * over it, `under` the ones it is drawn over.
+ */
+const crossingsAt = (page: Page, id: number | string, part: number) =>
+  page.evaluate(
+    ([id, part]) => {
+      const items = [...document.querySelectorAll<HTMLElement>('[data-flip]')]
+      for (const item of items)
+        for (const animation of item.getAnimations()) {
+          animation.pause()
+          animation.currentTime = Number(animation.effect!.getTiming().duration) * Number(part)
+        }
+      const moved = items.find((item) => item.dataset.flip === String(id))!
+      const mine = moved.getBoundingClientRect()
+      const over: string[] = []
+      const under: string[] = []
+      for (const item of items) {
+        if (item === moved) continue
+        const box = item.getBoundingClientRect()
+        const left = Math.max(mine.left, box.left)
+        const right = Math.min(mine.right, box.right)
+        const top = Math.max(mine.top, box.top)
+        const bottom = Math.min(mine.bottom, box.bottom)
+        // They cross where both are drawn, by more than a sliver.
+        if (right - left < 4 || bottom - top < 4) continue
+        const onTop = document
+          .elementsFromPoint((left + right) / 2, (top + bottom) / 2)
+          .map((el) => el.closest<HTMLElement>('[data-flip]'))
+          .find((el) => el === moved || el === item)
+        ;(onTop === moved ? under : over).push(item.dataset.flip!)
+      }
+      return { over, under, layer: Number(getComputedStyle(moved).zIndex) }
+    },
+    [id, part] as const,
+  )
+
+/**
+ * What the motion language leaves unseen or unfinished on the page as it is now: an element that arrives
+ * (a list's rows at their first paint, arriving content, a tab's panel) and is not fully shown once its
+ * animation has run, or a marker that is marked as travelling.
+ */
+const unseenWithoutScripts = (page: Page) =>
+  page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        '[data-motion-stagger] > *, .motion-arrive, .motion-fade, [data-motion-arrive], [data-motion-travel]',
+      ),
+    ]
+      .filter(
+        (el) =>
+          el.hasAttribute('data-motion-travel') ||
+          getComputedStyle(el).opacity !== '1' ||
+          getComputedStyle(el).transform !== 'none',
+      )
+      .map((el) => el.getAttribute('data-slot') ?? el.tagName.toLowerCase()),
+  )
+
 /** Two frames drawn: what a state changes at once is on the page, and a transition it starts is noted. */
 const frames = (page: Page) =>
   page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
@@ -401,6 +525,63 @@ test.describe('the board', () => {
     expect(await card(page, moved.id).evaluate((el) => (el as HTMLElement).style.zIndex)).toBe('')
   })
 
+  for (const [way, from, to] of [
+    ['to the right', 'todo', 'in_progress'],
+    ['to the left', 'in_progress', 'todo'],
+  ] as const)
+    test(`a card moved ${way} is drawn over the cards that make room for it, for the whole flight`, async ({
+      page,
+      api,
+      human,
+      project,
+    }) => {
+      // Two cards where it lands: the newest ticket goes on top of its column, so both make room under it.
+      const second = await api.ticket({ title: 'Makes room too', status: to })
+      const first = await api.ticket({ title: 'Makes room', status: to })
+      const stays = await api.ticket({ title: 'Was under it', status: from })
+      const moved = await api.ticket({ title: 'Moved by an agent', status: from })
+      await watchAnimations(page)
+      await page.goto(`/projects/${project.id}/features`)
+      await expect(column(page, from).locator('[data-card]')).toHaveCount(2)
+      await expect(column(page, to).locator('[data-card]')).toHaveCount(2)
+      // The travel is stretched, so the page can be read at any point of it.
+      await page.addStyleTag({ content: ':root { --motion-slow: 60s !important; }' })
+      await ok(human.patch(`/api/tickets/${moved.id}`, { data: { status: to } }))
+      await comeBack(page, (within) =>
+        expect(column(page, to).locator(`[data-card="${moved.id}"]`)).toBeVisible(within),
+      )
+      await expect(column(page, to).locator('[data-card]').first()).toHaveAttribute(
+        'data-card',
+        String(moved.id),
+      )
+      for (const id of [moved.id, first.id, second.id, stays.id])
+        await animationOf(page, `card${id}`, 'script')
+
+      // Along its way it crosses the card that goes down from the place it takes (and the one that comes up
+      // into the place it left): it is over each of them, never under.
+      const crossed = new Set<string>()
+      for (const part of [0.05, 0.25, 0.5, 0.65, 0.8, 0.9, 0.97]) {
+        const at = await crossingsAt(page, moved.id, part)
+        expect(at.over, `drawn over the moved card at ${part} of the way`).toEqual([])
+        for (const id of at.under) crossed.add(id)
+      }
+      expect([...crossed]).toContain(String(first.id))
+      // It is in a layer above theirs, and under what a page keeps over its content.
+      const layer = (id: number) => card(page, id).evaluate((el) => Number(getComputedStyle(el).zIndex))
+      expect(await layer(moved.id)).toBeGreaterThan(await layer(first.id))
+      expect(await layer(moved.id)).toBeGreaterThan(await layer(stays.id))
+      expect(await layer(moved.id)).toBeLessThan(10)
+      // Once the travels end every card gives its layer back.
+      await page.evaluate(() => {
+        for (const item of document.querySelectorAll('[data-flip]'))
+          for (const animation of item.getAnimations()) animation.finish()
+      })
+      for (const id of [moved.id, first.id, second.id, stays.id])
+        await expect
+          .poll(() => card(page, id).evaluate((el) => [el.style.zIndex, el.style.position]))
+          .toEqual(['', ''])
+    })
+
   test('a travel cut short by the next move starts from where the card is drawn, and leaves nothing behind', async ({
     page,
     api,
@@ -494,6 +675,45 @@ test.describe('the board', () => {
     await expect(page).toHaveURL(new RegExp(`/features/${dragged.id}$`))
   })
 
+  test('a card the person drops is drawn over the cards that make room for it, however short its way', async ({
+    page,
+    api,
+    project,
+  }) => {
+    // Three cards in a column: the last one is dropped above the first, and the two others move down.
+    const dragged = await api.ticket({ title: 'Third', status: 'todo' })
+    const middle = await api.ticket({ title: 'Second', status: 'todo' })
+    const first = await api.ticket({ title: 'First', status: 'todo' })
+    await watchAnimations(page)
+    await page.goto(`/projects/${project.id}/features`)
+    const cards = column(page, 'todo').locator('[data-card]')
+    await expect(cards).toHaveCount(3)
+    await expect(cards.last()).toHaveAttribute('data-card', String(dragged.id))
+    await page.addStyleTag({ content: ':root { --motion-slow: 60s !important; }' })
+    await cards.last().locator('a').hover()
+    await page.mouse.down()
+    const box = (await cards.first().boundingBox())!
+    // Two moves: the first starts the drag, the second is over the first card's upper half.
+    await page.mouse.move(box.x + box.width / 2, box.y + 6, { steps: 4 })
+    await page.mouse.move(box.x + box.width / 2, box.y + 4, { steps: 2 })
+    await expect(page.locator('[data-drop-indicator]')).toBeVisible()
+    await page.mouse.up()
+    await expect(cards.first()).toHaveAttribute('data-card', String(dragged.id))
+    for (const id of [dragged.id, middle.id, first.id]) await animationOf(page, `card${id}`, 'script')
+    // It was let go close to its new place, and the others travel farther: it is still the one on top.
+    const layer = (id: number) => card(page, id).evaluate((el) => Number(getComputedStyle(el).zIndex))
+    expect(await layer(dragged.id)).toBeGreaterThan(await layer(middle.id))
+    expect(await layer(dragged.id)).toBeGreaterThan(await layer(first.id))
+    // The card that had the first place is still drawn there as the flight starts: under the dropped one.
+    const crossed = new Set<string>()
+    for (const part of [0, 0.02, 0.05, 0.1, 0.3]) {
+      const at = await crossingsAt(page, dragged.id, part)
+      expect(at.over, `drawn over the dropped card at ${part} of the way`).toEqual([])
+      for (const id of at.under) crossed.add(id)
+    }
+    expect([...crossed]).toContain(String(first.id))
+  })
+
   test('the dragged card dims and shrinks by the token, and the drop line grows in', async ({
     page,
     api,
@@ -574,6 +794,38 @@ test.describe('lists', () => {
     const again = (await seenSince(page)).filter((a) => a.name === 'motion-fade-in')
     expect(again).toEqual([])
   })
+
+  test('a row that jumps several places up is drawn over the rows it passes', async ({
+    page,
+    api,
+    human,
+    project,
+  }) => {
+    for (let i = 1; i <= 5; i++) await api.ticket({ title: `Row ${i}`, status: 'in_progress' })
+    await watchAnimations(page)
+    await page.goto(`/projects/${project.id}/features?view=list`)
+    const rows = page.locator('ul > li[data-flip]')
+    await expect(rows).toHaveCount(5)
+    await expect(page.locator('ul[data-motion-stagger]')).toHaveCount(0)
+    const bottom = (await rows.last().getAttribute('data-flip'))!
+    const passed = await rows.evaluateAll((all) =>
+      all.slice(0, -1).map((row) => (row as HTMLElement).dataset.flip!),
+    )
+    await page.addStyleTag({ content: ':root { --motion-slow: 60s !important; }' })
+    // The bottom row goes to an earlier stage: above the four others, which each move down by one.
+    await ok(human.patch(`/api/tickets/${bottom}`, { data: { status: 'todo' } }))
+    await comeBack(page, (within) => expect(rows.first()).toHaveAttribute('data-flip', bottom, within))
+    await expect
+      .poll(() => rows.evaluateAll((all) => all.filter((row) => row.getAnimations().length > 0).length))
+      .toBe(5)
+    const crossed = new Set<string>()
+    for (const part of [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]) {
+      const at = await crossingsAt(page, bottom, part)
+      expect(at.over, `drawn over the row that jumped at ${part} of the way`).toEqual([])
+      for (const id of at.under) crossed.add(id)
+    }
+    expect([...crossed].sort()).toEqual([...passed].sort())
+  })
 })
 
 test.describe('navigation', () => {
@@ -603,7 +855,9 @@ test.describe('navigation', () => {
     const arrive = await animationOf(page, 'section', 'script')
     // With opacity alone: the page measures itself as it is drawn, and a transform would shift that.
     expect(arrive.props).toEqual(['opacity'])
-    expect([arrive.duration, arrive.easing]).toEqual([t.base, t.enter])
+    // Over the fast time, not the base one: going to a page is what a person does most.
+    expect(t.fast).toBeLessThan(t.base)
+    expect([arrive.duration, arrive.easing]).toEqual([t.fast, t.enter])
     expect(arrive.from.opacity).toBe('0')
     // Nothing is left on the page once it has arrived.
     const section = page.locator('main section').first()
@@ -697,6 +951,164 @@ test.describe('navigation', () => {
     expect(sideways).toBeLessThanOrEqual(0)
   })
 
+  for (const scheme of ['light', 'dark'] as const)
+    test(`a tab inside a tooltip is drawn active once, by the marker alone (${scheme})`, async ({
+      page,
+      api,
+      project,
+    }) => {
+      const ticket = await api.ticket({ title: 'With a feed', status: 'in_progress' })
+      await page.addInitScript((theme) => localStorage.setItem('theme', theme), scheme)
+      await watchAnimations(page)
+      await page.goto(`/projects/${project.id}/features/${ticket.id}`)
+      await expect(page.locator('html')).toHaveClass(scheme === 'dark' ? /(^| )dark( |$)/ : /^(?!.*\bdark\b)/)
+      const feedMarker = tabMarker(page, 'Feed')
+      await expect(feedMarker).toBeVisible()
+      await expect.poll(() => markerOff(page, 'Main', 'Feed')).toBeLessThanOrEqual(0.5)
+      // The Feed's tabs each sit in a tooltip, the sections' do not: both are drawn by their marker alone.
+      const lists = await tabLists(page)
+      expect(lists.length).toBe(2)
+      expect(lists.map((l) => l.slot).sort()).toEqual(['tabs-trigger', 'tooltip-trigger'])
+      for (const l of lists) {
+        expect(l.tab, `${l.list}: the active tab's own plate`).toEqual(NO_PLATE)
+        expect(l.marker?.background, `${l.list}: the marker's plate`).not.toBe('rgba(0, 0, 0, 0)')
+      }
+      // The other tab picked: the marker slides under it, and the tab picked draws no plate over the slide.
+      await page.getByRole('tab', { name: 'Agents' }).click()
+      await animationOf(page, 'tabs-indicator', 'translate')
+      expect(await page.getByRole('tab', { name: 'Agents' }).evaluate(plateOf)).toEqual(NO_PLATE)
+      await expect.poll(() => feedMarker.evaluate((el) => el.getAnimations().length)).toBe(0)
+      expect(await markerOff(page, 'Agents', 'Feed')).toBeLessThanOrEqual(0.5)
+    })
+
+  for (const scheme of ['light', 'dark'] as const)
+    test(`a tab list drawn with its page hands the plate to the marker at once: nothing fades on a tab (${scheme})`, async ({
+      page,
+      api,
+      project,
+    }) => {
+      const ticket = await api.ticket({ title: 'Opened from the board', status: 'todo' })
+      await page.addInitScript((theme) => {
+        localStorage.setItem('theme', theme)
+        // Every animation on a tab, noted as it starts.
+        const ran: string[] = []
+        const known = new WeakSet<Animation>()
+        Object.assign(window, { __onTabs: ran })
+        const look = () => {
+          for (const animation of document.getAnimations()) {
+            if (known.has(animation)) continue
+            known.add(animation)
+            const el = (animation.effect as KeyframeEffect | null)?.target
+            if (el instanceof Element && el.getAttribute('role') === 'tab')
+              ran.push(
+                `${el.textContent?.trim()}: ${(animation as CSSTransition).transitionProperty ?? 'animation'}`,
+              )
+          }
+          requestAnimationFrame(look)
+        }
+        look()
+      }, scheme)
+      const onTabs = () => page.evaluate(() => (window as unknown as { __onTabs: string[] }).__onTabs.slice())
+      // The page as the server sent it, then two pages drawn by the scripts: the board and a ticket.
+      await page.goto('/settings')
+      await expect(tabMarker(page, 'Settings')).toBeVisible()
+      await frames(page)
+      await page.goto(`/projects/${project.id}`)
+      await page.getByRole('link', { name: 'Ongoing features' }).first().click()
+      await expect(tabMarker(page)).toBeVisible()
+      await expect.poll(() => markerOff(page, 'Board')).toBeLessThanOrEqual(0.5)
+      await frames(page)
+      await card(page, ticket.id).locator('a').click()
+      await expect(tabMarker(page, 'Feed')).toBeVisible()
+      await expect.poll(() => markerOff(page, 'Main', 'Feed')).toBeLessThanOrEqual(0.5)
+      await frames(page)
+      expect(await onTabs()).toEqual([])
+      // The focus ring still eases: with the keyboard in the list, a tab's border and shadow have a transition.
+      await page.getByRole('tab', { name: 'Main' }).focus()
+      const eased = await page.getByRole('tab', { name: 'Main' }).evaluate(transitionOf)
+      expect(Object.keys(eased)).toEqual(expect.arrayContaining(['box-shadow', 'outline-color']))
+    })
+
+  test('every tab list draws its active tab once: the agent tabs of Settings, the filters of the PR queue', async ({
+    page,
+    project,
+  }) => {
+    for (const path of ['/settings', `/projects/${project.id}/prs`]) {
+      await page.goto(path)
+      await expect(page.getByRole('tablist').first()).toBeVisible()
+      await expect
+        .poll(async () => (await tabLists(page)).every((l) => l.marker), `${path}: each list has its marker`)
+        .toBe(true)
+      const lists = await tabLists(page)
+      // Each page has tabs inside tooltips.
+      expect(
+        lists.map((l) => l.slot),
+        path,
+      ).toContain('tooltip-trigger')
+      for (const l of lists) expect(l.tab, `${path}, ${l.list ?? l.slot}`).toEqual(NO_PLATE)
+    }
+  })
+
+  test('before the scripts have run the active tab keeps its own plate, and gives it to the marker once it is drawn', async ({
+    page,
+  }) => {
+    // The scripts are held back: the page is what the server sent, as on a slow line or when a script fails.
+    const held: (() => Promise<void>)[] = []
+    await page.route(/\.js(\?|$)/, (route) => {
+      held.push(() => route.continue())
+    })
+    void page.goto('/settings').catch(() => {})
+    const list = page.getByRole('tablist', { name: 'Settings' })
+    await expect(list).toBeVisible()
+    expect(held.length).toBeGreaterThan(0)
+    const before = (await tabLists(page)).find((l) => l.list === 'Settings')!
+    // The marker is not drawn yet, and the tab is marked by itself: a plate with its shadow.
+    expect(before.marker).toBeNull()
+    expect(before.tab?.background).not.toBe('rgba(0, 0, 0, 0)')
+    expect(before.tab?.shadow).toBe(true)
+    // Nothing the motion language draws waits for a script to show.
+    await expect.poll(() => unseenWithoutScripts(page)).toEqual([])
+
+    // The scripts run: the marker is drawn under the tab, which gives up its plate.
+    while (held.length) await held.shift()!()
+    await page.unroute(/\.js(\?|$)/)
+    await expect(tabMarker(page, 'Settings')).toBeVisible()
+    await expect
+      .poll(async () => (await tabLists(page)).find((l) => l.list === 'Settings')?.tab)
+      .toEqual(NO_PLATE)
+    await expect.poll(() => markerOff(page, 'Board', 'Settings')).toBeLessThanOrEqual(0.5)
+  })
+
+  test('with no scripts at all, a list, a board and a ticket the server sent are shown in full: nothing waits to arrive', async ({
+    browser,
+    baseURL,
+    api,
+    project,
+  }) => {
+    const ticket = await api.ticket({ title: 'Sent by the server', status: 'todo' })
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL })
+    const page = await context.newPage()
+    let lists = 0
+    for (const path of [
+      '/settings',
+      `/projects/${project.id}/features?view=list`,
+      `/projects/${project.id}/features`,
+      `/projects/${project.id}/features/${ticket.id}`,
+    ]) {
+      await page.goto(path)
+      await expect(page.locator('main')).toBeVisible()
+      await expect.poll(() => unseenWithoutScripts(page), path).toEqual([])
+      // Every tab list the server drew marks its active tab by itself.
+      for (const l of await tabLists(page)) {
+        lists += 1
+        expect(l.marker, `${path}, ${l.list}`).toBeNull()
+        if (!l.underlined) expect(l.tab?.background, `${path}, ${l.list}`).not.toBe('rgba(0, 0, 0, 0)')
+      }
+    }
+    expect(lists).toBeGreaterThan(0)
+    await context.close()
+  })
+
   test('the marker adds nothing to scroll: a row of tabs is no taller inside than it is drawn', async ({
     page,
     api,
@@ -769,7 +1181,7 @@ test.describe('navigation', () => {
     await expect(view).toHaveAttribute('data-view', 'archived')
     const arrive = await animationOf(page, 'view', 'script')
     expect(arrive.props).toEqual(['opacity'])
-    expect([arrive.duration, arrive.easing]).toEqual([t.base, t.enter])
+    expect([arrive.duration, arrive.easing]).toEqual([t.fast, t.enter])
     expect(arrive.from.opacity).toBe('0')
     expect((await arrivals()).length).toBe(1)
 
@@ -816,7 +1228,7 @@ test.describe('navigation', () => {
     await expect(page).toHaveURL(/tab=project/)
     const arrive = await animationOf(page, 'tabs-content', 'motion-fade-in')
     expect(arrive.props).toEqual(['opacity'])
-    expect([arrive.duration, arrive.easing]).toEqual([t.base, t.enter])
+    expect([arrive.duration, arrive.easing]).toEqual([t.fast, t.enter])
     await page.getByRole('tab', { name: 'Board', exact: true }).click()
     await expect.poll(async () => (await arrivals()).length).toBe(2)
   })
@@ -885,6 +1297,76 @@ test.describe('feedback', () => {
     expect(rest.scale![1]).toMatch(/^linear\(/)
     // The press took the click.
     await expect(page.getByRole('dialog')).toBeVisible()
+  })
+
+  // The default look and aero shrink a pressed button, deco inherits that, pixel and brutalist push theirs
+  // into its shadow instead.
+  for (const look of [null, 'aero', 'deco', 'pixel', 'brutalist'])
+    test(`a press held at the very edge of a button still clicks it (${look ?? 'the default'} look)`, async ({
+      page,
+      project,
+    }) => {
+      if (look) await page.addInitScript((slug) => localStorage.setItem('look', slug), look)
+      await page.goto(`/projects/${project.id}/features`)
+      if (look) await expect(page.locator('html')).toHaveAttribute('data-theme', look)
+      const button = page.locator('button', { hasText: 'New ticket' })
+      await expect(button).toBeVisible()
+      const box = (await button.boundingBox())!
+      for (const [edge, [x, y]] of Object.entries(edgesOf(box))) {
+        await pressAt(page, x, y)
+        await expect(page.getByRole('dialog'), `pressed at its ${edge} edge`).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('dialog')).toHaveCount(0)
+        await page.mouse.move(0, 0)
+        await expect.poll(() => button.evaluate((el) => el.getAnimations().length)).toBe(0)
+      }
+    })
+
+  test('a pressed button stays under the pointer at its edge, and what is inside it is still what is pressed', async ({
+    page,
+    project,
+  }) => {
+    await page.goto(`/projects/${project.id}/features`)
+    const button = page.locator('button', { hasText: 'New ticket' })
+    await expect(button).toBeVisible()
+    await button.evaluate((el) => {
+      // Something of its own inside it, as a label or a count is.
+      const inner = document.createElement('span')
+      inner.dataset.inner = ''
+      inner.textContent = 'in'
+      el.append(inner)
+    })
+    const box = (await button.boundingBox())!
+    const under = (x: number, y: number) =>
+      page.evaluate(
+        ([x, y]) => {
+          const el = document.elementFromPoint(x!, y!)
+          return el?.hasAttribute('data-inner')
+            ? 'inner'
+            : el?.closest('button')?.textContent?.includes('New ticket')
+              ? 'button'
+              : 'behind'
+        },
+        [x, y],
+      )
+    const [x, y] = edgesOf(box).right
+    await page.mouse.move(x, y)
+    expect(await under(x, y)).toBe('button')
+    await page.mouse.down()
+    await expect.poll(() => button.evaluate((el) => getComputedStyle(el).scale)).toBe('0.97')
+    // It has shrunk, and the pointer at its edge is still over it.
+    const shrunk = (await button.boundingBox())!
+    expect(shrunk.x + shrunk.width).toBeLessThan(x)
+    expect(await under(x, y)).toBe('button')
+    // The cover is under the button's content: a point over what is inside it is still over that.
+    const inner = (await button.locator('[data-inner]').boundingBox())!
+    expect(await under(inner.x + inner.width / 2, inner.y + inner.height / 2)).toBe('inner')
+    await page.mouse.up()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    // Let go, it covers nothing beyond itself: the point just outside it is not the button's.
+    await expect.poll(() => button.evaluate((el) => getComputedStyle(el, '::after').content)).toBe('none')
+    expect(await under(box.x + box.width + 2, y)).toBe('behind')
   })
 
   test('a switch’s thumb moves over the base time on the spring', async ({ page }) => {
@@ -1048,7 +1530,8 @@ test.describe('reduced motion', () => {
     await expect(page).toHaveURL(new RegExp(`/features/${moved}$`))
     const arrive = await animationOf(page, 'section', 'script')
     expect(arrive.props, look ?? 'default').toEqual(['opacity'])
-    expect(arrive.duration, look ?? 'default').toBe(120)
+    // Over the fast time, and no longer than anything else takes to appear here.
+    expect(arrive.duration, look ?? 'default').toBe(Math.min(t.fast, 120))
 
     // Nothing that ran, anywhere on the page, moved, grew or shrank (a spinner may keep turning).
     const all = await seenAll(page)
@@ -1247,5 +1730,22 @@ test.describe('a phone, with touch', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )
     expect(sideways).toBeLessThanOrEqual(0)
+  })
+  test('a finger held at the very edge of a button still presses it', async ({ page, context, project }) => {
+    await page.goto(`/projects/${project.id}/features`)
+    const button = page.locator('button', { hasText: 'New ticket' })
+    await expect(button).toBeVisible()
+    const box = (await button.boundingBox())!
+    const cdp = await context.newCDPSession(page)
+    for (const [edge, [x, y]] of Object.entries(edgesOf(box))) {
+      // A touch that stays down as long as a tap does, then lifts where it came down.
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+      await page.waitForTimeout(150)
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await expect(page.getByRole('dialog'), `touched at its ${edge} edge`).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await expect.poll(() => button.evaluate((el) => el.getAnimations().length)).toBe(0)
+    }
   })
 })

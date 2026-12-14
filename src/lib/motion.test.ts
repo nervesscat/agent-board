@@ -6,11 +6,13 @@ import { describe, expect, it } from 'vitest'
 import { LOOKS } from '#/themes'
 import {
   type Box,
+  FLIP_LAYERS,
   FLIP_MAX,
   MOTION_TOKENS,
   REDUCED_TOKENS,
   STAGGER_MAX,
   flipInverse,
+  flipLayers,
   inViewport,
   parseTime,
   planFlip,
@@ -295,6 +297,59 @@ describe('planFlip', () => {
   })
 })
 
+describe('flipLayers', () => {
+  const layersOf = (plan: Record<string, [number, number]>, dropped?: string) =>
+    Object.fromEntries(
+      flipLayers(new Map(Object.entries(plan).map(([key, [x, y]]) => [key, { x, y }])), dropped),
+    )
+
+  it('draws the card that changed column over the ones that make room, wherever each stands in the page', () => {
+    // The moved card comes from one column to the left; the ones under its new place go down by its height.
+    const layers = layersOf({ under: [0, -110], moved: [-300, 40], below: [0, -110], left: [0, 110] })
+    expect(layers.moved).toBe(FLIP_LAYERS)
+    expect(layers.under).toBe(FLIP_LAYERS - 1)
+    expect(layers.below).toBe(layers.under)
+    expect(layers.left).toBe(layers.under)
+  })
+
+  it('draws a row that jumps several places over the rows that move up by one', () => {
+    const layers = layersOf({ a: [0, 40], b: [0, 40], c: [0, 40], jumped: [0, -120] })
+    expect(layers.jumped).toBeGreaterThan(layers.a!)
+    expect([layers.a, layers.b, layers.c]).toEqual([layers.a, layers.a, layers.a])
+  })
+
+  it('orders two cards moved at once by how far each goes, both over the ones that make room', () => {
+    const layers = layersOf({ near: [-300, 0], room: [0, 100], far: [-600, 0], more: [0, -100] })
+    expect(layers.far).toBeGreaterThan(layers.near!)
+    expect(layers.near).toBeGreaterThan(layers.room!)
+    expect(layers.more).toBe(layers.room)
+  })
+
+  it('draws what the person dropped on top, however short its way', () => {
+    const layers = layersOf({ dropped: [4, -6], room: [0, 110], other: [0, 220] }, 'dropped')
+    expect(layers.dropped).toBe(FLIP_LAYERS)
+    expect(layers.other).toBe(FLIP_LAYERS - 1)
+    expect(layers.room).toBe(FLIP_LAYERS - 2)
+    // Dropped where nothing else moves: still its own layer, and a dropped id that does not travel changes nothing.
+    expect(layersOf({ dropped: [4, -6] }, 'dropped')).toEqual({ dropped: FLIP_LAYERS })
+    expect(layersOf({ a: [0, 10] }, 'gone')).toEqual({ a: FLIP_LAYERS })
+  })
+
+  it('stays between 1 and the top layer, under what a page keeps over its content: the nearest share the lowest', () => {
+    const plan: Record<string, [number, number]> = {}
+    for (let i = 1; i <= FLIP_MAX; i++) plan[`k${i}`] = [0, i * 10]
+    const layers = layersOf(plan)
+    expect(FLIP_LAYERS).toBeLessThan(10)
+    expect(Math.min(...Object.values(layers))).toBe(1)
+    expect(Math.max(...Object.values(layers))).toBe(FLIP_LAYERS)
+    expect(layers[`k${FLIP_MAX}`]).toBe(FLIP_LAYERS)
+    expect(layers[`k${FLIP_MAX - 1}`]).toBe(FLIP_LAYERS - 1)
+    expect(layers.k1).toBe(1)
+    expect(layers.k2).toBe(1)
+    expect(flipLayers(new Map()).size).toBe(0)
+  })
+})
+
 /** Every source file under a folder, tests left out. */
 function sources(folder: string): string[] {
   return fs
@@ -360,21 +415,138 @@ describe('the tab marker', () => {
     const plates = [...layer.matchAll(/([^{}]+)\{[^{}]*background-color:\s*transparent/g)].map((m) => m[1]!)
     expect(plates.length).toBe(1)
     expect(plates[0]).toContain(':root:not([data-theme])')
-    expect(plates[0]).toContain(':has(> .motion-tab-marker)')
+    // And only once the marker is drawn: before it is placed (the server's HTML) the tab keeps its own plate.
+    expect(plates[0]).toContain(':has(> .motion-tab-marker:not([hidden]))')
+  })
+
+  it('takes nothing from a tab before the marker is drawn: every rule on a tab waits for a marker that is not hidden', () => {
+    const onTabs = [...layer.matchAll(/([^{}]+)\{/g)].map((m) => m[1]!).filter((sel) => sel.includes(':has('))
+    expect(onTabs.length).toBe(5)
+    for (const selector of onTabs) expect(selector).toContain(':has(> .motion-tab-marker:not([hidden]))')
+  })
+
+  it('hands the plate over at once: a tab eases its border and shadow only while the focus is in its list', () => {
+    const shown = ":root:not([data-theme]) [data-slot='tabs-list']:has(> .motion-tab-marker:not([hidden]))"
+    const rules = new Map(
+      [...layer.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1]!.replace(/\s+/g, ' ').trim(), m[2]!]),
+    )
+    expect(rules.get(`${shown} > [role='tab']`)).toMatch(/transition-property:\s*color, outline-color;/)
+    expect(rules.get(`${shown}:focus-within > [role='tab']`)).toMatch(
+      /transition-property:\s*color, border-color, outline-color, box-shadow;/,
+    )
+    // Nowhere else does a tab under the marker get a transition back.
+    const eased = [...rules].filter(
+      ([selector, body]) => selector.includes(':has(') && body.includes('transition'),
+    )
+    expect(eased.length).toBe(2)
+  })
+
+  it('tells a tab by its role: a tab inside a tooltip carries the tooltip’s data-slot, not the tab’s', () => {
+    const onTabs = [...layer.matchAll(/([^{}]+)\{/g)].map((m) => m[1]!).filter((sel) => sel.includes(':has('))
+    for (const selector of onTabs) expect(selector).toMatch(/> \[role='tab'\]/)
+    expect(layer).not.toContain("[data-slot='tabs-trigger']")
+    // The only parts told by their slot are the ones nothing renders through: the list and the panel.
+    expect([...new Set(bare.match(/\[data-slot='[\w-]+'\]/g))].sort()).toEqual([
+      "[data-slot='tabs-content']",
+      "[data-slot='tabs-list']",
+    ])
+  })
+})
+
+describe('a press', () => {
+  const layer = block(bare, /@layer motion\b/)
+
+  it('covers the strip the pressed control shrank away from, under its content, so a click at its edge still lands', () => {
+    const pressed = ".motion-press:active:not(:disabled, [aria-disabled='true'])"
+    expect(block(layer, /\.motion-press:active:not\(:disabled, \[aria-disabled='true'\]\)\s*\{/)).toContain(
+      'scale: var(--motion-press)',
+    )
+    const cover = block(layer, /\.motion-press:active:not\(:disabled, \[aria-disabled='true'\]\)::after\s*\{/)
+    expect(layer).toContain(`${pressed}::after`)
+    expect(cover).toContain("content: ''")
+    expect(cover).toContain('position: absolute')
+    expect(cover).toContain('z-index: -1')
+    // Half of what the control lost on each side, measured in the shrunken control's own size, and 3px more:
+    // a look may push its pressed button into its shadow, by 2px at most.
+    expect(cover).toContain('inset: calc((1 - 1 / var(--motion-press)) * 50% - 3px)')
+    for (const press of [0.97, 0.96, 0.9]) {
+      const covered = press * (1 + 2 * (1 / press - 1) * 0.5)
+      expect(covered).toBeCloseTo(1, 10)
+    }
+  })
+
+  /**
+   * The opening tags of `name` in a source, each with its props. A prop's value is a string in double quotes
+   * or an expression in braces (an arrow, a comparison, a comment), and neither ends the tag.
+   */
+  function openingTags(source: string, name: string): string[] {
+    const tags: string[] = []
+    for (const found of source.matchAll(new RegExp(`<${name}\\b`, 'g'))) {
+      let depth = 0
+      let quoted = false
+      for (let i = found.index; i < source.length; i++) {
+        const c = source[i]!
+        if (depth === 0 && c === '"') quoted = !quoted
+        else if (quoted) continue
+        else if (c === '{') depth++
+        else if (c === '}') depth--
+        else if (c === '>' && depth === 0) {
+          tags.push(source.slice(found.index, i + 1))
+          break
+        }
+      }
+    }
+    return tags
+  }
+  /** What would clip the cover of a pressed control, or take its ::after for something else. */
+  const CLIPS =
+    /(?<![\w-])(?:overflow-(?:hidden|clip|auto|scroll|[xy]-(?:hidden|clip|auto|scroll))|truncate|line-clamp-[\w[\]]+|after:[^\s'"`]+)/
+
+  it('no pressed control clips its content or draws an ::after of its own: either would leave the strip uncovered', () => {
+    const files = [here('../components'), here('../routes')]
+      .flatMap(sources)
+      .filter((f) => f.endsWith('.tsx'))
+    const found: string[] = []
+    let buttons = 0
+    for (const file of files) {
+      const source = fs.readFileSync(file, 'utf8')
+      const worn = [
+        ...openingTags(source, 'Button'),
+        ...source.split('\n').filter((line) => /buttonVariants\(|motion-press/.test(line)),
+      ]
+      buttons += worn.length
+      for (const tag of worn) {
+        const clip = CLIPS.exec(tag)
+        if (clip) found.push(`${file.slice(file.indexOf('src/'))}: ${clip[0]} on ${tag.slice(0, 60)}`)
+      }
+    }
+    expect(buttons).toBeGreaterThan(100)
+    expect(found).toEqual([])
+    // The scan reads a whole opening tag, and stops at its end: a child that truncates is its own business.
+    const open = `<Button onClick={() => go(a > b) /* it's */} className="w-full truncate [&>svg]:size-3">`
+    const tag = openingTags(`${open}\n<span className="overflow-hidden" />`, 'Button')
+    expect(tag).toEqual([open])
+    expect(CLIPS.test(tag[0]!)).toBe(true)
+    expect(CLIPS.test('<Button className="after:absolute after:-inset-2">')).toBe(true)
+    expect(CLIPS.test('<Button className="max-w-full min-w-0 gap-1">')).toBe(false)
   })
 })
 
 describe('a view and a tab’s panel arriving', () => {
   const layer = block(bare, /@layer motion\b/)
 
-  it('fades a panel drawn for a picked tab like a page: opacity alone, base time, enter curve', () => {
-    const fade = block(layer, /\.motion-fade,\s*\[data-slot='tabs-content'\]\[data-motion-arrive\]\s*\{/)
-    expect(fade).toContain('animation: motion-fade-in var(--motion-base) var(--motion-ease-enter) backwards')
+  it('fades a panel drawn for a picked tab like a page: opacity alone, the fast time, enter curve', () => {
+    const fade = block(layer, /(?<!,\s*)\[data-slot='tabs-content'\]\[data-motion-arrive\]\s*\{/)
+    expect(fade).toContain('animation: motion-fade-in var(--motion-fast) var(--motion-ease-enter) backwards')
+    // The fade of other content keeps the base time.
+    expect(block(layer, /\.motion-fade\s*\{/)).toContain(
+      'animation: motion-fade-in var(--motion-base) var(--motion-ease-enter) backwards',
+    )
     // Only a panel that carries the attribute: one drawn with its page has none.
     expect(layer).not.toMatch(/\[data-slot='tabs-content'\](?!\[data-motion-arrive\])/)
   })
 
-  it('keeps the panel’s fade under reduced motion', () => {
+  it('keeps the panel’s fade under reduced motion, over the reduced base time: the shorter of the two there', () => {
     const reducedLayer = block(block(bare, /@media \(prefers-reduced-motion: reduce\)/), /@layer motion\b/)
     expect(reducedLayer).toMatch(
       /\[data-slot='tabs-content'\]\[data-motion-arrive\],[^{]*\{\s*animation: motion-fade-in var\(--motion-base\) ease-out backwards !important/,

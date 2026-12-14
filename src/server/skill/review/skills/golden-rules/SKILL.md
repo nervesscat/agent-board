@@ -283,6 +283,12 @@ Numbered by its own ID, like rule 21.
   over its list, and one tab may be wider than the next).
 - Motion never blocks input. What moved is already in its new place and takes clicks there; no state
   change waits for an animation; an animation cut short by the next action starts from where it is.
+  A control that shrinks when pressed still takes the click at its edge. What was moved passes over
+  what makes room for it, never under.
+- What a person does most waits least: a new page, a new view of a page and the panel of a picked tab
+  fade in over `--motion-fast`, not `--motion-base`.
+- What the server sends is complete without the scripts: a state the motion draws (the tab marker)
+  takes nothing from the page until it is drawn.
 - A list's first paint may stagger, `--motion-stagger` apart, eight items at most (the rest arrive
   with the eighth), and never again while the list stays on the page.
 - Reduced motion is a variant, not an off switch: the same tokens change, so nothing translates,
@@ -304,7 +310,8 @@ Numbered by its own ID, like rule 21.
   `motion-backdrop`, `motion-tooltip`, `motion-panel`, `motion-arrive`, `motion-fade`, `motion-press`,
   `data-motion-stagger`) are in `src/styles/motion.css`; `src/lib/motion.ts` has `useFlip` (a board card
   and a list row travel to their new place), `useStagger`, `usePageArrive` (a new page, and a new view
-  of a page such as the Board after the List, fade in) and `useReducedMotion`; `TabsList` (`ui/tabs`)
+  of a page such as the Board after the List, fade in over `--motion-fast`) and `useReducedMotion`;
+  `TabsList` (`ui/tabs`)
   draws the tab marker (`motion-tab-marker`, in the default look; a look keeps its own active tab) and
   `TabsContent` fades in the panel of a tab the person picked; each look sets the tokens in its folder
   under `src/themes`; `src/lib/motion.test.ts` fails when a file under `src/components` or `src/routes`

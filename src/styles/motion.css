@@ -10,7 +10,8 @@
  * number of its own. A look (src/themes) sets the same tokens to its own feel.
  *
  * Navigation: a new page fades in, and so does a new view of a page (the Board after the List) and the
- * panel of a tab the person picked; the marker of the active tab slides from the tab that was active.
+ * panel of a tab the person picked, over --motion-fast: going somewhere is what a person does most, and
+ * it is not made to wait. The marker of the active tab slides from the tab that was active.
  *
  * With `prefers-reduced-motion: reduce` the same tokens change (the last block): nothing translates,
  * scales, springs or staggers; what appears fades in over a short time, a moved card is simply in its new
@@ -276,15 +277,17 @@
    * as it is drawn, which a transform on it would shift). It runs once, when the element is first drawn.
    * What replaces a placeholder, a new page and a new view of a page fade in from script (useFadeInAfter,
    * usePageArrive in src/lib/motion.ts), on the same tokens. A tab's panel carries `data-motion-arrive`
-   * when it is drawn for a tab the person picked (never with the page), and fades in like a page; a look
-   * that draws its panels its own way keeps that.
+   * when it is drawn for a tab the person picked (never with the page), and fades in like a page: over
+   * --motion-fast, the time of a page and of a view; a look that draws its panels its own way keeps that.
    */
   .motion-arrive {
     animation: motion-arrive var(--motion-base) var(--motion-ease-enter) backwards;
   }
-  .motion-fade,
-  [data-slot='tabs-content'][data-motion-arrive] {
+  .motion-fade {
     animation: motion-fade-in var(--motion-base) var(--motion-ease-enter) backwards;
+  }
+  [data-slot='tabs-content'][data-motion-arrive] {
+    animation: motion-fade-in var(--motion-fast) var(--motion-ease-enter) backwards;
   }
 
   /*
@@ -319,24 +322,36 @@
   [data-theme] .motion-tab-marker {
     display: none !important;
   }
-  /* The active tab under the marker draws no plate, shadow or underline of its own; its focus ring stays. */
-  :root:not([data-theme]) [data-slot='tabs-list']:has(> .motion-tab-marker) > [data-slot='tabs-trigger'] {
+  /*
+   * The active tab under the marker draws no plate, shadow or underline of its own; its focus ring stays.
+   * Only beside a marker that is drawn: until it is placed (the server's HTML, before the scripts run, or a
+   * list with no active tab) it is `hidden`, and the active tab keeps its own plate. A tab is told by its
+   * role: one inside a tooltip (Tip) carries the tooltip's `data-slot`, not the tab's.
+   * The plate is handed over at once, never faded out over the marker: a tab's border and shadow ease only
+   * while the focus is in its list, where they are its focus ring.
+   */
+  :root:not([data-theme]) [data-slot='tabs-list']:has(> .motion-tab-marker:not([hidden])) > [role='tab'] {
+    transition-property: color, outline-color;
+  }
+  :root:not([data-theme])
+    [data-slot='tabs-list']:has(> .motion-tab-marker:not([hidden])):focus-within
+    > [role='tab'] {
     transition-property: color, border-color, outline-color, box-shadow;
   }
   :root:not([data-theme])
-    [data-slot='tabs-list']:has(> .motion-tab-marker)
-    > [data-slot='tabs-trigger'][data-active] {
+    [data-slot='tabs-list']:has(> .motion-tab-marker:not([hidden]))
+    > [role='tab'][data-active] {
     background-color: transparent;
     --tw-shadow: 0 0 #0000;
   }
   :root:not([data-theme])
-    [data-slot='tabs-list']:has(> .motion-tab-marker)
-    > [data-slot='tabs-trigger'][data-active]:not(:focus-visible) {
+    [data-slot='tabs-list']:has(> .motion-tab-marker:not([hidden]))
+    > [role='tab'][data-active]:not(:focus-visible) {
     border-color: transparent;
   }
   :root:not([data-theme])
-    [data-slot='tabs-list']:has(> .motion-tab-marker)
-    > [data-slot='tabs-trigger'][data-active]::after {
+    [data-slot='tabs-list']:has(> .motion-tab-marker:not([hidden]))
+    > [role='tab'][data-active]::after {
     content: none;
   }
 
@@ -383,6 +398,20 @@
   .motion-press:active:not(:disabled, [aria-disabled='true']) {
     scale: var(--motion-press);
     transition-duration: var(--default-transition-duration), var(--motion-instant);
+  }
+  /*
+   * A pressed control still takes the click where it was pressed. It has shrunk away from its own edge (and
+   * a look may push it a pixel or two into its shadow as well), so until it is let go its ::after covers the
+   * strip it left: half of what it lost on each side, and 3px more for the push. The click then lands on the
+   * control, not on what is behind it. The cover is scaled with the control and sits under its content, so
+   * what is inside it is clicked as before. A control that clips its content would clip the cover too: none
+   * does (src/lib/motion.test.ts keeps it so).
+   */
+  .motion-press:active:not(:disabled, [aria-disabled='true'])::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: calc((1 - 1 / var(--motion-press)) * 50% - 3px);
   }
 
   /*
@@ -488,7 +517,8 @@
       --motion-press: 1 !important;
     }
 
-    /* Overlays and arriving content cross-fade: opacity only, whatever the look animates them with. */
+    /* Overlays and arriving content cross-fade: opacity only, whatever the look animates them with. A page,
+       a view and a tab's panel take the shorter of --motion-fast and this --motion-base: no longer than the rest. */
     :is(.motion-overlay, .motion-dialog, .motion-backdrop, .motion-panel):is(
       [data-open],
       [data-state='delayed-open']

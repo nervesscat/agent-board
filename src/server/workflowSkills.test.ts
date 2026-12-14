@@ -2332,6 +2332,10 @@ describe('the golden rules are named wherever an agent is told how to build or r
       'or curve',
       'nothing translates,',
       'takes a short fade',
+      'still takes the click at its edge',
+      'passes over',
+      'fade in over `--motion-fast`, not `--motion-base`',
+      'complete without the scripts',
     ])
       expect(rule, words).toContain(words)
     // In the form of the other rules, naming the real files.

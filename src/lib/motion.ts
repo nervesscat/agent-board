@@ -201,17 +201,50 @@ function unclip(el: Element, root: Element): () => void {
   }
 }
 
+/**
+ * How many layers travelling elements are spread over: they stay under what a page keeps on top of its
+ * content (a sticky header).
+ */
+export const FLIP_LAYERS = 9
+
+/**
+ * Which travelling element is drawn over which, as a `z-index` from 1 to FLIP_LAYERS: the one that was
+ * moved passes over the ones that only make room for it, for the whole flight, wherever each stands in the
+ * page. What the person dropped is on top; then the farther an element travels the higher it is drawn (the
+ * card that changed column, the row that jumped several places), and the ones that travel as far as each
+ * other share a layer. With more distances than layers, the nearest ones share the lowest.
+ */
+export function flipLayers<K>(plan: ReadonlyMap<K, Shift>, dropped?: K): Map<K, number> {
+  const far = (shift: Shift) => Math.round(Math.hypot(shift.x, shift.y))
+  const distances = new Set<number>()
+  for (const [key, shift] of plan) if (key !== dropped) distances.add(far(shift))
+  const farthestFirst = [...distances].sort((a, b) => b - a)
+  const top = plan.has(dropped as K) ? FLIP_LAYERS - 1 : FLIP_LAYERS
+  const layers = new Map<K, number>()
+  for (const [key, shift] of plan)
+    layers.set(key, key === dropped ? FLIP_LAYERS : Math.max(1, top - farthestFirst.indexOf(far(shift))))
+  return layers
+}
+
 /** What a travelling element had as its own `position` and `z-index`, to give back when it arrives. */
 const lifted = new WeakMap<Element, { position: string; zIndex: string }>()
 
-function travel(el: HTMLElement, root: Element, from: Shift, duration: number, easing: string) {
+function travel(
+  el: HTMLElement,
+  root: Element,
+  from: Shift,
+  duration: number,
+  easing: string,
+  layer: number,
+) {
   const restore = unclip(el, root)
   // It passes over what it crosses, not under it. Set, not animated; given back when it arrives.
   if (!lifted.has(el)) {
     lifted.set(el, { position: el.style.position, zIndex: el.style.zIndex })
     if (getComputedStyle(el).position === 'static') el.style.position = 'relative'
-    el.style.zIndex = '1'
   }
+  // Its layer is this travel's: one cut short and sent elsewhere may now be the one that was moved.
+  el.style.zIndex = String(layer)
   const frames = [{ transform: `translate(${from.x}px, ${from.y}px)` }, { transform: 'translate(0px, 0px)' }]
   let animation: Animation
   try {
@@ -246,7 +279,8 @@ function travel(el: HTMLElement, root: Element, from: Shift, duration: number, e
  * is touched, the elements are measured where they are drawn; once the page has its new order they are
  * measured again, and each one that moved is put back where it was with a `transform` and released over
  * --motion-slow on the move curve. The one in `dropped` (what the person just let go of) starts from where
- * they let go and settles on the spring.
+ * they let go and settles on the spring. The one that was moved is drawn over the ones that make room for
+ * it (flipLayers).
  *
  * Nothing waits for it: the elements are already in their new places and take input there. A travel cut
  * short by the next change starts from where the element is. Nothing is measured in a render that keeps
@@ -291,11 +325,12 @@ export function useFlip(
     const slow = motionMs('--motion-slow')
     const move = readMotionToken('--motion-ease-move') || 'ease-in-out'
     const spring = readMotionToken('--motion-ease-spring') || 'ease-out'
+    const layers = flipLayers(plan, released?.id)
     for (const [id, from] of plan) {
       const item = now.elements.get(id)
       if (!item) continue
       travelling.get(item)?.cancel()
-      travel(item, el, from, slow, id === released?.id ? spring : move)
+      travel(item, el, from, slow, id === released?.id ? spring : move, layers.get(id) ?? 1)
     }
   }, [root, order, dropped])
 }
@@ -349,13 +384,22 @@ export function useStagger(ready = true): boolean {
 }
 
 /**
- * Fades `el` in from script, with opacity alone, over --motion-base on the enter curve, as the page has
- * them now (a look's own, or the short one of reduced motion).
+ * How long a page, a view or a tab's panel takes to arrive, in milliseconds: --motion-fast, since going
+ * somewhere is what a person does most and must not wait, and never longer than --motion-base (reduced
+ * motion shortens that one, and a page is not slower there than anything else that appears).
  */
-export function fadeIn(el: Element): void {
+export function pageArriveMs(el?: Element): number {
+  return Math.min(motionMs('--motion-fast', el), motionMs('--motion-base', el))
+}
+
+/**
+ * Fades `el` in from script, with opacity alone, on the enter curve, over --motion-base or over
+ * `duration` (milliseconds) when given, as the page has them now (a look's own, or the short one of
+ * reduced motion).
+ */
+export function fadeIn(el: Element, duration = motionMs('--motion-base')): void {
   if (typeof el.animate !== 'function') return
   const frames = [{ opacity: 0 }, { opacity: 1 }]
-  const duration = motionMs('--motion-base')
   try {
     el.animate(frames, { duration, easing: readMotionToken('--motion-ease-enter') })
   } catch {
@@ -367,10 +411,11 @@ export function fadeIn(el: Element): void {
 /**
  * Makes a page's content arrive when the page changes, or a view's when the view does: `key` is what
  * tells one from the next (the path, or the view picked; never a search or a filter). The element fades
- * in over --motion-base on the enter curve, with opacity alone: a page measures itself as it is drawn (the
- * board's height, the place a link lands on, a sticky header), and a transform on it would shift what it
- * measures. There is no leaving animation, so navigation never waits, and nothing is remounted: the
- * element is animated where it is. The first page does not arrive, and neither does data read again.
+ * in over --motion-fast (pageArriveMs) on the enter curve, with opacity alone: a page measures itself as
+ * it is drawn (the board's height, the place a link lands on, a sticky header), and a transform on it
+ * would shift what it measures. There is no leaving animation, so navigation never waits, and nothing is
+ * remounted: the element is animated where it is. The first page does not arrive, and neither does data
+ * read again.
  * `quiet`: the change is noted and nothing fades (what is shown now arrives by itself, like a list whose
  * rows come in one after the other).
  */
@@ -379,7 +424,7 @@ export function usePageArrive(ref: RefObject<HTMLElement | null>, key: string, q
   useLayoutEffect(() => {
     if (shown.current === key) return
     shown.current = key
-    if (ref.current && !quiet) fadeIn(ref.current)
+    if (ref.current && !quiet) fadeIn(ref.current, pageArriveMs())
   }, [ref, key, quiet])
 }
 
