@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import { LOOK_SLUGS } from '#/themes'
 import { expect, ok, test } from './fixtures'
@@ -230,6 +230,31 @@ async function pressAt(page: Page, x: number, y: number) {
   await page.waitForTimeout(150)
   await page.mouse.up()
 }
+
+/**
+ * Notes where each click of the page lands, and keeps it from doing anything: `button` when it reaches the
+ * element (or something inside it), `behind` when it reaches what is around it. `clicksOn` reads the notes
+ * and empties them; `releaseClicks` lets clicks through again.
+ */
+async function noteClicks(button: Locator) {
+  await button.evaluate((el) => {
+    const landed: string[] = []
+    const note = (event: Event) => {
+      landed.push(event.target instanceof Node && el.contains(event.target) ? 'button' : 'behind')
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    document.addEventListener('click', note, true)
+    Object.assign(window, {
+      __landed: landed,
+      __release: () => document.removeEventListener('click', note, true),
+    })
+  })
+}
+const clicksOn = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __landed: string[] }).__landed.splice(0))
+const releaseClicks = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __release: () => void }).__release())
 
 /** The points just inside each edge of a box, `inset` pixels in. */
 function edgesOf(box: { x: number; y: number; width: number; height: number }, inset = 1) {
@@ -1312,14 +1337,18 @@ test.describe('feedback', () => {
       const button = page.locator('button', { hasText: 'New ticket' })
       await expect(button).toBeVisible()
       const box = (await button.boundingBox())!
+      // Each click is noted where it lands and held back, so the button is pressed again at once.
+      await noteClicks(button)
       for (const [edge, [x, y]] of Object.entries(edgesOf(box))) {
         await pressAt(page, x, y)
-        await expect(page.getByRole('dialog'), `pressed at its ${edge} edge`).toBeVisible()
-        await page.keyboard.press('Escape')
-        await expect(page.getByRole('dialog')).toHaveCount(0)
+        expect(await clicksOn(page), `pressed at its ${edge} edge`).toEqual(['button'])
         await page.mouse.move(0, 0)
         await expect.poll(() => button.evaluate((el) => el.getAnimations().length)).toBe(0)
       }
+      // And a press at its edge does what the button does: its dialog opens.
+      await releaseClicks(page)
+      await pressAt(page, ...edgesOf(box).right)
+      await expect(page.getByRole('dialog')).toBeVisible()
     })
 
   test('a pressed button stays under the pointer at its edge, and what is inside it is still what is pressed', async ({
@@ -1737,15 +1766,20 @@ test.describe('a phone, with touch', () => {
     await expect(button).toBeVisible()
     const box = (await button.boundingBox())!
     const cdp = await context.newCDPSession(page)
-    for (const [edge, [x, y]] of Object.entries(edgesOf(box))) {
-      // A touch that stays down as long as a tap does, then lifts where it came down.
+    // A touch that stays down as long as a tap does, then lifts where it came down.
+    const touchAt = async (x: number, y: number) => {
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
       await page.waitForTimeout(150)
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-      await expect(page.getByRole('dialog'), `touched at its ${edge} edge`).toBeVisible()
-      await page.keyboard.press('Escape')
-      await expect(page.getByRole('dialog')).toHaveCount(0)
+    }
+    await noteClicks(button)
+    for (const [edge, [x, y]] of Object.entries(edgesOf(box))) {
+      await touchAt(x, y)
+      await expect.poll(() => clicksOn(page), `touched at its ${edge} edge`).toEqual(['button'])
       await expect.poll(() => button.evaluate((el) => el.getAnimations().length)).toBe(0)
     }
+    await releaseClicks(page)
+    await touchAt(...edgesOf(box).right)
+    await expect(page.getByRole('dialog')).toBeVisible()
   })
 })
