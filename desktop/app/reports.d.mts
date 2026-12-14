@@ -34,11 +34,18 @@ export interface ReportInput {
   createdAt?: string
 }
 
-export function scrubText(text: string): string
-export function scrubLines(lines: string[]): string[]
-export function buildReport(input: ReportInput): Report
+export interface Home {
+  dir: string
+  user: string
+}
+
+export function localHome(): Home
+export function scrubText(text: string, home?: Home): string
+export function scrubLines(lines: string[], home?: Home): string[]
+export function buildReport(input: ReportInput, home?: Home): Report
 export function checkReport(
   input: unknown,
+  home?: Home,
 ): { ok: true; report: Report } | { ok: false; status: number; error: string }
 export function groupKey(report: { kind: string; message: string; stack: string }): string
 export function reportTitle(report: { kind: string; message: string }): string

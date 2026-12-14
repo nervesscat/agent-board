@@ -34,13 +34,89 @@ export const KINDS = /** @type {const} */ (['crash', 'bug'])
 const cut = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
 
 /**
+ * The home folder and the user name of the machine a text is scrubbed on. The folder is the one the OS reports
+ * (it may have spaces in it: `John Smith`), the name the one the OS account has.
+ * @typedef {{ dir: string, user: string }} Home
+ */
+
+/** @returns {Home} */
+export function localHome() {
+  let user = ''
+  let dir = ''
+  try {
+    user = os.userInfo().username
+  } catch {
+    // no account to name (a container with no passwd entry)
+  }
+  try {
+    dir = os.homedir()
+  } catch {
+    // no home folder to name
+  }
+  return { dir, user }
+}
+
+/** @type {Home | undefined} */
+let machineHome
+/** @returns {Home} */
+const defaultHome = () => (machineHome ??= localHome())
+
+/** @param {string} text */
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** What may follow a name in a text: the end, a separator, a space or a quote or a punctuation mark. */
+const NAME_END = String.raw`(?=$|[\\/\s:'"().,;])`
+
+/**
+ * The home folder's segments, joined by any run of slashes or backslashes, so the path matches the way the OS
+ * writes it, escaped in a JSON text or with forward slashes too. A folder of one segment (`/root`, `C:\`) is not
+ * matched here: the generic rules below name it.
+ * @param {string} dir
+ * @returns {string | null}
+ */
+function folderPattern(dir) {
+  const segments = dir.split(/[\\/]+/).filter(Boolean)
+  if (segments.length < 2) return null
+  const lead = /^[\\/]/.test(dir) ? String.raw`[\\/]+` : ''
+  return lead + segments.map(escapeRegExp).join(String.raw`[\\/]+`)
+}
+
+/**
+ * Replaces the machine's own home folder with `~`, and its user name where it is a whole path segment with `~`.
+ * Runs before every other rule, so a folder with a space in its name is removed whole.
+ * @param {string} text
+ * @param {Home} home
+ */
+function scrubMachineHome(text, home) {
+  let out = text
+  const pattern = home.dir ? folderPattern(home.dir) : null
+  if (pattern) out = out.replace(new RegExp(`${pattern}${NAME_END}`, 'gi'), '~')
+  if (home.user) {
+    out = out.replace(new RegExp(String.raw`(?<=[\\/])${escapeRegExp(home.user)}${NAME_END}`, 'gi'), '~')
+  }
+  return out
+}
+
+/**
  * Removes what must never leave the machine from a text: authorization and cookie headers, bearer tokens,
  * e-mail addresses, the name in a home folder (`~` instead), values of secret-named settings and long
  * secret-looking strings. Each rule is one replacement, so the same text always scrubs the same way.
+ * The machine's own home folder and user name (`home`, by default the OS's) are removed first; the generic
+ * rules then name any other home folder, and a name in one ends at its first space unless a `/` follows it.
+ * @param {string} text
+ * @param {Home} [home]
+ * @returns {string}
+ */
+export function scrubText(text, home = defaultHome()) {
+  return scrubRules(scrubMachineHome(text, home))
+}
+
+/**
+ * The rules after the machine's own home: the generic ones.
  * @param {string} text
  * @returns {string}
  */
-export function scrubText(text) {
+function scrubRules(text) {
   return text
     .replace(/^([ \t]*)authorization[ \t]*:.*$/gim, '$1Authorization: [removed]')
     .replace(/^([ \t]*)(set-)?cookie[ \t]*:.*$/gim, '$1$2Cookie: [removed]')
@@ -81,14 +157,15 @@ export function scrubText(text) {
  * The lines of a log, the last LOG_LINES of them, each scrubbed and cut. A JSON line's text fields (title,
  * body and the like) are blanked: a ticket's words never leave the machine, whatever they were logged with.
  * @param {string[]} lines
+ * @param {Home} [home]
  * @returns {string[]}
  */
-export function scrubLines(lines) {
+export function scrubLines(lines, home = defaultHome()) {
   return lines
     .slice(-LOG_LINES)
     .map((line) =>
       cut(
-        scrubText(String(line)).replace(
+        scrubText(String(line), home).replace(
           /"(title|body|text|content|instructions|message|description)"\s*:\s*"(?:[^"\\]|\\.)*"?/g,
           '"$1":"[removed]"',
         ),
@@ -103,22 +180,23 @@ export function scrubLines(lines) {
  * @param {{ kind: string, message?: string, stack?: string, title?: string, logLines?: string[],
  *   version?: string, os?: string, glibc?: string | null, mode?: string, installId?: string,
  *   createdAt?: string }} input
+ * @param {Home} [home]
  */
-export function buildReport(input) {
+export function buildReport(input, home = defaultHome()) {
   const report = {
     kind: input.kind,
-    message: cut(scrubText(String(input.message ?? '')), MESSAGE_MAX),
-    stack: cut(scrubText(String(input.stack ?? '')), STACK_MAX),
-    logLines: scrubLines(input.logLines ?? []),
-    version: cuts(input.version, VERSION_MAX),
-    os: cuts(input.os, OS_MAX),
-    glibc: input.glibc ? cuts(input.glibc, 32) : null,
+    message: cut(scrubText(String(input.message ?? ''), home), MESSAGE_MAX),
+    stack: cut(scrubText(String(input.stack ?? ''), home), STACK_MAX),
+    logLines: scrubLines(input.logLines ?? [], home),
+    version: cuts(input.version, VERSION_MAX, home),
+    os: cuts(input.os, OS_MAX, home),
+    glibc: input.glibc ? cuts(input.glibc, 32, home) : null,
     mode: String(input.mode ?? ''),
     installId: String(input.installId ?? ''),
     createdAt: String(input.createdAt ?? ''),
   }
   if (input.kind === 'bug' && input.title) {
-    const title = cut(scrubText(String(input.title)), TITLE_MAX)
+    const title = cut(scrubText(String(input.title), home), TITLE_MAX)
     if (title) Object.assign(report, { title })
   }
   return report
@@ -128,9 +206,10 @@ export function buildReport(input) {
  * A short text field, scrubbed and cut; an unset one is empty.
  * @param {unknown} value
  * @param {number} max
+ * @param {Home} home
  */
-function cuts(value, max) {
-  return cut(scrubText(String(value ?? '')), max)
+function cuts(value, max, home) {
+  return cut(scrubText(String(value ?? ''), home), max)
 }
 
 /** @param {string} text */
@@ -141,9 +220,10 @@ const isoTime = (text) =>
  * Whether `input` is a report the collector takes, and the report it stores (scrubbed again). Refused with
  * the HTTP status the collector answers: 413 for a body over MAX_BODY_BYTES, 400 for a bad shape.
  * @param {unknown} input
+ * @param {Home} [home]
  * @returns {{ ok: true, report: ReturnType<typeof buildReport> } | { ok: false, status: number, error: string }}
  */
-export function checkReport(input) {
+export function checkReport(input, home = defaultHome()) {
   if (!input || typeof input !== 'object' || Array.isArray(input))
     return { ok: false, status: 400, error: 'the body is not a report object' }
   if (Buffer.byteLength(JSON.stringify(input)) > MAX_BODY_BYTES)
@@ -166,7 +246,7 @@ export function checkReport(input) {
     return bad('installId is 32 hex')
   if (typeof r.createdAt !== 'string' || !isoTime(r.createdAt)) return bad('createdAt is an ISO time')
   if (r.title !== undefined && typeof r.title !== 'string') return bad('title is text')
-  return { ok: true, report: buildReport(/** @type {never} */ (r)) }
+  return { ok: true, report: buildReport(/** @type {never} */ (r), home) }
 }
 
 /**
@@ -206,6 +286,10 @@ export function reportTitle(report) {
 export const MAX_QUEUED = 100
 /** How long one send may take before it counts as failed. */
 const SEND_TIMEOUT_MS = 15_000
+/** The suffix of a report a pass has claimed: `<name>.json.sending`. */
+const CLAIM = '.sending'
+/** A claim older than this is a pass that died: its report goes back to the outbox (see recoverStale). */
+export const CLAIM_STALE_MS = 10 * 60_000
 /** The first wait after a failed send, doubled for each failure after, up to an hour. */
 const BACKOFF_MS = 60_000
 
@@ -330,10 +414,77 @@ export function pending(dataDir) {
   })
 }
 
+/** The reports a pass has claimed and is posting (or that a pass which died left behind), by file name. */
+/** @param {string} dataDir */
+function claimed(dataDir) {
+  try {
+    return fs.readdirSync(outboxDir(dataDir)).filter((n) => n.endsWith(`.json${CLAIM}`))
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Takes one waiting report for this pass: its file is renamed to `<name>.sending`. A rename is atomic, so of two
+ * processes that try for one file only one gets it; the other finds no file and skips it. The claim's file time is
+ * set to now, so the stale rule measures from the claim and not from when the report was queued. Returns the claim's
+ * path, or null when the report is gone or taken.
+ * @param {string} dataDir
+ * @param {string} name
+ */
+function claim(dataDir, name) {
+  const file = path.join(outboxDir(dataDir), name)
+  const claimFile = `${file}${CLAIM}`
+  try {
+    fs.renameSync(file, claimFile)
+  } catch {
+    return null
+  }
+  try {
+    const now = new Date()
+    fs.utimesSync(claimFile, now, now)
+  } catch {
+    release(claimFile, false)
+    return null
+  }
+  return claimFile
+}
+
+/**
+ * Lets go of a claim: removed when the collector took the report (`done`), else renamed back to `.json` so the
+ * next pass sends it. Never throws; a claim that cannot be moved is left, and the stale rule takes it back later.
+ * @param {string} claimFile
+ * @param {boolean} done
+ */
+function release(claimFile, done) {
+  try {
+    if (done) fs.rmSync(claimFile, { force: true })
+    else fs.renameSync(claimFile, claimFile.slice(0, -CLAIM.length))
+  } catch {
+    // left for the stale rule
+  }
+}
+
+/**
+ * Gives back the claims older than CLAIM_STALE_MS: a pass that died while it posted one left it. A live pass
+ * never holds a claim that long (a send times out after SEND_TIMEOUT_MS), so the report is sent again by the next pass.
+ * @param {string} dataDir
+ */
+function recoverStale(dataDir) {
+  for (const name of claimed(dataDir)) {
+    const claimFile = path.join(outboxDir(dataDir), name)
+    try {
+      if (Date.now() - fs.statSync(claimFile).mtimeMs >= CLAIM_STALE_MS) release(claimFile, false)
+    } catch {
+      // gone since the listing
+    }
+  }
+}
+
 /** How many reports wait and how many bytes they take (the Settings page shows it). */
 /** @param {string} dataDir */
 export function outboxSize(dataDir) {
-  const names = waiting(dataDir)
+  const names = [...waiting(dataDir), ...claimed(dataDir)]
   const bytes = names.reduce(
     (/** @type {number} */ sum, n) => sum + fs.statSync(path.join(outboxDir(dataDir), n)).size,
     0,
@@ -420,20 +571,37 @@ export function flush(dataDir, opts, only) {
 async function flushNow(dataDir, { url, fetch: fetchImpl = fetch, now = Date.now() }, only) {
   const result = { sent: 0, dropped: 0, kept: 0 }
   if (!url) return { ...result, kept: outboxSize(dataDir).count }
+  recoverStale(dataDir)
   const index = readIndex(dataDir)
   if (now < index.retryAt) return { ...result, kept: outboxSize(dataDir).count }
   const busy = posting.get(dataDir) ?? new Set()
-  const due = pending(dataDir).filter((p) => (only === undefined ? !busy.has(p.name) : p.name === only))
-  for (const { name, report } of due) {
+  const names = waiting(dataDir).filter((name) => (only === undefined ? !busy.has(name) : name === only))
+  for (const name of names) {
+    // Only the pass whose rename succeeds posts the report; another process finds no file and skips it.
+    const claimFile = claim(dataDir, name)
+    if (claimFile === null) continue
+    /** @type {Report} */
+    let report
+    try {
+      report = JSON.parse(fs.readFileSync(claimFile, 'utf8'))
+    } catch (err) {
+      // A file cut short (a full disk, a kill while it was written) can never be sent: it is dropped. A read that
+      // fails for another reason (a lock, a directory in its place) keeps it for the next pass.
+      const cut = err instanceof SyntaxError
+      release(claimFile, cut)
+      if (cut) result.dropped++
+      continue
+    }
     const { status } = await sendReport(url, report, fetchImpl)
     if (status === 202 || status === 400 || status === 413) {
-      fs.rmSync(path.join(outboxDir(dataDir), name), { force: true })
+      release(claimFile, true)
       if (status === 202) result.sent++
       else result.dropped++
       writeIndex(dataDir, { ...readIndex(dataDir), retryAt: 0, failures: 0 })
       continue
     }
     // Refused for now (429), no answer, or a server error: keep the rest and wait.
+    release(claimFile, false)
     const failures = readIndex(dataDir).failures + 1
     const wait = Math.min(BACKOFF_MS * 2 ** (failures - 1), HOUR_MS)
     writeIndex(dataDir, { ...readIndex(dataDir), failures, retryAt: now + wait })
@@ -470,7 +638,9 @@ export async function submit(dataDir, report, { url, fetch: fetchImpl, now = Dat
   } else {
     await flush(dataDir, { url, fetch: fetchImpl, now })
   }
-  return { state: fs.existsSync(path.join(outboxDir(dataDir), name)) ? 'queued' : 'sent' }
+  const file = path.join(outboxDir(dataDir), name)
+  const waitingNow = fs.existsSync(file) || fs.existsSync(`${file}${CLAIM}`)
+  return { state: waitingNow ? 'queued' : 'sent' }
 }
 
 /**

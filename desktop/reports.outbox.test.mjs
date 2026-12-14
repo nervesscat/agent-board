@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -264,5 +265,70 @@ describe('a bug press does not wait behind a running queue pass', () => {
     await bug
     expect(winner).toBe('bug press done')
     expect(sent.calls.map((c) => c.body.message)).toEqual(['bug pressed'])
+  })
+})
+
+describe('two processes that share one outbox', () => {
+  const url = 'https://c.example'
+  const outbox = () => path.join(dir, 'reports', 'outbox')
+  const delay = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms))
+
+  it('post each queued report once when two processes flush it at the same time', async () => {
+    for (let i = 0; i < 8; i++) enqueue(dir, report(`r${i}`), 1_000 + i)
+    // Two copies of the module, as two processes have: each with its own in-memory pass queue.
+    // reports.mjs imports only Node's own modules, so a copy in the test folder is a module of its own.
+    const load = async (/** @type {string} */ tag) => {
+      const copy = path.join(dir, `${tag}.mjs`)
+      fs.copyFileSync(new URL('./app/reports.mjs', import.meta.url), copy)
+      return import(pathToFileURL(copy).href)
+    }
+    const desktop = await load('desktop')
+    const board = await load('board')
+    /** @type {string[]} */
+    const posted = []
+    /** @param {string | URL | Request} _url @param {RequestInit} [init] */
+    const slow = async (_url, init) => {
+      posted.push(JSON.parse(String(init?.body)).message)
+      await delay(40)
+      return new Response(null, { status: 202 })
+    }
+    await Promise.all([
+      desktop.flush(dir, { url, fetch: slow, now: 10_000 }),
+      board.flush(dir, { url, fetch: slow, now: 10_000 }),
+    ])
+    expect(posted.slice().sort()).toEqual(['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7'])
+    expect(outboxSize(dir).count).toBe(0)
+  })
+
+  it('a claim left by a pass that crashed is sent again once it is ten minutes old', async () => {
+    enqueue(dir, report('crashed mid-send'), 1_000)
+    const json = fs.readdirSync(outbox()).find((n) => n.endsWith('.json'))
+    const claim = path.join(outbox(), `${json}.sending`)
+    fs.renameSync(path.join(outbox(), /** @type {string} */ (json)), claim)
+    const old = new Date(Date.now() - 11 * 60_000)
+    fs.utimesSync(claim, old, old)
+    const { fn, calls } = fetchAnswers(202)
+    const result = await flush(dir, { url, fetch: fn, now: 10_000 })
+    expect(calls.map((c) => c.body.message)).toEqual(['crashed mid-send'])
+    expect(result).toMatchObject({ sent: 1, kept: 0 })
+    expect(fs.readdirSync(outbox()).filter((n) => n.includes('.sending'))).toEqual([])
+  })
+
+  it('a claim that a pass made just now is left alone by the next pass', async () => {
+    enqueue(dir, report('in flight'), 1_000)
+    const json = /** @type {string} */ (fs.readdirSync(outbox()).find((n) => n.endsWith('.json')))
+    fs.renameSync(path.join(outbox(), json), path.join(outbox(), `${json}.sending`))
+    const { fn, calls } = fetchAnswers(202)
+    await flush(dir, { url, fetch: fn, now: 10_000 })
+    expect(calls).toHaveLength(0)
+    expect(fs.readdirSync(outbox()).filter((n) => n !== 'index.json')).toEqual([`${json}.sending`])
+  })
+
+  it('a send that fails gives the report back to the outbox as a .json file for the next pass', async () => {
+    enqueue(dir, report('retry me'), 1_000)
+    const { fn } = fetchAnswers('network')
+    await flush(dir, { url, fetch: fn, now: 10_000 })
+    expect(fs.readdirSync(outbox()).filter((n) => n.includes('.sending'))).toEqual([])
+    expect(pending(dir).map((p) => p.report.message)).toEqual(['retry me'])
   })
 })

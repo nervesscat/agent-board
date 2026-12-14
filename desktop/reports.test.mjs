@@ -230,3 +230,46 @@ describe('scrubText: an unclosed quote runs to the end of its line, and a home f
     expect(scrubText('at /Users/John Smith/Library/a.js')).toBe('at ~/Library/a.js')
   })
 })
+
+describe('scrubText: the real home folder and user name of the machine, with their spaces', () => {
+  const home = { dir: '/home/John Smith', user: 'John Smith' }
+
+  it('replaces the exact home folder with a space in it, wherever it ends', () => {
+    expect(scrubText('Cannot read /home/John Smith.', home)).toBe('Cannot read ~.')
+    expect(scrubText("ENOENT: no such file, open '/home/John Smith'", home)).toBe(
+      "ENOENT: no such file, open '~'",
+    )
+    expect(scrubText('cwd is /home/John Smith', home)).toBe('cwd is ~')
+    expect(scrubText('at /home/John Smith/app/x.js:1:2', home)).toBe('at ~/app/x.js:1:2')
+  })
+
+  it('does not cut the home folder short when a longer name continues it', () => {
+    expect(scrubText('read /home/John Smithers/x', home)).toBe('read ~/x')
+  })
+
+  it('replaces a Windows home folder with a space and a backslash, escaped or with forward slashes', () => {
+    const win = { dir: 'C:\\Users\\John Smith', user: 'John Smith' }
+    expect(scrubText('Cannot read C:\\Users\\John Smith', win)).toBe('Cannot read ~')
+    expect(scrubText('at open (C:\\\\Users\\\\John Smith\\\\AppData\\\\x.js:1:2)', win)).toBe(
+      'at open (~\\\\AppData\\\\x.js:1:2)',
+    )
+    expect(scrubText('at open (c:/users/john smith/AppData/x.js)', win)).toBe('at open (~/AppData/x.js)')
+  })
+
+  it('keeps the words between two paths, and the words after a path that is not the home', () => {
+    expect(scrubText('open /home/John Smith and /home/John Smith/b.txt then retry', home)).toBe(
+      'open ~ and ~/b.txt then retry',
+    )
+    expect(scrubText('open /home/John Smith. then /home/alice/x and retry', home)).toBe(
+      'open ~. then ~/x and retry',
+    )
+  })
+
+  it('removes the OS user name where it is a whole path segment, and leaves it in ordinary words', () => {
+    expect(scrubText('cache at /var/cache/jsmith/x', { dir: '/home/x', user: 'jsmith' })).toBe(
+      'cache at /var/cache/~/x',
+    )
+    expect(scrubText('/mnt/John Smith/x', home)).toBe('/mnt/~/x')
+    expect(scrubText('John Smith wrote the ticket', home)).toBe('John Smith wrote the ticket')
+  })
+})
