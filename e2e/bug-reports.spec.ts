@@ -263,6 +263,33 @@ test.describe('bug and crash reports: the Settings states', () => {
   })
 })
 
+const REMOTE_NOTE =
+  "This desktop app's own crash reports are off while it shows a remote board. They follow the crash report switch on the computer where the app runs, not this board's switch."
+
+test.describe('the note on a desktop app that shows a remote board', () => {
+  test('says the app\'s own crash reports are off here and follow the computer where it runs', async ({ page }) => {
+    // The desktop app's window sets this marker before the page's scripts run (src/lib/desktopMode.ts).
+    await page.addInitScript(() => {
+      ;(window as unknown as { agentBoardDesktopMode: string }).agentBoardDesktopMode = 'remote'
+    })
+    await page.route('**/api/reports/settings', (route) =>
+      route.fulfill({ json: settingsRoute({ enabled: false, configured: true }) }),
+    )
+    await page.goto('/settings')
+    await expect(page.getByRole('switch', { name: SWITCH })).toBeVisible()
+    await expect(page.locator('#reports').getByText(REMOTE_NOTE)).toBeVisible()
+  })
+
+  test('is not shown on a board opened in a browser', async ({ page }) => {
+    await page.route('**/api/reports/settings', (route) =>
+      route.fulfill({ json: settingsRoute({ enabled: false, configured: true }) }),
+    )
+    await page.goto('/settings')
+    await expect(page.getByRole('switch', { name: SWITCH })).toBeVisible()
+    await expect(page.locator('#reports').getByText(REMOTE_NOTE)).toHaveCount(0)
+  })
+})
+
 test.describe('the reports section while its settings load', () => {
   test('shows its heading and a loading line while the settings are held, then the controls', async ({
     page,

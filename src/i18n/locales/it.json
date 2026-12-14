@@ -118,7 +118,7 @@
       "reports": {
         "title": "Segnalazioni di bug e crash",
         "text": "Quando è attivo, i crash di questa board vengono inviati al servizio di raccolta configurato per essa. Finché è disattivato non viene inviato nulla.",
-        "remoteDesktop": "L'interruttore delle segnalazioni di arresto di questa app desktop è su questo computer, non su questa board.",
+        "remoteDesktop": "Le segnalazioni di arresto di questa app desktop sono disattivate mentre mostra una board remota. Seguono l'interruttore delle segnalazioni di arresto del computer su cui l'app è in esecuzione, non quello di questa board.",
         "switch": "Invia segnalazioni di crash",
         "aboutTitle": "Info sulle segnalazioni",
         "about": "Una segnalazione contiene la versione, il sistema operativo e glibc, la modalità, lo stack o il testo scritto e le ultime 100 righe di log. Token, indirizzi e-mail, cartelle con un nome utente e il testo dei ticket vengono rimossi prima dell'invio. I corpi delle richieste non sono mai inclusi. Le segnalazioni restano 30 giorni, al massimo 20 all'ora per installazione.",

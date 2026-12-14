@@ -118,7 +118,7 @@
       "reports": {
         "title": "Hata ve çökme raporları",
         "text": "Açıkken bu panonun çökmeleri, onun için ayarlanmış rapor servisine gönderilir. Kapalıyken hiçbir şey gönderilmez.",
-        "remoteDesktop": "Bu masaüstü uygulamasının kendi çökme raporlarının anahtarı bu bilgisayarda, bu panoda değil.",
+        "remoteDesktop": "Bu masaüstü uygulamasının kendi çökme raporları, uzak bir pano gösterirken kapalıdır. Uygulamanın çalıştığı bilgisayardaki çökme raporu anahtarını izlerler, bu panonunkini değil.",
         "switch": "Çökme raporlarını gönder",
         "aboutTitle": "Raporlar hakkında",
         "about": "Bir rapor; sürümü, işletim sistemini ve glibc’yi, modu, yığını ya da yazılan metni ve günlüğün son 100 satırını içerir. Belirteçler, e-posta adresleri, kullanıcı adı içeren klasörler ve kart metinleri gönderilmeden önce çıkarılır. İstek gövdeleri hiçbir zaman eklenmez. Raporlar 30 gün saklanır, bir kurulumdan saatte en fazla 20.",
