@@ -267,7 +267,9 @@ const REMOTE_NOTE =
   "This desktop app's own crash reports are off while it shows a remote board. They follow the crash report switch on the computer where the app runs, not this board's switch."
 
 test.describe('the note on a desktop app that shows a remote board', () => {
-  test('says the app\'s own crash reports are off here and follow the computer where it runs', async ({ page }) => {
+  test("says the app's own crash reports are off here and follow the computer where it runs", async ({
+    page,
+  }) => {
     // The desktop app's window sets this marker before the page's scripts run (src/lib/desktopMode.ts).
     await page.addInitScript(() => {
       ;(window as unknown as { agentBoardDesktopMode: string }).agentBoardDesktopMode = 'remote'
