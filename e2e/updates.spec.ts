@@ -828,6 +828,74 @@ test('a newer release that arrives during the hold of Install now gets its own I
   expect(posts).toBe(2)
 })
 
+test('a held release that goes and comes back inside its hold does not leave the card open, and its next Install now is a fresh press', async ({
+  page,
+}) => {
+  let state = desktop({ status: 'available', newest: offer })
+  await answer(page, () => state)
+  await artwork(page)
+  // The install's first answer is held, as the server's is while the download runs. The release goes before it, then
+  // the install answers 0.3.0 again, all within the card's hold. The later install (the card shown again) is answered at once.
+  let posts = 0
+  let release!: () => void
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/\/api\/updates\/install$/, async (route) => {
+    posts += 1
+    if (posts === 1) await held
+    return route.fulfill({ json: desktop({ status: 'available', newest: offer }) })
+  })
+  await page.clock.install()
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await pauseClock(page)
+  await card(page).getByRole('button', { name: 'Install now' }).click()
+  const pressed = await page.evaluate(() => Date.now())
+  await expect.poll(() => posts).toBe(1)
+  // The release goes: no newer release and no newest. The page reads it on its next refetch, which the clock delivers.
+  state = desktop({ status: 'none', newest: null })
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('offline'))
+    window.dispatchEvent(new Event('online'))
+  })
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(1)
+      return card(page).count()
+    })
+    .toBe(0)
+  // Back to 0.3.0 while the hold would still run: the held install's answer brings it, and the state reads say so too.
+  state = desktop({ status: 'available', newest: offer })
+  release()
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(1)
+      return page.getByRole('link', { name: 'Update available' }).count()
+    })
+    .toBe(1)
+  expect((await page.evaluate(() => Date.now())) - pressed).toBeLessThan(1000)
+  // The hold has ended: the card is closed, not left open with no timer to close it.
+  await page.clock.runFor(1000)
+  await expect(card(page)).toHaveCount(0)
+  // The release is shown again on a fresh load (its memory cleared): its Install now is a fresh press with its own hold.
+  await page.evaluate(() => localStorage.removeItem('update-card'))
+  await page.reload()
+  // A paused clock fires no query timer, so the reloaded page draws the card only while the test runs the clock a millisecond at a time.
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(1)
+      return card(page).count()
+    })
+    .toBe(1)
+  await pauseClock(page)
+  await card(page).getByRole('button', { name: 'Install now' }).click()
+  await expect.poll(() => posts).toBe(2)
+  await page.clock.runFor(999)
+  await expect(card(page)).toBeVisible()
+  await page.clock.runFor(1)
+  await expect(card(page)).toHaveCount(0)
+  expect(posts).toBe(2)
+})
+
 for (const [name, action] of [
   ['Install now', 'installs once'],
   ['Skip this version', 'skips once'],

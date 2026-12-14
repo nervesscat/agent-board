@@ -119,6 +119,11 @@ export function UpdateCard() {
   // goes), the timer is cleared, so it cannot close the card that now shows the newer release. The newer release is not
   // held, so it stays until it is dismissed; its own Install now or Download starts its own hold.
   useEffect(() => () => window.clearTimeout(pendingClose.current), [shownVersion])
+  // A held release that is no longer the one shown ends its hold as the hold's end would have: dismissed, so a return of
+  // that release later does not open the card again with no timer left to close it.
+  useEffect(() => {
+    if (held !== null && held !== shownVersion) dismiss(held)
+  }, [held, shownVersion])
 
   // Seen as it is shown (not skipped): a reload, or the app started again, does not announce it twice.
   useEffect(() => {
