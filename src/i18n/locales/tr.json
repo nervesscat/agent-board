@@ -329,6 +329,7 @@
     "unsupported": "Bu uygulama kopyası kurulu bir sürümden değil, kaynak koddan çalışıyor; bu yüzden denetlenecek bir sürüm yok. Burada güncelleme almak için GitHub'dan bir sürüm kurun.",
     "checking": "Denetleniyor…",
     "checkNow": "Şimdi denetle",
+    "checkFailed": "Son denetim sürüm akışına ulaşamadı, bu yüzden uygulama daha yeni bir sürümün çıkıp çıkmadığını henüz bilmiyor. Yeniden denemek için Şimdi denetle düğmesine basın. Yine başarısız olursa internet bağlantınızı kontrol edin ya da en yeni sürümü buradan indirin:",
     "install": "İndir ve kur",
     "downloadAria": "İndir",
     "downloading": "{{version}} indiriliyor… %{{percent}}",

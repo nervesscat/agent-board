@@ -323,6 +323,7 @@
     "unsupported": "Bản này chạy từ mã nguồn, không phải bản dựng đã cài, nên không có bản phát hành nào để kiểm tra. Hãy cài một bản phát hành từ GitHub để nhận cập nhật tại đây.",
     "checking": "Đang kiểm tra…",
     "checkNow": "Kiểm tra ngay",
+    "checkFailed": "Lần kiểm tra gần nhất không kết nối được tới nguồn bản phát hành, nên ứng dụng chưa biết có bản mới hay không. Nhấn Kiểm tra ngay để thử lại. Nếu vẫn lỗi, hãy kiểm tra kết nối internet hoặc tải bản mới nhất tại đây:",
     "install": "Tải xuống và cài đặt",
     "downloadAria": "Tải xuống",
     "downloading": "Đang tải {{version}}… {{percent}}%",

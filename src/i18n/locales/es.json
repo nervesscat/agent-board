@@ -329,6 +329,7 @@
     "unsupported": "Esta copia se ejecuta desde el código fuente, no desde una versión instalada, así que no tiene una versión contra la que comprobar. Instala una versión de GitHub para recibir actualizaciones aquí.",
     "checking": "Comprobando…",
     "checkNow": "Comprobar ahora",
+    "checkFailed": "La última comprobación no pudo llegar al canal de versiones, así que la aplicación aún no sabe si hay una versión más nueva. Pulsa Comprobar ahora para volver a intentarlo. Si sigue fallando, revisa la conexión a internet o consigue la versión más reciente aquí:",
     "install": "Descargar e instalar",
     "downloadAria": "Descarga",
     "downloading": "Descargando {{version}}… {{percent}}%",

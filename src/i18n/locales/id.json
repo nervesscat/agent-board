@@ -323,6 +323,7 @@
     "unsupported": "Salinan ini berjalan dari kode sumber, bukan dari build yang terpasang, jadi tidak ada rilis untuk diperiksa. Pasang rilis dari GitHub untuk mendapat pembaruan di sini.",
     "checking": "Memeriksa…",
     "checkNow": "Periksa sekarang",
+    "checkFailed": "Pemeriksaan terakhir tidak dapat menjangkau umpan rilis, jadi aplikasi belum tahu apakah ada rilis yang lebih baru. Tekan Periksa sekarang untuk mencoba lagi. Jika terus gagal, periksa koneksi internet atau unduh rilis terbaru di sini:",
     "install": "Unduh dan pasang",
     "downloadAria": "Unduh",
     "downloading": "Mengunduh {{version}}… {{percent}}%",

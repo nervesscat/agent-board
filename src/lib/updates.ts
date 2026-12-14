@@ -5,6 +5,9 @@
  * says what it found and how it is updated, and installs nothing.
  */
 
+/** The release page of the newest release, for a desktop copy whose check failed (the feed names no page then). */
+export const RELEASES_PAGE = 'https://github.com/nervesscat/agent-board/releases/latest'
+
 export type UpdateStatus =
   /** This copy of the app cannot update itself (run unpacked, not from its installer or package). */
   | 'unsupported'

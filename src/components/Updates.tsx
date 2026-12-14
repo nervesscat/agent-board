@@ -23,6 +23,7 @@ import {
 import {
   type CheckoutUpdates,
   type DesktopUpdates,
+  RELEASES_PAGE,
   UPDATE_IN_PROGRESS,
   type UpdateSettings,
   type UpdatesState,
@@ -241,6 +242,14 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
       )}
       {state.status === 'installing' && (
         <p role="status">{t('updates.installing', { version: state.newest?.version })}</p>
+      )}
+      {state.status === 'error' && (
+        <p data-testid="updates-check-failed" className="text-muted-foreground">
+          {t('updates.checkFailed')}{' '}
+          <a href={RELEASES_PAGE} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+            {t('updates.releasePage')}
+          </a>
+        </p>
       )}
       {state.error && (
         <p role="alert" className="text-destructive [overflow-wrap:anywhere]">

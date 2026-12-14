@@ -329,6 +329,7 @@
     "unsupported": "Questa copia gira dal codice sorgente, non da una build installata, quindi non ha una release con cui confrontarsi. Installa una release da GitHub per ricevere gli aggiornamenti qui.",
     "checking": "Controllo in corso…",
     "checkNow": "Controlla ora",
+    "checkFailed": "L'ultimo controllo non è riuscito a raggiungere il feed delle versioni, quindi l'app non sa ancora se è uscita una versione più recente. Premi Controlla ora per riprovare. Se continua a non funzionare, verifica la connessione a internet o scarica qui la versione più recente:",
     "install": "Scarica e installa",
     "downloadAria": "Scarica",
     "downloading": "Download di {{version}}… {{percent}}%",

@@ -240,6 +240,24 @@ test('polkit declined: the exact command with the downloaded file, and the butto
   await expect(section.locator('input[type="password"], input[type="text"]')).toHaveCount(0)
 })
 
+test('a desktop check that failed says what to do next, with the release page, and keeps the raw error below', async ({
+  page,
+}) => {
+  await answer(page, () =>
+    desktop({ status: 'error', error: 'the release feed answered 503 for latest-linux.yml' }),
+  )
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  const next = section.getByTestId('updates-check-failed')
+  await expect(next).toContainText('Check now')
+  await expect(next.getByRole('link', { name: 'Release page' })).toHaveAttribute(
+    'href',
+    'https://github.com/nervesscat/agent-board/releases/latest',
+  )
+  await expect(section.getByRole('alert')).toHaveText('the release feed answered 503 for latest-linux.yml')
+  await expect(section.getByRole('button', { name: 'Check now' })).toBeVisible()
+})
+
 test('the automatic check and pre-releases are switches the app saves', async ({ page }) => {
   let state = desktop()
   const bodies: unknown[] = []

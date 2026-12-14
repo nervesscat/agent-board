@@ -329,6 +329,7 @@
     "unsupported": "Cette copie tourne depuis les sources, et non depuis une version installée : elle n'a donc aucune version à vérifier. Installe une version publiée sur GitHub pour recevoir les mises à jour ici.",
     "checking": "Vérification…",
     "checkNow": "Vérifier maintenant",
+    "checkFailed": "La dernière vérification n'a pas pu joindre le flux des versions, donc l'application ne sait pas encore si une version plus récente est disponible. Appuyez sur Vérifier maintenant pour réessayer. Si cela échoue encore, vérifiez la connexion internet ou récupérez la version la plus récente ici :",
     "install": "Télécharger et installer",
     "downloadAria": "Télécharger",
     "downloading": "Téléchargement de {{version}}… {{percent}} %",
