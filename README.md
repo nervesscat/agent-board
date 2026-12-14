@@ -1388,7 +1388,13 @@ reports". It is off by default, and the eye button shows the exact body of a rep
   groups from it with `REPORTS_TOKEN` and makes a ticket for each one in the Bug Found stage (every ten minutes), so
   it needs both settings. Without `REPORTS_URL` the switch is off and says why.
 - The collector keeps each report 30 days and at most 500 MB in all, the groups' own bytes included; a group keeps
-  its count, its versions and a sample of at most 4 KB, for good.
+  its count, its versions and a sample of at most 4 KB, for good. It keeps at most 20,000 groups: a new group past
+  that takes the place of the least recently seen one, with its sample. The groups are never deleted to fit a smaller
+  `REPORTS_MAX_BYTES`: when they alone are larger, every report goes and the store stays over that cap. The default
+  cap holds the 20,000 samples.
+- The collector takes a report from anyone who can reach it (no token), so a Bug Found ticket can carry text its
+  sender wrote. A board makes at most 20 such tickets in any 24 hours; the rest of the groups wait, unticketed, until
+  the count falls back. Each ticket says it came from the public collector and that its text is untrusted.
 
 ## Reviews
 

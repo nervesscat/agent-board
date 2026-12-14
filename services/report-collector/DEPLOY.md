@@ -1,8 +1,10 @@
 # Deploying the report collector
 
 The collector receives bug and crash reports from the desktop app and from boards that the person turned reports on
-for. It keeps them 30 days (at most 500 MB), groups them, and shows the groups on a page behind a token. Each
-board's Bug Found job turns a new group into a ticket. It runs in one container of at most 64 MB, behind Traefik.
+for. It keeps them 30 days (at most 500 MB), groups them (at most 20,000 groups), and shows the groups on a page
+behind a token. Each board's Bug Found job turns a new group into a ticket, at most 20 in any 24 hours. Anyone who can
+reach the collector can send a report, so a ticket's text is untrusted and says so. It runs in one container of at
+most 64 MB, behind Traefik.
 
 ## 1. Get the files onto the server
 
@@ -85,6 +87,10 @@ docker stats --no-stream                        # memory of the container
 Retention runs when the container starts and then every hour: reports older than `REPORTS_RETENTION_DAYS` (30) are
 deleted, and while the stored bytes (the reports, and the groups' titles and samples) are over `REPORTS_MAX_BYTES`
 (500 MB), the oldest reports are deleted. The groups and their counts are kept; a group's sample is at most 4 KB.
+The store keeps at most 20,000 groups: a new group past that replaces the least recently seen one, with its sample.
+The groups are never deleted to fit `REPORTS_MAX_BYTES`, so a cap below what the groups alone take is exceeded by
+them; the default cap holds 20,000 samples. The list and the page read every group at once under the 40 MB heap, which
+is why the count is bounded.
 
 ## 8. Stop it, or remove it
 
