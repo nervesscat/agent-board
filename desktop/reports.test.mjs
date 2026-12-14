@@ -198,3 +198,35 @@ describe('scrubText: a whole quoted secret, escaped quotes, and home folders wit
     expect(scrubText('at /Users/John Smith/Library/a.js')).toBe('at ~/Library/a.js')
   })
 })
+
+describe('scrubText: an unclosed quote runs to the end of its line, and a home folder ends at its name', () => {
+  it('removes a secret value whose quote is never closed, to the end of its line', () => {
+    expect(scrubText('run --token "abc def ghi')).toBe('run --token "[removed]"')
+    expect(scrubText("run --token 'abc def ghi")).toBe("run --token '[removed]'")
+    expect(scrubText('config password="abc def ghi')).toBe('config password="[removed]"')
+    expect(scrubText('SECRET_KEY="abc def ghi')).toBe('SECRET_KEY=[removed]')
+    expect(scrubText('{"password":"ab \\"cd ef')).not.toMatch(/cd|ef/)
+  })
+
+  it('removes a text field of a logged JSON line whose quote is never closed', () => {
+    expect(scrubLines(['{"body":"the ticket words'])).toEqual(['{"body":"[removed]"'])
+  })
+
+  it('keeps the words after a home folder, and removes only the name', () => {
+    expect(scrubText('Cannot read /home/alice. Please check permissions.')).toBe(
+      'Cannot read ~ Please check permissions.',
+    )
+    expect(scrubText('Cannot open /home/alice when reading config, retry later')).toBe(
+      'Cannot open ~ when reading config, retry later',
+    )
+    expect(scrubText('open /home/alice and /home/bob now')).toBe('open ~ and ~ now')
+    expect(scrubText('Cannot read C:\\Users\\bob failed to read the file')).toBe(
+      'Cannot read ~ failed to read the file',
+    )
+  })
+
+  it('still removes a user name with a space when a path separator follows it', () => {
+    expect(scrubText('at /home/John Smith/app/x.js:1:2')).toBe('at ~/app/x.js:1:2')
+    expect(scrubText('at /Users/John Smith/Library/a.js')).toBe('at ~/Library/a.js')
+  })
+})
