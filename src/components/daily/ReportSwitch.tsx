@@ -215,8 +215,13 @@ export function ReportSwitch({
             type="button"
             variant="outline"
             size="xs"
-            disabled={changing}
-            onClick={() => mutation.variables !== undefined && set(mutation.variables)}
+            pending={changing}
+            onClick={() => {
+              if (mutation.variables === undefined) return
+              set(mutation.variables)
+              // The Retry goes with its alert as it is asked: the switch, which shows the change, keeps the focus.
+              ref.current?.focus()
+            }}
           >
             {t('reportSwitch.retry')}
           </Button>
@@ -239,7 +244,7 @@ export function TurnReportOn({ projectId }: { projectId: number }) {
         type="button"
         size="sm"
         variant="outline"
-        disabled={changing || saving}
+        pending={changing || saving}
         onClick={() => set(true)}
       >
         {changing ? t('shift.saving') : t('reportSwitch.turnOn')}

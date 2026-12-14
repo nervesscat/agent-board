@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { APIRequestContext, ElementHandle, Page } from '@playwright/test'
 
 import type { Attachment, Project, ReportSettingsView, ReportsOverview } from '#/lib/api'
 import { localDate } from '#/lib/format'
@@ -535,6 +535,136 @@ test.describe('the Report switch', () => {
     await expect(turnOn).toBeEnabled()
     await expect(section.getByText('The report is off, so this schedule is not used.')).toBeVisible()
     expect(await settingsOf(human, project.id)).toMatchObject({ enabled: false })
+  })
+
+  /**
+   * Refuses the project's on/off PATCHes, each held until `release` once `hold` is called (a Save's go
+   * through).
+   */
+  async function refuseOnOff(page: Page, projectId: number) {
+    let patches = 0
+    let held = Promise.resolve()
+    let release = () => {}
+    await page.route(`**/api/projects/${projectId}/report-settings`, async (route) => {
+      const body = route.request().method() === 'PATCH' ? route.request().postDataJSON() : null
+      if (!body || 'alertMinutes' in body) return route.fallback()
+      patches++
+      await held
+      return route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'the database is busy' }),
+      })
+    })
+    return {
+      hold: () => (held = new Promise<void>((r) => (release = r))),
+      release: () => release(),
+      patches: () => patches,
+    }
+  }
+
+  /** Whether keyboard focus is on this element. */
+  const hasFocus = (el: ElementHandle<Node>) => el.evaluate((n) => n === document.activeElement)
+
+  test('Turn on keeps keyboard focus while it is on its way and once it is refused, so Enter sends it again', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(
+      human.patch(`/api/projects/${project.id}/report-settings`, { data: { ...schedule, enabled: false } }),
+    )
+    const held = await refuseOnOff(page, project.id)
+    held.hold()
+    await page.goto(`/projects/${project.id}/daily`)
+    const settings = page.getByRole('region', { name: 'Report settings' })
+    await settings.getByRole('button', { name: /^Report settings/ }).click()
+    const section = settings.getByRole('group', { name: 'Schedule' })
+    const turnOn = section.getByRole('button', { name: 'Turn on' })
+    const el = await turnOn.elementHandle()
+    await turnOn.focus()
+    await page.keyboard.press('Enter')
+
+    // Saving: disabled, and the focus stays on it rather than dropping to the page.
+    const saving = section.getByRole('button', { name: 'Saving…' })
+    await expect(saving).toBeDisabled()
+    expect(await hasFocus(el!)).toBe(true)
+    // A second Enter while it is on its way sends nothing more.
+    await page.keyboard.press('Enter')
+    await page.waitForTimeout(300)
+    expect(held.patches()).toBe(1)
+
+    // Refused: still focused, so Enter right away sends it again.
+    held.release()
+    await expect(section.getByRole('alert')).toContainText('Could not turn the report on.')
+    await expect(turnOn).toBeEnabled()
+    expect(await hasFocus(el!)).toBe(true)
+    await page.keyboard.press('Enter')
+    await expect.poll(held.patches).toBe(2)
+  })
+
+  test('Retry of a refused switch change hands keyboard focus to the switch, which keeps it', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: schedule }))
+    const held = await refuseOnOff(page, project.id)
+    await page.goto(`/projects/${project.id}/daily`)
+    const card = page.getByRole('region', { name: 'Report', exact: true })
+    const toggle = card.getByRole('switch', { name: 'Report' })
+    await toggle.focus()
+    await page.keyboard.press('Space')
+    const retry = card.getByRole('alert').getByRole('button', { name: 'Retry' })
+    await expect(retry).toBeVisible()
+    held.hold()
+    await retry.focus()
+    await page.keyboard.press('Enter')
+    // The Retry goes with its alert as it is asked; the switch shows the change and has the focus.
+    await expect(retry).toHaveCount(0)
+    await expect(toggle).toBeDisabled()
+    await expect(toggle).toBeFocused()
+    // Refused again: the switch keeps it, and the Retry is back beside it.
+    held.release()
+    await expect(retry).toBeVisible()
+    await expect(toggle).toBeEnabled()
+    await expect(toggle).toBeFocused()
+    expect(held.patches()).toBe(2)
+  })
+
+  test('Save keeps keyboard focus while it is on its way and once it is refused', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: schedule }))
+    let release!: () => void
+    const held = new Promise<void>((r) => (release = r))
+    await page.route(`**/api/projects/${project.id}/report-settings`, async (route) => {
+      const body = route.request().method() === 'PATCH' ? route.request().postDataJSON() : null
+      if (!body || !('alertMinutes' in body)) return route.fallback()
+      await held
+      return route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'the database is busy' }),
+      })
+    })
+    await page.goto(`/projects/${project.id}/daily`)
+    const settings = page.getByRole('region', { name: 'Report settings' })
+    await settings.getByRole('button', { name: /^Report settings/ }).click()
+    const section = settings.getByRole('group', { name: 'Schedule' })
+    await section.locator('#report-alert-minutes').fill('90')
+    const save = section.getByRole('button', { name: 'Save' })
+    const el = await save.elementHandle()
+    await save.focus()
+    await page.keyboard.press('Enter')
+    await expect(section.getByRole('button', { name: 'Saving…' })).toBeDisabled()
+    expect(await hasFocus(el!)).toBe(true)
+    release()
+    await expect(page.getByText('the database is busy')).toBeVisible()
+    await expect(save).toBeEnabled()
+    expect(await hasFocus(el!)).toBe(true)
   })
 
   test('a refused Turn on gives way to a later change of the switch: only the last failure is shown', async ({

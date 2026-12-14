@@ -204,7 +204,8 @@ export function ShiftSettings({ projectId, settings }: { projectId: number; sett
           type="button"
           size="sm"
           onClick={() => save.mutate()}
-          disabled={!changed || Boolean(problem) || save.isPending || switching}
+          disabled={!changed || Boolean(problem)}
+          pending={save.isPending || switching}
         >
           {save.isPending ? t('shift.saving') : t('shift.save')}
         </Button>
