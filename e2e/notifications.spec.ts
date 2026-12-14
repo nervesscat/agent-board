@@ -98,10 +98,13 @@ test('a running job advances in the panel and its card ends succeeded with the s
   project,
   human,
 }) => {
-  const job = await startJob(human, project, { steps: 8, ms: 800 })
+  // The job starts once the page is up, so its run is not spent loading the page: the open page picks
+  // it up on its idle poll (5 s), and 8 steps of 1.5 s leave it running through the checks below.
   await page.goto(`/projects/${project.id}`)
-
   const bell = bellOf(page)
+  await expect(bell).toBeVisible()
+  const job = await startJob(human, project, { steps: 8, ms: 1500 })
+
   await expect(bell).toHaveText('1')
   await bell.click()
   const panel = panelOf(page)
