@@ -407,3 +407,20 @@ describe('the group page wraps a long unbroken title at a phone width', () => {
     expect(html).toContain(`<h1>${title}</h1>`)
   })
 })
+
+describe('the group page wraps a long unbroken detail value at a phone width', () => {
+  it('lets the facts list break an unbroken OS value, so the page does not scroll sideways', async () => {
+    const { detailPage } = await import('./pages.mjs')
+    const html = detailPage({
+      title: 'Crash: boom',
+      kind: 'crash',
+      count: 1,
+      firstSeen: '2026-12-13',
+      lastSeen: '2026-12-13',
+      versions: ['0.2.12'],
+      announced: false,
+      sample: { os: 'o'.repeat(80), glibc: null, mode: 'local' },
+    })
+    expect(html).toMatch(/\.meta \{[^}]*overflow-wrap: anywhere/)
+  })
+})

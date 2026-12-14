@@ -22,7 +22,7 @@ h1 { font-size: 1.25rem; margin: 0 0 12px; overflow-wrap: anywhere; }
 a { color: var(--accent); }
 .card { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 8px 0; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
 .card:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.meta { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.meta { color: var(--muted); font-size: 13px; margin-top: 4px; overflow-wrap: anywhere; }
 pre { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
 input[type=password] { width: 100%; max-width: 24rem; font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); }
 button { font: inherit; padding: 10px 16px; min-height: 44px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: var(--bg); cursor: pointer; }
