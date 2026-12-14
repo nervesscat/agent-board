@@ -302,6 +302,38 @@ describe('readConfig', () => {
   })
 })
 
+describe('the cap holds on every accepted report, not only at the hourly sweep', () => {
+  it('keeps the reports and the groups within the cap after each of a burst of posts', async () => {
+    const cap = 6000
+    const capped = createCollector({
+      dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'c4-')),
+      pageToken: TOKEN,
+      now: () => clock,
+      maxBytes: cap,
+    })
+    const capServer = http.createServer(capped.handle)
+    await new Promise((r) => capServer.listen(0, '127.0.0.1', r))
+    const url = `http://127.0.0.1:${capServer.address().port}/api/reports`
+    try {
+      for (let i = 0; i < 12; i++) {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-forwarded-for': `10.0.0.${i + 1}` },
+          body: JSON.stringify(
+            report({ message: `m${i} ${'y'.repeat(1000)}`, installId: String(i).padStart(32, '0') }),
+          ),
+        })
+        expect(res.status).toBe(202)
+        const stats = capped.stats()
+        expect(stats.bytes + stats.groupBytes).toBeLessThanOrEqual(cap)
+      }
+    } finally {
+      await new Promise((r) => capServer.close(r))
+      capped.close()
+    }
+  })
+})
+
 describe('the cap counts the groups, which keep a sample, not only the reports', () => {
   it('removes reports while the reports and the groups are over the cap, and keeps the groups', () => {
     const small = createCollector({

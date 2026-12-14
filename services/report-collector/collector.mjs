@@ -396,6 +396,8 @@ export function createCollector({
       const checked = checkReport(parsed)
       if (!checked.ok) return send(res, checked.status, { error: checked.error })
       const { id } = store.insert(checked.report, now())
+      // The cap is kept on every write, not only at the hourly sweep: a flood between sweeps cannot pass it.
+      store.trimTo(maxBytes)
       return send(res, 202, { id })
     }
 
