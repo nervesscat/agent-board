@@ -207,13 +207,17 @@ function ReportBugDialog({
     staleTime: 0,
   })
   const send = useMutation({
-    mutationFn: () =>
-      post<{ state: 'sent' | 'queued' }>('/api/reports/bug', { title, message: message.trim() }),
-    onSuccess: ({ state }) => {
+    mutationFn: (sent: { title: string; message: string }) =>
+      post<{ state: 'sent' | 'queued' }>('/api/reports/bug', {
+        title: sent.title,
+        message: sent.message.trim(),
+      }),
+    onSuccess: ({ state }, sent) => {
       qc.invalidateQueries({ queryKey: ['reports-settings'] })
       toast.success(state === 'sent' ? t('settings.board.reports.sent') : t('settings.board.reports.queued'))
-      setTitle('')
-      setMessage('')
+      // What was typed while the send was pending was not sent: it stays in the draft.
+      setTitle((now) => (now === sent.title ? '' : now))
+      setMessage((now) => (now === sent.message ? '' : now))
       onOpenChange(false)
     },
   })
@@ -234,11 +238,14 @@ function ReportBugDialog({
             }
             if (tooLong || sending.current) return
             sending.current = true
-            send.mutate(undefined, {
-              onSettled: () => {
-                sending.current = false
+            send.mutate(
+              { title, message },
+              {
+                onSettled: () => {
+                  sending.current = false
+                },
               },
-            })
+            )
           }}
         >
           <DialogHeader>

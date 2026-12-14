@@ -146,6 +146,39 @@ test.describe('bug and crash reports: the Settings states', () => {
     expect(sends).toBe(1)
   })
 
+  test('text typed while a send is pending stays in the draft when the send succeeds', async ({ page }) => {
+    await page.route('**/api/reports/settings', (route) =>
+      route.fulfill({ json: settingsRoute({ enabled: false, configured: true }) }),
+    )
+    let release: () => void = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const sent: { message: string }[] = []
+    await page.route('**/api/reports/bug', async (route) => {
+      sent.push(route.request().postDataJSON() as { message: string })
+      await held
+      await route.fulfill({ json: { state: 'sent' } })
+    })
+    await page.goto('/settings')
+    await page.getByRole('button', { name: REPORT }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('What happened').fill('The first words')
+    await dialog.getByRole('button', { name: 'Send report' }).click()
+    await expect.poll(() => sent.length).toBe(1)
+    // The send is pending and the box stays editable: the person types more into it.
+    await dialog
+      .getByLabel('What happened')
+      .fill('The first words and KEEPME typed while the send was pending')
+    release()
+    await expect(dialog).toBeHidden()
+    expect(sent[0].message).toBe('The first words')
+    await page.getByRole('button', { name: REPORT }).click()
+    await expect(page.getByRole('dialog').getByLabel('What happened')).toHaveValue(
+      'The first words and KEEPME typed while the send was pending',
+    )
+  })
+
   test('the switch shows the change at once, while the board is still saving it', async ({ page }) => {
     let release: () => void = () => {}
     let state = { enabled: false, configured: true }
