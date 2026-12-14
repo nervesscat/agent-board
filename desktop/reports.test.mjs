@@ -326,6 +326,15 @@ describe("scrubText: another account's home folder with a space leaves no word o
     expect(scrubText('open C:\\Users\\John.é\\a', { dir: 'C:\\Users\\John', user: 'John' })).toBe('open ~\\a')
   })
 
+  it("removes another account's name that continues after two or more dots, whole (R1)", () => {
+    expect(scrubText('read /home/John..Smith/x', machine)).toBe('read ~/x')
+    expect(scrubText('read /home/John...x/y', machine)).toBe('read ~/y')
+    expect(scrubText('read /home/John..-x/y', machine)).toBe('read ~/y')
+    expect(scrubText('open C:\\Users\\John..Smith\\a', { dir: 'C:\\Users\\John', user: 'John' })).toBe(
+      'open ~\\a',
+    )
+  })
+
   it('still ends the machine home at a dot that is followed by a space, a quote, a separator or the end', () => {
     expect(scrubText('Cannot read /home/John. Please retry', machine)).toBe('Cannot read ~. Please retry')
     expect(scrubText("open '/home/John.'", machine)).toBe("open '~.'")
