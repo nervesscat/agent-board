@@ -333,4 +333,13 @@ describe("scrubText: another account's home folder with a space leaves no word o
     expect(scrubText('open C:\\Users\\John.Smith', { dir: 'C:\\Users\\John', user: 'John' })).toBe('open ~')
     expect(scrubText('open C:\\Users\\John.', { dir: 'C:\\Users\\John', user: 'John' })).toBe('open ~.')
   })
+
+  it('ends the machine home at a dot that is followed by punctuation, so the words after it keep (R2)', () => {
+    expect(scrubText('read /home/John.] z', machine)).toBe('read ~.] z')
+    expect(scrubText('read /home/John.? z', machine)).toBe('read ~.? z')
+    expect(scrubText('read /home/John.> z', machine)).toBe('read ~.> z')
+    expect(scrubText('read /home/John.! z', machine)).toBe('read ~.! z')
+    expect(scrubText('read "/home/John." z', machine)).toBe('read "~." z')
+    expect(scrubText("read '/home/John.' z", machine)).toBe("read '~.' z")
+  })
 })
