@@ -317,4 +317,20 @@ describe("scrubText: another account's home folder with a space leaves no word o
     expect(scrubText('read /home/John.-x/y', machine)).toBe('read ~/y')
     expect(scrubText('read /home/John.jones', machine)).toBe('read ~')
   })
+
+  it("removes another account's name that continues after a dot with a non-ASCII letter, whole (R2)", () => {
+    expect(scrubText('read /home/John.Ömer/x', machine)).toBe('read ~/x')
+    expect(scrubText('read /home/John.Жан/a', machine)).toBe('read ~/a')
+    expect(scrubText('read /home/John.田中/a', machine)).toBe('read ~/a')
+    expect(scrubText('read /home/John.é/a', machine)).toBe('read ~/a')
+    expect(scrubText('open C:\\Users\\John.é\\a', { dir: 'C:\\Users\\John', user: 'John' })).toBe('open ~\\a')
+  })
+
+  it('still ends the machine home at a dot that is followed by a space, a quote, a separator or the end', () => {
+    expect(scrubText('Cannot read /home/John. Please retry', machine)).toBe('Cannot read ~. Please retry')
+    expect(scrubText("open '/home/John.'", machine)).toBe("open '~.'")
+    expect(scrubText('open /home/John.\n', machine)).toBe('open ~.\n')
+    expect(scrubText('open C:\\Users\\John.Smith', { dir: 'C:\\Users\\John', user: 'John' })).toBe('open ~')
+    expect(scrubText('open C:\\Users\\John.', { dir: 'C:\\Users\\John', user: 'John' })).toBe('open ~.')
+  })
 })

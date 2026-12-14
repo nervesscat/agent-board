@@ -69,10 +69,11 @@ const NAME_END = String.raw`(?=$|[\\/\s:'"().,;])`
 /**
  * What may follow the machine's home folder when that folder has no space in its name. A space and a word after it
  * may be the start of another folder's name (`/home/John Smith` for the home `/home/John`), so the home is not
- * matched there and the generic rules remove the whole name. A dot ends the home only when no name character follows
- * it (`/home/John.Smith` is another folder's name). A folder with a space keeps its NAME_END.
+ * matched there and the generic rules remove the whole name. A dot ends the home only when what follows it is not a
+ * name character: any letter, digit or other character (`/home/John.Smith`, `/home/John.Ömer`) continues the name.
+ * A folder with a space keeps its NAME_END.
  */
-const PLAIN_HOME_END = String.raw`(?=$|[\\/:'"(),;\r\n]|\.(?![\w.-])|[ \t]+(?=$|[\\/:'"().,;\r\n]))`
+const PLAIN_HOME_END = String.raw`(?=$|[\\/:'"(),;\r\n]|\.(?![^\s\\/:'"(),;])|[ \t]+(?=$|[\\/:'"().,;\r\n]))`
 /** The text that comes before a home folder's name: `/home/`, `/Users/` or a Windows drive and `\Users\`. */
 const HOME_PREFIX = String.raw`(?:/home/|/Users/|[A-Za-z]:[\\/]+Users[\\/]+)`
 
