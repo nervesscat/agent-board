@@ -298,11 +298,24 @@ function waiting(dataDir) {
 /** @param {string} dataDir */
 export function pending(dataDir) {
   return waiting(dataDir).flatMap((/** @type {string} */ name) => {
+    const file = path.join(outboxDir(dataDir), name)
+    let text
     try {
-      return [{ name, report: JSON.parse(fs.readFileSync(path.join(outboxDir(dataDir), name), 'utf8')) }]
+      text = fs.readFileSync(file, 'utf8')
+    } catch {
+      // A read that fails now (a lock, a passing scan, a directory in its place) leaves the entry for the next pass.
+      return []
+    }
+    try {
+      return [{ name, report: JSON.parse(text) }]
     } catch {
       // A file cut short (a full disk, a kill while it was written) can never be sent: it is dropped, not kept.
-      fs.rmSync(path.join(outboxDir(dataDir), name), { force: true })
+      // A removal that fails is tried again on the next pass, and never throws.
+      try {
+        fs.rmSync(file, { force: true })
+      } catch {
+        // kept for the next pass
+      }
       return []
     }
   })
@@ -369,6 +382,8 @@ export async function sendReport(url, report, fetchImpl = fetch) {
 
 /** One pass at a time per data folder in this process: two passes at once would post the same report twice. */
 const passes = new Map()
+/** The names a bug press is posting now, per data folder: a queue pass leaves them to the press. */
+const posting = new Map()
 
 /**
  * Sends the waiting reports, oldest first (only `only`, a file name, when it is given). Each one the collector
@@ -398,7 +413,9 @@ async function flushNow(dataDir, { url, fetch: fetchImpl = fetch, now = Date.now
   if (!url) return { ...result, kept: outboxSize(dataDir).count }
   const index = readIndex(dataDir)
   if (now < index.retryAt) return { ...result, kept: outboxSize(dataDir).count }
-  for (const { name, report } of pending(dataDir).filter((p) => only === undefined || p.name === only)) {
+  const busy = posting.get(dataDir) ?? new Set()
+  const due = pending(dataDir).filter((p) => (only === undefined ? !busy.has(p.name) : p.name === only))
+  for (const { name, report } of due) {
     const { status } = await sendReport(url, report, fetchImpl)
     if (status === 202 || status === 400 || status === 413) {
       fs.rmSync(path.join(outboxDir(dataDir), name), { force: true })
@@ -432,7 +449,18 @@ export async function submit(dataDir, report, { url, fetch: fetchImpl, now = Dat
   const queued = enqueue(dataDir, report, now)
   if (queued.ok !== true) return { state: 'rate' }
   const name = /** @type {{ name: string }} */ (queued).name
-  await flush(dataDir, { url, fetch: fetchImpl, now }, explicit ? name : undefined)
+  if (explicit) {
+    // A bug press posts its own report at once: it does not wait behind a queue pass that is already running.
+    const busy = posting.get(dataDir) ?? new Set()
+    posting.set(dataDir, busy.add(name))
+    try {
+      await flushNow(dataDir, { url, fetch: fetchImpl, now }, name)
+    } finally {
+      busy.delete(name)
+    }
+  } else {
+    await flush(dataDir, { url, fetch: fetchImpl, now })
+  }
   return { state: fs.existsSync(path.join(outboxDir(dataDir), name)) ? 'queued' : 'sent' }
 }
 

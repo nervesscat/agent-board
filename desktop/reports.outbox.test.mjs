@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   buildReport,
@@ -210,5 +210,59 @@ describe('submit', () => {
       state: 'queued',
     })
     expect(outboxSize(dir).count).toBe(1)
+  })
+})
+
+describe('outbox entries that cannot be read', () => {
+  it('a directory named like an entry does not stop the pass: the rest is sent and flush does not reject', async () => {
+    enqueue(dir, report('sendable'), 1_000)
+    fs.mkdirSync(path.join(dir, 'reports', 'outbox', `${String(2_000).padStart(15, '0')}-stuck.json`))
+    const { fn, calls } = fetchAnswers(202)
+    const result = await flush(dir, { url: 'https://c.example', fetch: fn, now: 10_000 })
+    expect(calls.map((c) => c.body.message)).toEqual(['sendable'])
+    expect(result).toMatchObject({ sent: 1 })
+  })
+
+  it('a read that fails for a reason other than a cut-short file keeps the report for the next pass', () => {
+    enqueue(dir, report('keep me'), 1_000)
+    const realRead = fs.readFileSync
+    const spy = vi.spyOn(fs, 'readFileSync').mockImplementationOnce(() => {
+      throw Object.assign(new Error('resource busy'), { code: 'EBUSY' })
+    })
+    try {
+      expect(pending(dir)).toEqual([])
+    } finally {
+      spy.mockRestore()
+    }
+    expect(fs.readFileSync).toBe(realRead)
+    expect(pending(dir).map((p) => p.report.message)).toEqual(['keep me'])
+  })
+})
+
+describe('a bug press does not wait behind a running queue pass', () => {
+  it('sends its own report at once while a queue pass is still waiting on the collector', async () => {
+    writeConsent(dir, true)
+    enqueue(dir, report('queued earlier'), 1_000)
+    let release = () => {}
+    const blocked = new Promise((r) => {
+      release = () => r(new Response(null, { status: 202 }))
+    })
+    const queuePass = flush(dir, { url: 'https://c.example', fetch: () => blocked, now: 10_000 })
+    const sent = fetchAnswers(202)
+    const bug = submit(dir, report('bug pressed'), {
+      url: 'https://c.example',
+      fetch: sent.fn,
+      explicit: true,
+      now: 10_000,
+    })
+    const winner = await Promise.race([
+      bug.then(() => 'bug press done'),
+      new Promise((r) => setTimeout(() => r('still waiting'), 2_000)),
+    ])
+    release()
+    await queuePass
+    await bug
+    expect(winner).toBe('bug press done')
+    expect(sent.calls.map((c) => c.body.message)).toEqual(['bug pressed'])
   })
 })
