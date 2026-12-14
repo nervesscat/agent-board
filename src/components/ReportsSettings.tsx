@@ -66,7 +66,16 @@ export function ReportsSettings() {
         </Button>
       </section>
     )
-  if (!query.data) return null
+  // While the settings load, the section keeps its heading and says in words what it waits for.
+  if (!query.data)
+    return (
+      <section id="reports" className="scroll-mt-16 space-y-2">
+        <h2 className="text-sm font-medium">{t('settings.board.reports.title')}</h2>
+        <p role="status" className="text-sm text-muted-foreground">
+          {t('loading.reportSettings')}
+        </p>
+      </section>
+    )
   const s = query.data
   return (
     <section id="reports" className="scroll-mt-16 space-y-2">

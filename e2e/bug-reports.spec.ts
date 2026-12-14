@@ -229,3 +229,25 @@ test.describe('bug and crash reports: the Settings states', () => {
     await expect(page.locator(`#reports [role="switch"][aria-label="${SWITCH}"]`)).toBeVisible()
   })
 })
+
+test.describe('the reports section while its settings load', () => {
+  test('shows its heading and a loading line while the settings are held, then the controls', async ({
+    page,
+  }) => {
+    let release: () => void = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route('**/api/reports/settings', async (route) => {
+      await held
+      await route.fulfill({ json: settingsRoute({ enabled: false, configured: true }) })
+    })
+    await page.goto('/settings')
+    const section = page.locator('#reports')
+    await expect(section.getByRole('heading', { name: 'Bug and crash reports' })).toBeVisible()
+    await expect(section.getByText('Loading report settings…')).toBeVisible()
+    release()
+    await expect(page.getByRole('switch', { name: SWITCH })).toBeVisible()
+    await expect(section.getByText('Loading report settings…')).toHaveCount(0)
+  })
+})
