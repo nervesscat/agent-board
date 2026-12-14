@@ -311,4 +311,10 @@ describe("scrubText: another account's home folder with a space leaves no word o
   it('removes the machine home without a space, and keeps the punctuation after it', () => {
     expect(scrubText('Cannot read /home/John.', machine)).toBe('Cannot read ~.')
   })
+
+  it("removes another account's name that continues after a dot, whole (R6)", () => {
+    expect(scrubText('read /home/John.Smith/x', machine)).toBe('read ~/x')
+    expect(scrubText('read /home/John.-x/y', machine)).toBe('read ~/y')
+    expect(scrubText('read /home/John.jones', machine)).toBe('read ~')
+  })
 })
