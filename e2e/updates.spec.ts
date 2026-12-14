@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import type { CheckoutUpdates, DesktopUpdates, UpdatesState } from '#/lib/updates'
 import { expect, ok, test } from './fixtures'
@@ -127,10 +127,12 @@ const desktop = (over: Partial<DesktopUpdates> = {}): DesktopUpdates => ({
   mode: 'desktop',
   installed: '0.2.0',
   packageType: 'pacman',
+  canInstall: true,
   status: 'none',
   newest: null,
   progress: null,
   error: null,
+  checkFailed: false,
   manual: null,
   checkedAt: new Date().toISOString(),
   settings: { autoCheck: true, prereleases: false },
@@ -140,6 +142,7 @@ const offer = {
   version: '0.3.0',
   notes: "What's new\n\n- Updates from the app",
   notesMarkdown: "## What's new\n\n- Updates from the app",
+  download: 'https://example.test/download',
   date: null,
 }
 
@@ -203,6 +206,9 @@ test('a newer release: the badge, its notes and Download and install, which show
   const section = page.locator('section#updates')
   await expect(section.getByTestId('updates-newest')).toHaveText('CrossBoard 0.3.0')
   await expect(section.getByTestId('updates-notes')).toHaveText("What's new\n\n- Updates from the app")
+  await expect(section).toContainText(
+    'Nothing is downloaded or installed until you press Download and install',
+  )
   // Nothing has been asked of the app but its state until the button.
   expect(asked).toEqual([])
   await section.getByRole('button', { name: 'Download and install' }).click()
@@ -210,6 +216,27 @@ test('a newer release: the badge, its notes and Download and install, which show
   await expect(section.getByRole('button', { name: 'Download and install' })).toHaveCount(0)
   await expect(section.getByRole('button', { name: 'Check now' })).toBeDisabled()
   expect(asked).toEqual(['install'])
+})
+
+test('a check that finds nothing newer leaves the section as tall as it was: the notes region stays', async ({
+  page,
+}) => {
+  let state = desktop({ status: 'available', newest: offer })
+  await answer(page, () => state, {
+    check: () => (state = desktop({ status: 'none' })),
+  })
+  await page.goto('/settings')
+  await expect(page.getByTestId('update-card')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('update-card')).toHaveCount(0)
+  const section = page.locator('section#updates')
+  await expect(section.getByTestId('updates-notes')).toHaveText("What's new\n\n- Updates from the app")
+  const before = (await section.boundingBox())!.height
+  await section.getByRole('button', { name: 'Check now' }).click()
+  await expect(section.getByTestId('updates-newest')).toHaveText(/^None newer/)
+  const after = (await section.boundingBox())!.height
+  // The check's answer is 32 ms; the section must not jump when it lands (the notes region held its height).
+  expect(Math.abs(after - before)).toBeLessThanOrEqual(4)
 })
 
 test('polkit declined: the exact command with the downloaded file, and the button again', async ({
@@ -233,6 +260,70 @@ test('polkit declined: the exact command with the downloaded file, and the butto
   await expect(section.getByRole('button', { name: 'Download and install' })).toBeVisible()
   // Never a password: the section has no field to type one in.
   await expect(section.locator('input[type="password"], input[type="text"]')).toHaveCount(0)
+})
+
+test('a desktop check that failed says what to do next, with the release page, and keeps the raw error below', async ({
+  page,
+}) => {
+  await answer(page, () =>
+    desktop({
+      status: 'error',
+      checkFailed: true,
+      error: 'the release feed answered 503 for latest-linux.yml',
+    }),
+  )
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  const next = section.getByTestId('updates-check-failed')
+  await expect(next).toContainText('Check now')
+  await expect(next.getByRole('link', { name: 'Release page' })).toHaveAttribute(
+    'href',
+    'https://github.com/nervesscat/agent-board/releases',
+  )
+  await expect(section.getByRole('alert')).toHaveText('the release feed answered 503 for latest-linux.yml')
+  await expect(section.getByRole('button', { name: 'Check now' })).toBeVisible()
+})
+
+test('a failed check after a newer release was found: the check-failed paragraph and the release page stay', async ({
+  page,
+}) => {
+  await answer(page, () =>
+    desktop({
+      status: 'error',
+      newest: offer,
+      checkFailed: true,
+      error: 'the release feed answered 503 for latest-linux.yml',
+    }),
+  )
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  await expect(section.getByTestId('updates-newest')).toHaveText('CrossBoard 0.3.0')
+  const next = section.getByTestId('updates-check-failed')
+  await expect(next).toContainText('Check now')
+  await expect(next.getByRole('link', { name: 'Release page' })).toHaveAttribute(
+    'href',
+    'https://github.com/nervesscat/agent-board/releases',
+  )
+  await expect(section.getByRole('alert')).toHaveText('the release feed answered 503 for latest-linux.yml')
+})
+
+test('a failed download keeps the release it found: no check-failed paragraph, the raw error and the install button', async ({
+  page,
+}) => {
+  await answer(page, () =>
+    desktop({
+      status: 'error',
+      newest: offer,
+      checkFailed: false,
+      error: 'the download of 0.3.0 failed: ECONNRESET',
+    }),
+  )
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  await expect(section.getByTestId('updates-newest')).toHaveText('CrossBoard 0.3.0')
+  await expect(section.getByTestId('updates-check-failed')).toHaveCount(0)
+  await expect(section.getByRole('alert')).toHaveText('the download of 0.3.0 failed: ECONNRESET')
+  await expect(section.getByRole('button', { name: 'Download and install' })).toBeVisible()
 })
 
 test('the automatic check and pre-releases are switches the app saves', async ({ page }) => {
@@ -260,13 +351,135 @@ test('the automatic check and pre-releases are switches the app saves', async ({
   await expect(pre).toBeChecked()
 })
 
-test('a copy that cannot update itself says so and offers no buttons', async ({ page }) => {
-  await answer(page, () => desktop({ status: 'unsupported', packageType: null, checkedAt: null }))
+test('a run from source says so and offers no buttons', async ({ page }) => {
+  await answer(page, () =>
+    desktop({ status: 'unsupported', packageType: null, canInstall: false, checkedAt: null }),
+  )
   await page.goto('/settings')
   const section = page.locator('section#updates')
-  await expect(section).toContainText('This copy of the app cannot update itself')
+  await expect(section).toContainText('This copy of the app runs from source')
   await expect(section.getByRole('button')).toHaveCount(0)
 })
+
+test('an unpacked copy checks, offers its file to download instead of the install, and says why', async ({
+  page,
+}) => {
+  await answer(page, () =>
+    desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
+  )
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  await expect(section).toContainText('This copy cannot install updates itself')
+  await expect(section.getByRole('button', { name: 'Download and install' })).toHaveCount(0)
+  await expect(section.getByRole('link', { name: 'Download', exact: true })).toHaveAttribute(
+    'href',
+    'https://example.test/download',
+  )
+  // Nothing is installed here, so the note on what an install downloads does not apply.
+  await expect(section).not.toContainText('Nothing is downloaded or installed')
+  // Still checks of its own: Check now is there, as for any copy.
+  await expect(section.getByRole('button', { name: 'Check now' })).toBeVisible()
+})
+
+test('an unpacked copy with nothing newer says nothing about installing and offers no Download', async ({
+  page,
+}) => {
+  await answer(page, () => desktop({ status: 'none', packageType: null, canInstall: false, newest: null }))
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  await expect(section.getByTestId('updates-newest')).toHaveText(/^None newer/)
+  await expect(section).not.toContainText('This copy cannot install updates itself')
+  await expect(section.getByRole('link', { name: 'Download', exact: true })).toHaveCount(0)
+  await expect(section.getByRole('button', { name: 'Download and install' })).toHaveCount(0)
+  await expect(section.getByRole('button', { name: 'Check now' })).toBeVisible()
+})
+
+test('an unpacked copy: a check that finds a newer release does not move the section nor Check now', async ({
+  page,
+}) => {
+  let state = desktop({ status: 'none', packageType: null, canInstall: false, newest: null })
+  await answer(page, () => state, {
+    check: () =>
+      (state = desktop({ status: 'available', packageType: null, canInstall: false, newest: offer })),
+  })
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  const check = section.getByRole('button', { name: 'Check now' })
+  await expect(section.getByTestId('updates-newest')).toHaveText(/^None newer/)
+  // Check now may sit below the fold (the click scrolls to it), so its place is measured from the section's top.
+  const offset = async () => (await check.boundingBox())!.y - (await section.boundingBox())!.y
+  const before = (await section.boundingBox())!.height
+  const buttonAt = await offset()
+  await check.click()
+  await expect(section.getByRole('link', { name: 'Download', exact: true })).toBeVisible()
+  await expect(section).toContainText('This copy cannot install updates itself')
+  const after = (await section.boundingBox())!.height
+  // The paragraph keeps its space in every state of an unpacked copy: the buttons stay where they were.
+  expect(Math.abs(after - before)).toBeLessThanOrEqual(4)
+  expect(Math.abs((await offset()) - buttonAt)).toBeLessThanOrEqual(4)
+})
+
+test('a double click on Download of a copy that cannot install opens the file once', async ({ page }) => {
+  await answer(page, () =>
+    desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
+  )
+  await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
+  await page.clock.install()
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  const download = section.getByRole('link', { name: 'Download', exact: true })
+  await expect(download).toBeVisible()
+  await pauseClock(page)
+  const opened: Page[] = []
+  page.context().on('page', (tab) => opened.push(tab))
+  const clicks = await recordLinkClicks(page)
+  await download.dblclick()
+  await expect.poll(() => opened.length).toBeGreaterThan(0)
+  // The second click is a repeat: the guard prevents its default, which is the second window. A removed guard lets it
+  // through, and the record says so as the click is made. The page's clock is paused, so the repeat is always inside
+  // the window; the link has no hold, so the clock does not run.
+  expect(await clicks()).toEqual([false, true])
+  expect(opened).toHaveLength(1)
+})
+
+test('Enter pressed twice on Download in Settings opens the file once', async ({ page }) => {
+  await answer(page, () =>
+    desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
+  )
+  await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
+  await page.clock.install()
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  const download = section.getByRole('link', { name: 'Download', exact: true })
+  await expect(download).toBeVisible()
+  await pauseClock(page)
+  const opened: Page[] = []
+  page.context().on('page', (tab) => opened.push(tab))
+  const clicks = await recordLinkClicks(page)
+  // Keyboard Enter is a click with no mouse detail: the second Enter comes while the link is still there.
+  await download.focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => opened.length).toBeGreaterThan(0)
+  // As in the double click test: the second Enter's click is the repeat the guard prevents.
+  expect(await clicks()).toEqual([false, true])
+  expect(opened).toHaveLength(1)
+})
+
+/**
+ * Records each click on a link of the page, as the click is dispatched: whether its default was prevented (a repeat the
+ * guard ignores). Returns the reader of the record.
+ */
+async function recordLinkClicks(page: Page) {
+  await page.evaluate(() => {
+    const clicks: boolean[] = []
+    ;(window as unknown as { linkClicks: boolean[] }).linkClicks = clicks
+    window.addEventListener('click', (e) => {
+      if (e.target instanceof HTMLAnchorElement) clicks.push(e.defaultPrevented)
+    })
+  })
+  return () => page.evaluate(() => (window as unknown as { linkClicks: boolean[] }).linkClicks)
+}
 
 // The update card: the release's artwork and notes over the board at start, once per release this
 // browser has not seen. It only exists under the app, so every desktop state here is faked.
@@ -285,6 +498,20 @@ const memory = (page: Page): Promise<unknown> =>
  * new one, show the card and write it as seen, and the reload after it would find nothing to show.
  */
 const stateRead = (page: Page) => expect(page.getByRole('link', { name: 'Update available' })).toBeVisible()
+
+/**
+ * The card's hold (one second after Skip, Close, Install now or Download) and its repeat window are timers on the
+ * page's clock: setTimeout, and performance.now for the guard. A test installs the clock before it loads the page
+ * (`page.clock.install()`), and pauses it once the card is on the page, so the hold runs exactly as far as the test
+ * runs it (`page.clock.runFor`), not on the machine's time, which a loaded runner stretches past any wait.
+ * Paused, the clock fires no timers at all, so nothing waits on one: the page's own queries (TanStack Query
+ * schedules its updates with setTimeout) must have been drawn before the pause, which the visible card shows.
+ */
+async function pauseClock(page: Page) {
+  // The fake clock runs with the system's time, so ten seconds past it is ahead of the page's time whenever this is
+  // called; the jump fires only what is already due, and the card has no timer yet.
+  await page.clock.pauseAt(Date.now() + 10_000)
+}
 
 /** A picture the artwork route can answer, one per theme. */
 const SVG = (fill: string) =>
@@ -396,6 +623,30 @@ test('Settings lists the skipped release, and Undo offers it again', async ({ pa
   expect(await page.evaluate(() => localStorage.getItem('update-card'))).toBeNull()
   await page.goto('/')
   await expect(card(page)).toBeVisible()
+})
+
+test('Skip, then Download and install in Settings: the install starts once and the release is recorded as installed, not skipped', async ({
+  page,
+}) => {
+  let state = desktop({ status: 'available', newest: offer })
+  const asked = await answer(page, () => state, {
+    install: () => (state = desktop({ status: 'downloading', newest: offer })),
+  })
+  await artwork(page)
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await card(page).getByRole('button', { name: 'Skip this version', exact: true }).click()
+  await expect(card(page)).toHaveCount(0)
+  expect(await memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: '0.3.0' })
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  await expect(section.getByTestId('updates-skipped')).toContainText('0.3.0')
+  await section.getByRole('button', { name: 'Download and install' }).click()
+  await expect(section).toContainText('Downloading 0.3.0…')
+  // The install is the human's explicit choice: it replaces the Skip, as Install now on the card does.
+  await expect.poll(() => memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: null })
+  expect(asked).toEqual(['install'])
+  await expect(section.getByTestId('updates-skipped')).toHaveCount(0)
 })
 
 test('no card for an agent, nor on a checkout board, nor when the updates route fails', async ({
@@ -560,7 +811,57 @@ test('without markdown the card shows the plain notes; empty notes leave the reg
   await expect(card(page).getByRole('button', { name: 'Install now' })).toBeVisible()
 })
 
-test('Install now starts the existing install once and closes the card at once', async ({ page }) => {
+test('a copy that cannot install offers the download on the card, and the card goes', async ({ page }) => {
+  await answer(page, () =>
+    desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
+  )
+  await artwork(page)
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await expect(card(page).getByRole('button', { name: 'Install now' })).toHaveCount(0)
+  await expect(card(page).getByRole('link', { name: 'Download', exact: true })).toHaveAttribute(
+    'href',
+    'https://example.test/download',
+  )
+  await card(page).getByRole('link', { name: 'Download', exact: true }).click({ noWaitAfter: true })
+  await expect(card(page)).toHaveCount(0)
+})
+
+test('a double click on the card’s Download opens the file once, and the second click stays on the card', async ({
+  page,
+}) => {
+  await answer(page, () =>
+    desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
+  )
+  await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
+  await artwork(page)
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  const opened: Page[] = []
+  page.context().on('page', (tab) => opened.push(tab))
+  // Where each click of the double click lands: the card, or the page behind it once the card has gone.
+  await page.evaluate(() => {
+    const clicks: { detail: number; onCard: boolean }[] = []
+    ;(window as unknown as { clicks: typeof clicks }).clicks = clicks
+    window.addEventListener('click', (e) => {
+      clicks.push({
+        detail: e.detail,
+        onCard: (e.target as Element).closest('[data-testid="update-card"]') !== null,
+      })
+    })
+  })
+  const url = page.url()
+  await card(page).getByRole('link', { name: 'Download', exact: true }).dblclick()
+  await expect(card(page)).toHaveCount(0)
+  expect(opened).toHaveLength(1)
+  expect(page.url()).toBe(url)
+  const clicks = await page.evaluate(
+    () => (window as unknown as { clicks: { detail: number; onCard: boolean }[] }).clicks,
+  )
+  expect(clicks.filter((c) => c.detail === 2)).toEqual([{ detail: 2, onCard: true }])
+})
+
+test('Install now starts the existing install once and then closes the card', async ({ page }) => {
   // The state reads answer as usual; the install itself is held until the test lets it answer, so a card
   // waiting for it would still be on the page.
   const asked = await answer(page, () => desktop({ status: 'available', newest: offer }))
@@ -573,9 +874,15 @@ test('Install now starts the existing install once and closes the card at once',
     await held
     return route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) })
   })
+  await page.clock.install()
   await page.goto('/')
   await expect(card(page)).toBeVisible()
+  await pauseClock(page)
   await card(page).getByRole('button', { name: 'Install now' }).click()
+  // The card holds for a second after the click (repeats are ignored in that time), then closes.
+  await page.clock.runFor(999)
+  await expect(card(page)).toBeVisible()
+  await page.clock.runFor(1)
   await expect(card(page)).toHaveCount(0)
   await expect.poll(() => posts).toBe(1)
   release()
@@ -584,6 +891,704 @@ test('Install now starts the existing install once and closes the card at once',
   expect(posts).toBe(1)
   expect(asked).toEqual([])
   await expect(card(page)).toHaveCount(0)
+})
+
+test('a newer release that arrives during the hold of Install now gets its own Install now, which installs it', async ({
+  page,
+}) => {
+  const newer = { ...offer, version: '0.3.1', notes: 'Newer', notesMarkdown: '## Newer' }
+  let state = desktop({ status: 'available', newest: offer })
+  await answer(page, () => state)
+  await artwork(page)
+  // The first install's answer is held, as the server's is while the download runs. When the test lets it go, the app
+  // says 0.3.1 is available: the state moved while the 0.3.0 card was still held.
+  let posts = 0
+  let release!: () => void
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/\/api\/updates\/install$/, async (route) => {
+    posts += 1
+    if (posts === 1) {
+      await held
+      state = desktop({ status: 'available', newest: newer })
+    } else {
+      state = desktop({ status: 'downloading', newest: newer })
+    }
+    return route.fulfill({ json: state })
+  })
+  await page.clock.install()
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await pauseClock(page)
+  await card(page).getByRole('button', { name: 'Install now' }).click()
+  await expect.poll(() => posts).toBe(1)
+  release()
+  // The answer reaches the page's render through the query cache, which schedules it on the page's timers, so the
+  // paused clock runs a millisecond at a time until the card shows 0.3.1 (the hold lasts a second: it does not end).
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(1)
+      return card(page).textContent()
+    })
+    .toContain('0.3.1')
+  // Not held: its Install now is not the spent press of 0.3.0.
+  await card(page).getByRole('button', { name: 'Install now' }).click()
+  await expect.poll(() => posts).toBe(2)
+  // The 0.3.1 press has its own one-second hold, which closes the card.
+  await page.clock.runFor(1000)
+  await expect(card(page)).toHaveCount(0)
+  expect(posts).toBe(2)
+})
+
+test('a held release that goes and comes back inside its hold does not leave the card open, and its next Install now is a fresh press', async ({
+  page,
+}) => {
+  let state = desktop({ status: 'available', newest: offer })
+  await answer(page, () => state)
+  await artwork(page)
+  // The install's first answer is held, as the server's is while the download runs. The release goes before it, then
+  // the install answers 0.3.0 again, all within the card's hold. The later install (the card shown again) is answered at once.
+  let posts = 0
+  let release!: () => void
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/\/api\/updates\/install$/, async (route) => {
+    posts += 1
+    if (posts === 1) await held
+    return route.fulfill({ json: desktop({ status: 'available', newest: offer }) })
+  })
+  await page.clock.install()
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await pauseClock(page)
+  await card(page).getByRole('button', { name: 'Install now' }).click()
+  const pressed = await page.evaluate(() => Date.now())
+  await expect.poll(() => posts).toBe(1)
+  // The release goes: no newer release and no newest. The page reads it on its next refetch, which the clock delivers.
+  state = desktop({ status: 'none', newest: null })
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('offline'))
+    window.dispatchEvent(new Event('online'))
+  })
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(1)
+      return card(page).count()
+    })
+    .toBe(0)
+  // Back to 0.3.0 while the hold would still run: the held install's answer brings it, and the state reads say so too.
+  state = desktop({ status: 'available', newest: offer })
+  release()
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(1)
+      return page.getByRole('link', { name: 'Update available' }).count()
+    })
+    .toBe(1)
+  expect((await page.evaluate(() => Date.now())) - pressed).toBeLessThan(1000)
+  // The hold has ended: the card is closed, not left open with no timer to close it.
+  await page.clock.runFor(1000)
+  await expect(card(page)).toHaveCount(0)
+  // The release is shown again on a fresh load (its memory cleared): its Install now is a fresh press with its own hold.
+  await page.evaluate(() => localStorage.removeItem('update-card'))
+  await page.reload()
+  // A paused clock fires no query timer, so the reloaded page draws the card only while the test runs the clock a millisecond at a time.
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(1)
+      return card(page).count()
+    })
+    .toBe(1)
+  await pauseClock(page)
+  await card(page).getByRole('button', { name: 'Install now' }).click()
+  await expect.poll(() => posts).toBe(2)
+  await page.clock.runFor(999)
+  await expect(card(page)).toBeVisible()
+  await page.clock.runFor(1)
+  await expect(card(page)).toHaveCount(0)
+  expect(posts).toBe(2)
+})
+
+for (const [name, action] of [
+  ['Install now', 'installs once'],
+  ['Skip this version', 'skips once'],
+  ['Close', 'closes once'],
+] as const) {
+  test(`a double click on ${name} ${action}, and the second click stays on the card`, async ({ page }) => {
+    await answer(page, () => desktop({ status: 'available', newest: offer }))
+    await artwork(page)
+    let posts = 0
+    await page.route(/\/api\/updates\/install$/, async (route) => {
+      posts += 1
+      return route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) })
+    })
+    await page.goto('/')
+    await expect(card(page)).toBeVisible()
+    await page.evaluate(() => {
+      const clicks: { detail: number; onCard: boolean }[] = []
+      ;(window as unknown as { clicks: typeof clicks }).clicks = clicks
+      window.addEventListener('click', (e) => {
+        clicks.push({
+          detail: e.detail,
+          onCard: (e.target as Element).closest('[data-testid="update-card"]') !== null,
+        })
+      })
+    })
+    await card(page).getByRole('button', { name, exact: true }).dblclick()
+    await expect(card(page)).toHaveCount(0)
+    const clicks = await page.evaluate(
+      () => (window as unknown as { clicks: { detail: number; onCard: boolean }[] }).clicks,
+    )
+    expect(clicks.filter((c) => c.detail === 2)).toEqual([{ detail: 2, onCard: true }])
+    expect(posts).toBe(name === 'Install now' ? 1 : 0)
+  })
+}
+
+/** The corner radius a control draws with: the buttons of one row should share it. */
+const radiusOf = (control: Locator) => control.evaluate((el) => getComputedStyle(el).borderRadius)
+
+test('the card’s Download has the corner radius of Install now', async ({ page }) => {
+  let state = desktop({ status: 'available', newest: offer })
+  await answer(page, () => state)
+  await artwork(page)
+  await page.goto('/')
+  const install = await radiusOf(card(page).getByRole('button', { name: 'Install now' }))
+  // An unpacked copy has Download in the place of Install now: the same card, seen again in a fresh read.
+  state = desktop({ status: 'available', packageType: null, canInstall: false, newest: offer })
+  await page.evaluate(() => localStorage.removeItem('update-card'))
+  await page.reload()
+  const download = card(page).getByRole('link', { name: 'Download', exact: true })
+  await expect(download).toBeVisible()
+  expect(install).not.toBe('')
+  expect(await radiusOf(download)).toBe(install)
+})
+
+test('Settings’ Download has the corner radius of Check now beside it', async ({ page }) => {
+  await answer(page, () =>
+    desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
+  )
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  const download = section.getByRole('link', { name: 'Download', exact: true })
+  await expect(download).toBeVisible()
+  expect(await radiusOf(download)).toBe(await radiusOf(section.getByRole('button', { name: 'Check now' })))
+})
+
+test('a double click on Skip whose second click comes 700 ms later still lands on the card', async ({
+  page,
+}) => {
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  await page.clock.install()
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await pauseClock(page)
+  await page.evaluate(() => {
+    const clicks: { detail: number; onCard: boolean }[] = []
+    ;(window as unknown as { clicks: typeof clicks }).clicks = clicks
+    window.addEventListener('click', (e) => {
+      clicks.push({
+        detail: e.detail,
+        onCard: (e.target as Element).closest('[data-testid="update-card"]') !== null,
+      })
+    })
+  })
+  // A slow double click, as a Windows user may set it: two presses with a 700 ms gap, the second counted as a double click.
+  const skip = card(page).getByRole('button', { name: 'Skip this version', exact: true })
+  const box = await skip.boundingBox()
+  expect(box).not.toBeNull()
+  const x = box!.x + box!.width / 2
+  const y = box!.y + box!.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down({ clickCount: 1 })
+  await page.mouse.up({ clickCount: 1 })
+  await page.clock.runFor(700)
+  await page.mouse.down({ clickCount: 2 })
+  await page.mouse.up({ clickCount: 2 })
+  // The second click lands while the card is still there, so no click reaches the page behind it.
+  await expect(card(page)).toBeVisible()
+  // Closed once, a second after the first click: still there just before it, gone at it (the second click restarts nothing).
+  await page.clock.runFor(299)
+  await expect(card(page)).toBeVisible()
+  await page.clock.runFor(1)
+  await expect(card(page)).toHaveCount(0)
+  const clicks = await page.evaluate(
+    () => (window as unknown as { clicks: { detail: number; onCard: boolean }[] }).clicks,
+  )
+  expect(clicks.filter((c) => c.detail === 2)).toEqual([{ detail: 2, onCard: true }])
+  expect(clicks.filter((c) => !c.onCard)).toEqual([])
+  expect(await memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: '0.3.0' })
+})
+
+test('Install now, then Skip 300 ms later: the release is recorded as skipped and the card goes', async ({
+  page,
+}) => {
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  // The install answers at once: only the card's own controls are under test here.
+  await page.route(/\/api\/updates\/install$/, (route) =>
+    route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) }),
+  )
+  await page.clock.install()
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await pauseClock(page)
+  await card(page).getByRole('button', { name: 'Install now' }).click()
+  await page.clock.runFor(300)
+  // Skip is another control: its press is not a repeat of Install now, so it is remembered and closes the card.
+  await card(page).getByRole('button', { name: 'Skip this version', exact: true }).click()
+  // The Skip's hold runs a second from its own press, 300 ms after the Install now's.
+  await page.clock.runFor(999)
+  await expect(card(page)).toBeVisible()
+  await page.clock.runFor(1)
+  await expect(card(page)).toHaveCount(0)
+  expect(await memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: '0.3.0' })
+})
+
+test('Skip, then Install now 300 ms later: the install starts once and the release is recorded as installed, not skipped', async ({
+  page,
+}) => {
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  let posts = 0
+  await page.route(/\/api\/updates\/install$/, (route) => {
+    posts += 1
+    return route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) })
+  })
+  await page.clock.install()
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await pauseClock(page)
+  await card(page).getByRole('button', { name: 'Skip this version', exact: true }).click()
+  await page.clock.runFor(300)
+  // Install now is the later explicit choice: it replaces the Skip, so Settings has no skipped release to list.
+  await card(page).getByRole('button', { name: 'Install now' }).click()
+  // The hold runs a second from the Install now, 300 ms after the Skip: the card is there until then.
+  await page.clock.runFor(999)
+  await expect(card(page)).toBeVisible()
+  await page.clock.runFor(1)
+  await expect(card(page)).toHaveCount(0)
+  await expect.poll(() => posts).toBe(1)
+  expect(await memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: null })
+})
+
+test('a status flap shows the card again on a page that read it before the Skip, and the Skip still stands', async ({
+  page,
+  context,
+}) => {
+  // Two pages each load the whole app: under two workers the flow took 19 to 31 s of the default 30 s, with no step
+  // stalled. The budget is sized to that flow; a wait that hangs still fails at its own expect timeout.
+  test.setTimeout(60_000)
+  let state = desktop({ status: 'available', newest: offer })
+  await answer(page, () => state)
+  await artwork(page)
+  // The clock runs on (no pause): fastForward moves it past the 5 s staleTime without the real wait, and the page's
+  // own queries keep their timers.
+  await page.clock.install()
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  // The Skip is pressed on another page of this browser. The first page still holds the card it read before it.
+  await page.evaluate(() => localStorage.removeItem('update-card'))
+  const other = await context.newPage()
+  await answer(other, () => state)
+  await artwork(other)
+  await other.goto('/')
+  await expect(card(other)).toBeVisible()
+  await card(other).getByRole('button', { name: 'Skip this version', exact: true }).click()
+  await expect(card(other)).toHaveCount(0)
+  await expect.poll(() => memory(other)).toEqual({ seenVersion: '0.3.0', skippedVersion: '0.3.0' })
+  // The other page has done its part. Closing it ends its requests, which would otherwise still share the browser's
+  // connections with the first page's Settings, and the Skip is in the browser's storage, not in that page.
+  await other.close()
+  // The first page's check runs (checking) and then answers the release again: its card is shown again.
+  await page.clock.fastForward(5_100)
+  state = desktop({ status: 'checking', newest: offer })
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('offline'))
+    window.dispatchEvent(new Event('online'))
+  })
+  await expect(card(page)).toHaveCount(0)
+  await page.clock.fastForward(5_100)
+  state = desktop({ status: 'available', newest: offer })
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('offline'))
+    window.dispatchEvent(new Event('online'))
+  })
+  await expect(card(page)).toBeVisible()
+  // The show is not a choice: the release stays skipped, and Settings still lists it.
+  await expect.poll(() => memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: '0.3.0' })
+  // Settings is opened from the badge, in the same page: a reload would load the whole app again, and under load
+  // that takes longer than the rest of this test has left.
+  await page.getByRole('link', { name: 'Update available' }).click()
+  await expect(page).toHaveURL(/\/settings#updates$/)
+  await expect(page.getByTestId('updates-skipped')).toContainText('0.3.0')
+})
+
+for (const name of ['Skip this version', 'Close', 'Install now']) {
+  test(`Enter on ${name} closes the card and leaves focus in the page, not on the body`, async ({ page }) => {
+    await answer(page, () => desktop({ status: 'available', newest: offer }))
+    await artwork(page)
+    await page.route(/\/api\/updates\/install$/, (route) =>
+      route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) }),
+    )
+    await page.clock.install()
+    await page.goto('/')
+    await expect(card(page)).toBeVisible()
+    await pauseClock(page)
+    await card(page).getByRole('button', { name, exact: true }).focus()
+    await page.keyboard.press('Enter')
+    await page.clock.runFor(1000)
+    await expect(card(page)).toHaveCount(0)
+    expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY')
+    expect(await page.evaluate(() => document.activeElement?.closest('main') !== null)).toBe(true)
+  })
+}
+
+test('Enter on Download closes the card and leaves focus in the page, not on the body', async ({ page }) => {
+  await answer(page, () =>
+    desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
+  )
+  await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
+  await artwork(page)
+  await page.clock.install()
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await pauseClock(page)
+  await card(page).getByRole('link', { name: 'Download', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await page.clock.runFor(1000)
+  await expect(card(page)).toHaveCount(0)
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY')
+  expect(await page.evaluate(() => document.activeElement?.closest('main') !== null)).toBe(true)
+})
+
+test('Esc closes the card at once and leaves focus in the page, not on the body', async ({ page }) => {
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  // Focus starts in the card, as it does for a keyboard user who has tabbed to it: from the body, Esc leaves it there.
+  await card(page).getByRole('button', { name: 'Close', exact: true }).focus()
+  await page.keyboard.press('Escape')
+  await expect(card(page)).toHaveCount(0, { timeout: 600 })
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY')
+  expect(await page.evaluate(() => document.activeElement?.closest('main') !== null)).toBe(true)
+})
+
+test('a card that goes away under keyboard focus (a check starts) leaves focus on the page, not on the body', async ({
+  page,
+}) => {
+  let state = desktop({ status: 'available', newest: offer })
+  await answer(page, () => state)
+  await artwork(page)
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await card(page).getByRole('button', { name: 'Skip this version', exact: true }).focus()
+  expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('Skip this version')
+  // The app's next read is a check: the card has nothing to show while it runs. The page reads the state again
+  // when the browser comes back online, but only once its read is stale (the app's staleTime is 5 s).
+  await page.waitForTimeout(5_100)
+  state = desktop({ status: 'checking', newest: offer })
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('offline'))
+    window.dispatchEvent(new Event('online'))
+  })
+  await expect(card(page)).toHaveCount(0)
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('MAIN')
+})
+
+test('a card that goes away with focus on the body leaves focus on the body, and main shows no ring', async ({
+  page,
+}) => {
+  let state = desktop({ status: 'available', newest: offer })
+  await answer(page, () => state)
+  await artwork(page)
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY')
+  // The same status change as the test above, with nothing focused in the card: the hand-off is not for the body.
+  await page.waitForTimeout(5_100)
+  state = desktop({ status: 'checking', newest: offer })
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('offline'))
+    window.dispatchEvent(new Event('online'))
+  })
+  await expect(card(page)).toHaveCount(0)
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY')
+  expect(await page.locator('main').evaluate((el) => el.matches(':focus-visible'))).toBe(false)
+})
+
+test('a click on blank content leaves focus on the body and draws no ring on main; a keyboard Skip hands focus to main with a ring', async ({
+  page,
+}) => {
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  await page.clock.install()
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await pauseClock(page)
+  // The left padding of main, near its top and in the window: a click there lands on main itself, the page's blank content.
+  const main = page.locator('main')
+  const box = (await main.boundingBox())!
+  const blank = { x: box.x + 4, y: box.y + 100 }
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, blank)).toBe('MAIN')
+  await page.mouse.click(blank.x, blank.y)
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
+  expect(await main.evaluate((el) => el.matches(':focus-visible'))).toBe(false)
+  // main is not focusable by Tab or click at rest: no tabindex on it until the hand-off gives one.
+  expect(await main.getAttribute('tabindex')).toBeNull()
+
+  await card(page).getByRole('button', { name: 'Skip this version', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await page.clock.runFor(1000)
+  await expect(card(page)).toHaveCount(0)
+  expect(await page.evaluate(() => document.activeElement === document.querySelector('main'))).toBe(true)
+  expect(await main.evaluate((el) => el.matches(':focus-visible'))).toBe(true)
+  expect(await main.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none')
+  // Once main blurs, the hand-off's tabindex is gone again.
+  await page.keyboard.press('Tab')
+  expect(await main.getAttribute('tabindex')).toBeNull()
+})
+
+test('a second Enter on Skip within the hold is ignored: the card closes once, about a second after the first press', async ({
+  page,
+}) => {
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  await page.clock.install()
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await pauseClock(page)
+  // The times of the Skip clicks and of the card's removal, on the page's own clock (the presses are 200 ms apart).
+  await page.evaluate(() => {
+    const times = { presses: [] as number[], gone: null as number | null }
+    ;(window as unknown as { times: typeof times }).times = times
+    document.addEventListener(
+      'click',
+      (e) => {
+        if ((e.target as Element).closest('button')?.textContent === 'Skip this version') {
+          times.presses.push(performance.now())
+        }
+      },
+      true,
+    )
+    new MutationObserver(() => {
+      if (times.gone === null && !document.querySelector('[data-testid="update-card"]')) {
+        times.gone = performance.now()
+      }
+    }).observe(document.body, { childList: true, subtree: true })
+  })
+  await card(page).getByRole('button', { name: 'Skip this version', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await page.clock.runFor(200)
+  await page.keyboard.press('Enter')
+  await page.clock.runFor(799)
+  await expect(card(page)).toBeVisible()
+  await page.clock.runFor(1)
+  await expect(card(page)).toHaveCount(0)
+  const times = await page.evaluate(
+    () => (window as unknown as { times: { presses: number[]; gone: number | null } }).times,
+  )
+  expect(times.presses).toHaveLength(2)
+  // Closed once the hold (1 s) ran from the first press. A restart by the second press would close it about 1.2 s after.
+  const held = times.gone! - times.presses[0]
+  expect(held).toBeGreaterThanOrEqual(900)
+  expect(held).toBeLessThan(1150)
+  expect(await memory(page)).toEqual({ seenVersion: '0.3.0', skippedVersion: '0.3.0' })
+})
+
+test('under the aero look, main shows a visible focus ring after a keyboard Skip', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('look', 'aero'))
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  await page.clock.install()
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'aero')
+  await expect(card(page)).toBeVisible()
+  await pauseClock(page)
+  await card(page).getByRole('button', { name: 'Skip this version', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await page.clock.runFor(1000)
+  await expect(card(page)).toHaveCount(0)
+  const main = page.locator('main')
+  expect(await main.evaluate((el) => document.activeElement === el && el.matches(':focus-visible'))).toBe(
+    true,
+  )
+  expect(await main.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none')
+})
+
+test('after a keyboard Skip, main shows a visible focus ring at 1280 px', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  await page.clock.install()
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await pauseClock(page)
+  await card(page).getByRole('button', { name: 'Skip this version', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await page.clock.runFor(1000)
+  await expect(card(page)).toHaveCount(0)
+  const main = page.locator('main')
+  expect(await main.evaluate((el) => document.activeElement === el && el.matches(':focus-visible'))).toBe(
+    true,
+  )
+  expect(await main.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none')
+})
+
+test('a mouse click on blank page content draws no focus ring on main', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  const box = await page.locator('main').boundingBox()
+  // The left padding of main: blank content, not a child of it.
+  await page.mouse.click(box!.x + 4, box!.y + 100)
+  // A click on blank content leaves focus on the body: main is not focused, so it draws no ring.
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
+  expect(await page.locator('main').evaluate((el) => el.matches(':focus-visible'))).toBe(false)
+  expect(await page.locator('main').evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none')
+})
+
+test('Enter pressed twice on Install now starts the install once', async ({ page }) => {
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  // The install's answer is held, as the server's is while the download runs: the card is still there for a
+  // second Enter, which on the old card posted again (and the server answers that with a conflict).
+  let posts = 0
+  let release!: () => void
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/\/api\/updates\/install$/, async (route) => {
+    posts += 1
+    await held
+    return route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) })
+  })
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await card(page).getByRole('button', { name: 'Install now' }).focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => posts).toBeGreaterThan(0)
+  await page.waitForTimeout(1200)
+  release()
+  expect(posts).toBe(1)
+})
+
+test('Enter pressed twice on Download opens the file once', async ({ page }) => {
+  await answer(page, () =>
+    desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
+  )
+  await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
+  await artwork(page)
+  await page.clock.install()
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await pauseClock(page)
+  const opened: Page[] = []
+  page.context().on('page', (tab) => opened.push(tab))
+  await card(page).getByRole('link', { name: 'Download', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  // The first press opens the file in a new window (a real event, not the clock's): wait for it, then run the hold out.
+  await expect.poll(() => opened.length).toBeGreaterThan(0)
+  await page.clock.runFor(999)
+  await expect(card(page)).toBeVisible()
+  await page.clock.runFor(1)
+  await expect(card(page)).toHaveCount(0)
+  expect(opened).toHaveLength(1)
+})
+
+test('a double click on Install now posts once, and the card closes within a second', async ({ page }) => {
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  // The install's answer is held until the test lets it go, as the server's is while the download runs: the card is
+  // still on the page for the second click whatever the machine's speed.
+  let posts = 0
+  let release!: () => void
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/\/api\/updates\/install$/, async (route) => {
+    posts += 1
+    await held
+    return route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) })
+  })
+  await page.clock.install()
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await pauseClock(page)
+  // A person's double click: the second click 400 ms after the first, inside the system's double-click time.
+  const install = card(page).getByRole('button', { name: 'Install now' })
+  await install.click()
+  await expect.poll(() => posts).toBe(1)
+  await page.clock.runFor(400)
+  await install.click()
+  // The hold is one second from the first click: the card is there until then, and gone at it.
+  await page.clock.runFor(599)
+  await expect(card(page)).toBeVisible()
+  await page.clock.runFor(1)
+  await expect(card(page)).toHaveCount(0)
+  release()
+  await page.waitForTimeout(250)
+  // The second click posted nothing: one install, however long the card was there.
+  expect(posts).toBe(1)
+})
+
+test('a repeat of Install now after the one-second window, while the card’s close timer has not fired, posts nothing', async ({
+  page,
+}) => {
+  await answer(page, () => desktop({ status: 'available', newest: offer }))
+  await artwork(page)
+  let posts = 0
+  let release!: () => void
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/\/api\/updates\/install$/, async (route) => {
+    posts += 1
+    await held
+    return route.fulfill({ json: desktop({ status: 'downloading', newest: offer }) })
+  })
+  await page.clock.install()
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await pauseClock(page)
+  const install = card(page).getByRole('button', { name: 'Install now' })
+  await install.click()
+  await expect.poll(() => posts).toBe(1)
+  // The guard's time has passed the one-second window while the card's close timer has not fired (the fake clock runs no
+  // timer until the test runs it): what a loaded page does when its timer lags. performance.now is moved two seconds ahead.
+  await page.evaluate(() => {
+    const real = performance.now.bind(performance)
+    performance.now = () => real() + 2_000
+  })
+  await expect(card(page)).toBeVisible()
+  await install.click()
+  await page.clock.runFor(1_000)
+  await expect(card(page)).toHaveCount(0)
+  release()
+  await page.waitForTimeout(250)
+  // The late repeat was ignored: one install.
+  expect(posts).toBe(1)
+})
+
+test('a double click on the card’s Download opens the file once, and the card closes', async ({ page }) => {
+  await answer(page, () =>
+    desktop({ status: 'available', packageType: null, canInstall: false, newest: offer }),
+  )
+  await page.context().route('https://example.test/**', (route) => route.fulfill({ body: 'the file' }))
+  await artwork(page)
+  await page.clock.install()
+  await page.goto('/')
+  await expect(card(page)).toBeVisible()
+  await pauseClock(page)
+  const opened: Page[] = []
+  page.context().on('page', (tab) => opened.push(tab))
+  // A person's double click: the second click 400 ms after the first.
+  const download = card(page).getByRole('link', { name: 'Download', exact: true })
+  await download.click()
+  // The first click opens the file in a new window (a real event, not the clock's): wait for it before the second.
+  await expect.poll(() => opened.length).toBeGreaterThan(0)
+  await page.clock.runFor(400)
+  await download.click()
+  await page.clock.runFor(599)
+  await expect(card(page)).toBeVisible()
+  await page.clock.runFor(1)
+  await expect(card(page)).toHaveCount(0)
+  expect(opened).toHaveLength(1)
 })
 
 for (const [width, height] of [

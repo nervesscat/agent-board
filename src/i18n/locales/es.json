@@ -326,14 +326,16 @@
     "installed": "Instalada",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Última versión",
-    "unsupported": "Esta copia de la app no puede actualizarse sola: se ejecuta desde una carpeta descomprimida, no desde su instalador ni desde un paquete. Instala una versión desde GitHub para recibir actualizaciones aquí.",
+    "unsupported": "Esta copia se ejecuta desde el código fuente, no desde una versión instalada, así que no tiene una versión contra la que comprobar. Instala una versión de GitHub para recibir actualizaciones aquí.",
     "checking": "Comprobando…",
     "checkNow": "Comprobar ahora",
+    "checkFailed": "La última comprobación no pudo llegar al canal de versiones, así que la versión más reciente puede haber cambiado. Pulsa Comprobar ahora para volver a intentarlo. Si sigue fallando, revisa la conexión a internet o consigue la versión más reciente aquí:",
     "install": "Descargar e instalar",
     "downloadAria": "Descarga",
     "downloading": "Descargando {{version}}… {{percent}}%",
     "installing": "Instalando {{version}}: el tablero se detiene un momento y la app arranca de nuevo con la versión nueva.",
     "whatsNew": "Novedades de {{version}}",
+    "noNotes": "No hay notas de la versión.",
     "autoCheck": "Buscar actualizaciones al iniciar y cada seis horas",
     "prereleases": "Incluir versiones preliminares (0.3.0-beta.1 y similares)",
     "note": "No se descarga ni se instala nada hasta que pulses Descargar e instalar. Cada descarga se comprueba antes con el sha512 de los metadatos de la versión.",
@@ -348,8 +350,11 @@
       "artwork": "Ilustración de la versión",
       "available": "CrossBoard {{version}} está disponible",
       "skip": "Omitir esta versión",
-      "installNow": "Instalar ahora"
-    }
+      "installNow": "Instalar ahora",
+      "download": "Descargar"
+    },
+    "download": "Descargar",
+    "byHand": "Esta copia no puede instalar actualizaciones por sí misma: se ejecuta desde una carpeta descomprimida o desde una carpeta en la que la app no puede escribir. Descarga la nueva versión e instálala sobre esta copia. La página de la versión lista todos los paquetes."
   },
   "skills": {
     "install": "Instalar skill",

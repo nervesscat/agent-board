@@ -326,14 +326,16 @@
     "installed": "Installée",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Dernière version",
-    "unsupported": "Cette copie de l’application ne peut pas se mettre à jour elle-même : elle s’exécute depuis un dossier décompressé, pas depuis son installateur ni un paquet. Installez une version depuis GitHub pour recevoir les mises à jour ici.",
+    "unsupported": "Cette copie tourne depuis les sources, et non depuis une version installée : elle n'a donc aucune version à vérifier. Installe une version publiée sur GitHub pour recevoir les mises à jour ici.",
     "checking": "Vérification…",
     "checkNow": "Vérifier maintenant",
+    "checkFailed": "La dernière vérification n'a pas pu joindre le flux des versions, donc la version la plus récente a peut-être changé. Appuyez sur Vérifier maintenant pour réessayer. Si cela échoue encore, vérifiez la connexion internet ou récupérez la version la plus récente ici :",
     "install": "Télécharger et installer",
     "downloadAria": "Télécharger",
     "downloading": "Téléchargement de {{version}}… {{percent}} %",
     "installing": "Installation de {{version}} : le tableau s’arrête un instant et l’application redémarre dans la nouvelle version.",
     "whatsNew": "Nouveautés de {{version}}",
+    "noNotes": "Aucune note de version.",
     "autoCheck": "Vérifier les mises à jour au démarrage et toutes les six heures",
     "prereleases": "Inclure les préversions (0.3.0-beta.1 et similaires)",
     "note": "Rien n’est téléchargé ni installé tant que vous n’appuyez pas sur Télécharger et installer. Chaque téléchargement est d’abord vérifié avec le sha512 des métadonnées de la version.",
@@ -348,8 +350,11 @@
       "artwork": "Illustration de la version",
       "available": "CrossBoard {{version}} est disponible",
       "skip": "Ignorer cette version",
-      "installNow": "Installer maintenant"
-    }
+      "installNow": "Installer maintenant",
+      "download": "Télécharger"
+    },
+    "download": "Télécharger",
+    "byHand": "Cette copie ne peut pas installer les mises à jour elle-même : elle tourne depuis un dossier décompressé, ou depuis un dossier dans lequel l'application ne peut pas écrire. Télécharge la nouvelle version et installe-la par-dessus cette copie. La page de la version liste tous les paquets."
   },
   "skills": {
     "install": "Installer le skill",

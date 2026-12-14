@@ -320,14 +320,16 @@
     "installed": "Terpasang",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Rilis terbaru",
-    "unsupported": "Salinan aplikasi ini tidak bisa memperbarui dirinya: ia berjalan dari folder yang diekstrak, bukan dari installer atau paketnya. Pasang rilis dari GitHub untuk mendapat pembaruan di sini.",
+    "unsupported": "Salinan ini berjalan dari kode sumber, bukan dari build yang terpasang, jadi tidak ada rilis untuk diperiksa. Pasang rilis dari GitHub untuk mendapat pembaruan di sini.",
     "checking": "Memeriksa…",
     "checkNow": "Periksa sekarang",
+    "checkFailed": "Pemeriksaan terakhir tidak dapat menjangkau umpan rilis, jadi rilis terbaru mungkin sudah berubah. Tekan Periksa sekarang untuk mencoba lagi. Jika terus gagal, periksa koneksi internet atau unduh rilis terbaru di sini:",
     "install": "Unduh dan pasang",
     "downloadAria": "Unduh",
     "downloading": "Mengunduh {{version}}… {{percent}}%",
     "installing": "Memasang {{version}}: papan berhenti sebentar dan aplikasi mulai lagi sebagai versi baru.",
     "whatsNew": "Yang baru di {{version}}",
+    "noNotes": "Tidak ada catatan rilis.",
     "autoCheck": "Periksa pembaruan saat mulai dan setiap enam jam",
     "prereleases": "Sertakan pra-rilis (0.3.0-beta.1 dan sejenisnya)",
     "note": "Tidak ada yang diunduh atau dipasang sampai Anda menekan Unduh dan pasang. Setiap unduhan diperiksa dulu terhadap sha512 di metadata rilis.",
@@ -342,8 +344,11 @@
       "artwork": "Gambar rilis",
       "available": "CrossBoard {{version}} tersedia",
       "skip": "Lewati versi ini",
-      "installNow": "Pasang sekarang"
-    }
+      "installNow": "Pasang sekarang",
+      "download": "Unduh"
+    },
+    "download": "Unduh",
+    "byHand": "Salinan ini tidak bisa memasang pembaruan sendiri: ia berjalan dari folder yang diekstrak, atau dari folder yang tidak bisa ditulis aplikasi. Unduh rilis baru dan pasang di atas salinan ini. Halaman rilis memuat setiap paket."
   },
   "skills": {
     "install": "Pasang skill",

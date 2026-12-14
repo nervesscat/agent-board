@@ -108,21 +108,22 @@ export function writeUpdateSettings(dir, settings) {
  * The package this copy of the app was installed from, as electron-updater picks its updater: on
  * Windows the NSIS installer; on Linux an AppImage when it runs as one (APPIMAGE, set by the AppImage
  * runtime), else the `package-type` file electron-builder writes into the resources of the deb, rpm and
- * pacman packages. Null for a copy that cannot update itself: one not packaged, or unpacked
- * (linux-unpacked, win-unpacked run as they are).
- * @param {{ platform: string, env: NodeJS.ProcessEnv, resourcesPath: string, isPackaged: boolean,
- *   readFile?: (file: string) => string }} o
+ * pacman packages. Null for a copy that did not come from a package: one not packaged, or unpacked
+ * (linux-unpacked, win-unpacked run as they are, and an AppImage extracted and run as squashfs-root/AppRun).
+ * Such a copy still checks for releases; it just cannot install one itself (canInstallPackage).
+ * @param {{ platform: string, env: NodeJS.ProcessEnv, resourcesPath: string, execPath: string,
+ *   isPackaged: boolean, readFile?: (file: string) => string }} o
  * @returns {PackageType | null}
  */
-export function packageType({ platform, env, resourcesPath, isPackaged, readFile = readText }) {
+export function packageType({ platform, env, resourcesPath, execPath, isPackaged, readFile = readText }) {
   if (!isPackaged) return null
   if (platform === 'win32') {
-    // The installer leaves its uninstaller beside the app (named after productName, CrossBoard); an
-    // unpacked folder (win-unpacked) has none.
-    return isFile(path.join(path.dirname(resourcesPath), 'Uninstall CrossBoard.exe')) ? 'nsis' : null
+    // The installer writes its uninstaller beside the executable, named after the executable (the
+    // package's executableName, `agent-board`), not after productName. An unpacked folder has none.
+    return isFile(path.join(path.dirname(execPath), `Uninstall ${path.basename(execPath)}`)) ? 'nsis' : null
   }
   if (platform !== 'linux') return null
-  if (env.APPIMAGE) return 'appimage'
+  if (appImageRunning(env, resourcesPath)) return 'appimage'
   let type = ''
   try {
     type = readFile(path.join(resourcesPath, 'package-type')).trim()
@@ -130,6 +131,81 @@ export function packageType({ platform, env, resourcesPath, isPackaged, readFile
     return null
   }
   return type === 'deb' || type === 'rpm' || type === 'pacman' ? type : null
+}
+
+/**
+ * Whether this process runs from an AppImage's own mount: APPIMAGE (the runtime's file) counts when the
+ * app's resources are in APPDIR, the mount the runtime set. APPIMAGE alone is not enough: a copy started
+ * from a terminal that another AppImage opened inherits that image's APPIMAGE and APPDIR, and its app
+ * lives elsewhere (an installed package, say) and must not be taken for the other image. Without APPDIR
+ * (no runtime says where its mount is) the file is trusted as it is.
+ * @param {NodeJS.ProcessEnv} env
+ * @param {string} resourcesPath
+ */
+export function appImageRunning(env, resourcesPath) {
+  if (!env.APPIMAGE) return false
+  if (!env.APPDIR) return true
+  const mount = path.resolve(env.APPDIR)
+  const resources = path.resolve(resourcesPath)
+  return resources === mount || resources.startsWith(mount + path.sep)
+}
+
+/**
+ * Whether the app can install an update to this copy itself: it came from a package the app knows how
+ * to install (`type`), and for the two that replace a file, the folder holding that file can be written
+ * to. A copy in a read-only folder checks and offers its download all the same, but does not stop the
+ * board to fail at the replacement. deb, rpm and pacman installs need polkit, which asks by itself.
+ * @param {{ type: PackageType | null, env: NodeJS.ProcessEnv, execPath: string,
+ *   writable?: (dir: string) => boolean }} o
+ */
+export function canInstallPackage({ type, env, execPath, writable = dirWritable }) {
+  if (!type) return false
+  if (type === 'nsis') return writable(path.dirname(execPath))
+  if (type === 'appimage') return writable(path.dirname(env.APPIMAGE ?? ''))
+  return true
+}
+
+/**
+ * The file a copy that cannot install an update itself is offered, for this platform: the Windows
+ * installer, or the AppImage on Linux, from the release's own file list; else the release's page.
+ * @param {string} version
+ * @param {{ url?: string }[] | undefined} files
+ * @param {string} platform
+ */
+export function downloadFor(version, files, platform) {
+  const pattern = platform === 'win32' ? /\.exe$/i : platform === 'linux' ? /\.AppImage$/ : null
+  const url = pattern
+    ? (files ?? []).map((f) => f?.url).find((u) => typeof u === 'string' && pattern.test(u))
+    : undefined
+  return url ? releaseAsset(version, url) : releasePage(version)
+}
+
+/**
+ * One file of a release, on its GitHub page.
+ * @param {string} version
+ * @param {string} name
+ */
+export const releaseAsset = (version, name) =>
+  `https://github.com/nervesscat/agent-board/releases/download/v${encodeURIComponent(version)}/${encodeURIComponent(name)}`
+
+/** Whether a folder can be written to (a file made or replaced in it). @param {string} dir */
+function dirWritable(dir) {
+  // access(2) and W_OK tell only the read-only flag on Windows, not the folder's permissions: the folder
+  // is tried, a file made in it and removed again.
+  const probe = path.join(dir, `.agent-board-write-${process.pid}`)
+  try {
+    fs.writeFileSync(probe, '')
+  } catch {
+    return false
+  }
+  // The file was made, so the folder takes files whatever becomes of the probe: one that will not go
+  // (a scanner holding it, say) is left under this process's name.
+  try {
+    fs.rmSync(probe, { force: true })
+  } catch {
+    /* left behind: the folder still takes files */
+  }
+  return true
 }
 
 /** @param {string} file */
@@ -292,18 +368,31 @@ export function createReleaseNotice({ installed, read, write, notify, log = cons
 /**
  * The tray's (and the Linux menu's) entry for a newer release, from the updater's state: what it names
  * and where it leads. Remote mode opens the release's page in the browser (the board it shows is another
- * machine's, with its own updates); local mode opens the board's Settings, Updates, in the window.
+ * machine's, with its own updates); a local copy that cannot install an update itself opens the file to
+ * download; a local copy that can opens the board's Settings, Updates, in the window.
  * @param {UpdatesState | null | undefined} state
  * @param {'local' | 'remote'} mode
- * @returns {{ version: string, open: 'release' | 'settings', url: string } | null}
+ * @returns {{ version: string, open: 'release' | 'download' | 'settings', url: string } | null}
  */
 export function updateMenuEntry(state, mode) {
   if (!state?.newest || !isNewer(state.newest.version, state.installed)) return null
   if (['none', 'unsupported', 'installing'].includes(state.status)) return null
   const version = state.newest.version
-  return mode === 'remote'
-    ? { version, open: 'release', url: releasePage(version) }
-    : { version, open: 'settings', url: '/settings#updates' }
+  if (mode === 'remote') return { version, open: 'release', url: releasePage(version) }
+  if (!state.canInstall) return { version, open: 'download', url: state.newest.download }
+  return { version, open: 'settings', url: '/settings#updates' }
+}
+
+/**
+ * The text key of the native notification of a newer release, by what its click leads to (updateMenuEntry):
+ * the release page in remote mode; the file to download for a copy that cannot install; else Settings.
+ * @param {'local' | 'remote'} mode
+ * @param {boolean} canInstall
+ * @returns {'updateNotifyRemote' | 'updateNotifyDownload' | 'updateNotifyLocal'}
+ */
+export function updateNotifyKey(mode, canInstall) {
+  if (mode === 'remote') return 'updateNotifyRemote'
+  return canInstall ? 'updateNotifyLocal' : 'updateNotifyDownload'
 }
 
 /**
@@ -764,11 +853,11 @@ export function updateError(err) {
 /**
  * @typedef {'unsupported' | 'idle' | 'checking' | 'none' | 'available' | 'downloading' | 'installing'
  *   | 'manual' | 'error'} UpdateStatus
- * @typedef {{ version: string, notes: string, notesMarkdown: string, date: string | null }} Offer
+ * @typedef {{ version: string, notes: string, notesMarkdown: string, date: string | null, download: string }} Offer
  * @typedef {{ percent: number, transferred: number, total: number }} Progress
- * @typedef {{ mode: 'desktop', installed: string, packageType: PackageType | null, status: UpdateStatus,
- *   newest: Offer | null, progress: Progress | null, error: string | null,
- *   manual: { command: string, file: string } | null, checkedAt: string | null,
+ * @typedef {{ mode: 'desktop', installed: string, packageType: PackageType | null, canInstall: boolean,
+ *   status: UpdateStatus, newest: Offer | null, progress: Progress | null, error: string | null,
+ *   checkFailed: boolean, manual: { command: string, file: string } | null, checkedAt: string | null,
  *   settings: UpdateSettings }} UpdatesState
  * @typedef {{ info(message?: unknown): void, warn(message?: unknown): void, error(message?: unknown): void }}
  *   Logger
@@ -782,6 +871,9 @@ export function updateError(err) {
  *   updater: import('electron-updater').AppUpdater & Pick<import('electron-updater').BaseUpdater, 'install'>,
  *   installed: string,
  *   type: PackageType | null,
+ *   canInstall?: boolean,
+ *   packaged?: boolean,
+ *   platform?: string,
  *   settings: UpdateSettings,
  *   saveSettings: (settings: UpdateSettings) => void,
  *   has?: (cmd: string) => string | null,
@@ -804,11 +896,19 @@ export function updateError(err) {
  * }} o
  * `checkOnly`: remote mode, where the board is another machine's: checks, and never downloads or installs.
  * `onOffer`: told of the release each check that finds one offers (the app's notification and tray).
+ * `packaged`: the app is an installed or unpacked build (electron-builder's app.isPackaged). Not packaged
+ * (a run from source) there is no release to check against: nothing is checked.
+ * `canInstall`: the app can install an update to this copy itself (canInstallPackage). A copy that cannot
+ * (unpacked, or in a folder it cannot write to) checks and offers its download (`newest.download`), and
+ * install() refuses it.
  */
 export function createUpdates({
   updater,
   installed,
   type,
+  canInstall = type !== null,
+  packaged = true,
+  platform = process.platform,
   settings: initial,
   saveSettings,
   has = (cmd) => findCommand(cmd, process.env.PATH),
@@ -835,10 +935,12 @@ export function createUpdates({
     mode: 'desktop',
     installed,
     packageType: type,
-    status: type ? 'idle' : 'unsupported',
+    canInstall: canInstall && type !== null,
+    status: packaged ? 'idle' : 'unsupported',
     newest: null,
     progress: null,
     error: null,
+    checkFailed: false,
     manual: null,
     checkedAt: null,
     settings,
@@ -862,6 +964,10 @@ export function createUpdates({
   updater.autoInstallOnAppQuit = false
   updater.allowDowngrade = false
   updater.allowPrerelease = settings.prereleases
+  // electron-updater's AppImage updater is inactive without APPIMAGE, which a copy extracted and run as
+  // squashfs-root/AppRun does not have: its check is made anyway (the download is refused, install()).
+  // Every other copy gets electron-updater's own check, unchanged.
+  if (packaged && type === null) updater.forceDevUpdateConfig = true
   // A full download every time: the releases publish no blockmaps.
   updater.disableDifferentialDownload = true
   updater.logger = log
@@ -909,7 +1015,7 @@ export function createUpdates({
   /** Asks the feed for a newer release; resolves once the state says what it found. */
   function check() {
     if (checking) return checking
-    if (!type || state.status === 'downloading' || state.status === 'installing') return Promise.resolve()
+    if (!packaged || state.status === 'downloading' || state.status === 'installing') return Promise.resolve()
     set({ status: 'checking', error: null })
     checking = (async () => {
       try {
@@ -917,9 +1023,14 @@ export function createUpdates({
         const result = await updater.checkForUpdates()
         const info = result?.updateInfo
         if (!result || !info) {
-          // electron-updater is not active for this copy (not packaged, or no AppImage around it).
+          // Not packaged (refused above) or an updater that is inactive for this copy: nothing was asked.
           answered()
-          set({ status: 'unsupported', newest: null, checkedAt: now().toISOString() })
+          set({
+            status: 'error',
+            error: 'electron-updater did not check for this copy',
+            checkFailed: true,
+            checkedAt: now().toISOString(),
+          })
           return
         }
         const offered = result.isUpdateAvailable && (settings.prereleases || !isPrerelease(info.version))
@@ -934,10 +1045,12 @@ export function createUpdates({
                 notes: notesText(info.releaseNotes),
                 notesMarkdown: notesMarkdown(info.releaseNotes),
                 date: info.releaseDate ?? null,
+                download: downloadFor(info.version, info.files, platform),
               }
             : null,
           manual: null,
           progress: null,
+          checkFailed: false,
           checkedAt: now().toISOString(),
         })
         answered()
@@ -945,7 +1058,12 @@ export function createUpdates({
       } catch (err) {
         failures++
         failedAt = now().getTime()
-        set({ status: 'error', error: updateError(err), checkedAt: now().toISOString() })
+        set({
+          status: 'error',
+          error: updateError(err),
+          checkFailed: true,
+          checkedAt: now().toISOString(),
+        })
       } finally {
         checking = null
       }
@@ -965,7 +1083,9 @@ export function createUpdates({
   function install() {
     if (checkOnly)
       throw new UpdateRefused('this app shows a board on another machine, and only checks for updates')
-    if (!type) throw new UpdateRefused('this copy of the app cannot update itself')
+    if (!packaged) throw new UpdateRefused('this copy of the app cannot update itself')
+    if (!type || !canInstall)
+      throw new UpdateRefused('this copy cannot install updates itself: download the new release instead')
     if (busy()) throw new UpdateRefused(`an update is already ${state.status}`)
     const offer = state.newest
     if (!offer || !['available', 'error', 'manual'].includes(state.status))
@@ -991,7 +1111,7 @@ export function createUpdates({
       if (!files[0]) throw new Error('the download gave no file')
       file = files[0]
     } catch (err) {
-      set({ status: 'error', error: updateError(err), progress: null })
+      set({ status: 'error', error: updateError(err), checkFailed: false, progress: null })
       return
     }
     log.info(`updates: ${offer.version} downloaded to ${file}; installing (${type})`)
@@ -1001,11 +1121,21 @@ export function createUpdates({
       // first (its port, its database), and the new copy must be able to take the single-instance lock.
       await stopServer()
       let installed = false
+      const extractBefore = process.env.APPIMAGE_EXTRACT_AND_RUN
       try {
         releaseLock()
+        // On a machine without FUSE 2 the AppImage runtime runs an image only with APPIMAGE_EXTRACT_AND_RUN=1.
+        // electron-updater starts the new AppImage with a copy of the process environment, taken inside
+        // install(), so the variable is set for that call alone and put back as it was after.
+        if (type === 'appimage') process.env.APPIMAGE_EXTRACT_AND_RUN = '1'
         installed = updater.install(true, true)
       } catch (err) {
         log.error(`updates: the install failed: ${updateError(err)}`)
+      } finally {
+        if (type === 'appimage') {
+          if (extractBefore === undefined) delete process.env.APPIMAGE_EXTRACT_AND_RUN
+          else process.env.APPIMAGE_EXTRACT_AND_RUN = extractBefore
+        }
       }
       if (installed) return quit()
       // electron-updater's install marks itself called before it runs and ignores every later call;
@@ -1017,6 +1147,7 @@ export function createUpdates({
       set({
         status: 'error',
         error: `The ${offer.version} update could not be installed; see the app's log.`,
+        checkFailed: false,
       })
       return
     }
@@ -1164,7 +1295,7 @@ export function createUpdates({
     settings = next
     updater.allowPrerelease = settings.prereleases
     set({ settings })
-    if (!recheck || !type) return
+    if (!recheck || !packaged) return
     if (checking) recheckDue = true
     else if (!busy()) void check()
   }
@@ -1176,7 +1307,7 @@ export function createUpdates({
     setSettings,
     /** The check as the board comes up, then a look every TICK_MS whether one is due, while the setting is on. */
     start() {
-      if (!type || timer) return
+      if (!packaged || timer) return
       if (settings.autoCheck) void check()
       timer = timers.setInterval(tick, TICK_MS)
     },
@@ -1185,7 +1316,7 @@ export function createUpdates({
      * now be back), while the setting is on; never a second one at once.
      */
     resume() {
-      if (!type || !timer || !settings.autoCheck || checking || busy()) return
+      if (!packaged || !timer || !settings.autoCheck || checking || busy()) return
       if (failures > 0 || due()) void check()
     },
     stop() {

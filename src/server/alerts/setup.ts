@@ -362,10 +362,23 @@ function boardUpdateType(edges: SetupEdges): AlertType {
             severity: 'info',
             title: `CrossBoard ${newest.version} is available`,
             body: `This board runs ${state.installed}.${released}`,
-            buttons: [
-              { id: 'install', label: 'Download and install', kind: 'action', primary: true },
-              { id: 'open', label: 'Open', kind: 'link', href: SETTINGS },
-            ],
+            // A copy that cannot install the release itself (unpacked, or in a folder it cannot write to)
+            // offers the file to download, which the app's install would refuse.
+            buttons: state.canInstall
+              ? [
+                  { id: 'install', label: 'Download and install', kind: 'action', primary: true },
+                  { id: 'open', label: 'Open', kind: 'link', href: SETTINGS },
+                ]
+              : [
+                  {
+                    id: 'download',
+                    label: 'Download',
+                    kind: 'link',
+                    href: state.newest?.download ?? '',
+                    primary: true,
+                  },
+                  { id: 'open', label: 'Open', kind: 'link', href: SETTINGS },
+                ],
           },
         ]
       return [

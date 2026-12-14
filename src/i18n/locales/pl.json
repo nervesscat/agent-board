@@ -338,14 +338,16 @@
     "installed": "Zainstalowana",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Najnowsze wydanie",
-    "unsupported": "Ta kopia aplikacji nie potrafi się sama aktualizować: działa z rozpakowanego folderu, nie z instalatora ani pakietu. Zainstaluj wydanie z GitHuba, aby dostawać tu aktualizacje.",
+    "unsupported": "Ta kopia działa ze źródeł, a nie z zainstalowanej wersji, więc nie ma wydania do sprawdzenia. Zainstaluj wydanie z GitHuba, aby dostawać tu aktualizacje.",
     "checking": "Sprawdzanie…",
     "checkNow": "Sprawdź teraz",
+    "checkFailed": "Ostatnie sprawdzenie nie mogło połączyć się z kanałem wydań, więc najnowsze wydanie mogło się zmienić. Naciśnij Sprawdź teraz, aby spróbować ponownie. Jeśli nadal się nie udaje, sprawdź połączenie z internetem albo pobierz najnowsze wydanie tutaj:",
     "install": "Pobierz i zainstaluj",
     "downloadAria": "Pobierz",
     "downloading": "Pobieranie {{version}}… {{percent}}%",
     "installing": "Instalacja {{version}}: tablica na chwilę się zatrzymuje, a aplikacja uruchamia się ponownie jako nowa wersja.",
     "whatsNew": "Co nowego w {{version}}",
+    "noNotes": "Brak informacji o wydaniu.",
     "autoCheck": "Sprawdzaj aktualizacje przy starcie i co sześć godzin",
     "prereleases": "Uwzględniaj wersje wstępne (0.3.0-beta.1 i podobne)",
     "note": "Nic nie jest pobierane ani instalowane, dopóki nie naciśniesz Pobierz i zainstaluj. Każde pobranie jest wcześniej sprawdzane z sha512 z metadanych wydania.",
@@ -360,8 +362,11 @@
       "artwork": "Grafika wydania",
       "available": "Dostępny jest CrossBoard {{version}}",
       "skip": "Pomiń tę wersję",
-      "installNow": "Zainstaluj teraz"
-    }
+      "installNow": "Zainstaluj teraz",
+      "download": "Pobierz"
+    },
+    "download": "Pobierz",
+    "byHand": "Ta kopia nie może sama zainstalować aktualizacji: działa z rozpakowanego folderu albo z folderu, do którego aplikacja nie może zapisywać. Pobierz nowe wydanie i zainstaluj je nad tą kopią. Na stronie wydania są wszystkie pakiety."
   },
   "skills": {
     "install": "Zainstaluj skill",

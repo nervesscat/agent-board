@@ -326,14 +326,16 @@
     "installed": "Instalada",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Release mais recente",
-    "unsupported": "Esta cópia do app não consegue se atualizar: ela roda de uma pasta descompactada, não do instalador nem de um pacote. Instale uma release do GitHub para receber atualizações aqui.",
+    "unsupported": "Esta cópia roda a partir do código-fonte, não de uma versão instalada, então não há release para verificar. Instale uma release do GitHub para receber atualizações aqui.",
     "checking": "Verificando…",
     "checkNow": "Verificar agora",
+    "checkFailed": "A última verificação não conseguiu chegar ao feed de versões, por isso a versão mais recente pode ter mudado. Prima Verificar agora para tentar de novo. Se continuar a falhar, verifique a ligação à internet ou transfira aqui a versão mais recente:",
     "install": "Baixar e instalar",
     "downloadAria": "Baixar",
     "downloading": "Baixando {{version}}… {{percent}}%",
     "installing": "Instalando {{version}}: o quadro para por um instante e o app reinicia como a nova versão.",
     "whatsNew": "Novidades da {{version}}",
+    "noNotes": "Sem notas de lançamento.",
     "autoCheck": "Verificar atualizações ao iniciar e a cada seis horas",
     "prereleases": "Incluir pré-releases (0.3.0-beta.1 e similares)",
     "note": "Nada é baixado nem instalado até você clicar em Baixar e instalar. Cada download é conferido antes com o sha512 dos metadados da release.",
@@ -348,8 +350,11 @@
       "artwork": "Arte da release",
       "available": "O CrossBoard {{version}} está disponível",
       "skip": "Ignorar esta versão",
-      "installNow": "Instalar agora"
-    }
+      "installNow": "Instalar agora",
+      "download": "Baixar"
+    },
+    "download": "Baixar",
+    "byHand": "Esta cópia não consegue instalar atualizações sozinha: ela roda de uma pasta descompactada ou de uma pasta onde o app não consegue gravar. Baixe a nova versão e instale-a por cima desta cópia. A página da release lista todos os pacotes."
   },
   "skills": {
     "install": "Instalar skill",

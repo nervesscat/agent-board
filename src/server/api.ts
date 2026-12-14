@@ -1334,6 +1334,8 @@ const TestAlert = z.object({
   title: z.string().min(1).max(200),
   body: z.string().max(2_000).default(''),
   seen: z.boolean().default(false),
+  // A link marked primary, as a desktop release's Download is.
+  download: z.boolean().default(false),
 })
 let removeTestAlertType: (() => void) | null = null
 api.post('/api/test/alerts', async ({ request }) => {
@@ -1374,6 +1376,17 @@ api.post('/api/test/alerts', async ({ request }) => {
         { id: 'copy', label: 'Copy command', kind: 'copy', text: 'echo test' },
         { id: 'ack', label: 'Acknowledge', kind: 'action', primary: true },
         { id: 'nope', label: 'Try and fail', kind: 'action' },
+        ...(body.download
+          ? [
+              {
+                id: 'download',
+                label: 'Download',
+                kind: 'link',
+                href: 'https://example.test/download',
+                primary: true,
+              },
+            ]
+          : []),
       ]),
       createdAt: at,
       updatedAt: at,

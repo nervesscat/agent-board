@@ -11,9 +11,11 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 
 import {
   BRIDGE,
+  canInstallPackage,
   CHECK_EVERY_MS,
   compareVersions,
   createReleaseNotice,
+  downloadFor,
   createUpdates,
   DEFAULT_UPDATE_SETTINGS,
   findCommand,
@@ -36,6 +38,7 @@ import {
   UPDATES_FILE,
   updateError,
   updateMenuEntry,
+  updateNotifyKey,
   writeNotifiedVersion,
   writeUpdateSettings,
 } from './app/updates.mjs'
@@ -201,7 +204,7 @@ function recordingLog() {
  *   settings?: import('./app/updates.mjs').UpdateSettings, commands?: Record<string, string>,
  *   pkexec?: (args: string[]) => { status: number | null, error?: Error, stderr?: string },
  *   probe?: () => Promise<boolean>, log?: import('./app/updates.mjs').Logger, checkOnly?: boolean,
- *   onOffer?: (offer: any) => void }} o
+ *   onOffer?: (offer: any) => void, packaged?: boolean, canInstall?: boolean }} o
  */
 function setup({
   updater,
@@ -214,6 +217,8 @@ function setup({
   log = quiet,
   checkOnly,
   onOffer,
+  packaged = true,
+  canInstall = type !== null,
 }) {
   const order = /** @type {string[]} */ ([])
   let clock = 0
@@ -238,6 +243,8 @@ function setup({
     updater,
     installed,
     type,
+    canInstall,
+    packaged,
     settings,
     has: (cmd) => commands[cmd] ?? null,
     binary: installedBinary,
@@ -288,6 +295,7 @@ describe('packageType', () => {
       platform: 'linux',
       env,
       resourcesPath: resources,
+      execPath: '/opt/CrossBoard/agent-board',
       isPackaged: true,
       readFile: (f) => {
         expect(f).toBe(path.join(resources, 'package-type'))
@@ -309,6 +317,8 @@ describe('packageType', () => {
   })
 
   it("is NSIS on Windows when the installer's uninstaller is beside the app, else nothing", () => {
+    // electron-builder names the uninstaller after the executable (executableName, agent-board), not
+    // after productName: the released installer holds `Uninstall agent-board.exe`.
     const installedDir = fs.mkdtempSync(path.join(tmp, 'win-'))
     fs.mkdirSync(path.join(installedDir, 'resources'))
     const win = () =>
@@ -316,11 +326,52 @@ describe('packageType', () => {
         platform: 'win32',
         env: {},
         resourcesPath: path.join(installedDir, 'resources'),
+        execPath: path.join(installedDir, 'agent-board.exe'),
         isPackaged: true,
       })
     expect(win()).toBeNull()
     fs.writeFileSync(path.join(installedDir, 'Uninstall CrossBoard.exe'), '')
+    expect(win()).toBeNull()
+    fs.writeFileSync(path.join(installedDir, 'Uninstall agent-board.exe'), '')
     expect(win()).toBe('nsis')
+  })
+
+  it('is not an AppImage when APPIMAGE was inherited from another AppImage (the app lives in /opt)', () => {
+    // A deb started from a terminal that another AppImage opened: its environment has that image's
+    // APPIMAGE and APPDIR, and the app's resources are not in that mount.
+    const inherited = {
+      APPIMAGE: '/home/me/Downloads/other-x86_64.AppImage',
+      APPDIR: '/tmp/.mount_otherXyz',
+    }
+    expect(linux(inherited, 'deb')).toBe('deb')
+    expect(
+      packageType({
+        platform: 'linux',
+        env: inherited,
+        resourcesPath: '/opt/CrossBoard/resources',
+        execPath: '/opt/CrossBoard/agent-board',
+        isPackaged: true,
+        readFile: () => {
+          throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' })
+        },
+      }),
+    ).toBeNull()
+    // The AppImage runtime's own mount: the app's resources are under APPDIR.
+    expect(
+      packageType({
+        platform: 'linux',
+        env: { APPIMAGE: '/home/me/a.AppImage', APPDIR: '/tmp/.mount_aXyz' },
+        resourcesPath: '/tmp/.mount_aXyz/resources',
+        execPath: '/opt/CrossBoard/agent-board',
+        isPackaged: true,
+      }),
+    ).toBe('appimage')
+  })
+
+  it('is nothing for an AppImage extracted with --appimage-extract and run as squashfs-root/AppRun', () => {
+    // AppRun sets APPIMAGE as a plain shell variable (not exported): the app sees no APPIMAGE, and an
+    // AppImage has no package-type file. The website's no-FUSE route ends here: an unpacked copy.
+    expect(linux({}, null)).toBeNull()
   })
 
   it('is nothing when the app is not packaged, or on another platform', () => {
@@ -329,12 +380,103 @@ describe('packageType', () => {
         platform: 'linux',
         env: { APPIMAGE: '/a' },
         resourcesPath: resources,
+        execPath: '/opt/CrossBoard/agent-board',
         isPackaged: false,
       }),
     ).toBeNull()
     expect(
-      packageType({ platform: 'darwin', env: {}, resourcesPath: resources, isPackaged: true }),
+      packageType({
+        platform: 'darwin',
+        env: {},
+        resourcesPath: resources,
+        execPath: '/Applications/agent-board',
+        isPackaged: true,
+      }),
     ).toBeNull()
+  })
+})
+
+describe('canInstallPackage and the download offered', () => {
+  // The writable check is the folder that holds the file the install replaces (the test runs as root, which
+  // can write anywhere, so the folder check is handed in).
+  const writable = (/** @type {string[]} */ folders) => (/** @type {string} */ dir) => folders.includes(dir)
+
+  it('needs a package the app can install, and for an AppImage or an installed NSIS copy a writable folder', () => {
+    const env = { APPIMAGE: '/home/me/Apps/agent-board.AppImage' }
+    expect(canInstallPackage({ type: null, env, execPath: '/x/agent-board', writable: () => true })).toBe(
+      false,
+    )
+    expect(
+      canInstallPackage({ type: 'appimage', env, execPath: '', writable: writable(['/home/me/Apps']) }),
+    ).toBe(true)
+    expect(canInstallPackage({ type: 'appimage', env, execPath: '', writable: writable([]) })).toBe(false)
+    expect(
+      canInstallPackage({
+        type: 'nsis',
+        env: {},
+        execPath: path.join('C:', 'Users', 'me', 'agent-board.exe'),
+        writable: writable([path.join('C:', 'Users', 'me')]),
+      }),
+    ).toBe(true)
+    // deb, rpm and pacman: polkit asks, the folder does not decide.
+    for (const type of /** @type {const} */ (['deb', 'rpm', 'pacman']))
+      expect(
+        canInstallPackage({ type, env: {}, execPath: '/opt/CrossBoard/agent-board', writable: () => false }),
+      ).toBe(true)
+  })
+
+  it('offers the file for this platform from the release, else the release page', () => {
+    const files = [{ url: 'agent-board-setup-0.3.0.exe' }, { url: 'agent-board-0.3.0-x86_64.AppImage' }]
+    expect(downloadFor('0.3.0', files, 'win32')).toBe(
+      'https://github.com/nervesscat/agent-board/releases/download/v0.3.0/agent-board-setup-0.3.0.exe',
+    )
+    expect(downloadFor('0.3.0', files, 'linux')).toBe(
+      'https://github.com/nervesscat/agent-board/releases/download/v0.3.0/agent-board-0.3.0-x86_64.AppImage',
+    )
+    expect(downloadFor('0.3.0', [{ url: 'agent-board_0.3.0_amd64.deb' }], 'linux')).toBe(releasePage('0.3.0'))
+    expect(downloadFor('0.3.0', undefined, 'win32')).toBe(releasePage('0.3.0'))
+  })
+
+  it('takes a folder as writable only when a file can be made in it, and leaves no file behind', () => {
+    const folder = fs.mkdtempSync(path.join(tmp, 'writable-'))
+    const nsis = path.join(folder, 'agent-board.exe')
+    expect(canInstallPackage({ type: 'nsis', env: {}, execPath: nsis })).toBe(true)
+    expect(fs.readdirSync(folder)).toEqual([])
+    expect(
+      canInstallPackage({ type: 'nsis', env: {}, execPath: path.join(folder, 'missing', 'agent-board.exe') }),
+    ).toBe(false)
+  })
+
+  it('is not writable where making a file in the folder is refused, though its mode bits say it is', () => {
+    // Windows reads only the read-only flag for access(W_OK): an installed copy in a folder whose ACL denies
+    // the user still looks writable to it. The refused write stands in for that denial.
+    const folder = fs.mkdtempSync(path.join(tmp, 'denied-'))
+    const refused = vi.spyOn(fs, 'writeFileSync').mockImplementation(() => {
+      throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' })
+    })
+    try {
+      expect(
+        canInstallPackage({ type: 'nsis', env: {}, execPath: path.join(folder, 'agent-board.exe') }),
+      ).toBe(false)
+    } finally {
+      refused.mockRestore()
+    }
+  })
+
+  it('is still writable when the probe file made in it cannot be removed (a scanner holding it)', () => {
+    // The write succeeded, so the folder takes the install whatever becomes of the probe: a failed removal
+    // must not read as a folder that cannot be written to.
+    const folder = fs.mkdtempSync(path.join(tmp, 'probe-held-'))
+    const held = vi.spyOn(fs, 'rmSync').mockImplementation(() => {
+      throw Object.assign(new Error('EBUSY: resource busy or locked'), { code: 'EBUSY' })
+    })
+    try {
+      expect(
+        canInstallPackage({ type: 'nsis', env: {}, execPath: path.join(folder, 'agent-board.exe') }),
+      ).toBe(true)
+    } finally {
+      held.mockRestore()
+    }
   })
 })
 
@@ -704,17 +846,105 @@ describe('checking against a feed', () => {
     await updates.check()
     expect(updates.state().status).toBe('error')
     expect(updates.state().error).toMatch(/latest-linux\.yml|404/)
+    expect(updates.state().checkFailed).toBe(true)
   })
 
-  it('does nothing for a copy that cannot update itself', async () => {
+  it('a failed check keeps the newer release already found, and says the check failed', async () => {
+    release({ version: '0.3.0', files: linuxFiles('0.3.0') })
+    const { updates } = setup({ updater: realUpdater('DebUpdater').updater, type: 'deb' })
+    await updates.check()
+    expect(updates.state()).toMatchObject({ status: 'available', checkFailed: false })
+    // The feed stops answering: the check fails, and the release found before stays offered.
+    served.clear()
+    await updates.check()
+    expect(updates.state()).toMatchObject({
+      status: 'error',
+      checkFailed: true,
+      newest: { version: '0.3.0' },
+    })
+    // A check that succeeds again says so.
+    release({ version: '0.3.0', files: linuxFiles('0.3.0') })
+    await updates.check()
+    expect(updates.state()).toMatchObject({ status: 'available', checkFailed: false, error: null })
+  })
+
+  it('a run from source (not packaged) checks nothing', async () => {
     const updater = { ...new EventEmitter(), on: vi.fn(), checkForUpdates: vi.fn() }
-    const { updates, timers } = setup({ updater, type: null })
+    const { updates, timers } = setup({ updater, type: null, packaged: false })
     expect(updates.state().status).toBe('unsupported')
     await updates.check()
     updates.start()
     expect(updater.checkForUpdates).not.toHaveBeenCalled()
     expect(timers.setInterval).not.toHaveBeenCalled()
     expect(() => updates.install()).toThrow(/cannot update itself/)
+  })
+
+  it('an unpacked copy checks like any copy, shows the release and offers its download, and installs nothing', async () => {
+    // The website's no-FUSE route (squashfs-root/AppRun): no APPIMAGE, no package-type. electron-updater's
+    // AppImage updater is inactive without APPIMAGE, so the check has to be made active; nothing else changes.
+    release({ version: '0.3.0', files: linuxFiles('0.3.0') })
+    const { updater } = realUpdater('AppImageUpdater')
+    const download = vi.spyOn(updater, 'downloadUpdate')
+    const offers = /** @type {any[]} */ ([])
+    const { updates, timers, edges } = setup({
+      updater,
+      type: null,
+      onOffer: (offer) => offers.push(offer),
+    })
+    expect(updates.state()).toMatchObject({ status: 'idle', packageType: null, canInstall: false })
+    updates.start()
+    expect(timers.setInterval).toHaveBeenCalledWith(expect.any(Function), TICK_MS)
+    await updates.check()
+    expect(updates.state()).toMatchObject({
+      status: 'available',
+      canInstall: false,
+      newest: {
+        version: '0.3.0',
+        // The file for this platform (the AppImage on Linux), from the feed's own file list.
+        download:
+          'https://github.com/nervesscat/agent-board/releases/download/v0.3.0/agent-board-0.3.0-x86_64.AppImage',
+      },
+    })
+    expect(offers).toEqual([expect.objectContaining({ version: '0.3.0' })])
+    expect(() => updates.install()).toThrow(/cannot install updates itself/)
+    expect(handleBridgeMessage(updates, { channel: BRIDGE, id: 'x', op: 'install' })).toMatchObject({
+      ok: false,
+      status: 409,
+    })
+    expect(download).not.toHaveBeenCalled()
+    expect(edges.stopServer).not.toHaveBeenCalled()
+    expect(edges.spawnSync).not.toHaveBeenCalled()
+  })
+
+  it('a copy in a folder it cannot write to checks and offers the download, and does not stop the board to fail', async () => {
+    const before = process.env.APPIMAGE
+    process.env.APPIMAGE = path.join(tmp, 'locked', 'agent-board-0.2.0-x86_64.AppImage')
+    try {
+      release({ version: '0.3.0', files: linuxFiles('0.3.0') })
+      const { updater } = realUpdater('AppImageUpdater')
+      const download = vi.spyOn(updater, 'downloadUpdate')
+      const { updates, edges } = setup({ updater, type: 'appimage', canInstall: false })
+      await updates.check()
+      expect(updates.state()).toMatchObject({
+        status: 'available',
+        packageType: 'appimage',
+        canInstall: false,
+      })
+      expect(() => updates.install()).toThrow(/cannot install updates itself/)
+      expect(download).not.toHaveBeenCalled()
+      expect(edges.stopServer).not.toHaveBeenCalled()
+    } finally {
+      if (before === undefined) delete process.env.APPIMAGE
+      else process.env.APPIMAGE = before
+    }
+  })
+
+  it('an unpacked copy with the newest release already installed is up to date, not unsupported', async () => {
+    release({ version: '0.2.0', files: linuxFiles('0.2.0') })
+    const { updater } = realUpdater('AppImageUpdater')
+    const { updates } = setup({ updater, type: null })
+    await updates.check()
+    expect(updates.state()).toMatchObject({ status: 'none', newest: null, canInstall: false })
   })
 })
 
@@ -947,10 +1177,12 @@ describe('remote mode and the notice of a release', () => {
       mode: /** @type {const} */ ('desktop'),
       installed: '0.2.8',
       packageType: /** @type {const} */ ('appimage'),
+      canInstall: true,
       status: /** @type {const} */ ('available'),
-      newest: { version: '0.2.9', notes: '', notesMarkdown: '', date: null },
+      newest: { version: '0.2.9', notes: '', notesMarkdown: '', date: null, download: 'x' },
       progress: null,
       error: null,
+      checkFailed: false,
       manual: null,
       checkedAt: null,
       settings: DEFAULT_UPDATE_SETTINGS,
@@ -970,6 +1202,20 @@ describe('remote mode and the notice of a release', () => {
     expect(updateMenuEntry({ ...state, status: 'error' }, 'remote')).not.toBeNull()
     expect(updateMenuEntry({ ...state, status: 'none', newest: null }, 'remote')).toBeNull()
     expect(updateMenuEntry(null, 'local')).toBeNull()
+    // A copy that cannot install the release (unpacked, or in a read-only folder) leads to its download.
+    expect(
+      updateMenuEntry(
+        { ...state, canInstall: false, newest: { ...state.newest, download: 'https://f/0.2.9.exe' } },
+        'local',
+      ),
+    ).toEqual({ version: '0.2.9', open: 'download', url: 'https://f/0.2.9.exe' })
+  })
+
+  it('the notification names what the click does: the download for a copy that cannot install', () => {
+    expect(updateNotifyKey('local', true)).toBe('updateNotifyLocal')
+    expect(updateNotifyKey('local', false)).toBe('updateNotifyDownload')
+    expect(updateNotifyKey('remote', true)).toBe('updateNotifyRemote')
+    expect(updateNotifyKey('remote', false)).toBe('updateNotifyRemote')
   })
 
   it('main.mjs starts a check-only updater in remote mode, and tells of a release in both modes', () => {
@@ -1023,6 +1269,21 @@ describe('Download and install', () => {
     for (const edge of ['stopServer', 'startServer', 'releaseLock', 'takeLock', 'launch', 'quit'])
       expect(/** @type {any} */ (edges)[edge], edge).not.toHaveBeenCalled()
     expect(fs.existsSync(pending(dir, 'agent-board_0.3.0_amd64.deb'))).toBe(false)
+  })
+
+  it('a failed download keeps the release offered, and is not a failed check', async () => {
+    release({ version: '0.3.0', files: linuxFiles('0.3.0'), badSha: 'agent-board_0.3.0_amd64.deb' })
+    const { updates } = await offered(realUpdater('DebUpdater').updater, {
+      type: 'deb',
+      commands: { pkexec: '/usr/bin/pkexec', dpkg: '/usr/bin/dpkg' },
+    })
+    expect(updates.state()).toMatchObject({ checkFailed: false })
+    await updates.install()
+    expect(updates.state()).toMatchObject({
+      status: 'error',
+      checkFailed: false,
+      newest: { version: '0.3.0' },
+    })
   })
 
   it('refuses a mismatched installer on Windows too, before the installer would run', async () => {
@@ -1412,6 +1673,38 @@ describe('Download and install', () => {
         expect(order).toEqual(['stopServer', 'releaseLock', 'quit'])
         expect(fs.readdirSync(apps)).toEqual(['agent-board-0.3.0-x86_64.AppImage'])
         await vi.waitFor(() => expect(fs.readFileSync(marker, 'utf8')).toMatch(/silent=true/))
+      },
+    )
+
+    it.runIf(process.platform === 'linux')(
+      'the new AppImage starts without FUSE: APPIMAGE_EXTRACT_AND_RUN=1 for that install only, the variable restored after',
+      async () => {
+        // electron-updater starts the new AppImage with a copy of the process environment, taken inside
+        // install(): the file records what it was given. Without FUSE the AppImage runtime needs the
+        // variable to run at all, and the app's own variable is put back as it was.
+        const before = process.env.APPIMAGE_EXTRACT_AND_RUN
+        try {
+          process.env.APPIMAGE_EXTRACT_AND_RUN = 'kept'
+          const apps = fs.mkdtempSync(path.join(tmp, 'apps-'))
+          const old = path.join(apps, 'agent-board-0.2.0-x86_64.AppImage')
+          fs.writeFileSync(old, 'old')
+          process.env.APPIMAGE = old
+          const marker = path.join(tmp, 'appimage-extract')
+          const records = `#!/bin/sh\necho "extract=$APPIMAGE_EXTRACT_AND_RUN" > ${shellQuote(marker)}\n`
+          release({
+            version: '0.3.0',
+            files: { ...linuxFiles('0.3.0'), 'agent-board-0.3.0-x86_64.AppImage': Buffer.from(records) },
+          })
+          const { updater } = realUpdater('AppImageUpdater')
+          const { updates, order } = await offered(updater, { type: 'appimage' })
+          await updates.install()
+          expect(order).toEqual(['stopServer', 'releaseLock', 'quit'])
+          expect(process.env.APPIMAGE_EXTRACT_AND_RUN).toBe('kept')
+          await vi.waitFor(() => expect(fs.readFileSync(marker, 'utf8')).toBe('extract=1\n'))
+        } finally {
+          if (before === undefined) delete process.env.APPIMAGE_EXTRACT_AND_RUN
+          else process.env.APPIMAGE_EXTRACT_AND_RUN = before
+        }
       },
     )
   })

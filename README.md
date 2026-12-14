@@ -292,8 +292,11 @@ run by hand. The data folder and `config.env` stay as they are. These settings a
 `config.env`. The update state and its actions are on the board's API (`/api/updates`) for the
 signed-in human only: an agent's token gets 403, so no agent can start an install. A board not inside
 the app has no updater: it checks for releases itself and its Updates section says how to update it
-(Running the board, above). A copy run from an unpacked folder (`win-unpacked`, `linux-unpacked`) cannot
-update itself and says so.
+(Running the board, above). A copy the app cannot install over itself checks for releases the same way,
+and shows the same card, notice and release notes, but offers **Download** in place of the install: the
+Windows installer, or the AppImage on Linux (the release page lists every package). That is a copy run
+from an unpacked folder (`win-unpacked`, `linux-unpacked`, or an AppImage extracted and run as
+`squashfs-root/AppRun`), or one in a folder the app cannot write to. A run from source checks nothing.
 
 **What it runs.** The app starts the board on `127.0.0.1` in production, as `pnpm start` does (it
 always asks who is signed in), waits until it answers, and opens a window on
@@ -429,11 +432,13 @@ entry in the applications menu and its icons):
 - **Arch, Omarchy:** `sudo pacman -U ./agent-board-<version>.pacman`
 - **Any other, or no root:** the AppImage. `chmod +x agent-board-<version>-x86_64.AppImage` and run
   it. It brings Electron but not what Electron needs from the system (GTK 3, NSS, GBM, ALSA, which a
-  desktop has), and needs FUSE 2 (`libfuse2` on Debian/Ubuntu, `fuse2` on Arch, `fuse-libs` on Fedora); without
-  it, `--appimage-extract` unpacks it into `squashfs-root/`, and `squashfs-root/AppRun` starts it
-  (not `squashfs-root/agent-board`: `AppRun` adds `--no-sandbox` where the system blocks user
-  namespaces, as Ubuntu 24.04 does, and without it Electron stops at start). It adds nothing to the
-  menu by itself.
+  desktop has), and needs FUSE 2 (`libfuse2` on Debian/Ubuntu, `fuse2` on Arch, `fuse-libs` on Fedora). Without
+  FUSE, run it with `./agent-board-<version>-x86_64.AppImage --appimage-extract-and-run`: the AppImage
+  runs without FUSE, and the app still knows its own file, so it updates itself in place. Do not start
+  an unpack with `--appimage-extract`: that copy has no file the app can replace, so it offers its download
+  instead (if you extract it anyway, start `squashfs-root/AppRun`, not `squashfs-root/agent-board`: `AppRun`
+  adds `--no-sandbox` where the system blocks user namespaces, as Ubuntu 24.04 does). It adds nothing to
+  the menu by itself.
 
 None is signed. Each updates itself from Settings, Updates, as on Windows (Updating, above), and installing
 a newer one over it by hand works too, the data kept:
