@@ -47,7 +47,12 @@ export function scrubText(text) {
     .replace(/\bbearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [removed]')
     .replace(/\bbasic\s+[A-Za-z0-9+/=]{8,}/gi, 'Basic [removed]')
     .replace(/(["']?(?:authorization|cookie)["']?\s*[:=]\s*["']?)[^"'\n}]+/gi, '$1[removed]')
-    .replace(/(--?(?:token|password|passwd|secret|api[_-]?key)\s+)[^\s"']+/gi, '$1[removed]')
+    .replace(/(--?(?:token|password|passwd|secret|api[_-]?key)\s+)("[^"\n]*"|'[^'\n]*'|[^\s"']+)/gi, (_, flag, value) =>
+      `${flag}${/^["']/.test(value) ? `${value[0]}[removed]${value[0]}` : '[removed]'}`,
+    )
+    .replace(/((?:token|secret|password|passwd|api[_-]?key)["']?\s*[:=]\s*)("[^"\n]*"|'[^'\n]*')/gi, (_, name, value) =>
+      `${name}${value[0]}[removed]${value[0]}`,
+    )
     .replace(
       /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g,
       '[email]',
@@ -55,7 +60,7 @@ export function scrubText(text) {
     .replace(/\/home\/[^/\s:'"()]+/g, '~')
     .replace(/\/Users\/[^/\s:'"()]+/g, '~')
     .replace(/\/root(?=[/\s:'"()]|$)/g, '~')
-    .replace(/[A-Za-z]:\\Users\\[^\\\s:'"()]+/g, '~')
+    .replace(/[A-Za-z]:[\\/]+users[\\/]+[^\\/\s:'"()]+/gi, '~')
     .replace(
       /(token|secret|password|passwd|api[_-]?key|key)(["']?\s*[:=]\s*["']?)[^\s"',;&]+/gi,
       (_, name, sep) => `${name}${sep.includes(':') ? '=' : sep}[removed]`,

@@ -157,3 +157,19 @@ describe('groupKey', () => {
     expect(groupKey(buildReport(base))).not.toBe(groupKey(buildReport({ ...base, message: 'Other' })))
   })
 })
+
+describe('scrubText: Windows home folders and quoted secrets', () => {
+  it('removes a user name from a Windows home folder, JSON-escaped, in lower case, or with forward slashes', () => {
+    expect(scrubText('at open (C:\\\\Users\\\\alice\\\\AppData\\\\x.js:1:2)')).not.toContain('alice')
+    expect(scrubText('at open (c:\\users\\alice\\AppData\\x.js:1:2)')).not.toContain('alice')
+    expect(scrubText('at open (C:/Users/alice/AppData/x.js:1:2)')).not.toContain('alice')
+    expect(scrubText('at open (C:\\Users\\alice\\AppData\\x.js:1:2)')).toBe('at open (~\\AppData\\x.js:1:2)')
+  })
+
+  it('removes a quoted secret value with spaces after a secret name or a flag', () => {
+    expect(scrubText('node run --password "correct horse battery" now')).not.toContain('horse')
+    expect(scrubText('config password="my secret pass" end')).not.toContain('secret pass')
+    expect(scrubText('{"apiKey":"abc123 def456"}')).not.toContain('def456')
+    expect(scrubText("config token='a b c' end")).not.toMatch(/\bb\b/)
+  })
+})
