@@ -18,6 +18,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Switch } from '#/components/ui/switch'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, patch, post } from '#/lib/api'
+import { isRemoteDesktop } from '#/lib/desktopMode'
 import type { Report } from '../../desktop/app/reports.mjs'
 import type { ReportsSettings as Settings } from '#/server/bugReports'
 
@@ -81,6 +82,7 @@ export function ReportsSettings() {
     <section id="reports" className="scroll-mt-16 space-y-2">
       <h2 className="text-sm font-medium">{t('settings.board.reports.title')}</h2>
       <p className="text-sm text-muted-foreground">{t('settings.board.reports.text')}</p>
+      <RemoteDesktopNote />
       <div className="flex items-center justify-between gap-3 py-1">
         <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
           <span>{t('settings.board.reports.switch')}</span>
@@ -124,6 +126,18 @@ export function ReportsSettings() {
       <ReportBugDialog open={bugOpen} onOpenChange={setBugOpen} configured={s.configured} />
     </section>
   )
+}
+
+/**
+ * The line that says where this desktop app's own crash reports are switched on, shown only in the desktop app's
+ * remote mode. It is read after the first render, so the server's HTML and the first paint of the page agree.
+ */
+function RemoteDesktopNote() {
+  const { t } = useTranslation()
+  const [remote, setRemote] = useState(false)
+  useEffect(() => setRemote(isRemoteDesktop()), [])
+  if (!remote) return null
+  return <p className="text-sm text-muted-foreground">{t('settings.board.reports.remoteDesktop')}</p>
 }
 
 /** The text as it is typed, held back until the typing pauses (the preview asks the board only then). */

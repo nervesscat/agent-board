@@ -863,13 +863,14 @@ function createWindow() {
     autoHideMenuBar: true,
     // webviewTag: the board's embedded preview window (PreviewWindow.tsx) shows a running preview in a
     // real browser view of that tag in the desktop app, where the web build frames it instead.
-    // preload: the native folder dialog's bridge, offered only in local mode (--agent-board-local); sandbox stays on.
+    // preload: the native folder dialog's bridge in local mode (--agent-board-local), and the remote mode's marker
+    // (--agent-board-remote); sandbox stays on.
     webPreferences: {
       contextIsolation: true,
       sandbox: true,
       webviewTag: true,
       preload: path.join(here, 'preload.cjs'),
-      additionalArguments: settings.mode === 'local' ? ['--agent-board-local'] : [],
+      additionalArguments: [settings.mode === 'local' ? '--agent-board-local' : '--agent-board-remote'],
     },
   })
   // A preview is embedded only from the board's own origin (its proxy path) or from a loopback server

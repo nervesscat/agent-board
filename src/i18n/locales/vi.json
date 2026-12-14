@@ -114,6 +114,7 @@
       "reports": {
         "title": "Báo cáo lỗi và sự cố",
         "text": "Khi bật, các sự cố của bảng này được gửi tới dịch vụ thu báo cáo đã cấu hình cho nó. Khi tắt, không gửi gì cả.",
+        "remoteDesktop": "Công tắc báo cáo sự cố của ứng dụng máy tính này nằm trên máy tính này, không nằm trên bảng này.",
         "switch": "Gửi báo cáo sự cố",
         "aboutTitle": "Về báo cáo",
         "about": "Một báo cáo gồm phiên bản, hệ điều hành và glibc, chế độ, ngăn xếp hoặc nội dung đã viết và 100 dòng nhật ký gần nhất. Mã token, địa chỉ email, thư mục có tên người dùng và nội dung thẻ được loại bỏ trước khi gửi. Nội dung yêu cầu không bao giờ được đính kèm. Báo cáo được giữ 30 ngày, tối đa 20 mỗi giờ từ một bản cài đặt.",

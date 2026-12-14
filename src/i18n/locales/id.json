@@ -114,6 +114,7 @@
       "reports": {
         "title": "Laporan bug dan crash",
         "text": "Saat aktif, crash papan ini dikirim ke layanan pengumpul laporan yang disiapkan untuknya. Saat nonaktif, tidak ada yang dikirim.",
+        "remoteDesktop": "Sakelar laporan crash aplikasi desktop ini ada di komputer ini, bukan di papan ini.",
         "switch": "Kirim laporan crash",
         "aboutTitle": "Tentang laporan",
         "about": "Laporan berisi versi, sistem operasi dan glibc, mode, stack atau teks yang ditulis, serta 100 baris log terakhir. Token, alamat email, folder dengan nama pengguna, dan teks tiket dihapus sebelum dikirim. Isi permintaan tidak pernah disertakan. Laporan disimpan 30 hari, paling banyak 20 per jam dari satu instalasi.",
