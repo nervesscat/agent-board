@@ -138,7 +138,7 @@
         "bugSending": "A enviar",
         "bugFailed": "O relatório não foi enviado: {{error}}",
         "sent": "Relatório enviado. Obrigado.",
-        "queued": "O serviço não respondeu. O relatório fica aqui e será enviado mais tarde."
+        "queued": "O coletor não aceitou o relatório. Ele fica aguardando aqui e é enviado quando os relatórios estiverem ativados e o coletor configurado."
       }
     }
   },

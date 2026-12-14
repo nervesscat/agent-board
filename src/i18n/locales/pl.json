@@ -146,7 +146,7 @@
         "bugSending": "Wysyłanie",
         "bugFailed": "Raport nie został wysłany: {{error}}",
         "sent": "Raport wysłany. Dziękujemy.",
-        "queued": "Usługa nie odpowiedziała. Raport czeka tutaj i zostanie wysłany później."
+        "queued": "Kolektor nie przyjął raportu. Czeka tutaj i zostanie wysłany, gdy raporty będą włączone, a kolektor skonfigurowany."
       }
     }
   },

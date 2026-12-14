@@ -134,7 +134,7 @@
         "bugSending": "Đang gửi",
         "bugFailed": "Báo cáo chưa được gửi: {{error}}",
         "sent": "Đã gửi báo cáo. Cảm ơn bạn.",
-        "queued": "Dịch vụ không phản hồi. Báo cáo được giữ ở đây và sẽ gửi sau."
+        "queued": "Bộ thu không nhận báo cáo. Báo cáo chờ ở đây và sẽ được gửi khi bật báo cáo và thiết lập xong bộ thu."
       }
     }
   },

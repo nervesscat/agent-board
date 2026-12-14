@@ -262,3 +262,35 @@ describe('the Bug Found job timer', () => {
     }
   })
 })
+
+describe('a Report a bug the collector did not take waits for a pass that can send it', () => {
+  it('is sent by a pass with no new groups, once reports are on and the collector is set up', async () => {
+    const T = Date.now()
+    const refuses = (async () => new Response(null, { status: 503 })) as typeof fetch
+    const queued = await bugReports.sendBugReport(
+      { message: 'queued-words-marker' },
+      { fetch: refuses, now: T },
+    )
+    expect(queued.state).toBe('queued')
+    const posted: string[] = []
+    const { fetchImpl: collectorFetch } = collector({ groups: [] })
+    const accepts = (async (url: string | URL | Request, init?: RequestInit) => {
+      if (String(url).endsWith('/api/reports')) {
+        posted.push(String(init?.body))
+        return new Response(null, { status: 202 })
+      }
+      return collectorFetch(url, init)
+    }) as typeof fetch
+    // A minute of backoff has passed (the refused send waited for it), and no group is new.
+    await job.runBugFound({ fetch: accepts, now: T + 2 * 60 * 60 * 1000 })
+    expect(posted).toHaveLength(1)
+    expect(posted[0]).toContain('queued-words-marker')
+  })
+
+  it('says in the dialog that it is sent once reports are on and the collector is set up', async () => {
+    const en = JSON.parse(fs.readFileSync(new URL('../i18n/locales/en.json', import.meta.url), 'utf8'))
+    const text: string = en.settings.board.reports.queued
+    expect(text).toContain('once reports are on')
+    expect(text).toContain('the collector is set up')
+  })
+})

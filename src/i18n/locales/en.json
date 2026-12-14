@@ -138,7 +138,7 @@
         "bugSending": "Sending",
         "bugFailed": "The report was not sent: {{error}}",
         "sent": "Report sent. Thank you.",
-        "queued": "The collector did not answer. The report waits here and is sent later."
+        "queued": "The collector did not take the report. It waits here, and is sent once reports are on and the collector is set up."
       }
     }
   },

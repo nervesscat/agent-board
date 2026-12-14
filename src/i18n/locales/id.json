@@ -134,7 +134,7 @@
         "bugSending": "Mengirim",
         "bugFailed": "Laporan tidak terkirim: {{error}}",
         "sent": "Laporan terkirim. Terima kasih.",
-        "queued": "Layanan tidak menjawab. Laporan disimpan di sini dan akan dikirim nanti."
+        "queued": "Kolektor tidak menerima laporan. Laporan menunggu di sini dan dikirim setelah laporan diaktifkan dan kolektor sudah diatur."
       }
     }
   },

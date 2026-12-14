@@ -138,7 +138,7 @@
         "bugSending": "Envoi en cours",
         "bugFailed": "Le rapport n'a pas été envoyé : {{error}}",
         "sent": "Rapport envoyé. Merci.",
-        "queued": "Le service n'a pas répondu. Le rapport attend ici et sera envoyé plus tard."
+        "queued": "Le collecteur n'a pas pris le rapport. Il attend ici et sera envoyé une fois les rapports activés et le collecteur configuré."
       }
     }
   },

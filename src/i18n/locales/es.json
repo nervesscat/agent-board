@@ -138,7 +138,7 @@
         "bugSending": "Enviando",
         "bugFailed": "El informe no se envió: {{error}}",
         "sent": "Informe enviado. Gracias.",
-        "queued": "El servicio no respondió. El informe queda aquí y se enviará más tarde."
+        "queued": "El colector no aceptó el informe. Espera aquí y se envía cuando los informes están activados y el colector está configurado."
       }
     }
   },

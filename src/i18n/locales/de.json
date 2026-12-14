@@ -138,7 +138,7 @@
         "bugSending": "Wird gesendet",
         "bugFailed": "Der Bericht wurde nicht gesendet: {{error}}",
         "sent": "Bericht gesendet. Danke.",
-        "queued": "Der Sammeldienst hat nicht geantwortet. Der Bericht wartet hier und wird später gesendet."
+        "queued": "Der Collector hat den Bericht nicht angenommen. Er wartet hier und wird gesendet, sobald Berichte eingeschaltet und der Collector eingerichtet ist."
       }
     }
   },

@@ -138,7 +138,7 @@
         "bugSending": "Invio in corso",
         "bugFailed": "La segnalazione non è stata inviata: {{error}}",
         "sent": "Segnalazione inviata. Grazie.",
-        "queued": "Il servizio non ha risposto. La segnalazione resta qui e verrà inviata più tardi."
+        "queued": "Il collettore non ha accettato la segnalazione. Resta qui in attesa e viene inviata quando le segnalazioni sono attive e il collettore è configurato."
       }
     }
   },

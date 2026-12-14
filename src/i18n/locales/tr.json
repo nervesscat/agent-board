@@ -138,7 +138,7 @@
         "bugSending": "Gönderiliyor",
         "bugFailed": "Rapor gönderilmedi: {{error}}",
         "sent": "Rapor gönderildi. Teşekkürler.",
-        "queued": "Servis yanıt vermedi. Rapor burada bekler ve daha sonra gönderilir."
+        "queued": "Toplayıcı raporu kabul etmedi. Rapor burada bekler ve raporlar açılıp toplayıcı kurulduğunda gönderilir."
       }
     }
   },
