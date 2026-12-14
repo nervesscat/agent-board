@@ -263,10 +263,10 @@ test.describe('bug and crash reports: the Settings states', () => {
   })
 })
 
-const REMOTE_NOTE = "Its crash reports follow its local switch, not the board's."
+const REMOTE_NOTE = "The app's reports follow its local switch, not the board's."
 
 test.describe('the note on a desktop app that shows a remote board', () => {
-  test("says the app's own crash reports follow its local switch, not the board's, on a remote board", async ({
+  test("says the app's reports follow its local switch, not the board's, on a remote board", async ({
     page,
   }) => {
     // The desktop app's window sets this marker before the page's scripts run (src/lib/desktopMode.ts).

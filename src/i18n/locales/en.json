@@ -118,7 +118,7 @@
       "reports": {
         "title": "Bug and crash reports",
         "text": "When this is on, crashes of this board are sent to the reports collector set up for it. Nothing is sent while it is off.",
-        "remoteDesktop": "Its crash reports follow its local switch, not the board's.",
+        "remoteDesktop": "The app's reports follow its local switch, not the board's.",
         "switch": "Send crash reports",
         "aboutTitle": "About reports",
         "about": "A report holds the version, the operating system and glibc, the mode, the stack or the text written, and the last 100 log lines. Tokens, e-mail addresses, folder names with a user name and the text of tickets are removed before anything leaves. Request bodies are never included. Reports are kept 30 days, at most 20 an hour from one install.",

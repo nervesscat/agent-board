@@ -118,7 +118,7 @@
       "reports": {
         "title": "Rapports de bogues et de plantages",
         "text": "Quand c'est activé, les plantages de ce tableau sont envoyés au service de rapports configuré pour lui. Tant que c'est désactivé, rien n'est envoyé.",
-        "remoteDesktop": "Ses rapports de plantage suivent son interrupteur local, pas celui du tableau.",
+        "remoteDesktop": "Les rapports de plantage de cette app suivent son interrupteur local, pas celui du tableau.",
         "switch": "Envoyer les rapports de plantage",
         "aboutTitle": "À propos des rapports",
         "about": "Un rapport contient la version, le système et glibc, le mode, la pile ou le texte saisi, et les 100 dernières lignes du journal. Les jetons, les adresses e-mail, les dossiers portant un nom d'utilisateur et le texte des tickets sont retirés avant l'envoi. Les corps de requête ne sont jamais inclus. Les rapports sont conservés 30 jours, 20 par heure au plus par installation.",
