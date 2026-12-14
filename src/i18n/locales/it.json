@@ -930,7 +930,8 @@
     "notificationsOn": "Notifiche attive in questo browser",
     "notificationsBlocked": "Notifiche bloccate in questo browser",
     "notifyTip": "Una notifica del browser quando un report è in scadenza (con una scheda della bacheca aperta)",
-    "notifyMe": "Avvisami"
+    "notifyMe": "Avvisami",
+    "settings": "Impostazioni dei report"
   },
   "activityLog": {
     "region": "Attività recente",
@@ -974,7 +975,7 @@
   "generateReport": {
     "wrote": "claude ha scritto il report",
     "loading": "Caricamento…",
-    "off": "I report sono disattivati: imposta prima una cadenza nelle impostazioni dei report",
+    "off": "I report sono disattivati: prima attivali",
     "file": "I report di questo progetto sono file: claude scrive solo report di testo",
     "none": "Per questo giorno non è richiesto alcun report",
     "fix": "{{problem}}. Soluzione: {{fix}}.",
@@ -1007,7 +1008,7 @@
   "reportCard": {
     "region": "Report",
     "title": "Report",
-    "off": "I report sono disattivati per questo progetto: scegli ogni quanto ne serve uno nelle impostazioni dei report.",
+    "off": "I report sono disattivati per questo progetto.",
     "notAsked": "Per il {{date}} non è richiesto alcun report.",
     "due": "scade {{date}}",
     "replace": "sostituisci",
@@ -1027,6 +1028,18 @@
     "posting": "Pubblicazione…",
     "replaceButton": "Sostituisci",
     "postButton": "Pubblica"
+  },
+  "reportSwitch": {
+    "label": "Report",
+    "on": "Sì",
+    "off": "No",
+    "failedOn": "Impossibile attivare il report.",
+    "failedOff": "Impossibile disattivare il report.",
+    "retry": "Riprova",
+    "turnedOff": "Report disattivato",
+    "undo": "Annulla",
+    "turnOn": "Attiva",
+    "notice": "Il report è disattivato, quindi questa pianificazione non viene usata."
   },
   "reportSettings": {
     "region": "Impostazioni dei report",
@@ -1089,7 +1102,6 @@
     "tip": "Turno di oggi {{span}}; ora {{now}}, {{where}}. Il report scade alla sua fine.",
     "label": "Turno {{span}}, ora {{now}}: {{where}}",
     "cadence": {
-      "off": "No",
       "daily": "Giornaliero",
       "weekly": "Settimanale"
     },

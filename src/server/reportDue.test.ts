@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
@@ -130,6 +131,20 @@ describe('reportDueFor', () => {
     reports.setReportSettings(p, { cadence: 'off' }, 'me', {}, at('2026-10-02'))
     expect(due.reportDueFor(p, at('2026-10-05', '16:45'))).toBeNull()
     expect(due.reportDueFor(999_999, at('2026-10-05', '16:45'))).toBeNull()
+  })
+
+  it('reads a row still stored with the cadence off as off: not due, and not in the list', () => {
+    const p = dailyProject('zz due legacy off')
+    const now = at('2026-10-06', '16:50')
+    expect(due.reportDueFor(p, now)).toMatchObject({ state: 'due' })
+    // Written before on/off had its own column, and never migrated: still on, its cadence off.
+    dbm.db
+      .update(dbm.schema.reportSettings)
+      .set({ cadence: 'off' as never, enabled: true })
+      .where(eq(dbm.schema.reportSettings.projectId, p))
+      .run()
+    expect(due.reportDueFor(p, now)).toBeNull()
+    expect(due.reportsDue(now).map((d) => d.projectId)).not.toContain(p)
   })
 })
 

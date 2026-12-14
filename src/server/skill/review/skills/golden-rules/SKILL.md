@@ -6,7 +6,7 @@ user-invocable: true
 
 # Golden rules
 
-For anything a person sees or uses. Twenty-one rules, each one checkable: open the page and the answer is
+For anything a person sees or uses. Twenty-two rules, each one checkable: open the page and the answer is
 yes or no.
 
 - **Building:** read them before you design. The ticket's own words win over a rule; a rule wins over
@@ -215,7 +215,7 @@ More than 7 options, or any list that grows with use (tags, people, branches, pr
 - Offer Retry when the same action can work. Say who can do it when this person cannot.
 - **In CrossBoard:** a failed install shows the HTTP status, the cause, "Check that the folder
   belongs to the user the board runs as, and that it can be written to" and Retry; a refused report
-  says "reports are off for this project: set a cadence first (report settings)".
+  says "reports are off for this project: turn them on first (report settings)".
 
 ### 14. Never lose what a person typed
 
@@ -256,6 +256,25 @@ The number is the rule's own ID (the GR-n names in tickets and reviews do not ch
 - **In CrossBoard:** `InfoTip` (one icon, on the `Tip` tooltip) holds the text of a team agent's
   instructions and delegation on Team, the stall threshold and the waiting-too-long days in Project
   settings, and the notification switches on Settings.
+
+### 22. An on or off state is its own control, never an option in another control
+
+A setting that turns a feature on or off gets its own switch, named for the feature and placed where the
+person looks for that feature (its card's header, its page). It is never one value in another control's
+list: an "Off" in a schedule's Due select reads as a due date, and the person cannot tell it switches the
+feature off.
+
+- The control says its state in a word beside it ("On" or "Off") and saves at once, as rule 8 says. While
+  off, what it governed says so and keeps what it had: the schedule stays visible and editable, and it
+  comes back when the feature is turned on again.
+- **Why:** a state hidden as an option of a picker is found only by someone who already knows it is
+  there, and it throws away the settings it turned off.
+- **Don't:** an "Off" choice in a list of frequencies or schedules; a switch with no state word; turning
+  the feature off with a confirm dialog when Undo does the job.
+- **Check:** a newcomer finds the switch from the page, not from a menu, and reads its state without
+  opening anything; turning it off and on again restores the same settings.
+- **In CrossBoard:** the project's report has its on/off switch in the Report card header on the Daily
+  page; Due holds only Daily and Weekly, and the schedule stays while the report is off.
 
 ## Engineering that keeps it reliable
 
@@ -333,6 +352,7 @@ behaviour (rule 19).
 | 15  | Does each behaviour have a check that runs the real interface, none of them weakened?       | 19     |
 | 16  | Screenshots, a preview with what to try, and the lists of rules bent and extras?            | 20     |
 | 17  | Is help a person needs behind an info icon: named, focusable, and shown by hover, Tab and tap? | 21 |
+| 18  | Is an on or off state its own switch, with its state word, not an option in another control?  | 22 |
 
 The numbers come from long-standing practice: the 0.1 s, 1 s and 10 s limits of response time, WCAG
 2.2 level AA (contrast, visible focus, a 24 px minimum target), the 44 px touch target of the phone

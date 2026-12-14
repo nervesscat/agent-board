@@ -919,7 +919,8 @@
     "notificationsOn": "이 브라우저에서 알림 켜짐",
     "notificationsBlocked": "이 브라우저에서 알림 차단됨",
     "notifyTip": "보고서 마감 시 브라우저 알림(보드 탭이 열려 있는 동안)",
-    "notifyMe": "알림 받기"
+    "notifyMe": "알림 받기",
+    "settings": "보고서 설정"
   },
   "activityLog": {
     "region": "활동",
@@ -949,7 +950,7 @@
   "generateReport": {
     "wrote": "claude가 보고서를 작성했어요",
     "loading": "불러오는 중…",
-    "off": "보고서가 꺼져 있어요. 먼저 보고서 설정에서 주기를 정하세요",
+    "off": "보고서가 꺼져 있어요. 먼저 켜세요",
     "file": "이 프로젝트의 보고서는 파일이에요. claude는 텍스트 보고서만 작성해요",
     "none": "이 날은 요청된 보고서가 없어요",
     "fix": "{{problem}}. 해결: {{fix}}.",
@@ -981,7 +982,7 @@
   "reportCard": {
     "region": "보고서",
     "title": "보고서",
-    "off": "이 프로젝트는 보고서가 꺼져 있어요. 보고서 설정에서 마감 주기를 정하세요.",
+    "off": "이 프로젝트는 보고서가 꺼져 있어요.",
     "notAsked": "{{date}}에는 요청된 보고서가 없어요.",
     "due": "마감 {{date}}",
     "replace": "교체",
@@ -1000,6 +1001,18 @@
     "posting": "게시 중…",
     "replaceButton": "교체",
     "postButton": "게시"
+  },
+  "reportSwitch": {
+    "label": "보고서",
+    "on": "켬",
+    "off": "끔",
+    "failedOn": "보고서를 켜지 못했어요.",
+    "failedOff": "보고서를 끄지 못했어요.",
+    "retry": "다시 시도",
+    "turnedOff": "보고서를 껐어요",
+    "undo": "실행 취소",
+    "turnOn": "켜기",
+    "notice": "보고서가 꺼져 있어서 이 일정은 쓰이지 않아요."
   },
   "reportSettings": {
     "region": "보고서 설정",
@@ -1062,7 +1075,6 @@
     "tip": "오늘의 근무 {{span}}, 현재 {{now}}, {{where}}. 보고서는 근무가 끝날 때가 마감이에요.",
     "label": "근무 {{span}}, 현재 {{now}}: {{where}}",
     "cadence": {
-      "off": "끔",
       "daily": "매일",
       "weekly": "매주"
     },

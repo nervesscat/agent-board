@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
-import { AlarmClock, Bell, BellOff, TriangleAlert } from 'lucide-react'
+import { AlarmClock, Bell, BellOff, Settings2, TriangleAlert } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import { currentLocale } from '#/i18n'
 import { get, type ReportDueList } from '#/lib/api'
@@ -15,9 +15,10 @@ import { useNow } from '#/lib/useNow'
 import { cn } from '#/lib/utils'
 
 /**
- * On every page: the projects whose report is due soon or missing, each linking to its Daily page,
- * and a browser notification once per project and period when its reminder starts. The board never
- * asks for notifications by itself: only the Notify me button does.
+ * On every page: the projects whose report is due soon or missing, each linking to its Daily page
+ * (and, by its settings button, to the report's on/off switch there), and a browser notification once
+ * per project and period when its reminder starts. The board never asks for notifications by itself:
+ * only the Notify me button does.
  */
 export function ReportDueBanner() {
   const { t } = useTranslation()
@@ -92,6 +93,20 @@ export function ReportDueBanner() {
                     ? t('reportDue.missing', { time: clock(d.dueAt) })
                     : t('reportDue.due', { left: left(Date.parse(d.dueAt) - now, t), time: clock(d.dueAt) })}
                 </Link>
+                <Tip content={t('reportDue.settings')}>
+                  <Link
+                    to="/projects/$id/daily"
+                    params={{ id: String(d.projectId) }}
+                    search={{ focus: 'report' }}
+                    aria-label={t('reportDue.settings')}
+                    className={cn(
+                      buttonVariants({ variant: 'ghost', size: 'icon-xs' }),
+                      '-my-0.5 text-current hover:bg-amber-200/60 hover:text-current dark:hover:bg-amber-400/20',
+                    )}
+                  >
+                    <Settings2 aria-hidden />
+                  </Link>
+                </Tip>
               </li>
             )
           })}

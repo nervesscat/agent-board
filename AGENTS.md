@@ -519,7 +519,8 @@ baseBranch?}`; REST `PATCH /api/projects/:id/repos/:repoId`) changes the fields 
    the project's report, if it keeps one (step 10); `daily_report` shows what everyone else did that
    day.
 10. **Reports**: a project can ask for one report per period, every workday or once a week
-    (`get_report_settings`: `cadence`, the `weekday` of a weekly one, the shift `shiftStart`–`shiftEnd`
+    (`get_report_settings`: `enabled`, whether the report is on at all; `cadence`, its schedule `daily`
+    or `weekly`, kept while it is off; the `weekday` of a weekly one, the shift `shiftStart`–`shiftEnd`
     whose end it is due at, the `workdays`, `format` text or file, the `prompt` saying what it must
     say and how, and the `template`, the markdown skeleton whose headings, in order, are its
     sections). `list_reports` shows each period as `done`, `missing` (due, nothing posted),

@@ -37,7 +37,7 @@ export function ReportCalendar({
     queryKey: ['report-settings', projectId],
     queryFn: () => get<ReportSettingsView>(`/api/projects/${projectId}/report-settings`),
   })
-  const tracked = Boolean(settings && settings.cadence !== 'off')
+  const tracked = Boolean(settings?.enabled)
   // The month on show follows the day on show, and moves on its own with the arrows.
   const [month, setMonth] = useState(() => monthOf(date))
   const [shownDate, setShownDate] = useState(date)
@@ -69,7 +69,7 @@ export function ReportCalendar({
         <Skeleton className="mt-3 h-4 w-32" />
       </DelayedLoading>
     )
-  if (settings.cadence === 'off') return null
+  if (!settings.enabled) return null
   const cadence = settings.cadence
 
   const byPeriod = new Map((list?.periods ?? []).map((p) => [p.period, p.status]))

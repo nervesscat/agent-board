@@ -930,7 +930,8 @@
     "notificationsOn": "Notificações ativadas neste navegador",
     "notificationsBlocked": "Notificações bloqueadas neste navegador",
     "notifyTip": "Uma notificação do navegador quando um relatório vence (com uma aba do quadro aberta)",
-    "notifyMe": "Avisar-me"
+    "notifyMe": "Avisar-me",
+    "settings": "Configurações de relatório"
   },
   "activityLog": {
     "region": "Atividade",
@@ -974,7 +975,7 @@
   "generateReport": {
     "wrote": "o claude escreveu o relatório",
     "loading": "Carregando…",
-    "off": "Os relatórios estão desativados: defina antes uma periodicidade nas configurações de relatório",
+    "off": "Os relatórios estão desativados: ative-os antes",
     "file": "Os relatórios deste projeto são arquivos: o claude só escreve relatórios em texto",
     "none": "Nenhum relatório é pedido neste dia",
     "fix": "{{problem}}. Solução: {{fix}}.",
@@ -1007,7 +1008,7 @@
   "reportCard": {
     "region": "Relatório",
     "title": "Relatório",
-    "off": "Os relatórios estão desativados neste projeto: escolha nas configurações de relatório com que frequência um vence.",
+    "off": "Os relatórios estão desativados neste projeto.",
     "notAsked": "Nenhum relatório é pedido em {{date}}.",
     "due": "vence {{date}}",
     "replace": "substituir",
@@ -1027,6 +1028,18 @@
     "posting": "Publicando…",
     "replaceButton": "Substituir",
     "postButton": "Publicar"
+  },
+  "reportSwitch": {
+    "label": "Relatório",
+    "on": "Ativado",
+    "off": "Desativado",
+    "failedOn": "Não foi possível ativar o relatório.",
+    "failedOff": "Não foi possível desativar o relatório.",
+    "retry": "Tentar de novo",
+    "turnedOff": "Relatório desativado",
+    "undo": "Desfazer",
+    "turnOn": "Ativar",
+    "notice": "O relatório está desativado, então esta programação não é usada."
   },
   "reportSettings": {
     "region": "Configurações de relatório",
@@ -1089,7 +1102,6 @@
     "tip": "Turno de hoje {{span}}; agora {{now}}, {{where}}. O relatório vence no fim dele.",
     "label": "Turno {{span}}, agora {{now}}: {{where}}",
     "cadence": {
-      "off": "Desativado",
       "daily": "Diário",
       "weekly": "Semanal"
     },

@@ -24,10 +24,15 @@ export function DailyView({
   projectId,
   date,
   onDate,
+  focusSwitch,
+  onSwitchFocused,
 }: {
   projectId: number
   date: string
   onDate: (date: string) => void
+  /** Put keyboard focus on the report's on/off switch once (the URL's `?focus=report`). */
+  focusSwitch?: boolean
+  onSwitchFocused?: () => void
 }) {
   const { t } = useTranslation()
   const { data, error, isPlaceholderData } = useQuery({
@@ -84,7 +89,12 @@ export function DailyView({
       <SettingsChangeNotice projectId={projectId} />
       {/* The report beside its calendar; stacked on a phone. */}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <ReportCard projectId={projectId} date={date} />
+        <ReportCard
+          projectId={projectId}
+          date={date}
+          focusSwitch={focusSwitch}
+          onSwitchFocused={onSwitchFocused}
+        />
         <ReportCalendar projectId={projectId} date={date} onDate={onDate} />
       </div>
       <ReportSettingsPanel projectId={projectId} />
