@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { eq } from 'drizzle-orm'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
@@ -184,7 +185,64 @@ describe('the Bug Found job', () => {
   })
 })
 
+describe('the Bug Found job makes at most 20 tickets a day, and says what they are', () => {
+  it('leaves the rest for the next day, and says in each ticket that its text came from the public and is untrusted', async () => {
+    // The tickets this file made earlier are moved out of the last day, so the count starts at none.
+    dbm.db
+      .update(dbm.schema.tickets)
+      .set({ createdAt: '2000-01-01T00:00:00.000Z' })
+      .where(eq(dbm.schema.tickets.createdBy, 'reports'))
+      .run()
+    const groups = Array.from({ length: 21 }, (_, i) =>
+      group({ id: (0x2000 + i).toString(16).padStart(16, '0'), title: `Bulk ${i}` }),
+    )
+    const first = await job.runBugFound({ fetch: collector({ groups }).fetchImpl })
+    expect(first).toMatchObject({ state: 'done', created: 20 })
+    const second = await job.runBugFound({ fetch: collector({ groups }).fetchImpl })
+    expect(second).toMatchObject({ state: 'done', created: 0 })
+    dbm.db
+      .update(dbm.schema.tickets)
+      .set({ createdAt: '2000-01-01T00:00:00.000Z' })
+      .where(eq(dbm.schema.tickets.createdBy, 'reports'))
+      .run()
+    const third = await job.runBugFound({ fetch: collector({ groups }).fetchImpl })
+    expect(third).toMatchObject({ state: 'done', created: 1 })
+    const ticket = features.listTickets(pid).find((t) => t.title === 'Bulk 0')!
+    expect(features.getTicket(ticket.id).body).toMatch(/public collector/i)
+    expect(features.getTicket(ticket.id).body).toMatch(/untrusted/i)
+  })
+})
+
 describe('the Bug Found job timer', () => {
+  it('logs the error of a pass that fails, so a broken list of tickets is seen', async () => {
+    fs.mkdirSync(path.join(tmp, 'reports'), { recursive: true })
+    fs.writeFileSync(path.join(tmp, 'reports', 'ticketed.json'), '["dddddddddddddddd"')
+    vi.useFakeTimers()
+    const errors: unknown[][] = []
+    const spy = vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+      errors.push(args)
+    })
+    vi.stubGlobal('fetch', async (url: string | URL | Request) => {
+      if (String(url).endsWith('/api/groups?announced=false'))
+        return new Response(JSON.stringify([group({ id: 'ffffffffffffffff' })]), {
+          headers: { 'content-type': 'application/json' },
+        })
+      return new Response(JSON.stringify(group({ id: 'ffffffffffffffff' })), {
+        headers: { 'content-type': 'application/json' },
+      })
+    })
+    try {
+      const stop = job.startBugFoundJob()
+      await vi.advanceTimersByTimeAsync(60_000)
+      stop()
+      expect(errors.some((args) => String(args[0]).includes('bug found job'))).toBe(true)
+    } finally {
+      spy.mockRestore()
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('does not start a second pass while the first still waits on the collector', async () => {
     vi.useFakeTimers()
     let listCalls = 0
