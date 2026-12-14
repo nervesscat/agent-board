@@ -102,3 +102,28 @@ describe('tailLines', () => {
     expect(tailLines(path.join(dir, 'nope.log'))).toEqual([])
   })
 })
+
+describe("the desktop app's crash monitor", () => {
+  it('does not throw on a value with no text form, so the process ends as it would without it', () => {
+    // main.mjs runs Electron when it loads, so the monitor and errorText are taken from its source and run here.
+    const source = fs.readFileSync(new URL('./app/main.mjs', import.meta.url), 'utf8')
+    const errorTextSource = /function errorText\(err\) \{[\s\S]*?\n\}\n/.exec(source)[0]
+    const monitorSource = /process\.on\('uncaughtExceptionMonitor',[\s\S]*?\n\}\)\n/.exec(source)[0]
+    const reported = []
+    let monitor = null
+    const fakeProcess = {
+      on(name, listener) {
+        if (name === 'uncaughtExceptionMonitor') monitor = listener
+      },
+    }
+    const reportCrash = (message) => {
+      reported.push(message)
+      return Promise.resolve()
+    }
+    new Function('process', 'reportCrash', `${errorTextSource}\n${monitorSource}`)(fakeProcess, reportCrash)
+    expect(monitor).toBeTypeOf('function')
+    expect(() => monitor(Object.create(null))).not.toThrow()
+    monitor(new Error('boom'))
+    expect(reported).toEqual(['boom'])
+  })
+})

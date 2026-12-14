@@ -213,7 +213,12 @@ function reportCrash(message, stack) {
 
 // An error the app did not expect is a crash too. A monitor changes nothing: the process still ends as it would.
 process.on('uncaughtExceptionMonitor', (err) => {
-  void reportCrash(errorText(err), err instanceof Error ? (err.stack ?? err.message) : String(err))
+  // A value that cannot be read as text must not make the monitor throw: the process ends as it would.
+  try {
+    void reportCrash(errorText(err), err instanceof Error ? (err.stack ?? err.message) : String(err))
+  } catch {
+    // nothing to report: the crash still ends the process as it would
+  }
 })
 
 if (homeError) {
