@@ -184,7 +184,9 @@ describe('scrubText: a whole quoted secret, escaped quotes, and home folders wit
 
   it('removes a quoted secret that holds an escaped quote, to its closing quote', () => {
     expect(scrubText('{"password":"ab \\"cd ef\\" gh"}')).toBe('{"password":"[removed]"}')
-    expect(scrubText('node run --password "ab \\"cd ef\\" gh" end')).toBe('node run --password "[removed]" end')
+    expect(scrubText('node run --password "ab \\"cd ef\\" gh" end')).toBe(
+      'node run --password "[removed]" end',
+    )
     expect(scrubText("config password='ab \\'cd ef\\' gh' end")).toBe("config password='[removed]' end")
   })
 

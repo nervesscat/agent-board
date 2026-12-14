@@ -107,23 +107,31 @@ describe("the desktop app's crash monitor", () => {
   it('does not throw on a value with no text form, so the process ends as it would without it', () => {
     // main.mjs runs Electron when it loads, so the monitor and errorText are taken from its source and run here.
     const source = fs.readFileSync(new URL('./app/main.mjs', import.meta.url), 'utf8')
-    const errorTextSource = /function errorText\(err\) \{[\s\S]*?\n\}\n/.exec(source)[0]
-    const monitorSource = /process\.on\('uncaughtExceptionMonitor',[\s\S]*?\n\}\)\n/.exec(source)[0]
+    const errorTextSource = /** @type {RegExpExecArray} */ (
+      /function errorText\(err\) \{[\s\S]*?\n\}\n/.exec(source)
+    )[0]
+    const monitorSource = /** @type {RegExpExecArray} */ (
+      /process\.on\('uncaughtExceptionMonitor',[\s\S]*?\n\}\)\n/.exec(source)
+    )[0]
+    /** @type {string[]} */
     const reported = []
-    let monitor = null
+    const seen = /** @type {{ monitor: ((err: unknown) => void) | undefined }} */ ({ monitor: undefined })
     const fakeProcess = {
+      /** @param {string} name @param {(err: unknown) => void} listener */
       on(name, listener) {
-        if (name === 'uncaughtExceptionMonitor') monitor = listener
+        if (name === 'uncaughtExceptionMonitor') seen.monitor = listener
       },
     }
+    /** @param {string} message */
     const reportCrash = (message) => {
       reported.push(message)
       return Promise.resolve()
     }
     new Function('process', 'reportCrash', `${errorTextSource}\n${monitorSource}`)(fakeProcess, reportCrash)
-    expect(monitor).toBeTypeOf('function')
-    expect(() => monitor(Object.create(null))).not.toThrow()
-    monitor(new Error('boom'))
+    expect(seen.monitor).toBeTypeOf('function')
+    const listener = /** @type {(err: unknown) => void} */ (seen.monitor)
+    expect(() => listener(Object.create(null))).not.toThrow()
+    listener(new Error('boom'))
     expect(reported).toEqual(['boom'])
   })
 })
