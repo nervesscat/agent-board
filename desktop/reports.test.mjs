@@ -173,3 +173,26 @@ describe('scrubText: Windows home folders and quoted secrets', () => {
     expect(scrubText("config token='a b c' end")).not.toMatch(/\bb\b/)
   })
 })
+
+describe('scrubText: a whole quoted secret, escaped quotes, and home folders with a space', () => {
+  it('removes a quoted secret with spaces under a name ending in KEY, every word of it', () => {
+    expect(scrubText('SECRET_KEY="abc def ghi" next')).toBe('SECRET_KEY="[removed]" next')
+    expect(scrubText("DJANGO_SECRET_KEY='abc def ghi' next")).toBe("DJANGO_SECRET_KEY='[removed]' next")
+    expect(scrubText('PRIVATE_KEY="abc def ghi" next')).toBe('PRIVATE_KEY="[removed]" next')
+    expect(scrubText('{"clientSecretKey":"abc def ghi"}')).not.toMatch(/def|ghi/)
+  })
+
+  it('removes a quoted secret that holds an escaped quote, to its closing quote', () => {
+    expect(scrubText('{"password":"ab \\"cd ef\\" gh"}')).toBe('{"password":"[removed]"}')
+    expect(scrubText('node run --password "ab \\"cd ef\\" gh" end')).toBe('node run --password "[removed]" end')
+    expect(scrubText("config password='ab \\'cd ef\\' gh' end")).toBe("config password='[removed]' end")
+  })
+
+  it('removes the user name of a Windows or POSIX home folder that has a space in it', () => {
+    expect(scrubText('at Object.open (C:\\Users\\John Smith\\AppData\\x.js:1:2)')).toBe(
+      'at Object.open (~\\AppData\\x.js:1:2)',
+    )
+    expect(scrubText('at /home/John Smith/app/x.js:1:2')).toBe('at ~/app/x.js:1:2')
+    expect(scrubText('at /Users/John Smith/Library/a.js')).toBe('at ~/Library/a.js')
+  })
+})

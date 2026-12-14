@@ -47,23 +47,29 @@ export function scrubText(text) {
     .replace(/\bbearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [removed]')
     .replace(/\bbasic\s+[A-Za-z0-9+/=]{8,}/gi, 'Basic [removed]')
     .replace(/(["']?(?:authorization|cookie)["']?\s*[:=]\s*["']?)[^"'\n}]+/gi, '$1[removed]')
-    .replace(/(--?(?:token|password|passwd|secret|api[_-]?key)\s+)("[^"\n]*"|'[^'\n]*'|[^\s"']+)/gi, (_, flag, value) =>
-      `${flag}${/^["']/.test(value) ? `${value[0]}[removed]${value[0]}` : '[removed]'}`,
+    .replace(
+      /(--?(?:token|password|passwd|secret|api[_-]?key)\s+)("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|[^\s"']+)/gi,
+      (_, flag, value) => `${flag}${/^["']/.test(value) ? `${value[0]}[removed]${value[0]}` : '[removed]'}`,
     )
-    .replace(/((?:token|secret|password|passwd|api[_-]?key)["']?\s*[:=]\s*)("[^"\n]*"|'[^'\n]*')/gi, (_, name, value) =>
-      `${name}${value[0]}[removed]${value[0]}`,
+    .replace(
+      /((?:token|secret|password|passwd|api[_-]?key)["']?\s*[:=]\s*)("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')/gi,
+      (_, name, value) => `${name}${value[0]}[removed]${value[0]}`,
     )
     .replace(
       /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g,
       '[email]',
     )
-    .replace(/\/home\/[^/\s:'"()]+/g, '~')
-    .replace(/\/Users\/[^/\s:'"()]+/g, '~')
+    .replace(/\/home\/[^/\n\r:'"()]+/g, '~')
+    .replace(/\/Users\/[^/\n\r:'"()]+/g, '~')
     .replace(/\/root(?=[/\s:'"()]|$)/g, '~')
-    .replace(/[A-Za-z]:[\\/]+users[\\/]+[^\\/\s:'"()]+/gi, '~')
+    .replace(/[A-Za-z]:[\\/]+users[\\/]+[^\\/\n\r:'"()]+/gi, '~')
     .replace(
-      /(token|secret|password|passwd|api[_-]?key|key)(["']?\s*[:=]\s*["']?)[^\s"',;&]+/gi,
-      (_, name, sep) => `${name}${sep.includes(':') ? '=' : sep}[removed]`,
+      /(token|secret|password|passwd|api[_-]?key|key)(["']?\s*[:=]\s*)("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|["']?[^\s"',;&]+)/gi,
+      (match, name, sep, value) => {
+        if (/^(["']?)\[removed\]\1$/.test(value)) return match
+        const quote = /^(["'])[\s\S]*\1$/.test(value) ? value[0] : ''
+        return `${name}${sep.includes(':') ? '=' : sep}${quote}[removed]${quote}`
+      },
     )
     .replace(/[A-Za-z0-9_-]{32,}/g, (run) => (/\d/.test(run) && /[A-Za-z]/.test(run) ? '[secret]' : run))
 }
