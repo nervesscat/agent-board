@@ -258,6 +258,24 @@ describe('the image build context', () => {
     expect(kept('.env')).toBe(false)
     expect(kept('services/report-collector/.env.example')).toBe(true)
   })
+
+  it("leaves a collector's own data folder out at any depth, where its reports.db lives", () => {
+    const ignore = fs
+      .readFileSync(new URL('../../.dockerignore', import.meta.url), 'utf8')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line !== '' && !line.startsWith('#'))
+    // A pattern excludes a folder and everything in it, so a file is out when any folder above it is.
+    const excluded = (file) =>
+      file.split('/').some((_, i, parts) => {
+        const above = parts.slice(0, i + 1).join('/')
+        return ignore.some((pattern) => path.matchesGlob(above, pattern))
+      })
+    expect(excluded('services/report-collector/data/reports.db')).toBe(true)
+    expect(excluded('data/reports.db')).toBe(true)
+    expect(excluded('services/report-collector/collector.mjs')).toBe(false)
+    expect(excluded('services/report-collector/.env.example')).toBe(false)
+  })
 })
 
 describe('the README tells how long reports are kept', () => {

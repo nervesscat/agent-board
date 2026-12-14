@@ -6,3 +6,4 @@ data
 desktop/.stage
 desktop/dist
 **/.env
+**/data
