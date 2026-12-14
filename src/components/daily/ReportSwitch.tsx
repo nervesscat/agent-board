@@ -54,6 +54,15 @@ function projectName(qc: QueryClient, projectId: number): string | undefined {
   )
 }
 
+/**
+ * Whether the change now ending is the project's last on/off change: none queued behind it (a toast's Undo)
+ * is still to go. Only the last one says how it went, on success or failure; a later one is what was asked
+ * now and says its own. Called from the change's own callbacks, so the count includes it.
+ */
+function isLastChange(qc: QueryClient, projectId: number): boolean {
+  return qc.isMutating({ mutationKey: reportEnabledKey(projectId) }) <= 1
+}
+
 /** Resolves once no Schedule Save of the project is on its way. */
 function afterSave(qc: QueryClient, projectId: number): Promise<void> {
   const key = { mutationKey: reportScheduleKey(projectId) }
@@ -102,10 +111,8 @@ export function useReportEnabled(projectId: number) {
       // The answer is the settings now: the switch reads it at once, before the views read again.
       qc.setQueryData(['report-settings', projectId], saved)
       refreshReports(qc, projectId)
-      // Only the project's last change says how it went: one queued behind this one (a toast's Undo) is
-      // still pending and says its own, so "turned off" would not hold. The count includes this change.
-      const last = qc.isMutating({ mutationKey: reportEnabledKey(projectId) }) <= 1
-      if (!enabled && last)
+      // Only the project's last change says how it went: with one queued behind it, "turned off" would not hold.
+      if (!enabled && isLastChange(qc, projectId))
         toast(t('reportSwitch.turnedOff'), {
           duration: UNDO_MS,
           description: context?.name,
@@ -113,7 +120,8 @@ export function useReportEnabled(projectId: number) {
         })
     },
     onError: (err, enabled, context) => {
-      if (!mounted.current)
+      // As on success: with one queued behind it (a newer toast's Undo), the failure is no longer true.
+      if (!mounted.current && isLastChange(qc, projectId))
         toast.error(
           `${enabled ? t('reportSwitch.failedOn') : t('reportSwitch.failedOff')} ${errorMessage(err, '')}`,
           { description: context?.name },

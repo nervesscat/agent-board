@@ -809,6 +809,72 @@ test.describe('the Report switch', () => {
     expect(sent).toEqual([{ enabled: false }, { enabled: true }, { enabled: false }, { enabled: true }])
   })
 
+  test('an older toast’s Undo refused with a newer toast’s Undo behind it says nothing once the report is on', async ({
+    page,
+    project,
+    human,
+  }) => {
+    await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: schedule }))
+    const sent = patchesOf(page, project.id)
+    await page.goto(`/projects/${project.id}/daily`)
+    const card = page.getByRole('region', { name: 'Report', exact: true })
+    const toggle = card.getByRole('switch', { name: 'Report' })
+    const toasts = page.locator('[data-sonner-toast]').filter({ hasText: 'Report turned off' })
+    await toggle.click()
+    await expect(toasts).toHaveCount(1)
+    await expect(toggle).toBeEnabled()
+    // The switch that made the first off leaves the page: its toast's Undo has no switch to show a failure.
+    await page.locator('aside nav').getByRole('link', { name: 'Roadmap' }).click()
+    await expect(page).toHaveURL(/\/roadmap$/)
+    await page.goBack()
+    await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/daily$`))
+    await expect(toggle).not.toBeChecked()
+    await toggle.click()
+    await expect(toggle).toBeChecked()
+    await expect(toggle).toBeEnabled()
+    await toggle.click()
+    await expect(toggle).not.toBeChecked()
+    await expect(toggle).toBeEnabled()
+    await expect(toasts).toHaveCount(2)
+
+    // The older toast's Undo is held, then refused; the newer toast's Undo is queued behind it.
+    let release!: () => void
+    const held = new Promise<void>((r) => (release = r))
+    let patches = 0
+    await page.route(`**/api/projects/${project.id}/report-settings`, async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback()
+      if (++patches !== 1) return route.fallback()
+      await held
+      await route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'the database is busy' }),
+      })
+    })
+    // Over the toasts they spread out and wait, so the older one (last in the list) can be reached.
+    await toasts.first().hover()
+    await toasts.last().getByRole('button', { name: 'Undo' }).click()
+    await expect(toasts).toHaveCount(1)
+    await toasts.getByRole('button', { name: 'Undo' }).click()
+    await expect(toggle).toBeDisabled()
+    release()
+    await expect.poll(() => sent.length).toBe(5)
+    await expect.poll(async () => (await settingsOf(human, project.id)).enabled).toBe(true)
+    await expect(toggle).toBeEnabled()
+    await expect(toggle).toBeChecked()
+    // The refused Undo is not the last change: the queued one that turned the report on speaks for it.
+    await page.waitForTimeout(300)
+    await expect(page.locator('[data-sonner-toast][data-type="error"]')).toHaveCount(0)
+    await expect(card.getByRole('alert')).toHaveCount(0)
+    expect(sent).toEqual([
+      { enabled: false },
+      { enabled: true },
+      { enabled: false },
+      { enabled: true },
+      { enabled: true },
+    ])
+  })
+
   test.describe('when the page moves to another project', () => {
     /** Two projects on, the other's shift ending a minute earlier so its card tells them apart. */
     async function twoProjects(human: APIRequestContext, project: Project) {
