@@ -64,7 +64,7 @@ import {
 } from './settings.mjs'
 import { watchLiveness } from './liveness.mjs'
 import { exitLine, logServer, missingGlibc, spawnFailedLine, startLine } from './serverLog.mjs'
-import { reportDesktopCrash } from './crashReport.mjs'
+import { reportDesktopCrash, sendQueuedReports } from './crashReport.mjs'
 import { languageOfTag, resolveLanguage, t as translate } from './strings.mjs'
 import {
   BRIDGE,
@@ -214,10 +214,19 @@ function reportCrash(message, stack) {
 // An error the app did not expect is a crash too. A monitor changes nothing: the process still ends as it would.
 process.on('uncaughtExceptionMonitor', (err) => {
   // A value that cannot be read as text must not make the monitor throw: the process ends as it would.
+  // A value with no text form is still a crash: it is reported as an unknown error.
+  let message = 'unknown error'
+  let stack = ''
   try {
-    void reportCrash(errorText(err), err instanceof Error ? (err.stack ?? err.message) : String(err))
+    message = errorText(err)
+    stack = err instanceof Error ? (err.stack ?? err.message) : String(err)
   } catch {
-    // nothing to report: the crash still ends the process as it would
+    // no text form: the report says so
+  }
+  try {
+    void reportCrash(message, stack)
+  } catch {
+    // the crash still ends the process as it would
   }
 })
 
@@ -306,6 +315,8 @@ async function start() {
   startServer()
   if (!(await waitUntilUp(server))) return
   ready = true
+  // A crash queued while the collector did not answer goes out now, not only with the next crash.
+  void sendQueuedReports({ dataDir: settings.dataDir, env: settings.serverEnv })
   restarts.healthySince = Date.now()
   console.log(`agent-board desktop: the board answers on ${settings.url}`)
   greetServer()

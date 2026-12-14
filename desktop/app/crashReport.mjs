@@ -9,6 +9,7 @@ import {
   buildReport,
   checkReport,
   collectorUrl,
+  flush,
   installId,
   readConsent,
   submit,
@@ -40,6 +41,20 @@ export function tailLines(file) {
 }
 
 /**
+ * Sends the reports waiting in the outbox when the person has reports on, so a crash queued while the collector did
+ * not answer goes out at the next start, not only with the next crash. Never throws.
+ * @param {{ dataDir: string, env: Record<string, string | undefined>, fetch?: typeof fetch }} opts
+ */
+export async function sendQueuedReports({ dataDir, env, fetch }) {
+  try {
+    if (!readConsent(dataDir)) return { state: 'off' }
+    return await flush(dataDir, { url: collectorUrl(env), fetch })
+  } catch {
+    return { state: 'failed' }
+  }
+}
+
+/**
  * Makes a crash report of the desktop app (or its board server) and sends it, when the switch is on. Never throws.
  * @param {{ dataDir: string, env: Record<string, string | undefined>, version: string, mode: string,
  *   message: string, stack: string, now?: number, fetch?: typeof fetch }} crash
@@ -63,7 +78,7 @@ export async function reportDesktopCrash({
       checkReport(
         buildReport({
           kind: 'crash',
-          message: String(message).split('\n')[0] || 'unknown error',
+          message: String(message).split('\n')[0].trim() || 'unknown error',
           stack,
           logLines,
           version,

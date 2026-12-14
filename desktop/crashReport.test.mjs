@@ -3,8 +3,10 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { reportDesktopCrash, tailLines } from './app/crashReport.mjs'
-import { writeConsent } from './app/reports.mjs'
+import * as crashReport from './app/crashReport.mjs'
+import { pending, writeConsent } from './app/reports.mjs'
+
+const { reportDesktopCrash, tailLines } = crashReport
 
 let dir = ''
 beforeEach(() => {
@@ -83,6 +85,14 @@ describe('a crash in the desktop app', () => {
     ).toHaveLength(1)
   })
 
+  it('is sent, not refused, when its message is only spaces', async () => {
+    writeConsent(dir, true)
+    const { calls, fetchImpl } = recorder()
+    const result = await reportDesktopCrash({ ...crash({ message: '   ' }), fetch: fetchImpl })
+    expect(result.state).toBe('sent')
+    expect(calls[0].body.message).toBe('unknown error')
+  })
+
   it('is not sent when no collector is configured, and stays queued for when one is', async () => {
     writeConsent(dir, true)
     const { calls, fetchImpl } = recorder()
@@ -132,6 +142,44 @@ describe("the desktop app's crash monitor", () => {
     const listener = /** @type {(err: unknown) => void} */ (seen.monitor)
     expect(() => listener(Object.create(null))).not.toThrow()
     listener(new Error('boom'))
-    expect(reported).toEqual(['boom'])
+    // A value with no text form is a crash too: it is reported as an unknown error, before the real one.
+    expect(reported).toEqual(['unknown error', 'boom'])
+  })
+})
+
+describe('the outbox at the start of the desktop app', () => {
+  it('sends a report that was queued while the collector did not answer, when the app starts', async () => {
+    writeConsent(dir, true)
+    const down = async () => {
+      throw new TypeError('fetch failed')
+    }
+    expect((await reportDesktopCrash({ ...crash(), fetch: down })).state).toBe('queued')
+    expect(pending(dir)).toHaveLength(1)
+    const { calls, fetchImpl } = recorder()
+    const result = await crashReport.sendQueuedReports({
+      dataDir: dir,
+      env: { REPORTS_URL: 'https://reports.example.com' },
+      fetch: fetchImpl,
+    })
+    expect(result).toMatchObject({ sent: 1, kept: 0 })
+    expect(calls).toHaveLength(1)
+    expect(calls[0].body).toMatchObject({ kind: 'crash' })
+    expect(pending(dir)).toHaveLength(0)
+  })
+
+  it('sends nothing at the start while the person has reports off', async () => {
+    const { calls, fetchImpl } = recorder()
+    const result = await crashReport.sendQueuedReports({
+      dataDir: dir,
+      env: { REPORTS_URL: 'https://reports.example.com' },
+      fetch: fetchImpl,
+    })
+    expect(result).toEqual({ state: 'off' })
+    expect(calls).toHaveLength(0)
+  })
+
+  it('is started by main.mjs once the board answers, with the settings of the app', () => {
+    const source = fs.readFileSync(new URL('./app/main.mjs', import.meta.url), 'utf8')
+    expect(source).toMatch(/ready = true\n[^]*?sendQueuedReports\(\{ dataDir: settings\.dataDir/)
   })
 })

@@ -107,6 +107,26 @@ describe('a crash on the board', () => {
   })
 })
 
+describe('a crash with no usable message', () => {
+  it('is sent as an unknown error when its message is only spaces', async () => {
+    process.env.REPORTS_URL = 'https://reports.example.com'
+    reports.setReportsEnabled(true)
+    const { calls, fetchImpl } = collector(202)
+    const result = await reports.captureCrash(new Error('   '), { fetch: fetchImpl })
+    expect(result.state).toBe('sent')
+    expect(calls[0].body.message).toBe('unknown error')
+  })
+
+  it('is sent as an unknown error when its value has no text form, instead of being dropped', async () => {
+    process.env.REPORTS_URL = 'https://reports.example.com'
+    reports.setReportsEnabled(true)
+    const { calls, fetchImpl } = collector(202)
+    const result = await reports.captureCrash(Object.create(null), { fetch: fetchImpl })
+    expect(result.state).toBe('sent')
+    expect(calls[0].body.message).toBe('unknown error')
+  })
+})
+
 describe('a crash the outbox cannot keep', () => {
   it('resolves with a state and does not throw: the crash hook would call it again on its own rejection', async () => {
     process.env.REPORTS_URL = 'https://reports.example.com'

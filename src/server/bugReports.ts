@@ -135,7 +135,13 @@ export async function captureCrash(
 ): Promise<{ state: 'off' | 'rate' | 'sent' | 'queued' | 'failed' }> {
   if (!shared.readConsent(config.dataDir)) return { state: 'off' }
   try {
-    const message = (err instanceof Error ? err.message : String(err)).split('\n')[0] || 'unknown error'
+    // A value with no text form is still a crash: it is reported as an unknown error.
+    let message = 'unknown error'
+    try {
+      message = (err instanceof Error ? err.message : String(err)).split('\n')[0].trim() || 'unknown error'
+    } catch {
+      // no text form: the report says so
+    }
     return await shared.submit(
       config.dataDir,
       boardReport({ kind: 'crash', message, stack: errorStack(err) }),
