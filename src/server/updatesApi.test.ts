@@ -79,6 +79,7 @@ const desktopState = (over: Partial<DesktopUpdates> = {}): DesktopUpdates => ({
   },
   progress: null,
   error: null,
+  checkFailed: false,
   manual: null,
   checkedAt: '2026-11-08T10:00:00.000Z',
   settings: { autoCheck: true, prereleases: false },

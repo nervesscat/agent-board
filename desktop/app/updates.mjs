@@ -857,7 +857,7 @@ export function updateError(err) {
  * @typedef {{ percent: number, transferred: number, total: number }} Progress
  * @typedef {{ mode: 'desktop', installed: string, packageType: PackageType | null, canInstall: boolean,
  *   status: UpdateStatus, newest: Offer | null, progress: Progress | null, error: string | null,
- *   manual: { command: string, file: string } | null, checkedAt: string | null,
+ *   checkFailed: boolean, manual: { command: string, file: string } | null, checkedAt: string | null,
  *   settings: UpdateSettings }} UpdatesState
  * @typedef {{ info(message?: unknown): void, warn(message?: unknown): void, error(message?: unknown): void }}
  *   Logger
@@ -940,6 +940,7 @@ export function createUpdates({
     newest: null,
     progress: null,
     error: null,
+    checkFailed: false,
     manual: null,
     checkedAt: null,
     settings,
@@ -1027,6 +1028,7 @@ export function createUpdates({
           set({
             status: 'error',
             error: 'electron-updater did not check for this copy',
+            checkFailed: true,
             checkedAt: now().toISOString(),
           })
           return
@@ -1048,6 +1050,7 @@ export function createUpdates({
             : null,
           manual: null,
           progress: null,
+          checkFailed: false,
           checkedAt: now().toISOString(),
         })
         answered()
@@ -1055,7 +1058,12 @@ export function createUpdates({
       } catch (err) {
         failures++
         failedAt = now().getTime()
-        set({ status: 'error', error: updateError(err), checkedAt: now().toISOString() })
+        set({
+          status: 'error',
+          error: updateError(err),
+          checkFailed: true,
+          checkedAt: now().toISOString(),
+        })
       } finally {
         checking = null
       }
@@ -1103,7 +1111,7 @@ export function createUpdates({
       if (!files[0]) throw new Error('the download gave no file')
       file = files[0]
     } catch (err) {
-      set({ status: 'error', error: updateError(err), progress: null })
+      set({ status: 'error', error: updateError(err), checkFailed: false, progress: null })
       return
     }
     log.info(`updates: ${offer.version} downloaded to ${file}; installing (${type})`)
@@ -1139,6 +1147,7 @@ export function createUpdates({
       set({
         status: 'error',
         error: `The ${offer.version} update could not be installed; see the app's log.`,
+        checkFailed: false,
       })
       return
     }

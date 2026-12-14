@@ -329,7 +329,7 @@
     "unsupported": "This copy of the app runs from source, not from an installed build, so it has no release to check against. Install a release from GitHub to get updates here.",
     "checking": "Checking…",
     "checkNow": "Check now",
-    "checkFailed": "The last check could not reach the release feed, so the app does not know yet whether a newer release is out. Press Check now to try again. If it keeps failing, check the internet connection or get the newest release here:",
+    "checkFailed": "The last check could not reach the release feed, so the newest release may have changed. Press Check now to try again. If it keeps failing, check the internet connection or get the newest release here:",
     "install": "Download and install",
     "downloadAria": "Download",
     "downloading": "Downloading {{version}}… {{percent}}%",

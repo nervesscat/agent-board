@@ -329,7 +329,7 @@
     "unsupported": "Esta cópia roda a partir do código-fonte, não de uma versão instalada, então não há release para verificar. Instale uma release do GitHub para receber atualizações aqui.",
     "checking": "Verificando…",
     "checkNow": "Verificar agora",
-    "checkFailed": "A última verificação não conseguiu chegar ao feed de versões, por isso a aplicação ainda não sabe se há uma versão mais nova. Prima Verificar agora para tentar de novo. Se continuar a falhar, verifique a ligação à internet ou transfira aqui a versão mais recente:",
+    "checkFailed": "A última verificação não conseguiu chegar ao feed de versões, por isso a versão mais recente pode ter mudado. Prima Verificar agora para tentar de novo. Se continuar a falhar, verifique a ligação à internet ou transfira aqui a versão mais recente:",
     "install": "Baixar e instalar",
     "downloadAria": "Baixar",
     "downloading": "Baixando {{version}}… {{percent}}%",

@@ -59,6 +59,11 @@ export interface DesktopUpdates {
   } | null
   progress: { percent: number; transferred: number; total: number } | null
   error: string | null
+  /**
+   * Whether `error` is from a failed check, not from a download or an install: a release found by an
+   * earlier check stays in `newest` through a failed check, so only this tells the two apart.
+   */
+  checkFailed: boolean
   /** The command that installs the downloaded package, and that file's absolute path. */
   manual: { command: string; file: string } | null
   checkedAt: string | null

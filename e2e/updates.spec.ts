@@ -132,6 +132,7 @@ const desktop = (over: Partial<DesktopUpdates> = {}): DesktopUpdates => ({
   newest: null,
   progress: null,
   error: null,
+  checkFailed: false,
   manual: null,
   checkedAt: new Date().toISOString(),
   settings: { autoCheck: true, prereleases: false },
@@ -244,7 +245,11 @@ test('a desktop check that failed says what to do next, with the release page, a
   page,
 }) => {
   await answer(page, () =>
-    desktop({ status: 'error', error: 'the release feed answered 503 for latest-linux.yml' }),
+    desktop({
+      status: 'error',
+      checkFailed: true,
+      error: 'the release feed answered 503 for latest-linux.yml',
+    }),
   )
   await page.goto('/settings')
   const section = page.locator('section#updates')
@@ -258,11 +263,39 @@ test('a desktop check that failed says what to do next, with the release page, a
   await expect(section.getByRole('button', { name: 'Check now' })).toBeVisible()
 })
 
+test('a failed check after a newer release was found: the check-failed paragraph and the release page stay', async ({
+  page,
+}) => {
+  await answer(page, () =>
+    desktop({
+      status: 'error',
+      newest: offer,
+      checkFailed: true,
+      error: 'the release feed answered 503 for latest-linux.yml',
+    }),
+  )
+  await page.goto('/settings')
+  const section = page.locator('section#updates')
+  await expect(section.getByTestId('updates-newest')).toHaveText('CrossBoard 0.3.0')
+  const next = section.getByTestId('updates-check-failed')
+  await expect(next).toContainText('Check now')
+  await expect(next.getByRole('link', { name: 'Release page' })).toHaveAttribute(
+    'href',
+    'https://github.com/nervesscat/agent-board/releases',
+  )
+  await expect(section.getByRole('alert')).toHaveText('the release feed answered 503 for latest-linux.yml')
+})
+
 test('a failed download keeps the release it found: no check-failed paragraph, the raw error and the install button', async ({
   page,
 }) => {
   await answer(page, () =>
-    desktop({ status: 'error', newest: offer, error: 'the download of 0.3.0 failed: ECONNRESET' }),
+    desktop({
+      status: 'error',
+      newest: offer,
+      checkFailed: false,
+      error: 'the download of 0.3.0 failed: ECONNRESET',
+    }),
   )
   await page.goto('/settings')
   const section = page.locator('section#updates')

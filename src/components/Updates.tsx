@@ -243,7 +243,7 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
       {state.status === 'installing' && (
         <p role="status">{t('updates.installing', { version: state.newest?.version })}</p>
       )}
-      {state.status === 'error' && !state.newest && (
+      {state.status === 'error' && state.checkFailed && (
         <p data-testid="updates-check-failed" className="text-muted-foreground">
           {t('updates.checkFailed')}{' '}
           <a href={RELEASES_PAGE} target="_blank" rel="noreferrer" className="underline underline-offset-2">

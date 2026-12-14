@@ -341,7 +341,7 @@
     "unsupported": "Ta kopia działa ze źródeł, a nie z zainstalowanej wersji, więc nie ma wydania do sprawdzenia. Zainstaluj wydanie z GitHuba, aby dostawać tu aktualizacje.",
     "checking": "Sprawdzanie…",
     "checkNow": "Sprawdź teraz",
-    "checkFailed": "Ostatnie sprawdzenie nie mogło połączyć się z kanałem wydań, więc aplikacja jeszcze nie wie, czy jest nowsze wydanie. Naciśnij Sprawdź teraz, aby spróbować ponownie. Jeśli nadal się nie udaje, sprawdź połączenie z internetem albo pobierz najnowsze wydanie tutaj:",
+    "checkFailed": "Ostatnie sprawdzenie nie mogło połączyć się z kanałem wydań, więc najnowsze wydanie mogło się zmienić. Naciśnij Sprawdź teraz, aby spróbować ponownie. Jeśli nadal się nie udaje, sprawdź połączenie z internetem albo pobierz najnowsze wydanie tutaj:",
     "install": "Pobierz i zainstaluj",
     "downloadAria": "Pobierz",
     "downloading": "Pobieranie {{version}}… {{percent}}%",

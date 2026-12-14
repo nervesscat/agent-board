@@ -24,6 +24,7 @@ const desktop = (over: Partial<DesktopUpdates> = {}): DesktopUpdates => ({
   newest: null,
   progress: null,
   error: null,
+  checkFailed: false,
   manual: null,
   checkedAt: null,
   settings: { autoCheck: true, prereleases: false },

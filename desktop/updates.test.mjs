@@ -846,6 +846,26 @@ describe('checking against a feed', () => {
     await updates.check()
     expect(updates.state().status).toBe('error')
     expect(updates.state().error).toMatch(/latest-linux\.yml|404/)
+    expect(updates.state().checkFailed).toBe(true)
+  })
+
+  it('a failed check keeps the newer release already found, and says the check failed', async () => {
+    release({ version: '0.3.0', files: linuxFiles('0.3.0') })
+    const { updates } = setup({ updater: realUpdater('DebUpdater').updater, type: 'deb' })
+    await updates.check()
+    expect(updates.state()).toMatchObject({ status: 'available', checkFailed: false })
+    // The feed stops answering: the check fails, and the release found before stays offered.
+    served.clear()
+    await updates.check()
+    expect(updates.state()).toMatchObject({
+      status: 'error',
+      checkFailed: true,
+      newest: { version: '0.3.0' },
+    })
+    // A check that succeeds again says so.
+    release({ version: '0.3.0', files: linuxFiles('0.3.0') })
+    await updates.check()
+    expect(updates.state()).toMatchObject({ status: 'available', checkFailed: false, error: null })
   })
 
   it('a run from source (not packaged) checks nothing', async () => {
@@ -1162,6 +1182,7 @@ describe('remote mode and the notice of a release', () => {
       newest: { version: '0.2.9', notes: '', notesMarkdown: '', date: null, download: 'x' },
       progress: null,
       error: null,
+      checkFailed: false,
       manual: null,
       checkedAt: null,
       settings: DEFAULT_UPDATE_SETTINGS,
@@ -1248,6 +1269,21 @@ describe('Download and install', () => {
     for (const edge of ['stopServer', 'startServer', 'releaseLock', 'takeLock', 'launch', 'quit'])
       expect(/** @type {any} */ (edges)[edge], edge).not.toHaveBeenCalled()
     expect(fs.existsSync(pending(dir, 'agent-board_0.3.0_amd64.deb'))).toBe(false)
+  })
+
+  it('a failed download keeps the release offered, and is not a failed check', async () => {
+    release({ version: '0.3.0', files: linuxFiles('0.3.0'), badSha: 'agent-board_0.3.0_amd64.deb' })
+    const { updates } = await offered(realUpdater('DebUpdater').updater, {
+      type: 'deb',
+      commands: { pkexec: '/usr/bin/pkexec', dpkg: '/usr/bin/dpkg' },
+    })
+    expect(updates.state()).toMatchObject({ checkFailed: false })
+    await updates.install()
+    expect(updates.state()).toMatchObject({
+      status: 'error',
+      checkFailed: false,
+      newest: { version: '0.3.0' },
+    })
   })
 
   it('refuses a mismatched installer on Windows too, before the installer would run', async () => {

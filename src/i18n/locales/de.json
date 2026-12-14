@@ -329,7 +329,7 @@
     "unsupported": "Diese Kopie läuft aus dem Quellcode, nicht aus einem installierten Build, und hat daher keine Version zum Prüfen. Installiere ein Release von GitHub, um hier Updates zu bekommen.",
     "checking": "Prüfe…",
     "checkNow": "Jetzt prüfen",
-    "checkFailed": "Die letzte Prüfung konnte den Release-Feed nicht erreichen, daher weiß die App noch nicht, ob eine neuere Version erschienen ist. Drücke Jetzt prüfen, um es erneut zu versuchen. Schlägt es weiter fehl, prüfe die Internetverbindung oder lade die neueste Version hier herunter:",
+    "checkFailed": "Die letzte Prüfung konnte den Release-Feed nicht erreichen, daher hat sich die neueste Version vielleicht geändert. Drücke Jetzt prüfen, um es erneut zu versuchen. Schlägt es weiter fehl, prüfe die Internetverbindung oder lade die neueste Version hier herunter:",
     "install": "Laden und installieren",
     "downloadAria": "Herunterladen",
     "downloading": "Lade {{version}}… {{percent}} %",
