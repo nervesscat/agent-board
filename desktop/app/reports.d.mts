@@ -18,6 +18,8 @@ export interface Report {
   mode: string
   installId: string
   createdAt: string
+  /** The id the report was made with (32 hex): set by enqueue, kept by the collector. */
+  reportId?: string
 }
 
 export interface ReportInput {

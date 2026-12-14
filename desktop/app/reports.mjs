@@ -261,7 +261,12 @@ export function checkReport(input, home = defaultHome()) {
     return bad('installId is 32 hex')
   if (typeof r.createdAt !== 'string' || !isoTime(r.createdAt)) return bad('createdAt is an ISO time')
   if (r.title !== undefined && typeof r.title !== 'string') return bad('title is text')
-  return { ok: true, report: buildReport(/** @type {never} */ (r), home) }
+  if (r.reportId !== undefined && (typeof r.reportId !== 'string' || !/^[0-9a-f]{32}$/.test(r.reportId)))
+    return bad('reportId is 32 hex')
+  const report = buildReport(/** @type {never} */ (r), home)
+  // The id a report was made with (see enqueue) is kept as it came: the collector takes each id once.
+  if (typeof r.reportId === 'string') Object.assign(report, { reportId: r.reportId })
+  return { ok: true, report }
 }
 
 /**
@@ -295,18 +300,28 @@ export function reportTitle(report) {
 
 // --- the consent switch, the install id, the outbox and the sender: the data folder's reports/ ---
 
-/** @typedef {ReturnType<typeof buildReport>} Report */
+/** @typedef {ReturnType<typeof buildReport> & { reportId?: string }} Report */
 
 /** Most reports the outbox keeps; past it the oldest waiting one goes. */
 export const MAX_QUEUED = 100
 /** How long one send may take before it counts as failed. */
 const SEND_TIMEOUT_MS = 15_000
-/** The suffix of a report a pass has claimed: `<name>.json.sending`. */
+/** The suffix of a report a pass has claimed: `<name>.json.<pid>.<host tag>.sending` (see claim). */
 const CLAIM = '.sending'
 /** The suffix of a claim the collector took that could not be removed: `<name>.json.sent`, never posted. */
 const SENT = '.sent'
-/** A claim older than this is a pass that died: its report goes back to the outbox (see recoverStale). A live send ends within SEND_TIMEOUT_MS, so twice that is a dead one. */
-export const CLAIM_STALE_MS = 2 * SEND_TIMEOUT_MS
+/** What a claim's name ends with: the pid and host tag of the pass that made it (none for a claim made before them). */
+const CLAIM_NAME = /\.(?:(\d+)\.([0-9a-f]{8})\.)?sending$/
+/** The host tag in a claim's name: a short hash of this machine's name, so a folder shared by two machines is not read as one. */
+const CLAIM_TAG = createHash('sha256').update(os.hostname()).digest('hex').slice(0, 8)
+/**
+ * A claim is stale when the process that made it is gone (same host), or when it is older than this: a backstop for a
+ * process whose pid was reused, and for a claim made by another host. A live send ends within SEND_TIMEOUT_MS, so a
+ * claim is never stale for a clock step during its send.
+ */
+export const CLAIM_STALE_MS = 10 * 60_000
+/** A temporary file of a write (`<name>.json.tmp`) older than this was left by a kill between its write and its rename. */
+const TEMP_STALE_MS = 10 * 60_000
 /** The first wait after a failed send, doubled for each failure after, up to an hour. */
 const BACKOFF_MS = 60_000
 
@@ -435,23 +450,23 @@ export function pending(dataDir) {
 /** @param {string} dataDir */
 function claimed(dataDir) {
   try {
-    return fs.readdirSync(outboxDir(dataDir)).filter((n) => n.endsWith(`.json${CLAIM}`))
+    return fs.readdirSync(outboxDir(dataDir)).filter((n) => n.endsWith(CLAIM))
   } catch {
     return []
   }
 }
 
 /**
- * Takes one waiting report for this pass: its file is renamed to `<name>.sending`. A rename is atomic, so of two
- * processes that try for one file only one gets it; the other finds no file and skips it. The claim's file time is
- * set to now, so the stale rule measures from the claim and not from when the report was queued. Returns the claim's
- * path, or null when the report is gone or taken.
+ * Takes one waiting report for this pass: its file is renamed to `<name>.<pid>.<host tag>.sending`, so the claim names
+ * the process that holds it (the stale rule checks that process). A rename is atomic, so of two processes that try
+ * for one file only one gets it; the other finds no file and skips it. The claim's file time is set to now. Returns
+ * the claim's path, or null when the report is gone or taken.
  * @param {string} dataDir
  * @param {string} name
  */
 function claim(dataDir, name) {
   const file = path.join(outboxDir(dataDir), name)
-  const claimFile = `${file}${CLAIM}`
+  const claimFile = `${file}.${process.pid}.${CLAIM_TAG}${CLAIM}`
   try {
     fs.renameSync(file, claimFile)
   } catch {
@@ -476,7 +491,7 @@ function claim(dataDir, name) {
  * @param {boolean} done
  */
 function release(claimFile, done) {
-  const back = claimFile.slice(0, -CLAIM.length)
+  const back = claimFile.replace(CLAIM_NAME, '')
   try {
     if (done) fs.rmSync(claimFile, { force: true })
     else fs.renameSync(claimFile, back)
@@ -513,15 +528,40 @@ function clearSent(dataDir) {
 }
 
 /**
- * Gives back the claims older than CLAIM_STALE_MS: a pass that died while it posted one left it. A live pass
- * never holds a claim that long (a send times out after SEND_TIMEOUT_MS), so the report is sent again by the next pass.
+ * Whether the process that made a claim is gone (the same host, and no process with its pid is running), or the claim
+ * is older than CLAIM_STALE_MS. A claim made by a live process is never given back for its file time alone.
+ * @param {string} claimFile
+ * @param {number} now
+ */
+function claimIsStale(claimFile, now) {
+  const made = CLAIM_NAME.exec(claimFile)
+  if (made?.[1] && made[2] === CLAIM_TAG && !processAlive(Number(made[1]))) return true
+  return now - fs.statSync(claimFile).mtimeMs >= CLAIM_STALE_MS
+}
+
+/**
+ * Whether a process with this pid is running. A process we may not signal is running too.
+ * @param {number} pid
+ */
+function processAlive(pid) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (err) {
+    return /** @type {NodeJS.ErrnoException} */ (err).code === 'EPERM'
+  }
+}
+
+/**
+ * Gives back the stale claims (see claimIsStale): a pass that died while it posted one left it, and the report is sent
+ * again by the next pass. A claim of a live process stays with it.
  * @param {string} dataDir
  */
 function recoverStale(dataDir) {
   for (const name of claimed(dataDir)) {
     const claimFile = path.join(outboxDir(dataDir), name)
     try {
-      if (Date.now() - fs.statSync(claimFile).mtimeMs >= CLAIM_STALE_MS) release(claimFile, false)
+      if (claimIsStale(claimFile, Date.now())) release(claimFile, false)
     } catch {
       // gone since the listing
     }
@@ -545,17 +585,37 @@ export function outboxSize(dataDir) {
 }
 
 /**
- * Writes a report to the outbox, unless this install already queued REPORTS_PER_HOUR in the last hour. Returns
- * the file's name when it was written.
+ * Removes the temporary files of writes that were cut short (see enqueue) once they are old. A newer one may be a
+ * write in progress by another process, so it is kept. Never throws.
  * @param {string} dataDir
- * @param {ReturnType<typeof buildReport>} report
- * @param {number} [now]
- * @returns {{ ok: true, name: string } | { ok: false, reason: 'rate' }}
  */
+function sweepTemps(dataDir) {
+  /** @type {string[]} */
+  let names = []
+  try {
+    names = fs.readdirSync(outboxDir(dataDir)).filter((n) => n.endsWith('.json.tmp'))
+  } catch {
+    // no outbox yet
+  }
+  for (const name of names) {
+    const file = path.join(outboxDir(dataDir), name)
+    try {
+      if (Date.now() - fs.statSync(file).mtimeMs >= TEMP_STALE_MS) fs.rmSync(file, { force: true })
+    } catch {
+      // gone since the listing
+    }
+  }
+}
+
 /**
+ * Writes a report to the outbox, unless this install already queued REPORTS_PER_HOUR in the last hour. Returns
+ * the file's name when it was written. The report gets a random id (`reportId`) the first time it is written, and
+ * keeps it in its file: the collector takes a report under that id once, so a report posted again after a lost
+ * claim is not stored twice.
  * @param {string} dataDir
  * @param {Report} report
  * @param {number} [now]
+ * @returns {{ ok: true, name: string } | { ok: false, reason: 'rate' }}
  */
 export function enqueue(dataDir, report, now = Date.now()) {
   const index = readIndex(dataDir)
@@ -564,8 +624,19 @@ export function enqueue(dataDir, report, now = Date.now()) {
   const name = `${String(now).padStart(15, '0')}-${randomBytes(4).toString('hex')}.json`
   fs.mkdirSync(outboxDir(dataDir), { recursive: true })
   const file = path.join(outboxDir(dataDir), name)
-  fs.writeFileSync(`${file}.tmp`, `${JSON.stringify(report)}\n`)
-  fs.renameSync(`${file}.tmp`, file)
+  const reportId = report.reportId ?? randomBytes(16).toString('hex')
+  try {
+    fs.writeFileSync(`${file}.tmp`, `${JSON.stringify({ ...report, reportId })}\n`)
+    fs.renameSync(`${file}.tmp`, file)
+  } catch (err) {
+    // A write cut short leaves its temporary file: removed now, or by sweepTemps once it is old.
+    try {
+      fs.rmSync(`${file}.tmp`, { force: true })
+    } catch {
+      // swept later
+    }
+    throw err
+  }
   // Past the cap, the oldest waiting report goes: a long offline spell cannot fill the disk.
   const names = waiting(dataDir)
   for (const old of names.slice(0, Math.max(0, names.length - MAX_QUEUED)))
@@ -624,6 +695,7 @@ export function flush(dataDir, opts, only) {
  */
 async function flushNow(dataDir, { url, fetch: fetchImpl = fetch, now = Date.now() }, only) {
   const result = { sent: 0, dropped: 0, kept: 0 }
+  sweepTemps(dataDir)
   if (!url) return { ...result, kept: outboxSize(dataDir).count }
   recoverStale(dataDir)
   clearSent(dataDir)
@@ -694,7 +766,7 @@ export async function submit(dataDir, report, { url, fetch: fetchImpl, now = Dat
     await flush(dataDir, { url, fetch: fetchImpl, now })
   }
   const file = path.join(outboxDir(dataDir), name)
-  const waitingNow = fs.existsSync(file) || fs.existsSync(`${file}${CLAIM}`)
+  const waitingNow = fs.existsSync(file) || claimed(dataDir).some((n) => n.startsWith(`${name}.`))
   return { state: waitingNow ? 'queued' : 'sent' }
 }
 

@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -268,6 +270,11 @@ describe('a bug press does not wait behind a running queue pass', () => {
   })
 })
 
+/** The host tag a claim's name carries (see claim in reports.mjs): a hash of this machine's name. */
+const hostTag = createHash('sha256').update(os.hostname()).digest('hex').slice(0, 8)
+/** The pid of a process that has exited: its pid is not running. */
+const deadPid = () => spawnSync(process.execPath, ['-e', '0']).pid
+
 describe('two processes that share one outbox', () => {
   const url = 'https://c.example'
   const outbox = () => path.join(dir, 'reports', 'outbox')
@@ -300,14 +307,10 @@ describe('two processes that share one outbox', () => {
     expect(outboxSize(dir).count).toBe(0)
   })
 
-  it('a claim left by a pass that crashed is sent again once it is older than the stale window (30 s)', async () => {
-    // The window is twice the send timeout (15 s): a live send ends before its claim is that old (see CLAIM_STALE_MS).
+  it('a claim left by a pass whose process is gone is sent again at once', async () => {
     enqueue(dir, report('crashed mid-send'), 1_000)
-    const json = fs.readdirSync(outbox()).find((n) => n.endsWith('.json'))
-    const claim = path.join(outbox(), `${json}.sending`)
-    fs.renameSync(path.join(outbox(), /** @type {string} */ (json)), claim)
-    const old = new Date(Date.now() - 31_000)
-    fs.utimesSync(claim, old, old)
+    const json = /** @type {string} */ (fs.readdirSync(outbox()).find((n) => n.endsWith('.json')))
+    fs.renameSync(path.join(outbox(), json), path.join(outbox(), `${json}.${deadPid()}.${hostTag}.sending`))
     const { fn, calls } = fetchAnswers(202)
     const result = await flush(dir, { url, fetch: fn, now: 10_000 })
     expect(calls.map((c) => c.body.message)).toEqual(['crashed mid-send'])
@@ -442,16 +445,95 @@ describe('the failures found in review round 6', () => {
     }
   })
 
-  it('R7: a claim whose pass died a minute ago is sent by the next pass, not ten minutes later', async () => {
+  it('R7: a claim whose pass died after its post began is sent by the next pass, not ten minutes later', async () => {
     enqueue(dir, report('crashed after the post began'), 1_000)
     const json = /** @type {string} */ (fs.readdirSync(outbox()).find((n) => n.endsWith('.json')))
-    const claim = path.join(outbox(), `${json}.sending`)
+    const claim = path.join(outbox(), `${json}.${deadPid()}.${hostTag}.sending`)
     fs.renameSync(path.join(outbox(), json), claim)
-    const old = new Date(Date.now() - 60_000)
-    fs.utimesSync(claim, old, old)
     const { fn, calls } = fetchAnswers(202)
     const result = await flush(dir, { url, fetch: fn, now: 10_000 })
     expect(calls.map((c) => c.body.message)).toEqual(['crashed after the post began'])
+    expect(result).toMatchObject({ sent: 1, kept: 0 })
+  })
+})
+
+describe('the failures found in review round 7', () => {
+  const url = 'https://c.example'
+  const outbox = () => path.join(dir, 'reports', 'outbox')
+  const delay = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms))
+  const ago = (/** @type {number} */ ms) => new Date(Date.now() - ms)
+
+  it('R3: a write whose rename fails leaves no temporary file in the outbox', () => {
+    const realRename = fs.renameSync
+    const spy = vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+      if (String(to).endsWith('.json')) throw Object.assign(new Error('EIO'), { code: 'EIO' })
+      return realRename(from, to)
+    })
+    try {
+      expect(() => enqueue(dir, report('torn write'), 1_000)).toThrow('EIO')
+    } finally {
+      spy.mockRestore()
+    }
+    expect(fs.readdirSync(outbox()).filter((n) => n.endsWith('.tmp'))).toEqual([])
+  })
+
+  it('R3: a pass removes a temporary file a crash left behind once it is ten minutes old, and keeps a newer one', async () => {
+    fs.mkdirSync(outbox(), { recursive: true })
+    const old = path.join(outbox(), '000000000001000-aaaaaaaa.json.tmp')
+    const fresh = path.join(outbox(), '000000000002000-bbbbbbbb.json.tmp')
+    fs.writeFileSync(old, '{"kind":"cra')
+    fs.writeFileSync(fresh, '{"kind":"cra')
+    fs.utimesSync(old, ago(11 * 60_000), ago(11 * 60_000))
+    const { fn } = fetchAnswers(202)
+    await flush(dir, { url, fetch: fn, now: 10_000 })
+    expect(fs.existsSync(old)).toBe(false)
+    expect(fs.existsSync(fresh)).toBe(true)
+  })
+
+  it('R4: each report carries a random id, made once and kept in its outbox file, and posted with it', async () => {
+    enqueue(dir, report('with an id'), 1_000)
+    const file = /** @type {string} */ (fs.readdirSync(outbox()).find((n) => n.endsWith('.json')))
+    const id = JSON.parse(fs.readFileSync(path.join(outbox(), file), 'utf8')).reportId
+    expect(id).toMatch(/^[0-9a-f]{32}$/)
+    const { fn, calls } = fetchAnswers(202)
+    await flush(dir, { url, fetch: fn, now: 10_000 })
+    expect(calls.map((c) => c.body.reportId)).toEqual([id])
+  })
+
+  it('R5: a claim held by a live process is kept when its file time is a minute old, even when a bug press runs', async () => {
+    enqueue(dir, report('A'), 1_000)
+    let letGo = () => {}
+    const held = new Promise((r) => {
+      letGo = () => r(undefined)
+    })
+    /** @type {string[]} */
+    const posted = []
+    /** @param {string | URL | Request} _url @param {RequestInit} [init] */
+    const fetchSome = async (_url, init) => {
+      const message = JSON.parse(String(init?.body)).message
+      posted.push(message)
+      if (message === 'A') await held
+      return new Response(null, { status: 202 })
+    }
+    const pass = flush(dir, { url, fetch: fetchSome, now: 10_000 })
+    for (let i = 0; i < 400 && !posted.includes('A'); i++) await delay(5)
+    const claim = /** @type {string} */ (fs.readdirSync(outbox()).find((n) => n.endsWith('.sending')))
+    fs.utimesSync(path.join(outbox(), claim), ago(60_000), ago(60_000))
+    await submit(dir, report('B'), { url, fetch: fetchSome, now: 10_000, explicit: true })
+    letGo()
+    await pass
+    await flush(dir, { url, fetch: fetchSome, now: 10_000 })
+    expect(posted.filter((m) => m === 'A')).toHaveLength(1)
+    expect(outboxSize(dir).count).toBe(0)
+  })
+
+  it('R5: a claim by a process that has exited is given back at once, whatever its file time', async () => {
+    enqueue(dir, report('left by a dead process'), 1_000)
+    const json = /** @type {string} */ (fs.readdirSync(outbox()).find((n) => n.endsWith('.json')))
+    fs.renameSync(path.join(outbox(), json), path.join(outbox(), `${json}.${deadPid()}.${hostTag}.sending`))
+    const { fn, calls } = fetchAnswers(202)
+    const result = await flush(dir, { url, fetch: fn, now: 10_000 })
+    expect(calls.map((c) => c.body.message)).toEqual(['left by a dead process'])
     expect(result).toMatchObject({ sent: 1, kept: 0 })
   })
 })
