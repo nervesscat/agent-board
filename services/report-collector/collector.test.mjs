@@ -447,6 +447,100 @@ describe('the cap counts the groups, which keep a sample, not only the reports',
   })
 })
 
+describe("the cap counts the boards' marks of a group, and the cap holds on each mark (R6)", () => {
+  it('keeps the reports, the groups and the marks within the cap after a burst of marks', async () => {
+    const cap = 6000
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'c6-'))
+    const capped = createCollector({ dataDir, pageToken: TOKEN, now: () => clock, maxBytes: cap })
+    const capServer = http.createServer(capped.handle)
+    await new Promise((r) => capServer.listen(0, '127.0.0.1', r))
+    const origin = `http://127.0.0.1:${capServer.address().port}`
+    const auth = { authorization: `Bearer ${TOKEN}` }
+    try {
+      await fetch(`${origin}/api/reports`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(report({ message: `Crash: marked ${'z'.repeat(300)}` })),
+      })
+      const [group] = await (await fetch(`${origin}/api/groups?announced=false`, { headers: auth })).json()
+      for (let i = 0; i < 300; i++) {
+        const board = i.toString(16).padStart(32, '0')
+        const res = await fetch(`${origin}/api/groups/${group.id}/announced?board=${board}`, {
+          method: 'POST',
+          headers: auth,
+        })
+        expect(res.status).toBe(204)
+      }
+      // The bytes the store holds, read from the file: reports, group texts and the marks' text.
+      const db = new DatabaseSync(path.join(dataDir, 'reports.db'))
+      const { bytes } = db
+        .prepare(
+          `SELECT (SELECT COALESCE(SUM(bytes), 0) FROM reports)
+            + (SELECT COALESCE(SUM(LENGTH(CAST(title AS BLOB)) + LENGTH(CAST(versions AS BLOB)) + LENGTH(CAST(sample AS BLOB))), 0) FROM groups)
+            + (SELECT COALESCE(SUM(LENGTH(group_id) + LENGTH(board)), 0) FROM board_announced) AS bytes`,
+        )
+        .get()
+      db.close()
+      expect(bytes).toBeLessThanOrEqual(cap)
+    } finally {
+      await new Promise((r) => capServer.close(r))
+      capped.close()
+      fs.rmSync(dataDir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('a board with an id marks its groups on the page too (R1)', () => {
+  const BOARD = 'c3'.repeat(16)
+  const pageCookie = async () => {
+    const login = await fetch(`${base}/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: `token=${TOKEN}`,
+      redirect: 'manual',
+    })
+    return { cookie: `reports_session=${/reports_session=([^;]+)/.exec(login.headers.get('set-cookie'))[1]}` }
+  }
+
+  it('shows a group a board with an id has ticketed as on the board, on the list and on its page', async () => {
+    await post(report())
+    const [group] = await (
+      await fetch(`${base}/api/groups?announced=false&board=${BOARD}`, { headers: bearer })
+    ).json()
+    const mark = await fetch(`${base}/api/groups/${group.id}/announced?board=${BOARD}`, {
+      method: 'POST',
+      headers: bearer,
+    })
+    expect(mark.status).toBe(204)
+    const cookie = await pageCookie()
+    expect(await (await fetch(`${base}/reports`, { headers: cookie })).text()).toContain('· on the board')
+    expect(await (await fetch(`${base}/reports/${group.id}`, { headers: cookie })).text()).toContain(
+      'On the board: yes',
+    )
+  })
+
+  it('still shows a group the single flag marked as on the board, on the list and on its page', async () => {
+    await post(report())
+    const [group] = await (await fetch(`${base}/api/groups?announced=false`, { headers: bearer })).json()
+    await fetch(`${base}/api/groups/${group.id}/announced`, { method: 'POST', headers: bearer })
+    const cookie = await pageCookie()
+    expect(await (await fetch(`${base}/reports`, { headers: cookie })).text()).toContain('· on the board')
+    expect(await (await fetch(`${base}/reports/${group.id}`, { headers: cookie })).text()).toContain(
+      'On the board: yes',
+    )
+  })
+
+  it('shows a group no board has ticketed as not yet on the board', async () => {
+    await post(report())
+    const cookie = await pageCookie()
+    const [group] = await (await fetch(`${base}/api/groups?announced=false`, { headers: bearer })).json()
+    expect(await (await fetch(`${base}/reports`, { headers: cookie })).text()).not.toContain('· on the board')
+    expect(await (await fetch(`${base}/reports/${group.id}`, { headers: cookie })).text()).toContain(
+      'On the board: not yet',
+    )
+  })
+})
+
 describe('limiter', () => {
   it('refuses a new address while its map is full, and forgets the addresses whose hour has passed', () => {
     let t = 0

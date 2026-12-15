@@ -91,11 +91,11 @@ docker stats --no-stream                        # memory of the container
 ```
 
 Retention runs when the container starts and then every hour: reports older than `REPORTS_RETENTION_DAYS` (30) are
-deleted, and while the stored bytes (the reports, and the groups' titles and samples) are over `REPORTS_MAX_BYTES`
-(500 MB), the oldest reports are deleted. The groups and their counts are kept; a group's sample is at most 4 KB.
+deleted, and while the stored bytes (the reports, the groups' titles and samples, and each board's mark of a group)
+are over `REPORTS_MAX_BYTES` (500 MB), the oldest reports are deleted, then the oldest marks. The groups and their counts are kept; a group's sample is at most 4 KB.
 The store keeps at most 20,000 groups: a new group past that replaces the least recently seen one, with its sample.
 A group keeps its last 20 versions. The groups are never deleted to fit `REPORTS_MAX_BYTES`, so a cap below what the
-groups alone take is exceeded by them; the default cap holds 20,000 samples. The page lists the 500 most recently seen
+groups and their marks alone take is exceeded by them; the default cap holds 20,000 samples. The page lists the 500 most recently seen
 groups and says how many it leaves out, and the boards' Bug Found job reads at most 200 new groups a pass, so the
 lists stay inside the 40 MB heap however many groups the store keeps.
 

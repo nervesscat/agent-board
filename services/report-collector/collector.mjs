@@ -56,6 +56,11 @@ export const JOB_BATCH = 200
 export const ACCEPTED_KEEP_MS = DAY_MS
 /** The most report ids the store remembers; past it the oldest go first. About 100 bytes each. */
 export const MAX_ACCEPTED = 100_000
+/**
+ * The bytes a board's mark of a group counts in the cap: a flat figure for the row (its group id and board id, and
+ * the index entry over them), so the cap sees every mark a board posts.
+ */
+export const MARK_BYTES = 80
 
 /**
  * The collector's settings, from the environment only. REPORTS_PAGE_TOKEN is required and at least 32
@@ -183,6 +188,8 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
   const one = (sql, ...args) => db.prepare(sql).get(...args)
   const all = (sql, ...args) => db.prepare(sql).all(...args)
   const run = (sql, ...args) => db.prepare(sql).run(...args)
+  // The page's "on the board": the single flag, or any board's own mark (see markAnnounced).
+  const ANY_BOARD = '(announced = 1 OR EXISTS (SELECT 1 FROM board_announced WHERE group_id = groups.id))'
 
   /** A group as the lists show it: no sample, so a long list of groups stays small in memory. */
   const summary = (row) => ({
@@ -197,10 +204,11 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
   })
   /** One group with its sample, read one at a time (the detail page, the board's ticket). */
   const detail = (row) => ({ ...summary(row), sample: JSON.parse(row.sample) })
-  /** The bytes the groups keep: their titles, version lists and samples. */
+  /** The bytes the groups keep: their titles, version lists and samples, and each board's mark of a group. */
   const groupBytes = () =>
     one(
-      'SELECT COALESCE(SUM(LENGTH(CAST(title AS BLOB)) + LENGTH(CAST(versions AS BLOB)) + LENGTH(CAST(sample AS BLOB))), 0) AS bytes FROM groups',
+      `SELECT COALESCE(SUM(LENGTH(CAST(title AS BLOB)) + LENGTH(CAST(versions AS BLOB)) + LENGTH(CAST(sample AS BLOB))), 0)
+        + ${MARK_BYTES} * (SELECT COUNT(*) FROM board_announced) AS bytes FROM groups`,
     ).bytes
 
   return {
@@ -290,7 +298,9 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
      * board's Bug Found job reads only these), so it is left out here, where it could push a crash group out of the
      * limit.
      * With a `board` id, the same lists are read through that board's own marks (see markAnnounced), and each group's
-     * `announced` says whether that board has it. Without one, the single flag every board before them shared.
+     * `announced` says whether that board has it. Without one, the filter reads the single flag every board before
+     * them shared; a list with no filter (the page's, and the group's own read) says a group is announced when the
+     * single flag or any board's mark says so.
      */
     groups(announced = null, limit = LIST_GROUPS, board = null) {
       if (board !== null) {
@@ -304,7 +314,10 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
       const columns = 'SELECT id, kind, title, first_seen, last_seen, count, versions, announced FROM groups'
       const rows =
         announced === null
-          ? all(`${columns} ORDER BY last_seen DESC LIMIT ?`, limit)
+          ? all(
+              `SELECT id, kind, title, first_seen, last_seen, count, versions, ${ANY_BOARD} AS announced FROM groups ORDER BY last_seen DESC LIMIT ?`,
+              limit,
+            )
           : announced
             ? all(`${columns} WHERE announced = 1 ORDER BY last_seen DESC LIMIT ?`, limit)
             : all(`${columns} WHERE announced = 0 AND kind = 'crash' ORDER BY last_seen DESC LIMIT ?`, limit)
@@ -314,7 +327,10 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
     groupCount: () => one('SELECT COUNT(*) AS n FROM groups').n,
     /** One group with its sample, or null. */
     group: (id) => {
-      const row = one('SELECT * FROM groups WHERE id = ?', id)
+      const row = one(
+        `SELECT id, kind, title, first_seen, last_seen, count, versions, sample, ${ANY_BOARD} AS announced FROM groups WHERE id = ?`,
+        id,
+      )
       return row ? detail(row) : null
     },
     /**
@@ -332,8 +348,10 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
       return run('DELETE FROM reports WHERE received_at < ?', before).changes
     },
     /**
-     * Deletes the oldest reports, one at a time, until the reports and the groups together are at most `max`.
-     * The groups are kept whatever the cap: when they alone are over it, every report goes and they stay.
+     * Deletes the oldest reports, one at a time, until the reports, the groups and the boards' marks together are at
+     * most `max`. The groups are kept whatever the cap: when they alone are over it, every report and every mark goes
+     * and they stay. A mark that goes is only a board's record that it has the group's ticket: the board keeps its own
+     * list of the tickets it made, so it makes no second ticket, and it posts the mark again on its next pass.
      */
     trimTo(max) {
       let { bytes } = one('SELECT COALESCE(SUM(bytes), 0) AS bytes FROM reports')
@@ -347,6 +365,15 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
           run('DELETE FROM reports WHERE id = ?', row.id)
           bytes -= row.bytes
           removed++
+        }
+      }
+      while (bytes > max) {
+        const oldest = all('SELECT rowid AS mark FROM board_announced ORDER BY rowid LIMIT 100')
+        if (oldest.length === 0) break
+        for (const row of oldest) {
+          if (bytes <= max) break
+          run('DELETE FROM board_announced WHERE rowid = ?', row.mark)
+          bytes -= MARK_BYTES
         }
       }
       return removed
@@ -525,6 +552,8 @@ export function createCollector({
       const board = boardOf(url)
       if (board === false) return send(res, 400, { error: 'the board id is 32 lowercase hex characters' })
       if (!store.markAnnounced(mark[1], board)) return send(res, 404, { error: 'no such group' })
+      // A mark is bytes too: the cap is kept on it as on every report, not only at the hourly sweep.
+      store.trimTo(maxBytes)
       res.writeHead(204, { 'cache-control': 'no-store' })
       return res.end()
     }

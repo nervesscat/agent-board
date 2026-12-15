@@ -1390,11 +1390,12 @@ reports". It is off by default, and the eye button shows the exact body of a rep
   report group gets no ticket and stays on the collector's page. Each board keeps its own list of the groups it has
   ticketed, under an id it makes once and keeps in its data folder (`reports/board-id`), so boards that share one
   collector and token each make a ticket for every new crash group. Without `REPORTS_URL` the switch is off and says why.
-- The collector keeps each report 30 days and at most 500 MB in all, the groups' own bytes included; a group keeps
+- The collector keeps each report 30 days and at most 500 MB in all, the groups' own bytes and each board's mark of a group included; a group keeps
   its count, its last 20 versions and a sample of at most 4 KB, for good. It keeps at most 20,000 groups: a new group
   past that takes the place of the least recently seen one, with its sample. The page lists the 500 most recently seen
   groups and says how many it leaves out. The groups are never deleted to fit a smaller `REPORTS_MAX_BYTES`: when they
-  alone are larger, every report goes and the store stays over that cap. The default cap holds the 20,000 samples.
+  and their marks alone are larger, every report and every mark goes and the store stays over that cap. A mark that
+  goes only means its board is asked to mark the group again; it makes no second ticket. The default cap holds the 20,000 samples.
 - The collector takes a report from anyone who can reach it (no token), so a Bug Found ticket can carry text its
   sender wrote. A board makes at most 20 such tickets in any 24 hours; the rest of the groups wait, unticketed, until
   the count falls back. Each ticket says it came from the public collector and that its text is untrusted, and its body
