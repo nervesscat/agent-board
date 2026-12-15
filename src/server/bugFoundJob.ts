@@ -77,24 +77,37 @@ const boardIdFile = () => path.join(config.dataDir, 'reports', 'board-id')
 const BOARD_ID = /^[0-9a-f]{32}$/
 
 /**
- * This board's id at the collector: 32 hex characters, made once from random bytes and kept in the data folder.
- * The collector keeps its announced groups for each id, so a board sharing a collector with another one still gets
- * every new group. A missing file gets a new id. A file that cannot be read or does not hold an id throws: a new id
- * would make every group a ticket again for this board.
+ * This board's id at the collector: 32 hex characters, made from random bytes and kept in the data folder, on the
+ * file's first line. The file's second line is the absolute data folder the id was made for. A folder moved or
+ * copied (its file comes with it) names another folder, so it gets an id of its own, once, and says so in one log
+ * line: two boards must not share one id, or the announces of one would hide the groups from the other. The collector
+ * keeps its announced groups for each id, so a board sharing a collector with another one still gets every new group.
+ * A missing file gets a new id. A file that cannot be read or whose first line is not an id throws: a new id would
+ * make every group a ticket again for this board.
  */
 function boardId(): string {
+  const here = path.resolve(config.dataDir)
   let text: string
   try {
     text = fs.readFileSync(boardIdFile(), 'utf8')
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
-    const id = randomBytes(16).toString('hex')
-    fs.mkdirSync(path.dirname(boardIdFile()), { recursive: true })
-    fs.writeFileSync(boardIdFile(), `${id}\n`)
-    return id
+    return makeBoardId(here)
   }
-  const id = text.trim()
-  if (!BOARD_ID.test(id)) throw new Error('the board id file does not hold a board id')
+  const [id = '', folder = ''] = text.split(/\r?\n/)
+  if (!BOARD_ID.test(id.trim())) throw new Error('the board id file does not hold a board id')
+  if (folder.trim() === here) return id.trim()
+  console.log(
+    'bug found job: the board id file names no data folder or another one, so this folder gets a new board id',
+  )
+  return makeBoardId(here)
+}
+
+/** Makes a new id for the data folder `folder` and writes it, with the folder, to the board id file. */
+function makeBoardId(folder: string): string {
+  const id = randomBytes(16).toString('hex')
+  fs.mkdirSync(path.dirname(boardIdFile()), { recursive: true })
+  fs.writeFileSync(boardIdFile(), `${id}\n${folder}\n`)
   return id
 }
 

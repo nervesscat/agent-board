@@ -339,6 +339,8 @@ describe('a Report a bug the collector did not take waits for a pass that can se
 describe('a board has its own id at the collector, so boards that share one collector each make their tickets (R5)', () => {
   const GROUP = 'a1a1a1a1a1a1a1a1'
   const idFile = (dir: string) => path.join(dir, 'reports', 'board-id')
+  // The first line of the file is the id; the second is the data folder it was made for.
+  const readId = (dir: string) => fs.readFileSync(idFile(dir), 'utf8').split('\n')[0].trim()
 
   it('two boards on one collector each make a ticket for the same new group', async () => {
     const boardA = config.dataDir
@@ -357,10 +359,7 @@ describe('a board has its own id at the collector, so boards that share one coll
         created: 1,
         announced: 1,
       })
-      const ids = [
-        fs.readFileSync(idFile(boardA), 'utf8').trim(),
-        fs.readFileSync(idFile(boardB), 'utf8').trim(),
-      ]
+      const ids = [readId(boardA), readId(boardB)]
       expect(ids[0]).toMatch(/^[0-9a-f]{32}$/)
       expect(ids[1]).toMatch(/^[0-9a-f]{32}$/)
       expect(ids[0]).not.toBe(ids[1])
@@ -374,14 +373,43 @@ describe('a board has its own id at the collector, so boards that share one coll
   it('is made once, kept in the data folder, and sent with the list and with each announce', async () => {
     const { calls, fetchImpl } = collector({ groups: [group({ id: GROUP, title: 'Crash: own id' })] })
     expect((await job.runBugFound({ fetch: fetchImpl })).state).toBe('done')
-    const id = fs.readFileSync(idFile(config.dataDir), 'utf8').trim()
+    const id = readId(config.dataDir)
     expect(id).toMatch(/^[0-9a-f]{32}$/)
     expect(calls.find((c) => c.url.includes('/api/groups?announced=false'))?.url).toContain(`board=${id}`)
     expect(calls.find((c) => c.method === 'POST')?.url).toBe(
       `${COLLECTOR}/api/groups/${GROUP}/announced?board=${id}`,
     )
     await job.runBugFound({ fetch: collector({ groups: [] }).fetchImpl })
-    expect(fs.readFileSync(idFile(config.dataDir), 'utf8').trim()).toBe(id)
+    expect(readId(config.dataDir)).toBe(id)
+  })
+
+  it('gives a copied data folder its own id, and the folder that made the id keeps it (R4)', async () => {
+    const boardA = config.dataDir
+    const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-copy-'))
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    try {
+      await job.runBugFound({ fetch: collector({ groups: [] }).fetchImpl })
+      const idA = readId(boardA)
+      expect(idA).toMatch(/^[0-9a-f]{32}$/)
+      // A whole-folder copy of the data folder carries A's id file, which names A's folder.
+      fs.cpSync(path.join(boardA, 'reports'), path.join(copy, 'reports'), { recursive: true })
+      config.dataDir = copy
+      await job.runBugFound({ fetch: collector({ groups: [] }).fetchImpl })
+      const idCopy = readId(copy)
+      expect(idCopy).toMatch(/^[0-9a-f]{32}$/)
+      expect(idCopy).not.toBe(idA)
+      expect(log.mock.calls.filter((c) => String(c[0]).includes('board id'))).toHaveLength(1)
+      // The copy keeps its new id on the next pass, with no further line.
+      await job.runBugFound({ fetch: collector({ groups: [] }).fetchImpl })
+      expect(readId(copy)).toBe(idCopy)
+      expect(log.mock.calls.filter((c) => String(c[0]).includes('board id'))).toHaveLength(1)
+      config.dataDir = boardA
+      expect(readId(boardA)).toBe(idA)
+    } finally {
+      config.dataDir = boardA
+      log.mockRestore()
+      fs.rmSync(copy, { recursive: true, force: true })
+    }
   })
 
   it('stops the pass, asks the collector for nothing, when the board id file holds no board id', async () => {
