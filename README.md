@@ -1389,9 +1389,10 @@ reports". It is off by default, and the eye button shows the exact body of a rep
   ten minutes, at most 200 new groups a pass; the rest are read in the next pass), so it needs both settings. A bug
   report group gets no ticket and stays on the collector's page. Each board keeps its own list of the groups it has
   ticketed, under an id it makes once and keeps in its data folder (`reports/board-id`), so boards that share one
-  collector and token each make a ticket for every new crash group. The id file names the data folder it was made for:
-  a folder moved or copied with its files makes an id of its own, once, so two boards never share one. Without
-  `REPORTS_URL` the switch is off and says why.
+  collector and token each make a ticket for every new crash group. The id file names the data folder it was made for
+  and the machine's host name: a folder moved or copied with its files, or copied to another machine, makes an id of
+  its own, once, so two boards never share one. A copy at the same path on the same machine keeps the id, so remove
+  its `reports/board-id` file before it runs. Without `REPORTS_URL` the switch is off and says why.
 - The collector keeps each report 30 days and at most 500 MB in all, the groups' own bytes and each board's mark of a group included; a group keeps
   its count, its last 20 versions and a sample of at most 4 KB, for good. It keeps at most 20,000 groups: a new group
   past that takes the place of the least recently seen one, with its sample. The page lists the 500 most recently seen

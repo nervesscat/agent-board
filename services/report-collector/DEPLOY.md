@@ -68,7 +68,9 @@ the token on the board that holds the tickets.
 
 Each board keeps its own list of announced groups. A board sends its own id, made once and kept in its data folder
 (`reports/board-id`), with its requests, and the collector keeps the announcements per id: several boards can share
-one collector and token, and each makes its ticket for every new group. A board that sends no id (an older build)
+one collector and token, and each makes its ticket for every new group. A copy of a data folder on another
+machine, or at another path, makes an id of its own; a copy at the same path on the same machine keeps the id, so
+remove its `reports/board-id` file first. A board that sends no id (an older build)
 shares one flag with the other boards that send none, so it still gets every group, though a board with an id may
 already have made a ticket for it.
 

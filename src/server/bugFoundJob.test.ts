@@ -339,8 +339,8 @@ describe('a Report a bug the collector did not take waits for a pass that can se
 describe('a board has its own id at the collector, so boards that share one collector each make their tickets (R5)', () => {
   const GROUP = 'a1a1a1a1a1a1a1a1'
   const idFile = (dir: string) => path.join(dir, 'reports', 'board-id')
-  // The first line of the file is the id; the second is the data folder it was made for.
-  const readId = (dir: string) => fs.readFileSync(idFile(dir), 'utf8').split('\n')[0].trim()
+  // The file is JSON: the id, the data folder it was made for and the host it was made on.
+  const readId = (dir: string) => (JSON.parse(fs.readFileSync(idFile(dir), 'utf8')) as { id: string }).id
 
   it('two boards on one collector each make a ticket for the same new group', async () => {
     const boardA = config.dataDir
@@ -409,6 +409,99 @@ describe('a board has its own id at the collector, so boards that share one coll
       config.dataDir = boardA
       log.mockRestore()
       fs.rmSync(copy, { recursive: true, force: true })
+    }
+  })
+
+  it('gives a data folder whose id file was made on another host a new id, and keeps its id on the same host (R2)', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-host-'))
+    const boardA = config.dataDir
+    const hostname = vi.spyOn(os, 'hostname').mockReturnValue('host-a')
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    try {
+      config.dataDir = dir
+      bugReports.setReportsEnabled(true)
+      await job.runBugFound({ fetch: collector({ groups: [] }).fetchImpl })
+      const idA = readId(dir)
+      expect(idA).toMatch(/^[0-9a-f]{32}$/)
+      await job.runBugFound({ fetch: collector({ groups: [] }).fetchImpl })
+      expect(readId(dir)).toBe(idA)
+      expect(log.mock.calls.filter((c) => String(c[0]).includes('board id'))).toHaveLength(0)
+      // The same folder, at the same path, on another machine: its id file was made on host-a.
+      hostname.mockReturnValue('host-b')
+      await job.runBugFound({ fetch: collector({ groups: [] }).fetchImpl })
+      const idB = readId(dir)
+      expect(idB).toMatch(/^[0-9a-f]{32}$/)
+      expect(idB).not.toBe(idA)
+      expect(log.mock.calls.filter((c) => String(c[0]).includes('board id'))).toHaveLength(1)
+    } finally {
+      config.dataDir = boardA
+      hostname.mockRestore()
+      log.mockRestore()
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('keeps the id of a data folder whose path ends in a space, pass after pass (R3)', async () => {
+    const dir = `${fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-space-'))} `
+    fs.mkdirSync(dir, { recursive: true })
+    const boardA = config.dataDir
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    try {
+      config.dataDir = dir
+      bugReports.setReportsEnabled(true)
+      await job.runBugFound({ fetch: collector({ groups: [] }).fetchImpl })
+      const id = readId(dir)
+      expect(id).toMatch(/^[0-9a-f]{32}$/)
+      await job.runBugFound({ fetch: collector({ groups: [] }).fetchImpl })
+      await job.runBugFound({ fetch: collector({ groups: [] }).fetchImpl })
+      expect(readId(dir)).toBe(id)
+      expect(log.mock.calls.filter((c) => String(c[0]).includes('board id'))).toHaveLength(0)
+    } finally {
+      config.dataDir = boardA
+      log.mockRestore()
+      fs.rmSync(dir.trimEnd(), { recursive: true, force: true })
+    }
+  })
+
+  it('replaces a legacy id file that holds a bare id with a new id, once, with one log line', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-legacy-'))
+    const boardA = config.dataDir
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    try {
+      config.dataDir = dir
+      bugReports.setReportsEnabled(true)
+      fs.mkdirSync(path.join(dir, 'reports'), { recursive: true })
+      fs.writeFileSync(idFile(dir), `${GROUP}${GROUP}\n`)
+      await job.runBugFound({ fetch: collector({ groups: [] }).fetchImpl })
+      const id = readId(dir)
+      expect(id).not.toBe(`${GROUP}${GROUP}`)
+      expect(id).toMatch(/^[0-9a-f]{32}$/)
+      expect(log.mock.calls.filter((c) => String(c[0]).includes('board id'))).toHaveLength(1)
+      await job.runBugFound({ fetch: collector({ groups: [] }).fetchImpl })
+      expect(readId(dir)).toBe(id)
+    } finally {
+      config.dataDir = boardA
+      log.mockRestore()
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('stops the pass when the id file is the old two-line form, which is not JSON', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-two-line-'))
+    const boardA = config.dataDir
+    try {
+      config.dataDir = dir
+      bugReports.setReportsEnabled(true)
+      fs.mkdirSync(path.join(dir, 'reports'), { recursive: true })
+      fs.writeFileSync(idFile(dir), `${GROUP}${GROUP}\n${dir}\n`)
+      const { calls, fetchImpl } = collector({
+        groups: [group({ id: 'b2b2b2b2b2b2b2b2', title: 'Crash: two lines' })],
+      })
+      expect(await job.runBugFound({ fetch: fetchImpl })).toMatchObject({ state: 'failed' })
+      expect(calls).toHaveLength(0)
+    } finally {
+      config.dataDir = boardA
+      fs.rmSync(dir, { recursive: true, force: true })
     }
   })
 

@@ -1,6 +1,7 @@
 import { and, eq, gte, sql } from 'drizzle-orm'
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 
 import * as shared from '../../desktop/app/reports.mjs'
@@ -77,37 +78,63 @@ const boardIdFile = () => path.join(config.dataDir, 'reports', 'board-id')
 const BOARD_ID = /^[0-9a-f]{32}$/
 
 /**
- * This board's id at the collector: 32 hex characters, made from random bytes and kept in the data folder, on the
- * file's first line. The file's second line is the absolute data folder the id was made for. A folder moved or
- * copied (its file comes with it) names another folder, so it gets an id of its own, once, and says so in one log
- * line: two boards must not share one id, or the announces of one would hide the groups from the other. The collector
- * keeps its announced groups for each id, so a board sharing a collector with another one still gets every new group.
- * A missing file gets a new id. A file that cannot be read or whose first line is not an id throws: a new id would
- * make every group a ticket again for this board.
+ * This board's id at the collector: 32 hex characters, made from random bytes and kept in the data folder, in the board
+ * id file as JSON: `{"id", "folder", "host"}`, the absolute data folder the id was made for (kept exactly, a trailing
+ * space included) and the machine's host name. A folder moved or copied (its file comes with it) names another folder,
+ * and a copy on another host names another host, so either gets an id of its own, once, and says so in one log line:
+ * two boards must not share one id, or the announces of one would hide the groups from the other. A copy at the same
+ * path on the same host keeps the id, so such a copy needs its reports/board-id removed. The collector keeps its
+ * announced groups for each id, so a board sharing a collector with another one still gets every new group.
+ * A missing file gets a new id. A file of a bare id, with no JSON, is the legacy form: it gets a new id, once, with one
+ * log line. Any other file that is not JSON, or whose id is not an id, throws: a new id would make every group a ticket
+ * again for this board.
  */
 function boardId(): string {
   const here = path.resolve(config.dataDir)
+  const host = os.hostname()
   let text: string
   try {
     text = fs.readFileSync(boardIdFile(), 'utf8')
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
-    return makeBoardId(here)
+    return makeBoardId(here, host)
   }
-  const [id = '', folder = ''] = text.split(/\r?\n/)
-  if (!BOARD_ID.test(id.trim())) throw new Error('the board id file does not hold a board id')
-  if (folder.trim() === here) return id.trim()
+  const recorded = parseBoardIdFile(text)
+  if (recorded.folder === here && recorded.host === host) return recorded.id
   console.log(
-    'bug found job: the board id file names no data folder or another one, so this folder gets a new board id',
+    'bug found job: the board id file was made for another data folder or host, or in the legacy form, so this folder gets a new board id',
   )
-  return makeBoardId(here)
+  return makeBoardId(here, host)
 }
 
-/** Makes a new id for the data folder `folder` and writes it, with the folder, to the board id file. */
-function makeBoardId(folder: string): string {
+/**
+ * Reads the board id file. A bare id on its own is the legacy form: it reads as an id with no folder or host, so it is
+ * replaced. Anything else that is not JSON with an id throws.
+ */
+function parseBoardIdFile(text: string): { id: string; folder: string; host: string } {
+  const malformed = new Error('the board id file does not hold a board id')
+  if (BOARD_ID.test(text.trim())) return { id: text.trim(), folder: '', host: '' }
+  let value: unknown
+  try {
+    value = JSON.parse(text)
+  } catch {
+    throw malformed
+  }
+  if (typeof value !== 'object' || value === null) throw malformed
+  const { id, folder, host } = value as Record<string, unknown>
+  if (typeof id !== 'string' || !BOARD_ID.test(id)) throw malformed
+  return {
+    id,
+    folder: typeof folder === 'string' ? folder : '',
+    host: typeof host === 'string' ? host : '',
+  }
+}
+
+/** Makes a new id for the data folder `folder` on `host` and writes it to the board id file. */
+function makeBoardId(folder: string, host: string): string {
   const id = randomBytes(16).toString('hex')
   fs.mkdirSync(path.dirname(boardIdFile()), { recursive: true })
-  fs.writeFileSync(boardIdFile(), `${id}\n${folder}\n`)
+  fs.writeFileSync(boardIdFile(), `${JSON.stringify({ id, folder, host })}\n`)
   return id
 }
 
