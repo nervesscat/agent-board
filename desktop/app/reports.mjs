@@ -182,13 +182,15 @@ function scrubRules(text) {
       )
       // A value after an explicit secret key name (sig=, signature:, token=, ...) that starts with a slash is a secret,
       // not a path: only the key name in front of it tells them apart, so a stack frame's path stays. The value may be
-      // quoted, and the quotes may be escaped (a JSON text logged inside a JSON line: \"signature\":\"/...\").
+      // quoted, and the quotes may be escaped (a JSON text logged inside a JSON line: \"signature\":\"/...\"). A JSON
+      // encoder writes a slash as \/ and a JSON text in a JSON line doubles that backslash, so each slash of the value
+      // may come with backslashes in front of it. The backslashes before the value are part of the value, not the key.
       .replace(
-        /((?:sig|signature|token|key|secret|password)\\*["']?\s*[:=]\s*\\*["']?)\/[A-Za-z0-9+/]+={0,2}(?![A-Za-z0-9+/=]|\.[A-Za-z0-9])/gi,
-        (match, key) =>
-          match.length - key.length >= 40 && /[A-Za-z]/.test(match) && /\d/.test(match)
-            ? `${key}[secret]`
-            : match,
+        /((?:sig|signature|token|key|secret|password)\\*["']?\s*[:=]\s*\\*["']?)\\*\/(?:[A-Za-z0-9+]|\\*\/)*={0,2}(?![A-Za-z0-9+/=]|\.[A-Za-z0-9])/gi,
+        (match, key) => {
+          if (!(match.length - key.length >= 40 && /[A-Za-z]/.test(match) && /\d/.test(match))) return match
+          return `${key.replace(/\\+$/, '')}[secret]`
+        },
       )
       // A base64 secret with a slash, a plus or an equals sign (an AWS-style key) is one run. A run starts after
       // `=` or `:` (a key's value), or at a slash (a URL path's first segment, or a path's start), but never in the

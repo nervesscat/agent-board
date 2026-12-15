@@ -586,3 +586,34 @@ describe('scrubText: a quoted slash-led signature value after a signature key (R
     expect(scrubText(text)).toBe(text)
   })
 })
+
+describe('scrubText: a JSON-escaped slash-led signature value (R2)', () => {
+  // The value as a JSON encoder writes its slashes: each one after a backslash.
+  const escaped = String.raw`\/wJalrXUtnFEMI\/K7MDENG\/bPxRfiCYEXAMPLEKEY`
+  // The same value inside a JSON text logged in a JSON line: each backslash is doubled.
+  const nested = String.raw`\\/wJalrXUtnFEMI\\/K7MDENG\\/bPxRfiCYEXAMPLEKEY`
+
+  it('removes an escaped-slash value after a signature key in a plain line', () => {
+    expect(scrubText(`{"signature":"${escaped}"}`)).toBe('{"signature":"[secret]"}')
+    expect(scrubText(`"sig": "${escaped}"`)).toBe('"sig": "[secret]"')
+  })
+
+  it('removes an escaped-slash value in a JSON text logged inside a JSON line', () => {
+    const line = String.raw`{"msg":"ask \"signature\":\"${escaped}\" now"}`
+    expect(scrubText(line)).toBe(String.raw`{"msg":"ask \"signature\":\"[secret]\" now"}`)
+  })
+
+  it('removes a doubly escaped slash value in a JSON text logged inside a JSON line', () => {
+    const line = String.raw`{"msg":"ask \"signature\":\"${nested}\" now"}`
+    expect(scrubText(line)).toBe(String.raw`{"msg":"ask \"signature\":\"[secret]\" now"}`)
+  })
+
+  it('removes an unquoted escaped-slash value without a stray backslash', () => {
+    expect(scrubText(String.raw`signature=${escaped} end`)).toBe('signature=[secret] end')
+  })
+
+  it('keeps an escaped-slash stack-frame path after the same key name in an unrelated text', () => {
+    const text = String.raw`    at signature check (\/wJalrXUtnFEMI\/K7MDENG\/bPxRfiCYEXAMPLEKEY)`
+    expect(scrubText(text)).toBe(text)
+  })
+})
