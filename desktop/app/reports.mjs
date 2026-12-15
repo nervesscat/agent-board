@@ -138,6 +138,9 @@ function scrubRules(text) {
       .replace(/^([ \t]*)authorization[ \t]*:.*$/gim, '$1Authorization: [removed]')
       .replace(/^([ \t]*)(set-)?cookie[ \t]*:.*$/gim, '$1$2Cookie: [removed]')
       .replace(/\bbearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [removed]')
+      // The user name and password of a web or database address (scheme://user:password@host): the host and the
+      // path stay. A user name alone is removed too, since it can be a token.
+      .replace(/(?<![a-z0-9+.-])([a-z][a-z0-9+.-]*:\/\/)[^\s/@'"]+@/gi, '$1[removed]@')
       .replace(/\bbasic\s+[A-Za-z0-9+/=]{8,}/gi, 'Basic [removed]')
       .replace(/(["']?(?:authorization|cookie)["']?\s*[:=]\s*["']?)[^"'\n}]+/gi, '$1[removed]')
       .replace(
@@ -165,6 +168,18 @@ function scrubRules(text) {
           const quote = /^(["'])[\s\S]*\1$/.test(value) ? value[0] : ''
           return `${name}${sep.includes(':') ? '=' : sep}${quote}[removed]${quote}`
         },
+      )
+      // A base64 secret with a slash, a plus or an equals sign (an AWS-style key) is one run, which the rule below
+      // cannot see whole. A run that starts with a slash is a path, and so is one followed by a dotted file name (a
+      // dot and a letter or digit after it): both are kept. The rule below is unchanged.
+      .replace(/(?<![A-Za-z0-9+/=.\\~@:])[A-Za-z0-9+/]+={0,2}(?![A-Za-z0-9+/=]|\.[A-Za-z0-9])/g, (run) =>
+        run.length >= 40 &&
+        /[+/=]/.test(run) &&
+        /[A-Za-z]/.test(run) &&
+        /\d/.test(run) &&
+        !run.startsWith('/')
+          ? '[secret]'
+          : run,
       )
       .replace(/[A-Za-z0-9_-]{32,}/g, (run) => (/\d/.test(run) && /[A-Za-z]/.test(run) ? '[secret]' : run))
   )
@@ -243,7 +258,13 @@ const isoTime = (text) =>
 export function checkReport(input, home = defaultHome()) {
   if (!input || typeof input !== 'object' || Array.isArray(input))
     return { ok: false, status: 400, error: 'the body is not a report object' }
-  if (Buffer.byteLength(JSON.stringify(input)) > MAX_BODY_BYTES)
+  // The queue adds a reportId (32 hex, with its key about 48 bytes) to a report that has none: it is sized with one,
+  // so a report the client accepts is one the collector takes.
+  const sized =
+    /** @type {Record<string, unknown>} */ (input).reportId === undefined
+      ? { ...input, reportId: '0'.repeat(32) }
+      : input
+  if (Buffer.byteLength(JSON.stringify(sized)) > MAX_BODY_BYTES)
     return { ok: false, status: 413, error: `a report is at most ${MAX_BODY_BYTES} bytes` }
   const r = /** @type {Record<string, unknown>} */ (input)
   /** @param {string} error */
@@ -671,6 +692,9 @@ export async function sendReport(url, report, fetchImpl = fetch) {
 const passes = new Map()
 /** The names a bug press is posting now, per data folder: a queue pass leaves them to the press. */
 const posting = new Map()
+/** The reports a submit is waiting on, and those of them the collector refused for good (400, 413). */
+const watched = new Set()
+const refused = new Set()
 
 /**
  * Sends the waiting reports, oldest first (only `only`, a file name, when it is given). Each one the collector
@@ -721,11 +745,19 @@ async function flushNow(dataDir, { url, fetch: fetchImpl = fetch, now = Date.now
       if (cut) result.dropped++
       continue
     }
-    const { status } = await sendReport(url, report, fetchImpl)
+    let { status } = await sendReport(url, report, fetchImpl)
+    // Too big with its log lines: it is posted again without them, as the crash path makes it. The file stays until
+    // that answer, so a report is never dropped on a size the retry would have fitted.
+    if (status === 413 && report.logLines?.length)
+      status = (await sendReport(url, { ...report, logLines: [] }, fetchImpl)).status
     if (status === 202 || status === 400 || status === 413) {
       release(claimFile, true)
       if (status === 202) result.sent++
-      else result.dropped++
+      else {
+        result.dropped++
+        // The collector refused it for good: a submit that is waiting on this report reports it as dropped.
+        if (watched.has(name)) refused.add(name)
+      }
       writeIndex(dataDir, { ...readIndex(dataDir), retryAt: 0, failures: 0 })
       continue
     }
@@ -747,26 +779,34 @@ async function flushNow(dataDir, { url, fetch: fetchImpl = fetch, now = Date.now
  * earlier stay queued (they go with the next pass, which runs only while reports are on).
  * @param {string} dataDir
  * @param {ReturnType<typeof buildReport>} report
+ * A report the collector refuses for good (too big even without its log lines, or not a report) is 'dropped': it is
+ * not kept, and it is never reported as sent.
  * @param {{ url: string | null, fetch?: typeof fetch, now?: number, explicit?: boolean }} opts
- * @returns {Promise<{ state: 'off' } | { state: 'rate' } | { state: 'sent' } | { state: 'queued' }>}
+ * @returns {Promise<{ state: 'off' } | { state: 'rate' } | { state: 'sent' } | { state: 'queued' } | { state: 'dropped' }>}
  */
 export async function submit(dataDir, report, { url, fetch: fetchImpl, now = Date.now(), explicit = false }) {
   if (!explicit && !readConsent(dataDir)) return { state: 'off' }
   const queued = enqueue(dataDir, report, now)
   if (queued.ok !== true) return { state: 'rate' }
   const name = /** @type {{ name: string }} */ (queued).name
-  if (explicit) {
-    // A bug press posts its own report at once: it does not wait behind a queue pass that is already running.
-    const busy = posting.get(dataDir) ?? new Set()
-    posting.set(dataDir, busy.add(name))
-    try {
-      await flushNow(dataDir, { url, fetch: fetchImpl, now }, name)
-    } finally {
-      busy.delete(name)
+  watched.add(name)
+  try {
+    if (explicit) {
+      // A bug press posts its own report at once: it does not wait behind a queue pass that is already running.
+      const busy = posting.get(dataDir) ?? new Set()
+      posting.set(dataDir, busy.add(name))
+      try {
+        await flushNow(dataDir, { url, fetch: fetchImpl, now }, name)
+      } finally {
+        busy.delete(name)
+      }
+    } else {
+      await flush(dataDir, { url, fetch: fetchImpl, now })
     }
-  } else {
-    await flush(dataDir, { url, fetch: fetchImpl, now })
+  } finally {
+    watched.delete(name)
   }
+  if (refused.delete(name)) return { state: 'dropped' }
   const file = path.join(outboxDir(dataDir), name)
   const waitingNow = fs.existsSync(file) || claimed(dataDir).some((n) => n.startsWith(`${name}.`))
   return { state: waitingNow ? 'queued' : 'sent' }

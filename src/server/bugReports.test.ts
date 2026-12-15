@@ -75,6 +75,18 @@ describe('sending a bug report', () => {
     await expect(reports.sendBugReport({ message: 'x' }, {})).rejects.toMatchObject({ status: 409 })
   })
 
+  it('is refused with a reason, and not kept, when the collector refuses it as too big (413)', async () => {
+    process.env.REPORTS_URL = 'https://reports.example.com'
+    const { calls, fetchImpl } = collector(413)
+    await expect(reports.sendBugReport({ message: 'It froze' }, { fetch: fetchImpl })).rejects.toMatchObject({
+      status: 422,
+    })
+    // Sent once with its log lines and once without them (the retry), then dropped: nothing waits in the outbox.
+    expect(calls).toHaveLength(2)
+    expect(calls[1].body.logLines).toEqual([])
+    expect(reports.reportsSettings().queued).toBe(0)
+  })
+
   it('keeps a bug report queued when the collector cannot be reached', async () => {
     process.env.REPORTS_URL = 'https://reports.example.com'
     const { fetchImpl } = collector(503)

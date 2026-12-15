@@ -122,6 +122,11 @@ export async function sendBugReport(
   if (result.state === 'rate')
     throw new HttpError(429, `at most ${shared.REPORTS_PER_HOUR} reports an hour from this board`)
   if (result.state === 'off') throw new HttpError(500, 'the report was not made')
+  if (result.state === 'dropped')
+    throw new HttpError(
+      422,
+      'the collector refused this report, so it was not kept: it is too large or not a report',
+    )
   return { state: result.state }
 }
 
@@ -132,7 +137,7 @@ export async function sendBugReport(
 export async function captureCrash(
   err: unknown,
   opts: { fetch?: typeof fetch; now?: number } = {},
-): Promise<{ state: 'off' | 'rate' | 'sent' | 'queued' | 'failed' }> {
+): Promise<{ state: 'off' | 'rate' | 'sent' | 'queued' | 'dropped' | 'failed' }> {
   if (!shared.readConsent(config.dataDir)) return { state: 'off' }
   try {
     // A value with no text form is still a crash: it is reported as an unknown error.

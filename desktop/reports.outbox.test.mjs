@@ -123,6 +123,53 @@ describe('flush', () => {
     expect(outboxSize(dir).count).toBe(0)
   })
 
+  it('sends a report the collector takes only without its log lines when it is too big with them, and keeps it until then', async () => {
+    const big = { ...report('big'), logLines: Array.from({ length: 60 }, () => 'x'.repeat(1500)) }
+    enqueue(dir, big, 1_000)
+    /** @type {{ size: number, body: any }[]} */
+    const seen = []
+    /** @param {string | URL | Request} _url @param {RequestInit} [init] */
+    const fn = async (_url, init) => {
+      const text = String(init?.body)
+      seen.push({ size: Buffer.byteLength(text), body: JSON.parse(text) })
+      return new Response(null, { status: Buffer.byteLength(text) > 65536 ? 413 : 202 })
+    }
+    const result = await flush(dir, { url: 'https://c.example', fetch: fn, now: 10_000 })
+    expect(seen.map((c) => c.size > 65536)).toEqual([true, false])
+    expect(seen[1].body.logLines).toEqual([])
+    expect(seen[1].body.reportId).toBe(seen[0].body.reportId)
+    expect(result).toMatchObject({ sent: 1, dropped: 0, kept: 0 })
+    expect(outboxSize(dir).count).toBe(0)
+  })
+
+  it('a 413 from the collector is never reported as sent: the report is dropped, and submit says so', async () => {
+    writeConsent(dir, true)
+    const refused = fetchAnswers(413)
+    const bug = await submit(dir, report('too big'), {
+      url: 'https://c.example',
+      fetch: refused.fn,
+      explicit: true,
+    })
+    expect(bug).toEqual({ state: 'dropped' })
+    expect(outboxSize(dir).count).toBe(0)
+    const crash = await submit(dir, report('too big'), {
+      url: 'https://c.example',
+      fetch: fetchAnswers(413).fn,
+    })
+    expect(crash).toEqual({ state: 'dropped' })
+    expect(outboxSize(dir).count).toBe(0)
+  })
+
+  it('keeps a report refused as too big when its retry without log lines fails, and says it is queued', async () => {
+    const big = { ...report('big'), logLines: Array.from({ length: 60 }, () => 'x'.repeat(1500)) }
+    enqueue(dir, big, 1_000)
+    const { fn, calls } = fetchAnswers(413, 429)
+    const result = await flush(dir, { url: 'https://c.example', fetch: fn, now: 10_000 })
+    expect(calls).toHaveLength(2)
+    expect(result).toMatchObject({ sent: 0, dropped: 0, kept: 1 })
+    expect(outboxSize(dir).count).toBe(1)
+  })
+
   it('keeps a report when the send fails, and waits before the next try', async () => {
     enqueue(dir, report('a'), 1_000)
     const { fn, calls } = fetchAnswers('network')

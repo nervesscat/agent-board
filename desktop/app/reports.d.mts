@@ -75,5 +75,5 @@ export function submit(
   dataDir: string,
   report: Report,
   opts: { url: string | null; fetch?: typeof fetch; now?: number; explicit?: boolean },
-): Promise<{ state: 'off' | 'rate' | 'sent' | 'queued' }>
+): Promise<{ state: 'off' | 'rate' | 'sent' | 'queued' | 'dropped' }>
 export function systemFacts(): { os: string; glibc: string | null }

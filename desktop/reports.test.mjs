@@ -136,9 +136,67 @@ describe('checkReport', () => {
     expect(checkReport('not an object')).toMatchObject({ ok: false, status: 400 })
   })
 
+  it('refuses a report that is within 64 KB as built, but over it with the reportId the queue adds', () => {
+    const quoted = Array.from({ length: LOG_LINES }, () => `${'"'.repeat(52)}${'x'.repeat(448)}`)
+    const sized = (/** @type {string} */ stack) =>
+      buildReport({ ...base, message: 'm'.repeat(1990), logLines: quoted, stack })
+    const size = (/** @type {unknown} */ r) => Buffer.byteLength(JSON.stringify(r))
+    const empty = sized('')
+    const near = sized('x'.repeat(MAX_BODY_BYTES - 20 - size(empty)))
+    expect(size(near)).toBe(MAX_BODY_BYTES - 20)
+    expect(size({ ...near, reportId: 'a'.repeat(32) })).toBeGreaterThan(MAX_BODY_BYTES)
+    expect(checkReport(near)).toMatchObject({ ok: false, status: 413 })
+  })
+
   it('refuses a body over 64 KB with a 413', () => {
     const big = { ...buildReport(base), stack: 'x'.repeat(MAX_BODY_BYTES) }
     expect(checkReport(big)).toMatchObject({ ok: false, status: 413 })
+  })
+})
+
+describe('scrubText: credentials in a web or database address (R4)', () => {
+  it('removes the user name and the password of an address, and keeps its host and path', () => {
+    expect(scrubText('env: DATABASE_URL=postgres://u:p@h/db')).toBe(
+      'env: DATABASE_URL=postgres://[removed]@h/db',
+    )
+    expect(scrubText('GET https://alice:hunter2@git.example.com/repo/x')).toBe(
+      'GET https://[removed]@git.example.com/repo/x',
+    )
+    expect(scrubText('clone ssh://git@example.com:22/repo.git')).toBe(
+      'clone ssh://[removed]@example.com:22/repo.git',
+    )
+  })
+
+  it('keeps an address that has no user name in it, and an at sign after its path', () => {
+    const text = 'at http://localhost:47100/api/tickets?x=a@b and https://example.com/a/b@c'
+    expect(scrubText(text)).toBe(text)
+  })
+})
+
+describe('scrubText: a long base64 secret with a slash or a plus (R5)', () => {
+  it('removes an AWS-style secret access key, which has slashes in it', () => {
+    expect(scrubText('AWS wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY end')).toBe('AWS [secret] end')
+  })
+
+  it('removes an AWS-style key that ends a sentence, and keeps a run that ends in a dotted name', () => {
+    expect(scrubText('AWS wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY.')).toBe('AWS [secret].')
+    const path = 'at /opt/Ab3+Cd5+Ef7+Gh9+Ij1+Kl2+Mn4+Op6+Qr8+St0+Uv2+Wx3+Yz5/index.ts'
+    expect(scrubText(path)).toBe(path)
+  })
+
+  it('removes a base64 run with a plus and a trailing equals sign', () => {
+    expect(scrubText('blob Ab3+Cd5Ef7Gh9Ij1Kl2Mn4Op6Qr8St0Uv2Wx3Yz5Ab7Cd9Ef== end')).toBe('blob [secret] end')
+  })
+
+  it('keeps an ordinary absolute path in a stack frame, with pluses, at signs and dotted file names', () => {
+    const frame =
+      '    at load (/opt/build/cache/node_modules/.pnpm/@scope+pkg@1.2.3/node_modules/@scope/pkg/dist/chunk-ab12.js:4:2)'
+    expect(scrubText(frame)).toBe(frame)
+  })
+
+  it('keeps a relative path to a dotted file that has a plus in a segment', () => {
+    const text = 'Cannot read src/app+lib/index.ts'
+    expect(scrubText(text)).toBe(text)
   })
 })
 
