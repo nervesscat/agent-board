@@ -511,8 +511,30 @@ describe('scrubText: a password or user name with a question mark or a hash sign
   it('keeps a host, a port and a path with no credential in them', () => {
     const text = 'GET https://example.com:8443/api/v1/users?id=7#top'
     expect(scrubText(text)).toBe(text)
-    const port = 'clone https://user:1234?x@host/p'
-    expect(scrubText(port)).toBe(port)
+  })
+})
+
+describe('scrubText: a digit-led password with a question mark or a hash sign before an at sign (R2)', () => {
+  it('removes the userinfo whole when the digits are followed by a question mark or a hash sign and an at sign', () => {
+    expect(scrubText('https://deploy:12345?abc@git.example.com/repo')).toBe(
+      'https://[removed]@git.example.com/repo',
+    )
+    expect(scrubText('https://deploy:12345#k@git.example.com/repo')).toBe(
+      'https://[removed]@git.example.com/repo',
+    )
+    expect(scrubText('clone https://user:1234?x@host/p')).toBe('clone https://[removed]@host/p')
+  })
+
+  it('keeps the port of an address with no at sign after it, before a path, a query or the end', () => {
+    expect(scrubText('GET https://host:12345/path')).toBe('GET https://host:12345/path')
+    expect(scrubText('GET https://host:12345')).toBe('GET https://host:12345')
+    expect(scrubText('GET https://host:12345?x=1')).toBe('GET https://host:12345?x=1')
+  })
+
+  it('keeps the host of an address whose query holds an e-mail address after a port', () => {
+    expect(scrubText('GET https://example.com:8080?email=bob@corp.com')).toBe(
+      'GET https://example.com:8080?email=[email]',
+    )
   })
 })
 
@@ -540,6 +562,27 @@ describe('scrubText: a percent-encoded signature and a slash-led key after a key
 
   it('keeps an absolute stack-frame path of the same length with no key name in front of it', () => {
     const text = 'at load (/wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKE)'
+    expect(scrubText(text)).toBe(text)
+  })
+})
+
+describe('scrubText: a quoted slash-led signature value after a signature key (R3)', () => {
+  const key = '/wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKE'
+
+  it('removes a quoted slash-led value after signature: and sig= in a plain line', () => {
+    expect(scrubText(`{"signature":"${key}"}`)).toBe('{"signature":"[secret]"}')
+    expect(scrubText(`"sig": "${key}"`)).toBe('"sig": "[secret]"')
+    expect(scrubText(`sig="${key}"`)).toBe('sig="[secret]"')
+    expect(scrubText(`sig='${key}'`)).toBe("sig='[secret]'")
+  })
+
+  it('removes a quoted slash-led value in a JSON text logged inside a JSON line', () => {
+    const line = `{"msg":"ask \\"signature\\":\\"${key}\\" now"}`
+    expect(scrubText(line)).toBe('{"msg":"ask \\"signature\\":\\"[secret]\\" now"}')
+  })
+
+  it('keeps an absolute stack-frame path after the same key name in an unrelated text', () => {
+    const text = '    at signature check (/wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKE)'
     expect(scrubText(text)).toBe(text)
   })
 })

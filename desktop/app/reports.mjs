@@ -142,12 +142,14 @@ function scrubRules(text) {
       // path stay. A user name alone is removed too, since it can be a token. Without a colon the credential has no
       // slash, query or fragment, and it ends at the last at sign before one (a password may hold raw at signs). With
       // a colon the password may hold a slash: it ends at the last at sign of its run, unless the text after the colon
-      // is a port (digits and then a slash, a query, a fragment or the end). After a colon the password may also hold a
-      // question mark or a hash sign (`deploy:p?ss@host`), unless an equals sign comes between it and the at sign: then
-      // that sign starts the query of an address with an e-mail in it (`example.com:x?email=bob@corp.com`), and the
-      // host stays. A user name with no colon is not a credential when it holds one of those signs.
+      // is a port (digits and then a slash, a whitespace or quote, the end, or a query or fragment with no at sign after
+      // it). After a colon the password may also hold a question mark or a hash sign (`deploy:p?ss@host`,
+      // `deploy:12345?abc@host`), unless an equals sign comes between it and the at sign: then that sign starts the query
+      // of an address with an e-mail in it (`example.com:x?email=bob@corp.com`), and the host stays. So digits followed by
+      // a question mark or a hash sign are a password when an at sign follows them, and a port otherwise. A user name
+      // with no colon is not a credential when it holds one of those signs.
       .replace(
-        /(?<![a-z0-9+.-])([a-z][a-z0-9+.-]*:\/\/)(?:[^\s/'"?#]+@|[^\s/'"?#@:]+:(?![0-9]+(?=[/?#\s'"]|$))(?:[^\s'"?#]|[?#](?=[^\s'"=]*@))*@)/gi,
+        /(?<![a-z0-9+.-])([a-z][a-z0-9+.-]*:\/\/)(?:[^\s/'"?#]+@|[^\s/'"?#@:]+:(?![0-9]+(?:(?=[/\s'"]|$)|(?=[?#])(?![?#](?=[^\s'"=]*@))))(?:[^\s'"?#]|[?#](?=[^\s'"=]*@))*@)/gi,
         '$1[removed]@',
       )
       .replace(/\bbasic\s+[A-Za-z0-9+/=]{8,}/gi, 'Basic [removed]')
@@ -179,9 +181,10 @@ function scrubRules(text) {
         },
       )
       // A value after an explicit secret key name (sig=, signature:, token=, ...) that starts with a slash is a secret,
-      // not a path: only the key name in front of it tells them apart, so a stack frame's path stays.
+      // not a path: only the key name in front of it tells them apart, so a stack frame's path stays. The value may be
+      // quoted, and the quotes may be escaped (a JSON text logged inside a JSON line: \"signature\":\"/...\").
       .replace(
-        /((?:sig|signature|token|key|secret|password)["']?\s*[:=]\s*)\/[A-Za-z0-9+/]+={0,2}(?![A-Za-z0-9+/=]|\.[A-Za-z0-9])/gi,
+        /((?:sig|signature|token|key|secret|password)\\*["']?\s*[:=]\s*\\*["']?)\/[A-Za-z0-9+/]+={0,2}(?![A-Za-z0-9+/=]|\.[A-Za-z0-9])/gi,
         (match, key) =>
           match.length - key.length >= 40 && /[A-Za-z]/.test(match) && /\d/.test(match)
             ? `${key}[secret]`
