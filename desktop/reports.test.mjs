@@ -83,6 +83,13 @@ describe('scrubLines: ticket text never leaves', () => {
     expect(lines).toEqual(['{"title":"[removed]","body":"[removed]","status":"todo"}'])
   })
 
+  it('blanks the title and body of a JSON text that is logged inside a JSON line (R8)', () => {
+    const line = '{"level":"error","msg":"{\\"title\\":\\"Secret ticket text\\",\\"body\\":\\"private\\"}"}'
+    expect(scrubLines([line])).toEqual([
+      '{"level":"error","msg":"{\\"title\\":\\"[removed]\\",\\"body\\":\\"[removed]\\"}"}',
+    ])
+  })
+
   it('caps the count of lines at LOG_LINES and the length of each', () => {
     const many = Array.from({ length: LOG_LINES + 5 }, (_, i) => `line ${i}`)
     expect(scrubLines(many)).toHaveLength(LOG_LINES)
@@ -408,5 +415,56 @@ describe("scrubText: another account's home folder with a space leaves no word o
     expect(scrubText('read /home/John.! z', machine)).toBe('read ~.! z')
     expect(scrubText('read "/home/John." z', machine)).toBe('read "~." z')
     expect(scrubText("read '/home/John.' z", machine)).toBe("read '~.' z")
+  })
+})
+
+describe('scrubText: a password with a raw at sign or a slash, and an e-mail in a query (R1, R2)', () => {
+  it('removes a password that holds a raw at sign, up to the last at sign before the host', () => {
+    expect(scrubText('https://deploy:Tr0ub@dor!9@git.example.com/repo.git')).toBe(
+      'https://[removed]@git.example.com/repo.git',
+    )
+  })
+
+  it('removes a password that holds a slash, up to the at sign before the host', () => {
+    expect(scrubText('https://deploy:Tr0u/b@dor!9@git.example.com/repo.git')).toBe(
+      'https://[removed]@git.example.com/repo.git',
+    )
+  })
+
+  it('keeps the host of an address whose query holds an e-mail address with no slash after the host', () => {
+    expect(scrubText('https://example.com?email=bob@corp.com')).toBe('https://example.com?email=[email]')
+  })
+})
+
+describe('scrubText: a long secret after an equals sign or a colon, with a slash or a plus (R4)', () => {
+  it('removes a signed URL signature and an AWS-style key after an equals sign, with no key name', () => {
+    expect(scrubText('https://bucket.example/obj?sig=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY')).toBe(
+      'https://bucket.example/obj?sig=[secret]',
+    )
+    expect(scrubText('val creds.ref=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY end')).toBe(
+      'val creds.ref=[secret] end',
+    )
+  })
+
+  it('removes an AWS-style key after a colon, with no key name', () => {
+    expect(scrubText('val:wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY end')).toBe('val:[secret] end')
+  })
+
+  it('keeps ordinary query values', () => {
+    const text = 'GET /api/tickets?page=2&q=hello world'
+    expect(scrubText(text)).toBe(text)
+  })
+})
+
+describe('scrubText: a long mixed token with a plus after a slash in a URL path (R5)', () => {
+  it('removes a 40-character token with a plus after a slash in a URL path, and keeps the host', () => {
+    expect(scrubText('POST https://hook.example.com/AbCdEf1234GhIj5678+KlMnOp9012QrStUv3456WxYz end')).toBe(
+      'POST https://hook.example.com/[secret] end',
+    )
+  })
+
+  it('keeps an absolute path of 40 characters with digits and letters but no plus or equals sign', () => {
+    const text = 'at /opt/build/Ab12Cd34Ef56/Gh78Ij90Kl12/Mn34Op56Qr78/index.js'
+    expect(scrubText(text)).toBe(text)
   })
 })

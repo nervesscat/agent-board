@@ -139,8 +139,14 @@ function scrubRules(text) {
       .replace(/^([ \t]*)(set-)?cookie[ \t]*:.*$/gim, '$1$2Cookie: [removed]')
       .replace(/\bbearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [removed]')
       // The user name and password of a web or database address (scheme://user:password@host): the host and the
-      // path stay. A user name alone is removed too, since it can be a token.
-      .replace(/(?<![a-z0-9+.-])([a-z][a-z0-9+.-]*:\/\/)[^\s/@'"]+@/gi, '$1[removed]@')
+      // path stay. A user name alone is removed too, since it can be a token. Without a colon the credential has no
+      // slash, query or fragment, and it ends at the last at sign before one (a password may hold raw at signs). With
+      // a colon the password may hold a slash: it ends at the last at sign of its run, unless the text after the colon
+      // is a port (digits and then a slash, a query, a fragment or the end).
+      .replace(
+        /(?<![a-z0-9+.-])([a-z][a-z0-9+.-]*:\/\/)(?:[^\s/'"?#]+@|[^\s/'"?#@:]+:(?![0-9]+(?=[/?#\s'"]|$))[^\s'"?#]*@)/gi,
+        '$1[removed]@',
+      )
       .replace(/\bbasic\s+[A-Za-z0-9+/=]{8,}/gi, 'Basic [removed]')
       .replace(/(["']?(?:authorization|cookie)["']?\s*[:=]\s*["']?)[^"'\n}]+/gi, '$1[removed]')
       .replace(
@@ -169,17 +175,17 @@ function scrubRules(text) {
           return `${name}${sep.includes(':') ? '=' : sep}${quote}[removed]${quote}`
         },
       )
-      // A base64 secret with a slash, a plus or an equals sign (an AWS-style key) is one run, which the rule below
-      // cannot see whole. A run that starts with a slash is a path, and so is one followed by a dotted file name (a
-      // dot and a letter or digit after it): both are kept. The rule below is unchanged.
-      .replace(/(?<![A-Za-z0-9+/=.\\~@:])[A-Za-z0-9+/]+={0,2}(?![A-Za-z0-9+/=]|\.[A-Za-z0-9])/g, (run) =>
-        run.length >= 40 &&
-        /[+/=]/.test(run) &&
-        /[A-Za-z]/.test(run) &&
-        /\d/.test(run) &&
-        !run.startsWith('/')
-          ? '[secret]'
-          : run,
+      // A base64 secret with a slash, a plus or an equals sign (an AWS-style key) is one run. A run starts after
+      // `=` or `:` (a key's value), or at a slash (a URL path's first segment, or a path's start), but never in the
+      // middle of a word or of a path, so a path is not cut into runs. A run that starts with a slash is a path and is
+      // kept, unless it holds a plus or an equals sign: a token in a URL path, which keeps its slash.
+      .replace(
+        /(?<![A-Za-z0-9+/.\\~@])[A-Za-z0-9+/]+={0,2}(?![A-Za-z0-9+/=]|\.[A-Za-z0-9])|(?<!\/)\/[A-Za-z0-9+/]+={0,2}(?![A-Za-z0-9+/=]|\.[A-Za-z0-9])/g,
+        (run) => {
+          if (run.length < 40 || !/[+/=]/.test(run) || !/[A-Za-z]/.test(run) || !/\d/.test(run)) return run
+          if (!run.startsWith('/')) return '[secret]'
+          return /[+=]/.test(run) ? '/[secret]' : run
+        },
       )
       .replace(/[A-Za-z0-9_-]{32,}/g, (run) => (/\d/.test(run) && /[A-Za-z]/.test(run) ? '[secret]' : run))
   )
@@ -193,17 +199,22 @@ function scrubRules(text) {
  * @returns {string[]}
  */
 export function scrubLines(lines, home = defaultHome()) {
-  return lines
-    .slice(-LOG_LINES)
-    .map((line) =>
-      cut(
-        scrubText(String(line), home).replace(
+  return lines.slice(-LOG_LINES).map((line) =>
+    cut(
+      scrubText(String(line), home)
+        .replace(
           /"(title|body|text|content|instructions|message|description)"\s*:\s*"(?:[^"\\]|\\.)*"?/g,
           '"$1":"[removed]"',
+        )
+        // A JSON text logged inside a JSON line has escaped keys and values (\"title\":\"...\"): its value ends at
+        // the escaped quote, not at a bare one, which the line's own string may hold.
+        .replace(
+          /\\"(title|body|text|content|instructions|message|description)\\"\s*:\s*\\"(?:[^"\\]|\\\\|\\(?!"))*(?:\\"|$)/g,
+          '\\"$1\\":\\"[removed]\\"',
         ),
-        LINE_MAX,
-      ),
-    )
+      LINE_MAX,
+    ),
+  )
 }
 
 /**
