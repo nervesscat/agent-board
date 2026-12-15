@@ -88,7 +88,7 @@ const HOME_PREFIX = String.raw`(?:/home/|/Users/|[A-Za-z]:[\\/]+Users[\\/]+)`
 function folderPattern(dir) {
   const segments = dir.split(/[\\/]+/).filter(Boolean)
   if (segments.length < 2) return null
-  const lead = /^[\\/]/.test(dir) ? String.raw`[\\/]+` : ''
+  const lead = /^[\\/]/.test(dir) ? String.raw`(?<![\\/])[\\/]+` : ''
   return lead + segments.map(escapeRegExp).join(String.raw`[\\/]+`)
 }
 
@@ -186,7 +186,7 @@ function scrubRules(text) {
       // encoder writes a slash as \/ and a JSON text in a JSON line doubles that backslash, so each slash of the value
       // may come with backslashes in front of it. The backslashes before the value are part of the value, not the key.
       .replace(
-        /((?:sig|signature|token|key|secret|password)\\*["']?\s*[:=]\s*\\*["']?)\\*\/(?:[A-Za-z0-9+]|\\*\/)*={0,2}(?![A-Za-z0-9+/=]|\.[A-Za-z0-9])/gi,
+        /((?:sig|signature|token|key|secret|password)\\*["']?\s*[:=]\s*(?:\\*["'])?)\\*\/(?:[A-Za-z0-9+]|\\*\/)*={0,2}(?![A-Za-z0-9+/=]|\.[A-Za-z0-9])/gi,
         (match, key) => {
           if (!(match.length - key.length >= 40 && /[A-Za-z]/.test(match) && /\d/.test(match))) return match
           return `${key.replace(/\\+$/, '')}[secret]`

@@ -617,3 +617,43 @@ describe('scrubText: a JSON-escaped slash-led signature value (R2)', () => {
     expect(scrubText(text)).toBe(text)
   })
 })
+
+describe('scrubText: a long run of backslashes after a secret key name (R1, round 16)', () => {
+  it('scrubs a run of 64,000 backslashes after a key name in well under a second', () => {
+    const backslashes = '\\'.repeat(64_000)
+    for (const text of [`signature=${backslashes}x`, `{"token":"${backslashes}x`, `key: ${backslashes}`]) {
+      const started = performance.now()
+      scrubText(text)
+      expect(performance.now() - started).toBeLessThan(1000)
+    }
+  })
+
+  it('keeps the escaped-slash cases after the change', () => {
+    const escaped = String.raw`\/wJalrXUtnFEMI\/K7MDENG\/bPxRfiCYEXAMPLEKEY`
+    expect(scrubText(String.raw`signature=${escaped} end`)).toBe('signature=[secret] end')
+    expect(scrubText(String.raw`{"signature":\"${escaped}\"}`)).toBe(String.raw`{"signature":\"[secret]\"}`)
+  })
+})
+
+describe('scrubText: a long run of slashes or backslashes under a machine home folder (R5, round 16)', () => {
+  const home = { dir: '/home/node', user: 'node' }
+
+  it('scrubs a run of 60,000 slashes or backslashes in well under a second', () => {
+    for (const run of ['/', '\\']) {
+      for (const text of [`x${run.repeat(60_000)}`, `${run.repeat(60_000)}x`, `x${run.repeat(60_000)}home`]) {
+        const started = performance.now()
+        scrubText(text, home)
+        expect(performance.now() - started).toBeLessThan(1000)
+      }
+    }
+  })
+
+  it('keeps the home folder results: the home folder becomes ~, in any form, and another folder keeps its name', () => {
+    expect(scrubText('at /home/node/app/x.mjs:1:2', home)).toBe('at ~/app/x.mjs:1:2')
+    expect(scrubText('at \\home\\node\\app\\x.mjs', home)).toBe('at ~\\app\\x.mjs')
+    expect(scrubText(String.raw`{"m":"at \/home\/node\/x.mjs"}`, home)).toBe(String.raw`{"m":"at ~\/x.mjs"}`)
+    expect(scrubText('////home/node/x', home)).toBe('~/x')
+    expect(scrubText('at /home/alice/x.mjs', home)).toBe('at ~/x.mjs')
+    expect(scrubText('at C:\\Users\\node\\x.mjs', home)).toBe('at ~\\x.mjs')
+  })
+})
