@@ -90,6 +90,28 @@ describe('scrubLines: ticket text never leaves', () => {
     ])
   })
 
+  it('blanks a whole title that holds an escaped quote inside a JSON text logged in a JSON line (R1)', () => {
+    const quoted =
+      '{"level":"error","msg":"{\\"title\\":\\"Say \\\\\\"hi\\\\\\" there\\",\\"body\\":\\"private\\"}"}'
+    expect(scrubLines([quoted])).toEqual([
+      '{"level":"error","msg":"{\\"title\\":\\"[removed]\\",\\"body\\":\\"[removed]\\"}"}',
+    ])
+    const backslash =
+      '{"level":"error","msg":"{\\"title\\":\\"C:\\\\\\\\dir \\\\\\"x\\\\\\"\\",\\"body\\":\\"b\\"}"}'
+    expect(scrubLines([backslash])).toEqual([
+      '{"level":"error","msg":"{\\"title\\":\\"[removed]\\",\\"body\\":\\"[removed]\\"}"}',
+    ])
+    const body = '{"level":"error","msg":"{\\"body\\":\\"a \\\\\\"b\\\\\\" c\\",\\"status\\":\\"todo\\"}"}'
+    expect(scrubLines([body])).toEqual([
+      '{"level":"error","msg":"{\\"body\\":\\"[removed]\\",\\"status\\":\\"todo\\"}"}',
+    ])
+  })
+
+  it('keeps a JSON text logged in a JSON line that has no title or body', () => {
+    const line = '{"level":"info","msg":"{\\"count\\":3,\\"status\\":\\"say \\\\\\"hi\\\\\\"\\"}"}'
+    expect(scrubLines([line])).toEqual([line])
+  })
+
   it('caps the count of lines at LOG_LINES and the length of each', () => {
     const many = Array.from({ length: LOG_LINES + 5 }, (_, i) => `line ${i}`)
     expect(scrubLines(many)).toHaveLength(LOG_LINES)
@@ -465,6 +487,59 @@ describe('scrubText: a long mixed token with a plus after a slash in a URL path 
 
   it('keeps an absolute path of 40 characters with digits and letters but no plus or equals sign', () => {
     const text = 'at /opt/build/Ab12Cd34Ef56/Gh78Ij90Kl12/Mn34Op56Qr78/index.js'
+    expect(scrubText(text)).toBe(text)
+  })
+})
+
+describe('scrubText: a password or user name with a question mark or a hash sign (R2)', () => {
+  it('removes a password with a question mark or a hash sign after a user name with a colon', () => {
+    expect(scrubText('git clone https://deploy:p?ss@git.example.com/repo.git')).toBe(
+      'git clone https://[removed]@git.example.com/repo.git',
+    )
+    expect(scrubText('https://admin:hunter#2@10.0.0.5/')).toBe('https://[removed]@10.0.0.5/')
+    expect(scrubText('postgres://app:s3cr?t@db:5432/app')).toBe('postgres://[removed]@db:5432/app')
+  })
+
+  it('keeps the host of an address whose query holds an e-mail address, with or without a port', () => {
+    expect(scrubText('https://example.com?email=bob@corp.com')).toBe('https://example.com?email=[email]')
+    expect(scrubText('https://example.com:8080?email=bob@corp.com')).toBe(
+      'https://example.com:8080?email=[email]',
+    )
+    expect(scrubText('https://example.com:x?email=bob@corp.com')).toBe('https://example.com:x?email=[email]')
+  })
+
+  it('keeps a host, a port and a path with no credential in them', () => {
+    const text = 'GET https://example.com:8443/api/v1/users?id=7#top'
+    expect(scrubText(text)).toBe(text)
+    const port = 'clone https://user:1234?x@host/p'
+    expect(scrubText(port)).toBe(port)
+  })
+})
+
+describe('scrubText: a percent-encoded signature and a slash-led key after a key name (R3, R7)', () => {
+  const signature = 'kJ3Rz9xQ2mN7pL0aB5cD8eF1gH4iJ6kM%2BvX%2FyZ0qW1eR37oP9sA2dF4gH6jK%3D'
+
+  it('removes a percent-encoded signature after Signature= whole', () => {
+    expect(signature).toHaveLength(67)
+    expect(
+      scrubText(`GET https://storage.example.com/bucket/obj.png?Expires=1798761600&Signature=${signature}`),
+    ).toBe('GET https://storage.example.com/bucket/obj.png?Expires=1798761600&Signature=[secret]')
+  })
+
+  it('keeps an ordinary query value with percent-encoded characters', () => {
+    const text = 'GET /api/tickets?q=hello%20world%2Fnote&page=2'
+    expect(scrubText(text)).toBe(text)
+  })
+
+  it('removes an AWS-style key that starts with a slash after sig= or a colon-form signature key', () => {
+    const key = '/wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKE'
+    expect(key).toHaveLength(40)
+    expect(scrubText(`https://bucket.example/obj?sig=${key}`)).toBe('https://bucket.example/obj?sig=[secret]')
+    expect(scrubText(`signature: ${key} end`)).toBe('signature: [secret] end')
+  })
+
+  it('keeps an absolute stack-frame path of the same length with no key name in front of it', () => {
+    const text = 'at load (/wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKE)'
     expect(scrubText(text)).toBe(text)
   })
 })

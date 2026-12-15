@@ -142,9 +142,12 @@ function scrubRules(text) {
       // path stay. A user name alone is removed too, since it can be a token. Without a colon the credential has no
       // slash, query or fragment, and it ends at the last at sign before one (a password may hold raw at signs). With
       // a colon the password may hold a slash: it ends at the last at sign of its run, unless the text after the colon
-      // is a port (digits and then a slash, a query, a fragment or the end).
+      // is a port (digits and then a slash, a query, a fragment or the end). After a colon the password may also hold a
+      // question mark or a hash sign (`deploy:p?ss@host`), unless an equals sign comes between it and the at sign: then
+      // that sign starts the query of an address with an e-mail in it (`example.com:x?email=bob@corp.com`), and the
+      // host stays. A user name with no colon is not a credential when it holds one of those signs.
       .replace(
-        /(?<![a-z0-9+.-])([a-z][a-z0-9+.-]*:\/\/)(?:[^\s/'"?#]+@|[^\s/'"?#@:]+:(?![0-9]+(?=[/?#\s'"]|$))[^\s'"?#]*@)/gi,
+        /(?<![a-z0-9+.-])([a-z][a-z0-9+.-]*:\/\/)(?:[^\s/'"?#]+@|[^\s/'"?#@:]+:(?![0-9]+(?=[/?#\s'"]|$))(?:[^\s'"?#]|[?#](?=[^\s'"=]*@))*@)/gi,
         '$1[removed]@',
       )
       .replace(/\bbasic\s+[A-Za-z0-9+/=]{8,}/gi, 'Basic [removed]')
@@ -175,16 +178,33 @@ function scrubRules(text) {
           return `${name}${sep.includes(':') ? '=' : sep}${quote}[removed]${quote}`
         },
       )
+      // A value after an explicit secret key name (sig=, signature:, token=, ...) that starts with a slash is a secret,
+      // not a path: only the key name in front of it tells them apart, so a stack frame's path stays.
+      .replace(
+        /((?:sig|signature|token|key|secret|password)["']?\s*[:=]\s*)\/[A-Za-z0-9+/]+={0,2}(?![A-Za-z0-9+/=]|\.[A-Za-z0-9])/gi,
+        (match, key) =>
+          match.length - key.length >= 40 && /[A-Za-z]/.test(match) && /\d/.test(match)
+            ? `${key}[secret]`
+            : match,
+      )
       // A base64 secret with a slash, a plus or an equals sign (an AWS-style key) is one run. A run starts after
       // `=` or `:` (a key's value), or at a slash (a URL path's first segment, or a path's start), but never in the
       // middle of a word or of a path, so a path is not cut into runs. A run that starts with a slash is a path and is
-      // kept, unless it holds a plus or an equals sign: a token in a URL path, which keeps its slash.
+      // kept, unless it holds a plus or an equals sign: a token in a URL path, which keeps its slash. A percent-encoded
+      // plus, slash or equals sign (%2B, %2F, %3D: a signed URL's signature) counts as one of those symbols.
       .replace(
-        /(?<![A-Za-z0-9+/.\\~@])[A-Za-z0-9+/]+={0,2}(?![A-Za-z0-9+/=]|\.[A-Za-z0-9])|(?<!\/)\/[A-Za-z0-9+/]+={0,2}(?![A-Za-z0-9+/=]|\.[A-Za-z0-9])/g,
+        /(?<![A-Za-z0-9+/.\\~@%])(?:[A-Za-z0-9+/]|%2[BbFf]|%3[Dd])+={0,2}(?![A-Za-z0-9+/=]|\.[A-Za-z0-9])|(?<!\/)\/[A-Za-z0-9+/]+={0,2}(?![A-Za-z0-9+/=]|\.[A-Za-z0-9])/g,
         (run) => {
-          if (run.length < 40 || !/[+/=]/.test(run) || !/[A-Za-z]/.test(run) || !/\d/.test(run)) return run
+          if (
+            run.length < 40 ||
+            !/[+/=]|%2[BbFf]|%3[Dd]/i.test(run) ||
+            !/[A-Za-z]/.test(run) ||
+            !/\d/.test(run)
+          ) {
+            return run
+          }
           if (!run.startsWith('/')) return '[secret]'
-          return /[+=]/.test(run) ? '/[secret]' : run
+          return /[+=]|%2[BbFf]|%3[Dd]/i.test(run) ? '/[secret]' : run
         },
       )
       .replace(/[A-Za-z0-9_-]{32,}/g, (run) => (/\d/.test(run) && /[A-Za-z]/.test(run) ? '[secret]' : run))
@@ -207,9 +227,11 @@ export function scrubLines(lines, home = defaultHome()) {
           '"$1":"[removed]"',
         )
         // A JSON text logged inside a JSON line has escaped keys and values (\"title\":\"...\"): its value ends at
-        // the escaped quote, not at a bare one, which the line's own string may hold.
+        // the escaped quote, not at a bare one, which the line's own string may hold. An escaped quote inside the
+        // value is 3 backslashes and a quote (\\\"), an escaped backslash 4 (\\\\): these are taken as units, so
+        // the quote in `Say \\\"hi\\\"` does not end the value.
         .replace(
-          /\\"(title|body|text|content|instructions|message|description)\\"\s*:\s*\\"(?:[^"\\]|\\\\|\\(?!"))*(?:\\"|$)/g,
+          /\\"(title|body|text|content|instructions|message|description)\\"\s*:\s*\\"(?:\\\\\\\\|\\\\\\"|\\(?!")|[^"\\])*(?:\\"|$)/g,
           '\\"$1\\":\\"[removed]\\"',
         ),
       LINE_MAX,
