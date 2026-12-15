@@ -66,6 +66,12 @@ board is the only machine reader, and one secret is simpler to rotate. Restart t
 desktop app does the same. `REPORTS_URL` alone is enough for a desktop app to send reports; the Bug Found job needs
 the token on the board that holds the tickets.
 
+Each board keeps its own list of announced groups. A board sends its own id, made once and kept in its data folder
+(`reports/board-id`), with its requests, and the collector keeps the announcements per id: several boards can share
+one collector and token, and each makes its ticket for every new group. A board that sends no id (an older build)
+shares one flag with the other boards that send none, so it still gets every group, though a board with an id may
+already have made a ticket for it.
+
 ## 6. Rotate the token
 
 ```

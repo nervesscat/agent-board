@@ -1,4 +1,5 @@
 import { and, eq, gte, sql } from 'drizzle-orm'
+import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -12,7 +13,8 @@ import * as features from './features'
 // each crash group the collector has that is not yet a ticket becomes one ticket in the project's Bug Found stage
 // (tagged Bug), and the collector is told the group has its ticket. A bug report group stays on the collector's
 // page. A group already ticketed is never ticketed twice, even when the announce failed: the ids of the groups made
-// into tickets are kept in the data folder.
+// into tickets are kept in the data folder. The board sends its own id (kept there too) with its requests, so a
+// collector shared with another board keeps one list of announced groups for each board.
 
 /** How often the job looks at the collector: every ten minutes. */
 export const BUG_FOUND_EVERY_MS = 10 * 60 * 1000
@@ -69,6 +71,31 @@ function readTicketed(): string[] {
 function writeTicketed(ids: string[]) {
   fs.mkdirSync(path.dirname(ticketedFile()), { recursive: true })
   fs.writeFileSync(ticketedFile(), `${JSON.stringify(ids)}\n`)
+}
+
+const boardIdFile = () => path.join(config.dataDir, 'reports', 'board-id')
+const BOARD_ID = /^[0-9a-f]{32}$/
+
+/**
+ * This board's id at the collector: 32 hex characters, made once from random bytes and kept in the data folder.
+ * The collector keeps its announced groups for each id, so a board sharing a collector with another one still gets
+ * every new group. A missing file gets a new id. A file that cannot be read or does not hold an id throws: a new id
+ * would make every group a ticket again for this board.
+ */
+function boardId(): string {
+  let text: string
+  try {
+    text = fs.readFileSync(boardIdFile(), 'utf8')
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+    const id = randomBytes(16).toString('hex')
+    fs.mkdirSync(path.dirname(boardIdFile()), { recursive: true })
+    fs.writeFileSync(boardIdFile(), `${id}\n`)
+    return id
+  }
+  const id = text.trim()
+  if (!BOARD_ID.test(id)) throw new Error('the board id file does not hold a board id')
+  return id
 }
 
 /** The project whose Bug Found stage a group's ticket goes to: the first one that has such a stage. */
@@ -172,12 +199,18 @@ export async function runBugFound(opts: { fetch?: typeof fetch; now?: number } =
   const url = collectorUrl()
   const token = process.env.REPORTS_TOKEN?.trim() ?? ''
   if (!url || !token) return run('unconfigured', 'REPORTS_URL and REPORTS_TOKEN must both be set')
+  let board: string
+  try {
+    board = boardId()
+  } catch {
+    return run('failed', 'the board id cannot be read; no ticket is made until it can')
+  }
   const fetchImpl = opts.fetch ?? fetch
   await flushReports({ fetch: fetchImpl, now: opts.now })
 
   let groups: Group[]
   try {
-    const res = await fetchImpl(`${url}/api/groups?announced=false`, {
+    const res = await fetchImpl(`${url}/api/groups?announced=false&board=${board}`, {
       headers: { authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
@@ -245,7 +278,7 @@ export async function runBugFound(opts: { fetch?: typeof fetch; now?: number } =
       quota--
     }
     try {
-      const res = await fetchImpl(`${url}/api/groups/${group.id}/announced`, {
+      const res = await fetchImpl(`${url}/api/groups/${group.id}/announced?board=${board}`, {
         method: 'POST',
         headers: { authorization: `Bearer ${token}` },
         signal: AbortSignal.timeout(TIMEOUT_MS),

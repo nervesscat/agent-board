@@ -586,6 +586,77 @@ describe('the group list is bounded in what it lists', () => {
   })
 })
 
+describe('each board keeps its own list of announced groups (R5)', () => {
+  const BOARD_A = 'a1'.repeat(16)
+  const BOARD_B = 'b2'.repeat(16)
+  const listFor = async (query) => (await fetch(`${base}/api/groups?${query}`, { headers: bearer })).json()
+  const markFor = (id, query = '') =>
+    fetch(`${base}/api/groups/${id}/announced${query}`, { method: 'POST', headers: bearer })
+
+  it('gives two board ids the same new group, and one board announcing it does not hide it from the other', async () => {
+    await post(report())
+    const [group] = await listFor(`announced=false&board=${BOARD_A}`)
+    expect(group).toBeDefined()
+    expect((await markFor(group.id, `?board=${BOARD_A}`)).status).toBe(204)
+    expect(await listFor(`announced=false&board=${BOARD_A}`)).toEqual([])
+    const forB = await listFor(`announced=false&board=${BOARD_B}`)
+    expect(forB.map((g) => g.id)).toEqual([group.id])
+    expect(forB[0].announced).toBe(false)
+    expect((await markFor(group.id, `?board=${BOARD_B}`)).status).toBe(204)
+    expect(await listFor(`announced=false&board=${BOARD_B}`)).toEqual([])
+  })
+
+  it('lists a board the groups it has announced, and not the groups another board announced', async () => {
+    await post(report({ message: 'Crash: only A' }))
+    await post(report({ message: 'Crash: only B' }))
+    const groups = await listFor(`announced=false&board=${BOARD_A}`)
+    const [a, b] = groups
+    await markFor(a.id, `?board=${BOARD_A}`)
+    await markFor(b.id, `?board=${BOARD_B}`)
+    expect((await listFor(`announced=true&board=${BOARD_A}`)).map((g) => g.id)).toEqual([a.id])
+    expect((await listFor(`announced=true&board=${BOARD_B}`)).map((g) => g.id)).toEqual([b.id])
+  })
+
+  it('keeps the single flag for a request with no board id, as before', async () => {
+    await post(report())
+    const [group] = await listFor('announced=false')
+    expect((await markFor(group.id)).status).toBe(204)
+    expect(await listFor('announced=false')).toEqual([])
+    expect(await listFor('announced=false&board=')).toEqual([])
+    expect((await listFor(`announced=false&board=${BOARD_A}`)).map((g) => g.id)).toEqual([group.id])
+  })
+
+  it('answers a board id that is not 32 lowercase hex characters with 400', async () => {
+    expect((await fetch(`${base}/api/groups?announced=false&board=../x`, { headers: bearer })).status).toBe(
+      400,
+    )
+    await post(report())
+    const [group] = await listFor('announced=false')
+    expect((await markFor(group.id, '?board=nope')).status).toBe(400)
+  })
+
+  it("answers a board's job 200 new groups a pass, and the rest in the next pass", async () => {
+    seedGroups(path.join(dir, 'reports.db'), 250, () => ['0.2.12'])
+    const first = await listFor(`announced=false&board=${BOARD_A}`)
+    expect(first).toHaveLength(200)
+    for (const g of first) expect((await markFor(g.id, `?board=${BOARD_A}`)).status).toBe(204)
+    expect(await listFor(`announced=false&board=${BOARD_A}`)).toHaveLength(50)
+    expect(await listFor(`announced=false&board=${BOARD_B}`)).toHaveLength(200)
+  })
+
+  it('forgets the marks of a group the store drops, as it forgets the group', async () => {
+    const { openStore } = await import('./collector.mjs')
+    const store = openStore(path.join(dir, 'evict.db'), { maxGroups: 1 })
+    store.insert(report({ message: 'Crash: first' }), 1000)
+    const [first] = store.groups(false, 500, BOARD_A)
+    store.markAnnounced(first.id, BOARD_A)
+    store.insert(report({ message: 'Crash: second' }), 2000)
+    store.insert(report({ message: 'Crash: first' }), 3000)
+    expect(store.groups(false, 500, BOARD_A).map((g) => g.id)).toEqual([first.id])
+    store.close()
+  })
+})
+
 describe('the store keeps at most a bounded number of groups', () => {
   it('drops the least recently seen group when a new one would pass the bound', async () => {
     const { openStore } = await import('./collector.mjs')

@@ -8,9 +8,11 @@
 //   POST /api/reports                     a report from an install (no token; limited per install and per address)
 //   GET  /healthz                         liveness, no token
 //   GET  /reports, /reports/:group        the page, behind the login form (POST /login); 500 groups at most
-//   GET  /api/groups?announced=false      the board's job: groups not yet made into tickets, 200 at most (Bearer token)
+//   GET  /api/groups?announced=false&board=<id>  the board's job: groups not yet made into tickets for that board,
+//                                         200 at most (Bearer token). `board` is the board's own id; without one the
+//                                         single flag every older board shares is used
 //   GET  /api/groups/:group               one group with its sample, for the board's ticket (Bearer token)
-//   POST /api/groups/:group/announced     the board's job: the group has its ticket (Bearer token)
+//   POST /api/groups/:group/announced?board=<id>  the board's job: the group has its ticket for that board (Bearer token)
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -172,6 +174,11 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
       announced INTEGER NOT NULL DEFAULT 0,
       sample TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS board_announced (
+      group_id TEXT NOT NULL,
+      board TEXT NOT NULL,
+      PRIMARY KEY (group_id, board)
+    );
   `)
   const one = (sql, ...args) => db.prepare(sql).get(...args)
   const all = (sql, ...args) => db.prepare(sql).all(...args)
@@ -238,8 +245,13 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
             group,
           )
         } else {
-          for (let n = one('SELECT COUNT(*) AS n FROM groups').n; n >= maxGroups; n--)
+          for (let n = one('SELECT COUNT(*) AS n FROM groups').n; n >= maxGroups; n--) {
+            // The boards' marks of the group go with it, so a group that comes back is new to every board again.
+            run(
+              'DELETE FROM board_announced WHERE group_id IN (SELECT id FROM groups ORDER BY last_seen LIMIT 1)',
+            )
             run('DELETE FROM groups WHERE id = (SELECT id FROM groups ORDER BY last_seen LIMIT 1)')
+          }
           run(
             'INSERT INTO groups (id, kind, title, first_seen, last_seen, count, versions, sample) VALUES (?, ?, ?, ?, ?, 1, ?, ?)',
             group,
@@ -277,8 +289,18 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
      * tickets. `announced` false: the crash groups not yet made into tickets. A bug report is never ticketed (the
      * board's Bug Found job reads only these), so it is left out here, where it could push a crash group out of the
      * limit.
+     * With a `board` id, the same lists are read through that board's own marks (see markAnnounced), and each group's
+     * `announced` says whether that board has it. Without one, the single flag every board before them shared.
      */
-    groups(announced = null, limit = LIST_GROUPS) {
+    groups(announced = null, limit = LIST_GROUPS, board = null) {
+      if (board !== null) {
+        const mine = 'EXISTS (SELECT 1 FROM board_announced WHERE group_id = groups.id AND board = ?)'
+        const where =
+          announced === null ? '' : announced ? `WHERE ${mine}` : `WHERE NOT ${mine} AND kind = 'crash'`
+        const params = announced === null ? [board, limit] : [board, board, limit]
+        const sql = `SELECT id, kind, title, first_seen, last_seen, count, versions, ${mine} AS announced FROM groups ${where} ORDER BY last_seen DESC LIMIT ?`
+        return all(sql, ...params).map(summary)
+      }
       const columns = 'SELECT id, kind, title, first_seen, last_seen, count, versions, announced FROM groups'
       const rows =
         announced === null
@@ -295,8 +317,15 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
       const row = one('SELECT * FROM groups WHERE id = ?', id)
       return row ? detail(row) : null
     },
-    markAnnounced(id) {
-      return run('UPDATE groups SET announced = 1 WHERE id = ?', id).changes > 0
+    /**
+     * The group has its ticket: for the board named by `board`, or for every board that sends no id (the single flag).
+     * Returns false when there is no such group.
+     */
+    markAnnounced(id, board = null) {
+      if (board === null) return run('UPDATE groups SET announced = 1 WHERE id = ?', id).changes > 0
+      if (!one('SELECT id FROM groups WHERE id = ?', id)) return false
+      run('INSERT OR IGNORE INTO board_announced (group_id, board) VALUES (?, ?)', id, board)
+      return true
     },
     /** Deletes the reports received before `before`. */
     deleteOlderThan(before) {
@@ -329,6 +358,20 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
     },
     close: () => db.close(),
   }
+}
+
+/** A board's id: 32 lowercase hex characters, made once by the board and kept in its data folder. */
+const BOARD_ID = /^[0-9a-f]{32}$/
+
+/**
+ * The board id a request names in `board`: null when it names none (an empty value counts as none, and the request
+ * keeps the single flag), false when what it names is not a board id.
+ * @param {URL} url
+ */
+const boardOf = (url) => {
+  const raw = url.searchParams.get('board') ?? ''
+  if (raw === '') return null
+  return BOARD_ID.test(raw) ? raw : false
 }
 
 const digest = (text) => createHash('sha256').update(text).digest()
@@ -463,7 +506,9 @@ export function createCollector({
       if (!bearerOk(req)) return send(res, 401, { error: 'the token is needed' })
       const announced = url.searchParams.get('announced')
       const filter = announced === 'false' ? false : announced === 'true' ? true : null
-      return send(res, 200, store.groups(filter, filter === false ? JOB_BATCH : LIST_GROUPS))
+      const board = boardOf(url)
+      if (board === false) return send(res, 400, { error: 'the board id is 32 lowercase hex characters' })
+      return send(res, 200, store.groups(filter, filter === false ? JOB_BATCH : LIST_GROUPS, board))
     }
 
     const one = /^\/api\/groups\/([0-9a-f]{16})$/.exec(pathname)
@@ -477,7 +522,9 @@ export function createCollector({
     const mark = /^\/api\/groups\/([0-9a-f]{16})\/announced$/.exec(pathname)
     if (method === 'POST' && mark) {
       if (!bearerOk(req)) return send(res, 401, { error: 'the token is needed' })
-      if (!store.markAnnounced(mark[1])) return send(res, 404, { error: 'no such group' })
+      const board = boardOf(url)
+      if (board === false) return send(res, 400, { error: 'the board id is 32 lowercase hex characters' })
+      if (!store.markAnnounced(mark[1], board)) return send(res, 404, { error: 'no such group' })
       res.writeHead(204, { 'cache-control': 'no-store' })
       return res.end()
     }

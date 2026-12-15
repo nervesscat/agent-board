@@ -17,6 +17,7 @@ let features: typeof import('./features')
 let stages: typeof import('./stages')
 let job: typeof import('./bugFoundJob')
 let bugReports: typeof import('./bugReports')
+let config: typeof import('./config').config
 
 /**
  * A fake collector: its groups, and the answers to the announce calls. As the collector answers, the list has no
@@ -27,6 +28,7 @@ function collector(opts: { groups: unknown[]; announce?: number[]; down?: boolea
   let announce = 0
   const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
     const href = String(url)
+    const { pathname, searchParams } = new URL(href)
     const method = init?.method ?? 'GET'
     calls.push({
       method,
@@ -36,16 +38,54 @@ function collector(opts: { groups: unknown[]; announce?: number[]; down?: boolea
     if (opts.down) throw new TypeError('fetch failed')
     const json = (body: unknown) =>
       new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
-    if (href.endsWith('/api/groups?announced=false'))
+    if (pathname === '/api/groups' && searchParams.get('announced') === 'false')
       return json((opts.groups as { sample?: unknown }[]).map(({ sample: _sample, ...rest }) => rest))
-    const one = /\/api\/groups\/([0-9a-f]{16})$/.exec(href)
+    const one = /\/api\/groups\/([0-9a-f]{16})$/.exec(pathname)
     if (one && method === 'GET') {
       const found = (opts.groups as { id: string }[]).find((g) => g.id === one[1])
       return found ? json(found) : new Response(null, { status: 404 })
     }
-    if (href.endsWith('/announced')) {
+    if (pathname.endsWith('/announced')) {
       const status = opts.announce?.[announce++] ?? 204
       return new Response(null, { status })
+    }
+    return new Response(null, { status: 404 })
+  }) as typeof fetch
+  return { calls, fetchImpl }
+}
+
+/**
+ * A fake collector two boards share: each board's announcements are its own, by the `board` its requests name, so
+ * one board's announce hides the group from that board only.
+ */
+function sharedCollector(groups: { id: string; title: string }[]) {
+  const marks = new Set<string>()
+  const calls: { method: string; url: string }[] = []
+  const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
+    const { pathname, searchParams } = new URL(String(url))
+    const method = init?.method ?? 'GET'
+    calls.push({ method, url: String(url) })
+    const board = searchParams.get('board') ?? ''
+    const json = (body: unknown) =>
+      new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
+    if (pathname === '/api/groups' && searchParams.get('announced') === 'false')
+      return json(
+        groups
+          .filter((g) => !marks.has(`${board}|${g.id}`))
+          .map((g) => {
+            const { sample: _sample, ...listed } = group(g) as { sample?: unknown }
+            return listed
+          }),
+      )
+    const one = /\/api\/groups\/([0-9a-f]{16})$/.exec(pathname)
+    if (one && method === 'GET') {
+      const found = groups.find((g) => g.id === one[1])
+      return found ? json(group(found)) : new Response(null, { status: 404 })
+    }
+    const mark = /\/api\/groups\/([0-9a-f]{16})\/announced$/.exec(pathname)
+    if (mark && method === 'POST') {
+      marks.add(`${board}|${mark[1]}`)
+      return new Response(null, { status: 204 })
     }
     return new Response(null, { status: 404 })
   }) as typeof fetch
@@ -79,6 +119,7 @@ beforeAll(async () => {
   stages = await import('./stages')
   job = await import('./bugFoundJob')
   bugReports = await import('./bugReports')
+  config = (await import('./config')).config
   ;(await import('./actors')).noteActor('human', 'human')
   pid = dbm.db.insert(dbm.schema.projects).values({ name: 'bug-found' }).returning().get().id
   dbm.db.insert(dbm.schema.repos).values({ projectId: pid, name: 'app', repoPath: '/r/bug-found' }).run()
@@ -121,9 +162,9 @@ describe('the Bug Found job', () => {
     const { calls, fetchImpl } = collector({ groups: [group()] })
     const run = await job.runBugFound({ fetch: fetchImpl })
     expect(run).toMatchObject({ state: 'done', created: 1, announced: 1 })
-    expect(calls.find((c) => c.url.endsWith('/api/groups?announced=false'))?.auth).toBe(`Bearer ${TOKEN}`)
-    expect(calls.find((c) => c.method === 'POST')?.url).toBe(
-      `${COLLECTOR}/api/groups/0123456789abcdef/announced`,
+    expect(calls.find((c) => c.url.includes('/api/groups?announced=false'))?.auth).toBe(`Bearer ${TOKEN}`)
+    expect(calls.find((c) => c.method === 'POST')?.url).toMatch(
+      new RegExp(`^${COLLECTOR}/api/groups/0123456789abcdef/announced\\?board=[0-9a-f]{32}$`),
     )
     expect(bugFoundTickets()).toContain('Crash: GLIBC_2.33 not found')
     const ticket = features.listTickets(pid).find((t) => t.title === 'Crash: GLIBC_2.33 not found')!
@@ -223,7 +264,7 @@ describe('the Bug Found job timer', () => {
       errors.push(args)
     })
     vi.stubGlobal('fetch', async (url: string | URL | Request) => {
-      if (String(url).endsWith('/api/groups?announced=false'))
+      if (String(url).includes('/api/groups?announced=false'))
         return new Response(JSON.stringify([group({ id: 'ffffffffffffffff' })]), {
           headers: { 'content-type': 'application/json' },
         })
@@ -247,7 +288,7 @@ describe('the Bug Found job timer', () => {
     vi.useFakeTimers()
     let listCalls = 0
     vi.stubGlobal('fetch', (url: string | URL | Request) => {
-      if (String(url).endsWith('/api/groups?announced=false')) listCalls++
+      if (String(url).includes('/api/groups?announced=false')) listCalls++
       return new Promise<Response>(() => {})
     })
     try {
@@ -292,6 +333,68 @@ describe('a Report a bug the collector did not take waits for a pass that can se
     const text: string = en.settings.board.reports.queued
     expect(text).toContain('once reports are on')
     expect(text).toContain('the collector is set up')
+  })
+})
+
+describe('a board has its own id at the collector, so boards that share one collector each make their tickets (R5)', () => {
+  const GROUP = 'a1a1a1a1a1a1a1a1'
+  const idFile = (dir: string) => path.join(dir, 'reports', 'board-id')
+
+  it('two boards on one collector each make a ticket for the same new group', async () => {
+    const boardA = config.dataDir
+    const boardB = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-board-b-'))
+    const shared = sharedCollector([{ id: GROUP, title: 'Crash: on both boards' }])
+    try {
+      expect(await job.runBugFound({ fetch: shared.fetchImpl })).toMatchObject({
+        state: 'done',
+        created: 1,
+        announced: 1,
+      })
+      config.dataDir = boardB
+      bugReports.setReportsEnabled(true)
+      expect(await job.runBugFound({ fetch: shared.fetchImpl })).toMatchObject({
+        state: 'done',
+        created: 1,
+        announced: 1,
+      })
+      const ids = [
+        fs.readFileSync(idFile(boardA), 'utf8').trim(),
+        fs.readFileSync(idFile(boardB), 'utf8').trim(),
+      ]
+      expect(ids[0]).toMatch(/^[0-9a-f]{32}$/)
+      expect(ids[1]).toMatch(/^[0-9a-f]{32}$/)
+      expect(ids[0]).not.toBe(ids[1])
+    } finally {
+      config.dataDir = boardA
+      fs.rmSync(boardB, { recursive: true, force: true })
+    }
+    expect(bugFoundTickets().filter((t) => t === 'Crash: on both boards')).toHaveLength(2)
+  })
+
+  it('is made once, kept in the data folder, and sent with the list and with each announce', async () => {
+    const { calls, fetchImpl } = collector({ groups: [group({ id: GROUP, title: 'Crash: own id' })] })
+    expect((await job.runBugFound({ fetch: fetchImpl })).state).toBe('done')
+    const id = fs.readFileSync(idFile(config.dataDir), 'utf8').trim()
+    expect(id).toMatch(/^[0-9a-f]{32}$/)
+    expect(calls.find((c) => c.url.includes('/api/groups?announced=false'))?.url).toContain(`board=${id}`)
+    expect(calls.find((c) => c.method === 'POST')?.url).toBe(
+      `${COLLECTOR}/api/groups/${GROUP}/announced?board=${id}`,
+    )
+    await job.runBugFound({ fetch: collector({ groups: [] }).fetchImpl })
+    expect(fs.readFileSync(idFile(config.dataDir), 'utf8').trim()).toBe(id)
+  })
+
+  it('stops the pass, asks the collector for nothing, when the board id file holds no board id', async () => {
+    fs.mkdirSync(path.join(tmp, 'reports'), { recursive: true })
+    fs.writeFileSync(idFile(tmp), 'not-a-board-id\n')
+    const before = bugFoundTickets().length
+    const { calls, fetchImpl } = collector({
+      groups: [group({ id: 'b1b1b1b1b1b1b1b1', title: 'Crash: no id' })],
+    })
+    const run = await job.runBugFound({ fetch: fetchImpl })
+    expect(run.state).toBe('failed')
+    expect(calls.filter((c) => c.url.includes('/api/groups'))).toHaveLength(0)
+    expect(bugFoundTickets()).toHaveLength(before)
   })
 })
 
