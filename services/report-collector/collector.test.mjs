@@ -604,6 +604,21 @@ describe('the store keeps at most a bounded number of groups', () => {
   })
 })
 
+describe('the groups the Bug Found job reads are the crash groups still waiting for a ticket (R6)', () => {
+  it('lists no bug report group, so newer bug report groups never push a crash group out of the limit', async () => {
+    const { openStore } = await import('./collector.mjs')
+    const store = openStore(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kind-')), 'r.db'))
+    store.insert(report({ message: 'old crash' }), 1000)
+    for (const [i, word] of ['alpha', 'beta', 'gamma'].entries()) {
+      store.insert(report({ kind: 'bug', message: `It froze ${word}`, title: `It froze ${word}` }), 2000 + i)
+    }
+    expect(store.groups(false, 2).map((g) => g.kind)).toEqual(['crash'])
+    expect(store.groups(false).map((g) => g.title)).toEqual(['Crash: old crash'])
+    expect(store.groups(null)).toHaveLength(4)
+    store.close()
+  })
+})
+
 describe('the group page wraps a long unbroken title at a phone width', () => {
   it('lets the h1 break an unbroken run, so the page does not scroll sideways', async () => {
     const { detailPage } = await import('./pages.mjs')

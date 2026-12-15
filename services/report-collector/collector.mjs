@@ -273,21 +273,19 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
       }
     },
     /**
-     * The groups, newest first, without samples, at most `limit` of them; `announced` narrows them to those made
-     * into tickets or not yet.
+     * The groups, newest first, without samples, at most `limit` of them. `announced` true: the groups made into
+     * tickets. `announced` false: the crash groups not yet made into tickets. A bug report is never ticketed (the
+     * board's Bug Found job reads only these), so it is left out here, where it could push a crash group out of the
+     * limit.
      */
     groups(announced = null, limit = LIST_GROUPS) {
+      const columns = 'SELECT id, kind, title, first_seen, last_seen, count, versions, announced FROM groups'
       const rows =
         announced === null
-          ? all(
-              'SELECT id, kind, title, first_seen, last_seen, count, versions, announced FROM groups ORDER BY last_seen DESC LIMIT ?',
-              limit,
-            )
-          : all(
-              'SELECT id, kind, title, first_seen, last_seen, count, versions, announced FROM groups WHERE announced = ? ORDER BY last_seen DESC LIMIT ?',
-              announced ? 1 : 0,
-              limit,
-            )
+          ? all(`${columns} ORDER BY last_seen DESC LIMIT ?`, limit)
+          : announced
+            ? all(`${columns} WHERE announced = 1 ORDER BY last_seen DESC LIMIT ?`, limit)
+            : all(`${columns} WHERE announced = 0 AND kind = 'crash' ORDER BY last_seen DESC LIMIT ?`, limit)
       return rows.map(summary)
     },
     /** How many groups the store keeps, whatever a list shows. */

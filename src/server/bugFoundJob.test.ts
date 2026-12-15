@@ -294,3 +294,49 @@ describe('a Report a bug the collector did not take waits for a pass that can se
     expect(text).toContain('the collector is set up')
   })
 })
+
+describe('the Bug Found job makes tickets for crash groups only (R6)', () => {
+  it('makes no ticket and no announce for a bug report group, and still makes one for a crash group', async () => {
+    const { calls, fetchImpl } = collector({
+      groups: [
+        group({ id: 'bbbbbbbbbbbbbbbb', kind: 'bug', title: 'Bug report: It froze when I saved' }),
+        group({ id: 'cccccccccccccccc', title: 'Crash: only crash' }),
+      ],
+    })
+    const run = await job.runBugFound({ fetch: fetchImpl })
+    expect(run).toMatchObject({ state: 'done', created: 1 })
+    expect(bugFoundTickets()).toContain('Crash: only crash')
+    expect(bugFoundTickets()).not.toContain('Bug report: It froze when I saved')
+    expect(calls.some((c) => c.url.includes('bbbbbbbbbbbbbbbb'))).toBe(false)
+  })
+})
+
+describe('the Bug Found ticket body carries the title a sender typed, and says what its reports are (R7, R9)', () => {
+  it('puts the scrubbed title a sender gave in the body, and leaves the ticket title as the group title (R7)', async () => {
+    const { fetchImpl } = collector({
+      groups: [
+        group({
+          id: 'dddddddddddddddd',
+          title: 'Crash: typed title case',
+          sample: { ...(group().sample as object), title: 'Login broken for jane@example.org' },
+        }),
+      ],
+    })
+    await job.runBugFound({ fetch: fetchImpl })
+    const ticket = features.listTickets(pid).find((t) => t.title === 'Crash: typed title case')!
+    expect(ticket.title).toBe('Crash: typed title case')
+    expect(features.getTicket(ticket.id).body ?? '').toContain(
+      'Title given by the sender: Login broken for [email]',
+    )
+  })
+
+  it('says a bug report was sent by the person on purpose, and not that it came from people who turned reports on (R9)', () => {
+    const body = job.bodyOf(group({ kind: 'bug', count: 1 }))
+    expect(body).toContain('1 bug report the person chose to send.')
+    expect(body).not.toContain('turned reports on')
+  })
+
+  it('says a crash group came from people who turned reports on', () => {
+    expect(job.bodyOf(group({ count: 3 }))).toContain('3 reports from people who turned reports on.')
+  })
+})
