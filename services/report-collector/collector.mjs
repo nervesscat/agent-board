@@ -227,8 +227,9 @@ export function openStore(file, { maxGroups = MAX_GROUPS } = {}) {
         )
         const row = one('SELECT * FROM groups WHERE id = ?', group)
         if (row) {
-          const versions = JSON.parse(row.versions)
-          if (!versions.includes(report.version)) versions.push(report.version)
+          // The report's version goes last, so the list keeps the versions seen most recently.
+          const versions = JSON.parse(row.versions).filter((v) => v !== report.version)
+          versions.push(report.version)
           run(
             'UPDATE groups SET count = count + 1, last_seen = ?, versions = ?, sample = ? WHERE id = ?',
             Math.max(row.last_seen, receivedAt),
@@ -429,6 +430,15 @@ export function createCollector({
     if (method === 'POST' && pathname === '/api/reports') {
       if (Number(req.headers['content-length'] ?? 0) > MAX_BODY_BYTES)
         return send(res, 413, { error: 'a report is at most 64 KB' }, { connection: 'close' })
+      // The address's limit comes before its body is read: an address over its hour holds no body in memory, and
+      // costs no scrubbing. Each request is counted when it starts. Its unread body is not taken: the connection closes.
+      if (!perIp.allow(ipOf(req)))
+        return send(
+          res,
+          429,
+          { error: `at most ${REPORTS_PER_IP_HOUR} reports an hour from one address` },
+          { connection: 'close' },
+        )
       const text = await readBody(req)
       if (text === null)
         return send(res, 413, { error: 'a report is at most 64 KB' }, { connection: 'close' })
@@ -438,10 +448,7 @@ export function createCollector({
       } catch {
         return send(res, 400, { error: 'the body is not JSON' })
       }
-      // The limits come before the body is checked and scrubbed: an address over its hour costs no scrubbing. The
-      // install's own limit counts the install id the body names (a body without one is refused below).
-      if (!perIp.allow(ipOf(req)))
-        return send(res, 429, { error: `at most ${REPORTS_PER_IP_HOUR} reports an hour from one address` })
+      // The install's own limit counts the install id the body names (a body without one is refused below).
       // Only an id of the install's form is counted: any longer string would be kept as a key of the limiter.
       const install = typeof parsed?.installId === 'string' ? parsed.installId : ''
       if (/^[0-9a-f]{32}$/.test(install) && !perInstall.allow(install))

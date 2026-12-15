@@ -3,6 +3,7 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { Readable } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { buildReport } from '../../desktop/app/reports.mjs'
@@ -95,6 +96,46 @@ describe('POST /api/reports', () => {
     expect((await post(report({ installId: 'f'.repeat(32) }))).status).toBe(429)
   })
 
+  it('answers 429 to an address over its limit without reading its body', async () => {
+    for (let i = 0; i < 60; i++) {
+      const id = i.toString(16).padStart(32, '0')
+      expect((await post(report({ installId: id }), { 'x-forwarded-for': '10.1.1.1' })).status).toBe(202)
+    }
+    // A request from the limited address with a 64 KB body: the collector answers at once and asks for none of it.
+    // The body is made in 1 KB chunks on demand, so `taken` counts the chunks the collector asked for.
+    let taken = 0
+    const body = new Readable({
+      read() {
+        taken += 1
+        this.push(taken <= 64 ? Buffer.alloc(1024, 0x7b) : null)
+      },
+    })
+    const req = Object.assign(body, {
+      method: 'POST',
+      url: '/api/reports',
+      headers: {
+        'content-type': 'application/json',
+        'content-length': String(64 * 1024),
+        'x-forwarded-for': '10.1.1.1',
+      },
+    })
+    const answer = await new Promise((resolve) => {
+      const res = {
+        headersSent: false,
+        writeHead(status) {
+          this.headersSent = true
+          resolve(status)
+          return this
+        },
+        setHeader() {},
+        end() {},
+      }
+      collector.handle(req, res)
+    })
+    expect(taken).toBe(0)
+    expect(answer).toBe(429)
+  })
+
   it('answers 429 to an address over its hourly limit before it looks at the body', async () => {
     for (let i = 0; i < 60; i++) {
       const id = i.toString(16).padStart(32, '0')
@@ -102,6 +143,22 @@ describe('POST /api/reports', () => {
     }
     // A body of the wrong shape would be a 400; the address is over its limit, so it is refused first.
     expect((await post({ ...report(), kind: 'other' })).status).toBe(429)
+  })
+
+  it('keeps the versions reported most recently when an old one is reported again before a new one', async () => {
+    for (let i = 0; i < 20; i++) {
+      const version = i === 0 ? '1.0.0' : `1.${i}.0`
+      expect((await post(report({ version, installId: i.toString(16).padStart(32, '0') }))).status).toBe(202)
+    }
+    // 1.0.0 is reported again after 1.19.0, then 1.20.0 is new: the 20 most recent are 1.2.0 to 1.19.0, 1.0.0, 1.20.0.
+    expect((await post(report({ version: '1.0.0', installId: 'a'.repeat(32) }))).status).toBe(202)
+    expect((await post(report({ version: '1.20.0', installId: 'b'.repeat(32) }))).status).toBe(202)
+    const [group] = await (await fetch(`${base}/api/groups?announced=false`, { headers: bearer })).json()
+    expect(group.versions).toHaveLength(20)
+    expect(group.versions).toContain('1.0.0')
+    expect(group.versions).not.toContain('1.1.0')
+    expect(group.versions[18]).toBe('1.0.0')
+    expect(group.versions[19]).toBe('1.20.0')
   })
 
   it('keeps a group sample of at most 4 KB, however large the report it came from', async () => {
