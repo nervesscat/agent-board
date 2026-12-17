@@ -196,3 +196,169 @@ describe('markdownWindow', () => {
     expect(plainText(out!)).toContain('Name: value')
   })
 })
+
+describe('excerpt round-20 delimiter and boundary scenarios', () => {
+  const html = (md: string) => renderToStaticMarkup(createElement(Markdown, { inline: true, children: md }))
+  const shown = (md: string) =>
+    html(md)
+      .replace(/<[^>]+>/g, '')
+      .replace(/&gt;/g, '>')
+      .replace(/&lt;/g, '<')
+      .replace(/&quot;/g, '"')
+      .replace(/&#x27;|&#39;/g, "'")
+      .replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ')
+      .trim()
+
+  function readsAs(source: string, out: string, expected: string) {
+    expect(shown(out)).toBe(expected)
+    expect(shown(out)).toBe(shown(source))
+    expect(plainText(out)).toBe(expected)
+    expect(plainText(out)).toBe(plainText(source))
+  }
+
+  it('keeps the space outside a closing marker when an excerpt cuts inside a style (C1)', () => {
+    const cases: Array<[string, string]> = [
+      [excerptMarkdown('**Bold heading**', 6), 'Bold …'],
+      [inlineExcerpt('A *very long emphasized phrase* ends', 8), 'A very …'],
+      [inlineExcerpt('Strike ~~through this long text~~ done', 16), 'Strike through …'],
+    ]
+    for (const [out, expected] of cases) {
+      expect(shown(out)).toBe(expected)
+      expect(plainText(out)).toBe(expected)
+      expect(shown(out)).not.toMatch(/[*_~]/)
+      expect(plainText(out)).not.toMatch(/[*_~]/)
+    }
+  })
+
+  it.each([
+    ['_a!_**a**b', 'a!ab'],
+    ['__a!__*a*b', 'a!ab'],
+    ['_a._**a**b', 'a.ab'],
+  ])('keeps neighboring star styles separate for %s (C2)', (source, expected) => {
+    readsAs(source, excerptMarkdown(source), expected)
+  })
+
+  it.each([
+    ['**__a!__**b', 'a!b'],
+    ['*_`x`_*b', 'xb'],
+    ['*_a!_*b', 'a!b'],
+  ])('keeps flattened nested emphasis readable for %s (C3)', (source, expected) => {
+    readsAs(source, excerptMarkdown(source), expected)
+  })
+
+  it.each([
+    ['x*_a*', 'x_a'],
+    ['x**~a**', 'x~a'],
+  ])('keeps a leading literal mark inside mid-word emphasis for %s (C4)', (source, expected) => {
+    readsAs(source, excerptMarkdown(source), expected)
+  })
+
+  it.each([
+    ['\\---', '---'],
+    ['\\>x', '>x'],
+  ])('escapes a leading block marker for %s (C5)', (source, expected) => {
+    readsAs(source, excerptMarkdown(source), expected)
+  })
+})
+
+describe('excerpt serialization edge cases', () => {
+  const html = (md: string) => renderToStaticMarkup(createElement(Markdown, { inline: true, children: md }))
+  const shown = (md: string) =>
+    html(md)
+      .replace(/<[^>]+>/g, '')
+      .replace(/&gt;/g, '>')
+      .replace(/&lt;/g, '<')
+      .replace(/&quot;/g, '"')
+      .replace(/&#x27;|&#39;/g, "'")
+      .replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ')
+      .trim()
+
+  it('keeps a link a link when a literal bang comes before it', () => {
+    const source = '\\![docs](https://x.example/u)'
+    const out = excerptMarkdown(source)
+    expect(shown(out)).toBe('!docs')
+    expect(shown(out)).toBe(shown(source))
+    expect(plainText(out)).toBe(plainText(source))
+    expect(html(out)).toContain('<a href="https://x.example/u"')
+    expect(html(out)).not.toContain('<img')
+  })
+
+  it('wraps a heading and its mixed strong, em and code in shared style nodes', () => {
+    const source = '## **Bold** *title* `code`'
+    const out = excerptMarkdown(source)
+    expect(shown(out)).toBe('Bold title code')
+    expect(shown(out)).toBe(shown(source))
+    expect(plainText(out)).toBe(plainText(source))
+    const rendered = html(out)
+    expect(rendered).toMatch(/<strong>Bold <em>title<\/em> <code[^>]*>code<\/code><\/strong>/)
+    expect(rendered).not.toMatch(/[*_`]/)
+  })
+
+  it('keeps code inside styles and inside links', () => {
+    const styled = '**see `code`**'
+    const styledOut = excerptMarkdown(styled)
+    expect(shown(styledOut)).toBe('see code')
+    expect(plainText(styledOut)).toBe(plainText(styled))
+    expect(html(styledOut)).toMatch(/<strong>see <code[^>]*>code<\/code><\/strong>/)
+
+    const linked = '[`code`](https://x.example/u)'
+    const linkedOut = excerptMarkdown(linked)
+    expect(shown(linkedOut)).toBe('code')
+    expect(plainText(linkedOut)).toBe(plainText(linked))
+    expect(html(linkedOut)).toMatch(/<a href="https:\/\/x\.example\/u"[^>]*><code[^>]*>code<\/code><\/a>/)
+
+    const both = '**[`code`](https://x.example/u)**'
+    const bothOut = excerptMarkdown(both)
+    expect(shown(bothOut)).toBe('code')
+    expect(plainText(bothOut)).toBe(plainText(both))
+    expect(html(bothOut)).toMatch(
+      /<strong><a href="https:\/\/x\.example\/u"[^>]*><code[^>]*>code<\/code><\/a><\/strong>/,
+    )
+  })
+
+  it('keeps links inside emphasis', () => {
+    const source = '*see [docs](https://x.example/u)*'
+    const out = excerptMarkdown(source)
+    expect(shown(out)).toBe('see docs')
+    expect(shown(out)).toBe(shown(source))
+    expect(plainText(out)).toBe(plainText(source))
+    expect(html(out)).toMatch(/<em>see <a href="https:\/\/x\.example\/u"[^>]*>docs<\/a><\/em>/)
+  })
+
+  it.each([
+    ['\\# heading', '# heading'],
+    ['\\- item', '- item'],
+    ['\\> quote', '> quote'],
+    ['1\\. item', '1. item'],
+  ])('escapes a leading block marker for %s', (source, expected) => {
+    const out = excerptMarkdown(source)
+    expect(shown(out)).toBe(expected)
+    expect(shown(out)).toBe(shown(source))
+    expect(plainText(out)).toBe(expected)
+    expect(plainText(out)).toBe(plainText(source))
+  })
+
+  it.each([
+    ['***a!*** b', 'a! b'],
+    ['**a _b!_**c', 'a b!c'],
+    ['## ~~done!~~**v2**', 'done!v2'],
+    ['## ~~done!~~*v2*', 'done!v2'],
+  ])('keeps nested punctuation readable for %s', (source, expected) => {
+    const out = excerptMarkdown(source)
+    expect(shown(out)).toBe(expected)
+    expect(shown(out)).toBe(shown(source))
+    expect(plainText(out)).toBe(expected)
+    expect(plainText(out)).toBe(plainText(source))
+  })
+
+  it('does not split a surrogate pair inside a style at the cut', () => {
+    const out = excerptMarkdown(`**${'a'.repeat(118)}😀 bbbb**`, 120)
+    expect(out.endsWith('…')).toBe(true)
+    const plain = plainText(out)
+    expect(plain.length).toBeLessThanOrEqual(120)
+    expect(plain).not.toMatch(/[\uD800-\uDFFF]/)
+    expect(plain).toBe(`${'a'.repeat(118)}…`)
+  })
+})

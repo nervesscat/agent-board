@@ -1,10 +1,91 @@
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
+import remarkStringify from 'remark-stringify'
 import { unified } from 'unified'
 
 import { plainText } from './markdownPlain'
 
 const parser = unified().use(remarkParse).use(remarkGfm)
+
+type EncodeSides = { inside: boolean; outside: boolean }
+
+function classifyCharacter(code: number): 1 | 2 | undefined {
+  if (Number.isNaN(code)) return undefined
+  const ch = String.fromCharCode(code)
+  if (/\s/.test(ch)) return 1
+  if (/[\p{P}\p{S}]/u.test(ch)) return 2
+  return undefined
+}
+
+/** Whether the characters inside and outside an attention run must be encoded for the run to form. */
+function encodeAttention(outside: number, inside: number): EncodeSides {
+  const outsideKind = classifyCharacter(outside)
+  const insideKind = classifyCharacter(inside)
+  if (outsideKind === undefined)
+    return insideKind === undefined
+      ? { inside: false, outside: false }
+      : insideKind === 1
+        ? { inside: true, outside: true }
+        : { inside: false, outside: true }
+  if (outsideKind === 1)
+    return insideKind === undefined
+      ? { inside: false, outside: false }
+      : insideKind === 1
+        ? { inside: true, outside: true }
+        : { inside: false, outside: false }
+  return insideKind === undefined
+    ? { inside: false, outside: false }
+    : insideKind === 1
+      ? { inside: true, outside: false }
+      : { inside: false, outside: false }
+}
+
+const charRef = (code: number) => `&#x${code.toString(16)};`
+
+type StringifyOptions = NonNullable<Parameters<typeof remarkStringify>[0]>
+type StringifyHandler = NonNullable<NonNullable<StringifyOptions['handlers']>['delete']>
+
+// GFM's strikethrough handler does not handle delimiter flanking, so a close after punctuation before
+// a word would stay literal; handle its surrounding characters like emphasis does.
+const deleteHandler: StringifyHandler = (node, _, state, info) => {
+  // GFM's strikethrough construct is not part of the base mdast construct type union.
+  const exit = state.enter('strikethrough' as never)
+  const tracker = state.createTracker(info)
+  const before = tracker.move('~~')
+  let between = tracker.move(
+    state.containerPhrasing(node, {
+      after: '~',
+      before,
+      ...tracker.current(),
+    }),
+  )
+  const head = between.charCodeAt(0)
+  const open = encodeAttention(info.before.charCodeAt(info.before.length - 1), head)
+  if (open.inside) between = charRef(head) + between.slice(1)
+  const tail = between.charCodeAt(between.length - 1)
+  const close = encodeAttention(info.after.charCodeAt(0), tail)
+  if (close.inside) between = between.slice(0, -1) + charRef(tail)
+  const after = tracker.move('~~')
+  exit()
+  state.attentionEncodeSurroundingInfo = { after: close.outside, before: open.outside }
+  return before + between + after
+}
+// The serializer peeks a following handler's first character with its info blank; a peek must not
+// run this handler and touch the shared state.
+Object.assign(deleteHandler, { peek: () => '~' })
+
+// Emphasis and strong use different markers so a closing run never meets the opening run of the
+// sibling style; the serializer escapes and encodes whatever else delimiter flanking needs.
+const serializer = unified()
+  .use(remarkStringify, {
+    emphasis: '_',
+    strong: '*',
+    rule: '-',
+    bullet: '-',
+    fences: true,
+    handlers: { delete: deleteHandler },
+  })
+  .use(remarkGfm)
 
 interface Node {
   type: string
@@ -17,6 +98,14 @@ interface Node {
 type Style = 'strong' | 'em' | 'del'
 type LinkInfo = { href: string }
 type Piece = { text: string; styles: Style[]; link: LinkInfo | null; code: boolean }
+
+type InlineNode =
+  | { type: 'text'; value: string }
+  | { type: 'inlineCode'; value: string }
+  | { type: 'strong'; children: InlineNode[] }
+  | { type: 'emphasis'; children: InlineNode[] }
+  | { type: 'delete'; children: InlineNode[] }
+  | { type: 'link'; url: string; children: InlineNode[] }
 
 const BLOCK = new Set(['root', 'blockquote', 'list', 'listItem', 'table', 'tableRow'])
 const SKIP = new Set(['definition', 'thematicBreak', 'yaml'])
@@ -152,113 +241,104 @@ function slicePieces(pieces: Piece[], from: number, to: number): Piece[] {
   return out
 }
 
-const ESCAPED = /[\\`*_[\]~!]|&(?=#?\w+;)/g
+function appendPiece(out: Piece[], piece: Piece) {
+  if (!piece.text) return
+  const last = out.at(-1)
+  if (
+    last &&
+    last.code === piece.code &&
+    last.link?.href === piece.link?.href &&
+    sameStyles(last.styles, piece.styles)
+  )
+    last.text += piece.text
+  else out.push({ ...piece, styles: [...piece.styles], link: piece.link ? { ...piece.link } : null })
+}
 
-/** Literal text written as markdown that reads back as itself. Block markers are escaped at the very start. */
-function escapeText(s: string, atStart: boolean): string {
-  let out = s.replace(ESCAPED, '\\$&')
-  if (atStart) {
-    out = out
-      .replace(/^(#{1,6})(\s)/, '\\$1$2')
-      .replace(/^([-+>])(\s)/, '\\$1$2')
-      .replace(/^(\d+)([.)])(\s)/, '$1\\$2$3')
+function commonStyles(a: Style[], b: Style[]): Style[] {
+  let n = 0
+  while (n < a.length && n < b.length && a[n] === b[n]) n++
+  return a.slice(0, n)
+}
+
+/** Adjacent pieces with the same context become one, and spaces at the edge of a style run move out
+ *  of the styles that open or close there, so a marker never sits next to a space. */
+function preparePieces(pieces: Piece[]): Piece[] {
+  const merged: Piece[] = []
+  for (const piece of pieces) appendPiece(merged, piece)
+  const out: Piece[] = []
+  for (let i = 0; i < merged.length; i++) {
+    const piece = merged[i]!
+    if (piece.styles.length === 0) {
+      appendPiece(out, piece)
+      continue
+    }
+    const prev = merged[i - 1]
+    const next = merged[i + 1]
+    const leadStyles = prev ? commonStyles(prev.styles, piece.styles) : []
+    const trailStyles = next ? commonStyles(piece.styles, next.styles) : []
+    let text = piece.text
+    let lead = ''
+    if (leadStyles.length < piece.styles.length) {
+      lead = /^ +/.exec(text)?.[0] ?? ''
+      if (lead) text = text.slice(lead.length)
+    }
+    let trail = ''
+    if (trailStyles.length < piece.styles.length) {
+      trail = / +$/.exec(text)?.[0] ?? ''
+      if (trail) text = text.slice(0, -trail.length)
+    }
+    if (lead) appendPiece(out, { text: lead, styles: leadStyles, link: null, code: false })
+    if (text) appendPiece(out, { ...piece, text })
+    if (trail) appendPiece(out, { text: trail, styles: trailStyles, link: null, code: false })
   }
   return out
 }
 
-function codeSpan(words: string): string {
-  const longest = Math.max(0, ...(words.match(/`+/g) ?? []).map((run) => run.length))
-  const fence = '`'.repeat(longest + 1)
-  const pad = /^`|`$/.test(words) ? ' ' : ''
-  return `${fence}${pad}${words}${pad}${fence}`
+function styleNode(style: Style, children: InlineNode[]): InlineNode {
+  if (style === 'strong') return { type: 'strong', children }
+  if (style === 'em') return { type: 'emphasis', children }
+  return { type: 'delete', children }
 }
 
-function linkDest(href: string): string {
-  if (!href) return ''
-  return /[\s()<>\\]/.test(href) ? `<${href.replace(/>/g, '%3E')}>` : href
+function leafNode(piece: Piece): InlineNode {
+  let node: InlineNode = piece.code
+    ? { type: 'inlineCode', value: piece.text }
+    : { type: 'text', value: piece.text }
+  if (piece.link && piece.link.href) node = { type: 'link', url: piece.link.href, children: [node] }
+  return node
 }
 
-const MARKS: Record<Style, string[]> = { strong: ['**', '__'], em: ['*', '_'], del: ['~~'] }
-
-/** True when `out` ends with a run of `ch` that is a delimiter, not escaped literal text. */
-function endsWithMarker(out: string, ch: string): boolean {
-  let i = out.length
-  while (i > 0 && out[i - 1] === ch) i--
-  if (i === out.length) return false
-  let slashes = 0
-  while (i - 1 - slashes >= 0 && out[i - 1 - slashes] === '\\') slashes++
-  return slashes % 2 === 0
-}
-
-/** True when the style opened at `level` in `merged[i]` closes right before a word character, where an
- *  underscore marker cannot close. */
-function closesBeforeWord(merged: Piece[], i: number, level: number): boolean {
-  const path = merged[i]!.styles.slice(0, level + 1)
-  let j = i + 1
-  while (j < merged.length) {
-    const styles = merged[j]!.styles
-    if (styles.length <= level || path.some((style, k) => styles[k] !== style)) break
-    j++
+/** One style pair spans the run of adjacent pieces that share that style, so nested and neighboring
+ *  formatting nests instead of closing and reopening beside itself. */
+function buildInline(pieces: Piece[], depth = 0): InlineNode[] {
+  const nodes: InlineNode[] = []
+  let i = 0
+  while (i < pieces.length) {
+    const piece = pieces[i]!
+    if (piece.styles.length > depth) {
+      const style = piece.styles[depth]!
+      let j = i + 1
+      while (j < pieces.length && pieces[j]!.styles.length > depth && pieces[j]!.styles[depth] === style) j++
+      nodes.push(styleNode(style, buildInline(pieces.slice(i, j), depth + 1)))
+      i = j
+      continue
+    }
+    nodes.push(leafNode(piece))
+    i++
   }
-  if (j >= merged.length) return false
-  const next = merged[j]!
-  const prev = merged[j - 1]!.styles
-  let common = 0
-  while (common < prev.length && common < next.styles.length && prev[common] === next.styles[common]) common++
-  if (common < level) return false
-  if (next.styles.length > level) return false
-  if (next.code || (next.link && next.link.href)) return false
-  return /^[\p{L}\p{N}]/u.test(next.text)
+  return nodes
 }
 
 function serialize(pieces: Piece[]): string {
-  const merged: Piece[] = []
-  for (const p of pieces) {
-    if (!p.text) continue
-    const last = merged.at(-1)
-    if (last && last.code === p.code && last.link?.href === p.link?.href && sameStyles(last.styles, p.styles))
-      last.text += p.text
-    else merged.push({ ...p, styles: [...p.styles], link: p.link ? { ...p.link } : null })
+  const prepared = preparePieces(pieces)
+  if (!prepared.length) return ''
+  const tree = {
+    type: 'root',
+    children: [{ type: 'paragraph', children: buildInline(prepared) }],
   }
-  let out = ''
-  // One marker pair spans adjacent pieces that share a style (a heading's strong over its words and
-  // inline code, a strike through bold text), so a closing run never meets an opening one as literal marks.
-  let open: { style: Style; mark: string }[] = []
-  for (const p of merged) {
-    let common = 0
-    while (common < open.length && common < p.styles.length && open[common]!.style === p.styles[common])
-      common++
-    // A closing run right before plain words cannot close after punctuation: close and reopen the
-    // outer styles with their other marker instead, so the words follow a delimiter, not the run.
-    if (
-      open.length > common &&
-      p.styles.length === common &&
-      !p.code &&
-      !p.link &&
-      !/^[\s\p{P}\p{S}]/u.test(p.text) &&
-      /[\p{P}\p{S}]$/u.test(out)
-    )
-      common = 0
-    for (let i = open.length - 1; i >= common; i--) out += open[i]!.mark
-    open = open.slice(0, common)
-    for (let i = common; i < p.styles.length; i++) {
-      const style = p.styles[i]!
-      const marks = MARKS[style]
-      // Only a preceding star delimiter collides with a star marker, and an underscore marker cannot
-      // close before a following word, so it is used only when this span does not end before one.
-      const mark =
-        marks.length > 1 && endsWithMarker(out, '*') && !closesBeforeWord(merged, merged.indexOf(p), i)
-          ? marks[1]!
-          : marks[0]!
-      out += mark
-      open.push({ style, mark })
-    }
-    let text = p.code ? codeSpan(p.text) : escapeText(p.text, out === '')
-    if (p.link && p.link.href) text = `[${text}](${linkDest(p.link.href)})`
-    out += text
-  }
-  for (let i = open.length - 1; i >= 0; i--) out += open[i]!.mark
-  return out
+  return serializer
+    .stringify(tree as unknown as Parameters<typeof serializer.stringify>[0])
+    .replace(/\n$/, '')
 }
 
 function ellipsis(): Piece {
