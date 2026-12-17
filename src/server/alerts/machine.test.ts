@@ -1269,3 +1269,93 @@ describe('34 file storage unreachable', () => {
     })
   })
 })
+
+describe('the Previews page hidden in the layout', () => {
+  const hide = (projectId: number, ...pages: string[]) =>
+    projects.updateProject(
+      projectId,
+      { layout: pages.length ? pages.map((id) => ({ id, area: 'nav', hidden: true })) : null },
+      'human',
+    )
+
+  it('raises no preview alert while hidden, and raises a restarted preview again as new when shown', async () => {
+    mp.setPreviewRunner(new FakeRunner())
+    const { t, ws } = ticketWithWorktree('review')
+    await startRunning(ws.id)
+    mp.stopAllPreviews()
+    const restarted = (
+      await evaluate.evaluateAlerts({ projectId: previewProject, type: 'preview-restarted' })
+    ).started
+    expect(restarted).toHaveLength(1)
+    const feedOf = async () => (await import('./feed')).notificationFeed(previewProject).map((i) => i.type)
+    expect(await feedOf()).toContain('preview-restarted')
+
+    hide(previewProject, 'nav.previews')
+    expect(await feedOf()).not.toContain('preview-restarted')
+    const gone = await evaluate.evaluateAlerts({ projectId: previewProject, type: 'preview-restarted' })
+    expect(gone.resolved.map((r) => r.id)).toEqual([restarted[0]!.id])
+
+    hide(previewProject)
+    const back = await evaluate.evaluateAlerts({ projectId: previewProject, type: 'preview-restarted' })
+    expect(back.started.map((r) => r.id)).toEqual([restarted[0]!.id])
+    expect(
+      (await import('./feed')).notificationFeed(previewProject).find((i) => i.type === 'preview-restarted'),
+    ).toMatchObject({ isNew: true, title: expect.stringContaining(`#${t.id}`) })
+  })
+
+  it('does not raise a leftover preview run, and still raises the same run once shown', async () => {
+    mp.setPreviewRunner(new FakeRunner())
+    const { ws } = ticketWithWorktree()
+    await startRunning(ws.id)
+    expect(await check('leftover-process', previewProject, 2 * HOUR)).toHaveLength(1)
+    hide(previewProject, 'nav.previews')
+    expect(await check('leftover-process', previewProject, 2 * HOUR)).toEqual([])
+    hide(previewProject)
+    expect(await check('leftover-process', previewProject, 2 * HOUR)).toHaveLength(1)
+  })
+
+  it('resolves the leftover preview row at the layout save that hides Previews, not at the next run', async () => {
+    mp.setPreviewRunner(new FakeRunner())
+    const { ws } = ticketWithWorktree()
+    await startRunning(ws.id)
+    const raised = (await raise('leftover-process', previewProject, 2 * HOUR)).filter(
+      (r) => r.projectId === previewProject,
+    )
+    expect(raised).toHaveLength(1)
+
+    // Through the layout PATCH the API uses: the save runs the evaluator, so no run is waited for.
+    const { api } = await import('../api')
+    const { api: guard } = await import('../http')
+    const { callerOf } = await import('../auth')
+    const handle = guard(({ request, actor }: { request: Request; actor: string }) =>
+      api.handle(request, actor),
+    )
+    const request = new Request(`http://localhost/api/projects/${previewProject}`, {
+      method: 'PATCH',
+      headers: {
+        accept: 'application/json',
+        'content-type': 'application/json',
+        'x-test-actor': 'human:enrique',
+      },
+      body: JSON.stringify({ layout: [{ id: 'nav.previews', area: 'nav', hidden: true }] }),
+    })
+    const res = await handle({ request, actor: (await callerOf(request))!.name })
+    expect(res.status).toBe(200)
+
+    const open = db
+      .select()
+      .from(schema.alerts)
+      .where(
+        and(
+          eq(schema.alerts.projectId, previewProject),
+          eq(schema.alerts.type, 'leftover-process'),
+          isNull(schema.alerts.resolvedAt),
+        ),
+      )
+      .all()
+    expect(open).toEqual([])
+    expect((await import('./feed')).notificationFeed(previewProject).map((i) => i.type)).not.toContain(
+      'leftover-process',
+    )
+  })
+})

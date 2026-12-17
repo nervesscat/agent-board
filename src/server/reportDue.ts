@@ -2,12 +2,14 @@ import { and, eq, ne } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { periodLabel, periodOf, reportDueOf } from '#/lib/reports'
+import { moduleOn } from './modules'
 
 /**
  * Which projects' reports the board is reminding about right now: from `alertMinutes` before the
  * shift's end on a day the report is due, while the current period has no report (`due`), and after
  * the shift's end until the period is over (`missing`). Synchronous and cheap (two indexed reads per
- * project), since the summary and the inbox poll ask on every read.
+ * project), since the summary and the inbox poll ask on every read. A project that hides the Daily
+ * page in its layout is not reminded at all: the reminder is the page's, and so is its alert.
  */
 
 export interface ReportDue {
@@ -25,6 +27,7 @@ export interface ReportDue {
 
 function dueOf(settings: schema.ReportSettings, project: string, now: Date): ReportDue | null {
   if (settings.cadence === 'off') return null
+  if (!moduleOn(settings.projectId, 'nav.daily')) return null
   const cadence = settings.cadence
   const period = periodOf(cadence, now)
   // Not asked for before tracking began.
@@ -54,7 +57,10 @@ function dueOf(settings: schema.ReportSettings, project: string, now: Date): Rep
 
 const withProject = () =>
   db
-    .select({ settings: schema.reportSettings, project: schema.projects.name })
+    .select({
+      settings: schema.reportSettings,
+      project: schema.projects.name,
+    })
     .from(schema.reportSettings)
     .innerJoin(schema.projects, eq(schema.projects.id, schema.reportSettings.projectId))
 

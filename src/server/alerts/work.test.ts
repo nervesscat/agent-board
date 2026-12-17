@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { eq } from 'drizzle-orm'
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AlertCandidate, AlertContext, AlertType } from './registry'
 
@@ -580,6 +580,172 @@ describe('27: the Needs-you digest', () => {
     waiting(pid, 1)
     const found = await check('needs-you-digest', pid, at(21, 7))
     expect(found).toMatchObject([{ title: `Waiting on you: ${work.DIGEST_ITEMS + 1} decisions` }])
+  })
+})
+
+describe('the PR queue hidden in the layout', () => {
+  const ago = (ms: number) => new Date(Date.now() - ms).toISOString()
+  const hide = (projectId: number, ...pages: string[]) =>
+    projects.updateProject(
+      projectId,
+      { layout: pages.length ? pages.map((id) => ({ id, area: 'nav', hidden: true })) : null },
+      'human',
+    )
+
+  it("keeps a PR ticket's decision card waiting on the human while the queue is hidden, and out of the summary", async () => {
+    const { openPrTickets } = await import('../prTickets')
+    const { getSummary } = await import('../summary')
+    const pid = newProject()
+    prRow(pid, repoOf(pid).id)
+    openPrTickets(pid, () => 'pending')
+    const prTicket = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, pid)).all()[0]!
+    // A PR's ticket asks the human once it is worked on (a pending one waits for no one).
+    db.update(schema.tickets)
+      .set({ status: 'in_progress', startedAt: new Date().toISOString() })
+      .where(eq(schema.tickets.id, prTicket.id))
+      .run()
+    const card = features.askDecision(
+      prTicket.id,
+      { body: 'Ship the PR?', options: [{ label: 'Yes' }, { label: 'No' }], block: false },
+      'claude',
+    )
+    const waited = work.DECISION_WAIT_HOURS * HOUR + MIN
+    const raised = async () => (await check('decision-waiting', pid, waited)).map((c) => c.subject)
+
+    expect(await raised()).toEqual([String(card.id)])
+    // Hidden: the reminder still raises, but the summary's Needs you lists no PR row, nor any output.
+    hide(pid, 'nav.prs')
+    expect(await raised()).toEqual([String(card.id)])
+    expect(getSummary(pid).projects[0]!.needsYou.decisions).toEqual([])
+    expect(JSON.stringify(getSummary(pid))).not.toContain('Ship the PR?')
+    // Shown again: the same reminder.
+    hide(pid)
+    expect(await raised()).toEqual([String(card.id)])
+    expect(getSummary(pid).projects[0]!.needsYou.decisions.map((d) => d.postId)).toEqual([card.id])
+  })
+
+  it('raises no PR alert of the queue while it is hidden, and raises it as new when shown', async () => {
+    const feed = await import('./feed')
+    const pid = newProject()
+    const repo = repoOf(pid)
+    const waiting = prRow(pid, repo.id, { updatedAt: ago(work.PR_WAIT_HOURS * HOUR + 10 * MIN) })
+    const now = () => Date.now()
+    const [first] = (await evaluate.evaluateAlerts({ projectId: pid, type: 'pr-waiting-on-you', now }))
+      .started
+    expect(first).toBeDefined()
+    const titles = () => feed.notificationFeed(pid, {}, now()).map((i) => i.type)
+
+    hide(pid, 'nav.prs')
+    expect(titles()).not.toContain('pr-waiting-on-you')
+    expect(
+      (await evaluate.evaluateAlerts({ projectId: pid, type: 'pr-waiting-on-you', now })).resolved,
+    ).toEqual([expect.objectContaining({ id: first!.id })])
+
+    hide(pid)
+    expect(titles()).not.toContain('pr-waiting-on-you')
+    const back = await evaluate.evaluateAlerts({ projectId: pid, type: 'pr-waiting-on-you', now })
+    expect(back.started.map((r) => r.id)).toEqual([first!.id])
+    expect(feed.notificationFeed(pid, {}, now()).find((i) => i.type === 'pr-waiting-on-you')).toMatchObject({
+      isNew: true,
+      title: `PR #${waiting.number} ${waiting.title} is waiting on you`,
+    })
+  })
+
+  it('raises none of the PR checks, ready or approved alerts while the queue is hidden, and raises them as new when shown', async () => {
+    const feed = await import('./feed')
+    const pid = newProject()
+    const repo = repoOf(pid)
+    // A PR in review with a failing check, a green one and one conflicting in Approved: each is its type's row.
+    const failing = prRow(pid, repo.id, { checks: [{ name: 'e2e', state: 'fail', url: null }] })
+    const ready = prRow(pid, repo.id)
+    const conflicting = prRow(pid, repo.id, { mergeable: 'CONFLICTING', mergeStateStatus: 'DIRTY' })
+    withPr(pid, repo.id, failing.number, 'review')
+    withPr(pid, repo.id, ready.number, 'review')
+    withPr(pid, repo.id, conflicting.number, 'approved')
+    // Past the ready-for-you wait, so that type raises too.
+    const now = () => Date.now() + work.READY_WAIT_DAYS * DAY + HOUR
+    const types = ['pr-checks-failed', 'ready-for-you', 'approved-not-merged'] as const
+    const evaluateAll = async () => {
+      const out = new Map<string, { started: number; resolved: number }>()
+      for (const type of types) {
+        const r = await evaluate.evaluateAlerts({ projectId: pid, type, now })
+        out.set(type, { started: r.started.length, resolved: r.resolved.length })
+      }
+      return out
+    }
+    const feedTypes = () => feed.notificationFeed(pid, {}, now()).map((i) => i.type)
+
+    const shown = await evaluateAll()
+    for (const type of types) expect(shown.get(type)).toMatchObject({ started: 1 })
+    expect(feedTypes()).toEqual(expect.arrayContaining([...types]))
+
+    hide(pid, 'nav.prs')
+    const hidden = await evaluateAll()
+    for (const type of types) expect(hidden.get(type)).toMatchObject({ started: 0, resolved: 1 })
+    for (const type of types) expect(feedTypes()).not.toContain(type)
+
+    hide(pid)
+    const back = await evaluateAll()
+    for (const type of types) expect(back.get(type)).toMatchObject({ started: 1, resolved: 0 })
+    for (const type of types) {
+      expect(feed.notificationFeed(pid, {}, now()).find((i) => i.type === type)).toMatchObject({
+        isNew: true,
+      })
+    }
+  })
+
+  it('counts no PR in the Needs-you digest while the queue is hidden', async () => {
+    const pid = newProject()
+    const repo = repoOf(pid)
+    prRow(pid, repo.id, { involvesMe: true, waitingOn: 'me', reviewStage: 'pending', hold: false })
+    features.askDecision(
+      ticket(pid).id,
+      { body: 'Ship it?', options: [{ label: 'Yes' }, { label: 'No' }], block: false },
+      'claude',
+    )
+    const day = new Date(2026, 10, 18, 10, 0).getTime() - Date.now()
+    expect((await check('needs-you-digest', pid, day))[0]!.title).toBe(
+      'Waiting on you: 1 decision, 1 PR to review',
+    )
+    hide(pid, 'nav.prs')
+    expect((await check('needs-you-digest', pid, day))[0]!.title).toBe('Waiting on you: 1 decision')
+  })
+
+  it('a layout save that hides the PR queue drops the summary kept before it: the save evaluates without the PR', async () => {
+    const { api } = await import('../api')
+    const { api: guard } = await import('../http')
+    const guarded = guard(({ request }: { request: Request }) => api.handle(request, 'enrique'))
+    const pid = newProject()
+    const repo = repoOf(pid)
+    prRow(pid, repo.id, { involvesMe: true, waitingOn: 'me', reviewStage: 'pending', hold: false })
+    features.askDecision(
+      ticket(pid).id,
+      { body: 'Ship it?', options: [{ label: 'Yes' }, { label: 'No' }], block: false },
+      'claude',
+    )
+    // The digest's workday, on a fake clock, so the save's own evaluation and the check share one clock.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date(2026, 10, 18, 10, 0))
+      // Kept by an earlier check: it counts the PR.
+      expect((await typeOf('needs-you-digest').check(ctxOf(pid)))[0]!.title).toBe(
+        'Waiting on you: 1 decision, 1 PR to review',
+      )
+      const saved = await guarded({
+        request: new Request(`http://localhost/api/projects/${pid}`, {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ layout: [{ id: 'nav.prs', area: 'nav', hidden: true }] }),
+        }),
+      })
+      expect(saved.status).toBe(200)
+      // The evaluation right after the save: no summary from before it.
+      expect((await typeOf('needs-you-digest').check(ctxOf(pid)))[0]!.title).toBe(
+        'Waiting on you: 1 decision',
+      )
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

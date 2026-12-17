@@ -188,3 +188,42 @@ describe('reportDue over the API and MCP', () => {
     expect(await mcp('check_inbox', { projectId: p })).toMatchObject({ reportDue: null })
   })
 })
+
+describe('a project that hides its Daily page', () => {
+  const hideDaily = async (projectId: number, layout: unknown) => {
+    const projects = await import('./projects')
+    projects.updateProject(projectId, { layout: layout as never }, 'me')
+  }
+  const dailyHidden = [{ id: 'nav.daily', area: 'nav', hidden: true }]
+
+  it('is not reminded about, whatever the clock says, and comes back when the page is shown', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(at('2026-10-07', '17:05'))
+    const hidden = dailyProject('daily hidden')
+    const other = dailyProject('daily shown')
+    await hideDaily(hidden, dailyHidden)
+
+    // Off the page: nothing from the reminder, on any read.
+    expect(due.reportDueFor(hidden, at('2026-10-07', '17:05'))).toBeNull()
+    expect(due.reportsDue(at('2026-10-07', '17:05')).map((d) => d.projectId)).not.toContain(hidden)
+    expect((await call(`/api/summary?projectId=${hidden}`)).body.projects[0].reportDue).toBeNull()
+    expect((await call(`/api/projects/${hidden}/inbox`, 'agent')).body.reportDue).toBeNull()
+    expect(await mcp('check_inbox', { projectId: hidden })).toMatchObject({ reportDue: null })
+    expect(
+      (await call('/api/report-due')).body.items.map((i: { projectId: number }) => i.projectId),
+    ).not.toContain(hidden)
+
+    // Another project with Daily on is unaffected.
+    expect(due.reportDueFor(other, at('2026-10-07', '17:05'))).toMatchObject({ state: 'missing' })
+    expect(
+      (await call('/api/report-due')).body.items.map((i: { projectId: number }) => i.projectId),
+    ).toContain(other)
+
+    // Shown again: the reminder is back on the next read, with nothing stale.
+    await hideDaily(hidden, null)
+    expect(due.reportDueFor(hidden, at('2026-10-07', '17:05'))).toMatchObject({
+      projectId: hidden,
+      state: 'missing',
+    })
+  })
+})

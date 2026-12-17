@@ -37,6 +37,7 @@ import { hostToolsForAgents } from './hostTools'
 import { assertMayChangeInstructions, type Changer, setInstructions } from './instructionsHistory'
 import { HttpError, notFound } from './http'
 import { listNotes } from './notes'
+import { layoutShowsModule } from './modules'
 import { listAgents } from './projectAgents'
 import { listFolders, firstFolder } from './projectFolders'
 import { listRepos, unlinkRepoLessPrs } from './repos'
@@ -120,7 +121,11 @@ export function listProjects(agent = false) {
     .map((p) => ({
       ...seenBy(withPhases(p), agent),
       repos: repos.filter((r) => r.projectId === p.id),
-      counts: { tickets: tickets.get(p.id) ?? 0, openPrs: prs.get(p.id) ?? 0 },
+      // A hidden PR queue counts no PR.
+      counts: {
+        tickets: tickets.get(p.id) ?? 0,
+        openPrs: layoutShowsModule(p.layout, 'nav.prs') ? (prs.get(p.id) ?? 0) : 0,
+      },
     }))
 }
 

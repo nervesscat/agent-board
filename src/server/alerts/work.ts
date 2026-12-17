@@ -10,7 +10,7 @@ import { pushStates, unpushed } from '../push'
 import { ticketRepo } from '../repos'
 import { readReportSettings } from '../reports'
 import { kindOf, listStages, startStage } from '../stages'
-import { getSummary } from '../summary'
+import { decisionsOfSummary, getSummary } from '../summary'
 import {
   type AlertActionContext,
   type AlertButton,
@@ -127,6 +127,9 @@ function archiveRequests(postIds: number[]) {
 
 const decisionWaiting: AlertType = {
   type: 'decision-waiting',
+  // A decision card is a ticket's (Ongoing features is locked): a PR decision still reminds while the
+  // PR queue is hidden.
+  module: 'nav.features',
   idea: 6,
   group: 'work',
   label: 'Decision waiting',
@@ -134,7 +137,8 @@ const decisionWaiting: AlertType = {
   scope: 'project',
   check(ctx) {
     const projectId = projectOf(ctx)
-    const { decisions } = summaryOf(ctx).needsYou
+    // Every open decision card, a PR's own ticket's too: a hidden PR queue does not stop the reminder.
+    const decisions = decisionsOfSummary(summaryOf(ctx))
     const archive = archiveRequests(decisions.map((d) => d.postId))
     return decisions.flatMap((d): AlertCandidate[] => {
       const waited = ctx.now() - Date.parse(d.createdAt)
@@ -157,6 +161,7 @@ const decisionWaiting: AlertType = {
 
 const ticketStalled: AlertType = {
   type: 'ticket-stalled',
+  module: 'nav.features',
   idea: 7,
   group: 'work',
   label: 'Ticket stalled',
@@ -207,6 +212,7 @@ const failedChecks = (checks: { name: string; state: string }[]) =>
 
 const approvedNotMerged: AlertType = {
   type: 'approved-not-merged',
+  module: 'nav.prs',
   idea: 8,
   group: 'work',
   label: 'Approved but not merged',
@@ -237,6 +243,7 @@ const approvedNotMerged: AlertType = {
 
 const prChecksFailed: AlertType = {
   type: 'pr-checks-failed',
+  module: 'nav.prs',
   idea: 9,
   group: 'work',
   label: 'PR checks failed or branch out of date',
@@ -272,6 +279,7 @@ const prChecksFailed: AlertType = {
 
 const readyForYou: AlertType = {
   type: 'ready-for-you',
+  module: 'nav.prs',
   idea: 25,
   group: 'work',
   label: 'Ready for your verdict',
@@ -321,6 +329,7 @@ function blockedAtOf(taskIds: number[]) {
 
 const taskWaits: AlertType = {
   type: 'task-waits-on-you',
+  module: 'nav.features',
   idea: 24,
   group: 'work',
   label: 'A task waits on you',
@@ -398,6 +407,7 @@ const answerArchive = (option: 0 | 1, done: string) => (ctx: AlertActionContext)
 
 const archiveRequested: AlertType = {
   type: 'archive-requested',
+  module: 'nav.features',
   idea: 26,
   group: 'work',
   label: 'Archive requested',
@@ -439,6 +449,8 @@ const minutesOfDay = (hhmm: string) => {
 
 const needsDigest: AlertType = {
   type: 'needs-you-digest',
+  // The Overview's digest: a hidden page leaves the digest's own card out with it.
+  module: 'nav.overview',
   idea: 27,
   group: 'work',
   label: 'Needs-you digest',
@@ -489,6 +501,7 @@ const needsDigest: AlertType = {
 
 const prWaiting: AlertType = {
   type: 'pr-waiting-on-you',
+  module: 'nav.prs',
   idea: 28,
   group: 'work',
   label: 'PR waiting on you',
@@ -544,6 +557,8 @@ const prWaiting: AlertType = {
 
 const noAgent: AlertType = {
   type: 'no-agent-calling',
+  // Tickets wait in To do (Ongoing features): the agent connection is not the Team page's.
+  module: 'nav.features',
   idea: 29,
   group: 'work',
   label: 'No agent has called in',
@@ -583,6 +598,7 @@ const unpushedSince = new Map<string, { since: number; ahead: number }>()
 
 const onlyHere: AlertType = {
   type: 'work-only-here',
+  module: 'nav.features',
   idea: 33,
   group: 'work',
   label: 'Work only on this machine',

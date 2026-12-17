@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
@@ -384,6 +385,96 @@ describe('waiting on the human', () => {
       since: iso(ago(60)),
     })
     expect(payload.totals.waitingOnHuman).toBe(3)
+  })
+})
+
+describe('the PR queue hidden in the layout', () => {
+  it("lists a PR ticket's decision while the PR queue is shown, not while it is hidden, and a plain one either way", async () => {
+    const { openPrTickets } = await import('./prTickets')
+    const pid = project('pr queue hidden')
+    db()
+      .insert(dbm.schema.prs)
+      .values({
+        projectId: pid,
+        number: 41,
+        title: 'PR 41',
+        url: 'https://github.com/o/r/pull/41',
+        author: 'me',
+        headRef: 'b41',
+        baseRef: 'main',
+        headSha: 'abc1234',
+        updatedAt: iso(ago(60)),
+        fetchedAt: iso(ago(60)),
+        open: true,
+      })
+      .run()
+    openPrTickets(pid, () => 'pending')
+    const prTicket = db()
+      .select()
+      .from(dbm.schema.tickets)
+      .all()
+      .find((t) => t.projectId === pid && t.prId !== null)!
+    const onPr = post(prTicket.id, 'Ship PR 41?', ago(30), {
+      progress: false,
+      decision: [{ label: 'Yes' }, { label: 'No' }],
+    })
+    const plain = ticket(pid, 'Plain question', { status: 'in_progress' })
+    post(plain.id, 'Which cache?', ago(30), { progress: false, decision: [{ label: 'Redis' }] })
+    const waitingIds = () => read(pid).waitingOnHuman.map((x) => x.ticketId)
+
+    expect(waitingIds()).toEqual(expect.arrayContaining([prTicket.id, plain.id]))
+    const setLayout = (layout: typeof dbm.schema.projects.$inferInsert.layout) =>
+      db().update(dbm.schema.projects).set({ layout }).where(eq(dbm.schema.projects.id, pid)).run()
+
+    setLayout([{ id: 'nav.prs', area: 'nav', hidden: true }])
+    expect(waitingIds()).toEqual([plain.id])
+    expect(read(pid).totals.waitingOnHuman).toBe(1)
+
+    setLayout(null)
+    expect(waitingIds()).toEqual(expect.arrayContaining([prTicket.id, plain.id]))
+    expect(read(pid).waitingOnHuman.find((x) => x.ticketId === prTicket.id)).toMatchObject({
+      kind: 'decision',
+      postId: onPr.id,
+    })
+  })
+
+  it("keeps a PR ticket's posts out of the recent posts while the PR queue is hidden, and a plain one's in", async () => {
+    const { openPrTickets } = await import('./prTickets')
+    const pid = project('pr queue posts hidden')
+    db()
+      .insert(dbm.schema.prs)
+      .values({
+        projectId: pid,
+        number: 41,
+        title: 'PR 41',
+        url: 'https://github.com/o/r/pull/41',
+        author: 'me',
+        headRef: 'b41',
+        baseRef: 'main',
+        headSha: 'abc1234',
+        updatedAt: iso(ago(60)),
+        fetchedAt: iso(ago(60)),
+        open: true,
+      })
+      .run()
+    openPrTickets(pid, () => 'pending')
+    const prTicket = db()
+      .select()
+      .from(dbm.schema.tickets)
+      .all()
+      .find((t) => t.projectId === pid && t.prId !== null)!
+    post(prTicket.id, 'Ship PR 41 now?', ago(30), { progress: false })
+    const plain = ticket(pid, 'Plain work', { status: 'in_progress' })
+    post(plain.id, 'Cache layer done', ago(20))
+    const lines = () => read(pid).recentPosts.map((p) => p.line)
+    const setLayout = (layout: typeof dbm.schema.projects.$inferInsert.layout) =>
+      db().update(dbm.schema.projects).set({ layout }).where(eq(dbm.schema.projects.id, pid)).run()
+
+    expect(lines()).toEqual(expect.arrayContaining(['Ship PR 41 now?', 'Cache layer done']))
+    setLayout([{ id: 'nav.prs', area: 'nav', hidden: true }])
+    expect(lines()).toEqual(['Cache layer done'])
+    setLayout(null)
+    expect(lines()).toEqual(expect.arrayContaining(['Ship PR 41 now?', 'Cache layer done']))
   })
 })
 

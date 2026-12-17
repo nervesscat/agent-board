@@ -10,9 +10,11 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-inbox-'))
 process.env.DATA_DIR = tmp
 
 let features: typeof import('./features')
+let summary: typeof import('./summary')
 let dbm: typeof import('#/db')
 beforeAll(async () => {
   features = await import('./features')
+  summary = await import('./summary')
   dbm = await import('#/db')
 })
 
@@ -228,5 +230,147 @@ describe('watching for new comments', () => {
     await expect(
       api.handle(new Request(`http://localhost/api/projects/${pid}/threads?since=nope`), 'claude'),
     ).rejects.toThrow(/since must be an ISO time/)
+  })
+
+  it("leaves a PR ticket's thread out of the inbox while the PR queue is hidden, and back when shown", async () => {
+    const projects = await import('./projects')
+    const { db, schema } = dbm
+    const pid = newProject('prqueue')
+    const repo = db.select().from(schema.repos).where(eq(schema.repos.projectId, pid)).get()!
+    const pr = db
+      .insert(schema.prs)
+      .values({
+        projectId: pid,
+        repoId: repo.id,
+        number: 900,
+        title: 'a pr',
+        url: '',
+        author: 'claude',
+        headRef: 'pr-900',
+        baseRef: 'main',
+        headSha: 'a'.repeat(40),
+        updatedAt: T(1),
+        fetchedAt: T(1),
+      })
+      .returning()
+      .get()
+    const prTicket = features.createTicket(pid, { title: 'pr ticket', assignee: 'claude' }, 'enrique')
+    db.update(schema.tickets).set({ prId: pr.id }).where(eq(schema.tickets.id, prTicket.id)).run()
+    said(
+      features.addComment({ parentType: 'ticket', parentId: prTicket.id, body: 'look at the PR' }, 'enrique'),
+      T(10),
+    )
+    const plain = features.createTicket(pid, { title: 'plain', assignee: 'claude' }, 'enrique')
+    said(
+      features.addComment({ parentType: 'ticket', parentId: plain.id, body: 'and this' }, 'enrique'),
+      T(11),
+    )
+    const ticketIds = () => features.checkInbox(pid, 'claude').threads.map((t) => t.ticketId)
+    const threadIds = () => features.myThreads(pid, 'claude').threads.map((t) => t.ticketId)
+
+    expect(ticketIds()).toEqual([plain.id, prTicket.id])
+    projects.updateProject(pid, { layout: [{ id: 'nav.prs', area: 'nav', hidden: true }] }, 'human')
+    expect(ticketIds()).toEqual([plain.id])
+    expect(threadIds()).toEqual([plain.id])
+    expect(features.checkInbox(pid, 'claude', T(9)).count).toBe(1)
+
+    projects.updateProject(pid, { layout: null }, 'human')
+    expect(ticketIds()).toEqual([plain.id, prTicket.id])
+    expect(threadIds()).toEqual([plain.id, prTicket.id])
+  })
+
+  it("does not move the cursor past a PR ticket's thread held back while the PR queue is hidden", async () => {
+    const projects = await import('./projects')
+    const { db, schema } = dbm
+    const pid = newProject('prcursor')
+    const repo = db.select().from(schema.repos).where(eq(schema.repos.projectId, pid)).get()!
+    const pr = db
+      .insert(schema.prs)
+      .values({
+        projectId: pid,
+        repoId: repo.id,
+        number: 903,
+        title: 'a pr',
+        url: '',
+        author: 'claude',
+        headRef: 'pr-903',
+        baseRef: 'main',
+        headSha: 'c'.repeat(40),
+        updatedAt: T(1),
+        fetchedAt: T(1),
+      })
+      .returning()
+      .get()
+    const prTicket = features.createTicket(pid, { title: 'pr ticket', assignee: 'claude' }, 'enrique')
+    db.update(schema.tickets).set({ prId: pr.id }).where(eq(schema.tickets.id, prTicket.id)).run()
+    said(
+      features.addComment({ parentType: 'ticket', parentId: prTicket.id, body: 'look at the PR' }, 'enrique'),
+      T(9),
+    )
+    const plain = features.createTicket(pid, { title: 'plain', assignee: 'claude' }, 'enrique')
+    said(
+      features.addComment({ parentType: 'ticket', parentId: plain.id, body: 'and this' }, 'enrique'),
+      T(10),
+    )
+
+    projects.updateProject(pid, { layout: [{ id: 'nav.prs', area: 'nav', hidden: true }] }, 'human')
+    const hidden = features.myThreads(pid, 'claude', T(8))
+    expect(hidden.threads.map((t) => t.ticketId)).toEqual([plain.id])
+    // The cursor stops before the held thread (at T9), so it is not passed over.
+    expect(hidden.cursor).toBe(T(8))
+
+    projects.updateProject(pid, { layout: null }, 'human')
+    const shown = features.myThreads(pid, 'claude', hidden.cursor)
+    expect(shown.threads.map((t) => t.ticketId)).toEqual([plain.id, prTicket.id])
+  })
+
+  it("leaves a PR review's thread out of the inbox, the threads and the summary while the PR queue is hidden", async () => {
+    const projects = await import('./projects')
+    const reviews = await import('./reviews')
+    const pid = newProject('prreview')
+    const plain = features.createTicket(pid, { title: 'plain', assignee: 'claude' }, 'enrique')
+    said(
+      features.addComment({ parentType: 'ticket', parentId: plain.id, body: 'and this' }, 'enrique'),
+      T(11),
+    )
+    // A review claude posted that enrique answered last: waiting on claude.
+    const asked = reviews.postResult(
+      pid,
+      { prNumber: 901, sha: 'a'.repeat(40), verdict: 'approve', summaryMd: 'ok' },
+      'claude',
+    )
+    features.addComment({ parentType: 'review', parentId: asked.id, body: 'why approve?' }, 'enrique')
+    // A review claude posted that enrique asked about and claude answered: waiting on enrique.
+    const answered = reviews.postResult(
+      pid,
+      { prNumber: 902, sha: 'b'.repeat(40), verdict: 'comment', summaryMd: 'one thing' },
+      'claude',
+    )
+    features.addComment({ parentType: 'review', parentId: answered.id, body: 'which thing?' }, 'enrique')
+    features.addComment({ parentType: 'review', parentId: answered.id, body: 'the header' }, 'claude')
+
+    const keys = (list: { parentType: string; parentId: number }[]) =>
+      list.map((t) => `${t.parentType}:${t.parentId}`).sort()
+    const inbox = () => keys(features.checkInbox(pid, 'claude').threads)
+    const threads = () => keys(features.myThreads(pid, 'claude').threads)
+    const needsYou = () =>
+      keys(summary.getSummary(pid, { humans: ['enrique'] }).projects[0]!.needsYou.threads)
+    const plainKey = `ticket:${plain.id}`
+    const askedKey = `review:${asked.id}`
+    const answeredKey = `review:${answered.id}`
+
+    expect(inbox()).toEqual([plainKey, askedKey].sort())
+    expect(threads()).toEqual([plainKey, askedKey].sort())
+    expect(needsYou()).toEqual([answeredKey])
+
+    projects.updateProject(pid, { layout: [{ id: 'nav.prs', area: 'nav', hidden: true }] }, 'human')
+    expect(inbox()).toEqual([plainKey])
+    expect(threads()).toEqual([plainKey])
+    expect(needsYou()).toEqual([])
+
+    projects.updateProject(pid, { layout: null }, 'human')
+    expect(inbox()).toEqual([plainKey, askedKey].sort())
+    expect(threads()).toEqual([plainKey, askedKey].sort())
+    expect(needsYou()).toEqual([answeredKey])
   })
 })
