@@ -25,6 +25,7 @@ import {
   type StageColor,
   type StageKind,
   type StageHow,
+  type SendBackCheck,
   type SendBackReason,
   type FeedTab,
 } from '#/lib/constants'
@@ -443,6 +444,19 @@ export const ticketSendBacks = sqliteTable(
     // Who gave the reason and when: '' and null while it has none.
     reasonBy: text('reason_by').notNull().default(''),
     reasonAt: text('reason_at'),
+    // Set when the orchestrator relayed the human's send-back from the chat: who relayed it and the human's
+    // words as they gave them; '' on a move the human made on the board.
+    relayedBy: text('relayed_by').notNull().default(''),
+    relayedText: text('relayed_text').notNull().default(''),
+    // Whether the last intent check and the last review round had flagged the point of the send-back
+    // (SEND_BACK_CHECKS, '' while not recorded), with the link or reference to the finding when flagged,
+    // and who recorded it when ('' and null while they were not).
+    intentCheck: text('intent_check').$type<SendBackCheck | ''>().notNull().default(''),
+    intentRef: text('intent_ref').notNull().default(''),
+    reviewCheck: text('review_check').$type<SendBackCheck | ''>().notNull().default(''),
+    reviewRef: text('review_ref').notNull().default(''),
+    checksBy: text('checks_by').notNull().default(''),
+    checksAt: text('checks_at'),
     at: now(),
   },
   (t) => [index('ticket_send_backs_ticket').on(t.ticketId, t.at)],

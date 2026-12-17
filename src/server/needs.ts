@@ -1014,7 +1014,7 @@ export async function judgeTicket(
   id: number,
   verdict: features.Verdict,
   actor: string,
-  opts: { reopenTo?: string; force?: boolean } = {},
+  opts: { reopenTo?: string; force?: boolean; sendBackReason?: SendBackReason } = {},
 ) {
   const t = features.getTicket(id)
   features.refuseLaneVerdict(t)
@@ -1031,7 +1031,10 @@ export async function judgeTicket(
     to && (features.verdictOf(t) !== verdict || kindOf(stages, t.status) !== 'done')
       ? await guardDone({ ...t, from: t.status }, to, needIds(id), { force: opts.force, agent: false })
       : []
-  const row = features.setVerdict(id, verdict, actor, { reopenTo: opts.reopenTo })
+  const row = features.setVerdict(id, verdict, actor, {
+    reopenTo: opts.reopenTo,
+    sendBackReason: opts.sendBackReason,
+  })
   if (kindOf(stages, row.status) === 'done') logOverride(row, unmet, actor)
   return row
 }

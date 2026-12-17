@@ -692,6 +692,17 @@ describe('the board skill, AGENTS.md, the session skill and review-queue point a
     expect(agentsDoc).toContain('each phase of that workflow its last review round lacks')
   })
 
+  it('has AGENTS.md and the board skill relay a send-back with the human’s words and its checks', () => {
+    for (const [name, doc] of [
+      ['AGENTS.md', flat(read(root, 'AGENTS.md'))],
+      ['board.md', flat(read(skillDir, 'board.md'))],
+    ] as const) {
+      expect(doc, name).toContain('relay_send_back')
+      expect(doc, name).toContain('set_send_back_checks')
+      expect(doc, name).toContain('their words verbatim')
+    }
+  })
+
   it('has the session skill send the cycle to the workflow, without copying it', () => {
     const session = flat(read(skillDir, 'session.md'))
     expect(session).toContain("the order of it is the project's workflow (`get_workflow`")

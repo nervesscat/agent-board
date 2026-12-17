@@ -25,6 +25,7 @@ import { toastRefusal } from '#/components/Needs'
 import { tagTextClass } from '#/components/Tag'
 import { WORK_STATE_ICON } from '#/components/WorkStatus'
 import { ArchivedList, type Placement, StageScroll, TicketBoard, TicketList } from '#/components/TicketBoard'
+import { SendBackDialog } from '#/components/SendBackDialog'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Input } from '#/components/ui/input'
@@ -44,6 +45,7 @@ import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, patch, post, type TicketRow } from '#/lib/api'
+import type { SendBackReason } from '#/lib/constants'
 import { rowWorkLine } from '#/lib/activityTimeline'
 import { useProject, useStages } from '#/lib/project'
 import { boardLabel, leadKindOf } from '#/lib/kindWords'
@@ -55,7 +57,7 @@ import {
   useRestoreOnArrival,
   useRestoreRemembered,
 } from '#/lib/remembered'
-import { positionBy, stageColumn, withPlacement } from '#/lib/stages'
+import { isSendBackMove, positionBy, stageColumn, withPlacement } from '#/lib/stages'
 import { MAX_TAG_LENGTH, matchTags, tagChoices } from '#/lib/tags'
 import { type TicketsScope, keepSearchRows, ticketsKey, ticketsQuery } from '#/lib/tickets'
 import {
@@ -177,6 +179,36 @@ function Features() {
     onError: (err, v, ctx) => {
       qc.setQueryData(key, ctx?.before)
       toastRefusal(err, () => move.mutate({ ...v, force: true }))
+    },
+    onSettled: (_d, _e, v) => {
+      qc.invalidateQueries({ queryKey: ticketsKey(id) })
+      qc.invalidateQueries({ queryKey: ['ticket', String(v.ticketId)] })
+    },
+  })
+  // A drag from review back to work asks why first, with the same three reasons the ticket page asks
+  // for; nothing moves until one is picked.
+  const [sendBack, setSendBack] = useState<{ ticketId: number; status: string } | null>(null)
+  const [sendBackError, setSendBackError] = useState<string | null>(null)
+  const sendBackMove = useMutation({
+    scope: boardScope,
+    mutationFn: (v: { ticketId: number; status: string; sendBackReason: SendBackReason }) =>
+      patch(`/api/tickets/${v.ticketId}`, { status: v.status, sendBackReason: v.sendBackReason }),
+    onMutate: async (v) => {
+      await qc.cancelQueries({ queryKey: key })
+      const before = qc.getQueryData<TicketRow[]>(key)
+      qc.setQueryData<TicketRow[]>(key, (rows) =>
+        rows?.map((t) => (t.id === v.ticketId ? { ...t, status: v.status, rank: null } : t)),
+      )
+      return { before }
+    },
+    onSuccess: () => {
+      setSendBack(null)
+      setSendBackError(null)
+    },
+    // The card goes back where it was, and the dialog stays open with the error.
+    onError: (err, _v, ctx) => {
+      qc.setQueryData(key, ctx?.before)
+      setSendBackError(errorMessage(err))
     },
     onSettled: (_d, _e, v) => {
       qc.invalidateQueries({ queryKey: ticketsKey(id) })
@@ -384,12 +416,35 @@ function Features() {
         <TicketBoard
           projectId={id}
           items={shown}
-          onMove={(ticketId, status) => move.mutate({ ticketId, status })}
+          onMove={(ticketId, status) => {
+            const ticket = shown.find((t) => t.id === ticketId)
+            if (ticket && isSendBackMove(stages, ticket.status, status)) {
+              setSendBackError(null)
+              setSendBack({ ticketId, status })
+              return
+            }
+            move.mutate({ ticketId, status })
+          }}
           onPlace={placeBy}
           onArchiveAll={(status) => archiveAll.mutate(status)}
           scroller={boardScroller}
         />
       )}
+      <SendBackDialog
+        open={sendBack !== null}
+        pending={sendBackMove.isPending}
+        error={sendBackError}
+        onPick={(reason) => {
+          if (!sendBack) return
+          setSendBackError(null)
+          sendBackMove.mutate({ ...sendBack, sendBackReason: reason })
+        }}
+        onCancel={() => {
+          if (sendBackMove.isPending) return
+          setSendBack(null)
+          setSendBackError(null)
+        }}
+      />
     </div>
   )
 }

@@ -353,6 +353,18 @@ Lanes of a ticket you are working are yours to create (next section).
   and reply under that post (plan first, then the result). A step that needs a human action which is
   not a question (a credential, a manual step) is the other case: tag that task blocked and go on.
   On resuming, and between steps, `list_my_threads` shows what is waiting on you.
+- Send-backs from the chat: when the human sends a ticket back from review in the chat rather
+  than on the board, record it with `relay_send_back` (`{ticketId, status?, reason, words, as?}`):
+  the active or open stage it goes back to (the work stage when left out), the reason closest to
+  their words (`defect`: visible at first look; `misread`: the ask was read too narrowly;
+  `new-ask`: asked for after seeing the result) and their words verbatim. The board moves the
+  ticket back, records the send-back as the human's (`relayedBy` you, `relayedText` their words)
+  and posts the words on the ticket; never record their send-back as your own move. Refused to a
+  human, to a subagent (one with a sub-identity, `agentName` / `X-Agent-Name`) and to any call
+  with `as`. For a `defect` or `misread` send-back, record whether the last intent check and the
+  last review round had flagged that point with `set_send_back_checks` (`{ticketId, sendBackId,
+intent?, intentRef?, review?, reviewRef?}`): `flagged` with the link or reference to the
+  finding, `not-flagged`, or null to clear.
 - Files the human attaches (screenshots on a post or reply) come with `path` (and
   `windowsPath` when the board runs in WSL): open that file directly. `get_attachment` looks one
   up by id. To find a file again, `list_gallery` lists the project's files (posts, replies under

@@ -38,7 +38,8 @@
     "repositories": "Caricamento di repository…",
     "roadmap": "Caricamento di roadmap…",
     "earlierVersions": "Caricamento di versioni precedenti…",
-    "workspaces": "Caricamento di workspace…"
+    "workspaces": "Caricamento di workspace…",
+    "sendBackStats": "Loading send-backs…"
   },
   "shell": {
     "home": "Home",
@@ -3276,11 +3277,48 @@
     "reason": {
       "none": "Nessun motivo",
       "defect": "Difetto",
-      "changed-mind": "Cambio di idea",
+      "misread": "Misread",
       "new-ask": "Nuova richiesta"
-    }
+    },
+    "checks": {
+      "intent": "Intent check",
+      "review": "Review",
+      "flagged": "Flagged",
+      "notFlagged": "Not flagged",
+      "notRecorded": "Not recorded"
+    },
+    "relayed": "Relayed from chat by {{by}}: “{{text}}”"
   },
   "infoTip": {
     "about": "Info su {{name}}"
+  },
+  "sendBackDialog": {
+    "title": "Why send this ticket back?",
+    "text": "The reason goes with the move and stays with the ticket’s history.",
+    "defect": "Defect",
+    "misread": "Misread",
+    "newAsk": "New ask",
+    "defectHint": "Visible at first look",
+    "misreadHint": "The ask was read too narrowly",
+    "newAskHint": "Asked for after seeing the result",
+    "cancel": "Cancel"
+  },
+  "sendBackStats": {
+    "title": "Send-backs by week",
+    "info": "Per week: tickets handed off to review, send-backs by reason, and the share of the defect and misread send-backs the last intent check or review round had flagged, with the review rounds and working hours per handed-off ticket.",
+    "week": "Week",
+    "handedOff": "Handed off",
+    "sentBack": "Sent back",
+    "defect": "Defect",
+    "misread": "Misread",
+    "newAsk": "New ask",
+    "none": "No reason",
+    "flagged": "Flagged",
+    "flaggedShare": "{{flagged}} of {{recorded}}",
+    "rounds": "Rounds/ticket",
+    "hours": "Hours/ticket",
+    "empty": "No hand-offs or send-backs yet.",
+    "error": "The send-back counts could not be read.",
+    "retry": "Try again"
   }
 }

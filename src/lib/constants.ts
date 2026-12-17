@@ -157,9 +157,18 @@ export type EventKind = (typeof EVENT_KINDS)[number]
  */
 export const STAGE_HOWS = ['drag', 'verdict', 'agent', 'board'] as const
 export type StageHow = (typeof STAGE_HOWS)[number]
-/** Why the human sent a ticket back from review: a defect in the work, a change of mind, or a new ask. */
-export const SEND_BACK_REASONS = ['defect', 'changed-mind', 'new-ask'] as const
+/**
+ * Why the human sent a ticket back from review: a defect visible at first look, an ask read too
+ * narrowly, or a new ask made after seeing the result.
+ */
+export const SEND_BACK_REASONS = ['defect', 'misread', 'new-ask'] as const
 export type SendBackReason = (typeof SEND_BACK_REASONS)[number]
+/**
+ * Whether a check had flagged the point of a send-back: the last intent check and the last review
+ * round, recorded next to it ('' on a row whose checks were not recorded).
+ */
+export const SEND_BACK_CHECKS = ['flagged', 'not-flagged'] as const
+export type SendBackCheck = (typeof SEND_BACK_CHECKS)[number]
 /** What an agent waits on: the test lock, the builder, the MCP server being down, the human, or else. */
 export const WAIT_REASONS = ['lock', 'builder', 'mcp', 'human', 'other'] as const
 export type WaitReason = (typeof WAIT_REASONS)[number]
