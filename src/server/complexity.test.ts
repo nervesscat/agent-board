@@ -716,18 +716,32 @@ describe('the review texts the board ships', () => {
   })
 
   describe('the review round reaches the phases, and a reused review is not rerun', () => {
-    it('feature-review takes round=<n>, puts it in every phase brief and on each span and report', () => {
+    it('feature-review takes round=<n>, puts it in every phase brief and on each report', () => {
       const f = flat(featureReview)
       expect(f).toContain('| `round=<n>` | the review round this run is')
-      expect(f).toContain("`start_span` / `end_span` with `agent` = the phase's agent name")
+      expect(f).toContain('every phase brief carries it in its brief block')
       expect(f).toContain('`write_run_report` with `round`')
+      expect(f).toContain('rounds past 20 are accepted everywhere, so never cap a round at 20')
       expect(f).toContain('| `1` when a board ticket is given and no round is |')
       expect(f).toContain(
         'the review round (`ROUND`, from `round=`, 1 when not given), the full text of the contract',
       )
       expect(f).toContain(
-        "the orchestrator of the review records the span with the phase agent's name and the round",
+        "the review orchestrator records the run's report and phase under the phase's name and round",
       )
+    })
+
+    it('every phase brief carries one block with the ids and the report template text inline', () => {
+      const f = flat(featureReview)
+      expect(f).toContain('**The brief block.**')
+      for (const label of ['projectId:', 'ticketId:', 'runId:', 'round:', 'agentName:', 'reportTemplate:'])
+        expect(f).toContain(label)
+      expect(f).toContain('${CLAUDE_SKILL_DIR}/../../run-reports/<agent>.md')
+      expect(f).toContain("Never put a template path in a phase's brief")
+      expect(f).toContain('The phase agent starts no span of its own')
+      expect(f).toContain('The hand-off opens the run')
+      expect(f).toContain('A second write with the same `runId` replaces the first report')
+      expect(f).toContain('a report with no non-empty section is refused')
     })
 
     it('the ticket agent passes round=<n>, and the runner delegation passes it on', async () => {

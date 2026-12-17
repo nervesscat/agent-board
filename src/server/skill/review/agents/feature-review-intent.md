@@ -1,7 +1,7 @@
 ---
 name: feature-review-intent
 description: "Compares what the human asked with what was built, from the human's own words and attachments and the result alone (never the plan, the spec or the review's findings; the human's own answers on decision cards are part of their words), and says per ask whether it was done as asked, done differently or not done, then whether it matches. Runs at low effort after the last review round and before every hand-off, on every ticket, and also alongside review round 1 for a ticket that touches UI or starts from the human's own words. Used by the todo-review ticket agent."
-tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report
+tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report, mcp__board__post_update, mcp__board__list_run_reports, mcp__board__get_run_report, mcp__board__heartbeat, mcp__board__start_span, mcp__board__end_span
 ---
 
 # Feature Review: Intent Agent
@@ -85,19 +85,21 @@ allow it. A result that matches any reading the human's words allow is `done as 
 ## Run report
 
 One report per subagent run, written before the hand-off: it is part of finishing, not a step
-after it. The orchestrator writes none. Its template is `run-reports/intent.md` in the review
-bundle, beside `agents/` where this file is installed: it carries the common part (identity, time,
-brief, what you read and ran, steps, ratings, problems, gaps, suggestions) and what this agent adds:
-what the human asked and how each ask was compared. Fill it in with `write_run_report`
-(`agent: "intent"`, the ticket, the round, times, steps, counts and sections) before you return; a
-run that hands back without one has not finished, and the orchestrator checks for it as it checks
-your result. The ticket's Agents side shows it, and `list_run_reports` reads this agent's across
-tickets.
+after it. The orchestrator writes none. Its template is `run-reports/intent.md`; your brief block carries its full text inline, so you
+never go looking for the file. It carries the common part (identity, time, brief, what you read and ran, steps, ratings, problems, gaps,
+suggestions) and what this agent adds: what the human asked and how each ask was compared. Fill it
+in with `write_run_report` (`agent: "intent"`, the block's `runId`, the ticket, the round, times,
+steps, counts and sections) before you return; the board closes the run opened by the hand-off at
+that write, and you start no span of your own; a run that hands back without a report has not
+finished; the orchestrator checks for it as it checks your result. A second write with the same `runId` replaces the first, and a
+report with no non-empty section is refused. The ticket's Agents side shows it, and
+`list_run_reports` reads this agent's across tickets.
 
 ## Keeping the board current
 
-The board is part of the work: post your progress, close your spans and waits, and update nothing
-else of the ticket's: the summary and the hand-off are the orchestrator's. If you stop before the end,
-record on the ticket that it was stopped and why, so the next reader can tell a stop from a failure.
-When the work ends, clean up what you started (processes, temporary files, locks), and leave the
-ticket's worktrees and origin branches to the human, listed, never deleted.
+The board is part of the work: post your progress, send a heartbeat while you work, record a wait
+when you are on one, and update nothing else of the ticket's: the summary and the hand-off are the
+orchestrator's. Your run report closes your run, and you start no span of your own. If you stop
+before the end, record on the ticket that it was stopped and why, so the next reader can tell a stop
+from a failure. When the work ends, clean up what you started (processes, temporary files, locks),
+and leave the ticket's worktrees and origin branches to the human, listed, never deleted.

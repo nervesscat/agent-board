@@ -1,7 +1,7 @@
 ---
 name: feature-review-spec
 description: "Restates the intent of one change as a testable spec (acceptance criteria, classification, surfaces, out-of-scope, runbook) from the author's own words. Used by the /feature-review skill as Phase 1."
-tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report
+tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report, mcp__board__post_update, mcp__board__list_run_reports, mcp__board__get_run_report, mcp__board__heartbeat, mcp__board__start_span, mcp__board__end_span
 ---
 
 # Feature Review: Spec Agent
@@ -17,8 +17,9 @@ agent is spawned; the orchestrator appends one acceptance criterion per fixed fi
 
 ## Input
 
-0. `projectId`, `ticketId`, the full 40-character head SHA, the round (1), the browser flag and the
-   absolute path of your run-report template (`run-reports/spec.md`).
+0. `projectId`, `ticketId`, the full 40-character head SHA, the round (1), the browser flag and your
+   brief block (`projectId`, `ticketId`, `runId`, `round`, `agentName` and your report template text
+   inline).
 1. Repo root.
 2. Working dir containing `00-diff.patch` (the change) and `00-context.md`, the context pack:
    PR title, body and URL, the commits, the project rule files, the ticket's context, the changed
@@ -105,12 +106,13 @@ Write to the output path, starting directly with the heading:
 ## Run report
 
 One report per subagent run, written before the hand-off: it is part of finishing, not a step
-after it. The orchestrator writes none. Its template is
-`run-reports/spec.md` in the review bundle, beside `agents/` where this file is installed: it carries
-the common part (identity, time, brief, what you read and ran, steps, ratings, problems, gaps,
+after it. The orchestrator writes none. Its template is `run-reports/spec.md`; your brief block carries its full text inline, so you never
+go looking for the file. It carries the common part (identity, time, brief, what you read and ran, steps, ratings, problems, gaps,
 suggestions) and what this agent adds. Fill it in with `write_run_report` (`agent: "spec"`, the
-ticket, the round, times, steps, counts and sections) before you return; a run that hands back
-without one has not finished, and the orchestrator checks for it as it checks your result. The
+block's `runId`, the ticket, the round, times, steps, counts and sections) before you return; the
+board closes the run opened by the hand-off at that write, and you start no span of your own; a
+run that hands back without a report has not finished; the orchestrator checks for it as it checks your result. A second write
+with the same `runId` replaces the first, and a report with no non-empty section is refused. The
 ticket's Agents side shows it, and `list_run_reports` reads this agent's across tickets.
 
 Before you finish, write into `00-context.md` what you established and the later phases need: the
@@ -120,9 +122,9 @@ reads; never write a second context file.
 
 ## Keeping the board current
 
-The board is part of the work: post your progress, tick the tasks you finished, close your spans
-and waits, and update the ticket's summary when you stop or hand off; you are not finished while
-the board is behind what you did. If you stop before the end, record on the ticket that it was
-stopped and why, so the next reader can tell a stop from a failure. When the work ends, clean up
-what you started (processes, temporary files, locks, and any scratch worktree of your own), and
+The board is part of the work: post your progress, send a heartbeat while you work, and record a
+wait when you are on one; your run report closes the run your hand-off opened. You are not finished
+while the board is behind what you did. If you stop before the end, record on the ticket that it
+was stopped and why, so the next reader can tell a stop from a failure. When the work ends, clean
+up what you started (processes, temporary files, locks, and any scratch worktree of your own), and
 leave the ticket's worktrees and origin branches to the human, listed, never deleted.

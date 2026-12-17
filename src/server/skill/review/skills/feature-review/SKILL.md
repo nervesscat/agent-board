@@ -80,7 +80,7 @@ Parse `$ARGUMENTS` as space-separated tokens:
 | a number | a GitHub PR | |
 | a branch name, `diff`, `staged`, or a path | the change to review | see Setup |
 | `phases=<list>` | the plan: the phases this run executes, as comma-separated tokens (**The plan**, below): e.g. `spec,env,verify,hunt,hunt,refute,merge`, or `reviewer` alone. A board cycle's ticket agent passes what its workflow's review step gives | the ticket's workflow on a board ticket, else the six standard phases |
-| `agents=<list>` | the Team agent that briefs each phase of `phases=`: one name per token, in the same order (a board cycle's ticket agent passes what its workflow's review step gives). The phase is briefed with that project agent's `instructions` (**On the board**, step 1) instead of the agent named like the phase; a name that is not one of the project's agents (a built-in role the Team has no agent for) briefs the phase from its agent file as before. It changes only who briefs the phase: spans, run reports and `agentName` still carry the phase's own name | on a board ticket with no `phases=`: the `agents=` the ticket's workflow gives with its plan (**The plan**, rule 2); else each phase's agent is the project's agent named like it |
+| `agents=<list>` | the Team agent that briefs each phase of `phases=`: one name per token, in the same order (a board cycle's ticket agent passes what its workflow's review step gives). The phase is briefed with that project agent's `instructions` (**On the board**, step 1) instead of the agent named like the phase; a name that is not one of the project's agents (a built-in role the Team has no agent for) briefs the phase from its agent file as before. It changes only who briefs the phase: run reports and `agentName` still carry the phase's own name | on a board ticket with no `phases=`: the `agents=` the ticket's workflow gives with its plan (**The plan**, rule 2); else each phase's agent is the project's agent named like it |
 | `delta` | this run is a **delta round** (**Rounds after the first**, below): only from round 2 on, and only when the caller's workflow rule gives one; the plan is the delta plan the workflow gives (`phases=verify,hunt,refute,merge` under Standard) and the run records the round as a delta round (**On the board**, step 6) | off |
 | `deep` | the independent hunts also report each finding's stability (every hunt or one) | off |
 | `light` | a depth name only: it has no effect on the phases, every phase the plan lists runs (every hunt included) | off |
@@ -94,7 +94,7 @@ Parse `$ARGUMENTS` as space-separated tokens:
 | `repoId=<id>` | the repo id the test slot folders are named with (`tests-<id>-1` … `-N`, `tests-<id>-full`), passed to every phase; the env phase writes the exact folders into `00-env.md` | none |
 | `post` | post the report as a PR comment when the target is a PR | off |
 | `effort=<low\|medium\|high>` | the thinking effort of every phase agent, passed as the Agent tool's `effort`; a board cycle's ticket agent passes the effort its workflow's review step names (`auto` means `low` for a low ticket, `medium` for mid and high, `high` for max) | the session's |
-| `round=<n>` | the review round this run is: every phase span (`start_span` / `end_span` with `agent` = the phase's agent name, e.g. `spec`, `env`, `verify`, `hunt-1`, `hunt-2`, `hunt-3`, `hunt-security`, `reviewer`, `refute`, `merge`, and `round`; the board counts any `hunt-<name>` or `reviewer` as a hunt) and every phase's run report (`write_run_report` with `round`) carry it, because the board counts a phase only when its span or report carries the round; the board's span round is 1 to 20, so a round past 20 passes 20 to its spans | `1` when a board ticket is given and no round is |
+| `round=<n>` | the review round this run is: every phase brief carries it in its brief block, and every phase's run report records it (`write_run_report` with `round`), because the board counts a phase only when its span or report carries the round; rounds past 20 are accepted everywhere, so never cap a round at 20 | `1` when a board ticket is given and no round is |
 | `ticket=<id>` | the board ticket this change belongs to: turns on **On the board** below | found from the PR's `ticket` in `list_prs` when the board is connected |
 | `agent=<prefix>` | only when the caller runs this review more than once for the same round (a workflow's two reviews of a round): the name every phase agent's span and report of this run starts with, so the runs stay apart (`<prefix>/<phase agent name>`); the last segment still names the phase. The prefix's last segment (`AGENT_TAG`, e.g. `review-second` for `<name>/review-second`) also goes into this run's `SLUG` (Setup), so each run has its own `WORKDIR`, claim, worktree and ledger line | none |
 
@@ -169,8 +169,8 @@ Phase 1b does for a hunt: install or reuse the dependencies inside the worktree 
 the project's own install), and write a small `00-env.md` with the test command that runs from the
 worktree (the project's own, from its runbook or scripts), the repo's `Test slots:` folders when `slots=`
 was given, and `Servers: none started`. Spawn one `feature-review-hunt` agent (the Team agent the hunt phase names in the
-project's workflow, `agents=`: by default the project's agent named `hunt`, else the built-in role) with prefix `_frh_`, what every agent prompt includes (Setup: `projectId`, `ticketId`, the full
-40-character head SHA, the round, the browser flag and the absolute path of its run-report template
+project's workflow, `agents=`: by default the project's agent named `hunt`, else the built-in role) with prefix `_frh_`, what every agent prompt includes (Setup: the brief block with `projectId`, `ticketId`, `runId`, the full
+40-character head SHA, the round, the browser flag, `agentName` and its report template text inline
 among them), the context pack, the focus, the diff, the checklists and
 `00-env.md`, and tell it the test slots' rule (a heavy run, such as an end-to-end spec, takes the first
 free slot and releases it right after; a targeted unit test or probe takes none). It runs only targeted
@@ -289,11 +289,36 @@ checks each read `not run: single-reviewer plan`.
    ports are taken, runbook corrections). Pass its path to the spec and env agents whether
    or not it exists yet; the env agent appends to it.
 
-Every agent prompt from here on includes: `MAIN`, `WORKTREE`, `WORKDIR`, `SLUG`, `projectId`
-and `ticketId` (on a board ticket), the full 40-character head SHA (`git -C WORKTREE rev-parse
-HEAD`, never a short one), the review round (`ROUND`), the browser flag, the absolute path of the
-phase's run-report template (`run-reports/<agent>.md` in the installed review bundle, e.g.
-`~/.claude/run-reports/verify.md` resolved to a full path), `00-diff.patch` as the round's diff (the
+**The brief block.** Every phase prompt carries one block with exactly these labelled fields, the
+orchestrator's to fill in:
+
+    projectId: <id>
+    ticketId: <id>
+    runId: <the runId the hand-off answered for this phase>
+    round: <ROUND, from round=, 1 when not given>
+    agentName: <the phase's agent name, e.g. spec, env, verify, hunt-1, hunt-2, refute, merge, or
+      <prefix>/<phase agent name> when agent= was given>
+    reportTemplate: |
+      <the full text of the phase's run-report template>
+
+The orchestrator reads each phase's template text from the installed review bundle beside its
+agents and skills, `${CLAUDE_SKILL_DIR}/../../run-reports/<agent>.md` (in the default install
+`~/.claude/run-reports/<agent>.md`), and pastes its entire text into the block; a phase briefed
+with a project agent's own template from the board's Team page gets that text instead. Never put
+a template path in a phase's brief: the phase gets its report template inline, in the block.
+
+On a board ticket, before spawning each phase (the single reviewer included), the orchestrator
+calls `handoff` with `to` = the phase's `agentName` (the ticket agent's name + the phase role and
+number, or the phase role alone when there is no prefix; name everything by the phase role, never
+the Team agent's name), `model` and `effort` the phase runs at, and puts the `runId` it answers in
+the block. The phase agent starts no span of its own: `write_run_report` with that `runId` closes
+the run the hand-off opened, with the duration measured from the hand-off to the write, and the
+model, effort, round and agent from the run.
+
+Every agent prompt from here on includes: `MAIN`, `WORKTREE`, `WORKDIR`, `SLUG`, the brief block
+above (its `projectId`, `ticketId`, `runId`, `round`, `agentName` and report template text inline),
+the full 40-character head SHA (`git -C WORKTREE rev-parse
+HEAD`, never a short one), the browser flag, `00-diff.patch` as the round's diff (the
 fix diff in a round after the first, with the absolute path of `00-diff-full.patch` for reference),
 the absolute paths of the files it reads and writes, `00-context.md` as the context pack (every
 phase reads it: spec, env, verify, hunt, refute and merge), the `SLOTS` directory when `slots=`
@@ -630,7 +655,10 @@ plan first, then the result with its proofs.
    that agent and it has instructions, spawn a general-purpose subagent whose prompt is that agent's `instructions`
    followed by everything this skill gives the phase (paths, the contract, its inputs). The human
    edits those on the board, so they win over the `feature-review-*` agent files; a phase with no
-   such agent uses its agent file as before.
+   such agent uses its agent file as before. On a board ticket, before spawning each phase, call
+   `handoff` with `to` = the phase's `agentName`, `model` and `effort` the phase runs at, and put
+   the `runId` it answers in the phase's brief block (Setup: **The brief block**). The hand-off
+   opens the run; nothing else is needed for the board to start its clock.
 2. **Each phase reports on the ticket as its agent**: `post_update` with `as: <agent name>` (the Team
    agent that briefed the phase when it is one of the project's agents, else no `as`) and
    `progress: true`, a few lines (what it established, counts, anything unavailable) and its
@@ -639,14 +667,14 @@ plan first, then the result with its proofs.
    ticket's Agents tab, the agents' working record, out of the human's way: a phase never writes
    to Main (no summary, no new top-level post for the human), and the ticket's summary is the
    job of whoever hands the ticket off. Every phase agent also fills in its run report with
-   `write_run_report` before it hands back: one report per run, from its own template,
-   `run-reports/<agent>.md` in the review bundle, beside `agents/` and `skills/` where they are
-   installed (`~/.claude/run-reports/<agent>.md` by default; not inside this skill's folder). Put
-   that full path in its brief. Each phase agent's span
-   (`start_span`, with the phase's agent name and `round`) and its report carry `ROUND`: the board
-   counts a phase only when its span or report carries the round and the last segment of its agent
-   name names the phase. When a phase agent cannot reach the board tools, the orchestrator of the
-   review records the span with the phase agent's name and the round.
+   `write_run_report` before it hands back: one report per run, from the template text in its
+   brief block, passing the block's `runId` and `round`. The board opened the run at the
+   orchestrator's `handoff` and closes it at this write, measuring the duration from the hand-off
+   to the write and taking the model, effort and round from the run; the report's agent is the
+   hand-off's `to`, the phase's own name. The phase agent starts no span of its own. A second
+   write with the same `runId` replaces the first report, and a report with no non-empty section
+   is refused. When a phase agent truly cannot reach the board tools, the review orchestrator
+   records the run's report and phase under the phase's name and round.
 3. **Readings and decisions are not raised here.** The review never asks the human in the chat, never
    posts a decision card (`ask_decision`) and never answers one (`answer_decision`). The two-readings
    points and undecided product choices are the spec step's to ask, before the build. A reading a
