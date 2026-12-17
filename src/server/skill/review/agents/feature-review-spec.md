@@ -51,6 +51,11 @@ result as a reading taken. It never answers a decision (`answer_decision`).
     An `instructions` criterion is checked on the text where its reader gets it: `run+http`
     when it is served, else `new-test` (build or install it, then read the result; a file
     its reader reads from the checkout is read in the worktree).
+  - marked `off-host` when this review host cannot check it at all: another OS or platform
+    (Windows, macOS), a device, Electron, Docker, a tailnet, or CI only. Name **who checks
+    it** (`CI`, `human on Windows`, `human on a device`, …) in the Off-host column, with a
+    short reason. It is decided once, here: later phases record `OFF-HOST (<who>)` and never
+    ask again or carry it as unverified. The column is `-` for every host-checkable criterion.
   If you believe something *should* be required but no source says so, it goes under
   **Readings I chose**, never into the criteria.
 - A change classified `ui` also gets, as acceptance criteria, the golden rules that apply to its
@@ -89,8 +94,8 @@ Write to the output path, starting directly with the heading:
 [endpoints, screens, jobs, prompts, schemas, config keys touched, with paths]
 
 ## Acceptance criteria
-| # | Criterion | Source | Method | Pass looks like |
-|---|---|---|---|---|
+| # | Criterion | Source | Method | Off-host | Pass looks like |
+|---|---|---|---|---|---|
 
 ## Out of scope
 - ...

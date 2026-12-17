@@ -59,13 +59,17 @@ or counted has its own field; only what needs a sentence goes in a section.
 - **techniques** (`techniques`): the checklists you applied and how you chose them, the classes of bug
   you looked for, and how you chose where to look first.
 - **surfaces** (`surfaces`): what you covered (routes, files, layers) and what you did not, and why.
-- **candidates** (`candidates`): how each candidate was produced — a read, a probe, a test — and how
-  many candidates you dropped and why each was dropped.
+- **candidates** (`candidates`): how each candidate was produced and its evidence — a probe, test,
+  HTTP or browser run (`reproduced`) or a static read (`traced`) — and how many candidates you
+  dropped and why each was dropped.
 - **probes** (`probes`): on a UI change, each of the fixed browser probes (390 px width, long unbroken
-  strings, dark mode, keyboard focus, slow or failed saves, the golden rules' check): run in a browser or not, and for each one
-  not run, why; and which kept probes from `WORKDIR/probes/` you reran and which you added.
-- **counts**: `counts` with `candidates` produced, `dropped`, and `kept`, and `patchesWritten` (the
-  candidates that got a patch file) and `patchNone` (the candidates with `Patch: none: <reason>`).
+  strings, dark mode, keyboard focus, slow or failed saves, the golden rules' check): whether it ran in
+  a browser through the env phase's browser kit or not, and for each one not run, why; and which kept
+  probes from `WORKDIR/probes/` you reran and which you added.
+- **counts**: `counts` with `candidates` produced, `dropped`, and `kept`, `patchesWritten` (the
+  candidates that got a patch file), `patchNone` (the candidates with `Patch: none: <reason>`),
+  `reproduced` and `traced` (candidates by evidence type), and `browserProbesDone` and
+  `browserProbesNotDone` (the fixed browser probes that ran through the kit, and those that did not).
 
 ## Where it goes
 

@@ -217,7 +217,17 @@ describe('storing a run report', () => {
       difficulty: 4,
       unverified: ['the flaky test was not rerun'],
       steps: [{ name: 'read the diff', done: true, note: '' }],
-      counts: { candidates: 3, dropped: 0, kept: 3, patchesWritten: 3, patchNone: 0 },
+      counts: {
+        candidates: 3,
+        dropped: 0,
+        kept: 3,
+        patchesWritten: 3,
+        patchNone: 0,
+        reproduced: 2,
+        traced: 1,
+        browserProbesDone: 0,
+        browserProbesNotDone: 0,
+      },
       sections: { brief: 'The brief had the spec but no runbook.', problems: 'one flaky test' },
     })
     expect(written.id).toEqual(expect.any(Number))
@@ -231,7 +241,17 @@ describe('storing a run report', () => {
       difficulty: 4,
       confidence: null,
       unverified: ['the flaky test was not rerun'],
-      counts: { candidates: 3, dropped: 0, kept: 3, patchesWritten: 3, patchNone: 0 },
+      counts: {
+        candidates: 3,
+        dropped: 0,
+        kept: 3,
+        patchesWritten: 3,
+        patchNone: 0,
+        reproduced: 2,
+        traced: 1,
+        browserProbesDone: 0,
+        browserProbesNotDone: 0,
+      },
       model: '',
       effort: '',
       reviewCycle: 1,
@@ -2800,6 +2820,26 @@ describe('counts, unverified and the reports written before this change', () => 
       })
     },
   )
+
+  it('refuses the old confirmed and plausible count keys and accepts the new reproduced and traced keys', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const old = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'refute',
+      counts: { candidates: 1, confirmed: 1, plausible: 0, refuted: 0, major: 1, medium: 0, minor: 0 },
+    })
+    expect(old.error).toEqual(expect.any(String))
+    expect(old.error).toContain('confirmed')
+    const fresh = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'refute',
+      counts: countsFor('refute'),
+    })
+    expect(fresh).toMatchObject({ agent: 'refute', counts: countsFor('refute') })
+  })
 
   it('keeps the counts of a project agent named like a built-in hunt, and checks a hunt-security report without one against the hunt schema', async () => {
     const pid = newProject()

@@ -78,7 +78,7 @@ Every step in the text has the same parts:
   `effort=<level>` for `/feature-review`, so its phase agents run at it. The intent agent runs at the
   intent step's effort, `low` unless the human set another.
 - **The fix pass's brief.** A fix pass after a review round is briefed with the surviving findings and
-  their patches: each confirmed or plausible finding's `Patch:` path in the round's `review.md` (the
+  their patches: each reproduced or traced finding's `Patch:` path in the round's `review.md` (the
   review folder's `patches/`, or `none: <reason>`), the failed criteria, the round's `Round ended`
   time, and the reviewed commit (`Commit reviewed` in that `review.md`). The builder starts from those patches, and its return records one outcome per finding: `applied
   as proposed`, `adapted` or `written anew`, each with its why, and `discarded` with its reason for the
@@ -123,8 +123,8 @@ The human gets this ticket back believing it works. Everything below exists so t
 earned.
 
 1. **A criterion is met when it was seen working in the running code**: `/feature-review`'s verify
-   phase marked it `PASS` by execution (a test that exercises the real code, an HTTP call to the
-   review's server, a browser action), not `PASS (traced)`. A test that passes because it mocks
+   phase marked it `PASS (reproduced)` by execution (a test that exercises the real code, an HTTP
+   call to the review's server, a browser action), not `PASS (traced)`. A test that passes because it mocks
    the thing it checks proves nothing. For a ticket the workflow gives no review (a low ticket), the builder's
    evidence stands in for the verify phase: each criterion shows the same kind of execution. So it
    does, checked at your gate, for a criterion that failed in a review round and was fixed in
@@ -148,7 +148,9 @@ earned.
    and return `STATUS: needs-browser`: the orchestrator runs you again with the browser. This holds
    with or without a preview step in the workflow. The briefs of a UI change (the builder's, the
    review's, the intent check's) name the golden rules (the `golden-rules` skill: `golden-rules/SKILL.md` in your CLI's skills folder once installed (`~/.claude/skills`, `~/.agents/skills` or `~/.config/opencode/skills`), `skills/golden-rules/SKILL.md` in the review bundle,
-   or `GET <board>/api/agent-setup/golden-rules-skill`), as the workflow's steps say.
+   or `GET <board>/api/agent-setup/golden-rules-skill`), as the workflow's steps say. On a UI change,
+   the hunt and verify reports must show browser probes done; a report that says `browser probes:
+   not done` is a gate return that consumes no review round.
 6. **Push as far as you can before you stop.** The human is the last resort, not the first
    (Escalation, below).
 7. **The human answers a decision, not you.** This agent runs unattended and never answers a decision (`answer_decision`),

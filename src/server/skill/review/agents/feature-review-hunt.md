@@ -58,7 +58,8 @@ result as a reading taken. It never answers a decision (`answer_decision`).
    If you cannot name the input or state that triggers the wrong outcome, it is not a
    candidate. Record it as a checklist `no` with a note and move on.
 7. For each candidate, try to reproduce it with a probe test, an HTTP call, or a browser
-   action. Record whether you did. A reproduced candidate is far more likely to survive.
+   action. Record each candidate by its evidence: probe, test, HTTP or browser run =
+   `reproduced`; a static read = `traced`. A reproduced candidate is far more likely to survive.
 8. **Anything with a concrete scenario in code the diff touched is a candidate. Do not
    demote it.** The refute agent, not you, decides whether it is intended behavior,
    handled elsewhere, or out of scope; the contract's *Not findings* list is applied
@@ -88,11 +89,15 @@ in it is written, edited or deleted, and no tracked file is edited; patches go i
 
 In round 1 (`ROUND` 1), when your sections include `ui` (a change that touches UI: the spec's
 classification has `ui`, or with no spec the diff changes what a browser renders), the browser flag is
-`yes` and `00-env.md` lists a base URL (the single reviewer, whose `00-env.md` starts no servers,
-starts the page itself for these probes: from the worktree, on a free port, stopped by its PID before
-it returns), drive a browser against the changed pages, not only the
-code and unit probes: a Playwright script run from the worktree, or the browser tools you have. Run
-this fixed list, every item:
+`yes` and `00-env.md` names a base URL, or you are the single reviewer and you start that page yourself
+(the single reviewer's `00-env.md` starts no servers: you start the page for these probes from the
+worktree, on a free port, and stop it by its PID before you return), drive a browser against the
+changed pages, not only the
+code and unit probes: use the **browser kit** the env phase named in `00-env.md` (`Browser kit`: its
+script, base URL, signed-in context and desktop+phone screenshot helper); in the single-reviewer plan,
+where no env phase ran, write that kit yourself in `WORKDIR/browser-kit.mjs` for these probes, with the
+page's URL as its base URL, the same desktop+phone helper and the sign-in the ticket gives - never a
+Playwright script of your own or browser tools you happen to have beyond that kit. Run this fixed list, every item:
 
 1. **390 px width**: each changed page in a 390 px wide window; nothing overflows sideways, is cut off
    or overlaps.
@@ -111,8 +116,10 @@ this fixed list, every item:
    rule, `GR-<n>`.
 
 A probe that fails with a concrete scenario is a candidate (step 8). A probe you could not run (the
-flag `no`, no base URL, the page unreachable) goes in your report with why. In a later round, rerun
-the kept probes (below) and the items the fix touched.
+flag `no`, no base URL, the page unreachable) goes in your report with why, and `browser probes: not
+done` on a UI change is a gate return: the review goes back to the builder without consuming a review
+round until the browser access is fixed and the probes rerun. In a later round, rerun the kept probes
+(below) and the items the fix touched.
 
 **Kept probes.** `WORKDIR/probes/` keeps probe scripts from one round to the next (the review's setup
 keeps that folder when it recreates `WORKDIR`). Look there first: rerun each script that fits the
@@ -133,7 +140,7 @@ no hedging, no "possibly". Start with the heading:
 - Location: path:line
 - Scenario: <input or state> produces <wrong outcome>
 - Evidence: <repro command and output excerpt, or traced path with line refs>
-- Reproduced: yes | no
+- Evidence type: reproduced | traced
 - Severity: major | medium | minor (the scale in `feature-review-refute.md`, **Severity scale**)
 - Patch: patches/<suffix>C<n>.patch, <a one-line note of what it changes> | none: <reason>
 ```

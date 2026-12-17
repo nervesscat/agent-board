@@ -63,7 +63,8 @@ later round no spec agent runs; the orchestrator appends the criteria for the fi
   attachments) and what it says.
 - **inferences** (`inferences`): what you had to infer, and what you based each inference on.
 - **questions** (`questions`): questions the ticket could not answer, and what you assumed for each.
-- **counts**: `counts` with `criteria` and `questions`.
+- **counts**: `counts` with `criteria`, `questions` and `offHost` (the acceptance criteria whose
+  off-host column names who checks them).
 
 ## Where it goes
 

@@ -30,7 +30,7 @@ before it designs and follows them, and its return also lists **Rules I bent** (
 
 On a later round{{if review}} (the fix pass, after a review round or after an intent return: run by the agent the review's
 `Between rounds` line names for it, which may be another Team agent than this step's){{end}} the brief carries the findings and failed criteria to fix, each with its scenario,{{if review}} the patch each
-confirmed or plausible finding has (the path the review gives in its `review.md`, or `none: <reason>`),
+reproduced or traced finding has (the path the review gives in its `review.md`, or `none: <reason>`),
 the round's end time (`Round ended` in that `review.md`), and the reviewed commit (`Commit reviewed` in that `review.md`),{{end}} and the Focus is only their `path:line` and
 their tests: the builder does not re-read or rework the rest of the change. {{if review}}{{if preview}}A reply under the early look's "Direction OK?" post that changes the
 ask goes in it first, as the human's words. {{end}}It names the review's kept probe scripts (`probes/` in
@@ -51,7 +51,7 @@ why, in the run report's `fixPass`:
 The builder applies the patches of the findings it fixes and discards the rest. A finding with two patches (two
 hunts proposed different fixes for it): apply the first that passes its check, and drop the other, with its why, in
 that finding's entry in `fixPass`. The finding has one outcome, not one per patch: the outcome of the patch applied, or
-`written anew` or `discarded` as it ends if neither passes. A plausible finding's
+`written anew` or `discarded` as it ends if neither passes. A traced finding's
 patch is applied only when you decide to fix that finding, and it is recorded the same way. A patch is
 never applied to the worktree without its check and the finding's test.
 

@@ -31,7 +31,12 @@ From the worktree:
    `WORKDIR/02-build.md` at the new head only when it ran the end-to-end run and so rebuilt
    `.output-e2e`; a fix pass that built nothing deletes the record, and the next review builds once at the
    new head.{{end}}
-2. Read the whole diff: `git diff origin/BASE...<branch>`. Then grep the added lines for `.skip(`,
+{{if review}}**Browser probes on a UI change are a gate return if they were not done.** The review's
+hunt and verify reports must show browser probes done (`browserProbesDone > 0` and
+`browserProbesNotDone` 0, or a valid flag-`no` or unavailable reason); a report that says `browser
+probes: not done` goes back without consuming a review round until the browser access is fixed or
+the probes are rerun.
+{{end}}2. Read the whole diff: `git diff origin/BASE...<branch>`. Then grep the added lines for `.skip(`,
    `.only(`, `xit(`, `xdescribe(`, `test.todo`, `@ts-ignore`, `@ts-expect-error`, `eslint-disable`,
    `oxlint-ignore`, `NODE_ENV`, `process.env.CI`, `vi.mock(`, `jest.mock(`, `|| true`,
    `continue-on-error`, and for tests or snapshots the diff deletes or loosens. Each hit breaks the

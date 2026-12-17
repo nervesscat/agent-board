@@ -2272,7 +2272,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}} confirmados · {{plausible}} plausibles · {{unverified}} sin verificar",
+    "counts": "{{reproduced}} reproducidos · {{traced}} trazados · {{unverified}} sin verificar",
     "title": "Resultado de la revisión"
   },
   "thread": {
@@ -3138,9 +3138,9 @@
       "always": "Fijo: el ticket no puede entregarse sin él."
     },
     "survival": {
-      "light": "la pasada de revisión no reprodujo ningún hallazgo y la evidencia del paso de construcción cubre cada criterio de aceptación",
-      "standard": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar)",
-      "thoroughIntent": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar), y la comprobación de intención al final de la ronda coincide",
+      "light": "la pasada de revisión no reprodujo ningún hallazgo y la evidencia del paso de construcción cubre cada criterio de aceptación (OFF-HOST accepted)",
+      "standard": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS or OFF-HOST por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar)",
+      "thoroughIntent": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS or OFF-HOST por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar), y la comprobación de intención al final de la ronda coincide",
       "maximum": "las dos revisiones se superan ({{standard}}) y la reconciliación no deja ningún hallazgo abierto",
       "maximumIntent": "las dos revisiones se superan ({{standard}}), la reconciliación no deja ningún hallazgo abierto y la comprobación de intención al final de la ronda coincide"
     },

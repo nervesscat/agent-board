@@ -40,7 +40,7 @@ built. Build so it survives that.
 - The project's instructions: how to run its repos, conventions, what never to do. They win over
   your habits.
 - The worktree path and branch. Work only there; never touch the main checkout.
-- On a later round: the review's confirmed and plausible findings and failed criteria, each with
+- On a later round: the review's reproduced and traced findings and failed criteria, each with
   its scenario, and each finding's patch (a patch file in the review folder, or \`none\` with its
   reason). Those are your work list.
 
@@ -131,7 +131,7 @@ takes its instructions as the spec), and after every review (**runner**) whose r
 
 **Give it:** the ticket's context (its instructions, the human's posts and replies, the decisions and
 their answers, the attachments), the spec's acceptance criteria, the project's instructions, the
-worktree and branch, and on a fix round the confirmed and plausible findings and the failed criteria,
+worktree and branch, and on a fix round the reproduced and traced findings and the failed criteria,
 each with its scenario and its patch.
 
 **Returns:** its commits, what changed per criterion or finding (on a fix round, the outcome of each
@@ -164,7 +164,7 @@ answers, the attachments), its port range, whether it may use the browser and th
 \`review.md\` and \`summary.md\`. Its phases post on the ticket themselves, in its Agents tab.
 
 **Next:** a PR → the result is recorded (\`post_review_result\`; record it from the summary if it
-is missing). A build → a SHIP round (the survival) goes to the **intent** check, and then hands off (the ticket's summary rewritten to where it stands, never a new hand-off post); a clean round (no confirmed or plausible finding, no failed criterion, no merge-check failure, only UNVERIFIED criteria the escalation rules name) also goes to the **intent** check and hands off, its verdict and those criteria recorded in the summary; every other round goes back to **builder** with the findings (a confirmed or plausible finding, a failed criterion, or a merge-check failure), whatever the count: the review never asks.
+is missing). A build → a SHIP round (the survival) goes to the **intent** check, and then hands off (the ticket's summary rewritten to where it stands, never a new hand-off post); a clean round (no reproduced or traced finding, no failed criterion, no merge-check failure, only UNVERIFIED criteria the escalation rules name) also goes to the **intent** check and hands off, its verdict and those criteria recorded in the summary; every other round goes back to **builder** with the findings (a reproduced or traced finding, a failed criterion, or a merge-check failure), whatever the count: the review never asks.
 Error or STALE → run it again once, alone.`,
   },
   {
@@ -219,9 +219,9 @@ candidate or FAIL: it then verifies that nothing is left to refute and records t
 **Give it:** the spec, the environment, the diff, the verification and the candidates, renumbered.
 Never the hunt's reasoning.
 
-**Returns:** a verdict per candidate: CONFIRMED, PLAUSIBLE, REFUTED or DEPENDS ON INTENT.
+**Returns:** a verdict per candidate: REPRODUCED, TRACED, REFUTED or DEPENDS ON INTENT.
 
-**Next:** CONFIRMED and PLAUSIBLE are the findings (back to **builder** in a build with the findings,
+**Next:** REPRODUCED and TRACED are the findings (back to **builder** in a build with the findings,
 whatever the count). DEPENDS ON INTENT → not raised: both readings go to the summary under Readings I chose (the build records the
 reading it took). Then **merge**.`,
   },

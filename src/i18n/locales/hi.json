@@ -2272,7 +2272,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}} पुष्ट · {{plausible}} संभावित · {{unverified}} असत्यापित",
+    "counts": "{{reproduced}} पुनरुत्पादित · {{traced}} ट्रेस किए गए · {{unverified}} असत्यापित",
     "title": "रिव्यू नतीजा"
   },
   "thread": {
@@ -3136,9 +3136,9 @@
       "always": "लॉक: इसके बिना ticket सौंपा नहीं जा सकता।"
     },
     "survival": {
-      "light": "रिव्यू पास ने कोई निष्कर्ष दोहराया नहीं और build चरण के प्रमाण हर स्वीकृति मानदंड को कवर करते हैं",
-      "standard": "verdict SHIP है, works जाँच YES है, base जाँच NO है और हर स्वीकृति मानदंड निष्पादन से PASS है (UNVERIFIED सिर्फ़ उस कारण से जो escalation नियमों में नामित है और जिसे पार नहीं किया जा सका)",
-      "thoroughIntent": "verdict SHIP है, works जाँच YES है, base जाँच NO है और हर स्वीकृति मानदंड निष्पादन से PASS है (UNVERIFIED सिर्फ़ उस कारण से जो escalation नियमों में नामित है और जिसे पार नहीं किया जा सका), और राउंड के अंत की intent जाँच मेल खाती है",
+      "light": "रिव्यू पास ने कोई निष्कर्ष दोहराया नहीं और build चरण के प्रमाण हर स्वीकृति मानदंड को कवर करते हैं (OFF-HOST accepted)",
+      "standard": "verdict SHIP है, works जाँच YES है, base जाँच NO है और हर स्वीकृति मानदंड निष्पादन से PASS or OFF-HOST है (UNVERIFIED सिर्फ़ उस कारण से जो escalation नियमों में नामित है और जिसे पार नहीं किया जा सका)",
+      "thoroughIntent": "verdict SHIP है, works जाँच YES है, base जाँच NO है और हर स्वीकृति मानदंड निष्पादन से PASS or OFF-HOST है (UNVERIFIED सिर्फ़ उस कारण से जो escalation नियमों में नामित है और जिसे पार नहीं किया जा सका), और राउंड के अंत की intent जाँच मेल खाती है",
       "maximum": "दोनों रिव्यू टिकती हैं ({{standard}}) और मिलान कोई निष्कर्ष खुला नहीं छोड़ता",
       "maximumIntent": "दोनों रिव्यू टिकती हैं ({{standard}}), मिलान कोई निष्कर्ष खुला नहीं छोड़ता और राउंड के अंत की intent जाँच मेल खाती है"
     },

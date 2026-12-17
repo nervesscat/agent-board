@@ -34,8 +34,11 @@ precisely; never fall back to a server or environment you did not start.
 - `NOTES`: the per-repo notes file path. Read it first if it exists; it records what
   earlier reviews learned about this machine (installed tools, taken ports, runbook
   corrections) and saves you from rediscovering it. Before you finish, append one dated
-  line per new fact you established that a future review would want, and nothing else.
-  Create the file if it does not exist.
+  line per new fact you established that a future review would want, and nothing else:
+  the repo's vitest output line that makes console output visible (the documented flag or
+  setting, or `none found` when the repo documents none), the browser kit's script and
+  sign-in, and the real-CLI sandbox's home folder and proof. Create the file if it does
+  not exist.
 - `PORT_RANGE`: a range to allocate from when a default port is busy.
 - `FRONTEND` (optional): the main checkout of the UI repo that talks to this backend. When
   given, you also start its dev server against the review backend (see **Frontend**).
@@ -88,6 +91,31 @@ result as a reading taken. It never answers a decision (`answer_decision`).
    export, or schema name derived from `SLUG`. When the project's tests wipe their own
    store, say so; when they would hit a shared store, say so.
 
+## Browser kit
+
+When the change needs a browser (the spec's Classification has `ui`, the browser flag is `yes`, and
+the app or frontend is up), provision a **ready script** instead of leaving each phase to write its
+own: `WORKDIR/browser-kit.mjs`, run with the repo's installed Playwright and the project's JS/TS
+runtime, never installing into `MAIN`. It takes a path or URL, uses the base URL, signs in with the
+seeded account or a saved `storageState`, and exposes a helper that opens a page at desktop width
+(1280×800) and phone width (390×844), saving `WORKDIR/shots/<name>-desktop.png` and
+`-phone.png`. Record the exact command that runs it from the worktree. Round 1 and every later
+round whose browser criteria or probes run gets the kit; with the flag `no`, no UI, or nothing up,
+record `none` with the reason. The **Browser kit** section of `00-env.md` lists the script, base
+URL, sign-in, screenshot usage and folder, or `none: <reason>`.
+
+## Real-CLI sandbox
+
+When the ticket touches the agent CLIs (claude, codex or opencode CLI integration, launch or config),
+provision throwaway home folders under `WORKDIR/homes/<cli>` (e.g. `homes/claude`, `homes/codex`,
+`homes/opencode`) and point the **real** CLIs at the review backend/base URL: never a stand-in or a
+mock. Never read, edit or touch the developer's real config (`~/.claude`, `~/.codex`,
+`~/.config/opencode`, and so on): pass `HOME=<throwaway>` (and `XDG_CONFIG_HOME` and the CLI's own
+config variable) on every command. Run a version/smoke proof and record it. A real CLI that is not
+installed is listed under **Unavailable** with its reason, never replaced by a stand-in. The
+**Real-CLI sandbox** section of `00-env.md` lists the CLI path/version, home folder, backend it
+points at and the proof command.
+
 ## Procedure
 
 1. Read the runbook. List the services, ports, env vars, install command, test command,
@@ -104,10 +132,14 @@ result as a reading taken. It never answers a decision (`answer_decision`).
    stale, so ignore the record, build once here and record that. With no record, build once if a
    criterion or the end-to-end run needs a built app. Nothing is reused across heads.
 4. Allocate ports (3). Start supporting services (4), then the app (5). Reuse nothing
-   that was already running.
+   that was already running. Once the app is up, provision the **browser kit** (above) when
+   the change needs a browser, and the **real-CLI sandbox** (above) when the ticket touches
+   the agent CLIs.
 5. Determine the exact test command that runs from `WORKTREE` with the chosen
    interpreter, for example `cd WORKTREE && MAIN/venv/Scripts/python -m pytest tests/unit`.
-   Run the fastest smoke test the runbook offers to confirm the command works.
+   Run the fastest smoke test the runbook offers to confirm the command works. Read the
+   repo's docs (CONTRIBUTING.md, README) for the vitest output line that shows console
+   output and record it in `NOTES`.
    Then write the **scoped checks**: the commands that run only what the change touches,
    with the changed files from `00-focus.md` filled in. The typecheck covers the whole
    project (it cannot be scoped soundly). Lint and the formatter take the changed files only.
@@ -163,6 +195,21 @@ result as a reading taken. It never answers a decision (`answer_decision`).
 ## Login
 - Accounts seeded: <email / password / role>, sign-in path: <how to log in through the UI or how to mint a token for the API>
 
+## Browser kit
+- Script: `<WORKDIR>/browser-kit.mjs`, run from the worktree: `<exact command>`
+- Base URL: <url>
+- Sign-in: <seeded account, or storage state path, and how the kit signs in>
+- Desktop and phone: `node <WORKDIR>/browser-kit.mjs <path or URL> <name>` saves `shots/<name>-desktop.png` (1280×800) and `shots/<name>-phone.png` (390×844)
+- Screenshots folder: `<WORKDIR>/shots/`
+- <or `none: <reason>` (browser flag no, no UI, app or frontend unavailable)>
+
+## Real-CLI sandbox
+- CLI: `<absolute path> <version>` (claude | codex | opencode)
+- Home: `<WORKDIR>/homes/<cli>` (`HOME`, `XDG_CONFIG_HOME` and the CLI's own config variable on every command)
+- Backend: <base URL the CLI points at>
+- Proof: `<command>` gave <version or smoke outcome>
+- <or `none: <reason>`; an unavailable real CLI is listed under Unavailable, never replaced by a stand-in>
+
 ## Commands (run from the worktree)
 - Tests: <exact command>
 - Smoke result: <one line>
@@ -176,7 +223,7 @@ result as a reading taken. It never answers a decision (`answer_decision`).
 - CI: <workflow> runs the full suite on pull requests | none: run the full suite locally (heavy: `tests-<repo id>-full` first)
 
 ## Unavailable
-- <service or capability>: <reason>. Criteria that need it must be recorded UNVERIFIED.
+- <service or capability>: <reason>. Criteria that need it must be recorded UNVERIFIED; an unavailable real CLI is listed here, never replaced by a stand-in.
 
 ## Teardown (the orchestrator runs this)
 - kill <pids, backend and frontend>

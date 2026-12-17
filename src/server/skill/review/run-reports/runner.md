@@ -58,7 +58,8 @@ or counted has its own field; only what needs a sentence goes in a section.
 
 - **scheduling** (`scheduling`): how you ordered and ran the phases, what ran in parallel and why, and
   what you did not run.
-- **judging** (`judging`): how you read each phase's result into the verdict you returned.
+- **judging** (`judging`): how you read each phase's result into the verdict you returned, keeping
+  reproduced findings (run) apart from traced ones (read).
 - **counts**: `counts` with `phases`, `findings` and `rounds`.
 
 ## Where it goes
