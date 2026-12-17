@@ -1063,11 +1063,13 @@ A launch that produces no session within 30 seconds is killed with its process g
 once, and then posted on the ticket as a failed launch quoting the CLI's last error line, so a bad
 prompt fails loudly instead of leaving a ticket waiting. The queue goes on with the other tickets.
 
-The CLI runs as an ordinary user, never root. The launcher hands that user the ticket's worktree,
-its review folder and the shared git metadata it needs (ACLs on the repository's common directory),
-so no agent command can touch a device file, another ticket's files or the main checkout's working
-files. The prompt is passed as the command's argument and standard input is a closed pipe, never a
-device file.
+When the launcher runs as root it runs the CLI as the ordinary user named in its config
+(`launcher.conf` sets `agent`); `--no-user` or an empty `user` line runs it as the current user, for
+tests. The launcher hands that user the ticket's worktree, its review folder and the shared git
+metadata it needs (ACLs on the repository's common directory), so no agent command can touch a
+device file or the main checkout's working files. All tickets share that one ordinary user, so an
+agent can read and write another ticket's worktree and review folder. The prompt is passed as the
+command's argument and standard input is a closed pipe, never a device file.
 
 One `events.log` line is written per run, the same one whether the run came from the queue or from
 the single-run heartbeat:
