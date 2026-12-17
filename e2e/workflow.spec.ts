@@ -222,9 +222,9 @@ test('a node shows its number, agent, effort, lock and what the human changed; a
   await expect(build.locator('[data-agent-name]')).toHaveCount(0)
   await expect(build).toContainText('Auto: medium')
   await expect(node(page, 'claim')).toContainText('you')
-  // A step run by the ticket agent has no effort; the intent check runs at low effort.
+  // A step run by the ticket agent has no effort; the intent check follows the complexity (auto: medium at mid).
   await expect(node(page, 'gate')).not.toContainText('Auto')
-  await expect(node(page, 'intent')).toContainText('Low')
+  await expect(node(page, 'intent')).toContainText('Auto: medium')
 
   // Locked steps show a lock whose accessible name and tooltip are the reason.
   for (const id of ['claim', 'build', 'gate', 'push', 'pr', 'summary', 'handoff', 'intent']) {
@@ -468,7 +468,7 @@ test('each preset has its own graph: Light, Thorough and Maximum (F7)', async ({
   expect((await box(node(page, 'review.reconcile'))).y).toBeGreaterThan(c.y + c.height - 2)
   for (const id of ['spec', 'spec2', 'build', 'tests', 'review'])
     await expect(node(page, id)).toContainText('High')
-  await expect(node(page, 'intent')).toContainText('Low')
+  await expect(node(page, 'intent')).toContainText('Auto: medium')
   expect(await scrollsSideways(page)).toBe(false)
 })
 

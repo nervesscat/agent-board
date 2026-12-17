@@ -1606,6 +1606,7 @@
       "unsettled": "Hallazgos que no pudo resolver, y por qué",
       "asked": "Lo que pidió la persona, con sus palabras",
       "compared": "Cómo se comparó cada petición con el resultado",
+      "pushbacks": "Probables objeciones",
       "conflicts": "El merge, sus conflictos y cómo se leyeron"
     },
     "label": "{{agent}} ronda {{round}}",

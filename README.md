@@ -1155,7 +1155,8 @@ answers 400.
   hunts), Standard (the full cycle: spec, build, gate, review rounds with spec, environment, verify,
   two independent hunts, refute and a merge check, then the intent check, PR, CI, preview and hand-off;
   the default, and what a board that never opens the page runs), Thorough (Standard plus a
-  test-writing pass, a security hunt and the intent check at the end of every round, and one more round
+  test-writing pass, a security hunt and the intent check at the end of every round (on the plan after
+  the spec, and on the result with the running preview driven on a UI ticket), and one more round
   at every level above low) and Maximum (Thorough plus a second, independent spec, a second full review
   of every round by a different agent, and high effort on every agent). The project has one active
   preset, set on the project's Workflow page (the menu entry after Team): a vertical graph of nodes,

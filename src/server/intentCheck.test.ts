@@ -1,0 +1,195 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+import { beforeAll, describe, expect, it } from 'vitest'
+
+import type { Complexity } from '#/lib/constants'
+import type { PresetTweak, WorkflowPresetId } from '#/lib/workflow'
+
+// The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-intent-check-'))
+
+const skillDir = path.join(import.meta.dirname, 'skill')
+const read = (...parts: string[]) => fs.readFileSync(path.join(...parts), 'utf8').replace(/\r\n/g, '\n')
+const flat = (text: string) => text.replace(/\s+/g, ' ')
+const workflowFile = (name: string) => read(skillDir, 'workflow', name)
+const agentFile = () => read(skillDir, 'review', 'agents', 'feature-review-intent.md')
+const intentTemplate = () => read(skillDir, 'review', 'run-reports', 'intent.md')
+
+let renderText: typeof import('./workflow').renderWorkflowText
+let resolve: typeof import('#/lib/workflow').resolveWorkflow
+beforeAll(async () => {
+  renderText = (await import('./workflow')).renderWorkflowText
+  resolve = (await import('#/lib/workflow')).resolveWorkflow
+})
+const render = (preset: WorkflowPresetId, complexity: Complexity, tweak?: PresetTweak) =>
+  renderText(resolve(preset, tweak, complexity), {
+    source: 'project',
+    projectPreset: preset,
+    ticketId: null,
+  })
+
+/**
+ * The three kinds of likely push-back, each with anonymized cases of the readings and defects that were only
+ * caught on the human's side. The intent check must name each category and foreground these over per-ask
+ * verdicts; a narrow reading and a visible defect are what a first look would catch, so they come first.
+ */
+const PUSHBACK_CASES = [
+  {
+    kind: 'narrow reading',
+    words: ['example', 'scope'],
+    cases: [
+      'a request for complete new styles built as recolors of a template',
+      'the automatic mode is just for Claude',
+      'consistent across all filters',
+    ],
+  },
+  {
+    kind: 'wrong at first sight',
+    words: ['first ten seconds', 'visible'],
+    cases: [
+      'two scrollbars overlapping',
+      'a tooltip that never comes back after a scroll',
+      'a text input where a picker is expected',
+    ],
+  },
+  {
+    kind: 'manual step in an automatic flow',
+    words: ['automatic'],
+    cases: ['a flow the human asked to be automatic still asks the human to do a step by hand'],
+  },
+] as const
+
+describe('the intent check names what the human would push back on', () => {
+  it('explains each push-back kind, with the scope read narrowly and the defect seen at first sight', () => {
+    const text = flat(agentFile())
+    for (const { kind, words } of PUSHBACK_CASES) {
+      expect(text, kind).toContain(kind)
+      for (const word of words) expect(text.toLowerCase(), `${kind}: ${word}`).toContain(word)
+    }
+    // The categories are the three the process study found, and the check lists up to three.
+    expect(text).toContain('up to three things this human may object to')
+    // Examples of each: an example treated as the scope, a defect visible at once, a manual step.
+    for (const { cases } of PUSHBACK_CASES)
+      for (const example of cases) expect(text, example).toContain(example)
+    // Every push-back carries its evidence: a screenshot on a result run, a spec line on the plan run.
+    expect(text).toContain('carries its screenshot path')
+    expect(text).toContain('cites the spec line')
+    // And it is not a failure by itself: a check can match with push-backs.
+    expect(text).toContain('a check can be `matches` with push-backs')
+    // The report template carries the same three kinds, and the summary takes them into Check these first.
+    const template = flat(intentTemplate())
+    for (const { kind } of PUSHBACK_CASES) expect(template, `template: ${kind}`).toContain(kind)
+    const summary = flat(workflowFile('summary.md'))
+    for (const kind of ['narrow reading', 'wrong at first sight', 'manual step in an automatic flow'])
+      expect(summary, `summary: ${kind}`).toContain(kind)
+  })
+
+  it('puts the push-backs at the top of the summary, before what the change does', () => {
+    const summary = flat(workflowFile('summary.md'))
+    expect(summary).toContain('**Check these first** at the very top, before what the change does')
+    expect(summary.indexOf('Check these first')).toBeLessThan(
+      summary.indexOf('what the change does and its current state'),
+    )
+    expect(summary).toContain('up to three, one line each with its kind')
+    expect(summary).toContain('`none` when the check listed none')
+    // The files kind's summary carries it too, so the rule is not software-only.
+    expect(flat(workflowFile('summary.files.md'))).toContain('Check these first')
+  })
+})
+
+describe('the intent check drives the running result on a UI ticket', () => {
+  it('requires all four views and the feature used once, and never matches without them', () => {
+    const text = flat(agentFile())
+    expect(text).toContain('desktop width and phone width')
+    expect(text).toContain('1440×900 and 390×844')
+    expect(text).toContain('light mode and dark mode')
+    expect(text).toContain('Use the feature once')
+    expect(text).toContain(
+      'desktop light`, `desktop dark`, `phone light`, `phone dark`, and `the feature used once',
+    )
+    expect(text).toContain('A verdict without that drive is `not checked`, never `matches`')
+    expect(text).toContain(
+      'the ready Playwright browser script the brief hands you (`WORKDIR/intent-drive.mjs`)',
+    )
+    // The report format has the drive before the verdict, so a missing view is visible before the call.
+    const out = agentFile().split('## Output')[1]!.split('```')[1]!
+    expect(out.indexOf('## Drove')).toBeGreaterThan(out.indexOf('## Asks'))
+    expect(out.indexOf('## Verdict')).toBeGreaterThan(out.indexOf('## Drove'))
+    expect(out).toContain('not done (<why>)')
+  })
+
+  it('has the served workflow say the same for a UI ticket, and leave a non-UI ticket without a browser', () => {
+    for (const preset of ['light', 'standard', 'thorough', 'maximum'] as const) {
+      const text = flat(render(preset, 'mid'))
+      expect(text, preset).toContain(
+        'drive the running preview at desktop width and phone width, light and dark, and use the feature once',
+      )
+      expect(text, preset).toContain('a verdict without that drive is `not checked`, never `matches`')
+      expect(text, preset).toContain('Non-UI tickets (docs, scripts, pure')
+    }
+  })
+
+  it('hands the check the preview URL and a ready browser script from the preview step', () => {
+    const preview = flat(workflowFile('preview.md'))
+    expect(preview).toContain('prepare the ready browser script it drives')
+    expect(preview).toContain('`WORKDIR/intent-drive.mjs`')
+    expect(preview).toContain('opens the preview URL')
+    expect(preview).toContain('uses the feature once')
+    expect(preview).toContain('Hand the check the preview URL, the script path and the screenshots')
+    // With the intent check turned off the preview step asks for no script.
+    const none = flat(render('standard', 'low', { steps: { intent: { enabled: false } } }))
+    expect(none).not.toContain('intent-drive.mjs')
+  })
+})
+
+describe('the intent check runs on the plan after the spec', () => {
+  it('reads the spec’s readings and loops back to the spec before anything is built', () => {
+    const text = flat(workflowFile('intent.md'))
+    expect(text).toContain('On the plan, once after the spec and before anything is built')
+    expect(text).toContain(
+      '`WORKDIR/01-spec.md`: its intent, acceptance criteria, Readings I chose and two-readings points',
+    )
+    expect(text).toContain('returns `matches` or `does not match`, never `not checked`')
+    expect(text).toContain('goes back to the spec step')
+    expect(text).toContain('the plan check again')
+    expect(text).toContain('The plan check never asks the human and never posts a card')
+    // The spec step points at it, and a workflow with no spec step does not.
+    expect(flat(workflowFile('spec.md'))).toContain('The plan check comes next, before anything is built')
+    expect(flat(render('light', 'mid'))).not.toContain('On the plan, once after the spec')
+    expect(flat(render('standard', 'mid'))).toContain('On the plan, once after the spec')
+  })
+
+  it('judges a plan ask as the spec reads it, and names narrow readings with the spec line', () => {
+    const text = flat(agentFile())
+    expect(text).toContain('the spec reads it as the human asked')
+    expect(text).toContain('read narrowly')
+    expect(text).toContain('cites the spec line or reading')
+    expect(text).toContain('never `not checked`')
+  })
+})
+
+describe('the fourth status keeps the intent counts adding up', () => {
+  it('lists the four statuses and the sum in the agent, the template and the workflow', () => {
+    const statuses = ['done as asked', 'done differently', 'not done', 'cannot judge from the result']
+    for (const [name, text] of [
+      ['agent', agentFile()],
+      ['template', intentTemplate()],
+      ['workflow', workflowFile('intent.md')],
+    ] as const) {
+      const t = flat(text)
+      for (const status of statuses) expect(t, `${name}: ${status}`).toContain(status)
+      expect(t, `${name}: sum`).toContain('asks = doneAsAsked + doneDifferently + notDone + cannotJudge')
+    }
+    expect(flat(intentTemplate())).toContain('`cannotJudge`')
+    expect(flat(intentTemplate())).toContain('`pushbacks`')
+  })
+
+  it('never lets an ask sit without a status, so an unjudged ask is counted', () => {
+    const text = flat(agentFile())
+    expect(text).toContain('Every ask gets exactly one of these four statuses')
+    expect(text).toContain('Use it rather than leaving an ask without a status')
+    expect(text).toContain('a process ask or a later step')
+  })
+})

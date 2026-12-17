@@ -1871,7 +1871,7 @@ describe('the templates', () => {
     hunt: ['techniques', 'surfaces', 'candidates'],
     refute: ['disproof', 'unsettled'],
     merge: ['conflicts'],
-    intent: ['asked', 'compared'],
+    intent: ['asked', 'compared', 'pushbacks'],
   }
 
   it('ships one per default agent, in the review bundle, each different and carrying its own part', () => {
@@ -2800,6 +2800,37 @@ describe('counts, unverified and the reports written before this change', () => 
       })
     },
   )
+
+  it('refuses an intent report whose counts do not add up, and stores the fourth status and the push-backs when they do', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const base = { projectId: pid, ticketId: t.id, agent: 'intent' }
+    // asks must equal doneAsAsked + doneDifferently + notDone + cannotJudge.
+    const bad = await tool('write_run_report', {
+      ...base,
+      counts: { asks: 5, doneAsAsked: 1, doneDifferently: 0, notDone: 0, cannotJudge: 0 },
+    })
+    expect(bad.error).toContain('must add up')
+    expect(bad.error).toContain('cannotJudge')
+    const missing = await tool('write_run_report', {
+      ...base,
+      counts: { asks: 1, doneAsAsked: 1, doneDifferently: 0, notDone: 0 },
+    })
+    expect(missing.error).toContain('cannotJudge')
+    const counts = { asks: 3, doneAsAsked: 1, doneDifferently: 0, notDone: 1, cannotJudge: 1 }
+    const good = await tool('write_run_report', {
+      ...base,
+      counts,
+      sections: {
+        asked: 'the new filter styles',
+        compared: 'done as asked | not done (the settings toggle) | cannot judge (the release notes step)',
+        pushbacks: '1. narrow reading: the example filter was taken as the whole scope — shot-1.png | none',
+      },
+    })
+    expect(good.agent).toBe('intent')
+    expect(good.counts).toEqual(counts)
+    expect(good.sections.pushbacks).toContain('narrow reading')
+  })
 
   it('keeps the counts of a project agent named like a built-in hunt, and checks a hunt-security report without one against the hunt schema', async () => {
     const pid = newProject()

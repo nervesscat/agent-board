@@ -1606,6 +1606,7 @@
       "unsettled": "Karara bağlayamadığı bulgular ve nedeni",
       "asked": "İnsanın kendi sözleriyle istediği",
       "compared": "Her isteğin sonuçla nasıl karşılaştırıldığı",
+      "pushbacks": "Muhtemel itirazlar",
       "conflicts": "Merge, çakışmaları ve nasıl okunduğu"
     },
     "label": "{{agent}} tur {{round}}",

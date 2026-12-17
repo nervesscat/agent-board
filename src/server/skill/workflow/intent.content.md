@@ -1,5 +1,5 @@
 The intent check is run by its own agent, briefed as this step's Agent line says, with only the human's own words (the ticket's instructions, posts, replies and attachments as the human wrote them) and the draft as it stands. It is never given the plan, the brief, the summary or any note the ticket agent wrote about the draft.
 
-For each thing the human asked, it says one of: done as asked, done differently (say how), or not done. It then says whether the draft matches what was asked: matches, or does not match with the things that do not.
+For each thing the human asked, it says one of: done as asked, done differently (say how), not done, or cannot judge from the result (a process ask or a later step: it says so rather than leaving the ask without a status, so the counts add up: asks = doneAsAsked + doneDifferently + notDone + cannotJudge). It then lists up to three likely push-backs, each a `narrow reading`, `wrong at first sight` or `manual step in an automatic flow`, with its kind and one line (or `none`), and says whether the draft matches what was asked: matches, does not match with the things that do not, or not checked when the draft or the evidence to judge it was not handed over (never matches without it).
 
 Return exactly that list, nothing else. Post it `as` the agent this step names (`progress: true`).

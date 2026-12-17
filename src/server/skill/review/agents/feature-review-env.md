@@ -96,7 +96,11 @@ result as a reading taken. It never answers a decision (`answer_decision`).
    only the data services the app or the tests need. The exception: in round 1 (the prompt's
    `ROUND` is 1) when the spec's Classification has `ui` and the browser flag is `yes`, also start
    the app (and the frontend when `FRONTEND` is given), so `00-env.md` lists a base URL for the
-   hunts' browser probes. Say in `00-env.md` what you left out.
+   hunts' browser probes. That base URL is also handed to the intent check with a ready Playwright
+   browser script (`WORKDIR/intent-drive.mjs`) that opens it at desktop and phone width, light and
+   dark, uses the feature once and saves screenshots, when the ticket has no preview step or its
+   preview is turned off: a UI intent check without the drive is `not checked`, never `matches`.
+   Say in `00-env.md` what you left out.
 2. Establish the dependency environment (invariant 1) and the import proof (2).
 3. **The build, once for this commit.** With `BUILD` given, read its head SHA: when it is the
    commit under review, copy its `.output-e2e` in with `cp -al` and record `E2E_SKIP_BUILD=1` in

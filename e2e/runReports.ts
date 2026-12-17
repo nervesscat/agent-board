@@ -11,7 +11,7 @@ const COUNTS: Record<string, string[]> = {
   hunt: ['candidates', 'dropped', 'kept', 'patchesWritten', 'patchNone'],
   refute: ['candidates', 'confirmed', 'plausible', 'refuted'],
   merge: ['conflicts', 'testsRun', 'newFailures'],
-  intent: ['asks', 'doneAsAsked', 'doneDifferently', 'notDone'],
+  intent: ['asks', 'doneAsAsked', 'doneDifferently', 'notDone', 'cannotJudge'],
   runner: ['phases', 'findings', 'rounds'],
 }
 

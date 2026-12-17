@@ -7,7 +7,11 @@ nothing. {{end}}{{if review}}The review's `shots/` folder has the verify phase's
 one of the finished thing in that preview at the state the ticket is about. {{if review}}A ticket with no review has no
 review folder, so its screenshots come from the preview.{{else}}This workflow runs no review for the ticket, so its
 screenshots come from the preview.{{end}} {{if intent}}{{if intentFirst}}The intent check ran before this preview was made, so it is not given this preview. {{else}}The intent check is given this preview, these
-screenshots and the diff. {{end}}{{end}}With `BROWSER=no` and a UI change, your always-on `needs-browser` rule applies: you cannot take
+screenshots, the browser script and the diff. For a UI change, prepare the ready browser script it drives
+(`WORKDIR/intent-drive.mjs`; Playwright is already a repo dev dependency): it opens the preview URL, drives
+desktop and phone width in light and dark (1440×900 and 390×844), uses the feature once and saves a
+screenshot of each view under `WORKDIR/intent-shots/`. Hand the check the preview URL, the script path and
+the screenshots with the result; a UI check without them is `not checked`, never `matches`. {{end}}{{end}}With `BROWSER=no` and a UI change, your always-on `needs-browser` rule applies: you cannot take
 these screenshots, so stop as it says.
 
 The preview comes before the move to review, never after it: start it first whenever the project has a

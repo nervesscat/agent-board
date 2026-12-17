@@ -1,5 +1,9 @@
 The ticket's summary (`set_ticket_summary`, not a new hand-off post), the one post the human reads on top
-of Main, short and to the point: what the change does and its current state, {{if review}}each review round's verdict
+of Main, short and to the point: {{if intent}}**Check these first** at the very top, before what the change does: the
+latest intent check's likely push-backs, up to three, one line each with its kind (`narrow reading`,
+`wrong at first sight` or `manual step in an automatic flow`) and its screenshot in `files` (or attached),
+`none` when the check listed none (a push-back is not a failure verdict: it says what the human may object
+to first, so they read it before anything else); {{end}}what the change does and its current state, {{if review}}each review round's verdict
 in one line, {{end}}the PR link, {{if preview}}the preview link and exactly what to try there{{else}}what to try (the
 preview step is skipped for this ticket, so there is no preview link; the summary says this workflow runs no preview for the ticket){{end}}, how it was tested (the checks
 and the e2e summary; {{if review}}the review's verdict and counts{{else}}the builder's evidence per
@@ -10,6 +14,13 @@ run (its `shots/` folder, the verify phase), since the preview that would take t
 none unless the builder took them){{end}}{{end}}.
 {{if review}}
 
+{{end}}
+{{if intent}}
+The **Check these first** section carries the latest result intent check's likely push-backs (up to three),
+never the plan check's (those may be named to the ticket agent only), each one line with its screenshot
+in `files` or attached, and `none` when there are none. The sections keep their order: **Check these
+first**, what the change does, its state, the proofs, **Rules I bent**, **Extras I added**, then
+**Readings I chose** last.
 {{end}}
 **Readings I chose** is a section of its own, listed last: each reading the cycle took where the human's words allow two
 readings with visibly different results (the spec's, the build's or a late one), the reading taken, the other

@@ -338,6 +338,14 @@ function checkedCounts(agent: string, known: Set<string>, counts: Record<string,
       400,
       `counts of ${kind} need ${missing.join(', ')}: its counts are ${keys.join(', ')}`,
     )
+  if (kind === 'intent') {
+    const sum = counts.doneAsAsked! + counts.doneDifferently! + counts.notDone! + counts.cannotJudge!
+    if (counts.asks !== sum)
+      throw new HttpError(
+        400,
+        `counts of intent must add up: asks (${counts.asks}) must equal doneAsAsked + doneDifferently + notDone + cannotJudge (${sum})`,
+      )
+  }
   return counts
 }
 

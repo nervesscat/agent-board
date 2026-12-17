@@ -120,7 +120,7 @@ runbook, the two-readings points and the undecided product choices.
 with \`parentTaskId\` = its id). A ticket with no tasks gets the project's default phases first
 (\`defaultPhases\` from \`get_project\`). Every two-readings point (the human's words allow two readings
 with visibly different results) and every undecided product choice → one \`ask_decision\` card each, all at
-once, then wait. None → **builder**. A point that is not one of these takes the reading closest to the
+once, then wait. None → the intent check's plan run on the spec's readings (where the workflow has one), then **builder**. A point that is not one of these takes the reading closest to the
 human's words, recorded under Readings I chose. After you post a decision card, an agent that can stay alive waits with \`wait_for_answer\` on the card for up to 30 minutes (the default window); an answer inside the window continues the same run at once; with no answer it ends its turn cleanly with the ticket blocked, and, when the project has a resume command or a resume template, the board resumes it when the human answers.`,
   },
   {
@@ -144,7 +144,7 @@ from scratch (a whole site or app, a new product or service), never for a featur
 codebase, however difficult: that is at most high. With no review, its checks return the build,
 again after each return with no card and no cap, until the checks pass and every criterion has evidence. Every agent the cycle starts for the ticket runs at
 the effort its workflow step names, \`auto\` being low for low, medium for mid and high, high for max
-(the Agent tool's \`effort\`); the intent agent too, at the effort its own step gives, \`low\` by default in every preset.`,
+(the Agent tool's \`effort\`); the intent agent too, at the effort its own step gives, \`auto\` by default in every preset, which follows the ticket's complexity.`,
   },
   {
     name: 'runner',
@@ -253,26 +253,34 @@ fixes them, whatever the count.`,
     instructions: brief('intent'),
     delegation: `**When:** after the last review round passes and before every hand-off, on every ticket of any
 complexity (a low ticket included: it has no review rounds, never skips this), and again after any
-human comment that sent the ticket back. Run it at the effort its workflow step gives (\`low\` by default in every preset), whatever the ticket's
-complexity.
+human comment that sent the ticket back. It also runs once on the plan, after the spec and before
+anything is built, on the spec's readings. Run it at the effort its workflow step gives (\`auto\` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max).
 
-**Give it:** only the human's own words and attachments (the ticket's instructions, and every post and
+**Give it:** for a result run, only the human's own words and attachments (the ticket's instructions, and every post and
 reply by the human, newest last, and the human's own answer on a decision card, the latest comment that sent the ticket back weighing most) and the
-result (the preview link, its screenshots or recordings, the diff at the current head). The preview
-is started, and its screenshots taken, before this check. A commit after a \`matches\` (a CI fix, a
+result (the preview link, the ready browser script, its screenshots or recordings, the diff at the current head). The preview
+is started, and its screenshots taken, before this check; hand the preview URL and the browser script
+(\`WORKDIR/intent-drive.mjs\`) with it, so a UI check drives the running preview at desktop and phone
+width, light and dark, and uses the feature once. On a plan run give it only the human's words and the
+spec's readings (\`WORKDIR/01-spec.md\`, its intent, acceptance criteria, Readings I chose and
+two-readings points); that is the one exception. A commit after a \`matches\` (a CI fix, a
 rebase or a merge of the base) changes the head, so it runs again on the new head, with the preview of that head and fresh screenshots. Never the builder's plan, the spec, the
 review's findings or the options an agent put on a card: it must not inherit their reading.
 
-**Returns:** one line per thing the human asked (done as asked, done differently with how, or not
-done, each with its evidence) and a verdict: matches, or does not match with the human's words next
-to what was built.
+**Returns:** one line per thing the human asked (done as asked, done differently with how, not done
+or cannot judge from the result, each with its evidence), up to three likely push-backs (narrow
+reading, wrong at first sight or manual step in an automatic flow, each with its screenshot), and a
+verdict: matches, does not match with the human's words next to what was built, or not checked on a UI
+ticket that did not drive the running preview.
 
-**Next:** \`matches\` hands off. \`does not match\` goes back to **builder** with the intent check's
+**Next:** \`matches\` hands off. \`not checked\` is never a match and never handed off: fix the preview or
+browser-script handoff and run it again (not a builder return). \`does not match\` goes back to **builder** with the intent check's
 lines as the brief, then the gate, then one more review round of the workflow (numbering
 continues), then the intent check again. A \`does not match\` is outside the workflow's round budget
 unless the workflow counts it as a round. The loop repeats until the check matches, with no card and no
 cap. A two-readings point the build took is recorded under Readings I chose and accepted by this check;
-the check never asks and never posts a card. It never answers a decision (\`answer_decision\`).`,
+the check never asks and never posts a card. It never answers a decision (\`answer_decision\`). The result
+check's likely push-backs go at the top of the summary under Check these first.`,
   },
 ]
 
