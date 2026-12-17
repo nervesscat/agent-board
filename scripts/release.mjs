@@ -181,9 +181,10 @@ export function ghCommands({ tag, version, sha, exists, uploads }) {
 }
 
 /**
- * Tracked files the build rewrites: `vite build` regenerates src/routeTree.gen.ts and appends its
- * `declare module '@tanstack/react-start'` block, which the repo keeps out of git. A change to one is
- * never the release's, whatever it is.
+ * Files the build rewrites that an older checkout still tracks: `vite build` regenerates
+ * src/routeTree.gen.ts and appends its `declare module '@tanstack/react-start'` block. Current
+ * checkouts ignore the tree, so it never appears in git status; the list stays for one that still
+ * tracks it, and a change to one of these is never the release's, whatever it is.
  */
 export const BUILD_OUTPUTS = ['src/routeTree.gen.ts']
 

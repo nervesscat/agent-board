@@ -48,10 +48,12 @@ pnpm dev
 off, every request as the human (README: "Test mode"). `pnpm dev` refuses to run in the main checkout.
 Remove the worktree (`git worktree remove`) once the branch is merged or dropped.
 
-`src/routeTree.gen.ts` is generated: after adding or removing a route file, run `pnpm generate-routes`
-and commit only what it writes. `pnpm dev` and `pnpm build` rewrite that file with the router plugin's
-`declare module '@tanstack/react-start'` block at its end, which stays out of a commit (the tests check
-the committed file), so a build's copy in a commit hides what the next regeneration really changes.
+`src/routeTree.gen.ts` is generated from the route files under `src/routes/` and is not tracked:
+`.gitignore` ignores it. `pnpm install` runs `pnpm generate-routes` (`tsr generate`) in its `postinstall`,
+CI runs `pnpm generate-routes` after every install, and `pnpm dev` and `pnpm build` write it as needed.
+Never commit it. Because the file is ignored, the router plugin's `declare module '@tanstack/react-start'`
+block at the end of a build's copy leaves `git status` clean, and adding or removing a route file is
+picked up by the next generate, install, dev or build.
 
 `CLAUDE.md` has the project's working rules (storage, authentication files, benchmarks) and `README.md`
 the reference for every feature and the REST API.
@@ -65,8 +67,14 @@ pnpm typecheck && pnpm lint && pnpm test
 pnpm check:migrations
 pnpm check:i18n
 pnpm test:e2e
-pnpm exec prettier --check --end-of-line auto <changed files>
+pnpm check:scoped origin/dev
 ```
+
+- `pnpm check:scoped <base>` runs the checks a change needs against everything changed since the
+  merge-base with `<base>` (default `origin/dev`): whole-project typecheck, oxlint on the changed source
+  files, prettier on the changed files it covers (`.prettierignore` leaves out drizzle snapshots and
+  `.sql` files, `pnpm-lock.yaml`, shell scripts and generated or bundled files), and the unit tests
+  related to the changed files (plus any changed test file itself). It stops at the first failure.
 
 - `pnpm test` is vitest (`src/**/*.test.ts`, `scripts/**/*.test.mjs`, `desktop/**/*.test.mjs`).
 - `pnpm check:i18n` (also run by `pnpm test`): every text of the interface is in every language file under
@@ -75,8 +83,18 @@ pnpm exec prettier --check --end-of-line auto <changed files>
   the desktop app's) with a key (README: "Language"; `docs/translating.md`); never hard-code it in JSX.
 - `pnpm test:e2e` builds the board into `.output-e2e` and runs the Playwright suite against it in test
   mode, on a free loopback port above 47140 with throwaway data, so it is safe beside a running board.
+  Give it files or options to run only those: `pnpm test:e2e e2e/phone.spec.ts` and
+  `pnpm test:e2e -- e2e/phone.spec.ts` both run that one file (`scripts/test-e2e.mjs` strips the leading
+  `--` pnpm forwards).
+- `pnpm test:probe <file>` runs vitest with `vitest.probe.config.ts`, which leaves console output
+  unswallowed and reports each test verbosely: use it for a probe or a debug test whose first run has to
+  show what it logs.
+- `pnpm test:base <sha> <test>` runs one test file at `<sha>` in a temporary detached worktree sharing
+  this checkout's `node_modules`, and removes the worktree afterwards. Use it to show that a failure is
+  pre-existing instead of calling it one.
 - Prettier needs `--end-of-line auto`: without it, it flags every file checked out with CRLF line
-  endings (Windows).
+  endings (Windows). `.prettierignore` lists what prettier does not cover (drizzle snapshots and `.sql`,
+  `pnpm-lock.yaml`, shell scripts, generated or bundled files); `pnpm check:scoped` filters to those.
 - A change made for speed comes with numbers: `pnpm bench` before and after, then
   `pnpm bench compare <before.json> <after.json>` (README: "Benchmark").
 
