@@ -468,6 +468,60 @@ describe('the hand-off opens the run, and the report closes it', () => {
     expect(spans).toBe(0)
   })
 
+  it('a handoff to a runner-role name accepts a runner report with a measured duration', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'runner handoff')
+    for (const to of ['review-queue/runner-1', 'runner-1']) {
+      const handed = await tool('handoff', {
+        projectId: pid,
+        ticketId: t.id,
+        to,
+        model: 'sonnet',
+        effort: 'medium',
+      })
+      expect(handed.runId).toEqual(expect.any(Number))
+      const report = await tool('write_run_report', {
+        projectId: pid,
+        ticketId: t.id,
+        runId: handed.runId,
+        agent: 'runner',
+        round: 2,
+      })
+      // The run's subject is the handoff's `to`, read as the runner kind by its last segment.
+      expect(report).toMatchObject({
+        agent: to,
+        runRef: handed.runId,
+        round: 2,
+        model: 'sonnet',
+        effort: 'medium',
+        durationSource: 'measured',
+      })
+    }
+    const listed = await tool('list_run_reports', { projectId: pid, ticketId: t.id, agent: 'runner' })
+    expect(listed).toHaveLength(2)
+  })
+
+  it('does not fold a runner-like name that is not the runner role into the runner kind', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'bad runner name')
+    const before = reportCount()
+    for (const to of ['runner-pr-7', 'review-queue/runner-pr-7']) {
+      const handed = await tool('handoff', { projectId: pid, ticketId: t.id, to })
+      const refused = await tool('write_run_report', {
+        projectId: pid,
+        ticketId: t.id,
+        runId: handed.runId,
+        agent: 'runner',
+        round: 1,
+      })
+      expect(refused).toEqual({
+        error: expect.stringContaining(`run ${handed.runId} is a run of ${to}, not of runner`),
+      })
+    }
+    expect(reportCount()).toBe(before)
+    expect(await tool('list_run_reports', { projectId: pid, ticketId: t.id, agent: 'runner' })).toEqual([])
+  })
+
   it('a second write with the same runId replaces the first, and a rewrite of legacy duplicate rows leaves one row', async () => {
     const pid = newProject()
     const t = newTicket(pid, 'replacement')

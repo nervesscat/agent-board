@@ -22,6 +22,9 @@ orchestrator only gets your nine result lines, and then checks them against the 
   **Review depth**; it is the review's depth, never the workflow's preset), `AS` (only when the ticket
   is reserved for a project agent: claim and post as it), `RETRY` (only on a second run: what the
   orchestrator found wrong with the first; fix that first).
+- `MODEL` (optional): the model this run is on (from `model=`), one the board's hand-off accepts:
+  passed to `/feature-review` as `model=<MODEL>` and on each `handoff`, so the phase run reports
+  record it. Leave it out when the brief gives none.
 - `WORKDIR` = `QUEUE/t<TICKET>/`. Your notes and the spec go there.
 - `SLOTS` = `QUEUE/locks/`, where this repo's heavy-run test slots live:
   `SLOTS/tests-<REPO_ID>-1` … `SLOTS/tests-<REPO_ID>-N` (N = 2), and
@@ -264,7 +267,7 @@ works when, who waits on what, and what stalled. Keep it, with `projectId: PROJE
   `preview` (the preview step). A step you hand to an agent is that agent's run, not your span; a
   step with no span here (the intent check, the push, the summary, the hand-off) opens none.
 - `handoff` before you brief any agent (the spec, the builder, `/feature-review`'s runner or each
-  review phase agent), with `to` its full `agentName`, `model` when you were given one (a model
+  review phase agent), with `to` its full `agentName`, `model` from `MODEL` when given (a model
   the board's hand-off accepts) and `effort` the step runs at; the hand-off opens the
   run and answers the `runId` you put in its brief. Give every agent you brief one block:
   `projectId`, `ticketId`, `runId`, `round` (the review round, or null outside a review),
