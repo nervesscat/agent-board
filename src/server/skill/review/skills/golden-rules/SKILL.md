@@ -278,9 +278,9 @@ Numbered by its own ID, like rule 21.
   or curve: it uses the shared classes and the `duration-*` and `ease-*` utilities made from the tokens.
 - The spring is only for what was physically moved: a dropped card, a switch thumb, a released press.
   One small overshoot. An overlay never bounces.
-- Only `transform` and `opacity` animate, so nothing jumps or reflows on the way. Two exceptions, which
-  reflow nothing around them: a folding panel's height, and the size of the tab marker (it is placed
-  over its list, and one tab may be wider than the next).
+- Only `transform` and `opacity` animate, so nothing jumps or reflows on the way. One exception, which
+  reflows nothing around it: a folding panel's height. A tab marker moves by transform (translate and
+  scale) alone, never animating its width or height.
 - Motion never blocks input. What moved is already in its new place and takes clicks there; no state
   change waits for an animation; an animation cut short by the next action starts from where it is.
   A control that shrinks when pressed still takes the click at its edge. What was moved passes over

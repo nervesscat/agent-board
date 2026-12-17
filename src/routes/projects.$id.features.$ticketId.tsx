@@ -2040,7 +2040,7 @@ function Lanes({
   )
   // The rows arrive one after the other the first time, and travel when a filter or a change reorders them.
   const laneList = useRef<HTMLUListElement>(null)
-  const stagger = useStagger(lanes.length > 0)
+  const stagger = useStagger(laneList, lanes.length > 0)
   useFlip(laneList, lanes.map((l) => l.id).join(','))
   return (
     <section className="rounded-lg border p-4">
@@ -2712,7 +2712,7 @@ function Timeline({
   children: ReactNode
 }) {
   const list = useRef<HTMLOListElement>(null)
-  const stagger = useStagger()
+  const stagger = useStagger(list)
   useFlip(list, order)
   const [minute, tick] = useState(0)
   useEffect(() => {

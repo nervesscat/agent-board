@@ -14,6 +14,7 @@ import {
   flipInverse,
   flipLayers,
   inViewport,
+  markerInverse,
   parseTime,
   planFlip,
   staggerStep,
@@ -33,6 +34,19 @@ function block(sheet: string, prelude: RegExp): string {
   for (let i = open; i < sheet.length; i++) {
     if (sheet[i] === '{') depth++
     else if (sheet[i] === '}' && --depth === 0) return sheet.slice(open + 1, i)
+  }
+  return ''
+}
+
+/** The body of a named function, braces balanced. */
+function bodyOf(source: string, name: string): string {
+  const at = source.search(new RegExp(`\\bfunction ${name}\\b`))
+  if (at < 0) return ''
+  const open = source.indexOf('{', at)
+  let depth = 0
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++
+    else if (source[i] === '}' && --depth === 0) return source.slice(open + 1, i)
   }
   return ''
 }
@@ -185,6 +199,16 @@ describe('a list arriving', () => {
       ['7', 6],
       [`n + ${STAGGER_MAX}`, staggerStep(STAGGER_MAX)],
     ])
+  })
+
+  it('ends the stagger by taking the attribute off the list itself, with no state update that re-renders it', () => {
+    const source = fs.readFileSync(here('./motion.ts'), 'utf8')
+    const stagger = bodyOf(source, 'useStagger')
+    expect(stagger).toContain("el.removeAttribute('data-motion-stagger')")
+    expect(stagger).toContain("motionMs('--motion-base')")
+    expect(stagger).toContain("motionMs('--motion-stagger')")
+    // No React state: the list is not rendered again when its stagger ends.
+    expect(stagger).not.toMatch(/useState|useReducer|\bset(?!Timeout\b)[A-Z]\w*\(/)
   })
 })
 
@@ -393,6 +417,8 @@ describe('the tab marker', () => {
     expect(placed).toContain('translate: var(--active-tab-left) var(--active-tab-top)')
     expect(placed).toContain('width: var(--active-tab-width)')
     expect(placed).toContain('height: var(--active-tab-height)')
+    // A scale from the travel starts at the old top left corner.
+    expect(placed).toContain('transform-origin: top left')
     // Without the travel attribute nothing slides: the first paint, a resize.
     expect(placed).not.toContain('transition')
     // Where the browser can round, it sits on whole pixels like the tab under it, still placed by translate.
@@ -402,11 +428,36 @@ describe('the tab marker', () => {
     expect(snapped).not.toContain('transition')
   })
 
-  it('slides only while it carries the travel attribute: its place and its size, over the base time on the move curve', () => {
-    const travel = rule('.motion-tab-marker[data-motion-travel]')
-    expect(travel).toMatch(/transition-property:\s*translate, width, height;/)
-    expect(travel).toContain('transition-duration: var(--motion-base)')
-    expect(travel).toContain('transition-timing-function: var(--motion-ease-move)')
+  it('slides by transform alone while it carries the travel attribute: never a layout property such as its size', () => {
+    // No CSS transition on the marker at all: width or height in a transition would lay the page out every frame.
+    expect(rule('.motion-tab-marker[data-motion-travel]')).toBe('')
+    const source = fs.readFileSync(here('./motion.ts'), 'utf8')
+    const slide = bodyOf(source, 'useMarkerTravel')
+    // The slide is a transform-only animation of the old place and size, over the base time on the move curve.
+    expect(slide).toContain('markerInverse(was, boxOf(el))')
+    expect(slide).toContain('{ transform: start }')
+    expect(slide).toContain("{ transform: 'none' }")
+    expect(slide).toContain("motionMs('--motion-base')")
+    expect(slide).toContain("readMotionToken('--motion-ease-move')")
+    // No keyframe or option of a layout property: no width, height, top, left, margin or inset.
+    expect(slide).not.toMatch(/\b(?:width|height|top|left|margin|inset)\s*:/)
+  })
+
+  it('draws the marker at its old place and size with translate and scale from the top left corner', () => {
+    const from = markerInverse(box(0, 0, 100, 40), box(200, 10, 50, 80))
+    expect(from).toMatch(/^translate\(-200px, -10px\) scale\(2, 0\.5\)$/)
+    // A move alone, or a change of size alone, still goes through transform.
+    expect(markerInverse(box(10, 20, 100, 40), box(60, 20, 100, 40))).toBe(
+      'translate(-50px, 0px) scale(1, 1)',
+    )
+    expect(markerInverse(box(10, 20, 80, 40), box(10, 20, 160, 40))).toBe('translate(0px, 0px) scale(0.5, 1)')
+  })
+
+  it('plays no travel when the marker did not move or resize by half a pixel, or has no size to scale from', () => {
+    expect(markerInverse(box(10, 20, 100, 40), box(10, 20, 100, 40))).toBeNull()
+    expect(markerInverse(box(10, 20, 100, 40), box(10.4, 19.6, 100.4, 40))).toBeNull()
+    expect(markerInverse(box(10, 20, 0, 40), box(10, 20, 100, 40))).toBeNull()
+    expect(markerInverse(box(10, 20, 100, 40), box(10, 20, 0, 0))).toBeNull()
   })
 
   it('is not drawn in a look, whatever the look says of the list’s children', () => {

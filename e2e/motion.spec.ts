@@ -805,8 +805,11 @@ test.describe('lists', () => {
     steps.forEach((step, i) => expect(delays[i], `row ${i + 1}`).toBeCloseTo(step * t.stagger, 3))
     // They fade in where they are: a row is not moved as it arrives.
     for (const a of arrivals) expect([a.duration, a.easing, a.props]).toEqual([t.base, t.enter, ['opacity']])
-    // The list is no longer at its first paint.
+    // The list is no longer at its first paint, and nothing runs on its rows any more.
     await expect(page.locator('ul[data-motion-stagger]')).toHaveCount(0)
+    await expect
+      .poll(() => rows.evaluateAll((all) => all.reduce((n, row) => n + row.getAnimations().length, 0)))
+      .toBe(0)
 
     // A change of order that arrives: the row moves to another stage, so to another place in the list.
     const top = await rows.first().getAttribute('data-flip')
@@ -930,14 +933,17 @@ test.describe('navigation', () => {
     )
     expect(top).toBe('Board')
 
-    // Another tab picked: the marker travels there, over the base time on the move curve.
+    // Another tab picked: the marker travels there with a transform alone, over the base time on the move curve.
     await page.getByRole('tab', { name: 'Archived' }).click()
-    const slide = await animationOf(page, 'tabs-indicator', 'translate')
+    const slide = await animationOf(page, 'tabs-indicator', 'script')
     expect([slide.duration, slide.easing]).toEqual([t.base, t.move])
+    // Its old place and its old size, drawn with translate and scale: no width or height to lay the page out.
+    expect(slide.props).toEqual(['transform'])
+    expect(slide.from.transform).toMatch(/^translate\([-\d.]+px, [-\d.]+px\) scale\([-\d.]+, [-\d.]+\)$/)
     const ran = (await seenAll(page)).filter(onMarker)
-    // Its place, and its size where the two tabs differ: nothing else of it changes.
     for (const a of ran) {
-      expect(['translate', 'width', 'height']).toContain(a.name)
+      expect(a.name).toBe('script')
+      expect(a.props).toEqual(['transform'])
       expect([a.duration, a.easing]).toEqual([t.base, t.move])
     }
     await expect.poll(() => marker.evaluate((el) => el.getAnimations().length)).toBe(0)
@@ -1000,7 +1006,8 @@ test.describe('navigation', () => {
       }
       // The other tab picked: the marker slides under it, and the tab picked draws no plate over the slide.
       await page.getByRole('tab', { name: 'Agents' }).click()
-      await animationOf(page, 'tabs-indicator', 'translate')
+      const slide = await animationOf(page, 'tabs-indicator', 'script')
+      expect(slide.props).toEqual(['transform'])
       expect(await page.getByRole('tab', { name: 'Agents' }).evaluate(plateOf)).toEqual(NO_PLATE)
       await expect.poll(() => feedMarker.evaluate((el) => el.getAnimations().length)).toBe(0)
       expect(await markerOff(page, 'Agents', 'Feed')).toBeLessThanOrEqual(0.5)

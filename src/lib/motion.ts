@@ -369,18 +369,23 @@ function measure(el: HTMLElement): Places {
 
 /**
  * Whether a list is at its first paint, for `data-motion-stagger` on it: true from the first render with
- * `ready` (its items are there) until the items have arrived, then false for as long as the list stays
- * mounted. A refetch or a filter that changes the items later never staggers them again.
+ * `ready` (its items are there) until the items have arrived. When they have, the attribute is taken off
+ * `root` itself, with no state update, so the list is not rendered again when the stagger ends. A refetch
+ * or a filter that changes the items later never staggers them again.
  */
-export function useStagger(ready = true): boolean {
-  const [done, setDone] = useState(false)
+export function useStagger(root: RefObject<HTMLElement | null>, ready = true): boolean {
+  const played = useRef(false)
   useEffect(() => {
-    if (!ready || done) return
+    const el = root.current
+    if (!ready || played.current || !el) return
     const wait = motionMs('--motion-base') + motionMs('--motion-stagger') * staggerStep(STAGGER_MAX)
-    const timer = setTimeout(() => setDone(true), wait + 50)
+    const timer = setTimeout(() => {
+      played.current = true
+      el.removeAttribute('data-motion-stagger')
+    }, wait + 50)
     return () => clearTimeout(timer)
-  }, [ready, done])
-  return ready && !done
+  }, [root, ready])
+  return ready && !played.current
 }
 
 /**
@@ -428,27 +433,85 @@ export function usePageArrive(ref: RefObject<HTMLElement | null>, key: string, q
   }, [ref, key, quiet])
 }
 
+function boxOf(el: Element): Box {
+  const rect = el.getBoundingClientRect()
+  return { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+}
+
 /**
- * Whether a marker may slide now, for `data-motion-travel` on it (src/styles/motion.css gives it its
- * transition): true from the render in which `active` (what it marks: the active tab's value) changes
- * until the marker has arrived, so the permission reaches the page with the new place, in one go. Anything
- * else that moves the marker (the first paint, a window resized, a label that grows) finds it false, and
- * the marker is simply in its new place. The first thing to be active did not come from anywhere.
+ * The transform that draws a marker laid out at `next` back at `prev`: the old place, and the old size by
+ * scaling from the top left corner. Null when the marker did not move or change size by half a pixel or
+ * half a percent. Transform alone: animating width or height would lay the page out on every frame.
+ */
+export function markerInverse(prev: Box, next: Box): string | null {
+  if (!prev.width || !prev.height || !next.width || !next.height) return null
+  const x = prev.left - next.left
+  const y = prev.top - next.top
+  const scaleX = prev.width / next.width
+  const scaleY = prev.height / next.height
+  if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5 && Math.abs(scaleX - 1) < 0.005 && Math.abs(scaleY - 1) < 0.005)
+    return null
+  return `translate(${x}px, ${y}px) scale(${scaleX}, ${scaleY})`
+}
+
+/**
+ * Whether a marker may slide now, for `data-motion-travel` on it: true from the render in which `active`
+ * (what it marks: the active tab's value) changes until the marker has arrived, so the marker is placed at
+ * the new tab with the attribute in one go. Its slide is a transform-only animation (markerInverse) from the
+ * old place and size to the new one, over --motion-base on the move curve: it never animates its width or
+ * height, which would reflow the page on every frame. Anything else that moves the marker (the first paint, a
+ * window resized, a label that grows) finds it false, and the marker is simply in its new place. The first
+ * thing to be active did not come from anywhere.
  */
 export function useMarkerTravel(marker: RefObject<HTMLElement | null>, active: unknown): boolean {
   const [shown, setShown] = useState(active)
   const [travel, setTravel] = useState(false)
+  /** Where the marker was drawn before the active tab changed, measured before the page is touched. */
+  const before = useRef<Box | null>(null)
+  /** The slide running now, cancelled when the next one starts. */
+  const running = useRef<Animation | null>(null)
   if (shown !== active) {
     setShown(active)
-    setTravel(shown != null && active != null)
+    const slides = shown != null && active != null && !prefersReducedMotion()
+    setTravel(slides)
+    before.current = slides && marker.current && !marker.current.hidden ? boxOf(marker.current) : null
   }
+  useLayoutEffect(() => {
+    if (!travel) return
+    const el = marker.current
+    const was = before.current
+    before.current = null
+    running.current?.cancel()
+    running.current = null
+    if (!el || !was || prefersReducedMotion()) return
+    const start = markerInverse(was, boxOf(el))
+    if (!start) return
+    const frames = [{ transform: start }, { transform: 'none' }]
+    const duration = motionMs('--motion-base')
+    const easing = readMotionToken('--motion-ease-move') || 'ease-in-out'
+    let animation: Animation
+    try {
+      animation = el.animate(frames, { duration, easing })
+    } catch {
+      // A curve this browser does not know: the slide still plays.
+      animation = el.animate(frames, { duration, easing: 'ease-out' })
+    }
+    running.current = animation
+    animation.finished
+      .then(() => {
+        if (running.current === animation) running.current = null
+      })
+      .catch(() => {})
+  }, [marker, travel, active])
   useEffect(() => {
     if (!travel) return
+    const el = marker.current
+    if (!el) return
     let timer: ReturnType<typeof setTimeout>
     const wait = motionMs('--motion-base') + 50
     const arrived = () => {
       // Still on its way (a slow frame): ask again, so the slide is not cut.
-      if (marker.current?.getAnimations().length) timer = setTimeout(arrived, wait)
+      if (el.getAnimations().length) timer = setTimeout(arrived, wait)
       else setTravel(false)
     }
     timer = setTimeout(arrived, wait)

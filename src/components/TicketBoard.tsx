@@ -642,7 +642,7 @@ export function TicketList({ projectId, items }: { projectId: string; items: Tic
   )
   // The rows arrive one after the other the first time, and travel when their order changes.
   const list = useRef<HTMLUListElement>(null)
-  const stagger = useStagger(rows.length > 0)
+  const stagger = useStagger(list, rows.length > 0)
   useFlip(list, rows.map((t) => t.id).join(','))
   if (!rows.length) return <p className="text-sm text-muted-foreground">{tr('ticketBoard.noTickets')}</p>
   return (

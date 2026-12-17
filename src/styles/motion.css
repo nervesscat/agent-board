@@ -4,10 +4,10 @@
  * The language: things travel from where they were to where they are now. What arrives decelerates and
  * lands softly; what leaves accelerates away in about two thirds of the time; only what was physically
  * moved (a dropped card, a switch thumb, a released press) settles on the spring. Only `transform` and
- * `opacity` animate, with two exceptions that reflow nothing around them: a folding panel's height, and
- * the size of the tab marker, which is placed over its list and may be wider on one tab than on the next.
- * Components use the tokens and the classes below (and src/lib/motion.ts from JavaScript); none writes a
- * number of its own. A look (src/themes) sets the same tokens to its own feel.
+ * `opacity` animate, with one exception that reflows nothing around it: a folding panel's height. A tab
+ * marker moves by transform (translate and scale) alone. Components use the tokens and the classes below
+ * (and src/lib/motion.ts from JavaScript); none writes a number of its own. A look (src/themes) sets the
+ * same tokens to its own feel.
  *
  * Navigation: a new page fades in, and so does a new view of a page (the Board after the List) and the
  * panel of a tab the person picked, over --motion-fast: going somewhere is what a person does most, and
@@ -294,15 +294,18 @@
    * The tab marker: what shows which tab is active (its plate, or its underline in a `line` list) is drawn
    * once for the list, under the tabs, at the active tab's place and size (the primitive measures them into
    * --active-tab-*). It carries `data-motion-travel` from the moment another tab becomes active until it
-   * has arrived (useMarkerTravel in src/lib/motion.ts), and slides there over --motion-base on the move curve;
-   * without it (the first paint, a window resized, a label that grows) it is simply in its place. Its size
-   * changes with its place: it is placed over the list, so that reflows nothing.
+   * has arrived (useMarkerTravel in src/lib/motion.ts), which slides it from its old place and size to the
+   * new one with transform (translate and scale) alone, over --motion-base on the move curve; its width and
+   * height change at once, never animated, so the slide lays nothing out. Without it (the first paint, a
+   * window resized, a label that grows) it is simply in its place. Its size changes with its place: it is
+   * placed over the list, so that reflows nothing.
    * In the default look only: a look draws its own active tab, and has no marker.
    */
   .motion-tab-marker {
     width: var(--active-tab-width);
     height: var(--active-tab-height);
     translate: var(--active-tab-left) var(--active-tab-top);
+    transform-origin: top left;
   }
   /* On whole pixels, as the tab itself is laid out: a plate placed between two pixels is drawn blurred. */
   @supports (translate: round(1.5px, 1px)) {
@@ -313,11 +316,6 @@
       height: calc(round(var(--active-tab-top) + var(--active-tab-height), 1px) - var(--motion-marker-y));
       translate: var(--motion-marker-x) var(--motion-marker-y);
     }
-  }
-  .motion-tab-marker[data-motion-travel] {
-    transition-property: translate, width, height;
-    transition-duration: var(--motion-base);
-    transition-timing-function: var(--motion-ease-move);
   }
   [data-theme] .motion-tab-marker {
     display: none !important;

@@ -2302,6 +2302,10 @@ describe('the golden rules are named wherever an agent is told how to build or r
     expect(skill.indexOf('### 21. ')).toBeLessThan(skill.indexOf('### 22. '))
     expect(skill.indexOf('### 22. ')).toBeLessThan(skill.indexOf('## Engineering that keeps it reliable'))
     const rule = skill.split('### 22. ')[1]!.split('\n## ')[0]!
+    // Only the folding panel's height is an exception to transform and opacity; the tab marker moves by transform.
+    expect(rule).toContain("a folding panel's height")
+    expect(rule).toContain('A tab marker moves by transform')
+    expect(rule).not.toContain('size of the tab marker')
     // The tokens and when each is used.
     for (const token of [
       '`--motion-instant`',
