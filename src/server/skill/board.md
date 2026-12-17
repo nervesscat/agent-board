@@ -218,10 +218,23 @@ Lanes of a ticket you are working are yours to create (next section).
   brief as `body` ([Delegating](#delegating)), its own `branch`, `assignee` and `tasks`. Its repo
   and base branch default to the parent's repo and branch, so the lane's PR goes into the parent's
   branch, not `main`. Hand each subagent its lane's `ticketId`: it works the lane like any ticket
-  (tasks, updates, thread, review) and may split it into lanes of its own. One-step helpers that
+  (tasks, updates, thread) and may split it into lanes of its own. One-step helpers that
   finish inside your own turn need no lane. Split lanes by files: each file has one owning lane,
   and two lanes never edit the same file (a file both need goes to one of them, or the other waits
-  on it with `needs`).
+  on it with `needs`). **Lanes do not sit in `review` on their own.** The parent carries the
+  family's one hand-off: a lane's work is finished and moved to `done` (or `cancelled`) once its
+  branch/PR has landed in the parent's branch, the parent goes to `review` once its lanes are `done`
+  or `cancelled`, and its summary is the **gallery**: every lane's result side by side (one row or
+  section per lane: title and id, branch/PR, one line of what it does, preview link and/or screenshot
+  file, what to try), with the lanes' screenshots attached to the parent's summary in `files`. The
+  human approves the parent once; approving the parent closes its lanes (non-closed lanes go to the
+  done stage; they do not appear in review on their own). **Pilot gate:** a parent with five or more
+  lanes to run starts at most its first two lanes as a pilot; once both return, post their results on
+  the parent with one question card ("Is this what you meant, before I build the other N?", with
+  "Yes — build the other N" recommended and an alternative such as "Change direction first") and
+  block the parent. The remaining N = total − 2 start only on the answer, each briefed with the
+  answer and its words and the facts the pilots found (gotchas, commands, shared setup, corrections),
+  so no lane rediscovers them. Fewer than five lanes start as before.
 - Tag every lane with `tags` so the human can filter the list: a severity (`Critical`, `High`,
   `Medium`, `Low`, `Cosmetic`), an area or a kind, one or two words in Title Case. Reuse the words
   sibling lanes already carry, and keep them out of the title (no `[High] …`). `update_ticket`
@@ -561,8 +574,14 @@ After that:
 1. `done` is the human's call unless the project instructions say otherwise, or the ticket is in
    Approved, where an orchestrator merges the PR and then moves it: see
    [Approved](#approved-the-go-ahead-to-merge).
-2. A ticket with lanes goes to `review` once its lanes are in `review`, `done` or `cancelled`. Say in the
-   summary which lanes it covers.
+2. A ticket with lanes carries the family's one hand-off: its lanes do not sit in `review` on their
+   own, and its summary is the **gallery** of every lane's result side by side (one row or section per
+   lane: title and id, branch/PR, one line of what it does, preview link and/or screenshot file, what
+   to try), with the lanes' screenshots attached to the parent's summary in `files`. A lane's work is
+   finished and moved to `done` (or `cancelled`) once its branch/PR has landed in the parent's branch;
+   the parent goes to `review` once its lanes are `done` or `cancelled`. The human approves the parent
+   once, and approving the parent closes its lanes (non-closed lanes move to the done stage; they do
+   not appear in review on their own).
 3. Dropping work: `status: cancelled`, with a comment saying why. A cancelled or done lane's tasks
    leave the parent's progress.
 4. Clean up your lane before it goes to `done` (or when the human moves it there): see

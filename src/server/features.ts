@@ -970,6 +970,16 @@ export function updateTicket(
     changes.push(`status ${stageOf(stages, before.status).name} → ${stageOf(stages, patch.status).name}`)
     stopIfClosed(row, stages, actor)
   }
+  // The human's move of a parent into Approved is its approval: it settles the family's lanes too.
+  if (
+    !opts.agent &&
+    before.parentId === null &&
+    patch.status !== undefined &&
+    patch.status !== before.status &&
+    kindOf(stages, before.status) !== 'approved' &&
+    kindOf(stages, row.status) === 'approved'
+  )
+    settleLanes(row, actor, stages)
   if (patch.assignee !== undefined && patch.assignee !== before.assignee)
     changes.push(`assignee → ${patch.assignee || 'nobody'}`)
   if (patch.branch !== undefined && patch.branch !== before.branch)
@@ -1100,6 +1110,58 @@ function stopIfClosed(t: schema.Ticket, stages: ReturnType<typeof listStages>, a
   const stage = stageOf(stages, t.status)
   if (stage.kind === 'done' || stage.kind === 'cancelled')
     stopPreviewsFor([t.id], `the ticket moved to ${stage.name}`, actor)
+}
+
+/**
+ * A parent's approval settles its family: every lane under it, all the way down, that is not already in a
+ * done or cancelled stage moves to the project's last done stage (Done where the project has a release
+ * close before it). Lanes are judged by their stage, so no verdict is written; a lane already done or
+ * cancelled, or archived, stays as it is. Each move is recorded as the board's, for the human whose
+ * approval made it, and the lane's previews stop.
+ */
+export function settleLanes(
+  parent: schema.Ticket,
+  actor: string,
+  stages: ReturnType<typeof listStages>,
+): number[] {
+  if (parent.parentId !== null) return []
+  const done = lastOfKind(stages, 'done')
+  if (!done) return []
+  const all = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, parent.projectId)).all()
+  const closed: number[] = []
+  const now = new Date().toISOString()
+  for (const lane of laneTree(all, parent.id)) {
+    if (lane.archivedAt) continue
+    const kind = kindOf(stages, lane.status)
+    if (kind === 'done' || kind === 'cancelled') continue
+    const row = db
+      .update(schema.tickets)
+      .set({
+        status: done.key,
+        ...movePatch(stages, lane.status, done.key, lane.startedAt),
+        updatedAt: now,
+        approvedAt: null,
+        approvedBy: '',
+        closedByApproval: false,
+        disapprovedAt: null,
+        disapprovedBy: '',
+      })
+      .where(eq(schema.tickets.id, lane.id))
+      .returning()
+      .get()!
+    noteStageMove(lane.id, lane.status, row.status, { by: actor, how: 'board' })
+    stopIfClosed(row, stages, actor)
+    logActivity({
+      projectId: row.projectId,
+      actor,
+      kind: 'ticket',
+      text: `closed lane #${lane.id} ${lane.title} with its parent #${parent.id} ${parent.title} (status ${stageOf(stages, lane.status).name} → ${done.name})`,
+      refType: 'ticket',
+      refId: lane.id,
+    })
+    closed.push(lane.id)
+  }
+  return closed
 }
 
 /**
@@ -1322,6 +1384,8 @@ export function setVerdict(id: number, verdict: Verdict, actor: string, opts: { 
   if (verdict === null && row.status !== t.status && isSendBack(stages, t.status, row.status))
     recordSendBack(row, { eventId: moved?.id ?? null, from: t.status, to: row.status, by: actor })
   if (row.status !== t.status) stopIfClosed(row, stages, actor)
+  // Approving a parent approves the family: its lanes not already closed move to the last done stage.
+  if (verdict === 'approved') settleLanes(row, actor, stages)
   const what = `ticket #${id} ${t.title}`
   logActivity({
     projectId: t.projectId,

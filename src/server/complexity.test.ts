@@ -1431,6 +1431,23 @@ describe('the review texts the board ships', () => {
     expect(review).toContain('Fill every free ticket slot with the pending ticket closest to hand-off')
   })
 
+  it('gates a parent of five or more lanes behind a pilot of its first two and one question card', () => {
+    const review = flat(todoReview)
+    expect(review).toContain(
+      'When a ticket has five or more lanes to run, start at most its first two as a pilot',
+    )
+    expect(review).toContain('leave the other N = total − 2 waiting')
+    expect(review).toContain('with fewer than five, there is no pilot gate and its lanes start as before')
+    expect(review).toContain('Is this what you meant, before I build the other N?')
+    expect(review).toContain('"Yes — build the other N" recommended')
+    expect(review).toContain('Change direction first')
+    expect(review).toContain('with the answer in their briefs, its words as the human gave them')
+    expect(review).toContain('so no lane rediscovers them')
+    expect(review).toContain('or to move a parent with a pilot card to `blocked`')
+    expect(review).toContain("lane's work is finished and moved to `done`")
+    expect(review).toContain('Approving the parent closes its non-closed lanes into the done stage')
+  })
+
   it('takes a slot only around a heavy run in each phase: verify and merge yes, hunt and refute never', () => {
     const phase = (file: string) => flat(read(path.join(skills, 'agents', file)))
     expect(phase('feature-review-verify.md')).toContain(
