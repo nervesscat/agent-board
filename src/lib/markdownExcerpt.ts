@@ -147,6 +147,82 @@ const deleteHandler: StringifyHandler = (node, _, state, info) => {
   state.attentionEncodeSurroundingInfo = { after: close.outside, before: open.outside }
   return before + between + after
 }
+type LinkHandler = NonNullable<NonNullable<StringifyOptions['handlers']>['link']>
+type LinkNodeLike = {
+  url?: string | null
+  title?: string | null
+  children?: Array<{ type: string; value?: string }>
+}
+
+// Only write `<...>` when the link text is a CommonMark autolink: the base check accepts any
+// mailto text and any scheme length, which CommonMark then renders as literal angle brackets.
+function autolinkValue(node: LinkNodeLike): string | null {
+  const url = node.url ?? ''
+  const children = node.children ?? []
+  if (!url || node.title || children.length !== 1 || children[0]?.type !== 'text') return null
+  const raw = children[0].value ?? ''
+  if (raw !== url && 'mailto:' + raw !== url) return null
+  if (!/^[a-z][a-z+.-]+:/i.test(url) || /[\0- <>\u007F]/.test(url)) return null
+  if (/[\0- <>\u007F]/.test(raw)) return null
+  if (raw !== url)
+    return /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/.test(
+      raw,
+    )
+      ? raw
+      : null
+  return /^[A-Za-z][A-Za-z0-9+.-]{0,31}:/.test(raw) ? raw : null
+}
+
+// The base link handler writes link text through `state.safe`, which escapes backslashes inside a
+// serialized autolink where they show literally, and writes a destination starting with `<` raw,
+// where it reads back as an unclosed angle destination. Write autolink text verbatim and use an
+// angle destination whenever `<` or a character needing escapes would otherwise start it.
+const linkHandler: LinkHandler = (node, _, state, info) => {
+  const link = node as unknown as LinkNodeLike
+  const url = link.url ?? ''
+  const tracker = state.createTracker(info)
+  const raw = autolinkValue(link)
+  if (raw !== null) {
+    // Hide the fact that we're in phrasing, because escapes don't work in an autolink.
+    const stack = state.stack
+    state.stack = []
+    const exit = state.enter('autolink')
+    let value = tracker.move('<')
+    value += tracker.move(raw)
+    value += tracker.move('>')
+    exit()
+    state.stack = stack
+    return value
+  }
+  const exit = state.enter('link')
+  const subexit = state.enter('label')
+  let value = tracker.move('[')
+  value += tracker.move(
+    state.containerPhrasing(node, {
+      before: value,
+      after: '](',
+      ...tracker.current(),
+    }),
+  )
+  value += tracker.move('](')
+  subexit()
+  if (url.startsWith('<') || /[\0- \u007F]/.test(url)) {
+    const destexit = state.enter('destinationLiteral')
+    value += tracker.move('<')
+    value += tracker.move(state.safe(url, { before: value, after: '>', ...tracker.current() }))
+    value += tracker.move('>')
+    destexit()
+  } else {
+    const destexit = state.enter('destinationRaw')
+    value += tracker.move(state.safe(url, { before: value, after: ')', ...tracker.current() }))
+    destexit()
+  }
+  value += tracker.move(')')
+  exit()
+  return value
+}
+Object.assign(linkHandler, { peek: (node: unknown) => (autolinkValue(node as LinkNodeLike) ? '<' : '[') })
+
 // The serializer peeks a following handler's first character with its info blank; a peek must not
 // run this handler and touch the shared state.
 Object.assign(deleteHandler, { peek: () => '~' })
@@ -160,7 +236,7 @@ const serializer = unified()
     rule: '-',
     bullet: '-',
     fences: true,
-    handlers: { delete: deleteHandler, emphasis: emphasisHandler, text: textHandler },
+    handlers: { delete: deleteHandler, emphasis: emphasisHandler, link: linkHandler, text: textHandler },
   })
   .use(remarkGfm)
 

@@ -565,3 +565,94 @@ describe('excerpt astral and backslash boundary scenarios', () => {
     readsAs(source, out, 'x &#xD83D;&#xDE00;')
   })
 })
+
+describe('excerpt link and autolink serialization scenarios', () => {
+  const html = (md: string) => renderToStaticMarkup(createElement(Markdown, { inline: true, children: md }))
+  const shown = (md: string) =>
+    html(md)
+      .replace(/<[^>]+>/g, '')
+      .replace(/&gt;/g, '>')
+      .replace(/&lt;/g, '<')
+      .replace(/&quot;/g, '"')
+      .replace(/&#x27;|&#39;/g, "'")
+      .replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ')
+      .trim()
+  const hrefOf = (md: string) => /<a href="([^"]+)"/.exec(html(md))?.[1].replace(/&amp;/g, '&')
+
+  function readsAs(source: string, out: string, expected: string) {
+    expect(shown(out)).toBe(expected)
+    expect(shown(out)).toBe(shown(source))
+    expect(plainText(out)).toBe(expected)
+    expect(plainText(out)).toBe(plainText(source))
+  }
+
+  function singleLink(source: string, out: string) {
+    const rendered = html(out)
+    expect(rendered).toContain('<a href=')
+    expect(rendered).not.toContain('<img')
+    expect((rendered.match(/<a /g) ?? []).length).toBe(1)
+    expect(hrefOf(out)).toBe(hrefOf(source))
+  }
+
+  it.each(['[x](&lt;a)', '[x](\\<a)'])(
+    'keeps a link destination starting with < a link for %s (C1)',
+    (source) => {
+      const out = excerptMarkdown(source)
+      readsAs(source, out, 'x')
+      singleLink(source, out)
+      expect(out).toContain('[x](')
+      expect(shown(out)).not.toContain('[')
+      expect(plainText(out)).toBe('x')
+    },
+  )
+
+  it('keeps emphasis and code intact after a destination starting with < (C1)', () => {
+    const source = '[x](\\<a\\`b) *a*🚀*b* `c`'
+    const out = excerptMarkdown(source)
+    readsAs(source, out, 'x a🚀b c')
+    singleLink(source, out)
+    expect(shown(out)).not.toContain('\uFFFD')
+    expect(out).not.toMatch(/&#xd83d;|&#xde00;/i)
+    expect(out).toContain('&#x1f680;')
+    expect(html(out)).toMatch(/<code[^>]*>c<\/code>/)
+  })
+
+  it.each([
+    ['<https://x/a\\`b>', 'https://x/a\\`b', 1],
+    ['http://a\\', 'http://a\\', 1],
+    ['https://x/a\\\\b', 'https://x/a\\\\b', 2],
+  ])('keeps autolink backslashes literal for %s (C2)', (source, expected, slashes) => {
+    const out = excerptMarkdown(source)
+    readsAs(source, out, expected)
+    expect((shown(out).match(/\\/g) ?? []).length).toBe(slashes)
+    expect(shown(out)).not.toMatch(/[<>]/)
+    singleLink(source, out)
+  })
+
+  it.each([
+    ['[a@b_c](mailto:a@b_c)', 'a@b_c'],
+    ['[a)b@c](mailto:a\\)b@c)', 'a)b@c'],
+  ])('keeps an invalid email autolink a normal link for %s (C3)', (source, expected) => {
+    const out = excerptMarkdown(source)
+    readsAs(source, out, expected)
+    expect(out.startsWith('[')).toBe(true)
+    expect(out).toContain('](')
+    expect(out).not.toContain(`<${expected}>`)
+    expect(shown(out)).not.toMatch(/[<>]/)
+    singleLink(source, out)
+  })
+
+  it('keeps a scheme longer than 32 characters a normal link (C3)', () => {
+    const scheme = 'a'.repeat(33)
+    const source = `[${scheme}:x](${scheme}:x)`
+    const expected = `${scheme}:x`
+    const out = excerptMarkdown(source)
+    readsAs(source, out, expected)
+    expect(out.startsWith('[')).toBe(true)
+    expect(out).toContain('](')
+    expect(out).not.toContain(`<${expected}>`)
+    expect(shown(out)).not.toMatch(/[<>]/)
+    singleLink(source, out)
+  })
+})
