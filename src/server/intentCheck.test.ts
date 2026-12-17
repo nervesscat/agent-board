@@ -20,10 +20,12 @@ const intentTemplate = () => read(skillDir, 'review', 'run-reports', 'intent.md'
 let renderText: typeof import('./workflow').renderWorkflowText
 let resolve: typeof import('#/lib/workflow').resolveWorkflow
 let levelSource: typeof import('#/lib/workflowKinds').levelSource
+let customSource: typeof import('#/lib/workflow').customSource
 beforeAll(async () => {
   renderText = (await import('./workflow')).renderWorkflowText
   resolve = (await import('#/lib/workflow')).resolveWorkflow
   levelSource = (await import('#/lib/workflowKinds')).levelSource
+  customSource = (await import('#/lib/workflow')).customSource
 })
 const render = (preset: WorkflowPresetId, complexity: Complexity, tweak?: PresetTweak) =>
   renderText(resolve(preset, tweak, complexity), {
@@ -149,7 +151,7 @@ describe('the intent check drives the running result on a UI ticket', () => {
     for (const preset of ['light', 'standard', 'thorough', 'maximum'] as const) {
       const text = flat(render(preset, 'mid'))
       expect(text, preset).toContain(
-        'drive the running preview at desktop width and phone width, light and dark, and use the feature once',
+        'drive the running result at desktop width and phone width, light and dark, and use the feature once',
       )
       expect(text, preset).toContain('a verdict without that drive is `not checked`, never `matches`')
       expect(text, preset).toContain('Non-UI tickets (docs, scripts, pure')
@@ -324,6 +326,68 @@ describe('the intent check runs on the plan after the spec', () => {
     expect(text).toContain('read narrowly')
     expect(text).toContain('cites the spec line or reading')
     expect(text).toContain('never `not checked`')
+  })
+})
+
+describe('the intent return budget rule matches the review step in every preset', () => {
+  const section = (text: string, label: string) =>
+    flat(text.split(/^## \d+\. /m).find((part) => part.startsWith(`${label} `)) ?? '')
+  const handoffOf = (sectionText: string) =>
+    sectionText.slice(
+      sectionText.indexOf('Hand-off: ') + 'Hand-off: '.length,
+      sectionText.indexOf(' How it runs:'),
+    )
+  it('keeps Light and Standard outside the round budget, and Thorough and Maximum on the round budget, with preview on and off', () => {
+    for (const preset of ['light', 'standard', 'thorough', 'maximum'] as const) {
+      for (const [mode, tweak] of [
+        ['preview on', undefined],
+        ['preview off', { steps: { preview: { enabled: false } } }],
+      ] as const) {
+        const text = render(preset, 'mid', tweak as PresetTweak | undefined)
+        const at = `${preset} ${mode}`
+        const intent = section(text, 'Intent check')
+        const handoff = handoffOf(intent)
+        const review = section(text, 'Review')
+        if (preset === 'light' || preset === 'standard') {
+          expect(handoff, at).toContain(
+            'goes back to the build step, the gate and one more review, outside the round budget',
+          )
+          expect(handoff, at).not.toContain('an ordinary round of the budget')
+          expect(review, at).toContain('is outside this budget')
+          expect(review, at).not.toContain('This is the budget rule in this workflow')
+        } else {
+          expect(handoff, at).toContain('an ordinary round of the budget in this workflow')
+          expect(handoff, at).not.toContain('one more review, outside the round budget')
+          expect(review, at).toContain('This is the budget rule in this workflow')
+          expect(review, at).toContain(
+            "replaces the intent step's rule that a `does not match` is outside the budget",
+          )
+        }
+        // Custom workflows copied from any preset keep the same rule in their handoff and review step.
+        const custom = resolve(
+          customSource({ id: 'custom-abcdef0123', name: 'Copy', base: preset }),
+          { steps: { preview: { enabled: false } } },
+          'mid',
+        )
+        const customText = renderText(custom, {
+          source: 'project',
+          projectPreset: custom.preset,
+          ticketId: null,
+        })
+        const customHandoff = handoffOf(section(customText, 'Intent check'))
+        const customReview = section(customText, 'Review')
+        if (preset === 'light' || preset === 'standard') {
+          expect(customHandoff, `${at} custom`).toContain(
+            'goes back to the build step, the gate and one more review, outside the round budget',
+          )
+          expect(customReview, `${at} custom`).toContain('is outside this budget')
+          expect(customReview, `${at} custom`).not.toContain('This is the budget rule in this workflow')
+        } else {
+          expect(customHandoff, `${at} custom`).toContain('an ordinary round of the budget in this workflow')
+          expect(customReview, `${at} custom`).toContain('This is the budget rule in this workflow')
+        }
+      }
+    }
   })
 })
 

@@ -259,9 +259,12 @@ anything is built, on the spec's readings. Run it at the effort its workflow ste
 **Give it:** for a result run, only the human's own words and attachments (the ticket's instructions, and every post and
 reply by the human, newest last, and the human's own answer on a decision card, the latest comment that sent the ticket back weighing most) and the
 result (the preview link, the ready browser script, its screenshots or recordings, the diff at the current head). The preview
-is started, and its screenshots taken, before this check; hand the preview URL and the browser script
-(\`WORKDIR/intent-drive.mjs\`) with it, so a UI check drives the running preview at desktop and phone
-width, light and dark, and uses the feature once. On a plan run give it only the human's words and the
+is started, and its screenshots taken, before this check when the workflow runs a preview before it; when
+it runs none before this check, on a UI ticket the ticket agent starts the app from the worktree on a free
+port from \`PORTS\` with a copy of the data (never the live data), writes the script, hands the check that URL,
+the script and its screenshots, keeps it running for the check and stops it by PID afterwards. Hand the
+preview URL or that app URL and the browser script (\`WORKDIR/intent-drive.mjs\`) with it, so a UI check drives
+the running result at desktop and phone width, light and dark, and uses the feature once. On a plan run give it only the human's words and the
 spec's readings (\`WORKDIR/01-spec.md\`, its intent, acceptance criteria, Readings I chose and
 two-readings points); that is the one exception. A commit after a \`matches\` (a CI fix, a
 rebase or a merge of the base) changes the head, so it runs again on the new head, with the preview of that head and fresh screenshots. Never the builder's plan, the spec, the
@@ -269,12 +272,13 @@ review's findings or the options an agent put on a card: it must not inherit the
 
 **Returns:** one line per thing the human asked (done as asked, done differently with how, not done
 or cannot judge from the result, each with its evidence), up to three likely push-backs (narrow
-reading, wrong at first sight or manual step in an automatic flow, each with its screenshot), and a
+reading, wrong at first sight or manual step in an automatic flow, each with its evidence: a screenshot
+on a UI result run, a file line or excerpt on a non-UI result run, a spec line on a plan run), and a
 verdict: matches, does not match with the human's words next to what was built, or not checked on a UI
-ticket that did not drive the running preview.
+ticket that did not drive the running result.
 
-**Next:** \`matches\` hands off. \`not checked\` is never a match and never handed off: fix the preview or
-browser-script handoff and run it again (not a builder return). \`does not match\` goes back to **builder** with the intent check's
+**Next:** \`matches\` hands off. \`not checked\` is never a match and never handed off: fix the running
+result or browser-script handoff and run it again (not a builder return). \`does not match\` goes back to **builder** with the intent check's
 lines as the brief, then the gate, then one more review round of the workflow (numbering
 continues), then the intent check again. A \`does not match\` is outside the workflow's round budget
 unless the workflow counts it as a round. The loop repeats until the check matches, with no card and no

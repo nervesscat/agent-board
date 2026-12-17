@@ -77,12 +77,12 @@ besides them:
 {{end}}
 
 {{if preview}}For a ticket that touches UI (a page, a component, a form, a flow, a message, anything a browser
-renders) the check MUST drive the running preview at desktop width and phone width, light and dark, and
+renders) the check MUST drive the running result at desktop width and phone width, light and dark, and
 use the feature once; a verdict without that drive is `not checked`, never `matches`. Give it the preview
-URL and the ready browser script (`WORKDIR/intent-drive.mjs`). Never accept `matches` without the drive
-on a UI ticket: `not checked` means the handoff was missing or broken (the preview URL unreachable, the
-script missing or broken, a view not driven), so fix the preview or the script (the preview step, or the
-ticket agent) and run the check again. It is not a builder return. Non-UI tickets
+URL (or the app URL the ticket agent started) and the ready browser script (`WORKDIR/intent-drive.mjs`).
+Never accept `matches` without the drive on a UI ticket: `not checked` means the handoff was missing or
+broken (the URL unreachable, the script missing or broken, a view not driven), so fix the running result
+or the script (the preview step, or the ticket agent) and run the check again. It is not a builder return. Non-UI tickets
 (docs, scripts, pure server logic with no UI) need no browser drive: read the diff and the evidence.
 {{else}}For a ticket that touches UI (a page, a component, a form, a flow, a message, anything a browser
 renders) the check MUST drive the running result at desktop width and phone width, light and dark, and

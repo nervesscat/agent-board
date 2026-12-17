@@ -417,8 +417,12 @@ describe('the review texts the board ships', () => {
         "A `does not match` is outside the workflow's round budget unless the workflow counts it as a round. The loop repeats until the check matches, with no card and no cap",
       )
       expect(d).toContain(
-        'the result (the preview link, the ready browser script, its screenshots or recordings, the diff at the current head). The preview is started, and its screenshots taken, before this check',
+        'the result (the preview link, the ready browser script, its screenshots or recordings, the diff at the current head). The preview is started, and its screenshots taken, before this check when the workflow runs a preview before it; when it runs none before this check, on a UI ticket the ticket agent starts the app from the worktree on a free port from `PORTS` with a copy of the data (never the live data), writes the script, hands the check that URL, the script and its screenshots, keeps it running for the check and stops it by PID afterwards.',
       )
+      expect(d).toContain(
+        'up to three likely push-backs (narrow reading, wrong at first sight or manual step in an automatic flow, each with its evidence: a screenshot on a UI result run, a file line or excerpt on a non-UI result run, a spec line on a plan run)',
+      )
+      expect(d).toContain('fix the running result or browser-script handoff and run it again')
       expect(d).toContain(
         'A commit after a `matches` (a CI fix, a rebase or a merge of the base) changes the head, so it runs again on the new head',
       )
@@ -536,7 +540,7 @@ describe('the review texts the board ships', () => {
           "then the gate, then one more review round of the project's workflow (the numbering continues), then the intent check again. A `does not match` is outside the workflow's round budget unless the workflow says it counts as a round; the loop repeats until the check matches, with no card and no cap",
         )
         expect(t, name).toContain(
-          'the preview is started first, with its screenshots, and the check reads it at the current head; a commit after a `matches`, such as a CI fix, changes the head, so the check runs again on it',
+          'the running result is handed to it first — the preview started with its screenshots, or on a ticket where no preview runs before the check, the app the ticket agent starts from the worktree and stops by PID afterwards — and the check reads it at the current head; a commit after a `matches`, such as a CI fix, changes the head, so the check runs again on it',
         )
         // The order of the cycle is the project's workflow now, not an arrow chain in the text.
         expect(t.replaceAll('**intent**', 'intent'), name).toContain(
@@ -550,6 +554,49 @@ describe('the review texts the board ships', () => {
         )
       }
       expect(flat(readme)).toContain('hunt, refute, merge, intent)')
+    })
+
+    it('every copy of the intent handoff carries the running-result handoff and the evidence rule, and none promises screenshots for non-UI push-backs', async () => {
+      for (const [name, text] of [
+        ['board skill', boardSkill],
+        ['AGENTS.md', agentsDoc],
+      ] as const) {
+        const t = flat(text)
+        expect(t, name).toContain(
+          'the running result is handed to it first — the preview started with its screenshots, or on a ticket where no preview runs before the check, the app the ticket agent starts from the worktree and stops by PID afterwards — and the check reads it at the current head',
+        )
+        expect(t, name).toContain(
+          'each with its evidence: a screenshot on a UI result, a file line or excerpt otherwise',
+        )
+        expect(t, name).toContain('fixes the running result or browser-script handoff and runs it again')
+        expect(t, name).not.toMatch(/each with (?:a|its) screenshot\b/i)
+      }
+      for (const [name, text] of [
+        ['feature-review', featureReview],
+        ['ticket agent', ticketAgent],
+      ] as const) {
+        const t = flat(text)
+        expect(t, name).toContain(
+          'the running result — the preview, or the app the ticket agent starts from the worktree when no preview runs before the check — its ready browser script',
+        )
+        expect(t, name).toContain(
+          'each with its evidence: a screenshot on a UI result, a file line or excerpt otherwise',
+        )
+        expect(t, name).toContain('the running result or browser-script handoff')
+      }
+      const todo = flat(todoReview)
+      expect(todo).toContain(
+        'a UI check drives the running result at desktop and phone width, light and dark, and uses the feature once, and without that drive its verdict is `not checked`, which is never accepted (fix the running result or browser-script handoff and run it again)',
+      )
+      expect(todo).toContain(
+        'it runs on the running result handed to it first (the preview started before it, or the app the ticket agent starts from the worktree when no preview runs before the check)',
+      )
+      const mid = await workflowText('standard', 'mid')
+      expect(mid).toContain(
+        "Check these first at the top (the intent check's likely push-backs, up to three, each with its evidence: a screenshot on a UI result, a file line or excerpt otherwise)",
+      )
+      for (const text of [boardSkill, agentsDoc, featureReview, ticketAgent, todoReview])
+        expect(flat(text)).not.toMatch(/each with (?:a|its) screenshot\b/i)
     })
 
     it('the context rule and the builder note carry the intent exception, and the runner passes the round on', async () => {

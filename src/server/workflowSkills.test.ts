@@ -1022,6 +1022,8 @@ describe('review fix pass: the intent effort, the browser rule and the screensho
       /intent check at `?low`?/i,
       /\bintent agent[^.]{0,80}`?low`? by default/i,
       /\bintent (?:agent|check)[^.]{0,100}\bruns at `?low`?\b/i,
+      /each with (?:a|its) screenshot\b/i,
+      /the preview is started first, with its screenshots, and the check/i,
     ]
     const texts: Record<string, string> = {
       ...(await servedTexts()),
@@ -2021,6 +2023,19 @@ describe('the early look and the browser probes for a ticket that touches UI or 
     expect(flat(file)).toContain(
       '**Open the running result** at the URL you were given — the preview when there is one, or the app the ticket agent started from the worktree when the preview step is turned off or runs after this check',
     )
+  })
+
+  it('has the summary step carry each push-back’s evidence, never unconditional screenshots', async () => {
+    for (const preset of REVIEW_PRESETS)
+      for (const tweak of [{}, { steps: { preview: { enabled: false } } }]) {
+        const text = await project(preset, 'mid', tweak)
+        const summary = step(text, 'Summary')
+        const at = `${preset}/${JSON.stringify(tweak)}`
+        expect(summary, at).toContain(
+          'each with its evidence: a screenshot on a UI result, a file line or excerpt otherwise',
+        )
+        expect(summary, at).not.toMatch(/each with (?:a|its) screenshot\b/i)
+      }
   })
 
   it('has a round-1 hunt on a UI change drive a browser through the fixed probe list', () => {

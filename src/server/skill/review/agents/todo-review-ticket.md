@@ -109,14 +109,14 @@ Every step in the text has the same parts:
   human's own words and attachments (the ticket's instructions, every post and reply by the human,
   newest last, and the human's own answer on each decision card (the option they picked and their
   words, as the human's own reply), the latest comment that sent the ticket back weighing most) and
-  the result (the preview, its ready browser script, its screenshots or recordings, and the diff at the current head). Never give it the builder's plan, the
+  the result (the running result — the preview, or the app the ticket agent starts from the worktree when no preview runs before the check — its ready browser script, its screenshots or recordings, and the diff at the current head). Never give it the builder's plan, the
   spec, the review's findings or the options an agent put on a card: it must not inherit their
   reading. The plan run is the one exception: it gets only the human's words and the spec's readings
   (`WORKDIR/01-spec.md`: its intent, acceptance criteria, Readings I chose and two-readings points), and
   a `does not match` goes back to the spec step, then the plan check again, until it matches before building.
-  On a UI ticket the result run must drive the running preview at desktop and phone width, light and
+  On a UI ticket the result run must drive the running result at desktop and phone width, light and
   dark, and use the feature once; without that drive the verdict is `not checked`, never `matches`, and
-  you fix the preview or browser-script handoff and run it again (not a builder return). It returns `done as asked`, `done differently (how)`, `not done` or `cannot judge from the result` per thing asked (the counts add up: `asks = doneAsAsked + doneDifferently + notDone + cannotJudge`), up to three likely push-backs (`narrow reading`, `wrong at first sight` or `manual step in an automatic flow`, each with its screenshot), and a
+  you fix the running result or browser-script handoff and run it again (not a builder return). It returns `done as asked`, `done differently (how)`, `not done` or `cannot judge from the result` per thing asked (the counts add up: `asks = doneAsAsked + doneDifferently + notDone + cannotJudge`), up to three likely push-backs (`narrow reading`, `wrong at first sight` or `manual step in an automatic flow`, each with its evidence: a screenshot on a UI result, a file line or excerpt otherwise), and a
   verdict, `matches`, `does not match` or `not checked`; on `does not match` the fix pass's brief carries those lines and, when the ticket has a review, the round's `Round ended` time and the reviewed commit (`Commit reviewed` in that `review.md`); it never asks the human and never answers a decision
   (`answer_decision`). Any commit after a `matches` changes the head, so the check runs again on the
   new head before a hand-off stands. When the workflow lists the intent step as skipped for the ticket (a low
