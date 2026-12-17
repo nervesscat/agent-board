@@ -39,7 +39,7 @@
     "roadmap": "Wczytywanie: roadmapa…",
     "earlierVersions": "Wczytywanie: wcześniejsze wersje…",
     "workspaces": "Wczytywanie: workspace'y…",
-    "sendBackStats": "Loading send-backs…"
+    "sendBackStats": "Ładowanie odsyłek…"
   },
   "shell": {
     "home": "Start",
@@ -3452,48 +3452,48 @@
     "reason": {
       "none": "Bez powodu",
       "defect": "Błąd",
-      "misread": "Misread",
+      "misread": "Źle zrozumiano",
       "new-ask": "Nowa prośba"
     },
     "checks": {
-      "intent": "Intent check",
-      "review": "Review",
-      "flagged": "Flagged",
-      "notFlagged": "Not flagged",
-      "notRecorded": "Not recorded"
+      "intent": "Sprawdzenie intencji",
+      "review": "Recenzja",
+      "flagged": "Oznaczone",
+      "notFlagged": "Nie oznaczono",
+      "notRecorded": "Nie zapisano"
     },
-    "relayed": "Relayed from chat by {{by}}: “{{text}}”"
+    "relayed": "Przekazane z czatu przez {{by}}: “{{text}}”"
   },
   "infoTip": {
     "about": "O: {{name}}"
   },
   "sendBackDialog": {
-    "title": "Why send this ticket back?",
-    "text": "The reason goes with the move and stays with the ticket’s history.",
-    "defect": "Defect",
-    "misread": "Misread",
-    "newAsk": "New ask",
-    "defectHint": "Visible at first look",
-    "misreadHint": "The ask was read too narrowly",
-    "newAskHint": "Asked for after seeing the result",
-    "cancel": "Cancel"
+    "title": "Dlaczego odsyłasz to zgłoszenie?",
+    "text": "Powód zapisuje się razem z przeniesieniem i zostaje w historii zgłoszenia.",
+    "defect": "Błąd",
+    "misread": "Źle zrozumiano",
+    "newAsk": "Nowa prośba",
+    "defectHint": "Widoczne na pierwszy rzut oka",
+    "misreadHint": "Prośbę odczytano zbyt wąsko",
+    "newAskHint": "Poproszono po zobaczeniu wyniku",
+    "cancel": "Anuluj"
   },
   "sendBackStats": {
-    "title": "Send-backs by week",
-    "info": "Per week: tickets handed off to review, send-backs by reason, and the share of the defect and misread send-backs the last intent check or review round had flagged, with the review rounds and working hours per handed-off ticket.",
-    "week": "Week",
-    "handedOff": "Handed off",
-    "sentBack": "Sent back",
-    "defect": "Defect",
-    "misread": "Misread",
-    "newAsk": "New ask",
-    "none": "No reason",
-    "flagged": "Flagged",
-    "flaggedShare": "{{flagged}} of {{recorded}}",
-    "rounds": "Rounds/ticket",
-    "hours": "Hours/ticket",
-    "empty": "No hand-offs or send-backs yet.",
-    "error": "The send-back counts could not be read.",
-    "retry": "Try again"
+    "title": "Odsyłki według tygodni",
+    "info": "W podziale na tygodnie: zgłoszenia przekazane do recenzji, odsyłki według powodu i udział odsyłek z powodu błędu lub złego zrozumienia, które zaznaczyło ostatnie sprawdzenie intencji lub ostatnia runda recenzji, wraz z rundami recenzji i godzinami pracy na zgłoszenie.",
+    "week": "Tydzień",
+    "handedOff": "Przekazane",
+    "sentBack": "Odesłane",
+    "defect": "Błąd",
+    "misread": "Źle zrozumiano",
+    "newAsk": "Nowa prośba",
+    "none": "Bez powodu",
+    "flagged": "Oznaczone",
+    "flaggedShare": "{{flagged}} z {{recorded}}",
+    "rounds": "Rundy/zgłoszenie",
+    "hours": "Godziny/zgłoszenie",
+    "empty": "Brak przekazań i odsyłek.",
+    "error": "Nie udało się odczytać statystyk odsyłek.",
+    "retry": "Ponów"
   }
 }

@@ -39,7 +39,7 @@
     "roadmap": "రోడ్‌మ్యాప్ లోడ్ అవుతోంది…",
     "earlierVersions": "ముందటి వెర్షన్‌లు లోడ్ అవుతున్నాయి…",
     "workspaces": "workspaces లోడ్ అవుతున్నాయి…",
-    "sendBackStats": "Loading send-backs…"
+    "sendBackStats": "తిరిగి పంపినవి లోడ్ అవుతున్నాయి…"
   },
   "shell": {
     "home": "హోమ్",
@@ -3277,48 +3277,48 @@
     "reason": {
       "none": "కారణం లేదు",
       "defect": "లోపం",
-      "misread": "Misread",
+      "misread": "తప్పుగా అర్థం",
       "new-ask": "కొత్త కోరిక"
     },
     "checks": {
-      "intent": "Intent check",
-      "review": "Review",
-      "flagged": "Flagged",
-      "notFlagged": "Not flagged",
-      "notRecorded": "Not recorded"
+      "intent": "ఉద్దేశ్య తనిఖీ",
+      "review": "రివ్యూ",
+      "flagged": "గుర్తించబడింది",
+      "notFlagged": "గుర్తించబడలేదు",
+      "notRecorded": "నమోదు కాలేదు"
     },
-    "relayed": "Relayed from chat by {{by}}: “{{text}}”"
+    "relayed": "చాట్ నుండి {{by}} రిలే చేశారు: “{{text}}”"
   },
   "infoTip": {
     "about": "{{name}} గురించి"
   },
   "sendBackDialog": {
-    "title": "Why send this ticket back?",
-    "text": "The reason goes with the move and stays with the ticket’s history.",
-    "defect": "Defect",
-    "misread": "Misread",
-    "newAsk": "New ask",
-    "defectHint": "Visible at first look",
-    "misreadHint": "The ask was read too narrowly",
-    "newAskHint": "Asked for after seeing the result",
-    "cancel": "Cancel"
+    "title": "ఈ ticket ను ఎందుకు తిరిగి పంపుతున్నారు?",
+    "text": "కారణం ఈ కదలికతో నమోదై ticket చరిత్రలో ఉంటుంది.",
+    "defect": "లోపం",
+    "misread": "తప్పుగా అర్థం",
+    "newAsk": "కొత్త కోరిక",
+    "defectHint": "మొదటి చూపులోనే కనిపిస్తుంది",
+    "misreadHint": "అభ్యర్థనను చాలా ఇరుకుగా అర్థం చేసుకున్నారు",
+    "newAskHint": "ఫలితం చూసిన తర్వాత అడిగారు",
+    "cancel": "రద్దు"
   },
   "sendBackStats": {
-    "title": "Send-backs by week",
-    "info": "Per week: tickets handed off to review, send-backs by reason, and the share of the defect and misread send-backs the last intent check or review round had flagged, with the review rounds and working hours per handed-off ticket.",
-    "week": "Week",
-    "handedOff": "Handed off",
-    "sentBack": "Sent back",
-    "defect": "Defect",
-    "misread": "Misread",
-    "newAsk": "New ask",
-    "none": "No reason",
-    "flagged": "Flagged",
-    "flaggedShare": "{{flagged}} of {{recorded}}",
-    "rounds": "Rounds/ticket",
-    "hours": "Hours/ticket",
-    "empty": "No hand-offs or send-backs yet.",
-    "error": "The send-back counts could not be read.",
-    "retry": "Try again"
+    "title": "వారం వారీగా తిరిగి పంపినవి",
+    "info": "వారం వారీగా: రివ్యూకు అప్పగించిన ticket లు, కారణం వారీగా తిరిగి పంపినవి, మరియు చివరి ఉద్దేశ్య తనిఖీ లేదా రివ్యూ రౌండ్ గుర్తించిన లోపం లేదా తప్పు అర్థం వల్ల తిరిగి పంపినవి ఎంత భాగం అనేది, దానితో పాటు అప్పగించిన ప్రతి ticket కు రివ్యూ రౌండ్లు మరియు పని గంటలు.",
+    "week": "వారం",
+    "handedOff": "అప్పగించినవి",
+    "sentBack": "వెనక్కి పంపబడింది",
+    "defect": "లోపం",
+    "misread": "తప్పుగా అర్థం",
+    "newAsk": "కొత్త కోరిక",
+    "none": "కారణం లేదు",
+    "flagged": "గుర్తించబడింది",
+    "flaggedShare": "{{recorded}} లో {{flagged}}",
+    "rounds": "రౌండ్లు/ticket",
+    "hours": "గంటలు/ticket",
+    "empty": "ఇంకా అప్పగింతలు లేదా తిరిగి పంపడాలు లేవు.",
+    "error": "తిరిగి పంపిన వాటి లెక్కలు చదవలేకపోయాము.",
+    "retry": "మళ్లీ ప్రయత్నించు"
   }
 }

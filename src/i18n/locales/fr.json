@@ -39,7 +39,7 @@
     "roadmap": "Chargement de la roadmap…",
     "earlierVersions": "Chargement des versions antérieures…",
     "workspaces": "Chargement des workspaces…",
-    "sendBackStats": "Loading send-backs…"
+    "sendBackStats": "Chargement des renvois…"
   },
   "shell": {
     "home": "Accueil",
@@ -3279,48 +3279,48 @@
     "reason": {
       "none": "Sans motif",
       "defect": "Défaut",
-      "misread": "Misread",
+      "misread": "Mal compris",
       "new-ask": "Nouvelle demande"
     },
     "checks": {
-      "intent": "Intent check",
-      "review": "Review",
-      "flagged": "Flagged",
-      "notFlagged": "Not flagged",
-      "notRecorded": "Not recorded"
+      "intent": "Vérification de l’intention",
+      "review": "Revue",
+      "flagged": "Signalé",
+      "notFlagged": "Non signalé",
+      "notRecorded": "Non renseigné"
     },
-    "relayed": "Relayed from chat by {{by}}: “{{text}}”"
+    "relayed": "Relayé depuis le chat par {{by}} : “{{text}}”"
   },
   "infoTip": {
     "about": "À propos de {{name}}"
   },
   "sendBackDialog": {
-    "title": "Why send this ticket back?",
-    "text": "The reason goes with the move and stays with the ticket’s history.",
-    "defect": "Defect",
-    "misread": "Misread",
-    "newAsk": "New ask",
-    "defectHint": "Visible at first look",
-    "misreadHint": "The ask was read too narrowly",
-    "newAskHint": "Asked for after seeing the result",
-    "cancel": "Cancel"
+    "title": "Pourquoi renvoyer ce ticket ?",
+    "text": "La raison accompagne le déplacement et reste dans l’historique du ticket.",
+    "defect": "Défaut",
+    "misread": "Mal compris",
+    "newAsk": "Nouvelle demande",
+    "defectHint": "Visible au premier coup d’œil",
+    "misreadHint": "La demande a été comprise trop étroitement",
+    "newAskHint": "Demandé après avoir vu le résultat",
+    "cancel": "Annuler"
   },
   "sendBackStats": {
-    "title": "Send-backs by week",
-    "info": "Per week: tickets handed off to review, send-backs by reason, and the share of the defect and misread send-backs the last intent check or review round had flagged, with the review rounds and working hours per handed-off ticket.",
-    "week": "Week",
-    "handedOff": "Handed off",
-    "sentBack": "Sent back",
-    "defect": "Defect",
-    "misread": "Misread",
-    "newAsk": "New ask",
-    "none": "No reason",
-    "flagged": "Flagged",
-    "flaggedShare": "{{flagged}} of {{recorded}}",
-    "rounds": "Rounds/ticket",
-    "hours": "Hours/ticket",
-    "empty": "No hand-offs or send-backs yet.",
-    "error": "The send-back counts could not be read.",
-    "retry": "Try again"
+    "title": "Renvoyés par semaine",
+    "info": "Par semaine : tickets remis en revue, renvois par raison, et la part des renvois pour défaut ou erreur de lecture que la dernière vérification d’intention ou la dernière revue avait signalés, avec les tours de revue et les heures de travail par ticket remis.",
+    "week": "Semaine",
+    "handedOff": "Remis",
+    "sentBack": "Renvoyé",
+    "defect": "Défaut",
+    "misread": "Mal compris",
+    "newAsk": "Nouvelle demande",
+    "none": "Sans motif",
+    "flagged": "Signalé",
+    "flaggedShare": "{{flagged}} sur {{recorded}}",
+    "rounds": "Tours/ticket",
+    "hours": "Heures/ticket",
+    "empty": "Aucun envoi en revue ni renvoi pour l’instant.",
+    "error": "Les comptes de renvois n’ont pas pu être lus.",
+    "retry": "Réessayer"
   }
 }

@@ -39,7 +39,7 @@
     "roadmap": "रोडमॅप लोड होत आहे…",
     "earlierVersions": "आधीच्या आवृत्त्या लोड होत आहेत…",
     "workspaces": "Workspaces लोड होत आहेत…",
-    "sendBackStats": "Loading send-backs…"
+    "sendBackStats": "परत पाठवलेले लोड होत आहे…"
   },
   "shell": {
     "home": "मुख्यपृष्ठ",
@@ -3277,48 +3277,48 @@
     "reason": {
       "none": "कारण नाही",
       "defect": "दोष",
-      "misread": "Misread",
+      "misread": "चुकीचा अर्थ",
       "new-ask": "नवीन मागणी"
     },
     "checks": {
-      "intent": "Intent check",
-      "review": "Review",
-      "flagged": "Flagged",
-      "notFlagged": "Not flagged",
-      "notRecorded": "Not recorded"
+      "intent": "उद्देश तपासणी",
+      "review": "रिव्ह्यू",
+      "flagged": "चिन्हांकित",
+      "notFlagged": "चिन्हांकित नाही",
+      "notRecorded": "नोंद नाही"
     },
-    "relayed": "Relayed from chat by {{by}}: “{{text}}”"
+    "relayed": "चॅटमधून {{by}} ने रिले केले: “{{text}}”"
   },
   "infoTip": {
     "about": "{{name}} बद्दल"
   },
   "sendBackDialog": {
-    "title": "Why send this ticket back?",
-    "text": "The reason goes with the move and stays with the ticket’s history.",
-    "defect": "Defect",
-    "misread": "Misread",
-    "newAsk": "New ask",
-    "defectHint": "Visible at first look",
-    "misreadHint": "The ask was read too narrowly",
-    "newAskHint": "Asked for after seeing the result",
-    "cancel": "Cancel"
+    "title": "हा ticket का परत पाठवत आहात?",
+    "text": "कारण बदलावासोबत नोंदवले जाते आणि ticket च्या इतिहासात राहते.",
+    "defect": "दोष",
+    "misread": "चुकीचा अर्थ",
+    "newAsk": "नवीन मागणी",
+    "defectHint": "पहिल्या नजरेतच दिसते",
+    "misreadHint": "विनंती खूप अरुंदपणे वाचली गेली",
+    "newAskHint": "निकाल पाहिल्यानंतर मागितले",
+    "cancel": "रद्द करा"
   },
   "sendBackStats": {
-    "title": "Send-backs by week",
-    "info": "Per week: tickets handed off to review, send-backs by reason, and the share of the defect and misread send-backs the last intent check or review round had flagged, with the review rounds and working hours per handed-off ticket.",
-    "week": "Week",
-    "handedOff": "Handed off",
-    "sentBack": "Sent back",
-    "defect": "Defect",
-    "misread": "Misread",
-    "newAsk": "New ask",
-    "none": "No reason",
-    "flagged": "Flagged",
-    "flaggedShare": "{{flagged}} of {{recorded}}",
-    "rounds": "Rounds/ticket",
-    "hours": "Hours/ticket",
-    "empty": "No hand-offs or send-backs yet.",
-    "error": "The send-back counts could not be read.",
-    "retry": "Try again"
+    "title": "आठवड्यानुसार परत पाठवलेले",
+    "info": "आठवड्यानुसार: रिव्ह्यूसाठी सोपवलेले ticket, कारणानुसार परत पाठवलेले, आणि शेवटच्या उद्देश तपासणीने किंवा रिव्ह्यू राउंडने चिन्हांकित केलेल्या दोष किंवा चुकीच्या अर्थाच्या परत पाठवण्यांचा वाटा, तसेच प्रत्येक सोपवलेल्या ticket मागे रिव्ह्यू राउंड आणि कामाचे तास.",
+    "week": "आठवडा",
+    "handedOff": "सोपवलेले",
+    "sentBack": "परत पाठवले",
+    "defect": "दोष",
+    "misread": "चुकीचा अर्थ",
+    "newAsk": "नवीन मागणी",
+    "none": "कारण नाही",
+    "flagged": "चिन्हांकित",
+    "flaggedShare": "{{recorded}} पैकी {{flagged}}",
+    "rounds": "राउंड/ticket",
+    "hours": "तास/ticket",
+    "empty": "अजून कोणतेही सोपवणे किंवा परत पाठवणे नाही.",
+    "error": "परत पाठवण्याची मोजणी वाचता आली नाही.",
+    "retry": "पुन्हा प्रयत्न करा"
   }
 }

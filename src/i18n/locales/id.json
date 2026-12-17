@@ -39,7 +39,7 @@
     "roadmap": "Memuat roadmap…",
     "earlierVersions": "Memuat versi sebelumnya…",
     "workspaces": "Memuat workspace…",
-    "sendBackStats": "Loading send-backs…"
+    "sendBackStats": "Memuat pengembalian…"
   },
   "shell": {
     "home": "Beranda",
@@ -3191,48 +3191,48 @@
     "reason": {
       "none": "Tanpa alasan",
       "defect": "Cacat",
-      "misread": "Misread",
+      "misread": "Salah tafsir",
       "new-ask": "Permintaan baru"
     },
     "checks": {
-      "intent": "Intent check",
-      "review": "Review",
-      "flagged": "Flagged",
-      "notFlagged": "Not flagged",
-      "notRecorded": "Not recorded"
+      "intent": "Pemeriksaan niat",
+      "review": "Tinjauan",
+      "flagged": "Ditandai",
+      "notFlagged": "Tidak ditandai",
+      "notRecorded": "Belum dicatat"
     },
-    "relayed": "Relayed from chat by {{by}}: “{{text}}”"
+    "relayed": "Diteruskan dari obrolan oleh {{by}}: “{{text}}”"
   },
   "infoTip": {
     "about": "Tentang {{name}}"
   },
   "sendBackDialog": {
-    "title": "Why send this ticket back?",
-    "text": "The reason goes with the move and stays with the ticket’s history.",
-    "defect": "Defect",
-    "misread": "Misread",
-    "newAsk": "New ask",
-    "defectHint": "Visible at first look",
-    "misreadHint": "The ask was read too narrowly",
-    "newAskHint": "Asked for after seeing the result",
-    "cancel": "Cancel"
+    "title": "Mengapa mengembalikan tiket ini?",
+    "text": "Alasannya tersimpan bersama perpindahan dan tetap ada di riwayat tiket.",
+    "defect": "Cacat",
+    "misread": "Salah tafsir",
+    "newAsk": "Permintaan baru",
+    "defectHint": "Terlihat pada pandangan pertama",
+    "misreadHint": "Permintaan dibaca terlalu sempit",
+    "newAskHint": "Diminta setelah melihat hasilnya",
+    "cancel": "Batal"
   },
   "sendBackStats": {
-    "title": "Send-backs by week",
-    "info": "Per week: tickets handed off to review, send-backs by reason, and the share of the defect and misread send-backs the last intent check or review round had flagged, with the review rounds and working hours per handed-off ticket.",
-    "week": "Week",
-    "handedOff": "Handed off",
-    "sentBack": "Sent back",
-    "defect": "Defect",
-    "misread": "Misread",
-    "newAsk": "New ask",
-    "none": "No reason",
-    "flagged": "Flagged",
-    "flaggedShare": "{{flagged}} of {{recorded}}",
-    "rounds": "Rounds/ticket",
-    "hours": "Hours/ticket",
-    "empty": "No hand-offs or send-backs yet.",
-    "error": "The send-back counts could not be read.",
-    "retry": "Try again"
+    "title": "Pengembalian per minggu",
+    "info": "Per minggu: tiket yang diserahkan untuk ditinjau, pengembalian menurut alasan, dan porsi pengembalian karena cacat atau salah tafsir yang ditandai oleh pemeriksaan niat atau putaran tinjauan terakhir, beserta putaran tinjauan dan jam kerja per tiket yang diserahkan.",
+    "week": "Minggu",
+    "handedOff": "Diserahkan",
+    "sentBack": "Dikembalikan",
+    "defect": "Cacat",
+    "misread": "Salah tafsir",
+    "newAsk": "Permintaan baru",
+    "none": "Tanpa alasan",
+    "flagged": "Ditandai",
+    "flaggedShare": "{{flagged}} dari {{recorded}}",
+    "rounds": "Putaran/tiket",
+    "hours": "Jam/tiket",
+    "empty": "Belum ada penyerahan atau pengembalian.",
+    "error": "Tidak dapat membaca hitungan pengembalian.",
+    "retry": "Coba lagi"
   }
 }

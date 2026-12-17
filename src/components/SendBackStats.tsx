@@ -101,11 +101,22 @@ export function SendBackStatsPanel({ projectId }: { projectId: string }) {
                   <td className="py-1.5 pr-3 tabular-nums">{formatNumber(week.handedOff)}</td>
                   <td className="py-1.5 pr-3">
                     <span className="tabular-nums">{formatNumber(week.sentBack.total)}</span>
-                    <span className="block text-xs whitespace-nowrap text-muted-foreground">
-                      {t('sendBackStats.defect')} {formatNumber(week.sentBack.defect)} ·{' '}
-                      {t('sendBackStats.misread')} {formatNumber(week.sentBack.misread)} ·{' '}
-                      {t('sendBackStats.newAsk')} {formatNumber(week.sentBack['new-ask'])} ·{' '}
-                      {t('sendBackStats.none')} {formatNumber(week.sentBack.none)}
+                    <span className="block text-xs leading-snug text-muted-foreground">
+                      <span className="whitespace-nowrap">
+                        {t('sendBackStats.defect')} {formatNumber(week.sentBack.defect)}
+                      </span>{' '}
+                      ·{' '}
+                      <span className="whitespace-nowrap">
+                        {t('sendBackStats.misread')} {formatNumber(week.sentBack.misread)}
+                      </span>{' '}
+                      ·{' '}
+                      <span className="whitespace-nowrap">
+                        {t('sendBackStats.newAsk')} {formatNumber(week.sentBack['new-ask'])}
+                      </span>{' '}
+                      ·{' '}
+                      <span className="whitespace-nowrap">
+                        {t('sendBackStats.none')} {formatNumber(week.sentBack.none)}
+                      </span>
                     </span>
                   </td>
                   <td className="py-1.5 pr-3 tabular-nums" data-testid="send-back-flagged">

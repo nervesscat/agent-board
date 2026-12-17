@@ -39,7 +39,7 @@
     "roadmap": "வழித்திட்டம் ஏற்றுகிறது…",
     "earlierVersions": "முந்தைய பதிப்புகள் ஏற்றுகிறது…",
     "workspaces": "workspace-கள் ஏற்றுகிறது…",
-    "sendBackStats": "Loading send-backs…"
+    "sendBackStats": "திருப்பி அனுப்புதல்களை ஏற்றுகிறது…"
   },
   "shell": {
     "home": "முகப்பு",
@@ -3277,48 +3277,48 @@
     "reason": {
       "none": "காரணம் இல்லை",
       "defect": "குறைபாடு",
-      "misread": "Misread",
+      "misread": "தவறாகப் புரிந்தது",
       "new-ask": "புதிய கோரிக்கை"
     },
     "checks": {
-      "intent": "Intent check",
-      "review": "Review",
-      "flagged": "Flagged",
-      "notFlagged": "Not flagged",
-      "notRecorded": "Not recorded"
+      "intent": "நோக்கம் சரிபார்ப்பு",
+      "review": "மதிப்பாய்வு",
+      "flagged": "குறிக்கப்பட்டது",
+      "notFlagged": "குறிக்கப்படவில்லை",
+      "notRecorded": "பதிவு செய்யப்படவில்லை"
     },
-    "relayed": "Relayed from chat by {{by}}: “{{text}}”"
+    "relayed": "அரட்டையிலிருந்து {{by}} அனுப்பியது: “{{text}}”"
   },
   "infoTip": {
     "about": "{{name}} பற்றி"
   },
   "sendBackDialog": {
-    "title": "Why send this ticket back?",
-    "text": "The reason goes with the move and stays with the ticket’s history.",
-    "defect": "Defect",
-    "misread": "Misread",
-    "newAsk": "New ask",
-    "defectHint": "Visible at first look",
-    "misreadHint": "The ask was read too narrowly",
-    "newAskHint": "Asked for after seeing the result",
-    "cancel": "Cancel"
+    "title": "இந்த ticket ஏன் திருப்பி அனுப்பப்படுகிறது?",
+    "text": "காரணம் இந்த நகர்வுடன் பதிவாகி ticket வரலாற்றில் இருக்கும்.",
+    "defect": "குறைபாடு",
+    "misread": "தவறாகப் புரிந்தது",
+    "newAsk": "புதிய கோரிக்கை",
+    "defectHint": "முதல் பார்வையில் தெரியும்",
+    "misreadHint": "கோரிக்கை மிகக் குறுகலாகப் படிக்கப்பட்டது",
+    "newAskHint": "முடிவைப் பார்த்த பிறகு கேட்கப்பட்டது",
+    "cancel": "ரத்து செய்"
   },
   "sendBackStats": {
-    "title": "Send-backs by week",
-    "info": "Per week: tickets handed off to review, send-backs by reason, and the share of the defect and misread send-backs the last intent check or review round had flagged, with the review rounds and working hours per handed-off ticket.",
-    "week": "Week",
-    "handedOff": "Handed off",
-    "sentBack": "Sent back",
-    "defect": "Defect",
-    "misread": "Misread",
-    "newAsk": "New ask",
-    "none": "No reason",
-    "flagged": "Flagged",
-    "flaggedShare": "{{flagged}} of {{recorded}}",
-    "rounds": "Rounds/ticket",
-    "hours": "Hours/ticket",
-    "empty": "No hand-offs or send-backs yet.",
-    "error": "The send-back counts could not be read.",
-    "retry": "Try again"
+    "title": "வாரம் வாரியாக திருப்பி அனுப்பப்பட்டவை",
+    "info": "வாரம் வாரியாக: மதிப்பாய்வுக்கு ஒப்படைக்கப்பட்ட ticket-கள், காரணம் வாரியாக திருப்பி அனுப்பப்பட்டவை, மற்றும் கடைசி நோக்கம் சரிபார்ப்பு அல்லது மதிப்பாய்வு சுற்று குறித்த குறை அல்லது தவறான புரிதல் திருப்பி அனுப்புதல்களின் பங்கு; ஒப்படைக்கப்பட்ட ticket-க்கு மதிப்பாய்வு சுற்றுகள் மற்றும் வேலை நேரம்.",
+    "week": "வாரம்",
+    "handedOff": "ஒப்படைக்கப்பட்டவை",
+    "sentBack": "திருப்பி அனுப்பப்பட்டது",
+    "defect": "குறைபாடு",
+    "misread": "தவறாகப் புரிந்தது",
+    "newAsk": "புதிய கோரிக்கை",
+    "none": "காரணம் இல்லை",
+    "flagged": "குறிக்கப்பட்டது",
+    "flaggedShare": "{{recorded}}-இல் {{flagged}}",
+    "rounds": "சுற்றுகள்/ticket",
+    "hours": "மணிநேரம்/ticket",
+    "empty": "இதுவரை ஒப்படைப்புகள் அல்லது திருப்பி அனுப்புதல்கள் இல்லை.",
+    "error": "திருப்பி அனுப்புதல்களின் எண்ணிக்கையைப் படிக்க முடியவில்லை.",
+    "retry": "மீண்டும் முயல்"
   }
 }

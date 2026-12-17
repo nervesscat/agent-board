@@ -39,7 +39,7 @@
     "roadmap": "Lade Roadmap…",
     "earlierVersions": "Lade frühere Versionen…",
     "workspaces": "Lade Workspaces…",
-    "sendBackStats": "Loading send-backs…"
+    "sendBackStats": "Lade Rücksendungen…"
   },
   "shell": {
     "home": "Start",
@@ -3277,48 +3277,48 @@
     "reason": {
       "none": "Kein Grund",
       "defect": "Fehler",
-      "misread": "Misread",
+      "misread": "Missverstanden",
       "new-ask": "Neuer Wunsch"
     },
     "checks": {
-      "intent": "Intent check",
+      "intent": "Absichtsprüfung",
       "review": "Review",
-      "flagged": "Flagged",
-      "notFlagged": "Not flagged",
-      "notRecorded": "Not recorded"
+      "flagged": "Markiert",
+      "notFlagged": "Nicht markiert",
+      "notRecorded": "Nicht erfasst"
     },
-    "relayed": "Relayed from chat by {{by}}: “{{text}}”"
+    "relayed": "Aus dem Chat weitergegeben von {{by}}: “{{text}}”"
   },
   "infoTip": {
     "about": "Über {{name}}"
   },
   "sendBackDialog": {
-    "title": "Why send this ticket back?",
-    "text": "The reason goes with the move and stays with the ticket’s history.",
-    "defect": "Defect",
-    "misread": "Misread",
-    "newAsk": "New ask",
-    "defectHint": "Visible at first look",
-    "misreadHint": "The ask was read too narrowly",
-    "newAskHint": "Asked for after seeing the result",
-    "cancel": "Cancel"
+    "title": "Warum dieses Ticket zurückschicken?",
+    "text": "Der Grund wird mit dem Wechsel gespeichert und bleibt in der Ticket-Historie.",
+    "defect": "Fehler",
+    "misread": "Missverstanden",
+    "newAsk": "Neuer Wunsch",
+    "defectHint": "Auf den ersten Blick sichtbar",
+    "misreadHint": "Die Anfrage wurde zu eng gelesen",
+    "newAskHint": "Erst nach dem Ergebnis gefragt",
+    "cancel": "Abbrechen"
   },
   "sendBackStats": {
-    "title": "Send-backs by week",
-    "info": "Per week: tickets handed off to review, send-backs by reason, and the share of the defect and misread send-backs the last intent check or review round had flagged, with the review rounds and working hours per handed-off ticket.",
-    "week": "Week",
-    "handedOff": "Handed off",
-    "sentBack": "Sent back",
-    "defect": "Defect",
-    "misread": "Misread",
-    "newAsk": "New ask",
-    "none": "No reason",
-    "flagged": "Flagged",
-    "flaggedShare": "{{flagged}} of {{recorded}}",
-    "rounds": "Rounds/ticket",
-    "hours": "Hours/ticket",
-    "empty": "No hand-offs or send-backs yet.",
-    "error": "The send-back counts could not be read.",
-    "retry": "Try again"
+    "title": "Rücksendungen pro Woche",
+    "info": "Pro Woche: zum Review übergebene Tickets, Zurücksendungen nach Grund und der Anteil der Zurücksendungen wegen Fehler oder Missverständnis, die die letzte Absichtsprüfung oder die letzte Review-Runde markiert hatte, dazu die Review-Runden und Arbeitsstunden pro übergebenem Ticket.",
+    "week": "Woche",
+    "handedOff": "Übergeben",
+    "sentBack": "Zurückgeschickt",
+    "defect": "Fehler",
+    "misread": "Missverstanden",
+    "newAsk": "Neuer Wunsch",
+    "none": "Kein Grund",
+    "flagged": "Markiert",
+    "flaggedShare": "{{flagged}} von {{recorded}}",
+    "rounds": "Runden/Ticket",
+    "hours": "Stunden/Ticket",
+    "empty": "Noch keine Übergaben oder Rücksendungen.",
+    "error": "Die Rücksendungszahlen konnten nicht gelesen werden.",
+    "retry": "Wiederholen"
   }
 }

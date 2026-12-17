@@ -39,7 +39,7 @@
     "roadmap": "ロードマップを読み込み中…",
     "earlierVersions": "以前のバージョンを読み込み中…",
     "workspaces": "ワークスペースを読み込み中…",
-    "sendBackStats": "Loading send-backs…"
+    "sendBackStats": "差し戻しを読み込み中…"
   },
   "shell": {
     "home": "ホーム",
@@ -3191,48 +3191,48 @@
     "reason": {
       "none": "理由なし",
       "defect": "不具合",
-      "misread": "Misread",
+      "misread": "読み違い",
       "new-ask": "新しい依頼"
     },
     "checks": {
-      "intent": "Intent check",
-      "review": "Review",
-      "flagged": "Flagged",
-      "notFlagged": "Not flagged",
-      "notRecorded": "Not recorded"
+      "intent": "意図チェック",
+      "review": "レビュー",
+      "flagged": "指摘済み",
+      "notFlagged": "指摘なし",
+      "notRecorded": "未記録"
     },
-    "relayed": "Relayed from chat by {{by}}: “{{text}}”"
+    "relayed": "チャットから {{by}} が中継: “{{text}}”"
   },
   "infoTip": {
     "about": "{{name}}について"
   },
   "sendBackDialog": {
-    "title": "Why send this ticket back?",
-    "text": "The reason goes with the move and stays with the ticket’s history.",
-    "defect": "Defect",
-    "misread": "Misread",
-    "newAsk": "New ask",
-    "defectHint": "Visible at first look",
-    "misreadHint": "The ask was read too narrowly",
-    "newAskHint": "Asked for after seeing the result",
-    "cancel": "Cancel"
+    "title": "このチケットを差し戻す理由は？",
+    "text": "理由は移動とともに記録され、チケットの履歴に残ります。",
+    "defect": "不具合",
+    "misread": "読み違い",
+    "newAsk": "新しい依頼",
+    "defectHint": "ひと目でわかる",
+    "misreadHint": "依頼を狭く読みすぎた",
+    "newAskHint": "結果を見てから依頼された",
+    "cancel": "キャンセル"
   },
   "sendBackStats": {
-    "title": "Send-backs by week",
-    "info": "Per week: tickets handed off to review, send-backs by reason, and the share of the defect and misread send-backs the last intent check or review round had flagged, with the review rounds and working hours per handed-off ticket.",
-    "week": "Week",
-    "handedOff": "Handed off",
-    "sentBack": "Sent back",
-    "defect": "Defect",
-    "misread": "Misread",
-    "newAsk": "New ask",
-    "none": "No reason",
-    "flagged": "Flagged",
-    "flaggedShare": "{{flagged}} of {{recorded}}",
-    "rounds": "Rounds/ticket",
-    "hours": "Hours/ticket",
-    "empty": "No hand-offs or send-backs yet.",
-    "error": "The send-back counts could not be read.",
-    "retry": "Try again"
+    "title": "週別の差し戻し",
+    "info": "週ごと：レビューに引き渡したチケット、理由ごとの差し戻し、そして最後の意図チェックまたはレビューラウンドが指摘した不具合・読み違いによる差し戻しの割合。引き渡し 1 チケットあたりのレビューラウンドと作業時間も並びます。",
+    "week": "週",
+    "handedOff": "引き渡し",
+    "sentBack": "差し戻し",
+    "defect": "不具合",
+    "misread": "読み違い",
+    "newAsk": "新しい依頼",
+    "none": "理由なし",
+    "flagged": "指摘済み",
+    "flaggedShare": "{{recorded}} 件中 {{flagged}} 件",
+    "rounds": "ラウンド/チケット",
+    "hours": "時間/チケット",
+    "empty": "まだ引き渡しも差し戻しもありません。",
+    "error": "差し戻しの集計を読み込めませんでした。",
+    "retry": "再試行"
   }
 }

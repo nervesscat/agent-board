@@ -100,4 +100,12 @@ test('a move from review back to work asks why, and a relayed send-back keeps th
   await expect(page.getByTestId('send-back-stats')).toBeVisible()
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(1)
+  // The "Sent back" breakdown wraps inside its cell instead of running out of it: every reason label
+  // reads whole once the card is scrolled to it.
+  const sentBackCell = row.locator('td').nth(1)
+  await sentBackCell.getByText('New ask 0').scrollIntoViewIfNeeded()
+  await expect(sentBackCell.getByText('New ask 0')).toBeVisible()
+  await expect(sentBackCell.getByText('No reason 0')).toBeVisible()
+  const cellOverflow = await sentBackCell.evaluate((el) => el.scrollWidth - el.clientWidth)
+  expect(cellOverflow).toBeLessThanOrEqual(1)
 })

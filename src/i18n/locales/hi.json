@@ -39,7 +39,7 @@
     "roadmap": "रोडमैप लोड हो रहा है…",
     "earlierVersions": "पुराने संस्करण लोड हो रहे हैं…",
     "workspaces": "Workspace लोड हो रहे हैं…",
-    "sendBackStats": "Loading send-backs…"
+    "sendBackStats": "वापसी लोड हो रही हैं…"
   },
   "shell": {
     "home": "होम",
@@ -3277,48 +3277,48 @@
     "reason": {
       "none": "कोई कारण नहीं",
       "defect": "खराबी",
-      "misread": "Misread",
+      "misread": "गलत समझा",
       "new-ask": "नई मांग"
     },
     "checks": {
-      "intent": "Intent check",
-      "review": "Review",
-      "flagged": "Flagged",
-      "notFlagged": "Not flagged",
-      "notRecorded": "Not recorded"
+      "intent": "इरादे की जाँच",
+      "review": "रिव्यू",
+      "flagged": "चिह्नित",
+      "notFlagged": "चिह्नित नहीं",
+      "notRecorded": "दर्ज नहीं"
     },
-    "relayed": "Relayed from chat by {{by}}: “{{text}}”"
+    "relayed": "चैट से {{by}} द्वारा रिले किया गया: “{{text}}”"
   },
   "infoTip": {
     "about": "{{name}} के बारे में"
   },
   "sendBackDialog": {
-    "title": "Why send this ticket back?",
-    "text": "The reason goes with the move and stays with the ticket’s history.",
-    "defect": "Defect",
-    "misread": "Misread",
-    "newAsk": "New ask",
-    "defectHint": "Visible at first look",
-    "misreadHint": "The ask was read too narrowly",
-    "newAskHint": "Asked for after seeing the result",
-    "cancel": "Cancel"
+    "title": "यह ticket वापस क्यों भेजा जा रहा है?",
+    "text": "कारण इस बदलाव के साथ दर्ज होता है और ticket के इतिहास में रहता है।",
+    "defect": "खराबी",
+    "misread": "गलत समझा",
+    "newAsk": "नई मांग",
+    "defectHint": "पहली नज़र में दिखता है",
+    "misreadHint": "अनुरोध बहुत संकीर्णता से पढ़ा गया",
+    "newAskHint": "परिणाम देखने के बाद माँगा गया",
+    "cancel": "रद्द करें"
   },
   "sendBackStats": {
-    "title": "Send-backs by week",
-    "info": "Per week: tickets handed off to review, send-backs by reason, and the share of the defect and misread send-backs the last intent check or review round had flagged, with the review rounds and working hours per handed-off ticket.",
-    "week": "Week",
-    "handedOff": "Handed off",
-    "sentBack": "Sent back",
-    "defect": "Defect",
-    "misread": "Misread",
-    "newAsk": "New ask",
-    "none": "No reason",
-    "flagged": "Flagged",
-    "flaggedShare": "{{flagged}} of {{recorded}}",
-    "rounds": "Rounds/ticket",
-    "hours": "Hours/ticket",
-    "empty": "No hand-offs or send-backs yet.",
-    "error": "The send-back counts could not be read.",
-    "retry": "Try again"
+    "title": "सप्ताह के अनुसार वापसी",
+    "info": "सप्ताह के अनुसार: रिव्यू के लिए सौंपे गए ticket, कारण के अनुसार वापसी, और अंतिम इरादा जाँच या रिव्यू राउंड ने जिन दोष या गलत समझ वाली वापसियों को चिह्नित किया था उनका हिस्सा, साथ ही प्रत्येक सौंपे गए ticket के लिए रिव्यू राउंड और कार्य घंटे।",
+    "week": "सप्ताह",
+    "handedOff": "सौंपे गए",
+    "sentBack": "वापस भेजा गया",
+    "defect": "खराबी",
+    "misread": "गलत समझा",
+    "newAsk": "नई मांग",
+    "none": "कोई कारण नहीं",
+    "flagged": "चिह्नित",
+    "flaggedShare": "{{recorded}} में से {{flagged}}",
+    "rounds": "राउंड/ticket",
+    "hours": "घंटे/ticket",
+    "empty": "अभी कोई सौंपना या वापसी नहीं हुई।",
+    "error": "वापसी की गिनती पढ़ी नहीं जा सकी।",
+    "retry": "फिर कोशिश करें"
   }
 }
