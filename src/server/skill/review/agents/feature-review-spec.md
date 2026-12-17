@@ -1,7 +1,7 @@
 ---
 name: feature-review-spec
 description: "Restates the intent of one change as a testable spec (acceptance criteria, classification, surfaces, out-of-scope, runbook) from the author's own words. Used by the /feature-review skill as Phase 1."
-tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report, mcp__board__post_update, mcp__board__list_run_reports, mcp__board__get_run_report, mcp__board__heartbeat, mcp__board__start_span, mcp__board__end_span
+tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report, mcp__board__post_update, mcp__board__list_run_reports, mcp__board__get_run_report, mcp__board__heartbeat, mcp__board__start_span, mcp__board__end_span, mcp__board__start_wait, mcp__board__end_wait
 ---
 
 # Feature Review: Spec Agent
@@ -123,8 +123,9 @@ reads; never write a second context file.
 ## Keeping the board current
 
 The board is part of the work: post your progress, send a heartbeat while you work, and record a
-wait when you are on one; your run report closes the run your hand-off opened. You are not finished
-while the board is behind what you did. If you stop before the end, record on the ticket that it
-was stopped and why, so the next reader can tell a stop from a failure. When the work ends, clean
-up what you started (processes, temporary files, locks, and any scratch worktree of your own), and
-leave the ticket's worktrees and origin branches to the human, listed, never deleted.
+wait when you are on one; your run report closes the run your hand-off opened, and you start no
+span of your own. You are not finished while the board is behind what you did. If you stop before
+the end, record on the ticket that it was stopped and why, so the next reader can tell a stop from
+a failure. When the work ends, clean up what you started (processes, temporary files, locks, and
+any scratch worktree of your own), and leave the ticket's worktrees and origin branches to the
+human, listed, never deleted.

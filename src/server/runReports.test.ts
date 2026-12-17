@@ -1614,6 +1614,51 @@ describe('the review phases flag', () => {
     expect(missingReviewPhases(t.id)).toEqual([])
   })
 
+  it('counts a hand-off to a review phase after a send-back as the next cycle: a hand-off-only round reports round 2, not round 1', async () => {
+    const pid = newProject()
+    const t = ticketOf(pid)
+    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge'])
+    await toReview(t.id)
+    await needs.changeTicket(t.id, { status: 'in_progress' }, HUMAN, { agent: false })
+    const handed = work.handoff(pid, t.id, { to: 'hunt' }, AGENT)
+    const report = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: handed.runId,
+      agent: 'hunt',
+      round: 2,
+    })
+    expect(report).toMatchObject({ reviewCycle: 2, round: 2, agent: 'hunt', durationSource: 'measured' })
+    const moved = await toReview(t.id)
+    // Round 2 is the last round: hunt ran once of the two the round needs, and every missing phase is round 2's.
+    expect(moved.missingReviewPhases).toEqual([
+      { round: 2, phase: 'env', expected: 1, found: 0 },
+      { round: 2, phase: 'verify', expected: 1, found: 0 },
+      { round: 2, phase: 'hunt', expected: 2, found: 1 },
+      { round: 2, phase: 'refute', expected: 1, found: 0 },
+      { round: 2, phase: 'merge', expected: 1, found: 0 },
+    ])
+    expect(moved.missingReviewPhases.some((m) => m.round === 1)).toBe(false)
+    // The span control: a span start after the send-back still starts the next cycle.
+    const control = ticketOf(pid)
+    spans(pid, control.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge'])
+    await toReview(control.id)
+    await needs.changeTicket(control.id, { status: 'in_progress' }, HUMAN, { agent: false })
+    const started = work.startSpan(pid, control.id, { phase: 'review', round: 2, agent: 'hunt' }, AGENT)
+    work.endSpan(pid, control.id, { spanId: started.spanId, agent: 'hunt' }, AGENT)
+    const bySpan = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: control.id,
+      runId: started.spanId,
+      agent: 'hunt',
+      round: 2,
+    })
+    expect(bySpan.reviewCycle).toBe(2)
+    const movedControl = await toReview(control.id)
+    expect(movedControl.missingReviewPhases.some((m) => m.round === 1)).toBe(false)
+    expect(movedControl.missingReviewPhases.every((m) => m.round === 2)).toBe(true)
+  })
+
   it('credits a phase with a run report alone, and counts one run with a span and a report once', async () => {
     const pid = newProject()
     const t = ticketOf(pid)

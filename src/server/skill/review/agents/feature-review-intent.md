@@ -1,7 +1,7 @@
 ---
 name: feature-review-intent
 description: "Compares what the human asked with what was built, from the human's own words and attachments and the result alone (never the plan, the spec or the review's findings; the human's own answers on decision cards are part of their words), and says per ask whether it was done as asked, done differently or not done, then whether it matches. Runs at low effort after the last review round and before every hand-off, on every ticket, and also alongside review round 1 for a ticket that touches UI or starts from the human's own words. Used by the todo-review ticket agent."
-tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report, mcp__board__post_update, mcp__board__list_run_reports, mcp__board__get_run_report, mcp__board__heartbeat, mcp__board__start_span, mcp__board__end_span
+tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report, mcp__board__post_update, mcp__board__list_run_reports, mcp__board__get_run_report, mcp__board__heartbeat, mcp__board__start_span, mcp__board__end_span, mcp__board__start_wait, mcp__board__end_wait
 ---
 
 # Feature Review: Intent Agent
@@ -13,6 +13,9 @@ edit nothing. You run at **low effort**: this is a reading and a comparison, not
 
 Only these, and nothing else:
 
+0. **Your brief block**: `projectId`, `ticketId`, `runId`, `round`, `agentName` and your report
+   template text inline. It carries no part of the spec, the plan, the review's findings or the
+   agents' posts.
 1. **The human's own words and attachments**: the ticket's instructions, and every post and reply
    by the human, newest last, and the human's own answer on each decision card (the option they
    picked and their words, as the human's own reply). The latest comment that sent the ticket back weighs most: where it

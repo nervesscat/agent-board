@@ -319,8 +319,10 @@ review skills carry the file for Claude Code; its own line for a CLI is
    - `start_span` when you start a phase (`spec`, `build`, `review` with its `round`, `verify`, `pr`,
      `preview`, `merge`, or your own words) and `end_span` when it is done (by `spanId`, or your
      latest open span).
-   - `handoff` when you brief a sub-agent (`to`: its name, which need not be a project agent or a
-     token) and when it hands back; record the sub-agent's spans with `agent`: its name.
+   - `handoff` when you brief a sub-agent (`to`: its name, the full `agentName` it passes such as
+     `orch/builder-1`; the hand-off opens the run, its `runId` goes in the sub-agent's brief, and the
+     sub-agent starts no span of its own: its report with that `runId` closes the run) and when it
+     hands back.
    - `start_wait` with the reason when you cannot go on (`lock`: a shared lock such as the test
      lock; `builder`: another agent's result; `mcp`: the board or another MCP server is down;
      `human`: the human's answer or action; `other`, with a `note`), and `end_wait` as soon as you

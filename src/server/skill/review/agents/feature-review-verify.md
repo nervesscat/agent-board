@@ -129,8 +129,9 @@ ticket's Agents side shows it, and `list_run_reports` reads this agent's across 
 ## Keeping the board current
 
 The board is part of the work: post your progress, send a heartbeat while you work, and record a
-wait when you are on one; your run report closes the run your hand-off opened. You are not finished
-while the board is behind what you did. If you stop before the end, record on the ticket that it
-was stopped and why, so the next reader can tell a stop from a failure. When the work ends, clean
-up what you started (processes, temporary files, locks, and any scratch worktree of your own), and
-leave the ticket's worktrees and origin branches to the human, listed, never deleted.
+wait when you are on one; your run report closes the run your hand-off opened, and you start no
+span of your own. You are not finished while the board is behind what you did. If you stop before
+the end, record on the ticket that it was stopped and why, so the next reader can tell a stop from
+a failure. When the work ends, clean up what you started (processes, temporary files, locks, and
+any scratch worktree of your own), and leave the ticket's worktrees and origin branches to the
+human, listed, never deleted.

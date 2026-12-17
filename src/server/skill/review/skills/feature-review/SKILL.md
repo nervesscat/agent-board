@@ -2,7 +2,7 @@
 name: feature-review
 description: "Reviews one feature or change for correctness, reliability and security with a protocol built to produce zero false positives. The phases it runs are a plan: the caller's phases= argument or, on a board ticket, the ticket's workflow (get_workflow); with neither, the six standard phases (spec, env, verify, hunt, refute, merge check). The code under review runs from its own worktree at the exact commit, on servers the review starts itself; every finding needs a concrete failure scenario and must survive an adversarial refutation pass; an empty result is valid and comes with proof of what was checked."
 user-invocable: true
-argument-hint: "[repo=<path>] [<PR number> | <branch> | diff | staged | <path>] [ticket=<id>] [phases=<list>] [deep] [light] [keep] [ports=<from>-<to>] [browser=yes|no] [scoped] [post] [slots=<dir>] [build=<path>] [repoId=<id>]"
+argument-hint: "[repo=<path>] [<PR number> | <branch> | diff | staged | <path>] [ticket=<id>] [phases=<list>] [model=<name>] [deep] [light] [keep] [ports=<from>-<to>] [browser=yes|no] [scoped] [post] [slots=<dir>] [build=<path>] [repoId=<id>]"
 ---
 
 # Feature Review
@@ -94,6 +94,7 @@ Parse `$ARGUMENTS` as space-separated tokens:
 | `repoId=<id>` | the repo id the test slot folders are named with (`tests-<id>-1` … `-N`, `tests-<id>-full`), passed to every phase; the env phase writes the exact folders into `00-env.md` | none |
 | `post` | post the report as a PR comment when the target is a PR | off |
 | `effort=<low\|medium\|high>` | the thinking effort of every phase agent, passed as the Agent tool's `effort`; a board cycle's ticket agent passes the effort its workflow's review step names (`auto` means `low` for a low ticket, `medium` for mid and high, `high` for max) | the session's |
+| `model=<name>` | the model every phase runs on, passed as `model` on each phase's `handoff` so its run report records it; pass it only when the caller names a model the board accepts (`handoff` names the allowed values), never guessed from the session | none: leave `model` off the handoff |
 | `round=<n>` | the review round this run is: every phase brief carries it in its brief block, and every phase's run report records it (`write_run_report` with `round`), because the board counts a phase only when its span or report carries the round; rounds past 20 are accepted everywhere, so never cap a round at 20 | `1` when a board ticket is given and no round is |
 | `ticket=<id>` | the board ticket this change belongs to: turns on **On the board** below | found from the PR's `ticket` in `list_prs` when the board is connected |
 | `agent=<prefix>` | only when the caller runs this review more than once for the same round (a workflow's two reviews of a round): the name every phase agent's span and report of this run starts with, so the runs stay apart (`<prefix>/<phase agent name>`); the last segment still names the phase. The prefix's last segment (`AGENT_TAG`, e.g. `review-second` for `<name>/review-second`) also goes into this run's `SLUG` (Setup), so each run has its own `WORKDIR`, claim, worktree and ledger line | none |
@@ -310,7 +311,8 @@ a template path in a phase's brief: the phase gets its report template inline, i
 On a board ticket, before spawning each phase (the single reviewer included), the orchestrator
 calls `handoff` with `to` = the phase's `agentName` (the ticket agent's name + the phase role and
 number, or the phase role alone when there is no prefix; name everything by the phase role, never
-the Team agent's name), `model` and `effort` the phase runs at, and puts the `runId` it answers in
+the Team agent's name), `model` when `model=` was given and the board accepts it (leave
+it off otherwise, never guessed) and `effort` the phase runs at, and puts the `runId` it answers in
 the block. The phase agent starts no span of its own: `write_run_report` with that `runId` closes
 the run the hand-off opened, with the duration measured from the hand-off to the write, and the
 model, effort, round and agent from the run.
@@ -656,7 +658,8 @@ plan first, then the result with its proofs.
    followed by everything this skill gives the phase (paths, the contract, its inputs). The human
    edits those on the board, so they win over the `feature-review-*` agent files; a phase with no
    such agent uses its agent file as before. On a board ticket, before spawning each phase, call
-   `handoff` with `to` = the phase's `agentName`, `model` and `effort` the phase runs at, and put
+   `handoff` with `to` = the phase's `agentName`, `model` when `model=` was given and the board
+   accepts it (leave it off otherwise) and `effort` the phase runs at, and put
    the `runId` it answers in the phase's brief block (Setup: **The brief block**). The hand-off
    opens the run; nothing else is needed for the board to start its clock.
 2. **Each phase reports on the ticket as its agent**: `post_update` with `as: <agent name>` (the Team
@@ -732,6 +735,8 @@ plan first, then the result with its proofs.
   `00-env.md`, and `03-all-candidates.md`, and state in the report's Freshness block that
   the refutation ran inline without blinding.
 - With `effort=` given, pass it as `effort` on every phase agent's Agent call.
+- With `model=` given, pass it as `model` on each phase's `handoff` only when the board accepts it
+  (`handoff` names the allowed values); never guess the session's model.
 - The run follows its plan (**The plan**): spawn only the phases it lists, and all of them.
 - Agents inherit the session model. Review quality depends on it, so do not downgrade
   the hunt or refute agents.

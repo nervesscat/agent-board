@@ -645,6 +645,23 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     const envInput = flat(section(review('agents/feature-review-env.md'), '## Input'))
     expect(envInput).toContain('Your brief block: `projectId`, `ticketId`, `runId`, `round`, `agentName`')
     expect(envInput).toContain('You start no span of your own')
+    // The intent agent's Input admits its brief block (only its identity and template fields), and nothing
+    // of the spec, the plan or the findings.
+    const intentInput = flat(section(review('agents/feature-review-intent.md'), '## Input'))
+    expect(intentInput).toContain('Only these, and nothing else:')
+    expect(intentInput).toContain('**Your brief block**')
+    for (const field of [
+      '`projectId`',
+      '`ticketId`',
+      '`runId`',
+      '`round`',
+      '`agentName`',
+      'report template text inline',
+    ])
+      expect(intentInput, `intent input: ${field}`).toContain(field)
+    expect(intentInput).toContain(
+      "It carries no part of the spec, the plan, the review's findings or the agents' posts.",
+    )
   })
 
   it('grants the spec and intent agents the board tools they are told to use', () => {
@@ -656,6 +673,8 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
       'mcp__board__heartbeat',
       'mcp__board__start_span',
       'mcp__board__end_span',
+      'mcp__board__start_wait',
+      'mcp__board__end_wait',
     ]
     for (const agent of ['spec', 'intent']) {
       const file = review(`agents/feature-review-${agent}.md`)
@@ -667,6 +686,121 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
       expect(body, agent).toContain('closes the run opened by the hand-off')
       expect(body, agent).toMatch(/start no span of your own/i)
     }
+  })
+
+  it('gives the runner, review-queue and the ticket agent the same brief block and no-own-span rule', () => {
+    const runner = flat(review('agents/feature-review-runner.md'))
+    expect(runner).toContain("Your run is the one the orchestrator's `handoff` opened")
+    expect(runner).toContain('your brief block carries its full text inline')
+    expect(runner).toContain("the block's `runId`")
+    expect(runner).toContain('you start no span of your own')
+    expect(runner).toContain('`MODEL` (optional)')
+    expect(runner).toContain('`EFFORT` (optional)')
+    expect(runner).toContain('`model=<MODEL>`')
+    expect(runner).not.toContain('`start_span` with `phase: review`')
+    expect(runner).not.toContain('`run-reports/runner.md` in the review bundle, beside `agents/`')
+
+    const queue = flat(review('skills/review-queue/SKILL.md'))
+    expect(queue).toContain("call `handoff` on that ticket with `to` the runner's `agentName`")
+    expect(queue).toContain('capture the `runId` it answers')
+    expect(queue).toContain('brief block')
+    expect(queue).toContain('MODEL=<name>')
+    expect(queue).toContain('EFFORT=<level>')
+    expect(queue).toContain('${CLAUDE_SKILL_DIR}/../../run-reports/runner.md')
+    expect(queue).toContain('never a path')
+    expect(queue).toContain('starts no span of its own')
+    expect(queue).toContain("`model` when `model=` was given and the board's hand-off accepts it")
+
+    const ticket = flat(review('agents/todo-review-ticket.md'))
+    expect(ticket).toContain('`handoff` before you brief any agent')
+    expect(ticket).toContain('Give every agent you brief one block:')
+    expect(ticket).toContain(
+      '`projectId`, `ticketId`, `runId`, `round` (the review round, or null outside a review), `agentName`',
+    )
+    expect(ticket).toContain('report template pasted inline')
+    expect(ticket).toContain('${CLAUDE_SKILL_DIR}/../../run-reports/<agent>.md')
+    expect(ticket).toContain('starts no span of its own')
+    expect(ticket).toContain('`write_run_report` with that `runId` closes the run')
+    expect(ticket).toContain('`handoff` back with `from` its name when it returns')
+    expect(ticket).toContain('`start_span` / `end_span` for a step you run yourself')
+    expect(ticket).toContain("`model` when you were given one (a model the board's hand-off accepts)")
+
+    const orchestrator = flat(review('skills/todo-review/SKILL.md'))
+    expect(orchestrator).toContain("Put the `runId` it answers in the ticket agent's brief")
+    expect(orchestrator).toContain('brief block')
+    expect(orchestrator).toContain('${CLAUDE_SKILL_DIR}/../../run-reports/<agent>.md')
+    expect(orchestrator).toContain('never a path')
+    expect(orchestrator).toContain('starts no span of its own')
+    expect(orchestrator).toContain('`write_run_report` passing that `runId`')
+    expect(orchestrator).toContain('`start_span` / `end_span` only for a step they run themselves')
+  })
+
+  it('threads model= from the review arguments into the phase hand-offs, and review-queue passes it through', () => {
+    const text = skill()
+    expect(text).toContain('| `model=<name>` | the model every phase runs on')
+    expect(text).toContain('`model` when `model=` was given and the board accepts it (leave')
+    expect(text).toContain(
+      '`model` when `model=` was given and the board accepts it (leave it off otherwise)',
+    )
+    expect(text).toContain("With `model=` given, pass it as `model` on each phase's `handoff`")
+    expect(text).toContain("never guess the session's model")
+    const runner = flat(review('agents/feature-review-runner.md'))
+    expect(runner).toContain('passed to the skill as `model=<MODEL>`')
+    const queue = flat(review('skills/review-queue/SKILL.md'))
+    expect(queue).toContain("handoff` on that ticket with `to` the runner's `agentName`")
+    expect(queue).toContain("`model` when `model=` was given and the board's hand-off accepts it")
+  })
+
+  it('the default builder instructions use the brief block, inline template and no-own-span rule', async () => {
+    const { DEFAULT_AGENTS } = await import('./defaultAgents')
+    const b = flat(DEFAULT_AGENTS.find((a) => a.name === 'builder')!.instructions)
+    expect(b).toContain('your brief block carries its full text inline')
+    expect(b).toContain("the block's `runId`")
+    expect(b).toContain('you start no span of your own')
+    expect(b).toContain('A second write with the same `runId` replaces the first')
+    expect(b).toContain('a report with no non-empty section is refused')
+    expect(b).toContain('run-reports/builder.md')
+  })
+
+  it('the MCP instructions, AGENTS.md and REST routes say the hand-off opens the run and the report closes it', async () => {
+    const { handleMcp } = await import('./mcp')
+    const res = await handleMcp(
+      new Request('http://localhost/api/mcp', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          authorization: 'Bearer gate_test',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'initialize',
+          params: {
+            protocolVersion: '2025-03-26',
+            capabilities: {},
+            clientInfo: { name: 't', version: '1' },
+          },
+        }),
+      }),
+      'claude',
+    )
+    const instructions = ((await res.json()) as { result: { instructions: string } }).result.instructions
+    expect(flat(instructions)).toContain(
+      "the hand-off opens the run, its runId goes in the sub-agent's brief, and the sub-agent starts no span of its own: its report with that runId closes the run",
+    )
+    expect(flat(instructions)).not.toContain('record its own spans with agent: its name')
+    const doc = flat(read(root, 'AGENTS.md'))
+    expect(doc).toContain(
+      "the hand-off opens the run, its `runId` goes in the sub-agent's brief, and the sub-agent starts no span of its own: its report with that `runId` closes the run",
+    )
+    expect(doc).not.toContain("record the sub-agent's spans with `agent`: its name")
+    const { TOOL_ROUTES } = await import('./skill/rest')
+    expect(TOOL_ROUTES.write_run_report).toContain('a second write with the same runId replaces the first')
+    expect(TOOL_ROUTES.write_run_report).toContain(
+      'sections: at least one non-empty, a report with no section is refused',
+    )
+    expect(TOOL_ROUTES.handoff).toContain('the hand-off opens the run')
   })
 
   it('gives the round records as the exact calls the board reads', () => {

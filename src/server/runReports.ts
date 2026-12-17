@@ -68,8 +68,8 @@ const byTime = (a: { at: string; id: number }, b: { at: string; id: number }) =>
  * The review cycle a moment of a ticket falls in, as a function of its time. A cycle starts when the ticket
  * re-enters review work after a send-back: a move out of a review or approved stage to an open, active, done or
  * cancelled stage, or out of a blocked pause that began in review or approved to one of those, then a later move
- * into a review stage or the start of a review phase's span. A move to a blocked stage is a pause, not a send-back,
- * so it keeps the cycle. The first cycle is 1; each re-entry adds one.
+ * into a review stage or the start of a review phase's run (its span start or a hand-off to one). A move to a
+ * blocked stage is a pause, not a send-back, so it keeps the cycle. The first cycle is 1; each re-entry adds one.
  */
 function reviewCycleOf(ticket: schema.Ticket, events: schema.TicketEvent[]): (at: string) => number {
   const stages = listStages(ticket.projectId)
@@ -98,7 +98,11 @@ function reviewCycleOf(ticket: schema.Ticket, events: schema.TicketEvent[]): (at
         reentries.push(e.at)
         sentBack = false
       }
-    } else if (e.kind === 'span_start' && sentBack && phases.has(runKindOf(e.agent, known) ?? '')) {
+    } else if (
+      (e.kind === 'span_start' || e.kind === 'handoff') &&
+      sentBack &&
+      phases.has(runKindOf(e.kind === 'handoff' ? e.toAgent : e.agent, known) ?? '')
+    ) {
       reentries.push(e.at)
       sentBack = false
     }
@@ -725,7 +729,8 @@ export interface MissingReviewPhase {
  * on any run of the current cycle or on either record, or 1 when the timeline has activity but names no round.
  * Empty when the workflow has no review for the ticket (a low ticket, a review turned off or with no rounds), for
  * a project with no software kind, and for a ticket whose timeline has no activity at all. The intent check is no
- * round phase. Only the runs of the ticket's current review cycle count: a send-back and a re-entry into review
+ * round phase. A hand-off to a review phase's agent is the start of its run, as a span start is. Only the runs
+ * of the ticket's current review cycle count: a send-back and a re-entry into review
  * start the rounds at 1 again. Enforcement is a flag, never a refusal: a move to review goes through and answers
  * with this.
  */

@@ -126,11 +126,19 @@ up as an unverified result, never as a review of the wrong code.
 Loop until nothing is pending or running:
 - Fill every free slot with the first pending PR whose lanes are free. Spawn one
   `feature-review-runner` per PR, all in one message when several start together, with:
-  `REPO=<abs path>`, `TARGET=<number>`, `PORTS=<slot range>`, `BROWSER=<yes|no>`, and the
-  pass-through flags. Pass `model` on the Agent call when `model=` was given. When the PR is a
-  ticket's, pass `effort` on the Agent call and `effort=` to the runner as the ticket's complexity
-  sets it (`low` for low, `medium` for mid and high, `high` for max). Runners
-  run in the background; do not poll. Continue when a completion notification arrives.
+  `REPO=<abs path>`, `TARGET=<number>`, `PORTS=<slot range>`, `BROWSER=<yes|no>`, `ROUND=1`,
+  `MODEL=<name>` and `EFFORT=<level>` when given, and the pass-through flags. Pass `model` on the
+  Agent call when `model=` was given. When the PR is a ticket's, pass `effort` on the Agent call and `effort=` to the runner as the ticket's complexity
+  sets it (`low` for low, `medium` for mid and high, `high` for max). On the board, before spawning
+  a runner whose PR has a ticket, call `handoff` on that ticket with `to` the runner's `agentName`
+  (e.g. `review-queue/runner-pr-<N>`, or `runner-pr-<N>` with no prefix), `model` when `model=` was
+  given and the board's hand-off accepts it, and `effort` when given;
+  capture the `runId` it answers. Put the runner's brief block in its brief: `projectId`,
+  `ticketId`, `runId`, `round` (1), `agentName` and the full text of `run-reports/runner.md` pasted
+  inline (read it from `${CLAUDE_SKILL_DIR}/../../run-reports/runner.md`, never a path); the runner
+  starts no span of its own and closes that run with `write_run_report` passing its `runId`.
+  Without the board or a ticket, give the block's other fields and say the board is unavailable.
+  Runners run in the background; do not poll. Continue when a completion notification arrives.
 - On completion, release the runner's lanes and slot, check the result (Step 5), then
   fill the slot again.
 
@@ -189,7 +197,8 @@ a result in `list_review_results` (with `sha`), or a ledger entry for that SHA f
 review of its branch before the PR, such as `/todo-review`'s, included), counts as reviewed and is
 skipped, unless `force`. Each
 runner gets `ticket=<id>` (the PR's `ticket`, as `list_prs` names it) so the review reports on the board (the
-feature-review skill's **On the board** section); after Step 5, check that a result for that SHA
+feature-review skill's **On the board** section), and the `handoff` to it opens its run and gives it
+its brief block (Step 4); after Step 5, check that a result for that SHA
 is in `list_review_results`, and record it yourself with `post_review_result` from the runner's
 summary if not.
 
