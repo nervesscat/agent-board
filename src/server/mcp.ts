@@ -1364,7 +1364,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
   )
   tool(
     'set_send_back_checks',
-    "For a send-back with reason defect or misread (get_ticket's sendBacks), record whether the last intent check had flagged the point (intent) and whether the last review round had flagged it (review): flagged, with the link or reference to the finding (intentRef, reviewRef: 1 to 500 characters), or not-flagged; null clears a check, and a field left out stays as it was. A check that is not flagged carries no reference. The human records them on the ticket page too. Returns the updated send-back row. Refused: a human caller; a sub-identity (a call with agentName or X-Agent-Name: a delegated worker); any call with as (one of the project's agents); a flagged check with no reference; no check given.",
+    "For a send-back with reason defect or misread (get_ticket's sendBacks), record whether the last intent check had flagged the point (intent) and whether the last review round had flagged it (review): flagged, with the link or reference to the finding (intentRef, reviewRef: 1 to 500 characters), or not-flagged; null clears a check, and a field left out stays as it was. A check that is not flagged carries no reference. The board shows them on the ticket page. Returns the updated send-back row. Refused: a human caller; a sub-identity (a call with agentName or X-Agent-Name: a delegated worker); any call with as (one of the project's agents); a flagged check with no reference; no check given.",
     {
       ticketId: z.number().int(),
       sendBackId: z.number().int().describe("the send-back's id (get_ticket's sendBacks)"),
