@@ -747,6 +747,26 @@
   }
 }
 
+/*
+ * The shared motion tokens (src/styles/motion.css) in this look's feel: what the app moves by itself (a
+ * card to its new place, a page's content, a list's rows) settles in place on the settle curve and lifts
+ * in 80ms, linear; nothing rises, grows or springs. The press is the impression, the placeholder the type.
+ */
+[data-theme='editorial'] {
+  --motion-instant: 80ms;
+  --motion-fast: 80ms;
+  --motion-base: 140ms;
+  --motion-slow: 180ms;
+  --motion-ease-enter: var(--ed-ease);
+  --motion-ease-exit: linear;
+  --motion-ease-move: var(--ed-ease);
+  --motion-ease-standard: linear;
+  --motion-ease-spring: var(--ed-ease);
+  --motion-shift: 0px;
+  --motion-scale-from: 1;
+  --motion-press: 1;
+}
+
 /* Settle and lift. Any popup the app opens with its stock entrance takes this one, by the class that
    asks for the stock one; the named slots are the popups there are today. */
 [data-theme='editorial'] :where([class~='data-open:animate-in'][data-open]:not([data-align-trigger='true'])),
@@ -883,6 +903,8 @@
  * box holds while the link's target is marked, the skeleton and the loading rule are simply there, the
  * spinner is a still icon (deliberately: a turning one is motion). The Roadmap rail's edge fade is a
  * mask driven by its scroll position, not motion, and is left alone.
+ * One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+ * overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels.
  */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='editorial'] *:not(.scroll-rail),

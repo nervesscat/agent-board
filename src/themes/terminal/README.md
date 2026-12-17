@@ -71,9 +71,12 @@ held). What does move, moves in steps:
 | The caret after the wordmark          | blinks five times, then holds                        |
 | A dragged card, the column it is over | dashes over a shade block; dashes in the bright step |
 
-With `prefers-reduced-motion: reduce` there is no animation and no transition at all: spinners hold
-still too. The one thing left is the timeline rail's edge fade, which follows the scroll position and
-is a mask, not a movement.
+With `prefers-reduced-motion: reduce` the theme's own animations and transitions are all off: spinners
+hold still too. What is left is the app's shared reduced variant, which holds in every theme (its
+`!important` declarations in `@layer motion` win over this sheet's rule): overlays, a page change and
+arriving content cross-fade, with opacity only, over a short time. Nothing translates, scales, springs
+or staggers, and a moved card is simply in its new place. The timeline rail's edge fade stays too: it
+follows the scroll position and is a mask, not a movement.
 
 Scrolling a page smoothly to a place (`behavior: 'smooth'`, asked for in the app's code) is the
 browser's own and cannot be changed from a stylesheet.

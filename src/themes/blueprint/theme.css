@@ -980,6 +980,26 @@
   animation-timing-function: linear;
 }
 
+/* The shared motion tokens (src/styles/motion.css) in this look's feel: what the app moves by itself (a
+   card to its new place, a page's content, a list's rows) fades where it stands, short and linear, and
+   travels on the pen's ease, a list 40ms a row like the pen pass. The press is the second outline, the
+   placeholder the hatch. */
+[data-theme='blueprint'] {
+  --motion-instant: var(--bp-t-hover);
+  --motion-fast: var(--bp-t-out);
+  --motion-base: var(--bp-t-in);
+  --motion-slow: 240ms;
+  --motion-stagger: 40ms;
+  --motion-ease-enter: linear;
+  --motion-ease-exit: linear;
+  --motion-ease-move: var(--bp-ease-pen);
+  --motion-ease-standard: linear;
+  --motion-ease-spring: var(--bp-ease-pen);
+  --motion-shift: 0px;
+  --motion-scale-from: 1;
+  --motion-press: 1;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   /* The sheet is fresh for five seconds after it loads or the theme comes on. */
   [data-theme='blueprint'] {
@@ -1112,6 +1132,8 @@
  * placeholder keeps its still hatch, a spinner stands still, and what a link landed on keeps its
  * outline and tint for as long as it is marked. The fade at the ends of a sideways scroller is left
  * alone: it follows the scroll position, it is not motion.
+ * One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+ * overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels.
  */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='blueprint'] *:not(.scroll-rail),

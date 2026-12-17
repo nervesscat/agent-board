@@ -1,13 +1,14 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
 
 import { Skeleton } from '#/components/ui/skeleton'
+import { useFadeInAfter } from '#/lib/motion'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { cn } from 'cn'
 
 /**
  * A loading region: marks its placeholders busy for assistive tech, with a visually hidden `label`
  * ("Loading ticket…") announced as a status. Wrap the skeletons of one thing that loads, and render it
- * only after `useDelayedFlag` says the load is slow.
+ * only after `useDelayedFlag` says the load is slow. What takes its place when the load ends fades in.
  */
 export function Loading({
   label,
@@ -18,8 +19,10 @@ export function Loading({
   className?: string
   children: ReactNode
 }) {
+  const region = useRef<HTMLDivElement>(null)
+  useFadeInAfter(region)
   return (
-    <div role="status" aria-label={label} aria-busy="true" className={className}>
+    <div ref={region} role="status" aria-label={label} aria-busy="true" className={className}>
       <span className="sr-only">{label}</span>
       {children}
     </div>
@@ -59,13 +62,13 @@ export function SkeletonCard({
 }
 
 /**
- * A slim bar across the top of the content while the next page loads, next to its skeleton. Static
- * (not pulsing) under reduced motion.
+ * A slim bar across the top of the content while the next page loads, next to its skeleton: a third of
+ * the track running along it. Static under reduced motion.
  */
 export function LoadingBar({ className }: { className?: string }) {
   return (
     <div aria-hidden className={cn('h-0.5 w-full overflow-hidden rounded-full bg-muted', className)}>
-      <div className="h-full w-1/3 rounded-full bg-primary/70 motion-safe:animate-pulse" />
+      <div className="h-full w-1/3 rounded-full bg-primary/70 motion-loading-bar motion-safe:animate-pulse" />
     </div>
   )
 }

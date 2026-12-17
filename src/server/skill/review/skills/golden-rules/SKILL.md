@@ -6,7 +6,7 @@ user-invocable: true
 
 # Golden rules
 
-For anything a person sees or uses. Twenty-one rules, each one checkable: open the page and the answer is
+For anything a person sees or uses. Twenty-two rules, each one checkable: open the page and the answer is
 yes or no.
 
 - **Building:** read them before you design. The ticket's own words win over a rule; a rule wins over
@@ -173,7 +173,8 @@ More than 7 options, or any list that grows with use (tags, people, branches, pr
 - Whatever a hover shows can also be reached by a tap and by focus.
 - Light and dark come from the theme's tokens, with no colour written by hand. Look at both.
 - A 200-character word and a long URL wrap or are cut with the full text at hand.
-- Motion is short (about 200 ms), explains a change, and stops under `prefers-reduced-motion`.
+- Motion explains a change and follows the motion rule below (one language, from the tokens). Under
+  `prefers-reduced-motion` it does not stop: it becomes short fades with nothing travelling.
 - **In CrossBoard:** `e2e/phone.spec.ts` runs the pages at 390 by 844 with no sideways scroll; the
   board shows one stage at a time on a phone; the loading bar stands still under reduced motion.
 
@@ -257,6 +258,66 @@ The number is the rule's own ID (the GR-n names in tickets and reviews do not ch
   instructions and delegation on Team, the stall threshold and the waiting-too-long days in Project
   settings, and the notification switches on Settings.
 
+### 22. Motion carries: one language, from the tokens
+
+Numbered by its own ID, like rule 21.
+
+- Motion answers an action or explains a change: something opened, moved, arrived, left. Nothing moves
+  by itself to decorate. Loading is the only motion nobody asked for.
+- From where it was. A menu grows out of its trigger, a card travels between its two places, a panel
+  slides from its edge, the marker of the active tab slides from the tab that was active. Never a fade
+  from nowhere when there is an origin.
+- Arrive softly, leave quickly. What arrives decelerates; what leaves accelerates away in about two
+  thirds of the time, and starts at once, even while the arrival is still running.
+- The tokens are the only numbers. Durations: `--motion-instant` (80 ms: a press, a tooltip leaving),
+  `--motion-fast` (140 ms: leaving, tooltips, colour and state changes), `--motion-base` (200 ms:
+  arriving), `--motion-slow` (320 ms: travel across the screen). Curves: `--motion-ease-enter`
+  (arriving), `--motion-ease-exit` (leaving), `--motion-ease-move` (travel between two places),
+  `--motion-ease-standard` (colour, border, shadow), `--motion-ease-spring`. Distances:
+  `--motion-shift`, `--motion-scale-from`, `--motion-press`. A component never writes its own duration
+  or curve: it uses the shared classes and the `duration-*` and `ease-*` utilities made from the tokens.
+- The spring is only for what was physically moved: a dropped card, a switch thumb, a released press.
+  One small overshoot. An overlay never bounces.
+- Only `transform` and `opacity` animate, so nothing jumps or reflows on the way. One exception, which
+  reflows nothing around it: a folding panel's height. A tab marker moves by transform (translate and
+  scale) alone, never animating its width or height.
+- Motion never blocks input. What moved is already in its new place and takes clicks there; no state
+  change waits for an animation; an animation cut short by the next action starts from where it is.
+  A control that shrinks when pressed still takes the click at its edge. What was moved passes over
+  what makes room for it, never under.
+- What a person does most waits least: a new page, a new view of a page and the panel of a picked tab
+  fade in over `--motion-fast`, not `--motion-base`.
+- What the server sends is complete without the scripts: a state the motion draws (the tab marker)
+  takes nothing from the page until it is drawn.
+- A list's first paint may stagger, `--motion-stagger` apart, eight items at most (the rest arrive
+  with the eighth), and never again while the list stays on the page.
+- Reduced motion is a variant, not an off switch: the same tokens change, so nothing translates,
+  scales, springs or staggers. What appears takes a short fade, a moved card is simply in its new
+  place, the shimmer and the loading bar stand still, and a spinner keeps turning (a still one reads
+  as stuck).
+- Each look sets the tokens to its own feel; a rule that holds in the default look holds in every look.
+- **Why:** motion that follows one language tells the person what happened without a word; motion that
+  differs from page to page, waits, or decorates is noise, and the first thing a person on a slow
+  machine or with a vestibular disorder turns against.
+- **Don't:** a duration or a curve written in a component; a fade and a slide on every section; a hover
+  effect on every card; an exit animation the person must sit through; an animation of width, height,
+  top or left; a bounce on a dialog; everything switched off under reduced motion.
+- **Check:** open, close and close-while-opening each overlay you touched: it comes from its trigger and
+  goes faster than it came. Move an item: it travels, and a click on it mid-way lands. Record a
+  performance trace at 4x CPU slowdown: no layout in the animated frames. Turn reduced motion on:
+  nothing travels, things still fade. Do it in a look that steps and in one that springs, at 390 px.
+- **In CrossBoard:** the tokens and the shared classes (`motion-overlay`, `motion-dialog`,
+  `motion-backdrop`, `motion-tooltip`, `motion-panel`, `motion-arrive`, `motion-fade`, `motion-press`,
+  `data-motion-stagger`) are in `src/styles/motion.css`; `src/lib/motion.ts` has `useFlip` (a board card
+  and a list row travel to their new place), `useStagger`, `usePageArrive` (a new page, and a new view
+  of a page such as the Board after the List, fade in over `--motion-fast`) and `useReducedMotion`;
+  `TabsList` (`ui/tabs`)
+  draws the tab marker (`motion-tab-marker`, in the default look; a look keeps its own active tab) and
+  `TabsContent` fades in the panel of a tab the person picked; each look sets the tokens in its folder
+  under `src/themes`; `src/lib/motion.test.ts` fails when a file under `src/components` or `src/routes`
+  writes a duration or a curve; `e2e/motion.spec.ts` checks the overlays, the board, a page, a view and
+  a tab change, press, switch, toast and the reduced variant in every look.
+
 ## Engineering that keeps it reliable
 
 ### 15. The screen tells the truth
@@ -333,6 +394,7 @@ behaviour (rule 19).
 | 15  | Does each behaviour have a check that runs the real interface, none of them weakened?       | 19     |
 | 16  | Screenshots, a preview with what to try, and the lists of rules bent and extras?            | 20     |
 | 17  | Is help a person needs behind an info icon: named, focusable, and shown by hover, Tab and tap? | 21 |
+| 18  | Does motion come from the tokens, from where the thing was, without blocking input, with fades under reduced motion? | 22 |
 
 The numbers come from long-standing practice: the 0.1 s, 1 s and 10 s limits of response time, WCAG
 2.2 level AA (contrast, visible focus, a 24 px minimum target), the 44 px touch target of the phone
