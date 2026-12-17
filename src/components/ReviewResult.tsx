@@ -20,12 +20,21 @@ export function verdictTone(v: string): 'default' | 'destructive' | 'secondary' 
   return 'destructive'
 }
 
+/** The counts a review result shows: the new evidence words, falling back to rows written before them. */
+export function reviewCounts(counts: Record<string, number>) {
+  return {
+    reproduced: counts.reproduced ?? counts.confirmed ?? 0,
+    traced: counts.traced ?? counts.plausible ?? 0,
+    unverified: counts.unverified ?? 0,
+  }
+}
+
 /** One review result in full: verdict, PR and SHA, who and when, checks, counts, summary and its thread. */
 export function ReviewResultView({ r }: { r: ReviewResult }) {
   const { t } = useTranslation()
   const { data: project } = useProject(r.projectId)
   const repo = repoLabel(project, r.repoId)
-  const counts = r.counts as Record<string, number>
+  const counts = reviewCounts(r.counts as Record<string, number>)
   const checks = r.checks as Record<string, string>
   return (
     <div className="space-y-4">
@@ -40,9 +49,9 @@ export function ReviewResultView({ r }: { r: ReviewResult }) {
         </Tip>
         <span className="text-xs text-muted-foreground">
           {t('reviewResult.counts', {
-            confirmed: counts.confirmed ?? 0,
-            plausible: counts.plausible ?? 0,
-            unverified: counts.unverified ?? 0,
+            reproduced: counts.reproduced,
+            traced: counts.traced,
+            unverified: counts.unverified,
           })}
         </span>
         <Tip content={stamp(r.createdAt)}>

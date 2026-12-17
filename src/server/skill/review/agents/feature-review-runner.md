@@ -63,7 +63,7 @@ Return exactly these lines and nothing else:
 STATUS: done | error
 VERDICT: <verdict line, including a STALE prefix if present>
 CHECKS: reliable=<YES|NO> works=<YES|NO> base_issue=<YES|NO>
-COUNTS: confirmed=<n> plausible=<n> refuted=<n> passed=<n> unverified=<n>
+COUNTS: reproduced=<n> traced=<n> refuted=<n> passed=<n> unverified=<n>
 SHA: <commit reviewed>
 REVIEW: <absolute path to review.md>
 SUMMARY: <absolute path to summary.md>

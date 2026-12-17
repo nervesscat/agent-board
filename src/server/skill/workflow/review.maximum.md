@@ -22,7 +22,7 @@ of the two reviews (it is in the `phases=` of both).{{end}}
   board needs two `verify` and two `hunt` runs; a merge recorded `base unchanged` by a review counts as
   that review's merge check.
 - **Reconcile** before deciding the round, yourself: read both reviews' verdicts, findings and failed
-  criteria, from each review's own `review.md` in its folder above (the first's and the second's). A finding either review confirmed goes to the builder; a finding only one review reported is
+  criteria, from each review's own `review.md` in its folder above (the first's and the second's). A finding either review reproduced goes to the builder; a finding only one review reported is
   read against the code and kept when it reproduces. Where the two verdicts differ, the worse one decides
   until the difference is explained: never average them. Write the reconciliation to the round's folder
   (`WORKDIR/round-<n>-reconcile.md`) and post it `progress: true`.

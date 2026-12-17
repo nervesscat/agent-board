@@ -665,12 +665,14 @@ export const reviewResults = sqliteTable(
   (t) => [index('review_results_pr').on(t.projectId, t.prNumber)],
 )
 
-/** A confirmed or plausible finding a review round recorded (refuted candidates are not stored). */
+/** A reproduced or traced finding a review round recorded (refuted candidates are not stored). */
 export type ReviewFinding = {
   id: string
   title: string
   severity: 'major' | 'medium' | 'minor'
-  verdict: 'confirmed' | 'plausible'
+  // `confirmed`/`plausible` are the words rows written before the evidence split carry; new rows use
+  // `reproduced`/`traced`. Both are readable.
+  verdict: 'reproduced' | 'traced' | 'confirmed' | 'plausible'
   origin: 'original-build' | 'previous-fix' | 'pre-existing'
   finder: 'hunt-a' | 'hunt-b' | 'verify'
   round: number

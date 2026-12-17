@@ -1,6 +1,6 @@
 ---
 name: feature-review-refute
-description: "Adversarially tries to disprove each candidate finding for a change, reproduces the survivors, and issues CONFIRMED / PLAUSIBLE / REFUTED verdicts. Used by the /feature-review skill as Phase 3."
+description: "Adversarially tries to disprove each candidate finding for a change, reproduces the survivors by running them, and issues REPRODUCED / TRACED / REFUTED verdicts. Used by the /feature-review skill as Phase 3."
 ---
 
 # Feature Review: Refute Agent
@@ -56,15 +56,20 @@ result as a reading taken. It never answers a decision (`answer_decision`).
    If the service it needs is unavailable per `00-env.md`, say so and fall back to a
    full trace.
 3. **Verdict**:
-   - `CONFIRMED`: you reproduced it, or execution was impossible and the failing path is
-     fully traced with line references and no refutation applies.
-   - `PLAUSIBLE`: traced, not reproduced, no refutation found, but one step in the trace
-     remains uncertain. Say which step.
-   - `REFUTED`: a refutation attempt succeeded. Say which, with the citation.
+   - `REPRODUCED`: a run reproduced it. Record the probe test, HTTP call or browser
+     action and its output.
+   - `TRACED`: no run reproduced it, but the failing path is fully traced with line
+     references and no refutation applies. Say which step you could not execute and why,
+     so the report never reads as a run when it was a read.
+   - `REFUTED`: a refutation attempt succeeded. Say which, with the citation. For a
+     `major` or `medium` candidate the refutation must be backed by a run that attempts
+     the scenario and shows it does not happen, or a run-backed impossible-input proof;
+     a code-only refutation is not enough: record `TRACED` and say why no run was
+     possible.
    - `DEPENDS ON INTENT`: the outcome is wrong under only one reading of the spec. State
      both readings. The finding is not raised; the reading goes to the summary under Readings I chose,
      with the other reading.
-4. Rate every `CONFIRMED` or `PLAUSIBLE` candidate from the **Severity scale** below, this file's
+4. Rate every `REPRODUCED` or `TRACED` candidate from the **Severity scale** below, this file's
    scale and no other (the hunt's rating is a starting point, never the answer). Downgrade freely.
    Upgrade only with evidence. A `REFUTED` or `DEPENDS ON INTENT` candidate gets no severity (`-`).
 
@@ -72,7 +77,7 @@ result as a reading taken. It never answers a decision (`answer_decision`).
 
 Exactly three levels, from the highest. Pick the highest level whose definition the reproduced or
 traced outcome meets; when two seem to fit, the scenario's outcome decides, not how much code a fix
-would take. The orchestrator decides the next round from these levels: a round whose confirmed
+would take. The orchestrator decides the next round from these levels: a round whose reproduced
 findings are all `minor` is followed by a delta round, and any `medium` or `major` one by a full round.
 
 | Level | Definition | Example |
@@ -97,12 +102,14 @@ Write to the output path, starting with the heading:
 | ID | Verdict | Severity (`major` \| `medium` \| `minor`, `-` when refuted) | Root cause (one line) | Reason (one line) |
 |---|---|---|---|---|
 
+The Verdict column holds `reproduced`, `traced`, `refuted` or `depends on intent`.
+
 ### C1: <claim>
-- Verdict: ...
+- Verdict: REPRODUCED | TRACED | REFUTED | DEPENDS ON INTENT
 - Refutation attempted: handled-elsewhere (path:line), impossible-input (...), ...
 - Reproduction: <command> gave <outcome>, or "not attempted: <why>"
-- Evidence: ...
-- Final severity: `major` | `medium` | `minor` (from the Severity scale; for `CONFIRMED` and `PLAUSIBLE`), `-` otherwise
+- Evidence: <repro command and outcome for REPRODUCED or refuted-by-run, paths for TRACED>
+- Final severity: `major` | `medium` | `minor` (from the Severity scale; for `REPRODUCED` and `TRACED`), `-` otherwise
 - Root cause: one line naming the cause, so the orchestrator can tell when two rounds' findings share one
 - Suggested fix: one line, optional
 ```

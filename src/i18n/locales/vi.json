@@ -2209,7 +2209,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}} đã xác nhận · {{plausible}} có khả năng · {{unverified}} chưa kiểm chứng",
+    "counts": "{{reproduced}} đã tái hiện · {{traced}} đã truy vết · {{unverified}} chưa kiểm chứng",
     "title": "Kết quả review"
   },
   "thread": {

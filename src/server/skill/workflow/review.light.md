@@ -13,16 +13,20 @@ it is not shown a spec file (its only environment file is the small one below).
   it picks, and stops it by its PID before it returns.
 - The reviewer reads the diff against the ticket's instructions, runs what it needs to reproduce a
   suspected problem (a probe test, a request, the changed page), and reports each finding in the hunt's
-  format with a concrete failure scenario; a finding it could not reproduce is reported as plausible (unconfirmed), not as a confirmed defect. It writes its run report like every subagent.
+  format with a concrete failure scenario; a finding it could not reproduce is reported as traced, not as a reproduced defect. It writes its run report like every subagent.
 - The reviewer writes one patch per candidate, as the hunt does: the fix it would make, in the review
   folder's `patches/`, and it never modifies the worktree; the candidate's `Patch:` line names it (or `none: <reason>`
   when there is no sensible fix). The round's `review.md` links each reproduced finding to its patch, and
-  the builder applies the patch of a confirmed finding, and the patch of a plausible one only when it decides
+  the builder applies the patch of a reproduced finding, and the patch of a traced one only when it decides
   to fix that finding (build.md), so a finding the reviewer could not reproduce is applied only on that decision.
+- **Browser probes are a gate on a UI change.** The reviewer's report must show browser probes done
+  (`browserProbesDone > 0` and `browserProbesNotDone` 0, or a valid flag-`no` or unavailable reason);
+  a report that says `browser probes: not done` is a gate return that consumes no review round:
+  fix the browser access or rerun the probes.
 - **The round survives** when the reviewer reproduced no finding and the builder's evidence covers every
   acceptance criterion (each shows execution of the real code, or is `UNVERIFIED` only for a reason in
   **Escalation**). This replaces the survival rule above: there is no works check or base check in this review;
-  the report still carries the skill's single-reviewer verdict (a plausible major reads `SHIP AFTER FIXES`). A finding it reproduced goes back to the builder as the next round's fix pass.
+  the report still carries the skill's single-reviewer verdict (a traced major or medium reads `COULD NOT VERIFY`). A finding it reproduced goes back to the builder as the next round's fix pass.
 - The board's check at the hand-off (`missingReviewPhases`) expects one `hunt` run in the last round and
   nothing else, in every round. The reviewer writes a severity in the hunt's format (the verdict needs it), there is no refute, so this review has
   no delta round and no merge check: every round is the one reviewer, and "Rounds after the first" above

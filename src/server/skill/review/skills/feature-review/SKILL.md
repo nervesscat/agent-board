@@ -27,9 +27,9 @@ It must carry all of these or it is not a finding:
 | Claim | One sentence stating what breaks. |
 | Location | `path:line` in the diff or in code the diff relies on. |
 | Scenario | Concrete: this input / this state produces this wrong output, crash, or exposure. "Could", "might", "if someone" without a concrete input is not a scenario. |
-| Evidence | Test output, a repro command with its output, or a traced code path with line references. |
+| Evidence | A repro command with its output (`reproduced`), or a traced code path with line references (`traced`). |
 | Severity | `major`, `medium` or `minor`, from the fixed scale in the refute agent's file (`feature-review-refute.md`, **Severity scale**: each level with its definition and an example). The hunt proposes one; the refute agent's final severity is the one that counts. Nothing below `minor` is reported. |
-| Confidence | `confirmed` (reproduced by execution) or `plausible` (traced, not executed, no refutation found). |
+| Evidence type | `reproduced` (a run reproduced it) or `traced` (a static read, not reproduced). |
 
 **Not findings, ever:** style, naming, structure preferences, "consider adding", missing
 tests the spec did not ask for, hypotheticals that need an input the system cannot
@@ -140,22 +140,22 @@ verify and every hunt at once, then refute, then the merge check), not by the or
 **Rounds after the first.** The round's shape is decided by a written rule, never by an agent: the
 spec is written once, in round 1, so no round after the first has a `spec` phase (the workflow's
 `phases=` for a later round has no `spec` token). A full round after the first runs every other
-phase. After round 1, a round whose confirmed findings refute rated all `minor` (the Severity column
+phase. After round 1, a round whose reproduced findings refute rated all `minor` (the Severity column
 of that round's `04-verdicts.md`) is followed by a **delta round** (`delta`), and only such a round:
-it had at least one confirmed finding and no intent `does not match` sent it back. In a delta round
+it had at least one reproduced finding and no intent `does not match` sent it back. In a delta round
 verify runs only the acceptance criteria of the findings the fix pass fixed (the ones the orchestrator
 appended, Phase 1), one hunt runs on the fix commits' diff only, refute rates what those two raise, and
 the merge check runs as in any round (Phase 3b). A delta round survives only when every acceptance
-criterion is `PASS` by execution: the ones its verify ran plus the ones an earlier round's verify
-recorded `PASS`. A criterion that no round has passed (it is on the **Not yet passed** list, Phase 1)
+criterion is `PASS (reproduced)` by execution: the ones its verify ran plus the ones an earlier
+round's verify recorded `PASS (reproduced)`. A criterion that no round has passed (it is on the **Not yet passed** list, Phase 1)
 and that the delta round did not run makes the round not survive, and the next round is a full round,
 which runs every criterion. Every other round that did not survive is followed by a
-full round with every phase the workflow lists: one with any `medium` or `major` confirmed finding,
-and one with no confirmed finding at all, whatever sent it back (a plausible finding, a criterion
-that is not `PASS`, the works check or a merge-check failure). A round that follows an intent
+full round with every phase the workflow lists: one with any `medium` or `major` reproduced finding,
+and one with no reproduced finding at all, whatever sent it back (a traced finding, a criterion
+that is not `PASS (reproduced)`, the works check or a merge-check failure). A round that follows an intent
 `does not match` is always a full round, whatever the severity of that round's findings; round 1 is
 always a full round. A criterion stands in a later round only when a round's verify actually
-recorded it `PASS`. No agent widens a round
+recorded it `PASS (reproduced)`. No agent widens a round
 or narrows one beyond what this rule gives, and no phase the round's plan lists is skipped.
 
 **The single-reviewer plan (`phases=reviewer`).** One reviewer, no spec, env, verify, refute or merge
@@ -183,11 +183,12 @@ names it; the check then sees only what the reviewer itself changed. Starting a 
 a finding needs one or, in round 1 of a UI change with the browser flag `yes`, to run the browser probes
 on the changed pages: it starts it itself on a free port, from the worktree, calls only that port, and
 stops it by the PID it recorded before it returns (this replaces the hunt agent's rule that it never
-starts a server, for this plan only). Its candidates (`03-candidates.md`) are the findings: `confirmed`
-only when it reproduced one by execution, else `plausible`. The report is `review.md` in the same
+starts a server, for this plan only). Its candidates (`03-candidates.md`) are the findings: `reproduced`
+only when it reproduced one by execution, else `traced`. The report is `review.md` in the same
 shape with these differences: the Freshness block says `Hunts: one`, `Refutation: none (single
-reviewer)` and names the plan; the verdict is `DO NOT SHIP` for a confirmed `major`, `SHIP AFTER
-FIXES` for a confirmed `medium` or `minor` or a plausible `major`, else `SHIP` (never `COULD NOT VERIFY`); the
+reviewer)` and names the plan; the verdict is `COULD NOT VERIFY` for any `major` or `medium` finding that is only `traced`
+(not reproduced), `DO NOT SHIP` for a reproduced `major`, `SHIP AFTER FIXES` for a reproduced `medium`
+or `minor`, else `SHIP` (a traced `minor` is reported and does not stop the ship); the
 acceptance criteria table is left out (the caller's evidence covers them); and the summary's three
 checks each read `not run: single-reviewer plan`.
 
@@ -212,7 +213,8 @@ checks each read `not run: single-reviewer plan`.
    keeping only its `probes/` folder (the hunt's kept probe scripts, rerun in the next round; in a round
    after the first, copy `WORKDIR/01-spec.md` aside first and put it back into the new `WORKDIR`: round 1's
    spec, with the criteria appended since, is the spec of every later round; and first note from the old
-   `WORKDIR/02-verification.md` every criterion whose result is not `PASS`, for the spec's **Not yet
+   `WORKDIR/02-verification.md` every criterion whose result is not `PASS (reproduced)` and is not
+`OFF-HOST`, for the spec's **Not yet
    passed** list, Phase 1), and write `WORKDIR/CLAIM.md` with the target, the start time, and the session or
    runner identity. Teardown deletes the claim file last.
 2. Resolve the **commit under review** and the **base**. Run every `git fetch` here and
@@ -286,8 +288,10 @@ checks each read `not run: single-reviewer plan`.
    `${CLAUDE_SKILL_DIR}/checklists.md` and `${CLAUDE_SKILL_DIR}/report-template.md`.
 7. `NOTES` = `~/.claude/feature-review/notes/<repo-dir-name>.md`, the per-repo memory of
    environment facts earlier reviews learned on this machine (what is installed, which
-   ports are taken, runbook corrections). Pass its path to the spec and env agents whether
-   or not it exists yet; the env agent appends to it.
+   ports are taken, runbook corrections). Pass its path to **every** phase agent (spec, env, verify, hunt, refute, merge), whether
+   or not it exists yet, and say each phase reads the notes before it runs commands: the env
+   agent appends to it, including the repo's vitest output line (the documented flag or
+   setting that makes console output visible).
 
 Every agent prompt from here on includes: `MAIN`, `WORKTREE`, `WORKDIR`, `SLUG`, `projectId`
 and `ticketId` (on a board ticket), the full 40-character head SHA (`git -C WORKTREE rev-parse
@@ -300,8 +304,9 @@ phase reads it: spec, env, verify, hunt, refute and merge), the `SLOTS` director
 was given (its record is the `Test slots:` line in `00-env.md`), the repo id (`repoId`) the slot
 folders are named with, the ticket id (`TICKET`) when
 the review is on a ticket — every phase that takes a test slot writes it in its `holder.txt` —
-the review round (`ROUND`, from `round=`, 1 when not given), the full text of the contract,
-and the path of
+the review round (`ROUND`, from `round=`, 1 when not given), the `NOTES` path written above
+(every phase reads the notes before it runs commands; they carry the repo's vitest output line),
+the full text of the contract, and the path of
 `00-focus.md` with this rule: start from it; read outside it only to follow a reference from it.
 With `scoped`, it also includes the word `scoped`. Agents treat `WORKTREE` as the repo root.
 
@@ -314,11 +319,14 @@ finding the fix pass fixed (its claim turned into the observable outcome that sh
 source `finding C<n>, round <n-1>`, method the one that reproduced it), and apply every decision the
 human answered on the ticket since (`get_ticket`: the decided option rewrites the criterion or the
 open question it settles). Then write the spec's **Not yet passed** list anew: every earlier
-criterion that no round's verify has recorded `PASS` (the ones on the list before, less those the
-previous round's `02-verification.md` records `PASS`, plus those it ran and records anything but
-plain `PASS` (`PASS (traced)`, `FAIL`, `FAIL (traced)`, `UNVERIFIED`), noted in Setup step 1; `none`
-when every one was passed). A criterion leaves the list
-only when a round's verify passes it, so a `FAIL` whose candidate refute refuted stays on it. No
+criterion that no round's verify has recorded `PASS (reproduced)` (the ones on the list before, less
+those the previous round's `02-verification.md` records `PASS (reproduced)`, plus those it ran and
+records anything other than
+`PASS (reproduced)` (`PASS (traced)`, `FAIL (reproduced)`, `FAIL (traced)`, `UNVERIFIED`), noted in
+Setup step 1; `none` when every one was passed). An `OFF-HOST` criterion is excluded from the list
+and is not unverified: the spec decided once who checks it. A criterion leaves the list
+only when a round's verify records `PASS (reproduced)`, so a `FAIL` whose candidate refute refuted
+stays on it. No
 agent edits the spec after round 1.
 
 Spawn `feature-review-spec` with paths to `00-diff.patch`, `00-context.md`, `00-focus.md`, and
@@ -337,11 +345,11 @@ The spec's classification picks the work. A change with several classes takes th
 | Classification | Env starts at most | Verify methods | Hunt's checklist sections |
 |---|---|---|---|
 | `api-endpoint`, `auth` | data services, the app | tests, `run+http` | the class, Security, Reliability |
-| `ui` | data services, the app, the frontend | tests, `browser` | `ui`, Security, Reliability |
+| `ui` | data services, the app, the frontend, the browser kit | tests, `browser` (through the env phase's browser kit) | `ui`, Security, Reliability |
 | `data-model`, `background-job` | the data services it uses | tests, a migration or one job run | the class, Security, Reliability |
 | `llm-prompt` | the app when a criterion calls it | tests, before/after outputs | `llm-prompt`, Security, Reliability |
-| `config-infra`, `dependency`, `refactor`, `cli-script` | the install; the app only to prove it starts | tests, the build, the script | the class, Security, Reliability |
-| `instructions` | the app only when it serves the text | the text read where its reader gets it, quoted | `instructions` (its check 5 is the safety check) |
+| `config-infra`, `dependency`, `refactor`, `cli-script` | the install; the app only to prove it starts; the real-CLI sandbox when the ticket touches the agent CLIs | tests, the build, the script | the class, Security, Reliability |
+| `instructions` | the app only when it serves the text; the real-CLI sandbox when the ticket touches the agent CLIs | the text read where its reader gets it, quoted | `instructions` (its check 5 is the safety check) |
 
 Every hunt also applies Diff guard analysis and the Project overlay.
 
@@ -355,7 +363,11 @@ the services the strategy table allows, and the output path
 criterion uses `run+http` or `browser`, no frontend when none uses `browser`, except in round 1
 (`ROUND` 1) when the spec's Classification has `ui` and the browser flag is `yes`: then it also
 starts the app (and the frontend when `FRONTEND` is given), so `00-env.md` lists a base URL for the
-hunts' browser probes. Wait for it. It
+hunts' browser probes. It also provisions the **browser kit** (`WORKDIR/browser-kit.mjs`: base URL,
+signed-in context, desktop and phone screenshots) whenever a UI change needs a browser, and the
+**real-CLI sandbox** (`WORKDIR/homes/<cli>`: the real claude, codex or opencode CLI pointed at the
+review backend, never a stand-in) when the ticket touches the agent CLIs; both are recorded in
+`00-env.md`. Wait for it. It
 installs or reuses dependencies inside the worktree (a prepared `node_modules` copied by hardlink
 with `cp -al` into a real directory, never a symlink or a junction), proves imports resolve to
 the worktree,
@@ -373,7 +385,8 @@ format, migration, related unit test and end-to-end commands on the changed file
 heavy, and the `CI:` line, taken from the runbook in the carried-over `01-spec.md` or else from the
 project's own scripts. When `build=` was given and the build record's SHA is the commit under review,
 the run copies that `.output-e2e` into the worktree and records `E2E_SKIP_BUILD=1` there, as the env
-agent does. When a criterion verify must run
+agent does. When a real CLI the ticket needs is absent, the env phase lists it under Unavailable, verify
+records the criteria that need it `UNVERIFIED`, and the summary says no stand-in was used. When a criterion verify must run
 in it needs a server (`run+http`, `browser`), the run starts that server as the env agent would: from
 the worktree, on a free port from the range, its PID and log recorded in `00-env.md` and stopped at
 Teardown.
@@ -432,9 +445,14 @@ in `00-env.md`, verify's end-to-end command reuses the caller's build instead of
 **In a delta round** (`delta`) the plan has one verify and one hunt. Verify runs only the acceptance
 criteria of the findings the fix pass fixed (the ones appended to `01-spec.md` for this round,
 Phase 1) and the scoped checks; a criterion it does not run stands only because an earlier round's
-verify recorded it `PASS`.
+verify recorded it `PASS (reproduced)`.
 The one hunt reviews the fix diff (`00-diff.patch`, `<last reviewed sha>..HEAD`) only, with the
 checklist sections the strategy table gives; code outside that diff is out of its scope.
+
+**Browser probes are a gate on a UI change.** The hunt and verify reports must show browser probes
+done (`browserProbesDone > 0`, `browserProbesNotDone` 0, or a valid flag-`no`/unavailable reason):
+a report that says `browser probes: not done` is a gate return that consumes no review round. Fix
+the browser access (the env phase's kit, its base URL) and rerun the probes.
 
 Wait for all. Then build the refutation input, `03-all-candidates.md`:
 - every candidate from `03-candidates.md` (and `03-candidates-b.md` and `03-candidates-c.md` when the
@@ -482,7 +500,7 @@ suite, and those targeted unit tests and probes take no test slot; a targeted en
 heavy like any end-to-end run and takes one. Wait for it.
 
 Its verdict table in `04-verdicts.md` is where you read each finding's severity: the Severity
-column gives every `CONFIRMED` and `PLAUSIBLE` candidate one of `major`, `medium` or `minor`, from
+column gives every `REPRODUCED` and `TRACED` candidate one of `major`, `medium` or `minor`, from
 the scale in the refute agent's file. Those levels, and its Root cause column, decide the next
 round (**Rounds after the first**) and are what the caller reads from this run.
 
@@ -535,7 +553,7 @@ without spawning the agent.
      build reused at this head with `E2E_SKIP_BUILD=1` or a build here, services
      up, services unavailable).
    - The Freshness block's `Hunts` line says how many hunts the plan ran (`two` for the standard plan, `three` with a security hunt, `one` for the single reviewer), and a `Plan` line says which phases ran and where the plan came from: the `phases=` argument, the ticket's workflow, or "no workflow: the six standard phases".
-   - Findings are the candidates with verdict `CONFIRMED` or `PLAUSIBLE` in
+   - Findings are the candidates with verdict `REPRODUCED` or `TRACED` in
      `04-verdicts.md`, using the refute agent's final severity (`major`, `medium` or `minor`). In deep mode add
      `Stability: both hunts` or `one hunt` to each (of the hunts that ran). Each finding's `Patch:` line
      is the path of its patch in `WORKDIR/patches/` (from the map, Phase 3) or `none: <reason>` as the
@@ -545,16 +563,25 @@ without spawning the agent.
    - The Freshness block's `Round ended` line is the ISO time the round's last review phase span ended
      (refute, merge, or the reviewer in Light), or the mtime of `review.md` when no span gives one. The
      fix pass's brief carries it, with the patch path of each surviving finding.
-   - Verdict line: `DO NOT SHIP` if any confirmed `major`. `SHIP AFTER FIXES` if any
-     confirmed `medium` or `minor`, or any plausible `major`. `COULD NOT VERIFY` if there are
-     no findings and more than half the criteria are `UNVERIFIED`. Otherwise `SHIP` (a plausible
-     `medium` or `minor` is reported and does not stop the ship). Every level these rules name is
-     one the refute agent assigns.
-   - *Checked and clean* comes from the checklist table in the hunt notes and the `PASS`
-     rows of `02-verification.md`. Include the count of refuted candidates. It is the
-     proof that the filter ran.
-   - *Unverified* lists every criterion that could not be executed, with the reason
-     from `00-env.md` or the verify agent.
+   - Verdict line: `COULD NOT VERIFY` if any `major` or `medium` finding is only `traced` (its
+     verdict is not `reproduced`, and no run refuted it), or if there are no findings and more than
+     half the criteria are not `PASS (reproduced)` or `UNVERIFIED`. `DO NOT SHIP` if any `reproduced`
+     `major`. `SHIP AFTER FIXES` if any `reproduced` `medium` or `minor`. Otherwise `SHIP` (a `traced`
+     `minor` is reported and does not stop the ship). The ship verdict needs every `major` and
+     `medium` finding reproduced or refuted by a run. Every level these rules name is one the refute
+     agent assigns.
+   - The verdict line also carries the evidence counts: `**Verdict:** <VERDICT> — <N> reproduced,
+     <M> traced`, where N is the findings whose verdict is `reproduced` plus the criteria recorded
+     `PASS (reproduced)` or `FAIL (reproduced)`, and M the findings whose verdict is `traced` plus the
+     criteria recorded `PASS (traced)` or `FAIL (traced)`; off-host and unverified criteria are not
+     counted. A breakdown line after it may name the parts.
+   - *Checked and clean* comes from the checklist table in the hunt notes and the `PASS (reproduced)`
+     and `PASS (traced)` rows of `02-verification.md`. Include the count of reproduced, traced and
+     refuted candidates. It is the proof that the filter ran.
+   - *Off-host criteria (checked elsewhere)* lists every criterion the spec marked `off-host`, who
+     checks it, and why this host cannot; they are not in *Unverified*.
+   - *Unverified* lists every criterion that could not be executed and was not decided off-host,
+     with the reason from `00-env.md` or the verify agent.
    - *Readings I chose* comes from the spec's **Readings I chose** section plus every `DEPENDS ON INTENT`
      verdict: each reading taken, the other reading, and the line it touched.
    - *Base compatibility* is the `05-merge.md` content, verbatim; when no merge agent ran because
@@ -565,16 +592,17 @@ without spawning the agent.
    the one-page version a reader who will not open `review.md` sees, so it is short and
    plain. *What it does* comes from the spec's Intent. *How to test it* comes from the
    runbook and the commands the verify agent actually ran. *Findings* lists only
-   confirmed and plausible findings, one bullet each, with why it matters. *Evidence*
+   reproduced and traced findings, one bullet each, with why it matters. The summary opens with the
+   verdict line `**Verdict:** <verdict> — <N> reproduced, <M> traced`, counted as the report's. *Evidence*
    references the screenshots in `WORKDIR/shots/` if any. The three checks are decided by these rules, each with a
    one-line reason, conservative when something was not verified:
    | Check | YES when | otherwise NO, reason says |
    |---|---|---|
    | Is this reliable? | verdict is `SHIP` | the finding IDs, or "not verified: <reason>" |
-   | Did you make sure this works and is running? | every acceptance criterion is `PASS` by execution, not traced (an `instructions` criterion read where its reader gets it and quoted is execution), and verify's test run (scoped, or full where no CI runs it) passed apart from pre-existing failures | which criteria are unverified or failed, and why |
+   | Did you make sure this works and is running? | every acceptance criterion is `PASS (reproduced)` by execution, not `PASS (traced)` (an `instructions` criterion read where its reader gets it and quoted is execution); an `OFF-HOST` criterion is counted separately and does not block this check; and verify's test run (scoped, or full where no CI runs it) passed apart from pre-existing failures | which criteria are unverified or failed, and why |
    | Will this have any issue with the latest version of the base branch? | this one is inverted: **NO** when the merge check result is `NO ISSUE` (`NO ISSUE (up to date)` and `NO ISSUE (base unchanged)`, the merge skipped because the base was unchanged, included); **YES** for `CONFLICTS`, `TESTS FAIL AFTER MERGE`, or `UNVERIFIED` | the conflicting files, the new failures, or "not verified: <reason>" |
 4. Append one line to `~/.claude/feature-review/ledger.jsonl`:
-   `{"repo": "<origin url, or MAIN path if none>", "target": "<pr N | branch | diff>", "sha": "<commit>", "round": <ROUND>, "verdict": "<verdict>", "confirmed": n, "plausible": n, "refuted": n, "unverified": n, "merge": "<merge result>", "checks": {"reliable": "YES|NO", "works": "YES|NO", "base_issue": "YES|NO"}, "stale": bool, "path": "<WORKDIR>/review.md", "at": "<ISO timestamp>"}`, plus `"agent": "<the agent= prefix>"`
+   `{"repo": "<origin url, or MAIN path if none>", "target": "<pr N | branch | diff>", "sha": "<commit>", "round": <ROUND>, "verdict": "<verdict>", "reproduced": n, "traced": n, "refuted": n, "unverified": n, "merge": "<merge result>", "checks": {"reliable": "YES|NO", "works": "YES|NO", "base_issue": "YES|NO"}, "stale": bool, "path": "<WORKDIR>/review.md", "at": "<ISO timestamp>"}`, plus `"agent": "<the agent= prefix>"`
    when `agent=` was given: a line with an `agent` is that run's review only (its `path` is its own
    folder), never the review of the same target by a run with another prefix or none.
 5. If `post` was given, the target is a PR, and the review is not stale:
@@ -601,7 +629,7 @@ Unless `keep` was given:
 4. Delete `WORKDIR/CLAIM.md`.
 
 Leave `WORKDIR` and its other files in place. Print to the user: the verdict line, the three
-checks, the counts (confirmed / plausible / refuted / criteria passed / unverified), the
+checks, the counts (reproduced / traced / refuted / criteria passed / unverified), the
 commit SHA, and the paths to `review.md` and `summary.md`.
 
 ## On the board

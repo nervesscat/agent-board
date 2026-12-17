@@ -2209,7 +2209,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "確定 {{confirmed}} · 可能性あり {{plausible}} · 未検証 {{unverified}}",
+    "counts": "再現 {{reproduced}} · 追跡 {{traced}} · 未検証 {{unverified}}",
     "title": "レビュー結果"
   },
   "thread": {

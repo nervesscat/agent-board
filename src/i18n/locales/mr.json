@@ -2272,7 +2272,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}} पुष्टी · {{plausible}} संभाव्य · {{unverified}} पडताळणी नाही",
+    "counts": "{{reproduced}} पुनरुत्पादित · {{traced}} अनुसरलेले · {{unverified}} पडताळणी नाही",
     "title": "रिव्ह्यू निकाल"
   },
   "thread": {

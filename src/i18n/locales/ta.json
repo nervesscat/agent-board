@@ -2272,7 +2272,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}} உறுதி · {{plausible}} சாத்தியம் · {{unverified}} சரிபார்க்கப்படாதது",
+    "counts": "{{reproduced}} மீண்டும் உருவாக்கப்பட்டது · {{traced}} கண்டறியப்பட்டது · {{unverified}} சரிபார்க்கப்படாதது",
     "title": "மதிப்பாய்வு முடிவு"
   },
   "thread": {

@@ -57,13 +57,14 @@ or counted has its own field; only what needs a sentence goes in a section.
 ## This agent's part: what a refute's report adds
 
 - **disproof** (`disproof`): for each finding, how you tried to disprove it — reproduction, reading
-  the code, a counter-example — and what it took to confirm or refute it.
+  the code, a counter-example — and whether the outcome was reproduced by a run or traced.
 - **unsettled** (`unsettled`): findings you could not settle, and why.
-- **severity** (`severity`): the level each `CONFIRMED` or `PLAUSIBLE` finding got from the Severity
+- **severity** (`severity`): the level each `REPRODUCED` or `TRACED` finding got from the Severity
   scale in the refute agent's file (`major`, `medium` or `minor`) and why, in a line each: the
   orchestrator decides the next round from these levels.
-- **counts**: `counts` with `candidates`, `confirmed`, `plausible`, `refuted`, and `major`, `medium`,
-  `minor` (the confirmed and plausible findings at each level).
+- **counts**: `counts` with `candidates`, `reproduced`, `traced`, `refuted`, and `major`, `medium`,
+  `minor` (the reproduced and traced findings at each level). The reproduced count is candidates a run
+  reproduced; the traced count is candidates traced by reading only.
 
 ## Where it goes
 

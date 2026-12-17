@@ -145,7 +145,7 @@ export type ReviewPhaseKind = (typeof REVIEW_PHASE_KINDS)[number]
 
 /**
  * What a review round is: `first` (round 1, every phase, the spec included), `later` (a full round after the
- * first: every phase but the spec, which round 1 wrote once) or `delta` (after a round whose confirmed
+ * first: every phase but the spec, which round 1 wrote once) or `delta` (after a round whose reproduced
  * findings were all `minor`: verify of the fixed findings' criteria and one hunt on the fix commits' diff).
  */
 export type ReviewRoundShape = 'first' | 'later' | 'delta'
@@ -339,9 +339,9 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
   review: {
     id: 'review',
     label: 'Review',
-    what: "Review rounds: /feature-review tries to break the branch in a worktree of its own and posts what each phase found. A round that does not survive goes back to the build step, then the gate, then the next round, until a round is clean. Running out of the rounds for the ticket's complexity does not stop a round that goes back to the build step.",
+    what: "Review rounds: /feature-review tries to break the branch in a worktree of its own and posts what each phase found. A round that does not survive goes back to the build step, then the gate, then the next round, until a round is clean. Running out of the rounds for the ticket's complexity does not stop a round that goes back to the build step. On a UI change its hunt and verify reports must show browser probes done; a report that says `browser probes: not done` is a gate return that consumes no review round.",
     handoff:
-      "Each round's verdict, confirmed and plausible findings with their patches, and failed criteria go to the fix pass. A surviving round ends the cycle and the verdict goes into the summary.",
+      "Each round's verdict, reproduced and traced findings with their patches, and failed criteria go to the fix pass. A surviving round ends the cycle and the verdict goes into the summary.",
     agent: 'runner',
     lock: null,
     lockReason: null,
@@ -640,7 +640,7 @@ function standardPhases(prefix: string, extraHunts: boolean): ReviewSubStepDef[]
       id('refute'),
       'Refute',
       'refute',
-      'Tries to disprove each candidate finding, reproduces the survivors and issues CONFIRMED, PLAUSIBLE or REFUTED.',
+      'Tries to disprove each candidate finding, reproduces the survivors and issues REPRODUCED, TRACED or REFUTED.',
       {
         phase: 'refute',
       },
@@ -903,7 +903,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
           'review.reconcile',
           'Reconcile',
           'you',
-          'The ticket agent combines both reviews before deciding the round: a finding either review confirmed goes to the fix pass; a verdict that differs is read, never averaged.',
+          'The ticket agent combines both reviews before deciding the round: a finding either review reproduced goes to the fix pass; a verdict that differs is read, never averaged.',
         ),
         INTENT_EACH_ROUND,
       ],

@@ -2398,7 +2398,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "подтверждено: {{confirmed}} · вероятно: {{plausible}} · не проверено: {{unverified}}",
+    "counts": "воспроизведено: {{reproduced}} · прослежено: {{traced}} · не проверено: {{unverified}}",
     "title": "Результат ревью"
   },
   "thread": {

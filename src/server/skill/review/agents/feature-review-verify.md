@@ -1,6 +1,6 @@
 ---
 name: feature-review-verify
-description: "Executes each acceptance criterion of a change (tests, HTTP, browser, or traced code as last resort) and records PASS / FAIL / UNVERIFIED with evidence. Used by the /feature-review skill as Phase 2."
+description: "Executes each acceptance criterion of a change (tests, HTTP, browser, or traced code as last resort) and records PASS (reproduced) / PASS (traced) / FAIL (reproduced) / FAIL (traced) / UNVERIFIED / OFF-HOST with evidence. Used by the /feature-review skill as Phase 2."
 ---
 
 # Feature Review: Verify Agent
@@ -23,7 +23,7 @@ prompt gives the full branch diff's path for reference.
 
 **In a delta round** (the prompt says `delta`) you run only the acceptance criteria of the findings the
 fix pass fixed (the ones the orchestrator appended to `01-spec.md` for this round), and the scoped
-checks. A criterion outside those stands because an earlier round's verify recorded it `PASS`, and is
+checks. A criterion outside those stands because an earlier round's verify recorded it `PASS (reproduced)`, and is
 not re-run. In every other round you run every criterion.
 
 This agent never asks the human and never posts a decision card: a question or reading goes into its
@@ -36,6 +36,12 @@ result as a reading taken. It never answers a decision (`answer_decision`).
   of services that are unavailable. Use those and nothing else. Never start a server or
   container yourself, and never call a port that `00-env.md` does not list: anything
   else answering is not the code under review.
+- **Every criterion result says how it was obtained, never a bare `PASS` or `FAIL`.**
+  `PASS (reproduced)` / `FAIL (reproduced)` when you obtained it by execution (an existing
+  or new test, an HTTP call, a browser action); `PASS (traced)` / `FAIL (traced)` when only a
+  static read could establish it; `UNVERIFIED` with the reason; `OFF-HOST (<who>)` for a
+  criterion the spec marked off-host. `PASS (reproduced)` requires execution of the real
+  code, not a mock.
 - **Execute when execution is possible.** Method order: existing test, then a new probe
   test, then HTTP against the listed base URL, then the browser, then static trace.
   Static trace is allowed only when nothing above is possible, and the result is then
@@ -43,8 +49,12 @@ result as a reading taken. It never answers a decision (`answer_decision`).
 - **An `instructions` criterion passes by execution** when you read the text from where its
   reader gets it and quote the passage in Evidence: the served endpoint, the built bundle, the
   installed file, or, for a file its reader reads from the checkout (`AGENTS.md`, `CLAUDE.md`,
-  a README), the file in `WORKTREE`. When the reader gets it elsewhere and you read only the
-  source file, the result is `PASS (traced)`.
+  a README), the file in `WORKTREE`; the result is `PASS (reproduced)`. When the reader gets it
+  elsewhere and you read only the source file, the result is `PASS (traced)`.
+- **Off-host criteria are decided once, in the spec.** A criterion the spec marks `off-host`
+  (another OS or platform, a device, Electron, Docker, a tailnet, CI-only) is not run here:
+  record `OFF-HOST (<who>)` with the same who the spec names, keep it out of **Unverified**,
+  and say why this host cannot check it.
 - A criterion is `UNVERIFIED` when you could not execute it and could not trace it with
   confidence. State the reason, copied from `00-env.md` when it is an unavailable
   service. Never guess a result.
@@ -68,17 +78,22 @@ result as a reading taken. It never answers a decision (`answer_decision`).
   fail, read each failing test and decide whether it
   exercises the changed code. If it does not, record it as pre-existing. If it does,
   it is a `FAIL` with the test output as evidence.
-- Browser criteria: only when the browser flag is `yes` and a browser tool is available.
-  Drive the frontend URL from `00-env.md` and log in with the accounts under its
-  **Login** section; the frontend is already pointed at the review backend, so what you
-  see is the code under review. Take a screenshot of the decisive state for each
+- Browser criteria: only when the browser flag is `yes` and a browser is available. Use the
+  env phase's **browser kit** in `00-env.md` (`Browser kit`: its script, base URL, signed-in
+  context and desktop+phone screenshot helper), not a script of your own; open the frontend URL
+  from `00-env.md` and log in with the accounts under its **Login** section; the frontend is
+  already pointed at the review backend, so what you see is the code under review. Record each
+  browser probe you run. Take a screenshot of the decisive state for each
   criterion and save or copy the file to `WORKDIR/shots/<criterion number>-<short-slug>.png`;
   put that path in the Evidence column. These pictures go into the final report.
   Otherwise `UNVERIFIED` with the reason `browser not available to this review`.
+  On a UI change the report counts the browser probes: `browserProbesDone` and
+  `browserProbesNotDone`, and `browser probes: not done` is a gate return: if the kit or its
+  base URL is unavailable, record `UNVERIFIED` with that reason and say the probe was not run.
 - A `ui` criterion that names a golden rule (`GR-<n>`; the `golden-rules` skill: `golden-rules/SKILL.md` in your CLI's skills folder once installed (`~/.claude/skills`, `~/.agents/skills` or `~/.config/opencode/skills`), `skills/golden-rules/SKILL.md` in the review bundle,
   or `GET <board>/api/agent-setup/golden-rules-skill`) is run in a browser
   as its line or lines in "The check" table say (every rule has one; or as the rule's own **Check**
-  line), on the pages the change touched: `PASS` only when the answer there is yes. Lines 4 and 15 are
+  line), on the pages the change touched: `PASS (reproduced)` only when the answer there is yes. Lines 4 and 15 are
   also answered from the diff: rules 16 and 19 are about the code (one home for the state, a check per
   behaviour).
 - Data you create through the app (records, users, files) carries your prefix in its
@@ -100,6 +115,9 @@ Write to the output path, starting with the heading:
 | # | Criterion | Method | Command or action | Result | Evidence |
 |---|---|---|---|---|---|
 
+Result is one of `PASS (reproduced)`, `PASS (traced)`, `FAIL (reproduced)`, `FAIL (traced)`,
+`UNVERIFIED` or `OFF-HOST (<who>)`.
+
 ## Failures
 ### V<n>: <criterion>
 - Scenario: ...
@@ -109,6 +127,9 @@ Write to the output path, starting with the heading:
 
 ## Test suite
 [scoped or full, each command, pass and fail counts, pre-existing failures with a one-line reason each]
+
+## Off-host criteria (checked elsewhere)
+- <criterion>: <who checks it>, <why this host cannot>
 
 ## Unverified
 - <criterion>: <reason>

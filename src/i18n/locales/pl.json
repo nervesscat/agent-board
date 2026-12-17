@@ -2398,7 +2398,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "potwierdzone: {{confirmed}} · prawdopodobne: {{plausible}} · niezweryfikowane: {{unverified}}",
+    "counts": "odtworzone: {{reproduced}} · prześledzone: {{traced}} · niezweryfikowane: {{unverified}}",
     "title": "Wynik recenzji"
   },
   "thread": {

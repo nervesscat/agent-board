@@ -332,24 +332,24 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     expect(text).not.toMatch(/\bblocker\b|`bug`|\bbug \|/)
   })
 
-  it('gives every CONFIRMED or PLAUSIBLE finding a level from that scale, in the table and per candidate', () => {
+  it('gives every REPRODUCED or TRACED finding a level from that scale, in the table and per candidate', () => {
     const text = flat(refute())
     expect(text).toContain('| ID | Verdict | Severity (`major` \\| `medium` \\| `minor`, `-` when refuted) |')
     expect(text).toContain(
-      '- Final severity: `major` | `medium` | `minor` (from the Severity scale; for `CONFIRMED` and `PLAUSIBLE`)',
+      '- Final severity: `major` | `medium` | `minor` (from the Severity scale; for `REPRODUCED` and `TRACED`)',
     )
     expect(text).toContain(
-      "Rate every `CONFIRMED` or `PLAUSIBLE` candidate from the **Severity scale** below, this file's scale and no other",
+      "Rate every `REPRODUCED` or `TRACED` candidate from the **Severity scale** below, this file's scale and no other",
     )
     expect(text).not.toContain("using the contract's definitions")
   })
 
   it('has the orchestrator read the severities from the verdict table, and the refute report count them', () => {
     expect(skill()).toContain(
-      "Its verdict table in `04-verdicts.md` is where you read each finding's severity: the Severity column gives every `CONFIRMED` and `PLAUSIBLE` candidate one of `major`, `medium` or `minor`",
+      "Its verdict table in `04-verdicts.md` is where you read each finding's severity: the Severity column gives every `REPRODUCED` and `TRACED` candidate one of `major`, `medium` or `minor`",
     )
     expect(flat(review('run-reports/refute.md'))).toContain(
-      '`counts` with `candidates`, `confirmed`, `plausible`, `refuted`, and `major`, `medium`, `minor`',
+      '`counts` with `candidates`, `reproduced`, `traced`, `refuted`, and `major`, `medium`, `minor`',
     )
   })
 
@@ -359,10 +359,10 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
       "| Severity | `major`, `medium` or `minor`, from the fixed scale in the refute agent's file",
     )
     expect(text).toContain(
-      'Verdict line: `DO NOT SHIP` if any confirmed `major`. `SHIP AFTER FIXES` if any confirmed `medium` or `minor`, or any plausible `major`.',
+      'Verdict line: `COULD NOT VERIFY` if any `major` or `medium` finding is only `traced` (its verdict is not `reproduced`, and no run refuted it)',
     )
     expect(text).toContain(
-      'the verdict is `DO NOT SHIP` for a confirmed `major`, `SHIP AFTER FIXES` for a confirmed `medium` or `minor` or a plausible `major`, else `SHIP`',
+      'the verdict is `COULD NOT VERIFY` for any `major` or `medium` finding that is only `traced` (not reproduced), `DO NOT SHIP` for a reproduced `major`, `SHIP AFTER FIXES` for a reproduced `medium` or `minor`',
     )
     for (const text of [
       skill(),
@@ -379,23 +379,23 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
   it('follows an all-minor round with a delta round, and anything else with a full round, round 1 always full', async () => {
     const wf = flat(await workflowText('standard', 'high'))
     expect(wf).toContain(
-      "**A delta round** follows, after round 1, a round whose confirmed findings refute rated all `minor` (the Severity column of that round's `04-verdicts.md`)",
+      "**A delta round** follows, after round 1, a round whose reproduced findings refute rated all `minor` (the Severity column of that round's `04-verdicts.md`)",
     )
     expect(wf).toContain(
       "(`delta`): verify runs only the fixed findings' criteria, one hunt runs on the fix commits' diff only",
     )
     expect(wf).toContain(
-      '**A full round** follows every other round that did not survive: one with any `medium` or `major` confirmed finding',
+      '**A full round** follows every other round that did not survive: one with any `medium` or `major` reproduced finding',
     )
     expect(wf).toContain('**Round 1 is always a full round** with every phase the workflow lists')
     const text = skill()
     expect(text).toContain(
-      "After round 1, a round whose confirmed findings refute rated all `minor` (the Severity column of that round's `04-verdicts.md`) is followed by a **delta round** (`delta`), and only such a round: it had at least one confirmed finding and no intent `does not match` sent it back. In a delta round verify runs only the acceptance criteria of the findings the fix pass fixed",
+      "After round 1, a round whose reproduced findings refute rated all `minor` (the Severity column of that round's `04-verdicts.md`) is followed by a **delta round** (`delta`), and only such a round: it had at least one reproduced finding and no intent `does not match` sent it back. In a delta round verify runs only the acceptance criteria of the findings the fix pass fixed",
     )
     expect(text).not.toContain('every criterion no earlier round passed')
     expect(text).toContain("one hunt runs on the fix commits' diff only")
     expect(text).toContain(
-      'Every other round that did not survive is followed by a full round with every phase the workflow lists: one with any `medium` or `major` confirmed finding,',
+      'Every other round that did not survive is followed by a full round with every phase the workflow lists: one with any `medium` or `major` reproduced finding,',
     )
     expect(text).toContain("whatever the severity of that round's findings; round 1 is always a full round.")
     expect(text).toContain(
@@ -415,12 +415,12 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
   it('lets a criterion stand in a delta round only when a round passed it: a delta round that leaves one unpassed does not survive', async () => {
     const wf = flat(await workflowText('standard', 'high'))
     expect(wf).toContain(
-      '**What survives a delta round**: the survival rule, with "every acceptance criterion" read as the ones its verify ran plus the ones an earlier round\'s verify recorded `PASS`. A criterion stands only when a round actually passed it. One that no round has passed (on the **Not yet passed** list: a `FAIL` whose candidate was refuted, an `UNVERIFIED`) and that the delta round\'s verify did not run means the delta round does not survive; the next round is then a full round, which runs every criterion.',
+      '**What survives a delta round**: the survival rule, with "every acceptance criterion" read as the ones its verify ran plus the ones an earlier round\'s verify recorded `PASS (reproduced)`. A criterion stands only when a round actually passed it. One that no round has passed (on the **Not yet passed** list: a `FAIL` whose candidate was refuted, an `UNVERIFIED`) and that the delta round\'s verify did not run means the delta round does not survive; the next round is then a full round, which runs every criterion.',
     )
     expect(wf).not.toContain('the others stand from the round that passed them')
     expect(wf).not.toContain('every criterion no earlier round passed')
     expect(wf).toContain(
-      "`/feature-review` lists in it, under **Not yet passed**, every earlier criterion that no round's verify has recorded `PASS`.",
+      "`/feature-review` lists in it, under **Not yet passed**, every earlier criterion that no round's verify has recorded `PASS (reproduced)`.",
     )
     // A delta round that does not survive only for such a criterion is followed by a full round, never a second delta round.
     expect(wf).toContain(
@@ -429,32 +429,32 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     const text = skill()
     expect(text).toContain("one hunt runs on the fix commits' diff only, refute rates what those two raise")
     expect(text).toContain(
-      "A delta round survives only when every acceptance criterion is `PASS` by execution: the ones its verify ran plus the ones an earlier round's verify recorded `PASS`. A criterion that no round has passed (it is on the **Not yet passed** list, Phase 1) and that the delta round did not run makes the round not survive, and the next round is a full round, which runs every criterion.",
+      "A delta round survives only when every acceptance criterion is `PASS (reproduced)` by execution: the ones its verify ran plus the ones an earlier round's verify recorded `PASS (reproduced)`. A criterion that no round has passed (it is on the **Not yet passed** list, Phase 1) and that the delta round did not run makes the round not survive, and the next round is a full round, which runs every criterion.",
     )
     expect(text).toContain(
-      "A criterion stands in a later round only when a round's verify actually recorded it `PASS`.",
+      "A criterion stands in a later round only when a round's verify actually recorded it `PASS (reproduced)`.",
     )
     expect(text).toContain(
-      "Verify runs only the acceptance criteria of the findings the fix pass fixed (the ones appended to `01-spec.md` for this round, Phase 1) and the scoped checks; a criterion it does not run stands only because an earlier round's verify recorded it `PASS`.",
+      "Verify runs only the acceptance criteria of the findings the fix pass fixed (the ones appended to `01-spec.md` for this round, Phase 1) and the scoped checks; a criterion it does not run stands only because an earlier round's verify recorded it `PASS (reproduced)`.",
     )
     // The list is kept by the orchestrator, from the round before, and a refuted FAIL stays on it.
     expect(text).toContain(
-      "first note from the old `WORKDIR/02-verification.md` every criterion whose result is not `PASS`, for the spec's **Not yet passed** list",
+      "first note from the old `WORKDIR/02-verification.md` every criterion whose result is not `PASS (reproduced)` and is not `OFF-HOST`, for the spec's **Not yet passed** list",
     )
     expect(text).toContain(
-      "Then write the spec's **Not yet passed** list anew: every earlier criterion that no round's verify has recorded `PASS`",
+      "Then write the spec's **Not yet passed** list anew: every earlier criterion that no round's verify has recorded `PASS (reproduced)`",
     )
     expect(text).toContain(
-      "A criterion leaves the list only when a round's verify passes it, so a `FAIL` whose candidate refute refuted stays on it.",
+      "A criterion leaves the list only when a round's verify records `PASS (reproduced)`, so a `FAIL` whose candidate refute refuted stays on it.",
     )
     expect(flat(review('agents/feature-review-verify.md'))).toContain(
-      "you run only the acceptance criteria of the findings the fix pass fixed (the ones the orchestrator appended to `01-spec.md` for this round), and the scoped checks. A criterion outside those stands because an earlier round's verify recorded it `PASS`, and is not re-run.",
+      "you run only the acceptance criteria of the findings the fix pass fixed (the ones the orchestrator appended to `01-spec.md` for this round), and the scoped checks. A criterion outside those stands because an earlier round's verify recorded it `PASS (reproduced)`, and is not re-run.",
     )
     expect(flat(review('run-reports/verify.md'))).toContain(
       "in a delta round, the criteria you ran: the fixed findings' ones only",
     )
     expect(flat(review('run-reports/verify.md'))).toContain(
-      "(a criterion outside those stands only because an earlier round's verify recorded it `PASS`)",
+      "(a criterion outside those stands only because an earlier round's verify recorded it `PASS (reproduced)`)",
     )
     expect(flat(review('run-reports/verify.md'))).not.toContain(
       'the others stand from the round that passed them',
@@ -463,13 +463,13 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
 
   it('names a shape for every round that did not survive, and a full round after an intent return', async () => {
     const full =
-      '**A full round** follows every other round that did not survive: one with any `medium` or `major` confirmed finding, and one with no confirmed finding at all, whatever sent it back (a plausible finding, a criterion that is not `PASS`, the works check or a merge-check failure). A delta round that does not survive only because a criterion that no round has passed was not run by it is followed by a full round, not another delta round.'
+      '**A full round** follows every other round that did not survive: one with any `medium` or `major` reproduced finding, and one with no reproduced finding at all, whatever sent it back (a traced finding, a criterion that is not `PASS (reproduced)`, the works check or a merge-check failure). A delta round that does not survive only because a criterion that no round has passed was not run by it is followed by a full round, not another delta round.'
     const afterIntent =
       "**A round that follows an intent `does not match` is always a full round**, whatever the severity of that round's findings."
     for (const preset of ['standard', 'thorough', 'maximum'] as const) {
       const wf = flat(await workflowText(preset, 'high'))
       expect(wf, preset).toContain(
-        "(the Severity column of that round's `04-verdicts.md`), and only such a round: it had at least one confirmed finding and no intent `does not match` sent it back.",
+        "(the Severity column of that round's `04-verdicts.md`), and only such a round: it had at least one reproduced finding and no intent `does not match` sent it back.",
       )
       expect(wf, preset).toContain(`${full} ${afterIntent} A full round runs every phase the workflow lists`) // The intent step's own sentence gives the same shape.
       expect(wf, preset).toContain('ONE more full review round')
@@ -483,7 +483,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     )
     const text = skill()
     expect(text).toContain(
-      "one with no confirmed finding at all, whatever sent it back (a plausible finding, a criterion that is not `PASS`, the works check or a merge-check failure). A round that follows an intent `does not match` is always a full round, whatever the severity of that round's findings",
+      "one with no reproduced finding at all, whatever sent it back (a traced finding, a criterion that is not `PASS (reproduced)`, the works check or a merge-check failure). A round that follows an intent `does not match` is always a full round, whatever the severity of that round's findings",
     )
     expect(text).toContain(
       "then ONE more review round of the ticket's workflow, always a full round, never a delta round (numbering continues from the last round",
@@ -552,7 +552,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
 
   it('asks for a class-level fix after two rounds of the same class, and the summary says so', async () => {
     expect(flat(await workflowText('standard', 'high'))).toContain(
-      "After two consecutive rounds with confirmed findings of the same class (the same checklist item the hunt filed them under, or the same root cause refute's verdict names), the next fix pass is a **class-level fix**: the builder's brief asks it to narrow the change or redesign the part that keeps producing that class, not to patch the one finding again, and the ticket's summary says the fix pass was class-level and names the class.",
+      "After two consecutive rounds with reproduced findings of the same class (the same checklist item the hunt filed them under, or the same root cause refute's verdict names), the next fix pass is a **class-level fix**: the builder's brief asks it to narrow the change or redesign the part that keeps producing that class, not to patch the one finding again, and the ticket's summary says the fix pass was class-level and names the class.",
     )
     expect(flat(refute())).toContain('Root cause: one line naming the cause')
   })
@@ -1722,7 +1722,7 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
   it('has a verify FAIL row carry the no-hunt-patch Patch line, and light texts match build.md (C3, C4)', () => {
     expect(skill()).toContain('none: verify FAIL row, no hunt patch')
     const light = read(skillDir, 'workflow', 'review.light.md')
-    expect(light).toContain('reported as plausible (unconfirmed), not as a confirmed defect')
+    expect(light).toContain('reported as traced, not as a reproduced defect')
     expect(light).not.toContain('never as a defect')
     expect(light).not.toContain('its patch is dropped')
   })
@@ -2022,8 +2022,9 @@ describe('the early look and the browser probes for a ticket that touches UI or 
     const list = [...section.matchAll(/^(\d)\. \*\*([^*]+)\*\*/gm)].map((m) => [m[1], m[2]])
     expect(list).toEqual(PROBES.map((name, i) => [String(i + 1), name]))
     expect(flat(section)).toContain(
-      'A probe you could not run (the flag `no`, no base URL, the page unreachable) goes in your report with why.',
+      'A probe you could not run (the flag `no`, no base URL, the page unreachable) goes in your report with why, and `browser probes: not done` on a UI change is a gate return',
     )
+    expect(flat(section)).toContain('use the **browser kit** the env phase named in `00-env.md`')
     expect(flat(file)).toContain('the round (`ROUND`)')
   })
 
@@ -2077,7 +2078,9 @@ describe('the early look and the browser probes for a ticket that touches UI or 
     const template = flat(review('run-reports/hunt.md'))
     expect(template).toContain('- **probes** (`probes`): on a UI change, each of the fixed browser probes')
     for (const name of PROBES) expect(template.toLowerCase(), name).toContain(name.toLowerCase())
-    expect(template).toContain('run in a browser or not, and for each one not run, why')
+    expect(template).toContain(
+      "whether it ran in a browser through the env phase's browser kit or not, and for each one not run, why",
+    )
   })
 
   it('gives a UI ticket with no review a five-minute browser probe in the gate, and no review round', async () => {
@@ -2235,7 +2238,7 @@ describe('the golden rules are named wherever an agent is told how to build or r
       `6. **The golden rules' check**: walk "The check" table of the golden rules ${where()} on the changed pages, every line that applies to what the change touched; a line answered no is a candidate named by its rule, \`GR-<n>\`.`,
     )
     expect(flat(review('agents/feature-review-verify.md'))).toContain(
-      `- A \`ui\` criterion that names a golden rule (\`GR-<n>\`; ${where().slice(1, -1)}) is run in a browser as its line or lines in "The check" table say (every rule has one; or as the rule's own **Check** line), on the pages the change touched: \`PASS\` only when the answer there is yes. Lines 4 and 15 are also answered from the diff: rules 16 and 19 are about the code (one home for the state, a check per behaviour).`,
+      `- A \`ui\` criterion that names a golden rule (\`GR-<n>\`; ${where().slice(1, -1)}) is run in a browser as its line or lines in "The check" table say (every rule has one; or as the rule's own **Check** line), on the pages the change touched: \`PASS (reproduced)\` only when the answer there is yes. Lines 4 and 15 are also answered from the diff: rules 16 and 19 are about the code (one home for the state, a check per behaviour).`,
     )
     // The lines those two texts point at are in the skill's table.
     const table = agents.goldenRulesSkill().split('\n## The check\n')[1]!
@@ -2388,6 +2391,189 @@ describe('the golden rules are named wherever an agent is told how to build or r
     )
     expect(flat(readme)).toContain(
       'the board skill, the session skill, the golden rules skill and the review bundle accept it',
+    )
+  })
+})
+
+describe('review evidence: reproduced or traced, browser kit, real-CLI sandbox, off-host criteria and notes', () => {
+  const bundle = (file: string) => flat(review(file))
+  const skill = () => bundle('skills/feature-review/SKILL.md')
+
+  it('has the refute agent issue reproduced, traced, refuted or depends on intent, with a run required for major and medium refutations', () => {
+    const refute = bundle('agents/feature-review-refute.md')
+    expect(refute).toContain('- Verdict: REPRODUCED | TRACED | REFUTED | DEPENDS ON INTENT')
+    expect(refute).toContain(
+      'The Verdict column holds `reproduced`, `traced`, `refuted` or `depends on intent`.',
+    )
+    expect(refute).toContain('`REPRODUCED`: a run reproduced it.')
+    expect(refute).toContain(
+      '`TRACED`: no run reproduced it, but the failing path is fully traced with line references and no refutation applies.',
+    )
+    expect(refute).toContain(
+      'For a `major` or `medium` candidate the refutation must be backed by a run that attempts the scenario and shows it does not happen, or a run-backed impossible-input proof; a code-only refutation is not enough: record `TRACED` and say why no run was possible.',
+    )
+    expect(refute).toContain('a round whose reproduced findings are all `minor` is followed by a delta round')
+    expect(refute).toContain(
+      '- Evidence: <repro command and outcome for REPRODUCED or refuted-by-run, paths for TRACED>',
+    )
+    expect(refute).not.toMatch(/\bCONFIRMED\b|\bPLAUSIBLE\b/)
+    const report = bundle('run-reports/refute.md')
+    expect(report).toContain(
+      '`candidates`, `reproduced`, `traced`, `refuted`, and `major`, `medium`, `minor`',
+    )
+    expect(report).not.toMatch(/`confirmed`|`plausible`/)
+  })
+
+  it('has the verify agent label every criterion result pass or fail as reproduced or traced, or unverified, or off-host', () => {
+    const verify = bundle('agents/feature-review-verify.md')
+    expect(verify).toContain(
+      'Every criterion result says how it was obtained, never a bare `PASS` or `FAIL`.',
+    )
+    expect(verify).toContain('`PASS (reproduced)` / `FAIL (reproduced)` when you obtained it by execution')
+    expect(verify).toContain('`PASS (traced)` / `FAIL (traced)` when only a static read could establish it')
+    expect(verify).toContain('`OFF-HOST (<who>)` for a criterion the spec marked off-host')
+    expect(verify).toContain('`PASS (reproduced)` requires execution of the real code, not a mock.')
+    expect(verify).toContain(
+      'record `OFF-HOST (<who>)` with the same who the spec names, keep it out of **Unverified**',
+    )
+    expect(verify).toContain('## Off-host criteria (checked elsewhere)')
+    const report = bundle('run-reports/verify.md')
+    expect(report).toContain(
+      '`criteria`, `passed`, `failed`, `unverified`, `reproduced`, `traced`, `offHost`, `browserProbesDone` and `browserProbesNotDone`',
+    )
+    expect(report).toContain(
+      '`PASS (reproduced)`, `PASS (traced)`, `FAIL (reproduced)`, `FAIL (traced)`, `UNVERIFIED` or `OFF-HOST (<who>)`',
+    )
+  })
+
+  it('has the hunt record each candidate by evidence, reproduced or traced', () => {
+    const hunt = bundle('agents/feature-review-hunt.md')
+    expect(hunt).toContain('- Evidence: <repro command and output excerpt, or traced path with line refs>')
+    expect(hunt).toContain('- Evidence type: reproduced | traced')
+    expect(hunt).not.toContain('- Reproduced: yes | no')
+    expect(hunt).toContain('probe, test, HTTP or browser run = `reproduced`; a static read = `traced`')
+    const report = bundle('run-reports/hunt.md')
+    expect(report).toContain('`candidates` produced, `dropped`, and `kept`, `patchesWritten`')
+    expect(report).toContain(
+      '`reproduced` and `traced` (candidates by evidence type), and `browserProbesDone` and `browserProbesNotDone`',
+    )
+  })
+
+  it('has the report and summary verdict lines carry the reproduced and traced counts, and the verdict rule needs a run for major and medium findings', () => {
+    const text = skill()
+    expect(text).toContain('**Verdict:** <VERDICT> — <N> reproduced, <M> traced')
+    expect(text).toContain('**Verdict:** <verdict> — <N> reproduced, <M> traced')
+    expect(text).toContain(
+      'where N is the findings whose verdict is `reproduced` plus the criteria recorded `PASS (reproduced)` or `FAIL (reproduced)`',
+    )
+    expect(text).toContain('`COULD NOT VERIFY` if any `major` or `medium` finding is only `traced`')
+    expect(text).toContain(
+      '`DO NOT SHIP` if any `reproduced` `major`. `SHIP AFTER FIXES` if any `reproduced` `medium` or `minor`. Otherwise `SHIP` (a `traced` `minor` is reported and does not stop the ship).',
+    )
+    expect(text).toContain(
+      '`COULD NOT VERIFY` for any `major` or `medium` finding that is only `traced` (not reproduced)',
+    )
+    const report = bundle('skills/feature-review/report-template.md')
+    expect(report).toContain(
+      '**Verdict:** SHIP | SHIP AFTER FIXES | DO NOT SHIP | COULD NOT VERIFY — <N> reproduced, <M> traced',
+    )
+    expect(report).toContain('## Reproduced findings')
+    expect(report).toContain('## Traced findings (traced, not reproduced)')
+    expect(report).toContain('## Off-host criteria (checked elsewhere)')
+    const summary = bundle('skills/feature-review/summary-template.md')
+    expect(summary).toContain('**Verdict:** <verdict> — <N> reproduced, <M> traced')
+    expect(summary).toContain('verdict `<reproduced|traced>`')
+    expect(summary).toContain(
+      'every acceptance criterion is `PASS (reproduced)` by execution, not `PASS (traced)`',
+    )
+  })
+
+  it('has the env phase provision a browser kit and a real-CLI sandbox, recorded in 00-env.md', () => {
+    const env = bundle('agents/feature-review-env.md')
+    expect(env).toContain('## Browser kit')
+    expect(env).toContain('`WORKDIR/browser-kit.mjs`')
+    expect(env).toContain('desktop width (1280×800) and phone width (390×844)')
+    expect(env).toContain('`WORKDIR/shots/<name>-desktop.png`')
+    expect(env).toContain('## Real-CLI sandbox')
+    expect(env).toContain('`WORKDIR/homes/<cli>`')
+    expect(env).toContain('never a stand-in or a mock')
+    expect(env).toContain("Never read, edit or touch the developer's real config")
+    expect(env).toContain('pass `HOME=<throwaway>`')
+    const template = env.slice(env.indexOf('## Output: `00-env.md`'))
+    expect(template).toContain('## Browser kit')
+    expect(template).toContain('- Script: `<WORKDIR>/browser-kit.mjs`')
+    expect(template).toContain('- Screenshots folder: `<WORKDIR>/shots/`')
+    expect(template).toContain('## Real-CLI sandbox')
+    expect(template).toContain('- Home: `<WORKDIR>/homes/<cli>`')
+    expect(template).toContain(
+      'an unavailable real CLI is listed under Unavailable, never replaced by a stand-in',
+    )
+    const report = bundle('run-reports/env.md')
+    expect(report).toContain('`services`, `failures`, `browserKits`')
+    expect(report).toContain('`cliSandboxes`')
+  })
+
+  it('has hunts and verify use the browser kit, and makes "browser probes: not done" a gate return', async () => {
+    const hunt = bundle('agents/feature-review-hunt.md')
+    expect(hunt).toContain('use the **browser kit** the env phase named in `00-env.md`')
+    expect(hunt).toContain('never a Playwright script of your own or browser tools you happen to have')
+    expect(hunt).toContain('`browser probes: not done` on a UI change is a gate return')
+    const verify = bundle('agents/feature-review-verify.md')
+    expect(verify).toContain("Use the env phase's **browser kit** in `00-env.md`")
+    expect(verify).toContain('`browser probes: not done` is a gate return')
+    const text = skill()
+    expect(text).toContain('**Browser probes are a gate on a UI change.**')
+    expect(text).toContain(
+      'a report that says `browser probes: not done` is a gate return that consumes no review round',
+    )
+    expect(text).toContain('the **browser kit** (`WORKDIR/browser-kit.mjs`')
+    expect(text).toContain('the **real-CLI sandbox** (`WORKDIR/homes/<cli>`')
+    const ticketAgent = bundle('agents/todo-review-ticket.md')
+    expect(ticketAgent).toContain(
+      'a report that says `browser probes: not done` is a gate return that consumes no review round.',
+    )
+    const gate = flat(await workflowText('standard', 'mid'))
+    expect(gate).toContain(
+      'a report that says `browser probes: not done` goes back without consuming a review round',
+    )
+    expect(gate).toContain('Browser probes are a gate on a UI change.')
+    const light = flat(await workflowText('light', 'mid'))
+    expect(light).toContain(
+      'a report that says `browser probes: not done` is a gate return that consumes no review round',
+    )
+  })
+
+  it('has the spec decide an off-host criterion once, with who checks it, and verify report it as OFF-HOST', () => {
+    const spec = bundle('agents/feature-review-spec.md')
+    expect(spec).toContain('| # | Criterion | Source | Method | Off-host | Pass looks like |')
+    expect(spec).toContain('marked `off-host` when this review host cannot check it at all')
+    expect(spec).toContain(
+      'Name **who checks it** (`CI`, `human on Windows`, `human on a device`, …) in the Off-host column',
+    )
+    expect(spec).toContain(
+      'later phases record `OFF-HOST (<who>)` and never ask again or carry it as unverified',
+    )
+    const report = bundle('run-reports/spec.md')
+    expect(report).toContain('`criteria`, `questions` and `offHost`')
+    const skillText = skill()
+    expect(skillText).toContain('An `OFF-HOST` criterion is excluded from the list and is not unverified')
+    expect(skillText).toContain(
+      '*Off-host criteria (checked elsewhere)* lists every criterion the spec marked `off-host`',
+    )
+  })
+
+  it('passes NOTES to every phase agent and says the notes carry the repo vitest output line', () => {
+    const text = skill()
+    expect(text).toContain('Pass its path to **every** phase agent (spec, env, verify, hunt, refute, merge)')
+    expect(text).toContain('each phase reads the notes before it runs commands')
+    expect(text).toContain(
+      "the repo's vitest output line (the documented flag or setting that makes console output visible)",
+    )
+    expect(text).toContain(
+      "the `NOTES` path written above (every phase reads the notes before it runs commands; they carry the repo's vitest output line)",
+    )
+    expect(bundle('agents/feature-review-env.md')).toContain(
+      "the repo's vitest output line that makes console output visible",
     )
   })
 })

@@ -2272,7 +2272,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}} doğrulandı · {{plausible}} olası · {{unverified}} doğrulanmadı",
+    "counts": "{{reproduced}} yeniden üretildi · {{traced}} izlendi · {{unverified}} doğrulanmadı",
     "title": "İnceleme sonucu"
   },
   "thread": {
