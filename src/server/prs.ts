@@ -344,6 +344,15 @@ const refreshing = new Map<number, Promise<void>>()
 /** Per project: the refresh waiting behind the running one, not started yet, which later requests join. */
 const queued = new Map<number, Promise<void>>()
 
+/** Whether the PR queue shows for the project; a project that is gone reads as off (a timer after its delete). */
+const prQueueOn = (projectId: number): boolean => {
+  try {
+    return moduleOn(projectId, 'nav.prs')
+  } catch {
+    return false
+  }
+}
+
 /**
  * Refreshes the project's queue once its previous refresh has finished, whether that succeeded or threw. Two
  * refreshes of one project never overlap, so one's reads and writes are all done before the next one starts:
@@ -353,7 +362,7 @@ const queued = new Map<number, Promise<void>>()
  * page action (`explicit: true`: the queue opened by its link) goes ahead.
  */
 export function refreshPrs(projectId: number, opts: { explicit?: boolean } = {}): Promise<void> {
-  if (!opts.explicit && !moduleOn(projectId, 'nav.prs')) return Promise.resolve()
+  if (!opts.explicit && !prQueueOn(projectId)) return Promise.resolve()
   const waiting = queued.get(projectId)
   if (waiting) return waiting
   const run = (refreshing.get(projectId) ?? Promise.resolve()).then(() => {
@@ -382,7 +391,9 @@ async function runRefresh(projectId: number, explicit: boolean) {
   const fetched = await Promise.allSettled(repos.map((r) => fetchRepoPrs(r)))
   if (!explicit && !moduleOn(projectId, 'nav.prs')) return
   const results = await Promise.allSettled(
-    fetched.map((r) => (r.status === 'fulfilled' ? applyRepoPrs(r.value) : Promise.reject(r.reason))),
+    fetched.map((r) =>
+      r.status === 'fulfilled' ? applyRepoPrs(r.value, explicit) : Promise.reject(r.reason),
+    ),
   )
   const failed = results.flatMap((r, i) =>
     r.status === 'rejected' ? [{ repo: repos[i]!, err: r.reason }] : [],
@@ -406,7 +417,10 @@ async function runRefresh(projectId: number, explicit: boolean) {
   await syncPrTickets(
     projectId,
     results.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])),
+    explicit,
   )
+  // Hidden while the tickets' moves were read from GitHub: no ticket move, follow-up or phase tick.
+  if (!explicit && !moduleOn(projectId, 'nav.prs')) return
   lastRefresh.set(projectId, Date.now())
   refreshFailures.delete(projectId)
   followUnknowns(projectId)
@@ -484,7 +498,7 @@ const queueState = (pr: Pick<schema.Pr, 'open' | 'mergedAt' | 'hold' | 'reviewSt
  * that left the open queue is asked of GitHub, when it has a ticket of its own: closed without merging is
  * cancelled and merged is done, while a PR that only left the searches keeps its stage.
  */
-async function syncPrTickets(projectId: number, changes: RowChange[]) {
+async function syncPrTickets(projectId: number, changes: RowChange[], explicit: boolean) {
   openPrTickets(projectId, prStatus)
   const left: RowChange[] = []
   for (const c of changes) {
@@ -500,6 +514,8 @@ async function syncPrTickets(projectId: number, changes: RowChange[]) {
       async (c) => c.after.leftAs ?? (await prStateOf(c.repo.repoPath, c.after.number))?.state ?? null,
     ),
   )
+  // Hidden while GitHub answered about the PRs that left: the tickets stay as they are.
+  if (!explicit && !moduleOn(projectId, 'nav.prs')) return
   asked.forEach((c, i) => {
     if (states[i] === 'CLOSED') movePrTicket(c.after, 'cancelled')
     else if (states[i] === 'MERGED') movePrTicket(c.after, 'done')
@@ -558,7 +574,7 @@ function refreshOnMove(projectId: number) {
     s.at = Date.now()
     // A move starts the follow-ups on GitHub's unknowns over.
     stopFollowUps(projectId)
-    if (!moduleOn(projectId, 'nav.prs')) return
+    if (!prQueueOn(projectId)) return
     void backgroundRefresh(projectId)
   }
   const wait = s.at + MOVE_EVERY - Date.now()
@@ -592,7 +608,7 @@ function followUnknowns(projectId: number) {
     f.due = null
     // Hidden while a follow-up was due: it stops, and the next refresh after the page is shown starts
     // the follow-ups over, so nothing is asked of GitHub for a hidden page.
-    if (!moduleOn(projectId, 'nav.prs')) return stopFollowUps(projectId)
+    if (!prQueueOn(projectId)) return stopFollowUps(projectId)
     void backgroundRefresh(projectId)
   }, UNKNOWN_FOLLOW_UPS[f.step++])
   f.due.unref()
@@ -626,7 +642,7 @@ const lastTry = new Map<number, number>()
  */
 export function refreshPrsInBackground(projectId: number) {
   // Nothing is scheduled or asked of GitHub while the PR queue is hidden; showing it runs the next pass.
-  if (!moduleOn(projectId, 'nav.prs')) {
+  if (!prQueueOn(projectId)) {
     stopFollowUps(projectId)
     return
   }
@@ -663,7 +679,10 @@ async function fetchRepoPrs(repo: schema.Repo): Promise<FetchedRepoPrs> {
  * them), mark the ones that left the queue, stamp merges and stop the previews of merged ones. Returns
  * the rows that were stored before and changed.
  */
-async function applyRepoPrs({ repo, ghPrs, me, fetchedAt }: FetchedRepoPrs): Promise<RowChange[]> {
+async function applyRepoPrs(
+  { repo, ghPrs, me, fetchedAt }: FetchedRepoPrs,
+  explicit: boolean,
+): Promise<RowChange[]> {
   const { projectId } = repo
   const seen = new Set<number>()
   // The rows that leave the open queue now.
@@ -746,6 +765,8 @@ async function applyRepoPrs({ repo, ghPrs, me, fetchedAt }: FetchedRepoPrs): Pro
     .all()
     .filter((row) => !seen.has(row.number))
   const statuses = await Promise.all(goneOpen.map((row) => prStateOf(repo.repoPath, row.number)))
+  // Hidden while GitHub answered about the rows that left: nothing more is stored and no preview stopped.
+  if (!explicit && !moduleOn(projectId, 'nav.prs')) return changes
   const goneNow = goneOpen.map((row, i) => {
     const status = statuses[i]
     const state = status?.state
@@ -782,7 +803,7 @@ async function applyRepoPrs({ repo, ghPrs, me, fetchedAt }: FetchedRepoPrs): Pro
       )
       .all())
       stampMergeTime(repo, row)
-  if (left.length) await stopMergedPreviews(repo, left)
+  if (left.length) await stopMergedPreviews(repo, left, explicit)
   return changes
 }
 
@@ -887,7 +908,7 @@ export function relinkMergeTime(ticket: schema.Ticket) {
  * prNumber or branch) or in another of its repos. A PR that left the queue without the searches
  * finding it merged may also have been closed: GitHub is asked about it, only when it has a run going.
  */
-async function stopMergedPreviews(repo: schema.Repo, left: schema.Pr[]) {
+async function stopMergedPreviews(repo: schema.Repo, left: schema.Pr[], explicit: boolean) {
   const repos = listRepos(repo.projectId)
   const tickets = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, repo.projectId)).all()
   const rows = ticketRepoRows(tickets.map((t) => t.id)).filter((r) => r.repoId === repo.id && r.position > 0)
@@ -900,11 +921,11 @@ async function stopMergedPreviews(repo: schema.Repo, left: schema.Pr[]) {
     const stops = tickets
       .filter((t) => named.has(t.id) && !t.prId)
       .map((t) => ({ id: t.id, only: ticketRepoList(t).length > 1 ? { repoId: repo.id } : {} }))
-    if (
-      stops.some((s) => hasPreviews([s.id], s.only)) &&
-      (prWasMerged(pr) || (pr.leftAs === null && (await prMerged(repo.repoPath, pr.number))))
-    )
-      for (const s of stops) stopPreviewsFor([s.id], `PR #${pr.number} was merged`, 'board', s.only)
+    if (!stops.some((s) => hasPreviews([s.id], s.only))) continue
+    const merged = prWasMerged(pr) || (pr.leftAs === null && (await prMerged(repo.repoPath, pr.number)))
+    // Hidden while GitHub answered: the previews stop on the next explicit visit, not for a hidden page.
+    if (!merged || (!explicit && !moduleOn(repo.projectId, 'nav.prs'))) continue
+    for (const s of stops) stopPreviewsFor([s.id], `PR #${pr.number} was merged`, 'board', s.only)
   }
 }
 
