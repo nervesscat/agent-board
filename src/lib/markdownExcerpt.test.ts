@@ -114,6 +114,35 @@ describe('excerptMarkdown', () => {
   })
 })
 
+describe('excerptMarkdown marker choices', () => {
+  const shown = (md: string) =>
+    renderToStaticMarkup(createElement(Markdown, { inline: true, children: md }))
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+
+  it.each([
+    ['**a***b*c', 'abc'],
+    ['\\**b*c', '*bc'],
+    ['*a!*__b__', 'a!b'],
+    ['*a*__!b__', 'a!b'],
+    ['**~~a~~b**c', 'abc'],
+    ['**a *b*c**d', 'a bcd'],
+    ['***a**b*c', 'abc'],
+    ['~~**a**b~~', 'ab'],
+  ])('keeps %s readable as %s', (source, expected) => {
+    const out = excerptMarkdown(source)
+    expect(shown(out)).toBe(expected)
+    expect(shown(out)).toBe(shown(source))
+    expect(plainText(out)).toBe(expected)
+    expect(plainText(out)).toBe(plainText(source))
+    if (!/[_~*]/.test(expected)) {
+      expect(shown(out)).not.toMatch(/[_~*]/)
+      expect(plainText(out)).not.toMatch(/[_~*]/)
+    }
+  })
+})
+
 describe('inlineExcerpt', () => {
   it('flattens all blocks and keeps inline formatting', () => {
     const out = inlineExcerpt('## Heading\n\n- **bold** item\n> quote with `code`\n', 200)

@@ -180,6 +180,37 @@ function linkDest(href: string): string {
 
 const MARKS: Record<Style, string[]> = { strong: ['**', '__'], em: ['*', '_'], del: ['~~'] }
 
+/** True when `out` ends with a run of `ch` that is a delimiter, not escaped literal text. */
+function endsWithMarker(out: string, ch: string): boolean {
+  let i = out.length
+  while (i > 0 && out[i - 1] === ch) i--
+  if (i === out.length) return false
+  let slashes = 0
+  while (i - 1 - slashes >= 0 && out[i - 1 - slashes] === '\\') slashes++
+  return slashes % 2 === 0
+}
+
+/** True when the style opened at `level` in `merged[i]` closes right before a word character, where an
+ *  underscore marker cannot close. */
+function closesBeforeWord(merged: Piece[], i: number, level: number): boolean {
+  const path = merged[i]!.styles.slice(0, level + 1)
+  let j = i + 1
+  while (j < merged.length) {
+    const styles = merged[j]!.styles
+    if (styles.length <= level || path.some((style, k) => styles[k] !== style)) break
+    j++
+  }
+  if (j >= merged.length) return false
+  const next = merged[j]!
+  const prev = merged[j - 1]!.styles
+  let common = 0
+  while (common < prev.length && common < next.styles.length && prev[common] === next.styles[common]) common++
+  if (common < level) return false
+  if (next.styles.length > level) return false
+  if (next.code || (next.link && next.link.href)) return false
+  return /^[\p{L}\p{N}]/u.test(next.text)
+}
+
 function serialize(pieces: Piece[]): string {
   const merged: Piece[] = []
   for (const p of pieces) {
@@ -204,7 +235,8 @@ function serialize(pieces: Piece[]): string {
       p.styles.length === common &&
       !p.code &&
       !p.link &&
-      !/^[\s\p{P}\p{S}]/u.test(p.text)
+      !/^[\s\p{P}\p{S}]/u.test(p.text) &&
+      /[\p{P}\p{S}]$/u.test(out)
     )
       common = 0
     for (let i = open.length - 1; i >= common; i--) out += open[i]!.mark
@@ -212,7 +244,12 @@ function serialize(pieces: Piece[]): string {
     for (let i = common; i < p.styles.length; i++) {
       const style = p.styles[i]!
       const marks = MARKS[style]
-      const mark = marks.length > 1 && out.endsWith(marks[0]!) ? marks[1]! : marks[0]!
+      // Only a preceding star delimiter collides with a star marker, and an underscore marker cannot
+      // close before a following word, so it is used only when this span does not end before one.
+      const mark =
+        marks.length > 1 && endsWithMarker(out, '*') && !closesBeforeWord(merged, merged.indexOf(p), i)
+          ? marks[1]!
+          : marks[0]!
       out += mark
       open.push({ style, mark })
     }
