@@ -2679,6 +2679,10 @@ const DELTA_TOKENS = new Set(['verify', 'refute', 'merge'])
  * (`holders`, see `TeamHolders`) when the Team has it, else the Team agent named like the node's role, else the
  * built-in agent of that role. With no `team` nothing is in the Team.
  */
+/** Content's summary Does when a custom copy of Content has an intent check: its push-backs go at the top. */
+const CONTENT_SUMMARY_CHECK_FIRST =
+  "Writes the ticket's summary, the one post the human reads on top of Main: Check these first at the very top (the intent check's likely push-backs, up to three, each with its evidence: a screenshot when the draft renders visually, a file line or excerpt otherwise), what the draft says and its current state, what the human changed in the rounds, and how it was checked. Then answers each of the human's posts it had answered with a plan."
+
 /** The preview's hand-off where the intent check does not come after it: the link goes to the human's review. */
 const PREVIEW_TO_REVIEW_HANDOFF =
   "The preview link and its screenshots go to the human's review and into the summary. A change with nothing to try has no preview, and the summary says why."
@@ -2787,7 +2791,13 @@ export function resolveWorkflow(
     return {
       id: stepId,
       label: def.label,
-      what: flowOwn?.what ?? wording[stepId]?.what ?? WORKFLOW_STEPS[stepId].what,
+      what:
+        flowOwn?.what ??
+        (preset.id === 'content' && stepId === 'summary' && flow.intent
+          ? CONTENT_SUMMARY_CHECK_FIRST
+          : undefined) ??
+        wording[stepId]?.what ??
+        WORKFLOW_STEPS[stepId].what,
       agent: role,
       agentLabel: AGENT_LABELS[role],
       handoff,
