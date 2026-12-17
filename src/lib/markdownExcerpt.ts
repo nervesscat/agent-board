@@ -380,7 +380,7 @@ function collect(node: Node, ctx: { styles: Style[]; link: LinkInfo | null; code
 function definitionsOf(root: Node): Map<string, string> {
   const out = new Map<string, string>()
   const walk = (node: Node) => {
-    if (node.type === 'definition' && node.identifier && node.url !== undefined)
+    if (node.type === 'definition' && node.identifier && node.url !== undefined && !out.has(node.identifier))
       out.set(node.identifier, node.url)
     for (const child of node.children ?? []) walk(child)
   }

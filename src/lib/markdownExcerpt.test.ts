@@ -765,4 +765,71 @@ describe('excerpt reference-style link serialization scenarios', () => {
     expect(hrefOf(inline)).toBe('https://example.com/guide')
     expect(shown(inline)).not.toContain('example.com')
   })
+  const duplicateDefinitions = '[foo]: https://first.example\n[foo]: https://second.example\n\n[foo] here'
+  const everyOutput = (source: string, needle = 'here') => [
+    excerptMarkdown(source),
+    inlineExcerpt(source),
+    markdownWindow(source, needle)!,
+  ]
+
+  it('keeps the first of two definitions for the same label in every excerpt output (C1)', () => {
+    for (const out of everyOutput(duplicateDefinitions)) {
+      readsAs(duplicateDefinitions, out, 'foo here')
+      singleReferenceLink(duplicateDefinitions, out, 'https://first.example')
+    }
+  })
+
+  it.each([
+    [
+      'shortcut',
+      '[foo]: https://first.example\n[foo]: https://second.example\n\nsee [foo] here',
+      'see foo here',
+    ],
+    ['full', '[foo]: https://first.example\n[foo]: https://second.example\n\n[docs][foo] here', 'docs here'],
+    ['collapsed', '[foo]: https://first.example\n[foo]: https://second.example\n\n[foo][] here', 'foo here'],
+  ])('keeps the first definition for a %s reference link (C1)', (_kind, source, expected) => {
+    for (const out of everyOutput(source)) {
+      readsAs(source, out, expected)
+      singleReferenceLink(source, out, 'https://first.example')
+    }
+  })
+
+  it('keeps the first definition for labels differing only in case or whitespace (C1)', () => {
+    for (const source of [
+      '[Foo   Bar]: https://first.example\n[foo bar]: https://second.example\n\n[foo bar] here',
+      '[foo bar]: https://first.example\n[Foo   Bar]: https://second.example\n\n[foo bar] here',
+    ]) {
+      for (const out of everyOutput(source)) {
+        readsAs(source, out, 'foo bar here')
+        singleReferenceLink(source, out, 'https://first.example')
+      }
+    }
+  })
+
+  it('keeps the first definition when an earlier definition is for another unused label (C1)', () => {
+    const source =
+      '[unused]: https://unused.example\n[foo]: https://first.example\n[foo]: https://second.example\n\n[foo] here'
+    for (const out of everyOutput(source)) {
+      readsAs(source, out, 'foo here')
+      singleReferenceLink(source, out, 'https://first.example')
+    }
+  })
+
+  it('keeps the first definition when two duplicates are separated by a paragraph (C1)', () => {
+    const source =
+      '[foo]: https://first.example\n\nA middle paragraph.\n\n[foo]: https://second.example\n\n[foo] here'
+    for (const out of [inlineExcerpt(source), markdownWindow(source, 'here')!]) {
+      expect(linkCount(out)).toBe(1)
+      expect(hrefOf(out)).toBe('https://first.example')
+      expect(hrefOf(out)).toBe(hrefOf(source))
+    }
+    const leading =
+      '[foo] here\n\n[foo]: https://first.example\n\nA middle paragraph.\n\n[foo]: https://second.example'
+    const excerpt = excerptMarkdown(leading)
+    expect(shown(excerpt)).toBe('foo here')
+    expect(linkCount(excerpt)).toBe(1)
+    expect(hrefOf(excerpt)).toBe('https://first.example')
+    expect(hrefOf(excerpt)).toBe(hrefOf(leading))
+    expect(shown(excerpt)).not.toContain(']:')
+  })
 })
