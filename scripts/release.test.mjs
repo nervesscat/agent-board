@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { PACKAGE } from '../desktop/glibcFloor.mjs'
+
 import {
   ASSETS,
   BUILD_OUTPUTS,
@@ -504,5 +506,12 @@ describe('remoteTagProblem', { timeout: 30_000 }, () => {
         /^git ls-remote origin failed, so v0\.1\.0 on origin could not be checked: [^\n]+$/,
       )
     }
+  })
+})
+
+describe('the Linux packages the updater is offered are the ones the glibc floor reads', () => {
+  it('publishes exactly the four formats the floor check unpacks, and each versioned name is one of them', () => {
+    expect(ASSETS.linux.map((a) => a.what).sort()).toEqual(['AppImage', 'deb', 'pacman', 'rpm'])
+    for (const asset of ASSETS.linux) expect(PACKAGE.test(asset.versioned('1.2.3')), asset.what).toBe(true)
   })
 })

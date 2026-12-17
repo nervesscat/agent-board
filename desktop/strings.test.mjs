@@ -44,6 +44,12 @@ describe('the desktop app strings', () => {
     expect(t('es', 'nothing')).toBe('nothing')
   })
 
+  it('name the glibc the board needs and the one this system has, in plain words', () => {
+    expect(t('en', 'tooOld', { needed: '2.33', system: '2.31' })).toBe(
+      'This Linux is too old for CrossBoard. The board needs glibc 2.33 or newer, and this system has glibc 2.31, so it cannot start here. Install CrossBoard on a newer release of Linux that has glibc 2.33 or newer.',
+    )
+  })
+
   it('pick the board language first, then the system locale, then English', () => {
     expect(resolveLanguage('es', 'en-US')).toBe('es')
     expect(resolveLanguage(undefined, 'es-MX')).toBe('es')

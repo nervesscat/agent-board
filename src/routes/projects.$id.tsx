@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#
 import { Tip } from '#/components/ui/tooltip'
 import { visibleNavPages } from '#/lib/kinds'
 import { type AreaId, defaultLayout, layoutLabel, shownIn } from '#/lib/layout'
+import { leadKindOf } from '#/lib/kindWords'
 import { LAST_MODULE, encodeModule } from '#/lib/lastModule'
 import { rememberCurrentProject, useProject } from '#/lib/project'
 import { remember } from '#/lib/remembered'
@@ -176,7 +177,8 @@ function ProjectLayout() {
       const to = MODULES[page].replace('$id', id)
       return page === 'nav.overview' ? pathname === to : pathname.startsWith(to)
     }) ?? pages[0]
-  const pageItems = Object.fromEntries(pages.map((page) => [page, layoutLabel(page, t)]))
+  const lead = leadKindOf(project?.kinds, project?.principalKind)
+  const pageItems = Object.fromEntries(pages.map((page) => [page, layoutLabel(page, t, lead)]))
   const ToggleIcon = TOGGLE_ICON[mode]
   // The one toggle, inside the sidebar (its first row), so it goes where the sidebar goes: hidden with it, back
   // with it when the pointer comes near.
@@ -299,7 +301,7 @@ function ProjectLayout() {
                 <SelectContent>
                   {pages.map((page) => (
                     <SelectItem key={page} value={page}>
-                      {layoutLabel(page, t)}
+                      {layoutLabel(page, t, lead)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -309,7 +311,7 @@ function ProjectLayout() {
           <nav className="hidden gap-1 md:flex md:flex-col">
             {pages.map((page) => {
               const Icon = LAYOUT_ICONS[page]
-              const label = layoutLabel(page, t)
+              const label = layoutLabel(page, t, lead)
               const link = (
                 <Link
                   to={MODULES[page]}

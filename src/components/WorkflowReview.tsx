@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { InfoTip } from '#/components/InfoTip'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { COMPLEXITIES, type Complexity } from '#/lib/constants'
@@ -28,16 +29,27 @@ export function RoundsEditor({
   complexity,
   flightOf,
   onChange,
+  help,
 }: {
   review: ResolvedReview
   complexity: Complexity
   flightOf: (level: Complexity) => RoundsFlight
   onChange: (level: Complexity, rounds: number) => Promise<string | null>
+  /** The helper text behind the info icon beside the legend, when there is one. */
+  help?: ReactNode
 }) {
   const { t } = useTranslation()
+  const legendId = useId()
   return (
-    <fieldset className="space-y-1.5">
-      <legend className="text-xs font-medium text-muted-foreground">{t('workflowReview.legend')}</legend>
+    <fieldset aria-labelledby={legendId} className="space-y-1.5">
+      <legend className="text-xs font-medium text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <span id={legendId}>{t('workflowReview.legend')}</span>
+          {help !== undefined && (
+            <InfoTip label={t('infoTip.about', { name: t('workflowReview.legend') })} text={help} />
+          )}
+        </span>
+      </legend>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {COMPLEXITIES.map((level) => (
           <RoundsField

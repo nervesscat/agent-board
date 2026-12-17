@@ -365,15 +365,17 @@ function RunForm({
               placeholder={t('runsSettings.valuePlaceholder')}
               className="flex-1 font-mono text-xs"
             />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('runsSettings.removeVar', { n: i + 1 })}
-              onClick={() => setEnv(env.filter((_, j) => j !== i))}
-            >
-              <X />
-            </Button>
+            <Tip content={t('runsSettings.removeVar', { n: i + 1 })}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('runsSettings.removeVar', { n: i + 1 })}
+                onClick={() => setEnv(env.filter((_, j) => j !== i))}
+              >
+                <X />
+              </Button>
+            </Tip>
           </div>
         ))}
         <Button

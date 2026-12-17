@@ -26,6 +26,8 @@ export default {
   noOutput: '(brak wyjścia)',
   exitedSignal: 'Została zabita sygnałem {{signal}} o {{time}}.',
   exitedCode: 'Zakończyła się kodem {{code}} o {{time}}.',
+  tooOld:
+    'Ten Linux jest za stary dla CrossBoard. Tablica potrzebuje glibc {{needed}} lub nowszego, a ten system ma glibc {{system}}, więc nie może tu wystartować. Zainstaluj CrossBoard w nowszej wersji Linuksa z glibc {{needed}} lub nowszym.',
   exited: 'Zakończyła się o {{time}}.',
   reasonCode: 'kod wyjścia {{code}}',
   reasonSignal: 'sygnał {{signal}}',

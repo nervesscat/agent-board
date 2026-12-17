@@ -23,6 +23,8 @@ export default {
   noOutput: '(tanpa output)',
   exitedSignal: 'Dihentikan oleh {{signal}} pukul {{time}}.',
   exitedCode: 'Keluar dengan kode {{code}} pukul {{time}}.',
+  tooOld:
+    'Linux ini terlalu lama untuk CrossBoard. Papan membutuhkan glibc {{needed}} atau yang lebih baru, dan sistem ini memiliki glibc {{system}}, jadi papan tidak bisa dijalankan di sini. Pasang CrossBoard di rilis Linux yang lebih baru dengan glibc {{needed}} atau yang lebih baru.',
   exited: 'Keluar pukul {{time}}.',
   reasonCode: 'kode keluar {{code}}',
   reasonSignal: 'sinyal {{signal}}',

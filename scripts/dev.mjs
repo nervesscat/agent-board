@@ -14,9 +14,8 @@ import net from 'node:net'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import Database from 'better-sqlite3'
-
 import { isMainCheckout, mainCheckout } from './checkout.mjs'
+import { nodeNativeProblem } from './nodeNative.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(root)
@@ -53,6 +52,15 @@ if (isMainCheckout(root)) {
   )
   process.exit(1)
 }
+
+// After the main-checkout refusal: on Linux, a driver the glibc cannot load stops here, in plain words, before
+// better-sqlite3 is loaded (a static import would fail first, with the loader's bare line).
+const nativeProblem = nodeNativeProblem(root)
+if (nativeProblem) {
+  console.error(nativeProblem)
+  process.exit(1)
+}
+const { default: Database } = await import('better-sqlite3')
 
 const port = await pickPort()
 const live = path.join(mainCheckout(root), 'data')

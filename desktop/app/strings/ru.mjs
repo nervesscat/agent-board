@@ -26,6 +26,8 @@ export default {
   noOutput: '(нет вывода)',
   exitedSignal: 'Она была завершена сигналом {{signal}} в {{time}}.',
   exitedCode: 'Она завершилась с кодом {{code}} в {{time}}.',
+  tooOld:
+    'Этот Linux слишком старый для CrossBoard. Доске нужна glibc {{needed}} или новее, а в этой системе glibc {{system}}, поэтому доска здесь не запустится. Установите CrossBoard на более новый выпуск Linux с glibc {{needed}} или новее.',
   exited: 'Она завершилась в {{time}}.',
   reasonCode: 'код выхода {{code}}',
   reasonSignal: 'сигнал {{signal}}',

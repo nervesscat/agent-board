@@ -90,15 +90,21 @@ export function SkillInstallButton({
   kind,
   client,
   installed = false,
+  tailnet = false,
   onDone,
+  onPendingChange,
 }: {
   kind: 'skill' | 'review-skills' | 'all'
   /** The CLI whose board skill is written: needed for `kind: 'skill'` and `'all'`. */
   client?: AgentClient
+  /** Write the board skill naming the board's tailnet address rather than its own (the page's switch). */
+  tailnet?: boolean
   /** Whether the copy is there already, as the page reads it: Update skill rather than Install skill. */
   installed?: boolean
   /** Called once an answer came back, so the page reads what is installed again. */
   onDone?: () => void
+  /** Told when its install starts and ends (and that it ends when the button goes away), so the page holds still meanwhile. */
+  onPendingChange?: (pending: boolean) => void
 }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
@@ -115,7 +121,7 @@ export function SkillInstallButton({
     install.mutate(undefined, { onSettled: () => (pressing.current = false) })
   }
   const install = useMutation({
-    mutationFn: () => post<InstallResult>('/api/agent-setup/skill/install', { client, kind }),
+    mutationFn: () => post<InstallResult>('/api/agent-setup/skill/install', { client, kind, tailnet }),
     onMutate: () => setFailure(null),
     onSuccess: (r) => {
       // The board skill's install writes the golden rules skill too, a review skills file in ~/.claude.
@@ -138,6 +144,12 @@ export function SkillInstallButton({
   useEffect(() => {
     if (result || failure) answerBox.current?.focus()
   }, [result, failure])
+  // Reported once per pending period: the cleanup ends it (when the answer comes, or the button goes away).
+  useEffect(() => {
+    if (!install.isPending) return
+    onPendingChange?.(true)
+    return () => onPendingChange?.(false)
+  }, [install.isPending, onPendingChange])
   return (
     <div className="space-y-2">
       <Button variant="outline" size="sm" disabled={install.isPending} onClick={press}>

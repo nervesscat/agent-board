@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { CheckCircle2, Circle, Plus, RefreshCw, Rocket, X } from 'lucide-react'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import type { TFunction } from 'i18next'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -134,6 +134,9 @@ export function GettingStartedEntry() {
   const o = useOnboarding()
   const [open, setOpen] = useState(false)
   const create = useCreateProject(() => setOpen(false))
+  // The popover opens onto itself, not onto its first control: that is the dismiss button, and Enter on
+  // it hides Getting started for good.
+  const popup = useRef<HTMLDivElement>(null)
   // Read after mount: the steps' queries can answer before React has hydrated the top bar, and the
   // entry drawn from them would not match the server's HTML (which had none).
   const hydrated = useHydrated()
@@ -151,7 +154,12 @@ export function GettingStartedEntry() {
             {o.steps.length}
           </PopoverTrigger>
         </Tip>
-        <PopoverContent align="end" className="w-[min(26rem,calc(100vw-2rem))] gap-3">
+        <PopoverContent
+          ref={popup}
+          initialFocus={() => popup.current}
+          align="end"
+          className="w-[min(26rem,calc(100vw-2rem))] gap-3"
+        >
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-sm font-medium">
@@ -176,8 +184,9 @@ export function GettingStartedEntry() {
 
 function DismissButton({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation()
+  // Hover only: the popover's Escape must reach the popover, not a tooltip opened by keyboard focus.
   return (
-    <Tip content={t('gettingStarted.dismissTip')}>
+    <Tip content={t('gettingStarted.dismissTip')} hoverOnly>
       <Button
         type="button"
         variant="ghost"

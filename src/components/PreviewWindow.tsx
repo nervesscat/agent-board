@@ -333,7 +333,7 @@ export function PreviewWindows() {
             {windows.maximized ? <Minimize2 /> : <Maximize2 />}
           </Button>
         </Tip>
-        <Tip content={tr('previewWindow.closeTip')}>
+        <Tip content={tr('previewWindow.closeTip')} hoverOnly>
           <Button
             variant="ghost"
             size="icon-sm"

@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url'
 
 import { isMainCheckout } from './checkout.mjs'
 import { boardAddress } from './dotenv.mjs'
+import { nodeNativeProblem } from './nodeNative.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(root)
@@ -119,6 +120,9 @@ if (args.includes('--stop')) process.exit(0)
 console.log('Installing dependencies...')
 if (spawnSync('pnpm install --frozen-lockfile', { stdio: 'inherit', shell: true }).status !== 0)
   fail('pnpm install failed; the board is not running')
+// On Linux, a driver the system's glibc cannot load stops the start here, in plain words (nodeNative.mjs).
+const nativeProblem = nodeNativeProblem(root)
+if (nativeProblem) fail(nativeProblem)
 
 if (args.includes('--fg')) {
   const child = spawn(process.execPath, vite, { stdio: 'inherit', env: boardEnv() })

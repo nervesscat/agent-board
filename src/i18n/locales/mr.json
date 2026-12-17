@@ -176,6 +176,10 @@
       "command": "आदेश",
       "label": "सेटअप पद्धती: स्वयंचलित किंवा आदेश"
     },
+    "tailnet": {
+      "label": "Tailscale पत्ता वापरा",
+      "hint": "आज्ञा आणि इन्स्टॉल {{address}} वापरतात."
+    },
     "mcp": {
       "intro": "या मशीनवरील {{agent}} साठी बोर्डाचा MCP सर्व्हर नोंदवतो, बोर्ड त्यासाठी बनवलेल्या टोकनसह. कॉपी करण्यासारखे काही नाही.",
       "connect": "जोडा",
@@ -515,6 +519,22 @@
       "cancel": "रद्द करा",
       "removed": "काढले"
     }
+  },
+  "kindWords": {
+    "board": {
+      "software": "चालू features",
+      "music": "चालू ट्रॅक",
+      "art": "चालू कलाकृती",
+      "writing": "चालू मसुदे",
+      "video": "चालू व्हिडिओ",
+      "research": "चालू संशोधन",
+      "lawyer": "चालू प्रकरणे",
+      "accountant": "चालू कामे",
+      "cybersecurity": "चालू मूल्यांकन",
+      "life": "चालू उद्दिष्टे"
+    },
+    "archiveTip": "त्याला त्याच्या lane सह बोर्डवरून काढा; {{board}} वरील संग्रहित टॅब तो परत आणतो",
+    "stagesDescription": "{{board}} चे स्तंभ, डावीकडून उजवीकडे. प्रकार हा बोर्डचे नियम ज्यावर चालतात तो आहे (claim करणे, नामंजूर करणे, lane प्रगती); एजंटना प्रत्येक टप्प्याचे key, नाव आणि प्रकार दिसतो. नाव बदलले तरी key तोच राहतो."
   },
   "kinds": {
     "legend": "प्रोजेक्ट कशासाठी आहे",
@@ -2752,10 +2772,12 @@
     "markBlocked": "अडकला म्हणून चिन्हांकित करा",
     "tasks": "टास्क",
     "noTasks": "अजून टास्क नाहीत. नवीन ticket ज्या फेजनी सुरू होतो ते जोडा: Implementation, मग हँड-ऑफचे (Pushed, PR, CI, Preview, Summary, Merged). ठोस पायऱ्या Implementation खाली उप-टास्क म्हणून जातात. Pushed, PR, CI, Preview, Summary आणि Merged बोर्ड स्वतः टिक करते.",
+    "noTasksNoGit": "अजून टास्क नाहीत. नवीन ticket Implementation आणि मग Summary फेजने सुरू होतो. ठोस पायऱ्या Implementation खाली उप-टास्क म्हणून जातात.",
     "subtasksOf": "{{name}} चे उप-टास्क",
     "newSubtaskOf": "{{name}} चा नवीन उप-टास्क",
     "add": "जोडा",
     "addPhase": "फेज जोडा: Implementation, Pushed, PR…",
+    "addPhaseNoGit": "फेज जोडा: Implementation, Summary…",
     "all": "सर्व",
     "nounLane": "lane",
     "laneOf": "{{count}} पैकी lane {{n}}",
@@ -3257,5 +3279,8 @@
       "changed-mind": "मत बदलले",
       "new-ask": "नवीन मागणी"
     }
+  },
+  "infoTip": {
+    "about": "{{name}} बद्दल"
   }
 }

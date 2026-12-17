@@ -1,3 +1,4 @@
+import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
@@ -254,19 +255,21 @@ function ServeStatus({ state }: { state: EntranceState }) {
       </p>
       <div className="flex min-w-0 items-start gap-2">
         <code className="min-w-0 flex-1 break-words rounded bg-muted px-2 py-1 text-xs">{state.command}</code>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label={t('tailnet.copyServe')}
-          onClick={() =>
-            navigator.clipboard.writeText(state.command).then(
-              () => toast.success(t('connect.copied')),
-              () => toast.error(t('connect.couldNotCopy')),
-            )
-          }
-        >
-          <Copy />
-        </Button>
+        <Tip content={t('tailnet.copyServe')}>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={t('tailnet.copyServe')}
+            onClick={() =>
+              navigator.clipboard.writeText(state.command).then(
+                () => toast.success(t('connect.copied')),
+                () => toast.error(t('connect.couldNotCopy')),
+              )
+            }
+          >
+            <Copy />
+          </Button>
+        </Tip>
       </div>
       <p className="text-xs text-muted-foreground">
         <Trans i18nKey="tailnet.neverRuns" components={{ code: <code /> }} />

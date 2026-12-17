@@ -75,13 +75,13 @@ test('the human sets the days on the settings page, and the Overview lists work 
   await expect(needsYou(page)).not.toContainText('waiting 2 days')
 
   await page.goto(`/projects/${project.id}/settings`)
-  const days = settings(page).getByLabel('Listed after (days)')
+  const days = settings(page).getByLabel('Listed after (days)', { exact: true })
   await expect(days).toHaveValue('3')
   await days.fill('2')
   await settings(page).getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
   await page.reload()
-  await expect(settings(page).getByLabel('Listed after (days)')).toHaveValue('2')
+  await expect(settings(page).getByLabel('Listed after (days)', { exact: true })).toHaveValue('2')
   expect((await ok<Project>(agent.get(`/api/projects/${project.id}`))).waitingLongDays).toBe(2)
 
   await page.goto(`/projects/${project.id}`)

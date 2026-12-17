@@ -212,12 +212,14 @@ function PagesMenu() {
   const [open, setOpen] = useState(false)
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={<Button variant="ghost" size="icon" className="md:hidden" />}
-        aria-label={t('shell.pages')}
-      >
-        <Menu />
-      </PopoverTrigger>
+      <Tip content={t('shell.pages')}>
+        <PopoverTrigger
+          render={<Button variant="ghost" size="icon" className="md:hidden" />}
+          aria-label={t('shell.pages')}
+        >
+          <Menu />
+        </PopoverTrigger>
+      </Tip>
       <PopoverContent align="end" className="w-52 gap-0 p-1">
         <GettingStartedMenuItem className={MENU_ITEM} onGo={() => setOpen(false)} />
         {PAGES.map((p) => (

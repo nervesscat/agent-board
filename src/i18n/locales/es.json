@@ -176,6 +176,10 @@
       "command": "Comando",
       "label": "Modo de configuración: automático o comando"
     },
+    "tailnet": {
+      "label": "Usar la dirección de Tailscale",
+      "hint": "Los comandos y las instalaciones usan {{address}}."
+    },
     "mcp": {
       "intro": "Registra el servidor MCP del tablero en {{agent}} en esta máquina, con un token que el tablero crea para él. Nada que copiar.",
       "connect": "Conectar",
@@ -515,6 +519,22 @@
       "cancel": "Cancelar",
       "removed": "Quitada"
     }
+  },
+  "kindWords": {
+    "board": {
+      "software": "Features en curso",
+      "music": "Pistas en curso",
+      "art": "Obras en curso",
+      "writing": "Borradores en curso",
+      "video": "Vídeos en curso",
+      "research": "Estudios en curso",
+      "lawyer": "Asuntos en curso",
+      "accountant": "Encargos en curso",
+      "cybersecurity": "Evaluaciones en curso",
+      "life": "Metas en curso"
+    },
+    "archiveTip": "Sácalo del tablero, con sus lanes; la pestaña Archivados de {{board}} lo devuelve",
+    "stagesDescription": "Las columnas de {{board}}, de izquierda a derecha. El tipo es lo que usan las reglas del tablero (reclamar, desaprobar, progreso del lane); los agentes ven la clave, el nombre y el tipo de cada etapa. Renombrar conserva la clave."
   },
   "kinds": {
     "legend": "Para qué sirve el proyecto",
@@ -2754,10 +2774,12 @@
     "markBlocked": "Marcar como bloqueado",
     "tasks": "Tareas",
     "noTasks": "Aún no hay tareas. Añade las fases con las que empieza un ticket nuevo: Implementation, y luego las del traspaso (Pushed, PR, CI, Preview, Summary, Merged). Los pasos concretos van bajo Implementation como subtareas. El tablero marca solo Pushed, PR, CI, Preview, Summary y Merged.",
+    "noTasksNoGit": "Aún no hay tareas. Un ticket nuevo empieza con Implementation y luego Summary. Los pasos concretos van bajo Implementation como subtareas.",
     "subtasksOf": "Subtareas de {{name}}",
     "newSubtaskOf": "Nueva subtarea de {{name}}",
     "add": "Añadir",
     "addPhase": "Añade una fase: Implementation, Pushed, PR…",
+    "addPhaseNoGit": "Añade una fase: Implementation, Summary…",
     "all": "Todos",
     "nounLane": "lane",
     "laneOf": "lane {{n}} de {{count}}",
@@ -3259,5 +3281,8 @@
       "changed-mind": "Cambio de opinión",
       "new-ask": "Nueva petición"
     }
+  },
+  "infoTip": {
+    "about": "Acerca de {{name}}"
   }
 }

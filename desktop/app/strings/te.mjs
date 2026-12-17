@@ -24,6 +24,8 @@ export default {
   noOutput: '(అవుట్‌పుట్ లేదు)',
   exitedSignal: '{{time}}కి దీన్ని {{signal}} ఆపేసింది.',
   exitedCode: '{{time}}కి ఇది {{code}} కోడ్‌తో ముగిసింది.',
+  tooOld:
+    'ఈ Linux CrossBoard కి చాలా పాతది. బోర్డుకు glibc {{needed}} లేదా అంతకంటే కొత్తది కావాలి, ఈ సిస్టమ్‌లో glibc {{system}} ఉంది, కాబట్టి బోర్డు ఇక్కడ ప్రారంభం కాదు. glibc {{needed}} లేదా అంతకంటే కొత్తది ఉన్న కొత్త Linux విడుదలలో CrossBoard ను ఇన్‌స్టాల్ చేయండి.',
   exited: '{{time}}కి ఇది ముగిసింది.',
   reasonCode: 'ఎగ్జిట్ కోడ్ {{code}}',
   reasonSignal: 'సిగ్నల్ {{signal}}',

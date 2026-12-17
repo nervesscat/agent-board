@@ -1,3 +1,4 @@
+import { Tip } from '#/components/ui/tooltip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { X } from 'lucide-react'
@@ -180,9 +181,11 @@ function UpdateCardPanel({
           <h2 id={titleId} className="text-base leading-snug font-semibold">
             {t('updates.card.available', { version })}
           </h2>
-          <Button size="icon-sm" variant="ghost" aria-label={t('common.close')} onClick={onClose}>
-            <X />
-          </Button>
+          <Tip content={t('common.close')} hoverOnly>
+            <Button size="icon-sm" variant="ghost" aria-label={t('common.close')} onClick={onClose}>
+              <X />
+            </Button>
+          </Tip>
         </div>
         {/* The notes are the one part that scrolls: the card itself fits the viewport. */}
         <div data-testid="update-card-notes" className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
