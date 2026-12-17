@@ -362,3 +362,78 @@ describe('excerpt serialization edge cases', () => {
     expect(plain).toBe(`${'a'.repeat(118)}…`)
   })
 })
+
+describe('excerpt astral and backslash boundary scenarios', () => {
+  const html = (md: string) => renderToStaticMarkup(createElement(Markdown, { inline: true, children: md }))
+  const shown = (md: string) =>
+    html(md)
+      .replace(/<[^>]+>/g, '')
+      .replace(/&gt;/g, '>')
+      .replace(/&lt;/g, '<')
+      .replace(/&quot;/g, '"')
+      .replace(/&#x27;|&#39;/g, "'")
+      .replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ')
+      .trim()
+
+  function readsAs(source: string, out: string, expected: string) {
+    expect(shown(out)).toBe(expected)
+    expect(shown(out)).toBe(shown(source))
+    expect(plainText(out)).toBe(expected)
+    expect(plainText(out)).toBe(plainText(source))
+  }
+
+  it.each([
+    ['Ship*🚀*now', 'Ship🚀now'],
+    ['x*😀*y', 'x😀y'],
+    ['1*🇺🇸*2', '1🇺🇸2'],
+    ['x*𐐀a*y', 'x𐐀ay'],
+    ['x𐐀*a*y', 'x𐐀ay'],
+  ])('keeps an astral character next to emphasis intact for %s (C1)', (source, expected) => {
+    const out = excerptMarkdown(source)
+    readsAs(source, out, expected)
+    expect(shown(out)).not.toContain('\uFFFD')
+    expect(shown(out)).not.toMatch(/[\uD800-\uDFFF]/u)
+  })
+
+  it.each([
+    ['a\\b*cd*', 'a\\bcd'],
+    ['x*a\\b*y', 'xa\\by'],
+  ])('keeps a literal backslash before an encoded emphasis edge for %s (C2)', (source, expected) => {
+    const out = excerptMarkdown(source)
+    readsAs(source, out, expected)
+    expect(shown(out)).not.toContain('&#x')
+  })
+
+  it('keeps an astral character next to emphasis when cutting (C1)', () => {
+    const out = excerptMarkdown('Ship*🚀*now', 8)
+    expect(shown(out)).toBe(`${shown('Ship*🚀*n')}…`)
+    expect(plainText(out)).toBe('Ship🚀n…')
+    expect(shown(out)).not.toContain('\uFFFD')
+    expect(shown(out)).not.toMatch(/[\uD800-\uDFFF]/u)
+  })
+
+  it('keeps a backslash before an encoded emphasis edge when cutting (C2)', () => {
+    const out = excerptMarkdown('a\\b*cd* tail with words', 5)
+    expect(shown(out)).toBe('a\\bc…')
+    expect(plainText(out)).toBe('a\\bc…')
+    expect(shown(out)).not.toContain('&#x')
+  })
+
+  it('keeps an astral character next to emphasis in a window (C1)', () => {
+    const body = `${'x '.repeat(50)}q*🚀needle* ${'z '.repeat(50)}`
+    const out = markdownWindow(body, 'needle')!
+    expect(shown(out)).toContain('q🚀needle')
+    expect(plainText(out)).toContain('q🚀needle')
+    expect(shown(out)).not.toContain('\uFFFD')
+    expect(shown(out)).not.toMatch(/[\uD800-\uDFFF]/u)
+  })
+
+  it('keeps a backslash before an encoded emphasis edge in a window (C2)', () => {
+    const body = `${'x '.repeat(50)}a\\b*needle* ${'z '.repeat(50)}`
+    const out = markdownWindow(body, 'needle')!
+    expect(shown(out)).toContain('a\\bneedle')
+    expect(plainText(out)).toContain('a\\bneedle')
+    expect(shown(out)).not.toContain('&#x')
+  })
+})

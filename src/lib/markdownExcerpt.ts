@@ -18,12 +18,14 @@ function classifyCharacter(code: number): 1 | 2 | undefined {
 }
 
 /** Whether the characters inside and outside an attention run must be encoded for the run to form. */
-function encodeAttention(outside: number, inside: number): EncodeSides {
+function encodeAttention(outside: number, inside: number, strict = false): EncodeSides {
   const outsideKind = classifyCharacter(outside)
   const insideKind = classifyCharacter(inside)
   if (outsideKind === undefined)
     return insideKind === undefined
-      ? { inside: false, outside: false }
+      ? strict
+        ? { inside: true, outside: true }
+        : { inside: false, outside: false }
       : insideKind === 1
         ? { inside: true, outside: true }
         : { inside: false, outside: true }
@@ -42,8 +44,78 @@ function encodeAttention(outside: number, inside: number): EncodeSides {
 
 const charRef = (code: number) => `&#x${code.toString(16)};`
 
+const isHighSurrogate = (code: number) => code >= 0xd800 && code <= 0xdbff
+const isLowSurrogate = (code: number) => code >= 0xdc00 && code <= 0xdfff
+
+/** Encodes the character at the start of `text` as one reference, keeping a surrogate pair whole. */
+function encodeHead(text: string): string {
+  const code = text.codePointAt(0)!
+  return charRef(code) + text.slice(code > 0xffff ? 2 : 1)
+}
+
+/** Encodes the character at the end of `text` as one reference, keeping a surrogate pair whole and
+ *  escaping a backslash right before it, which would otherwise turn the reference into literal text. */
+function encodeTail(text: string): string {
+  let start = text.length - 1
+  const last = text.charCodeAt(start)
+  if (isLowSurrogate(last) && start > 0 && isHighSurrogate(text.charCodeAt(start - 1))) start--
+  const code = text.codePointAt(start)!
+  let before = text.slice(0, start)
+  let slashes = 0
+  while (before.length - 1 - slashes >= 0 && before[before.length - 1 - slashes] === '\\') slashes++
+  if (slashes % 2 === 1) before = before.slice(0, -1) + charRef(0x5c)
+  return before + charRef(code)
+}
+
 type StringifyOptions = NonNullable<Parameters<typeof remarkStringify>[0]>
 type StringifyHandler = NonNullable<NonNullable<StringifyOptions['handlers']>['delete']>
+type TextHandler = NonNullable<NonNullable<StringifyOptions['handlers']>['text']>
+// The serializer encodes the last character of a text run as a character reference when a styled
+// neighbor needs a delimiter boundary; an odd run of literal backslashes before it would escape the
+// reference and show it as literal text, so make that run even (`\\` renders the same backslash).
+const textHandler: TextHandler = (node, _, state, info) => {
+  const out = state.safe(node.value ?? '', info)
+  const n = out.length
+  if (n < 2 || !/[_*~]/.test(info.after)) return out
+  const last = out[n - 1]!
+  if (/[!-/:-@[-`{-~]/.test(last)) return out
+  let i = n - 2
+  while (i >= 0 && out[i] === '\\') i--
+  if ((n - 2 - i) % 2 === 1) return out.slice(0, i + 1) + '\\' + out.slice(i + 1)
+  return out
+}
+
+type EncodeState = { options: { emphasis?: string | null } }
+
+// Emphasis needs the same character-reference encoding as the base handler, but that handler encodes
+// one UTF-16 unit at a time and can split a surrogate pair or place a reference after an unescaped
+// backslash; encode the whole character and escape the backslash instead.
+const emphasisHandler: StringifyHandler = (node, _, state, info) => {
+  const marker = state.options.emphasis || '_'
+  const exit = state.enter('emphasis')
+  const tracker = state.createTracker(info)
+  const before = tracker.move(marker)
+  let between = tracker.move(
+    state.containerPhrasing(node, {
+      after: marker,
+      before,
+      ...tracker.current(),
+    }),
+  )
+  const head = between.charCodeAt(0)
+  const open = encodeAttention(info.before.charCodeAt(info.before.length - 1), head, marker === '_')
+  if (open.inside && between) between = encodeHead(between)
+  const tail = between.charCodeAt(between.length - 1)
+  const close = encodeAttention(info.after.charCodeAt(0), tail, marker === '_')
+  if (close.inside && between) between = encodeTail(between)
+  const after = tracker.move(marker)
+  exit()
+  state.attentionEncodeSurroundingInfo = { after: close.outside, before: open.outside }
+  return before + between + after
+}
+Object.assign(emphasisHandler, {
+  peek: (_node: unknown, _parent: unknown, state: EncodeState) => state.options.emphasis || '_',
+})
 
 // GFM's strikethrough handler does not handle delimiter flanking, so a close after punctuation before
 // a word would stay literal; handle its surrounding characters like emphasis does.
@@ -83,7 +155,7 @@ const serializer = unified()
     rule: '-',
     bullet: '-',
     fences: true,
-    handlers: { delete: deleteHandler },
+    handlers: { delete: deleteHandler, emphasis: emphasisHandler, text: textHandler },
   })
   .use(remarkGfm)
 
@@ -329,6 +401,32 @@ function buildInline(pieces: Piece[], depth = 0): InlineNode[] {
   return nodes
 }
 
+/** Joins a surrogate pair split by the serializer's surrounding-character encoding, which encodes the
+ *  bare UTF-16 unit that happens to sit next to a delimiter. Raw pairs (text or code) stay untouched. */
+function joinSurrogateRefs(md: string): string {
+  const token = /&#xD[89A-F][0-9A-Fa-f]{2};|&#xD[C-F][0-9A-Fa-f]{2};|[\uD800-\uDBFF]|[\uDC00-\uDFFF]/g
+  const codeOf = (text: string) =>
+    text.startsWith('&') ? parseInt(text.slice(3, -1), 16) : text.charCodeAt(0)
+  let out = ''
+  let last = 0
+  let pending: { high: number; start: number; end: number; ref: boolean } | null = null
+  for (let match = token.exec(md); match; match = token.exec(md)) {
+    const code = codeOf(match[0])
+    const ref = match[0].startsWith('&')
+    if (isHighSurrogate(code)) {
+      pending = { high: code, start: match.index, end: match.index + match[0].length, ref }
+      continue
+    }
+    if (isLowSurrogate(code) && pending && pending.end === match.index && (pending.ref || ref)) {
+      out +=
+        md.slice(last, pending.start) + charRef(((pending.high - 0xd800) << 10) + (code - 0xdc00) + 0x10000)
+      last = match.index + match[0].length
+    }
+    pending = null
+  }
+  return out ? out + md.slice(last) : md
+}
+
 function serialize(pieces: Piece[]): string {
   const prepared = preparePieces(pieces)
   if (!prepared.length) return ''
@@ -336,9 +434,9 @@ function serialize(pieces: Piece[]): string {
     type: 'root',
     children: [{ type: 'paragraph', children: buildInline(prepared) }],
   }
-  return serializer
-    .stringify(tree as unknown as Parameters<typeof serializer.stringify>[0])
-    .replace(/\n$/, '')
+  return joinSurrogateRefs(
+    serializer.stringify(tree as unknown as Parameters<typeof serializer.stringify>[0]).replace(/\n$/, ''),
+  )
 }
 
 function ellipsis(): Piece {
