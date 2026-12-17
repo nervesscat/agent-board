@@ -115,6 +115,20 @@ Rules:
    ticket still in its first build. A ticket takes a slot only for the run that needs it and never
    waits on one it does not need.
 
+**Pilot first, for a family of five or more lanes.** A ticket's lanes are its children (`parentId` set
+on them). When a ticket has five or more lanes to run, start at most its first two as a pilot and
+leave the other N = total − 2 waiting; with fewer than five, there is no pilot gate and its lanes
+start as before. When both pilots have returned (their work checked as Step 4 says), post their
+results on the parent as **one** `ask_decision` card: each pilot's lane id and title, one line of
+what it did, its preview link and/or screenshot file, and its PR when it has one, under the question
+"Is this what you meant, before I build the other N?" with "Yes — build the other N" recommended and
+at least one alternative such as "Change direction first". The card blocks the parent: `ask_decision`
+blocks by default, and the orchestrator may also `update_ticket` it to `blocked` (the documented
+exception to "the orchestrator never moves a ticket"). Do not start the remaining N until the human
+answers. On the answer, start them with the answer in their briefs, its words as the human gave them,
+and the facts the pilots found — gotchas, commands, shared setup, corrections from the pilots'
+summaries, posts, PRs and previews — so no lane rediscovers them.
+
 ## Step 3: Run
 
 Loop until nothing is pending or running:
@@ -124,8 +138,9 @@ Loop until nothing is pending or running:
   `PROJECT=<id>`, `TICKET=<id>`, `REPO=<checkout path>`, `REPO_ID=<id>`, `BASE=<base branch>`,
   `PORTS=<slot range>`, `BROWSER=<yes|no>`, `COMPLEXITY=<low, mid, high or max>`,
   `DEPTH=<light|standard|deep>` when
-  `depth=` was given and is not `auto`, `AS=<agent name>` when the ticket is reserved, and
-  `QUEUE`. Pass `model` on the Agent call when `model=` was given. Pass `effort` on the Agent call
+  `depth=` was given and is not `auto`, `AS=<agent name>` when the ticket is reserved,
+  `PILOT=<the human's answer, in their words, and the facts the pilot lanes found>` when this lane
+  starts after a pilot card, and `QUEUE`. Pass `model` on the Agent call when `model=` was given. Pass `effort` on the Agent call
   as the ticket's complexity sets it: `low` for low, `medium` for mid and high, `high` for max; the ticket agent passes
   each step's own effort, as the ticket's workflow names it, to every agent it starts (spec, builder,
   the review's phase agents), except the intent agent, which runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity (only the human changes it). The ticket agent reads
@@ -139,6 +154,11 @@ Loop until nothing is pending or running:
   the ticket's posts itself. They run in the background; do
   not poll. Continue when a completion notification arrives. Record each start on the ticket's work
   timeline: `handoff` with `projectId`, `ticketId` and `to` the ticket agent's name.
+- A pending lane whose parent's pilot card is open stays out of the fill until the human answers. For a
+  parent with five or more lanes, fill with its first two only; once they return, post the one card
+  (Step 2) and keep the rest waiting. The remaining lanes start on the answer, each with `PILOT=`
+  in its brief: the human's answer in their words and the facts the pilots found (gotchas, commands,
+  shared setup, corrections), so no lane finds them again.
 - While runs are in flight, the ticket agents keep their tickets' work timelines (a `heartbeat`
   every few minutes, `start_span` / `end_span` around each phase, `start_wait` / `end_wait` with the
   reason, `handoff` to each agent they start). A ticket that reads as stalled (`get_summary` →
@@ -224,6 +244,18 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
    error, say that the work was stopped and why, and leave the ticket's summary saying stopped, so
    the next reader can tell a stop from a failure.
 
+**Pilot lanes.** A pilot lane (one of the first two of a parent with five or more lanes) is checked
+when it returns against what it has: branch pushed, preview running and summary written, its PR when
+it has one; it is not moved to `review` on its own, since lanes do not sit in `review` and the
+family's one hand-off is the parent's gallery. Once both have returned, post the one card Step 2
+describes, with the parent blocked, and start the other N only on the answer. A family's hand-off is
+the parent's: lanes do not sit in `review` on their own; a lane's work is finished and moved to
+`done` (or `cancelled`) once its branch/PR has landed in the parent's branch, the parent goes to
+`review` once its lanes are `done` or `cancelled`, and its summary is the **gallery**: every lane's
+result side by side (title and id, branch/PR, one line of what it does, preview link and/or screenshot
+file, what to try), the lanes' screenshots in its `files`. Approving the parent closes its non-closed
+lanes into the done stage.
+
 **Sending back** is one more `todo-review-ticket` run for the same ticket with `RETRY=<what the
 check found>` added. It resumes from the ticket's summary and posts, not from scratch. It goes
 back in the queue and starts like any other ticket, only after the previous run of that ticket has
@@ -269,7 +301,8 @@ them.
   runs `/feature-review`, whose phase agents (env, verify, hunt, refute, merge) are its own. Do not
   add a level, and never do a ticket agent's work yourself.
 - Never two ticket agents on one ticket or one branch. Never move a ticket yourself except to leave
-  a comment on an error; the ticket agents own their tickets' stages. Before you call a ticket blocked
+  a comment on an error or to move a parent with a pilot card to `blocked` (an `ask_decision` blocks
+  it by default); the ticket agents own their tickets' stages. Before you call a ticket blocked
   or send one back, check for answered cards and new human comments, and never move a ticket the human
   just moved: an answer, a comment that moved it back to In progress, or a reply asking for one more
   review round, relaunches its agent (`RETRY`), briefed with it.
