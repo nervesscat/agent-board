@@ -409,7 +409,7 @@ function buildInline(pieces: Piece[], depth = 0): InlineNode[] {
 /** Joins a surrogate pair split by the serializer's surrounding-character encoding, which encodes the
  *  bare UTF-16 unit that happens to sit next to a delimiter. Raw pairs (text or code) stay untouched. */
 function joinSurrogateRefs(md: string): string {
-  // Literal text in code spans, autolinks and angle destinations is not decoded by the serializer;
+  // Literal text in code spans, autolinks and link destinations is not decoded by the serializer;
   // leave it alone so only references the serializer split are joined.
   const protectedRanges: Array<[number, number]> = []
   const escaped = (index: number) => {
@@ -420,6 +420,37 @@ function joinSurrogateRefs(md: string): string {
   let scan = 0
   while (scan < md.length) {
     const ch = md[scan]
+    if (ch === ']' && md[scan + 1] === '(' && !escaped(scan)) {
+      // A link destination is written verbatim (only its punctuation is escaped), so a raw
+      // backtick or bracket in it is not a code-span fence; skip the whole destination.
+      const start = scan + 2
+      let j = start
+      let closed = false
+      if (md[start] === '<') {
+        j = start + 1
+        while (j < md.length) {
+          if (md[j] === '>' && !escaped(j)) {
+            j++
+            closed = true
+            break
+          }
+          j++
+        }
+      } else {
+        while (j < md.length) {
+          if (md[j] === ')' && !escaped(j)) {
+            closed = true
+            break
+          }
+          j++
+        }
+      }
+      if (closed) {
+        protectedRanges.push([start, j])
+        scan = j
+        continue
+      }
+    }
     if (ch === '`' && !escaped(scan)) {
       let run = 1
       while (md[scan + run] === '`') run++
@@ -452,15 +483,6 @@ function joinSurrogateRefs(md: string): string {
         protectedRanges.push([scan, scan + match[0].length])
         scan += match[0].length
         continue
-      }
-      if (scan >= 2 && md[scan - 2] === ']' && md[scan - 1] === '(') {
-        let j = scan + 1
-        while (j < md.length && md[j] !== '>') j += md[j] === '\\' ? 2 : 1
-        if (j < md.length) {
-          protectedRanges.push([scan, j + 1])
-          scan = j + 1
-          continue
-        }
       }
     }
     scan++

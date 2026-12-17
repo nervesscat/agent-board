@@ -513,4 +513,55 @@ describe('excerpt astral and backslash boundary scenarios', () => {
     expect(out).not.toMatch(/d83d|de00/i)
     readsAs(source, out, 'a🚀b')
   })
+
+  it('treats a backtick in a link destination as literal and keeps emphasis and code intact', () => {
+    const source = '[x](a`b) x*a*🚀*b*y `c`'
+    const out = excerptMarkdown(source)
+    readsAs(source, out, 'x xa🚀by c')
+    expect(shown(out)).not.toContain('\uFFFD')
+    expect(html(out)).toMatch(/<code[^>]*>c<\/code>/)
+  })
+
+  it('keeps emphasis between two link destinations that contain backticks', () => {
+    const source = '[x](a`b) x*a*🚀*b*y [z](c`d)'
+    const out = excerptMarkdown(source)
+    readsAs(source, out, 'x xa🚀by z')
+    expect(shown(out)).not.toContain('\uFFFD')
+    expect((html(out).match(/<a /g) ?? []).length).toBe(2)
+  })
+
+  it('keeps a split astral character after an angle link destination containing a backtick', () => {
+    const source = '[x](<https://a\\>b`c d>) *a*🚀*b* `c`'
+    const out = excerptMarkdown(source)
+    readsAs(source, out, 'x a🚀b c')
+    expect(shown(out)).not.toContain('\uFFFD')
+    expect(html(out)).toMatch(/<code[^>]*>c<\/code>/)
+  })
+
+  it('keeps a split astral character beside a backtick link when cutting an inline excerpt', () => {
+    const source = '[x](a`b) x*a*🚀*b*y `c` tail'
+    const out = inlineExcerpt(source, 12)
+    expect(shown(out)).toBe('x xa🚀by c …')
+    expect(plainText(out)).toBe('x xa🚀by c …')
+    expect(shown(out)).not.toContain('\uFFFD')
+    expect(html(out)).toMatch(/<code[^>]*>c<\/code>/)
+  })
+
+  it('keeps a split astral character beside a backtick link in a window', () => {
+    const body = `${'x '.repeat(50)}[x](a\`b) *a*🚀*b* \`c\` ${'z '.repeat(50)}`
+    const out = markdownWindow(body, '🚀')!
+    expect(shown(out)).toContain('a🚀b c')
+    expect(plainText(out)).toContain('a🚀b c')
+    expect(shown(out)).not.toContain('\uFFFD')
+    expect(out).toContain('[x](a`b)')
+  })
+
+  it('keeps literal surrogate references in inline code after a backtick link', () => {
+    const source = '[x](a`b) `&#xD83D;&#xDE00;`'
+    const out = excerptMarkdown(source)
+    expect(out).toContain('`&#xD83D;&#xDE00;`')
+    expect(out).not.toContain('&#x1f600;')
+    expect(html(out)).toMatch(/<code[^>]*>&amp;#xD83D;&amp;#xDE00;<\/code>/)
+    readsAs(source, out, 'x &#xD83D;&#xDE00;')
+  })
 })
