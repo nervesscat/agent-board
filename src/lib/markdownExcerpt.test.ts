@@ -436,4 +436,81 @@ describe('excerpt astral and backslash boundary scenarios', () => {
     expect(plainText(out)).toContain('a\\bneedle')
     expect(shown(out)).not.toContain('&#x')
   })
+
+  it.each([
+    ['a\\🚀*b*', 'a\\🚀b'],
+    ['a\\𐐀*b*', 'a\\𐐀b'],
+    ['a\\😀*word*', 'a\\😀word'],
+  ])(
+    'keeps a literal backslash before a trailing astral character next to emphasis for %s',
+    (source, expected) => {
+      const out = excerptMarkdown(source)
+      readsAs(source, out, expected)
+      expect(shown(out)).not.toContain('&#x')
+    },
+  )
+
+  it('keeps a literal backslash before an astral character next to emphasis when cutting', () => {
+    const source = 'a\\🚀*bcd* tail'
+    const out = excerptMarkdown(source, 6)
+    expect(shown(out)).toBe('a\\🚀b…')
+    expect(shown(out)).toBe(`${shown(source).slice(0, 5)}…`)
+    expect(plainText(out)).toBe('a\\🚀b…')
+    expect(plainText(out)).toBe(`${plainText(source).slice(0, 5)}…`)
+    expect(shown(out)).not.toContain('&#x')
+  })
+
+  it('keeps a literal backslash before an astral character next to emphasis in a window', () => {
+    const body = `${'x '.repeat(50)}a\\🚀*needle* ${'z '.repeat(50)}`
+    const out = markdownWindow(body, 'needle')!
+    expect(shown(out)).toContain('a\\🚀needle')
+    expect(plainText(out)).toContain('a\\🚀needle')
+    expect(shown(out)).not.toContain('&#x')
+  })
+
+  it('keeps literal surrogate references inside inline code', () => {
+    const source = '`&#xD83D;&#xDE00;`'
+    const out = excerptMarkdown(source)
+    expect(out).toContain('&#xD83D;&#xDE00;')
+    expect(out).not.toContain('&#x1f600;')
+    expect(shown(out)).toBe('&#xD83D;&#xDE00;')
+    expect(shown(out)).toBe(shown(source))
+    expect(plainText(out)).toBe('&#xD83D;&#xDE00;')
+    expect(plainText(out)).toBe(plainText(source))
+  })
+
+  it('keeps literal surrogate references inside an autolink', () => {
+    const source = '<https://x.example/&#xD83D;&#xDE00;>'
+    const out = excerptMarkdown(source)
+    expect(out).toContain('&#xD83D;&#xDE00;')
+    expect(out).not.toContain('&#x1f600;')
+    expect(shown(out)).toBe(shown(source))
+    expect(plainText(out)).toBe(plainText(source))
+    const hrefOf = (md: string) => /<a href="([^"]+)"/.exec(html(md))?.[1].replace(/&amp;/g, '&')
+    expect(hrefOf(out)).toBe(hrefOf(source))
+    expect(hrefOf(out)).toContain('&#xD83D;&#xDE00;')
+  })
+
+  it('keeps literal surrogate references in a window', () => {
+    const codeBody = `${'x '.repeat(10)}\`&#xD83D;&#xDE00;\` needle ${'z '.repeat(60)}`
+    const codeOut = markdownWindow(codeBody, 'needle')!
+    expect(codeOut).toContain('`&#xD83D;&#xDE00;`')
+    expect(codeOut).not.toContain('&#x1f600;')
+    expect(shown(codeOut)).toContain('&#xD83D;&#xDE00; needle')
+    expect(plainText(codeOut)).toContain('&#xD83D;&#xDE00; needle')
+    const linkBody = `${'x '.repeat(10)}<https://x.example/&#xD83D;&#xDE00;> needle ${'z '.repeat(60)}`
+    const linkOut = markdownWindow(linkBody, 'needle')!
+    expect(linkOut).toContain('<https://x.example/&#xD83D;&#xDE00;>')
+    expect(linkOut).not.toContain('&#x1f600;')
+    expect(shown(linkOut)).toContain('https://x.example/&#xD83D;&#xDE00; needle')
+    expect(plainText(linkOut)).toContain('https://x.example/&#xD83D;&#xDE00; needle')
+  })
+
+  it('still joins a surrogate pair split by emphasis around an astral character', () => {
+    const source = '*a*🚀*b*'
+    const out = excerptMarkdown(source)
+    expect(out).toContain('&#x1f680;')
+    expect(out).not.toMatch(/d83d|de00/i)
+    readsAs(source, out, 'a🚀b')
+  })
 })

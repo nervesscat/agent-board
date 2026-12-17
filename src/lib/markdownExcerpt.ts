@@ -77,11 +77,16 @@ const textHandler: TextHandler = (node, _, state, info) => {
   const out = state.safe(node.value ?? '', info)
   const n = out.length
   if (n < 2 || !/[_*~]/.test(info.after)) return out
-  const last = out[n - 1]!
-  if (/[!-/:-@[-`{-~]/.test(last)) return out
-  let i = n - 2
+  // A following style may encode the last character as a reference; count it as the whole astral
+  // code point the serializer will encode one unit of, not just its low surrogate.
+  let start = n - 1
+  if (isLowSurrogate(out.charCodeAt(start)) && start > 0 && isHighSurrogate(out.charCodeAt(start - 1)))
+    start--
+  const last = out.slice(start)
+  if (/^[!-/:-@[-`{-~]$/.test(last)) return out
+  let i = start - 1
   while (i >= 0 && out[i] === '\\') i--
-  if ((n - 2 - i) % 2 === 1) return out.slice(0, i + 1) + '\\' + out.slice(i + 1)
+  if ((start - 1 - i) % 2 === 1) return out.slice(0, i + 1) + '\\' + out.slice(i + 1)
   return out
 }
 
@@ -404,6 +409,69 @@ function buildInline(pieces: Piece[], depth = 0): InlineNode[] {
 /** Joins a surrogate pair split by the serializer's surrounding-character encoding, which encodes the
  *  bare UTF-16 unit that happens to sit next to a delimiter. Raw pairs (text or code) stay untouched. */
 function joinSurrogateRefs(md: string): string {
+  // Literal text in code spans, autolinks and angle destinations is not decoded by the serializer;
+  // leave it alone so only references the serializer split are joined.
+  const protectedRanges: Array<[number, number]> = []
+  const escaped = (index: number) => {
+    let slashes = 0
+    while (index - 1 - slashes >= 0 && md[index - 1 - slashes] === '\\') slashes++
+    return slashes % 2 === 1
+  }
+  let scan = 0
+  while (scan < md.length) {
+    const ch = md[scan]
+    if (ch === '`' && !escaped(scan)) {
+      let run = 1
+      while (md[scan + run] === '`') run++
+      let end = -1
+      for (let j = scan + run; j < md.length; ) {
+        if (md[j] !== '`') {
+          j++
+          continue
+        }
+        let r = 1
+        while (md[j + r] === '`') r++
+        if (r === run) {
+          end = j + r
+          break
+        }
+        j += r
+      }
+      if (end >= 0) {
+        protectedRanges.push([scan, end])
+        scan = end
+        continue
+      }
+      scan += run
+      continue
+    }
+    if (ch === '<' && !escaped(scan)) {
+      const rest = md.slice(scan)
+      const match = /^<[A-Za-z][A-Za-z0-9+.-]{1,31}:[^<>\s]*>|^<[^\s<>@]+@[^\s<>]+>/.exec(rest)
+      if (match) {
+        protectedRanges.push([scan, scan + match[0].length])
+        scan += match[0].length
+        continue
+      }
+      if (scan >= 2 && md[scan - 2] === ']' && md[scan - 1] === '(') {
+        let j = scan + 1
+        while (j < md.length && md[j] !== '>') j += md[j] === '\\' ? 2 : 1
+        if (j < md.length) {
+          protectedRanges.push([scan, j + 1])
+          scan = j + 1
+          continue
+        }
+      }
+    }
+    scan++
+  }
+  const isProtected = (index: number) => {
+    for (const [start, end] of protectedRanges) {
+      if (index >= start && index < end) return true
+      if (index < start) return false
+    }
+    return false
+  }
   const token = /&#xD[89A-F][0-9A-Fa-f]{2};|&#xD[C-F][0-9A-Fa-f]{2};|[\uD800-\uDBFF]|[\uDC00-\uDFFF]/g
   const codeOf = (text: string) =>
     text.startsWith('&') ? parseInt(text.slice(3, -1), 16) : text.charCodeAt(0)
@@ -411,6 +479,10 @@ function joinSurrogateRefs(md: string): string {
   let last = 0
   let pending: { high: number; start: number; end: number; ref: boolean } | null = null
   for (let match = token.exec(md); match; match = token.exec(md)) {
+    if (isProtected(match.index)) {
+      pending = null
+      continue
+    }
     const code = codeOf(match[0])
     const ref = match[0].startsWith('&')
     if (isHighSurrogate(code)) {
