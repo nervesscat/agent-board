@@ -215,14 +215,17 @@ describe('in progress and carrying over', () => {
 })
 
 describe('excerpt', () => {
-  it('reads a note as one line of plain text, cut to length', () => {
-    expect(summary.excerpt('## Heading\n\n- **bold** item\n> quote with `code`\n')).toBe(
-      'Heading bold item quote with code',
-    )
-    expect(summary.excerpt('see [the PR](https://x/1) and ![shot](a.png)')).toBe('see the PR and shot')
+  it('reads a note as one inline flow, its formatting kept and cut to length', async () => {
+    const { plainText } = await import('#/lib/markdownPlain')
+    const out = summary.excerpt('## Heading\n\n- **bold** item\n> quote with `code`\n')
+    expect(plainText(out)).toBe('Heading bold item quote with code')
+    expect(out).toContain('**Heading**')
+    expect(out).toContain('**bold**')
+    expect(out).toContain('`code`')
+    expect(summary.excerpt('see [the PR](https://x/1) and ![shot](a.png)')).toContain('[the PR](https://x/1)')
     expect(summary.excerpt('')).toBe('')
     const long = summary.excerpt('word '.repeat(100))
-    expect(long).toHaveLength(200)
+    expect(plainText(long)).toHaveLength(200)
     expect(long.endsWith('…')).toBe(true)
   })
 })
@@ -979,7 +982,7 @@ describe('instruction changes in needs you', () => {
         changedBy: 'orch',
         role: 'orchestrator',
         createdAt: one.createdAt,
-        excerpt: 'Rules Always   run the e2e suite.',
+        excerpt: '**Rules** Always run the e2e suite.',
         revertable: false,
       },
     ])

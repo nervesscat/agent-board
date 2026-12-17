@@ -5,6 +5,7 @@ import { SEND_BACK_REASONS, type SendBackReason, type StageHow } from '#/lib/con
 import { logActivity } from './activity'
 import { HttpError, notFound } from './http'
 import { kindOf, type Stage } from './stages'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * A ticket's stage history as `get_ticket` and the ticket page read it: each move between stages with
@@ -117,8 +118,8 @@ export function setSendBackReason(
       actor,
       kind: 'ticket',
       text: reason
-        ? `gave the send-back of #${ticketId} ${ticket.title} the reason ${reason}`
-        : `cleared the reason of the send-back of #${ticketId} ${ticket.title}`,
+        ? `gave the send-back of #${ticketId} ${escapeMarkdown(ticket.title)} the reason ${escapeMarkdown(reason)}`
+        : `cleared the reason of the send-back of #${ticketId} ${escapeMarkdown(ticket.title)}`,
       refType: 'ticket',
       refId: ticketId,
     })

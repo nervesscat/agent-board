@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next'
 
 import { shared } from '#/i18n'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 import { clock } from './format'
 import {
@@ -153,7 +154,7 @@ export type LastHeardLine = {
 export function lastHeard(t: WorkTimelineLike): LastHeardLine | null {
   const h = t.lastHeard
   if (!h) return null
-  return { at: h.at, agent: h.agent, by: h.by, summary: h.note || h.reason || h.phase }
+  return { at: h.at, agent: h.agent, by: h.by, summary: h.note || escapeMarkdown(h.reason || h.phase) }
 }
 
 /** The ticket's last word: when the agent last spoke, who, and how many whole minutes ago. */
@@ -196,7 +197,14 @@ export function livenessLines(
       ? tr('workStatus.lastWord', { count: s.silentMinutes })
       : tr('workStatus.noWordYet')
     const forSpan = minutesBetween(s.since, now)
-    return [s.agent, s.phase, tr('workStatus.minutes', { count: forSpan }), word].filter(Boolean).join(' · ')
+    return [
+      escapeMarkdown(s.agent),
+      escapeMarkdown(s.phase),
+      tr('workStatus.minutes', { count: forSpan }),
+      word,
+    ]
+      .filter(Boolean)
+      .join(' · ')
   })
 }
 
@@ -262,12 +270,17 @@ export function stallReason(t: WorkTimelineLike, stage: string | null = null): S
 
 /** Why a ticket reads `No word`: the same why the stall has always given, in the human's words. */
 export function stallWhy(r: StallReason, tr: TFunction = shared.t): string {
-  if (r.stage) return tr('workStatus.why.inStage', { stage: r.stage, time: clock(r.since) })
-  if (r.kind === 'waiting') return tr('workStatus.why.waitingOn', { on: r.on, time: clock(r.since) })
+  if (r.stage) return tr('workStatus.why.inStage', { stage: escapeMarkdown(r.stage), time: clock(r.since) })
+  if (r.kind === 'waiting')
+    return tr('workStatus.why.waitingOn', { on: escapeMarkdown(r.on), time: clock(r.since) })
   if (!r.endedAt) return tr('workStatus.why.nothingOpen', { time: clock(r.since) })
-  const phase = r.phase || tr('workStatus.why.work')
+  const phase = r.phase ? escapeMarkdown(r.phase) : tr('workStatus.why.work')
   return r.quote
-    ? tr('workStatus.why.endedQuote', { phase, time: clock(r.endedAt), quote: r.quote })
+    ? tr('workStatus.why.endedQuote', {
+        phase,
+        time: clock(r.endedAt),
+        quote: escapeMarkdown(r.quote),
+      })
     : tr('workStatus.why.ended', { phase, time: clock(r.endedAt) })
 }
 

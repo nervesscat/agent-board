@@ -1637,7 +1637,9 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
           </span>
         </div>
         {task.blocked && task.blockedReason && (
-          <p className="mt-0.5 ml-6 text-xs text-amber-700 dark:text-amber-400">{task.blockedReason}</p>
+          <p className="mt-0.5 ml-6 text-xs break-words text-amber-700 dark:text-amber-400">
+            <Markdown inline>{task.blockedReason}</Markdown>
+          </p>
         )}
         {blocking === task.id && (
           <form
@@ -2140,8 +2142,11 @@ function Lanes({
                         </span>
                       )}
                       {l.lastUpdate && (
-                        <span className="min-w-0 truncate">
-                          {l.lastUpdate.author}: {l.lastUpdate.text}
+                        <span className="min-w-0 break-words">
+                          {l.lastUpdate.author}:{' '}
+                          <Markdown inline links="text">
+                            {l.lastUpdate.text}
+                          </Markdown>
                         </span>
                       )}
                     </div>
@@ -2897,6 +2902,7 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
   const [changing, setChanging] = useState(false)
   const [picked, setPicked] = useState<number | null>(null)
   const [note, setNote] = useState('')
+  const optionRefs = useRef<(HTMLDivElement | null)[]>([])
   const choosing = !decided || changing
   const decide = useMutation({
     mutationFn: () => put<DecideResult>(`/api/updates/${u.id}/decision`, { option: picked, note }),
@@ -2964,39 +2970,73 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
           const selected = choosing ? picked === i : chosen
           return (
             <li key={i}>
-              <button
-                type="button"
+              <div
                 role="radio"
                 aria-checked={selected}
-                disabled={!choosing}
-                onClick={() => setPicked(i)}
+                aria-disabled={!choosing || undefined}
+                ref={(el) => {
+                  optionRefs.current[i] = el
+                }}
+                tabIndex={
+                  choosing ? (picked === null ? (i === 0 ? 0 : -1) : picked === i ? 0 : -1) : undefined
+                }
+                onClick={(e) => {
+                  if (!choosing || (e.target instanceof Element && e.target.closest('a'))) return
+                  setPicked(i)
+                }}
+                onKeyDown={(e) => {
+                  if (!choosing || e.target !== e.currentTarget) return
+                  if (e.key === ' ' || e.key === 'Enter') {
+                    e.preventDefault()
+                    setPicked(i)
+                    return
+                  }
+                  const to =
+                    e.key === 'ArrowRight' || e.key === 'ArrowDown'
+                      ? (i + 1) % options.length
+                      : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+                        ? (i - 1 + options.length) % options.length
+                        : e.key === 'Home'
+                          ? 0
+                          : e.key === 'End'
+                            ? options.length - 1
+                            : null
+                  if (to === null) return
+                  e.preventDefault()
+                  setPicked(to)
+                  optionRefs.current[to]?.focus()
+                }}
                 className={cn(
-                  'flex h-full w-full flex-col items-start gap-1 rounded-md border p-3 text-left text-sm transition-colors',
-                  choosing && 'hover:border-foreground/40',
+                  'flex h-full w-full flex-col items-start gap-1 rounded-md border p-3 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  choosing ? 'cursor-pointer hover:border-foreground/40' : 'cursor-default',
                   selected && 'border-primary ring-2 ring-primary/30',
                   !choosing && !chosen && 'opacity-50',
                 )}
               >
                 <span className="flex w-full items-center gap-2 font-medium">
                   {chosen && !choosing && <Check className="size-4 text-primary" />}
-                  {o.label}
+                  <Markdown inline>{o.label}</Markdown>
                   {o.recommended && (
                     <span className="ml-auto rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
                       {tr('ticketPage.recommended')}
                     </span>
                   )}
                 </span>
-                {o.detail && <span className="text-xs text-muted-foreground">{o.detail}</span>}
-              </button>
+                {o.detail && (
+                  <span className="text-xs break-words text-muted-foreground">
+                    <Markdown inline>{o.detail}</Markdown>
+                  </span>
+                )}
+              </div>
             </li>
           )
         })}
       </ul>
       {relayed && !changing && (
-        <p className="text-sm">
-          <span className="text-xs text-muted-foreground">{tr('ticketPage.saidInChat')}</span>{' '}
-          <span className="whitespace-pre-wrap break-words">“{u.relayedText}”</span>
-        </p>
+        <div className="flex flex-wrap items-baseline gap-x-1 text-sm">
+          <span className="text-xs text-muted-foreground">{tr('ticketPage.saidInChat')}</span>
+          <Markdown className="min-w-0 flex-1 [overflow-wrap:anywhere] [&_p]:my-0">{`“${u.relayedText}”`}</Markdown>
+        </div>
       )}
       {choosing && (
         <div className="flex flex-wrap items-center gap-2">

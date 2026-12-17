@@ -1,6 +1,8 @@
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { excerptMarkdown } from '#/lib/markdownExcerpt'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { lastHuman, listActors } from '../actors'
 import { today } from '../daily'
 import { decide, getPost, postUpdate } from '../features'
@@ -144,8 +146,8 @@ const decisionWaiting: AlertType = {
           subject: String(d.postId),
           severity: 'warning',
           title: `A decision on ${label(d.ticketId, d.ticketTitle)} has waited ${span(waited)}`,
-          body: d.question,
-          details: [`Asked by ${d.author}, ${plural(d.options, 'option')}`],
+          body: excerptMarkdown(d.question, 500),
+          details: [`Asked by ${escapeMarkdown(d.author)}, ${plural(d.options, 'option')}`],
           buttons: [openTicket(projectId, d.ticketId)],
         },
       ]
@@ -172,7 +174,7 @@ const ticketStalled: AlertType = {
         severity: 'warning',
         title: `${label(s.ticketId, s.title)} is stalled`,
         body: `Nothing has been heard on it for ${span(now - Date.parse(s.lastSignalAt))}, past the project's stall time.`,
-        details: [`Last heard from ${s.lastAgent || 'nobody'}`],
+        details: [`Last heard from ${escapeMarkdown(s.lastAgent || 'nobody')}`],
         buttons: [openTicket(projectId, s.ticketId)],
       }),
     )
@@ -181,8 +183,8 @@ const ticketStalled: AlertType = {
         subject: String(l.ticketId),
         severity: 'problem',
         title: `Lost contact with ${l.agent || 'the agent'} on ${label(l.ticketId, l.title)}`,
-        body: `The agent started a step${l.phase ? ` (${l.phase})` : ''} and has not been heard from for ${span(now - Date.parse(l.lastSignalAt))}: it probably died mid-step.`,
-        details: l.spans.map((s) => `Open step: ${s.phase} by ${s.agent}`),
+        body: `The agent started a step${l.phase ? ` (${escapeMarkdown(l.phase)})` : ''} and has not been heard from for ${span(now - Date.parse(l.lastSignalAt))}: it probably died mid-step.`,
+        details: l.spans.map((s) => `Open step: ${escapeMarkdown(s.phase)} by ${escapeMarkdown(s.agent)}`),
         buttons: [openTicket(projectId, l.ticketId)],
       }),
     )
@@ -227,7 +229,7 @@ const approvedNotMerged: AlertType = {
           severity: 'problem',
           title: `${label(ticket.id, ticket.title)} is approved but cannot merge`,
           body: `PR #${number}: ${why.join(' and ')}.`,
-          details: failedChecks(queue.checks).map((n) => `Failed check: ${n}`),
+          details: failedChecks(queue.checks).map((n) => `Failed check: ${escapeMarkdown(n)}`),
           buttons: [openTicket(projectId, ticket.id)],
         },
       ]
@@ -262,7 +264,7 @@ const prChecksFailed: AlertType = {
           severity: failing || conflicts ? 'problem' : 'warning',
           title: `The PR of ${label(ticket.id, ticket.title)} needs work`,
           body: `PR #${number}: ${why.join(', ')}.`,
-          details: failedChecks(queue.checks).map((n) => `Failed check: ${n}`),
+          details: failedChecks(queue.checks).map((n) => `Failed check: ${escapeMarkdown(n)}`),
           buttons: [openTicket(projectId, ticket.id)],
         },
       ]
@@ -342,8 +344,9 @@ const taskWaits: AlertType = {
           subject: String(b.taskId),
           severity: 'warning',
           title: `${label(b.ticketId, b.ticketTitle)} is blocked on you for ${span(waited)}`,
-          body: b.reason || b.text,
-          details: [`Task: ${b.text}`],
+          // The reason is markdown the reader renders, so it is kept as inline markdown; the task text (a name) is escaped when it stands in.
+          body: b.reason ? excerptMarkdown(b.reason, 500) : escapeMarkdown(b.text),
+          details: [`Task: ${escapeMarkdown(b.text)}`],
           buttons: [openTicket(projectId, b.ticketId)],
         },
       ]
@@ -414,7 +417,8 @@ const archiveRequested: AlertType = {
         title: `${post.author} asks to archive ${named.map((t) => label(t.id, t.title)).join(', ')}`,
         body: 'Archive takes them off the board, their lanes with them; any can be restored from the Archived tab.',
         details: named.map(
-          (t) => `${label(t.id, t.title)} (${stages.find((s) => s.key === t.status)?.name ?? t.status})`,
+          (t) =>
+            `${escapeMarkdown(label(t.id, t.title))} (${escapeMarkdown(stages.find((s) => s.key === t.status)?.name ?? t.status)})`,
         ),
         buttons: [
           { id: 'archive', label: 'Archive', kind: 'action', primary: true },
@@ -519,7 +523,10 @@ const prWaiting: AlertType = {
             severity: 'info',
             title: `PR #${pr.number} ${pr.title} is waiting on you`,
             body: `${pr.hold ? 'On hold' : 'Waiting for your review'}; nothing has happened on it for ${span(quiet)}.`,
-            details: [`Author: ${pr.author}`, ...(pr.hold && pr.holdNote ? [`Hold: ${pr.holdNote}`] : [])],
+            details: [
+              `Author: ${escapeMarkdown(pr.author)}`,
+              ...(pr.hold && pr.holdNote ? [`Hold: ${escapeMarkdown(pr.holdNote)}`] : []),
+            ],
             buttons: [
               { id: 'open', label: 'Open the PR review', kind: 'link', href: `/projects/${projectId}/prs` },
               ...(pr.hold
@@ -569,7 +576,7 @@ const noAgent: AlertType = {
       {
         severity: 'info',
         title: `No agent has contacted the board${silent === null ? ' yet' : ` for ${span(silent)}`}`,
-        body: `${plural(waiting.length, 'ticket is', 'tickets are')} in ${todo.name}. Is an agent running?`,
+        body: `${plural(waiting.length, 'ticket is', 'tickets are')} in ${escapeMarkdown(todo.name)}. Is an agent running?`,
         buttons: [{ id: 'connect', label: 'Open Connect an agent', kind: 'link', href: '/agents' }],
       },
     ]
@@ -628,7 +635,7 @@ const onlyHere: AlertType = {
           subject: String(t.id),
           severity: 'warning',
           title: `${label(t.id, t.title)} has ${plural(clock.ahead, 'commit')} only on this machine`,
-          body: `Branch ${t.branch} has not been on origin for ${span(now - clock.since)}: a disk or worktree failure would lose it.`,
+          body: `Branch ${escapeMarkdown(t.branch ?? '')} has not been on origin for ${span(now - clock.since)}: a disk or worktree failure would lose it.`,
           buttons: [
             openTicket(projectId, t.id),
             { id: 'ask-push', label: 'Ask the agent to push', kind: 'action', primary: true },

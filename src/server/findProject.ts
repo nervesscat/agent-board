@@ -3,6 +3,7 @@ import { inArray } from 'drizzle-orm'
 import { db, schema } from '#/db'
 import { HttpError } from './http'
 import { githubSlug, listRepos } from './repos'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * The board project of the checkout an agent is in, found from what the agent knows about it: its
@@ -227,10 +228,10 @@ export function findProject(where: Where): Found {
   const names = projectNames([...new Set(hits.map((r) => r.projectId))])
   const what =
     by === 'githubRepo'
-      ? `GitHub repo ${slug}`
+      ? `GitHub repo ${escapeMarkdown(slug ?? '')}`
       : by === 'path' || by === 'inside'
-        ? `path ${given.path}`
-        : `folder ${folder}`
+        ? `path ${escapeMarkdown(given.path)}`
+        : `folder ${escapeMarkdown(folder)}`
   if (names.size > 1) {
     return {
       match: 'ambiguous',

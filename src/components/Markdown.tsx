@@ -1,5 +1,6 @@
 import { useRouter } from '@tanstack/react-router'
-import ReactMarkdown from 'react-markdown'
+import type { ComponentPropsWithoutRef } from 'react'
+import ReactMarkdown, { type Components } from 'react-markdown'
 import { useTranslation } from 'react-i18next'
 import remarkGfm from 'remark-gfm'
 
@@ -31,64 +32,195 @@ function linkMentions(md: string, agents: ProjectAgent[]): string {
     .join('')
 }
 
-/** Markdown as agents write it; images and links are the board's own uploads or external URLs. */
-export function Markdown({ children, className = '' }: { children: string; className?: string }) {
-  const { t } = useTranslation()
-  const agents = useProjectAgents()
+type MarkdownProps = {
+  children: string
+  className?: string
+  inline?: boolean
+  links?: 'anchors' | 'text'
+}
+
+/** A #link to the same page: it lands there, in this tab, as a step the router's Back and Forward follow. */
+function HashAnchor({ hash, ...props }: ComponentPropsWithoutRef<'a'> & { hash: string }) {
   const router = useRouter()
   return (
-    <div className={`prose prose-sm dark:prose-invert max-w-none break-words ${className}`}>
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        components={{
-          a: ({ node: _n, ...props }) => {
-            const agent =
-              props.href?.startsWith(MENTION) &&
-              agents.find((a) => a.name === props.href!.slice(MENTION.length))
-            if (agent)
-              return (
-                <Tip content={t('markdown.agentChip', { name: agent.name })}>
-                  <span className="inline-flex items-center gap-1 rounded bg-muted px-1 align-baseline font-medium not-prose">
-                    <AgentAvatar agent={agent} className="size-3.5" />@{agent.name}
-                  </span>
-                </Tip>
-              )
-            // A #link is to something on the same page (a post, a reply): it lands there, in this tab,
-            // as a step of the router's history, so Back and Forward return to where the reader was.
-            const hash = props.href?.startsWith('#') && !props.href.startsWith(MENTION) ? props.href : null
-            if (hash)
-              return (
-                <a
-                  {...props}
-                  onClick={(e) => {
-                    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-                    e.preventDefault()
-                    const { pathname, search } = window.location
-                    router.history.push(`${pathname}${search}${hash}`)
-                  }}
-                />
-              )
-            return <a {...props} target="_blank" rel="noreferrer" />
-          },
-          // A wide table scrolls sideways in its own box instead of pushing past the column it is in.
-          table: ({ node: _n, ...props }) => (
-            <div data-md-table-scroll className="max-w-full overflow-x-auto">
-              <table {...props} />
-            </div>
-          ),
-          img: ({ node: _n, ...props }) => (
-            <img
-              {...props}
-              {...(typeof props.src === 'string' &&
-                galleryItem({ src: props.src, name: props.alt || props.src, mime: 'image/*' }))}
-              className="cursor-zoom-in rounded-md border"
-              loading="lazy"
-            />
-          ),
-        }}
+    <a
+      {...props}
+      onClick={(e) => {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+        e.preventDefault()
+        const { pathname, search } = window.location
+        router.history.push(`${pathname}${search}${hash}`)
+      }}
+    />
+  )
+}
+
+/**
+ * Markdown as agents write it; images and links are the board's own uploads or external URLs.
+ *
+ * `inline` draws it as one compact flow that fits a row, a tooltip, a toast or a label: paragraphs join
+ * on one line, headings and lists stay compact, and nothing uses the prose scale. `links="text"` keeps
+ * a link's words as plain text, for markdown inside something that is itself a link or a button (a row,
+ * an option), so the words stay in the accessible name and no link sits inside a link.
+ */
+export function Markdown(props: MarkdownProps) {
+  // Mentions need the project's agents: only a text that can name one reads them, so plain previews stay cheap.
+  return /@[A-Za-z0-9]/.test(props.children) ? (
+    <MarkdownWithAgents {...props} />
+  ) : (
+    <MarkdownContent {...props} agents={[]} />
+  )
+}
+
+function MarkdownWithAgents(props: MarkdownProps) {
+  const agents = useProjectAgents()
+  return <MarkdownContent {...props} agents={agents} />
+}
+
+function MarkdownContent({
+  children,
+  className = '',
+  inline = false,
+  links = 'anchors',
+  agents,
+}: MarkdownProps & { agents: ProjectAgent[] }) {
+  const { t } = useTranslation()
+
+  const anchor: Components['a'] = ({ node: _n, children: label, ...props }) => {
+    const agent =
+      props.href?.startsWith(MENTION) && agents.find((a) => a.name === props.href!.slice(MENTION.length))
+    if (agent)
+      return (
+        <Tip content={t('markdown.agentChip', { name: agent.name })}>
+          <span className="inline-flex items-center gap-1 rounded bg-muted px-1 align-baseline font-medium not-prose">
+            <AgentAvatar agent={agent} className="size-3.5" />@{agent.name}
+          </span>
+        </Tip>
+      )
+    if (links === 'text') return <span>{label}</span>
+    // A #link is to something on the same page (a post, a reply): it lands there, in this tab,
+    // as a step of the router's history, so Back and Forward return to where the reader was.
+    const hash = props.href?.startsWith('#') && !props.href.startsWith(MENTION) ? props.href : null
+    const linkClass = inline
+      ? `underline underline-offset-2 decoration-primary/60 hover:decoration-primary ${props.className ?? ''}`
+      : props.className
+    if (hash)
+      return (
+        <HashAnchor {...props} className={linkClass} hash={hash}>
+          {label}
+        </HashAnchor>
+      )
+    return (
+      <a {...props} className={linkClass} target="_blank" rel="noreferrer">
+        {label}
+      </a>
+    )
+  }
+
+  const image: Components['img'] = ({ node: _n, ...props }) => (
+    <img
+      {...props}
+      {...(typeof props.src === 'string' &&
+        galleryItem({ src: props.src, name: props.alt || props.src, mime: 'image/*' }))}
+      className={
+        inline
+          ? 'my-0.5 inline-block max-h-24 max-w-full cursor-zoom-in rounded border align-middle'
+          : 'cursor-zoom-in rounded-md border'
+      }
+      loading="lazy"
+    />
+  )
+
+  const Heading: Components['h1'] = ({ node: _n, children: label, ...props }) => (
+    <span {...props} className="inline font-semibold">
+      {label}
+    </span>
+  )
+  const Paragraph: Components['p'] = ({ node: _n, children: label, ...props }) => (
+    <span {...props} className="inline">
+      {label}
+    </span>
+  )
+  const ListItem: Components['li'] = ({ node: _n, children: label, ...props }) => (
+    <span {...props} className="inline">
+      {label}
+    </span>
+  )
+  const List: Components['ul'] = ({ node: _n, ...props }) => <span {...props} className="inline" />
+  const Blockquote: Components['blockquote'] = ({ node: _n, ...props }) => (
+    <span {...props} className="inline" />
+  )
+
+  const table = (Tag: 'span' | 'div', tableClass?: string): Components['table'] =>
+    function Table({ node: _n, ...props }) {
+      return (
+        <Tag
+          data-md-table-scroll
+          className={
+            Tag === 'span'
+              ? 'inline-block max-w-full overflow-x-auto align-top'
+              : 'max-w-full overflow-x-auto'
+          }
+        >
+          <table {...props} className={tableClass} />
+        </Tag>
+      )
+    }
+
+  const inlineComponents: Components = {
+    a: anchor,
+    img: image,
+    p: Paragraph,
+    h1: Heading,
+    h2: Heading,
+    h3: Heading,
+    h4: Heading,
+    h5: Heading,
+    h6: Heading,
+    ul: List,
+    ol: List,
+    li: ListItem,
+    blockquote: Blockquote,
+    code: ({ node: _n, ...props }) => (
+      <code {...props} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em] break-words" />
+    ),
+    pre: ({ node: _n, children: label, ...props }) => (
+      <span
+        {...props}
+        className="inline-block max-w-full overflow-x-auto rounded bg-muted px-1 py-0.5 align-baseline font-mono text-[0.9em] whitespace-pre-wrap [&>code]:bg-transparent [&>code]:p-0"
       >
+        {label}
+      </span>
+    ),
+    table: table('span', 'border-collapse text-[0.95em]'),
+    th: ({ node: _n, ...props }) => (
+      <th {...props} className="border border-border px-1 py-0 text-left font-medium" />
+    ),
+    td: ({ node: _n, ...props }) => <td {...props} className="border border-border px-1 py-0 text-left" />,
+    hr: ({ node: _n, ...props }) => (
+      <span {...props} className="mx-1 inline-block h-px w-4 bg-border align-middle" />
+    ),
+  }
+
+  const blockComponents: Components = {
+    a: anchor,
+    img: image,
+    table: table('div'),
+  }
+
+  const Wrapper = inline ? 'span' : 'div'
+  return (
+    <Wrapper
+      data-md-inline={inline ? '' : undefined}
+      className={
+        inline
+          ? `inline max-w-none break-words [overflow-wrap:anywhere] ${className}`
+          : `prose prose-sm dark:prose-invert max-w-none break-words ${className}`
+      }
+    >
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={inline ? inlineComponents : blockComponents}>
         {linkMentions(children, agents)}
       </ReactMarkdown>
-    </div>
+    </Wrapper>
   )
 }

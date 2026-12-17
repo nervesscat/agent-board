@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { Markdown } from '#/components/Markdown'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
@@ -216,16 +217,20 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
         </p>
       )}
       {state.manual && <ManualCommand command={state.manual.command} />}
-      {updateOffered(state) && state.newest.notes && (
+      {updateOffered(state) && (state.newest.notesMarkdown || state.newest.notes) && (
         <div className="space-y-1">
           <h3 className="text-xs font-medium text-muted-foreground">
             {t('updates.whatsNew', { version: state.newest.version })}
           </h3>
           <div
             data-testid="updates-notes"
-            className="max-h-64 overflow-auto rounded-md border bg-muted/30 p-3 text-xs whitespace-pre-wrap [overflow-wrap:anywhere]"
+            className="max-h-64 overflow-auto rounded-md border bg-muted/30 p-3 text-xs [overflow-wrap:anywhere]"
           >
-            {state.newest.notes}
+            {state.newest.notesMarkdown ? (
+              <Markdown>{state.newest.notesMarkdown}</Markdown>
+            ) : (
+              <span className="whitespace-pre-wrap">{state.newest.notes}</span>
+            )}
           </div>
         </div>
       )}

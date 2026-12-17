@@ -4,6 +4,7 @@ import { type DragEvent, type RefObject, useEffect, useLayoutEffect, useRef, use
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Actor } from '#/components/Actor'
+import { Markdown } from '#/components/Markdown'
 import { ComplexityChip } from '#/components/Complexity'
 import { NeedsBadge } from '#/components/Needs'
 import { Tag, compareTags } from '#/components/Tag'
@@ -591,9 +592,19 @@ function SearchHit({ ticket }: { ticket: TicketRow }) {
     reply: t('ticketBoard.hitReply'),
   }[ticket.match]
   return (
-    <Tip content={`${where}: ${ticket.snippet}`}>
-      <div className="mt-1 line-clamp-2 text-xs break-words text-muted-foreground" data-testid="search-hit">
-        <span className="font-medium">{where}:</span> {ticket.snippet}
+    <Tip
+      interactive
+      content={
+        <span>
+          {where}: <Markdown inline>{ticket.snippet}</Markdown>
+        </span>
+      }
+    >
+      <div className="mt-1 text-xs break-words text-muted-foreground" data-testid="search-hit">
+        <span className="font-medium">{where}:</span>{' '}
+        <Markdown inline links="text">
+          {ticket.snippet}
+        </Markdown>
       </div>
     </Tip>
   )

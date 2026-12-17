@@ -44,7 +44,11 @@ const liveness = (more: Partial<Liveness> = {}): Liveness => ({
 })
 
 const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el)
-const text = (markup: string) => markup.replace(/<[^>]+>/g, '').replace(/&#x27;/g, "'")
+const text = (markup: string) =>
+  markup
+    .replace(/<[^>]+>/g, '')
+    .replace(/&#x27;/g, "'")
+    .trim()
 /** The work-state icon's accessible name: the line's text, as a screen reader reads it. */
 const name = (markup: string) => markup.match(/aria-label="([^"]*)"/)?.[1]?.replace(/&#x27;/g, "'") ?? ''
 
@@ -214,6 +218,24 @@ describe('LastHeard', () => {
     expect(text(html(createElement(LastHeard, { timeline: t })))).toBe(
       `Last heard ${clock(at('12:23'))} · claude/builder-1: builder adding paged tags endpoint`,
     )
+  })
+
+  it('renders what the agent said as markdown', () => {
+    const t = timeline({
+      lastHeard: {
+        at: at('12:23'),
+        agent: 'claude',
+        by: 'claude',
+        kind: 'heartbeat',
+        phase: 'build',
+        reason: '',
+        note: '**Adding** the [tags](https://example.com/t) endpoint',
+      },
+    })
+    const out = html(createElement(LastHeard, { timeline: t }))
+    expect(text(out)).toBe(`Last heard ${clock(at('12:23'))} · claude: Adding the tags endpoint`)
+    expect(out).toContain('<strong>Adding</strong>')
+    expect(out).toContain('href="https://example.com/t"')
   })
 
   it('gives the time alone when the event named no agent', () => {

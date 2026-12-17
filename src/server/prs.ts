@@ -32,6 +32,7 @@ import { roundsOf } from './reviews'
 import { ticketRepoList, ticketRepoRows } from './ticketRepos'
 import { kindOf, listStages } from './stages'
 import { noteBoardEvent } from './workTimeline'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 export type PrStatus = 'pending' | 'reviewed' | 'on_hold' | 'done'
 export type ReviewStage = schema.Pr['reviewStage']
@@ -1085,7 +1086,7 @@ export function setPrHold(id: number, hold: boolean, holdNote: string, actor: st
     actor,
     kind: 'pr',
     text: hold
-      ? `put PR #${pr.number} on hold${holdNote ? `: ${holdNote}` : ''}`
+      ? `put PR #${pr.number} on hold${holdNote ? `: ${escapeMarkdown(holdNote)}` : ''}`
       : `released PR #${pr.number} from hold`,
     refType: 'pr',
     refId: id,
