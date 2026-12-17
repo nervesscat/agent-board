@@ -7,6 +7,7 @@ import { DEFAULT_STAGES } from '#/lib/constants'
 import { clock, stamp } from '#/lib/format'
 import { plainText } from '#/lib/markdownPlain'
 import { buildTimeline, type TimelineEvent, type TimelineTicket } from '#/lib/workTimeline'
+import { Markdown } from './Markdown'
 
 import {
   collapsedLabel,
@@ -175,6 +176,21 @@ describe('collapsed periods on the chart', () => {
     expect(collapsedLabel({ label: 'Blocked', start: 0, end: 90 * 60_000, open: true })).toMatch(
       /^Blocked, .* to now, 1 h 30 min, not drawn to scale$/,
     )
+  })
+
+  it('keeps a review stage name literal in the collapsed label, tooltip and accessible name', () => {
+    const start = Date.parse(at('09:00'))
+    const end = Date.parse(at('10:00'))
+    const label = collapsedLabel({ label: '**QA**', start, end, open: false }, shared.t)
+    expect(label).toContain('\\*\\*QA\\*\\*')
+    expect(plainText(label)).toContain('**QA**')
+    const html = renderToStaticMarkup(createElement(Markdown, { inline: true, children: label }))
+    expect(html).not.toContain('<strong>')
+    const shown = html
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+    expect(shown).toContain('**QA**')
   })
 
   it('draws an In review chip with that label, its real times in the name and a break mark', () => {

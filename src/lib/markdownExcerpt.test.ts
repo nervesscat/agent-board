@@ -1,5 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it, vi } from 'vitest'
 
+vi.mock('@tanstack/react-router', () => ({ useRouter: () => ({ history: { push: () => {} } }) }))
+vi.mock('#/lib/project', () => ({ useProjectAgents: () => [] }))
+vi.mock('react-i18next', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-i18next')>()
+  return { ...actual, useTranslation: () => ({ t: (key: string) => key }) }
+})
+
+import { Markdown } from '#/components/Markdown'
 import { excerptMarkdown, inlineExcerpt, markdownWindow } from './markdownExcerpt'
 import { plainText } from './markdownPlain'
 
@@ -38,6 +48,42 @@ describe('excerptMarkdown', () => {
 
   it('reads a code block from the first line it has', () => {
     expect(excerptMarkdown('```rust\nlet x = 1;\n```')).toBe('`let x = 1;`')
+  })
+
+  it('writes one marker pair around a heading and its inline formatting', () => {
+    const out = excerptMarkdown('## **Bold** title\n\nbody')
+    expect(plainText(out)).toBe('Bold title')
+    const html = renderToStaticMarkup(createElement(Markdown, { inline: true, children: out }))
+    const shown = html
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+    expect(shown).toContain('Bold title')
+    expect(shown).not.toContain('**')
+  })
+
+  it('writes one strike pair around text and inline code', () => {
+    const out = excerptMarkdown('~~old `x` here~~')
+    expect(plainText(out)).toBe('old x here')
+    const html = renderToStaticMarkup(createElement(Markdown, { inline: true, children: out }))
+    expect(html).toContain('<del>old <code')
+    expect(html).toContain('x</code> here</del>')
+    const shown = html.replace(/<[^>]+>/g, '')
+    expect(shown).not.toContain('~')
+  })
+
+  it('keeps table cell runs joined with no space between them', () => {
+    const md = '| **Name**: value |\n| --- |'
+    expect(plainText(excerptMarkdown(md))).toBe('Name: value')
+  })
+
+  it('does not split a surrogate pair at the cut', () => {
+    const out = excerptMarkdown(`${'a'.repeat(118)}😀 bbbb`, 120)
+    expect(out.endsWith('…')).toBe(true)
+    const plain = plainText(out)
+    expect(plain.length).toBeLessThanOrEqual(120)
+    expect(plain).not.toMatch(/[\uD800-\uDFFF]/)
+    expect(plain).toBe(`${'a'.repeat(118)}…`)
   })
 })
 
@@ -86,5 +132,11 @@ describe('markdownWindow', () => {
 
   it('returns null when the needle is only in a link target', () => {
     expect(markdownWindow('[label](https://x.example/needle)', 'needle')).toBeNull()
+  })
+
+  it('finds a needle spanning adjacent runs in a table cell', () => {
+    const out = markdownWindow('| **Name**: value |\n| --- |', 'name: value')
+    expect(out).not.toBeNull()
+    expect(plainText(out!)).toContain('Name: value')
   })
 })

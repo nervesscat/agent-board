@@ -18,7 +18,7 @@ type Style = 'strong' | 'em' | 'del'
 type LinkInfo = { href: string }
 type Piece = { text: string; styles: Style[]; link: LinkInfo | null; code: boolean }
 
-const BLOCK = new Set(['root', 'blockquote', 'list', 'listItem', 'table', 'tableRow', 'tableCell'])
+const BLOCK = new Set(['root', 'blockquote', 'list', 'listItem', 'table', 'tableRow'])
 const SKIP = new Set(['definition', 'thematicBreak', 'yaml'])
 
 const sameStyles = (a: Style[], b: Style[]) => a.length === b.length && a.every((x, i) => x === b[i])
@@ -93,16 +93,23 @@ function collect(node: Node, ctx: { styles: Style[]; link: LinkInfo | null; code
       out.push(node.alt ?? '', ctx)
       return
     case 'strong':
-    case 'heading':
-      for (const child of node.children ?? [])
-        collect(child, { ...ctx, styles: [...ctx.styles, 'strong'] }, out)
+    case 'heading': {
+      const next: typeof ctx = ctx.styles.includes('strong')
+        ? ctx
+        : { ...ctx, styles: [...ctx.styles, 'strong'] }
+      for (const child of node.children ?? []) collect(child, next, out)
       return
-    case 'emphasis':
-      for (const child of node.children ?? []) collect(child, { ...ctx, styles: [...ctx.styles, 'em'] }, out)
+    }
+    case 'emphasis': {
+      const next: typeof ctx = ctx.styles.includes('em') ? ctx : { ...ctx, styles: [...ctx.styles, 'em'] }
+      for (const child of node.children ?? []) collect(child, next, out)
       return
-    case 'delete':
-      for (const child of node.children ?? []) collect(child, { ...ctx, styles: [...ctx.styles, 'del'] }, out)
+    }
+    case 'delete': {
+      const next: typeof ctx = ctx.styles.includes('del') ? ctx : { ...ctx, styles: [...ctx.styles, 'del'] }
+      for (const child of node.children ?? []) collect(child, next, out)
       return
+    }
     case 'link': {
       const link = { href: node.url ?? '' }
       for (const child of node.children ?? []) collect(child, { ...ctx, link }, out)
@@ -171,6 +178,8 @@ function linkDest(href: string): string {
   return /[\s()<>\\]/.test(href) ? `<${href.replace(/>/g, '%3E')}>` : href
 }
 
+const MARKS: Record<Style, string> = { strong: '**', em: '*', del: '~~' }
+
 function serialize(pieces: Piece[]): string {
   const merged: Piece[] = []
   for (const p of pieces) {
@@ -181,15 +190,23 @@ function serialize(pieces: Piece[]): string {
     else merged.push({ ...p, styles: [...p.styles], link: p.link ? { ...p.link } : null })
   }
   let out = ''
+  // One marker pair spans adjacent pieces that share a style (a heading's strong over its words and
+  // inline code, a strike through bold text), so a closing run never meets an opening one as literal marks.
+  let open: Style[] = []
   for (const p of merged) {
+    let common = 0
+    while (common < open.length && common < p.styles.length && open[common] === p.styles[common]) common++
+    for (let i = open.length - 1; i >= common; i--) out += MARKS[open[i]!]
+    open = open.slice(0, common)
+    for (let i = common; i < p.styles.length; i++) {
+      out += MARKS[p.styles[i]!]
+      open.push(p.styles[i]!)
+    }
     let text = p.code ? codeSpan(p.text) : escapeText(p.text, out === '')
     if (p.link && p.link.href) text = `[${text}](${linkDest(p.link.href)})`
-    for (let i = p.styles.length - 1; i >= 0; i--) {
-      const mark = p.styles[i] === 'strong' ? '**' : p.styles[i] === 'em' ? '*' : '~~'
-      text = `${mark}${text}${mark}`
-    }
     out += text
   }
+  for (let i = open.length - 1; i >= 0; i--) out += MARKS[open[i]!]
   return out
 }
 
@@ -200,7 +217,16 @@ function ellipsis(): Piece {
 function cutPieces(pieces: Piece[], max: number): Piece[] {
   const plain = piecesText(pieces)
   if (plain.length <= max) return pieces
-  return [...slicePieces(pieces, 0, Math.max(0, max - 1)), ellipsis()]
+  let to = Math.max(0, max - 1)
+  // Never end on the high half of a character written as two code units.
+  if (
+    to > 0 &&
+    to < plain.length &&
+    /[\uD800-\uDBFF]/.test(plain[to - 1]!) &&
+    /[\uDC00-\uDFFF]/.test(plain[to]!)
+  )
+    to--
+  return [...slicePieces(pieces, 0, to), ellipsis()]
 }
 
 function candidates(root: Node): Node[] {

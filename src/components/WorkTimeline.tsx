@@ -139,7 +139,7 @@ export const markLabel = (m: TimelineMark, tr: TFunction) =>
 /** A collapsed period's story: its real start, end and length, and that it is not drawn to scale. */
 export const collapsedLabel = (b: Pick<Band, 'label' | 'start' | 'end' | 'open'>, tr: TFunction = shared.t) =>
   tr('workTimeline.label.collapsed', {
-    label: b.label,
+    label: escapeMarkdown(b.label),
     from: stamp(new Date(b.start).toISOString()),
     to: b.open ? tr('workTimeline.now') : stamp(new Date(b.end).toISOString()),
     duration: longDuration(b.end - b.start, tr),
