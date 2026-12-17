@@ -2902,6 +2902,7 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
   const [changing, setChanging] = useState(false)
   const [picked, setPicked] = useState<number | null>(null)
   const [note, setNote] = useState('')
+  const optionRefs = useRef<(HTMLDivElement | null)[]>([])
   const choosing = !decided || changing
   const decide = useMutation({
     mutationFn: () => put<DecideResult>(`/api/updates/${u.id}/decision`, { option: picked, note }),
@@ -2973,7 +2974,12 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
                 role="radio"
                 aria-checked={selected}
                 aria-disabled={!choosing || undefined}
-                tabIndex={choosing ? 0 : undefined}
+                ref={(el) => {
+                  optionRefs.current[i] = el
+                }}
+                tabIndex={
+                  choosing ? (picked === null ? (i === 0 ? 0 : -1) : picked === i ? 0 : -1) : undefined
+                }
                 onClick={(e) => {
                   if (!choosing || (e.target instanceof Element && e.target.closest('a'))) return
                   setPicked(i)
@@ -2983,7 +2989,22 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
                   if (e.key === ' ' || e.key === 'Enter') {
                     e.preventDefault()
                     setPicked(i)
+                    return
                   }
+                  const to =
+                    e.key === 'ArrowRight' || e.key === 'ArrowDown'
+                      ? (i + 1) % options.length
+                      : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+                        ? (i - 1 + options.length) % options.length
+                        : e.key === 'Home'
+                          ? 0
+                          : e.key === 'End'
+                            ? options.length - 1
+                            : null
+                  if (to === null) return
+                  e.preventDefault()
+                  setPicked(to)
+                  optionRefs.current[to]?.focus()
                 }}
                 className={cn(
                   'flex h-full w-full flex-col items-start gap-1 rounded-md border p-3 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',

@@ -352,6 +352,7 @@ test('decision option labels and details render markdown, and links inside an op
         options: [
           { label: '**Yes**', detail: 'see [the plan](https://example.com)' },
           { label: 'No', detail: 'Stop here' },
+          { label: 'Maybe', detail: 'Ask later' },
         ],
       },
     }),
@@ -371,6 +372,44 @@ test('decision option labels and details render markdown, and links inside an op
   await popup.close()
   await expect(yes).toHaveAttribute('aria-checked', 'false')
   await expect(yes).toBeVisible()
+
+  // The options are one radio group: arrows move focus and pick, wrapping at the ends, and Enter picks.
+  const no = card.getByRole('radio', { name: /No/ })
+  const maybe = card.getByRole('radio', { name: /Maybe/ })
+  await expect(yes).toHaveAttribute('tabindex', '0')
+  await expect(no).toHaveAttribute('tabindex', '-1')
+  await yes.focus()
+  await page.keyboard.press('Enter')
+  await expect(yes).toHaveAttribute('aria-checked', 'true')
+  await expect(no).toHaveAttribute('aria-checked', 'false')
+  await page.keyboard.press('ArrowRight')
+  await expect(no).toBeFocused()
+  await expect(no).toHaveAttribute('aria-checked', 'true')
+  await expect(yes).toHaveAttribute('aria-checked', 'false')
+  await page.keyboard.press('ArrowDown')
+  await expect(maybe).toBeFocused()
+  await expect(maybe).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('ArrowRight')
+  await expect(yes).toBeFocused()
+  await expect(yes).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('ArrowLeft')
+  await expect(maybe).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  await expect(no).toBeFocused()
+  await expect(no).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('Home')
+  await expect(yes).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(maybe).toBeFocused()
+  await page.keyboard.press(' ')
+  await expect(maybe).toHaveAttribute('aria-checked', 'true')
+  await expect(maybe).toHaveAttribute('tabindex', '0')
+  await expect(yes).toHaveAttribute('tabindex', '-1')
+  // Arrow keys on a link inside an option leave the link and the choice alone.
+  await plan.focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(plan).toBeFocused()
+  await expect(maybe).toHaveAttribute('aria-checked', 'true')
 
   const tasks = page.getByRole('region', { name: 'Tasks' })
   const blocked = tasks.locator('li', { hasText: 'Get the key' })
