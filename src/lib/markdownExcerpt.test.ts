@@ -656,3 +656,113 @@ describe('excerpt link and autolink serialization scenarios', () => {
     singleLink(source, out)
   })
 })
+
+describe('excerpt reference-style link serialization scenarios', () => {
+  const html = (md: string) => renderToStaticMarkup(createElement(Markdown, { inline: true, children: md }))
+  const shown = (md: string) =>
+    html(md)
+      .replace(/<[^>]+>/g, '')
+      .replace(/&gt;/g, '>')
+      .replace(/&lt;/g, '<')
+      .replace(/&quot;/g, '"')
+      .replace(/&#x27;|&#39;/g, "'")
+      .replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ')
+      .trim()
+  const hrefOf = (md: string) => /<a href="([^"]+)"/.exec(html(md))?.[1].replace(/&amp;/g, '&')
+  const linkCount = (md: string) => (html(md).match(/<a /g) ?? []).length
+
+  function readsAs(source: string, out: string, expected: string) {
+    expect(shown(out)).toBe(expected)
+    expect(shown(out)).toBe(shown(source))
+    expect(plainText(out)).toBe(expected)
+    expect(plainText(out)).toBe(plainText(source))
+  }
+
+  function singleReferenceLink(source: string, out: string, href: string) {
+    expect(linkCount(out)).toBe(1)
+    expect(html(out)).not.toContain('<img')
+    expect(hrefOf(out)).toBe(href)
+    expect(hrefOf(out)).toBe(hrefOf(source))
+    expect(shown(out)).not.toContain(']:')
+    expect(shown(out)).not.toContain(href)
+    expect(plainText(out)).not.toContain(href)
+  }
+
+  const full = '[docs][1] here\n\n[1]: https://example.com/guide'
+
+  it('keeps the href of a full reference link in excerptMarkdown (C1)', () => {
+    const out = excerptMarkdown(full)
+    readsAs(full, out, 'docs here')
+    singleReferenceLink(full, out, 'https://example.com/guide')
+  })
+
+  it('keeps the href of a full reference link in inlineExcerpt (C1)', () => {
+    const out = inlineExcerpt(full)
+    readsAs(full, out, 'docs here')
+    singleReferenceLink(full, out, 'https://example.com/guide')
+  })
+
+  it('keeps the href of a full reference link in markdownWindow (C1)', () => {
+    const out = markdownWindow(full, 'here')!
+    expect(out).not.toBeNull()
+    readsAs(full, out, 'docs here')
+    singleReferenceLink(full, out, 'https://example.com/guide')
+  })
+
+  it('keeps the href of a reference link when a window cuts around it (C1)', () => {
+    const body = `${'a '.repeat(30)}[docs][1] here ${'z '.repeat(40)}\n\n[1]: https://example.com/guide`
+    const out = markdownWindow(body, 'here')!
+    expect(out).not.toBeNull()
+    expect(linkCount(out)).toBe(1)
+    expect(html(out)).not.toContain('<img')
+    expect(hrefOf(out)).toBe('https://example.com/guide')
+    expect(shown(out)).toContain('here')
+    expect(plainText(out)).toContain('here')
+    expect(shown(out)).not.toContain(']:')
+    expect(shown(out)).not.toContain('https://example.com/guide')
+    expect(plainText(out)).not.toContain('https://example.com/guide')
+  })
+
+  it('resolves a reference identifier without regard to case (C1)', () => {
+    const source = '[docs][Ref] here\n\n[ref]: https://example.com/guide'
+    const out = excerptMarkdown(source)
+    readsAs(source, out, 'docs here')
+    singleReferenceLink(source, out, 'https://example.com/guide')
+  })
+
+  it.each([
+    ['collapsed', '[docs][] here\n\n[docs]: https://example.com/guide', 'docs here'],
+    ['shortcut', 'see [docs] here\n\n[docs]: https://example.com/guide', 'see docs here'],
+  ])('resolves a %s reference link (C1)', (_kind, source, expected) => {
+    const out = excerptMarkdown(source)
+    readsAs(source, out, expected)
+    singleReferenceLink(source, out, 'https://example.com/guide')
+  })
+
+  it.each([
+    ['full', '[docs][1] here'],
+    ['shortcut', '[docs] here'],
+  ])('keeps an unresolved %s reference as plain text (C1)', (_kind, source) => {
+    const out = excerptMarkdown(source)
+    readsAs(source, out, source)
+    expect(linkCount(out)).toBe(0)
+    expect(html(out)).not.toContain('<a href')
+    expect(html(out)).not.toContain('<img')
+  })
+
+  it('never shows definition lines as visible text (C1)', () => {
+    const source = '[1]: https://example.com/guide\n[2]: https://example.com/other\n\nText [docs][1] here'
+    const out = excerptMarkdown(source)
+    readsAs(source, out, 'Text docs here')
+    expect(linkCount(out)).toBe(1)
+    expect(hrefOf(out)).toBe('https://example.com/guide')
+    expect(shown(out)).not.toContain('example.com')
+    expect(plainText(out)).not.toContain('example.com')
+    const inline = inlineExcerpt(source)
+    readsAs(source, inline, 'Text docs here')
+    expect(linkCount(inline)).toBe(1)
+    expect(hrefOf(inline)).toBe('https://example.com/guide')
+    expect(shown(inline)).not.toContain('example.com')
+  })
+})

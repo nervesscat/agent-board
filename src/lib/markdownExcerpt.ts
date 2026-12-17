@@ -245,6 +245,7 @@ interface Node {
   value?: string
   alt?: string | null
   url?: string
+  identifier?: string
   children?: Node[]
 }
 
@@ -268,6 +269,7 @@ const sameStyles = (a: Style[], b: Style[]) => a.length === b.length && a.every(
 /** Collects inline markdown as styled pieces of visible text, with whitespace collapsed to one space. */
 class Collector {
   pieces: Piece[] = []
+  definitions = new Map<string, string>()
   private endsWithSpace = true
 
   push(text: string, ctx: { styles: Style[]; link: LinkInfo | null; code: boolean }) {
@@ -357,6 +359,12 @@ function collect(node: Node, ctx: { styles: Style[]; link: LinkInfo | null; code
       for (const child of node.children ?? []) collect(child, { ...ctx, link }, out)
       return
     }
+    case 'linkReference': {
+      const href = node.identifier ? out.definitions.get(node.identifier) : undefined
+      const link = href !== undefined ? { href } : ctx.link
+      for (const child of node.children ?? []) collect(child, { ...ctx, link }, out)
+      return
+    }
     default: {
       const children = node.children ?? []
       const spaced = BLOCK.has(node.type)
@@ -368,12 +376,26 @@ function collect(node: Node, ctx: { styles: Style[]; link: LinkInfo | null; code
   }
 }
 
+/** Definition hrefs by normalized identifier, as reference links resolve them. */
+function definitionsOf(root: Node): Map<string, string> {
+  const out = new Map<string, string>()
+  const walk = (node: Node) => {
+    if (node.type === 'definition' && node.identifier && node.url !== undefined)
+      out.set(node.identifier, node.url)
+    for (const child of node.children ?? []) walk(child)
+  }
+  walk(root)
+  return out
+}
+
 /** The pieces of one node as a fresh collector would hold them. */
 function piecesOf(
   node: Node,
+  definitions?: Map<string, string>,
   ctx: { styles: Style[]; link: LinkInfo | null; code: boolean } = { styles: [], link: null, code: false },
 ): Piece[] {
   const out = new Collector()
+  if (definitions) out.definitions = definitions
   collect(node, ctx, out)
   return out.finish()
 }
@@ -661,9 +683,10 @@ const BARE_LABEL = /^[^.!?]{0,40}:$/
 export function excerptMarkdown(md: string, max = 120): string {
   if (typeof md !== 'string' || !md) return ''
   const root = parser.parse(md) as Node
+  const definitions = definitionsOf(root)
   let first: Piece[] = []
   for (const node of candidates(root)) {
-    const pieces = piecesOf(node)
+    const pieces = piecesOf(node, definitions)
     if (!pieces.length) continue
     if (!first.length) first = pieces
     if (!BARE_LABEL.test(piecesText(pieces))) {
@@ -680,7 +703,7 @@ export function excerptMarkdown(md: string, max = 120): string {
 export function inlineExcerpt(md: string, max = 200): string {
   if (typeof md !== 'string' || !md) return ''
   const root = parser.parse(md) as Node
-  return serialize(cutPieces(piecesOf(root), max))
+  return serialize(cutPieces(piecesOf(root, definitionsOf(root)), max))
 }
 
 const SNIPPET = 120
@@ -691,7 +714,8 @@ const SNIPPET = 120
  * visible text. Link targets are not visible text; the caller handles a needle only in one.
  */
 export function markdownWindow(md: string, needle: string, width = SNIPPET): string | null {
-  const pieces = piecesOf(parser.parse(md) as Node)
+  const root = parser.parse(md) as Node
+  const pieces = piecesOf(root, definitionsOf(root))
   const plain = piecesText(pieces)
   const lower = plain.toLowerCase()
   const at = lower.indexOf(needle)
