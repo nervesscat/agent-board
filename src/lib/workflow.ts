@@ -668,13 +668,17 @@ const INTENT_EACH_ROUND = sub(
   { phase: null },
 )
 
-/** The intent step's hand-off for a ticket with no review: a `does not match` has only the builder and the gate to go back to. */
+/** The intent step's hand-off for a ticket with no review and a preview: a `does not match` has only the builder and the gate to go back to. */
 const INTENT_WITHOUT_REVIEW =
-  'Brief it with only the human\'s words and the result, never the plan, the spec or the findings. It returns one line per ask (done as asked, done differently (how), not done or cannot judge from the result), up to three likely push-backs and a verdict; a UI check without driving the running result at desktop and phone width, light and dark, and using the feature once is `not checked`, never matches: fix the result handoff and run it again. "matches" goes on to the push; "does not match" goes back to the build step and the gate, then the check again, outside the round budget, until it matches; no card. Its likely push-backs go at the top of the summary under Check these first. A two-readings point the build took is recorded under Readings I chose and accepted here.'
+  'Brief it with only the human\'s words and the result, never the plan, the spec or the findings; pass the running result\'s URL, the ready browser script `WORKDIR/intent-drive.mjs` and its screenshots. It returns one line per ask (done as asked, done differently (how), not done or cannot judge from the result), up to three likely push-backs and a verdict; a UI check without driving the running result at desktop and phone width, light and dark, and using the feature once is `not checked`, never matches: fix the running result or script handoff and run it again. "matches" goes on to the push; "does not match" goes back to the build step and the gate, then the check again, outside the round budget, until it matches; no card. Its likely push-backs go at the top of the summary under Check these first. A two-readings point the build took is recorded under Readings I chose and accepted here.'
 
-/** The intent step's hand-off where the preview step is turned off: the review's screenshots (and the setup's base URL and script) are the result. */
+/** The intent step's hand-off for a ticket with no review and no preview: the ticket agent starts the running app and writes the ready script for a UI check. */
+const INTENT_WITHOUT_REVIEW_NO_PREVIEW =
+  'Brief it with only the human\'s words and the result, never the plan, the spec or the findings. It returns one line per ask (done as asked, done differently (how), not done or cannot judge from the result), up to three likely push-backs and a verdict. This workflow starts no running result for the ticket: on a UI ticket the ticket agent starts the running app from the worktree on a free port from `PORTS` with a copy of the data (never the live data), writes the ready browser script `WORKDIR/intent-drive.mjs` (it opens that URL, drives desktop and phone width, light and dark, uses the feature once and saves screenshots under `WORKDIR/intent-shots/`), and hands the check that URL, the script and its screenshots, keeping the app running for the check and stopping it by PID afterwards; a UI check without that drive is `not checked`, never matches: fix the handoff and run it again. "matches" goes on to the push; "does not match" goes back to the build step and the gate, then the check again, outside the round budget, until it matches; no card. Its likely push-backs go at the top of the summary under Check these first. A two-readings point the build took is recorded under Readings I chose and accepted here.'
+
+/** The intent step's hand-off where the preview step is turned off: for a UI check the ticket agent starts the running app and writes the ready script. */
 const INTENT_COUNTS_AS_ROUND_NO_PREVIEW =
-  'Brief it with only the human\'s words and the result, never the plan, the spec or the findings; pass the screenshots the review took and, on a UI change, any base URL and the ready browser script the setup left. It returns one line per ask (done as asked, done differently (how), not done or cannot judge from the result), up to three likely push-backs and a verdict; a UI check without the drive is `not checked`, never matches: fix the result handoff and run it again. "matches" goes on to the push; "does not match" goes back to the build step, the gate and the next review round, an ordinary round of the budget in this workflow; the loop repeats until it matches, with no card. Its likely push-backs go at the top of the summary under Check these first. A two-readings point the build took is recorded under Readings I chose and accepted here.'
+  'Brief it with only the human\'s words and the result, never the plan, the spec or the findings; pass the review\'s screenshots and, on a UI ticket, the app URL, the ready browser script `WORKDIR/intent-drive.mjs` and its screenshots. This workflow starts no running result, so the ticket agent starts the running app from the worktree on a free port from `PORTS` with a copy of the data (never the live data), writes the script (it opens that URL, drives desktop and phone width, light and dark, uses the feature once and saves screenshots under `WORKDIR/intent-shots/`), keeps the app running for the check and stops it by PID afterwards. It returns one line per ask (done as asked, done differently (how), not done or cannot judge from the result), up to three likely push-backs and a verdict; a UI check without that drive is `not checked`, never matches: fix the app or script handoff and run it again. "matches" goes on to the push; "does not match" goes back to the build step, the gate and the next review round, an ordinary round of the budget in this workflow; the loop repeats until it matches, with no card. Its likely push-backs go at the top of the summary under Check these first. A two-readings point the build took is recorded under Readings I chose and accepted here.'
 
 /** The intent step's hand-off in the presets whose reviews check intent at the end of every round: there a `does not match` is an ordinary round of the budget. */
 const INTENT_COUNTS_AS_ROUND =
@@ -744,7 +748,7 @@ const WORK_TEXT: Readonly<Partial<Record<WorkflowStepId, { what?: string; handof
   intent: {
     what: 'The intent check compares what the human asked, in their own words and attachments, with the work as built, and says for each thing asked whether it was done as asked, done differently, not done or cannot judge from the result, and names up to three likely push-backs.',
     handoff:
-      'Brief it with only the human\'s words and the files, never the plan, the brief or the findings. "matches" goes on to the delivery; a verdict with no result handed over to judge is `not checked`, never matches: fix the handoff and run it again; "does not match" goes back to the build step and the gate, then the check again, until it matches, with no card. Its likely push-backs go at the top of the summary under Check these first. A two-readings point the build took is recorded under Readings I chose and accepted here.',
+      'Brief it with only the human\'s words and the files, never the plan, the brief or the findings. For a ticket that touches a browser UI the ticket agent provides the running result\'s URL and the ready browser script `WORKDIR/intent-drive.mjs` with its screenshots: the live result when the workflow starts one before this check, else it starts the app from the working copy on a free port from `PORTS` with a copy of the data (never the live data) and writes the script, keeps the app running for the check and stops it by its PID afterwards. A UI check without that drive is `not checked`, never matches: fix the handoff and run it again. "matches" goes on to the delivery; "does not match" goes back to the build step and the gate, then the check again, until it matches, with no card. Its likely push-backs go at the top of the summary under Check these first. A two-readings point the build took is recorded under Readings I chose and accepted here.',
   },
   deliver: {
     what: 'The ticket agent attaches the finished files to the ticket, each by its absolute path, with a line on what each is and what the human should check in it. Nothing is sent outside the ticket.',
@@ -966,7 +970,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
       intent: {
         what: 'The intent check compares what the human asked, in their own words and attachments, with the draft as it stands, and says for each thing asked whether it was done as asked, done differently, not done or cannot judge from the result, and names up to three likely push-backs.',
         handoff:
-          'Brief it with only the human\'s words and the draft, never the plan or any note on it. "matches" goes on to the next step; `not checked` (no draft or evidence handed over to judge) is never accepted as a match: fix the handoff and run it again; "does not match" goes back to the build step and the gate, then the check again, until it matches; no card. Its likely push-backs go at the top of the summary under Check these first.',
+          'Brief it with only the human\'s words and the draft, never the plan or any note on it. "matches" goes on to the next step; `not checked` (no draft or evidence handed over to judge) is never accepted as a match: fix the handoff and run it again. For a ticket that touches a browser UI the ticket agent hands it the running result\'s URL and the ready browser script `WORKDIR/intent-drive.mjs` with its screenshots (the live result when the workflow starts one before this check, else an app it started from the project\'s working files on a free port from `PORTS` with a copy of the data, kept running for the check and stopped by its PID afterwards); a UI check without that drive is `not checked`, never matches: fix the handoff and run it again. "does not match" goes back to the build step and the gate, then the check again, until it matches; no card. Its likely push-backs go at the top of the summary under Check these first.',
       },
       rounds: {
         what: ROUNDS_WHAT,
@@ -1673,12 +1677,20 @@ function flowText(id: WorkflowStepId, flow: FlowState): { what?: string; handoff
     case 'intent':
       return {
         ...(flow.preview
-          ? {}
+          ? flow.spec
+            ? {}
+            : {
+                // Light, and a spec step turned off or skipped for a low ticket, has no plan to check.
+                what: WORKFLOW_STEPS.intent.what.replace(
+                  " After the spec and before anything is built it also runs once on the plan's readings.",
+                  '',
+                ),
+              }
           : {
               what:
                 'The intent check compares what the human asked, in their own words and attachments, with what was built (the diff' +
                 (flow.review ? ' and any screenshots the review took' : '') +
-                '), and says for each thing asked whether it was done as asked, done differently, not done or cannot judge from the result, and names up to three likely push-backs. On a UI ticket it drives the running result at desktop and phone width, light and dark, and uses the feature once; a verdict without that drive is `not checked`, never `matches`.',
+                '), and says for each thing asked whether it was done as asked, done differently, not done or cannot judge from the result, and names up to three likely push-backs. On a UI ticket it drives the running result at desktop and phone width, light and dark, and uses the feature once; a verdict without that drive is `not checked`, never `matches`. This workflow starts no running result: for a UI check the ticket agent starts the running app from the worktree and writes `WORKDIR/intent-drive.mjs`, and `not checked` is never accepted.',
             }),
         ...(flow.review
           ? flow.preview
@@ -1692,12 +1704,19 @@ function flowText(id: WorkflowStepId, flow: FlowState): { what?: string; handoff
                     ),
               }
           : {
-              handoff: flow.git
-                ? INTENT_WITHOUT_REVIEW
-                : INTENT_WITHOUT_REVIEW.replace(
-                    '"matches" goes on to the push',
-                    '"matches" goes on to the next step',
-                  ),
+              handoff: flow.preview
+                ? flow.git
+                  ? INTENT_WITHOUT_REVIEW
+                  : INTENT_WITHOUT_REVIEW.replace(
+                      '"matches" goes on to the push',
+                      '"matches" goes on to the next step',
+                    )
+                : flow.git
+                  ? INTENT_WITHOUT_REVIEW_NO_PREVIEW
+                  : INTENT_WITHOUT_REVIEW_NO_PREVIEW.replace(
+                      '"matches" goes on to the push',
+                      '"matches" goes on to the next step',
+                    ),
             }),
       }
     case 'spec2':

@@ -1018,13 +1018,23 @@ describe('review fix pass: the intent effort, the browser rule and the screensho
       /runs at `?low`? effort,? whatever/i,
       /at `low` effort,? whatever/i,
       /effort low \(the Agent tool's `effort: low`\) for every complexity/i,
+      /(?:`low`|low) unless the human set/i,
+      /intent check at `?low`?/i,
+      /\bintent agent[^.]{0,80}`?low`? by default/i,
+      /\bintent (?:agent|check)[^.]{0,100}\bruns at `?low`?\b/i,
     ]
     const texts: Record<string, string> = {
       ...(await servedTexts()),
       'feature-review-intent.md': review('agents/feature-review-intent.md'),
       'mcp.ts': read(skillDir, '..', 'mcp.ts'),
       'defaultAgents.ts': read(skillDir, '..', 'defaultAgents.ts'),
+      'workflow/review.md': read(skillDir, 'workflow', 'review.md'),
+      'workflow/review.thorough.md': read(skillDir, 'workflow', 'review.thorough.md'),
+      'workflow/review.maximum.md': read(skillDir, 'workflow', 'review.maximum.md'),
     }
+    expect(flat(texts['workflow/review.md']!)).toContain(
+      "The one exception is the intent agent: it runs at the intent step's effort, `auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max, unless the human set another.",
+    )
     for (const [name, text] of Object.entries(texts))
       for (const re of stale) expect(flat(text), `${name}: ${re}`).not.toMatch(re)
     const step =
@@ -1990,7 +2000,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
     for (const preset of ['thorough', 'maximum'] as const) {
       const text = await workflowText(preset, 'mid')
       expect(step(text, 'Intent check'), preset).toContain(
-        "For an early-look ticket (the claim step's item 5), round 1's round-end intent check is its early check: no second run in round 1.",
+        "For an early-look ticket (the claim step's item 5), round 1's round-end intent check is its early check: no second run in round 1; on a UI ticket the drive above is required for it too (`not checked` is fixed and re-run, not a builder return).",
       )
       expect(flat(text), preset).not.toContain('alongside review round 1')
       expect(step(text, 'Gate'), preset).not.toContain('round-1 run')
@@ -2008,7 +2018,9 @@ describe('the early look and the browser probes for a ticket that touches UI or 
     )
     expect(input).toContain('the run before the hand-off gets the preview of the head being handed off')
     expect(input).toContain('Your report carries the round.')
-    expect(flat(file)).toContain('**Open the running preview** at the preview URL you were given')
+    expect(flat(file)).toContain(
+      '**Open the running result** at the URL you were given — the preview when there is one, or the app the ticket agent started from the worktree when the preview step is turned off or runs after this check',
+    )
   })
 
   it('has a round-1 hunt on a UI change drive a browser through the fixed probe list', () => {
@@ -2248,7 +2260,7 @@ describe('the golden rules are named wherever an agent is told how to build or r
     // output path. It notes the rules it sees broken, and a rule line is not by itself a `does not match`.
     const intent = flat(review('agents/feature-review-intent.md'))
     expect(intent).toContain(
-      'the run before the hand-off gets the preview of the head being handed off, the browser script, and its screenshots. Your report carries the round. 3. Output path.',
+      'the run before the hand-off gets the preview of the head being handed off (or the app the ticket agent started for the check), the browser script, and its screenshots. Your report carries the round. 3. Output path.',
     )
     expect(intent).toContain(
       "or the agents' posts and run reports. The orchestrator never passes them; if one reaches you, ignore it and say so.",

@@ -32,7 +32,8 @@ that go in the summary under "Check these first".
 {{if roundIntent}}
 
 For an early-look ticket (the claim step's item 5), round 1's round-end intent check is its early check:
-no second run in round 1.
+no second run in round 1; on a UI ticket the drive above is required for it too (`not checked` is fixed and
+re-run, not a builder return).
 {{else}}
 
 For an early-look ticket (the claim step's item 5) it also runs once alongside review round 1: start it as
@@ -64,12 +65,14 @@ besides them:
 {{if preview}}- the result: the preview link (from the preview step), the ready browser script that drives it
   (`WORKDIR/intent-drive.mjs`, the preview step says what it drives), its screenshots or recordings, and
   the diff at the current head.{{if roundIntent}} A workflow that checks intent at the end of each review round starts the head's
-  preview before that check, and the preview step then reuses it.{{end}}
+  preview before that check, prepares the ready browser script (`WORKDIR/intent-drive.mjs`) and hands it
+  with the preview URL and screenshots; on a UI ticket the check drives that preview at desktop and phone
+  width, light and dark, and uses the feature once — without that drive its verdict is `not checked`, never
+  `matches`, and you fix the handoff and rerun (not a builder return); the preview step then reuses it.{{end}}
 {{else}}{{if review}}- the result: the diff at the current head and the screenshots the review took (its `shots/`, the verify phase), when there are any
-  (this workflow runs no preview step for this ticket, so there is no preview link and no screenshots from it; the
-  screenshots of a UI change come from the review's own run; when the env phase leaves a base URL and a browser script for a UI ticket, they are part of the result too).
+  (this workflow runs no preview step for this ticket, so there is no preview link; the screenshots of a UI change come from the review's own run; on a UI ticket the ticket agent starts the running app from the worktree on a free port from `PORTS` with a copy of the data (never the live data), writes the ready browser script `WORKDIR/intent-drive.mjs` as the procedure below describes, and hands the check that URL, the script and the screenshots, keeping the app running for the check and stopping it by PID afterwards; an env phase that runs may leave a base URL and the script, but the ticket agent provides them when it did not).
 {{else}}- the result: the diff at the current head and any screenshots the builder took (this workflow runs no preview and no review
-  for this ticket, so there is no preview link and there may be no screenshots).
+  for the ticket, so there is no preview link; on a UI ticket the ticket agent starts the running app from the worktree on a free port from `PORTS` with a copy of the data (never the live data), writes the ready browser script `WORKDIR/intent-drive.mjs` as the procedure below describes, and hands the check that URL, the script and the screenshots, keeping the app running for the check and stopping it by PID afterwards; a UI check without that drive is `not checked`, never `matches`: fix the handoff and run it again, not a builder return).
 {{end}}
 {{end}}
 
@@ -79,10 +82,24 @@ use the feature once; a verdict without that drive is `not checked`, never `matc
 URL and the ready browser script (`WORKDIR/intent-drive.mjs`). Never accept `matches` without the drive
 on a UI ticket: `not checked` means the handoff was missing or broken (the preview URL unreachable, the
 script missing or broken, a view not driven), so fix the preview or the script (the preview step, or the
-env phase's base URL and script) and run the check again. It is not a builder return. Non-UI tickets
+ticket agent) and run the check again. It is not a builder return. Non-UI tickets
 (docs, scripts, pure server logic with no UI) need no browser drive: read the diff and the evidence.
+{{else}}For a ticket that touches UI (a page, a component, a form, a flow, a message, anything a browser
+renders) the check MUST drive the running result at desktop width and phone width, light and dark, and
+use the feature once; a verdict without that drive is `not checked`, never `matches`. This workflow runs
+no preview step for the ticket: the ticket agent starts the running app from the worktree on a free port
+from `PORTS` with a copy of the data (never the live data), writes the ready browser script
+`WORKDIR/intent-drive.mjs` (the same script the preview step describes: it opens that URL, drives desktop
+and phone width and light and dark, uses the feature once and saves a screenshot of each view under
+`WORKDIR/intent-shots/`), and hands the check that URL, the script and the screenshots, keeping the app
+running for the check and stopping it by PID afterwards. Never accept `matches` without the drive on a UI
+ticket: `not checked` means the handoff was missing or broken (the URL unreachable, the script missing or
+broken, a view not driven), so fix the app or the script handoff and run the check again. It is not a
+builder return. Non-UI tickets (docs, scripts, pure server logic with no UI) need no browser drive: read
+the diff and the evidence.
+{{end}}
 
-{{end}}{{if preview}}The intent check always runs against a preview of the head it checks. Before the first intent run and before every
+{{if preview}}The intent check always runs against a preview of the head it checks. Before the first intent run and before every
 re-run (after a `does not match` fix round or any new commit), see whether a preview runs for the head being
 handed off, whatever the preview step's place in the order: when none does (a commit since the preview
 was started changed the head), go through the preview step again at that head, so the preview for that
@@ -92,7 +109,9 @@ head runs and fresh screenshots of the changed state are taken; brief the check 
 it must not inherit their reading. It returns one line per thing the human asked (`done as asked`,
 `done differently (<how>)`, `not done` or `cannot judge from the result`, with the evidence), up to three
 likely push-backs (`narrow reading`, `wrong at first sight` or `manual step in an automatic flow`, each
-with its screenshot or `none`), and a verdict, `matches`, `does not match` or `not checked`. Its counts
+with its evidence: a screenshot on a UI result run, a file path with its line or excerpt on a non-UI
+result run, or the spec line on a plan run; or `none`), and a verdict, `matches`, `does not match` or
+`not checked`. Its counts
 must add up: `asks = doneAsAsked + doneDifferently + notDone + cannotJudge`. It
 never asks the human, builds and edits nothing, and never answers a decision (`answer_decision`); it
 writes its run report like every subagent.
@@ -100,8 +119,8 @@ writes its run report like every subagent.
 - `matches`: go on. Any commit after a `matches` ({{if ci}}a CI fix, {{end}}a rebase or a merge of the base) changes the
   head, so the intent check runs again on the new head before the hand-off stands.
 - `not checked`: on a UI ticket the running result was not driven as the rule above asks. Never accept it as a match
-  and never hand off or push on it: fix the preview or browser-script handoff, then run the check again.
-  It is not a builder return and asks nothing.
+  and never hand off or push on it: fix the running-result or browser-script handoff, then run the check
+  again. It is not a builder return and asks nothing.
 - `does not match`: back to the builder with the intent check's lines as the brief{{if review}} (that fix pass is run and
   posted by the agent the review's `Between rounds` line names), with the round's end time (`Round ended` in that `review.md`), and the reviewed commit (`Commit reviewed` in that `review.md`){{end}}, then your gate, then
   {{if review}}ONE more full review round (the review's phases all run again; a ticket with no review has only the

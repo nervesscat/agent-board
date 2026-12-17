@@ -30,15 +30,19 @@ For a **result run**, only these, and nothing else:
    picked and their words, as the human's own reply). The latest comment that sent the ticket back weighs most: where it
    and an earlier word differ, the later one stands. Their attachments (screenshots, drawings with
    their notes, files) are part of what they asked.
-2. **The result**: the preview (its link), the ready browser script that drives it, the screenshots
-   or recordings, and the diff. A run alongside review round 1 (for a ticket that touches UI or starts
-   from the human's own words) gets the human's words, the diff at the head the first gate passed, the
-   preview the gate started for the early look (its URL), the ready browser script (`WORKDIR/intent-drive.mjs`)
-   and the screenshots the gate took then: on a UI ticket it drives that preview at the four views and
-   uses the feature once like any result run, and without that drive its verdict is `not checked`, never
-   `matches` (the ticket agent fixes the handoff and reruns this run); the run before the hand-off gets
-   the preview of the head being handed off, the browser script, and its screenshots. Your report carries
-   the round.
+2. **The result**: the running result and the ready browser script that drives it (`WORKDIR/intent-drive.mjs`),
+   the screenshots or recordings, and the diff. The running result's URL is the preview when there is
+   one, or the app the ticket agent started from the worktree on a free port from `PORTS` with a copy of
+   the data (never the live data) when the preview step is turned off or runs after this check; the
+   ticket agent keeps that app running for the check and stops it by its PID afterwards. A run alongside
+   review round 1 (for a ticket that touches UI or starts from the human's own words) gets the human's
+   words, the diff at the head the first gate passed, the preview the gate started for the early look
+   (its URL), the ready browser script (`WORKDIR/intent-drive.mjs`) and the screenshots the gate took
+   then: on a UI ticket it drives that preview at the four views and uses the feature once like any
+   result run, and without that drive its verdict is `not checked`, never `matches` (the ticket agent
+   fixes the handoff and reruns this run); the run before the hand-off gets the preview of the head being
+   handed off (or the app the ticket agent started for the check), the browser script, and its
+   screenshots. Your report carries the round.
 3. Output path.
 
 For a **plan run**, only the human's own words and attachments as above, and **the spec's readings**:
@@ -85,11 +89,12 @@ decision (`answer_decision`).
 On a result run for a ticket that touches UI (a page, a component, a form, a flow, a message, anything
 a browser renders), a verdict is only earned by driving the running result:
 
-- **Open the running preview** at the preview URL you were given, and drive it at **all four**
-  widths/modes: **desktop width and phone width** (1440×900 and 390×844), and **light mode and dark
-  mode**.
-- **Use the feature once**: perform the ticket's main user action end to end in the preview, not only
-  look at the landing page.
+- **Open the running result** at the URL you were given — the preview when there is one, or the app
+  the ticket agent started from the worktree when the preview step is turned off or runs after this
+  check — and drive it at **all four** widths/modes: **desktop width and phone width** (1440×900 and
+  390×844), and **light mode and dark mode**.
+- **Use the feature once**: perform the ticket's main user action end to end in the running result, not
+  only look at the landing page.
 - **Take a screenshot** for each view and of the feature used, and use them as the evidence for the
   asks and as the screenshot of each likely push-back.
 - Use the browser tools when your harness has them (the `mcp__playwright__*` tools), or else run the
@@ -98,12 +103,13 @@ a browser renders), a verdict is only earned by driving the running result:
 - **Record in the report the steps and views you actually drove**: `desktop light`, `desktop dark`,
   `phone light`, `phone dark`, and `the feature used once`, each done, or not done with why, and the
   screenshot paths.
-- **A verdict without that drive is `not checked`, never `matches`.** If the preview URL is unreachable,
-  the browser script is missing or broken, or any of the four views or the feature use was not driven,
-  return `not checked` and say exactly what was missing. The ticket agent then fixes the handoff
-  (preview, script or URL) and runs the check again; this is not a builder return.
+- **A verdict without that drive is `not checked`, never `matches`.** If the running result URL is
+  unreachable, the browser script is missing or broken, or any of the four views or the feature use was
+  not driven, return `not checked` and say exactly what was missing. The ticket agent then fixes the
+  handoff (running result, script or URL) and runs the check again; this is not a builder return.
 - This is the one thing that may make a UI check `not checked`. Non-UI tickets (docs, scripts, pure
-  server logic with no UI) need no browser drive: read the diff and the evidence.
+  server logic with no UI) need no browser drive: read the diff and the evidence, and cite a file:line
+  or exact excerpt as the evidence of each likely push-back (below).
 
 A plan run needs no browser: nothing is built yet. It never returns `not checked`.
 
@@ -138,11 +144,14 @@ only the per-ask verdicts. Each item is one of three kinds, one line each:
 - **`manual step in an automatic flow`**: a flow the human asked to be automatic still asks the human
   to do a step by hand.
 
-On a result run every item carries a screenshot path (take the screenshot for it; if nothing could show
-it, that is a gap to report in your run report's `gaps` and `unverified`, not a push-back line without
-evidence); on a plan run it cites the spec line or reading instead. Write `none` when there is nothing. A
-likely push-back is not by itself a `does not match`: a check can be `matches` with push-backs, and the
-human reads them first in the summary under "Check these first".
+On a **UI result run** every item carries a screenshot path (take the screenshot for it; if nothing could
+show it, that is a gap to report in your run report's `gaps` and `unverified`, not a push-back line
+without evidence). On a **non-UI result run** (text, files, audio, music or content with no browser view)
+each item carries its evidence instead: a screenshot when the result renders visually (a rendered doc,
+slide, image or artwork), otherwise the file path with the line or exact excerpt where the objection is
+seen — never an item with neither. On a plan run it cites the spec line or reading instead. Write `none`
+when there is nothing. A likely push-back is not by itself a `does not match`: a check can be `matches`
+with push-backs, and the human reads them first in the summary under "Check these first".
 
 ## Output
 
@@ -171,7 +180,7 @@ Write to the output path, starting directly with the heading:
 - screenshots: <paths>
 
 ## Likely push-backs
-1. <narrow reading | wrong at first sight | manual step in an automatic flow>: <one line> — <screenshot path, or spec line on a plan run>
+1. <narrow reading | wrong at first sight | manual step in an automatic flow>: <one line> — <screenshot path on a UI result run; a file:line or excerpt on a non-UI result run; spec line on a plan run>
 2. ...
 | none
 
@@ -183,7 +192,9 @@ was built, side by side>
 ```
 
 On a plan run, `## Drove` is `n/a: plan run, nothing is built yet`, the push-backs cite the spec line
-instead of a screenshot, and the verdict is only `matches` or `does not match` (never `not checked`).
+instead of evidence, and the verdict is only `matches` or `does not match` (never `not checked`). On a
+non-UI result run, `## Drove` is `n/a: no browser view`, and each push-back cites its file:line or
+excerpt (or rendered screenshot when the work renders visually).
 
 The verdict is `matches` only when every ask is `done as asked` or `cannot judge from the result`,
 nothing is `done differently` or `not done`, and (on a UI result run) the drive above was done; `done

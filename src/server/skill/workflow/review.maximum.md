@@ -1,7 +1,12 @@
 **This workflow reviews every round twice, by different agents.** Each round is two complete reviews and
 a reconciliation. {{if roundIntent}}The two additions above hold: the third hunt with the security checklist runs in each
 of the two reviews (it is in the `phases=` of both), and the intent check at the end of the round {{if preview}}(with
-the preview of the head started first, as described above) {{end}}runs once, after the reconciliation, not once
+the preview of the head started first, the ready browser script `WORKDIR/intent-drive.mjs` prepared and
+handed to it, and on a UI ticket the check's drive of that preview at desktop and phone width, light and
+dark, using the feature once — without that drive `not checked`, never `matches`, fixed and re-run) {{else}}(on
+a UI ticket the ticket agent starts the app from the worktree and writes `WORKDIR/intent-drive.mjs` as the
+intent step says, and the check drives it at all four views and uses the feature once — without that drive
+`not checked`, never `matches`, fixed and re-run) {{end}}runs once, after the reconciliation, not once
 per review.{{else}}The addition above holds: the third hunt with the security checklist runs in each
 of the two reviews (it is in the `phases=` of both).{{end}}
 

@@ -1,7 +1,8 @@
 The ticket's summary (`set_ticket_summary`, not a new hand-off post), the one post the human reads on top
 of Main, short and to the point: {{if intent}}**Check these first** at the very top, before what the change does: the
 latest intent check's likely push-backs, up to three, one line each with its kind (`narrow reading`,
-`wrong at first sight` or `manual step in an automatic flow`) and its screenshot in `files` (or attached),
+`wrong at first sight` or `manual step in an automatic flow`) and its evidence in `files` (or attached):
+a screenshot on a UI result run, or the file path with its line or exact excerpt on a non-UI result run;
 `none` when the check listed none (a push-back is not a failure verdict: it says what the human may object
 to first, so they read it before anything else); {{end}}what the change does and its current state, {{if review}}each review round's verdict
 in one line, {{end}}the PR link, {{if preview}}the preview link and exactly what to try there{{else}}what to try (the
@@ -17,8 +18,9 @@ none unless the builder took them){{end}}{{end}}.
 {{end}}
 {{if intent}}
 The **Check these first** section carries the latest result intent check's likely push-backs (up to three),
-never the plan check's (those may be named to the ticket agent only), each one line with its screenshot
-in `files` or attached, and `none` when there are none. The sections keep their order: **Check these
+never the plan check's (those may be named to the ticket agent only), each one line with its kind and
+its evidence in `files` or attached: a screenshot on a UI result run, a file path with its line or exact
+excerpt on a non-UI result run, and `none` when there are none. The sections keep their order: **Check these
 first**, what the change does, its state, the proofs, **Rules I bent**, **Extras I added**, then
 **Readings I chose** last.
 {{end}}

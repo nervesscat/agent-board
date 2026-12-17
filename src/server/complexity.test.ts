@@ -363,7 +363,10 @@ describe('the review texts the board ships', () => {
       )
       expect(t).toContain('The latest comment that sent the ticket back weighs most')
       expect(t).toContain(
-        'the preview (its link), the ready browser script that drives it, the screenshots or recordings, and the diff',
+        'the running result and the ready browser script that drives it (`WORKDIR/intent-drive.mjs`), the screenshots or recordings, and the diff',
+      )
+      expect(t).toContain(
+        "The running result's URL is the preview when there is one, or the app the ticket agent started from the worktree",
       )
       expect(t).toContain('A verdict without that drive is `not checked`, never `matches`')
       expect(t).toContain('## Likely push-backs')

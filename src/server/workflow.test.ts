@@ -1002,7 +1002,7 @@ describe('the served step texts of the Thorough and Maximum reviews, and of the 
       )
       // The intent step names the same.
       expect(text, preset).toContain(
-        "A workflow that checks intent at the end of each review round starts the head's preview before that check, and the preview step then reuses it.",
+        "A workflow that checks intent at the end of each review round starts the head's preview before that check, prepares the ready browser script (`WORKDIR/intent-drive.mjs`) and hands it with the preview URL and screenshots; on a UI ticket the check drives that preview at desktop and phone width, light and dark, and uses the feature once — without that drive its verdict is `not checked`, never `matches`, and you fix the handoff and rerun (not a builder return); the preview step then reuses it.",
       )
     }
   })

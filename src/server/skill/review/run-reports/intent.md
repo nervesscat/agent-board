@@ -64,8 +64,9 @@ or counted has its own field; only what needs a sentence goes in a section.
   phone light, phone dark, the feature used once, each done or why not); and the verdict (`matches`,
   `does not match` or `not checked`; a UI result run without the drive is `not checked`).
 - **pushbacks** (`pushbacks`): the likely push-backs, up to three, each with its kind (`narrow reading`,
-  `wrong at first sight` or `manual step in an automatic flow`), one line, and its screenshot path (a
-  plan run: the spec line); `none` when there are none.
+  `wrong at first sight` or `manual step in an automatic flow`), one line, and its evidence: a screenshot
+  path on a UI result run, a file:line or exact excerpt on a non-UI result run (or a screenshot when the
+  work renders visually), and the spec line on a plan run; `none` when there are none.
 - **counts**: `counts` with `asks`, `doneAsAsked`, `doneDifferently`, `notDone` and `cannotJudge`. They
   must add up: `asks = doneAsAsked + doneDifferently + notDone + cannotJudge`.
 

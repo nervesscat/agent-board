@@ -19,9 +19,11 @@ const intentTemplate = () => read(skillDir, 'review', 'run-reports', 'intent.md'
 
 let renderText: typeof import('./workflow').renderWorkflowText
 let resolve: typeof import('#/lib/workflow').resolveWorkflow
+let levelSource: typeof import('#/lib/workflowKinds').levelSource
 beforeAll(async () => {
   renderText = (await import('./workflow')).renderWorkflowText
   resolve = (await import('#/lib/workflow')).resolveWorkflow
+  levelSource = (await import('#/lib/workflowKinds')).levelSource
 })
 const render = (preset: WorkflowPresetId, complexity: Complexity, tweak?: PresetTweak) =>
   renderText(resolve(preset, tweak, complexity), {
@@ -73,11 +75,32 @@ describe('the intent check names what the human would push back on', () => {
     // Examples of each: an example treated as the scope, a defect visible at once, a manual step.
     for (const { cases } of PUSHBACK_CASES)
       for (const example of cases) expect(text, example).toContain(example)
-    // Every push-back carries its evidence: a screenshot on a result run, a spec line on the plan run.
+    // Every push-back carries its evidence: a screenshot on a UI result run, a file:line or excerpt on a
+    // non-UI result run, and a spec line on a plan run; never an item without any evidence.
     expect(text).toContain('every item carries a screenshot path')
     expect(text).toContain("a gap to report in your run report's `gaps` and `unverified`")
     expect(text).not.toContain('or none when no screenshot')
+    expect(text).toContain('On a **non-UI result run**')
+    expect(text).toContain(
+      'otherwise the file path with the line or exact excerpt where the objection is seen',
+    )
+    expect(text).toContain('never an item with neither')
+    expect(text).toContain('a file:line or excerpt on a non-UI result run')
     expect(text).toContain('cites the spec line')
+    // The files/content procedures, summary, run-report template and the workflow carry the same evidence rule.
+    expect(flat(workflowFile('intent.files.md'))).toContain(
+      'a screenshot when the work renders visually, otherwise the file path with the line or exact excerpt where the objection is seen',
+    )
+    expect(flat(workflowFile('intent.content.md'))).toContain(
+      'a screenshot when the draft renders visually, otherwise the file path with the line or exact excerpt where the objection is seen',
+    )
+    expect(flat(workflowFile('summary.files.md'))).toContain(
+      'a screenshot when the work renders visually, otherwise the file path with the line or exact excerpt',
+    )
+    expect(flat(workflowFile('summary.md'))).toContain(
+      'a screenshot on a UI result run, or the file path with its line or exact excerpt on a non-UI result run',
+    )
+    expect(flat(intentTemplate())).toContain('a file:line or exact excerpt on a non-UI result run')
     // And it is not a failure by itself: a check can match with push-backs.
     expect(text).toContain('a check can be `matches` with push-backs')
     // The report template carries the same three kinds, and the summary takes them into Check these first.
@@ -144,6 +167,59 @@ describe('the intent check drives the running result on a UI ticket', () => {
     // With the intent check turned off the preview step asks for no script.
     const none = flat(render('standard', 'low', { steps: { intent: { enabled: false } } }))
     expect(none).not.toContain('intent-drive.mjs')
+  })
+
+  it('when the preview step is off, the ticket agent starts the app and writes the script for the UI check', () => {
+    const variants: [string, WorkflowPresetId, Complexity, PresetTweak | undefined][] = [
+      ['Light mid preview off', 'light', 'mid', { steps: { preview: { enabled: false } } }],
+      ['Standard mid preview off', 'standard', 'mid', { steps: { preview: { enabled: false } } }],
+      ['Standard low preview off', 'standard', 'low', { steps: { preview: { enabled: false } } }],
+    ]
+    for (const [name, preset, complexity, tweak] of variants) {
+      const text = flat(render(preset, complexity, tweak))
+      expect(text, name).toContain(
+        'the ticket agent starts the running app from the worktree on a free port from `PORTS` with a copy of the data (never the live data)',
+      )
+      expect(text, name).toContain('writes the ready browser script `WORKDIR/intent-drive.mjs`')
+      expect(text, name).toContain('hands the check that URL, the script and the screenshots')
+      expect(text, name).toContain('keeping the app running for the check and stopping it by PID afterwards')
+      expect(text, name).toContain('`not checked`, never `matches`')
+      // Nothing relies on an env/setup phase that is absent in Light or after review teardown.
+      expect(text, name).not.toContain('the setup left')
+      expect(text, name).not.toContain('when the env phase leaves')
+      expect(text, name).not.toContain('the env phase leaves')
+    }
+    // A preview-off intent step does not claim a preview link from a preview step that is not run.
+    const lightOff = flat(render('light', 'mid', { steps: { preview: { enabled: false } } }))
+    expect(lightOff).not.toContain('preview link (from the preview step)')
+    expect(lightOff).toContain('this workflow runs no preview step')
+  })
+
+  it('runs a mixed-kind default with intent before preview by handing the check a ticket-agent app and script', () => {
+    const w = resolve(levelSource(['writing', 'software'], 'writing', 'standard'), undefined, 'mid')
+    expect(w.order.indexOf('intent')).toBeLessThan(w.order.indexOf('preview'))
+    expect(w.flow.intentFirst).toBe(true)
+    const text = flat(renderText(w, { source: 'project', projectPreset: 'standard', ticketId: null }))
+    expect(text).toContain(
+      'The intent check ran before this preview was made, so it is not given this preview.',
+    )
+    expect(text).toContain(
+      'On a UI ticket the ticket agent first starts the review app from the worktree on a free port from `PORTS` with a copy of the data (never the live data), writes the ready browser script `WORKDIR/intent-drive.mjs` (opens that URL, drives desktop and phone width, light and dark, uses the feature once, saves screenshots under `WORKDIR/intent-shots/`), and hands the check that URL, the script and its screenshots',
+    )
+    expect(text).toContain(
+      'the check drives it at desktop and phone width, light and dark, and uses the feature once, and without that drive the verdict is `not checked`, never `matches`, fixed and re-run (not a builder return)',
+    )
+    expect(text).toContain('This preview step then starts the real preview later as usual.')
+    // The intent step and its procedure say the ticket agent provides the app and script for UI tickets.
+    expect(text).toContain('else it starts the app from the working copy on a free port from `PORTS`')
+    expect(text).toContain('and writes the script')
+    expect(text).toContain(
+      'For a ticket that touches a browser UI (a mixed default with a software secondary)',
+    )
+    expect(text).toContain(
+      'else an app the ticket agent started from the worktree on a free port from `PORTS` with a copy of the data (never the live data), kept running for the check and stopped by its PID afterwards',
+    )
+    expect(text).toContain('fix the handoff and run it again')
   })
 
   it('drives the preview on an early-look UI run alongside round 1 too', () => {
@@ -248,6 +324,92 @@ describe('the intent check runs on the plan after the spec', () => {
     expect(text).toContain('read narrowly')
     expect(text).toContain('cites the spec line or reading')
     expect(text).toContain('never `not checked`')
+  })
+})
+
+describe('a workflow with no spec step never promises a plan check', () => {
+  const planSentence = 'After the spec and before anything is built it also runs once on the plan'
+  it('drops the plan sentence from the served intent Does line whenever no spec step runs', () => {
+    for (const [name, preset, complexity, tweak] of [
+      ['Light mid', 'light', 'mid', undefined],
+      ['Standard mid spec off', 'standard', 'mid', { steps: { spec: { enabled: false } } }],
+      ['Standard low', 'standard', 'low', undefined],
+      ['Thorough low', 'thorough', 'low', undefined],
+    ] as const) {
+      const text = flat(render(preset, complexity, tweak as PresetTweak | undefined))
+      expect(text, name).not.toContain(planSentence)
+      expect(text, name).not.toContain('On the plan, once after the spec')
+    }
+  })
+  it('keeps the plan sentence where a spec runs (both kinds of Maximum included)', () => {
+    for (const [name, preset, complexity, tweak] of [
+      ['Standard mid', 'standard', 'mid', undefined],
+      ['Thorough mid', 'thorough', 'mid', undefined],
+      ['Maximum mid', 'maximum', 'mid', undefined],
+      [
+        'Maximum mid spec off (spec2 is the only spec)',
+        'maximum',
+        'mid',
+        { steps: { spec: { enabled: false } } },
+      ],
+    ] as const) {
+      const text = flat(render(preset, complexity, tweak as PresetTweak | undefined))
+      expect(text, name).toContain(planSentence)
+      expect(text, name).toContain('On the plan, once after the spec is complete')
+    }
+  })
+})
+
+describe('the round-end intent check is driven like every result check', () => {
+  it('names the browser script, the four-view drive, the four statuses and not checked when preview runs', () => {
+    for (const preset of ['thorough', 'maximum'] as const) {
+      const text = flat(render(preset, 'mid'))
+      expect(text, preset).toContain('the ready browser script `WORKDIR/intent-drive.mjs`')
+      expect(text, preset).toContain('desktop and phone width, light and dark, the feature once')
+      expect(text, preset).toContain(
+        'without that drive its verdict is `not checked`, never `matches`, and you fix the handoff and rerun (not a builder return)',
+      )
+      expect(text, preset).toContain(
+        'the four statuses (`done as asked`, `done differently (<how>)`, `not done`, `cannot judge from the result`)',
+      )
+      expect(text, preset).toContain('up to three likely push-backs with their evidence')
+      expect(text, preset).toContain(
+        'prepares the ready browser script (`WORKDIR/intent-drive.mjs`) and hands it with the preview URL and screenshots',
+      )
+      expect(text, preset).toContain(
+        'reuse it and the ready browser script `WORKDIR/intent-drive.mjs` prepared for that check',
+      )
+    }
+    // The old round-end wording that said only "the preview and screenshots of that head, the diff... nothing else".
+    const thorough = flat(render('thorough', 'mid'))
+    expect(thorough).not.toContain(
+      "the preview and screenshots of that head, the diff, the human's own words; nothing else",
+    )
+    expect(flat(render('maximum', 'mid'))).toContain(
+      'the ready browser script `WORKDIR/intent-drive.mjs` prepared and handed to it',
+    )
+    expect(flat(render('maximum', 'mid'))).toContain(
+      'without that drive `not checked`, never `matches`, fixed and re-run',
+    )
+  })
+
+  it('when preview is off, the ticket agent provides the app and script for a remote round-end check', () => {
+    for (const preset of ['thorough', 'maximum'] as const) {
+      const text = flat(render(preset, 'mid', { steps: { preview: { enabled: false } } }))
+      expect(text, preset).toContain(
+        'The preview step is skipped for this ticket, so there is no preview: on a UI ticket the ticket agent starts the running app from the worktree on a free port from `PORTS` with a copy of the data (never the live data), writes the ready browser script `WORKDIR/intent-drive.mjs`',
+      )
+      expect(text, preset).toContain(
+        'hands the check that URL, the script and its screenshots, keeping the app running for the check and stopping it by PID afterwards; without that drive the verdict is `not checked`, never `matches`',
+      )
+      expect(text, preset).toContain('Non-UI tickets need no browser drive.')
+      expect(text, preset).not.toContain(
+        "the review's own screenshots, the diff, the human's own words; nothing else",
+      )
+    }
+    expect(flat(render('maximum', 'mid', { steps: { preview: { enabled: false } } }))).toContain(
+      'on a UI ticket the ticket agent starts the app from the worktree and writes `WORKDIR/intent-drive.mjs` as the intent step says',
+    )
   })
 })
 
