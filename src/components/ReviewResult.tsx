@@ -37,8 +37,8 @@ export function ReviewResultView({ r }: { r: ReviewResult }) {
   const counts = reviewCounts(r.counts as Record<string, number>)
   const checks = r.checks as Record<string, string>
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <div className="min-w-0 space-y-4">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         <Badge variant={verdictTone(r.verdict)}>{r.verdict}</Badge>
         <span className="font-medium">
           {repo && <span className="text-muted-foreground">{repo} </span>}
@@ -47,7 +47,7 @@ export function ReviewResultView({ r }: { r: ReviewResult }) {
         <Tip content={r.sha}>
           <span className="font-mono text-xs text-muted-foreground">{shortSha(r.sha)}</span>
         </Tip>
-        <span className="text-xs text-muted-foreground">
+        <span className="min-w-0 break-words text-xs text-muted-foreground">
           {t('reviewResult.counts', {
             reproduced: counts.reproduced,
             traced: counts.traced,
@@ -94,7 +94,7 @@ export function ReviewResultDialog({ resultId, onClose }: { resultId: number | n
   })
   return (
     <Dialog open={resultId !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[85vh] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{t('reviewResult.title')}</DialogTitle>
         </DialogHeader>
