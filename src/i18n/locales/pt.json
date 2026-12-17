@@ -114,6 +114,32 @@
         "search": "Buscar idioma",
         "none": "Nenhum idioma encontrado",
         "failed": "Não foi possível carregar esse idioma. Recarregue a página e tente de novo."
+      },
+      "reports": {
+        "title": "Relatórios de erros e falhas",
+        "text": "Quando isto está ligado, as falhas deste quadro são enviadas ao serviço de relatórios configurado para ele. Enquanto estiver desligado, nada é enviado.",
+        "remoteDesktop": "Os relatórios de falhas do app seguem o interruptor local dele, não o do quadro.",
+        "switch": "Enviar relatórios de falhas",
+        "aboutTitle": "Sobre os relatórios",
+        "about": "Um relatório contém a versão, o sistema operativo e a glibc, o modo, a pilha ou o texto escrito e as últimas 100 linhas do registo. Tokens, endereços de e-mail, pastas com um nome de utilizador e o texto dos tickets são removidos antes de sair. Os corpos dos pedidos nunca são incluídos. Os relatórios ficam guardados 30 dias, no máximo 20 por hora por instalação.",
+        "notConfigured": "Não configurado: este quadro não tem REPORTS_URL, por isso nada pode ser enviado.",
+        "preview": "Pré-visualizar o que é enviado",
+        "report": "Reportar um erro",
+        "previewTitle": "O que seria enviado",
+        "previewText": "O corpo exato de um relatório, limpo. Nada é enviado daqui.",
+        "bugTitle": "Reportar um erro",
+        "bugText": "Diga o que aconteceu. Enviar este relatório não liga os relatórios de falhas.",
+        "bugMessage": "O que aconteceu",
+        "bugTitleField": "Título (opcional)",
+        "bugPreview": "O que é enviado",
+        "bugEmpty": "Escreva primeiro o que aconteceu.",
+        "retry": "Tentar novamente",
+        "bugTooLong": "O relatório excede o limite de {{max}} caracteres. Encurte-o para enviar.",
+        "bugSend": "Enviar relatório",
+        "bugSending": "A enviar",
+        "bugFailed": "O relatório não foi enviado: {{error}}",
+        "sent": "Relatório enviado. Obrigado.",
+        "queued": "O coletor não aceitou o relatório. Ele fica aguardando aqui e é enviado quando os relatórios estiverem ativados e o coletor configurado."
       }
     }
   },

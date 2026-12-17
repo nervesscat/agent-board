@@ -110,6 +110,32 @@
         "search": "Tìm ngôn ngữ",
         "none": "Không có ngôn ngữ nào khớp",
         "failed": "Không thể tải ngôn ngữ đó. Hãy tải lại trang rồi thử lại."
+      },
+      "reports": {
+        "title": "Báo cáo lỗi và sự cố",
+        "text": "Khi bật, các sự cố của bảng này được gửi tới dịch vụ thu báo cáo đã cấu hình cho nó. Khi tắt, không gửi gì cả.",
+        "remoteDesktop": "Báo cáo sự cố của ứng dụng này theo công tắc cục bộ của chính nó, không theo công tắc của bảng này.",
+        "switch": "Gửi báo cáo sự cố",
+        "aboutTitle": "Về báo cáo",
+        "about": "Một báo cáo gồm phiên bản, hệ điều hành và glibc, chế độ, ngăn xếp hoặc nội dung đã viết và 100 dòng nhật ký gần nhất. Mã token, địa chỉ email, thư mục có tên người dùng và nội dung thẻ được loại bỏ trước khi gửi. Nội dung yêu cầu không bao giờ được đính kèm. Báo cáo được giữ 30 ngày, tối đa 20 mỗi giờ từ một bản cài đặt.",
+        "notConfigured": "Chưa thiết lập: bảng này chưa đặt REPORTS_URL nên không thể gửi gì.",
+        "preview": "Xem trước những gì sẽ gửi",
+        "report": "Báo lỗi",
+        "previewTitle": "Những gì sẽ được gửi",
+        "previewText": "Nội dung chính xác của một báo cáo, đã làm sạch. Không gửi gì từ đây.",
+        "bugTitle": "Báo lỗi",
+        "bugText": "Hãy cho biết chuyện gì đã xảy ra. Gửi báo cáo này không bật báo cáo sự cố.",
+        "bugMessage": "Chuyện gì đã xảy ra",
+        "bugTitleField": "Tiêu đề (không bắt buộc)",
+        "bugPreview": "Những gì được gửi",
+        "bugEmpty": "Hãy viết chuyện gì đã xảy ra trước.",
+        "retry": "Thử lại",
+        "bugTooLong": "Báo cáo vượt quá giới hạn {{max}} ký tự. Hãy rút ngắn để gửi.",
+        "bugSend": "Gửi báo cáo",
+        "bugSending": "Đang gửi",
+        "bugFailed": "Báo cáo chưa được gửi: {{error}}",
+        "sent": "Đã gửi báo cáo. Cảm ơn bạn.",
+        "queued": "Bộ thu không nhận báo cáo. Báo cáo chờ ở đây và sẽ được gửi khi bật báo cáo và thiết lập xong bộ thu."
       }
     }
   },

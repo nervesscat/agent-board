@@ -1,0 +1,48 @@
+# The report collector on the server, behind its reverse proxy (DEPLOY.md). Everything that differs per server
+# comes from .env.
+name: agent-board-reports
+
+services:
+  collector:
+    build:
+      # The repository root: the image copies desktop/app/reports.mjs next to services/report-collector.
+      context: ../..
+      dockerfile: services/report-collector/Dockerfile
+    image: agent-board-report-collector:local
+    restart: unless-stopped
+    # The whole container may use 64 MB (the heap is capped at 40 MB in the Dockerfile's command).
+    mem_limit: 64m
+    env_file: .env
+    environment:
+      PORT: '8080'
+      DATA_DIR: /data
+    volumes:
+      - reports-data:/data
+    networks:
+      proxy:
+        # The name the reverse proxy on the server reaches the collector at: http://report-collector:8080.
+        aliases:
+          - report-collector
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8080/healthz']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    labels:
+      # Traefik reads these by itself when REPORTS_PROXY_NETWORK is its network. A Caddy host ignores them: add a
+      # site block that reverse-proxies REPORTS_HOST to http://report-collector:8080 instead (DEPLOY.md, step 4).
+      - traefik.enable=true
+      - traefik.docker.network=${REPORTS_PROXY_NETWORK:-proxy}
+      - traefik.http.routers.reports.rule=Host(`${REPORTS_HOST:?set REPORTS_HOST in .env}`)
+      - traefik.http.routers.reports.entrypoints=websecure
+      - traefik.http.routers.reports.tls=true
+      - traefik.http.routers.reports.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.services.reports.loadbalancer.server.port=8080
+
+volumes:
+  reports-data:
+
+networks:
+  proxy:
+    external: true
+    name: ${REPORTS_PROXY_NETWORK:-proxy}

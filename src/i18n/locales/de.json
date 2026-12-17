@@ -114,6 +114,32 @@
         "search": "Sprachen suchen",
         "none": "Keine passende Sprache",
         "failed": "Diese Sprache konnte nicht geladen werden. Lade die Seite neu und versuch es erneut."
+      },
+      "reports": {
+        "title": "Fehler- und Absturzberichte",
+        "text": "Wenn das an ist, werden Abstürze dieses Boards an den dafür eingerichteten Berichte-Sammeldienst gesendet. Solange es aus ist, wird nichts gesendet.",
+        "remoteDesktop": "Die Absturzberichte der App folgen ihrem lokalen Schalter, nicht dem des Boards.",
+        "switch": "Absturzberichte senden",
+        "aboutTitle": "Über Berichte",
+        "about": "Ein Bericht enthält die Version, das Betriebssystem und glibc, den Modus, den Stack oder den geschriebenen Text sowie die letzten 100 Protokollzeilen. Tokens, E-Mail-Adressen, Ordnernamen mit einem Benutzernamen und der Text von Tickets werden vorher entfernt. Anfrageinhalte werden nie mitgesendet. Berichte bleiben 30 Tage erhalten, höchstens 20 pro Stunde von einer Installation.",
+        "notConfigured": "Nicht eingerichtet: Auf diesem Board ist kein REPORTS_URL gesetzt, daher kann nichts gesendet werden.",
+        "preview": "Vorschau dessen, was gesendet wird",
+        "report": "Fehler melden",
+        "previewTitle": "Was gesendet würde",
+        "previewText": "Der genaue, bereinigte Inhalt eines Berichts. Von hier wird nichts gesendet.",
+        "bugTitle": "Fehler melden",
+        "bugText": "Beschreibe, was passiert ist. Das Senden dieses Berichts schaltet Absturzberichte nicht ein.",
+        "bugMessage": "Was passiert ist",
+        "bugTitleField": "Titel (optional)",
+        "bugPreview": "Was gesendet wird",
+        "bugEmpty": "Schreibe zuerst, was passiert ist.",
+        "retry": "Erneut versuchen",
+        "bugTooLong": "Der Bericht ist länger als {{max}} Zeichen. Kürzen Sie ihn, um ihn zu senden.",
+        "bugSend": "Bericht senden",
+        "bugSending": "Wird gesendet",
+        "bugFailed": "Der Bericht wurde nicht gesendet: {{error}}",
+        "sent": "Bericht gesendet. Danke.",
+        "queued": "Der Collector hat den Bericht nicht angenommen. Er wartet hier und wird gesendet, sobald Berichte eingeschaltet und der Collector eingerichtet ist."
       }
     }
   },

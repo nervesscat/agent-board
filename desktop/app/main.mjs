@@ -64,6 +64,7 @@ import {
 } from './settings.mjs'
 import { watchLiveness } from './liveness.mjs'
 import { exitLine, logServer, missingGlibc, spawnFailedLine, startLine } from './serverLog.mjs'
+import { reportDesktopCrash, sendQueuedReports } from './crashReport.mjs'
 import { languageOfTag, resolveLanguage, t as translate } from './strings.mjs'
 import {
   BRIDGE,
@@ -191,6 +192,44 @@ let liveness = null
 /** @type {import('./updates.mjs').Updates | null} */
 let updates = null
 
+/**
+ * A crash of the app or of its server, made into a report and sent when the person turned reports on
+ * (crashReport.mjs). Nothing is written or sent while they have not; it never throws.
+ * @param {string} message
+ * @param {string} stack
+ * @returns {Promise<unknown>}
+ */
+function reportCrash(message, stack) {
+  if (!settings) return Promise.resolve()
+  return reportDesktopCrash({
+    dataDir: settings.dataDir,
+    env: settings.serverEnv,
+    version: app.getVersion(),
+    mode: settings.mode === 'remote' ? 'desktop-remote' : 'desktop-local',
+    message,
+    stack,
+  })
+}
+
+// An error the app did not expect is a crash too. A monitor changes nothing: the process still ends as it would.
+process.on('uncaughtExceptionMonitor', (err) => {
+  // A value that cannot be read as text must not make the monitor throw: the process ends as it would.
+  // A value with no text form is still a crash: it is reported as an unknown error.
+  let message = 'unknown error'
+  let stack = ''
+  try {
+    message = errorText(err)
+    stack = err instanceof Error ? (err.stack ?? err.message) : String(err)
+  } catch {
+    // no text form: the report says so
+  }
+  try {
+    void reportCrash(message, stack)
+  } catch {
+    // the crash still ends the process as it would
+  }
+})
+
 if (homeError) {
   void app
     .whenReady()
@@ -276,6 +315,8 @@ async function start() {
   startServer()
   if (!(await waitUntilUp(server))) return
   ready = true
+  // A crash queued while the collector did not answer goes out now, not only with the next crash.
+  void sendQueuedReports({ dataDir: settings.dataDir, env: settings.serverEnv })
   restarts.healthySince = Date.now()
   console.log(`agent-board desktop: the board answers on ${settings.url}`)
   greetServer()
@@ -297,6 +338,8 @@ async function start() {
 async function startConnect() {
   console.log(`agent-board desktop: the board runs elsewhere; the window opens ${settings.url}`)
   updates = startUpdates({ checkOnly: true })
+  // Reports queued by a local run of this data folder go out now, as at a local start, if reports are on.
+  void sendQueuedReports({ dataDir: settings.dataDir, env: settings.serverEnv })
   if (LINUX) trayShown = await trayHostPresent()
   createTray()
   if (LINUX) Menu.setApplicationMenu(linuxMenu())
@@ -733,11 +776,17 @@ async function fatal(message, detail, target, open) {
   failed = true
   quitting = true
   console.error(`agent-board desktop: ${translate('en', message)} ${detail()}`)
+  // The report goes out while the server stops, and the dialog waits for it three seconds at most.
+  const reported = Promise.race([
+    reportCrash(translate('en', message), detail()),
+    new Promise((r) => setTimeout(r, 3000)),
+  ])
   try {
     await stopServer()
     // The language the window's session says now, but never a reason for the dialog not to show: a session that
     // does not answer in half a second leaves the language as it was.
     await Promise.race([refreshLanguage(), new Promise((r) => setTimeout(r, 500))])
+    await reported
     const { response } = await dialog.showMessageBox({
       type: 'error',
       title: app.getName(),
@@ -816,13 +865,14 @@ function createWindow() {
     autoHideMenuBar: true,
     // webviewTag: the board's embedded preview window (PreviewWindow.tsx) shows a running preview in a
     // real browser view of that tag in the desktop app, where the web build frames it instead.
-    // preload: the native folder dialog's bridge, offered only in local mode (--agent-board-local); sandbox stays on.
+    // preload: the native folder dialog's bridge in local mode (--agent-board-local), and the remote mode's marker
+    // (--agent-board-remote); sandbox stays on.
     webPreferences: {
       contextIsolation: true,
       sandbox: true,
       webviewTag: true,
       preload: path.join(here, 'preload.cjs'),
-      additionalArguments: settings.mode === 'local' ? ['--agent-board-local'] : [],
+      additionalArguments: [settings.mode === 'local' ? '--agent-board-local' : '--agent-board-remote'],
     },
   })
   // A preview is embedded only from the board's own origin (its proxy path) or from a loopback server
