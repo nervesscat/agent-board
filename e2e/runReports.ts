@@ -9,7 +9,7 @@ const COUNTS: Record<string, string[]> = {
   env: ['services', 'failures'],
   verify: ['criteria', 'passed', 'failed', 'unverified'],
   hunt: ['candidates', 'dropped', 'kept', 'patchesWritten', 'patchNone'],
-  refute: ['candidates', 'confirmed', 'plausible', 'refuted'],
+  refute: ['candidates', 'confirmed', 'plausible', 'refuted', 'major', 'medium', 'minor'],
   merge: ['conflicts', 'testsRun', 'newFailures'],
   intent: ['asks', 'doneAsAsked', 'doneDifferently', 'notDone'],
   runner: ['phases', 'findings', 'rounds'],
@@ -25,10 +25,16 @@ export async function writeReport(
   ticketId: number,
   fields: Record<string, unknown>,
 ) {
-  const kind = String(fields.agent ?? '')
+  // The counts a default agent's report must carry (the board refuses any other set) and the section it
+  // needs are filled when the test does not name them.
+  const filled: Record<string, unknown> = {
+    ...fields,
+    sections: fields.sections ?? { brief: 'Test brief.' },
+  }
+  const kind = String(filled.agent ?? '')
   const keys = COUNTS[kind]
   const zeros = keys && Object.fromEntries(keys.map((k) => [k, 0]))
-  const counts = keys ? { ...zeros, ...(fields.counts as Record<string, number> | undefined) } : fields.counts
+  const counts = keys ? { ...zeros, ...(filled.counts as Record<string, number> | undefined) } : filled.counts
   const res = await agent.post('/api/mcp', {
     headers: { accept: 'application/json, text/event-stream' },
     data: {
@@ -37,7 +43,7 @@ export async function writeReport(
       method: 'tools/call',
       params: {
         name: 'write_run_report',
-        arguments: { projectId, ticketId, ...fields, ...(counts ? { counts } : {}) },
+        arguments: { projectId, ticketId, ...filled, ...(counts ? { counts } : {}) },
       },
     },
   })

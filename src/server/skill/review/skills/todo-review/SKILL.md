@@ -124,8 +124,9 @@ Loop until nothing is pending or running:
   `PROJECT=<id>`, `TICKET=<id>`, `REPO=<checkout path>`, `REPO_ID=<id>`, `BASE=<base branch>`,
   `PORTS=<slot range>`, `BROWSER=<yes|no>`, `COMPLEXITY=<low, mid, high or max>`,
   `DEPTH=<light|standard|deep>` when
-  `depth=` was given and is not `auto`, `AS=<agent name>` when the ticket is reserved, and
-  `QUEUE`. Pass `model` on the Agent call when `model=` was given. Pass `effort` on the Agent call
+  `depth=` was given and is not `auto`, `AS=<agent name>` when the ticket is reserved,
+  `MODEL=<name>` when `model=` was given and the board's hand-off accepts it, and `QUEUE`. Pass
+  `model` on the Agent call when `model=` was given. Pass `effort` on the Agent call
   as the ticket's complexity sets it: `low` for low, `medium` for mid and high, `high` for max; the ticket agent passes
   each step's own effort, as the ticket's workflow names it, to every agent it starts (spec, builder,
   the review's phase agents), except the intent agent, which runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity (only the human changes it). The ticket agent reads
@@ -138,10 +139,16 @@ Loop until nothing is pending or running:
   spec, the plan, the review's findings or the options an agent put on a card, and it may not read the rest of
   the ticket's posts itself. They run in the background; do
   not poll. Continue when a completion notification arrives. Record each start on the ticket's work
-  timeline: `handoff` with `projectId`, `ticketId` and `to` the ticket agent's name.
+  timeline: `handoff` with `projectId`, `ticketId`, `to` the ticket agent's name, `model` when
+  `model=` was given and the board's hand-off accepts it, and `effort` when given. Put the `runId` it answers in the ticket agent's brief, and have it put the brief
+  block in every agent brief it hands out (the spec, the builder, `/feature-review`'s runner and
+  each review phase agent): `projectId`, `ticketId`, `runId` (the `handoff` that opened that
+  agent's run), `round`, `agentName` and the agent's report template text pasted inline (read from
+  `${CLAUDE_SKILL_DIR}/../../run-reports/<agent>.md`, never a path); an agent starts no span of its
+  own and closes the run with `write_run_report` passing that `runId`.
 - While runs are in flight, the ticket agents keep their tickets' work timelines (a `heartbeat`
-  every few minutes, `start_span` / `end_span` around each phase, `start_wait` / `end_wait` with the
-  reason, `handoff` to each agent they start). A ticket that reads as stalled (`get_summary` →
+  every few minutes, `handoff` to each agent they brief with its brief block, `start_wait` /
+  `end_wait` with the reason, and `start_span` / `end_span` only for a step they run themselves). A ticket that reads as stalled (`get_summary` →
   `needsYou.stalled`, or `stalled` on `list_tickets`) has an agent that stopped saying anything:
   check on its run (a notification you missed, an agent that died) before anything else.
 - On completion, however the run ended (a result, an error, an agent that died), release the

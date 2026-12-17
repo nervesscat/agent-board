@@ -76,15 +76,17 @@ built. Build so it survives that.
 ## Run report
 
 One report per subagent run, written before the hand-off: it is part of finishing, not a step after
-it. The orchestrator writes none. Its template is \`run-reports/builder.md\`
-in the review bundle beside \`agents/\` (the board serves it with them): it carries the common part
-(identity, time, brief, what you read and ran, steps, ratings, problems, gaps, suggestions) and what
-this agent adds — the approach and the alternatives you rejected, what you reused, what you tested
-yourself and how, and on a fix pass what it changed and why the first pass missed it. Fill it in with
-\`write_run_report\` (\`agent: "builder"\`, the ticket, the round, times, steps, counts and sections)
-before you return; a run that hands back without one has not finished, and the orchestrator checks
-for it as it checks your result. The ticket's Agents side shows it, and \`list_run_reports\` reads
-this agent's across tickets.
+it. The orchestrator writes none. Its template is \`run-reports/builder.md\`; your brief block carries
+its full text inline, so you never go looking for the file. It carries the common part (identity,
+time, brief, what you read and ran, steps, ratings, problems, gaps, suggestions) and what this agent
+adds — the approach and the alternatives you rejected, what you reused, what you tested yourself and
+how, and on a fix pass what it changed and why the first pass missed it. Fill it in with
+\`write_run_report\` (\`agent: "builder"\`, the block's \`runId\`, the ticket, the round, times, steps,
+counts and sections) before you return; the board closes the run opened by the hand-off at that
+write, and you start no span of your own; a run that hands back without a report has not finished;
+the orchestrator checks for it as it checks your result. A second write with the same \`runId\`
+replaces the first, and a report with no non-empty section is refused. The ticket's Agents side
+shows it, and \`list_run_reports\` reads this agent's across tickets.
 
 ## Output
 
@@ -93,12 +95,13 @@ finding, the tests added and the checks you ran with their results, and anything
 
 ## Keeping the board current
 
-The board is part of the work: post your progress, tick the tasks you finished, close your spans
-and waits, and update the ticket's summary when you stop or hand off; you are not finished while
-the board is behind what you did. If you stop before the end, record on the ticket that it was
-stopped and why, so the next reader can tell a stop from a failure. When the work ends, clean up
-what you started (processes, temporary files, locks, and any scratch worktree of your own), and
-leave the ticket's worktrees and origin branches to the human, listed, never deleted.`
+The board is part of the work: post your progress, send a heartbeat while you work, and record a
+wait when you are on one; your run report closes the run your hand-off opened, and you start no
+span of your own. You are not finished while the board is behind what you did. If you stop before
+the end, record on the ticket that it was stopped and why, so the next reader can tell a stop from
+a failure. When the work ends, clean up what you started (processes, temporary files, locks, and
+any scratch worktree of your own), and leave the ticket's worktrees and origin branches to the
+human, listed, never deleted.`
 
 export const DEFAULT_AGENTS: { name: string; instructions: string; delegation: string }[] = [
   {

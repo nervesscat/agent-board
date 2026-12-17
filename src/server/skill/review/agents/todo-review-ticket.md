@@ -22,6 +22,9 @@ orchestrator only gets your nine result lines, and then checks them against the 
   **Review depth**; it is the review's depth, never the workflow's preset), `AS` (only when the ticket
   is reserved for a project agent: claim and post as it), `RETRY` (only on a second run: what the
   orchestrator found wrong with the first; fix that first).
+- `MODEL` (optional): the model this run is on (from `model=`), one the board's hand-off accepts:
+  passed to `/feature-review` as `model=<MODEL>` and on each `handoff`, so the phase run reports
+  record it. Leave it out when the brief gives none.
 - `WORKDIR` = `QUEUE/t<TICKET>/`. Your notes and the spec go there.
 - `SLOTS` = `QUEUE/locks/`, where this repo's heavy-run test slots live:
   `SLOTS/tests-<REPO_ID>-1` … `SLOTS/tests-<REPO_ID>-N` (N = 2), and
@@ -259,15 +262,22 @@ works when, who waits on what, and what stalled. Keep it, with `projectId: PROJE
 - `heartbeat` every few minutes for as long as you run, between steps and while you wait on an
   agent you started (an active ticket silent for longer than the project's `stallMinutes`, 30 by
   default, reads as stalled in Needs you).
-- `start_span` when each step starts and `end_span` when it ends, named by the work, whichever
-  order the workflow gives: `spec` (the spec steps), `build` (the build and test-writing steps;
-  `agent: builder`), `review` with its `round` (the review step), `verify` (the gate), `pr` (the pull
-  request and CI steps) and `preview` (the preview step). A step with no span here (the intent check,
-  the push, the summary, the hand-off) opens none.
-- `handoff` with `to` the agent's name each time you brief one (spec, builder, `/feature-review`'s
-  runner), and with `from` its name when it returns. Put the same rhythm in each brief (the
-  `projectId` and `ticketId`, a `heartbeat` every few minutes, its spans and waits) so its own
-  time shows too; an agent that cannot reach the board leaves that to you.
+- `start_span` / `end_span` for a step you run yourself, when it starts and ends, named by the work,
+  whichever order the workflow gives: `verify` (the gate), `pr` (the pull request and CI steps) and
+  `preview` (the preview step). A step you hand to an agent is that agent's run, not your span; a
+  step with no span here (the intent check, the push, the summary, the hand-off) opens none.
+- `handoff` before you brief any agent (the spec, the builder, `/feature-review`'s runner or each
+  review phase agent), with `to` its full `agentName`, `model` from `MODEL` when given (a model
+  the board's hand-off accepts) and `effort` the step runs at; the hand-off opens the
+  run and answers the `runId` you put in its brief. Give every agent you brief one block:
+  `projectId`, `ticketId`, `runId`, `round` (the review round, or null outside a review),
+  `agentName`, and the full text of the agent's report template pasted inline (`run-reports/<agent>.md`
+  in the review bundle beside its agents: `${CLAUDE_SKILL_DIR}/../../run-reports/<agent>.md`, or the
+  project agent's template from `get_project`; never a path). The agent starts no span of its own:
+  its `write_run_report` with that `runId` closes the run. Put the same rhythm in the brief too (a
+  `heartbeat` every few minutes, `start_wait` / `end_wait` with the reason while it waits), and
+  `handoff` back with `from` its name when it returns. An agent that cannot reach the board leaves
+  that to you.
 - `start_wait` with the reason and `end_wait` when it is over: `lock` while you wait for a test
   slot or a git lock, `builder` while you wait on the builder or another agent's result (pass `on: builder`
   for the builder, so the wait counts as working time: the builder's span is `agent: builder`), `mcp`

@@ -710,7 +710,7 @@ const runSettings = { model: RunModel.optional(), effort: RunEffort.optional() }
 export const eventFields = {
   span_start: {
     phase: Phase,
-    round: z.number().int().min(1).max(20).optional(),
+    round: z.number().int().min(1).optional(),
     runId: z
       .number()
       .int()

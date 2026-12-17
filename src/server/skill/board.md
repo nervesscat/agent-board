@@ -389,27 +389,31 @@ name>"` (e.g. `orch/builder-1`) on every board tool call, so what it posts is fi
   refused. If its work needs the human's answer, it asks (`ask_decision`) or returns the question in
   its result; you ask the human in the chat and answer the card yourself.
 - Put the hand-off on the ticket's timeline: `handoff` with `to` the sub-agent's name (its full
-  `agentName`, e.g. `orch/builder-1`, so the timeline matches its posts; it need not be a project agent) when you brief it, and `from` that name when it returns. A sub-agent
-  that cannot reach the board has you record its spans, with `agent` its name. Put the work timeline
-  in its brief too: the `projectId` and `ticketId`, a `heartbeat` every few minutes, `start_span` /
-  `end_span` around its phase, `start_wait` / `end_wait` with the reason while it waits (a lock,
-  the builder, the MCP server down).
+  `agentName`, e.g. `orch/builder-1`, so the timeline matches its posts; it need not be a project agent) when you brief it, and `from` that name when it returns. A hand-off opens the run: its answer's
+  `runId`, with the model and effort you passed, goes in the sub-agent's brief, and the sub-agent starts
+  no span of its own (its report with that `runId` closes the run, measured from the hand-off). A
+  sub-agent that cannot reach the board has you record its report or spans, with `agent` its name. Put
+  the work timeline in its brief too: the `projectId` and `ticketId`, a `heartbeat` every few minutes,
+  `start_wait` / `end_wait` with the reason while it waits (a lock, the builder, the MCP server down).
 - One report per subagent run, written before the hand-off: it is part of finishing, not a step
   after it, and the orchestrator writes none. Its template ships with the
   review bundle as `run-reports/<agent>.md` for `spec`, `builder`, `runner`, `env`, `verify`, `hunt`,
   `refute`, `merge` and `intent`; a project agent's own is on the Team page (`get_project` →
-  `agents[].reportTemplate`, the common part until the human writes one). The report is
-  `write_run_report` with the `runId` the board answered when the run was recorded (the run gives its
+  `agents[].reportTemplate`, the common part until the human writes one). The brief carries that
+  template's full text inline, never a path. The report is
+  `write_run_report` with the `runId` the hand-off answered when the run was recorded (the run gives its
   agent, round, model, effort, start and end), structured fields (where the time went, difficulty,
   steps as `{name, done, note}`, counts with the keys the template names, `unverified` for what the run
   could not check) and its prose in named sections
   (`brief`, `readRan`, `problems`, `gaps`, `moreTime`, `improvements`, then the ones of that agent).
   One report per run: a ticket with three review rounds has three `hunt` reports, each with its
-  round. The ticket's Agents side shows them, a work bar on the timeline opens the report written for
-  that run (same ticket, agent and round), and `list_run_reports` reads one kind across tickets.
-  Put this in every brief. `update_ticket` → `review` answers with `missingRunReports` for each run
-  the work timeline records with no report — a span, a hand-off, or a second run of one agent and
-  round that only one report covers: flagged, not refused; get them written before the hand-off.
+  round. A second write with the same `runId` replaces the first, and a report with no non-empty
+  section is refused. The ticket's Agents side shows them, a work bar on the timeline opens the
+  report written for that run (same ticket, agent and round), and `list_run_reports` reads one kind
+  across tickets. Put this in every brief. `update_ticket` → `review` answers with `missingRunReports`
+  for each run the work timeline records with no report — a span, a hand-off, or a second run of one
+  agent and round that only one report covers: flagged, not refused; get them written before the
+  hand-off.
   It also answers with `missingReviewPhases` (the phases of the ticket's workflow its last review
   round lacks; run them before the hand-off stands, except a round the build skipped because its head
   SHA's review had already survived: that one is reused and named in the summary). A phase counts only
