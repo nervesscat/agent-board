@@ -1562,6 +1562,7 @@
       "unsettled": "Temuan yang tidak bisa dituntaskan, dan alasannya",
       "asked": "Yang diminta manusia, dengan kata-katanya",
       "compared": "Cara setiap permintaan dibandingkan dengan hasil",
+      "pushbacks": "Kemungkinan penolakan",
       "conflicts": "Merge, konfliknya, dan cara membacanya"
     },
     "label": "{{agent}} putaran {{round}}",

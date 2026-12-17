@@ -76,7 +76,8 @@ Every step in the text has the same parts:
 - **Effort.** The effort a step names (a level, or `auto`: low for a low ticket, medium for mid and
   high, high for max) is the Agent tool's `effort` on **every** agent you start for that step, and
   `effort=<level>` for `/feature-review`, so its phase agents run at it. The intent agent runs at the
-  intent step's effort, `low` unless the human set another.
+  intent step's effort, `auto` by default in every preset (low for a low ticket, medium for mid and high,
+  high for max) unless the human set another.
 - **The fix pass's brief.** A fix pass after a review round is briefed with the surviving findings and
   their patches: each confirmed or plausible finding's `Patch:` path in the round's `review.md` (the
   review folder's `patches/`, or `none: <reason>`), the failed criteria, the round's `Round ended`
@@ -102,20 +103,25 @@ Every step in the text has the same parts:
   extra round and a `light` one loses none. Running out of the count does not change that rule.
 - **The intent check's brief is blind.** The intent agent (the Team agent the intent step names in
   the project's workflow, `get_workflow`: by default the project's agent named `intent`, else the built-in
-  `feature-review-intent`) is started at the intent step's effort: it runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity. It runs on every ticket where the workflow
+  `feature-review-intent`) is started at the intent step's effort: it runs at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max). It runs on every ticket where the workflow
   lists the check (a low ticket skips the review, never the intent check, unless the human turned
-  the step off for low tickets), and it is briefed with only two things: the
+  the step off for low tickets), once on the plan after the spec and before anything is built, and on the result. The result run is briefed with only two things: the
   human's own words and attachments (the ticket's instructions, every post and reply by the human,
   newest last, and the human's own answer on each decision card (the option they picked and their
   words, as the human's own reply), the latest comment that sent the ticket back weighing most) and
-  the result (the preview, its screenshots or recordings, and the diff at the current head). Never give it the builder's plan, the
+  the result (the running result — the preview, or the app the ticket agent starts from the worktree when no preview runs before the check — its ready browser script, its screenshots or recordings, and the diff at the current head). Never give it the builder's plan, the
   spec, the review's findings or the options an agent put on a card: it must not inherit their
-  reading. It returns `done as asked`, `done differently (how)` or `not done` per thing asked, and a
-  verdict, `matches` or `does not match`; on `does not match` the fix pass's brief carries those lines and, when the ticket has a review, the round's `Round ended` time and the reviewed commit (`Commit reviewed` in that `review.md`); it never asks the human and never answers a decision
+  reading. The plan run is the one exception: it gets only the human's words and the spec's readings
+  (`WORKDIR/01-spec.md`: its intent, acceptance criteria, Readings I chose and two-readings points), and
+  a `does not match` goes back to the spec step, then the plan check again, until it matches before building.
+  On a UI ticket the result run must drive the running result at desktop and phone width, light and
+  dark, and use the feature once; without that drive the verdict is `not checked`, never `matches`, and
+  you fix the running result or browser-script handoff and run it again (not a builder return). It returns `done as asked`, `done differently (how)`, `not done` or `cannot judge from the result` per thing asked (the counts add up: `asks = doneAsAsked + doneDifferently + notDone + cannotJudge`), up to three likely push-backs (`narrow reading`, `wrong at first sight` or `manual step in an automatic flow`, each with its evidence: a screenshot on a UI result, a file line or excerpt otherwise), and a
+  verdict, `matches`, `does not match` or `not checked`; on `does not match` the fix pass's brief carries those lines and, when the ticket has a review, the round's `Round ended` time and the reviewed commit (`Commit reviewed` in that `review.md`); it never asks the human and never answers a decision
   (`answer_decision`). Any commit after a `matches` changes the head, so the check runs again on the
   new head before a hand-off stands. When the workflow lists the intent step as skipped for the ticket (a low
   ticket with the check turned off on the Workflow page), you run no intent check and none is required before
-  the push and the hand-off: the summary says it was turned off on the Workflow page.
+  the push and the hand-off: the summary says it was turned off on the Workflow page. The final result check's likely push-backs go at the top of the summary under **Check these first**.
 
 ## The contract: proof, not claims
 

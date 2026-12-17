@@ -37,7 +37,7 @@ export const RUN_REPORT_COUNTS: Record<RunReportAgent, readonly string[]> = {
   hunt: ['candidates', 'dropped', 'kept', 'patchesWritten', 'patchNone'],
   refute: ['candidates', 'confirmed', 'plausible', 'refuted', 'major', 'medium', 'minor'],
   merge: ['conflicts', 'testsRun', 'newFailures'],
-  intent: ['asks', 'doneAsAsked', 'doneDifferently', 'notDone'],
+  intent: ['asks', 'doneAsAsked', 'doneDifferently', 'notDone', 'cannotJudge'],
   runner: ['phases', 'findings', 'rounds'],
 }
 
@@ -86,7 +86,7 @@ export const AGENT_SECTIONS: Record<RunReportAgent, readonly string[]> = {
   hunt: ['techniques', 'surfaces', 'candidates'],
   refute: ['disproof', 'unsettled'],
   merge: ['conflicts'],
-  intent: ['asked', 'compared'],
+  intent: ['asked', 'compared', 'pushbacks'],
 }
 
 const SECTION_KEYS = [
@@ -116,6 +116,7 @@ const SECTION_KEYS = [
   'unsettled',
   'asked',
   'compared',
+  'pushbacks',
   'conflicts',
 ] as const
 

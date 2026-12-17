@@ -690,7 +690,7 @@ describe('the effective workflow (C6, C7, C9, D1 to D3)', () => {
     expect(review).not.toContain('Agent:')
     expect(review).not.toMatch(/run by (built-in|Team agent)/)
     expect(nodeOf(w, 'review').teamAgent).toBeNull()
-    expect(w.text).toContain('## 7. Intent check [locked above low] - built-in `intent`, effort low')
+    expect(w.text).toContain('## 7. Intent check [locked above low] - built-in `intent`, effort medium')
     expect(w.text).toContain('rounds: 1. Each round runs these phases, none skipped:')
     for (const phase of [
       '5.1 Spec - built-in `spec`',
@@ -997,10 +997,12 @@ describe('the served step texts of the Thorough and Maximum reviews, and of the 
       expect(text, preset).toContain(
         "When a review round's end-of-round intent check already started it for this head",
       )
-      expect(text, preset).toContain('reuse it, take only the screenshots still missing and build nothing')
+      expect(text, preset).toContain(
+        'reuse it and the browser script the early look prepared, take only the screenshots still missing and build nothing',
+      )
       // The intent step names the same.
       expect(text, preset).toContain(
-        "A workflow that checks intent at the end of each review round starts the head's preview before that check, and the preview step then reuses it.",
+        "A workflow that checks intent at the end of each review round starts the head's preview before that check, prepares the ready browser script (`WORKDIR/intent-drive.mjs`) and hands it with the preview URL and screenshots; on a UI ticket the check drives that preview at desktop and phone width, light and dark, and uses the feature once — without that drive its verdict is `not checked`, never `matches`, and you fix the handoff and rerun (not a builder return); the preview step then reuses it.",
       )
     }
   })
@@ -1061,7 +1063,7 @@ describe('the served step texts of the Thorough and Maximum reviews, and of the 
     expect(low).not.toContain('Only after the intent check returned')
     // Locked above low: the same tweak does not skip it for a mid ticket.
     const mid = flat(await effective(pid, 'preset=standard&complexity=mid'))
-    expect(mid).toContain('## 7. Intent check [locked above low] - built-in `intent`, effort low')
+    expect(mid).toContain('## 7. Intent check [locked above low] - built-in `intent`, effort medium')
     expect(mid).not.toContain('- Intent check - skipped')
     expect(
       mid.split('Only after the intent check returned `matches` on the head being handed off.').length - 1,
@@ -1073,7 +1075,7 @@ describe('the served step texts of the Thorough and Maximum reviews, and of the 
     const pid = await newProject()
     const outside = 'goes back to the build step, the gate and one more review, outside the round budget'
     const inBudget =
-      'Hand-off: Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the build step, the gate and the next review round, an ordinary round of the budget in this workflow; the loop repeats until it matches, with no card. A two-readings point the build took is recorded under Readings I chose and accepted here.'
+      'Hand-off: Brief it with only the human\'s words and the result, never the plan, the spec or the findings; pass the preview URL, the ready browser script and its screenshots. It returns one line per ask (done as asked, done differently (how), not done or cannot judge from the result), up to three likely push-backs and a verdict; a UI check without the drive is `not checked`, never matches: fix the running result or script handoff and run it again. "matches" goes on to the push; "does not match" goes back to the build step, the gate and the next review round, an ordinary round of the budget in this workflow; the loop repeats until it matches, with no card. Its likely push-backs go at the top of the summary under Check these first. A two-readings point the build took is recorded under Readings I chose and accepted here.'
     for (const preset of ['thorough', 'maximum']) {
       const text = flat(await effective(pid, `preset=${preset}&complexity=mid`))
       expect(text, preset).toContain(inBudget)

@@ -1562,6 +1562,7 @@
       "unsettled": "Các phát hiện không kết luận được, và vì sao",
       "asked": "Điều con người yêu cầu, bằng lời của họ",
       "compared": "Cách so từng yêu cầu với kết quả",
+      "pushbacks": "Những điểm có thể bị phản đối",
       "conflicts": "Lần merge, các xung đột, và cách đọc chúng"
     },
     "label": "{{agent}} vòng {{round}}",

@@ -1606,6 +1606,7 @@
       "unsettled": "Befunde, die sich nicht klären ließen, und warum",
       "asked": "Was der Mensch verlangte, in seinen Worten",
       "compared": "Wie jede Forderung mit dem Ergebnis verglichen wurde",
+      "pushbacks": "Wahrscheinliche Einwände",
       "conflicts": "Der Merge, seine Konflikte, und wie sie gelesen wurden"
     },
     "label": "{{agent}} Runde {{round}}",

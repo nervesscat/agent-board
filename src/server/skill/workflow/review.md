@@ -153,5 +153,6 @@ round; a merge recorded as `base unchanged` counts as the round's merge check.
 
 **The effort** is this step's effort. Pass it as the Agent tool's `effort` on every subagent you start
 for the round, and give it to `/feature-review` as `effort=<level>`, so its phase agents run at it.{{if intent}} The
-one exception is the intent agent: it runs at the intent step's effort, `low` unless the human set
-another.{{end}}
+one exception is the intent agent: it runs at the intent step's effort, `auto` by default in every
+preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max,
+unless the human set another.{{end}}
