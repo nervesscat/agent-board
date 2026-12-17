@@ -134,6 +134,8 @@ export function main(argv = []) {
     const related = runNode('vitest/vitest.mjs', [
       'related',
       ...inputs,
+      // One test file at a time: a busy machine makes the suite's own short time-based checks flaky.
+      '--maxWorkers=1',
       '--run',
       '--testTimeout=30000',
       '--passWithNoTests',
