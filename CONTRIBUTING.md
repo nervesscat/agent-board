@@ -66,9 +66,8 @@ Run all of them before you open a pull request:
 pnpm typecheck && pnpm lint && pnpm test
 pnpm check:migrations
 pnpm check:i18n
-pnpm check:scoped <base>
 pnpm test:e2e
-pnpm exec prettier --check --end-of-line auto <changed files>
+pnpm check:scoped origin/dev
 ```
 
 - `pnpm check:scoped <base>` runs the checks a change needs against everything changed since the
