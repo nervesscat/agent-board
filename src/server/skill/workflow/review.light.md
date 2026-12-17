@@ -24,8 +24,8 @@ it is not shown a spec file (its only environment file is the small one below).
   a report that says `browser probes: not done` is a gate return that consumes no review round:
   fix the browser access or rerun the probes.
 - **The round survives** when the reviewer reproduced no finding and the builder's evidence covers every
-  acceptance criterion (each shows execution of the real code, or is `UNVERIFIED` only for a reason in
-  **Escalation**). This replaces the survival rule above: there is no works check or base check in this review;
+  acceptance criterion (each shows execution of the real code, is `OFF-HOST` with who checks it, or is
+  `UNVERIFIED` only for a reason in **Escalation**). This replaces the survival rule above: there is no works check or base check in this review;
   the report still carries the skill's single-reviewer verdict (a traced major or medium reads `COULD NOT VERIFY`). A finding it reproduced goes back to the builder as the next round's fix pass.
 - The board's check at the hand-off (`missingReviewPhases`) expects one `hunt` run in the last round and
   nothing else, in every round. The reviewer writes a severity in the hunt's format (the verdict needs it), there is no refute, so this review has

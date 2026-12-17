@@ -168,7 +168,9 @@ Phase 1b does for a hunt: install or reuse the dependencies inside the worktree 
 `node_modules` copied by hardlink with `cp -al` into a real directory, never a symlink or a junction, or
 the project's own install), and write a small `00-env.md` with the test command that runs from the
 worktree (the project's own, from its runbook or scripts), the repo's `Test slots:` folders when `slots=`
-was given, and `Servers: none started`. Spawn one `feature-review-hunt` agent (the Team agent the hunt phase names in the
+was given, and `Servers: none started`, plus a **Browser kit** line naming the kit the reviewer writes
+and the URL of the page it starts when the diff changes what a browser renders and the browser flag is
+`yes`. Spawn one `feature-review-hunt` agent (the Team agent the hunt phase names in the
 project's workflow, `agents=`: by default the project's agent named `hunt`, else the built-in role) with prefix `_frh_`, what every agent prompt includes (Setup: `projectId`, `ticketId`, the full
 40-character head SHA, the round, the browser flag and the absolute path of its run-report template
 among them), the context pack, the focus, the diff, the checklists and
@@ -565,7 +567,7 @@ without spawning the agent.
      fix pass's brief carries it, with the patch path of each surviving finding.
    - Verdict line: `COULD NOT VERIFY` if any `major` or `medium` finding is only `traced` (its
      verdict is not `reproduced`, and no run refuted it), or if there are no findings and more than
-     half the criteria are not `PASS (reproduced)` or `UNVERIFIED`. `DO NOT SHIP` if any `reproduced`
+     half the criteria that are not `OFF-HOST` are `UNVERIFIED`. `DO NOT SHIP` if any `reproduced`
      `major`. `SHIP AFTER FIXES` if any `reproduced` `medium` or `minor`. Otherwise `SHIP` (a `traced`
      `minor` is reported and does not stop the ship). The ship verdict needs every `major` and
      `medium` finding reproduced or refuted by a run. Every level these rules name is one the refute

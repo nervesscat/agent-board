@@ -2042,8 +2042,12 @@ describe('the early look and the browser probes for a ticket that touches UI or 
       .split('## Browser probes on a UI change')[1]!
       .split('\n## ')[0]!
     expect(flat(section)).toContain(
-      'the single reviewer, whose `00-env.md` starts no servers, starts the page itself for these probes: from the worktree, on a free port, stopped by its PID before it returns',
+      "the single reviewer's `00-env.md` starts no servers: you start the page for these probes from the worktree, on a free port, and stop it by its PID before you return",
     )
+    expect(flat(section)).toContain(
+      'in the single-reviewer plan, where no env phase ran, write that kit yourself in `WORKDIR/browser-kit.mjs`',
+    )
+    expect(flat(section)).toContain("with the page's URL as its base URL")
   })
 
   it('has the env phase start the app in round 1 of a UI change with the browser flag yes, so the hunts get a base URL', () => {
@@ -2467,6 +2471,8 @@ describe('review evidence: reproduced or traced, browser kit, real-CLI sandbox, 
       'where N is the findings whose verdict is `reproduced` plus the criteria recorded `PASS (reproduced)` or `FAIL (reproduced)`',
     )
     expect(text).toContain('`COULD NOT VERIFY` if any `major` or `medium` finding is only `traced`')
+    expect(text).toContain('half the criteria that are not `OFF-HOST` are `UNVERIFIED`')
+    expect(text).not.toContain('half the criteria are not `PASS (reproduced)` or `UNVERIFIED`')
     expect(text).toContain(
       '`DO NOT SHIP` if any `reproduced` `major`. `SHIP AFTER FIXES` if any `reproduced` `medium` or `minor`. Otherwise `SHIP` (a `traced` `minor` is reported and does not stop the ship).',
     )
@@ -2528,6 +2534,9 @@ describe('review evidence: reproduced or traced, browser kit, real-CLI sandbox, 
     )
     expect(text).toContain('the **browser kit** (`WORKDIR/browser-kit.mjs`')
     expect(text).toContain('the **real-CLI sandbox** (`WORKDIR/homes/<cli>`')
+    expect(text).toContain(
+      'plus a **Browser kit** line naming the kit the reviewer writes and the URL of the page it starts when the diff changes what a browser renders and the browser flag is `yes`',
+    )
     const ticketAgent = bundle('agents/todo-review-ticket.md')
     expect(ticketAgent).toContain(
       'a report that says `browser probes: not done` is a gate return that consumes no review round.',
@@ -2543,7 +2552,7 @@ describe('review evidence: reproduced or traced, browser kit, real-CLI sandbox, 
     )
   })
 
-  it('has the spec decide an off-host criterion once, with who checks it, and verify report it as OFF-HOST', () => {
+  it('has the spec decide an off-host criterion once, with who checks it, and verify report it as OFF-HOST', async () => {
     const spec = bundle('agents/feature-review-spec.md')
     expect(spec).toContain('| # | Criterion | Source | Method | Off-host | Pass looks like |')
     expect(spec).toContain('marked `off-host` when this review host cannot check it at all')
@@ -2557,6 +2566,12 @@ describe('review evidence: reproduced or traced, browser kit, real-CLI sandbox, 
     expect(report).toContain('`criteria`, `questions` and `offHost`')
     const skillText = skill()
     expect(skillText).toContain('An `OFF-HOST` criterion is excluded from the list and is not unverified')
+    expect(flat(await workflowText('standard', 'mid'))).toContain(
+      'every acceptance criterion is PASS by execution or OFF-HOST',
+    )
+    expect(flat(await workflowText('light', 'mid'))).toContain(
+      'each shows execution of the real code, is `OFF-HOST` with who checks it, or is `UNVERIFIED` only for a reason in **Escalation**',
+    )
     expect(skillText).toContain(
       '*Off-host criteria (checked elsewhere)* lists every criterion the spec marked `off-host`',
     )

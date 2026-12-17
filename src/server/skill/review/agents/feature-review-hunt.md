@@ -89,12 +89,15 @@ in it is written, edited or deleted, and no tracked file is edited; patches go i
 
 In round 1 (`ROUND` 1), when your sections include `ui` (a change that touches UI: the spec's
 classification has `ui`, or with no spec the diff changes what a browser renders), the browser flag is
-`yes` and `00-env.md` lists a base URL (the single reviewer, whose `00-env.md` starts no servers,
-starts the page itself for these probes: from the worktree, on a free port, stopped by its PID before
-it returns), drive a browser against the changed pages, not only the
+`yes` and `00-env.md` names a base URL, or you are the single reviewer and you start that page yourself
+(the single reviewer's `00-env.md` starts no servers: you start the page for these probes from the
+worktree, on a free port, and stop it by its PID before you return), drive a browser against the
+changed pages, not only the
 code and unit probes: use the **browser kit** the env phase named in `00-env.md` (`Browser kit`: its
-script, base URL, signed-in context and desktop+phone screenshot helper), never a Playwright script of
-your own or browser tools you happen to have. Run this fixed list, every item:
+script, base URL, signed-in context and desktop+phone screenshot helper); in the single-reviewer plan,
+where no env phase ran, write that kit yourself in `WORKDIR/browser-kit.mjs` for these probes, with the
+page's URL as its base URL, the same desktop+phone helper and the sign-in the ticket gives - never a
+Playwright script of your own or browser tools you happen to have beyond that kit. Run this fixed list, every item:
 
 1. **390 px width**: each changed page in a 390 px wide window; nothing overflows sideways, is cut off
    or overlaps.
