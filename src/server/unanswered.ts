@@ -1,12 +1,11 @@
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
-import { hiddenPages, mergeLayout } from '#/lib/layout'
 
 import { listActors } from './actors'
 import { attachmentView } from './uploads'
 import { gist } from './features'
-import { getProject } from './projects'
+import { moduleOn } from './modules'
 import { kindOf, listStages } from './stages'
 
 /**
@@ -30,9 +29,8 @@ export function unansweredHumanComments(
   projectId: number,
   opts: { humans?: string[]; now?: Date } = {},
 ): { count: number; comments: UnansweredComment[] } {
-  const project = getProject(projectId)
   // A PR ticket's thread is the PR queue's: left out while the layout hides that page.
-  const prQueueHidden = hiddenPages(mergeLayout(project.layout)).has('nav.prs')
+  const prQueueHidden = !moduleOn(projectId, 'nav.prs')
   const humans = new Set(opts.humans ?? listActors().flatMap((a) => (a.kind === 'human' ? [a.name] : [])))
   const isHuman = (name: string) => humans.has(name)
   const now = opts.now ?? new Date()

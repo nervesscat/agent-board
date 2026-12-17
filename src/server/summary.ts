@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, max, ne
 
 import { db, schema } from '#/db'
 import { type StageKind, URGENT_TODO_DAYS, URGENT_TODO_TAGS } from '#/lib/constants'
-import { hiddenPages, mergeLayout, shownIn } from '#/lib/layout'
+import { mergeLayout, shownIn } from '#/lib/layout'
 import { askingHuman } from '#/lib/needsYou'
 import { stageColumn } from '#/lib/stages'
 import { nextTask } from '#/lib/tasks'
@@ -13,6 +13,7 @@ import { today } from './daily'
 import { gist, listHumanThreads, listTickets } from './features'
 import { pendingInstructionChanges } from './instructionsHistory'
 import { pendingWorkflowChanges } from './workflowHistory'
+import { moduleOn } from './modules'
 import { getProject } from './projects'
 import { refreshPrsInBackground } from './prs'
 import { listAgents } from './projectAgents'
@@ -73,7 +74,7 @@ export function getSummary(projectId: number | undefined, opts: SummaryOptions =
   const projects = projectId
     ? [getProject(projectId)]
     : db.select().from(schema.projects).orderBy(asc(schema.projects.name)).all()
-  if (opts.refreshPrs) for (const p of projects) refreshPrsInBackground(p.id)
+  if (opts.refreshPrs) for (const p of projects) if (moduleOn(p.id, 'nav.prs')) refreshPrsInBackground(p.id)
   return {
     date,
     generatedAt: now.toISOString(),
@@ -581,16 +582,16 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
   }))
 
   // A menu page the layout hides raises nothing here: its rows and its tickets' entries are left out.
-  const hidden = hiddenPages(mergeLayout(project.layout))
-  const shownDecisions = hidden.has('nav.prs') ? decisions.filter((d) => !d.prTicket) : decisions
+  const prQueueHidden = !moduleOn(project.id, 'nav.prs')
+  const shownDecisions = prQueueHidden ? decisions.filter((d) => !d.prTicket) : decisions
   // The PR queue's threads: a PR's own ticket's, and a PR review's (its review result, no ticket).
-  const shownThreads = hidden.has('nav.prs')
+  const shownThreads = prQueueHidden
     ? threads.filter((th) => !th.prTicket && th.parentType !== 'review')
     : threads
-  const shownPrs = hidden.has('nav.prs') ? [] : prsToReview
-  const shownClosedPrs = hidden.has('nav.prs') ? [] : closedPrs
-  const shownInstructionChanges = hidden.has('nav.instructions') ? [] : instructionChanges
-  const shownWorkflowChanges = hidden.has('nav.workflow') ? [] : workflowChanges
+  const shownPrs = prQueueHidden ? [] : prsToReview
+  const shownClosedPrs = prQueueHidden ? [] : closedPrs
+  const shownInstructionChanges = moduleOn(project.id, 'nav.instructions') ? instructionChanges : []
+  const shownWorkflowChanges = moduleOn(project.id, 'nav.workflow') ? workflowChanges : []
 
   // --- next: the head of the first open column that lines work up (not a backlog) ---
   const open = stages.filter((s) => s.kind === 'open')

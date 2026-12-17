@@ -201,6 +201,8 @@ async function besideReviewSkills(
 function skillsOutdatedType(edges: SetupEdges): AlertType {
   return {
     type: 'skills-outdated',
+    // Board-wide: the skills on this machine, in no project's menu page.
+    module: null,
     idea: 1,
     group: 'setup',
     label: 'Skills were updated',
@@ -260,6 +262,7 @@ function skillsOutdatedType(edges: SetupEdges): AlertType {
 function repoSkillsOutdatedType(): AlertType {
   return {
     type: 'repo-skills-outdated',
+    module: 'nav.repositories',
     idea: 1,
     group: 'setup',
     label: 'Repo skills were updated',
@@ -319,6 +322,8 @@ function knownRelease(state: UpdatesState): { version: string; date: string | nu
 function boardUpdateType(edges: SetupEdges): AlertType {
   return {
     type: 'board-update-available',
+    // Board-wide: a release of the board itself.
+    module: null,
     idea: 2,
     group: 'setup',
     label: 'Board update available',
@@ -388,6 +393,9 @@ export const releaseStageOf = (stages: Stage[]) =>
 
 const releaseType: AlertType = {
   type: 'release-due',
+  // A project alert no menu page owns: tickets in the Release stage are the board's ongoing features,
+  // and a release is due whether or not any other page is hidden.
+  module: null,
   idea: 3,
   group: 'setup',
   label: 'Release due',
@@ -460,6 +468,8 @@ export const TOKEN_WARN_DAYS = 14
 
 const tokenType: AlertType = {
   type: 'agent-token-expiring',
+  // Board-wide: the agent tokens of the board.
+  module: null,
   idea: 16,
   group: 'setup',
   label: 'Agent token about to expire',
@@ -503,6 +513,8 @@ const tokenType: AlertType = {
 function stuckUpdateType(edges: SetupEdges): AlertType {
   return {
     type: 'desktop-update-stuck',
+    // Board-wide: the desktop app's update on this machine.
+    module: null,
     idea: 17,
     group: 'setup',
     label: 'Update needs a manual step',
@@ -564,6 +576,7 @@ const exists = (file: string) =>
 function repoWithoutSkillsType(edges: SetupEdges): AlertType {
   return {
     type: 'repo-without-skills',
+    module: 'nav.repositories',
     idea: 18,
     group: 'setup',
     label: 'Repo without the board skills',
@@ -645,6 +658,8 @@ function hostToolType(edges: SetupEdges): AlertType {
     })
   return {
     type: 'host-tool-broken',
+    // Board-wide: the tools on this machine.
+    module: null,
     idea: 19,
     group: 'setup',
     label: 'A tool the board needs is missing',

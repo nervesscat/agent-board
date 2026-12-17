@@ -347,6 +347,24 @@ function findTicketRunConfig(ticketId: number, run: number | string, repoId?: nu
   return { ticket, config: found[0]!.config }
 }
 
+/**
+ * Whether a `start_run` call touches preview runs: a named run of type preview, or (with `all`, or no
+ * run) any preview-type run among the ticket's runs in scope. The MCP tool refuses it while the
+ * Previews page is hidden; a person starting one from the ticket's page still may.
+ */
+export function startRunTouchesPreview(
+  ticketId: number,
+  run: number | string | undefined,
+  opts: { repoId?: number; all?: boolean } = {},
+): boolean {
+  const ticket = getTicket(ticketId)
+  const configs =
+    opts.all || run === undefined
+      ? reposOf(ticket, opts.repoId).flatMap((e) => listRunConfigs(e.repoId))
+      : [findTicketRunConfig(ticketId, run, opts.repoId).config]
+  return configs.some((c) => c.type === 'preview')
+}
+
 /** start_run: one run of the ticket, by id or name; with `restart`, a running one is restarted. */
 export async function startTicketRun(
   ticketId: number,

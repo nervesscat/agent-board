@@ -5,7 +5,6 @@ import path from 'node:path'
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
-import { hiddenPages, mergeLayout } from '#/lib/layout'
 import { MIGRATIONS_SEEN } from '#/db/migrate'
 import { lastHuman } from '../actors'
 import { config, servedEntrance, type PublicEntrance } from '../config'
@@ -13,6 +12,7 @@ import { LOCAL_RP_ID } from '../entrance'
 import { checkHostTools, hostTools, type HostTool } from '../hostTools'
 import { HttpError } from '../http'
 import { listPasskeys, revokeSession } from '../passkeys'
+import { moduleOn } from '../modules'
 import { prRefreshFailures, refreshPrs } from '../prs'
 import { needsLogin, standingFailure } from '../reportGenerate'
 import {
@@ -316,6 +316,8 @@ function agentLoginAlerts(ctx: AlertContext): AlertCandidate[] {
 
 const agentLogin: AlertType = {
   type: 'agent-login',
+  // Board-wide: the claude CLI on this machine.
+  module: null,
   idea: 4,
   group: 'machine',
   label: 'Agent login or CLI',
@@ -390,6 +392,8 @@ function githubAlerts(ctx: AlertContext): AlertCandidate[] {
 
 const github: AlertType = {
   type: 'github-access',
+  // Board-wide: the gh login and the PR refresh reads of this machine.
+  module: null,
   idea: 5,
   group: 'machine',
   label: 'GitHub access',
@@ -417,7 +421,7 @@ function leftoverAlerts(ctx: AlertContext): AlertCandidate[] {
   const projectId = projectOf(ctx)
   const now = ctx.now()
   const out: AlertCandidate[] = []
-  const previewsHidden = hiddenPages(mergeLayout(ctx.projects.get(projectId)?.layout)).has('nav.previews')
+  const previewsHidden = !moduleOn(projectId, 'nav.previews')
   for (const run of activeRuns()) {
     const ticket = ticketRow(run.ticketId)
     if (!ticket || ticket.projectId !== projectId) continue
@@ -456,6 +460,9 @@ function leftoverReason(ticket: schema.Ticket, now: number): string | null {
 
 const leftover: AlertType = {
   type: 'leftover-process',
+  // No single page: it checks the board's jobs and previews together, and leaves previews out itself
+  // while the Previews page is hidden.
+  module: null,
   idea: 10,
   group: 'machine',
   label: 'Leftover processes',
@@ -529,6 +536,8 @@ function resourceAlerts(ctx: AlertContext): AlertCandidate[] {
 
 const resources: AlertType = {
   type: 'machine-resources',
+  // Board-wide: the machine's disk, load and memory.
+  module: null,
   idea: 11,
   group: 'machine',
   label: 'Disk, load and memory',
@@ -683,6 +692,8 @@ function migrationAlerts(): AlertCandidate[] {
 
 const migrations: AlertType = {
   type: 'migration-applied',
+  // Board-wide: the database migrations of the board.
+  module: null,
   idea: 13,
   group: 'machine',
   label: 'Migration applied',
@@ -718,6 +729,8 @@ function onePasskeyAlerts(): AlertCandidate[] {
 
 const onePasskey: AlertType = {
   type: 'one-passkey',
+  // Board-wide: signing in to the board.
+  module: null,
   idea: 21,
   group: 'machine',
   label: 'Only one passkey',
@@ -753,6 +766,8 @@ function newDeviceAlerts(ctx: AlertContext): AlertCandidate[] {
 
 const newDevice: AlertType = {
   type: 'new-device',
+  // Board-wide: signing in from another device.
+  module: null,
   idea: 22,
   group: 'machine',
   label: 'Sign-in from a new device',
@@ -804,6 +819,8 @@ async function entranceAlerts(ctx: AlertContext): Promise<AlertCandidate[]> {
 
 const tailnet: AlertType = {
   type: 'tailnet-entrance',
+  // Board-wide: the board's tailnet reach.
+  module: null,
   idea: 23,
   group: 'machine',
   label: 'Tailnet entrance',
@@ -941,6 +958,8 @@ async function storageAlerts(ctx: AlertContext): Promise<AlertCandidate[]> {
 
 const storage: AlertType = {
   type: 'file-storage',
+  // Board-wide: the board's file storage.
+  module: null,
   idea: 34,
   group: 'machine',
   label: 'File storage',

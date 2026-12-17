@@ -1350,6 +1350,7 @@ api.post('/api/test/alerts', async ({ request }) => {
   if (body.projectId !== null) projects.getProject(body.projectId)
   removeTestAlertType ??= registerForTest({
     type: 'test-alert',
+    module: null,
     idea: 0,
     group: 'work',
     label: 'Test alert',

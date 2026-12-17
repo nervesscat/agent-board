@@ -76,6 +76,7 @@ function typeWith(over: Partial<AlertType> = {}) {
   const state: { found: AlertCandidate[]; asked: (number | null)[] } = { found: [], asked: [] }
   const type: AlertType = {
     type: `t-${++count}`,
+    module: null,
     idea: 99,
     group: 'work',
     label: 'A test type',

@@ -12,11 +12,13 @@ import {
   prStateOf,
   type GhCheck,
   type GhPr,
+  type MyGhPr,
 } from './git'
 import { reconcileProject } from './autoPhases'
 import { toolProblem } from './hostTools'
 import { HttpError, notFound } from './http'
 import { hasPreviews, stopPreviewsFor } from './managedPreview'
+import { moduleOn } from './modules'
 import { getProject } from './projects'
 import { fetchStatus } from './push'
 import {
@@ -325,7 +327,15 @@ export function prRefreshFailures() {
     } catch {
       refreshFailures.delete(projectId)
     }
-  return [...refreshFailures].map(([projectId, f]) => ({ projectId, message: f.message, at: f.at }))
+  // A project hiding the PR queue does not raise the board-wide GitHub alert for its own failed refresh.
+  return [...refreshFailures].flatMap(([projectId, f]) => {
+    try {
+      if (!moduleOn(projectId, 'nav.prs')) return []
+    } catch {
+      return []
+    }
+    return [{ projectId, message: f.message, at: f.at }]
+  })
 }
 /** The repos whose PRs a refresh read from GitHub since the board started. */
 const refreshedRepos = new Set<number>()
@@ -339,13 +349,16 @@ const queued = new Map<number, Promise<void>>()
  * refreshes of one project never overlap, so one's reads and writes are all done before the next one starts:
  * the tickets it moves follow its own reads, and an older read cannot be written after a newer one. At most
  * one refresh waits behind the running one: a request made while one waits joins it, as it reads after them.
+ * A background refresh (the default) runs nothing while the project hides the PR queue; only an explicit
+ * page action (`explicit: true`: the queue opened by its link) goes ahead.
  */
-export function refreshPrs(projectId: number): Promise<void> {
+export function refreshPrs(projectId: number, opts: { explicit?: boolean } = {}): Promise<void> {
+  if (!opts.explicit && !moduleOn(projectId, 'nav.prs')) return Promise.resolve()
   const waiting = queued.get(projectId)
   if (waiting) return waiting
   const run = (refreshing.get(projectId) ?? Promise.resolve()).then(() => {
     queued.delete(projectId)
-    return runRefresh(projectId)
+    return runRefresh(projectId, opts.explicit === true)
   })
   queued.set(projectId, run)
   const settled = run.catch(() => undefined)
@@ -359,10 +372,18 @@ export function refreshPrs(projectId: number): Promise<void> {
  * fails because gh is missing or signed out, the error says that and the fix, not what the spawn said.
  * Then the PRs' own tickets follow, for every project, one without a GitHub repo included.
  */
-async function runRefresh(projectId: number) {
+async function runRefresh(projectId: number, explicit: boolean) {
   getProject(projectId)
+  // The project's own refresh: nothing is asked of GitHub while it hides the PR queue.
+  if (!explicit && !moduleOn(projectId, 'nav.prs')) return
   const repos = listRepos(projectId).filter((r) => r.githubRepo)
-  const results = await Promise.allSettled(repos.map((r) => refreshRepoPrs(r)))
+  // Every repo's GitHub read finishes before any row is written, so a layout save hiding the page while
+  // they are in flight drops the whole answer: no PR row writes, no ticket moves, no alerts.
+  const fetched = await Promise.allSettled(repos.map((r) => fetchRepoPrs(r)))
+  if (!explicit && !moduleOn(projectId, 'nav.prs')) return
+  const results = await Promise.allSettled(
+    fetched.map((r) => (r.status === 'fulfilled' ? applyRepoPrs(r.value) : Promise.reject(r.reason))),
+  )
   const failed = results.flatMap((r, i) =>
     r.status === 'rejected' ? [{ repo: repos[i]!, err: r.reason }] : [],
   )
@@ -379,6 +400,9 @@ async function runRefresh(projectId: number) {
     })
     throw err
   }
+  // Hidden while the rows were stored: the tickets their PRs belong to are not moved, and automatic
+  // phases are not reconciled for a hidden page.
+  if (!explicit && !moduleOn(projectId, 'nav.prs')) return
   await syncPrTickets(
     projectId,
     results.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])),
@@ -534,6 +558,7 @@ function refreshOnMove(projectId: number) {
     s.at = Date.now()
     // A move starts the follow-ups on GitHub's unknowns over.
     stopFollowUps(projectId)
+    if (!moduleOn(projectId, 'nav.prs')) return
     void backgroundRefresh(projectId)
   }
   const wait = s.at + MOVE_EVERY - Date.now()
@@ -565,6 +590,9 @@ function followUnknowns(projectId: number) {
   if (f.due || f.step >= UNKNOWN_FOLLOW_UPS.length) return
   f.due = setTimeout(() => {
     f.due = null
+    // Hidden while a follow-up was due: it stops, and the next refresh after the page is shown starts
+    // the follow-ups over, so nothing is asked of GitHub for a hidden page.
+    if (!moduleOn(projectId, 'nav.prs')) return stopFollowUps(projectId)
     void backgroundRefresh(projectId)
   }, UNKNOWN_FOLLOW_UPS[f.step++])
   f.due.unref()
@@ -597,6 +625,11 @@ const lastTry = new Map<number, number>()
  * project every refresh interval, so a GitHub that keeps failing is not asked on every read.
  */
 export function refreshPrsInBackground(projectId: number) {
+  // Nothing is scheduled or asked of GitHub while the PR queue is hidden; showing it runs the next pass.
+  if (!moduleOn(projectId, 'nav.prs')) {
+    stopFollowUps(projectId)
+    return
+  }
   const now = Date.now()
   const since = Math.max(lastRefresh.get(projectId) ?? 0, lastTry.get(projectId) ?? 0)
   if (now - since <= REFRESH_MS) return
@@ -608,18 +641,30 @@ export function refreshPrsInBackground(projectId: number) {
 const MERGED_DAYS = 14
 const mergedSince = () => new Date(Date.now() - MERGED_DAYS * 86_400_000).toISOString()
 
-/**
- * Pull the repo's open PRs from GitHub (flagged `involvesMe` when one of my searches finds them) and
- * my recently merged ones, and upsert the snapshot; board-side fields (hold)
- * are kept. Returns the rows that were stored before and changed.
- */
-async function refreshRepoPrs(repo: schema.Repo): Promise<RowChange[]> {
-  const { projectId } = repo
+/** The repo's GitHub answer for one refresh, before any row is stored. */
+interface FetchedRepoPrs {
+  repo: schema.Repo
+  ghPrs: MyGhPr[]
+  me: string | null
+  fetchedAt: string
+}
+
+/** Ask GitHub for the repo's PRs and who I am. Reads only: nothing is stored here. */
+async function fetchRepoPrs(repo: schema.Repo): Promise<FetchedRepoPrs> {
   const [ghPrs, me] = await Promise.all([
     listMyPrs(repo.repoPath, { mergedSince: mergedSince().slice(0, 10) }),
     currentGithubLogin(repo.repoPath),
   ])
-  const fetchedAt = new Date().toISOString()
+  return { repo, ghPrs, me, fetchedAt: new Date().toISOString() }
+}
+
+/**
+ * Store one repo's GitHub answer: upsert the PRs (flagged `involvesMe` when one of my searches found
+ * them), mark the ones that left the queue, stamp merges and stop the previews of merged ones. Returns
+ * the rows that were stored before and changed.
+ */
+async function applyRepoPrs({ repo, ghPrs, me, fetchedAt }: FetchedRepoPrs): Promise<RowChange[]> {
+  const { projectId } = repo
   const seen = new Set<number>()
   // The rows that leave the open queue now.
   const left: schema.Pr[] = []
@@ -871,7 +916,8 @@ async function stopMergedPreviews(repo: schema.Repo, left: schema.Pr[]) {
 export async function listPrs(projectId: number, opts: { refresh?: boolean; involvingMe?: boolean } = {}) {
   getProject(projectId)
   const stale = Date.now() - (lastRefresh.get(projectId) ?? 0) > REFRESH_MS
-  if (opts.refresh || stale) await refreshPrs(projectId)
+  // Opening the queue (by its URL too, when the page is hidden) may refresh it: a person's explicit action.
+  if (opts.refresh || stale) await refreshPrs(projectId, { explicit: true })
   // Open PRs, and the ones merged within the window; a PR closed without merging is in no stage.
   const rows = db
     .select()

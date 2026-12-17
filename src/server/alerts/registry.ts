@@ -91,9 +91,11 @@ export interface AlertType {
   applies?: () => boolean
   /**
    * The menu page whose module raises it (`nav.daily`): while a project hides that page in its layout,
-   * the type raises nothing for it, and its rows wait (resolved) until the page is shown again.
+   * the type raises nothing for it, and its rows wait (resolved) until the page is shown again. Required
+   * (null only for a board-wide alert, or a project alert that belongs to no single page); a new type
+   * that leaves it out does not typecheck.
    */
-  module?: AreaId<'nav'>
+  module: AreaId<'nav'> | null
   /**
    * The alerts that hold right now. A check that throws or takes over 10 s leaves its alerts as they are;
    * one that cannot tell yet (what it reads has not answered since a restart) throws `StateUnknown`,

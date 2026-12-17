@@ -1,8 +1,8 @@
 import { and, eq, ne } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
-import { hiddenPages, mergeLayout } from '#/lib/layout'
 import { periodLabel, periodOf, reportDueOf } from '#/lib/reports'
+import { moduleOn } from './modules'
 
 /**
  * Which projects' reports the board is reminding about right now: from `alertMinutes` before the
@@ -25,14 +25,9 @@ export interface ReportDue {
   minutesLeft: number
 }
 
-function dueOf(
-  settings: schema.ReportSettings,
-  project: string,
-  layout: schema.Project['layout'],
-  now: Date,
-): ReportDue | null {
+function dueOf(settings: schema.ReportSettings, project: string, now: Date): ReportDue | null {
   if (settings.cadence === 'off') return null
-  if (hiddenPages(mergeLayout(layout)).has('nav.daily')) return null
+  if (!moduleOn(settings.projectId, 'nav.daily')) return null
   const cadence = settings.cadence
   const period = periodOf(cadence, now)
   // Not asked for before tracking began.
@@ -65,7 +60,6 @@ const withProject = () =>
     .select({
       settings: schema.reportSettings,
       project: schema.projects.name,
-      layout: schema.projects.layout,
     })
     .from(schema.reportSettings)
     .innerJoin(schema.projects, eq(schema.projects.id, schema.reportSettings.projectId))
@@ -73,7 +67,7 @@ const withProject = () =>
 /** The project's, or null when the board is not reminding about it (or there is no such project). */
 export function reportDueFor(projectId: number, now = new Date()): ReportDue | null {
   const row = withProject().where(eq(schema.reportSettings.projectId, projectId)).get()
-  return row ? dueOf(row.settings, row.project, row.layout, now) : null
+  return row ? dueOf(row.settings, row.project, now) : null
 }
 
 /** Every project's, by project name. */
@@ -81,6 +75,6 @@ export function reportsDue(now = new Date()): ReportDue[] {
   return withProject()
     .where(ne(schema.reportSettings.cadence, 'off'))
     .all()
-    .flatMap((r) => dueOf(r.settings, r.project, r.layout, now) ?? [])
+    .flatMap((r) => dueOf(r.settings, r.project, now) ?? [])
     .sort((a, b) => a.project.localeCompare(b.project) || a.projectId - b.projectId)
 }

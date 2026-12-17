@@ -9,7 +9,6 @@ import {
   type FeedTab,
   type SendBackReason,
 } from '#/lib/constants'
-import { hiddenPages, mergeLayout } from '#/lib/layout'
 import { hasGitSide } from '#/lib/kinds'
 import { judgedByStage } from '#/lib/lanes'
 import { AUTO_PHASE_RULE, autoPhaseOf } from '#/lib/autoPhases'
@@ -22,6 +21,7 @@ import { isHumanName, lastHuman, listActors } from './actors'
 import { baseChain, gitCache, type GitCache, infoOf, reachOf } from './cleanup'
 import { NO_BRANCH } from './git'
 import { HttpError, notFound } from './http'
+import { moduleOn } from './modules'
 import { assertFolderOfProject, assertNoFolderInSoftware, ticketFolderOf } from './projectFolders'
 import { getProject } from './projects'
 import { actingAs, findAgent, listAgents, mentions } from './projectAgents'
@@ -2634,7 +2634,7 @@ export function myThreads(projectId: number, actor: string, since?: string | nul
   const from = since ? sinceTime(since) : null
   // The PR queue's threads are left out while the layout hides that page: a PR's own ticket's, and a
   // PR review's (its review result, no ticket).
-  const prQueueHidden = hiddenPages(mergeLayout(getProject(projectId).layout)).has('nav.prs')
+  const prQueueHidden = !moduleOn(projectId, 'nav.prs')
   const prTicketIds = prQueueHidden
     ? new Set(
         db

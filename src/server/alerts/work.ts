@@ -127,6 +127,9 @@ function archiveRequests(postIds: number[]) {
 
 const decisionWaiting: AlertType = {
   type: 'decision-waiting',
+  // A decision card is a ticket's (Ongoing features is locked): a PR decision still reminds while the
+  // PR queue is hidden.
+  module: 'nav.features',
   idea: 6,
   group: 'work',
   label: 'Decision waiting',
@@ -158,6 +161,7 @@ const decisionWaiting: AlertType = {
 
 const ticketStalled: AlertType = {
   type: 'ticket-stalled',
+  module: 'nav.features',
   idea: 7,
   group: 'work',
   label: 'Ticket stalled',
@@ -325,6 +329,7 @@ function blockedAtOf(taskIds: number[]) {
 
 const taskWaits: AlertType = {
   type: 'task-waits-on-you',
+  module: 'nav.features',
   idea: 24,
   group: 'work',
   label: 'A task waits on you',
@@ -402,6 +407,7 @@ const answerArchive = (option: 0 | 1, done: string) => (ctx: AlertActionContext)
 
 const archiveRequested: AlertType = {
   type: 'archive-requested',
+  module: 'nav.features',
   idea: 26,
   group: 'work',
   label: 'Archive requested',
@@ -443,6 +449,8 @@ const minutesOfDay = (hhmm: string) => {
 
 const needsDigest: AlertType = {
   type: 'needs-you-digest',
+  // The Overview's digest: a hidden page leaves the digest's own card out with it.
+  module: 'nav.overview',
   idea: 27,
   group: 'work',
   label: 'Needs-you digest',
@@ -549,6 +557,8 @@ const prWaiting: AlertType = {
 
 const noAgent: AlertType = {
   type: 'no-agent-calling',
+  // Tickets wait in To do (Ongoing features): the agent connection is not the Team page's.
+  module: 'nav.features',
   idea: 29,
   group: 'work',
   label: 'No agent has called in',
@@ -588,6 +598,7 @@ const unpushedSince = new Map<string, { since: number; ahead: number }>()
 
 const onlyHere: AlertType = {
   type: 'work-only-here',
+  module: 'nav.features',
   idea: 33,
   group: 'work',
   label: 'Work only on this machine',

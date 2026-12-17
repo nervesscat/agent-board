@@ -21,7 +21,7 @@ import {
   principalOf,
 } from '#/lib/kinds'
 import { levelSource, offeredPresets } from '#/lib/workflowKinds'
-import { hiddenPages, LAYOUT_AREAS, LAYOUT_ELEMENTS, mergeLayout } from '#/lib/layout'
+import { LAYOUT_AREAS, LAYOUT_ELEMENTS, mergeLayout } from '#/lib/layout'
 import {
   MAX_TAG_LENGTH,
   cleanSuggestions,
@@ -35,6 +35,7 @@ import { hostToolsForAgents } from './hostTools'
 import { assertMayChangeInstructions, type Changer, setInstructions } from './instructionsHistory'
 import { HttpError, notFound } from './http'
 import { listNotes } from './notes'
+import { layoutShowsModule } from './modules'
 import { listAgents } from './projectAgents'
 import { listFolders, firstFolder } from './projectFolders'
 import { listRepos, unlinkRepoLessPrs } from './repos'
@@ -121,7 +122,7 @@ export function listProjects(agent = false) {
       // A hidden PR queue counts no PR.
       counts: {
         tickets: tickets.get(p.id) ?? 0,
-        openPrs: hiddenPages(mergeLayout(p.layout)).has('nav.prs') ? 0 : (prs.get(p.id) ?? 0),
+        openPrs: layoutShowsModule(p.layout, 'nav.prs') ? (prs.get(p.id) ?? 0) : 0,
       },
     }))
 }

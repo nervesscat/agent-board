@@ -1,7 +1,7 @@
 import { and, eq, isNotNull, isNull, lt } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
-import { hiddenPages, mergeLayout } from '#/lib/layout'
+import { moduleOn } from '../modules'
 import { getProject, listProjects } from '../projects'
 import {
   applicableAlertTypes,
@@ -90,10 +90,14 @@ export async function evaluateAlerts(opts: EvaluateOptions = {}): Promise<Evalua
       if (projectId !== null && !tryProject(projectId)) continue
       const ctx: AlertContext = { ...base, projectId }
       // A module the project's layout hides raises nothing: its check is not run, so its rows resolve.
-      const hiddenNow = () =>
-        projectId !== null &&
-        type.module !== undefined &&
-        hiddenPages(mergeLayout(tryProject(projectId)?.layout)).has(type.module)
+      const hiddenNow = () => {
+        if (projectId === null || type.module === null) return false
+        try {
+          return !moduleOn(projectId, type.module)
+        } catch {
+          return false
+        }
+      }
       const wasHidden = hiddenNow()
       let candidates: AlertCandidate[]
       try {

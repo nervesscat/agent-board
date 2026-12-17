@@ -2,9 +2,10 @@ import { and, eq, isNull, or } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { CLEANUP_DELETE_JOB } from '#/lib/cleanupResults'
-import { hiddenPages, mergeLayout, type AreaId } from '#/lib/layout'
+import type { AreaId } from '#/lib/layout'
 import { listCards, type AgentCard } from '../agentCards'
 import { listJobs, type JobState } from '../jobs'
+import { moduleOn } from '../modules'
 import { getProject } from '../projects'
 import {
   applies,
@@ -81,7 +82,6 @@ const JOB_MODULE: Record<string, AreaId<'nav'>> = { [CLEANUP_DELETE_JOB]: 'nav.c
  * module (a menu page) not hidden by the project's layout.
  */
 export function visibleAlerts(projectId: number, at = Date.now()) {
-  const hidden = hiddenPages(mergeLayout(getProject(projectId).layout))
   const muted = new Set(
     db
       .select()
@@ -105,7 +105,7 @@ export function visibleAlerts(projectId: number, at = Date.now()) {
     .filter((row) => !muted.has(row.type))
     .flatMap((row) => {
       const type = findAlertType(row.type)
-      if (!type || !applies(type) || (type.module && hidden.has(type.module))) return []
+      if (!type || !applies(type) || (type.module !== null && !moduleOn(projectId, type.module))) return []
       return [{ row, type }]
     })
 }
@@ -116,10 +116,15 @@ export function notificationFeed(projectId: number, caller: FeedCaller = {}, at 
   const items: FeedItem[] = []
   const plain = { buttons: [], isNew: false, dismissible: true, snoozeOptions: [], mutable: false }
 
-  const hidden = hiddenPages(mergeLayout(getProject(projectId).layout))
+  const moduleShown = new Map<AreaId<'nav'>, boolean>()
+  const shown = (module: AreaId<'nav'>) => {
+    let on = moduleShown.get(module)
+    if (on === undefined) moduleShown.set(module, (on = moduleOn(projectId, module)))
+    return on
+  }
   for (const job of listJobs(projectId, { agent })) {
     const module = JOB_MODULE[job.kind]
-    if (module && hidden.has(module)) continue
+    if (module && !shown(module)) continue
     items.push({
       ...plain,
       key: `job-${job.id}`,
