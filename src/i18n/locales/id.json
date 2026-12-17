@@ -38,7 +38,8 @@
     "repositories": "Memuat repositori…",
     "roadmap": "Memuat roadmap…",
     "earlierVersions": "Memuat versi sebelumnya…",
-    "workspaces": "Memuat workspace…"
+    "workspaces": "Memuat workspace…",
+    "sendBackStats": "Memuat pengembalian…"
   },
   "shell": {
     "home": "Beranda",
@@ -3190,11 +3191,48 @@
     "reason": {
       "none": "Tanpa alasan",
       "defect": "Cacat",
-      "changed-mind": "Berubah pikiran",
+      "misread": "Salah tafsir",
       "new-ask": "Permintaan baru"
-    }
+    },
+    "checks": {
+      "intent": "Pemeriksaan niat",
+      "review": "Tinjauan",
+      "flagged": "Ditandai",
+      "notFlagged": "Tidak ditandai",
+      "notRecorded": "Belum dicatat"
+    },
+    "relayed": "Diteruskan dari obrolan oleh {{by}}: “{{text}}”"
   },
   "infoTip": {
     "about": "Tentang {{name}}"
+  },
+  "sendBackDialog": {
+    "title": "Mengapa mengembalikan tiket ini?",
+    "text": "Alasannya tersimpan bersama perpindahan dan tetap ada di riwayat tiket.",
+    "defect": "Cacat",
+    "misread": "Salah tafsir",
+    "newAsk": "Permintaan baru",
+    "defectHint": "Terlihat pada pandangan pertama",
+    "misreadHint": "Permintaan dibaca terlalu sempit",
+    "newAskHint": "Diminta setelah melihat hasilnya",
+    "cancel": "Batal"
+  },
+  "sendBackStats": {
+    "title": "Pengembalian per minggu",
+    "info": "Per minggu: tiket yang diserahkan untuk ditinjau, pengembalian menurut alasan, dan porsi pengembalian karena cacat atau salah tafsir yang ditandai oleh pemeriksaan niat atau putaran tinjauan terakhir, beserta putaran tinjauan dan jam kerja per tiket yang diserahkan.",
+    "week": "Minggu",
+    "handedOff": "Diserahkan",
+    "sentBack": "Dikembalikan",
+    "defect": "Cacat",
+    "misread": "Salah tafsir",
+    "newAsk": "Permintaan baru",
+    "none": "Tanpa alasan",
+    "flagged": "Ditandai",
+    "flaggedShare": "{{flagged}} dari {{recorded}}",
+    "rounds": "Putaran/tiket",
+    "hours": "Jam/tiket",
+    "empty": "Belum ada penyerahan atau pengembalian.",
+    "error": "Tidak dapat membaca hitungan pengembalian.",
+    "retry": "Coba lagi"
   }
 }

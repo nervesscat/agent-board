@@ -38,7 +38,8 @@
     "repositories": "リポジトリを読み込み中…",
     "roadmap": "ロードマップを読み込み中…",
     "earlierVersions": "以前のバージョンを読み込み中…",
-    "workspaces": "ワークスペースを読み込み中…"
+    "workspaces": "ワークスペースを読み込み中…",
+    "sendBackStats": "差し戻しを読み込み中…"
   },
   "shell": {
     "home": "ホーム",
@@ -3190,11 +3191,48 @@
     "reason": {
       "none": "理由なし",
       "defect": "不具合",
-      "changed-mind": "気が変わった",
+      "misread": "読み違い",
       "new-ask": "新しい依頼"
-    }
+    },
+    "checks": {
+      "intent": "意図チェック",
+      "review": "レビュー",
+      "flagged": "指摘済み",
+      "notFlagged": "指摘なし",
+      "notRecorded": "未記録"
+    },
+    "relayed": "チャットから {{by}} が中継: “{{text}}”"
   },
   "infoTip": {
     "about": "{{name}}について"
+  },
+  "sendBackDialog": {
+    "title": "このチケットを差し戻す理由は？",
+    "text": "理由は移動とともに記録され、チケットの履歴に残ります。",
+    "defect": "不具合",
+    "misread": "読み違い",
+    "newAsk": "新しい依頼",
+    "defectHint": "ひと目でわかる",
+    "misreadHint": "依頼を狭く読みすぎた",
+    "newAskHint": "結果を見てから依頼された",
+    "cancel": "キャンセル"
+  },
+  "sendBackStats": {
+    "title": "週別の差し戻し",
+    "info": "週ごと：レビューに引き渡したチケット、理由ごとの差し戻し、そして最後の意図チェックまたはレビューラウンドが指摘した不具合・読み違いによる差し戻しの割合。引き渡し 1 チケットあたりのレビューラウンドと作業時間も並びます。",
+    "week": "週",
+    "handedOff": "引き渡し",
+    "sentBack": "差し戻し",
+    "defect": "不具合",
+    "misread": "読み違い",
+    "newAsk": "新しい依頼",
+    "none": "理由なし",
+    "flagged": "指摘済み",
+    "flaggedShare": "{{recorded}} 件中 {{flagged}} 件",
+    "rounds": "ラウンド/チケット",
+    "hours": "時間/チケット",
+    "empty": "まだ引き渡しも差し戻しもありません。",
+    "error": "差し戻しの集計を読み込めませんでした。",
+    "retry": "再試行"
   }
 }

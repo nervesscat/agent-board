@@ -38,7 +38,8 @@
     "repositories": "Lade Repositories…",
     "roadmap": "Lade Roadmap…",
     "earlierVersions": "Lade frühere Versionen…",
-    "workspaces": "Lade Workspaces…"
+    "workspaces": "Lade Workspaces…",
+    "sendBackStats": "Lade Rücksendungen…"
   },
   "shell": {
     "home": "Start",
@@ -3276,11 +3277,48 @@
     "reason": {
       "none": "Kein Grund",
       "defect": "Fehler",
-      "changed-mind": "Meinung geändert",
+      "misread": "Missverstanden",
       "new-ask": "Neuer Wunsch"
-    }
+    },
+    "checks": {
+      "intent": "Absichtsprüfung",
+      "review": "Review",
+      "flagged": "Markiert",
+      "notFlagged": "Nicht markiert",
+      "notRecorded": "Nicht erfasst"
+    },
+    "relayed": "Aus dem Chat weitergegeben von {{by}}: “{{text}}”"
   },
   "infoTip": {
     "about": "Über {{name}}"
+  },
+  "sendBackDialog": {
+    "title": "Warum dieses Ticket zurückschicken?",
+    "text": "Der Grund wird mit dem Wechsel gespeichert und bleibt in der Ticket-Historie.",
+    "defect": "Fehler",
+    "misread": "Missverstanden",
+    "newAsk": "Neuer Wunsch",
+    "defectHint": "Auf den ersten Blick sichtbar",
+    "misreadHint": "Die Anfrage wurde zu eng gelesen",
+    "newAskHint": "Erst nach dem Ergebnis gefragt",
+    "cancel": "Abbrechen"
+  },
+  "sendBackStats": {
+    "title": "Rücksendungen pro Woche",
+    "info": "Pro Woche: zum Review übergebene Tickets, Zurücksendungen nach Grund und der Anteil der Zurücksendungen wegen Fehler oder Missverständnis, die die letzte Absichtsprüfung oder die letzte Review-Runde markiert hatte, dazu die Review-Runden und Arbeitsstunden pro übergebenem Ticket.",
+    "week": "Woche",
+    "handedOff": "Übergeben",
+    "sentBack": "Zurückgeschickt",
+    "defect": "Fehler",
+    "misread": "Missverstanden",
+    "newAsk": "Neuer Wunsch",
+    "none": "Kein Grund",
+    "flagged": "Markiert",
+    "flaggedShare": "{{flagged}} von {{recorded}}",
+    "rounds": "Runden/Ticket",
+    "hours": "Stunden/Ticket",
+    "empty": "Noch keine Übergaben oder Rücksendungen.",
+    "error": "Die Rücksendungszahlen konnten nicht gelesen werden.",
+    "retry": "Wiederholen"
   }
 }

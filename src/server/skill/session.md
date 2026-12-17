@@ -160,6 +160,19 @@ confirmed reading and their own words.
 Before you call anything blocked or move a ticket, check for answered cards and new human comments,
 and never move a ticket the human just moved.
 
+### Relaying a send-back
+
+When the human sends a ticket back from review in the chat rather than on the board, move it back on
+the board with `relay_send_back`: the stage it goes back to (an active or open stage, the project's
+work stage when left out), the reason closest to their words — `defect` (visible at first look),
+`misread` (the ask was read too narrowly) or `new-ask` (asked for after seeing the result) — and
+their words verbatim. The board records the send-back as the human's, relayed by you, and posts
+their words on the ticket; never record a send-back as your own move, and never pick a reason they
+did not mean. It is refused to a subagent and to a call with `as`. For a `defect` or `misread`
+send-back, also record whether the last intent check and the last review round had flagged that
+point with `set_send_back_checks`: `flagged` with the link or reference to the finding, or
+`not-flagged`. Then relaunch the ticket's agent as any send-back from review does.
+
 A question to the human means the ticket is blocked until it is answered: an agent that asks (a card
 or a post that asks something) moves its ticket to blocked and ends its work, and it goes back to in
 progress once the human answers.

@@ -13,6 +13,7 @@ import {
   STAGE_COLORS,
   STAGE_KINDS,
   FEED_TABS,
+  SEND_BACK_CHECKS,
   SEND_BACK_REASONS,
   WAITING_LONG_DAYS,
 } from '#/lib/constants'
@@ -53,6 +54,7 @@ import { dailyReport, today } from './daily'
 import { WAIT_MAX_SECONDS, waitAndReport } from './answerWait'
 import * as features from './features'
 import * as stageHistory from './stageHistory'
+import { sendBackStats } from './sendBackStats'
 import { GalleryQuery, listGallery } from './gallery'
 import { createDir, listDirs } from './fs'
 import { assertRepo, listBranches } from './git'
@@ -138,6 +140,9 @@ const agentOnly = (request: Request) => {
 }
 const SendBackReason = z.enum(SEND_BACK_REASONS, {
   error: `a send-back's reason is one of ${SEND_BACK_REASONS.join(', ')}`,
+})
+const SendBackCheck = z.enum(SEND_BACK_CHECKS, {
+  error: `a send-back check is one of ${SEND_BACK_CHECKS.join(', ')}`,
 })
 const TicketPatch = z.object({
   title: z.string().min(1).max(200).optional(),
@@ -1029,6 +1034,51 @@ api.put('/api/tickets/:id/send-backs/:sendBackId', async ({ request, params, act
   const body = await readJson(request, z.object({ reason: SendBackReason.nullable() }))
   return json(stageHistory.setSendBackReason(id(params), id(params, 'sendBackId'), body.reason, actor))
 })
+// Whether the last intent check and the last review round had flagged the point of a send-back (flagged
+// with the reference to the finding, not-flagged, null to clear), recorded by the human or a connected
+// agent, never by a delegated sub-identity (X-Agent-Name).
+api.put('/api/tickets/:id/send-backs/:sendBackId/checks', async ({ request, params, actor }) => {
+  if (callerInfo(request).parent !== '')
+    throw new HttpError(403, "only the session that talks to the human records a send-back's checks")
+  const body = await readJson(
+    request,
+    z.object({
+      intent: SendBackCheck.nullable().optional(),
+      intentRef: z.string().max(500).optional(),
+      review: SendBackCheck.nullable().optional(),
+      reviewRef: z.string().max(500).optional(),
+    }),
+  )
+  return json(stageHistory.setSendBackChecks(id(params), id(params, 'sendBackId'), body, actor))
+})
+// The orchestrator's relay of the human's send-back given in the chat: only a connected agent, never as
+// one of the project's agents nor as a sub-identity (features.relaySendBack checks these).
+api.post('/api/tickets/:id/send-backs/relay', async ({ request, params, actor }) => {
+  const body = await readJson(
+    request,
+    z.object({
+      status: Status.optional(),
+      reason: SendBackReason,
+      words: z.string().trim().min(1).max(5_000),
+      as: AgentName.optional(),
+    }),
+  )
+  return json(
+    features.relaySendBack(id(params), body, actor, {
+      agent: isAgent(request),
+      delegated: callerInfo(request).parent !== '',
+    }),
+  )
+})
+// Per week over the last `weeks` (default 8, 1 to 26): tickets handed off to review, sent back by reason,
+// the share of the defect and misread send-backs the intent check or review had flagged, and the review
+// rounds and working hours per handed-off ticket.
+api.get('/api/projects/:id/send-back-stats', ({ params, url }) => {
+  const weeks = Number(url.searchParams.get('weeks') ?? 8)
+  if (!Number.isInteger(weeks) || weeks < 1 || weeks > 26)
+    throw new HttpError(400, 'weeks is a whole number from 1 to 26')
+  return json(sendBackStats(id(params), { weeks }))
+})
 // Files for the instructions: uploads (POST /api/uploads) bound to the ticket.
 api.post('/api/tickets/:id/attachments', async ({ request, params, actor }) => {
   const body = await readJson(request, z.object({ attachmentIds: z.array(z.number().int()).min(1) }))
@@ -1054,12 +1104,18 @@ api.put('/api/tickets/:id/approval', async ({ request, params, actor }) => {
     z.object({
       verdict: z.enum(['approved', 'disapproved']).nullable(),
       reopenTo: Status.optional(),
+      // The human's reason when taking an approval back into work is a send-back (approved → review).
+      sendBackReason: SendBackReason.optional(),
       // Approving a PR review moves it to done: past needs not merged yet, as with PATCH.
       force: z.boolean().optional(),
     }),
   )
   return json(
-    await needs.judgeTicket(id(params), body.verdict, actor, { reopenTo: body.reopenTo, force: body.force }),
+    await needs.judgeTicket(id(params), body.verdict, actor, {
+      reopenTo: body.reopenTo,
+      force: body.force,
+      sendBackReason: body.sendBackReason,
+    }),
   )
 })
 // Assigns the ticket to the caller (or, with `as`, to the project agent the caller works it as) and starts

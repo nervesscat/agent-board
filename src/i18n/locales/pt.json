@@ -38,7 +38,8 @@
     "repositories": "Carregando repositórios…",
     "roadmap": "Carregando roadmap…",
     "earlierVersions": "Carregando versões anteriores…",
-    "workspaces": "Carregando workspaces…"
+    "workspaces": "Carregando workspaces…",
+    "sendBackStats": "Carregando devoluções…"
   },
   "shell": {
     "home": "Início",
@@ -3276,11 +3277,48 @@
     "reason": {
       "none": "Sem motivo",
       "defect": "Defeito",
-      "changed-mind": "Mudança de ideia",
+      "misread": "Mal interpretado",
       "new-ask": "Novo pedido"
-    }
+    },
+    "checks": {
+      "intent": "Verificação da intenção",
+      "review": "Revisão",
+      "flagged": "Sinalizado",
+      "notFlagged": "Não sinalizado",
+      "notRecorded": "Não registrado"
+    },
+    "relayed": "Retransmitido do chat por {{by}}: “{{text}}”"
   },
   "infoTip": {
     "about": "Sobre {{name}}"
+  },
+  "sendBackDialog": {
+    "title": "Por que devolver este ticket?",
+    "text": "O motivo acompanha a movimentação e fica no histórico do ticket.",
+    "defect": "Defeito",
+    "misread": "Mal interpretado",
+    "newAsk": "Novo pedido",
+    "defectHint": "Visível à primeira vista",
+    "misreadHint": "O pedido foi lido de forma muito restrita",
+    "newAskHint": "Pedido depois de ver o resultado",
+    "cancel": "Cancelar"
+  },
+  "sendBackStats": {
+    "title": "Devoluções por semana",
+    "info": "Por semana: tickets entregues para revisão, devoluções por motivo e a proporção de devoluções por defeito ou má interpretação que a última verificação de intenção ou ronda de revisão tinha sinalizado, com as rondas de revisão e as horas de trabalho por ticket entregue.",
+    "week": "Semana",
+    "handedOff": "Entregues",
+    "sentBack": "Devolvido",
+    "defect": "Defeito",
+    "misread": "Mal interpretado",
+    "newAsk": "Novo pedido",
+    "none": "Sem motivo",
+    "flagged": "Sinalizado",
+    "flaggedShare": "{{flagged}} de {{recorded}}",
+    "rounds": "Rondas/ticket",
+    "hours": "Horas/ticket",
+    "empty": "Ainda não há entregas nem devoluções.",
+    "error": "Não foi possível ler as contagens de devoluções.",
+    "retry": "Tentar de novo"
   }
 }

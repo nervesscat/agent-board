@@ -38,7 +38,8 @@
     "repositories": "Caricamento di repository…",
     "roadmap": "Caricamento di roadmap…",
     "earlierVersions": "Caricamento di versioni precedenti…",
-    "workspaces": "Caricamento di workspace…"
+    "workspaces": "Caricamento di workspace…",
+    "sendBackStats": "Caricamento dei rimandi…"
   },
   "shell": {
     "home": "Home",
@@ -3276,11 +3277,48 @@
     "reason": {
       "none": "Nessun motivo",
       "defect": "Difetto",
-      "changed-mind": "Cambio di idea",
+      "misread": "Frainteso",
       "new-ask": "Nuova richiesta"
-    }
+    },
+    "checks": {
+      "intent": "Verifica dell’intento",
+      "review": "Revisione",
+      "flagged": "Segnalato",
+      "notFlagged": "Non segnalato",
+      "notRecorded": "Non registrato"
+    },
+    "relayed": "Inoltrato dalla chat da {{by}}: “{{text}}”"
   },
   "infoTip": {
     "about": "Info su {{name}}"
+  },
+  "sendBackDialog": {
+    "title": "Perché rimandare indietro questo ticket?",
+    "text": "Il motivo accompagna lo spostamento e resta nella cronologia del ticket.",
+    "defect": "Difetto",
+    "misread": "Frainteso",
+    "newAsk": "Nuova richiesta",
+    "defectHint": "Visibile al primo sguardo",
+    "misreadHint": "La richiesta è stata letta in modo troppo ristretto",
+    "newAskHint": "Richiesto dopo aver visto il risultato",
+    "cancel": "Annulla"
+  },
+  "sendBackStats": {
+    "title": "Rimandi per settimana",
+    "info": "Per settimana: ticket consegnati alla revisione, rimandi per motivo e la quota di rimandi per difetto o fraintendimento segnalati dall’ultima verifica dell’intento o dall’ultimo giro di revisione, con i giri di revisione e le ore di lavoro per ticket consegnato.",
+    "week": "Settimana",
+    "handedOff": "Consegnati",
+    "sentBack": "Rimandato",
+    "defect": "Difetto",
+    "misread": "Frainteso",
+    "newAsk": "Nuova richiesta",
+    "none": "Nessun motivo",
+    "flagged": "Segnalato",
+    "flaggedShare": "{{flagged}} su {{recorded}}",
+    "rounds": "Giri/ticket",
+    "hours": "Ore/ticket",
+    "empty": "Ancora nessun consegno né rimando.",
+    "error": "Non è stato possibile leggere i conteggi dei rimandi.",
+    "retry": "Riprova"
   }
 }

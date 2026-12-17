@@ -86,6 +86,9 @@ export const TOOL_ROUTES: Record<string, string> = {
   delete_repo: 'DELETE /api/projects/:id/repos/:repoId',
   set_ticket_repo: 'PUT /api/tickets/:id/repo `{repoId, baseBranch?}`',
   answer_decision: 'POST /api/updates/:id/decision/relay `{option, words, as?}`',
+  relay_send_back: 'POST /api/tickets/:id/send-backs/relay `{status?, reason, words, as?}`',
+  set_send_back_checks:
+    'PUT /api/tickets/:id/send-backs/:sendBackId/checks `{intent?, intentRef?, review?, reviewRef?}`',
   edit_post: 'PATCH /api/updates/:id `{body?, progress?, tab?}` · a reply: PATCH /api/comments/:id `{body}`',
   delete_post: 'DELETE /api/updates/:id · a reply: DELETE /api/comments/:id',
   get_ticket_git: 'GET /api/tickets/:id/git',

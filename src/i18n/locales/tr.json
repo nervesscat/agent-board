@@ -38,7 +38,8 @@
     "repositories": "repolar yükleniyor…",
     "roadmap": "yol haritası yükleniyor…",
     "earlierVersions": "önceki sürümler yükleniyor…",
-    "workspaces": "workspace'ler yükleniyor…"
+    "workspaces": "workspace'ler yükleniyor…",
+    "sendBackStats": "Geri gönderimler yükleniyor…"
   },
   "shell": {
     "home": "Ana sayfa",
@@ -3276,11 +3277,48 @@
     "reason": {
       "none": "Neden yok",
       "defect": "Hata",
-      "changed-mind": "Fikir değişti",
+      "misread": "Yanlış anlaşıldı",
       "new-ask": "Yeni istek"
-    }
+    },
+    "checks": {
+      "intent": "Niyet kontrolü",
+      "review": "İnceleme",
+      "flagged": "İşaretlendi",
+      "notFlagged": "İşaretlenmedi",
+      "notRecorded": "Kaydedilmedi"
+    },
+    "relayed": "Sohbetten {{by}} tarafından iletildi: “{{text}}”"
   },
   "infoTip": {
     "about": "{{name}} hakkında"
+  },
+  "sendBackDialog": {
+    "title": "Bu ticket neden geri gönderiliyor?",
+    "text": "Gerekçe taşımayla birlikte kaydedilir ve ticket geçmişinde kalır.",
+    "defect": "Hata",
+    "misread": "Yanlış anlaşıldı",
+    "newAsk": "Yeni istek",
+    "defectHint": "İlk bakışta görülür",
+    "misreadHint": "İstek çok dar yorumlandı",
+    "newAskHint": "Sonucu gördükten sonra istendi",
+    "cancel": "İptal"
+  },
+  "sendBackStats": {
+    "title": "Haftalık geri gönderimler",
+    "info": "Haftalık: incelemeye devredilen ticket’lar, gerekçeye göre geri gönderimler ve son niyet kontrolünün veya inceleme turunun işaretlediği kusur ya da yanlış anlama kaynaklı geri gönderimlerin oranı; ayrıca devredilen ticket başına inceleme turu ve çalışma saati.",
+    "week": "Hafta",
+    "handedOff": "Devredilen",
+    "sentBack": "Geri gönderildi",
+    "defect": "Hata",
+    "misread": "Yanlış anlaşıldı",
+    "newAsk": "Yeni istek",
+    "none": "Neden yok",
+    "flagged": "İşaretlendi",
+    "flaggedShare": "{{recorded}} kayıttan {{flagged}}",
+    "rounds": "Tur/ticket",
+    "hours": "Saat/ticket",
+    "empty": "Henüz devir veya geri gönderim yok.",
+    "error": "Geri gönderim sayıları okunamadı.",
+    "retry": "Yeniden dene"
   }
 }

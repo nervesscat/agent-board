@@ -38,7 +38,8 @@
     "repositories": "저장소 불러오는 중…",
     "roadmap": "로드맵 불러오는 중…",
     "earlierVersions": "이전 버전 불러오는 중…",
-    "workspaces": "워크스페이스 불러오는 중…"
+    "workspaces": "워크스페이스 불러오는 중…",
+    "sendBackStats": "되돌림 불러오는 중…"
   },
   "shell": {
     "home": "홈",
@@ -3190,11 +3191,48 @@
     "reason": {
       "none": "이유 없음",
       "defect": "결함",
-      "changed-mind": "마음이 바뀜",
+      "misread": "오해",
       "new-ask": "새 요청"
-    }
+    },
+    "checks": {
+      "intent": "의도 확인",
+      "review": "리뷰",
+      "flagged": "지적됨",
+      "notFlagged": "지적 없음",
+      "notRecorded": "기록 안 됨"
+    },
+    "relayed": "채팅에서 {{by}} 님이 전달: “{{text}}”"
   },
   "infoTip": {
     "about": "{{name}} 정보"
+  },
+  "sendBackDialog": {
+    "title": "이 티켓을 되돌리는 이유는?",
+    "text": "이유는 이동과 함께 기록되어 티켓 기록에 남습니다.",
+    "defect": "결함",
+    "misread": "오해",
+    "newAsk": "새 요청",
+    "defectHint": "첫눈에 보임",
+    "misreadHint": "요청을 너무 좁게 읽음",
+    "newAskHint": "결과를 본 뒤 요청함",
+    "cancel": "취소"
+  },
+  "sendBackStats": {
+    "title": "주별 되돌림",
+    "info": "주별: 리뷰로 인계된 티켓, 이유별 되돌림, 그리고 마지막 의도 확인이나 리뷰 라운드가 지적한 결함·오해 되돌림의 비율, 인계된 티켓당 리뷰 라운드와 작업 시간.",
+    "week": "주",
+    "handedOff": "인계됨",
+    "sentBack": "되돌림",
+    "defect": "결함",
+    "misread": "오해",
+    "newAsk": "새 요청",
+    "none": "이유 없음",
+    "flagged": "지적됨",
+    "flaggedShare": "{{recorded}}건 중 {{flagged}}건",
+    "rounds": "라운드/티켓",
+    "hours": "시간/티켓",
+    "empty": "아직 인계나 되돌림이 없습니다.",
+    "error": "되돌림 집계를 읽지 못했습니다.",
+    "retry": "다시 시도"
   }
 }

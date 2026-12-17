@@ -17,6 +17,17 @@ export const newTicketStage = (stages: StageLike[]): StageLike | undefined =>
 export const isClosed = (kind: StageKind) => kind === 'done' || kind === 'cancelled'
 
 /**
+ * A move that sends a ticket back from review: from a review or approved stage to an active or open
+ * one. A move between other kinds is not one, and neither is a review ticket moved to blocked or
+ * cancelled.
+ */
+export const isSendBackMove = (stages: StageLike[], fromStatus: string, toStatus: string) => {
+  const was = stageOf(stages, fromStatus).kind
+  const is = stageOf(stages, toStatus).kind
+  return (was === 'review' || was === 'approved') && (is === 'active' || is === 'open')
+}
+
+/**
  * The stage keys Overview's Carrying over lists: the project's blocked stages and its In review stage,
  * the first of kind review. Approved and Release have kinds of their own, so they are never "in review";
  * a later stage of kind review is not either.
