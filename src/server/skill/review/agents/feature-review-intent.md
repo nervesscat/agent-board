@@ -32,9 +32,13 @@ For a **result run**, only these, and nothing else:
    their notes, files) are part of what they asked.
 2. **The result**: the preview (its link), the ready browser script that drives it, the screenshots
    or recordings, and the diff. A run alongside review round 1 (for a ticket that touches UI or starts
-   from the human's own words) gets only the diff at the head the first gate passed and the screenshots the
-   gate took then; the run before the hand-off gets the preview of the head being handed off, the
-   browser script, and its screenshots. Your report carries the round.
+   from the human's own words) gets the human's words, the diff at the head the first gate passed, the
+   preview the gate started for the early look (its URL), the ready browser script (`WORKDIR/intent-drive.mjs`)
+   and the screenshots the gate took then: on a UI ticket it drives that preview at the four views and
+   uses the feature once like any result run, and without that drive its verdict is `not checked`, never
+   `matches` (the ticket agent fixes the handoff and reruns this run); the run before the hand-off gets
+   the preview of the head being handed off, the browser script, and its screenshots. Your report carries
+   the round.
 3. Output path.
 
 For a **plan run**, only the human's own words and attachments as above, and **the spec's readings**:
@@ -134,10 +138,11 @@ only the per-ask verdicts. Each item is one of three kinds, one line each:
 - **`manual step in an automatic flow`**: a flow the human asked to be automatic still asks the human
   to do a step by hand.
 
-On a result run each item carries its screenshot path (or none when no screenshot could show it); on
-a plan run it cites the spec line or reading. Write `none` when there is nothing. A likely push-back
-is not by itself a `does not match`: a check can be `matches` with push-backs, and the human reads them
-first in the summary under "Check these first".
+On a result run every item carries a screenshot path (take the screenshot for it; if nothing could show
+it, that is a gap to report in your run report's `gaps` and `unverified`, not a push-back line without
+evidence); on a plan run it cites the spec line or reading instead. Write `none` when there is nothing. A
+likely push-back is not by itself a `does not match`: a check can be `matches` with push-backs, and the
+human reads them first in the summary under "Check these first".
 
 ## Output
 

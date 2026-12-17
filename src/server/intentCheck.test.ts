@@ -74,7 +74,9 @@ describe('the intent check names what the human would push back on', () => {
     for (const { cases } of PUSHBACK_CASES)
       for (const example of cases) expect(text, example).toContain(example)
     // Every push-back carries its evidence: a screenshot on a result run, a spec line on the plan run.
-    expect(text).toContain('carries its screenshot path')
+    expect(text).toContain('every item carries a screenshot path')
+    expect(text).toContain("a gap to report in your run report's `gaps` and `unverified`")
+    expect(text).not.toContain('or none when no screenshot')
     expect(text).toContain('cites the spec line')
     // And it is not a failure by itself: a check can match with push-backs.
     expect(text).toContain('a check can be `matches` with push-backs')
@@ -133,7 +135,8 @@ describe('the intent check drives the running result on a UI ticket', () => {
 
   it('hands the check the preview URL and a ready browser script from the preview step', () => {
     const preview = flat(workflowFile('preview.md'))
-    expect(preview).toContain('prepare the ready browser script it drives')
+    expect(preview).toContain('reuse the ready browser script the gate')
+    expect(preview).toContain('or prepare it when none did')
     expect(preview).toContain('`WORKDIR/intent-drive.mjs`')
     expect(preview).toContain('opens the preview URL')
     expect(preview).toContain('uses the feature once')
@@ -142,23 +145,101 @@ describe('the intent check drives the running result on a UI ticket', () => {
     const none = flat(render('standard', 'low', { steps: { intent: { enabled: false } } }))
     expect(none).not.toContain('intent-drive.mjs')
   })
+
+  it('drives the preview on an early-look UI run alongside round 1 too', () => {
+    const agent = flat(agentFile())
+    expect(agent).toContain(
+      "A run alongside review round 1 (for a ticket that touches UI or starts from the human's own words) gets the human's words, the diff at the head the first gate passed, the preview the gate started for the early look (its URL), the ready browser script (`WORKDIR/intent-drive.mjs`) and the screenshots the gate took then",
+    )
+    expect(agent).toContain('without that drive its verdict is `not checked`, never `matches`')
+    for (const preset of ['light', 'standard'] as const) {
+      const text = flat(render(preset, 'mid'))
+      expect(text, preset).toContain(
+        "For an early-look ticket (the claim step's item 5) it also runs once alongside review round 1: start it as round 1 starts, on the head the first gate passed, briefed with the human's own words (below) and only the diff at that head, the preview the gate started for the early look (its URL), the ready browser script (`WORKDIR/intent-drive.mjs`) and the screenshots the gate took.",
+      )
+      expect(text, preset).toContain(
+        'On a UI early-look ticket the check drives that preview at desktop and phone width, light and dark, and uses the feature once like any result run; without that drive the verdict is `not checked`, never `matches`, and you fix the handoff and rerun this run (not a builder return).',
+      )
+      expect(text, preset).toContain(
+        'On a UI ticket also prepare the ready browser script the intent check drives, as the preview step describes (`WORKDIR/intent-drive.mjs`: desktop and phone width, light and dark, the feature once, `WORKDIR/intent-shots/`), and hand it with the preview URL and the screenshots to the intent check (that step says how).',
+      )
+    }
+  })
 })
 
 describe('the intent check runs on the plan after the spec', () => {
   it('reads the spec’s readings and loops back to the spec before anything is built', () => {
     const text = flat(workflowFile('intent.md'))
-    expect(text).toContain('On the plan, once after the spec and before anything is built')
+    expect(text).toContain('On the plan, once after the spec is complete and before anything is built')
+    expect(text).toContain('both specs are written and reconciled into `WORKDIR/01-spec.md`')
+    expect(text).toContain("the second spec step has written this ticket's only spec to `WORKDIR/01-spec.md`")
     expect(text).toContain(
       '`WORKDIR/01-spec.md`: its intent, acceptance criteria, Readings I chose and two-readings points',
     )
     expect(text).toContain('returns `matches` or `does not match`, never `not checked`')
-    expect(text).toContain('goes back to the spec step')
     expect(text).toContain('the plan check again')
     expect(text).toContain('The plan check never asks the human and never posts a card')
     // The spec step points at it, and a workflow with no spec step does not.
     expect(flat(workflowFile('spec.md'))).toContain('The plan check comes next, before anything is built')
+    expect(flat(workflowFile('spec2.md'))).toContain('The plan check comes next, before anything is built')
     expect(flat(render('light', 'mid'))).not.toContain('On the plan, once after the spec')
-    expect(flat(render('standard', 'mid'))).toContain('On the plan, once after the spec')
+    const standard = flat(render('standard', 'mid'))
+    expect(standard).toContain('On the plan, once after the spec is complete')
+    expect(standard).toContain('When the spec step has returned its `WORKDIR/01-spec.md`')
+    expect(standard).toContain('goes back to the spec step')
+  })
+
+  it('places the plan check once after the plan is complete: after spec in Standard, after reconciliation in Maximum', () => {
+    for (const preset of ['standard', 'thorough'] as const) {
+      const text = render(preset, 'mid')
+      const build = text.search(/^## \d+\. Build/m)
+      const spec = text.search(/^## \d+\. Spec/m)
+      const plan = text.indexOf('The plan check comes next')
+      expect(plan, preset).toBeGreaterThan(spec)
+      expect(plan, preset).toBeLessThan(build)
+      expect(text, preset).not.toContain('reconciled into `WORKDIR/01-spec.md`')
+    }
+    // Maximum with both specs: the plan check is after the reconciliation, never between spec and spec2.
+    const max = render('maximum', 'mid')
+    const spec2At = max.search(/^## \d+\. Second spec/m)
+    const buildAt = max.search(/^## \d+\. Build/m)
+    const specAt = max.search(/^## \d+\. Spec/m)
+    expect(specAt).toBeGreaterThan(-1)
+    expect(spec2At).toBeGreaterThan(specAt)
+    expect(max.slice(specAt, spec2At)).not.toContain('plan check')
+    const spec2Section = max.slice(spec2At, buildAt)
+    expect(spec2Section).toContain('Reconcile them yourself')
+    const planAt = spec2Section.indexOf('The plan check comes next')
+    expect(planAt).toBeGreaterThan(spec2Section.indexOf('Reconcile them yourself'))
+    expect(spec2Section).toContain('Once the two specs are reconciled')
+    expect(flat(max)).toContain(
+      'Once the two specs are reconciled and `WORKDIR/01-spec.md` is rewritten as the reconciled spec, the intent check runs once on the plan',
+    )
+    expect(flat(max)).toContain('goes back to the reconciliation of this step')
+    // Maximum with the second spec off: one spec, so the plan check follows it, with nothing to reconcile.
+    const oneSpec = render('maximum', 'mid', { steps: { spec2: { enabled: false } } })
+    const oneSpecSpec = oneSpec.slice(oneSpec.search(/^## \d+\. Spec/m), oneSpec.search(/^## \d+\. Build/m))
+    expect(oneSpecSpec).toContain('The plan check comes next, before anything is built')
+    expect(oneSpecSpec).not.toContain('reconciled into')
+    // Maximum with the first spec off: the second spec is the only one, and the plan check follows it.
+    const onlySpec2 = render('maximum', 'mid', { steps: { spec: { enabled: false } } })
+    const only2At = onlySpec2.search(/^## \d+\. Second spec/m)
+    const onlyBuild = onlySpec2.search(/^## \d+\. Build/m)
+    const only2 = onlySpec2.slice(only2At, onlyBuild)
+    expect(only2).toContain('The spec step is skipped for this ticket')
+    expect(flat(only2)).toContain(
+      'Once this spec is written to `WORKDIR/01-spec.md`, the intent check runs once on the plan',
+    )
+    expect(flat(onlySpec2)).toContain(
+      "When the second spec step has written this ticket's only spec to `WORKDIR/01-spec.md`",
+    )
+    expect(flat(onlySpec2)).toContain('goes back to the second spec step')
+    // Both spec steps off: nothing to check on the plan.
+    for (const preset of ['maximum', 'standard'] as const) {
+      const none = render(preset, 'mid', { steps: { spec: { enabled: false }, spec2: { enabled: false } } })
+      expect(flat(none), preset).not.toContain('On the plan')
+      expect(flat(none), preset).not.toContain('The plan check comes next')
+    }
   })
 
   it('judges a plan ask as the spec reads it, and names narrow readings with the spec line', () => {

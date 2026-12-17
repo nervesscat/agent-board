@@ -28,11 +28,11 @@ points and undecided product choices. Done when: the spec is written to `WORKDIR
   answers them (`answer_decision`), and the BLOCKER line names the questions. A point that is not one of
   these takes the reading closest to the human's words, is noted in the hand-off under **Readings I chose**
   (the reading taken and the other reading), and is never asked.
-{{if intent}}
+{{if intent}}{{if !secondSpec}}
 **The plan check comes next, before anything is built.** Once `WORKDIR/01-spec.md` is written, the intent
 check runs once on the plan (its step says how), briefed with only the human's own words and attachments
-and the spec's readings: its intent, acceptance criteria, Readings I chose and two-readings points. A
+and this spec's readings: its intent, acceptance criteria, Readings I chose and two-readings points. A
 `does not match` from it goes back to this spec step to re-read the ticket (where the human's words plainly
 allow two readings with visibly different results, put the decision card), then the plan check again,
 looping until it says `matches` before the build starts.
-{{end}}
+{{end}}{{end}}

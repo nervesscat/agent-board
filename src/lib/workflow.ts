@@ -1649,6 +1649,8 @@ export interface FlowState {
   spec: boolean
   /** The (first) spec step runs: a second spec has one to reconcile with. */
   firstSpec: boolean
+  /** The second spec step runs: the plan check follows its reconciliation (or its only spec) instead of the first spec step. */
+  secondSpec?: boolean
   tests: boolean
   /** The review has rounds for this ticket. */
   review: boolean
@@ -2689,6 +2691,7 @@ export function resolveWorkflow(
   const flow: FlowState = {
     spec: runs('spec') || runs('spec2'),
     firstSpec: runs('spec'),
+    secondSpec: runs('spec2'),
     tests: runs('tests'),
     review: runs('review'),
     roundIntent:

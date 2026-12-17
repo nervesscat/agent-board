@@ -997,7 +997,9 @@ describe('the served step texts of the Thorough and Maximum reviews, and of the 
       expect(text, preset).toContain(
         "When a review round's end-of-round intent check already started it for this head",
       )
-      expect(text, preset).toContain('reuse it, take only the screenshots still missing and build nothing')
+      expect(text, preset).toContain(
+        'reuse it and the browser script the early look prepared, take only the screenshots still missing and build nothing',
+      )
       // The intent step names the same.
       expect(text, preset).toContain(
         "A workflow that checks intent at the end of each review round starts the head's preview before that check, and the preview step then reuses it.",

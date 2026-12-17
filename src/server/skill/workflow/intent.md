@@ -3,10 +3,13 @@ every hand-off. It runs again after any human comment that sent the ticket back 
 that finds one among the ticket's posts, newest last).
 {{if spec}}
 
-**On the plan, once after the spec and before anything is built.** When the spec step has returned its
-`WORKDIR/01-spec.md` (its readings, acceptance criteria and two-readings points) and before the build
-starts, run the intent check once on the plan. Brief it with only the human's own words and attachments
-(below) and the spec's readings (`WORKDIR/01-spec.md`: its intent, acceptance criteria, Readings I
+**On the plan, once after the spec is complete and before anything is built.**{{if firstSpec}}{{if secondSpec}} When
+both specs are written and reconciled into `WORKDIR/01-spec.md` (the second spec step says how), run the
+intent check once on the plan.{{else}} When the spec step has returned its `WORKDIR/01-spec.md` (its
+readings, acceptance criteria and two-readings points), run the intent check once on the plan.{{end}}{{else}}
+When the second spec step has written this ticket's only spec to `WORKDIR/01-spec.md` (its readings,
+acceptance criteria and two-readings points), run the intent check once on the plan.{{end}} Brief it with only the human's own words and attachments
+(below) and the plan's readings (`WORKDIR/01-spec.md`: its intent, acceptance criteria, Readings I
 chose and two-readings points): this is the one exception to the blind rule, and still never the
 builder's plan (none exists yet){{if review}}, the review's findings{{end}} or the options an agent put on a
 decision card (the human's own answers on cards are part of the human's words). It judges each ask as the spec reads
@@ -14,9 +17,13 @@ it: `done as asked` (the spec reads it as the human asked), `done differently (<
 in an example only, or differently), `not done` (left out) or `cannot judge from the result` (depends
 on a later step or the build); lists up to three likely push-backs (narrow readings, each citing the
 spec line or reading, no screenshot since nothing is built yet); and returns `matches` or `does not
-match`, never `not checked` (nothing is built to drive). `does not match` goes back to the spec step
+match`, never `not checked` (nothing is built to drive). `does not match` goes back to {{if firstSpec}}{{if secondSpec}}the spec step and
+the reconciliation (re-read the ticket and rewrite `WORKDIR/01-spec.md`; where the human's words plainly
+allow two readings with visibly different results, put the decision card, as the spec step does){{else}}the spec step
 (re-read the ticket; where the human's words plainly allow two readings with visibly different
-results, put the decision card, as the spec step does), then the plan check again, looping until it
+results, put the decision card, as the spec step does){{end}}{{else}}the second spec step
+(re-read the ticket; where the human's words plainly allow two readings with visibly different results,
+put the decision card, as this spec step does){{end}}, then the plan check again, looping until it
 says `matches` before the build starts. The plan check never asks the human and never posts a card. Its
 likely push-backs may be named to the ticket agent; the final result check's push-backs are the ones
 that go in the summary under "Check these first".
@@ -30,7 +37,11 @@ no second run in round 1.
 
 For an early-look ticket (the claim step's item 5) it also runs once alongside review round 1: start it as
 round 1 starts, on the head the first gate passed, briefed with the human's own words (below) and only the
-diff at that head{{if preview}} and the screenshots the gate took for the early look{{end}}. Its `does not match` lines go
+diff at that head{{if preview}}, the preview the gate started for the early look (its URL), the ready browser
+script (`WORKDIR/intent-drive.mjs`) and the screenshots the gate took{{end}}.{{if preview}} On a UI early-look
+ticket the check drives that preview at desktop and phone width, light and dark, and uses the feature once
+like any result run; without that drive the verdict is `not checked`, never `matches`, and you fix the
+handoff and rerun this run (not a builder return).{{end}} Its `does not match` lines go
 to the builder with round 1's findings, in the one fix pass after round 1; when round 1 survived, it is an intent
 return as below, with no card and no cap, like any other `does not match`. The run
 after the last review round and before the hand-off still runs.

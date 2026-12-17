@@ -1879,7 +1879,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
         )
         const preview = step(text, 'Preview')
         expect(preview, at).toContain(
-          'When the gate already started it for this head (the early look, after the first gate and before round 1: the gate step says when), it runs: reuse it, take only the screenshots still missing and build nothing.',
+          'When the gate already started it for this head (the early look, after the first gate and before round 1: the gate step says when), it runs: reuse it and the browser script the early look prepared, take only the screenshots still missing and build nothing.',
         )
         expect(preview, at).toContain('never build the head twice for the preview')
       }
@@ -1964,7 +1964,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
       const text = await workflowText(preset, 'mid')
       const intent = step(text, 'Intent check')
       expect(intent, preset).toContain(
-        "For an early-look ticket (the claim step's item 5) it also runs once alongside review round 1: start it as round 1 starts, on the head the first gate passed, briefed with the human's own words (below) and only the diff at that head and the screenshots the gate took for the early look.",
+        "For an early-look ticket (the claim step's item 5) it also runs once alongside review round 1: start it as round 1 starts, on the head the first gate passed, briefed with the human's own words (below) and only the diff at that head, the preview the gate started for the early look (its URL), the ready browser script (`WORKDIR/intent-drive.mjs`) and the screenshots the gate took. On a UI early-look ticket the check drives that preview at desktop and phone width, light and dark, and uses the feature once like any result run; without that drive the verdict is `not checked`, never `matches`, and you fix the handoff and rerun this run (not a builder return).",
       )
       expect(intent, preset).toContain("Its `does not match` lines go to the builder with round 1's findings")
       expect(intent, preset).toContain(
@@ -1981,6 +1981,9 @@ describe('the early look and the browser probes for a ticket that touches UI or 
       )
       expect(step(text, 'Gate'), preset).toContain(
         "The intent step's round-1 run starts with it (that step says how).",
+      )
+      expect(step(text, 'Gate'), preset).toContain(
+        'On a UI ticket also prepare the ready browser script the intent check drives, as the preview step describes (`WORKDIR/intent-drive.mjs`: desktop and phone width, light and dark, the feature once, `WORKDIR/intent-shots/`), and hand it with the preview URL and the screenshots to the intent check (that step says how).',
       )
     }
     // Thorough and Maximum check intent at the end of every round already: round 1's is the early one.
@@ -2001,7 +2004,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
     )
     const input = flat(file.split('## Input')[1]!.split('## Task')[0]!)
     expect(input).toContain(
-      "A run alongside review round 1 (for a ticket that touches UI or starts from the human's own words) gets only the diff at the head the first gate passed and the screenshots the gate took then",
+      "A run alongside review round 1 (for a ticket that touches UI or starts from the human's own words) gets the human's words, the diff at the head the first gate passed, the preview the gate started for the early look (its URL), the ready browser script (`WORKDIR/intent-drive.mjs`) and the screenshots the gate took then: on a UI ticket it drives that preview at the four views and uses the feature once like any result run, and without that drive its verdict is `not checked`, never `matches`",
     )
     expect(input).toContain('the run before the hand-off gets the preview of the head being handed off')
     expect(input).toContain('Your report carries the round.')
