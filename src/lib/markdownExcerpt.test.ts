@@ -72,6 +72,33 @@ describe('excerptMarkdown', () => {
     expect(shown).not.toContain('~')
   })
 
+  it('keeps a marker boundary between neighboring styles beside punctuation', () => {
+    const src = '## ~~done!~~**v2**'
+    const out = excerptMarkdown(src)
+    const html = renderToStaticMarkup(createElement(Markdown, { inline: true, children: out }))
+    const shown = html
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+    expect(shown).toBe('done!v2')
+    expect(shown).not.toContain('~')
+    expect(plainText(out)).toBe(plainText(src))
+  })
+
+  it('keeps a link a link when literal text before it ends with a bang', () => {
+    const src = '*_a!_[a](https://x.example/u)*'
+    const out = excerptMarkdown(src)
+    const html = renderToStaticMarkup(createElement(Markdown, { inline: true, children: out }))
+    const shown = html
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+    expect(html).toContain('<a href="https://x.example/u"')
+    expect(html).not.toContain('<img')
+    expect(shown).toBe('a!a')
+    expect(plainText(out)).toBe(plainText(src))
+  })
+
   it('keeps table cell runs joined with no space between them', () => {
     const md = '| **Name**: value |\n| --- |'
     expect(plainText(excerptMarkdown(md))).toBe('Name: value')

@@ -152,7 +152,7 @@ function slicePieces(pieces: Piece[], from: number, to: number): Piece[] {
   return out
 }
 
-const ESCAPED = /[\\`*_[\]~]|&(?=#?\w+;)/g
+const ESCAPED = /[\\`*_[\]~!]|&(?=#?\w+;)/g
 
 /** Literal text written as markdown that reads back as itself. Block markers are escaped at the very start. */
 function escapeText(s: string, atStart: boolean): string {
@@ -178,7 +178,7 @@ function linkDest(href: string): string {
   return /[\s()<>\\]/.test(href) ? `<${href.replace(/>/g, '%3E')}>` : href
 }
 
-const MARKS: Record<Style, string> = { strong: '**', em: '*', del: '~~' }
+const MARKS: Record<Style, string[]> = { strong: ['**', '__'], em: ['*', '_'], del: ['~~'] }
 
 function serialize(pieces: Piece[]): string {
   const merged: Piece[] = []
@@ -192,21 +192,35 @@ function serialize(pieces: Piece[]): string {
   let out = ''
   // One marker pair spans adjacent pieces that share a style (a heading's strong over its words and
   // inline code, a strike through bold text), so a closing run never meets an opening one as literal marks.
-  let open: Style[] = []
+  let open: { style: Style; mark: string }[] = []
   for (const p of merged) {
     let common = 0
-    while (common < open.length && common < p.styles.length && open[common] === p.styles[common]) common++
-    for (let i = open.length - 1; i >= common; i--) out += MARKS[open[i]!]
+    while (common < open.length && common < p.styles.length && open[common]!.style === p.styles[common])
+      common++
+    // A closing run right before plain words cannot close after punctuation: close and reopen the
+    // outer styles with their other marker instead, so the words follow a delimiter, not the run.
+    if (
+      open.length > common &&
+      p.styles.length === common &&
+      !p.code &&
+      !p.link &&
+      !/^[\s\p{P}\p{S}]/u.test(p.text)
+    )
+      common = 0
+    for (let i = open.length - 1; i >= common; i--) out += open[i]!.mark
     open = open.slice(0, common)
     for (let i = common; i < p.styles.length; i++) {
-      out += MARKS[p.styles[i]!]
-      open.push(p.styles[i]!)
+      const style = p.styles[i]!
+      const marks = MARKS[style]
+      const mark = marks.length > 1 && out.endsWith(marks[0]!) ? marks[1]! : marks[0]!
+      out += mark
+      open.push({ style, mark })
     }
     let text = p.code ? codeSpan(p.text) : escapeText(p.text, out === '')
     if (p.link && p.link.href) text = `[${text}](${linkDest(p.link.href)})`
     out += text
   }
-  for (let i = open.length - 1; i >= 0; i--) out += MARKS[open[i]!]
+  for (let i = open.length - 1; i >= 0; i--) out += open[i]!.mark
   return out
 }
 
