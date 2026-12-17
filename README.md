@@ -1111,7 +1111,11 @@ The Layout section of the Settings page's project tab arranges what the project 
 menu, the cards of its Overview (and of its block on Home) and the sections of a ticket's page, in
 its main or its side column. Each is a tile on a small picture of those pages: its switch hides it,
 dragging it or its arrows move it, and Save applies it to everyone; Reset to default goes back to the
-defaults. A hidden page leaves the menu but still opens by its link. The Overview's cards are Needs you,
+defaults. A hidden page leaves the menu but still opens by its link. While a page is hidden its module
+raises no alerts and runs no background work of its own (the PR queue's refreshes, report reminders and
+generation retries, preview alerts, cleanup alerts and the like), summaries, the inbox and the feed leave
+its entries out, and its MCP tools refuse with an error saying why; a person who opens the page by its
+link may still act on it. The Overview's cards are Needs you,
 Agents at work (one tiny pixel-art pet per agent on a ticket right now, read from the live work, each linking to its ticket, in a grid on a wide screen and a column on a phone),
 In progress, Done today, Next, Carrying over and Notes: the project's short shared facts (a command, a
 path, a rule, a reminder), pinned first, edited in place or in its manage dialog. The landing page, the board and
@@ -1317,16 +1321,21 @@ minute apart (and shortly after start); a condition that stops holding resolves 
 returns later is new again, with its snooze and dismissal cleared (a type can keep the dismissal for
 good, "do not ask again"). A check that fails or takes over ten seconds is logged and its alerts are
 left as they are, as are those of a check that cannot tell yet (`StateUnknown`: the release check has
-not answered since a restart, say), without a log line. An alert with no project is board-wide and shows in every project. Only the human
+not answered since a restart, say), without a log line. An alert with no project is board-wide and shows in every project. A project hiding a menu page in its layout raises none of that page's module's alerts, and the feed leaves them out until it is shown again. Only the human
 sees and acts on alerts: an agent's list has its own jobs and cards only, and an agent that calls an
 action route gets 403. Agents still read and dismiss their cards with the MCP tools
 `list_notifications` and `dismiss_notification`.
 
 Every alert type is one entry of the registry (`src/server/alerts/registry.ts`) in the file of its
 group: `setup.ts`, `work.ts`, `machine.ts` or `housekeeping.ts`. It names its group, label, one-line
-description for the mute list, scope (per project or board-wide), a `check` that returns the alerts
-that hold right now, the handlers of its action buttons, its snooze options, and whether it can be
-dismissed. A test adds a type with `registerForTest`.
+description for the mute list, scope (per project or board-wide), `module` (the menu page whose module
+raises it, as a `nav.*` layout id; `null` only for a board-wide alert or a project alert that belongs to
+no single page), a `check` that returns the alerts that hold right now, the handlers of its action
+buttons, its snooze options, and whether it can be dismissed. A test adds a type with `registerForTest`.
+Every hideable `nav.*` element of the layout (`src/lib/layout.ts`) declares its module's background work
+and alert types in `MODULE_WORK` (`src/server/moduleWork.ts`): a new page adds its entry, even with
+`jobs: []` and `checks: []`, and a new alert type names its module; tests check both registers and that a
+hidden page's jobs and alerts do not run for that project while they do for one that shows it.
 
 The alerts the board raises today, by group (a type that only fits some boards says when; each can be
 muted per project):
