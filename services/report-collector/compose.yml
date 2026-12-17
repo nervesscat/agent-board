@@ -1,4 +1,5 @@
-# The report collector on the server, behind Traefik (DEPLOY.md). Everything that differs per server comes from .env.
+# The report collector on the server, behind its reverse proxy (DEPLOY.md). Everything that differs per server
+# comes from .env.
 name: agent-board-reports
 
 services:
@@ -18,15 +19,20 @@ services:
     volumes:
       - reports-data:/data
     networks:
-      - proxy
+      proxy:
+        # The name the reverse proxy on the server reaches the collector at: http://report-collector:8080.
+        aliases:
+          - report-collector
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8080/healthz']
       interval: 30s
       timeout: 5s
       retries: 3
     labels:
+      # Traefik reads these by itself when REPORTS_PROXY_NETWORK is its network. A Caddy host ignores them: add a
+      # site block that reverse-proxies REPORTS_HOST to http://report-collector:8080 instead (DEPLOY.md, step 4).
       - traefik.enable=true
-      - traefik.docker.network=${TRAEFIK_NETWORK:-proxy}
+      - traefik.docker.network=${REPORTS_PROXY_NETWORK:-proxy}
       - traefik.http.routers.reports.rule=Host(`${REPORTS_HOST:?set REPORTS_HOST in .env}`)
       - traefik.http.routers.reports.entrypoints=websecure
       - traefik.http.routers.reports.tls=true
@@ -39,4 +45,4 @@ volumes:
 networks:
   proxy:
     external: true
-    name: ${TRAEFIK_NETWORK:-proxy}
+    name: ${REPORTS_PROXY_NETWORK:-proxy}
