@@ -37,12 +37,18 @@ re-run, not a builder return).
 {{else}}
 
 For an early-look ticket (the claim step's item 5) it also runs once alongside review round 1: start it as
-round 1 starts, on the head the first gate passed, briefed with the human's own words (below) and only the
-diff at that head{{if preview}}, the preview the gate started for the early look (its URL), the ready browser
+round 1 starts, on the head the first gate passed, briefed with the human's own words (below) and the diff
+at that head{{if preview}}, the preview the gate started for the early look (its URL), the ready browser
 script (`WORKDIR/intent-drive.mjs`) and the screenshots the gate took{{end}}.{{if preview}} On a UI early-look
 ticket the check drives that preview at desktop and phone width, light and dark, and uses the feature once
 like any result run; without that drive the verdict is `not checked`, never `matches`, and you fix the
-handoff and rerun this run (not a builder return).{{end}} Its `does not match` lines go
+handoff and rerun this run (not a builder return).{{else}} On a UI early-look ticket the ticket agent starts
+the running app from the worktree on a free port from `PORTS` with a copy of the data (never the live data),
+writes the ready browser script `WORKDIR/intent-drive.mjs`, and hands the check that URL, the script and its
+screenshots, keeping the app running for the check and stopping it by PID afterwards; the check drives it at
+desktop and phone width, light and dark, and uses the feature once like any result run; without that drive
+the verdict is `not checked`, never `matches`, and you fix the handoff and rerun this run (not a builder
+return).{{end}} Its `does not match` lines go
 to the builder with round 1's findings, in the one fix pass after round 1; when round 1 survived, it is an intent
 return as below, with no card and no cap, like any other `does not match`. The run
 after the last review round and before the hand-off still runs.

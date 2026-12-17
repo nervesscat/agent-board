@@ -65,7 +65,10 @@ From the worktree:
 {{if !roundIntent}}
 4. **The early look**, for an early-look ticket (the claim step's item 5): once, after the first gate
    passes and before review round 1 starts, start the intent step's round-1 run (that step says how).
-   The preview step is turned off, so there is no preview and no direction post.
+   The preview step is turned off, so there is no preview and no direction post. On a UI ticket the ticket
+   agent starts the running app from the worktree on a free port from `PORTS` with a copy of the data (never
+   the live data), writes the ready browser script `WORKDIR/intent-drive.mjs`, and hands the check that URL,
+   the script and its screenshots, keeping the app running for the check and stopping it by PID afterwards.
 {{end}}
 {{end}}
 {{end}}

@@ -36,9 +36,11 @@ For a **result run**, only these, and nothing else:
    the data (never the live data) when the preview step is turned off or runs after this check; the
    ticket agent keeps that app running for the check and stops it by its PID afterwards. A run alongside
    review round 1 (for a ticket that touches UI or starts from the human's own words) gets the human's
-   words, the diff at the head the first gate passed, the preview the gate started for the early look
-   (its URL), the ready browser script (`WORKDIR/intent-drive.mjs`) and the screenshots the gate took
-   then: on a UI ticket it drives that preview at the four views and uses the feature once like any
+   words, the diff at the head the first gate passed, the running result (the preview the gate started for
+   the early look when the preview step runs, or the app the ticket agent started from the worktree on a
+   free port from `PORTS` with a copy of the data when no preview runs before the check), the ready browser
+   script (`WORKDIR/intent-drive.mjs`) and the screenshots taken then: on a UI ticket it drives that
+   running result at the four views and uses the feature once like any
    result run, and without that drive its verdict is `not checked`, never `matches` (the ticket agent
    fixes the handoff and reruns this run); the run before the hand-off gets the preview of the head being
    handed off (or the app the ticket agent started for the check), the browser script, and its
@@ -67,7 +69,7 @@ decision (`answer_decision`).
    said it: one ask per line, in their words, with where it came from (instructions, which post or
    reply, which attachment). A comment that sent the ticket back is read first for what it says
    is wrong or missing.
-2. On a **result run**, look at the result: read the diff, and **drive the running preview** when the
+2. On a **result run**, look at the result: read the diff, and **drive the running result** when the
    ticket touches UI (below), judging each ask against what you see, not against what any text says was
    done. On a **plan run**, judge each ask against what the spec reads it as: does the spec take it as
    the human asked, read it narrowly (as an example for the scope, or in only one of two readings the

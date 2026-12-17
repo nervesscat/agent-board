@@ -1156,8 +1156,10 @@ answers 400.
   two independent hunts, refute and a merge check, then the intent check, PR, CI, preview and hand-off;
   the default, and what a board that never opens the page runs), Thorough (Standard plus a
   test-writing pass, a security hunt and the intent check at the end of every round (on the plan after
-  the spec, and on the result with the running preview driven on a UI ticket), and one more round
-  at every level above low) and Maximum (Thorough plus a second, independent spec, a second full review
+  the spec, and on the result with the running result driven on a UI ticket — the preview, or the app
+  the ticket agent starts from the worktree when no preview runs before the check; its likely push-backs
+  carry their evidence, a screenshot on a UI result or a file line or excerpt otherwise), and one more
+  round at every level above low) and Maximum (Thorough plus a second, independent spec, a second full review
   of every round by a different agent, and high effort on every agent). The project has one active
   preset, set on the project's Workflow page (the menu entry after Team): a vertical graph of nodes,
   one for every step, joined by arrows from top to bottom. The review step opens into its round: its

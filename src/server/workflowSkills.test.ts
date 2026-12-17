@@ -1024,6 +1024,7 @@ describe('review fix pass: the intent effort, the browser rule and the screensho
       /\bintent (?:agent|check)[^.]{0,100}\bruns at `?low`?\b/i,
       /each with (?:a|its) screenshot\b/i,
       /the preview is started first, with its screenshots, and the check/i,
+      /drive the running preview\b/i,
     ]
     const texts: Record<string, string> = {
       ...(await servedTexts()),
@@ -1963,12 +1964,19 @@ describe('the early look and the browser probes for a ticket that touches UI or 
       expect(low, preset).not.toContain('**The early look**')
       expect(low, preset).not.toContain('alongside review round 1')
     }
-    // With the preview off the round-1 intent run still runs, on the diff alone.
+    // With the preview off the round-1 intent run still runs: on a UI ticket the ticket agent starts the
+    // running app and hands the check the URL, the script and its screenshots.
     const standardOff = await project('standard', 'mid', { steps: { preview: { enabled: false } } })
     expect(step(standardOff, 'Gate')).toContain(
       'The preview step is turned off, so there is no preview and no direction post.',
     )
-    expect(step(standardOff, 'Intent check')).toContain('only the diff at that head.')
+    expect(step(standardOff, 'Gate')).toContain(
+      'On a UI ticket the ticket agent starts the running app from the worktree on a free port from `PORTS`',
+    )
+    expect(step(standardOff, 'Intent check')).not.toContain('only the diff at that head.')
+    expect(step(standardOff, 'Intent check')).toContain(
+      'On a UI early-look ticket the ticket agent starts the running app from the worktree on a free port from `PORTS`',
+    )
   })
 
   it('runs the intent check alongside round 1 on the diff and the gate’s screenshots, and keeps the run before the hand-off', async () => {
@@ -1976,7 +1984,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
       const text = await workflowText(preset, 'mid')
       const intent = step(text, 'Intent check')
       expect(intent, preset).toContain(
-        "For an early-look ticket (the claim step's item 5) it also runs once alongside review round 1: start it as round 1 starts, on the head the first gate passed, briefed with the human's own words (below) and only the diff at that head, the preview the gate started for the early look (its URL), the ready browser script (`WORKDIR/intent-drive.mjs`) and the screenshots the gate took. On a UI early-look ticket the check drives that preview at desktop and phone width, light and dark, and uses the feature once like any result run; without that drive the verdict is `not checked`, never `matches`, and you fix the handoff and rerun this run (not a builder return).",
+        "For an early-look ticket (the claim step's item 5) it also runs once alongside review round 1: start it as round 1 starts, on the head the first gate passed, briefed with the human's own words (below) and the diff at that head, the preview the gate started for the early look (its URL), the ready browser script (`WORKDIR/intent-drive.mjs`) and the screenshots the gate took. On a UI early-look ticket the check drives that preview at desktop and phone width, light and dark, and uses the feature once like any result run; without that drive the verdict is `not checked`, never `matches`, and you fix the handoff and rerun this run (not a builder return).",
       )
       expect(intent, preset).toContain("Its `does not match` lines go to the builder with round 1's findings")
       expect(intent, preset).toContain(
@@ -2016,7 +2024,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
     )
     const input = flat(file.split('## Input')[1]!.split('## Task')[0]!)
     expect(input).toContain(
-      "A run alongside review round 1 (for a ticket that touches UI or starts from the human's own words) gets the human's words, the diff at the head the first gate passed, the preview the gate started for the early look (its URL), the ready browser script (`WORKDIR/intent-drive.mjs`) and the screenshots the gate took then: on a UI ticket it drives that preview at the four views and uses the feature once like any result run, and without that drive its verdict is `not checked`, never `matches`",
+      "A run alongside review round 1 (for a ticket that touches UI or starts from the human's own words) gets the human's words, the diff at the head the first gate passed, the running result (the preview the gate started for the early look when the preview step runs, or the app the ticket agent started from the worktree on a free port from `PORTS` with a copy of the data when no preview runs before the check), the ready browser script (`WORKDIR/intent-drive.mjs`) and the screenshots taken then: on a UI ticket it drives that running result at the four views and uses the feature once like any result run, and without that drive its verdict is `not checked`, never `matches`",
     )
     expect(input).toContain('the run before the hand-off gets the preview of the head being handed off')
     expect(input).toContain('Your report carries the round.')

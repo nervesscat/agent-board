@@ -227,13 +227,13 @@ describe('the intent check drives the running result on a UI ticket', () => {
   it('drives the preview on an early-look UI run alongside round 1 too', () => {
     const agent = flat(agentFile())
     expect(agent).toContain(
-      "A run alongside review round 1 (for a ticket that touches UI or starts from the human's own words) gets the human's words, the diff at the head the first gate passed, the preview the gate started for the early look (its URL), the ready browser script (`WORKDIR/intent-drive.mjs`) and the screenshots the gate took then",
+      "A run alongside review round 1 (for a ticket that touches UI or starts from the human's own words) gets the human's words, the diff at the head the first gate passed, the running result (the preview the gate started for the early look when the preview step runs, or the app the ticket agent started from the worktree on a free port from `PORTS` with a copy of the data when no preview runs before the check), the ready browser script (`WORKDIR/intent-drive.mjs`) and the screenshots taken then",
     )
     expect(agent).toContain('without that drive its verdict is `not checked`, never `matches`')
     for (const preset of ['light', 'standard'] as const) {
       const text = flat(render(preset, 'mid'))
       expect(text, preset).toContain(
-        "For an early-look ticket (the claim step's item 5) it also runs once alongside review round 1: start it as round 1 starts, on the head the first gate passed, briefed with the human's own words (below) and only the diff at that head, the preview the gate started for the early look (its URL), the ready browser script (`WORKDIR/intent-drive.mjs`) and the screenshots the gate took.",
+        "For an early-look ticket (the claim step's item 5) it also runs once alongside review round 1: start it as round 1 starts, on the head the first gate passed, briefed with the human's own words (below) and the diff at that head, the preview the gate started for the early look (its URL), the ready browser script (`WORKDIR/intent-drive.mjs`) and the screenshots the gate took.",
       )
       expect(text, preset).toContain(
         'On a UI early-look ticket the check drives that preview at desktop and phone width, light and dark, and uses the feature once like any result run; without that drive the verdict is `not checked`, never `matches`, and you fix the handoff and rerun this run (not a builder return).',
@@ -326,6 +326,67 @@ describe('the intent check runs on the plan after the spec', () => {
     expect(text).toContain('read narrowly')
     expect(text).toContain('cites the spec line or reading')
     expect(text).toContain('never `not checked`')
+  })
+})
+
+describe('the preview-off intent Does carries the plan run only when a spec runs', () => {
+  const plan =
+    "After the spec is complete and before anything is built it also runs once on the plan's readings."
+  const off = { steps: { preview: { enabled: false } } }
+  it('includes the plan sentence when a spec runs and omits it when none does', () => {
+    for (const [name, preset, complexity, tweak] of [
+      ['Standard mid', 'standard', 'mid', off],
+      ['Thorough mid', 'thorough', 'mid', off],
+      ['Maximum mid', 'maximum', 'mid', off],
+      [
+        'Maximum mid, first spec off (spec2 only)',
+        'maximum',
+        'mid',
+        { steps: { preview: { enabled: false }, spec: { enabled: false } } },
+      ],
+      [
+        'Standard mid, spec off',
+        'standard',
+        'mid',
+        { steps: { preview: { enabled: false }, spec: { enabled: false } } },
+      ],
+    ] as const) {
+      const text = flat(render(preset, complexity, tweak as PresetTweak))
+      if (name === 'Standard mid, spec off') expect(text, name).not.toContain(plan)
+      else expect(text, name).toContain(plan)
+    }
+    for (const [name, preset, complexity, tweak] of [
+      ['Light mid', 'light', 'mid', off],
+      ['Standard low', 'standard', 'low', off],
+      ['Light mid preview on', 'light', 'mid', undefined],
+      ['Standard mid, spec off, preview on', 'standard', 'mid', { steps: { spec: { enabled: false } } }],
+      [
+        'Maximum mid, both specs off',
+        'maximum',
+        'mid',
+        { steps: { preview: { enabled: false }, spec: { enabled: false }, spec2: { enabled: false } } },
+      ],
+    ] as const) {
+      expect(flat(render(preset, complexity, tweak as PresetTweak | undefined)), name).not.toContain(plan)
+    }
+  })
+})
+
+describe('the served Summary Does carries Check these first for kinds and mixed defaults', () => {
+  it('names the likely push-backs and their evidence in every kind and mixed default summary', () => {
+    const wanted =
+      "Check these first at the top (the intent check's likely push-backs, up to three, each with its evidence: a screenshot on a UI result, a file line or excerpt otherwise)"
+    for (const [name, w] of [
+      ['writing', resolve(levelSource(['writing'], 'writing', 'standard'), undefined, 'mid')],
+      [
+        'writing+software',
+        resolve(levelSource(['writing', 'software'], 'writing', 'standard'), undefined, 'mid'),
+      ],
+    ] as const) {
+      const text = renderText(w, { source: 'project', projectPreset: 'standard', ticketId: null })
+      const summary = flat(text.split(/^## \d+\. /m).find((part) => part.startsWith('Summary ')) ?? '')
+      expect(summary, name).toContain(wanted)
+    }
   })
 })
 

@@ -761,7 +761,7 @@ const WORK_TEXT: Readonly<Partial<Record<WorkflowStepId, { what?: string; handof
   },
   rounds: { what: KIND_ROUNDS, handoff: ROUNDS_HANDOFF },
   summary: {
-    what: "Writes the ticket's summary, the one post the human reads on top of Main: what the work is and its current state, what the human changed in the rounds, how it was checked, and any fact in it the human must confirm. Then answers each of the human's posts it had answered with a plan.",
+    what: "Writes the ticket's summary, the one post the human reads on top of Main: Check these first at the top (the intent check's likely push-backs, up to three, each with its evidence: a screenshot on a UI result, a file line or excerpt otherwise), what the work is and its current state, what the human changed in the rounds, how it was checked, and any fact in it the human must confirm. Then answers each of the human's posts it had answered with a plan.",
     handoff: 'The summary goes to the hand-off; it is rewritten to the state at the last change to the work.',
   },
   handoff: {
@@ -1698,7 +1698,10 @@ function flowText(
               what:
                 'The intent check compares what the human asked, in their own words and attachments, with what was built (the diff' +
                 (flow.review ? ' and any screenshots the review took' : '') +
-                '), and says for each thing asked whether it was done as asked, done differently, not done or cannot judge from the result, and names up to three likely push-backs. On a UI ticket it drives the running result at desktop and phone width, light and dark, and uses the feature once; a verdict without that drive is `not checked`, never `matches`. This workflow starts no running result: for a UI check the ticket agent starts the running app from the worktree and writes `WORKDIR/intent-drive.mjs`, and `not checked` is never accepted.',
+                '), and says for each thing asked whether it was done as asked, done differently, not done or cannot judge from the result, and names up to three likely push-backs. On a UI ticket it drives the running result at desktop and phone width, light and dark, and uses the feature once; a verdict without that drive is `not checked`, never `matches`. This workflow starts no running result: for a UI check the ticket agent starts the running app from the worktree and writes `WORKDIR/intent-drive.mjs`, and `not checked` is never accepted.' +
+                (flow.spec
+                  ? " After the spec is complete and before anything is built it also runs once on the plan's readings."
+                  : ''),
             }),
         ...(flow.review
           ? flow.preview
