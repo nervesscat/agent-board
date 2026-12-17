@@ -339,7 +339,7 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
   review: {
     id: 'review',
     label: 'Review',
-    what: "Review rounds: /feature-review tries to break the branch in a worktree of its own and posts what each phase found. A round that does not survive goes back to the build step, then the gate, then the next round, until a round is clean. Running out of the rounds for the ticket's complexity does not stop a round that goes back to the build step. On a UI change its hunt and verify reports must show browser probes done; a report that says `browser probes: not done` is a gate return that consumes no review round.",
+    what: "Review rounds: /feature-review tries to break the branch in a worktree of its own and posts what each phase found. A round that does not survive goes back to the build step, then the gate, then the next round, until a round is clean. Running out of the rounds for the ticket's complexity does not stop a round that goes back to the build step. On a UI change the review's phase reports must show browser probes done; a report that says `browser probes: not done` is a gate return that consumes no review round.",
     handoff:
       "Each round's verdict, reproduced and traced findings with their patches, and failed criteria go to the fix pass. A surviving round ends the cycle and the verdict goes into the summary.",
     agent: 'runner',
@@ -784,7 +784,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
       ],
       between: [FIX, BETWEEN_GATE],
       survival: () =>
-        "the review pass reproduced no finding and the build step's evidence covers every acceptance criterion",
+        "the review pass reproduced no finding and the build step's evidence covers every acceptance criterion (each shows execution of the real code, is OFF-HOST with who checks it, or is UNVERIFIED only for a reason in Escalation)",
       runs: [{ id: 'review', label: 'Review', phases: ['reviewer'], agentSuffix: null }],
     },
     text: {

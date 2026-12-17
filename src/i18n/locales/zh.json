@@ -3051,9 +3051,9 @@
       "always": "已锁定：没有它，ticket 无法交接。"
     },
     "survival": {
-      "light": "评审轮没有复现出任何发现，且构建步骤的证据覆盖了每条验收标准",
-      "standard": "结论是 SHIP，works 检查为 YES，base 检查为 NO，且每条验收标准都通过实际执行得到 PASS（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED）",
-      "thoroughIntent": "结论是 SHIP，works 检查为 YES，base 检查为 NO，每条验收标准都通过实际执行得到 PASS（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED），且该轮末尾的 intent 检查相符",
+      "light": "评审轮没有复现出任何发现，且构建步骤的证据覆盖了每条验收标准 (OFF-HOST accepted)",
+      "standard": "结论是 SHIP，works 检查为 YES，base 检查为 NO，且每条验收标准都通过实际执行得到 PASS or OFF-HOST（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED）",
+      "thoroughIntent": "结论是 SHIP，works 检查为 YES，base 检查为 NO，每条验收标准都通过实际执行得到 PASS or OFF-HOST（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED），且该轮末尾的 intent 检查相符",
       "maximum": "两次评审都通过（{{standard}}），且核对后没有未解决的发现",
       "maximumIntent": "两次评审都通过（{{standard}}），核对后没有未解决的发现，且该轮末尾的 intent 检查相符"
     },
