@@ -504,19 +504,29 @@ async function syncPrTickets(projectId: number, changes: RowChange[], explicit: 
   for (const c of changes) {
     const from = queueState(c.before)
     const to = queueState(c.after)
-    if (from === to) continue
+    if (from === to) {
+      // A row that left earlier and GitHub only now says closed or merged still moves its ticket.
+      if (to === 'left' && c.after.leftAs !== null && c.before.leftAs !== c.after.leftAs) left.push(c)
+      continue
+    }
     if (to === 'left') left.push(c)
     else movePrTicket(c.after, to)
   }
   const asked = left.filter((c) => hasOwnTicket(c.after))
+  // A row whose leftAs is already CLOSED or MERGED needs no GitHub read: move its ticket now, before a hide
+  // during another row's GitHub answer can drop the rest of this pass.
+  const known = asked.filter((c) => c.after.leftAs !== null)
+  for (const c of known) {
+    if (c.after.leftAs === 'CLOSED') movePrTicket(c.after, 'cancelled')
+    else if (c.after.leftAs === 'MERGED') movePrTicket(c.after, 'done')
+  }
+  const waiting = asked.filter((c) => c.after.leftAs === null)
   const states = await Promise.all(
-    asked.map(
-      async (c) => c.after.leftAs ?? (await prStateOf(c.repo.repoPath, c.after.number))?.state ?? null,
-    ),
+    waiting.map(async (c) => (await prStateOf(c.repo.repoPath, c.after.number))?.state ?? null),
   )
   // Hidden while GitHub answered about the PRs that left: the tickets stay as they are.
   if (!explicit && !moduleOn(projectId, 'nav.prs')) return
-  asked.forEach((c, i) => {
+  waiting.forEach((c, i) => {
     if (states[i] === 'CLOSED') movePrTicket(c.after, 'cancelled')
     else if (states[i] === 'MERGED') movePrTicket(c.after, 'done')
   })
@@ -684,7 +694,27 @@ async function applyRepoPrs(
   explicit: boolean,
 ): Promise<RowChange[]> {
   const { projectId } = repo
-  const seen = new Set<number>()
+  const seen = new Set(ghPrs.map((pr) => pr.number))
+  // A PR that left every list was closed, merged, or beyond the open list's 100 most recent (and no
+  // longer one of mine): keep the row, mark it closed, and keep what GitHub says it became (null when it cannot say).
+  // A row that left while GitHub reported it open, or could not say, holds its branch (openOnBranch): it is asked
+  // again on each refresh, so a later CLOSED or MERGED answer releases the branch. One gh call per held row.
+  // Asked before anything is stored, so a layout save hiding the page while these reads are in flight
+  // drops the whole answer and the next shown refresh redoes it, writes, merge stamps and preview stops included.
+  const goneOpen = db
+    .select()
+    .from(schema.prs)
+    .where(
+      and(
+        eq(schema.prs.repoId, repo.id),
+        or(eq(schema.prs.open, true), and(isNull(schema.prs.mergedAt), isNull(schema.prs.leftAs))),
+      ),
+    )
+    .all()
+    .filter((row) => !seen.has(row.number))
+  const statuses = await Promise.all(goneOpen.map((row) => prStateOf(repo.repoPath, row.number)))
+  // Hidden while GitHub answered about the rows that left: nothing is stored and nothing triggers.
+  if (!explicit && !moduleOn(projectId, 'nav.prs')) return []
   // The rows that leave the open queue now.
   const left: schema.Pr[] = []
   const changes: RowChange[] = []
@@ -692,7 +722,6 @@ async function applyRepoPrs(
   // (openOnBranch) must see the refresh's own open PRs, listed before or after the merged one.
   const merged: schema.Pr[] = []
   for (const pr of ghPrs) {
-    seen.add(pr.number)
     const existing = db
       .select()
       .from(schema.prs)
@@ -749,24 +778,6 @@ async function applyRepoPrs(
       if (row.mergedAt) merged.push(row)
     }
   }
-  // A PR that left every list was closed, merged, or beyond the open list's 100 most recent (and no
-  // longer one of mine): keep the row, mark it closed, and keep what GitHub says it became (null when it cannot say).
-  // A row that left while GitHub reported it open, or could not say, holds its branch (openOnBranch): it is asked
-  // again on each refresh, so a later CLOSED or MERGED answer releases the branch. One gh call per held row.
-  const goneOpen = db
-    .select()
-    .from(schema.prs)
-    .where(
-      and(
-        eq(schema.prs.repoId, repo.id),
-        or(eq(schema.prs.open, true), and(isNull(schema.prs.mergedAt), isNull(schema.prs.leftAs))),
-      ),
-    )
-    .all()
-    .filter((row) => !seen.has(row.number))
-  const statuses = await Promise.all(goneOpen.map((row) => prStateOf(repo.repoPath, row.number)))
-  // Hidden while GitHub answered about the rows that left: nothing more is stored and no preview stopped.
-  if (!explicit && !moduleOn(projectId, 'nav.prs')) return changes
   const goneNow = goneOpen.map((row, i) => {
     const status = statuses[i]
     const state = status?.state
