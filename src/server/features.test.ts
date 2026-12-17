@@ -32,19 +32,19 @@ beforeAll(async () => {
 })
 
 describe('gist', () => {
-  it('skips markdown markers and bare labels', () => {
+  it('skips bare labels and keeps the first block as markdown', () => {
     expect(features.gist('**Evidence:**\n- webhook retries now back off\n- more')).toBe(
       'webhook retries now back off',
     )
-    expect(features.gist('## Done\n\nShipped the `api` lane.')).toBe('Done')
+    expect(features.gist('## Done\n\nShipped the `api` lane.')).toBe('**Done**')
     expect(features.gist('Notes:')).toBe('Notes:')
   })
 
-  it('reads a link as its label, so a cut never leaves half a link target', () => {
-    expect(features.gist(`${'word '.repeat(20)}[the log](https://example.com/${'p'.repeat(60)}) done`)).toBe(
-      `${'word '.repeat(20)}the log done`,
-    )
-    expect(features.gist('see [the log](https://example.com/x)')).toBe('see the log')
+  it('keeps a link whole, so a cut never leaves half a link target', () => {
+    const g = features.gist(`${'word '.repeat(20)}[the log](https://example.com/${'p'.repeat(60)}) done`)
+    expect(g).toBe(`${'word '.repeat(20)}[the log](https://example.com/${'p'.repeat(60)}) done`)
+    expect(plainText(g)).toBe(`${'word '.repeat(20)}the log done`)
+    expect(features.gist('see [the log](https://example.com/x)')).toBe('see [the log](https://example.com/x)')
   })
 
   it('reads the first line that reads as text: a rule or a lone image is passed over', () => {
@@ -53,7 +53,9 @@ describe('gist', () => {
   })
 
   it('keeps an escaped marker as written, since the escape is read once', () => {
-    expect(features.gist('Use \\*\\*kwargs\\*\\* here')).toBe('Use **kwargs** here')
+    const g = features.gist('Use \\*\\*kwargs\\*\\* here')
+    expect(g).toBe('Use \\*\\*kwargs\\*\\* here')
+    expect(plainText(g)).toBe('Use **kwargs** here')
   })
 })
 
@@ -79,7 +81,9 @@ describe('activity lines of a post', () => {
   }
 
   it('shows the first code line of a body that opens with a fence', () => {
-    expect(postedText('```rust\nlet x = 1;\n```')).toMatch(/: let x = 1;$/)
+    const text = postedText('```rust\nlet x = 1;\n```')
+    expect(plainText(text)).toMatch(/: let x = 1;$/)
+    expect(text).toMatch(/: `let x = 1;`$/)
   })
 
   it('keeps a ticket title as written in its activity line: a code span in a title stays a code span', () => {
@@ -379,7 +383,7 @@ describe('activity lines of a post', () => {
     expect(plainText(reply!.body)).toBe('Decided: Y*e*s Z')
   })
 
-  it('keeps a summary change as written: its stars read back as stars', () => {
+  it('keeps a summary change as markdown: literal stars render as stars, bold as bold', () => {
     const pid = db.insert(schema.projects).values({ name: 'change line' }).returning().get().id
     const repoId = db
       .insert(schema.repos)
@@ -388,7 +392,7 @@ describe('activity lines of a post', () => {
       .get().id
     const t = features.createTicket(pid, { title: 'change line', repoId }, 'me')
     features.setSummary(t.id, { body: 'The summary.', change: '2*3 = 6 and 4*5' }, 'claude')
-    features.setSummary(t.id, { body: 'The summary again.', change: '2*3 = 6 and 4*5' }, 'claude')
+    features.setSummary(t.id, { body: 'The summary again.', change: '**Fixed** 2*3 = 6' }, 'claude')
     const text = db
       .select()
       .from(schema.activity)
@@ -396,7 +400,8 @@ describe('activity lines of a post', () => {
       .all()
       .map((r) => r.text)
       .find((x) => x.startsWith('updated the summary of'))!
-    expect(plainText(text)).toMatch(/: 2\*3 = 6 and 4\*5$/)
+    expect(plainText(text)).toMatch(/: Fixed 2\*3 = 6$/)
+    expect(text).toContain(': **Fixed** 2\\*3 = 6')
   })
 
   it('keeps an escaped marker: the stored line reads back as the body shows it', () => {

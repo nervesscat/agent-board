@@ -4,10 +4,10 @@ import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
 import { Chip } from '#/components/WorkflowChips'
+import { Markdown } from '#/components/Markdown'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { COMPLEXITIES, type Complexity } from '#/lib/constants'
 import type { WorkflowOverview } from '#/lib/api'
-import { plainText } from '#/lib/markdownPlain'
 import { isWorkflowPreset } from '#/lib/workflow'
 import { cn } from '#/lib/utils'
 
@@ -15,12 +15,12 @@ type Preset = WorkflowOverview['presets'][number]
 
 /**
  * A preset's line on its card: a custom one says which preset it was copied from, a built-in software one
- * has its own wording in the locale, and any other description is markdown read as plain text.
+ * has its own wording in the locale, and any other description is markdown shown compactly.
  */
 export function presetLine(p: Pick<Preset, 'id' | 'kind' | 'description' | 'custom'>, t: TFunction): string {
   if (p.custom) return t('workflowPresets.customOf', { preset: t(`workflowPresets.${p.custom.base}.label`) })
   if (isWorkflowPreset(p.id) && p.kind === 'software') return t(`workflowPresets.${p.id}.description`)
-  return plainText(p.description)
+  return p.description
 }
 
 /**
@@ -80,7 +80,11 @@ export function PresetSwitcher({
                   </Chip>
                 )}
               </span>
-              <span className="text-xs wrap-anywhere text-muted-foreground">{presetLine(p, t)}</span>
+              <span className="text-xs wrap-anywhere text-muted-foreground">
+                <Markdown inline links="text">
+                  {presetLine(p, t)}
+                </Markdown>
+              </span>
               <span className="mt-auto text-[11px] text-muted-foreground">
                 {p.order.includes('review')
                   ? t('workflowPresets.stats', {

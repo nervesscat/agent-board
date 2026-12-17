@@ -1202,16 +1202,20 @@ describe('formatDuration', () => {
 })
 
 describe('the note of a timeline mark', () => {
-  it('reads the stored note as plain text: a preview stop with a star shows the star, with no backslash', () => {
+  it('keeps the stored note as markdown: a preview stop with a star shows the star, with no backslash', async () => {
+    const { plainText } = await import('../lib/markdownPlain')
     const mark = { id: 1, kind: 'preview', at: '2026-01-01T00:00:00Z', note: 'stopped: 2\\*3 done' } as never
-    expect(markNoteText(mark)).toBe('stopped: 2*3 done')
+    expect(markNoteText(mark)).toBe('stopped: 2\\*3 done')
+    expect(plainText(markNoteText(mark))).toBe('stopped: 2*3 done')
     expect(markNoteText({ ...(mark as object), note: '' } as never)).toBe('—')
   })
 })
 
 describe('the note of a handoff', () => {
-  it('reads an agent note as plain text: its bold goes and its star stays, with no backslash', () => {
-    expect(noteText('Ready: **done** and 2*3')).toBe('Ready: done and 2*3')
+  it('keeps an agent note as markdown: its bold renders and its star stays', async () => {
+    const { plainText } = await import('../lib/markdownPlain')
+    expect(noteText('Ready: **done** and 2*3')).toBe('Ready: **done** and 2*3')
+    expect(plainText(noteText('Ready: **done** and 2*3'))).toBe('Ready: done and 2*3')
     expect(noteText('')).toBe('—')
   })
 })

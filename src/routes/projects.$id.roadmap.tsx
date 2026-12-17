@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { Actor } from '#/components/Actor'
 import { ChipTabs } from '#/components/Chips'
 import { DelayedLoading } from '#/components/Loading'
+import { Markdown } from '#/components/Markdown'
 import { Empty } from '#/components/Empty'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
@@ -17,7 +18,6 @@ import { currentLocale } from '#/i18n'
 import { errorMessage, get, type ProjectWork, type RoadmapTicket } from '#/lib/api'
 import { type Step, type StepGroup, type StepState, stepCounts, timeline } from '#/lib/roadmap'
 import { stallStage } from '#/lib/activityTimeline'
-import { plainText } from '#/lib/markdownPlain'
 import { useStages } from '#/lib/project'
 import { remember, useRestoreRemembered } from '#/lib/remembered'
 import { STAGE_DOT, type StageLike, stageBadge, stageOf } from '#/lib/stages'
@@ -486,8 +486,8 @@ function Steps({ groups }: { groups: StepGroup[] }) {
                 <div className="min-w-0 flex-1">
                   <div className={`text-sm leading-snug ${LABEL[s.state]}`}>{s.text}</div>
                   {s.state === 'blocked' && s.blockedReason && (
-                    <div className="mt-0.5 text-[11px] leading-tight text-amber-700 dark:text-amber-300">
-                      {plainText(s.blockedReason)}
+                    <div className="mt-0.5 text-[11px] leading-tight break-words text-amber-700 dark:text-amber-300">
+                      <Markdown inline>{s.blockedReason}</Markdown>
                     </div>
                   )}
                 </div>
@@ -545,9 +545,15 @@ function StepItem({ step, first, lane }: { step: Step; first: boolean; lane: boo
   // The line into a step is solid up to where the ticket is, dashed after.
   const reached = step.state === 'done' || step.state === 'now' || step.state === 'blocked'
   const tip =
-    step.blocked && step.blockedReason ? `${step.text}: ${plainText(step.blockedReason)}` : step.text
+    step.blocked && step.blockedReason ? (
+      <span>
+        {step.text}: <Markdown inline>{step.blockedReason}</Markdown>
+      </span>
+    ) : (
+      step.text
+    )
   return (
-    <Tip content={tip}>
+    <Tip content={tip} interactive>
       <li
         data-state={step.state}
         className={`relative flex shrink-0 flex-col items-center ${lane ? 'w-[84px]' : 'w-[92px]'}`}
@@ -572,8 +578,8 @@ function StepItem({ step, first, lane }: { step: Step; first: boolean; lane: boo
           {step.text}
         </span>
         {step.state === 'blocked' && step.blockedReason && (
-          <span className="mt-0.5 line-clamp-2 max-w-[88px] text-center text-[11px] leading-tight text-amber-700 dark:text-amber-300">
-            {plainText(step.blockedReason)}
+          <span className="mt-0.5 max-w-[88px] text-center text-[11px] leading-tight break-words text-amber-700 dark:text-amber-300">
+            <Markdown inline>{step.blockedReason}</Markdown>
           </span>
         )}
       </li>

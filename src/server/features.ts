@@ -16,6 +16,7 @@ import { columnOrder, isClosed, placeInColumn, stageColumn } from '#/lib/stages'
 import { nextTask, treeTasks } from '#/lib/tasks'
 import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
 import { escapeMarkdown, plainText } from '#/lib/markdownPlain'
+import { excerptMarkdown, markdownWindow } from '#/lib/markdownExcerpt'
 import { logActivity } from './activity'
 import { reconcileTicket } from './autoPhases'
 import { isHumanName, lastHuman, listActors } from './actors'
@@ -362,22 +363,11 @@ function mayMatch(body: string, needle: string): boolean {
   return words(body).includes(words(needle))
 }
 
-/**
- * The words around the first place `needle` (lowercased) is in `body`, in any casing: one line of at
- * most 120 characters, `…` where it was cut. Null when it is not there. The body is read as plain text
- * (`plainText`) before the cut, so a window never starts or ends inside a marker; a needle only in a link
- * target still counts, and is read with the target as words.
- */
-export function snippetOf(body: string, needle: string): string | null {
-  if (!mayMatch(body, needle)) return null
-  const plain = plainText(body)
-  const text = plain.toLowerCase().includes(needle)
-    ? plain
-    : plainText(
-        body
-          .replace(/!?\[([^\]\n]*)\]\(([^)\n]*)\)/g, '$1 $2')
-          .replace(/^(\s*)\[[^\]\n]+\]:\s*(\S+)/gm, '$1$2'),
-      )
+/** Markdown characters that can change the words or their formatting: such a body goes through the parser. */
+const MARKUP = /[[\]`*_~#\\&>|]|^[ \t]*(?:[-+]|\d+[.)])[ \t]/m
+
+/** A window of plain text around `needle` (lowercased), with ellipses where it was cut. */
+function plainWindow(text: string, needle: string): string | null {
   const lower = text.toLowerCase()
   const at = lower.indexOf(needle)
   if (at < 0) return null
@@ -406,6 +396,24 @@ export function snippetOf(body: string, needle: string): string | null {
   if (to < text.length && /[\uD800-\uDBFF]/.test(text[to - 1]!)) to--
   const words = text.slice(from, to).replace(/\s+/g, ' ').trim()
   return `${from > 0 ? '…' : ''}${words}${to < text.length ? '…' : ''}`
+}
+
+/**
+ * The words around the first place `needle` (lowercased) is in `body`, in any casing: one line of at
+ * most 120 visible characters, `…` where it was cut, as inline markdown so the hit renders as the body
+ * does. The window is cut on the parsed text, so it never starts or ends inside a marker; a needle only
+ * in a link target still counts, and is read with the target as literal words.
+ */
+export function snippetOf(body: string, needle: string): string | null {
+  if (!mayMatch(body, needle)) return null
+  if (!MARKUP.test(body)) return plainWindow(body.replace(/\s+/g, ' ').trim(), needle)
+  const md = markdownWindow(body, needle, SNIPPET)
+  if (md !== null) return md
+  const text = plainText(
+    body.replace(/!?\[([^\]\n]*)\]\(([^)\n]*)\)/g, '$1 $2').replace(/^(\s*)\[[^\]\n]+\]:\s*(\S+)/gm, '$1$2'),
+  )
+  const window = plainWindow(text, needle)
+  return window === null ? null : escapeMarkdown(window)
 }
 
 export function getTicket(id: number) {
@@ -2016,7 +2024,7 @@ export function updateTask(id: number, patch: { done?: boolean; text?: string } 
     log(`${done ? 'completed' : 'reopened'} "${escapeMarkdown(row.text)}" ${on}`)
   if (tag?.blocked && (!task.blocked || tag.blockedReason !== task.blockedReason))
     log(
-      `flagged "${escapeMarkdown(row.text)}" as blocked ${on}${tag.blockedReason ? `: ${escapeMarkdown(tag.blockedReason)}` : ''}`,
+      `flagged "${escapeMarkdown(row.text)}" as blocked ${on}${tag.blockedReason ? `: ${gist(tag.blockedReason)}` : ''}`,
     )
   if (tag && !tag.blocked && task.blocked)
     log(`cleared the blocked flag on "${escapeMarkdown(row.text)}" ${on}`)
@@ -2366,8 +2374,8 @@ export function postUpdate(
     actor: author,
     kind: summary ? 'summary' : progress ? 'update' : 'comment',
     text: opts.summary
-      ? `${opts.summary.first ? 'wrote the summary of' : 'updated the summary of'} ${on}: ${escapeMarkdown(opts.summary.change || gist(body))}`
-      : `${progress ? 'posted an update on' : 'posted on'} ${on}: ${escapeMarkdown(plainLine(body))}`,
+      ? `${opts.summary.first ? 'wrote the summary of' : 'updated the summary of'} ${on}: ${opts.summary.change ? excerptMarkdown(opts.summary.change, 200) : gist(body)}`
+      : `${progress ? 'posted an update on' : 'posted on'} ${on}: ${gist(body)}`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -2411,34 +2419,10 @@ export function setSummary(
   return getTicketFull(ticketId).summary!
 }
 
-/** The first line that says something: markdown markers stripped, bare labels ("Evidence:") skipped. */
+/** The first block that says something, as one line of inline markdown cut to `max` visible characters. */
 export function gist(body: string, max = 120) {
-  const lines = body
-    .split('\n')
-    .map((l) =>
-      l
-        .replace(/^\s*(?:#+|[-*+>]|\d+\.)\s+/, '')
-        .replace(/\*\*|__|`/g, '')
-        .trim(),
-    )
-    .filter(Boolean)
-  // Read as plain text before the cut: a cut inside a link would leave its target's syntax. A line that
-  // reads as nothing (a rule, an image alone) is passed over, so the next line with words is the gist.
-  const plain = lines.map((l) => plainText(l)).filter(Boolean)
-  const line = plain.find((l) => !/^[^.!?]{0,40}:$/.test(l)) ?? plain[0] ?? ''
-  return line.length > max ? `${line.slice(0, max - 1)}…` : line
+  return excerptMarkdown(body, max)
 }
-
-export const firstLine = (s: string, max = 120) => {
-  const line = s.trim().split('\n')[0] ?? ''
-  return line.length > max ? `${line.slice(0, max - 1)}…` : line
-}
-
-/**
- * A body as one line of plain text, cut to `max`: an activity line, where a cut never leaves half a link. The
- * whole body is read, so a body that opens with a code fence keeps its code.
- */
-const plainLine = (body: string, max = 120) => firstLine(plainText(body), max)
 
 // --- comments (threads on tickets, updates, PRs, review results) ---
 
@@ -2591,7 +2575,7 @@ function openThreads(projectId: number, me: string[], opts: { agents: boolean; d
   for (const u of updates)
     subjects.set(`update:${u.id}`, {
       ticketId: u.ticketId,
-      title: `post on #${u.ticketId} ${ticketById.get(u.ticketId)?.title ?? ''}: ${gist(u.body, 60)}`,
+      title: `post on #${u.ticketId} ${escapeMarkdown(ticketById.get(u.ticketId)?.title ?? '')}: ${gist(u.body, 60)}`,
       owners: [u.author],
     })
   for (const r of reviews)
@@ -2780,7 +2764,7 @@ export function addComment(
     projectId,
     actor: author,
     kind: 'comment',
-    text: `commented on ${input.parentType} #${input.parentId}${via ? ` (via ${escapeMarkdown(via)})` : ''}: ${escapeMarkdown(plainLine(input.body))}`,
+    text: `commented on ${input.parentType} #${input.parentId}${via ? ` (via ${escapeMarkdown(via)})` : ''}: ${gist(input.body)}`,
     refType: input.parentType,
     refId: input.parentId,
   })
@@ -2911,7 +2895,7 @@ function postDecision(
     kind: 'ticket',
     text:
       extra.did ??
-      `asked for a decision on #${ticketId} ${escapeMarkdown(ticket.title)}: ${escapeMarkdown(plainLine(input.body, 80))}`,
+      `asked for a decision on #${ticketId} ${escapeMarkdown(ticket.title)}: ${gist(input.body, 80)}`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -3176,7 +3160,7 @@ export function deletePost(id: number, actor: string, opts: { human?: boolean } 
     projectId: ticket.projectId,
     actor,
     kind: 'update',
-    text: `deleted a post by ${escapeMarkdown(post.author)} on #${ticket.id} ${escapeMarkdown(ticket.title)}: ${escapeMarkdown(plainLine(post.body, 60))}`,
+    text: `deleted a post by ${escapeMarkdown(post.author)} on #${ticket.id} ${escapeMarkdown(ticket.title)}: ${gist(post.body, 60)}`,
     refType: 'ticket',
     refId: ticket.id,
   })
@@ -3216,7 +3200,7 @@ export function deleteComment(id: number, actor: string, opts: { human?: boolean
     projectId,
     actor,
     kind: 'comment',
-    text: `deleted a reply by ${escapeMarkdown(c.author)} on ${c.parentType} #${c.parentId}: ${escapeMarkdown(plainLine(c.body, 60))}`,
+    text: `deleted a reply by ${escapeMarkdown(c.author)} on ${c.parentType} #${c.parentId}: ${gist(c.body, 60)}`,
     refType: c.parentType,
     refId: c.parentId,
   })

@@ -24,6 +24,17 @@ describe('waitRowText', () => {
       'waiting for the lock (build) · 43 min',
     )
   })
+
+  it('keeps a wait end note as markdown for the row to render', async () => {
+    const { plainText } = await import('#/lib/markdownPlain')
+    const row = waitRowText(
+      start(),
+      end({ note: '**Got** the [log](https://example.com)' }),
+      Date.parse(at('13:00')),
+    )
+    expect(row).toContain(': **Got** the [log](https://example.com)')
+    expect(plainText(row)).toBe('waited for you · 5 min: Got the log')
+  })
 })
 
 describe('sentence', () => {

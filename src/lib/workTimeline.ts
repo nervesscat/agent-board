@@ -3,7 +3,6 @@ import type { TFunction } from 'i18next'
 import { shared } from '#/i18n'
 
 import { LEASE_TTL_MINUTES, type EventKind, type StageKind } from './constants'
-import { plainText } from './markdownPlain'
 import { isBoardRecord } from './roles'
 
 /**
@@ -61,8 +60,8 @@ export type TimelineWait = {
 export type TimelineHandoff = { id: number; at: string; from: string; to: string; note: string }
 export type TimelineMark = { id: number; kind: EventKind; at: string; note: string }
 
-/** A note as a detail shows it: markdown (an agent's words, or a board note escaped), read back as plain text; '—' when there is none. */
-export const noteText = (note: string): string => plainText(note) || '—'
+/** A note as a detail shows it: markdown (an agent's words, or a board note escaped); '—' when there is none. */
+export const noteText = (note: string): string => note || '—'
 
 /** A mark's note as the detail shows it. */
 export const markNoteText = (mark: TimelineMark): string => noteText(mark.note)

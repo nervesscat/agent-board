@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { shared } from '#/i18n'
+import { Markdown } from '#/components/Markdown'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '#/components/ui/popover'
 import { Progress } from '#/components/ui/progress'
@@ -28,7 +29,7 @@ import { ALERT_GROUPS, worstSeverity } from '#/lib/alerts'
 import { alertGroupLabel, snoozeLabel } from '#/lib/alertText'
 import { CLEANUP_DELETE_JOB, countsOf, deleteResults, keptItems } from '#/lib/cleanupResults'
 import { formatNumber } from '#/lib/format'
-import { plainText } from '#/lib/markdownPlain'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { currentProjectId, useProjects } from '#/lib/project'
 
 /**
@@ -103,12 +104,17 @@ export function NotificationCenter() {
     if (!before || openRef.current) return
     for (const item of data) {
       if (item.source === 'notice') {
-        if (!before.keys.has(item.key)) toast(item.title, { description: plainText(item.card?.reason ?? '') })
+        if (!before.keys.has(item.key))
+          toast(item.title, {
+            description: item.card?.reason ? <Markdown inline>{item.card.reason}</Markdown> : undefined,
+          })
         continue
       }
       if (item.source === 'alert') {
         if (before.keys.has(item.key) || !item.isNew) continue
-        const options = { description: plainText(item.body ?? '') }
+        const options = {
+          description: item.body ? <Markdown inline>{item.body}</Markdown> : undefined,
+        }
         if (item.severity === 'problem') toast.error(item.title, options)
         else if (item.severity === 'warning') toast.warning(item.title, options)
         else toast(item.title, options)
@@ -122,7 +128,7 @@ export function NotificationCenter() {
         const { job } = item
         if (job.state === 'failed')
           toast.error(shared.t('notifications.failed', { title: job.title }), {
-            description: job.reason ? plainText(job.reason) : undefined,
+            description: job.reason ? <Markdown inline>{job.reason}</Markdown> : undefined,
           })
         else {
           // The card's own line: a cleanup delete says what it did in counts, not the raw result.
@@ -137,11 +143,11 @@ export function NotificationCenter() {
         const { card } = item
         if (card.state === 'failed')
           toast.error(shared.t('notifications.failed', { title: card.title }), {
-            description: card.reason ? plainText(card.reason) : undefined,
+            description: card.reason ? <Markdown inline>{card.reason}</Markdown> : undefined,
           })
         else
           toast.success(shared.t('notifications.finished', { title: card.title }), {
-            description: card.result ? plainText(card.result) : undefined,
+            description: card.result ? <Markdown inline>{card.result}</Markdown> : undefined,
           })
       }
     }
@@ -441,24 +447,30 @@ function JobCard({
       </Progress>
       {job.state === 'running' ? (
         <p className="text-xs text-muted-foreground" aria-live="polite">
-          {job.step ?? t('notifications.starting')}
+          <Markdown inline>{job.step ?? t('notifications.starting')}</Markdown>
         </p>
       ) : (
         <p
           role="status"
           className={
             job.state === 'failed'
-              ? 'text-xs text-destructive'
-              : 'text-xs text-emerald-700 dark:text-emerald-400'
+              ? 'text-xs break-words text-destructive'
+              : 'text-xs break-words text-emerald-700 dark:text-emerald-400'
           }
         >
-          {job.state === 'failed'
-            ? t('notifications.failedLine', {
+          {job.state === 'failed' ? (
+            <Markdown inline>
+              {t('notifications.failedLine', {
                 elapsed: elapsed(job),
-                reason: plainText(job.reason ?? t('notifications.noReason')),
-              })
-            : t('notifications.succeededLine', { elapsed: elapsed(job) }) +
-              (summaryOf(job) ? ` · ${summaryOf(job)}` : '')}
+                reason: job.reason ?? t('notifications.noReason'),
+              })}
+            </Markdown>
+          ) : (
+            <Markdown inline>
+              {t('notifications.succeededLine', { elapsed: elapsed(job) }) +
+                (summaryOf(job) ? ` · ${summaryOf(job)}` : '')}
+            </Markdown>
+          )}
         </p>
       )}
       {kept.length > 0 && (
@@ -494,8 +506,10 @@ function TrackedCardView({
         <CardTitle card={card} />
         <Dismiss label={card.title} onDismiss={onDismiss} />
       </div>
-      <p className="text-xs text-muted-foreground">
-        {t('notifications.youAsked', { actor: card.actor, request: card.request })}
+      <p className="text-xs break-words text-muted-foreground">
+        <Markdown inline>
+          {t('notifications.youAsked', { actor: escapeMarkdown(card.actor), request: card.request })}
+        </Markdown>
       </p>
       {card.total > 0 && (
         <Progress
@@ -512,7 +526,7 @@ function TrackedCardView({
       {card.state === 'running' ? (
         <>
           <p className="text-xs text-muted-foreground" aria-live="polite">
-            {card.step ?? t('notifications.starting')}
+            <Markdown inline>{card.step ?? t('notifications.starting')}</Markdown>
           </p>
           {card.stale && (
             <p className="text-xs text-amber-700 dark:text-amber-400">
@@ -525,15 +539,21 @@ function TrackedCardView({
           role="status"
           className={
             card.state === 'failed'
-              ? 'text-xs text-destructive'
-              : 'text-xs text-emerald-700 dark:text-emerald-400'
+              ? 'text-xs break-words text-destructive'
+              : 'text-xs break-words text-emerald-700 dark:text-emerald-400'
           }
         >
-          {card.state === 'failed'
-            ? t('notifications.trackedFailed', {
-                reason: plainText(card.reason ?? t('notifications.noReason')),
-              })
-            : t('notifications.succeeded') + (card.result ? ` · ${plainText(card.result)}` : '')}
+          {card.state === 'failed' ? (
+            <Markdown inline>
+              {t('notifications.trackedFailed', {
+                reason: card.reason ?? t('notifications.noReason'),
+              })}
+            </Markdown>
+          ) : (
+            <Markdown inline>
+              {t('notifications.succeeded') + (card.result ? ` · ${card.result}` : '')}
+            </Markdown>
+          )}
         </p>
       )}
     </li>
@@ -561,11 +581,11 @@ function NoticeCardView({
         <CardTitle card={card} />
         <Dismiss label={card.title} onDismiss={onDismiss} />
       </div>
-      <p className="text-xs text-muted-foreground">
-        {card.actor} · {plainText(card.body)}
+      <p className="text-xs break-words text-muted-foreground">
+        {card.actor} · <Markdown inline>{card.body}</Markdown>
       </p>
-      <p className="text-xs text-muted-foreground">
-        {t('notifications.cannotWait', { reason: plainText(card.reason) })}
+      <p className="text-xs break-words text-muted-foreground">
+        <Markdown inline>{t('notifications.cannotWait', { reason: card.reason })}</Markdown>
       </p>
     </li>
   )
@@ -623,12 +643,16 @@ function AlertCardView({
         <span className="min-w-0 flex-1 text-sm font-medium">{item.title}</span>
         {item.dismissible && <Dismiss label={item.title} onDismiss={onDismiss} />}
       </div>
-      {item.body && <p className="text-xs text-muted-foreground">{plainText(item.body)}</p>}
+      {item.body && (
+        <p className="text-xs break-words text-muted-foreground">
+          <Markdown inline>{item.body}</Markdown>
+        </p>
+      )}
       {item.details && item.details.length > 0 && (
         <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
           {item.details.map((line, at) => (
             <p key={at} className="break-words">
-              {plainText(line)}
+              <Markdown inline>{line}</Markdown>
             </p>
           ))}
         </div>

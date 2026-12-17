@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
+import { Markdown } from '#/components/Markdown'
 import { TrashIcon } from '#/components/TrashIcon'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
@@ -13,7 +14,6 @@ import { Input } from '#/components/ui/input'
 import { Textarea } from '#/components/ui/textarea'
 import { Tip } from '#/components/ui/tooltip'
 import { del, errorMessage, get, patch, post, type ProjectNote, type ProjectSummary } from '#/lib/api'
-import { plainText } from '#/lib/markdownPlain'
 
 /**
  * The project's notes: the short facts the human and every agent must not rediscover (a command, a
@@ -205,8 +205,8 @@ function NoteRow({
           {pinned(note) && <Pin className="size-3 shrink-0 text-muted-foreground" />}
           <span className="break-words">{note.label}</span>
         </div>
-        <p className="line-clamp-2 break-words whitespace-pre-wrap text-sm text-muted-foreground">
-          {plainText(note.body)}
+        <p className="break-words text-sm text-muted-foreground">
+          <Markdown inline>{note.body}</Markdown>
         </p>
       </div>
       <div className="flex shrink-0 items-center">

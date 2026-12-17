@@ -161,6 +161,7 @@ function Tip({
   onOpenChange,
   keepOnClick = false,
   hoverOnly = false,
+  interactive = false,
 }: {
   content: React.ReactNode
   children: React.ReactElement
@@ -174,6 +175,8 @@ function Tip({
    * dialog (a close button), where a focus-opened tip would take the first Escape.
    */
   hoverOnly?: boolean
+  /** Content that can be hovered and used (links): the bubble stays open while the pointer is over it. */
+  interactive?: boolean
 }) {
   const off = content === undefined || content === null || content === false || content === ''
   // The trigger takes the element's own id if it has one: base-ui tells its triggers apart by it.
@@ -322,7 +325,7 @@ function Tip({
   return (
     <Tooltip
       disabled={off}
-      disableHoverablePopup
+      disableHoverablePopup={!interactive}
       trackCursorAxis="none"
       open={open ?? shown}
       onOpenChange={(next, details) => {
@@ -339,6 +342,7 @@ function Tip({
                 : 'other'
           const rect = h?.trigger.getBoundingClientRect()
           if (
+            !interactive &&
             h &&
             at &&
             rect &&
@@ -375,7 +379,10 @@ function Tip({
           // anchored at the pointer, if the trigger is one a hover follows.
           if ((open ?? shown) && !following.current && e.pointerType !== 'touch') {
             const rect = e.currentTarget.getBoundingClientRect()
-            if (followsPointer({ width: rect.width, pointerType: e.pointerType, openedBy: 'hover' })) {
+            if (
+              !interactive &&
+              followsPointer({ width: rect.width, pointerType: e.pointerType, openedBy: 'hover' })
+            ) {
               startHover(e.clientY, { x: e.clientX, y: e.clientY }, rect)
             }
           }
@@ -384,7 +391,7 @@ function Tip({
           if (e.pointerType === 'touch') return
           const at = { x: e.clientX, y: e.clientY }
           pointer.current = at
-          if (!following.current) return
+          if (interactive || !following.current) return
           moveTo(at, e.currentTarget.getBoundingClientRect())
         }}
         onPointerLeave={() => {
@@ -398,7 +405,7 @@ function Tip({
           className="whitespace-pre-line wrap-anywhere"
           anchor={anchor}
           popupRef={popupRef}
-          passThrough={point !== null}
+          passThrough={!interactive && point !== null}
           {...(point !== null && { ...POINTER_PLACEMENT, side: held })}
         >
           {content}

@@ -11,6 +11,7 @@ import { activityOf, STALE_MS } from '#/lib/workTimeline'
 import { dayBounds } from './activity'
 import { listActors } from './actors'
 import { today } from './daily'
+import { inlineExcerpt } from '#/lib/markdownExcerpt'
 import { gist, listHumanThreads, listTickets } from './features'
 import { pendingInstructionChanges } from './instructionsHistory'
 import { pendingWorkflowChanges } from './workflowHistory'
@@ -649,20 +650,9 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
   }
 }
 
-/** Markdown as one line of plain text: line markers, emphasis and link targets dropped, cut to `max`. */
+/** Markdown as one inline flow, its formatting kept, cut to `max` visible characters. */
 export function excerpt(body: string, max = 200) {
-  const text = body
-    .split('\n')
-    .map((l) =>
-      l
-        .replace(/^\s*(?:#+|[-*+>]|\d+\.)\s+/, '')
-        .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-        .replace(/\*\*|__|`/g, '')
-        .trim(),
-    )
-    .filter(Boolean)
-    .join(' ')
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text
+  return inlineExcerpt(body, max)
 }
 
 type Move = { from: Stage | null; to: Stage }

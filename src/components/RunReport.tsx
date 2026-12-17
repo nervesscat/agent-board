@@ -7,7 +7,6 @@ import { Markdown } from '#/components/Markdown'
 import { Badge } from '#/components/ui/badge'
 import { Tip } from '#/components/ui/tooltip'
 import { ago, shortSha, stamp } from '#/lib/format'
-import { plainText } from '#/lib/markdownPlain'
 import {
   RUN_REPORT_SECTIONS,
   RUN_REPORT_TIME_KEYS,
@@ -127,7 +126,9 @@ export function RunReportView({ r }: { r: RunReport }) {
           <h4 className="text-xs font-medium text-muted-foreground">{t('runReport.unverified')}</h4>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {r.unverified.map((item, i) => (
-              <li key={i}>{item}</li>
+              <li key={i}>
+                <Markdown inline>{item}</Markdown>
+              </li>
             ))}
           </ul>
         </div>
@@ -146,7 +147,12 @@ export function RunReportView({ r }: { r: RunReport }) {
                 )}
                 <span className={s.done ? '' : 'text-muted-foreground'}>
                   {s.name}
-                  {s.note && <span className="text-muted-foreground"> — {plainText(s.note)}</span>}
+                  {s.note && (
+                    <span className="text-muted-foreground">
+                      {' — '}
+                      <Markdown inline>{s.note}</Markdown>
+                    </span>
+                  )}
                 </span>
               </li>
             ))}

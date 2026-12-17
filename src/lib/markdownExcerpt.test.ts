@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest'
+
+import { excerptMarkdown, inlineExcerpt, markdownWindow } from './markdownExcerpt'
+import { plainText } from './markdownPlain'
+
+describe('excerptMarkdown', () => {
+  it('keeps inline formatting and reads the first block with words', () => {
+    expect(excerptMarkdown('**Bold** and [a link](https://example.com) with `code`')).toBe(
+      '**Bold** and [a link](https://example.com) with `code`',
+    )
+    expect(excerptMarkdown('# Heading\n\n- **item**')).toBe('**Heading**')
+  })
+
+  it('skips bare labels and a rule before the text', () => {
+    expect(excerptMarkdown('**Evidence:**\n- webhook retries now back off')).toBe(
+      'webhook retries now back off',
+    )
+    expect(excerptMarkdown('---\nReal text')).toBe('Real text')
+    expect(excerptMarkdown('Notes:')).toBe('Notes:')
+  })
+
+  it('keeps escaped marks literal so they show as written', () => {
+    const out = excerptMarkdown('Use \\*\\*kwargs\\*\\* here')
+    expect(out).toBe('Use \\*\\*kwargs\\*\\* here')
+    expect(plainText(out)).toBe('Use **kwargs** here')
+  })
+
+  it('keeps code as a code span and cuts without leaving half a marker', () => {
+    expect(excerptMarkdown('```rust\nlet x = 1;\n```')).toBe('`let x = 1;`')
+    const cut = excerptMarkdown(
+      `${'word '.repeat(5)}[the log](https://example.com/${'p'.repeat(60)}) ${'word '.repeat(40)} done`,
+      120,
+    )
+    expect(plainText(cut).length).toBeLessThanOrEqual(121)
+    expect(cut.endsWith('…')).toBe(true)
+    expect(plainText(cut)).toContain('the log')
+  })
+
+  it('reads a code block from the first line it has', () => {
+    expect(excerptMarkdown('```rust\nlet x = 1;\n```')).toBe('`let x = 1;`')
+  })
+})
+
+describe('inlineExcerpt', () => {
+  it('flattens all blocks and keeps inline formatting', () => {
+    const out = inlineExcerpt('## Heading\n\n- **bold** item\n> quote with `code`\n', 200)
+    expect(plainText(out)).toBe('Heading bold item quote with code')
+    expect(out).toContain('**Heading**')
+    expect(out).toContain('**bold**')
+    expect(out).toContain('`code`')
+  })
+
+  it('cuts to the visible length', () => {
+    const out = inlineExcerpt('word '.repeat(100), 200)
+    expect(plainText(out)).toHaveLength(200)
+    expect(out.endsWith('…')).toBe(true)
+  })
+
+  it('returns an empty string for empty input', () => {
+    expect(inlineExcerpt('')).toBe('')
+    expect(excerptMarkdown('')).toBe('')
+  })
+})
+
+describe('markdownWindow', () => {
+  it('keeps the formatting around the hit', () => {
+    const out = markdownWindow('the **urgent** [docs](https://example.com) item', 'urgent')!
+    expect(out).toContain('**urgent**')
+    expect(plainText(out)).toBe('the urgent docs item')
+  })
+
+  it('cuts a window around a code span without losing its fence', () => {
+    const body = `${'a '.repeat(30)}\`code ${'b '.repeat(20)}needle\` ${'z '.repeat(40)}`
+    const out = markdownWindow(body, 'needle')!
+    expect(plainText(out)).toContain('needle')
+    expect(out).toContain('`')
+    expect((out.match(/(?<!\\)`/g) ?? []).length % 2).toBe(0)
+  })
+
+  it('shows a link without half its syntax when the window cuts through it', () => {
+    const body = `${'a '.repeat(30)}[the docs](https://example.com/${'p'.repeat(20)}) needle ${'z '.repeat(40)}`
+    const out = markdownWindow(body, 'needle')!
+    expect(plainText(out)).toContain('needle')
+    expect(out).toMatch(/\[the docs\]\(https:\/\/example\.com\/p+\)/)
+  })
+
+  it('returns null when the needle is only in a link target', () => {
+    expect(markdownWindow('[label](https://x.example/needle)', 'needle')).toBeNull()
+  })
+})

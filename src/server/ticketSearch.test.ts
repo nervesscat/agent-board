@@ -5,6 +5,8 @@ import path from 'node:path'
 import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { plainText } from '#/lib/markdownPlain'
+
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-search-'))
 process.env.DATA_DIR = tmp
@@ -174,35 +176,36 @@ describe('searching tickets', () => {
     expect(features.snippetOf('short', 'zzz')).toBeNull()
   })
 
-  it('never cuts a link target into the snippet: the words are cut from the text without it', () => {
+  it('keeps a link whole in the snippet and never cuts its target in half', () => {
     const body = `${'x '.repeat(30)}[the docs](https://example.com/${'p'.repeat(100)}) needle ${'y '.repeat(60)}`
     const s = features.snippetOf(body, 'needle')!
-    expect(s).toContain('the docs needle')
-    expect(s).not.toContain('example.com')
-    expect(s).not.toContain('ppp')
+    expect(plainText(s)).toContain('the docs needle')
+    expect(s).toMatch(/\[the docs\]\(https:\/\/example\.com\/p+\)/)
     // A needle that only sits in a link target is still found, in the raw text.
     expect(features.snippetOf('[label](https://x.example/needle)', 'needle')).not.toBeNull()
   })
 
-  it('cuts a window that starts after an opening ** without showing the closing one', () => {
+  it('keeps a bold window whole, so its marker is paired', () => {
     const body = `**open** ${'a '.repeat(30)}**urgent item here** ${'z '.repeat(50)}`
     const s = features.snippetOf(body, 'urgent')!
-    expect(s).toContain('urgent item here')
-    expect(s).not.toContain('**')
+    expect(plainText(s)).toContain('urgent item here')
+    expect(s).toContain('**urgent item here**')
+    expect((s.match(/(?<!\\)\*\*/g) ?? []).length % 2).toBe(0)
   })
 
-  it('cuts a window around a code span without a stray backtick', () => {
+  it('keeps a code span around the hit, its fence paired', () => {
     const body = `${'a '.repeat(30)}\`code ${'b '.repeat(20)}needle\` ${'z '.repeat(40)}`
     const s = features.snippetOf(body, 'needle')!
-    expect(s).toContain('needle')
-    expect(s).not.toContain('`')
+    expect(plainText(s)).toContain('needle')
+    expect(s).toContain('`')
+    expect((s.match(/(?<!\\)`/g) ?? []).length % 2).toBe(0)
   })
 
-  it('cuts a window around a link without showing its target syntax', () => {
+  it('keeps a link around the hit without cutting its target syntax', () => {
     const body = `${'a '.repeat(30)}[the docs](https://example.com/${'p'.repeat(20)}) needle ${'z '.repeat(40)}`
     const s = features.snippetOf(body, 'needle')!
-    expect(s).toContain('the docs needle')
-    expect(s).not.toMatch(/[[\]()`*]/)
+    expect(plainText(s)).toContain('the docs needle')
+    expect(s).toMatch(/\[the docs\]\(https:\/\/example.com\/p+\)/)
   })
 
   it('finds a needle only in a link target and shows the target as words, with no marks', () => {
@@ -212,10 +215,12 @@ describe('searching tickets', () => {
     expect(s).not.toContain('](')
   })
 
-  it('reads the same marks out of a hit as the client does: emphasis, code, headings and lists', () => {
-    expect(features.snippetOf('the **urgent** item', 'urgent item')).toBe('the urgent item')
-    expect(features.snippetOf('run `needle` now', 'needle')).toBe('run needle now')
-    expect(features.snippetOf('# needle heading\n- a list item', 'needle')).toBe('needle heading a list item')
+  it('keeps the hit as inline markdown: emphasis, code and links render; headings and lists flatten', () => {
+    expect(features.snippetOf('the **urgent** item', 'urgent item')).toBe('the **urgent** item')
+    expect(features.snippetOf('run `needle` now', 'needle')).toBe('run `needle` now')
+    expect(features.snippetOf('# needle heading\n- a list item', 'needle')).toBe(
+      '**needle heading** a list item',
+    )
   })
 
   it('answers the same over REST and MCP, thread matches included, without the thread', async () => {
@@ -279,14 +284,18 @@ describe('snippetOf', () => {
     expect(snip('See [the docs][d].\n\n[d]: https://example.com/needle-page', 'needle')).not.toBeNull()
   })
 
-  it('finds a needle split by emphasis, and reads the window without the marks', () => {
-    expect(snip('a need**le** here', 'needle')).toBe('a needle here')
+  it('finds a needle split by emphasis, keeping the emphasis in the window', () => {
+    expect(snip('a need**le** here', 'needle')).toBe('a need**le** here')
+    expect(plainText(snip('a need**le** here', 'needle')!)).toBe('a needle here')
   })
 
   it('finds a needle inside link text, a code span, a heading and a table cell', () => {
-    expect(snip('see [needle page](https://x.example/a)', 'needle')).toBe('see needle page')
-    expect(snip('run `needle` now', 'needle')).toBe('run needle now')
-    expect(snip('# needle here', 'needle')).toBe('needle here')
+    expect(snip('see [needle page](https://x.example/a)', 'needle')).toBe(
+      'see [needle page](https://x.example/a)',
+    )
+    expect(plainText(snip('see [needle page](https://x.example/a)', 'needle')!)).toBe('see needle page')
+    expect(snip('run `needle` now', 'needle')).toBe('run `needle` now')
+    expect(snip('# needle here', 'needle')).toBe('**needle here**')
     expect(snip('| a | b |\n| - | - |\n| need | le |', 'need le')).toBe('a b need le')
   })
 
@@ -299,8 +308,10 @@ describe('snippetOf', () => {
     expect(snip('&copy; 2026 needle', '©')).not.toBeNull()
   })
 
-  it('finds an escaped marker as written, with the backslashes gone', () => {
-    expect(snip('Use \\*\\*kwargs\\*\\* here', 'kwargs')).toBe('Use **kwargs** here')
+  it('finds an escaped marker as written, keeping the escape', () => {
+    const s = snip('Use \\*\\*kwargs\\*\\* here', 'kwargs')!
+    expect(s).toBe('Use \\*\\*kwargs\\*\\* here')
+    expect(plainText(s)).toBe('Use **kwargs** here')
   })
 
   it('finds a number that starts a line after a paragraph, which is text, not a list', () => {
@@ -308,7 +319,8 @@ describe('snippetOf', () => {
   })
 
   it('finds a needle that spans the end of a link and the text after it', () => {
-    expect(snip('see [code](u)s now', 'codes')).toBe('see codes now')
+    expect(snip('see [code](u)s now', 'codes')).toBe('see [code](u)s now')
+    expect(plainText(snip('see [code](u)s now', 'codes')!)).toBe('see codes now')
   })
 
   it('finds every needle that the body reads as plain text, over random markup-heavy bodies', async () => {

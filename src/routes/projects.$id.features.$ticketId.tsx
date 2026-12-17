@@ -143,7 +143,6 @@ import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
 import { useProject, useStages } from '#/lib/project'
 import { type Anchor, anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
 import { addTags, overTagLimits } from '#/lib/tags'
-import { plainText } from '#/lib/markdownPlain'
 import { type StepList, columnNeighbours, isClosed, stageBadge, stageOf } from '#/lib/stages'
 import { scrolledAway } from '#/lib/scrolledAway'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
@@ -1638,8 +1637,8 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
           </span>
         </div>
         {task.blocked && task.blockedReason && (
-          <p className="mt-0.5 ml-6 text-xs text-amber-700 dark:text-amber-400">
-            {plainText(task.blockedReason)}
+          <p className="mt-0.5 ml-6 text-xs break-words text-amber-700 dark:text-amber-400">
+            <Markdown inline>{task.blockedReason}</Markdown>
           </p>
         )}
         {blocking === task.id && (
@@ -2143,8 +2142,11 @@ function Lanes({
                         </span>
                       )}
                       {l.lastUpdate && (
-                        <span className="min-w-0 truncate">
-                          {l.lastUpdate.author}: {l.lastUpdate.text}
+                        <span className="min-w-0 break-words">
+                          {l.lastUpdate.author}:{' '}
+                          <Markdown inline links="text">
+                            {l.lastUpdate.text}
+                          </Markdown>
                         </span>
                       )}
                     </div>
@@ -2967,30 +2969,44 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
           const selected = choosing ? picked === i : chosen
           return (
             <li key={i}>
-              <button
-                type="button"
+              <div
                 role="radio"
                 aria-checked={selected}
-                disabled={!choosing}
-                onClick={() => setPicked(i)}
+                aria-disabled={!choosing || undefined}
+                tabIndex={choosing ? 0 : undefined}
+                onClick={(e) => {
+                  if (!choosing || (e.target instanceof Element && e.target.closest('a'))) return
+                  setPicked(i)
+                }}
+                onKeyDown={(e) => {
+                  if (!choosing || e.target !== e.currentTarget) return
+                  if (e.key === ' ' || e.key === 'Enter') {
+                    e.preventDefault()
+                    setPicked(i)
+                  }
+                }}
                 className={cn(
-                  'flex h-full w-full flex-col items-start gap-1 rounded-md border p-3 text-left text-sm transition-colors',
-                  choosing && 'hover:border-foreground/40',
+                  'flex h-full w-full flex-col items-start gap-1 rounded-md border p-3 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  choosing ? 'cursor-pointer hover:border-foreground/40' : 'cursor-default',
                   selected && 'border-primary ring-2 ring-primary/30',
                   !choosing && !chosen && 'opacity-50',
                 )}
               >
                 <span className="flex w-full items-center gap-2 font-medium">
                   {chosen && !choosing && <Check className="size-4 text-primary" />}
-                  {plainText(o.label)}
+                  <Markdown inline>{o.label}</Markdown>
                   {o.recommended && (
                     <span className="ml-auto rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
                       {tr('ticketPage.recommended')}
                     </span>
                   )}
                 </span>
-                {o.detail && <span className="text-xs text-muted-foreground">{plainText(o.detail)}</span>}
-              </button>
+                {o.detail && (
+                  <span className="text-xs break-words text-muted-foreground">
+                    <Markdown inline>{o.detail}</Markdown>
+                  </span>
+                )}
+              </div>
             </li>
           )
         })}

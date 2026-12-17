@@ -1,6 +1,8 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { excerptMarkdown } from '#/lib/markdownExcerpt'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { nextTask } from '#/lib/tasks'
 import { gist, listTickets } from './features'
 import { listRepos } from './repos'
@@ -362,7 +364,9 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
       kind: 'blocked-task',
       ticketId: task.ticketId,
       title: titleOf.get(task.ticketId) ?? '',
-      line: task.blockedReason ? `${task.text} — ${task.blockedReason}` : task.text,
+      line: task.blockedReason
+        ? `${escapeMarkdown(task.text)} — ${excerptMarkdown(task.blockedReason)}`
+        : escapeMarkdown(task.text),
       // A task carries no time of its own; the board records when it was tagged, not when it was written.
       since: null,
       taskId: task.id,

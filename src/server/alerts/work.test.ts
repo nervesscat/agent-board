@@ -363,7 +363,7 @@ describe('24: a task waits on you', () => {
     expect(await check('task-waits-on-you', pid, 2 * DAY)).toEqual([])
   })
 
-  it('strips a blocked task reason in its alert body: its marks go and its link keeps its words', async () => {
+  it('keeps a blocked task reason as markdown in its alert body: its marks and link are kept', async () => {
     const { plainText } = await import('#/lib/markdownPlain')
     const pid = newProject()
     const t = ticket(pid, { tasks: ['Get the key'] })
@@ -371,7 +371,8 @@ describe('24: a task waits on you', () => {
     const reason = '**wait** on [x](https://x.example)'
     features.updateTask(task!.id, { blocked: true, blockedReason: reason }, 'claude')
     const [found] = await check('task-waits-on-you', pid, work.BLOCKED_TASK_HOURS * HOUR + 5 * MIN)
-    // The reason is markdown the reader strips: its marks go, its link keeps its words.
+    // The reason is markdown the reader renders: its marks and link stay for the card to show.
+    expect(found!.body).toBe(reason)
     expect(plainText(found!.body!)).toBe('wait on x')
   })
 

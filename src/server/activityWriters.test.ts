@@ -5,8 +5,9 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
-// A static check over the server source: the text of an activity line is markdown that the client reads back
-// as plain text, so a name or a title that a writer puts into it must go through escapeMarkdown at the write.
+// A static check over the server source: the text of an activity line and an alert body is markdown that
+// the client renders, so a name or a title that a writer puts into it must go through escapeMarkdown at the
+// write, while markdown-capable content goes through gist or excerptMarkdown.
 // The check reads every activity text the server writes (the `text` of a logActivity call, a `did` value, the
 // argument of a `log` helper, a `changes` entry, and the `on` and `what` lines the writers build from them) and
 // flags each interpolation that is neither escaped, nor an id, a number, a count or an enum-like field.
@@ -67,7 +68,11 @@ function unsafeParts(
     if (ts.isIdentifier(callee) && SAFE_HELPER.test(callee.text)) return
     // lines(list, n) is a list cut to n: its items are the text.
     if (ts.isIdentifier(callee) && callee.text === 'lines') return e.arguments.forEach((x) => again(x))
-    if (ts.isIdentifier(callee) && (callee.text === 'escapeMarkdown' || callee.text === 'boardNote')) return
+    if (
+      ts.isIdentifier(callee) &&
+      ['escapeMarkdown', 'boardNote', 'gist', 'excerptMarkdown', 'inlineExcerpt'].includes(callee.text)
+    )
+      return
     // plural(count, word): the count is a number; the words after it are text, checked like any other.
     if (ts.isIdentifier(callee) && callee.text === 'plural')
       return e.arguments.slice(1).forEach((a) => again(a))
@@ -181,17 +186,15 @@ function activityTexts(
         for (const a of node.arguments)
           if (!ts.isObjectLiteralExpression(a)) found.push({ where: where(a), value: a, decls })
     }
-    // An alert's body and details are shown as plain text: in the alerts folder they are read the same way.
+    // An alert's body and details are markdown rendered by the client: in the alerts folder names are
+    // escaped the same way, and user content goes through an excerpt helper.
     if (
       ts.isPropertyAssignment(node) &&
       ts.isIdentifier(node.name) &&
       ['body', 'details'].includes(node.name.text) &&
       file.fileName.includes('/alerts/') &&
       // evaluate.ts and feed.ts pass on what the writers stored: the client reads those as markdown, as written.
-      !/\/alerts\/(evaluate|feed)\.ts$/.test(file.fileName) &&
-      !STRIPPED_REASON_EXEMPTIONS.some(
-        (x) => file.fileName.endsWith(x.file) && node.initializer.getText() === x.expression,
-      )
+      !/\/alerts\/(evaluate|feed)\.ts$/.test(file.fileName)
     )
       found.push({ where: where(node), value: node.initializer, decls })
     if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === 'did')
@@ -234,18 +237,6 @@ describe('activity writers', () => {
 
 // Each source is a small writer. A bad one interpolates a name the guard must catch; a good one escapes it, or
 // interpolates only an id, a count or a fixed word.
-/**
- * Alert body values the guard lets through, each named with its reason. An exemption is one exact expression in one
- * file: any other interpolation in an alert body that is not escaped still fails.
- */
-const STRIPPED_REASON_EXEMPTIONS: { file: string; expression: string; why: string }[] = [
-  {
-    file: 'alerts/work.ts',
-    expression: 'b.reason || escapeMarkdown(b.text)',
-    why: 'a blocked task reason is markdown the reader strips (plainText), not a name: it is kept as written; only the task text that stands in for it is escaped',
-  },
-]
-
 /** The file a case is written as: an alert's body is read only in the alerts folder. */
 const fileOf = (label: string) => (label.includes('alert') ? 'src/server/alerts/case.ts' : 'source.ts')
 
@@ -320,6 +311,11 @@ const GOOD: [string, string][] = [
     'a note writer with an escaped name',
     'note(projectId, who.name, `changed ${escapeMarkdown(custom.name)}`)',
   ],
+  [
+    'a content excerpt in an activity line',
+    "logActivity({ projectId, actor, kind: 'comment', text: `posted: ${gist(body)}` })",
+  ],
+  ['a content excerpt in an alert body', 'const alert = { body: excerptMarkdown(b.reason, 500) }'],
 ]
 
 describe('the guard catches each variant of a raw name', () => {
@@ -331,24 +327,26 @@ describe('the guard catches each variant of a raw name', () => {
   })
 })
 
-describe('the exemption for a stripped reason is narrow', () => {
-  it('lets the stripped reason through in its own file', () => {
+describe('markdown content goes through an excerpt helper, names still escape', () => {
+  it('lets an excerpted blocked reason through in its alert file', () => {
     expect(
-      flaggedIn('const alert = { body: b.reason || escapeMarkdown(b.text) }', 'src/server/alerts/work.ts'),
+      flaggedIn(
+        'const alert = { body: b.reason ? excerptMarkdown(b.reason, 500) : escapeMarkdown(b.text) }',
+        'src/server/alerts/work.ts',
+      ),
     ).toEqual([])
   })
-  it('still flags the same expression in another alert file', () => {
+  it('still flags a raw name interpolated beside an excerpt', () => {
     expect(
-      flaggedIn('const alert = { body: b.reason || escapeMarkdown(b.text) }', 'src/server/alerts/setup.ts')
-        .length,
+      flaggedIn('const alert = { body: `${b.reason} for ${b.name}` }', 'src/server/alerts/work.ts').length,
     ).toBeGreaterThan(0)
   })
-  it('still flags a task text with no escape in an alert body, in the exempt file', () => {
+  it('still flags a raw content field not put through an excerpt helper', () => {
     expect(
       flaggedIn('const alert = { body: b.reason || b.text }', 'src/server/alerts/work.ts').length,
     ).toBeGreaterThan(0)
   })
-  it('still flags a name in an alert body in the exempt file', () => {
+  it('still flags a name in an alert body in the alert file', () => {
     expect(
       flaggedIn('const alert = { body: `The token for ${t.name}` }', 'src/server/alerts/work.ts').length,
     ).toBeGreaterThan(0)

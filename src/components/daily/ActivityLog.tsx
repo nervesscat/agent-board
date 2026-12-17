@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Actor } from '#/components/Actor'
 import { Empty } from '#/components/Empty'
 import { DelayedLoading, SkeletonCard } from '#/components/Loading'
+import { Markdown } from '#/components/Markdown'
 import { ReviewResultButton } from '#/components/ReviewResult'
 import { SettingsChangeDiff } from '#/components/daily/SettingsChangeDiff'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '#/components/ui/accordion'
@@ -13,7 +14,6 @@ import { Button } from '#/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import type { DailyPayload } from '#/lib/api'
 import { clock } from '#/lib/format'
-import { plainText } from '#/lib/markdownPlain'
 import { remember } from '#/lib/remembered'
 import { cn } from '#/lib/utils'
 
@@ -180,10 +180,16 @@ function ActivityLine({ line: a, withProject }: { line: Line; withProject: boole
           className="min-w-0 text-left wrap-anywhere hover:underline"
           tip={t('activityLog.openReview')}
         >
-          {plainText(a.text)}
+          <Markdown inline links="text">
+            {a.text}
+          </Markdown>
         </ReviewResultButton>
       ) : a.refType === 'report-settings-change' && a.refId ? (
-        <SettingsChangeDiff changeId={a.refId}>{plainText(a.text)}</SettingsChangeDiff>
+        <SettingsChangeDiff changeId={a.refId}>
+          <Markdown inline links="text">
+            {a.text}
+          </Markdown>
+        </SettingsChangeDiff>
       ) : a.refType === 'instruction-change' && a.projectId ? (
         // The change in the project's instructions history, with its diff.
         <Link
@@ -192,10 +198,14 @@ function ActivityLine({ line: a, withProject }: { line: Line; withProject: boole
           hash="instructions-history"
           className="min-w-0 wrap-anywhere hover:underline"
         >
-          {plainText(a.text)}
+          <Markdown inline links="text">
+            {a.text}
+          </Markdown>
         </Link>
       ) : (
-        <span className="min-w-0 wrap-anywhere">{plainText(a.text)}</span>
+        <Markdown inline className="min-w-0 wrap-anywhere">
+          {a.text}
+        </Markdown>
       )}
     </li>
   )

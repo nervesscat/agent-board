@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { excerptMarkdown } from '#/lib/markdownExcerpt'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { lastHuman, listActors } from '../actors'
 import { today } from '../daily'
@@ -145,7 +146,7 @@ const decisionWaiting: AlertType = {
           subject: String(d.postId),
           severity: 'warning',
           title: `A decision on ${label(d.ticketId, d.ticketTitle)} has waited ${span(waited)}`,
-          body: escapeMarkdown(d.question),
+          body: excerptMarkdown(d.question, 500),
           details: [`Asked by ${escapeMarkdown(d.author)}, ${plural(d.options, 'option')}`],
           buttons: [openTicket(projectId, d.ticketId)],
         },
@@ -343,8 +344,8 @@ const taskWaits: AlertType = {
           subject: String(b.taskId),
           severity: 'warning',
           title: `${label(b.ticketId, b.ticketTitle)} is blocked on you for ${span(waited)}`,
-          // The reason is markdown the reader strips, so it is not escaped; the task text (a name) is, when it stands in.
-          body: b.reason || escapeMarkdown(b.text),
+          // The reason is markdown the reader renders, so it is kept as inline markdown; the task text (a name) is escaped when it stands in.
+          body: b.reason ? excerptMarkdown(b.reason, 500) : escapeMarkdown(b.text),
           details: [`Task: ${escapeMarkdown(b.text)}`],
           buttons: [openTicket(projectId, b.ticketId)],
         },

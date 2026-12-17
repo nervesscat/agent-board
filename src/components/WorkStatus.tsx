@@ -15,10 +15,10 @@ import type { TFunction } from 'i18next'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Markdown } from '#/components/Markdown'
 import { spokenDuration } from '#/components/WorkTimeline'
 import { Tip } from '#/components/ui/tooltip'
 import { clock } from '#/lib/format'
-import { plainText } from '#/lib/markdownPlain'
 import { useNow, useServerOffset } from '#/lib/useNow'
 import {
   lastHeard,
@@ -162,7 +162,7 @@ export function WorkLine({
   )
   const shown = tipped ? (
     <Tip
-      content={[line.text, why].filter(Boolean).join('\n')}
+      content={<Markdown inline>{[line.text, why].filter(Boolean).join('\n')}</Markdown>}
       open={open}
       onOpenChange={onOpenChange}
       keepOnClick
@@ -178,7 +178,7 @@ export function WorkLine({
       <div>{shown}</div>
       {line.detail.map((d) => (
         <p key={d} className="text-xs text-muted-foreground tabular-nums">
-          {d}
+          <Markdown inline>{d}</Markdown>
         </p>
       ))}
     </div>
@@ -195,11 +195,20 @@ export function LastHeard({ timeline, className = '' }: { timeline: WorkTimeline
         {t('workStatus.nobodyHeard')}
       </p>
     )
-  const who = h.agent ? ` · ${h.agent}${h.summary ? `: ${plainText(h.summary)}` : ''}` : ''
   return (
     <p data-testid="last-heard" className={`${className} text-xs text-muted-foreground tabular-nums`}>
       {t('workStatus.lastHeard', { time: clock(h.at) })}
-      {who}
+      {h.agent && (
+        <>
+          {` · ${h.agent}`}
+          {h.summary && (
+            <>
+              {': '}
+              <Markdown inline>{h.summary}</Markdown>
+            </>
+          )}
+        </>
+      )}
     </p>
   )
 }
