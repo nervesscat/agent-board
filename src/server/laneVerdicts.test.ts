@@ -152,7 +152,7 @@ describe('the texts agents read', () => {
     const kindText = read(path.join(import.meta.dirname, 'kindText.ts'))
     const texts: Record<string, string> = {
       'board.md': read(path.join(import.meta.dirname, 'skill', 'board.md')),
-      'the rendered skill': renderSkill('claude'),
+      'the rendered skill': renderSkill('claude', undefined, (await import('./agents')).addressFor(false)),
       'AGENTS.md': read(path.join(repoRoot, 'AGENTS.md')),
       'the MCP instructions': instructions,
       'the MCP tools': tools.join('\n'),

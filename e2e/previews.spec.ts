@@ -355,7 +355,7 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
     try {
       await page.goto(`/projects/${project.id}/previews?stage=_all`)
       await expect(inUse(page)).toHaveText('Board-run previews: 0 of 8 in use (board-wide)')
-      const limit = page.getByLabel('Preview limit')
+      const limit = page.getByLabel('Preview limit', { exact: true })
       await expect(limit).toHaveValue('8')
 
       await limit.fill('3')
@@ -440,18 +440,18 @@ test.describe('board-run previews and the preview limit', BOARD_RUNS, () => {
   test('the Settings page edits the same limit', async ({ page, human, project }) => {
     try {
       await page.goto('/settings')
-      const limit = page.getByLabel('Preview limit')
+      const limit = page.getByLabel('Preview limit', { exact: true })
       await expect(limit).toHaveValue('8')
       await limit.fill('4')
       await save(page, limit).click()
       await expect(toast(page, 'Saved')).toBeVisible()
       await page.goto(`/projects/${project.id}/previews`)
       await expect(inUse(page)).toHaveText(/of 4 in use/)
-      await expect(page.getByLabel('Preview limit')).toHaveValue('4')
+      await expect(page.getByLabel('Preview limit', { exact: true })).toHaveValue('4')
       // Out of range there too.
       await page.goto('/settings')
-      await page.getByLabel('Preview limit').fill('33')
-      await save(page, page.getByLabel('Preview limit')).click()
+      await page.getByLabel('Preview limit', { exact: true }).fill('33')
+      await save(page, page.getByLabel('Preview limit', { exact: true })).click()
       await expect(page.locator('[data-sonner-toast][data-type="error"]')).toBeVisible()
       expect(await ok<{ previewLimit: number }>(human.get('/api/settings'))).toMatchObject({
         previewLimit: 4,

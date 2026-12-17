@@ -43,30 +43,35 @@ export function PushedTodayBadge({ projectId }: { projectId: number }) {
 
   return (
     <Popover>
-      <PopoverTrigger
-        aria-label={label}
-        data-pushed={pushed ? 'yes' : 'no'}
-        className={cn(
-          'inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          pushed
-            ? 'border-emerald-600/40 bg-emerald-500/10 text-emerald-800 hover:bg-emerald-500/20 dark:border-emerald-400/40 dark:text-emerald-300'
-            : 'text-muted-foreground hover:bg-muted',
-        )}
-      >
-        <span
-          data-part="dot"
-          aria-hidden
-          className={cn('size-2 shrink-0 rounded-full', pushed ? 'bg-emerald-500' : 'bg-muted-foreground/40')}
-        />
-        {pushed ? (
-          <>
-            <span className="truncate">{t('pushedToday.commits', { count: data.commits })}</span>
-            <span className="tabular-nums">{lines(data)}</span>
-          </>
-        ) : (
-          <span className="truncate">{t('pushedToday.nothing')}</span>
-        )}
-      </PopoverTrigger>
+      <Tip content={label}>
+        <PopoverTrigger
+          aria-label={label}
+          data-pushed={pushed ? 'yes' : 'no'}
+          className={cn(
+            'inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            pushed
+              ? 'border-emerald-600/40 bg-emerald-500/10 text-emerald-800 hover:bg-emerald-500/20 dark:border-emerald-400/40 dark:text-emerald-300'
+              : 'text-muted-foreground hover:bg-muted',
+          )}
+        >
+          <span
+            data-part="dot"
+            aria-hidden
+            className={cn(
+              'size-2 shrink-0 rounded-full',
+              pushed ? 'bg-emerald-500' : 'bg-muted-foreground/40',
+            )}
+          />
+          {pushed ? (
+            <>
+              <span className="truncate">{t('pushedToday.commits', { count: data.commits })}</span>
+              <span className="tabular-nums">{lines(data)}</span>
+            </>
+          ) : (
+            <span className="truncate">{t('pushedToday.nothing')}</span>
+          )}
+        </PopoverTrigger>
+      </Tip>
       <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)]">
         <div className="flex items-baseline justify-between gap-2">
           <span className="font-medium">{t('pushedToday.title')}</span>

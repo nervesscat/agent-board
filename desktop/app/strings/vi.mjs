@@ -23,6 +23,8 @@ export default {
   noOutput: '(không có đầu ra)',
   exitedSignal: 'Nó bị dừng bởi {{signal}} lúc {{time}}.',
   exitedCode: 'Nó thoát với mã {{code}} lúc {{time}}.',
+  tooOld:
+    'Linux này quá cũ cho CrossBoard. Bảng cần glibc {{needed}} trở lên, còn hệ thống này có glibc {{system}}, nên bảng không thể khởi động ở đây. Hãy cài CrossBoard trên bản Linux mới hơn, có glibc {{needed}} trở lên.',
   exited: 'Nó thoát lúc {{time}}.',
   reasonCode: 'mã thoát {{code}}',
   reasonSignal: 'tín hiệu {{signal}}',

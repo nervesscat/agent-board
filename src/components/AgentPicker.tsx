@@ -12,13 +12,22 @@ import { AGENT_CLIENTS, type AgentClient } from '#/lib/constants'
 import { shared } from '#/i18n'
 
 /** One icon per agent CLI; only the picked one's setup shows. */
-export function AgentPicker({ value, onChange }: { value: AgentClient; onChange: (c: AgentClient) => void }) {
+export function AgentPicker({
+  value,
+  onChange,
+  disabled = false,
+}: {
+  value: AgentClient
+  onChange: (c: AgentClient) => void
+  /** Held while an answer is pending, so the answer lands on the CLI that asked. */
+  disabled?: boolean
+}) {
   return (
     <Tabs value={value} onValueChange={(v) => onChange(v as AgentClient)}>
       <TabsList>
         {AGENT_CLIENTS.map((c) => (
           <Tip key={c} content={AGENTS[c].label}>
-            <TabsTrigger value={c} aria-label={AGENTS[c].label}>
+            <TabsTrigger value={c} aria-label={AGENTS[c].label} disabled={disabled}>
               <AgentIcon client={c} /> {AGENTS[c].label}
             </TabsTrigger>
           </Tip>

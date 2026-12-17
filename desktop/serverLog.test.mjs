@@ -9,6 +9,7 @@ import {
   appendServerLog,
   exitLine,
   exitSentence,
+  missingGlibc,
   SERVER_LOG,
   spawnFailedLine,
   startLine,
@@ -99,5 +100,22 @@ describe('appendServerLog', () => {
     fs.writeFileSync(notAFolder, '')
     expect(appendServerLog(notAFolder, 'line')).toBe(false)
     expect(appendServerLog(path.join(dir, 'missing', 'logs'), 'line')).toBe(false)
+  })
+})
+
+describe('missingGlibc', () => {
+  it('reads the glibc version a loader asked for that this system lacks', () => {
+    const text = `Error: /lib/x86_64-linux-gnu/libc.so.6: version \`GLIBC_2.33' not found (required by /opt/CrossBoard/resources/board/.output/server/node_modules/better-sqlite3/build/Release/better_sqlite3.node)
+  code: 'ERR_DLOPEN_FAILED'`
+    expect(missingGlibc(text)).toBe('2.33')
+    expect(missingGlibc("version `GLIBC_2.34' not found")).toBe('2.34')
+    expect(missingGlibc('version \u2018GLIBC_2.29\u2019 not found')).toBe('2.29')
+  })
+
+  it('is null for any other failure, so only a glibc that is too old gets the plain-words message', () => {
+    expect(missingGlibc('Error: Cannot find module "better-sqlite3"')).toBeNull()
+    expect(missingGlibc("version `GLIBCXX_3.4.29' not found")).toBeNull()
+    expect(missingGlibc('GLIBC_2.33 is mentioned but is not "not found"')).toBeNull()
+    expect(missingGlibc('')).toBeNull()
   })
 })

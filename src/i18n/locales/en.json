@@ -176,6 +176,10 @@
       "command": "Command",
       "label": "Setup mode: automatic or command"
     },
+    "tailnet": {
+      "label": "Use the Tailscale address",
+      "hint": "Commands and installs use {{address}}."
+    },
     "mcp": {
       "intro": "Registers the board's MCP server with {{agent}} on this machine, with a token the board makes for it. Nothing to copy.",
       "connect": "Connect",
@@ -515,6 +519,22 @@
       "cancel": "Cancel",
       "removed": "Removed"
     }
+  },
+  "kindWords": {
+    "board": {
+      "software": "Ongoing features",
+      "music": "Ongoing tracks",
+      "art": "Ongoing pieces",
+      "writing": "Ongoing drafts",
+      "video": "Ongoing videos",
+      "research": "Ongoing studies",
+      "lawyer": "Ongoing matters",
+      "accountant": "Ongoing engagements",
+      "cybersecurity": "Ongoing assessments",
+      "life": "Ongoing goals"
+    },
+    "archiveTip": "Take it off the board, with its lanes; the Archived tab on {{board}} brings it back",
+    "stagesDescription": "The columns of {{board}}, left to right. The kind is what the board's rules go by (claiming, disapproving, lane progress); agents see each stage's key, name and kind. Renaming keeps the key."
   },
   "kinds": {
     "legend": "What the project is for",
@@ -2752,10 +2772,12 @@
     "markBlocked": "Mark blocked",
     "tasks": "Tasks",
     "noTasks": "No tasks yet. Add the phases a new ticket starts with: Implementation, then the hand-off's (Pushed, PR, CI, Preview, Summary, Merged). The concrete steps go under Implementation as subtasks. The board ticks Pushed, PR, CI, Preview, Summary and Merged itself.",
+    "noTasksNoGit": "No tasks yet. A new ticket starts with Implementation, then Summary. The concrete steps go under Implementation as subtasks.",
     "subtasksOf": "Subtasks of {{name}}",
     "newSubtaskOf": "New subtask of {{name}}",
     "add": "Add",
     "addPhase": "Add a phase: Implementation, Pushed, PR…",
+    "addPhaseNoGit": "Add a phase: Implementation, Summary…",
     "all": "All",
     "nounLane": "lane",
     "laneOf": "lane {{n}} of {{count}}",
@@ -3257,5 +3279,8 @@
       "changed-mind": "Changed mind",
       "new-ask": "New ask"
     }
+  },
+  "infoTip": {
+    "about": "About {{name}}"
   }
 }

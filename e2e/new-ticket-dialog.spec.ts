@@ -221,7 +221,7 @@ async function fillTall(page: Page, dialog: Locator, { files = true } = {}) {
     await expect(dialog.getByRole('img')).toHaveCount(FILES)
     await expect(dialog.getByLabel('uploading')).toHaveCount(0)
   }
-  const task = dialog.getByLabel('Initial tasks')
+  const task = dialog.getByLabel('Initial tasks', { exact: true })
   for (const t of TASKS) {
     await task.fill(t)
     await task.press('Enter')

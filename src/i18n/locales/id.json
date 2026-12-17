@@ -172,6 +172,10 @@
       "command": "Perintah",
       "label": "Mode penyiapan: otomatis atau perintah"
     },
+    "tailnet": {
+      "label": "Gunakan alamat Tailscale",
+      "hint": "Perintah dan instalasi memakai {{address}}."
+    },
     "mcp": {
       "intro": "Mendaftarkan server MCP papan ke {{agent}} di mesin ini, dengan token yang dibuat papan untuknya. Tidak ada yang perlu disalin.",
       "connect": "Hubungkan",
@@ -507,6 +511,22 @@
       "cancel": "Batal",
       "removed": "Dihapus"
     }
+  },
+  "kindWords": {
+    "board": {
+      "software": "Fitur berjalan",
+      "music": "Trek berjalan",
+      "art": "Karya berjalan",
+      "writing": "Draf berjalan",
+      "video": "Video berjalan",
+      "research": "Studi berjalan",
+      "lawyer": "Perkara berjalan",
+      "accountant": "Penugasan berjalan",
+      "cybersecurity": "Penilaian berjalan",
+      "life": "Tujuan berjalan"
+    },
+    "archiveTip": "Keluarkan dari papan beserta lane-nya; tab Diarsipkan di {{board}} mengembalikannya",
+    "stagesDescription": "Kolom {{board}}, dari kiri ke kanan. Jenis adalah yang dipakai aturan papan (mengklaim, menolak, kemajuan lane); agen melihat key, nama, dan jenis setiap tahap. Mengganti nama tetap mempertahankan key."
   },
   "kinds": {
     "legend": "Untuk apa proyek ini",
@@ -2677,10 +2697,12 @@
     "markBlocked": "Tandai terblokir",
     "tasks": "Tugas",
     "noTasks": "Belum ada tugas. Tambahkan fase awal tiket baru: Implementation, lalu fase serah terima (Pushed, PR, CI, Preview, Summary, Merged). Langkah konkret masuk di bawah Implementation sebagai subtugas. Papan mencentang Pushed, PR, CI, Preview, Summary, dan Merged sendiri.",
+    "noTasksNoGit": "Belum ada tugas. Tiket baru dimulai dengan Implementation, lalu Summary. Langkah konkret masuk di bawah Implementation sebagai subtugas.",
     "subtasksOf": "Subtugas {{name}}",
     "newSubtaskOf": "Subtugas baru {{name}}",
     "add": "Tambah",
     "addPhase": "Tambah fase: Implementation, Pushed, PR…",
+    "addPhaseNoGit": "Tambah fase: Implementation, Summary…",
     "all": "Semua",
     "nounLane": "lane",
     "laneOf": "lane {{n}} dari {{count}}",
@@ -3171,5 +3193,8 @@
       "changed-mind": "Berubah pikiran",
       "new-ask": "Permintaan baru"
     }
+  },
+  "infoTip": {
+    "about": "Tentang {{name}}"
   }
 }

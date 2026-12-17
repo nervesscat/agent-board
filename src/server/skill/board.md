@@ -171,9 +171,10 @@ Lanes of a ticket you are working are yours to create (next section).
     `{{BOARD_URL}}/api/agent-setup/board-beat` as `board-beat.mjs` and run it around the heavy
     commands, or wire it as an OpenCode plugin's tool-start/tool-end hook:
     `node board-beat.mjs --project <id> --ticket <id> -- pnpm exec playwright test …` beats when the
-    tool starts, every two minutes while it runs and once when it ends (`BOARD_URL` and
-    `BOARD_TOKEN` are its environment; `--once` posts a single beat for a hook). Reliance on a
-    heartbeat you must remember fails exactly when a phase runs long, so let the runtime beat.
+    tool starts, every two minutes while it runs and once when it ends. Its environment is
+    `BOARD_URL={{BOARD_URL}}` (the board this skill came from) and `BOARD_TOKEN`; `--once` posts a
+    single beat for a hook. Reliance on a heartbeat you must remember fails exactly when a phase runs
+    long, so let the runtime beat.
   - `start_span` when a phase starts (`spec`, `build`, `review` with its `round`, `verify`, `pr`,
     `preview`, `merge`) and `end_span` when it is done.
   - `start_wait` with the reason when you cannot go on (`lock`, `builder`, `mcp`, `human`, `other`

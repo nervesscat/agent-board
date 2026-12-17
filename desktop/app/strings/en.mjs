@@ -24,6 +24,8 @@ export default {
   noOutput: '(no output)',
   exitedSignal: 'It was killed by {{signal}} at {{time}}.',
   exitedCode: 'It exited with code {{code}} at {{time}}.',
+  tooOld:
+    'This Linux is too old for CrossBoard. The board needs glibc {{needed}} or newer, and this system has glibc {{system}}, so it cannot start here. Install CrossBoard on a newer release of Linux that has glibc {{needed}} or newer.',
   exited: 'It exited at {{time}}.',
   reasonCode: 'exit code {{code}}',
   reasonSignal: 'signal {{signal}}',

@@ -1,3 +1,4 @@
+import { Tip } from '#/components/ui/tooltip'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -52,24 +53,31 @@ export function DailyView({
           )}
         </div>
         <div className="ml-auto flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t('daily.previousDay')}
-            onClick={() => onDate(shiftDate(date, -1))}
-          >
-            <ChevronLeft />
-          </Button>
+          <Tip content={t('daily.previousDay')}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('daily.previousDay')}
+              onClick={() => onDate(shiftDate(date, -1))}
+            >
+              <ChevronLeft />
+            </Button>
+          </Tip>
           <DatePicker value={date} onChange={onDate} />
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t('daily.nextDay')}
-            onClick={() => onDate(shiftDate(date, 1))}
-            disabled={date >= localDate()}
-          >
-            <ChevronRight />
-          </Button>
+          {/* The label is on the wrapper: a disabled button takes no pointer, so shows no tooltip. */}
+          <Tip content={t('daily.nextDay')}>
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('daily.nextDay')}
+                onClick={() => onDate(shiftDate(date, 1))}
+                disabled={date >= localDate()}
+              >
+                <ChevronRight />
+              </Button>
+            </span>
+          </Tip>
         </div>
       </div>
 

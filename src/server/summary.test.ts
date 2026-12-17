@@ -1187,6 +1187,21 @@ describe('waiting long: the Needs you list of work that has sat in review or in 
     expect(s.reviews.map((r) => r.title)).toEqual(['Bug in review'])
   })
 
+  it('lists the fault-tagged To do tickets of a project whose lead kind names its fault differently, after a day', () => {
+    const pid = project('waiting urgent music')
+    dbm.db
+      .update(dbm.schema.projects)
+      .set({ kinds: ['music'], principalKind: 'music' })
+      .where(eq(dbm.schema.projects.id, pid))
+      .run()
+    const made = { status: 'todo', createdAt: ago(1.5), updatedAt: ago(1.5) }
+    const revision = ticket(pid, 'Revision', { ...made, tags: ['Revision'] })
+    const bug = ticket(pid, 'Bug', { ...made, tags: ['Bug'] })
+    ticket(pid, 'Plain', { ...made, tags: ['UI'] })
+    const s = take(pid).needsYou
+    expect(s.waitingLong.map((w) => w.ticketId).sort()).toEqual([revision.id, bug.id].sort())
+  })
+
   it('counts a ticket from its last move into the stage: moving out and back in restarts the wait', () => {
     const pid = project('waiting restart')
     const again = ticket(pid, 'Moved out and back', {

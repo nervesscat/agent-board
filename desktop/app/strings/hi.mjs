@@ -24,6 +24,8 @@ export default {
   noOutput: '(कोई आउटपुट नहीं)',
   exitedSignal: '{{time}} पर इसे {{signal}} से बंद किया गया।',
   exitedCode: '{{time}} पर यह कोड {{code}} के साथ बंद हुआ।',
+  tooOld:
+    'यह Linux CrossBoard के लिए बहुत पुराना है। बोर्ड को glibc {{needed}} या उससे नया चाहिए, और इस सिस्टम में glibc {{system}} है, इसलिए बोर्ड यहाँ शुरू नहीं हो सकता। glibc {{needed}} या उससे नए वाले Linux संस्करण पर CrossBoard इंस्टॉल करें।',
   exited: '{{time}} पर यह बंद हुआ।',
   reasonCode: 'एग्ज़िट कोड {{code}}',
   reasonSignal: 'सिग्नल {{signal}}',

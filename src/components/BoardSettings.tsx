@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { AgentIdentities } from '#/components/AgentIdentities'
 import { AgentPicker } from '#/components/AgentPicker'
+import { InfoTip } from '#/components/InfoTip'
 import { Devices } from '#/components/Devices'
 import { TailnetEntrance } from '#/components/TailnetEntrance'
 import { PreviewLimitEditor } from '#/components/Preview'
@@ -64,8 +65,12 @@ export function BoardSettings() {
       <LanguagePicker />
       <section id="previews" className="scroll-mt-16 space-y-2">
         <h2 className="text-sm font-medium">{t('settings.board.previews.title')}</h2>
-        <p className="text-sm text-muted-foreground">{t('settings.board.previews.text')}</p>
-        <PreviewLimitEditor key={data.previewLimit} id="settings-preview-limit" limit={data.previewLimit} />
+        <PreviewLimitEditor
+          key={data.previewLimit}
+          id="settings-preview-limit"
+          limit={data.previewLimit}
+          help={t('settings.board.previews.text')}
+        />
       </section>
       {/* The app's updates are the human's: an agent never sees them here, and their routes refuse one. */}
       {me && !me.agent && <Updates />}
@@ -182,8 +187,13 @@ function LanguagePicker() {
   const shown = LANGUAGES.filter((code) => languageMatches(code, query))
   return (
     <section id="language" className="scroll-mt-16 space-y-2">
-      <h2 className="text-sm font-medium">{t('settings.board.language.title')}</h2>
-      <p className="text-sm text-muted-foreground">{t('settings.board.language.text')}</p>
+      <div className="flex items-center gap-1.5">
+        <h2 className="text-sm font-medium">{t('settings.board.language.title')}</h2>
+        <InfoTip
+          label={t('infoTip.about', { name: t('settings.board.language.title') })}
+          text={t('settings.board.language.text')}
+        />
+      </div>
       <Combobox<Language>
         value={picked}
         onValueChange={(next) => {

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { InfoTip } from '#/components/InfoTip'
 import { Switch } from '#/components/ui/switch'
 import { ALERT_GROUPS } from '#/lib/alerts'
 import { alertGroupLabel } from '#/lib/alertText'
@@ -54,10 +55,26 @@ export function NotificationSettings({ projectId }: { projectId: string }) {
                 ) : (
                   <div className="divide-y rounded-md border">
                     {inGroup.map((t) => (
-                      <label key={t.type} className="flex items-center gap-3 px-3 py-2">
+                      <div
+                        key={t.type}
+                        className="flex items-center gap-3 px-3 py-2"
+                        // The whole row is one target, as it was: a click on its blank space or its title turns the
+                        // switch, and a click on the switch or the info icon does what those do.
+                        onClick={(event) => {
+                          if (
+                            (event.target as HTMLElement).closest('[role="switch"], button') ||
+                            toggle.isPending
+                          )
+                            return
+                          toggle.mutate({ type: t.type, muted: !t.muted })
+                        }}
+                      >
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-medium">{t.label}</span>
-                          <span className="block text-xs text-muted-foreground">{t.description}</span>
+                          <span className="flex items-center gap-1.5 text-sm font-medium">
+                            {/* The info icon stays outside the title, so the switch's name is the title alone. */}
+                            <span>{t.label}</span>
+                            <InfoTip label={tr('infoTip.about', { name: t.label })} text={t.description} />
+                          </span>
                         </span>
                         <Switch
                           checked={!t.muted}
@@ -65,7 +82,7 @@ export function NotificationSettings({ projectId }: { projectId: string }) {
                           aria-label={tr('notificationSettings.show', { label: t.label })}
                           onCheckedChange={(on) => toggle.mutate({ type: t.type, muted: !on })}
                         />
-                      </label>
+                      </div>
                     ))}
                   </div>
                 )}
