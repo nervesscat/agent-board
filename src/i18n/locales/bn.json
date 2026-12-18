@@ -2546,25 +2546,14 @@
       "blocked": "আটকে আছে",
       "review": "রিভিউ দরকার"
     },
-    "timeAxis": "সময়ের অক্ষ, প্রতিটি সারিতে:",
-    "window": {
-      "today": "আজ",
-      "24h": "24 ঘ",
-      "7d": "7 দি",
-      "fit": "সব সারি ধরান"
-    },
-    "range": "{{start}} থেকে এখন",
     "stat": {
       "tickets_one": "ticket",
       "tickets_other": "ticket",
       "lanes_one": "lane",
       "lanes_other": "lane",
-      "workingNow": "এখন কাজ চলছে",
       "blocked": "আটকে আছে",
-      "inReview": "রিভিউতে",
-      "noWord": "কোনো খবর নেই"
+      "inReview": "রিভিউতে"
     },
-    "projectWork": "প্রজেক্টের কাজ, প্রতিটি ticket ও lane:",
     "empty": {
       "all": "কোনো ticket চলছে না, আটকে নেই বা রিভিউতে নেই।",
       "blocked": "কিছুই আটকে নেই।",
@@ -2574,7 +2563,6 @@
     "lanes_other": "{{count}}টি lane",
     "unassigned": "দায়িত্বহীন",
     "progress": "{{total}}-এর {{done}}টি সম্পন্ন",
-    "workTimeline": "কাজের টাইমলাইন",
     "noTasks": "এখনও কোনো কাজ নেই।",
     "tasks": "কাজ",
     "step": {

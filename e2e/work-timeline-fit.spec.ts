@@ -5,8 +5,8 @@ import { expect, ok, test } from './fixtures'
 import { age, create, errorsOn, record, scrollsSideways } from './workTimeline'
 
 /**
- * The work timeline never scrolls sideways: the chart is drawn to the width of its card, on the ticket page
- * and on the Roadmap, whatever the length of the work or of the time spent blocked and in review.
+ * The work timeline never scrolls sideways: the chart is drawn to the width of its card, on the ticket page,
+ * whatever the length of the work or of the time spent blocked and in review.
  */
 
 /** Where the chart overflows: a scroller of its own, content wider than it, or a part drawn outside it. */
@@ -70,7 +70,7 @@ async function longTicket(
 
 const WIDTHS = [320, 390, 768, 1280]
 
-test('a ticket with days blocked fits the card at any width, on the ticket page and the Roadmap', async ({
+test('a ticket with days blocked fits the card at any width on the ticket page', async ({
   page,
   project,
   human,
@@ -100,19 +100,6 @@ test('a ticket with days blocked fits the card at any width, on the ticket page 
         chips[width] = o.chips
       }
     }
-    await page.goto(`/projects/${project.id}/roadmap`)
-    // The Roadmap's window: the week this ticket's work is in.
-    await page.getByRole('tab', { name: '7 d' }).click()
-    const row = page.getByRole('region', { name: `#${t.id} A long ticket` })
-    const chart = row.getByTestId('work-timeline').first()
-    await expect(chart.locator('[data-kind="span"]').first()).toBeVisible()
-    expect(await overflow(chart), `Roadmap at ${width}px`).toMatchObject({
-      outside: [],
-      scrollers: 0,
-      wider: false,
-    })
-    // (The Roadmap's own filter tabs are 1 px wider than a 320 px screen, whatever the chart does.)
-    if (width > 320) expect(await scrollsSideways(page), `Roadmap page at ${width}px`).toBe(false)
   }
   // The blocks stay small and fixed: at most 72 px, and the same at every wide width.
   for (const width of WIDTHS) for (const w of chips[width]!) expect(w).toBeLessThanOrEqual(73)
@@ -122,7 +109,7 @@ test('a ticket with days blocked fits the card at any width, on the ticket page 
   expect(errors).toEqual([])
 })
 
-test('the ticket page and the Roadmap have no horizontal scrollbar on a long live ticket', async ({
+test('the ticket page has no horizontal scrollbar on a long live ticket', async ({
   page,
   project,
   human,
@@ -177,7 +164,7 @@ test('a ticket that was only ever blocked shows a small fixed block, not a bar o
   }
 })
 
-test('a ticket worked days ago and since in review keeps its work in the Roadmap window, after a Waiting to start block', async ({
+test('a ticket worked days ago and since in review shows its work after a Waiting to start block', async ({
   page,
   project,
   human,
@@ -217,19 +204,5 @@ test('a ticket worked days ago and since in review keeps its work in the Roadmap
     expect(o, `ticket page at ${width}px`).toMatchObject({ outside: [], scrollers: 0, wider: false })
     expect(o.chips).toHaveLength(3)
     for (const w of o.chips) expect(w).toBeLessThanOrEqual(73)
-
-    // The Roadmap's default window is the last 24 h: all of this was days ago, and its work is still drawn.
-    await page.goto(`/projects/${project.id}/roadmap`)
-    const chart = page
-      .getByRole('region', { name: `#${t.id} Reviewed long ago` })
-      .getByTestId('work-timeline')
-      .first()
-    await expect(chart.locator('[data-kind="span"]')).toHaveCount(2)
-    await expect(chart.locator('[data-kind="review"]')).toBeVisible()
-    expect(await overflow(chart), `Roadmap at ${width}px`).toMatchObject({
-      outside: [],
-      scrollers: 0,
-      wider: false,
-    })
   }
 })

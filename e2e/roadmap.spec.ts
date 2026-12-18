@@ -53,21 +53,22 @@ test('the Roadmap shows tickets being worked with their lanes as timelines, and 
   await expect(page.getByText('No ticket is waiting for review.')).toBeVisible()
 })
 
-test('the Roadmap picks its time axis in the URL, which survives a reload', async ({ page, project }) => {
+test('the Roadmap has no time-axis chooser, and old window links land cleanly', async ({ page, project }) => {
   await page.goto(`/projects/${project.id}/roadmap`)
   await expect(page.getByRole('heading', { name: 'Roadmap' })).toBeVisible()
-  await expect(page.getByRole('tab', { name: '7 d' })).not.toHaveAttribute('aria-selected', 'true')
-
-  await page.getByRole('tab', { name: '7 d' }).click()
-  await expect(page).toHaveURL(/[?&]window=7d(&|$)/)
-  await page.reload()
-  await expect(page).toHaveURL(/[?&]window=7d(&|$)/)
-  await expect(page.getByRole('tab', { name: '7 d' })).toHaveAttribute('aria-selected', 'true')
-
-  // An unknown value is the default: the page still loads, with no time axis picked.
-  await page.goto(`/projects/${project.id}/roadmap?window=30d`)
-  await expect(page.getByRole('heading', { name: 'Roadmap' })).toBeVisible()
-  await expect(page.getByRole('tab', { name: /^(Today|24 h|7 d|Fit all rows)$/ }).first()).toBeVisible()
+  await expect(page.getByText('Time axis, every row:')).toHaveCount(0)
   for (const name of ['Today', '24 h', '7 d', 'Fit all rows'])
-    await expect(page.getByRole('tab', { name })).not.toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('tab', { name })).toHaveCount(0)
+  await expect(page.getByText(/to now$/)).toHaveCount(0)
+
+  // Old links with a window param still land on the Roadmap: the unknown param is ignored, with no error.
+  for (const choice of ['7d', '30d']) {
+    await page.goto(`/projects/${project.id}/roadmap?window=${choice}`)
+    await expect(page.getByRole('heading', { name: 'Roadmap' })).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(page.getByText(/went wrong|invalid/i)).toHaveCount(0)
+    await expect(page.getByText('Time axis, every row:')).toHaveCount(0)
+    for (const name of ['Today', '24 h', '7 d', 'Fit all rows'])
+      await expect(page.getByRole('tab', { name })).toHaveCount(0)
+  }
 })
