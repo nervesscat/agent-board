@@ -60,7 +60,7 @@ test('a Roadmap row shows no work-state line, work timeline or summary, and the 
 
   // The filter and count summary remain: tickets, lanes, blocked and in review.
   await expect(page.getByText(/^1 ticket$/)).toBeVisible()
-  await expect(page.getByText(/^1 lane$/)).toBeVisible()
+  await expect(page.locator('span', { hasText: /^1 lane$/ })).toBeVisible()
   await expect(page.getByText(/^1 blocked$/)).toBeVisible()
   await expect(page.getByText(/^0 in review$/)).toBeVisible()
   await expect(page.getByRole('tab', { name: /^Blocked/ })).toBeVisible()
@@ -102,5 +102,5 @@ test('a stalled ticket keeps its Roadmap row without the work-state line or the 
   await expect(page.getByText(/^1 no word$/)).toHaveCount(0)
   await expect(page.getByText(/^\d+ working now$/)).toHaveCount(0)
   await expect(page.getByText(/^1 ticket$/)).toBeVisible()
-  await expect(page.getByText(/^1 lane$/)).toBeVisible()
+  await expect(page.locator('span', { hasText: /^1 lane$/ })).toBeVisible()
 })
