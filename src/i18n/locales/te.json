@@ -2546,25 +2546,14 @@
       "blocked": "బ్లాక్",
       "review": "రివ్యూ కావాలి"
     },
-    "timeAxis": "సమయ అక్షం, ప్రతి వరుసకు:",
-    "window": {
-      "today": "ఈరోజు",
-      "24h": "24 గం.",
-      "7d": "7 రో.",
-      "fit": "అన్ని వరుసలకు సరిపెట్టు"
-    },
-    "range": "{{start}} నుండి ఇప్పటి వరకు",
     "stat": {
       "tickets_one": "ticket",
       "tickets_other": "tickets",
       "lanes_one": "lane",
       "lanes_other": "lanes",
-      "workingNow": "ఇప్పుడు పనిలో",
       "blocked": "బ్లాక్",
-      "inReview": "రివ్యూలో",
-      "noWord": "సమాచారం లేదు"
+      "inReview": "రివ్యూలో"
     },
-    "projectWork": "ప్రాజెక్ట్ పని, ప్రతి ticket, lane:",
     "empty": {
       "all": "ఏ ticket జరుగుతూ, బ్లాక్‌లో లేదా రివ్యూలో లేదు.",
       "blocked": "ఏదీ బ్లాక్ కాలేదు.",
@@ -2574,7 +2563,6 @@
     "lanes_other": "{{count}} lanes",
     "unassigned": "కేటాయించలేదు",
     "progress": "{{total}}లో {{done}} పూర్తి",
-    "workTimeline": "పని టైమ్‌లైన్",
     "noTasks": "ఇంకా టాస్క్‌లు లేవు.",
     "tasks": "టాస్క్‌లు",
     "step": {

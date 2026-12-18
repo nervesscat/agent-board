@@ -2546,25 +2546,14 @@
       "blocked": "Engelli",
       "review": "İnceleme bekleyen"
     },
-    "timeAxis": "Zaman ekseni, her satır:",
-    "window": {
-      "today": "Bugün",
-      "24h": "24 sa",
-      "7d": "7 g",
-      "fit": "Tüm satırlara sığdır"
-    },
-    "range": "{{start}} - şimdi",
     "stat": {
       "tickets_one": "ticket",
       "tickets_other": "ticket",
       "lanes_one": "lane",
       "lanes_other": "lane",
-      "workingNow": "şimdi çalışıyor",
       "blocked": "engelli",
-      "inReview": "incelemede",
-      "noWord": "haber yok"
+      "inReview": "incelemede"
     },
-    "projectWork": "Proje işi, her ticket ve lane:",
     "empty": {
       "all": "Sürmekte, engelli ya da incelemede ticket yok.",
       "blocked": "Engelli bir şey yok.",
@@ -2574,7 +2563,6 @@
     "lanes_other": "{{count}} lane",
     "unassigned": "Atanmamış",
     "progress": "{{total}} içinden {{done}} bitti",
-    "workTimeline": "İş zaman çizelgesi",
     "noTasks": "Henüz görev yok.",
     "tasks": "Görevler",
     "step": {

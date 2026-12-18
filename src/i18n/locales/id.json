@@ -2481,23 +2481,12 @@
       "blocked": "Terblokir",
       "review": "Perlu tinjauan"
     },
-    "timeAxis": "Sumbu waktu, setiap baris:",
-    "window": {
-      "today": "Hari ini",
-      "24h": "24 j",
-      "7d": "7 h",
-      "fit": "Muat semua baris"
-    },
-    "range": "{{start}} sampai sekarang",
     "stat": {
       "tickets_other": "tiket",
       "lanes_other": "lane",
-      "workingNow": "sedang bekerja",
       "blocked": "terblokir",
-      "inReview": "dalam tinjauan",
-      "noWord": "tanpa kabar"
+      "inReview": "dalam tinjauan"
     },
-    "projectWork": "Pekerjaan proyek, setiap tiket dan lane:",
     "empty": {
       "all": "Tidak ada tiket yang dikerjakan, terblokir, atau dalam tinjauan.",
       "blocked": "Tidak ada yang terblokir.",
@@ -2506,7 +2495,6 @@
     "lanes_other": "{{count}} lane",
     "unassigned": "Belum ditugaskan",
     "progress": "{{done}} dari {{total}} selesai",
-    "workTimeline": "Linimasa kerja",
     "noTasks": "Belum ada tugas.",
     "tasks": "Tugas",
     "step": {

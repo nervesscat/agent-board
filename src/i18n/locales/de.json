@@ -2546,25 +2546,14 @@
       "blocked": "Blockiert",
       "review": "Braucht Review"
     },
-    "timeAxis": "Zeitachse, jede Zeile:",
-    "window": {
-      "today": "Heute",
-      "24h": "24 Std.",
-      "7d": "7 T.",
-      "fit": "Alle Zeilen einpassen"
-    },
-    "range": "{{start}} bis jetzt",
     "stat": {
       "tickets_one": "Ticket",
       "tickets_other": "Tickets",
       "lanes_one": "Lane",
       "lanes_other": "Lanes",
-      "workingNow": "arbeiten gerade",
       "blocked": "blockiert",
-      "inReview": "im Review",
-      "noWord": "kein Lebenszeichen"
+      "inReview": "im Review"
     },
-    "projectWork": "Projektarbeit, jedes Ticket und jede Lane:",
     "empty": {
       "all": "Kein Ticket ist in Arbeit, blockiert oder im Review.",
       "blocked": "Nichts ist blockiert.",
@@ -2574,7 +2563,6 @@
     "lanes_other": "{{count}} Lanes",
     "unassigned": "Nicht zugewiesen",
     "progress": "{{done}} von {{total}} erledigt",
-    "workTimeline": "Arbeitsverlauf",
     "noTasks": "Noch keine Aufgaben.",
     "tasks": "Aufgaben",
     "step": {

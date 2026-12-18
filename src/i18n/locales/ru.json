@@ -2676,29 +2676,18 @@
       "blocked": "Заблокированные",
       "review": "Нужно ревью"
     },
-    "timeAxis": "Ось времени, все строки:",
-    "window": {
-      "today": "Сегодня",
-      "24h": "24 ч",
-      "7d": "7 д",
-      "fit": "Вписать все строки"
-    },
-    "range": "с {{start}} до сейчас",
     "stat": {
       "tickets_one": "тикет",
       "tickets_other": "тикета",
       "lanes_one": "лейн",
       "lanes_other": "лейна",
-      "workingNow": "работают",
       "blocked": "заблокированы",
       "inReview": "на ревью",
-      "noWord": "без вестей",
       "tickets_few": "тикета",
       "tickets_many": "тикетов",
       "lanes_few": "лейна",
       "lanes_many": "лейнов"
     },
-    "projectWork": "Работа проекта, все тикеты и лейны:",
     "empty": {
       "all": "Нет тикетов в работе, заблокированных или на ревью.",
       "blocked": "Заблокированных нет.",
@@ -2708,7 +2697,6 @@
     "lanes_other": "{{count}} лейна",
     "unassigned": "Не назначен",
     "progress": "готово {{done}} из {{total}}",
-    "workTimeline": "Хронология работы",
     "noTasks": "Задач пока нет.",
     "tasks": "Задачи",
     "step": {
