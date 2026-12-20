@@ -499,6 +499,7 @@ describe('the ticket card’s review round', () => {
           browserProbesDone: 0,
           browserProbesNotDone: 0,
         },
+        sections: { brief: 'The seventh round of the review.' },
       },
       'claude',
     )
