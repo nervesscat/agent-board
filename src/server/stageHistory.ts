@@ -5,7 +5,7 @@ import { SEND_BACK_REASONS, type SendBackCheck, type SendBackReason, type StageH
 import { isSendBackMove } from '#/lib/stages'
 import { logActivity } from './activity'
 import { HttpError, notFound } from './http'
-import { kindOf, type Stage } from './stages'
+import type { Stage } from './stages'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
@@ -239,7 +239,7 @@ export function setSendBackChecks(
       projectId: ticket.projectId,
       actor,
       kind: 'ticket',
-      text: `recorded the send-back checks of #${ticketId} ${ticket.title}: intent ${said(updated.intentCheck)}, review ${said(updated.reviewCheck)}`,
+      text: `recorded the send-back checks of #${ticketId} ${escapeMarkdown(ticket.title)}: intent ${escapeMarkdown(said(updated.intentCheck))}, review ${escapeMarkdown(said(updated.reviewCheck))}`,
       refType: 'ticket',
       refId: ticketId,
     })

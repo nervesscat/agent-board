@@ -1216,7 +1216,7 @@ export function settleLanes(
       projectId: row.projectId,
       actor,
       kind: 'ticket',
-      text: `closed lane #${lane.id} ${lane.title} with its parent #${parent.id} ${parent.title} (status ${stageOf(stages, lane.status).name} → ${done.name})`,
+      text: `closed lane #${lane.id} ${escapeMarkdown(lane.title)} with its parent #${parent.id} ${escapeMarkdown(parent.title)} (status ${escapeMarkdown(stageOf(stages, lane.status).name)} → ${escapeMarkdown(done.name)})`,
       refType: 'ticket',
       refId: lane.id,
     })
@@ -3194,7 +3194,7 @@ export function relaySendBack(
     projectId: t.projectId,
     actor,
     kind: 'ticket',
-    text: `relayed the human's send-back of #${ticketId} ${t.title}: ${input.reason}`,
+    text: `relayed the human's send-back of #${ticketId} ${escapeMarkdown(t.title)}: ${escapeMarkdown(input.reason)}`,
     refType: 'ticket',
     refId: ticketId,
   })

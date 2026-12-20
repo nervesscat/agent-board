@@ -367,7 +367,7 @@ describe('the golden rules skill', () => {
     expect(rule(20)).toContain('a preview the human can open')
     expect(rule(20)).toContain('**Rules I bent**')
     expect(rule(20)).toContain('**Extras I added**')
-    expect(rule(22)).toContain('nested')
+    expect(rule(24)).toContain('nested')
   })
 
   it('ends in a check of yes or no questions, each naming the rules it checks, and names a finding GR-n', () => {
@@ -378,24 +378,27 @@ describe('the golden rules skill', () => {
       'Lines 4 and 15 are also answered from the diff: one home for the state (rule 16), a check per behaviour (rule 19).',
     )
     const rows = [...check.matchAll(/^\| (\d+) +\| (.+?) +\| ([\d, ]+?) +\|$/gm)]
-    expect(rows.map((r) => Number(r[1]))).toEqual(Array.from({ length: 18 }, (_, i) => i + 1))
+    expect(rows.map((r) => Number(r[1]))).toEqual(Array.from({ length: 21 }, (_, i) => i + 1))
     const named = new Set<number>()
     for (const [, n, question, rules] of rows) {
       expect(question, n).toMatch(/\?$/)
       for (const r of rules!.split(',').map((x) => Number(x.trim()))) {
         expect(r, `row ${n}`).toBeGreaterThanOrEqual(1)
-        expect(r, `row ${n}`).toBeLessThanOrEqual(22)
+        expect(r, `row ${n}`).toBeLessThanOrEqual(25)
         named.add(r)
       }
     }
     // Every rule has a line: rule 16 on line 4 and rule 19 on line 15, the two also answered from the diff.
-    expect([...named].sort((a, b) => a - b)).toEqual(Array.from({ length: 22 }, (_, i) => i + 1))
+    expect([...named].sort((a, b) => a - b)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1))
     const rulesOf = (line: number) => rows.find((r) => Number(r[1]) === line)![3]
     expect(rulesOf(4)).toBe('4, 16')
     expect(rulesOf(15)).toBe('19')
     expect(rulesOf(16)).toBe('20')
     expect(rulesOf(17)).toBe('21')
     expect(rulesOf(18)).toBe('22')
+    expect(rulesOf(19)).toBe('23')
+    expect(rulesOf(20)).toBe('24')
+    expect(rulesOf(21)).toBe('25')
     expect(skill).toContain(
       'A broken rule is a finding:\n  `GR-<number>`, the page, the steps, what the person sees.',
     )
