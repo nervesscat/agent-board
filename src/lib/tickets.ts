@@ -7,8 +7,10 @@ import { get, type TicketRow } from '#/lib/api'
 const SCOPES = {
   /** Top-level tickets, archived ones left out: the features board and the stage navigation. */
   root: '?parent=root',
-  /** Top-level archived tickets: the features page's Archived tab. */
+  /** Top-level archived tickets: the features page's Archived tab, unsearched. */
   archived: '?parent=root&archived=only',
+  /** Every archived ticket, lanes included (archived with their ticket): the Archived tab's search. */
+  archivedAll: '?archived=only',
   /** Every ticket not archived, lanes included: the Team page's reservations. */
   all: '',
 } as const

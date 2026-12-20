@@ -2373,6 +2373,7 @@
     "retry": "Повторить",
     "searchTickets": "Поиск тикетов",
     "searchPlaceholder": "Поиск по названию или обсуждению",
+    "laneTagHint": "«{{tag}}» есть только у лейнов. Лейны показаны в списке.",
     "clearSearchAria": "Очистить поиск",
     "archivedToast_few": "В архив отправлено {{count}} тикета",
     "archivedToast_many": "В архив отправлено {{count}} тикетов",

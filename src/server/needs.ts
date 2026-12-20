@@ -378,10 +378,23 @@ export async function ticketRows(projectId: number, filter: features.TicketFilte
     : []) {
     reportRounds.set(r.ticketId, [...(reportRounds.get(r.ticketId) ?? []), r.round])
   }
+  // Each lane's parent, by number and title: a search's rows say whose lane they are.
+  const parentIds = [...new Set(rows.flatMap((t) => (t.parentId ? [t.parentId] : [])))]
+  const parents = new Map(
+    parentIds.length
+      ? db
+          .select({ id: schema.tickets.id, title: schema.tickets.title })
+          .from(schema.tickets)
+          .where(inArray(schema.tickets.id, parentIds))
+          .all()
+          .map((p) => [p.id, p])
+      : [],
+  )
   return rows.map((t) => {
     const { timeline, events } = timelines.get(t.id)!
     return {
       ...t,
+      parent: t.parentId ? (parents.get(t.parentId) ?? null) : null,
       needs: needs.get(t.id) ?? [],
       reviewRound: reviewBadgeRound([...events.map((e) => e.round), ...(reportRounds.get(t.id) ?? [])]),
       stalled: timeline.stalled,

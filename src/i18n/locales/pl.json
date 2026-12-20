@@ -2373,6 +2373,7 @@
     "retry": "Ponów",
     "searchTickets": "Szukaj zgłoszeń",
     "searchPlaceholder": "Szukaj po nazwie lub wątku",
+    "laneTagHint": "Tag „{{tag}}” ma tylko ścieżki. Ścieżki są na liście.",
     "clearSearchAria": "Wyczyść wyszukiwanie",
     "archivedToast_few": "Zarchiwizowano {{count}} zgłoszenia",
     "archivedToast_many": "Zarchiwizowano {{count}} zgłoszeń",

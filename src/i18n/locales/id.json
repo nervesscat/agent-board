@@ -2188,6 +2188,7 @@
     "retry": "Coba lagi",
     "searchTickets": "Cari tiket",
     "searchPlaceholder": "Cari menurut nama atau utas",
+    "laneTagHint": "Hanya lane yang memiliki “{{tag}}”. Lane ditampilkan di daftar.",
     "clearSearchAria": "Hapus pencarian"
   },
   "needs": {

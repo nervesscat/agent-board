@@ -676,6 +676,11 @@ export function TicketList({ projectId, items }: { projectId: string; items: Tic
                   )}
                   <NeedsBadge needs={t.needs} className="ml-2 align-[1px]" />
                 </div>
+                {t.parent && (
+                  <div data-testid="row-parent" className="mt-0.5 truncate text-xs text-muted-foreground">
+                    {tr('overview.laneOf', { id: t.parent.id })} {t.parent.title}
+                  </div>
+                )}
                 {t.lanes.total > 0 && (
                   <div
                     data-testid="row-meta"
@@ -749,6 +754,11 @@ export function ArchivedList({
               >
                 <span className="text-muted-foreground">#{t.id}</span> {t.title}
               </Link>
+              {t.parent && (
+                <div data-testid="row-parent" className="mt-0.5 truncate text-xs text-muted-foreground">
+                  {tr('overview.laneOf', { id: t.parent.id })} {t.parent.title}
+                </div>
+              )}
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 <span>
                   {t.archivedBy ? (
@@ -769,9 +779,16 @@ export function ArchivedList({
               </div>
               <SearchHit ticket={t} />
             </div>
-            <Button variant="outline" size="sm" disabled={restoring === t.id} onClick={() => onRestore(t.id)}>
-              <ArchiveRestore /> {tr('ticketBoard.restore')}
-            </Button>
+            {!t.parent && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={restoring === t.id}
+                onClick={() => onRestore(t.id)}
+              >
+                <ArchiveRestore /> {tr('ticketBoard.restore')}
+              </Button>
+            )}
           </li>
         )
       })}

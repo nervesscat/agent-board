@@ -2251,6 +2251,7 @@
     "retry": "আবার চেষ্টা",
     "searchTickets": "ticket খুঁজুন",
     "searchPlaceholder": "নাম বা থ্রেড দিয়ে খুঁজুন",
+    "laneTagHint": "শুধু লেন-এ “{{tag}}” আছে। লেন তালিকায় দেখানো হয়।",
     "clearSearchAria": "খোঁজা সাফ করুন"
   },
   "needs": {

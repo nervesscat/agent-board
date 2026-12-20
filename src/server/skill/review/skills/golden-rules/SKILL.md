@@ -6,7 +6,7 @@ user-invocable: true
 
 # Golden rules
 
-For anything a person sees or uses. Twenty-three rules, each one checkable: open the page and the answer is
+For anything a person sees or uses. Twenty-four rules, each one checkable: open the page and the answer is
 yes or no.
 
 - **Building:** read them before you design. The ticket's own words win over a rule; a rule wins over
@@ -294,6 +294,25 @@ The number is the rule's own ID (the GR-n names in tickets and reviews do not ch
 - **In CrossBoard:** the tag filter's search row, the Tags box of New ticket and of the project's tags,
   the Instructions and New post rich editors, and the command palette's search.
 
+### 24. A search covers every item its list can open
+
+The number is the rule's own ID, so it follows 23 in its section.
+
+- A search finds every item the list it sits on can open, including the ones nested under another
+  (a lane under its ticket, a lane of a lane). A search that skips them is a silent hole: the person
+  looks, finds nothing, and takes the item as gone.
+- A scope that narrows a search on purpose (the board's columns, an archive's top level) says which
+  scope it covers, on the page. A nested row in a search says where it sits: its parent, by number
+  and title.
+- **Why:** search is how a person reaches what the list does not show at a glance. A search that
+  hides nested items makes the page say that they do not exist.
+- **Don't:** a search that quietly stops at the top level; a nested row with no parent named; a
+  search and its placeholder or cached results on different scopes.
+- **Check:** search a nested item's title and its number, in each list and in the palette: it is
+  found, and it opens. A narrowed search says what it covers.
+- **In CrossBoard:** the Ctrl+F palette and the List's search find lanes, each row naming its parent;
+  the board's columns and the archive's search stay top level.
+
 ## Engineering that keeps it reliable
 
 ### 15. The screen tells the truth
@@ -372,6 +391,7 @@ behaviour (rule 19).
 | 17  | Is help a person needs behind an info icon: named, focusable, and shown by hover, Tab and tap? | 21 |
 | 18  | Does a filtered list show its count the same way, from the shared FilterCount?             | 22     |
 | 19  | Does a field inside its own box show focus on the box only, with no second outline inside it, in every look? | 23 |
+| 20  | Does every search find each item its list can open, nested ones too, and say when its scope is narrower? | 24 |
 
 The numbers come from long-standing practice: the 0.1 s, 1 s and 10 s limits of response time, WCAG
 2.2 level AA (contrast, visible focus, a 24 px minimum target), the 44 px touch target of the phone

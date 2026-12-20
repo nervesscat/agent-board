@@ -2373,6 +2373,7 @@
     "retry": "Повторити",
     "searchTickets": "Шукати тікети",
     "searchPlaceholder": "Пошук за назвою чи обговоренням",
+    "laneTagHint": "«{{tag}}» є лише в лейнів. Лейни показані у списку.",
     "clearSearchAria": "Скинути пошук",
     "archivedToast_few": "Архівовано {{count}} тікети",
     "archivedToast_many": "Архівовано {{count}} тікетів",

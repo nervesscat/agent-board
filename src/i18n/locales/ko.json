@@ -2188,6 +2188,7 @@
     "retry": "다시 시도",
     "searchTickets": "티켓 검색",
     "searchPlaceholder": "이름이나 스레드로 검색",
+    "laneTagHint": "“{{tag}}”은(는) 레인에만 있습니다. 레인은 목록에 표시됩니다.",
     "clearSearchAria": "검색 지우기"
   },
   "needs": {

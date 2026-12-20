@@ -2251,6 +2251,7 @@
     "retry": "మళ్లీ ప్రయత్నించు",
     "searchTickets": "tickets వెతకండి",
     "searchPlaceholder": "పేరు లేదా థ్రెడ్‌తో వెతకండి",
+    "laneTagHint": "“{{tag}}” lane-లలో మాత్రమే ఉంది. Lane-లు జాబితాలో కనిపిస్తాయి.",
     "clearSearchAria": "శోధన క్లియర్"
   },
   "needs": {
