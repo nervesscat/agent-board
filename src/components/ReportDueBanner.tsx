@@ -9,6 +9,7 @@ import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import { currentLocale } from '#/i18n'
 import { get, type ReportDueList } from '#/lib/api'
+import { forgetAbsent, notified, remember, reminderKey } from '#/lib/reportDueNotified'
 import { periodLabel } from '#/lib/reports'
 import { useHydrated } from '#/lib/useHydrated'
 import { useNow } from '#/lib/useNow'
@@ -33,10 +34,16 @@ export function ReportDueBanner() {
   // Read after mount: the reminder can answer before React has hydrated the page.
   const hydrated = useHydrated()
 
+  // A reminder that is no longer asked for (its page hidden, the shift over) is forgotten, so it
+  // notifies again when it comes back.
+  useEffect(() => {
+    if (items) forgetAbsent(new Set(items.map((d) => reminderKey(d.projectId, d.period))))
+  }, [items])
+
   useEffect(() => {
     if (permission !== 'granted' || !items) return
     for (const d of items) {
-      const key = `${d.projectId}:${d.period}`
+      const key = reminderKey(d.projectId, d.period)
       if (notified(key)) continue
       remember(key)
       try {
@@ -161,28 +168,6 @@ const permissionNow = (): NotificationPermission | 'unsupported' =>
   typeof Notification === 'undefined' ? 'unsupported' : Notification.permission
 const useNotificationPermission = () =>
   useSyncExternalStore(subscribe, permissionNow, () => 'unsupported' as const)
-
-// Which project and period this browser was notified about already. In localStorage, so a reload or
-// another page does not notify again; in memory too, for when the storage cannot be used.
-const KEY = 'report-due-notified'
-const seen = new Set<string>()
-function stored(): string[] {
-  try {
-    const list: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]')
-    return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : []
-  } catch {
-    return []
-  }
-}
-const notified = (key: string) => seen.has(key) || stored().includes(key)
-function remember(key: string) {
-  seen.add(key)
-  try {
-    localStorage.setItem(KEY, JSON.stringify([...stored().filter((k) => k !== key), key].slice(-100)))
-  } catch {
-    // Kept in memory, for this page only.
-  }
-}
 
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString(currentLocale(), { hour: 'numeric', minute: '2-digit' })

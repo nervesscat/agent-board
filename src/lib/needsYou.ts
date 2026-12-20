@@ -150,6 +150,35 @@ export function rememberDismissed(actor: string, key: string): ReadonlySet<strin
   return new Set(kept)
 }
 
+/** The key prefixes of the entries each menu page lists: a page the layout shows again forgets them. */
+const PAGE_ENTRY_PREFIXES: Record<string, readonly string[]> = {
+  'nav.prs': ['pr:'],
+  'nav.instructions': ['instruction:'],
+  'nav.workflow': ['workflow:'],
+}
+
+/**
+ * The keys left once the menu pages in `shown` (hidden until a layout save shows them again) forget the
+ * entries they list: an entry opened while its page was hidden shows again, as it would as a new one.
+ * The keys of every other entry, and of the pages that stay as they were, are kept as they are.
+ */
+export function keysAfterShown(keys: readonly string[], shown: readonly string[]): string[] {
+  const prefixes = shown.flatMap((page) => PAGE_ENTRY_PREFIXES[page] ?? [])
+  return keys.filter((key) => !prefixes.some((prefix) => key.startsWith(prefix)))
+}
+
+/** Forgets, for `actor`, the opened entries of the menu pages `shown` (see keysAfterShown). */
+export function forgetShownPages(actor: string, shown: readonly string[]) {
+  const keys = read(actor)
+  const kept = keysAfterShown(keys, shown)
+  if (kept.length === keys.length) return
+  try {
+    localStorage.setItem(storageKey(actor), JSON.stringify(kept))
+  } catch {
+    // Storage failed: the keys stay as they were.
+  }
+}
+
 const NOTHING: ReadonlySet<string> = new Set()
 
 /**

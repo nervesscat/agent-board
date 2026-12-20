@@ -79,6 +79,17 @@ review skills carry the file for Claude Code; its own line for a CLI is
 `mkdir -p ~/.claude/skills/golden-rules && curl -fsS -H "Authorization: Bearer <token>" "http://localhost:47100/api/agent-setup/golden-rules-skill" -o ~/.claude/skills/golden-rules/SKILL.md`
 (the Connect an agent page shows it for each CLI and shell).
 
+## Hidden pages
+
+A project's layout can hide a menu page (the PR queue, Daily, Previews, Cleanup, and others; Overview and
+Ongoing features never hide). While a page is hidden, the board does no background work for it and raises
+no alerts of its module, its entries leave the summaries, the inbox and the feed, and its MCP tools refuse
+with a clear error (`list_prs`, `set_pr_hold`, `post_review_result`, `set_finding_fixed`, the report tools
+`daily_report`, `post_report`, `post_daily_summary`, `list_reports`, `get_report_settings`,
+`set_report_settings`, `cleanup_report`, `cleanup_delete`, `start_preview`, `preview_branch`, and
+`start_run` for a preview run). Do not work a hidden page's queue or write its report; `reportDue` is null
+while the Daily page is hidden or reports are off. A person may still open the hidden page by its link.
+
 ## The rhythm
 
 1. **Before touching a project**: `get_project` — its `instructions` are the rules for its repos
@@ -516,8 +527,9 @@ baseBranch?}`; REST `PATCH /api/projects/:id/repos/:repoId`) changes the fields 
    `set_ticket_summary` up to date: where it stands, what is next and how to resume (branch,
    worktree, commands, preview, gotchas), concretely enough that another agent can continue without
    asking. It is the ticket's one current state card, rewritten to the current state. Then
-   the project's report, if it keeps one (step 10); `daily_report` shows what everyone else did that
-   day.
+   the project's report, if it keeps one and its Daily page shows (step 10); `daily_report` shows what
+   everyone else did that day. While `cadence` is `off` or the Daily page is hidden, no report alerts
+   are raised and the report tools refuse: write nothing.
 10. **Reports**: a project can ask for one report per period, every workday or once a week
     (`get_report_settings`: `cadence`, the `weekday` of a weekly one, the shift `shiftStart`–`shiftEnd`
     whose end it is due at, the `workdays`, `format` text or file, the `prompt` saying what it must
@@ -528,7 +540,8 @@ baseBranch?}`; REST `PATCH /api/projects/:id/repos/:repoId`) changes the fields 
     (`body`, and `files` as absolute paths: the board does not make PDFs; a `file` project needs
     one). Posting again for a period adds a newer version and keeps the old one as history.
     `reportDue` on `get_summary` and `check_inbox` says when the human expects it (`due` soon, or
-    `missing` after the shift's end): offer to write it then, with their go-ahead.
+    `missing` after the shift's end; it is null while reports are off or Daily is hidden): offer to
+    write it then, with their go-ahead.
     `set_report_settings` changes the schedule, and the prompt or the template only when the human
     asked for that change in this conversation: each such change is kept with the old version and
     stays flagged for the human until they accept or revert it. (`post_daily_summary` is an old name
@@ -629,6 +642,10 @@ skill is that orchestrator and `/feature-review` its review; the same page insta
 routine.
 
 ## PR queue and reviews
+
+While the project hides the PR queue in its layout, `list_prs`, `set_pr_hold`, `post_review_result` and
+`set_finding_fixed` refuse and no background refresh runs; `list_review_results` and
+`get_review_result` stay readable.
 
 - `list_prs` shows the human's PRs, open and merged in the last two weeks (with `all: true` also every
   other open PR of the repos, which have `involvesMe` false: none of the human's searches found them,

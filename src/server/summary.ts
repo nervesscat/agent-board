@@ -15,6 +15,7 @@ import { inlineExcerpt } from '#/lib/markdownExcerpt'
 import { gist, listHumanThreads, listTickets } from './features'
 import { pendingInstructionChanges } from './instructionsHistory'
 import { pendingWorkflowChanges } from './workflowHistory'
+import { moduleOn } from './modules'
 import { getProject } from './projects'
 import { refreshPrsInBackground } from './prs'
 import { listAgents } from './projectAgents'
@@ -75,7 +76,7 @@ export function getSummary(projectId: number | undefined, opts: SummaryOptions =
   const projects = projectId
     ? [getProject(projectId)]
     : db.select().from(schema.projects).orderBy(asc(schema.projects.name)).all()
-  if (opts.refreshPrs) for (const p of projects) refreshPrsInBackground(p.id)
+  if (opts.refreshPrs) for (const p of projects) if (moduleOn(p.id, 'nav.prs')) refreshPrsInBackground(p.id)
   return {
     date,
     generatedAt: now.toISOString(),
@@ -85,6 +86,14 @@ export function getSummary(projectId: number | undefined, opts: SummaryOptions =
 
 export type Summary = ReturnType<typeof getSummary>
 export type ProjectSummary = Summary['projects'][number]
+
+/**
+ * A project summary's decision cards before a hidden PR queue takes its PR tickets' cards out of
+ * `needsYou.decisions`. Kept beside the summary, not in it: the decision-waiting alert reads them, so a
+ * PR's decision still reminds the human, and no REST or MCP output carries them.
+ */
+const decisionsBeforeLayout = new WeakMap<object, ProjectSummary['needsYou']['decisions']>()
+export const decisionsOfSummary = (summary: object) => decisionsBeforeLayout.get(summary) ?? []
 
 function projectSummary(project: schema.Project, ctx: { now: Date; date: string; humans: string[] }) {
   const { now, date, humans } = ctx
@@ -579,12 +588,24 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     reviewed: c.state === 'accepted',
   }))
 
+  // A menu page the layout hides raises nothing here: its rows and its tickets' entries are left out.
+  const prQueueHidden = !moduleOn(project.id, 'nav.prs')
+  const shownDecisions = prQueueHidden ? decisions.filter((d) => !d.prTicket) : decisions
+  // The PR queue's threads: a PR's own ticket's, and a PR review's (its review result, no ticket).
+  const shownThreads = prQueueHidden
+    ? threads.filter((th) => !th.prTicket && th.parentType !== 'review')
+    : threads
+  const shownPrs = prQueueHidden ? [] : prsToReview
+  const shownClosedPrs = prQueueHidden ? [] : closedPrs
+  const shownInstructionChanges = moduleOn(project.id, 'nav.instructions') ? instructionChanges : []
+  const shownWorkflowChanges = moduleOn(project.id, 'nav.workflow') ? workflowChanges : []
+
   // --- next: the head of the first open column that lines work up (not a backlog) ---
   const open = stages.filter((s) => s.kind === 'open')
   const nextStage = open.find((s) => !isBacklog(s)) ?? open.at(-1) ?? null
   const column = nextStage ? stageColumn(top, nextStage.key) : []
 
-  return {
+  const summary = {
     // `overview`: the cards its Overview shows, in order (the project's layout), for Home too.
     project: {
       id: project.id,
@@ -594,26 +615,26 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     stages: stages.map(({ key, name, kind, color }) => ({ key, name, kind, color })),
     agents: listAgents(project.id).map((a) => ({ name: a.name, avatarUrl: a.avatarUrl })),
     needsYou: {
-      decisions,
+      decisions: shownDecisions,
       humanWaits,
-      prs: prsToReview,
-      threads,
+      prs: shownPrs,
+      threads: shownThreads,
       reviews,
       waitingLong,
       blockedTasks,
-      instructionChanges,
-      workflowChanges,
+      instructionChanges: shownInstructionChanges,
+      workflowChanges: shownWorkflowChanges,
       stalled,
       total:
-        decisions.length +
+        shownDecisions.length +
         humanWaits.length +
-        prsToReview.length +
-        threads.length +
+        shownPrs.length +
+        shownThreads.length +
         reviews.length +
         waitingLong.length +
         blockedTasks.length +
-        instructionChanges.length +
-        workflowChanges.length +
+        shownInstructionChanges.length +
+        shownWorkflowChanges.length +
         stalled.length,
     },
     // The tickets in an approved-kind stage: the human's go-ahead to merge, which an orchestrator merges without asking again.
@@ -628,7 +649,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     inProgress: progress.filter((t) => t.kind !== 'review' && t.kind !== 'approved'),
     // Lost contact: outside Needs you and its count (the facts are per agent, not per ticket).
     lostContact,
-    doneToday: { tickets: doneTickets, prs: closedPrs, activity },
+    doneToday: { tickets: doneTickets, prs: shownClosedPrs, activity },
     next: {
       stage: nextStage ? { key: nextStage.key, name: nextStage.name } : null,
       tickets: column.slice(0, 5).map((t) => ({
@@ -648,6 +669,8 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     // The project's report, while the board is reminding about it (due soon, or missing): null otherwise.
     reportDue: reportDueFor(project.id, now),
   }
+  decisionsBeforeLayout.set(summary, decisions)
+  return summary
 }
 
 /** Markdown as one inline flow, its formatting kept, cut to `max` visible characters. */

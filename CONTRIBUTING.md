@@ -58,6 +58,30 @@ picked up by the next generate, install, dev or build.
 `CLAUDE.md` has the project's working rules (storage, authentication files, benchmarks) and `README.md`
 the reference for every feature and the REST API.
 
+## Modules and the layout
+
+A project's layout (`src/lib/layout.ts`) can hide its menu pages, and a hidden page's module does nothing
+for that project: no alerts of its module are raised, no background job of its module runs (PR queue
+refreshes, report reminders and retries, preview alerts, cleanup alerts and the like), its entries leave
+summaries, the inbox and the feed, and its MCP tools refuse with a clear error. An explicit person's
+action on the page (opened by its link) still works. All of that is decided in one place,
+`moduleOn(projectId, module)` in `src/server/modules.ts`.
+
+Adding a menu module or changing one:
+
+- Add the page to `LAYOUT_ELEMENTS` in `src/lib/layout.ts` (locked pages never hide and need no registry
+  entry) and its entry to `MODULE_WORK` in `src/server/moduleWork.ts`: the background jobs its module runs
+  by itself (or `jobs: []` when it has none) and the alert types it raises (or `checks: []`). The tests
+  fail when a hideable nav element has no entry, or a registry key is stale, and walk each entry against
+  the real code to check hidden projects run nothing and shown projects run it.
+- Every alert type declares `module` (its page's `nav.*` id, or `null` for a board-wide alert or a
+  project alert that truly belongs to no single page). A new type that omits it fails typecheck.
+- Gate a module's background work with `moduleOn(projectId, module)`, at the start and again before
+  applying a result that was fetched while the page may have been hidden. Agent tools that do the page's
+  work go in `TOOL_MODULE` in `src/server/mcp.ts` so they refuse while the page is hidden.
+- Report work is off when reports are off (`cadence: 'off'`) as well as when Daily is hidden: report
+  reminders, report alerts, `standingFailure` and agent report prompts follow both.
+
 ## Checks
 
 Run all of them before you open a pull request:

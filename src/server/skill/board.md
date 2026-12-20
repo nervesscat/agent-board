@@ -83,6 +83,17 @@ Then:
 3. `get_summary` with your `projectId`: where the project stands in one read (what waits on the
    human, in progress and since when, done today, next, and what carries over from before today).
 
+## Hidden pages
+
+A project's layout can hide a menu page (the PR queue, Daily, Previews, Cleanup, and others; Overview and
+Ongoing features can never be hidden). While a page is hidden, the board runs no background work for it
+and raises no alerts of its module, its entries leave `get_summary`, `check_inbox` and the other reads,
+and its MCP tools refuse with a clear error (`list_prs`, `set_pr_hold`, `post_review_result`,
+`set_finding_fixed`, the report tools `daily_report`, `post_report`, `post_daily_summary`, `list_reports`,
+`get_report_settings`, `set_report_settings`, `cleanup_report`, `cleanup_delete`, `start_preview`,
+`preview_branch`, and `start_run` for a preview run). Do not work a hidden page's queue or write its
+report. A person may still open a hidden page by its link and act on it.
+
 ## 2. Pick up work
 
 - First, `list_my_threads` with your `projectId`: threads where the human (or another agent)
@@ -578,8 +589,10 @@ After that:
 
 2. `daily_report` with your `projectId` shows what else happened in the project today.
 
-Then the project's report, if it keeps one: one report per period, due at the end of the project's
-shift.
+Then the project's report, if it keeps one and its Daily page shows: one report per period, due at the
+end of the project's shift. While `cadence` is `off` or the Daily page is hidden in the project's
+layout, `reportDue` is null, the board raises no report alerts, and the report tools refuse: write
+nothing.
 
 1. `get_report_settings`: `cadence` `off` means no reports; stop here. Otherwise it is `daily` (on
    the `workdays`, ISO 1 Monday to 7 Sunday) or `weekly` (due on `weekday`), at `shiftEnd` (local), as
@@ -589,7 +602,7 @@ shift.
 2. `list_reports`: each recent period with `status` `done`, `missing` (due, nothing posted),
    `upcoming` (not due yet) or `off` (not asked for), newest first, and `current`, the period you
    are in. `reportDue` on `get_summary` and `check_inbox` says when the human expects it (`due` soon,
-   or `missing` after the shift's end): offer to write it then.
+   or `missing` after the shift's end; null while reports are off or Daily is hidden): offer to write it then.
 3. For the current period, and any `missing` one the activity lets you write, with the human's
    go-ahead: write the report as the prompt says, filling the template's headings in order
    (`daily_report` for the days it covers), and `post_report` with `period` (any day of it), `body`,
@@ -825,7 +838,9 @@ does.
 
 `list_prs` is the human's PR queue: PRs by others that the human reviews (`waitingOn: me`) and the
 human's own (`waitingOn: others`; agents' PRs pushed with their account are theirs on GitHub), open
-or merged in the last two weeks. `status` is where the reviews stand: `pending` (approval missing),
+or merged in the last two weeks. While the project hides the PR queue in its layout, `list_prs`,
+`set_pr_hold`, `post_review_result` and `set_finding_fixed` refuse and no background refresh runs;
+`list_review_results` and `get_review_result` stay readable. `status` is where the reviews stand: `pending` (approval missing),
 `reviewed` (approved: by the human on others' PRs, by every reviewer on theirs), `on_hold` (review
 comments or requested changes not yet addressed by a push or a new review request, or a board-side
 hold) or `done` (merged). Each PR lists `ticket`, the ticket its card opens: the feature ticket that
