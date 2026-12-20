@@ -1373,3 +1373,15 @@ describe('the docs and prompts', () => {
     for (const p of same) expect(p).toBe(same[0])
   })
 })
+
+describe('a board note cut to its length', () => {
+  it('cuts the plain text and then escapes it: a cut never leaves a backslash at its end', async () => {
+    const { plainText } = await import('#/lib/markdownPlain')
+    const pid = newProject()
+    const t = activeTicket(pid)
+    // The 500th character of the escaped text would be the backslash of the star: the star is cut whole, not split.
+    const stored = work.noteBoardEvent(t.id, 'preview', { note: work.boardNote(`${'x'.repeat(499)}*tail`) })!
+    expect(stored.note.endsWith('\\')).toBe(false)
+    expect(plainText(stored.note)).toBe(`${'x'.repeat(499)}*`)
+  })
+})

@@ -5,6 +5,8 @@ import path from 'node:path'
 import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { plainText } from '#/lib/markdownPlain'
+
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-search-'))
 process.env.DATA_DIR = tmp
@@ -174,6 +176,53 @@ describe('searching tickets', () => {
     expect(features.snippetOf('short', 'zzz')).toBeNull()
   })
 
+  it('keeps a link whole in the snippet and never cuts its target in half', () => {
+    const body = `${'x '.repeat(30)}[the docs](https://example.com/${'p'.repeat(100)}) needle ${'y '.repeat(60)}`
+    const s = features.snippetOf(body, 'needle')!
+    expect(plainText(s)).toContain('the docs needle')
+    expect(s).toMatch(/\[the docs\]\(https:\/\/example\.com\/p+\)/)
+    // A needle that only sits in a link target is still found, in the raw text.
+    expect(features.snippetOf('[label](https://x.example/needle)', 'needle')).not.toBeNull()
+  })
+
+  it('keeps a bold window whole, so its marker is paired', () => {
+    const body = `**open** ${'a '.repeat(30)}**urgent item here** ${'z '.repeat(50)}`
+    const s = features.snippetOf(body, 'urgent')!
+    expect(plainText(s)).toContain('urgent item here')
+    expect(s).toContain('**urgent item here**')
+    expect((s.match(/(?<!\\)\*\*/g) ?? []).length % 2).toBe(0)
+  })
+
+  it('keeps a code span around the hit, its fence paired', () => {
+    const body = `${'a '.repeat(30)}\`code ${'b '.repeat(20)}needle\` ${'z '.repeat(40)}`
+    const s = features.snippetOf(body, 'needle')!
+    expect(plainText(s)).toContain('needle')
+    expect(s).toContain('`')
+    expect((s.match(/(?<!\\)`/g) ?? []).length % 2).toBe(0)
+  })
+
+  it('keeps a link around the hit without cutting its target syntax', () => {
+    const body = `${'a '.repeat(30)}[the docs](https://example.com/${'p'.repeat(20)}) needle ${'z '.repeat(40)}`
+    const s = features.snippetOf(body, 'needle')!
+    expect(plainText(s)).toContain('the docs needle')
+    expect(s).toMatch(/\[the docs\]\(https:\/\/example.com\/p+\)/)
+  })
+
+  it('finds a needle only in a link target and shows the target as words, with no marks', () => {
+    const s = features.snippetOf('**bold** [label](https://x.example/needle) and more', 'needle')!
+    expect(s).toContain('needle')
+    expect(s).not.toContain('**')
+    expect(s).not.toContain('](')
+  })
+
+  it('keeps the hit as inline markdown: emphasis, code and links render; headings and lists flatten', () => {
+    expect(features.snippetOf('the **urgent** item', 'urgent item')).toBe('the **urgent** item')
+    expect(features.snippetOf('run `needle` now', 'needle')).toBe('run `needle` now')
+    expect(features.snippetOf('# needle heading\n- a list item', 'needle')).toBe(
+      '**needle heading** a list item',
+    )
+  })
+
   it('answers the same over REST and MCP, thread matches included, without the thread', async () => {
     const { api } = await import('./api')
     const { handleMcp } = await import('./mcp')
@@ -222,5 +271,136 @@ describe('searching tickets', () => {
     }
     // Without q, rows say nothing about a match.
     expect((await rest('parent=root'))[0]).not.toHaveProperty('match')
+  })
+})
+
+describe('snippetOf', () => {
+  const snip = (body: string, needle: string) => {
+    const got = features.snippetOf(body, needle)
+    return got
+  }
+
+  it('finds a needle that is only in a reference-link definition, as the raw body did', () => {
+    expect(snip('See [the docs][d].\n\n[d]: https://example.com/needle-page', 'needle')).not.toBeNull()
+  })
+
+  it('finds a needle split by emphasis, keeping the emphasis in the window', () => {
+    expect(snip('a need**le** here', 'needle')).toBe('a need**le** here')
+    expect(plainText(snip('a need**le** here', 'needle')!)).toBe('a needle here')
+  })
+
+  it('finds a needle inside link text, a code span, a heading and a table cell', () => {
+    expect(snip('see [needle page](https://x.example/a)', 'needle')).toBe(
+      'see [needle page](https://x.example/a)',
+    )
+    expect(plainText(snip('see [needle page](https://x.example/a)', 'needle')!)).toBe('see needle page')
+    expect(snip('run `needle` now', 'needle')).toBe('run `needle` now')
+    expect(snip('# needle here', 'needle')).toBe('**needle here**')
+    expect(snip('| a | b |\n| - | - |\n| need | le |', 'need le')).toBe('a b need le')
+  })
+
+  it('finds words across list items and across a link and its target', () => {
+    expect(snip('1. one\n2. two', 'one two')).toBe('one two')
+    expect(snip('[text](url)', 'text url')).toBe('text url')
+  })
+
+  it('finds a needle that is an entity once decoded', () => {
+    expect(snip('&copy; 2026 needle', '©')).not.toBeNull()
+  })
+
+  it('finds an escaped marker as written, keeping the escape', () => {
+    const s = snip('Use \\*\\*kwargs\\*\\* here', 'kwargs')!
+    expect(s).toBe('Use \\*\\*kwargs\\*\\* here')
+    expect(plainText(s)).toBe('Use **kwargs** here')
+  })
+
+  it('finds a number that starts a line after a paragraph, which is text, not a list', () => {
+    expect(snip('Version\n2. release it', '2')).not.toBeNull()
+  })
+
+  it('finds a needle that spans the end of a link and the text after it', () => {
+    expect(snip('see [code](u)s now', 'codes')).toBe('see [code](u)s now')
+    expect(plainText(snip('see [code](u)s now', 'codes')!)).toBe('see codes now')
+  })
+
+  it('finds every needle that the body reads as plain text, over random markup-heavy bodies', async () => {
+    const { plainText } = await import('#/lib/markdownPlain')
+    const parts = [
+      'a',
+      'b2',
+      '2',
+      '. ',
+      ') ',
+      '*',
+      '**',
+      '_',
+      '`',
+      '[',
+      '](u)',
+      '](',
+      ']',
+      '(',
+      ')',
+      '<',
+      '>',
+      '&amp;',
+      '©',
+      'x-y',
+      'K',
+      '\u212a',
+      'İ',
+      'é',
+      'Ab',
+      '1',
+      '-',
+      '&',
+      '\\',
+      '!',
+      '#',
+      '+',
+      '-',
+      '|',
+      '~~',
+      '=',
+      '\n',
+      '\n\n',
+      '- ',
+      '1. ',
+      '# ',
+      '> ',
+      'http://x.y/z_w',
+      ' ',
+      'word',
+      '[d]: u',
+      '    ',
+    ]
+    let seed = 7
+    const rand = (n: number) => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff
+      return seed % n
+    }
+    for (let k = 0; k < 400; k++) {
+      let body = ''
+      const len = 1 + rand(14)
+      for (let i = 0; i < len; i++) body += parts[rand(parts.length)]
+      const plain = plainText(body)
+      if (!plain) continue
+      const from = rand(plain.length)
+      const needle = plain.slice(from, from + 1 + rand(6)).toLowerCase()
+      if (!needle.trim()) continue
+      expect(features.snippetOf(body, needle), JSON.stringify({ body, needle })).not.toBeNull()
+    }
+  })
+
+  it('rules out an absent needle in long bodies with a hyphen without parsing them', () => {
+    const body = 'lorem ipsum-dolor sit amet '.repeat(80)
+    const t0 = performance.now()
+    for (let i = 0; i < 300; i++) expect(features.snippetOf(body, 'zzzabsent')).toBeNull()
+    // Parsing these took seconds; the check on the words takes milliseconds. The bound is loose for a loaded machine.
+    expect(performance.now() - t0).toBeLessThan(1000)
+  })
+
+  it('returns null when the needle is nowhere in the body, plain or raw', () => {
+    expect(snip('nothing to see [here](https://example.com/page)', 'zzz-absent')).toBeNull()
   })
 })

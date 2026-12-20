@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
+import { Markdown } from '#/components/Markdown'
 import { TrashIcon } from '#/components/TrashIcon'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
@@ -204,8 +205,8 @@ function NoteRow({
           {pinned(note) && <Pin className="size-3 shrink-0 text-muted-foreground" />}
           <span className="break-words">{note.label}</span>
         </div>
-        <p className="line-clamp-2 break-words whitespace-pre-wrap text-sm text-muted-foreground">
-          {note.body}
+        <p className="break-words text-sm text-muted-foreground">
+          <Markdown inline>{note.body}</Markdown>
         </p>
       </div>
       <div className="flex shrink-0 items-center">

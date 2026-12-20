@@ -119,7 +119,9 @@ test("a ticket's feed tabs, a long summary with its history open and long lane c
 
   const tabs = page.getByRole('tablist', { name: 'Feed' })
   await tabs.getByRole('tab', { name: /^Agents/ }).tap()
-  await expect(page.getByText('Lane progress.', { exact: true })).toBeVisible()
+  await expect(
+    page.locator('article[id^="post-"]').getByText('Lane progress.', { exact: true }),
+  ).toBeVisible()
   expect(await scrollsSideways(page)).toBe(false)
   const box = (await tabs.boundingBox())!
   expect(box.x + box.width).toBeLessThanOrEqual(390)
