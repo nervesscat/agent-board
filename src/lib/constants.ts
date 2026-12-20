@@ -123,8 +123,11 @@ export type FeedTab = (typeof FEED_TABS)[number]
 /** One CI check on a PR's head commit, sorted into the buckets `gh pr checks` uses. */
 export type PrCheck = { name: string; state: 'pass' | 'fail' | 'pending' | 'skipped'; url: string | null }
 
-/** How often a project's report is due: never tracked, every day, or once a week on a set weekday. */
-export const REPORT_CADENCES = ['off', 'daily', 'weekly'] as const
+/**
+ * How often a project's report is due: every day, or once a week on a set weekday. Whether it is tracked
+ * at all is the report's own on/off (`enabled`), not a cadence.
+ */
+export const REPORT_CADENCES = ['daily', 'weekly'] as const
 export type ReportCadence = (typeof REPORT_CADENCES)[number]
 /** What a report is: written on the board, or a file an agent attaches (a PDF, say). */
 export const REPORT_FORMATS = ['text', 'file'] as const

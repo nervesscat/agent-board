@@ -935,7 +935,8 @@
     "notificationsOn": "Notifications on in this browser",
     "notificationsBlocked": "Notifications blocked in this browser",
     "notifyTip": "A browser notification when a report is due (while a board tab is open)",
-    "notifyMe": "Notify me"
+    "notifyMe": "Notify me",
+    "settings": "Report settings"
   },
   "activityLog": {
     "region": "Activity",
@@ -979,7 +980,7 @@
   "generateReport": {
     "wrote": "claude wrote the report",
     "loading": "Loading…",
-    "off": "Reports are off: set a cadence in the report settings first",
+    "off": "Reports are off: turn them on first",
     "file": "This project's reports are files: claude only writes text reports",
     "none": "No report is asked for on this day",
     "fix": "{{problem}}. Fix: {{fix}}.",
@@ -1012,7 +1013,7 @@
   "reportCard": {
     "region": "Report",
     "title": "Report",
-    "off": "Reports are off for this project: choose how often one is due in the report settings.",
+    "off": "Reports are off for this project.",
     "notAsked": "No report is asked for on {{date}}.",
     "due": "due {{date}}",
     "replace": "replace",
@@ -1032,6 +1033,18 @@
     "posting": "Posting…",
     "replaceButton": "Replace",
     "postButton": "Post"
+  },
+  "reportSwitch": {
+    "label": "Report",
+    "on": "On",
+    "off": "Off",
+    "failedOn": "Could not turn the report on.",
+    "failedOff": "Could not turn the report off.",
+    "retry": "Retry",
+    "turnedOff": "Report turned off",
+    "undo": "Undo",
+    "turnOn": "Turn on",
+    "notice": "The report is off, so this schedule is not used."
   },
   "reportSettings": {
     "region": "Report settings",
@@ -1094,7 +1107,6 @@
     "tip": "Today's shift {{span}}; now {{now}}, {{where}}. The report is due at its end.",
     "label": "Shift {{span}}, now {{now}}: {{where}}",
     "cadence": {
-      "off": "Off",
       "daily": "Daily",
       "weekly": "Weekly"
     },

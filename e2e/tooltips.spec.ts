@@ -195,27 +195,24 @@ const stubQueue = (page: Page, projectId: number, rows: PrRow[]) =>
     (route) => route.fulfill({ json: rows }),
   )
 
-test('hovering shows what the title said, and each element stays what it was, with its name', async ({
-  page,
-  api,
-  human,
-  agent,
-  project,
-}) => {
-  await ok(human.post(`/api/projects/${project.id}/agents/defaults`, { data: {} }))
-  const t = await api.ticket({ title: 'Hover over me', status: 'in_progress' })
-  await postWithPicture(human, t.id, 'A post to act on.')
-  await ok(human.post(`/api/tickets/${t.id}/tasks`, { data: { tasks: ['One task'] } }))
-  await ok(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name: 'sandbox', branch: 'sb' } }))
-  const byAgent = await ok<TicketFull>(
-    agent.post(`/api/projects/${project.id}/tickets`, { data: { title: 'Opened by an agent' } }),
-  )
+// One test per page: the four pages in one test did not fit its 30 s budget on a loaded machine.
+const HOVER = 'hovering shows what the title said, and each element stays what it was, with its name'
+
+test(`${HOVER}: the project's board card`, async ({ page, api, project }) => {
+  await api.ticket({ title: 'Hover over me', status: 'in_progress' })
 
   // A board card: still one link, with no button inside, its title in the tooltip.
   const card = (await board(page, project.id))('in_progress', /Hover over me/)
   await expectTooltip(card, 'Hover over me')
   expect(await tagOf(card)).toBe('a')
   await expect(card.getByRole('button')).toHaveCount(0)
+})
+
+test(`${HOVER}: a ticket page`, async ({ page, api, human, project }) => {
+  const t = await api.ticket({ title: 'Hover over me', status: 'in_progress' })
+  await postWithPicture(human, t.id, 'A post to act on.')
+  await ok(human.post(`/api/tickets/${t.id}/tasks`, { data: { tasks: ['One task'] } }))
+  await ok(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name: 'sandbox', branch: 'sb' } }))
 
   // The ticket page.
   await page.goto(`/projects/${project.id}/features/${t.id}`)
@@ -264,6 +261,12 @@ test('hovering shows what the title said, and each element stays what it was, wi
   const removeWorkspace = sectionOf('Workspaces').getByRole('button', { name: 'remove', exact: true })
   await expect(removeWorkspace).toHaveAccessibleName('remove')
   await expectTooltip(removeWorkspace, 'remove')
+})
+
+test(`${HOVER}: a ticket opened by an agent`, async ({ page, agent, project }) => {
+  const byAgent = await ok<TicketFull>(
+    agent.post(`/api/projects/${project.id}/tickets`, { data: { title: 'Opened by an agent' } }),
+  )
 
   // An agent's name.
   await page.goto(`/projects/${project.id}/features/${byAgent.id}`)
@@ -271,6 +274,10 @@ test('hovering shows what the title said, and each element stays what it was, wi
     page.locator('[data-fact]').first().locator('span[data-slot="tooltip-trigger"]'),
     new RegExp(`^Opened by ${AGENT} \\(Agent\\) on .+`),
   )
+})
+
+test(`${HOVER}: the project's agents page`, async ({ page, human, project }) => {
+  await ok(human.post(`/api/projects/${project.id}/agents/defaults`, { data: {} }))
 
   // The project's agents: icon buttons named as their tooltips say.
   const name = DEFAULT_AGENT_NAMES[0]
@@ -402,17 +409,12 @@ test('a tooltip of several lines keeps them, each on its own row', async ({ page
   expect(lines).toBe(3)
 })
 
-test('a trigger that also opens a dialog, a select or a tab shows its tooltip and still does that', async ({
-  page,
-  api,
-  human,
-  project,
-}) => {
-  await ok(human.post(`/api/projects/${project.id}/agents/defaults`, { data: {} }))
-  const t = await api.ticket({ title: 'Finished', status: 'done' })
-  await postWithPicture(human, t.id, 'A post with a picture.')
+// A trigger that also opens a dialog, a select or a tab shows its tooltip and still does that. One test per
+// trigger: the seven pages in one test did not fit its 30 s budget on a loaded machine.
+const ALSO = 'a trigger that also opens a dialog, a select or a tab shows its tooltip and still does that'
 
-  // Archive all, on the Done column.
+test(`${ALSO}: Archive all, on the Done column`, async ({ page, api, project }) => {
+  await api.ticket({ title: 'Finished', status: 'done' })
   await board(page, project.id)
   const archiveAll = page.getByRole('button', { name: 'Archive all' })
   await expectTooltip(archiveAll, 'Archive the 1 ticket in Done')
@@ -420,6 +422,11 @@ test('a trigger that also opens a dialog, a select or a tab shows its tooltip an
   await expect(page.getByRole('alertdialog')).toContainText('Archive 1 ticket?')
   await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
+})
+
+test(`${ALSO}: a post's delete, and the gallery's close`, async ({ page, api, human, project }) => {
+  const t = await api.ticket({ title: 'Finished', status: 'done' })
+  await postWithPicture(human, t.id, 'A post with a picture.')
 
   // A post's delete.
   await page.goto(`/projects/${project.id}/features/${t.id}`)
@@ -437,8 +444,9 @@ test('a trigger that also opens a dialog, a select or a tab shows its tooltip an
   await expectTooltip(close, 'Close (Esc)')
   await close.click()
   await expect(gallery).toHaveCount(0)
+})
 
-  // A stage's kind, in the stages editor.
+test(`${ALSO}: a stage's kind, in the stages editor`, async ({ page, project }) => {
   await page.goto(`/projects/${project.id}/settings`)
   const kind = page.getByRole('combobox').filter({ hasText: 'Open' }).first()
   await expectTooltip(kind, 'waiting to be picked up; claiming moves it to the stage work starts in')
@@ -446,8 +454,10 @@ test('a trigger that also opens a dialog, a select or a tab shows its tooltip an
   await expect(page.getByRole('option', { name: 'Active' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('option')).toHaveCount(0)
+})
 
-  // An agent's remove.
+test(`${ALSO}: an agent's remove`, async ({ page, human, project }) => {
+  await ok(human.post(`/api/projects/${project.id}/agents/defaults`, { data: {} }))
   const name = DEFAULT_AGENT_NAMES[0]
   await page.goto(`/projects/${project.id}/agents`)
   const removeAgent = page.getByRole('button', { name: `Remove ${name}` })
@@ -455,8 +465,9 @@ test('a trigger that also opens a dialog, a select or a tab shows its tooltip an
   await removeAgent.click()
   await expect(page.getByRole('alertdialog')).toContainText(`Remove ${name}?`)
   await page.getByRole('alertdialog').getByRole('button', { name: 'Keep' }).click()
+})
 
-  // A PR filter.
+test(`${ALSO}: a PR filter`, async ({ page, project }) => {
   await page.goto(`/projects/${project.id}/prs`)
   const waiting = page.getByRole('tab', { name: /^Waiting on others/ })
   await expectTooltip(
@@ -465,8 +476,9 @@ test('a trigger that also opens a dialog, a select or a tab shows its tooltip an
   )
   await waiting.click()
   await expect(waiting).toHaveAttribute('aria-selected', 'true')
+})
 
-  // A review result in the daily log opens in its dialog.
+test(`${ALSO}: a review result in the daily log opens in its dialog`, async ({ page, human, project }) => {
   await ok(
     human.post(`/api/projects/${project.id}/reviews/results`, {
       data: { prNumber: 3, sha: 'abcdef0123456789', verdict: 'SHIP IT', summaryMd: 'Looks right.' },
@@ -516,7 +528,7 @@ test('a button disabled for a reason says why on hover, and stays disabled', asy
   await page.goto(`/projects/${project.id}/daily`)
   const generate = page.getByRole('button', { name: 'Generate with claude' })
   await expect(generate).toBeDisabled()
-  await expectTooltip(generate.locator('..'), 'Reports are off: set a cadence in the report settings first')
+  await expectTooltip(generate.locator('..'), 'Reports are off: turn them on first')
   await expect(generate).toBeDisabled()
 
   // The gallery's zoom out, before any zoom.

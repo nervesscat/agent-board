@@ -2306,9 +2306,13 @@ describe('the golden rules are named wherever an agent is told how to build or r
 
   it('has rule 21, help behind an info icon, with its line in The check and the rule count it implies', () => {
     const skill = agents.goldenRulesSkill()
-    expect(skill).toContain('Twenty-four rules')
+    expect(skill).toContain('Twenty-five rules')
     // The rule is numbered as its own ID; the table names it by that number.
     expect(skill).toContain('### 21. Help a person needs sits behind an info icon, not under the control')
+    expect(skill).toContain(
+      '### 25. An on or off state is its own control, never an option in another control',
+    )
+    expect(skill).toMatch(/^\| 21 +\| .+ \| 25 +\|$/m)
     expect(skill).toMatch(/^\| 17 +\| .+ \| 21 +\|$/m)
     expect(skill).toContain('### 22. A long list with filters shows its count the same way')
     expect(skill).toMatch(
@@ -2320,10 +2324,10 @@ describe('the golden rules are named wherever an agent is told how to build or r
     expect(rule).toContain('hover, on keyboard focus and on a tap')
     expect(rule).toContain('`InfoTip`')
     expect(rule).toContain('`aria-describedby`')
-    // Each question in the table is numbered 1 to 20 once, none missing; they cover rules 1 to 24.
+    // Each question in the table is numbered 1 to 21 once, none missing; they cover rules 1 to 25.
     const rows = [...skill.split('\n## The check\n')[1]!.matchAll(/^\| (\d+) +\|/gm)].map((m) => Number(m[1]))
     expect(rows).toEqual(Array.from({ length: rows.length }, (_, i) => i + 1))
-    expect(rows.length).toBe(20)
+    expect(rows.length).toBe(21)
   })
 
   it('has the intent step, the gate of a ticket with no review and the summary step name them', async () => {

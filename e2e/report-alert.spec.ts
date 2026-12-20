@@ -1,7 +1,7 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 
 import type { Project, ReportDueList } from '#/lib/api'
-import { expect, ok, test } from './fixtures'
+import { expect, expectTooltip, ok, test } from './fixtures'
 
 /*
  * The board works out whether a report is due with its own clock, so these tests set the project's
@@ -221,6 +221,92 @@ test('notifications are asked for only from Notify me, and come once per project
   }
 })
 
+const settingsButton = (page: Page, project: Project) =>
+  banner(page)
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('link', { name: project.name }) })
+    .getByRole('link', { name: 'Report settings', exact: true })
+
+test('each reminder has a Report settings button to the switch, and turning the report off ends the reminder', async ({
+  page,
+  project,
+  human,
+}) => {
+  await remind(human, project, 'due')
+  try {
+    await page.goto('/')
+    const button = settingsButton(page, project)
+    await expect(button).toBeVisible()
+    await expect(button).toHaveAccessibleName('Report settings')
+    await expectTooltip(button, 'Report settings')
+    await page.mouse.move(0, 0)
+
+    // By keyboard: Tab reaches it from its project's link, Enter opens the Daily page on the switch.
+    await reminder(page, project).focus()
+    await page.keyboard.press('Tab')
+    await expect(button).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/daily$`))
+    const card = page.getByRole('region', { name: 'Report', exact: true })
+    const toggle = card.getByRole('switch', { name: 'Report' })
+    await expect(toggle).toBeFocused()
+    await expect(toggle).toBeInViewport()
+
+    // Off from there: the reminder goes, here and on the board's list.
+    await page.keyboard.press('Space')
+    await expect(toggle).not.toBeChecked()
+    await expect(reminder(page, project)).toHaveCount(0)
+    expect(
+      (await ok<ReportDueList>(human.get('/api/report-due'))).items.map((d) => d.projectId),
+    ).not.toContain(project.id)
+    // A reload does not move focus again: the URL no longer asks for it.
+    await page.reload()
+    await expect(toggle).toBeVisible()
+    await expect(toggle).not.toBeFocused()
+  } finally {
+    await quiet(human, project)
+  }
+})
+
+test('the Daily page link with focus=report lands focus on the switch, then leaves the URL', async ({
+  page,
+  project,
+  human,
+}) => {
+  await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: { cadence: 'off' } }))
+  await page.goto(`/projects/${project.id}/daily?focus=report`)
+  const toggle = page
+    .getByRole('region', { name: 'Report', exact: true })
+    .getByRole('switch', { name: 'Report' })
+  await expect(toggle).toBeFocused()
+  await expect(toggle).not.toBeChecked()
+  await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/daily$`))
+})
+
+test('the reminder’s Report settings followed again on the open Daily page lands focus on the switch again', async ({
+  page,
+  project,
+  human,
+}) => {
+  await remind(human, project, 'due')
+  try {
+    await page.goto(`/projects/${project.id}/daily?focus=report`)
+    const card = page.getByRole('region', { name: 'Report', exact: true })
+    const toggle = card.getByRole('switch', { name: 'Report' })
+    await expect(toggle).toBeFocused()
+    await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/daily$`))
+
+    // Focus elsewhere, then the same link again from the banner: the page stays mounted.
+    await settingsButton(page, project).focus()
+    await expect(toggle).not.toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(toggle).toBeFocused()
+    await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/daily$`))
+  } finally {
+    await quiet(human, project)
+  }
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
@@ -253,6 +339,17 @@ test.describe('on a phone', () => {
         expect(colors.text, colorScheme).not.toBe(colors.background)
         await banner(page).screenshot({ path: test.info().outputPath(`report-alert-${colorScheme}.png`) })
       }
+
+      // The settings button sits on its reminder's line, a full tap target, inside the screen.
+      const button = settingsButton(page, project)
+      const [line, box] = [(await reminder(page, project).boundingBox())!, (await button.boundingBox())!]
+      expect(box.x + box.width).toBeLessThanOrEqual(390)
+      expect(Math.abs(box.y + box.height / 2 - (line.y + line.height / 2))).toBeLessThan(box.height)
+      await button.tap()
+      await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/daily$`))
+      await expect(page.getByRole('switch', { name: 'Report' })).toBeFocused()
+      await page.goBack()
+      await expect(reminder(page, project)).toBeVisible()
 
       await reminder(page, project).tap()
       await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/daily$`))

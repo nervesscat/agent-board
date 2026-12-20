@@ -9,7 +9,7 @@ import { runClaude } from './claude'
 import { HttpError } from './http'
 import { moduleOn } from './modules'
 import { getProject } from './projects'
-import { postReport, readReportSettings, type ReportView } from './reports'
+import { postReport, readReportSettings, REPORTS_OFF, type ReportView } from './reports'
 
 /**
  * A project's report for a period, written by claude from the project's prompt, its template and the
@@ -39,7 +39,7 @@ export const GENERATED_BY = 'claude'
 
 /** Whether reports run and the Daily page shows: nothing report-wise while reports are off or Daily is hidden. */
 export function reportWorkOn(projectId: number): boolean {
-  return readReportSettings(projectId).cadence !== 'off' && moduleOn(projectId, 'nav.daily')
+  return readReportSettings(projectId).enabled && moduleOn(projectId, 'nav.daily')
 }
 
 /**
@@ -77,8 +77,7 @@ export async function generateReport(
   if (opts.background && !reportWorkOn(projectId)) throw new ReportDiscarded()
   const project = getProject(projectId)
   const settings = readReportSettings(projectId)
-  if (settings.cadence === 'off')
-    throw new HttpError(400, 'reports are off for this project: set a cadence first (report settings)')
+  if (!settings.enabled) throw new HttpError(400, REPORTS_OFF)
   if (settings.format === 'file')
     throw new HttpError(400, "this project's reports are files: claude only writes text reports")
   const cadence = settings.cadence
@@ -147,8 +146,8 @@ export async function generateReport(
 export function standingFailure(projectId: number): NonNullable<GenerationState['error']> | null {
   const error = failed.get(projectId)
   if (!error) return null
-  const { cadence } = readReportSettings(projectId)
-  if (cadence === 'off' || !moduleOn(projectId, 'nav.daily')) return null
+  const { enabled, cadence } = readReportSettings(projectId)
+  if (!enabled || !moduleOn(projectId, 'nav.daily')) return null
   const written = db
     .select({ id: schema.reports.id })
     .from(schema.reports)

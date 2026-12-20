@@ -924,7 +924,8 @@
     "notificationsOn": "Thông báo đang bật trong trình duyệt này",
     "notificationsBlocked": "Thông báo bị chặn trong trình duyệt này",
     "notifyTip": "Thông báo trình duyệt khi báo cáo đến hạn (khi một tab board đang mở)",
-    "notifyMe": "Nhắc tôi"
+    "notifyMe": "Nhắc tôi",
+    "settings": "Cài đặt báo cáo"
   },
   "activityLog": {
     "region": "Hoạt động",
@@ -954,7 +955,7 @@
   "generateReport": {
     "wrote": "claude đã viết báo cáo",
     "loading": "Đang tải…",
-    "off": "Báo cáo đang tắt: hãy đặt tần suất trong cài đặt báo cáo trước",
+    "off": "Báo cáo đang tắt: hãy bật trước",
     "file": "Báo cáo của dự án này là tệp: claude chỉ viết báo cáo dạng văn bản",
     "none": "Ngày này không yêu cầu báo cáo",
     "fix": "{{problem}}. Cách sửa: {{fix}}.",
@@ -986,7 +987,7 @@
   "reportCard": {
     "region": "Báo cáo",
     "title": "Báo cáo",
-    "off": "Báo cáo đang tắt cho dự án này: hãy chọn tần suất đến hạn trong cài đặt báo cáo.",
+    "off": "Báo cáo đang tắt cho dự án này.",
     "notAsked": "Không yêu cầu báo cáo vào {{date}}.",
     "due": "hạn {{date}}",
     "replace": "thay thế",
@@ -1005,6 +1006,18 @@
     "posting": "Đang đăng…",
     "replaceButton": "Thay thế",
     "postButton": "Đăng"
+  },
+  "reportSwitch": {
+    "label": "Báo cáo",
+    "on": "Bật",
+    "off": "Tắt",
+    "failedOn": "Không bật được báo cáo.",
+    "failedOff": "Không tắt được báo cáo.",
+    "retry": "Thử lại",
+    "turnedOff": "Đã tắt báo cáo",
+    "undo": "Hoàn tác",
+    "turnOn": "Bật",
+    "notice": "Báo cáo đang tắt nên lịch này không được dùng."
   },
   "reportSettings": {
     "region": "Cài đặt báo cáo",
@@ -1067,7 +1080,6 @@
     "tip": "Ca hôm nay {{span}}; bây giờ {{now}}, {{where}}. Báo cáo đến hạn khi ca kết thúc.",
     "label": "Ca {{span}}, bây giờ {{now}}: {{where}}",
     "cadence": {
-      "off": "Tắt",
       "daily": "Hằng ngày",
       "weekly": "Hằng tuần"
     },

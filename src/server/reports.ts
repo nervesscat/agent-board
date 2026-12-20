@@ -15,6 +15,7 @@ import {
   reportStatus,
   type ReportStatus,
   type TrackedCadence,
+  withoutLegacyOff,
 } from '#/lib/reports'
 import { DEFAULT_REPORT_TEMPLATE, effectiveTemplate } from '#/lib/reportTemplate'
 import { logActivity } from './activity'
@@ -50,10 +51,18 @@ export const reportSettingsShape = {
     .describe(
       'markdown skeleton a generated report must fill: its headings, in order, are the sections; "" goes back to the default',
     ),
-  cadence: z
-    .enum(REPORT_CADENCES)
+  enabled: z
+    .boolean()
     .optional()
-    .describe('off (not tracked), daily (on workdays), or weekly (once a week, due on weekday)'),
+    .describe(
+      'whether the report is on: true tracks it on its schedule, false turns it off and keeps the schedule for when it is turned back on',
+    ),
+  cadence: z
+    .enum([...REPORT_CADENCES, 'off'])
+    .optional()
+    .describe(
+      'the schedule: daily (on workdays) or weekly (once a week, due on weekday). Given without enabled it also turns the report on. off is still taken, as enabled false (the schedule is kept)',
+    ),
   weekday: z
     .number()
     .int()
@@ -96,7 +105,8 @@ const defaults = (projectId: number): schema.ReportSettings => ({
   projectId,
   prompt: '',
   template: '',
-  cadence: 'off',
+  enabled: false,
+  cadence: 'daily',
   weekday: 5,
   shiftStart: '09:00',
   shiftEnd: '17:00',
@@ -108,13 +118,30 @@ const defaults = (projectId: number): schema.ReportSettings => ({
   updatedAt: '',
 })
 
-/** The stored row (the template as stored: '' for the default), or the defaults. */
+/** The stored row (the template as stored: '' for the default; a legacy `off` cadence read as off), or the defaults. */
 export function readReportSettings(projectId: number): schema.ReportSettings {
   getProject(projectId)
-  return (
-    db.select().from(schema.reportSettings).where(eq(schema.reportSettings.projectId, projectId)).get() ??
-    defaults(projectId)
-  )
+  const row = db
+    .select()
+    .from(schema.reportSettings)
+    .where(eq(schema.reportSettings.projectId, projectId))
+    .get()
+  return row ? withoutLegacyOff(row) : defaults(projectId)
+}
+
+/**
+ * On/off from a patch. `enabled` says it when given. A cadence of `off` (what callers sent before on/off
+ * had its own field) turns the report off and keeps the stored schedule; a daily or weekly cadence
+ * without `enabled` turns it on, as setting a cadence always did.
+ */
+function enabledFrom(patch: ReportSettingsPatch, before: boolean): boolean {
+  if (patch.cadence === 'off') {
+    if (patch.enabled === true)
+      throw new HttpError(400, 'cadence off turns the report off: send enabled true with daily or weekly')
+    return false
+  }
+  if (patch.enabled !== undefined) return patch.enabled
+  return patch.cadence !== undefined ? true : before
 }
 
 function view(row: schema.ReportSettings): ReportSettingsView {
@@ -144,17 +171,22 @@ export function setReportSettings(
   const parsed = ReportSettingsPatch.safeParse(patch)
   if (!parsed.success) throw new HttpError(400, z.prettifyError(parsed.error))
   const before = readReportSettings(projectId)
+  const { cadence, enabled: _enabled, ...fields } = parsed.data
   const next = {
     ...before,
-    ...Object.fromEntries(Object.entries(parsed.data).filter(([, v]) => v !== undefined)),
+    ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)),
+    enabled: enabledFrom(parsed.data, before.enabled),
+    cadence: cadence && cadence !== 'off' ? cadence : before.cadence,
   } as schema.ReportSettings
   next.workdays = [...next.workdays].sort((a, b) => a - b)
   // The default template is kept as '', so it follows the board's default.
   if (next.template === DEFAULT_REPORT_TEMPLATE) next.template = ''
   if (next.shiftEnd <= next.shiftStart)
     throw new HttpError(400, `the shift must end after it starts (${next.shiftStart} to ${next.shiftEnd})`)
-  // Periods before tracking began are not missing: they were never asked for.
-  if (next.cadence !== before.cadence) next.since = next.cadence === 'off' ? '' : periodOf(next.cadence, now)
+  // Periods before tracking began are not missing: they were never asked for. Tracking begins again when
+  // the report is turned on, so the periods it was off for are not missing either.
+  if (next.enabled && (!before.enabled || next.cadence !== before.cadence))
+    next.since = periodOf(next.cadence, now)
 
   const text = next.prompt !== before.prompt || next.template !== before.template
   const schedule =
@@ -172,12 +204,22 @@ export function setReportSettings(
     recordSettingsChanges(projectId, before, saved, actor, { agent: opts.agent })
     return saved
   })
+  const switched = row.enabled !== before.enabled
   if (schedule)
     logActivity({
       projectId,
       actor,
       kind: 'report',
-      text: `changed the report schedule (${escapeMarkdown(describeSchedule(row))})`,
+      text: switched
+        ? row.enabled
+          ? `turned the report on (${escapeMarkdown(describeSchedule(row))})`
+          : SCHEDULE.some((k) => k !== 'enabled' && row[k] !== before[k]) ||
+              row.workdays.join() !== before.workdays.join()
+            ? `turned the report off and changed its schedule (${escapeMarkdown(describeSchedule({ ...row, enabled: true }))})`
+            : 'turned the report off'
+        : row.enabled
+          ? `changed the report schedule (${escapeMarkdown(describeSchedule(row))})`
+          : `changed the report schedule while it is off (${escapeMarkdown(describeSchedule({ ...row, enabled: true }))})`,
       refType: 'project',
       refId: projectId,
     })
@@ -185,11 +227,21 @@ export function setReportSettings(
 }
 
 /** The settings that say when a report is due and what it is; `workdays` is compared on its own. */
-const SCHEDULE = ['cadence', 'weekday', 'shiftStart', 'shiftEnd', 'alertMinutes', 'format'] as const
+const SCHEDULE = [
+  'enabled',
+  'cadence',
+  'weekday',
+  'shiftStart',
+  'shiftEnd',
+  'alertMinutes',
+  'format',
+] as const
 
-const tracked = (s: Pick<schema.ReportSettings, 'cadence'>): TrackedCadence => {
-  if (s.cadence === 'off')
-    throw new HttpError(400, 'reports are off for this project: set a cadence first (report settings)')
+/** What a refused report says while the project's report is off. */
+export const REPORTS_OFF = 'reports are off for this project: turn them on first (report settings)'
+
+const tracked = (s: Pick<schema.ReportSettings, 'enabled' | 'cadence'>): TrackedCadence => {
+  if (!s.enabled) throw new HttpError(400, REPORTS_OFF)
   return s.cadence
 }
 
@@ -285,7 +337,7 @@ export interface ReportPeriod {
 }
 
 export interface ReportList extends Omit<ReportSettingsView, 'prompt' | 'template' | 'pending'> {
-  /** The period now falls in; null while the cadence is off. */
+  /** The period now falls in; null while the report is off. */
   current: string | null
   periods: ReportPeriod[]
   /** The period claude is writing the report of right now, or null. */
@@ -314,7 +366,7 @@ export function listReports(
     generating: generation.period,
     generateError: generation.error,
   }
-  if (settings.cadence === 'off') return { ...base, current: null, periods: [] }
+  if (!settings.enabled) return { ...base, current: null, periods: [] }
   const cadence = settings.cadence
   const today = localDate(now)
   const end = range.to ? checkDay(range.to, 'to') : today

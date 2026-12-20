@@ -924,7 +924,8 @@
     "notificationsOn": "Notifikasi aktif di browser ini",
     "notificationsBlocked": "Notifikasi diblokir di browser ini",
     "notifyTip": "Notifikasi browser saat laporan jatuh tempo (selama tab papan terbuka)",
-    "notifyMe": "Beri tahu saya"
+    "notifyMe": "Beri tahu saya",
+    "settings": "Pengaturan laporan"
   },
   "activityLog": {
     "region": "Aktivitas",
@@ -954,7 +955,7 @@
   "generateReport": {
     "wrote": "claude menulis laporan",
     "loading": "Memuat…",
-    "off": "Laporan mati: atur kadensnya di pengaturan laporan dulu",
+    "off": "Laporan mati: nyalakan dulu",
     "file": "Laporan proyek ini berupa file: claude hanya menulis laporan teks",
     "none": "Tidak ada laporan yang diminta pada hari ini",
     "fix": "{{problem}}. Solusi: {{fix}}.",
@@ -986,7 +987,7 @@
   "reportCard": {
     "region": "Laporan",
     "title": "Laporan",
-    "off": "Laporan mati untuk proyek ini: pilih seberapa sering laporan jatuh tempo di pengaturan laporan.",
+    "off": "Laporan mati untuk proyek ini.",
     "notAsked": "Tidak ada laporan yang diminta pada {{date}}.",
     "due": "jatuh tempo {{date}}",
     "replace": "ganti",
@@ -1005,6 +1006,18 @@
     "posting": "Mengirim…",
     "replaceButton": "Ganti",
     "postButton": "Kirim"
+  },
+  "reportSwitch": {
+    "label": "Laporan",
+    "on": "Nyala",
+    "off": "Mati",
+    "failedOn": "Laporan tidak dapat dinyalakan.",
+    "failedOff": "Laporan tidak dapat dimatikan.",
+    "retry": "Coba lagi",
+    "turnedOff": "Laporan dimatikan",
+    "undo": "Urungkan",
+    "turnOn": "Nyalakan",
+    "notice": "Laporan mati, jadi jadwal ini tidak dipakai."
   },
   "reportSettings": {
     "region": "Pengaturan laporan",
@@ -1067,7 +1080,6 @@
     "tip": "Shift hari ini {{span}}; sekarang {{now}}, {{where}}. Laporan jatuh tempo di akhirnya.",
     "label": "Shift {{span}}, sekarang {{now}}: {{where}}",
     "cadence": {
-      "off": "Mati",
       "daily": "Harian",
       "weekly": "Mingguan"
     },

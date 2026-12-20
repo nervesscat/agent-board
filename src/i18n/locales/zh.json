@@ -924,7 +924,8 @@
     "notificationsOn": "此浏览器已开启通知",
     "notificationsBlocked": "此浏览器已屏蔽通知",
     "notifyTip": "报告到期时发出浏览器通知（需打开着看板标签页）",
-    "notifyMe": "通知我"
+    "notifyMe": "通知我",
+    "settings": "报告设置"
   },
   "activityLog": {
     "region": "活动",
@@ -954,7 +955,7 @@
   "generateReport": {
     "wrote": "claude 撰写了报告",
     "loading": "加载中…",
-    "off": "报告已关闭：请先在报告设置中设定频率",
+    "off": "报告已关闭：请先开启",
     "file": "此项目的报告是文件：claude 只能撰写文本报告",
     "none": "这一天不需要报告",
     "fix": "{{problem}}。修复：{{fix}}。",
@@ -986,7 +987,7 @@
   "reportCard": {
     "region": "报告",
     "title": "报告",
-    "off": "此项目已关闭报告：请在报告设置中选择多久到期一次。",
+    "off": "此项目已关闭报告。",
     "notAsked": "{{date}}不需要报告。",
     "due": "{{date}}到期",
     "replace": "替换",
@@ -1005,6 +1006,18 @@
     "posting": "发布中…",
     "replaceButton": "替换",
     "postButton": "发布"
+  },
+  "reportSwitch": {
+    "label": "报告",
+    "on": "开启",
+    "off": "关闭",
+    "failedOn": "无法开启报告。",
+    "failedOff": "无法关闭报告。",
+    "retry": "重试",
+    "turnedOff": "报告已关闭",
+    "undo": "撤销",
+    "turnOn": "开启",
+    "notice": "报告已关闭，因此此时间表不会使用。"
   },
   "reportSettings": {
     "region": "报告设置",
@@ -1067,7 +1080,6 @@
     "tip": "今日班次{{span}}；现在是{{now}}，{{where}}。报告在班次结束时到期。",
     "label": "班次{{span}}，现在{{now}}：{{where}}",
     "cadence": {
-      "off": "关闭",
       "daily": "每日",
       "weekly": "每周"
     },

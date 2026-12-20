@@ -168,7 +168,7 @@ describe('generating a report', () => {
     happened(off, at('2026-10-06', '10:00'), 'work')
     expect(await errorOf(gen.generateReport(off, {}, now))).toMatchObject({
       status: 400,
-      message: expect.stringMatching(/set a cadence first/),
+      message: expect.stringMatching(/turn them on first/),
     })
 
     const { p: files } = tracked({ now })

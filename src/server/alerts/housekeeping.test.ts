@@ -221,7 +221,10 @@ describe('report due (15)', () => {
       subject: 'daily:2026-10-05',
       severity: 'info',
       title: 'The daily report for Mon, Oct 5 is due soon',
-      buttons: [{ id: 'open', label: 'Open Reports', kind: 'link', href: `/projects/${p}/daily` }],
+      buttons: [
+        { id: 'open', label: 'Open Reports', kind: 'link', href: `/projects/${p}/daily` },
+        { id: 'settings', label: 'Report settings', kind: 'link', href: `/projects/${p}/daily?focus=report` },
+      ],
     })
     expect(due.reportDueFor(p, soon)).toMatchObject({ period: '2026-10-05', state: 'due' })
 
@@ -348,6 +351,7 @@ describe('report generation failed (35)', () => {
         { id: 'retry', label: 'Try again', kind: 'action', primary: true },
         { id: 'write', label: 'Write it by hand', kind: 'link', href: `/projects/${p}/daily` },
         { id: 'open', label: 'Open Reports', kind: 'link', href: `/projects/${p}/daily` },
+        { id: 'settings', label: 'Report settings', kind: 'link', href: `/projects/${p}/daily?focus=report` },
       ],
     })
     expect(c!.body).toMatch(

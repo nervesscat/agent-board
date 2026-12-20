@@ -479,7 +479,10 @@
 }
 /* Pressed: it sinks onto the page by its own shadow. */
 [data-theme='brutalist']
-  .group\/button:is(.bg-primary, .border-border, .bg-secondary, .bg-destructive\/10):active:not(:disabled) {
+  .group\/button:is(.bg-primary, .border-border, .bg-secondary, .bg-destructive\/10):active:not(
+    :disabled,
+    [aria-disabled='true']
+  ) {
   translate: var(--bru-lift-1) var(--bru-lift-1);
   box-shadow: 0 0 0 0 var(--bru-cast);
   transition-duration: var(--bru-press);
@@ -488,7 +491,7 @@
   .group\/button:not(.bg-primary, .border-border, .bg-secondary, .bg-destructive\/10):active {
   translate: none;
 }
-[data-theme='brutalist'] .group\/button:disabled {
+[data-theme='brutalist'] .group\/button:is(:disabled, [aria-disabled='true']) {
   box-shadow: none;
 }
 

@@ -108,10 +108,16 @@ export function checkReportDue(ctx: AlertContext): AlertCandidate[] {
       body: missing
         ? `It was due at ${clock(due.dueAt)} and has not been written yet.`
         : `It is due at ${clock(due.dueAt)}.`,
-      buttons: [{ id: 'open', label: 'Open Reports', kind: 'link', href: `/projects/${projectId}/daily` }],
+      buttons: [
+        { id: 'open', label: 'Open Reports', kind: 'link', href: `/projects/${projectId}/daily` },
+        { id: 'settings', label: 'Report settings', kind: 'link', href: reportSettingsHref(projectId) },
+      ],
     },
   ]
 }
+
+/** The Daily page with keyboard focus on the report's on/off switch. */
+const reportSettingsHref = (projectId: number) => `/projects/${projectId}/daily?focus=report`
 
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1)
 
@@ -130,8 +136,9 @@ export function checkReportFailed(ctx: AlertContext): AlertCandidate[] {
   if (!error) return []
   // A refused login, or a claude the board cannot find, is the machine's fact: the agent-login alert says it.
   if (needsLogin(error.message) || toolProblem('claude') !== null) return []
-  const { cadence } = readReportSettings(projectId)
-  if (cadence === 'off') return []
+  const { enabled, cadence } = readReportSettings(projectId)
+  // standingFailure said so already.
+  if (!enabled) return []
   const daily = `/projects/${projectId}/daily`
   return [
     {
@@ -143,6 +150,7 @@ export function checkReportFailed(ctx: AlertContext): AlertCandidate[] {
         { id: 'retry', label: 'Try again', kind: 'action', primary: true },
         { id: 'write', label: 'Write it by hand', kind: 'link', href: daily },
         { id: 'open', label: 'Open Reports', kind: 'link', href: daily },
+        { id: 'settings', label: 'Report settings', kind: 'link', href: reportSettingsHref(projectId) },
       ],
     },
   ]

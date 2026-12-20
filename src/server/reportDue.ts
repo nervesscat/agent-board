@@ -1,7 +1,7 @@
-import { and, eq, ne } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
-import { periodLabel, periodOf, reportDueOf } from '#/lib/reports'
+import { periodLabel, periodOf, reportDueOf, withoutLegacyOff } from '#/lib/reports'
 import { moduleOn } from './modules'
 
 /**
@@ -25,8 +25,9 @@ export interface ReportDue {
   minutesLeft: number
 }
 
-function dueOf(settings: schema.ReportSettings, project: string, now: Date): ReportDue | null {
-  if (settings.cadence === 'off') return null
+function dueOf(stored: schema.ReportSettings, project: string, now: Date): ReportDue | null {
+  const settings = withoutLegacyOff(stored)
+  if (!settings.enabled) return null
   if (!moduleOn(settings.projectId, 'nav.daily')) return null
   const cadence = settings.cadence
   const period = periodOf(cadence, now)
@@ -73,7 +74,7 @@ export function reportDueFor(projectId: number, now = new Date()): ReportDue | n
 /** Every project's, by project name. */
 export function reportsDue(now = new Date()): ReportDue[] {
   return withProject()
-    .where(ne(schema.reportSettings.cadence, 'off'))
+    .where(eq(schema.reportSettings.enabled, true))
     .all()
     .flatMap((r) => dueOf(r.settings, r.project, now) ?? [])
     .sort((a, b) => a.project.localeCompare(b.project) || a.projectId - b.projectId)
