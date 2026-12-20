@@ -2292,7 +2292,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}} confirmed · {{plausible}} plausible · {{unverified}} unverified",
+    "counts": "{{reproduced}} reproduced · {{traced}} traced · {{unverified}} unverified",
     "title": "Review result"
   },
   "thread": {
@@ -3144,9 +3144,9 @@
       "always": "Locked: the ticket cannot be handed off without it."
     },
     "survival": {
-      "light": "the review pass reproduced no finding and the build step's evidence covers every acceptance criterion",
-      "standard": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution (UNVERIFIED only for a reason the escalation rules name that could not be got past)",
-      "thoroughIntent": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution (UNVERIFIED only for a reason the escalation rules name that could not be got past), and the intent check at the end of the round matches",
+      "light": "the review pass reproduced no finding and the build step's evidence covers every acceptance criterion (each shows execution of the real code, is OFF-HOST with who checks it, or is UNVERIFIED only for a reason in Escalation)",
+      "standard": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past)",
+      "thoroughIntent": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past), and the intent check at the end of the round matches",
       "maximum": "both reviews survive ({{standard}}) and the reconciliation leaves no finding open",
       "maximumIntent": "both reviews survive ({{standard}}), the reconciliation leaves no finding open and the intent check at the end of the round matches"
     },

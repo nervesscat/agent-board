@@ -56,10 +56,12 @@ or counted has its own field; only what needs a sentence goes in a section.
 
 ## This agent's part: what an env's report adds
 
-- **provisioning** (`provisioning`): how the runtime was provisioned (servers, ports, build, data), what
-  failed on the way and how it was fixed.
-- **freshness** (`freshness`): how freshness was proved — the commit, the build, the port, the data.
-- **counts**: `counts` with `services` and `failures`.
+- **provisioning** (`provisioning`): how the runtime was provisioned (servers, ports, build, data, the
+  browser kit and the real-CLI sandbox), what failed on the way and how it was fixed.
+- **freshness** (`freshness`): how freshness was proved — the commit, the build, the port, the data, the
+  browser kit's sign-in and the real-CLI sandbox's version/smoke proof.
+- **counts**: `counts` with `services`, `failures`, `browserKits` (the browser kits provisioned, 0 or 1)
+  and `cliSandboxes` (the real-CLI sandboxes provisioned, one per CLI used).
 
 ## This agent's steps
 

@@ -2229,7 +2229,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}} đã xác nhận · {{plausible}} có khả năng · {{unverified}} chưa kiểm chứng",
+    "counts": "{{reproduced}} đã tái hiện · {{traced}} đã truy vết · {{unverified}} chưa kiểm chứng",
     "title": "Kết quả review"
   },
   "thread": {
@@ -3059,9 +3059,9 @@
       "always": "Cố định: không có nó thì ticket không thể bàn giao."
     },
     "survival": {
-      "light": "lượt review không tái hiện được phát hiện nào và bằng chứng của bước build bao phủ mọi tiêu chí chấp nhận",
-      "standard": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua)",
-      "thoroughIntent": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua), và kiểm tra intent ở cuối vòng khớp",
+      "light": "lượt review không tái hiện được phát hiện nào và bằng chứng của bước build bao phủ mọi tiêu chí chấp nhận (OFF-HOST accepted)",
+      "standard": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS or OFF-HOST bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua)",
+      "thoroughIntent": "kết luận là SHIP, kiểm tra chạy được là YES, kiểm tra trên base là NO và mọi tiêu chí chấp nhận là PASS or OFF-HOST bằng thực thi (UNVERIFIED chỉ khi có lý do mà các quy tắc leo thang nêu tên và không thể vượt qua), và kiểm tra intent ở cuối vòng khớp",
       "maximum": "cả hai lượt review đều đạt ({{standard}}) và bước đối chiếu không để phát hiện nào còn mở",
       "maximumIntent": "cả hai lượt review đều đạt ({{standard}}), bước đối chiếu không để phát hiện nào còn mở và kiểm tra intent ở cuối vòng khớp"
     },

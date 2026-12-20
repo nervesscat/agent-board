@@ -2229,7 +2229,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}} terkonfirmasi · {{plausible}} masuk akal · {{unverified}} belum diverifikasi",
+    "counts": "{{reproduced}} direproduksi · {{traced}} dilacak · {{unverified}} belum diverifikasi",
     "title": "Hasil tinjauan"
   },
   "thread": {
@@ -3059,9 +3059,9 @@
       "always": "Terkunci: tiket tidak bisa diserahkan tanpanya."
     },
     "survival": {
-      "light": "pass tinjauan tidak mereproduksi temuan apa pun dan bukti langkah build mencakup setiap kriteria penerimaan",
-      "standard": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi)",
-      "thoroughIntent": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi), dan pemeriksaan maksud di akhir putaran sesuai",
+      "light": "pass tinjauan tidak mereproduksi temuan apa pun dan bukti langkah build mencakup setiap kriteria penerimaan (OFF-HOST accepted)",
+      "standard": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS or OFF-HOST lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi)",
+      "thoroughIntent": "putusannya SHIP, pemeriksaan berfungsi YES, pemeriksaan dasar NO, dan setiap kriteria penerimaan PASS or OFF-HOST lewat eksekusi (UNVERIFIED hanya karena alasan yang disebut aturan eskalasi dan tidak bisa diatasi), dan pemeriksaan maksud di akhir putaran sesuai",
       "maximum": "kedua tinjauan lolos ({{standard}}) dan rekonsiliasi tidak menyisakan temuan terbuka",
       "maximumIntent": "kedua tinjauan lolos ({{standard}}), rekonsiliasi tidak menyisakan temuan terbuka, dan pemeriksaan maksud di akhir putaran sesuai"
     },

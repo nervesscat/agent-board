@@ -2292,7 +2292,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}} confirmés · {{plausible}} plausibles · {{unverified}} non vérifiés",
+    "counts": "{{reproduced}} reproduits · {{traced}} tracés · {{unverified}} non vérifiés",
     "title": "Résultat de revue"
   },
   "thread": {
@@ -3146,9 +3146,9 @@
       "always": "Verrouillée : le ticket ne peut pas être remis sans elle."
     },
     "survival": {
-      "light": "la passe de revue n’a reproduit aucun constat et les preuves de l’étape build couvrent chaque critère d’acceptation",
-      "standard": "le verdict est SHIP, le contrôle works est YES, le contrôle base est NO et chaque critère d’acceptation est PASS par exécution (UNVERIFIED seulement pour une raison que nomment les règles d’escalade et qu’on n’a pas pu lever)",
-      "thoroughIntent": "le verdict est SHIP, le contrôle works est YES, le contrôle base est NO et chaque critère d’acceptation est PASS par exécution (UNVERIFIED seulement pour une raison que nomment les règles d’escalade et qu’on n’a pas pu lever), et la vérification de l’intention en fin de tour concorde",
+      "light": "la passe de revue n’a reproduit aucun constat et les preuves de l’étape build couvrent chaque critère d’acceptation (OFF-HOST accepted)",
+      "standard": "le verdict est SHIP, le contrôle works est YES, le contrôle base est NO et chaque critère d’acceptation est PASS or OFF-HOST par exécution (UNVERIFIED seulement pour une raison que nomment les règles d’escalade et qu’on n’a pas pu lever)",
+      "thoroughIntent": "le verdict est SHIP, le contrôle works est YES, le contrôle base est NO et chaque critère d’acceptation est PASS or OFF-HOST par exécution (UNVERIFIED seulement pour une raison que nomment les règles d’escalade et qu’on n’a pas pu lever), et la vérification de l’intention en fin de tour concorde",
       "maximum": "les deux revues sont validées ({{standard}}) et la réconciliation ne laisse aucun constat ouvert",
       "maximumIntent": "les deux revues sont validées ({{standard}}), la réconciliation ne laisse aucun constat ouvert et la vérification de l’intention en fin de tour concorde"
     },

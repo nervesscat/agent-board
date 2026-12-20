@@ -2292,7 +2292,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}}টি নিশ্চিত · {{plausible}}টি সম্ভাব্য · {{unverified}}টি অযাচাই",
+    "counts": "{{reproduced}}টি পুনরুৎপাদিত · {{traced}}টি অনুসৃত · {{unverified}}টি অযাচাই",
     "title": "রিভিউয়ের ফলাফল"
   },
   "thread": {
@@ -3144,9 +3144,9 @@
       "always": "লক করা: এটি ছাড়া ticket হ্যান্ড-অফ করা যায় না।"
     },
     "survival": {
-      "light": "রিভিউ পাস কোনো সমস্যা পুনরুৎপাদন করতে পারেনি এবং বিল্ড ধাপের প্রমাণ প্রতিটি গ্রহণযোগ্যতার শর্ত কভার করে",
-      "standard": "verdict SHIP, works check YES, base check NO এবং প্রতিটি গ্রহণযোগ্যতার শর্ত চালিয়ে PASS (UNVERIFIED শুধু এসকেলেশন নিয়মে নাম থাকা এমন কারণে, যা পার হওয়া যায়নি)",
-      "thoroughIntent": "verdict SHIP, works check YES, base check NO এবং প্রতিটি গ্রহণযোগ্যতার শর্ত চালিয়ে PASS (UNVERIFIED শুধু এসকেলেশন নিয়মে নাম থাকা এমন কারণে, যা পার হওয়া যায়নি), এবং রাউন্ডের শেষের intent check মেলে",
+      "light": "রিভিউ পাস কোনো সমস্যা পুনরুৎপাদন করতে পারেনি এবং বিল্ড ধাপের প্রমাণ প্রতিটি গ্রহণযোগ্যতার শর্ত কভার করে (OFF-HOST accepted)",
+      "standard": "verdict SHIP, works check YES, base check NO এবং প্রতিটি গ্রহণযোগ্যতার শর্ত চালিয়ে PASS or OFF-HOST (UNVERIFIED শুধু এসকেলেশন নিয়মে নাম থাকা এমন কারণে, যা পার হওয়া যায়নি)",
+      "thoroughIntent": "verdict SHIP, works check YES, base check NO এবং প্রতিটি গ্রহণযোগ্যতার শর্ত চালিয়ে PASS or OFF-HOST (UNVERIFIED শুধু এসকেলেশন নিয়মে নাম থাকা এমন কারণে, যা পার হওয়া যায়নি), এবং রাউন্ডের শেষের intent check মেলে",
       "maximum": "দুটি রিভিউই টিকে যায় ({{standard}}) এবং সমন্বয়ের পর কোনো সমস্যা খোলা থাকে না",
       "maximumIntent": "দুটি রিভিউই টিকে যায় ({{standard}}), সমন্বয়ের পর কোনো সমস্যা খোলা থাকে না এবং রাউন্ডের শেষের intent check মেলে"
     },

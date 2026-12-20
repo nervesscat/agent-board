@@ -7,10 +7,10 @@ import { describe, expect, it } from 'vitest'
 // a word of one of these kinds that a text uses and this set does not hold is a disagreement, and so is a word
 // the set holds that no text uses any more.
 
-/** The severity scale refute rates a confirmed finding on, lowest last to read as written. */
+/** The severity scale refute rates a reproduced finding on, lowest last to read as written. */
 const SEVERITY = ['major', 'medium', 'minor'] as const
 /** The verdicts refute gives each candidate. */
-const VERDICT = ['CONFIRMED', 'PLAUSIBLE', 'REFUTED', 'DEPENDS ON INTENT'] as const
+const VERDICT = ['REPRODUCED', 'TRACED', 'REFUTED', 'DEPENDS ON INTENT'] as const
 /** The result of one acceptance criterion. */
 const CRITERION = ['PASS', 'FAIL', 'UNVERIFIED'] as const
 /** The files a review writes (the numbered run files, and the round's and the run's own files). */
@@ -46,7 +46,16 @@ const RUN_FILES = [
 // Words that could be used for the same kind of thing in a text. A word here that is not in the canonical set
 // is a disagreement wherever a text uses it in that kind's sense.
 const SEVERITY_POOL = [...SEVERITY, 'critical', 'severe', 'trivial', 'moderate', 'serious', 'low', 'high']
-const VERDICT_POOL = [...VERDICT, 'DISMISSED', 'REJECTED', 'UNCONFIRMED', 'VALID', 'INVALID']
+const VERDICT_POOL = [
+  ...VERDICT,
+  'CONFIRMED',
+  'PLAUSIBLE',
+  'DISMISSED',
+  'REJECTED',
+  'UNCONFIRMED',
+  'VALID',
+  'INVALID',
+]
 const CRITERION_POOL = [...CRITERION, 'PARTIAL', 'PENDING', 'SKIPPED', 'BLOCKED']
 
 const flatten = (text: string) => text.replace(/\s+/g, ' ').trim()
@@ -254,16 +263,16 @@ describe('the output a phase returns or writes is named the same in every text t
     )
   })
 
-  it('a confirmed and a plausible finding give the shared fields in the same order', () => {
+  it('a reproduced and a traced finding give the shared fields in the same order', () => {
     const report = textOf('skills/feature-review/report-template.md')
     const section = (from: string, to: string) => report.split(from)[1]!.split(to)[0]!
     const labels = (text: string) =>
       [...text.matchAll(/^- ([A-Za-z][A-Za-z ]*?):/gm)]
         .map((m) => m[1]!)
         .filter((l) => ['Stability', 'Patch', 'Fix pass'].includes(l))
-    const confirmed = labels(section('## Confirmed findings', '## Plausible findings'))
-    const plausible = labels(section('## Plausible findings', '## Verification of acceptance criteria'))
-    expect(plausible).toEqual(confirmed)
+    const reproduced = labels(section('## Reproduced findings', '## Traced findings'))
+    const traced = labels(section('## Traced findings', '## Verification of acceptance criteria'))
+    expect(traced).toEqual(reproduced)
   })
 
   it('the Refutation line of the report template gives the single-reviewer value the skill writes', () => {

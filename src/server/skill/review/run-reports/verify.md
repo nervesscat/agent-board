@@ -57,12 +57,19 @@ or counted has its own field; only what needs a sentence goes in a section.
 ## This agent's part: what a verify's report adds
 
 - **evidence** (`evidence`): for each acceptance criterion, how you checked it — test, HTTP, browser,
-  and a traced read only as a last resort — and what evidence you accepted.
-- **unexercised** (`unexercised`): criteria you could not exercise, and why.
+  and a traced read only as a last resort — and what evidence you accepted. Every result says
+  `PASS (reproduced)`, `PASS (traced)`, `FAIL (reproduced)`, `FAIL (traced)`, `UNVERIFIED` or
+  `OFF-HOST (<who>)`: reproduced means a run of the real code, traced means a static read.
+- **unexercised** (`unexercised`): criteria you could not exercise, and why. Off-host criteria are
+  not unexercised: the spec decided once who checks them.
 - **scope** (`scope`): in a delta round, the criteria you ran: the fixed findings' ones only (a criterion
-  outside those stands only because an earlier round's verify recorded it `PASS`); otherwise
+  outside those stands only because an earlier round's verify recorded it `PASS (reproduced)`); otherwise
   `every criterion`.
-- **counts**: `counts` with `criteria`, `passed`, `failed`, `unverified`.
+- **counts**: `counts` with `criteria`, `passed`, `failed`, `unverified`, `reproduced`, `traced`,
+  `offHost`, `browserProbesDone` and `browserProbesNotDone`. The reproduced and traced counts cover
+  the criteria results that carry that suffix (passed or failed); offHost counts criteria the spec
+  marked off-host; the browser probe counts are the fixed probes that ran on a UI change and those
+  that did not.
 
 ## Where it goes
 

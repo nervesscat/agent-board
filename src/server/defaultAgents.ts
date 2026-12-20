@@ -40,7 +40,7 @@ built. Build so it survives that.
 - The project's instructions: how to run its repos, conventions, what never to do. They win over
   your habits.
 - The worktree path and branch. Work only there; never touch the main checkout.
-- On a later round: the review's confirmed and plausible findings and failed criteria, each with
+- On a later round: the review's reproduced and traced findings and failed criteria, each with
   its scenario, and each finding's patch (a patch file in the review folder, or \`none\` with its
   reason). Those are your work list.
 
@@ -131,7 +131,7 @@ takes its instructions as the spec), and after every review (**runner**) whose r
 
 **Give it:** the ticket's context (its instructions, the human's posts and replies, the decisions and
 their answers, the attachments), the spec's acceptance criteria, the project's instructions, the
-worktree and branch, and on a fix round the confirmed and plausible findings and the failed criteria,
+worktree and branch, and on a fix round the reproduced and traced findings and the failed criteria,
 each with its scenario and its patch.
 
 **Returns:** its commits, what changed per criterion or finding (on a fix round, the outcome of each
@@ -139,7 +139,7 @@ finding's patch), the tests and checks it ran, and anything left open.
 
 **Next:** **runner** on the branch, except for a ticket the workflow gives no review (a low ticket): its
 build goes to hand-off on the project's checks and the builder's evidence, with no runner (after the
-**intent** check, which every build gets). A product choice it returns as uncovered while building → \`ask_decision\`, stated as such. On a fix pass after a review round or an intent return it never asks: it takes the reading and records it under Readings I chose. How many review rounds the ticket gets is its workflow's (\`get_workflow\`; the rounds follow its complexity), round 1 being the first build and its review: a fix pass follows each round that does not survive, each with the checks and a new review, until the review step's stop rule ends the cycle (a round whose confirmed findings are all minor (at least one confirmed finding: a round with only plausible findings is not one), or the ceiling of budget plus three rounds, whatever the round found). That fix pass returns execution evidence for each criterion the round failed, as for a low ticket, and the gate checks it. Max is for work built
+**intent** check, which every build gets). A product choice it returns as uncovered while building → \`ask_decision\`, stated as such. On a fix pass after a review round or an intent return it never asks: it takes the reading and records it under Readings I chose. How many review rounds the ticket gets is its workflow's (\`get_workflow\`; the rounds follow its complexity), round 1 being the first build and its review: a fix pass follows each round that does not survive, each with the checks and a new review, until the review step's stop rule ends the cycle (a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds, whatever the round found). That fix pass returns execution evidence for each criterion the round failed, as for a low ticket, and the gate checks it. Max is for work built
 from scratch (a whole site or app, a new product or service), never for a feature in an existing
 codebase, however difficult: that is at most high. With no review, its checks return the build,
 again after each return with no card and no cap, until the checks pass and every criterion has evidence. Every agent the cycle starts for the ticket runs at
@@ -164,7 +164,7 @@ answers, the attachments), its port range, whether it may use the browser and th
 \`review.md\` and \`summary.md\`. Its phases post on the ticket themselves, in its Agents tab.
 
 **Next:** a PR → the result is recorded (\`post_review_result\`; record it from the summary if it
-is missing). A build → a SHIP round (the survival) goes to the **intent** check, and then hands off (the ticket's summary rewritten to where it stands, never a new hand-off post); a clean round (no confirmed or plausible finding, no failed criterion, no merge-check failure, only UNVERIFIED criteria the escalation rules name) also goes to the **intent** check and hands off, its verdict and those criteria recorded in the summary; every other round goes back to **builder** with the findings (a confirmed or plausible finding, a failed criterion, or a merge-check failure), until the review step's stop rule ends the cycle (a round whose confirmed findings are all minor (at least one confirmed finding: a round with only plausible findings is not one), or the ceiling of budget plus three rounds): the review never asks.
+is missing). A build → a SHIP round (the survival) goes to the **intent** check, and then hands off (the ticket's summary rewritten to where it stands, never a new hand-off post); a clean round (no reproduced or traced finding, no failed criterion, no merge-check failure, only UNVERIFIED criteria the escalation rules name) also goes to the **intent** check and hands off, its verdict and those criteria recorded in the summary; every other round goes back to **builder** with the findings (a reproduced or traced finding, a failed criterion, or a merge-check failure), until the review step's stop rule ends the cycle (a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds): the review never asks.
 Error or STALE → run it again once, alone.`,
   },
   {
@@ -214,15 +214,15 @@ review folder, or \`none\` with its reason), and its notes.
     name: 'refute',
     instructions: brief('refute'),
     delegation: `**When:** in a review, after **verify** and every **hunt** the workflow lists, every round that has a candidate
-(a CONFIRMED or PLAUSIBLE finding or a FAIL row to judge). With no candidate it is not started: the round records the
+(a REPRODUCED or TRACED finding or a FAIL row to judge). With no candidate it is not started: the round records the
 refute as \`no candidates\`.
 
 **Give it:** the spec, the environment, the diff, the verification and the candidates, renumbered.
 Never the hunt's reasoning.
 
-**Returns:** a verdict per candidate: CONFIRMED, PLAUSIBLE, REFUTED or DEPENDS ON INTENT.
+**Returns:** a verdict per candidate: REPRODUCED, TRACED, REFUTED or DEPENDS ON INTENT.
 
-**Next:** CONFIRMED and PLAUSIBLE are the findings (back to **builder** in a build with the findings,
+**Next:** REPRODUCED and TRACED are the findings (back to **builder** in a build with the findings,
 until the stop rule ends the cycle). DEPENDS ON INTENT → not raised: both readings go to the summary under Readings I chose (the build records the
 reading it took). Then **merge**.`,
   },

@@ -4,12 +4,12 @@
     "round": "the review round number",
     "verdict": "the round's review verdict as recorded",
     "findings[].severity": "minor | medium | major",
-    "findings[].verdict": "confirmed | plausible (refuted findings are not recorded on the result)",
+    "findings[].verdict": "reproduced | traced (refuted findings are not recorded on the result)",
     "findings[].origin": "original-build | previous-fix | pre-existing (only previous-fix means the finding came from the previous fix pass)"
   },
   "missing": [
     "round 34 has no review record, so the list skips it",
-    "a round with several review results keeps the one with the most confirmed findings (round 20 has three)",
+    "a round with several review results keeps the one with the most reproduced findings (round 20 has three)",
     "not kept: result ids, reviewer authors, commit shas, finding titles and fixedIn (not needed by the rule; the titles and authors name the work)"
   ],
   "rounds": [
@@ -20,73 +20,73 @@
         {
           "id": "F1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F3",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F4",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F5",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F6",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F7",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F8",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F9",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F10",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F11",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "P1",
           "severity": "minor",
-          "verdict": "plausible",
+          "verdict": "traced",
           "origin": "original-build"
         }
       ]
@@ -98,49 +98,49 @@
         {
           "id": "C1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C3",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C10",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C5",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C4",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C7",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C9",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         }
       ]
@@ -152,43 +152,43 @@
         {
           "id": "C1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "C2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "C4",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "C6",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C7",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C9",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "C10",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         }
       ]
@@ -200,19 +200,19 @@
         {
           "id": "F1",
           "severity": "major",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -224,67 +224,67 @@
         {
           "id": "K1",
           "severity": "major",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "K2",
           "severity": "major",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "K12",
           "severity": "major",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "K6",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "K7",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "K8",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "K13",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "K9",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "K10",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "K11",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "K14",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         }
       ]
@@ -296,43 +296,43 @@
         {
           "id": "F1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F4",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F5",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F6",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "P1",
           "severity": "medium",
-          "verdict": "plausible",
+          "verdict": "traced",
           "origin": "original-build"
         }
       ]
@@ -344,55 +344,55 @@
         {
           "id": "F1",
           "severity": "major",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F3",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F4",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F5",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F6",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F7",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F8",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F9",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -404,49 +404,49 @@
         {
           "id": "F1",
           "severity": "major",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F3",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F4",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F5",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F6",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F7",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F8",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         }
       ]
@@ -458,43 +458,43 @@
         {
           "id": "F1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F4",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F5",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "P1",
           "severity": "medium",
-          "verdict": "plausible",
+          "verdict": "traced",
           "origin": "previous-fix"
         },
         {
           "id": "P2",
           "severity": "minor",
-          "verdict": "plausible",
+          "verdict": "traced",
           "origin": "original-build"
         }
       ]
@@ -506,43 +506,43 @@
         {
           "id": "C1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "C2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "C5",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "C3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "C4",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "C6",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "C7",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -554,61 +554,61 @@
         {
           "id": "F1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F3",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F4",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F5",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F6",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F7",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F8",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "pre-existing"
         },
         {
           "id": "F9",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F10",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -620,49 +620,49 @@
         {
           "id": "F1",
           "severity": "major",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F3",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F2",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F4",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F5",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F6",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F7",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F8",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         }
       ]
@@ -674,37 +674,37 @@
         {
           "id": "F1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F2",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F4",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F5",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F6",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -716,37 +716,37 @@
         {
           "id": "F1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F4",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F5",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F6",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         }
       ]
@@ -758,43 +758,43 @@
         {
           "id": "C1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C4",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C5",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C6",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C7",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         }
       ]
@@ -806,37 +806,37 @@
         {
           "id": "F1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F4",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F5",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F6",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         }
       ]
@@ -848,31 +848,31 @@
         {
           "id": "F1",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F2",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F4",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "P1",
           "severity": "medium",
-          "verdict": "plausible",
+          "verdict": "traced",
           "origin": "previous-fix"
         }
       ]
@@ -884,19 +884,19 @@
         {
           "id": "F1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F2",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -908,7 +908,7 @@
         {
           "id": "C3",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -920,25 +920,25 @@
         {
           "id": "F1",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F2",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F4",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -950,25 +950,25 @@
         {
           "id": "F1",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F2",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "P1",
           "severity": "minor",
-          "verdict": "plausible",
+          "verdict": "traced",
           "origin": "original-build"
         }
       ]
@@ -980,13 +980,13 @@
         {
           "id": "F1",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F2",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -998,31 +998,31 @@
         {
           "id": "F1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "P1",
           "severity": "minor",
-          "verdict": "plausible",
+          "verdict": "traced",
           "origin": "previous-fix"
         },
         {
           "id": "P2",
           "severity": "minor",
-          "verdict": "plausible",
+          "verdict": "traced",
           "origin": "previous-fix"
         }
       ]
@@ -1034,7 +1034,7 @@
         {
           "id": "C1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -1046,37 +1046,37 @@
         {
           "id": "C5-C6",
           "severity": "major",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C3",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C4",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C7",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         }
       ]
@@ -1088,25 +1088,25 @@
         {
           "id": "F1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F2",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F4",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         }
       ]
@@ -1118,31 +1118,31 @@
         {
           "id": "F5",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F1",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F2",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F4",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -1154,25 +1154,25 @@
         {
           "id": "C1",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "C2",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "C3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "C4",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -1184,7 +1184,7 @@
         {
           "id": "F1",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -1196,7 +1196,7 @@
         {
           "id": "F1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         }
       ]
@@ -1208,7 +1208,7 @@
         {
           "id": "F1",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -1220,49 +1220,49 @@
         {
           "id": "F1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F3",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F4",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F5",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F6",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F7",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F8",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -1274,13 +1274,13 @@
         {
           "id": "F1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -1292,13 +1292,13 @@
         {
           "id": "F1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -1310,7 +1310,7 @@
         {
           "id": "F1",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -1322,19 +1322,19 @@
         {
           "id": "F1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         }
       ]
@@ -1346,25 +1346,25 @@
         {
           "id": "F1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F2",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F4",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         }
       ]
@@ -1376,13 +1376,13 @@
         {
           "id": "F1",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F2",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -1394,25 +1394,25 @@
         {
           "id": "F1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F2",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F4",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         }
       ]
@@ -1424,13 +1424,13 @@
         {
           "id": "F1",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F2",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         }
       ]
@@ -1442,19 +1442,19 @@
         {
           "id": "F1",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F2",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -1466,37 +1466,37 @@
         {
           "id": "F1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F2",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "F4",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "F5",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "P1",
           "severity": "medium",
-          "verdict": "plausible",
+          "verdict": "traced",
           "origin": "original-build"
         }
       ]
@@ -1508,31 +1508,31 @@
         {
           "id": "C1",
           "severity": "medium",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "C2",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C3",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "original-build"
         },
         {
           "id": "C4",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         },
         {
           "id": "C5",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]
@@ -1544,7 +1544,7 @@
         {
           "id": "C1",
           "severity": "minor",
-          "verdict": "confirmed",
+          "verdict": "reproduced",
           "origin": "previous-fix"
         }
       ]

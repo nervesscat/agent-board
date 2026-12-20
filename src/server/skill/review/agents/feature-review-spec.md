@@ -51,6 +51,11 @@ result as a reading taken. It never answers a decision (`answer_decision`).
     An `instructions` criterion is checked on the text where its reader gets it: `run+http`
     when it is served, else `new-test` (build or install it, then read the result; a file
     its reader reads from the checkout is read in the worktree).
+  - marked `off-host` when this review host cannot check it at all: another OS or platform
+    (Windows, macOS), a device, Electron, Docker, a tailnet, or CI only. Name **who checks
+    it** (`CI`, `human on Windows`, `human on a device`, …) in the Off-host column, with a
+    short reason. It is decided once, here: later phases record `OFF-HOST (<who>)` and never
+    ask again or carry it as unverified. The column is `-` for every host-checkable criterion.
   Write each criterion from the code and the human's words, never from a test's title: its source
   names the file or the sentence it rests on. The author's text (the PR body, commit messages) is
   context only, never a criterion source. A test the change adds is what the verify phase runs.
@@ -105,8 +110,8 @@ default, with the reading you took and the other reading). A question that is no
 [endpoints, screens, jobs, prompts, schemas, config keys touched, with paths]
 
 ## Acceptance criteria
-| # | Criterion | Source | Method | Pass looks like |
-|---|---|---|---|---|
+| # | Criterion | Source | Method | Off-host | Pass looks like |
+|---|---|---|---|---|---|
 
 ## Out of scope
 - ...

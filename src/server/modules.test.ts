@@ -521,7 +521,7 @@ describe('hidden pages and the MCP tools of their work', () => {
             id: 'f1',
             title: 'a finding',
             severity: 'minor',
-            verdict: 'confirmed',
+            verdict: 'reproduced',
             origin: 'original-build',
             finder: 'hunt-a',
             round: 1,

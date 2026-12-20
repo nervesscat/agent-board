@@ -57,7 +57,7 @@ function generatedRounds(seed: number, count: number, severityBias: number): Rev
       return {
         id: `R${i + 1}-${j}`,
         severity: severities[pick]!,
-        verdict: random() < 0.85 ? 'confirmed' : 'plausible',
+        verdict: random() < 0.85 ? 'reproduced' : 'traced',
         fromPreviousFix: random() < 0.5,
       }
     }),
@@ -79,8 +79,8 @@ describe('the review stop rule over the recorded long review', () => {
       step: 'class-level-fix',
       fix: expect.any(Array),
       measured: [
-        { round: 3, confirmed: 7, fromPreviousFix: 4 },
-        { round: 4, confirmed: 3, fromPreviousFix: 3 },
+        { round: 3, reproduced: 7, fromPreviousFix: 4 },
+        { round: 4, reproduced: 3, fromPreviousFix: 3 },
       ],
     })
   })
@@ -90,7 +90,7 @@ describe('the review stop rule over the recorded long review', () => {
     const end = replayReviewCycle(recorded, BUDGETS.high)!
     expect(recorded[end.endedAfter]!.round).toBe(6)
     expect(end.step.step).toBe('ceiling-final-fix')
-    // Round 6: five medium confirmed, one minor confirmed and one plausible; the minor and the plausible stay open.
+    // Round 6: five medium reproduced, one minor reproduced and one traced; the minor and the traced stay open.
     expect(end.step).toEqual({
       step: 'ceiling-final-fix',
       fix: expect.any(Array),
@@ -133,10 +133,10 @@ describe('the review stop rule over the recorded long review', () => {
   })
 })
 
-describe('a round with only plausible findings', () => {
-  it('goes back to the builder, not to the minor-only end (no confirmed finding is not a minor-only round)', () => {
+describe('a round with only traced findings', () => {
+  it('goes back to the builder, not to the minor-only end (no reproduced finding is not a minor-only round)', () => {
     const rounds: ReviewRound[] = [
-      { round: 1, findings: [{ id: 'P1', severity: 'major', verdict: 'plausible', fromPreviousFix: false }] },
+      { round: 1, findings: [{ id: 'P1', severity: 'major', verdict: 'traced', fromPreviousFix: false }] },
     ]
     expect(reviewStopStep(rounds, BUDGETS.high)).toEqual({ step: 'fix-and-review', fix: ['P1'] })
     expect(replayReviewCycle(rounds, BUDGETS.high)).toBeNull()
@@ -163,7 +163,7 @@ describe('no cycle runs past the ceiling, for any budget', () => {
   it('a review of only medium findings runs to the ceiling exactly and ends there', () => {
     const rounds: ReviewRound[] = Array.from({ length: 20 }, (_, i) => ({
       round: i + 1,
-      findings: [{ id: `M${i + 1}`, severity: 'medium', verdict: 'confirmed', fromPreviousFix: false }],
+      findings: [{ id: `M${i + 1}`, severity: 'medium', verdict: 'reproduced', fromPreviousFix: false }],
     }))
     for (const budget of Object.values(BUDGETS)) {
       const end = replayReviewCycle(rounds, budget)!

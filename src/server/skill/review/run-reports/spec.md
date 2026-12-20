@@ -67,7 +67,8 @@ later round no spec agent runs; the orchestrator appends the criteria for the fi
   with the reading you took and the other reading.
 - **criteria** (`criteria`): how you wrote them: from the code and the human's words, each naming the file or the
   sentence it rests on; none written from a test's title.
-- **counts**: `counts` with `criteria` and `questions`.
+- **counts**: `counts` with `criteria`, `questions` and `offHost` (the acceptance criteria whose
+  off-host column names who checks them).
 
 ## Where it goes
 

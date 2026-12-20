@@ -145,7 +145,7 @@ export type ReviewPhaseKind = (typeof REVIEW_PHASE_KINDS)[number]
 
 /**
  * What a review round is: `first` (round 1, every phase, the spec included), `later` (a full round after the
- * first: every phase but the spec, which round 1 wrote once) or `delta` (after a round whose confirmed
+ * first: every phase but the spec, which round 1 wrote once) or `delta` (after a round whose reproduced
  * findings were all `minor`: verify of the fixed findings' criteria and one hunt on the fix commits' diff).
  */
 export type ReviewRoundShape = 'first' | 'later' | 'delta'
@@ -339,9 +339,9 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
   review: {
     id: 'review',
     label: 'Review',
-    what: 'Review rounds: /feature-review tries to break the branch in a worktree of its own and posts what each phase found. A round that does not survive goes back to the build step, then the gate, then the next round, until the stop rule ends the cycle: a round whose confirmed findings are all minor (at least one confirmed finding: a round with only plausible findings is not one), or the ceiling of budget plus three rounds, whatever the round found.',
+    what: "Review rounds: /feature-review tries to break the branch in a worktree of its own and posts what each phase found. A round that does not survive goes back to the build step, then the gate, then the next round, until the stop rule ends the cycle: a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds, whatever the round found. On a UI change the review's phase reports must show browser probes done; a report that says `browser probes: not done` is a gate return that consumes no review round.",
     handoff:
-      "Each round's verdict, confirmed and plausible findings with their patches, and failed criteria go to the fix pass. A surviving round ends the cycle and the verdict goes into the summary.",
+      "Each round's verdict, reproduced and traced findings with their patches, and failed criteria go to the fix pass. A surviving round ends the cycle and the verdict goes into the summary.",
     agent: 'runner',
     lock: null,
     lockReason: null,
@@ -640,7 +640,7 @@ function standardPhases(prefix: string, extraHunts: boolean): ReviewSubStepDef[]
       id('refute'),
       'Refute',
       'refute',
-      'Tries to disprove each candidate finding, reproduces the survivors and issues CONFIRMED, PLAUSIBLE or REFUTED.',
+      'Tries to disprove each candidate finding, reproduces the survivors and issues REPRODUCED, TRACED or REFUTED.',
       {
         phase: 'refute',
       },
@@ -677,7 +677,7 @@ const INTENT_COUNTS_AS_ROUND =
   'Brief it with only the human\'s words and the result, never the plan, the spec or the findings. "matches" goes on to the push; "does not match" goes back to the build step, the gate and the next review round, an ordinary round of the budget in this workflow; the loop repeats until it matches, with no card. A two-readings point the build took is recorded under Readings I chose and accepted here.'
 
 const STANDARD_SURVIVAL =
-  'the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution (UNVERIFIED only for a reason the escalation rules name that could not be got past)'
+  'the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past)'
 
 const standardTokens = ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge']
 const thoroughTokens = ['spec', 'env', 'verify', 'hunt', 'hunt', 'hunt-security', 'refute', 'merge']
@@ -784,12 +784,12 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
       ],
       between: [FIX, BETWEEN_GATE],
       survival: () =>
-        "the review pass reproduced no finding and the build step's evidence covers every acceptance criterion",
+        "the review pass reproduced no finding and the build step's evidence covers every acceptance criterion (each shows execution of the real code, is OFF-HOST with who checks it, or is UNVERIFIED only for a reason in Escalation)",
       runs: [{ id: 'review', label: 'Review', phases: ['reviewer'], agentSuffix: null }],
     },
     text: {
       review: {
-        what: "One review pass tries to break the branch: it reads the diff against the ticket's instructions and the gate's results and reports what it can reproduce. A round that does not survive goes back to the build step, then the gate, then the next round, until the stop rule ends the cycle: a round whose confirmed findings are all minor (at least one confirmed finding: a round with only plausible findings is not one), or the ceiling of budget plus three rounds, whatever the round found.",
+        what: "One review pass tries to break the branch: it reads the diff against the ticket's instructions and the gate's results and reports what it can reproduce. A round that does not survive goes back to the build step, then the gate, then the next round, until the stop rule ends the cycle: a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds, whatever the round found.",
         handoff:
           'The findings, each with its scenario and its patch, go to the fix pass. A surviving round ends the cycle and the verdict goes into the summary.',
       },
@@ -903,7 +903,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
           'review.reconcile',
           'Reconcile',
           'you',
-          'The ticket agent combines both reviews before deciding the round: a finding either review confirmed goes to the fix pass; a verdict that differs is read, never averaged.',
+          'The ticket agent combines both reviews before deciding the round: a finding either review reproduced goes to the fix pass; a verdict that differs is read, never averaged.',
         ),
         INTENT_EACH_ROUND,
       ],
@@ -920,7 +920,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
     text: {
       intent: { handoff: INTENT_COUNTS_AS_ROUND },
       review: {
-        what: "Two full reviews of every round: /feature-review runs twice as separate runs under their own agent names, the second never shown the first one's findings, and the ticket agent reconciles both before deciding the round. A round that does not survive goes back to the build step, then the gate, then the next round, until the stop rule ends the cycle: a round whose confirmed findings are all minor (at least one confirmed finding: a round with only plausible findings is not one), or the ceiling of budget plus three rounds, whatever the round found.",
+        what: "Two full reviews of every round: /feature-review runs twice as separate runs under their own agent names, the second never shown the first one's findings, and the ticket agent reconciles both before deciding the round. A round that does not survive goes back to the build step, then the gate, then the next round, until the stop rule ends the cycle: a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds, whatever the round found.",
         handoff:
           "Both reviews' verdicts and the reconciled findings, each with its scenario and its patch, go to the fix pass. A surviving round ends the cycle and both verdicts go into the summary.",
       },

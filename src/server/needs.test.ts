@@ -488,7 +488,17 @@ describe('the ticket card’s review round', () => {
         ticketId: t.id,
         agent: 'hunt',
         round: 7,
-        counts: { candidates: 0, dropped: 0, kept: 0, patchesWritten: 0, patchNone: 0 },
+        counts: {
+          candidates: 0,
+          dropped: 0,
+          kept: 0,
+          patchesWritten: 0,
+          patchNone: 0,
+          reproduced: 0,
+          traced: 0,
+          browserProbesDone: 0,
+          browserProbesNotDone: 0,
+        },
       },
       'claude',
     )
