@@ -831,9 +831,9 @@ async function measureDataset(name) {
 }
 
 /**
- * The build and vite dev regenerate src/routeTree.gen.ts, and with core.autocrlf only its line endings
- * change: put back what the run alone touched without changing its content, so the checkout stays as
- * it was.
+ * A build and vite dev regenerate src/routeTree.gen.ts. Current checkouts ignore it, so it never shows
+ * in git status; on a checkout that still tracks it, with core.autocrlf only its line endings change.
+ * Put back what the run alone touched without changing its content, so the checkout stays as it was.
  */
 function restoreEolOnly(before) {
   const was = new Set((before ?? '').split('\n').filter(Boolean))

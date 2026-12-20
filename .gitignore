@@ -13,6 +13,9 @@ data/
 .DS_Store
 __unconfig*
 
+# generated from src/routes by pnpm generate-routes (postinstall, dev, build, CI)
+src/routeTree.gen.ts
+
 # e2e
 .output-e2e
 test-results

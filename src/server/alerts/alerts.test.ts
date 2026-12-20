@@ -20,6 +20,7 @@ const HUMAN = 'human:enrique'
 const CLAUDE = 'agent:claude'
 const HOUR = 60 * 60_000
 const DAY = 24 * HOUR
+const GB = 1024 ** 3
 
 let apiModule: typeof import('./../api')
 let projects: typeof import('../projects')
@@ -30,6 +31,7 @@ let handle: (ctx: { request: Request; actor: string }) => Promise<Response>
 let callerOf: typeof import('../auth').callerOf
 let schema: typeof import('#/db').schema
 let db: typeof import('#/db').db
+let machine: typeof import('./machine')
 
 beforeAll(async () => {
   apiModule = await import('../api')
@@ -38,6 +40,13 @@ beforeAll(async () => {
   evaluate = await import('./evaluate')
   jobs = await import('../jobs')
   ;({ db, schema } = await import('#/db'))
+  machine = await import('./machine')
+  // The board-wide machine checks read this host unless stubbed: a full disk or high load would
+  // otherwise change what evaluateAlerts finds.
+  machine.edges.disk = () => ({ free: 500 * GB, total: 1000 * GB })
+  machine.edges.load = () => ({ load: 0, cores: 4 })
+  machine.edges.memory = () => ({ free: 8 * GB, total: 16 * GB })
+  machine.edges.entrance = () => null
   const { api: guard } = await import('../http')
   handle = guard(({ request, actor }: { request: Request; actor: string }) =>
     apiModule.api.handle(request, actor),

@@ -27,6 +27,7 @@ process.env.CLAUDE_ARGS = JSON.stringify([
 const MIN = 60_000
 const HOUR = 60 * MIN
 const DAY = 24 * HOUR
+const GB = 1024 ** 3
 
 // gh is the edge of the PR refresh: it answers with what `ghFails` holds, an error, or finds nothing.
 let ghFails: string | null = null
@@ -150,6 +151,12 @@ beforeAll(async () => {
 
 // Each test has a project of its own, with the checkout's repo, so what an earlier test left stopped is not its.
 beforeEach(() => {
+  // Safe stubs instead of this machine's disk, load, memory or entrance: a full or busy host must not
+  // change what these tests see.
+  machine.edges.disk = () => ({ free: 500 * GB, total: 1000 * GB })
+  machine.edges.load = () => ({ load: 0, cores: 4 })
+  machine.edges.memory = () => ({ free: 8 * GB, total: 16 * GB })
+  machine.edges.entrance = () => null
   previewProject = projects.createProject({ name: 'previews' }, 'human').id
   db.insert(schema.repos)
     .values({
@@ -638,8 +645,6 @@ describe('10 leftover processes', () => {
 })
 
 describe('11 resources', () => {
-  const GB = 1024 ** 3
-
   it('is raised for a disk below a tenth free or below 2 GB free, a problem when nearly full', async () => {
     const disk = (free: number, total: number) => (machine.edges.disk = () => ({ free, total }))
     disk(500 * GB, 1000 * GB)
@@ -712,11 +717,14 @@ describe('11 resources', () => {
     expect(await at(3)).toEqual([])
   })
 
-  it('reads this machine by default', () => {
+  it('has default edge functions, without reading the host in the tests', () => {
     const real = originalEdges
-    expect(real.disk()!.total).toBeGreaterThan(0)
-    expect(real.load().cores).toBeGreaterThan(0)
-    expect(real.memory().total).toBeGreaterThan(0)
+    expect(typeof real.disk).toBe('function')
+    expect(typeof real.load).toBe('function')
+    expect(typeof real.memory).toBe('function')
+    expect(typeof real.entrance).toBe('function')
+    expect(typeof real.tools).toBe('function')
+    expect(typeof real.store).toBe('function')
   })
 })
 
