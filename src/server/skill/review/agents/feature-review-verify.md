@@ -26,6 +26,10 @@ fix pass fixed (the ones the orchestrator appended to `01-spec.md` for this roun
 checks. A criterion outside those stands because an earlier round's verify recorded it `PASS`, and is
 not re-run. In every other round you run every criterion.
 
+**A replaced criterion is not judged.** A criterion in `01-spec.md` marked `replaced by C<n>` was replaced
+by a decision: it gets no row, runs nothing and is never a `FAIL`. Judge C<n>, the criterion that replaces it.
+The spec file is append-only, so the text of a replaced criterion is never the reference.
+
 This agent never asks the human and never posts a decision card: a question or reading goes into its
 result as a reading taken. It never answers a decision (`answer_decision`).
 

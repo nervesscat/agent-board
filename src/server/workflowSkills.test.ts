@@ -442,8 +442,13 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
       "first note from the old `WORKDIR/02-verification.md` every criterion whose result is not `PASS`, for the spec's **Not yet passed** list",
     )
     expect(text).toContain(
-      "Then write the spec's **Not yet passed** list anew: every earlier criterion that no round's verify has recorded `PASS`",
+      "Then append to the spec a **Not yet passed** section for this round (headed `## Not yet passed, round <n>`; the earlier sections stay, and the last one is the list in force): every earlier criterion that no round's verify has recorded `PASS`",
     )
+    // The spec is never rewritten, not by the orchestrator either: a decision is appended as its own criterion.
+    expect(text).toContain(
+      'the decided option is appended as its own criterion, source `decision`, and the criterion it replaces is marked `replaced by C<n>`',
+    )
+    expect(text).toContain('the orchestrator never rewrites it: the spec is append-only')
     expect(text).toContain(
       "A criterion leaves the list only when a round's verify passes it, so a `FAIL` whose candidate refute refuted stays on it.",
     )
@@ -757,7 +762,7 @@ describe('the step procedures are served only by get_workflow (E8, D3)', () => {
       // spec, and the no-spec path
       ['WORKDIR/01-spec.md', mid],
       ['Post its result on the ticket `as` the agent this step names', mid],
-      ['Ask everything here, all at once, before any build', mid],
+      ['Ask the decisive questions here, all at once, before any build', mid],
       ['write its acceptance criteria yourself', low],
       // build
       ['**With no spec: the builder codes and verifies itself.**', low],
@@ -1528,13 +1533,13 @@ describe('questions are asked at the spec step only', () => {
 
   it('the ticket agent posts every card of a step before it blocks the ticket', () => {
     expect(reviewProcedures['todo-review-ticket.md']).toContain(
-      'posts every one of them before it moves the ticket',
+      'posts its one card, with every decisive question on it, before it moves the ticket',
     )
   })
 
   it('the spec step lists every two-readings point and undecided product choice, asks them all at once, and blocks only if there are any', async () => {
     const spec = workflowFile('spec.md')
-    expect(spec).toContain('Ask everything here, all at once, before any build')
+    expect(spec).toContain('Ask the decisive questions here, all at once, before any build')
     expect(spec).toContain('two readings with visibly different results')
     expect(spec).toContain('undecided product choice')
     expect(spec).toContain('No card, no block')
@@ -1553,6 +1558,20 @@ describe('questions are asked at the spec step only', () => {
       'except a product choice uncovered while building',
     )
     expect(flat(await workflowText('standard', 'low'))).toContain('A fix pass never asks')
+  })
+
+  it("the served spec agent takes its criteria from the human's words and the code, never from the author's text", () => {
+    const spec = flat(review('agents/feature-review-spec.md'))
+    const start = spec.indexOf('derived from a source you cite:')
+    const end = spec.indexOf('tagged with the cheapest verification method')
+    expect(start).toBeGreaterThan(-1)
+    expect(end).toBeGreaterThan(start)
+    const sources = spec.slice(start, end)
+    expect(sources).toContain("`ticket` (a sentence of the human's words)")
+    expect(sources).not.toMatch(/`author`|PR or commit text|commit message/)
+    expect(spec).toContain(
+      "The author's text (the PR body, commit messages) is context only, never a criterion source.",
+    )
   })
 
   it('a ticket with no spec step asks its two-readings points and product choices before it writes any code, and a later product choice on a card', async () => {
@@ -2319,7 +2338,7 @@ describe('the golden rules are named wherever an agent is told how to build or r
         'it must not inherit their reading. It returns one line per thing the human asked (`done as asked`,',
       )
       expect(flat(text), preset).toContain(
-        `For a change a person sees or uses, built by the golden rules ${where()}, the summary also carries, before Readings I chose, **Rules I bent** (each rule the change bent, the builder's and any the intent check noted, saying which the intent check found: the rule as \`GR-<n>\`, where, why) and **Extras I added** (what the cycle added beyond the human's words, for the human to keep or send back), each \`none\` when there is none.`,
+        `For a change a person sees or uses, built by the golden rules ${where()}, the summary also carries, right after Readings I chose, **Rules I bent** (each rule the change bent, the builder's and any the intent check noted, saying which the intent check found: the rule as \`GR-<n>\`, where, why) and **Extras I added** (what the cycle added beyond the human's words, for the human to keep or send back), each \`none\` when there is none.`,
       )
     }
     for (const preset of ['light', 'standard'] as const) {
@@ -2564,4 +2583,132 @@ describe('the review stop rule is the same in every served review text', () => {
       }
     },
   )
+})
+
+describe('the spec returns its questions sorted, asks one card at spec time, and keeps one spec through the rounds', () => {
+  const workflowFile = (name: string) => flat(read(skillDir, 'workflow', name))
+
+  it('the served spec texts sort the questions: at most three decisive ones with two readings, the details taken as defaults', async () => {
+    for (const text of [
+      workflowFile('spec.md'),
+      workflowFile('spec2.md'),
+      flat(await workflowText('standard', 'mid')),
+    ]) {
+      expect(text).toContain('decisive')
+      expect(text).toContain('at most three')
+      expect(text).toContain('details')
+      expect(text).toContain('default')
+      expect(text).toContain('Readings I chose')
+    }
+    expect(workflowFile('spec.md')).toContain('two readings with visibly different results')
+    expect(workflowFile('spec2.md')).toContain('two readings with visibly different results')
+    expect(workflowFile('build.md')).toContain('at most three')
+  })
+
+  it('the spec card has two options in every text that gives them: one recommended, the reply names the readings', async () => {
+    const texts = [
+      workflowFile('spec.md'),
+      workflowFile('spec2.md'),
+      workflowFile('build.md'),
+      flat(review('agents/todo-review-ticket.md')),
+      flat(await workflowText('standard', 'mid')),
+      flat(read(skillDir, '..', 'defaultAgents.ts')),
+      flat(read(skillDir, '..', '..', 'lib', 'workflow.ts')),
+    ]
+    for (const text of texts) {
+      expect(text).toContain('Take every recommended reading')
+      expect(text).toContain('Answer each question in the reply')
+      expect(text).not.toContain('the recommended readings first')
+      expect(text).not.toContain('the recommended readings as the first options')
+    }
+    expect(workflowFile('spec.md')).toContain('It has exactly two options')
+  })
+
+  it('the spec agent returns its questions in two groups: decisive ones (at most three, with two readings) and details taken as defaults', () => {
+    const agent = flat(review('agents/feature-review-spec.md'))
+    expect(agent).toContain('decisive')
+    expect(agent).toContain('details')
+    expect(agent).toContain('at most three')
+    expect(agent).toContain('default')
+    expect(agent).toContain('Readings I chose')
+  })
+
+  it('the ticket agent posts one card at spec time, and a ticket with no decisive question gets no card', async () => {
+    const ticket = flat(review('agents/todo-review-ticket.md'))
+    expect(ticket).toContain('as one card at spec time')
+    expect(ticket).toContain('A ticket with no decisive question gets no card')
+    expect(flat(await workflowText('standard', 'mid'))).toContain('on one decision card')
+  })
+
+  it('the summary text puts the state line first, then Readings I chose as the first section, before Rules I bent and Extras I added', () => {
+    const summary = workflowFile('summary.md')
+    expect(summary.startsWith("The ticket's summary")).toBe(true)
+    const at = summary.indexOf('**Readings I chose** is its first section, right after that line')
+    expect(at).toBeGreaterThan(-1)
+    expect(summary).toContain('Its first line is its state line')
+    expect(summary).toContain('the line saying the review did not converge when it did not')
+    expect(at).toBeLessThan(summary.indexOf('Then, short and to the point'))
+    expect(at).toBeLessThan(summary.indexOf('**Rules I bent**'))
+    expect(summary).not.toContain('listed last')
+  })
+
+  it('the spec step, the spec agent, the ticket agent and the verify text name the append-only spec and "replaced by"', () => {
+    for (const text of [
+      workflowFile('spec.md'),
+      flat(review('agents/feature-review-spec.md')),
+      flat(review('agents/todo-review-ticket.md')),
+    ]) {
+      expect(text).toContain('append-only')
+      expect(text).toContain('replaced by C<n>')
+    }
+    const verify = flat(review('agents/feature-review-verify.md'))
+    expect(verify).toContain('replaced by C<n>')
+    expect(flat(review('skills/feature-review/SKILL.md'))).toContain('the spec is append-only')
+    expect(flat(review('skills/feature-review/SKILL.md'))).toContain('replaced by C<n>')
+    expect(verify).toContain('is not judged')
+    expect(verify).toContain('never a `FAIL`')
+  })
+
+  it("the spec run report asks for the sorted questions and for criteria from the code and the human's words", () => {
+    const report = flat(review('run-reports/spec.md'))
+    expect(report).toContain('sorted')
+    expect(report).toContain('the decisive ones first')
+    expect(report).toContain("from the code and the human's words")
+    expect(report).toContain("from a test's title")
+    expect(flat(review('agents/feature-review-spec.md'))).toContain("never from a test's title")
+    expect(workflowFile('spec.md')).toContain("never a test's title")
+  })
+
+  it('the spec agent names the decision source, the one a criterion takes when the human answers a card', () => {
+    expect(flat(review('agents/feature-review-spec.md'))).toContain(
+      "`decision` (the human's answer on a decision card, in the human's words)",
+    )
+  })
+
+  it('no served spec text demotes a decisive question into a default: every decisive question goes on the one card', async () => {
+    const texts = [
+      workflowFile('spec.md'),
+      workflowFile('spec2.md'),
+      flat(review('agents/feature-review-spec.md')),
+      flat(review('agents/todo-review-ticket.md')),
+      flat(review('run-reports/spec.md')),
+      flat(await workflowText('standard', 'mid')),
+    ]
+    for (const text of texts) expect(text).not.toMatch(/demot/)
+    for (const text of [
+      workflowFile('spec.md'),
+      workflowFile('spec2.md'),
+      flat(review('agents/feature-review-spec.md')),
+      flat(review('agents/todo-review-ticket.md')),
+    ]) {
+      expect(text).toContain('every decisive question goes on the one card')
+    }
+  })
+
+  it('spec.md and spec2.md say a two-readings point is always asked at the spec step, so a card after the build is only for a product choice the spec could not have known', () => {
+    const sentence =
+      'A two-readings point is always asked here, at the spec step: a card after the build is only for a product choice the spec could not have known.'
+    expect(workflowFile('spec.md')).toContain(sentence)
+    expect(workflowFile('spec2.md')).toContain(sentence)
+  })
 })

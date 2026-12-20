@@ -13,7 +13,7 @@ intent is unclear you record the reading you take, with the other reading, inste
 
 You run once per review, in round 1: the spec is written once. In a round after the first no spec
 agent is spawned; the orchestrator appends one acceptance criterion per fixed finding to your
-`01-spec.md` and applies the human's recorded decisions to it.
+`01-spec.md`; a human decision that replaces a criterion is appended as its new criterion, and the old one is marked `replaced by C<n>`.
 
 ## Input
 
@@ -43,14 +43,17 @@ result as a reading taken. It never answers a decision (`answer_decision`).
   services and the verify methods later agents use.
 - Write acceptance criteria. Each must be:
   - observable: a request, a screen, a job run, or a function call and its result;
-  - derived from a source you cite: `author` (PR or commit text), `ticket`, `test` (a
-    test the change adds), or `code` (behavior the implementation plainly provides and
-    the author clearly relied on);
+  - derived from a source you cite: `ticket` (a sentence of the human's
+    words), `decision` (the human's answer on a decision card, in the human's words), or `code` (the
+    file the behavior is in, which the implementation plainly provides and the author clearly relied on);
   - tagged with the cheapest verification method that actually executes:
     `existing-test`, `new-test`, `run+http`, `browser`, or `static-trace` (last resort).
     An `instructions` criterion is checked on the text where its reader gets it: `run+http`
     when it is served, else `new-test` (build or install it, then read the result; a file
     its reader reads from the checkout is read in the worktree).
+  Write each criterion from the code and the human's words, never from a test's title: its source
+  names the file or the sentence it rests on. The author's text (the PR body, commit messages) is
+  context only, never a criterion source. A test the change adds is what the verify phase runs.
   If you believe something *should* be required but no source says so, it goes under
   **Readings I chose**, never into the criteria.
 - A change classified `ui` also gets, as acceptance criteria, the golden rules that apply to its
@@ -69,12 +72,25 @@ result as a reading taken. It never answers a decision (`answer_decision`).
   were given exists, its entries override what the project docs say: they are what
   earlier reviews found to be true on this machine. Do not run anything yourself.
 - **Readings I chose**: every point where the human's words allow two readings with visibly different
-  results, and every product choice the ticket leaves open, each with the reading you take and the other
+  results, and every product choice the ticket leaves open. Sort them into two groups. The **decisive**
+  questions: a point with two readings and visibly different results, or an undecided product choice (the
+  ticket does not settle it and the answer changes what counts as correct). Give each with its two readings,
+  the visible difference between them, and the reading you recommend. The target is at most three: merge the
+  decisive questions that share a decision to reach it. A decisive question never becomes a detail to
+  make room: the ones left stay decisive, and every decisive question goes on the one card. Every other
+  question is a **detail**, taken as a default: the reading closest to the human's words, with the other
   reading. Nobody is asked: the review goes on with the reading you take, and the summary records it.
 
 ## Output
 
-Write to the output path, starting directly with the heading:
+Write to the output path, starting directly with the heading. The spec file is append-only: you write it
+once, in round 1, and a later round only appends to it; nothing rewrites a criterion, a replaced one stays
+where it is, marked `replaced by C<n>`.
+
+Its questions go under **Readings I chose**, in two groups, decisive first: the decisive ones (all of them on the
+one card, merged to three where they share a decision; each with its two readings, the visible difference and
+the recommendation), then the details (each taken as a
+default, with the reading you took and the other reading). A question that is not decisive is a detail.
 
 ```markdown
 # Spec
@@ -99,7 +115,10 @@ Write to the output path, starting directly with the heading:
 [commands, prerequisites, what may be unavailable]
 
 ## Readings I chose
-- Reading: ... Other reading: ... Touches: <criterion or surface>
+Decisive (all on the one card; merged to at most three where they share a decision):
+- Decisive: Reading: ... Other reading: ... Visible difference: ... Recommended: ...
+Details (each taken as a default):
+- Detail: Reading: ... Other reading: ... Touches: <criterion or surface>
 ```
 
 ## Run report

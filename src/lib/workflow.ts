@@ -235,9 +235,9 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
   spec: {
     id: 'spec',
     label: 'Spec',
-    what: "The spec step restates the ticket as a testable spec (the intent, the acceptance criteria, the surfaces the change touches, what is out of scope) and writes it to the run folder. The ticket agent turns the criteria into tasks, posts the spec and puts every point where the human's words allow two readings with visibly different results, and every undecided product choice, on a decision card, all at once.",
+    what: "The spec step restates the ticket as a testable spec (the intent, the acceptance criteria, the surfaces the change touches, what is out of scope) and writes it to the run folder. The ticket agent turns the criteria into tasks, posts the spec, and puts the decisive questions (at most three: a point the human's words allow two readings with visibly different results, or an undecided product choice) on one decision card, all at once, with two options (Take every recommended reading; Answer each question in the reply); the details are taken as defaults under Readings I chose.",
     handoff:
-      "The spec's path goes to the build step with the ticket's context. Every two-readings point and every undecided product choice is asked here, all at once, and the run blocks only if there are any; none means the build starts at once. Nothing is asked after this step except a product choice uncovered while building, which the build puts on its own card; a point found late is built on the reading closest to the human's words and recorded under Readings I chose. After you post a decision card, an agent that can stay alive waits with `wait_for_answer` on the card for up to 30 minutes (the default window); an answer inside the window continues the same run at once; with no answer it ends its turn cleanly with the ticket blocked, and, when the project has a resume command or a resume template, the board resumes it when the human answers.",
+      "The spec's path goes to the build step with the ticket's context. The decisive questions (at most three) are asked here on one decision card, all at once, and the run blocks only if there is one; none means the build starts at once. The details are taken as defaults and recorded under Readings I chose. Nothing is asked after this step except a product choice uncovered while building, which the build puts on its own card; a point found late is built on the reading closest to the human's words and recorded under Readings I chose. After you post a decision card, an agent that can stay alive waits with `wait_for_answer` on the card for up to 30 minutes (the default window); an answer inside the window continues the same run at once; with no answer it ends its turn cleanly with the ticket blocked, and, when the project has a resume command or a resume template, the board resumes it when the human answers.",
     agent: 'spec',
     lock: null,
     lockReason: null,
@@ -252,7 +252,7 @@ export const WORKFLOW_STEPS: Readonly<Record<WorkflowStepId, WorkflowStepDef>> =
     label: 'Second spec (independent)',
     what: 'A second spec step writes its own spec from the ticket alone, never shown the first one. The ticket agent reconciles the two into the spec the build step gets, so a reading one spec missed is caught before anything is built.',
     handoff:
-      "Brief it with the ticket's context only, never the first spec. Combine the two into one spec: the union of the criteria, the stricter reading where they differ; every two-readings point and undecided product choice goes on one set of decision cards, all at once, and the run blocks on them together.",
+      "Brief it with the ticket's context only, never the first spec. Combine the two into one spec: the union of the criteria, the stricter reading where they differ; the decisive questions go on one decision card, all at once, and the run blocks on it.",
     agent: 'spec',
     lock: null,
     lockReason: null,
@@ -1691,7 +1691,7 @@ function flowText(id: WorkflowStepId, flow: FlowState): { what?: string; handoff
         : {
             what: "A spec step writes the ticket's only spec from the ticket alone, to `01-spec.md`: the Spec step is not run for this ticket, so the build step gets this spec as it is, with nothing to combine.",
             handoff:
-              "Brief it with the ticket's context. Its spec is the one the build step gets; every two-readings point and undecided product choice goes on one set of decision cards, all at once, and the run blocks on them together.",
+              "Brief it with the ticket's context. Its spec is the one the build step gets; the decisive questions go on one decision card, all at once, and the run blocks on it.",
           }
     case 'preview':
       return flow.intent

@@ -1,5 +1,9 @@
 The ticket's summary (`set_ticket_summary`, not a new hand-off post), the one post the human reads on top
-of Main, short and to the point: what the change does and its current state, {{if review}}each review round's verdict
+of Main. Its first line is its state line (the line saying the review did not converge when it did not, otherwise the state), and **Readings I chose** is its first section, right after that line, so the human sees every default in one place: each reading the cycle took where the human's words allow two
+readings with visibly different results (the spec's, the build's or a late one), the reading taken, the other
+reading and the spec line it touched; `none` when there was none. It is what the intent check accepts.
+
+Then, short and to the point: what the change does and its current state, {{if review}}each review round's verdict
 in one line, {{end}}the PR link, {{if preview}}the preview link and exactly what to try there{{else}}what to try (the
 preview step is skipped for this ticket, so there is no preview link; the summary says this workflow runs no preview for the ticket){{end}}, how it was tested (the checks
 and the e2e summary; {{if review}}the review's verdict and counts{{else}}the builder's evidence per
@@ -11,12 +15,8 @@ none unless the builder took them){{end}}{{end}}.
 {{if review}}
 
 {{end}}
-**Readings I chose** is a section of its own, listed last: each reading the cycle took where the human's words allow two
-readings with visibly different results (the spec's, the build's or a late one), the reading taken, the other
-reading and the spec line it touched; `none` when there was none. It is what the intent check accepts.
-
 For a change a person sees or uses, built by the golden rules (the `golden-rules` skill: `golden-rules/SKILL.md` in your CLI's skills folder once installed (`~/.claude/skills`, `~/.agents/skills` or `~/.config/opencode/skills`), `skills/golden-rules/SKILL.md` in the review bundle, or `GET <board>/api/agent-setup/golden-rules-skill`),
-the summary also carries, before Readings I chose, **Rules I bent** (each rule the change bent, the builder's and
+the summary also carries, right after Readings I chose, **Rules I bent** (each rule the change bent, the builder's and
 any the intent check noted, saying which the intent check found: the rule as `GR-<n>`, where, why) and **Extras I added** (what the cycle added beyond the human's words, for the human to
 keep or send back), each `none` when there is none.
 

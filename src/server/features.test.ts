@@ -799,6 +799,29 @@ describe('the agent loop', () => {
     expect(features.listTickets(pid)).toHaveLength(before)
   })
 
+  it('the spec step card carries two decisive questions on two options, one recommended, and is accepted', () => {
+    const t = features.createTicket(pid, { title: 'two decisive questions', assignee: 'claude' }, 'enrique')
+    features.claimTicket(t.id, 'claude')
+    // One card for the spec step: every question with its two readings in the body, and two options.
+    // Four reading options with two recommended would be refused: the board allows one recommended option.
+    const body = [
+      'Q1, which db? Reading A (recommended): SQLite. Reading B: Postgres.',
+      'Q2, which cache? Reading A: none. Reading B (recommended): Redis.',
+    ].join('\n')
+    const options = [
+      { label: 'Take every recommended reading', recommended: true },
+      { label: 'Answer each question in the reply' },
+    ]
+    const card = features.askDecision(t.id, { body, options }, 'claude')
+    expect(card).toMatchObject({
+      decision: [
+        { label: 'Take every recommended reading', recommended: true },
+        { label: 'Answer each question in the reply' },
+      ],
+    })
+    expect(features.getTicket(t.id).status).toBe('blocked')
+  })
+
   it('asks the human for a decision: blocks the ticket, and unblocks it once nothing is left open', () => {
     const t = features.createTicket(pid, { title: 'decide me', assignee: 'claude' }, 'enrique')
     features.claimTicket(t.id, 'claude')
