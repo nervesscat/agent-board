@@ -234,7 +234,8 @@ test('a check that finds nothing newer leaves the section as tall as it was: the
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('update-card')).toHaveCount(0)
   const section = page.locator('section#updates')
-  await expect(section.getByTestId('updates-notes')).toHaveText("What's new\n\n- Updates from the app")
+  // The notes are the release's markdown: the list item is a bullet, not the marks.
+  await expect(section.getByTestId('updates-notes').getByRole('listitem')).toHaveText('Updates from the app')
   const before = (await section.boundingBox())!.height
   await section.getByRole('button', { name: 'Check now' }).click()
   await expect(section.getByTestId('updates-newest')).toHaveText(/^None newer/)
