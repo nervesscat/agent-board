@@ -289,10 +289,10 @@ describe('the golden rules skill', () => {
     expect(text.slice(at)).toContain('Words stay where they are the content, not a button')
   })
 
-  it('numbers its rules 1 to 25 with no gap, in its four sections; rules 21 to 25 sit in Experience after 14', () => {
+  it('numbers its rules 1 to 26 with no gap, in its four sections; rules 21 to 26 sit in Experience after 14', () => {
     const skill = agents.goldenRulesSkill()
     const numbers = [...skill.matchAll(/^### (\d+)\. /gm)].map((m) => Number(m[1]))
-    // The numbers are IDs (GR-n names in tickets and reviews), so rules 21 to 25 are added at the end of their section.
+    // The numbers are IDs (GR-n names in tickets and reviews), so rules 21 to 26 are added at the end of their section.
     expect(numbers).toEqual([
       ...Array.from({ length: 14 }, (_, i) => i + 1),
       21,
@@ -300,6 +300,7 @@ describe('the golden rules skill', () => {
       23,
       24,
       25,
+      26,
       15,
       16,
       17,
@@ -307,7 +308,7 @@ describe('the golden rules skill', () => {
       19,
       20,
     ])
-    expect([...numbers].sort((a, b) => a - b)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1))
+    expect([...numbers].sort((a, b) => a - b)).toEqual(Array.from({ length: 26 }, (_, i) => i + 1))
     const sections = [...skill.matchAll(/^## (.+)$/gm)].map((m) => m[1])
     expect(sections).toEqual([
       'The four that come first',
@@ -328,19 +329,20 @@ describe('the golden rules skill', () => {
     expect(within(23)).toBe('Experience')
     expect(within(24)).toBe('Experience')
     expect(within(25)).toBe('Experience')
+    expect(within(26)).toBe('Experience')
     for (let n = 15; n <= 19; n++) expect(within(n), String(n)).toBe('Engineering that keeps it reliable')
     expect(within(20)).toBe('Done')
     // Every rule is a list of statements to check, not prose alone.
-    for (let n = 1; n <= 25; n++) expect(rule(n), String(n)).toMatch(/^- /m)
+    for (let n = 1; n <= 26; n++) expect(rule(n), String(n)).toMatch(/^- /m)
   })
 
   it('states its rule count in words, matching the highest rule and the check table, so a new rule changes all three', () => {
     const skill = agents.goldenRulesSkill()
     const highest = Math.max(...[...skill.matchAll(/^### (\d+)\. /gm)].map((m) => Number(m[1])))
-    expect(highest).toBe(25)
-    expect(skill).toContain('Twenty-five rules')
+    expect(highest).toBe(26)
+    expect(skill).toContain('Twenty-six rules')
     const rows = [...skill.slice(section('The check')).matchAll(/^\| (\d+) +\| .+? +\| [\d, ]+? +\|$/gm)]
-    expect(rows).toHaveLength(21)
+    expect(rows).toHaveLength(22)
   })
 
   it('covers each area a complete set needs with a rule of its own', () => {
@@ -378,18 +380,18 @@ describe('the golden rules skill', () => {
       'Lines 4 and 15 are also answered from the diff: one home for the state (rule 16), a check per behaviour (rule 19).',
     )
     const rows = [...check.matchAll(/^\| (\d+) +\| (.+?) +\| ([\d, ]+?) +\|$/gm)]
-    expect(rows.map((r) => Number(r[1]))).toEqual(Array.from({ length: 21 }, (_, i) => i + 1))
+    expect(rows.map((r) => Number(r[1]))).toEqual(Array.from({ length: 22 }, (_, i) => i + 1))
     const named = new Set<number>()
     for (const [, n, question, rules] of rows) {
       expect(question, n).toMatch(/\?$/)
       for (const r of rules!.split(',').map((x) => Number(x.trim()))) {
         expect(r, `row ${n}`).toBeGreaterThanOrEqual(1)
-        expect(r, `row ${n}`).toBeLessThanOrEqual(25)
+        expect(r, `row ${n}`).toBeLessThanOrEqual(26)
         named.add(r)
       }
     }
     // Every rule has a line: rule 16 on line 4 and rule 19 on line 15, the two also answered from the diff.
-    expect([...named].sort((a, b) => a - b)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1))
+    expect([...named].sort((a, b) => a - b)).toEqual(Array.from({ length: 26 }, (_, i) => i + 1))
     const rulesOf = (line: number) => rows.find((r) => Number(r[1]) === line)![3]
     expect(rulesOf(4)).toBe('4, 16')
     expect(rulesOf(15)).toBe('19')
@@ -399,6 +401,7 @@ describe('the golden rules skill', () => {
     expect(rulesOf(19)).toBe('23')
     expect(rulesOf(20)).toBe('24')
     expect(rulesOf(21)).toBe('25')
+    expect(rulesOf(22)).toBe('26')
     expect(skill).toContain(
       'A broken rule is a finding:\n  `GR-<number>`, the page, the steps, what the person sees.',
     )

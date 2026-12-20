@@ -254,11 +254,11 @@ test("today's marker sits on its day's button, not on the square cell behind it,
         'border-top-left-radius',
         await otherButton.evaluate((el) => getComputedStyle(el).borderTopLeftRadius),
       )
-      // Today's mark is the day button's ::after: a 1px line of its own, so no look's border, outline or
-      // focus ring is ever what draws it. It must paint, and it must show on the surface under it.
+      // Today's mark is a child element of the day button ([data-today-mark]): a 1px line of its own, so no
+      // look's border, outline or focus ring is ever what draws it. It must paint, and it must show on the surface under it.
       const mark = await todayMark(todayButton)
       if (
-        mark.content === 'none' ||
+        !mark.displayed ||
         mark.position !== 'absolute' ||
         !mark.covers ||
         mark.style !== 'solid' ||
@@ -329,14 +329,25 @@ test("keyboard focus on today's day draws the look's focus, as a button focused 
 })
 
 /**
- * Today's mark as the browser paints it: the ::after's top border (style and width), and the contrast
- * of its colour, composited over the fill of the button it sits on (or the first opaque surface above
- * the button when the day has no fill), against that surface. Colours go through a canvas, so any
- * colour syntax the page uses (oklch, color-mix) reads the same.
+ * Today's mark as the browser paints it: the [data-today-mark] child element's box and its top border
+ * (style and width), and the contrast of its colour (its opacity included), composited over the fill of
+ * the button it sits on (or the first opaque surface above the button when the day has no fill), against
+ * that surface. Colours go through a canvas, so any colour syntax the page uses (oklch, color-mix) reads the same.
  */
 async function todayMark(button: Locator) {
   return button.evaluate((el) => {
-    const s = getComputedStyle(el, '::after')
+    const child = el.querySelector('[data-today-mark]')
+    if (!(child instanceof HTMLElement))
+      return {
+        displayed: false,
+        position: 'missing',
+        covers: false,
+        style: 'missing',
+        width: 0,
+        color: '',
+        contrast: 0,
+      }
+    const s = getComputedStyle(child)
     const ctx = document.createElement('canvas').getContext('2d')
     if (!ctx) throw new Error('no canvas')
     // [r, g, b, alpha 0..1] of a CSS colour.
@@ -357,6 +368,7 @@ async function todayMark(button: Locator) {
     let surface = [255, 255, 255]
     for (const c of layers.reverse()) surface = [0, 1, 2].map((i) => c[i] * c[3] + surface[i] * (1 - c[3]))
     const mark = rgba(s.borderTopColor)
+    mark[3] *= parseFloat(s.opacity)
     const over = [0, 1, 2].map((i) => mark[i] * mark[3] + surface[i] * (1 - mark[3]))
     const lum = (rgb: number[]) => {
       const [r, g, b] = rgb.map((v) => {
@@ -367,13 +379,14 @@ async function todayMark(button: Locator) {
     }
     const a = lum(over)
     const b = lum(surface)
-    // A ::after with no content, or not sized to the day, paints nothing or a sliver, yet its border reads the same.
+    // A mark that is hidden, or not sized to the day, paints nothing or a sliver, yet its border reads the same.
     const box = el.getBoundingClientRect()
+    const own = child.getBoundingClientRect()
     const bw = parseFloat(s.borderTopWidth)
     const covers =
       parseFloat(s.width) + 2 * bw >= box.width - 2 && parseFloat(s.height) + 2 * bw >= box.height - 2
     return {
-      content: s.content,
+      displayed: s.display !== 'none' && own.width > 0 && own.height > 0,
       position: s.position,
       covers,
       style: s.borderTopStyle,

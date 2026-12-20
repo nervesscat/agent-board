@@ -367,6 +367,8 @@ test('the window shows a preview at a device width from its size list, scaled to
     const win = windowOf(page)
     await expect(win).toBeVisible()
     const frame = win.getByTestId('preview-frame')
+    // The window rises into place as it opens: its place and size are read once it has arrived.
+    await expect.poll(() => win.evaluate((el) => el.getAnimations().length)).toBe(0)
     const windowBefore = await win.boundingBox()
 
     // A phone: the page at 390 px, centred in the window, which keeps its size.

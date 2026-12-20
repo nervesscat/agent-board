@@ -145,6 +145,7 @@ function Calendar({
 
 function CalendarDayButton({
   className,
+  children,
   day,
   modifiers,
   locale,
@@ -170,14 +171,25 @@ function CalendarDayButton({
       data-range-middle={modifiers.range_middle}
       data-today={modifiers.today ? 'true' : undefined}
       className={cn(
-        // Today: a line drawn by the day's ::after in the day's own text colour (so it is as readable as the number,
-        // on a fill or none), not by its outline, border or shadow, which a look or a focus ring sets.
-        'relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 leading-none font-normal data-[today=true]:after:absolute data-[today=true]:after:inset-0 data-[today=true]:after:rounded-[inherit] data-[today=true]:after:border data-[today=true]:after:border-current data-[today=true]:after:content-[""] data-[today=true]:after:pointer-events-none group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground dark:hover:text-foreground [&>span]:text-xs [&>span]:opacity-70',
+        // Today: a line drawn by a child element of the day, in the day's own text colour (so it is as readable as
+        // the number, on a fill or none), not by its outline, border or shadow, which a look or a focus ring sets.
+        // It is not the day's ::after: a pressed control's press cover is its ::after.
+        'relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground dark:hover:text-foreground [&>span]:text-xs [&>span]:opacity-70',
         defaultClassNames.day,
         className,
       )}
       {...props}
-    />
+    >
+      {children}
+      {modifiers.today ? (
+        // The day's [&>span] rules (text size, opacity) would fade the mark: opacity-100! keeps it in the text colour.
+        <span
+          data-today-mark
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-[inherit] border border-current opacity-100!"
+        />
+      ) : null}
+    </Button>
   )
 }
 

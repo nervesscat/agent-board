@@ -26,6 +26,7 @@ import { WorkLine } from '#/components/WorkStatus'
 import type { TicketRow } from '#/lib/api'
 import { hasWork, stallStage, timelineFromActivity } from '#/lib/activityTimeline'
 import { ago } from '#/lib/format'
+import { type Dropped, useFlip, useStagger } from '#/lib/motion'
 import { useProject } from '#/lib/project'
 import { type StageLike, columnOrder, isClosed, stageBadge, stageColumn, stageOf } from '#/lib/stages'
 import { nameFirst } from '#/lib/tickets'
@@ -77,15 +78,35 @@ export function TicketBoard({
     setOver(null)
     setSlot(null)
   }
-  const drop = (status: string, column: TicketRow[], at: number) => {
+  // Where in the card the pointer took hold of it, and the card just let go of with where that was: it
+  // settles from there (useFlip below).
+  const grip = useRef({ x: 0, y: 0 })
+  const dropped = useRef<Dropped | null>(null)
+  const drop = (status: string, column: TicketRow[], at: number, pointer: { x: number; y: number }) => {
     const t = items.find((x) => x.id === dragging)
+    const to = t && t.status === status ? slotPlacement(column, t.id, at) : null
+    if (t && (t.status !== status || to))
+      dropped.current = {
+        id: String(t.id),
+        at: { x: pointer.x - grip.current.x, y: pointer.y - grip.current.y },
+      }
     if (t && t.status !== status) onMove(t.id, status)
-    else if (t) {
-      const to = slotPlacement(column, t.id, at)
-      if (to) onPlace(t.id, to)
-    }
+    else if (t && to) onPlace(t.id, to)
     endDrag()
   }
+  // A card that changes stage or place travels there, whoever moved it: the person, or a change that arrived.
+  useFlip(
+    scroller,
+    stages
+      .map(
+        (s) =>
+          `${s.key}:${stageColumn(items, s.key)
+            .map((t) => t.id)
+            .join(',')}`,
+      )
+      .join('|'),
+    dropped,
+  )
   const frame = useRef<HTMLDivElement>(null)
   useFillHeight(frame)
   useRememberedScroll(`features.board.${projectId}`, scroller, stages.length > 0)
@@ -138,9 +159,9 @@ export function TicketBoard({
               }}
               onDrop={(e) => {
                 e.preventDefault()
-                drop(status, column, slotAt(e.currentTarget, e.clientY))
+                drop(status, column, slotAt(e.currentTarget, e.clientY), { x: e.clientX, y: e.clientY })
               }}
-              className={`flex w-full shrink-0 flex-col rounded-lg bg-muted/40 p-2 transition-colors md:w-72 ${
+              className={`flex w-full shrink-0 flex-col rounded-lg bg-muted/40 p-2 motion-state transition-colors md:w-72 ${
                 status !== activeStage ? 'max-md:hidden' : ''
               } ${over === status && draggedStatus !== status ? 'bg-primary/10 ring-2 ring-primary/40' : ''}`}
             >
@@ -158,7 +179,7 @@ export function TicketBoard({
                   // The card's work, from what its row carries: the one line words its stage and facts.
                   const work = timelineFromActivity(t.activity, t.stalled, hasWork(kind))
                   return (
-                    <div key={t.id} data-card={t.id} className="relative">
+                    <div key={t.id} data-card={t.id} data-flip={t.id} className="relative">
                       {line === i && <DropLine at={i === 0 ? 'top-0' : '-top-[5px]'} />}
                       <Tip content={t.title}>
                         <Link
@@ -168,12 +189,15 @@ export function TicketBoard({
                           onDragStart={(e) => {
                             e.dataTransfer.effectAllowed = 'move'
                             e.dataTransfer.setData('text/plain', `#${t.id} ${t.title}`)
+                            const box = e.currentTarget.getBoundingClientRect()
+                            grip.current = { x: e.clientX - box.left, y: e.clientY - box.top }
+                            dropped.current = null
                             setDragging(t.id)
                           }}
                           onDragEnd={endDrag}
                           // As tall as what it shows, up to a cap: a bare ticket stays small, a busy one stops growing.
-                          className={`flex max-h-40 cursor-grab flex-col overflow-hidden rounded-md border bg-card p-2.5 text-sm transition-colors hover:border-foreground/30 active:cursor-grabbing max-md:max-h-none ${
-                            dragging === t.id ? 'opacity-40' : ''
+                          className={`flex max-h-40 cursor-grab flex-col overflow-hidden rounded-md border bg-card p-2.5 text-sm motion-state transition-colors hover:border-foreground/30 active:cursor-grabbing max-md:max-h-none ${
+                            dragging === t.id ? 'scale-(--motion-scale-from) opacity-40' : ''
                           }`}
                         >
                           {/* The chip is a word of the title: the second line wraps under it, at the card's edge. */}
@@ -259,7 +283,7 @@ function DropLine({ at }: { at: string }) {
     <div
       data-drop-indicator
       aria-hidden
-      className={`pointer-events-none absolute inset-x-0 z-10 h-0.5 rounded-full bg-primary ${at}`}
+      className={`motion-grow pointer-events-none absolute inset-x-0 z-10 h-0.5 rounded-full bg-primary ${at}`}
     />
   )
 }
@@ -635,14 +659,18 @@ export function TicketList({ projectId, items }: { projectId: string; items: Tic
   const rows = [...items].sort(
     (a, b) => nameFirst(a) - nameFirst(b) || stageIndex(a.status) - stageIndex(b.status) || columnOrder(a, b),
   )
+  // The rows arrive one after the other the first time, and travel when their order changes.
+  const list = useRef<HTMLUListElement>(null)
+  const stagger = useStagger(list, rows.length > 0)
+  useFlip(list, rows.map((t) => t.id).join(','))
   if (!rows.length) return <p className="text-sm text-muted-foreground">{tr('ticketBoard.noTickets')}</p>
   return (
-    <ul className="divide-y rounded-md border">
+    <ul ref={list} data-motion-stagger={stagger || undefined} className="divide-y rounded-md border">
       {rows.map((t) => {
         const stage = stageOf(stages, t.status)
         const work = timelineFromActivity(t.activity, t.stalled, hasWork(stage.kind))
         return (
-          <li key={t.id} className="transition-colors hover:bg-muted/50">
+          <li key={t.id} data-flip={t.id} className="transition-colors hover:bg-muted/50">
             <Link
               to="/projects/$id/features/$ticketId"
               params={{ id: projectId, ticketId: String(t.id) }}

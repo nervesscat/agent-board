@@ -248,7 +248,7 @@ function UpdateCardPanel({
         aria-modal="false"
         aria-labelledby={titleId}
         data-testid="update-card"
-        className="pointer-events-auto flex max-h-[calc(100dvh-5rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl border bg-background text-foreground shadow-xl"
+        className="motion-arrive pointer-events-auto flex max-h-[calc(100dvh-5rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl border bg-background text-foreground shadow-xl"
       >
         <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-muted">
           {artwork ? (

@@ -74,7 +74,7 @@ export function SidePanel({
     <aside
       data-panel="side"
       aria-labelledby={PANEL_TITLE}
-      className="flex max-h-[calc(100dvh-var(--top-bar)-2rem)] flex-col overflow-y-auto rounded-xl border bg-card p-4 shadow-xs"
+      className="motion-arrive flex max-h-[calc(100dvh-var(--top-bar)-2rem)] flex-col overflow-y-auto rounded-xl border bg-card p-4 shadow-xs"
     >
       <PanelBody
         node={node}
@@ -95,9 +95,10 @@ export function SheetPanel({ node, onClose, ...rest }: PanelProps) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         data-panel="sheet"
+        data-motion-edge="bottom"
         showCloseButton={false}
         finalFocus={() => document.querySelector<HTMLElement>(`[data-step="${node.id}"]`) ?? true}
-        className="top-auto bottom-0 left-0 max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 content-start overflow-y-auto overscroll-contain rounded-t-2xl rounded-b-none p-4 sm:max-w-none data-closed:slide-out-to-bottom data-open:slide-in-from-bottom"
+        className="motion-panel top-auto bottom-0 left-0 max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 content-start overflow-y-auto overscroll-contain rounded-t-2xl rounded-b-none p-4 sm:max-w-none data-closed:slide-out-to-bottom data-open:slide-in-from-bottom"
       >
         <PanelBody
           node={node}

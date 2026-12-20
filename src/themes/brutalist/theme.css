@@ -900,6 +900,25 @@
  * things that are pressed sink onto it. Nothing fades or glides.
  * ---------------------------------------------------------------------------------------------- */
 
+/* The shared motion tokens (src/styles/motion.css) in this look's feel: every curve is a few whole steps
+   and nothing is tweened. What arrives pops up from the page by the highest lift in three steps, what
+   leaves drops in two, a card travels to its new place in three, and a list arrives one step apart. */
+[data-theme='brutalist'] {
+  --motion-instant: var(--bru-press);
+  --motion-fast: var(--bru-close);
+  --motion-base: var(--bru-open);
+  --motion-slow: var(--bru-open);
+  --motion-stagger: 40ms;
+  --motion-ease-enter: steps(3, end);
+  --motion-ease-exit: steps(2, end);
+  --motion-ease-move: steps(3, end);
+  --motion-ease-standard: steps(1, start);
+  --motion-ease-spring: steps(2, end);
+  --motion-shift: var(--bru-lift-3);
+  --motion-scale-from: 1;
+  --motion-press: 1;
+}
+
 @keyframes bru-pop {
   from {
     transform: translate(var(--bru-lift-3), var(--bru-lift-3));
@@ -1080,6 +1099,8 @@
  * Reduced motion: no transition and no animation of the theme's or the app's. Two things stay. Every spinner
  * keeps ticking, so that loading still reads as loading. The scroll rail's edge fade stays: it is drawn
  * by a scroll-driven animation, but it is a mask that follows the reader's own scrolling, not motion.
+ * One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+ * overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels.
  */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='brutalist'] *,

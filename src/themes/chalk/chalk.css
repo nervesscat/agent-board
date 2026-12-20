@@ -988,6 +988,24 @@
 
 /* ── Motion ────────────────────────────────────────────────────────────────────────────────────── */
 
+/* The shared motion tokens (src/styles/motion.css) in this look's feel: what arrives settles like dust,
+   in place (no rise, no zoom), what leaves is erased, what travels is drawn across to its new place, and
+   nothing overshoots. The press and the placeholder are the look's own. */
+[data-theme='chalk'] {
+  --motion-instant: var(--chalk-quick);
+  --motion-fast: var(--chalk-quick);
+  --motion-base: var(--chalk-settle);
+  --motion-slow: var(--chalk-draw);
+  --motion-ease-enter: var(--chalk-ease-settle);
+  --motion-ease-exit: var(--chalk-ease-erase);
+  --motion-ease-move: var(--chalk-ease-draw);
+  --motion-ease-standard: var(--chalk-ease-settle);
+  --motion-ease-spring: var(--chalk-ease-settle);
+  --motion-shift: 0px;
+  --motion-scale-from: 1;
+  --motion-press: 1;
+}
+
 @property --chalk-wipe {
   syntax: '<percentage>';
   inherits: false;
@@ -1235,7 +1253,9 @@
 
 /* Without motion nothing animates or eases: things are there, or they are not. Spinners stop too,
    on purpose. The sideways rail is left alone: its edge fade follows the scroll position and is a
-   mask, not motion. */
+   mask, not motion.
+   One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+   overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='chalk'] *:not(.scroll-rail),
   [data-theme='chalk'] *::before,

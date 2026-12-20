@@ -676,6 +676,27 @@
   }
 }
 
+/*
+ * The shared motion tokens (src/styles/motion.css) in this look's feel: what the app moves by itself (a
+ * card to its new place, a page's content, a list's rows) moves in the frames and times of the rules above,
+ * four big pixels at most and at full size. The press is the button sinking, the placeholder the scan.
+ */
+[data-theme='pixel'] {
+  --motion-instant: 60ms;
+  --motion-fast: 120ms;
+  --motion-base: 120ms;
+  --motion-slow: 240ms;
+  --motion-stagger: 30ms;
+  --motion-ease-enter: steps(4, jump-end);
+  --motion-ease-exit: steps(1, jump-start);
+  --motion-ease-move: steps(4, jump-end);
+  --motion-ease-standard: steps(2, jump-end);
+  --motion-ease-spring: steps(2, jump-end);
+  --motion-shift: calc(var(--px) * 4);
+  --motion-scale-from: 1;
+  --motion-press: 1;
+}
+
 @keyframes px-unfold {
   from {
     clip-path: inset(46% -8px);
@@ -727,6 +748,8 @@
  * roadmap rail's edge fade follows the scroll position: it is a mask, not motion. And every spinner
  * (animate-spin and motion-safe:animate-spin alike) keeps turning, in its eight frames: it is the one
  * sign that something is still working.
+ * One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+ * overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels.
  */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='pixel'] *:not(.scroll-rail, [class*='animate-spin']),

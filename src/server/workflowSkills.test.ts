@@ -2521,7 +2521,7 @@ describe('the golden rules are named wherever an agent is told how to build or r
 
   it('has rule 21, help behind an info icon, with its line in The check and the rule count it implies', () => {
     const skill = agents.goldenRulesSkill()
-    expect(skill).toContain('Twenty-five rules')
+    expect(skill).toContain('Twenty-six rules')
     // The rule is numbered as its own ID; the table names it by that number.
     expect(skill).toContain('### 21. Help a person needs sits behind an info icon, not under the control')
     expect(skill).toContain(
@@ -2539,10 +2539,75 @@ describe('the golden rules are named wherever an agent is told how to build or r
     expect(rule).toContain('hover, on keyboard focus and on a tap')
     expect(rule).toContain('`InfoTip`')
     expect(rule).toContain('`aria-describedby`')
-    // Each question in the table is numbered 1 to 21 once, none missing; they cover rules 1 to 25.
+    // Each question in the table is numbered 1 to 22 once, none missing; they cover rules 1 to 26.
     const rows = [...skill.split('\n## The check\n')[1]!.matchAll(/^\| (\d+) +\|/gm)].map((m) => Number(m[1]))
     expect(rows).toEqual(Array.from({ length: rows.length }, (_, i) => i + 1))
-    expect(rows.length).toBe(21)
+    expect(rows.length).toBe(22)
+  })
+
+  it('has rule 26, the motion language, with its line in The check, and rule 10 no longer says motion stops', () => {
+    const skill = agents.goldenRulesSkill()
+    expect(skill).toContain('### 26. Motion carries: one language, from the tokens')
+    expect(skill).toMatch(/^\| 22 +\| .+ \| 26 +\|$/m)
+    // It sits after rule 25 and before the engineering rules.
+    expect(skill.indexOf('### 25. ')).toBeLessThan(skill.indexOf('### 26. '))
+    expect(skill.indexOf('### 26. ')).toBeLessThan(skill.indexOf('## Engineering that keeps it reliable'))
+    const rule = skill.split('### 26. ')[1]!.split('\n## ')[0]!
+    // Only the folding panel's height is an exception to transform and opacity; the tab marker moves by transform.
+    expect(rule).toContain("a folding panel's height")
+    expect(rule).toContain('A tab marker moves by transform')
+    expect(rule).not.toContain('size of the tab marker')
+    // The tokens and when each is used.
+    for (const token of [
+      '`--motion-instant`',
+      '`--motion-fast`',
+      '`--motion-base`',
+      '`--motion-slow`',
+      '`--motion-stagger`',
+      '`--motion-ease-enter`',
+      '`--motion-ease-exit`',
+      '`--motion-ease-move`',
+      '`--motion-ease-standard`',
+      '`--motion-ease-spring`',
+      '`--motion-shift`',
+      '`--motion-scale-from`',
+      '`--motion-press`',
+    ])
+      expect(rule, token).toContain(token)
+    // What the rule states, in its own words.
+    for (const words of [
+      'Arrive softly, leave quickly',
+      'From where it was',
+      'The spring is only for what was physically moved',
+      'Only `transform` and `opacity` animate',
+      'Motion never blocks input',
+      'eight items at most',
+      'Reduced motion is a variant, not an off switch',
+      'A component never writes its own duration',
+      'or curve',
+      'nothing translates,',
+      'takes a short fade',
+      'still takes the click at its edge',
+      'passes over',
+      'fade in over `--motion-fast`, not `--motion-base`',
+      'complete without the scripts',
+    ])
+      expect(rule, words).toContain(words)
+    // In the form of the other rules, naming the real files.
+    for (const part of ['- **Why:**', "- **Don't:**", '- **Check:**', '- **In CrossBoard:**'])
+      expect(rule, part).toContain(part)
+    for (const file of [
+      '`src/styles/motion.css`',
+      '`src/lib/motion.ts`',
+      '`src/lib/motion.test.ts`',
+      '`e2e/motion.spec.ts`',
+    ])
+      expect(rule, file).toContain(file)
+    // Rule 10 points to it and keeps the reduced motion setting by name, without saying motion stops.
+    const ten = skill.split('### 10. ')[1]!.split('\n### ')[0]!
+    expect(ten).toContain('`prefers-reduced-motion`')
+    expect(ten).toContain('follows the motion rule below')
+    expect(ten).not.toContain('stops under')
   })
 
   it('has the intent step, the gate of a ticket with no review and the summary step name them', async () => {

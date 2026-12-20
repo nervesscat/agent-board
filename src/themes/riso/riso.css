@@ -603,8 +603,26 @@
   background-size: 8px 8px;
 }
 
+/* The shared motion tokens (src/styles/motion.css) in this look's feel: a sheet dropping into register.
+   Quick, 4px at most, never scaled and never past its mark; a press is the button's own two inks meeting,
+   and the placeholder is the halftone screen, with no band of light across it. */
+[data-theme='riso'] {
+  --motion-instant: 90ms;
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 240ms;
+  --motion-ease-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-ease-standard: ease-out;
+  --motion-ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-shift: 4px;
+  --motion-scale-from: 1;
+  --motion-press: 1;
+}
+
 /* Without motion nothing of the theme or the app moves; the sideways scroller's edge fade is a mask,
-   not motion, and a spinner that says "still working" keeps turning. */
+   not motion, and a spinner that says "still working" keeps turning.
+   One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+   overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='riso'] *:not(.scroll-rail, .animate-spin, .motion-safe\:animate-spin),
   [data-theme='riso'] *::before,
