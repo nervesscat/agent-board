@@ -2482,23 +2482,12 @@
       "blocked": "차단됨",
       "review": "리뷰 필요"
     },
-    "timeAxis": "시간 축, 모든 행:",
-    "window": {
-      "today": "오늘",
-      "24h": "24시간",
-      "7d": "7일",
-      "fit": "모든 행에 맞춤"
-    },
-    "range": "{{start}}부터 지금까지",
     "stat": {
       "tickets_other": "티켓",
       "lanes_other": "레인",
-      "workingNow": "작업 중",
       "blocked": "차단됨",
-      "inReview": "리뷰 중",
-      "noWord": "소식 없음"
+      "inReview": "리뷰 중"
     },
-    "projectWork": "프로젝트 작업, 모든 티켓과 레인:",
     "empty": {
       "all": "진행 중이거나 차단되었거나 리뷰 중인 티켓이 없어요.",
       "blocked": "차단된 것이 없어요.",
@@ -2507,7 +2496,6 @@
     "lanes_other": "레인 {{count}}개",
     "unassigned": "담당 없음",
     "progress": "{{total}}개 중 {{done}}개 완료",
-    "workTimeline": "작업 타임라인",
     "noTasks": "아직 작업이 없어요.",
     "tasks": "작업",
     "step": {

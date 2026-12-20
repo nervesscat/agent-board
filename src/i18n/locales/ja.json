@@ -2482,23 +2482,12 @@
       "blocked": "ブロック",
       "review": "要レビュー"
     },
-    "timeAxis": "時間軸(全行):",
-    "window": {
-      "today": "今日",
-      "24h": "24時間",
-      "7d": "7日",
-      "fit": "全行に合わせる"
-    },
-    "range": "{{start}}から現在まで",
     "stat": {
       "tickets_other": "チケット",
       "lanes_other": "レーン",
-      "workingNow": "作業中",
       "blocked": "ブロック",
-      "inReview": "レビュー中",
-      "noWord": "連絡なし"
+      "inReview": "レビュー中"
     },
-    "projectWork": "プロジェクトの作業(すべてのチケットとレーン):",
     "empty": {
       "all": "進行中、ブロック中、レビュー中のチケットはありません。",
       "blocked": "ブロック中のものはありません。",
@@ -2507,7 +2496,6 @@
     "lanes_other": "{{count}}レーン",
     "unassigned": "未割り当て",
     "progress": "{{total}}件中{{done}}件完了",
-    "workTimeline": "作業タイムライン",
     "noTasks": "タスクはまだありません。",
     "tasks": "タスク",
     "step": {

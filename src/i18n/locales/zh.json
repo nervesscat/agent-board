@@ -2482,23 +2482,12 @@
       "blocked": "已阻塞",
       "review": "待评审"
     },
-    "timeAxis": "时间轴，每一行：",
-    "window": {
-      "today": "今天",
-      "24h": "24 小时",
-      "7d": "7 天",
-      "fit": "适应所有行"
-    },
-    "range": "{{start}}至现在",
     "stat": {
       "tickets_other": "ticket",
       "lanes_other": "lane",
-      "workingNow": "正在工作",
       "blocked": "已阻塞",
-      "inReview": "评审中",
-      "noWord": "没有消息"
+      "inReview": "评审中"
     },
-    "projectWork": "项目工作，每个 ticket 和 lane：",
     "empty": {
       "all": "没有 ticket 处于进行中、已阻塞或评审中。",
       "blocked": "没有被阻塞的内容。",
@@ -2507,7 +2496,6 @@
     "lanes_other": "{{count}}个 lane",
     "unassigned": "未指派",
     "progress": "已完成{{done}}/{{total}}",
-    "workTimeline": "工作时间线",
     "noTasks": "还没有任务。",
     "tasks": "任务",
     "step": {

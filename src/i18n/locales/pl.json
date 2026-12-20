@@ -2677,29 +2677,18 @@
       "blocked": "Zablokowane",
       "review": "Do recenzji"
     },
-    "timeAxis": "Oś czasu, każdy wiersz:",
-    "window": {
-      "today": "Dziś",
-      "24h": "24 h",
-      "7d": "7 d",
-      "fit": "Dopasuj do wszystkich wierszy"
-    },
-    "range": "od {{start}} do teraz",
     "stat": {
       "tickets_one": "zgłoszenie",
       "tickets_other": "zgłoszenia",
       "lanes_one": "ścieżka",
       "lanes_other": "ścieżki",
-      "workingNow": "pracuje teraz",
       "blocked": "zablokowane",
       "inReview": "w recenzji",
-      "noWord": "brak wieści",
       "tickets_few": "zgłoszenia",
       "tickets_many": "zgłoszeń",
       "lanes_few": "ścieżki",
       "lanes_many": "ścieżek"
     },
-    "projectWork": "Praca projektu, każde zgłoszenie i ścieżka:",
     "empty": {
       "all": "Żadne zgłoszenie nie jest w toku, zablokowane ani w recenzji.",
       "blocked": "Nic nie jest zablokowane.",
@@ -2709,7 +2698,6 @@
     "lanes_other": "{{count}} ścieżki",
     "unassigned": "Nieprzypisane",
     "progress": "gotowe: {{done}} z {{total}}",
-    "workTimeline": "Oś czasu pracy",
     "noTasks": "Brak zadań.",
     "tasks": "Zadania",
     "step": {

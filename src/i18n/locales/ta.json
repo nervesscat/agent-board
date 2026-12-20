@@ -2547,25 +2547,14 @@
       "blocked": "தடைபட்டவை",
       "review": "மதிப்பாய்வு தேவை"
     },
-    "timeAxis": "நேர அச்சு, எல்லா வரிசைகளுக்கும்:",
-    "window": {
-      "today": "இன்று",
-      "24h": "24 மணி",
-      "7d": "7 நாள்",
-      "fit": "எல்லா வரிசைகளுக்கும் பொருத்து"
-    },
-    "range": "{{start}} முதல் இப்போது வரை",
     "stat": {
       "tickets_one": "ticket",
       "tickets_other": "ticket-கள்",
       "lanes_one": "lane",
       "lanes_other": "lane-கள்",
-      "workingNow": "இப்போது வேலை",
       "blocked": "தடைபட்டவை",
-      "inReview": "மதிப்பாய்வில்",
-      "noWord": "தகவல் இல்லை"
+      "inReview": "மதிப்பாய்வில்"
     },
-    "projectWork": "திட்ட வேலை, ஒவ்வொரு ticket-உம் lane-உம்:",
     "empty": {
       "all": "நடப்பில், தடைபட்ட அல்லது மதிப்பாய்வில் உள்ள ticket எதுவும் இல்லை.",
       "blocked": "எதுவும் தடைபடவில்லை.",
@@ -2575,7 +2564,6 @@
     "lanes_other": "{{count}} lane-கள்",
     "unassigned": "ஒதுக்கப்படவில்லை",
     "progress": "{{total}}-இல் {{done}} முடிந்தது",
-    "workTimeline": "வேலை காலவரிசை",
     "noTasks": "இன்னும் பணிகள் இல்லை.",
     "tasks": "பணிகள்",
     "step": {
