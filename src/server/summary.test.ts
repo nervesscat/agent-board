@@ -415,19 +415,18 @@ describe('needs you', () => {
     ])
     expect(s.needsYou.prs.map((p) => p.number)).toEqual([7])
     expect(s.needsYou.threads).toMatchObject([{ parentType: 'ticket', parentId: asked.id, waiting: 1 }])
-    // Both in review since before the project's 3 days: listed as waiting long, not in reviews.
+    // Both in review since before the project's 3 days: the family is listed once, as its parent, not
+    // the lane under it.
     expect(s.needsYou.reviews).toEqual([])
-    expect(s.needsYou.waitingLong).toMatchObject([
-      { ticketId: review.id, parent: null },
-      { ticketId: reviewLane.id, parent: { id: review.id } },
-    ])
+    expect(s.needsYou.waitingLong).toMatchObject([{ ticketId: review.id, parent: null }])
+    expect(s.needsYou.waitingLong.map((w) => w.ticketId)).not.toContain(reviewLane.id)
     // The tickets in progress have no work-timeline event since long before now: stalled, and counted.
     // None is lost contact: nothing is open on them.
     expect(s.needsYou.stalled.map((x) => x.ticketId).sort()).toEqual(
       [asked.id, reported.id, answered.id].sort(),
     )
     expect(s.lostContact).toEqual([])
-    expect(s.needsYou.total).toBe(4 + 3 + 1) // plus the lane in review
+    expect(s.needsYou.total).toBe(4 + 3)
     // Each stalled row carries its ticket's activity: no open span or wait, and its state.
     for (const x of s.needsYou.stalled) {
       expect(x.activity).toMatchObject({
@@ -1232,11 +1231,11 @@ describe('waiting long: the Needs you list of work that has sat in review or in 
     const s = take(pid).needsYou
     expect(s.waitingLong).toEqual([
       {
-        ticketId: lane.id,
-        title: 'Lane',
+        ticketId: parent.id,
+        title: 'Parent',
         status: 'review',
         assignee: 'builder',
-        parent: { id: parent.id, title: 'Parent' },
+        parent: null,
         review: true,
         since: ago(4),
         waitedMs: 4 * DAY,
@@ -1254,6 +1253,65 @@ describe('waiting long: the Needs you list of work that has sat in review or in 
         lastSummary: 'Fix the importer retry',
       },
     ])
+    // The lane's wait is the family's row, never a second entry.
+    expect(s.waitingLong.map((w) => w.ticketId)).not.toContain(lane.id)
+  })
+
+  it('counts a family once in reviews: a parent and its ten lanes in review yield one entry', () => {
+    const pid = project('one review family')
+    const parent = ticket(pid, 'Family', { status: 'review', createdAt: ago(1), updatedAt: ago(1) })
+    for (let i = 1; i <= 10; i++)
+      ticket(pid, `Lane ${i}`, {
+        status: 'review',
+        parentId: parent.id,
+        prNumber: i,
+        createdAt: ago(1),
+        updatedAt: ago(1),
+      })
+    const s = take(pid).needsYou
+    expect(s.reviews.map((r) => r.id)).toEqual([parent.id])
+    expect(s.reviews[0]).toMatchObject({ title: 'Family', parent: null })
+    expect(s.total).toBe(1)
+  })
+
+  it('points a family at its parent when only a lane is in review, with the lane’s facts', () => {
+    const pid = project('lane in review')
+    const parent = ticket(pid, 'Parent', { status: 'blocked', assignee: 'claude' })
+    const lane = ticket(pid, 'Lane', {
+      status: 'review',
+      parentId: parent.id,
+      assignee: 'builder',
+      prNumber: 9,
+      createdAt: ago(1),
+      updatedAt: iso(at(7, 10)),
+    })
+    const s = take(pid).needsYou
+    expect(s.reviews).toHaveLength(1)
+    expect(s.reviews[0]).toMatchObject({
+      id: parent.id,
+      title: 'Parent',
+      status: 'review',
+      parent: null,
+      assignee: 'claude',
+      prNumber: 9,
+      updatedAt: iso(at(7, 10)),
+      stage: expect.objectContaining({ since: expect.any(String) }),
+      waitingOnHuman: false,
+    })
+    expect(s.reviews[0]!.id).not.toBe(lane.id)
+    expect(s.total).toBe(1)
+  })
+
+  it('counts a family waiting long once: the parent and its lanes are one entry', () => {
+    const pid = project('one waiting family')
+    const parent = inStage(pid, 'Parent', 'review', 4)
+    const lane = inStage(pid, 'Lane', 'review', 5, { parentId: parent.id })
+    ticket(pid, 'Lane two', { status: 'review', parentId: parent.id, createdAt: ago(4), updatedAt: ago(4) })
+    const s = take(pid).needsYou
+    expect(s.waitingLong.map((w) => w.ticketId)).toEqual([parent.id])
+    expect(s.waitingLong[0]).toMatchObject({ title: 'Parent', parent: null, review: true })
+    expect(s.waitingLong[0]!.ticketId).not.toBe(lane.id)
+    expect(s.total).toBe(1)
   })
 
   it('a review ticket past the setting is listed under waitingLong only, and the total counts each entry once', () => {

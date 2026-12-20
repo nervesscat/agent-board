@@ -40,6 +40,20 @@ const inProgress = (kind: StageKind | undefined) => !!kind && IN_PROGRESS.includ
 const BACKLOG = /backlog|icebox|someday|later|parking/i
 export const isBacklog = (s: Pick<Stage, 'key' | 'name'>) => BACKLOG.test(s.key) || BACKLOG.test(s.name)
 
+/**
+ * The top-level ticket of a ticket's family: the ticket itself when it is top-level, else its highest
+ * ancestor in `byId`. Needs you counts a family (a top-level ticket and its lanes, to any depth) once.
+ */
+export function familyRoot<T extends { id: number; parentId: number | null }>(t: T, byId: Map<number, T>): T {
+  let root = t
+  while (root.parentId) {
+    const parent = byId.get(root.parentId)
+    if (!parent) break
+    root = parent
+  }
+  return root
+}
+
 /** A ticket as `listTickets` reads it. */
 type Row = ReturnType<typeof listTickets>[number]
 
@@ -368,28 +382,67 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
             .find((line) => line !== '') ?? null,
         )
   }
-  const waitingLong = waiting
-    .map((w) => ({ ...w, lastSummary: summaryLine.get(w.ticketId) ?? null }))
+  // A family (a top-level ticket and its lanes) is listed once: when the ticket itself waits, its row
+  // is the family's; when only lanes do, the family's row points at the top-level ticket and carries
+  // the longest-waiting lane's facts, with the root's assignee when it has one.
+  const waitingFamilies = new Map<number, { root: Row; rows: typeof waiting }>()
+  for (const row of waiting) {
+    const root = familyRoot(byId.get(row.ticketId)!, byId)
+    const family = waitingFamilies.get(root.id)
+    if (family) family.rows.push(row)
+    else waitingFamilies.set(root.id, { root, rows: [row] })
+  }
+  const waitingLong = [...waitingFamilies.values()]
+    .map(({ root, rows }) => {
+      const own = rows.find((r) => r.ticketId === root.id)
+      if (own) return { ...own, lastSummary: summaryLine.get(own.ticketId) ?? null }
+      const rep = [...rows].sort(
+        (a, b) => Date.parse(a.since) - Date.parse(b.since) || a.ticketId - b.ticketId,
+      )[0]!
+      return {
+        ticketId: root.id,
+        title: root.title,
+        status: rep.status,
+        assignee: root.assignee || rep.assignee,
+        parent: null,
+        review: rep.review,
+        since: rep.since,
+        waitedMs: rep.waitedMs,
+        lastSummary: summaryLine.get(rep.ticketId) ?? null,
+      }
+    })
     .sort((a, b) => Date.parse(a.since) - Date.parse(b.since) || a.ticketId - b.ticketId)
-  const waitingIds = new Set(waitingLong.map((w) => w.ticketId))
+  const waitingRoots = new Set(waitingLong.map((w) => w.ticketId))
   // Not what is approved already: a ticket judged by the human, or one in the Approved stage (a lane
-  // is judged by moving there), which is listed as approved, to merge below.
-  const reviews = tickets
-    .filter(
-      (t) => kind(t.status) === 'review' && !t.approvedAt && t.status !== 'approved' && !waitingIds.has(t.id),
-    )
-    .map((t) => ({
-      id: t.id,
-      title: t.title,
-      status: t.status,
-      parent: parentOf(t),
-      assignee: t.assignee,
-      prNumber: t.prNumber,
-      updatedAt: t.updatedAt,
+  // is judged by moving there), which is listed as approved, to merge below. A family waiting long is
+  // already listed there, once; among the rest a family is one entry too: the parent's own row when
+  // it is in review, else one lane's row under the parent.
+  const reviewFamilies = new Map<number, { root: Row; rows: Row[] }>()
+  for (const t of tickets) {
+    if (!(kind(t.status) === 'review' && !t.approvedAt && t.status !== 'approved')) continue
+    const root = familyRoot(t, byId)
+    if (waitingRoots.has(root.id)) continue
+    const family = reviewFamilies.get(root.id)
+    if (family) family.rows.push(t)
+    else reviewFamilies.set(root.id, { root, rows: [t] })
+  }
+  const reviews = [...reviewFamilies.values()].map(({ root, rows }) => {
+    const own = rows.find((r) => r.id === root.id)
+    const rep = own ?? rows[0]!
+    const timeline = timelines.get(rep.id)!.timeline
+    return {
+      id: root.id,
+      title: root.title,
+      status: rep.status,
+      parent: parentOf(root),
+      assignee: own ? root.assignee : root.assignee || rep.assignee,
+      prNumber: rep.prNumber,
+      updatedAt: rep.updatedAt,
       // The stage entered, so the row counts its wait from it and not from `updatedAt`.
-      stage: timelines.get(t.id)!.timeline.stage,
-      waitingOnHuman: timelines.get(t.id)!.timeline.waitingOnHuman,
-    }))
+      stage: timeline.stage,
+      waitingOnHuman: timeline.waitingOnHuman,
+    }
+  })
   // Open waits on the human on work still going. A ticket already asking with an open decision card
   // is listed once, as that card.
   const decided = new Set(decisions.map((d) => d.ticketId))

@@ -177,8 +177,20 @@ while the Daily page is hidden or reports are off. A person may still open the h
 
 4. **Parallel work goes in lanes**: when parts of a ticket run at once (subagents, worktrees, other
    agents), `create_ticket` with `parentId` = the ticket for each part, with its own `branch` and
-   `assignee`. A lane is worked like any ticket (tasks, updates, review) and can have lanes of its
-   own; its repo and base branch default to the parent's repo and branch. Tickets that already exist
+   `assignee`. A lane is worked like any ticket (tasks, updates, thread) and can have lanes of its
+   own; its repo and base branch default to the parent's repo and branch. **Lanes do not sit in
+   `review` on their own and the family has one hand-off:** a lane's work is finished and moved to
+   `done` (or `cancelled`) once its branch/PR has landed in the parent's branch, the parent goes to
+   `review` once its lanes are `done` or `cancelled`, and the parent's summary is the **gallery**:
+   every lane's result side by side (title and id, branch/PR, one line of what it does, preview link
+   and/or screenshot file, what to try), with the lanes' screenshots in its `files`. Approving the
+   parent closes its non-closed lanes (to the done stage). **Pilot gate:** a parent with five or more
+   lanes to run starts at most its first two as a pilot; once both return, their results are posted on
+   the parent with one question card ("Is this what you meant, before I build the other N?", with
+   "Yes — build the other N" recommended and an alternative such as "Change direction first") and the
+   parent is blocked; the remaining N = total − 2 start only on the answer, with the answer and its
+   words and the facts the pilots found (gotchas, commands, shared setup, corrections) in their
+   briefs. Tickets that already exist
    go under one parent with `merge_tickets` (one call, `parentId` or `title`, `ticketIds`): they keep
    their ids and data, and only their parent is set (their place in the column is cleared). Give each lane `tags` the
    human can filter by (severity such as `High` or `Cosmetic`, area, kind), the same words across
@@ -474,8 +486,13 @@ auto}`. Merged is left out: merging is the human's, except on a ticket in Approv
    review.
 
    `done` is the human's call unless the instructions say otherwise, or the ticket is in Approved,
-   where an orchestrator merges the PR and then moves it (below). A ticket with lanes goes to
-   `review` once its lanes are in `review`, `done` or `cancelled` (`cancelled` is work that was
+   where an orchestrator merges the PR and then moves it (below). A ticket with lanes carries the
+   family's one hand-off: its lanes do not sit in `review` on their own, and approving the parent
+   closes its non-closed lanes (to the done stage). The parent goes to `review` once its lanes are
+   `done` or `cancelled`, and its summary is the gallery: every lane's result side by side (one row
+   or section per lane: title and id, branch/PR, one line of what it does, preview link and/or
+   screenshot file, what to try), with the lanes' screenshots attached to the parent's summary in
+   `files` (`cancelled` is work that was
    dropped: say why in a comment). The human's verdict on a top-level ticket is `approvedAt` /
    `approvedBy` or `disapprovedAt` / `disapprovedBy` (disapproving also cancels it; approving a
    ticket tagged `PR`, a PR review, also moves it to `done`): read it, never set it. `approvedAt` /

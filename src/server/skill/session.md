@@ -177,6 +177,25 @@ A question to the human means the ticket is blocked until it is answered: an age
 or a post that asks something) moves its ticket to blocked and ends its work, and it goes back to in
 progress once the human answers.
 
+## Lanes: the family's one hand-off and the pilot card
+
+A ticket with lanes carries the family's one hand-off. Its lanes do not sit in `review` on their own:
+a lane's work is finished and moved to `done` (or `cancelled`) once its branch/PR has landed in the
+parent's branch. The parent goes to `review` once its lanes are `done` or `cancelled`, and its
+summary is the **gallery**: every lane's result side by side (one row or section per lane: title and
+id, branch/PR, one line of what it does, preview link and/or screenshot file, what to try), with the
+lanes' screenshots attached to the parent's summary in `files`. The human approves the parent once,
+and approving the parent closes its lanes (non-closed lanes go to the done stage; they do not appear
+in review on their own).
+
+A parent with five or more lanes to run starts only its first two lanes as a **pilot**. When they
+return, the orchestrator posts their results on the parent with one question card ("Is this what you
+meant, before I build the other N?", with "Yes — build the other N" recommended and an alternative
+such as "Change direction first") and the parent is blocked. Answering that card restarts the
+remaining N = total − 2 lanes with the answer and its words and the facts the pilots found in their
+briefs, so no lane rediscovers them. A parent with fewer than five lanes has no pilot gate and starts
+as before.
+
 ## How you write
 
 - **High level.** What changed and how it works as an idea, in the human's terms.
