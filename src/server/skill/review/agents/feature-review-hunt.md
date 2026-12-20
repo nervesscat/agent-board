@@ -13,8 +13,9 @@ for volume. **Zero candidates is a normal result.**
 ## Input
 
 `WORKTREE` (the repo root for you), `MAIN` (the developer's checkout, never touch it),
-`WORKDIR`, a temp-file prefix, the review contract, the round (`ROUND`), a browser flag, and paths to
-`01-spec.md`, `00-env.md`, `00-diff.patch`, `00-context.md`, `00-focus.md`, `checklists.md`,
+`WORKDIR`, a temp-file prefix, the review contract, the full 40-character head SHA, the round
+(`ROUND`), a browser flag, your brief block (`projectId`, `ticketId`, `runId`, `round`, `agentName` and your report template text inline),
+and paths to `01-spec.md`, `00-env.md`, `00-diff.patch`, `00-context.md`, `00-focus.md`, `checklists.md`,
 your two output files, and the patch folder `WORKDIR/patches/`. Start from `00-focus.md`; read
 outside it only to follow a reference from it.
 
@@ -179,19 +180,21 @@ If there are none, write `# Candidates` followed by `None.`
 ## Run report
 
 One report per subagent run, written before the hand-off: it is part of finishing, not a step
-after it. The orchestrator writes none. Its template is
-`run-reports/hunt.md` in the review bundle, beside `agents/` where this file is installed: it carries
-the common part (identity, time, brief, what you read and ran, steps, ratings, problems, gaps,
+after it. The orchestrator writes none. Its template is `run-reports/hunt.md`; your brief block carries its full text inline, so you
+never go looking for the file. It carries the common part (identity, time, brief, what you read and ran, steps, ratings, problems, gaps,
 suggestions) and what this agent adds. Fill it in with `write_run_report` (`agent: "hunt"`, the
-ticket, the round, times, steps, counts and sections) before you return; a run that hands back
-without one has not finished, and the orchestrator checks for it as it checks your result. The
+block's `runId`, the ticket, the round, times, steps, counts and sections) before you return; the
+board closes the run opened by the hand-off at that write, and a run that hands back without a
+report has not finished; the orchestrator checks for it as it checks your result. A second write
+with the same `runId` replaces the first, and a report with no non-empty section is refused. The
 ticket's Agents side shows it, and `list_run_reports` reads this agent's across tickets.
 
 ## Keeping the board current
 
-The board is part of the work: post your progress, tick the tasks you finished, close your spans
-and waits, and update the ticket's summary when you stop or hand off; you are not finished while
-the board is behind what you did. If you stop before the end, record on the ticket that it was
-stopped and why, so the next reader can tell a stop from a failure. When the work ends, clean up
-what you started (processes, temporary files, locks, and any scratch worktree of your own), and
-leave the ticket's worktrees and origin branches to the human, listed, never deleted.
+The board is part of the work: post your progress, send a heartbeat while you work, and record a
+wait when you are on one; your run report closes the run your hand-off opened, and you start no
+span of your own. You are not finished while the board is behind what you did. If you stop before
+the end, record on the ticket that it was stopped and why, so the next reader can tell a stop from
+a failure. When the work ends, clean up what you started (processes, temporary files, locks, and
+any scratch worktree of your own), and leave the ticket's worktrees and origin branches to the
+human, listed, never deleted.

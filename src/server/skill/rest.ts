@@ -39,7 +39,7 @@ export const TOOL_ROUTES: Record<string, string> = {
   get_review_result: 'GET /api/reviews/results/:id',
   set_finding_fixed: 'PATCH /api/projects/:id/reviews/results/:resultId/findings/:findingId `{fixedIn}`',
   write_run_report:
-    'POST /api/projects/:id/run-reports `{ticketId, runId?, agent, round?, branch?, headSha?, briefedBy?, startedAt?, endedAt?, durationMs?, time?, difficulty?, unverified?, steps?, counts?, sections?} (no confidence: refused, unverified replaces it; the run’s round, its span’s, wins over round when it has one)`',
+    'POST /api/projects/:id/run-reports `{ticketId, runId?, agent, round?, branch?, headSha?, briefedBy?, startedAt?, endedAt?, durationMs?, time?, difficulty?, unverified?, steps?, counts?, sections?}` (sections: at least one non-empty, a report with no section is refused; a second write with the same runId replaces the first; no confidence: refused, unverified replaces it; the run’s round, its span’s, wins over round when it has one)',
   get_run_report: 'GET /api/projects/:id/run-reports/:reportId',
   list_run_reports: 'GET /api/projects/:id/run-reports?agent=&ticketId=&round=&limit=',
   list_tickets: 'GET /api/projects/:id/tickets?status=&assignee=&q=&tag=&parent=',
@@ -71,7 +71,7 @@ export const TOOL_ROUTES: Record<string, string> = {
     'POST /api/projects/:id/tickets/:ticketId/events `{kind: "span_start", phase, round?, runId?, model?, effort?}` (answers runId and at; runId is the hand-off that briefed the run, and the span is that run’s)',
   end_span: 'POST /api/projects/:id/tickets/:ticketId/events `{kind: "span_end", spanId?, phase?}`',
   handoff:
-    'POST /api/projects/:id/tickets/:ticketId/events `{kind: "handoff", from?, to, model?, effort?}` (answers runId and at)',
+    'POST /api/projects/:id/tickets/:ticketId/events `{kind: "handoff", from?, to, model?, effort?}` (answers runId and at; the hand-off opens the run whose runId the sub-agent’s report names and closes)',
   start_wait:
     'POST /api/projects/:id/tickets/:ticketId/events `{kind: "wait_start", reason, on?}` (`on`: the agent a waiting ticket\'s work was handed to, a delegated wait that counts as working; 1 to 60 characters)',
   end_wait: 'POST /api/projects/:id/tickets/:ticketId/events `{kind: "wait_end", waitId?, reason?}`',

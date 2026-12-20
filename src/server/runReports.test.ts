@@ -104,10 +104,14 @@ function countsFor(agent: string): Record<string, number> | undefined {
 
 /** A tool call's answer: its parsed result, or `{error}` with the message of a refused call. */
 async function tool(name: string, rawArgs: Record<string, unknown>) {
-  const args =
-    name === 'write_run_report' && rawArgs.counts === undefined && typeof rawArgs.agent === 'string'
-      ? { ...rawArgs, counts: countsFor(rawArgs.agent) }
-      : rawArgs
+  let args = rawArgs
+  // A report needs a section and a default agent's counts: fill both when the test is not about them (the
+  // tests of the refusal and of the counts call the raw path instead).
+  if (name === 'write_run_report') {
+    if (args.counts === undefined && typeof args.agent === 'string')
+      args = { ...args, counts: countsFor(args.agent) }
+    if (args.sections === undefined) args = { ...args, sections: { brief: 'Test run.' } }
+  }
   const result = (await rpc('tools/call', { name, arguments: args })) as {
     isError?: boolean
     content: { text: string }[]
@@ -368,7 +372,14 @@ describe('storing a run report', () => {
     const rest = await call(
       'POST',
       `/api/projects/${pid}/run-reports`,
-      { ticketId: t.id, runId: span, agent: 'hunt', startedAt: hoursAgo(1), endedAt: hoursAgo(2) },
+      {
+        ticketId: t.id,
+        runId: span,
+        agent: 'hunt',
+        startedAt: hoursAgo(1),
+        endedAt: hoursAgo(2),
+        sections: { brief: 'Test run.' },
+      },
       'agent',
     )
     expect(rest.status).toBe(400)
@@ -425,6 +436,246 @@ describe('storing a run report', () => {
     const rows = await tool('list_run_reports', { projectId: pid, agent: 'builder' })
     expect(rows.reduce((n: number, r: { counts: Record<string, number> }) => n + r.counts.tests, 0)).toBe(6)
     expect(rows.every((r: { sections: Record<string, string> }) => 'problems' in r.sections)).toBe(true)
+  })
+})
+
+describe('the hand-off opens the run, and the report closes it', () => {
+  it('a hand-off with model and effort answers a runId, and write_run_report closes it with a measured duration, no span', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'briefed, no span')
+    const handed = await tool('handoff', {
+      projectId: pid,
+      ticketId: t.id,
+      to: 'hunt-2',
+      model: 'haiku',
+      effort: 'high',
+      agent: 'orch',
+      note: 'briefing the hunt',
+    })
+    expect(handed.runId).toEqual(expect.any(Number))
+    const at = ago(600)
+    dbm.db
+      .update(dbm.schema.ticketEvents)
+      .set({ at })
+      .where(eq(dbm.schema.ticketEvents.id, handed.runId))
+      .run()
+    const report = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: handed.runId,
+      agent: 'hunt',
+      round: 7,
+      briefedBy: 'orch/hunt-2',
+    })
+    // The run's agent is the hand-off's `to`; its model, effort, round and measured time come from the hand-off.
+    expect(report).toMatchObject({
+      agent: 'hunt-2',
+      round: 7,
+      model: 'haiku',
+      effort: 'high',
+      runRef: handed.runId,
+      durationSource: 'measured',
+      startedAt: at,
+    })
+    expect(Math.abs(report.durationMs - 600_000)).toBeLessThan(5_000)
+    expect(report.endedAt).toEqual(expect.any(String))
+    // The phase agent started no span of its own.
+    const spans = dbm.db
+      .select({ n: count() })
+      .from(dbm.schema.ticketEvents)
+      .where(and(eq(dbm.schema.ticketEvents.ticketId, t.id), eq(dbm.schema.ticketEvents.kind, 'span_start')))
+      .get()!.n
+    expect(spans).toBe(0)
+  })
+
+  it('a handoff to a runner-role name accepts a runner report with a measured duration', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'runner handoff')
+    for (const to of ['review-queue/runner-1', 'runner-1']) {
+      const handed = await tool('handoff', {
+        projectId: pid,
+        ticketId: t.id,
+        to,
+        model: 'sonnet',
+        effort: 'medium',
+      })
+      expect(handed.runId).toEqual(expect.any(Number))
+      const report = await tool('write_run_report', {
+        projectId: pid,
+        ticketId: t.id,
+        runId: handed.runId,
+        agent: 'runner',
+        round: 2,
+      })
+      // The run's subject is the handoff's `to`, read as the runner kind by its last segment.
+      expect(report).toMatchObject({
+        agent: to,
+        runRef: handed.runId,
+        round: 2,
+        model: 'sonnet',
+        effort: 'medium',
+        durationSource: 'measured',
+      })
+    }
+    const listed = await tool('list_run_reports', { projectId: pid, ticketId: t.id, agent: 'runner' })
+    expect(listed).toHaveLength(2)
+  })
+
+  it('does not fold a runner-like name that is not the runner role into the runner kind', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'bad runner name')
+    const before = reportCount()
+    for (const to of ['runner-pr-7', 'review-queue/runner-pr-7']) {
+      const handed = await tool('handoff', { projectId: pid, ticketId: t.id, to })
+      const refused = await tool('write_run_report', {
+        projectId: pid,
+        ticketId: t.id,
+        runId: handed.runId,
+        agent: 'runner',
+        round: 1,
+      })
+      expect(refused).toEqual({
+        error: expect.stringContaining(`run ${handed.runId} is a run of ${to}, not of runner`),
+      })
+    }
+    expect(reportCount()).toBe(before)
+    expect(await tool('list_run_reports', { projectId: pid, ticketId: t.id, agent: 'runner' })).toEqual([])
+  })
+
+  it('a second write with the same runId replaces the first, and a rewrite of legacy duplicate rows leaves one row', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'replacement')
+    const handed = work.handoff(pid, t.id, { to: 'hunt', model: 'opus', effort: 'medium' }, AGENT)
+    const first = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: handed.runId,
+      agent: 'hunt',
+      round: 3,
+      sections: { brief: 'First take.' },
+      difficulty: 2,
+    })
+    const second = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: handed.runId,
+      agent: 'hunt',
+      round: 3,
+      sections: { brief: 'Second take.' },
+      difficulty: 4,
+    })
+    expect(second).toMatchObject({
+      id: first.id,
+      sections: { brief: 'Second take.' },
+      difficulty: 4,
+      model: 'opus',
+      effort: 'medium',
+    })
+    // Legacy rows: the same run reported once under the hand-off and once under its span.
+    const span = spanBetween(pid, t.id, 'hunt', 3, ago(300), ago(200), handed.runId)
+    dbm.db
+      .insert(dbm.schema.runReports)
+      .values({
+        projectId: pid,
+        ticketId: t.id,
+        agent: 'hunt',
+        round: 3,
+        runRef: handed.runId,
+        sections: { brief: 'one' },
+        author: AGENT,
+      })
+      .run()
+    dbm.db
+      .insert(dbm.schema.runReports)
+      .values({
+        projectId: pid,
+        ticketId: t.id,
+        agent: 'hunt',
+        round: 3,
+        runRef: span,
+        sections: { brief: 'two' },
+        author: AGENT,
+      })
+      .run()
+    const rewritten = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: span,
+      agent: 'hunt',
+      round: 3,
+      sections: { brief: 'Third take.' },
+    })
+    expect(rewritten).toMatchObject({ runRef: handed.runId, sections: { brief: 'Third take.' } })
+    const rows = dbm.db
+      .select({ id: dbm.schema.runReports.id })
+      .from(dbm.schema.runReports)
+      .where(eq(dbm.schema.runReports.ticketId, t.id))
+      .all()
+    expect(rows).toHaveLength(1)
+  })
+
+  it('refuses a report with no section, or only blank ones, over MCP and REST, and writes nothing', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'sectionless')
+    const before = reportCount()
+    const raw = async (args: Record<string, unknown>) =>
+      (await rpc('tools/call', { name: 'write_run_report', arguments: args })) as {
+        isError?: boolean
+        content: { text: string }[]
+      }
+    const missing = await raw({
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'verify',
+      counts: countsFor('verify'),
+    })
+    expect(missing.isError).toBe(true)
+    expect(missing.content[0]!.text).toMatch(/needs at least one non-empty section/)
+    const blank = await raw({
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'verify',
+      counts: countsFor('verify'),
+      sections: { brief: '   ', problems: '\n' },
+    })
+    expect(blank.isError).toBe(true)
+    expect(blank.content[0]!.text).toMatch(/needs at least one non-empty section/)
+    const rest = await call(
+      'POST',
+      `/api/projects/${pid}/run-reports`,
+      { ticketId: t.id, agent: 'verify', counts: countsFor('verify') },
+      'agent',
+    )
+    expect(rest.status).toBe(400)
+    expect(rest.body.error).toMatch(/needs at least one non-empty section/)
+    expect(reportCount()).toBe(before)
+  })
+
+  it('accepts a round past 20 on the report, the span and the list filter', async () => {
+    const pid = newProject()
+    const t = newTicket(pid, 'round 25')
+    const report = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'hunt',
+      round: 25,
+    })
+    expect(report.round).toBe(25)
+    const listed = await tool('list_run_reports', { projectId: pid, ticketId: t.id, round: 25 })
+    expect(listed.map((r: { id: number }) => r.id)).toEqual([report.id])
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'review',
+      agent: 'verify',
+      round: 25,
+    })
+    const event = dbm.db
+      .select({ round: dbm.schema.ticketEvents.round })
+      .from(dbm.schema.ticketEvents)
+      .where(eq(dbm.schema.ticketEvents.id, span.spanId))
+      .get()
+    expect(event!.round).toBe(25)
   })
 })
 
@@ -944,7 +1195,7 @@ describe('the hand-off flag', () => {
 })
 
 describe('one key per run, and a span that names no hand-off', () => {
-  it('refuses a second report for a run whichever of its two ids it names: hand-off then span, the flag names only the other run', async () => {
+  it('a second report for a run replaces the first, whichever of its two ids it names: hand-off then span, one row, the flag names only the other run', async () => {
     const pid = newProject()
     const t = newTicket(pid, 'two ids, one run')
     const handoff = handoffAt(pid, t.id, 'hunt', ago(400))
@@ -959,14 +1210,27 @@ describe('one key per run, and a span that names no hand-off', () => {
       round: 1,
     })
     expect(byHandoff.runRef).toBe(handoff.id)
+    // The span is the same run: its write replaces the report and keeps its row.
     const bySpan = await tool('write_run_report', {
       projectId: pid,
       ticketId: t.id,
       runId: span,
       agent: 'hunt',
       round: 1,
+      sections: { brief: 'Second take.' },
     })
-    expect(bySpan).toEqual({ error: expect.stringContaining(`run ${handoff.id} already has a report`) })
+    expect(bySpan).toMatchObject({
+      id: byHandoff.id,
+      runRef: handoff.id,
+      sections: { brief: 'Second take.' },
+    })
+    expect(
+      dbm.db
+        .select({ n: count() })
+        .from(dbm.schema.runReports)
+        .where(eq(dbm.schema.runReports.ticketId, t.id))
+        .get()!.n,
+    ).toBe(1)
     const moved = await needs.changeTicket(t.id, { status: 'review' }, HUMAN, { agent: false })
     expect(moved.missingRunReports).toEqual([
       expect.objectContaining({ agent: 'hunt', round: 1, runs: 2, spans: 2, reports: 1 }),
@@ -1228,7 +1492,14 @@ describe('a span started with a hand-off’s runId, read as one run', () => {
     const r = await call(
       'POST',
       `/api/projects/${pid}/run-reports`,
-      { ticketId: t.id, runId: briefed.id, agent: 'hunt', round: 1, counts: countsFor('hunt') },
+      {
+        ticketId: t.id,
+        runId: briefed.id,
+        agent: 'hunt',
+        round: 1,
+        counts: countsFor('hunt'),
+        sections: { brief: 'Test run.' },
+      },
       'agent',
     )
     expect(r.body).toMatchObject({ runRef: briefed.id, agent: 'hunt', round: 1 })
@@ -1281,7 +1552,14 @@ describe('a span started with a hand-off’s runId, read as one run', () => {
     const refused = await call(
       'POST',
       `/api/projects/${pid}/run-reports`,
-      { ticketId: t.id, runId: briefed.id, agent: 'builder', round: 1, counts: countsFor('builder') },
+      {
+        ticketId: t.id,
+        runId: briefed.id,
+        agent: 'builder',
+        round: 1,
+        counts: countsFor('builder'),
+        sections: { brief: 'Test run.' },
+      },
       'agent',
     )
     expect(refused.status).toBe(400)
@@ -1376,14 +1654,16 @@ describe('the review phases flag', () => {
       agent: 'hunt',
       round: 1,
     })
-    const refused = await tool('write_run_report', {
+    // The span names the same run: its write replaces the hand-off's report, so the run still counts once.
+    const replaced = await tool('write_run_report', {
       projectId: pid,
       ticketId: t.id,
       runId: span,
       agent: 'hunt',
       round: 1,
+      sections: { brief: 'The span’s take.' },
     })
-    expect(refused).toEqual({ error: expect.stringContaining('already has a report') })
+    expect(replaced).toMatchObject({ runRef: handoff.id, sections: { brief: 'The span’s take.' } })
     expect((await toReview(t.id)).missingReviewPhases).toEqual([
       { round: 1, phase: 'hunt', expected: 2, found: 1 },
     ])
@@ -1394,6 +1674,63 @@ describe('the review phases flag', () => {
     const t = ticketOf(pid, 'high')
     spans(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt-1', 'hunt-2', 'refute', 'merge'])
     expect((await toReview(t.id)).missingReviewPhases).toEqual([])
+  })
+
+  it('takes the last round past 20 as the highest round on its spans and reports', async () => {
+    const pid = newProject()
+    const t = ticketOf(pid)
+    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge'])
+    spans(pid, t.id, 25, ['env', 'verify', 'hunt', 'refute', 'merge'])
+    expect((await toReview(t.id)).missingReviewPhases).toEqual([
+      { round: 25, phase: 'hunt', expected: 2, found: 1 },
+    ])
+    closedSpan(pid, t.id, 'hunt', 25, 100)
+    expect(missingReviewPhases(t.id)).toEqual([])
+  })
+
+  it('counts a hand-off to a review phase after a send-back as the next cycle: a hand-off-only round reports round 2, not round 1', async () => {
+    const pid = newProject()
+    const t = ticketOf(pid)
+    spans(pid, t.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge'])
+    await toReview(t.id)
+    await needs.changeTicket(t.id, { status: 'in_progress' }, HUMAN, { agent: false })
+    const handed = work.handoff(pid, t.id, { to: 'hunt' }, AGENT)
+    const report = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      runId: handed.runId,
+      agent: 'hunt',
+      round: 2,
+    })
+    expect(report).toMatchObject({ reviewCycle: 2, round: 2, agent: 'hunt', durationSource: 'measured' })
+    const moved = await toReview(t.id)
+    // Round 2 is the last round: hunt ran once of the two the round needs, and every missing phase is round 2's.
+    expect(moved.missingReviewPhases).toEqual([
+      { round: 2, phase: 'env', expected: 1, found: 0 },
+      { round: 2, phase: 'verify', expected: 1, found: 0 },
+      { round: 2, phase: 'hunt', expected: 2, found: 1 },
+      { round: 2, phase: 'refute', expected: 1, found: 0 },
+      { round: 2, phase: 'merge', expected: 1, found: 0 },
+    ])
+    expect(moved.missingReviewPhases.some((m) => m.round === 1)).toBe(false)
+    // The span control: a span start after the send-back still starts the next cycle.
+    const control = ticketOf(pid)
+    spans(pid, control.id, 1, ['spec', 'env', 'verify', 'hunt', 'hunt', 'refute', 'merge'])
+    await toReview(control.id)
+    await needs.changeTicket(control.id, { status: 'in_progress' }, HUMAN, { agent: false })
+    const started = work.startSpan(pid, control.id, { phase: 'review', round: 2, agent: 'hunt' }, AGENT)
+    work.endSpan(pid, control.id, { spanId: started.spanId, agent: 'hunt' }, AGENT)
+    const bySpan = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: control.id,
+      runId: started.spanId,
+      agent: 'hunt',
+      round: 2,
+    })
+    expect(bySpan.reviewCycle).toBe(2)
+    const movedControl = await toReview(control.id)
+    expect(movedControl.missingReviewPhases.some((m) => m.round === 1)).toBe(false)
+    expect(movedControl.missingReviewPhases.every((m) => m.round === 2)).toBe(true)
   })
 
   it('credits a phase with a run report alone, and counts one run with a span and a report once', async () => {
@@ -1859,9 +2196,11 @@ describe('the review phases flag in the rounds after the first', () => {
 describe('the templates', () => {
   const templateDir = path.join(import.meta.dirname, 'skill', 'review', 'run-reports')
   const template = (agent: string) => fs.readFileSync(path.join(templateDir, `${agent}.md`), 'utf8')
+  const flat = (text: string) => text.replace(/\s+/g, ' ')
   const commonPart = [
     'the kind of run',
     'ticket',
+    'the brief block',
     'round',
     'branch and head SHA',
     'runId',
@@ -1881,6 +2220,9 @@ describe('the templates', () => {
     'what you would do with more time',
     'what would have made the run better',
     'counts',
+    'Start no span of your own',
+    'a second write with the same `runId` replaces the first',
+    'a report with no non-empty section is refused',
   ]
   const specific: Record<string, string[]> = {
     spec: ['intent', 'inferences', 'questions'],
@@ -1913,7 +2255,7 @@ describe('the templates', () => {
   it('carries the whole common part in every one of the nine', () => {
     for (const agent of AGENTS) {
       const text = template(agent)
-      for (const part of commonPart) expect(text, `${agent}: ${part}`).toContain(part)
+      for (const part of commonPart) expect(flat(text), `${agent}: ${part}`).toContain(part)
       // And what the agent does, beyond the common part.
       for (const part of specific[agent]!)
         expect(text.toLowerCase(), `${agent}: ${part}`).toContain(part.toLowerCase())
@@ -2348,7 +2690,13 @@ describe('a run and the board’s record of it', () => {
         await call(
           'POST',
           `/api/projects/${pid}/run-reports`,
-          { ticketId: ticket.id, runId: 999_999, agent: 'hunt', counts: countsFor('hunt') },
+          {
+            ticketId: ticket.id,
+            runId: 999_999,
+            agent: 'hunt',
+            counts: countsFor('hunt'),
+            sections: { brief: 'Test run.' },
+          },
           'agent',
         )
       ).status,
@@ -2358,7 +2706,13 @@ describe('a run and the board’s record of it', () => {
         await call(
           'POST',
           `/api/projects/${pid}/run-reports`,
-          { ticketId: ticket.id, runId, agent: 'verify', counts: countsFor('verify') },
+          {
+            ticketId: ticket.id,
+            runId,
+            agent: 'verify',
+            counts: countsFor('verify'),
+            sections: { brief: 'Test run.' },
+          },
           'agent',
         )
       ).status,
@@ -2431,7 +2785,13 @@ describe('a run and the board’s record of it', () => {
       const rest = await call(
         'POST',
         `/api/projects/${pid}/run-reports`,
-        { ticketId: t.id, agent: 'verify', headSha: 'deadbeef', counts: countsFor('verify') },
+        {
+          ticketId: t.id,
+          agent: 'verify',
+          headSha: 'deadbeef',
+          counts: countsFor('verify'),
+          sections: { brief: 'Test run.' },
+        },
         'agent',
       )
       expect(rest.status).toBe(400)
@@ -2497,7 +2857,7 @@ describe('a run and the board’s record of it', () => {
     expect(ownRun).toMatchObject({ model: 'sonnet', effort: 'low' })
   })
 
-  it('refuses a second report for a run that has one, writes nothing, and the run’s flag stays', async () => {
+  it('a second report for a run replaces the first and keeps its row, and the other run’s flag stays', async () => {
     const pid = newProject()
     const t = newTicket(pid, 'one report per run')
     const first = work.startSpan(pid, t.id, { phase: 'review', round: 1, agent: 'hunt' }, AGENT)
@@ -2516,8 +2876,9 @@ describe('a run and the board’s record of it', () => {
       runId: first.spanId,
       agent: 'hunt',
       round: 1,
+      sections: { brief: 'Rewritten.' },
     })
-    expect(again).toEqual({ error: expect.stringContaining(`run ${first.spanId} already has a report`) })
+    expect(again).toMatchObject({ id: written.id, sections: { brief: 'Rewritten.' } })
     const reportsOfTicket = () =>
       dbm.db
         .select({ n: count() })
@@ -2918,7 +3279,13 @@ describe('counts, unverified and the reports written before this change', () => 
     const rest = await call(
       'POST',
       `/api/projects/${pid}/run-reports`,
-      { ticketId: t.id, agent: 'verify', confidence: 3, counts: countsFor('verify') },
+      {
+        ticketId: t.id,
+        agent: 'verify',
+        confidence: 3,
+        counts: countsFor('verify'),
+        sections: { brief: 'Test run.' },
+      },
       'agent',
     )
     expect(rest.status).toBe(400)

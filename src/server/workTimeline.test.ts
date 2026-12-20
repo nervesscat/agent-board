@@ -186,9 +186,10 @@ describe('the agent tools', () => {
       ['build', AGENT, AGENT],
       ['Docs pass', 'writer', AGENT],
     ])
-    expect(
-      await tool('start_span', { projectId: pid, ticketId: t.id, phase: 'x', round: 21 }),
-    ).toHaveProperty('error')
+    // Rounds past 20 are accepted on a span as they are on a run report.
+    const late = await tool('start_span', { projectId: pid, ticketId: t.id, phase: 'x', round: 25 })
+    expect(late.spanId).toEqual(expect.any(Number))
+    expect(agentEvents(t.id).find((e) => e.id === late.spanId)).toMatchObject({ phase: 'x', round: 25 })
   })
 
   it('end_span closes by id or the agent’s latest open span, and refuses a second end', async () => {
