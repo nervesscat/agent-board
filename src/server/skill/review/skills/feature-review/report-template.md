@@ -11,7 +11,7 @@
 - Dependencies: reused from main checkout (manifests identical) | fresh install (<reason>)
 - Services up: <list with ports, all started by this review>
 - Services unavailable: <list with reasons> | none
-- Refutation: blinded (separate agent) | inline (no blinding)
+- Refutation: blinded (separate agent) | inline (no blinding) | none (single reviewer)
 - Plan: <the phases that ran> (from the phases= argument | the ticket's workflow | no workflow: the six standard phases)
 - Hunts: <how many ran: two for the standard plan> (independent)
 - Round ended: <ISO time of the round's last review phase span, or review.md's mtime>
@@ -26,7 +26,7 @@
 - Repro: <command or steps>
 - Suggested fix: <one line, optional>
 - Stability: both hunts | one hunt (deep mode)
-- Patch: `patches/<file>.patch` | none: <reason>
+- Patch: `patches/<suffix>C<n>.patch` | none: <reason>
 - Fix pass: pending (applied as proposed | adapted | written anew | discarded, with why: the builder's run report)
 
 ## Plausible findings (traced, not reproduced)
@@ -35,13 +35,14 @@
 - Record: id `P1` · title `<claim>` · severity `major|medium|minor` · verdict `plausible` · origin `original-build|previous-fix|pre-existing` · finder `hunt-a|hunt-b|verify` · round `<n>` · fixedIn `<sha, blank until fixed>`
 - Location, Scenario, Evidence as above
 - Uncertain step: <which step in the trace could not be executed>
-- Patch: `patches/<file>.patch` | none: <reason>
+- Stability: both hunts | one hunt (deep mode)
+- Patch: `patches/<suffix>C<n>.patch` | none: <reason>
 - Fix pass: pending (applied as proposed | adapted | written anew | discarded, with why: the builder's run report)
 
 ## Verification of acceptance criteria
 
-| # | Criterion | Method | Result | Evidence |
-|---|---|---|---|---|
+| # | Criterion | Method | Command or action | Result | Evidence |
+|---|---|---|---|---|---|
 
 ## Checked and clean
 

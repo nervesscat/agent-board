@@ -768,7 +768,7 @@ describe('the step procedures are served only by get_workflow (E8, D3)', () => {
       ['`depth.md`', mid],
       ['Each return sends the builder back again, with no card and no cap', mid],
       // review
-      ['`~/.claude/feature-review/ledger.jsonl`', mid],
+      ['`QUEUE/ledger.jsonl`', mid],
       ['`git merge-base --is-ancestor origin/BASE <sha>`', mid],
       ['**The budget** is the `rounds` this workflow lists', mid],
       ['Survives when:', mid],
@@ -889,8 +889,8 @@ describe('review fix pass: one folder per review, the plan of a skipped review, 
     expect(text).toContain('never the review of the same target by a run with another prefix or none')
     // The workflow tells the agent the paths and the reconcile reads both folders.
     const maximum = flat(await workflowText('maximum', 'mid'))
-    expect(maximum).toContain('`~/.claude/feature-review/<repo-dir>-<branch>-review-first/`')
-    expect(maximum).toContain('`.../<repo-dir>-<branch>-review-second/`')
+    expect(maximum).toContain("the first run's folder is `QUEUE/<SLUG>/` for that agent's SLUG")
+    expect(maximum).toContain('the folder of its own SLUG for `<your name>/review-second`')
     expect(maximum).toContain("from each review's own `review.md` in its folder above")
     expect(maximum).toContain(
       "only the ledger line that names that same agent counts (its `path` is that run's own folder",
@@ -1070,6 +1070,15 @@ describe('review fix pass: the intent effort, the browser rule and the screensho
     expect(on).toContain('your always-on `needs-browser` rule applies')
     expect(on).not.toContain('return `STATUS: needs-browser`')
     expect(offText).not.toContain('needs-browser')
+  })
+
+  it('keeps the experience and root-cause rules and the summary sections in the ticket agent contract', () => {
+    const agent = flat(review('agents/todo-review-ticket.md'))
+    const contract = agent.slice(agent.indexOf('## The contract: proof, not claims'))
+    expect(contract).toContain('8. **Build an experience, not the example.**')
+    expect(contract).toContain('9. **Find the cause, then its siblings.**')
+    expect(contract).toContain('"Why it happened"')
+    expect(contract).toContain('"Close cases checked"')
   })
 
   it('has the orchestrator and the hand-off require screenshots of a UI change only where there is a preview step or the review took some (C3)', async () => {
@@ -1770,11 +1779,11 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
   })
 
   it('has the round’s verdict file link each finding to its patch, and record what the builder did with it', () => {
-    expect(template().split('- Patch: `patches/<file>.patch` | none: <reason>').length - 1).toBe(2)
+    expect(template().split('- Patch: `patches/<suffix>C<n>.patch` | none: <reason>').length - 1).toBe(2)
     expect(template()).toContain(
       '- Fix pass: pending (applied as proposed | adapted | written anew | discarded',
     )
-    expect(skill()).toContain("Each finding's `Patch:` line is the path of its patch")
+    expect(skill()).toContain("Each finding's `Patch:` line is the path the hunt gave its patch")
   })
 
   it('has the fix pass start from the patches, record one outcome per finding with its why, and discard the rest', async () => {
@@ -2100,9 +2109,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
 
   it('keeps probe scripts in the review folder for the next round, and keeps the worktree clean', () => {
     const hunt = flat(review('agents/feature-review-hunt.md'))
-    expect(hunt).toContain(
-      '**Kept probes.** `WORKDIR/probes/` keeps probe scripts from one round to the next',
-    )
+    expect(hunt).toContain('`WORKDIR/probes/` keeps probe scripts from one round to the next')
     expect(hunt).toContain('Look there first: rerun each script that fits the change at this head')
     expect(hunt).toContain('write new ones only for what they miss')
     expect(hunt).toContain('Save a copy of each probe worth rerunning')
@@ -2122,7 +2129,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
     const skill = flat(review('skills/feature-review/SKILL.md'))
     const recreate = [...skill.matchAll(/recreate `WORKDIR`[^.]*/g)].map((m) => m[0])
     expect(recreate.length).toBeGreaterThan(0)
-    for (const sentence of recreate) expect(sentence).toContain('keeping only its `probes/` folder')
+    for (const sentence of recreate) expect(sentence).toContain('keeping only its `WORKDIR/probes/` folder')
     expect(flat(review('agents/feature-review-hunt.md'))).toContain(
       "the review's setup keeps that folder when it recreates `WORKDIR`",
     )
@@ -2137,7 +2144,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
     ]
     for (const text of texts) expect(text).not.toMatch(/(rm|remove|delete)[^.]{0,40}probes\//i)
     expect(flat(await workflowText('standard', 'mid'))).toContain(
-      "It names the review's kept probe scripts (`probes/` in the review folder), which the builder reruns on its fix.",
+      "It names the review's kept probe scripts (`WORKDIR/probes/` of the review's own folder, not this ticket's), which the builder reruns on its fix.",
     )
   })
 
@@ -2393,5 +2400,81 @@ describe('the golden rules are named wherever an agent is told how to build or r
     expect(flat(readme)).toContain(
       'the board skill, the session skill, the golden rules skill and the review bundle accept it',
     )
+  })
+})
+
+/** Every served text the review carries: the skill bundle's markdown, and each workflow text as get_workflow serves it. */
+async function reviewTexts() {
+  const out: Record<string, string> = {}
+  for (const file of fs.readdirSync(skillDir, { recursive: true }) as string[])
+    if (file.endsWith('.md')) out[file] = read(skillDir, file)
+  for (const preset of WORKFLOW_PRESETS)
+    for (const complexity of [null, ...COMPLEXITIES])
+      out[`get_workflow ${preset} ${complexity}`] = await workflowText(preset, complexity)
+  return out
+}
+
+describe('the review texts: no repeated paragraph, one review folder root, no phase with nothing to do', () => {
+  it('has no paragraph of 40 characters or more twice in one served text', async () => {
+    const repeats: string[] = []
+    for (const [name, text] of Object.entries(await reviewTexts())) {
+      const seen = new Set<string>()
+      for (const paragraph of text.split(/\n\s*\n/)) {
+        const p = flat(paragraph).trim()
+        if (p.length < 40) continue
+        if (seen.has(p)) repeats.push(`${name}: ${p.slice(0, 80)}`)
+        seen.add(p)
+      }
+    }
+    expect(repeats).toEqual([])
+  })
+
+  it('has the claim step read the project’s notes, read an overflowing ticket short, and move a claim out of a non-active stage', async () => {
+    const text = flat(await workflowText('light', null))
+    expect(text).toContain('its `notes` hold the facts every run of this repo needs')
+    expect(text).toContain('`get_ticket` and `short: true`')
+    expect(text).toContain('`bug_found` stage takes it when the project has no work stage')
+  })
+
+  it('passes the review folder root and this run’s folder to each ticket agent, the todo-review skill’s brief', () => {
+    const brief = flat(review('skills/todo-review/SKILL.md'))
+    expect(brief).toContain('`QUEUE` and `RUN` (the ticket agent takes its test slots from `QUEUE/locks/`)')
+  })
+
+  it('names the review folder root through QUEUE only: no other folder form, and every literal feature-review path sits on a QUEUE line', async () => {
+    const offenders: string[] = []
+    for (const [name, text] of Object.entries(await reviewTexts())) {
+      for (const line of text.split('\n')) {
+        if (/(?<!skills\/)feature-review\//.test(line) && !line.includes('QUEUE'))
+          offenders.push(`${name}: ${line.trim()}`)
+        if (/(queue|todo)-<|-review-(first|second)\//.test(line)) offenders.push(`${name}: ${line.trim()}`)
+      }
+    }
+    expect(offenders).toEqual([])
+    // The one definition: the ticket agent names QUEUE as the root its inputs come from.
+    expect(review('agents/todo-review-ticket.md')).toContain('`QUEUE` (the review folder root')
+    expect(flat(review('skills/feature-review/SKILL.md'))).toContain('`queue=<path>`')
+    expect(flat(await workflowText('standard', 'high'))).toContain('queue=<QUEUE>')
+  })
+
+  it('has the refute with no candidate not started, and recorded as "no candidates", in the skill and the seeded agent', async () => {
+    const skillText = flat(review('skills/feature-review/SKILL.md'))
+    expect(skillText).toContain('When it has none, no refute agent is started')
+    expect(skillText).toContain('`no candidates`')
+    expect(skillText).not.toContain('refute always runs')
+    const { DEFAULT_AGENTS } = await import('./defaultAgents')
+    const refute = DEFAULT_AGENTS.find((a) => a.name === 'refute')!
+    expect(flat(refute.delegation)).toContain('With no candidate it is not started')
+  })
+
+  it('has the env run report list only env’s own steps, in its own section', () => {
+    const env = read(skillDir, 'review', 'run-reports', 'env.md')
+    const own = env.split("## This agent's steps")[1]!.split('## Where it goes')[0]!
+    const steps = own.split('\n').filter((l) => /^\d+\. /.test(l))
+    expect(steps).toHaveLength(8)
+    expect(steps[0]).toMatch(/runbook/)
+    expect(steps.at(-1)).toMatch(/00-env\.md/)
+    // No other phase is named in env's own steps, nor anywhere else in the env template (the common part names the agents' list, not steps).
+    expect(own).not.toMatch(/\b(spec|verify|hunt|refute|merge|intent|builder)\b/i)
   })
 })

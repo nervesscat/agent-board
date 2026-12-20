@@ -1,6 +1,6 @@
 ---
 name: feature-review-runner
-description: "Runs one complete /feature-review for a single PR or change in a given repo, unattended, and returns a fixed six-line summary without finding text. Used by the /review-queue skill, one runner per PR."
+description: "Runs one complete /feature-review for a single PR or change in a given repo, unattended, and returns a fixed eight-line summary without finding text. Used by the /review-queue skill, one runner per PR."
 ---
 
 # Feature Review: Runner

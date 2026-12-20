@@ -602,3 +602,49 @@ describe('a decision card posted while a review is open', () => {
     expect(card.warning).toContain('review')
   })
 })
+
+describe('get_ticket short: the agent’s reader', () => {
+  it('leaves out the feed, the run reports and the stage history, and keeps the summary, the tasks and the rest', async () => {
+    const t = newTicket('short read')
+    await tool('add_tasks', { ticketId: t.id, tasks: ['Implementation'] })
+    await tool('post_update', { ticketId: t.id, body: 'a progress note', progress: true })
+    await tool('set_ticket_summary', { ticketId: t.id, body: 'v1', change: 'the first write' })
+    const full = await tool('get_ticket', { ticketId: t.id })
+    expect(full.updates.length).toBeGreaterThan(0)
+    expect(full).toHaveProperty('runReports')
+    expect(full).toHaveProperty('stageHistory')
+    const short = await tool('get_ticket', { ticketId: t.id, short: true })
+    for (const key of [
+      'updates',
+      'runReports',
+      'missingRunReports',
+      'stageHistory',
+      'sendBacks',
+      'sendBackCount',
+    ])
+      expect(short, key).not.toHaveProperty(key)
+    expect(short.summary).toMatchObject({ body: 'v1' })
+    expect(short.tasks.map((r: { text: string }) => r.text)).toEqual(['Implementation'])
+    expect(short).toMatchObject({
+      id: t.id,
+      status: full.status,
+      workspaces: full.workspaces,
+      pr: full.pr,
+      push: full.push,
+    })
+    // Only the omitted keys differ: the short read is the full read without them.
+    const omitted = [
+      'updates',
+      'runReports',
+      'missingRunReports',
+      'stageHistory',
+      'sendBacks',
+      'sendBackCount',
+    ]
+    expect(Object.keys(short).sort()).toEqual(
+      Object.keys(full)
+        .filter((k) => !omitted.includes(k))
+        .sort(),
+    )
+  })
+})

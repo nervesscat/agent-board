@@ -49,8 +49,8 @@ Parse `$ARGUMENTS` as space-separated tokens:
 
 ## Step 1: Inventory
 
-Create `QUEUE = ~/.claude/feature-review/todo-<YYYYMMDD-HHMM>/` (resolve `~` with `echo ~`) and
-`QUEUE/locks/`, where the ticket agents keep their repos' test slots (Step 2).
+`QUEUE` = the review folder root: the feature-review skill's `queue=` argument (its default, resolved with `echo ~`), and create
+`RUN = QUEUE/runs/<YYYYMMDD-HHMM>/` for this run and `QUEUE/locks/`, where the ticket agents keep their repos' test slots (Step 2).
 
 1. `whoami` (your board name) and `get_project`: its `instructions`, `repos[]` (id, checkout path,
    base branch), `stages[]` and `agents[]`. The agents' `delegation` notes are the routing table
@@ -71,7 +71,7 @@ Create `QUEUE = ~/.claude/feature-review/todo-<YYYYMMDD-HHMM>/` (resolve `~` wit
 4. Per ticket, its repo (`repoId`, else the project's first repo) and that repo's checkout path
    and base branch. A repo whose checkout path does not exist on this machine: skip its tickets
    with "repo not on this machine".
-5. Write `QUEUE/plan.md`: every ticket with its repo, its complexity (the `complexity` field of its
+5. Write `RUN/plan.md`: every ticket with its repo, its complexity (the `complexity` field of its
    list row) and the preset of the workflow it follows next to it (the `workflowPreset` field of its
    list row when it names one, else the project's `workflowPreset` from `get_project`), eligibility
    and the reason it was skipped.
@@ -125,7 +125,7 @@ Loop until nothing is pending or running:
   `PORTS=<slot range>`, `BROWSER=<yes|no>`, `COMPLEXITY=<low, mid, high or max>`,
   `DEPTH=<light|standard|deep>` when
   `depth=` was given and is not `auto`, `AS=<agent name>` when the ticket is reserved, and
-  `QUEUE`. Pass `model` on the Agent call when `model=` was given. Pass `effort` on the Agent call
+  `QUEUE` and `RUN` (the ticket agent takes its test slots from `QUEUE/locks/`). Pass `model` on the Agent call when `model=` was given. Pass `effort` on the Agent call
   as the ticket's complexity sets it: `low` for low, `medium` for mid and high, `high` for max; the ticket agent passes
   each step's own effort, as the ticket's workflow names it, to every agent it starts (spec, builder,
   the review's phase agents), except the intent agent, which runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity (only the human changes it). The ticket agent reads
@@ -191,7 +191,7 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
    (other than `auto`), measure the branch
    yourself the way the ticket agent's "Review depth" says
    (`git -C REPO diff --numstat origin/BASE...<branch>`, lockfiles and generated files left out,
-   and the Classification of `QUEUE/t<id>/01-spec.md`): `DEPTH` must be at least the depth that
+   and the Classification of `RUN/t<id>/01-spec.md`): `DEPTH` must be at least the depth that
    measure gives (`light`, then `standard`, then `deep`); below it, the change was reviewed too
    lightly. Skip this measure when the ticket's workflow lists no review round for it (a low ticket,
    a level with no rounds, or the review turned off): its `DEPTH` is then `none (no review for this
@@ -254,13 +254,13 @@ them.
 
 ## Step 5: Report
 
-1. Write `QUEUE/summary.md`: one table of the tickets worked (the Step 4 rows), then the skipped
+1. Write `RUN/summary.md`: one table of the tickets worked (the Step 4 rows), then the skipped
    tickets with their reasons, then what waits on the human: every blocked ticket with its one-line
    ask, and every PR to review.
 2. If the project keeps reports (`get_report_settings`: cadence not `off`), write the current
    period's report as its prompt says, in the shape of its template, and `post_report` it (what
    was handed off, what is blocked, what waits on the human) once the human agrees.
-3. Print the table to the user, then what waits on them, then `QUEUE`. Do not restate findings or
+3. Print the table to the user, then what waits on them, then `RUN`. Do not restate findings or
    diffs: the tickets and PRs carry them.
 
 ## Notes
@@ -292,5 +292,5 @@ them.
   tickets that it was stopped and why: a `comment`, and a `set_ticket_summary` saying stopped and
   the reason. Their worktrees are registered
   on the tickets (`get_ticket` → `workspaces`), and `git worktree list` in each repo shows what is
-  left, review worktrees under `~/.claude/feature-review/` included. The test slot folders live in
-  this run's `QUEUE` only: a new run starts with none.
+  left, review worktrees under `QUEUE` included. The test slot folders live in
+  this run's `RUN` only: a new run starts with none.

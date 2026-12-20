@@ -1,4 +1,4 @@
-1. `get_project` (`PROJECT`): its `instructions` win over your defaults; its `agents` are the team, and
+1. `get_project` (`PROJECT`): its `instructions` win over your defaults; its `notes` hold the facts every run of this repo needs (CI, the protected branches, what the build rewrites): read them too; its `agents` are the team, and
    their `delegation` notes say when to call each and their `instructions` are what you brief a step's
    agent with: the workflow names, for each step that runs an agent, the Team agent that runs it (the
    human's pick on the Workflow page, else the Team agent named like the step's role, else the built-in
@@ -14,14 +14,18 @@
    read the rest itself with `get_ticket` and `list_comments`. Its `complexity` is this run's level: the
    board's value wins when it differs from `COMPLEXITY`, and `NOTES` says so. You never change a ticket's
    complexity or its workflow preset. On `RETRY`, start from the summary and posts and fix what `RETRY`
-   names before anything else.
+   names before anything else. A full read that overflows your reader is read again with `get_ticket`
+   and `short: true` (the summary, the tasks, the workspaces, the PR and the push state, without the feed
+   and the run reports); the posts and replies are then read with `list_comments`.
 3. Branch. The ticket's **own** branch is the `branch` that `get_ticket` showed in item 2, before this run
    claimed anything (a `RETRY` or re-queued run finds the one its first run claimed). Without one, choose
    a **new** name: three or four words saying what the change does, kebab-case
    (`align-author-with-text`), with no ticket number in it, that
    `git -C REPO branch -a --list <name> "origin/<name>"` does not list. Another ticket of this repo may be
    choosing a name at the same moment, so a new name is yours only once item 4 has created it.
-   `claim_ticket` with it (and `as: AS` when given).
+   `claim_ticket` with it (and `as: AS` when given). A claim can answer a stage that is not an active one (a
+   `bug_found` stage takes it when the project has no work stage): then `update_ticket` the ticket to
+   `in_progress` at once, before anything else.
 4. Worktree next to the main checkout: `<path>` = `<REPO>/../<repo folder>-<branch>`. Never work in a
    worktree that is not registered in this ticket's `workspaces`: it is someone else's.
    - Own branch: reuse the worktree registered in this ticket's `workspaces` when it is still on disk and

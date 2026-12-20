@@ -69,9 +69,9 @@ result as a reading taken. It never answers a decision (`answer_decision`).
    unified diff against the reviewed head: the file as the head has it
    (`git -C WORKTREE show <head>:<path>`), edited in a scratch copy outside the worktree
    under your prefix, then `diff -u` of the original against the edited copy, with `a/` and
-   `b/` paths of the repo's path. Write it to `WORKDIR/patches/`, named `C<n>.patch` with the
-   candidate's own number (`b-C<n>.patch` or `c-C<n>.patch` when your candidates file has the
-   suffix `-b` or `-c`). Check it with `git -C WORKTREE apply --check <patch>`, which reads and
+   `b/` paths of the repo's path. Write it to `WORKDIR/patches/` as `patches/<suffix>C<n>.patch`:
+   the candidate's own number, with `<suffix>` empty for `03-candidates.md`, `b-` for `03-candidates-b.md`
+   and `c-` for `03-candidates-c.md`. Check it with `git -C WORKTREE apply --check <patch>`, which reads and
    changes nothing; a patch that does not check is corrected or replaced by `none`. The patch
    carries no verdict: refute judges the candidate, and the builder decides whether to apply it.
    Where the fix is a design question, the scope is unclear, or two behaviours are valid,
@@ -114,7 +114,10 @@ A probe that fails with a concrete scenario is a candidate (step 8). A probe you
 flag `no`, no base URL, the page unreachable) goes in your report with why. In a later round, rerun
 the kept probes (below) and the items the fix touched.
 
-**Kept probes.** `WORKDIR/probes/` keeps probe scripts from one round to the next (the review's setup
+**Kept probes.** Two folders, one rule each: the review's folder is `WORKDIR` for the review agents, and
+every probe they keep goes to its `WORKDIR/probes/`, never into the worktree; the ticket's own folder
+(`RUN/t<TICKET>/`) is `WORKDIR` for the gate and the builder, whose probe scripts go to its `WORKDIR/probes/`.
+`WORKDIR/probes/` keeps probe scripts from one round to the next (the review's setup
 keeps that folder when it recreates `WORKDIR`). Look there first: rerun each script that fits the
 change at this head (copied into the worktree under your prefix, run, the copy deleted), and write new
 ones only for what they miss. Save a copy of each probe worth rerunning (every browser probe script, a
