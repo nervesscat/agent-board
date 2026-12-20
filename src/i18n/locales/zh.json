@@ -2139,6 +2139,7 @@
     "promptClosed": "passkey 提示已关闭或超时。请重试。"
   },
   "ticketBoard": {
+    "reviewRound": "第 {{round}} 轮",
     "stage": "阶段",
     "archiveTip_other": "归档 {{stage}} 中的{{count}}个 ticket",
     "archiveAll": "全部归档",

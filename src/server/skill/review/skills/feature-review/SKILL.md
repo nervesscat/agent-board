@@ -656,7 +656,7 @@ plan first, then the result with its proofs.
    posts a decision card (`ask_decision`) and never answers one (`answer_decision`). The two-readings
    points and undecided product choices are the spec step's to ask, before the build. A reading a
    phase or this review had to take is recorded in the summary under **Readings I chose**: the reading
-   taken and the other reading. A round that confirms bugs is fixed and re-reviewed whatever the count; a clean round ends the cycle (the workflow's end rule). Finish the read-only phases with that reading; the result goes on.
+   taken and the other reading. A round that confirms bugs is fixed and re-reviewed until the workflow's stop rule ends the cycle (a round whose confirmed findings are all minor (at least one confirmed finding: a round with only plausible findings is not one), or the ceiling of budget plus three rounds); a clean round ends the cycle too. Finish the read-only phases with that reading; the result goes on.
 4. **The result** goes to the board. For a PR: `post_review_result` (the verdict, `summary.md` as
    `summaryMd`, the commit SHA, the three checks and the counts, `repoId` when the project has
    several repos), which also posts the summary on the PR's ticket. For a branch with no PR yet: a `post_update` on the ticket with the verdict line

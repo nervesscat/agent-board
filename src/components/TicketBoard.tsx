@@ -205,6 +205,14 @@ export function TicketBoard({
                               <Updated at={t.updatedAt} />
                             </div>
                           )}
+                          {t.reviewRound !== null && (
+                            <span
+                              data-testid="card-review-round"
+                              className="mt-1.5 inline-flex w-fit items-center rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+                            >
+                              {tr('ticketBoard.reviewRound', { round: t.reviewRound })}
+                            </span>
+                          )}
                           {t.lanes.total > 0 && <LaneCount lanes={t.lanes} stages={stages} />}
                           {t.rollup.total > 0 && <Progress rollup={t.rollup} className="mt-auto pt-2" />}
                         </Link>

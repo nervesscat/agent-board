@@ -2195,6 +2195,7 @@
     "promptClosed": "passkey சாளரம் மூடப்பட்டது அல்லது நேரம் முடிந்தது. மீண்டும் முயலவும்."
   },
   "ticketBoard": {
+    "reviewRound": "சுற்று {{round}}",
     "stage": "நிலை",
     "archiveTip_one": "{{stage}}-இல் உள்ள {{count}} ticket-ஐ காப்பகப்படுத்து",
     "archiveTip_other": "{{stage}}-இல் உள்ள {{count}} ticket-களை காப்பகப்படுத்து",

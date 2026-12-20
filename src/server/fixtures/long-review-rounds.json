@@ -1,0 +1,1553 @@
+{
+  "about": "Per-round review findings of one long recorded review: the recorded result of each round, its findings with severity, verdict and origin.",
+  "fields": {
+    "round": "the review round number",
+    "verdict": "the round's review verdict as recorded",
+    "findings[].severity": "minor | medium | major",
+    "findings[].verdict": "confirmed | plausible (refuted findings are not recorded on the result)",
+    "findings[].origin": "original-build | previous-fix | pre-existing (only previous-fix means the finding came from the previous fix pass)"
+  },
+  "missing": [
+    "round 34 has no review record, so the list skips it",
+    "a round with several review results keeps the one with the most confirmed findings (round 20 has three)",
+    "not kept: result ids, reviewer authors, commit shas, finding titles and fixedIn (not needed by the rule; the titles and authors name the work)"
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F3",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F4",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F5",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F6",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F7",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F8",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F9",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F10",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F11",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "P1",
+          "severity": "minor",
+          "verdict": "plausible",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "C1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C3",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C10",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C5",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C4",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C7",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C9",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "C1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "C2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "C4",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "C6",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C7",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C9",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "C10",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "verdict": "DO NOT SHIP",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "major",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "verdict": "DO NOT SHIP",
+      "findings": [
+        {
+          "id": "K1",
+          "severity": "major",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "K2",
+          "severity": "major",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "K12",
+          "severity": "major",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "K6",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "K7",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "K8",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "K13",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "K9",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "K10",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "K11",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "K14",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 6,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F4",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F5",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F6",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "P1",
+          "severity": "medium",
+          "verdict": "plausible",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 7,
+      "verdict": "DO NOT SHIP",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "major",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F3",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F4",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F5",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F6",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F7",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F8",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F9",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 8,
+      "verdict": "DO NOT SHIP",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "major",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F3",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F4",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F5",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F6",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F7",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F8",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 9,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F4",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F5",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "P1",
+          "severity": "medium",
+          "verdict": "plausible",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "P2",
+          "severity": "minor",
+          "verdict": "plausible",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 10,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "C1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "C2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "C5",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "C3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "C4",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "C6",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "C7",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 11,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F3",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F4",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F5",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F6",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F7",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F8",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "pre-existing"
+        },
+        {
+          "id": "F9",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F10",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 12,
+      "verdict": "DO NOT SHIP",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "major",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F3",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F2",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F4",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F5",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F6",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F7",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F8",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 13,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F2",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F4",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F5",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F6",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 14,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F4",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F5",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F6",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 15,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "C1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C4",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C5",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C6",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C7",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 16,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F4",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F5",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F6",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 17,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F2",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F4",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "P1",
+          "severity": "medium",
+          "verdict": "plausible",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 18,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F2",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 19,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "C3",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 20,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F2",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F4",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F2",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "P1",
+          "severity": "minor",
+          "verdict": "plausible",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 22,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F2",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 23,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "P1",
+          "severity": "minor",
+          "verdict": "plausible",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "P2",
+          "severity": "minor",
+          "verdict": "plausible",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 24,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "C1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 25,
+      "verdict": "DO NOT SHIP",
+      "findings": [
+        {
+          "id": "C5-C6",
+          "severity": "major",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C3",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C4",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C7",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 26,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F2",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F4",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 27,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F5",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F1",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F2",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F4",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 28,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "C1",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "C2",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "C3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "C4",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 29,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 30,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 31,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 32,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F3",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F4",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F5",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F6",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F7",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F8",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 33,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 35,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 36,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 37,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 38,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F2",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F4",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 39,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F2",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 40,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F2",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F4",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 41,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F2",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 42,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F2",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 43,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F2",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "F4",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "F5",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "P1",
+          "severity": "medium",
+          "verdict": "plausible",
+          "origin": "original-build"
+        }
+      ]
+    },
+    {
+      "round": 44,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "C1",
+          "severity": "medium",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "C2",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C3",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "original-build"
+        },
+        {
+          "id": "C4",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        },
+        {
+          "id": "C5",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    },
+    {
+      "round": 45,
+      "verdict": "SHIP AFTER FIXES",
+      "findings": [
+        {
+          "id": "C1",
+          "severity": "minor",
+          "verdict": "confirmed",
+          "origin": "previous-fix"
+        }
+      ]
+    }
+  ]
+}

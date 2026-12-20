@@ -2195,6 +2195,7 @@
     "promptClosed": "passkey ప్రాంప్ట్ మూసివేయబడింది లేదా గడువు ముగిసింది. మళ్లీ ప్రయత్నించండి."
   },
   "ticketBoard": {
+    "reviewRound": "రౌండ్ {{round}}",
     "stage": "దశ",
     "archiveTip_one": "{{stage}}లోని {{count}} ticketను ఆర్కైవ్ చేయి",
     "archiveTip_other": "{{stage}}లోని {{count}} ticketsను ఆర్కైవ్ చేయి",

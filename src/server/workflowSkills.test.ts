@@ -476,7 +476,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     }
     // The presets with a round-end intent check say it where they describe that check.
     expect(flat(await workflowText('thorough', 'high'))).toContain(
-      'the next round is an ordinary round of the budget and always a full round, never a delta round (the review step\'s "Rounds after the first").',
+      'the next round is an ordinary round of the budget and of the ceiling, and always a full round, never a delta round (the review step\'s "Rounds after the first").',
     )
     expect(flat(await workflowText('maximum', 'high'))).toContain(
       'and the round after it is a full round for both reviews, never a delta round.',
@@ -1602,8 +1602,10 @@ describe('questions are asked at the spec step only', () => {
     for (const [name, text] of Object.entries(reviewProcedures)) {
       for (const phrase of forbidden) expect(text, `${name}: ${phrase}`).not.toContain(phrase)
     }
-    expect(reviewProcedures['review.md']).toContain('whatever the count')
-    expect(reviewProcedures['review.md']).toContain('the end rule above decides whether the cycle goes on')
+    expect(reviewProcedures['review.md']).toContain('at any round')
+    expect(reviewProcedures['review.md']).toContain(
+      'the stop rule above ends the cycle, at the ceiling at the latest',
+    )
     expect(reviewProcedures['review.md']).toContain('ends the cycle, and it is not a survival')
     expect(reviewProcedures['review.md']).toContain(
       'whose only open items are criteria UNVERIFIED for a reason the escalation rules name',
@@ -2477,4 +2479,89 @@ describe('the review texts: no repeated paragraph, one review folder root, no ph
     // No other phase is named in env's own steps, nor anywhere else in the env template (the common part names the agents' list, not steps).
     expect(own).not.toMatch(/\b(spec|verify|hunt|refute|merge|intent|builder)\b/i)
   })
+})
+
+describe('the review stop rule is the same in every served review text', () => {
+  const stopRuleTexts = {
+    'review.md': flat(read(skillDir, 'workflow', 'review.md')),
+    'review.light.md': flat(read(skillDir, 'workflow', 'review.light.md')),
+    'review.thorough.md': flat(read(skillDir, 'workflow', 'review.thorough.md')),
+    'review.maximum.md': flat(read(skillDir, 'workflow', 'review.maximum.md')),
+    'todo-review-ticket.md': flat(review('agents/todo-review-ticket.md')),
+  }
+  // One phrase per part of the rule: the minor-only end, the ceiling, the Open after review list, the class-level fix.
+  const keyPhrases = [
+    'A round whose confirmed findings are all minor ends the cycle',
+    'one last fix pass',
+    'budget plus three rounds',
+    'Open after review',
+    'did not converge',
+    'class-level fix',
+    'two rounds in a row',
+    'half or more of their confirmed findings from the previous fix pass',
+  ]
+
+  it.each(Object.keys(stopRuleTexts))('%s states every key phrase of the stop rule', (name) => {
+    for (const phrase of keyPhrases)
+      expect(stopRuleTexts[name as keyof typeof stopRuleTexts], phrase).toContain(phrase)
+  })
+
+  it('says the minor-only end needs a confirmed finding, and the light text counts no intent return in its ceiling', () => {
+    for (const name of ['review.md', 'review.light.md', 'review.thorough.md', 'review.maximum.md'])
+      expect(stopRuleTexts[name as keyof typeof stopRuleTexts], name).toContain(
+        'at least one confirmed finding: a round with only plausible findings is not one',
+      )
+    expect(stopRuleTexts['review.light.md']).toContain('an intent return is outside the budget')
+    expect(stopRuleTexts['review.light.md']).not.toContain('counts in it')
+  })
+
+  it('every served paragraph that states the minor-only end also says a confirmed finding is needed, in the same paragraph', async () => {
+    // Every phrasing a served text uses for the minor-only end; matched case-insensitively, so the guard only widens.
+    const minorOnlyPhrasings = [
+      'are all minor',
+      'all minor',
+      'all small',
+      'minor-only',
+      'minor only',
+      'only small findings',
+    ]
+    const { DEFAULT_AGENTS, FILES_AGENTS } = await import('./defaultAgents')
+    const texts: Record<string, string> = { ...(await servedTexts()) }
+    texts['board.md'] = read(skillDir, 'board.md')
+    for (const dir of ['workflow', 'review/agents', 'review/run-reports']) {
+      for (const file of fs.readdirSync(path.join(skillDir, dir)))
+        if (file.endsWith('.md')) texts[`${dir}/${file}`] = read(skillDir, dir, file)
+    }
+    for (const skill of fs.readdirSync(path.join(skillDir, 'review', 'skills')))
+      texts[`review/skills/${skill}/SKILL.md`] = read(skillDir, 'review', 'skills', skill, 'SKILL.md')
+    for (const agent of [...DEFAULT_AGENTS, ...FILES_AGENTS])
+      texts[`default agent ${agent.name}`] = `${agent.instructions}\n\n${agent.delegation}`
+    for (const preset of WORKFLOW_PRESETS)
+      for (const complexity of COMPLEXITIES)
+        texts[`workflow ${preset} ${complexity}`] = await workflowText(preset, complexity)
+    texts['workflow.ts'] = read(skillDir, '..', '..', 'lib', 'workflow.ts')
+    texts['reviewStop.ts'] = read(skillDir, '..', 'reviewStop.ts')
+
+    const missing: string[] = []
+    for (const [name, text] of Object.entries(texts))
+      for (const paragraph of text.split(/\n\s*\n/))
+        if (
+          minorOnlyPhrasings.some((phrase) => flat(paragraph).toLowerCase().includes(phrase)) &&
+          !flat(paragraph).includes('at least one confirmed finding')
+        )
+          missing.push(`${name}: ${flat(paragraph).slice(0, 120)}…`)
+    expect(missing).toEqual([])
+  })
+
+  it.each(Object.entries(stopRuleTexts))(
+    '%s never asks the human about a round and never says keep going',
+    (name, text) => {
+      expect(text, name).not.toContain('keep going')
+      expect(text, name).not.toContain('whatever the count')
+      expect(text, name).not.toContain('until a round is clean')
+      for (const sentence of text.split(/(?<=[.;:])\s/)) {
+        if (/\bround/.test(sentence) && sentence.includes('?')) expect(sentence, name).toBe('')
+      }
+    },
+  )
 })

@@ -2195,6 +2195,7 @@
     "promptClosed": "Die Passkey-Abfrage wurde geschlossen oder ist abgelaufen. Versuche es erneut."
   },
   "ticketBoard": {
+    "reviewRound": "Runde {{round}}",
     "stage": "Stufe",
     "archiveTip_one": "Das {{count}} Ticket in {{stage}} archivieren",
     "archiveTip_other": "Die {{count}} Tickets in {{stage}} archivieren",

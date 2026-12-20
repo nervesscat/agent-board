@@ -2195,6 +2195,7 @@
     "promptClosed": "The passkey prompt was closed or timed out. Try again."
   },
   "ticketBoard": {
+    "reviewRound": "Round {{round}}",
     "stage": "Stage",
     "archiveTip_one": "Archive the {{count}} ticket in {{stage}}",
     "archiveTip_other": "Archive the {{count}} tickets in {{stage}}",

@@ -28,6 +28,7 @@ import { type OpenTask, openTasks } from './openTasks'
 import { HttpError } from './http'
 import { getProject } from './projects'
 import { onRefsListed, readRefs } from './push'
+import { reviewBadgeRound } from './reviewStop'
 import { listRepos, ticketRepo } from './repos'
 import * as reviews from './reviews'
 import { missingReports, missingReviewPhases, ticketReports } from './runReports'
@@ -365,11 +366,24 @@ export async function ticketRows(projectId: number, filter: features.TicketFilte
   followBranches(projectId)
   const needs = await needsFor(rows, context(projectId))
   const timelines = timelinesFor(rows)
+  // The run reports' rounds, by ticket: the card's review round is the highest of its spans' and reports'.
+  const reportRounds = new Map<number, (number | null)[]>()
+  const ids = rows.map((t) => t.id)
+  for (const r of ids.length
+    ? db
+        .select({ ticketId: schema.runReports.ticketId, round: schema.runReports.round })
+        .from(schema.runReports)
+        .where(inArray(schema.runReports.ticketId, ids))
+        .all()
+    : []) {
+    reportRounds.set(r.ticketId, [...(reportRounds.get(r.ticketId) ?? []), r.round])
+  }
   return rows.map((t) => {
-    const { timeline } = timelines.get(t.id)!
+    const { timeline, events } = timelines.get(t.id)!
     return {
       ...t,
       needs: needs.get(t.id) ?? [],
+      reviewRound: reviewBadgeRound([...events.map((e) => e.round), ...(reportRounds.get(t.id) ?? [])]),
       stalled: timeline.stalled,
       lastSignalAt: timeline.lastSignalAt,
       liveness: timeline.liveness,
