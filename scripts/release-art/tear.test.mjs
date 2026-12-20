@@ -37,6 +37,7 @@ const REAL = [
   'v0.2.10',
   'v0.2.11',
   'v0.2.12',
+  'v0.2.13',
 ]
 const MATRIX = ['v0.1.0', 'v0.2.0', 'v0.3.0', 'v1.1.0', 'v1.2.0', 'v1.3.0']
 const STAND_INS = ['v0.1.0', 'v0.3.0', 'v1.1.0', 'v1.2.0', 'v1.3.0']
@@ -167,6 +168,7 @@ describe('release artwork: tear', () => {
       'clear',
       'gather',
       'gather',
+      'run',
     ])
     for (const release of manifest.releases) {
       // The accent scrap lies on the canvas, clear of its edge.
