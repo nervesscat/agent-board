@@ -945,7 +945,7 @@
 
 /* A ring of the primary chalk held between two bands (slate on the board, ink on the page), so it
    shows on the surface, on a filled button and on a pale field alike. */
-[data-theme='chalk'] :focus-visible {
+[data-theme='chalk'] :focus-visible:not([class*='focus-visible:ring-0']) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
   box-shadow:

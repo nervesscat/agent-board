@@ -595,7 +595,13 @@
  * Not on what only holds focus for the script (tabindex -1), nor on the editor and the popups, which
  * mark focus on their frame.
  */
-[data-theme='zen'] :focus-visible:not([tabindex='-1'], [contenteditable='true'], [data-slot$='-content']) {
+[data-theme='zen']
+  :focus-visible:not(
+    [tabindex='-1'],
+    [contenteditable='true'],
+    [data-slot$='-content'],
+    [class*='focus-visible:ring-0']
+  ) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
   --tw-ring-shadow: 0 0 #0000;

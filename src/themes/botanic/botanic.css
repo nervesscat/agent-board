@@ -484,7 +484,7 @@
     [role='checkbox'],
     [role='combobox'],
     [tabindex='0']
-  ):focus-visible {
+  ):focus-visible:not([class*='focus-visible:ring-0']) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
   --tw-ring-shadow: 0 0 #0000;

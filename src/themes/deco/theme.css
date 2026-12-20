@@ -419,7 +419,7 @@
     [role='combobox'],
     [role='menuitem'],
     [tabindex='0']
-  ):focus-visible {
+  ):focus-visible:not([class*='focus-visible:ring-0']) {
   --tw-ring-color: transparent;
   outline: 2px solid var(--ring);
   outline-offset: 2px;
