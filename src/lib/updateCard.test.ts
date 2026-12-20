@@ -7,6 +7,7 @@ import {
   forgetUpdateMemory,
   NO_UPDATE_MEMORY,
   recallUpdateMemory,
+  rememberUpdateInstalled,
   rememberUpdateSeen,
   rememberUpdateSkipped,
   shouldShow,
@@ -18,10 +19,12 @@ const desktop = (over: Partial<DesktopUpdates> = {}): DesktopUpdates => ({
   mode: 'desktop',
   installed: '0.2.0',
   packageType: 'pacman',
+  canInstall: true,
   status: 'none',
   newest: null,
   progress: null,
   error: null,
+  checkFailed: false,
   manual: null,
   checkedAt: null,
   settings: { autoCheck: true, prereleases: false },
@@ -29,7 +32,16 @@ const desktop = (over: Partial<DesktopUpdates> = {}): DesktopUpdates => ({
 })
 
 const available = (version = '0.3.0'): DesktopUpdates =>
-  desktop({ status: 'available', newest: { version, notes: 'Fixes', notesMarkdown: 'Fixes', date: null } })
+  desktop({
+    status: 'available',
+    newest: {
+      version,
+      notes: 'Fixes',
+      notesMarkdown: 'Fixes',
+      date: null,
+      download: 'https://example.test/download',
+    },
+  })
 
 /** A storage like localStorage, with whatever is already in it. */
 function fakeStore(saved: string | null = null) {
@@ -165,6 +177,37 @@ describe('what this browser remembers', () => {
     stop()
     rememberUpdateSkipped('0.4.0', store)
     expect(heard).toHaveBeenCalledTimes(2)
+  })
+
+  it('a show is not a choice: showing a skipped release again keeps its Skip', () => {
+    const store = fakeStore()
+    const heard = vi.fn()
+    const stop = subscribeUpdateMemory(heard)
+    rememberUpdateSkipped('0.3.0', store)
+    expect(heard).toHaveBeenCalledTimes(1)
+    // A status flap or another tab shows the card for the same release again: the Skip stands.
+    rememberUpdateSeen('0.3.0', store)
+    rememberUpdateSeen('0.3.0', store)
+    expect(recallUpdateMemory(store)).toEqual({ seenVersion: '0.3.0', skippedVersion: '0.3.0' })
+    expect(heard).toHaveBeenCalledTimes(1)
+    stop()
+  })
+
+  it('an Install of the skipped release replaces its Skip; another release keeps it, whichever writer', () => {
+    const store = fakeStore()
+    const heard = vi.fn()
+    const stop = subscribeUpdateMemory(heard)
+    rememberUpdateSkipped('0.3.0', store)
+    rememberUpdateSeen('0.4.0', store)
+    expect(recallUpdateMemory(store)).toEqual({ seenVersion: '0.4.0', skippedVersion: '0.3.0' })
+    expect(heard).toHaveBeenCalledTimes(1)
+    rememberUpdateInstalled('0.4.0', store)
+    expect(recallUpdateMemory(store)).toEqual({ seenVersion: '0.4.0', skippedVersion: '0.3.0' })
+    expect(heard).toHaveBeenCalledTimes(1)
+    rememberUpdateInstalled('0.3.0', store)
+    expect(recallUpdateMemory(store)).toEqual({ seenVersion: '0.3.0', skippedVersion: null })
+    expect(heard).toHaveBeenCalledTimes(2)
+    stop()
   })
 })
 

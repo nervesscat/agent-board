@@ -320,14 +320,16 @@
     "installed": "已安装",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "最新发布版",
-    "unsupported": "此应用副本无法自行更新：它从解压后的文件夹运行，而不是从安装程序或软件包运行。请从 GitHub 安装发布版，以便在这里获取更新。",
+    "unsupported": "此副本从源代码运行，而不是从已安装的版本运行，因此没有可检查的发布版本。请从 GitHub 安装一个发布版本，以便在此获得更新。",
     "checking": "检查中…",
     "checkNow": "立即检查",
+    "checkFailed": "上次检查无法连接发布源,因此最新版本可能已经变化。按立即检查重试。如果仍然失败,请检查网络连接,或在此获取最新版本:",
     "install": "下载并安装",
     "downloadAria": "下载",
     "downloading": "正在下载 {{version}}… {{percent}}%",
     "installing": "正在安装 {{version}}：看板会短暂停止，应用随后以新版本重新启动。",
     "whatsNew": "{{version}} 的新变化",
+    "noNotes": "没有发布说明。",
     "autoCheck": "启动时及每六小时检查更新",
     "prereleases": "包含预发布版（如 0.3.0-beta.1）",
     "note": "在你点击“下载并安装”之前，不会下载或安装任何内容。每次下载都会先对照发布元数据中的 sha512 校验。",
@@ -342,8 +344,11 @@
       "artwork": "发布版插图",
       "available": "CrossBoard {{version}} 可用",
       "skip": "跳过此版本",
-      "installNow": "立即安装"
-    }
+      "installNow": "立即安装",
+      "download": "下载"
+    },
+    "download": "下载",
+    "byHand": "此副本无法自行安装更新：它从解压的文件夹运行，或从应用无法写入的文件夹运行。请下载新版本，并安装到此副本之上。发布页面列出了所有安装包。"
   },
   "skills": {
     "install": "安装 skill",

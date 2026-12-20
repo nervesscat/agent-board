@@ -31,6 +31,8 @@ import { CLEANUP_DELETE_JOB, countsOf, deleteResults, keptItems } from '#/lib/cl
 import { formatNumber } from '#/lib/format'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 import { currentProjectId, useProjects } from '#/lib/project'
+import { useRepeatGuard } from '#/lib/useRepeatGuard'
+import { cn } from 'cn'
 
 /**
  * The top bar's notifications: a bell with the number of things the human should see in the project the
@@ -716,15 +718,23 @@ function AlertButtonView({
   onAction: (button: AlertButton) => void
 }) {
   const { t } = useTranslation()
+  const once = useRepeatGuard()
   if (button.kind === 'link') {
-    const className = buttonVariants({ variant: 'outline', size: 'sm' })
+    const className = cn(buttonVariants({ variant: button.primary ? 'default' : 'outline', size: 'sm' }))
     // A board path stays inside the board's router; an absolute URL opens outside it.
     return button.href.startsWith('/') ? (
       <Link to={button.href as never} className={className}>
         {button.label}
       </Link>
     ) : (
-      <a href={button.href} target="_blank" rel="noreferrer" className={className}>
+      <a
+        href={button.href}
+        target="_blank"
+        rel="noreferrer"
+        // A repeat within a second (a double click, or Enter pressed again) would open a second window.
+        onClick={once()}
+        className={className}
+      >
         {button.label}
       </a>
     )

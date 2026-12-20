@@ -320,14 +320,16 @@
     "installed": "Đã cài",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Bản phát hành mới nhất",
-    "unsupported": "Bản ứng dụng này không tự cập nhật được: nó chạy từ thư mục đã giải nén, không phải từ trình cài đặt hay gói. Hãy cài một bản phát hành từ GitHub để nhận cập nhật tại đây.",
+    "unsupported": "Bản này chạy từ mã nguồn, không phải bản dựng đã cài, nên không có bản phát hành nào để kiểm tra. Hãy cài một bản phát hành từ GitHub để nhận cập nhật tại đây.",
     "checking": "Đang kiểm tra…",
     "checkNow": "Kiểm tra ngay",
+    "checkFailed": "Lần kiểm tra gần nhất không kết nối được tới nguồn bản phát hành, nên bản mới nhất có thể đã thay đổi. Nhấn Kiểm tra ngay để thử lại. Nếu vẫn lỗi, hãy kiểm tra kết nối internet hoặc tải bản mới nhất tại đây:",
     "install": "Tải xuống và cài đặt",
     "downloadAria": "Tải xuống",
     "downloading": "Đang tải {{version}}… {{percent}}%",
     "installing": "Đang cài {{version}}: board dừng một lúc và ứng dụng khởi động lại với phiên bản mới.",
     "whatsNew": "Có gì mới trong {{version}}",
+    "noNotes": "Không có ghi chú phát hành.",
     "autoCheck": "Kiểm tra cập nhật khi khởi động và mỗi sáu giờ",
     "prereleases": "Gồm cả bản tiền phát hành (0.3.0-beta.1 và tương tự)",
     "note": "Không có gì được tải hay cài cho đến khi bạn bấm Tải xuống và cài đặt. Mỗi bản tải xuống được đối chiếu với sha512 trong metadata của bản phát hành trước.",
@@ -342,8 +344,11 @@
       "artwork": "Ảnh phát hành",
       "available": "CrossBoard {{version}} đã có",
       "skip": "Bỏ qua phiên bản này",
-      "installNow": "Cài ngay"
-    }
+      "installNow": "Cài ngay",
+      "download": "Tải về"
+    },
+    "download": "Tải về",
+    "byHand": "Bản này không tự cài được bản cập nhật: nó chạy từ thư mục đã giải nén, hoặc từ thư mục mà ứng dụng không ghi được. Hãy tải bản phát hành mới và cài đè lên bản này. Trang phát hành có mọi gói cài đặt."
   },
   "skills": {
     "install": "Cài skill",

@@ -40,6 +40,8 @@ export default {
     'El tablero se ejecuta en otra máquina: comprueba que esta tenga conexión y que el tablero esté en marcha allí. La app lo reintenta sola, y {{retry}} lo intenta al instante.',
   updateAvailable: '{{name}} {{version}} está disponible',
   updateNotifyLocal: 'Ábrelo para ver qué cambió e instálalo desde Ajustes, Actualizaciones.',
+  updateNotifyDownload:
+    'Esta copia no puede instalar actualizaciones por sí misma: descarga la nueva versión desde la página de la versión.',
   updateNotifyRemote:
     'Abre la página de la versión para ver qué cambió. El tablero que muestra esta app se actualiza donde se ejecuta.',
 }

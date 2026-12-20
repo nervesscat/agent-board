@@ -326,14 +326,16 @@
     "installed": "Installed",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Newest release",
-    "unsupported": "This copy of the app cannot update itself: it runs from an unpacked folder, not from its installer or a package. Install a release from GitHub to get updates here.",
+    "unsupported": "This copy of the app runs from source, not from an installed build, so it has no release to check against. Install a release from GitHub to get updates here.",
     "checking": "Checking…",
     "checkNow": "Check now",
+    "checkFailed": "The last check could not reach the release feed, so the newest release may have changed. Press Check now to try again. If it keeps failing, check the internet connection or get the newest release here:",
     "install": "Download and install",
     "downloadAria": "Download",
     "downloading": "Downloading {{version}}… {{percent}}%",
     "installing": "Installing {{version}}: the board stops for a moment and the app starts again as the new version.",
     "whatsNew": "What's new in {{version}}",
+    "noNotes": "No release notes.",
     "autoCheck": "Check for updates at start and every six hours",
     "prereleases": "Include pre-releases (0.3.0-beta.1 and the like)",
     "note": "Nothing is downloaded or installed until you press Download and install. Each download is checked against the sha512 in the release's metadata first.",
@@ -348,8 +350,11 @@
       "artwork": "Release artwork",
       "available": "CrossBoard {{version}} is available",
       "skip": "Skip this version",
-      "installNow": "Install now"
-    }
+      "installNow": "Install now",
+      "download": "Download"
+    },
+    "download": "Download",
+    "byHand": "This copy cannot install updates itself: it runs from an unpacked folder, or from a folder the app cannot write to. Download the new release and install it over this copy. The release page lists every package."
   },
   "skills": {
     "install": "Install skill",

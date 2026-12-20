@@ -40,6 +40,8 @@ export default {
     'O quadro roda em outra máquina: verifique se esta está online e se o quadro está em execução lá. O app tenta de novo sozinho, e {{retry}} tenta na hora.',
   updateAvailable: '{{name}} {{version}} está disponível',
   updateNotifyLocal: 'Abra para ver o que mudou e instale em Configurações, Atualizações.',
+  updateNotifyDownload:
+    'Esta cópia não consegue instalar atualizações sozinha: baixe a nova versão na página da release.',
   updateNotifyRemote:
     'Abra a página da versão para ver o que mudou. O quadro que este app mostra é atualizado onde ele roda.',
 }

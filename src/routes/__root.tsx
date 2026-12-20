@@ -173,6 +173,9 @@ function Board() {
       </header>
       <HostToolsBanner />
       <ReportDueBanner />
+      {/* Not focusable by click or Tab: the update card gives main a tabindex only while it hands focus here
+          when it closes under it (UpdateCard). A click on the page's blank content, sidebar included, leaves
+          focus on the body. */}
       <main className="mx-auto w-full max-w-7xl px-4 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         {/* Remounted when the language changes, so every text, date and number is drawn again in it. */}
         <Fragment key={i18n.language}>

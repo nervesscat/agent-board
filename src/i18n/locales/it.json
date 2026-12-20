@@ -326,14 +326,16 @@
     "installed": "Installata",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Ultima release",
-    "unsupported": "Questa copia dell'app non può aggiornarsi da sola: è eseguita da una cartella non impacchettata, non dal suo installer né da un pacchetto. Installa una release da GitHub per ricevere qui gli aggiornamenti.",
+    "unsupported": "Questa copia gira dal codice sorgente, non da una build installata, quindi non ha una release con cui confrontarsi. Installa una release da GitHub per ricevere gli aggiornamenti qui.",
     "checking": "Controllo in corso…",
     "checkNow": "Controlla ora",
+    "checkFailed": "L'ultimo controllo non è riuscito a raggiungere il feed delle versioni, quindi l'ultima versione potrebbe essere cambiata. Premi Controlla ora per riprovare. Se continua a non funzionare, verifica la connessione a internet o scarica qui la versione più recente:",
     "install": "Scarica e installa",
     "downloadAria": "Scarica",
     "downloading": "Download di {{version}}… {{percent}}%",
     "installing": "Installazione di {{version}}: la bacheca si ferma un momento e l'app riparte nella nuova versione.",
     "whatsNew": "Novità di {{version}}",
+    "noNotes": "Nessuna nota di rilascio.",
     "autoCheck": "Cerca aggiornamenti all'avvio e ogni sei ore",
     "prereleases": "Includi le pre-release (0.3.0-beta.1 e simili)",
     "note": "Nulla viene scaricato o installato finché non premi Scarica e installa. Ogni download viene prima verificato con lo sha512 dei metadati della release.",
@@ -348,8 +350,11 @@
       "artwork": "Illustrazione della release",
       "available": "È disponibile CrossBoard {{version}}",
       "skip": "Salta questa versione",
-      "installNow": "Installa ora"
-    }
+      "installNow": "Installa ora",
+      "download": "Scarica"
+    },
+    "download": "Scarica",
+    "byHand": "Questa copia non può installare da sola gli aggiornamenti: funziona da una cartella non impacchettata, o da una cartella in cui l'app non può scrivere. Scarica la nuova versione e installala sopra questa copia. La pagina della release elenca tutti i pacchetti."
   },
   "skills": {
     "install": "Installa la skill",

@@ -40,6 +40,8 @@ export default {
     'Das Board läuft auf einem anderen Rechner: Prüfe, ob dieser online ist und das Board dort läuft. Die App versucht es von selbst erneut, und {{retry}} versucht es sofort.',
   updateAvailable: '{{name}} {{version}} ist verfügbar',
   updateNotifyLocal: 'Öffne es, um zu sehen, was neu ist, und installiere es unter Einstellungen, Updates.',
+  updateNotifyDownload:
+    'Diese Kopie kann Updates nicht selbst installieren: Lade die neue Version auf der Release-Seite herunter.',
   updateNotifyRemote:
     'Öffne die Release-Seite, um zu sehen, was neu ist. Das Board, das diese App zeigt, wird dort aktualisiert, wo es läuft.',
 }

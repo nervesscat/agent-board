@@ -27,7 +27,7 @@ export { ALERT_GROUPS, ALERT_GROUP_LABELS, ALERT_SEVERITIES, type AlertGroup, ty
 /** A button on an alert. Snooze and Dismiss are not buttons: every alert has them. */
 export type AlertButton =
   /** Opens a board path (`/projects/3/cleanup`). */
-  | { id: string; label: string; kind: 'link'; href: string }
+  | { id: string; label: string; kind: 'link'; href: string; primary?: boolean }
   /** Copies `text` (a command to run) to the clipboard. */
   | { id: string; label: string; kind: 'copy'; text: string }
   /** Runs the type's handler of the same id on the server. */
