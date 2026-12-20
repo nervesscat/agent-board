@@ -724,13 +724,13 @@ plan first, then the result with its proofs.
    off; the review itself never runs it, the orchestrator that hands the ticket off does (the
    todo-review skill's ticket agent). It runs on every ticket, of any complexity (low included, which
    has no review rounds), and again after any human comment that sent the ticket back. It runs the
-   Team agent the intent step names in the project's workflow (`get_workflow`; by default the project's agent named `intent`, else the built-in `feature-review-intent`) at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity,
+   Team agent the intent step names in the project's workflow (`get_workflow`; by default the project's agent named `intent`, else the built-in `feature-review-intent`) at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max),
    and gives it only the human's own words and attachments (the ticket's instructions, every post
    and reply by the human, newest last, and the human's own answer on a decision card, the latest comment that sent the ticket back weighing most)
-   and the result (the preview, the screenshots or recordings, the diff). It never gets the
-   builder's plan, the spec, the review's findings or the options an agent put on a card, so it cannot inherit their reading. It returns
-   one line per thing the human asked (`done as asked`, `done differently (how)` or `not done`, with
-   the evidence) and a verdict, `matches` or `does not match`. `matches` hands off. When the ticket's workflow lists the intent step as skipped (a low ticket with the check
+   and the result (the running result — the preview, or the app the ticket agent starts from the worktree when no preview runs before the check — its ready browser script, the screenshots or recordings, the diff). It never gets the
+   builder's plan, the spec, the review's findings or the options an agent put on a card, so it cannot inherit their reading. The ticket agent also runs it once on the plan after the spec, before anything is built, on the spec's readings. It returns
+   one line per thing the human asked (`done as asked`, `done differently (how)`, `not done` or `cannot judge from the result`, with
+   the evidence), up to three likely push-backs (`narrow reading`, `wrong at first sight` or `manual step in an automatic flow`, each with its evidence: a screenshot on a UI result, a file line or excerpt otherwise), and a verdict, `matches`, `does not match` or `not checked`; on a UI ticket it drives the running result at desktop and phone width, light and dark, and uses the feature once, and a verdict without that drive is `not checked`, never `matches` (the ticket agent fixes the running result or browser-script handoff and runs it again). `matches` hands off. When the ticket's workflow lists the intent step as skipped (a low ticket with the check
    turned off on the Workflow page), no check runs and none is required. `does not match`
    goes back to the builder with the intent check's lines as the brief, then the gate, then ONE more
    review round of the ticket's workflow, always a full round, never a delta round (numbering continues from the last round; a ticket whose

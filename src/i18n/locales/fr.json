@@ -1624,6 +1624,7 @@
       "unsettled": "Constats qu’il n’a pas pu trancher, et pourquoi",
       "asked": "Ce que l’humain a demandé, dans ses mots",
       "compared": "Comment chaque demande a été comparée au résultat",
+      "pushbacks": "Objections probables",
       "conflicts": "Le merge, ses conflits, et comment ils ont été lus"
     },
     "label": "{{agent}} tour {{round}}",

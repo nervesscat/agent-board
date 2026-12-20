@@ -1580,6 +1580,7 @@
       "unsettled": "无法判定的发现及原因",
       "asked": "人的要求，用他们自己的话",
       "compared": "每项要求如何与结果对照",
+      "pushbacks": "可能被指出的问题",
       "conflicts": "merge、冲突，以及如何解读"
     },
     "label": "{{agent}} 第{{round}}轮",

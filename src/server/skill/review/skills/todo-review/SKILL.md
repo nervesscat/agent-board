@@ -145,7 +145,7 @@ Loop until nothing is pending or running:
   `model` on the Agent call when `model=` was given. Pass `effort` on the Agent call
   as the ticket's complexity sets it: `low` for low, `medium` for mid and high, `high` for max; the ticket agent passes
   each step's own effort, as the ticket's workflow names it, to every agent it starts (spec, builder,
-  the review's phase agents), except the intent agent, which runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity (only the human changes it). The ticket agent reads
+  the review's phase agents), including the intent agent, which runs at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max), only the human changes it. The ticket agent reads
   the project's workflow itself (`get_workflow` with its ticket) and follows it: you pass it none.
   Tell it to
   `get_ticket` the ticket before anything else and to carry its context — the instructions, the
@@ -204,10 +204,10 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
    is required and the summary says it was turned off on the Workflow page (when it runs, it is the workflow's
    intent step, locked above low: after the last review round and before the hand-off, and again after a human comment that sent
    the ticket back;
-   at its step's effort (`low` by default), from only the human's words (their answers on decision cards included) and attachments and the result, never the builder's
+   at its step's effort (`auto` by default in every preset, which follows the ticket's complexity), from only the human's words (their answers on decision cards included) and attachments and the result (or the app the ticket agent starts from the worktree when no preview runs before the check), never the builder's
    plan, the spec, the review's findings or the options an agent put on a card; `does not match` goes back to the builder, then the gate, then one more review round of the
    workflow's phases (outside the round budget; the loop repeats until the check matches, with no card), then the intent check
-   again; it runs on the preview started before it, and again on any new head), the preview was started
+   again; a UI check drives the running result at desktop and phone width, light and dark, and uses the feature once, and without that drive its verdict is `not checked`, which is never accepted (fix the running result or browser-script handoff and run it again); it also runs once on the plan after the spec, before anything is built, and a `does not match` there goes back to the spec until it matches; it runs on the running result handed to it first (the preview started before it, or the app the ticket agent starts from the worktree when no preview runs before the check), and again on any new head), the preview was started
    before the move to review whenever the project has a preview setup and the change can be previewed
    (unless the ticket's workflow lists the preview step as skipped: then none is required and the
    summary says it was turned off on the Workflow page), and `open` is empty, or holds only the

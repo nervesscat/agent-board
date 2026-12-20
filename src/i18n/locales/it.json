@@ -1624,6 +1624,7 @@
       "unsettled": "Problemi che non ha saputo stabilire, e perché",
       "asked": "Cosa ha chiesto l'utente, con le sue parole",
       "compared": "Come ogni richiesta è stata confrontata con il risultato",
+      "pushbacks": "Probabili obiezioni",
       "conflicts": "Il merge, i suoi conflitti e come sono stati letti"
     },
     "label": "{{agent}} round {{round}}",

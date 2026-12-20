@@ -881,7 +881,7 @@ describe('the board skill, AGENTS.md, the session skill and review-queue point a
       "then one more review round of the project's workflow (the numbering continues), then the intent check again.",
       'a review round that does not survive goes back to the builder',
       'the build goes to hand-off only with evidence for every criterion',
-      "the **intent** agent runs at its workflow step's effort (`low` by default in every preset) before the hand-off",
+      "the **intent** agent runs at its workflow step's effort (`auto` by default in every preset, which follows the ticket's complexity) before the hand-off",
       'Max is for work built from scratch (a whole site or app, a new product or standalone service); a feature in an existing codebase is at most high, however difficult.',
     ]) {
       expect(agentsDoc, `AGENTS.md: ${sentence}`).toContain(sentence)
@@ -920,7 +920,7 @@ describe('the board skill, AGENTS.md, the session skill and review-queue point a
     expect(queue).toContain("the build cycle of the project's workflow (`get_workflow`")
     expect(queue).toContain("the rounds a ticket gets are the workflow's for its level")
     expect(queue).toContain(
-      "except the intent agent, which runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity",
+      "including the intent agent, which runs at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max)",
     )
   })
 })
@@ -1227,17 +1227,30 @@ describe('review fix pass: the intent effort, the browser rule and the screensho
       /runs at `?low`? effort,? whatever/i,
       /at `low` effort,? whatever/i,
       /effort low \(the Agent tool's `effort: low`\) for every complexity/i,
+      /(?:`low`|low) unless the human set/i,
+      /intent check at `?low`?/i,
+      /\bintent agent[^.]{0,80}`?low`? by default/i,
+      /\bintent (?:agent|check)[^.]{0,100}\bruns at `?low`?\b/i,
+      /each with (?:a|its) screenshot\b/i,
+      /the preview is started first, with its screenshots, and the check/i,
+      /drive the running preview\b/i,
     ]
     const texts: Record<string, string> = {
       ...(await servedTexts()),
       'feature-review-intent.md': review('agents/feature-review-intent.md'),
       'mcp.ts': read(skillDir, '..', 'mcp.ts'),
       'defaultAgents.ts': read(skillDir, '..', 'defaultAgents.ts'),
+      'workflow/review.md': read(skillDir, 'workflow', 'review.md'),
+      'workflow/review.thorough.md': read(skillDir, 'workflow', 'review.thorough.md'),
+      'workflow/review.maximum.md': read(skillDir, 'workflow', 'review.maximum.md'),
     }
+    expect(flat(texts['workflow/review.md']!)).toContain(
+      "The one exception is the intent agent: it runs at the intent step's effort, `auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max, unless the human set another.",
+    )
     for (const [name, text] of Object.entries(texts))
       for (const re of stale) expect(flat(text), `${name}: ${re}`).not.toMatch(re)
     const step =
-      "the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity"
+      "the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max)"
     for (const [name, text] of [
       ['board skill', (await boardSkills())['board skill (mcp)']!],
       ['AGENTS.md', read(root, 'AGENTS.md')],
@@ -1253,7 +1266,7 @@ describe('review fix pass: the intent effort, the browser rule and the screensho
       ['AGENTS.md', read(root, 'AGENTS.md')],
     ] as const)
       expect(flat(text), name).toContain(
-        'the intent agent too, at the effort its own step gives, `low` by default in every preset)',
+        "the intent agent too, at the effort its own step gives, `auto` by default in every preset, which follows the ticket's complexity)",
       )
   })
 
@@ -1756,7 +1769,7 @@ describe('questions are asked at the spec step only', () => {
     const specNext = flat(DEFAULT_AGENTS.find((a) => a.name === 'spec')!.delegation)
     expect(specNext).toContain('two readings with visibly different results')
     expect(specNext).toContain('all at once')
-    expect(specNext).toContain('None → **builder**')
+    expect(specNext).toContain("None → the intent check's plan run on the spec's readings")
     expect(await workflowText('standard', 'mid')).toContain('all at once')
     expect(flat(await workflowText('standard', 'mid'))).toContain(
       'except a product choice uncovered while building',
@@ -2117,7 +2130,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
         )
         const preview = step(text, 'Preview')
         expect(preview, at).toContain(
-          'When the gate already started it for this head (the early look, after the first gate and before round 1: the gate step says when), it runs: reuse it, take only the screenshots still missing and build nothing.',
+          'When the gate already started it for this head (the early look, after the first gate and before round 1: the gate step says when), it runs: reuse it and the browser script the early look prepared, take only the screenshots still missing and build nothing.',
         )
         expect(preview, at).toContain('never build the head twice for the preview')
       }
@@ -2189,12 +2202,19 @@ describe('the early look and the browser probes for a ticket that touches UI or 
       expect(low, preset).not.toContain('**The early look**')
       expect(low, preset).not.toContain('alongside review round 1')
     }
-    // With the preview off the round-1 intent run still runs, on the diff alone.
+    // With the preview off the round-1 intent run still runs: on a UI ticket the ticket agent starts the
+    // running app and hands the check the URL, the script and its screenshots.
     const standardOff = await project('standard', 'mid', { steps: { preview: { enabled: false } } })
     expect(step(standardOff, 'Gate')).toContain(
       'The preview step is turned off, so there is no preview and no direction post.',
     )
-    expect(step(standardOff, 'Intent check')).toContain('only the diff at that head.')
+    expect(step(standardOff, 'Gate')).toContain(
+      'On a UI ticket the ticket agent starts the running app from the worktree on a free port from `PORTS`',
+    )
+    expect(step(standardOff, 'Intent check')).not.toContain('only the diff at that head.')
+    expect(step(standardOff, 'Intent check')).toContain(
+      'On a UI early-look ticket the ticket agent starts the running app from the worktree on a free port from `PORTS`',
+    )
   })
 
   it('runs the intent check alongside round 1 on the diff and the gate’s screenshots, and keeps the run before the hand-off', async () => {
@@ -2202,7 +2222,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
       const text = await workflowText(preset, 'mid')
       const intent = step(text, 'Intent check')
       expect(intent, preset).toContain(
-        "For an early-look ticket (the claim step's item 5) it also runs once alongside review round 1: start it as round 1 starts, on the head the first gate passed, briefed with the human's own words (below) and only the diff at that head and the screenshots the gate took for the early look.",
+        "For an early-look ticket (the claim step's item 5) it also runs once alongside review round 1: start it as round 1 starts, on the head the first gate passed, briefed with the human's own words (below) and the diff at that head, the preview the gate started for the early look (its URL), the ready browser script (`WORKDIR/intent-drive.mjs`) and the screenshots the gate took. On a UI early-look ticket the check drives that preview at desktop and phone width, light and dark, and uses the feature once like any result run; without that drive the verdict is `not checked`, never `matches`, and you fix the handoff and rerun this run (not a builder return).",
       )
       expect(intent, preset).toContain("Its `does not match` lines go to the builder with round 1's findings")
       expect(intent, preset).toContain(
@@ -2220,12 +2240,15 @@ describe('the early look and the browser probes for a ticket that touches UI or 
       expect(step(text, 'Gate'), preset).toContain(
         "The intent step's round-1 run starts with it (that step says how).",
       )
+      expect(step(text, 'Gate'), preset).toContain(
+        'On a UI ticket also prepare the ready browser script the intent check drives, as the preview step describes (`WORKDIR/intent-drive.mjs`: desktop and phone width, light and dark, the feature once, `WORKDIR/intent-shots/`), and hand it with the preview URL and the screenshots to the intent check (that step says how).',
+      )
     }
     // Thorough and Maximum check intent at the end of every round already: round 1's is the early one.
     for (const preset of ['thorough', 'maximum'] as const) {
       const text = await workflowText(preset, 'mid')
       expect(step(text, 'Intent check'), preset).toContain(
-        "For an early-look ticket (the claim step's item 5), round 1's round-end intent check is its early check: no second run in round 1.",
+        "For an early-look ticket (the claim step's item 5), round 1's round-end intent check is its early check: no second run in round 1; on a UI ticket the drive above is required for it too (`not checked` is fixed and re-run, not a builder return).",
       )
       expect(flat(text), preset).not.toContain('alongside review round 1')
       expect(step(text, 'Gate'), preset).not.toContain('round-1 run')
@@ -2235,15 +2258,30 @@ describe('the early look and the browser probes for a ticket that touches UI or 
   it('has the intent agent file name its run alongside round 1 and its inputs, and the round in its report', () => {
     const file = review('agents/feature-review-intent.md')
     expect(frontmatter(file, 'description')).toContain(
-      "Runs at low effort after the last review round and before every hand-off, on every ticket, and also alongside review round 1 for a ticket that touches UI or starts from the human's own words.",
+      "Runs at its workflow step's effort (auto by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max) after the last review round and before every hand-off, on every ticket, alongside review round 1 for a ticket that touches UI or starts from the human's own words, and once on the plan after the spec before anything is built.",
     )
     const input = flat(file.split('## Input')[1]!.split('## Task')[0]!)
     expect(input).toContain(
-      "A run alongside review round 1 (for a ticket that touches UI or starts from the human's own words) gets only the diff at the head the first gate passed and the screenshots the gate took then",
+      "A run alongside review round 1 (for a ticket that touches UI or starts from the human's own words) gets the human's words, the diff at the head the first gate passed, the running result (the preview the gate started for the early look when the preview step runs, or the app the ticket agent started from the worktree on a free port from `PORTS` with a copy of the data when no preview runs before the check), the ready browser script (`WORKDIR/intent-drive.mjs`) and the screenshots taken then: on a UI ticket it drives that running result at the four views and uses the feature once like any result run, and without that drive its verdict is `not checked`, never `matches`",
     )
     expect(input).toContain('the run before the hand-off gets the preview of the head being handed off')
     expect(input).toContain('Your report carries the round.')
-    expect(flat(file)).toContain('open the preview (when you were given one)')
+    expect(flat(file)).toContain(
+      '**Open the running result** at the URL you were given — the preview when there is one, or the app the ticket agent started from the worktree when the preview step is turned off or runs after this check',
+    )
+  })
+
+  it('has the summary step carry each push-back’s evidence, never unconditional screenshots', async () => {
+    for (const preset of REVIEW_PRESETS)
+      for (const tweak of [{}, { steps: { preview: { enabled: false } } }]) {
+        const text = await project(preset, 'mid', tweak)
+        const summary = step(text, 'Summary')
+        const at = `${preset}/${JSON.stringify(tweak)}`
+        expect(summary, at).toContain(
+          'each with its evidence: a screenshot on a UI result, a file line or excerpt otherwise',
+        )
+        expect(summary, at).not.toMatch(/each with (?:a|its) screenshot\b/i)
+      }
   })
 
   it('has a round-1 hunt on a UI change drive a browser through the fixed probe list', () => {
@@ -2488,7 +2526,7 @@ describe('the golden rules are named wherever an agent is told how to build or r
     // output path. It notes the rules it sees broken, and a rule line is not by itself a `does not match`.
     const intent = flat(review('agents/feature-review-intent.md'))
     expect(intent).toContain(
-      'before the hand-off gets the preview of the head being handed off. Your report carries the round. 3. Output path.',
+      'the run before the hand-off gets the preview of the head being handed off (or the app the ticket agent started for the check), the browser script, and its screenshots. Your report carries the round. 3. Output path.',
     )
     expect(intent).toContain(
       "or the agents' posts and run reports. The orchestrator never passes them; if one reaches you, ignore it and say so.",
@@ -2497,9 +2535,16 @@ describe('the golden rules are named wherever an agent is told how to build or r
     expect(intent).toContain(
       `4. On a change that touches UI, the human's standing design rules are part of the human's words: the golden rules ${where()}, which the brief names with the human's words. After the asks and the \`unasked\` lines, note each rule the result visibly breaks in the part the ticket changed, one line each: \`rule: GR-<n> (<where, and what is seen>)\`. Like \`unasked\`, a rule line is not by itself a reason for \`does not match\`: it counts against an ask only when the ticket's own words ask for what the rule says, and that ask is then \`done differently\`.`,
     )
-    expect(review('agents/feature-review-intent.md')).toContain(
-      '\n## Unasked\n- <what was built that nobody asked for> | none\n\n## Rules\n- rule: GR-<n> (<where, and what is seen>) | none\n\n## Verdict\n',
+    const output = review('agents/feature-review-intent.md')
+    const template = output.split('## Output')[1]!.split('```markdown')[1]!.split('```')[0]!
+    expect(template).toContain(
+      '\n## Unasked\n- <what was built that nobody asked for> | none\n\n## Rules\n- rule: GR-<n> (<where, and what is seen>) | none\n',
     )
+    // The drive and the likely push-backs sit between the rules and the verdict, and the verdict carries not checked.
+    expect(template.indexOf('## Drove')).toBeGreaterThan(template.indexOf('## Rules'))
+    expect(template.indexOf('## Likely push-backs')).toBeGreaterThan(template.indexOf('## Drove'))
+    expect(template.indexOf('## Verdict')).toBeGreaterThan(template.indexOf('## Likely push-backs'))
+    expect(template).toContain('\n## Verdict\nmatches | does not match | not checked\n')
     expect(flat(review('agents/todo-review-ticket.md'))).toContain(
       `The briefs of a UI change (the builder's, the review's, the intent check's) name the golden rules ${where()}, as the workflow's steps say.`,
     )

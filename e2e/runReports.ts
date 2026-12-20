@@ -31,7 +31,7 @@ const COUNTS: Record<string, string[]> = {
   ],
   refute: ['candidates', 'reproduced', 'traced', 'refuted', 'major', 'medium', 'minor'],
   merge: ['conflicts', 'testsRun', 'newFailures'],
-  intent: ['asks', 'doneAsAsked', 'doneDifferently', 'notDone'],
+  intent: ['asks', 'doneAsAsked', 'doneDifferently', 'notDone', 'cannotJudge'],
   runner: ['phases', 'findings', 'rounds'],
 }
 

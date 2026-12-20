@@ -62,9 +62,17 @@ or counted has its own field; only what needs a sentence goes in a section.
 
 - **asked** (`asked`): what the human asked, in their words, one line per thing, and where each came from
   (the instructions, which post or reply, which attachment); which comment weighed most.
-- **compared** (`compared`): for each ask, whether it was done as asked, done differently or not done,
-  and the evidence (a screenshot region, a line of the diff); and the verdict.
-- **counts**: `counts` with `asks`, `doneAsAsked`, `doneDifferently` and `notDone`.
+- **compared** (`compared`): for each ask, whether it was done as asked, done differently, not done or
+  cannot judge from the result, and the evidence (a screenshot region, a line of the diff, or on a plan
+  run the spec line); the views and steps actually driven on a UI ticket (desktop light, desktop dark,
+  phone light, phone dark, the feature used once, each done or why not); and the verdict (`matches`,
+  `does not match` or `not checked`; a UI result run without the drive is `not checked`).
+- **pushbacks** (`pushbacks`): the likely push-backs, up to three, each with its kind (`narrow reading`,
+  `wrong at first sight` or `manual step in an automatic flow`), one line, and its evidence: a screenshot
+  path on a UI result run, a file:line or exact excerpt on a non-UI result run (or a screenshot when the
+  work renders visually), and the spec line on a plan run; `none` when there are none.
+- **counts**: `counts` with `asks`, `doneAsAsked`, `doneDifferently`, `notDone` and `cannotJudge`. They
+  must add up: `asks = doneAsAsked + doneDifferently + notDone + cannotJudge`.
 
 ## Where it goes
 

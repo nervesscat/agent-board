@@ -1712,6 +1712,7 @@
       "unsettled": "Znaleziska, których nie rozstrzygnął, i dlaczego",
       "asked": "O co prosił człowiek, jego słowami",
       "compared": "Jak porównano każdą prośbę z wynikiem",
+      "pushbacks": "Prawdopodobne zastrzeżenia",
       "conflicts": "Scalenie, jego konflikty i jak je odczytano"
     },
     "label": "{{agent}}, runda {{round}}",

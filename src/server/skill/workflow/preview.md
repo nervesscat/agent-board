@@ -1,13 +1,20 @@
 Start the preview of this head here: it is the one build of this head for the preview, and it keeps
 running. When the gate already started it for this head ({{if review}}the early look, after the first gate
-and before round 1{{else}}the gate's browser probe{{end}}: the gate step says when), it runs: reuse it, take
-only the screenshots still missing and build nothing. {{if roundIntent}}When a review round's end-of-round intent check already started it for this head (the review
-step's text says when it does), it runs: reuse it, take only the screenshots still missing and build
-nothing. {{end}}{{if review}}The review's `shots/` folder has the verify phase's screenshots. {{end}}For a UI change you also need
+and before round 1{{else}}the gate's browser probe{{end}}: the gate step says when), it runs: reuse it and
+the browser script the early look prepared, take only the screenshots still missing and build nothing. {{if roundIntent}}When a review round's end-of-round intent check already started it for this head (the review
+step's text says when it does), it runs: reuse it and the ready browser script `WORKDIR/intent-drive.mjs`
+prepared for that check, take only the screenshots still missing and build nothing; on a UI ticket that
+check drives the preview at desktop and phone width, light and dark, and uses the feature once, and without
+that drive its verdict is `not checked`, never `matches`, fixed and re-run (not a builder return). {{end}}{{if review}}The review's `shots/` folder has the verify phase's screenshots. {{end}}For a UI change you also need
 one of the finished thing in that preview at the state the ticket is about. {{if review}}A ticket with no review has no
 review folder, so its screenshots come from the preview.{{else}}This workflow runs no review for the ticket, so its
-screenshots come from the preview.{{end}} {{if intent}}{{if intentFirst}}The intent check ran before this preview was made, so it is not given this preview. {{else}}The intent check is given this preview, these
-screenshots and the diff. {{end}}{{end}}With `BROWSER=no` and a UI change, your always-on `needs-browser` rule applies: you cannot take
+screenshots come from the preview.{{end}} {{if intent}}{{if intentFirst}}The intent check ran before this preview was made, so it is not given this preview. On a UI ticket the ticket agent first starts the review app from the worktree on a free port from `PORTS` with a copy of the data (never the live data), writes the ready browser script `WORKDIR/intent-drive.mjs` (opens that URL, drives desktop and phone width, light and dark, uses the feature once, saves screenshots under `WORKDIR/intent-shots/`), and hands the check that URL, the script and its screenshots, keeping the app running for the check and stopping it by PID afterwards (the intent step says how); the check drives it at desktop and phone width, light and dark, and uses the feature once, and without that drive the verdict is `not checked`, never `matches`, fixed and re-run (not a builder return). This preview step then starts the real preview later as usual. {{else}}The intent check is given this preview, these
+screenshots, the browser script and the diff. For a UI change, reuse the ready browser script the gate's
+early look prepared for this head, or prepare it when none did (`WORKDIR/intent-drive.mjs`; Playwright is
+already a repo dev dependency): it opens the preview URL, drives
+desktop and phone width in light and dark (1440×900 and 390×844), uses the feature once and saves a
+screenshot of each view under `WORKDIR/intent-shots/`. Hand the check the preview URL, the script path and
+the screenshots with the result; a UI check without them is `not checked`, never `matches`. {{end}}{{end}}With `BROWSER=no` and a UI change, your always-on `needs-browser` rule applies: you cannot take
 these screenshots, so stop as it says.
 
 The preview comes before the move to review, never after it: start it first whenever the project has a
@@ -51,4 +58,7 @@ the Preview phase instead.
 
 {{if intent}}{{if !intentFirst}}Before the first intent check and before every re-run (after a `does not match` fix round or any new commit) come
 back here when no preview runs for the head being handed off: the preview for that head runs (build it only
-when none runs for this head) and fresh screenshots of the changed state are taken.{{end}}{{end}}
+when none runs for this head) and fresh screenshots of the changed state are taken.{{end}}
+When this preview step is turned off for a ticket, it is not run, and on a UI ticket the intent step's
+procedure says how the ticket agent starts the app from the worktree and writes `WORKDIR/intent-drive.mjs`
+for the check.{{end}}

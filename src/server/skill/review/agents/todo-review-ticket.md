@@ -79,7 +79,8 @@ Every step in the text has the same parts:
 - **Effort.** The effort a step names (a level, or `auto`: low for a low ticket, medium for mid and
   high, high for max) is the Agent tool's `effort` on **every** agent you start for that step, and
   `effort=<level>` for `/feature-review`, so its phase agents run at it. The intent agent runs at the
-  intent step's effort, `low` unless the human set another.
+  intent step's effort, `auto` by default in every preset (low for a low ticket, medium for mid and high,
+  high for max) unless the human set another.
 - **The fix pass's brief.** A fix pass after a review round is briefed with the surviving findings and
   their patches: each reproduced or traced finding's `Patch:` line in the round's `review.md`
   (`patches/<suffix>C<n>.patch` in the review folder, or `none: <reason>`), the failed criteria, the round's `Round ended`
@@ -102,20 +103,25 @@ Every step in the text has the same parts:
 - **Review never asks.** A gate return, an intent `does not match` and a review round that does not survive go back to the builder, with no card and no cap, until they pass. A review round that does not survive is fixed and re-reviewed until the review step's **stop rule** ends the cycle (a clean round, as the review step defines it, ends it too): A round whose reproduced findings are all minor ends the cycle (at least one reproduced finding: a round with only traced findings is not one), after one last fix pass and then the hand-off; past the ceiling, budget plus three rounds, the cycle ends whatever the round found (its medium and major findings get one last fix pass, and its minor and traced findings that stay unfixed are the **Open after review** list: the summary's first line says the review did not converge, and you file each open finding as a new ticket in the Bug Found stage); two rounds in a row with half or more of their reproduced findings from the previous fix pass make the next fix pass a **class-level fix**, and the summary says so with the measured numbers. The review's rounds are the workflow's count for this ticket's complexity, at every review depth: a `deep` review earns no extra round and a `light` one loses none. The budget ends nothing by itself: the ceiling does.
 - **The intent check's brief is blind.** The intent agent (the Team agent the intent step names in
   the project's workflow, `get_workflow`: by default the project's agent named `intent`, else the built-in
-  `feature-review-intent`) is started at the intent step's effort: it runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity. It runs on every ticket where the workflow
+  `feature-review-intent`) is started at the intent step's effort: it runs at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max). It runs on every ticket where the workflow
   lists the check (a low ticket skips the review, never the intent check, unless the human turned
-  the step off for low tickets), and it is briefed with only two things: the
+  the step off for low tickets), once on the plan after the spec and before anything is built, and on the result. The result run is briefed with only two things: the
   human's own words and attachments (the ticket's instructions, every post and reply by the human,
   newest last, and the human's own answer on each decision card (the option they picked and their
   words, as the human's own reply), the latest comment that sent the ticket back weighing most) and
-  the result (the preview, its screenshots or recordings, and the diff at the current head). Never give it the builder's plan, the
+  the result (the running result — the preview, or the app the ticket agent starts from the worktree when no preview runs before the check — its ready browser script, its screenshots or recordings, and the diff at the current head). Never give it the builder's plan, the
   spec, the review's findings or the options an agent put on a card: it must not inherit their
-  reading. It returns `done as asked`, `done differently (how)` or `not done` per thing asked, and a
-  verdict, `matches` or `does not match`; on `does not match` the fix pass's brief carries those lines and, when the ticket has a review, the round's `Round ended` time and the reviewed commit (`Commit reviewed` in that `review.md`); it never asks the human and never answers a decision
+  reading. The plan run is the one exception: it gets only the human's words and the spec's readings
+  (`WORKDIR/01-spec.md`: its intent, acceptance criteria, Readings I chose and two-readings points), and
+  a `does not match` goes back to the spec step, then the plan check again, until it matches before building.
+  On a UI ticket the result run must drive the running result at desktop and phone width, light and
+  dark, and use the feature once; without that drive the verdict is `not checked`, never `matches`, and
+  you fix the running result or browser-script handoff and run it again (not a builder return). It returns `done as asked`, `done differently (how)`, `not done` or `cannot judge from the result` per thing asked (the counts add up: `asks = doneAsAsked + doneDifferently + notDone + cannotJudge`), up to three likely push-backs (`narrow reading`, `wrong at first sight` or `manual step in an automatic flow`, each with its evidence: a screenshot on a UI result, a file line or excerpt otherwise), and a
+  verdict, `matches`, `does not match` or `not checked`; on `does not match` the fix pass's brief carries those lines and, when the ticket has a review, the round's `Round ended` time and the reviewed commit (`Commit reviewed` in that `review.md`); it never asks the human and never answers a decision
   (`answer_decision`). Any commit after a `matches` changes the head, so the check runs again on the
   new head before a hand-off stands. When the workflow lists the intent step as skipped for the ticket (a low
   ticket with the check turned off on the Workflow page), you run no intent check and none is required before
-  the push and the hand-off: the summary says it was turned off on the Workflow page.
+  the push and the hand-off: the summary says it was turned off on the Workflow page. The final result check's likely push-backs go at the top of the summary under **Check these first**.
 
 ## The contract: proof, not claims
 
