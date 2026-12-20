@@ -332,24 +332,24 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     expect(text).not.toMatch(/\bblocker\b|`bug`|\bbug \|/)
   })
 
-  it('gives every CONFIRMED or PLAUSIBLE finding a level from that scale, in the table and per candidate', () => {
+  it('gives every REPRODUCED or TRACED finding a level from that scale, in the table and per candidate', () => {
     const text = flat(refute())
     expect(text).toContain('| ID | Verdict | Severity (`major` \\| `medium` \\| `minor`, `-` when refuted) |')
     expect(text).toContain(
-      '- Final severity: `major` | `medium` | `minor` (from the Severity scale; for `CONFIRMED` and `PLAUSIBLE`)',
+      '- Final severity: `major` | `medium` | `minor` (from the Severity scale; for `REPRODUCED` and `TRACED`)',
     )
     expect(text).toContain(
-      "Rate every `CONFIRMED` or `PLAUSIBLE` candidate from the **Severity scale** below, this file's scale and no other",
+      "Rate every `REPRODUCED` or `TRACED` candidate from the **Severity scale** below, this file's scale and no other",
     )
     expect(text).not.toContain("using the contract's definitions")
   })
 
   it('has the orchestrator read the severities from the verdict table, and the refute report count them', () => {
     expect(skill()).toContain(
-      "Its verdict table in `04-verdicts.md` is where you read each finding's severity: the Severity column gives every `CONFIRMED` and `PLAUSIBLE` candidate one of `major`, `medium` or `minor`",
+      "Its verdict table in `04-verdicts.md` is where you read each finding's severity: the Severity column gives every `REPRODUCED` and `TRACED` candidate one of `major`, `medium` or `minor`",
     )
     expect(flat(review('run-reports/refute.md'))).toContain(
-      '`counts` with `candidates`, `confirmed`, `plausible`, `refuted`, and `major`, `medium`, `minor`',
+      '`counts` with `candidates`, `reproduced`, `traced`, `refuted`, and `major`, `medium`, `minor`',
     )
   })
 
@@ -359,10 +359,10 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
       "| Severity | `major`, `medium` or `minor`, from the fixed scale in the refute agent's file",
     )
     expect(text).toContain(
-      'Verdict line: `DO NOT SHIP` if any confirmed `major`. `SHIP AFTER FIXES` if any confirmed `medium` or `minor`, or any plausible `major`.',
+      'Verdict line: `COULD NOT VERIFY` if any `major` or `medium` finding is only `traced` (its verdict is not `reproduced`, and no run refuted it)',
     )
     expect(text).toContain(
-      'the verdict is `DO NOT SHIP` for a confirmed `major`, `SHIP AFTER FIXES` for a confirmed `medium` or `minor` or a plausible `major`, else `SHIP`',
+      'the verdict is `COULD NOT VERIFY` for any `major` or `medium` finding that is only `traced` (not reproduced), `DO NOT SHIP` for a reproduced `major`, `SHIP AFTER FIXES` for a reproduced `medium` or `minor`',
     )
     for (const text of [
       skill(),
@@ -379,23 +379,23 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
   it('follows an all-minor round with a delta round, and anything else with a full round, round 1 always full', async () => {
     const wf = flat(await workflowText('standard', 'high'))
     expect(wf).toContain(
-      "**A delta round** follows, after round 1, a round whose confirmed findings refute rated all `minor` (the Severity column of that round's `04-verdicts.md`)",
+      "**A delta round** follows, after round 1, a round whose reproduced findings refute rated all `minor` (the Severity column of that round's `04-verdicts.md`)",
     )
     expect(wf).toContain(
       "(`delta`): verify runs only the fixed findings' criteria, one hunt runs on the fix commits' diff only",
     )
     expect(wf).toContain(
-      '**A full round** follows every other round that did not survive: one with any `medium` or `major` confirmed finding',
+      '**A full round** follows every other round that did not survive: one with any `medium` or `major` reproduced finding',
     )
     expect(wf).toContain('**Round 1 is always a full round** with every phase the workflow lists')
     const text = skill()
     expect(text).toContain(
-      "After round 1, a round whose confirmed findings refute rated all `minor` (the Severity column of that round's `04-verdicts.md`) is followed by a **delta round** (`delta`), and only such a round: it had at least one confirmed finding and no intent `does not match` sent it back. In a delta round verify runs only the acceptance criteria of the findings the fix pass fixed",
+      "After round 1, a round whose reproduced findings refute rated all `minor` (the Severity column of that round's `04-verdicts.md`) is followed by a **delta round** (`delta`), and only such a round: it had at least one reproduced finding and no intent `does not match` sent it back. In a delta round verify runs only the acceptance criteria of the findings the fix pass fixed",
     )
     expect(text).not.toContain('every criterion no earlier round passed')
     expect(text).toContain("one hunt runs on the fix commits' diff only")
     expect(text).toContain(
-      'Every other round that did not survive is followed by a full round with every phase the workflow lists: one with any `medium` or `major` confirmed finding,',
+      'Every other round that did not survive is followed by a full round with every phase the workflow lists: one with any `medium` or `major` reproduced finding,',
     )
     expect(text).toContain("whatever the severity of that round's findings; round 1 is always a full round.")
     expect(text).toContain(
@@ -415,12 +415,12 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
   it('lets a criterion stand in a delta round only when a round passed it: a delta round that leaves one unpassed does not survive', async () => {
     const wf = flat(await workflowText('standard', 'high'))
     expect(wf).toContain(
-      '**What survives a delta round**: the survival rule, with "every acceptance criterion" read as the ones its verify ran plus the ones an earlier round\'s verify recorded `PASS`. A criterion stands only when a round actually passed it. One that no round has passed (on the **Not yet passed** list: a `FAIL` whose candidate was refuted, an `UNVERIFIED`) and that the delta round\'s verify did not run means the delta round does not survive; the next round is then a full round, which runs every criterion.',
+      '**What survives a delta round**: the survival rule, with "every acceptance criterion" read as the ones its verify ran plus the ones an earlier round\'s verify recorded `PASS (reproduced)`. A criterion stands only when a round actually passed it. One that no round has passed (on the **Not yet passed** list: a `FAIL` whose candidate was refuted, an `UNVERIFIED`) and that the delta round\'s verify did not run means the delta round does not survive; the next round is then a full round, which runs every criterion.',
     )
     expect(wf).not.toContain('the others stand from the round that passed them')
     expect(wf).not.toContain('every criterion no earlier round passed')
     expect(wf).toContain(
-      "`/feature-review` lists in it, under **Not yet passed**, every earlier criterion that no round's verify has recorded `PASS`.",
+      "`/feature-review` lists in it, under **Not yet passed**, every earlier criterion that no round's verify has recorded `PASS (reproduced)`.",
     )
     // A delta round that does not survive only for such a criterion is followed by a full round, never a second delta round.
     expect(wf).toContain(
@@ -429,32 +429,37 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     const text = skill()
     expect(text).toContain("one hunt runs on the fix commits' diff only, refute rates what those two raise")
     expect(text).toContain(
-      "A delta round survives only when every acceptance criterion is `PASS` by execution: the ones its verify ran plus the ones an earlier round's verify recorded `PASS`. A criterion that no round has passed (it is on the **Not yet passed** list, Phase 1) and that the delta round did not run makes the round not survive, and the next round is a full round, which runs every criterion.",
+      "A delta round survives only when every acceptance criterion is `PASS (reproduced)` by execution: the ones its verify ran plus the ones an earlier round's verify recorded `PASS (reproduced)`. A criterion that no round has passed (it is on the **Not yet passed** list, Phase 1) and that the delta round did not run makes the round not survive, and the next round is a full round, which runs every criterion.",
     )
     expect(text).toContain(
-      "A criterion stands in a later round only when a round's verify actually recorded it `PASS`.",
+      "A criterion stands in a later round only when a round's verify actually recorded it `PASS (reproduced)`.",
     )
     expect(text).toContain(
-      "Verify runs only the acceptance criteria of the findings the fix pass fixed (the ones appended to `01-spec.md` for this round, Phase 1) and the scoped checks; a criterion it does not run stands only because an earlier round's verify recorded it `PASS`.",
+      "Verify runs only the acceptance criteria of the findings the fix pass fixed (the ones appended to `01-spec.md` for this round, Phase 1) and the scoped checks; a criterion it does not run stands only because an earlier round's verify recorded it `PASS (reproduced)`.",
     )
     // The list is kept by the orchestrator, from the round before, and a refuted FAIL stays on it.
     expect(text).toContain(
-      "first note from the old `WORKDIR/02-verification.md` every criterion whose result is not `PASS`, for the spec's **Not yet passed** list",
+      "first note from the old `WORKDIR/02-verification.md` every criterion whose result is not `PASS (reproduced)` and is not `OFF-HOST`, for the spec's **Not yet passed** list",
     )
     expect(text).toContain(
-      "Then write the spec's **Not yet passed** list anew: every earlier criterion that no round's verify has recorded `PASS`",
+      "Then append to the spec a **Not yet passed** section for this round (headed `## Not yet passed, round <n>`; the earlier sections stay, and the last one is the list in force): every earlier criterion that no round's verify has recorded `PASS (reproduced)`",
     )
+    // The spec is never rewritten, not by the orchestrator either: a decision is appended as its own criterion.
     expect(text).toContain(
-      "A criterion leaves the list only when a round's verify passes it, so a `FAIL` whose candidate refute refuted stays on it.",
+      'the decided option is appended as its own criterion, source `decision`, and the criterion it replaces is marked `replaced by C<n>`',
+    )
+    expect(text).toContain('the orchestrator never rewrites it: the spec is append-only')
+    expect(text).toContain(
+      "A criterion leaves the list only when a round's verify records `PASS (reproduced)`, so a `FAIL` whose candidate refute refuted stays on it.",
     )
     expect(flat(review('agents/feature-review-verify.md'))).toContain(
-      "you run only the acceptance criteria of the findings the fix pass fixed (the ones the orchestrator appended to `01-spec.md` for this round), and the scoped checks. A criterion outside those stands because an earlier round's verify recorded it `PASS`, and is not re-run.",
+      "you run only the acceptance criteria of the findings the fix pass fixed (the ones the orchestrator appended to `01-spec.md` for this round), and the scoped checks. A criterion outside those stands because an earlier round's verify recorded it `PASS (reproduced)`, and is not re-run.",
     )
     expect(flat(review('run-reports/verify.md'))).toContain(
       "in a delta round, the criteria you ran: the fixed findings' ones only",
     )
     expect(flat(review('run-reports/verify.md'))).toContain(
-      "(a criterion outside those stands only because an earlier round's verify recorded it `PASS`)",
+      "(a criterion outside those stands only because an earlier round's verify recorded it `PASS (reproduced)`)",
     )
     expect(flat(review('run-reports/verify.md'))).not.toContain(
       'the others stand from the round that passed them',
@@ -463,27 +468,27 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
 
   it('names a shape for every round that did not survive, and a full round after an intent return', async () => {
     const full =
-      '**A full round** follows every other round that did not survive: one with any `medium` or `major` confirmed finding, and one with no confirmed finding at all, whatever sent it back (a plausible finding, a criterion that is not `PASS`, the works check or a merge-check failure). A delta round that does not survive only because a criterion that no round has passed was not run by it is followed by a full round, not another delta round.'
+      '**A full round** follows every other round that did not survive: one with any `medium` or `major` reproduced finding, and one with no reproduced finding at all, whatever sent it back (a traced finding, a criterion that is not `PASS (reproduced)`, the works check or a merge-check failure). A delta round that does not survive only because a criterion that no round has passed was not run by it is followed by a full round, not another delta round.'
     const afterIntent =
       "**A round that follows an intent `does not match` is always a full round**, whatever the severity of that round's findings."
     for (const preset of ['standard', 'thorough', 'maximum'] as const) {
       const wf = flat(await workflowText(preset, 'high'))
       expect(wf, preset).toContain(
-        "(the Severity column of that round's `04-verdicts.md`), and only such a round: it had at least one confirmed finding and no intent `does not match` sent it back.",
+        "(the Severity column of that round's `04-verdicts.md`), and only such a round: it had at least one reproduced finding and no intent `does not match` sent it back.",
       )
       expect(wf, preset).toContain(`${full} ${afterIntent} A full round runs every phase the workflow lists`) // The intent step's own sentence gives the same shape.
       expect(wf, preset).toContain('ONE more full review round')
     }
     // The presets with a round-end intent check say it where they describe that check.
     expect(flat(await workflowText('thorough', 'high'))).toContain(
-      'the next round is an ordinary round of the budget and always a full round, never a delta round (the review step\'s "Rounds after the first").',
+      'the next round is an ordinary round of the budget and of the ceiling, and always a full round, never a delta round (the review step\'s "Rounds after the first").',
     )
     expect(flat(await workflowText('maximum', 'high'))).toContain(
       'and the round after it is a full round for both reviews, never a delta round.',
     )
     const text = skill()
     expect(text).toContain(
-      "one with no confirmed finding at all, whatever sent it back (a plausible finding, a criterion that is not `PASS`, the works check or a merge-check failure). A round that follows an intent `does not match` is always a full round, whatever the severity of that round's findings",
+      "one with no reproduced finding at all, whatever sent it back (a traced finding, a criterion that is not `PASS (reproduced)`, the works check or a merge-check failure). A round that follows an intent `does not match` is always a full round, whatever the severity of that round's findings",
     )
     expect(text).toContain(
       "then ONE more review round of the ticket's workflow, always a full round, never a delta round (numbering continues from the last round",
@@ -552,7 +557,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
 
   it('asks for a class-level fix after two rounds of the same class, and the summary says so', async () => {
     expect(flat(await workflowText('standard', 'high'))).toContain(
-      "After two consecutive rounds with confirmed findings of the same class (the same checklist item the hunt filed them under, or the same root cause refute's verdict names), the next fix pass is a **class-level fix**: the builder's brief asks it to narrow the change or redesign the part that keeps producing that class, not to patch the one finding again, and the ticket's summary says the fix pass was class-level and names the class.",
+      "After two consecutive rounds with reproduced findings of the same class (the same checklist item the hunt filed them under, or the same root cause refute's verdict names), the next fix pass is a **class-level fix**: the builder's brief asks it to narrow the change or redesign the part that keeps producing that class, not to patch the one finding again, and the ticket's summary says the fix pass was class-level and names the class.",
     )
     expect(flat(refute())).toContain('Root cause: one line naming the cause')
   })
@@ -609,26 +614,219 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     )
   })
 
-  it('briefs every phase with the ticket, the full head SHA, the round, the browser flag and the template path', () => {
+  it('briefs every phase with one block: the ids, the round, the agent name and the template text inline', () => {
     const text = skill()
     expect(text).toContain(
-      'Every agent prompt from here on includes: `MAIN`, `WORKTREE`, `WORKDIR`, `SLUG`, `projectId` and `ticketId` (on a board ticket), the full 40-character head SHA',
+      'Every agent prompt from here on includes: `MAIN`, `WORKTREE`, `WORKDIR`, `SLUG`, the brief block above (its `projectId`, `ticketId`, `runId`, `round`, `agentName` and report template text inline), the full 40-character head SHA',
     )
+    expect(text).toContain('**The brief block.**')
+    for (const field of [
+      'projectId: <id>',
+      'ticketId: <id>',
+      'runId: <the runId the hand-off answered for this phase>',
+      'round: <ROUND, from round=, 1 when not given>',
+      "agentName: <the phase's agent name",
+      'reportTemplate: |',
+    ])
+      expect(text).toContain(field)
+    expect(text).toContain('${CLAUDE_SKILL_DIR}/../../run-reports/<agent>.md')
+    expect(text).toContain("Never put a template path in a phase's brief")
+    expect(text).toContain('The phase agent starts no span of its own')
+    // The single-reviewer plan's brief names the block too.
     expect(text).toContain(
-      "the review round (`ROUND`), the browser flag, the absolute path of the phase's run-report template",
+      'what every agent prompt includes (Setup: the brief block with `projectId`, `ticketId`, `runId`, the full 40-character head SHA, the round, the browser flag, `agentName` and its report template text inline among them)',
     )
-    // The single-reviewer plan's brief names them too.
-    expect(text).toContain(
-      'what every agent prompt includes (Setup: `projectId`, `ticketId`, the full 40-character head SHA, the round, the browser flag and the absolute path of its run-report template among them)',
-    )
-    for (const agent of ['refute', 'spec', 'verify', 'merge']) {
+    expect(text).not.toContain("absolute path of the phase's run-report template")
+    expect(text).not.toContain('absolute path of its run-report template')
+    for (const agent of ['refute', 'spec', 'verify', 'merge', 'hunt']) {
       const input = flat(section(review(`agents/feature-review-${agent}.md`), '## Input'))
-      for (const field of ['`projectId`', '`ticketId`', '40-character head SHA', 'the round', 'browser flag'])
+      for (const field of ['`projectId`', '`ticketId`', '40-character head SHA', '`round`', 'browser flag'])
         expect(input, `${agent}: ${field}`).toContain(field)
-      expect(input, agent).toContain(
-        `absolute path of your run-report template (\`run-reports/${agent}.md\`)`,
-      )
+      expect(input, agent).toContain('brief block')
+      for (const field of ['`runId`', '`agentName`', 'report template text inline'])
+        expect(input, `${agent}: ${field}`).toContain(field)
+      expect(input, agent).not.toContain('absolute path of your run-report template')
     }
+    const envInput = flat(section(review('agents/feature-review-env.md'), '## Input'))
+    expect(envInput).toContain('Your brief block: `projectId`, `ticketId`, `runId`, `round`, `agentName`')
+    expect(envInput).toContain('You start no span of your own')
+    // The intent agent's Input admits its brief block (only its identity and template fields), and nothing
+    // of the spec, the plan or the findings.
+    const intentInput = flat(section(review('agents/feature-review-intent.md'), '## Input'))
+    expect(intentInput).toContain('Only these, and nothing else:')
+    expect(intentInput).toContain('**Your brief block**')
+    for (const field of [
+      '`projectId`',
+      '`ticketId`',
+      '`runId`',
+      '`round`',
+      '`agentName`',
+      'report template text inline',
+    ])
+      expect(intentInput, `intent input: ${field}`).toContain(field)
+    expect(intentInput).toContain(
+      "It carries no part of the spec, the plan, the review's findings or the agents' posts.",
+    )
+  })
+
+  it('grants the spec and intent agents the board tools they are told to use', () => {
+    const granted = [
+      'mcp__board__write_run_report',
+      'mcp__board__post_update',
+      'mcp__board__list_run_reports',
+      'mcp__board__get_run_report',
+      'mcp__board__heartbeat',
+      'mcp__board__start_span',
+      'mcp__board__end_span',
+      'mcp__board__start_wait',
+      'mcp__board__end_wait',
+    ]
+    for (const agent of ['spec', 'intent']) {
+      const file = review(`agents/feature-review-${agent}.md`)
+      const toolsLine = file.split('\n').find((l) => l.startsWith('tools:'))!
+      expect(toolsLine, agent).toContain('Read, Glob, Grep, Bash, Write, ToolSearch,')
+      for (const tool of granted) expect(toolsLine, `${agent}: ${tool}`).toContain(tool)
+      const body = flat(file)
+      expect(body, agent).toContain('brief block')
+      expect(body, agent).toContain('closes the run opened by the hand-off')
+      expect(body, agent).toMatch(/start no span of your own/i)
+    }
+  })
+
+  it('gives the runner, review-queue and the ticket agent the same brief block and no-own-span rule', () => {
+    const runner = flat(review('agents/feature-review-runner.md'))
+    expect(runner).toContain("Your run is the one the orchestrator's `handoff` opened")
+    expect(runner).toContain('your brief block carries its full text inline')
+    expect(runner).toContain("the block's `runId`")
+    expect(runner).toContain('you start no span of your own')
+    expect(runner).toContain('`MODEL` (optional)')
+    expect(runner).toContain('`EFFORT` (optional)')
+    expect(runner).toContain('`model=<MODEL>`')
+    expect(runner).not.toContain('`start_span` with `phase: review`')
+    expect(runner).not.toContain('`run-reports/runner.md` in the review bundle, beside `agents/`')
+
+    const queue = flat(review('skills/review-queue/SKILL.md'))
+    expect(queue).toContain("call `handoff` on that ticket with `to` the runner's `agentName`")
+    expect(queue).toContain(
+      'its last segment must name the runner role: e.g. `review-queue/runner-1`, or `runner-1` with no prefix; a name like `runner-pr-<N>` is not read as a runner',
+    )
+    expect(queue).toContain('capture the `runId` it answers')
+    expect(queue).toContain('brief block')
+    expect(queue).toContain('MODEL=<name>')
+    expect(queue).toContain('EFFORT=<level>')
+    expect(queue).toContain('${CLAUDE_SKILL_DIR}/../../run-reports/runner.md')
+    expect(queue).toContain('never a path')
+    expect(queue).toContain('starts no span of its own')
+    expect(queue).toContain("`model` when `model=` was given and the board's hand-off accepts it")
+
+    const ticket = flat(review('agents/todo-review-ticket.md'))
+    expect(ticket).toContain('`handoff` before you brief any agent')
+    expect(ticket).toContain('Give every agent you brief one block:')
+    expect(ticket).toContain(
+      '`projectId`, `ticketId`, `runId`, `round` (the review round, or null outside a review), `agentName`',
+    )
+    expect(ticket).toContain('report template pasted inline')
+    expect(ticket).toContain('${CLAUDE_SKILL_DIR}/../../run-reports/<agent>.md')
+    expect(ticket).toContain('starts no span of its own')
+    expect(ticket).toContain('`write_run_report` with that `runId` closes the run')
+    expect(ticket).toContain('`handoff` back with `from` its name when it returns')
+    expect(ticket).toContain('`start_span` / `end_span` for a step you run yourself')
+    expect(ticket).toContain("`model` from `MODEL` when given (a model the board's hand-off accepts)")
+
+    const orchestrator = flat(review('skills/todo-review/SKILL.md'))
+    expect(orchestrator).toContain("Put the `runId` it answers in the ticket agent's brief")
+    expect(orchestrator).toContain('brief block')
+    expect(orchestrator).toContain('${CLAUDE_SKILL_DIR}/../../run-reports/<agent>.md')
+    expect(orchestrator).toContain('never a path')
+    expect(orchestrator).toContain('starts no span of its own')
+    expect(orchestrator).toContain('`write_run_report` passing that `runId`')
+    expect(orchestrator).toContain('`start_span` / `end_span` only for a step they run themselves')
+  })
+
+  it('threads model= from the review arguments into the phase hand-offs, and review-queue passes it through', () => {
+    const text = skill()
+    expect(text).toContain('| `model=<name>` | the model every phase runs on')
+    expect(text).toContain('`model` when `model=` was given and the board accepts it (leave')
+    expect(text).toContain(
+      '`model` when `model=` was given and the board accepts it (leave it off otherwise)',
+    )
+    expect(text).toContain("With `model=` given, pass it as `model` on each phase's `handoff`")
+    expect(text).toContain("never guess the session's model")
+    const runner = flat(review('agents/feature-review-runner.md'))
+    expect(runner).toContain('passed to the skill as `model=<MODEL>`')
+    const queue = flat(review('skills/review-queue/SKILL.md'))
+    expect(queue).toContain("handoff` on that ticket with `to` the runner's `agentName`")
+    expect(queue).toContain("`model` when `model=` was given and the board's hand-off accepts it")
+  })
+
+  it('todo-review carries MODEL to the ticket agent and the review step passes model= to /feature-review', async () => {
+    const todo = flat(review('skills/todo-review/SKILL.md'))
+    expect(todo).toContain("`MODEL=<name>` when `model=` was given and the board's hand-off accepts it")
+    expect(todo).toContain('Pass `model` on the Agent call when `model=` was given')
+    const ticket = review('agents/todo-review-ticket.md')
+    const input = flat(section(ticket, '## Input'))
+    expect(input).toContain(
+      "`MODEL` (optional): the model this run is on (from `model=`), one the board's hand-off accepts",
+    )
+    expect(input).toContain('passed to `/feature-review` as `model=<MODEL>` and on each `handoff`')
+    expect(flat(ticket)).toContain("`model` from `MODEL` when given (a model the board's hand-off accepts)")
+    const reviewStep = flat(read(skillDir, 'workflow', 'review.md'))
+    expect(reviewStep).toContain("`model=<MODEL>` when MODEL was given (one the board's hand-off accepts)")
+    expect(flat(await workflowText('standard', 'mid'))).toContain(
+      "`model=<MODEL>` when MODEL was given (one the board's hand-off accepts)",
+    )
+  })
+
+  it('the default builder instructions use the brief block, inline template and no-own-span rule', async () => {
+    const { DEFAULT_AGENTS } = await import('./defaultAgents')
+    const b = flat(DEFAULT_AGENTS.find((a) => a.name === 'builder')!.instructions)
+    expect(b).toContain('your brief block carries its full text inline')
+    expect(b).toContain("the block's `runId`")
+    expect(b).toContain('you start no span of your own')
+    expect(b).toContain('A second write with the same `runId` replaces the first')
+    expect(b).toContain('a report with no non-empty section is refused')
+    expect(b).toContain('run-reports/builder.md')
+  })
+
+  it('the MCP instructions, AGENTS.md and REST routes say the hand-off opens the run and the report closes it', async () => {
+    const { handleMcp } = await import('./mcp')
+    const res = await handleMcp(
+      new Request('http://localhost/api/mcp', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          authorization: 'Bearer gate_test',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'initialize',
+          params: {
+            protocolVersion: '2025-03-26',
+            capabilities: {},
+            clientInfo: { name: 't', version: '1' },
+          },
+        }),
+      }),
+      'claude',
+    )
+    const instructions = ((await res.json()) as { result: { instructions: string } }).result.instructions
+    expect(flat(instructions)).toContain(
+      "the hand-off opens the run, its runId goes in the sub-agent's brief, and the sub-agent starts no span of its own: its report with that runId closes the run",
+    )
+    expect(flat(instructions)).not.toContain('record its own spans with agent: its name')
+    const doc = flat(read(root, 'AGENTS.md'))
+    expect(doc).toContain(
+      "the hand-off opens the run, its `runId` goes in the sub-agent's brief, and the sub-agent starts no span of its own: its report with that `runId` closes the run",
+    )
+    expect(doc).not.toContain("record the sub-agent's spans with `agent`: its name")
+    const { TOOL_ROUTES } = await import('./skill/rest')
+    expect(TOOL_ROUTES.write_run_report).toContain('a second write with the same runId replaces the first')
+    expect(TOOL_ROUTES.write_run_report).toContain(
+      'sections: at least one non-empty, a report with no section is refused',
+    )
+    expect(TOOL_ROUTES.handoff).toContain('the hand-off opens the run')
   })
 
   it('gives the round records as the exact calls the board reads', () => {
@@ -683,13 +881,24 @@ describe('the board skill, AGENTS.md, the session skill and review-queue point a
       "then one more review round of the project's workflow (the numbering continues), then the intent check again.",
       'a review round that does not survive goes back to the builder',
       'the build goes to hand-off only with evidence for every criterion',
-      "the **intent** agent runs at its workflow step's effort (`low` by default in every preset) before the hand-off",
+      "the **intent** agent runs at its workflow step's effort (`auto` by default in every preset, which follows the ticket's complexity) before the hand-off",
       'Max is for work built from scratch (a whole site or app, a new product or standalone service); a feature in an existing codebase is at most high, however difficult.',
     ]) {
       expect(agentsDoc, `AGENTS.md: ${sentence}`).toContain(sentence)
       expect(board, `board.md: ${sentence}`).toContain(sentence)
     }
     expect(agentsDoc).toContain('each phase of that workflow its last review round lacks')
+  })
+
+  it('has AGENTS.md and the board skill relay a send-back with the human’s words and its checks', () => {
+    for (const [name, doc] of [
+      ['AGENTS.md', flat(read(root, 'AGENTS.md'))],
+      ['board.md', flat(read(skillDir, 'board.md'))],
+    ] as const) {
+      expect(doc, name).toContain('relay_send_back')
+      expect(doc, name).toContain('set_send_back_checks')
+      expect(doc, name).toContain('their words verbatim')
+    }
   })
 
   it('has the session skill send the cycle to the workflow, without copying it', () => {
@@ -711,7 +920,7 @@ describe('the board skill, AGENTS.md, the session skill and review-queue point a
     expect(queue).toContain("the build cycle of the project's workflow (`get_workflow`")
     expect(queue).toContain("the rounds a ticket gets are the workflow's for its level")
     expect(queue).toContain(
-      "except the intent agent, which runs at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity",
+      "including the intent agent, which runs at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max)",
     )
   })
 })
@@ -757,7 +966,7 @@ describe('the step procedures are served only by get_workflow (E8, D3)', () => {
       // spec, and the no-spec path
       ['WORKDIR/01-spec.md', mid],
       ['Post its result on the ticket `as` the agent this step names', mid],
-      ['Ask everything here, all at once, before any build', mid],
+      ['Ask the decisive questions here, all at once, before any build', mid],
       ['write its acceptance criteria yourself', low],
       // build
       ['**With no spec: the builder codes and verifies itself.**', low],
@@ -768,7 +977,7 @@ describe('the step procedures are served only by get_workflow (E8, D3)', () => {
       ['`depth.md`', mid],
       ['Each return sends the builder back again, with no card and no cap', mid],
       // review
-      ['`~/.claude/feature-review/ledger.jsonl`', mid],
+      ['`QUEUE/ledger.jsonl`', mid],
       ['`git merge-base --is-ancestor origin/BASE <sha>`', mid],
       ['**The budget** is the `rounds` this workflow lists', mid],
       ['Survives when:', mid],
@@ -889,8 +1098,8 @@ describe('review fix pass: one folder per review, the plan of a skipped review, 
     expect(text).toContain('never the review of the same target by a run with another prefix or none')
     // The workflow tells the agent the paths and the reconcile reads both folders.
     const maximum = flat(await workflowText('maximum', 'mid'))
-    expect(maximum).toContain('`~/.claude/feature-review/<repo-dir>-<branch>-review-first/`')
-    expect(maximum).toContain('`.../<repo-dir>-<branch>-review-second/`')
+    expect(maximum).toContain("the first run's folder is `QUEUE/<SLUG>/` for that agent's SLUG")
+    expect(maximum).toContain('the folder of its own SLUG for `<your name>/review-second`')
     expect(maximum).toContain("from each review's own `review.md` in its folder above")
     expect(maximum).toContain(
       "only the ledger line that names that same agent counts (its `path` is that run's own folder",
@@ -1018,17 +1227,30 @@ describe('review fix pass: the intent effort, the browser rule and the screensho
       /runs at `?low`? effort,? whatever/i,
       /at `low` effort,? whatever/i,
       /effort low \(the Agent tool's `effort: low`\) for every complexity/i,
+      /(?:`low`|low) unless the human set/i,
+      /intent check at `?low`?/i,
+      /\bintent agent[^.]{0,80}`?low`? by default/i,
+      /\bintent (?:agent|check)[^.]{0,100}\bruns at `?low`?\b/i,
+      /each with (?:a|its) screenshot\b/i,
+      /the preview is started first, with its screenshots, and the check/i,
+      /drive the running preview\b/i,
     ]
     const texts: Record<string, string> = {
       ...(await servedTexts()),
       'feature-review-intent.md': review('agents/feature-review-intent.md'),
       'mcp.ts': read(skillDir, '..', 'mcp.ts'),
       'defaultAgents.ts': read(skillDir, '..', 'defaultAgents.ts'),
+      'workflow/review.md': read(skillDir, 'workflow', 'review.md'),
+      'workflow/review.thorough.md': read(skillDir, 'workflow', 'review.thorough.md'),
+      'workflow/review.maximum.md': read(skillDir, 'workflow', 'review.maximum.md'),
     }
+    expect(flat(texts['workflow/review.md']!)).toContain(
+      "The one exception is the intent agent: it runs at the intent step's effort, `auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max, unless the human set another.",
+    )
     for (const [name, text] of Object.entries(texts))
       for (const re of stale) expect(flat(text), `${name}: ${re}`).not.toMatch(re)
     const step =
-      "the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity"
+      "the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max)"
     for (const [name, text] of [
       ['board skill', (await boardSkills())['board skill (mcp)']!],
       ['AGENTS.md', read(root, 'AGENTS.md')],
@@ -1044,7 +1266,7 @@ describe('review fix pass: the intent effort, the browser rule and the screensho
       ['AGENTS.md', read(root, 'AGENTS.md')],
     ] as const)
       expect(flat(text), name).toContain(
-        'the intent agent too, at the effort its own step gives, `low` by default in every preset)',
+        "the intent agent too, at the effort its own step gives, `auto` by default in every preset, which follows the ticket's complexity)",
       )
   })
 
@@ -1070,6 +1292,15 @@ describe('review fix pass: the intent effort, the browser rule and the screensho
     expect(on).toContain('your always-on `needs-browser` rule applies')
     expect(on).not.toContain('return `STATUS: needs-browser`')
     expect(offText).not.toContain('needs-browser')
+  })
+
+  it('keeps the experience and root-cause rules and the summary sections in the ticket agent contract', () => {
+    const agent = flat(review('agents/todo-review-ticket.md'))
+    const contract = agent.slice(agent.indexOf('## The contract: proof, not claims'))
+    expect(contract).toContain('8. **Build an experience, not the example.**')
+    expect(contract).toContain('9. **Find the cause, then its siblings.**')
+    expect(contract).toContain('"Why it happened"')
+    expect(contract).toContain('"Close cases checked"')
   })
 
   it('has the orchestrator and the hand-off require screenshots of a UI change only where there is a preview step or the review took some (C3)', async () => {
@@ -1181,7 +1412,7 @@ describe('a step runs the Team agent the workflow names (B9, B11, B14)', () => {
     )
     const skill = flat(review('skills/feature-review/SKILL.md'))
     expect(skill).toContain('| `agents=<list>` | the Team agent that briefs each phase of `phases=`')
-    expect(skill).toContain("spans, run reports and `agentName` still carry the phase's own name")
+    expect(skill).toContain("run reports and `agentName` still carry the phase's own name")
   })
 
   it('says "never by" only of a name that differs from the role, for every preset and complexity (B11)', async () => {
@@ -1519,13 +1750,13 @@ describe('questions are asked at the spec step only', () => {
 
   it('the ticket agent posts every card of a step before it blocks the ticket', () => {
     expect(reviewProcedures['todo-review-ticket.md']).toContain(
-      'posts every one of them before it moves the ticket',
+      'posts its one card, with every decisive question on it, before it moves the ticket',
     )
   })
 
   it('the spec step lists every two-readings point and undecided product choice, asks them all at once, and blocks only if there are any', async () => {
     const spec = workflowFile('spec.md')
-    expect(spec).toContain('Ask everything here, all at once, before any build')
+    expect(spec).toContain('Ask the decisive questions here, all at once, before any build')
     expect(spec).toContain('two readings with visibly different results')
     expect(spec).toContain('undecided product choice')
     expect(spec).toContain('No card, no block')
@@ -1538,12 +1769,26 @@ describe('questions are asked at the spec step only', () => {
     const specNext = flat(DEFAULT_AGENTS.find((a) => a.name === 'spec')!.delegation)
     expect(specNext).toContain('two readings with visibly different results')
     expect(specNext).toContain('all at once')
-    expect(specNext).toContain('None → **builder**')
+    expect(specNext).toContain("None → the intent check's plan run on the spec's readings")
     expect(await workflowText('standard', 'mid')).toContain('all at once')
     expect(flat(await workflowText('standard', 'mid'))).toContain(
       'except a product choice uncovered while building',
     )
     expect(flat(await workflowText('standard', 'low'))).toContain('A fix pass never asks')
+  })
+
+  it("the served spec agent takes its criteria from the human's words and the code, never from the author's text", () => {
+    const spec = flat(review('agents/feature-review-spec.md'))
+    const start = spec.indexOf('derived from a source you cite:')
+    const end = spec.indexOf('tagged with the cheapest verification method')
+    expect(start).toBeGreaterThan(-1)
+    expect(end).toBeGreaterThan(start)
+    const sources = spec.slice(start, end)
+    expect(sources).toContain("`ticket` (a sentence of the human's words)")
+    expect(sources).not.toMatch(/`author`|PR or commit text|commit message/)
+    expect(spec).toContain(
+      "The author's text (the PR body, commit messages) is context only, never a criterion source.",
+    )
   })
 
   it('a ticket with no spec step asks its two-readings points and product choices before it writes any code, and a later product choice on a card', async () => {
@@ -1593,17 +1838,23 @@ describe('questions are asked at the spec step only', () => {
     for (const [name, text] of Object.entries(reviewProcedures)) {
       for (const phrase of forbidden) expect(text, `${name}: ${phrase}`).not.toContain(phrase)
     }
-    expect(reviewProcedures['review.md']).toContain('whatever the count')
-    expect(reviewProcedures['review.md']).toContain('the end rule above decides whether the cycle goes on')
+    expect(reviewProcedures['review.md']).toContain('at any round')
+    expect(reviewProcedures['review.md']).toContain(
+      'the stop rule above ends the cycle, at the ceiling at the latest',
+    )
     expect(reviewProcedures['review.md']).toContain('ends the cycle, and it is not a survival')
     expect(reviewProcedures['review.md']).toContain(
       'whose only open items are criteria UNVERIFIED for a reason the escalation rules name',
     )
-    expect(reviewProcedures['review.md']).toContain('records its spans with round 20')
+    expect(reviewProcedures['review.md']).toContain('The board accepts any review round, past 20 included')
   })
 
-  it('tells a round past 20 to pass 20 to its spans', () => {
-    expect(flat(review('skills/feature-review/SKILL.md'))).toContain('passes 20 to its spans')
+  it('accepts a round past 20 everywhere and nowhere tells a phase to cap it at 20', () => {
+    const f = flat(review('skills/feature-review/SKILL.md'))
+    expect(f).toContain('rounds past 20 are accepted everywhere, so never cap a round at 20')
+    expect(f).not.toContain('passes 20 to its spans')
+    expect(f).not.toContain('span round is 1 to 20')
+    expect(flat(reviewProcedures['review.md'])).not.toContain('records its spans with round 20')
   })
 
   it('a late reading is recorded under Readings I chose: the summary and the intent check have the section', () => {
@@ -1722,7 +1973,7 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
   it('has a verify FAIL row carry the no-hunt-patch Patch line, and light texts match build.md (C3, C4)', () => {
     expect(skill()).toContain('none: verify FAIL row, no hunt patch')
     const light = read(skillDir, 'workflow', 'review.light.md')
-    expect(light).toContain('reported as plausible (unconfirmed), not as a confirmed defect')
+    expect(light).toContain('reported as traced, not as a reproduced defect')
     expect(light).not.toContain('never as a defect')
     expect(light).not.toContain('its patch is dropped')
   })
@@ -1770,11 +2021,11 @@ describe('hunts propose a patch per candidate, and the builder applies the survi
   })
 
   it('has the round’s verdict file link each finding to its patch, and record what the builder did with it', () => {
-    expect(template().split('- Patch: `patches/<file>.patch` | none: <reason>').length - 1).toBe(2)
+    expect(template().split('- Patch: `patches/<suffix>C<n>.patch` | none: <reason>').length - 1).toBe(2)
     expect(template()).toContain(
       '- Fix pass: pending (applied as proposed | adapted | written anew | discarded',
     )
-    expect(skill()).toContain("Each finding's `Patch:` line is the path of its patch")
+    expect(skill()).toContain("Each finding's `Patch:` line is the path the hunt gave its patch")
   })
 
   it('has the fix pass start from the patches, record one outcome per finding with its why, and discard the rest', async () => {
@@ -1879,7 +2130,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
         )
         const preview = step(text, 'Preview')
         expect(preview, at).toContain(
-          'When the gate already started it for this head (the early look, after the first gate and before round 1: the gate step says when), it runs: reuse it, take only the screenshots still missing and build nothing.',
+          'When the gate already started it for this head (the early look, after the first gate and before round 1: the gate step says when), it runs: reuse it and the browser script the early look prepared, take only the screenshots still missing and build nothing.',
         )
         expect(preview, at).toContain('never build the head twice for the preview')
       }
@@ -1951,12 +2202,19 @@ describe('the early look and the browser probes for a ticket that touches UI or 
       expect(low, preset).not.toContain('**The early look**')
       expect(low, preset).not.toContain('alongside review round 1')
     }
-    // With the preview off the round-1 intent run still runs, on the diff alone.
+    // With the preview off the round-1 intent run still runs: on a UI ticket the ticket agent starts the
+    // running app and hands the check the URL, the script and its screenshots.
     const standardOff = await project('standard', 'mid', { steps: { preview: { enabled: false } } })
     expect(step(standardOff, 'Gate')).toContain(
       'The preview step is turned off, so there is no preview and no direction post.',
     )
-    expect(step(standardOff, 'Intent check')).toContain('only the diff at that head.')
+    expect(step(standardOff, 'Gate')).toContain(
+      'On a UI ticket the ticket agent starts the running app from the worktree on a free port from `PORTS`',
+    )
+    expect(step(standardOff, 'Intent check')).not.toContain('only the diff at that head.')
+    expect(step(standardOff, 'Intent check')).toContain(
+      'On a UI early-look ticket the ticket agent starts the running app from the worktree on a free port from `PORTS`',
+    )
   })
 
   it('runs the intent check alongside round 1 on the diff and the gate’s screenshots, and keeps the run before the hand-off', async () => {
@@ -1964,7 +2222,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
       const text = await workflowText(preset, 'mid')
       const intent = step(text, 'Intent check')
       expect(intent, preset).toContain(
-        "For an early-look ticket (the claim step's item 5) it also runs once alongside review round 1: start it as round 1 starts, on the head the first gate passed, briefed with the human's own words (below) and only the diff at that head and the screenshots the gate took for the early look.",
+        "For an early-look ticket (the claim step's item 5) it also runs once alongside review round 1: start it as round 1 starts, on the head the first gate passed, briefed with the human's own words (below) and the diff at that head, the preview the gate started for the early look (its URL), the ready browser script (`WORKDIR/intent-drive.mjs`) and the screenshots the gate took. On a UI early-look ticket the check drives that preview at desktop and phone width, light and dark, and uses the feature once like any result run; without that drive the verdict is `not checked`, never `matches`, and you fix the handoff and rerun this run (not a builder return).",
       )
       expect(intent, preset).toContain("Its `does not match` lines go to the builder with round 1's findings")
       expect(intent, preset).toContain(
@@ -1982,12 +2240,15 @@ describe('the early look and the browser probes for a ticket that touches UI or 
       expect(step(text, 'Gate'), preset).toContain(
         "The intent step's round-1 run starts with it (that step says how).",
       )
+      expect(step(text, 'Gate'), preset).toContain(
+        'On a UI ticket also prepare the ready browser script the intent check drives, as the preview step describes (`WORKDIR/intent-drive.mjs`: desktop and phone width, light and dark, the feature once, `WORKDIR/intent-shots/`), and hand it with the preview URL and the screenshots to the intent check (that step says how).',
+      )
     }
     // Thorough and Maximum check intent at the end of every round already: round 1's is the early one.
     for (const preset of ['thorough', 'maximum'] as const) {
       const text = await workflowText(preset, 'mid')
       expect(step(text, 'Intent check'), preset).toContain(
-        "For an early-look ticket (the claim step's item 5), round 1's round-end intent check is its early check: no second run in round 1.",
+        "For an early-look ticket (the claim step's item 5), round 1's round-end intent check is its early check: no second run in round 1; on a UI ticket the drive above is required for it too (`not checked` is fixed and re-run, not a builder return).",
       )
       expect(flat(text), preset).not.toContain('alongside review round 1')
       expect(step(text, 'Gate'), preset).not.toContain('round-1 run')
@@ -1997,15 +2258,30 @@ describe('the early look and the browser probes for a ticket that touches UI or 
   it('has the intent agent file name its run alongside round 1 and its inputs, and the round in its report', () => {
     const file = review('agents/feature-review-intent.md')
     expect(frontmatter(file, 'description')).toContain(
-      "Runs at low effort after the last review round and before every hand-off, on every ticket, and also alongside review round 1 for a ticket that touches UI or starts from the human's own words.",
+      "Runs at its workflow step's effort (auto by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max) after the last review round and before every hand-off, on every ticket, alongside review round 1 for a ticket that touches UI or starts from the human's own words, and once on the plan after the spec before anything is built.",
     )
     const input = flat(file.split('## Input')[1]!.split('## Task')[0]!)
     expect(input).toContain(
-      "A run alongside review round 1 (for a ticket that touches UI or starts from the human's own words) gets only the diff at the head the first gate passed and the screenshots the gate took then",
+      "A run alongside review round 1 (for a ticket that touches UI or starts from the human's own words) gets the human's words, the diff at the head the first gate passed, the running result (the preview the gate started for the early look when the preview step runs, or the app the ticket agent started from the worktree on a free port from `PORTS` with a copy of the data when no preview runs before the check), the ready browser script (`WORKDIR/intent-drive.mjs`) and the screenshots taken then: on a UI ticket it drives that running result at the four views and uses the feature once like any result run, and without that drive its verdict is `not checked`, never `matches`",
     )
     expect(input).toContain('the run before the hand-off gets the preview of the head being handed off')
     expect(input).toContain('Your report carries the round.')
-    expect(flat(file)).toContain('open the preview (when you were given one)')
+    expect(flat(file)).toContain(
+      '**Open the running result** at the URL you were given — the preview when there is one, or the app the ticket agent started from the worktree when the preview step is turned off or runs after this check',
+    )
+  })
+
+  it('has the summary step carry each push-back’s evidence, never unconditional screenshots', async () => {
+    for (const preset of REVIEW_PRESETS)
+      for (const tweak of [{}, { steps: { preview: { enabled: false } } }]) {
+        const text = await project(preset, 'mid', tweak)
+        const summary = step(text, 'Summary')
+        const at = `${preset}/${JSON.stringify(tweak)}`
+        expect(summary, at).toContain(
+          'each with its evidence: a screenshot on a UI result, a file line or excerpt otherwise',
+        )
+        expect(summary, at).not.toMatch(/each with (?:a|its) screenshot\b/i)
+      }
   })
 
   it('has a round-1 hunt on a UI change drive a browser through the fixed probe list', () => {
@@ -2022,8 +2298,9 @@ describe('the early look and the browser probes for a ticket that touches UI or 
     const list = [...section.matchAll(/^(\d)\. \*\*([^*]+)\*\*/gm)].map((m) => [m[1], m[2]])
     expect(list).toEqual(PROBES.map((name, i) => [String(i + 1), name]))
     expect(flat(section)).toContain(
-      'A probe you could not run (the flag `no`, no base URL, the page unreachable) goes in your report with why.',
+      'A probe you could not run (the flag `no`, no base URL, the page unreachable) goes in your report with why, and `browser probes: not done` on a UI change is a gate return',
     )
+    expect(flat(section)).toContain('use the **browser kit** the env phase named in `00-env.md`')
     expect(flat(file)).toContain('the round (`ROUND`)')
   })
 
@@ -2041,8 +2318,12 @@ describe('the early look and the browser probes for a ticket that touches UI or 
       .split('## Browser probes on a UI change')[1]!
       .split('\n## ')[0]!
     expect(flat(section)).toContain(
-      'the single reviewer, whose `00-env.md` starts no servers, starts the page itself for these probes: from the worktree, on a free port, stopped by its PID before it returns',
+      "the single reviewer's `00-env.md` starts no servers: you start the page for these probes from the worktree, on a free port, and stop it by its PID before you return",
     )
+    expect(flat(section)).toContain(
+      'in the single-reviewer plan, where no env phase ran, write that kit yourself in `WORKDIR/browser-kit.mjs`',
+    )
+    expect(flat(section)).toContain("with the page's URL as its base URL")
   })
 
   it('has the env phase start the app in round 1 of a UI change with the browser flag yes, so the hunts get a base URL', () => {
@@ -2061,7 +2342,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
 
   it('gives the single reviewer the browser flag its round-1 probes depend on', () => {
     expect(flat(review('skills/feature-review/SKILL.md'))).toContain(
-      'the round, the browser flag and the absolute path of its run-report template',
+      'the round, the browser flag, `agentName` and its report template text inline among them',
     )
     expect(flat(review('skills/feature-review/SKILL.md'))).toContain(
       'in round 1 of a UI change with the browser flag `yes`, to run the browser probes on the changed pages',
@@ -2077,7 +2358,9 @@ describe('the early look and the browser probes for a ticket that touches UI or 
     const template = flat(review('run-reports/hunt.md'))
     expect(template).toContain('- **probes** (`probes`): on a UI change, each of the fixed browser probes')
     for (const name of PROBES) expect(template.toLowerCase(), name).toContain(name.toLowerCase())
-    expect(template).toContain('run in a browser or not, and for each one not run, why')
+    expect(template).toContain(
+      "whether it ran in a browser through the env phase's browser kit or not, and for each one not run, why",
+    )
   })
 
   it('gives a UI ticket with no review a five-minute browser probe in the gate, and no review round', async () => {
@@ -2100,9 +2383,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
 
   it('keeps probe scripts in the review folder for the next round, and keeps the worktree clean', () => {
     const hunt = flat(review('agents/feature-review-hunt.md'))
-    expect(hunt).toContain(
-      '**Kept probes.** `WORKDIR/probes/` keeps probe scripts from one round to the next',
-    )
+    expect(hunt).toContain('`WORKDIR/probes/` keeps probe scripts from one round to the next')
     expect(hunt).toContain('Look there first: rerun each script that fits the change at this head')
     expect(hunt).toContain('write new ones only for what they miss')
     expect(hunt).toContain('Save a copy of each probe worth rerunning')
@@ -2122,7 +2403,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
     const skill = flat(review('skills/feature-review/SKILL.md'))
     const recreate = [...skill.matchAll(/recreate `WORKDIR`[^.]*/g)].map((m) => m[0])
     expect(recreate.length).toBeGreaterThan(0)
-    for (const sentence of recreate) expect(sentence).toContain('keeping only its `probes/` folder')
+    for (const sentence of recreate) expect(sentence).toContain('keeping only its `WORKDIR/probes/` folder')
     expect(flat(review('agents/feature-review-hunt.md'))).toContain(
       "the review's setup keeps that folder when it recreates `WORKDIR`",
     )
@@ -2137,7 +2418,7 @@ describe('the early look and the browser probes for a ticket that touches UI or 
     ]
     for (const text of texts) expect(text).not.toMatch(/(rm|remove|delete)[^.]{0,40}probes\//i)
     expect(flat(await workflowText('standard', 'mid'))).toContain(
-      "It names the review's kept probe scripts (`probes/` in the review folder), which the builder reruns on its fix.",
+      "It names the review's kept probe scripts (`WORKDIR/probes/` of the review's own folder, not this ticket's), which the builder reruns on its fix.",
     )
   })
 
@@ -2235,7 +2516,7 @@ describe('the golden rules are named wherever an agent is told how to build or r
       `6. **The golden rules' check**: walk "The check" table of the golden rules ${where()} on the changed pages, every line that applies to what the change touched; a line answered no is a candidate named by its rule, \`GR-<n>\`.`,
     )
     expect(flat(review('agents/feature-review-verify.md'))).toContain(
-      `- A \`ui\` criterion that names a golden rule (\`GR-<n>\`; ${where().slice(1, -1)}) is run in a browser as its line or lines in "The check" table say (every rule has one; or as the rule's own **Check** line), on the pages the change touched: \`PASS\` only when the answer there is yes. Lines 4 and 15 are also answered from the diff: rules 16 and 19 are about the code (one home for the state, a check per behaviour).`,
+      `- A \`ui\` criterion that names a golden rule (\`GR-<n>\`; ${where().slice(1, -1)}) is run in a browser as its line or lines in "The check" table say (every rule has one; or as the rule's own **Check** line), on the pages the change touched: \`PASS (reproduced)\` only when the answer there is yes. Lines 4 and 15 are also answered from the diff: rules 16 and 19 are about the code (one home for the state, a check per behaviour).`,
     )
     // The lines those two texts point at are in the skill's table.
     const table = agents.goldenRulesSkill().split('\n## The check\n')[1]!
@@ -2245,7 +2526,7 @@ describe('the golden rules are named wherever an agent is told how to build or r
     // output path. It notes the rules it sees broken, and a rule line is not by itself a `does not match`.
     const intent = flat(review('agents/feature-review-intent.md'))
     expect(intent).toContain(
-      'before the hand-off gets the preview of the head being handed off. Your report carries the round. 3. Output path.',
+      'the run before the hand-off gets the preview of the head being handed off (or the app the ticket agent started for the check), the browser script, and its screenshots. Your report carries the round. 3. Output path.',
     )
     expect(intent).toContain(
       "or the agents' posts and run reports. The orchestrator never passes them; if one reaches you, ignore it and say so.",
@@ -2254,9 +2535,16 @@ describe('the golden rules are named wherever an agent is told how to build or r
     expect(intent).toContain(
       `4. On a change that touches UI, the human's standing design rules are part of the human's words: the golden rules ${where()}, which the brief names with the human's words. After the asks and the \`unasked\` lines, note each rule the result visibly breaks in the part the ticket changed, one line each: \`rule: GR-<n> (<where, and what is seen>)\`. Like \`unasked\`, a rule line is not by itself a reason for \`does not match\`: it counts against an ask only when the ticket's own words ask for what the rule says, and that ask is then \`done differently\`.`,
     )
-    expect(review('agents/feature-review-intent.md')).toContain(
-      '\n## Unasked\n- <what was built that nobody asked for> | none\n\n## Rules\n- rule: GR-<n> (<where, and what is seen>) | none\n\n## Verdict\n',
+    const output = review('agents/feature-review-intent.md')
+    const template = output.split('## Output')[1]!.split('```markdown')[1]!.split('```')[0]!
+    expect(template).toContain(
+      '\n## Unasked\n- <what was built that nobody asked for> | none\n\n## Rules\n- rule: GR-<n> (<where, and what is seen>) | none\n',
     )
+    // The drive and the likely push-backs sit between the rules and the verdict, and the verdict carries not checked.
+    expect(template.indexOf('## Drove')).toBeGreaterThan(template.indexOf('## Rules'))
+    expect(template.indexOf('## Likely push-backs')).toBeGreaterThan(template.indexOf('## Drove'))
+    expect(template.indexOf('## Verdict')).toBeGreaterThan(template.indexOf('## Likely push-backs'))
+    expect(template).toContain('\n## Verdict\nmatches | does not match | not checked\n')
     expect(flat(review('agents/todo-review-ticket.md'))).toContain(
       `The briefs of a UI change (the builder's, the review's, the intent check's) name the golden rules ${where()}, as the workflow's steps say.`,
     )
@@ -2278,20 +2566,93 @@ describe('the golden rules are named wherever an agent is told how to build or r
 
   it('has rule 21, help behind an info icon, with its line in The check and the rule count it implies', () => {
     const skill = agents.goldenRulesSkill()
-    expect(skill).toContain('Twenty-one rules')
+    expect(skill).toContain('Twenty-six rules')
     // The rule is numbered as its own ID; the table names it by that number.
     expect(skill).toContain('### 21. Help a person needs sits behind an info icon, not under the control')
+    expect(skill).toContain(
+      '### 25. An on or off state is its own control, never an option in another control',
+    )
+    expect(skill).toMatch(/^\| 21 +\| .+ \| 25 +\|$/m)
     expect(skill).toMatch(/^\| 17 +\| .+ \| 21 +\|$/m)
+    expect(skill).toContain('### 22. A long list with filters shows its count the same way')
+    expect(skill).toMatch(
+      /^\| 18 +\| Does a filtered list show its count the same way, from the shared FilterCount\? +\| 22 +\|$/m,
+    )
     // The icon is named for what it explains, focusable and shown by hover, Tab and tap: the rule's own words.
     const rule = skill.split('### 21. ')[1]!.split('\n## ')[0]!
     expect(rule).toContain('"i" icon')
     expect(rule).toContain('hover, on keyboard focus and on a tap')
     expect(rule).toContain('`InfoTip`')
     expect(rule).toContain('`aria-describedby`')
-    // Each rule in the table is numbered 1 to 21 once, none missing.
+    // Each question in the table is numbered 1 to 22 once, none missing; they cover rules 1 to 26.
     const rows = [...skill.split('\n## The check\n')[1]!.matchAll(/^\| (\d+) +\|/gm)].map((m) => Number(m[1]))
     expect(rows).toEqual(Array.from({ length: rows.length }, (_, i) => i + 1))
-    expect(rows.length).toBe(17)
+    expect(rows.length).toBe(22)
+  })
+
+  it('has rule 26, the motion language, with its line in The check, and rule 10 no longer says motion stops', () => {
+    const skill = agents.goldenRulesSkill()
+    expect(skill).toContain('### 26. Motion carries: one language, from the tokens')
+    expect(skill).toMatch(/^\| 22 +\| .+ \| 26 +\|$/m)
+    // It sits after rule 25 and before the engineering rules.
+    expect(skill.indexOf('### 25. ')).toBeLessThan(skill.indexOf('### 26. '))
+    expect(skill.indexOf('### 26. ')).toBeLessThan(skill.indexOf('## Engineering that keeps it reliable'))
+    const rule = skill.split('### 26. ')[1]!.split('\n## ')[0]!
+    // Only the folding panel's height is an exception to transform and opacity; the tab marker moves by transform.
+    expect(rule).toContain("a folding panel's height")
+    expect(rule).toContain('A tab marker moves by transform')
+    expect(rule).not.toContain('size of the tab marker')
+    // The tokens and when each is used.
+    for (const token of [
+      '`--motion-instant`',
+      '`--motion-fast`',
+      '`--motion-base`',
+      '`--motion-slow`',
+      '`--motion-stagger`',
+      '`--motion-ease-enter`',
+      '`--motion-ease-exit`',
+      '`--motion-ease-move`',
+      '`--motion-ease-standard`',
+      '`--motion-ease-spring`',
+      '`--motion-shift`',
+      '`--motion-scale-from`',
+      '`--motion-press`',
+    ])
+      expect(rule, token).toContain(token)
+    // What the rule states, in its own words.
+    for (const words of [
+      'Arrive softly, leave quickly',
+      'From where it was',
+      'The spring is only for what was physically moved',
+      'Only `transform` and `opacity` animate',
+      'Motion never blocks input',
+      'eight items at most',
+      'Reduced motion is a variant, not an off switch',
+      'A component never writes its own duration',
+      'or curve',
+      'nothing translates,',
+      'takes a short fade',
+      'still takes the click at its edge',
+      'passes over',
+      'fade in over `--motion-fast`, not `--motion-base`',
+      'complete without the scripts',
+    ])
+      expect(rule, words).toContain(words)
+    // In the form of the other rules, naming the real files.
+    for (const part of ['- **Why:**', "- **Don't:**", '- **Check:**', '- **In CrossBoard:**'])
+      expect(rule, part).toContain(part)
+    for (const file of [
+      '`src/styles/motion.css`',
+      '`src/lib/motion.ts`',
+      '`src/lib/motion.test.ts`',
+      '`e2e/motion.spec.ts`',
+    ])
+      expect(rule, file).toContain(file)
+    // Rule 10 points to it and keeps the reduced motion setting by name, without saying motion stops.
+    const ten = skill.split('### 10. ')[1]!.split('\n### ')[0]!
+    expect(ten).toContain('`prefers-reduced-motion`')
+    expect(ten).toContain('follows the motion rule below')
+    expect(ten).not.toContain('stops under')
   })
 
   it('has the intent step, the gate of a ticket with no review and the summary step name them', async () => {
@@ -2306,7 +2667,7 @@ describe('the golden rules are named wherever an agent is told how to build or r
         'it must not inherit their reading. It returns one line per thing the human asked (`done as asked`,',
       )
       expect(flat(text), preset).toContain(
-        `For a change a person sees or uses, built by the golden rules ${where()}, the summary also carries, before Readings I chose, **Rules I bent** (each rule the change bent, the builder's and any the intent check noted, saying which the intent check found: the rule as \`GR-<n>\`, where, why) and **Extras I added** (what the cycle added beyond the human's words, for the human to keep or send back), each \`none\` when there is none.`,
+        `For a change a person sees or uses, built by the golden rules ${where()}, the summary also carries, right after Readings I chose, **Rules I bent** (each rule the change bent, the builder's and any the intent check noted, saying which the intent check found: the rule as \`GR-<n>\`, where, why) and **Extras I added** (what the cycle added beyond the human's words, for the human to keep or send back), each \`none\` when there is none.`,
       )
     }
     for (const preset of ['light', 'standard'] as const) {
@@ -2388,6 +2749,489 @@ describe('the golden rules are named wherever an agent is told how to build or r
     )
     expect(flat(readme)).toContain(
       'the board skill, the session skill, the golden rules skill and the review bundle accept it',
+    )
+  })
+})
+
+/** Every served text the review carries: the skill bundle's markdown, and each workflow text as get_workflow serves it. */
+async function reviewTexts() {
+  const out: Record<string, string> = {}
+  for (const file of fs.readdirSync(skillDir, { recursive: true }) as string[])
+    if (file.endsWith('.md')) out[file] = read(skillDir, file)
+  for (const preset of WORKFLOW_PRESETS)
+    for (const complexity of [null, ...COMPLEXITIES])
+      out[`get_workflow ${preset} ${complexity}`] = await workflowText(preset, complexity)
+  return out
+}
+
+describe('the review texts: no repeated paragraph, one review folder root, no phase with nothing to do', () => {
+  it('has no paragraph of 40 characters or more twice in one served text', async () => {
+    const repeats: string[] = []
+    for (const [name, text] of Object.entries(await reviewTexts())) {
+      const seen = new Set<string>()
+      for (const paragraph of text.split(/\n\s*\n/)) {
+        const p = flat(paragraph).trim()
+        if (p.length < 40) continue
+        if (seen.has(p)) repeats.push(`${name}: ${p.slice(0, 80)}`)
+        seen.add(p)
+      }
+    }
+    expect(repeats).toEqual([])
+  })
+
+  it('has the claim step read the project’s notes, read an overflowing ticket short, and move a claim out of a non-active stage', async () => {
+    const text = flat(await workflowText('light', null))
+    expect(text).toContain('its `notes` hold the facts every run of this repo needs')
+    expect(text).toContain('`get_ticket` and `short: true`')
+    expect(text).toContain('`bug_found` stage takes it when the project has no work stage')
+  })
+
+  it('passes the review folder root and this run’s folder to each ticket agent, the todo-review skill’s brief', () => {
+    const brief = flat(review('skills/todo-review/SKILL.md'))
+    expect(brief).toContain('`QUEUE` and `RUN` (the ticket agent takes its test slots from `QUEUE/locks/`)')
+  })
+
+  it('names the review folder root through QUEUE only: no other folder form, and every literal feature-review path sits on a QUEUE line', async () => {
+    const offenders: string[] = []
+    for (const [name, text] of Object.entries(await reviewTexts())) {
+      for (const line of text.split('\n')) {
+        if (/(?<!skills\/)feature-review\//.test(line) && !line.includes('QUEUE'))
+          offenders.push(`${name}: ${line.trim()}`)
+        if (/(queue|todo)-<|-review-(first|second)\//.test(line)) offenders.push(`${name}: ${line.trim()}`)
+      }
+    }
+    expect(offenders).toEqual([])
+    // The one definition: the ticket agent names QUEUE as the root its inputs come from.
+    expect(review('agents/todo-review-ticket.md')).toContain('`QUEUE` (the review folder root')
+    expect(flat(review('skills/feature-review/SKILL.md'))).toContain('`queue=<path>`')
+    expect(flat(await workflowText('standard', 'high'))).toContain('queue=<QUEUE>')
+  })
+
+  it('has the refute with no candidate not started, and recorded as "no candidates", in the skill and the seeded agent', async () => {
+    const skillText = flat(review('skills/feature-review/SKILL.md'))
+    expect(skillText).toContain('When it has none, no refute agent is started')
+    expect(skillText).toContain('`no candidates`')
+    expect(skillText).not.toContain('refute always runs')
+    const { DEFAULT_AGENTS } = await import('./defaultAgents')
+    const refute = DEFAULT_AGENTS.find((a) => a.name === 'refute')!
+    expect(flat(refute.delegation)).toContain('With no candidate it is not started')
+  })
+
+  it('has the env run report list only env’s own steps, in its own section', () => {
+    const env = read(skillDir, 'review', 'run-reports', 'env.md')
+    const own = env.split("## This agent's steps")[1]!.split('## Where it goes')[0]!
+    const steps = own.split('\n').filter((l) => /^\d+\. /.test(l))
+    expect(steps).toHaveLength(8)
+    expect(steps[0]).toMatch(/runbook/)
+    expect(steps.at(-1)).toMatch(/00-env\.md/)
+    // No other phase is named in env's own steps, nor anywhere else in the env template (the common part names the agents' list, not steps).
+    expect(own).not.toMatch(/\b(spec|verify|hunt|refute|merge|intent|builder)\b/i)
+  })
+})
+
+describe('the review stop rule is the same in every served review text', () => {
+  const stopRuleTexts = {
+    'review.md': flat(read(skillDir, 'workflow', 'review.md')),
+    'review.light.md': flat(read(skillDir, 'workflow', 'review.light.md')),
+    'review.thorough.md': flat(read(skillDir, 'workflow', 'review.thorough.md')),
+    'review.maximum.md': flat(read(skillDir, 'workflow', 'review.maximum.md')),
+    'todo-review-ticket.md': flat(review('agents/todo-review-ticket.md')),
+  }
+  // One phrase per part of the rule: the minor-only end, the ceiling, the Open after review list, the class-level fix.
+  const keyPhrases = [
+    'A round whose reproduced findings are all minor ends the cycle',
+    'one last fix pass',
+    'budget plus three rounds',
+    'Open after review',
+    'did not converge',
+    'class-level fix',
+    'two rounds in a row',
+    'half or more of their reproduced findings from the previous fix pass',
+  ]
+
+  it.each(Object.keys(stopRuleTexts))('%s states every key phrase of the stop rule', (name) => {
+    for (const phrase of keyPhrases)
+      expect(stopRuleTexts[name as keyof typeof stopRuleTexts], phrase).toContain(phrase)
+  })
+
+  it('says the minor-only end needs a reproduced finding, and the light text counts no intent return in its ceiling', () => {
+    for (const name of ['review.md', 'review.light.md', 'review.thorough.md', 'review.maximum.md'])
+      expect(stopRuleTexts[name as keyof typeof stopRuleTexts], name).toContain(
+        'at least one reproduced finding: a round with only traced findings is not one',
+      )
+    expect(stopRuleTexts['review.light.md']).toContain('an intent return is outside the budget')
+    expect(stopRuleTexts['review.light.md']).not.toContain('counts in it')
+  })
+
+  it('every served paragraph that states the minor-only end also says a reproduced finding is needed, in the same paragraph', async () => {
+    // Every phrasing a served text uses for the minor-only end; matched case-insensitively, so the guard only widens.
+    const minorOnlyPhrasings = [
+      'are all minor',
+      'all minor',
+      'all small',
+      'minor-only',
+      'minor only',
+      'only small findings',
+    ]
+    const { DEFAULT_AGENTS, FILES_AGENTS } = await import('./defaultAgents')
+    const texts: Record<string, string> = { ...(await servedTexts()) }
+    texts['board.md'] = read(skillDir, 'board.md')
+    for (const dir of ['workflow', 'review/agents', 'review/run-reports']) {
+      for (const file of fs.readdirSync(path.join(skillDir, dir)))
+        if (file.endsWith('.md')) texts[`${dir}/${file}`] = read(skillDir, dir, file)
+    }
+    for (const skill of fs.readdirSync(path.join(skillDir, 'review', 'skills')))
+      texts[`review/skills/${skill}/SKILL.md`] = read(skillDir, 'review', 'skills', skill, 'SKILL.md')
+    for (const agent of [...DEFAULT_AGENTS, ...FILES_AGENTS])
+      texts[`default agent ${agent.name}`] = `${agent.instructions}\n\n${agent.delegation}`
+    for (const preset of WORKFLOW_PRESETS)
+      for (const complexity of COMPLEXITIES)
+        texts[`workflow ${preset} ${complexity}`] = await workflowText(preset, complexity)
+    texts['workflow.ts'] = read(skillDir, '..', '..', 'lib', 'workflow.ts')
+    texts['reviewStop.ts'] = read(skillDir, '..', 'reviewStop.ts')
+
+    const missing: string[] = []
+    for (const [name, text] of Object.entries(texts))
+      for (const paragraph of text.split(/\n\s*\n/))
+        if (
+          minorOnlyPhrasings.some((phrase) => flat(paragraph).toLowerCase().includes(phrase)) &&
+          !flat(paragraph).includes('at least one reproduced finding')
+        )
+          missing.push(`${name}: ${flat(paragraph).slice(0, 120)}…`)
+    expect(missing).toEqual([])
+  })
+
+  it.each(Object.entries(stopRuleTexts))(
+    '%s never asks the human about a round and never says keep going',
+    (name, text) => {
+      expect(text, name).not.toContain('keep going')
+      expect(text, name).not.toContain('whatever the count')
+      expect(text, name).not.toContain('until a round is clean')
+      for (const sentence of text.split(/(?<=[.;:])\s/)) {
+        if (/\bround/.test(sentence) && sentence.includes('?')) expect(sentence, name).toBe('')
+      }
+    },
+  )
+})
+
+describe('the spec returns its questions sorted, asks one card at spec time, and keeps one spec through the rounds', () => {
+  const workflowFile = (name: string) => flat(read(skillDir, 'workflow', name))
+
+  it('the served spec texts sort the questions: at most three decisive ones with two readings, the details taken as defaults', async () => {
+    for (const text of [
+      workflowFile('spec.md'),
+      workflowFile('spec2.md'),
+      flat(await workflowText('standard', 'mid')),
+    ]) {
+      expect(text).toContain('decisive')
+      expect(text).toContain('at most three')
+      expect(text).toContain('details')
+      expect(text).toContain('default')
+      expect(text).toContain('Readings I chose')
+    }
+    expect(workflowFile('spec.md')).toContain('two readings with visibly different results')
+    expect(workflowFile('spec2.md')).toContain('two readings with visibly different results')
+    expect(workflowFile('build.md')).toContain('at most three')
+  })
+
+  it('the spec card has two options in every text that gives them: one recommended, the reply names the readings', async () => {
+    const texts = [
+      workflowFile('spec.md'),
+      workflowFile('spec2.md'),
+      workflowFile('build.md'),
+      flat(review('agents/todo-review-ticket.md')),
+      flat(await workflowText('standard', 'mid')),
+      flat(read(skillDir, '..', 'defaultAgents.ts')),
+      flat(read(skillDir, '..', '..', 'lib', 'workflow.ts')),
+    ]
+    for (const text of texts) {
+      expect(text).toContain('Take every recommended reading')
+      expect(text).toContain('Answer each question in the reply')
+      expect(text).not.toContain('the recommended readings first')
+      expect(text).not.toContain('the recommended readings as the first options')
+    }
+    expect(workflowFile('spec.md')).toContain('It has exactly two options')
+  })
+
+  it('the spec agent returns its questions in two groups: decisive ones (at most three, with two readings) and details taken as defaults', () => {
+    const agent = flat(review('agents/feature-review-spec.md'))
+    expect(agent).toContain('decisive')
+    expect(agent).toContain('details')
+    expect(agent).toContain('at most three')
+    expect(agent).toContain('default')
+    expect(agent).toContain('Readings I chose')
+  })
+
+  it('the ticket agent posts one card at spec time, and a ticket with no decisive question gets no card', async () => {
+    const ticket = flat(review('agents/todo-review-ticket.md'))
+    expect(ticket).toContain('as one card at spec time')
+    expect(ticket).toContain('A ticket with no decisive question gets no card')
+    expect(flat(await workflowText('standard', 'mid'))).toContain('on one decision card')
+  })
+
+  it('the summary text puts the state line first, then Readings I chose as the first section, before Rules I bent and Extras I added', () => {
+    const summary = workflowFile('summary.md')
+    expect(summary.startsWith("The ticket's summary")).toBe(true)
+    const at = summary.indexOf('**Readings I chose** is its first section, right after that line')
+    expect(at).toBeGreaterThan(-1)
+    expect(summary).toContain('Its first line is its state line')
+    expect(summary).toContain('the line saying the review did not converge when it did not')
+    expect(at).toBeLessThan(summary.indexOf('Then, short and to the point'))
+    expect(at).toBeLessThan(summary.indexOf('**Rules I bent**'))
+    expect(summary).not.toContain('listed last')
+  })
+
+  it('the spec step, the spec agent, the ticket agent and the verify text name the append-only spec and "replaced by"', () => {
+    for (const text of [
+      workflowFile('spec.md'),
+      flat(review('agents/feature-review-spec.md')),
+      flat(review('agents/todo-review-ticket.md')),
+    ]) {
+      expect(text).toContain('append-only')
+      expect(text).toContain('replaced by C<n>')
+    }
+    const verify = flat(review('agents/feature-review-verify.md'))
+    expect(verify).toContain('replaced by C<n>')
+    expect(flat(review('skills/feature-review/SKILL.md'))).toContain('the spec is append-only')
+    expect(flat(review('skills/feature-review/SKILL.md'))).toContain('replaced by C<n>')
+    expect(verify).toContain('is not judged')
+    expect(verify).toContain('never a `FAIL`')
+  })
+
+  it("the spec run report asks for the sorted questions and for criteria from the code and the human's words", () => {
+    const report = flat(review('run-reports/spec.md'))
+    expect(report).toContain('sorted')
+    expect(report).toContain('the decisive ones first')
+    expect(report).toContain("from the code and the human's words")
+    expect(report).toContain("from a test's title")
+    expect(flat(review('agents/feature-review-spec.md'))).toContain("never from a test's title")
+    expect(workflowFile('spec.md')).toContain("never a test's title")
+  })
+
+  it('the spec agent names the decision source, the one a criterion takes when the human answers a card', () => {
+    expect(flat(review('agents/feature-review-spec.md'))).toContain(
+      "`decision` (the human's answer on a decision card, in the human's words)",
+    )
+  })
+
+  it('no served spec text demotes a decisive question into a default: every decisive question goes on the one card', async () => {
+    const texts = [
+      workflowFile('spec.md'),
+      workflowFile('spec2.md'),
+      flat(review('agents/feature-review-spec.md')),
+      flat(review('agents/todo-review-ticket.md')),
+      flat(review('run-reports/spec.md')),
+      flat(await workflowText('standard', 'mid')),
+    ]
+    for (const text of texts) expect(text).not.toMatch(/demot/)
+    for (const text of [
+      workflowFile('spec.md'),
+      workflowFile('spec2.md'),
+      flat(review('agents/feature-review-spec.md')),
+      flat(review('agents/todo-review-ticket.md')),
+    ]) {
+      expect(text).toContain('every decisive question goes on the one card')
+    }
+  })
+
+  it('spec.md and spec2.md say a two-readings point is always asked at the spec step, so a card after the build is only for a product choice the spec could not have known', () => {
+    const sentence =
+      'A two-readings point is always asked here, at the spec step: a card after the build is only for a product choice the spec could not have known.'
+    expect(workflowFile('spec.md')).toContain(sentence)
+    expect(workflowFile('spec2.md')).toContain(sentence)
+  })
+})
+
+describe('review evidence: reproduced or traced, browser kit, real-CLI sandbox, off-host criteria and notes', () => {
+  const bundle = (file: string) => flat(review(file))
+  const skill = () => bundle('skills/feature-review/SKILL.md')
+
+  it('has the refute agent issue reproduced, traced, refuted or depends on intent, with a run required for major and medium refutations', () => {
+    const refute = bundle('agents/feature-review-refute.md')
+    expect(refute).toContain('- Verdict: REPRODUCED | TRACED | REFUTED | DEPENDS ON INTENT')
+    expect(refute).toContain(
+      'The Verdict column holds `reproduced`, `traced`, `refuted` or `depends on intent`.',
+    )
+    expect(refute).toContain('`REPRODUCED`: a run reproduced it.')
+    expect(refute).toContain(
+      '`TRACED`: no run reproduced it, but the failing path is fully traced with line references and no refutation applies.',
+    )
+    expect(refute).toContain(
+      'For a `major` or `medium` candidate the refutation must be backed by a run that attempts the scenario and shows it does not happen, or a run-backed impossible-input proof; a code-only refutation is not enough: record `TRACED` and say why no run was possible.',
+    )
+    expect(refute).toContain('a round whose reproduced findings are all `minor` is followed by a delta round')
+    expect(refute).toContain(
+      '- Evidence: <repro command and outcome for REPRODUCED or refuted-by-run, paths for TRACED>',
+    )
+    expect(refute).not.toMatch(/\bCONFIRMED\b|\bPLAUSIBLE\b/)
+    const report = bundle('run-reports/refute.md')
+    expect(report).toContain(
+      '`candidates`, `reproduced`, `traced`, `refuted`, and `major`, `medium`, `minor`',
+    )
+    expect(report).not.toMatch(/`confirmed`|`plausible`/)
+  })
+
+  it('has the verify agent label every criterion result pass or fail as reproduced or traced, or unverified, or off-host', () => {
+    const verify = bundle('agents/feature-review-verify.md')
+    expect(verify).toContain(
+      'Every criterion result says how it was obtained, never a bare `PASS` or `FAIL`.',
+    )
+    expect(verify).toContain('`PASS (reproduced)` / `FAIL (reproduced)` when you obtained it by execution')
+    expect(verify).toContain('`PASS (traced)` / `FAIL (traced)` when only a static read could establish it')
+    expect(verify).toContain('`OFF-HOST (<who>)` for a criterion the spec marked off-host')
+    expect(verify).toContain('`PASS (reproduced)` requires execution of the real code, not a mock.')
+    expect(verify).toContain(
+      'record `OFF-HOST (<who>)` with the same who the spec names, keep it out of **Unverified**',
+    )
+    expect(verify).toContain('## Off-host criteria (checked elsewhere)')
+    const report = bundle('run-reports/verify.md')
+    expect(report).toContain(
+      '`criteria`, `passed`, `failed`, `unverified`, `reproduced`, `traced`, `offHost`, `browserProbesDone` and `browserProbesNotDone`',
+    )
+    expect(report).toContain(
+      '`PASS (reproduced)`, `PASS (traced)`, `FAIL (reproduced)`, `FAIL (traced)`, `UNVERIFIED` or `OFF-HOST (<who>)`',
+    )
+  })
+
+  it('has the hunt record each candidate by evidence, reproduced or traced', () => {
+    const hunt = bundle('agents/feature-review-hunt.md')
+    expect(hunt).toContain('- Evidence: <repro command and output excerpt, or traced path with line refs>')
+    expect(hunt).toContain('- Evidence type: reproduced | traced')
+    expect(hunt).not.toContain('- Reproduced: yes | no')
+    expect(hunt).toContain('probe, test, HTTP or browser run = `reproduced`; a static read = `traced`')
+    const report = bundle('run-reports/hunt.md')
+    expect(report).toContain('`candidates` produced, `dropped`, and `kept`, `patchesWritten`')
+    expect(report).toContain(
+      '`reproduced` and `traced` (candidates by evidence type), and `browserProbesDone` and `browserProbesNotDone`',
+    )
+  })
+
+  it('has the report and summary verdict lines carry the reproduced and traced counts, and the verdict rule needs a run for major and medium findings', () => {
+    const text = skill()
+    expect(text).toContain('**Verdict:** <VERDICT> — <N> reproduced, <M> traced')
+    expect(text).toContain('**Verdict:** <verdict> — <N> reproduced, <M> traced')
+    expect(text).toContain(
+      'where N is the findings whose verdict is `reproduced` plus the criteria recorded `PASS (reproduced)` or `FAIL (reproduced)`',
+    )
+    expect(text).toContain('`COULD NOT VERIFY` if any `major` or `medium` finding is only `traced`')
+    expect(text).toContain('half the criteria that are not `OFF-HOST` are `UNVERIFIED`')
+    expect(text).not.toContain('half the criteria are not `PASS (reproduced)` or `UNVERIFIED`')
+    expect(text).toContain(
+      '`DO NOT SHIP` if any `reproduced` `major`. `SHIP AFTER FIXES` if any `reproduced` `medium` or `minor`. Otherwise `SHIP` (a `traced` `minor` is reported and does not stop the ship).',
+    )
+    expect(text).toContain(
+      '`COULD NOT VERIFY` for any `major` or `medium` finding that is only `traced` (not reproduced)',
+    )
+    const report = bundle('skills/feature-review/report-template.md')
+    expect(report).toContain(
+      '**Verdict:** SHIP | SHIP AFTER FIXES | DO NOT SHIP | COULD NOT VERIFY — <N> reproduced, <M> traced',
+    )
+    expect(report).toContain('## Reproduced findings')
+    expect(report).toContain('## Traced findings (traced, not reproduced)')
+    expect(report).toContain('## Off-host criteria (checked elsewhere)')
+    const summary = bundle('skills/feature-review/summary-template.md')
+    expect(summary).toContain('**Verdict:** <verdict> — <N> reproduced, <M> traced')
+    expect(summary).toContain('verdict `<reproduced|traced>`')
+    expect(summary).toContain(
+      'every acceptance criterion is `PASS (reproduced)` by execution, not `PASS (traced)`',
+    )
+  })
+
+  it('has the env phase provision a browser kit and a real-CLI sandbox, recorded in 00-env.md', () => {
+    const env = bundle('agents/feature-review-env.md')
+    expect(env).toContain('## Browser kit')
+    expect(env).toContain('`WORKDIR/browser-kit.mjs`')
+    expect(env).toContain('desktop width (1280×800) and phone width (390×844)')
+    expect(env).toContain('`WORKDIR/shots/<name>-desktop.png`')
+    expect(env).toContain('## Real-CLI sandbox')
+    expect(env).toContain('`WORKDIR/homes/<cli>`')
+    expect(env).toContain('never a stand-in or a mock')
+    expect(env).toContain("Never read, edit or touch the developer's real config")
+    expect(env).toContain('pass `HOME=<throwaway>`')
+    const template = env.slice(env.indexOf('## Output: `00-env.md`'))
+    expect(template).toContain('## Browser kit')
+    expect(template).toContain('- Script: `<WORKDIR>/browser-kit.mjs`')
+    expect(template).toContain('- Screenshots folder: `<WORKDIR>/shots/`')
+    expect(template).toContain('## Real-CLI sandbox')
+    expect(template).toContain('- Home: `<WORKDIR>/homes/<cli>`')
+    expect(template).toContain(
+      'an unavailable real CLI is listed under Unavailable, never replaced by a stand-in',
+    )
+    const report = bundle('run-reports/env.md')
+    expect(report).toContain('`services`, `failures`, `browserKits`')
+    expect(report).toContain('`cliSandboxes`')
+  })
+
+  it('has hunts and verify use the browser kit, and makes "browser probes: not done" a gate return', async () => {
+    const hunt = bundle('agents/feature-review-hunt.md')
+    expect(hunt).toContain('use the **browser kit** the env phase named in `00-env.md`')
+    expect(hunt).toContain('never a Playwright script of your own or browser tools you happen to have')
+    expect(hunt).toContain('`browser probes: not done` on a UI change is a gate return')
+    const verify = bundle('agents/feature-review-verify.md')
+    expect(verify).toContain("Use the env phase's **browser kit** in `00-env.md`")
+    expect(verify).toContain('`browser probes: not done` is a gate return')
+    const text = skill()
+    expect(text).toContain('**Browser probes are a gate on a UI change.**')
+    expect(text).toContain(
+      'a report that says `browser probes: not done` is a gate return that consumes no review round',
+    )
+    expect(text).toContain('the **browser kit** (`WORKDIR/browser-kit.mjs`')
+    expect(text).toContain('the **real-CLI sandbox** (`WORKDIR/homes/<cli>`')
+    expect(text).toContain(
+      'plus a **Browser kit** line naming the kit the reviewer writes and the URL of the page it starts when the diff changes what a browser renders and the browser flag is `yes`',
+    )
+    const ticketAgent = bundle('agents/todo-review-ticket.md')
+    expect(ticketAgent).toContain(
+      'a report that says `browser probes: not done` is a gate return that consumes no review round.',
+    )
+    const gate = flat(await workflowText('standard', 'mid'))
+    expect(gate).toContain(
+      'a report that says `browser probes: not done` goes back without consuming a review round',
+    )
+    expect(gate).toContain('Browser probes are a gate on a UI change.')
+    const light = flat(await workflowText('light', 'mid'))
+    expect(light).toContain(
+      'a report that says `browser probes: not done` is a gate return that consumes no review round',
+    )
+  })
+
+  it('has the spec decide an off-host criterion once, with who checks it, and verify report it as OFF-HOST', async () => {
+    const spec = bundle('agents/feature-review-spec.md')
+    expect(spec).toContain('| # | Criterion | Source | Method | Off-host | Pass looks like |')
+    expect(spec).toContain('marked `off-host` when this review host cannot check it at all')
+    expect(spec).toContain(
+      'Name **who checks it** (`CI`, `human on Windows`, `human on a device`, …) in the Off-host column',
+    )
+    expect(spec).toContain(
+      'later phases record `OFF-HOST (<who>)` and never ask again or carry it as unverified',
+    )
+    const report = bundle('run-reports/spec.md')
+    expect(report).toContain('`criteria`, `questions` and `offHost`')
+    const skillText = skill()
+    expect(skillText).toContain('An `OFF-HOST` criterion is excluded from the list and is not unverified')
+    expect(flat(await workflowText('standard', 'mid'))).toContain(
+      'every acceptance criterion is PASS by execution or OFF-HOST',
+    )
+    expect(flat(await workflowText('light', 'mid'))).toContain(
+      'each shows execution of the real code, is `OFF-HOST` with who checks it, or is `UNVERIFIED` only for a reason in **Escalation**',
+    )
+    expect(skillText).toContain(
+      '*Off-host criteria (checked elsewhere)* lists every criterion the spec marked `off-host`',
+    )
+  })
+
+  it('passes NOTES to every phase agent and says the notes carry the repo vitest output line', () => {
+    const text = skill()
+    expect(text).toContain('Pass its path to **every** phase agent (spec, env, verify, hunt, refute, merge)')
+    expect(text).toContain('each phase reads the notes before it runs commands')
+    expect(text).toContain(
+      "the repo's vitest output line (the documented flag or setting that makes console output visible)",
+    )
+    expect(text).toContain(
+      "the `NOTES` path written above (every phase reads the notes before it runs commands; they carry the repo's vitest output line)",
+    )
+    expect(bundle('agents/feature-review-env.md')).toContain(
+      "the repo's vitest output line that makes console output visible",
     )
   })
 })

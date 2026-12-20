@@ -38,7 +38,8 @@
     "repositories": "Loading repositories…",
     "roadmap": "Loading roadmap…",
     "earlierVersions": "Loading earlier versions…",
-    "workspaces": "Loading workspaces…"
+    "workspaces": "Loading workspaces…",
+    "sendBackStats": "Loading send-backs…"
   },
   "shell": {
     "home": "Home",
@@ -326,14 +327,16 @@
     "installed": "Installed",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Newest release",
-    "unsupported": "This copy of the app cannot update itself: it runs from an unpacked folder, not from its installer or a package. Install a release from GitHub to get updates here.",
+    "unsupported": "This copy of the app runs from source, not from an installed build, so it has no release to check against. Install a release from GitHub to get updates here.",
     "checking": "Checking…",
     "checkNow": "Check now",
+    "checkFailed": "The last check could not reach the release feed, so the newest release may have changed. Press Check now to try again. If it keeps failing, check the internet connection or get the newest release here:",
     "install": "Download and install",
     "downloadAria": "Download",
     "downloading": "Downloading {{version}}… {{percent}}%",
     "installing": "Installing {{version}}: the board stops for a moment and the app starts again as the new version.",
     "whatsNew": "What's new in {{version}}",
+    "noNotes": "No release notes.",
     "autoCheck": "Check for updates at start and every six hours",
     "prereleases": "Include pre-releases (0.3.0-beta.1 and the like)",
     "note": "Nothing is downloaded or installed until you press Download and install. Each download is checked against the sha512 in the release's metadata first.",
@@ -348,8 +351,11 @@
       "artwork": "Release artwork",
       "available": "CrossBoard {{version}} is available",
       "skip": "Skip this version",
-      "installNow": "Install now"
-    }
+      "installNow": "Install now",
+      "download": "Download"
+    },
+    "download": "Download",
+    "byHand": "This copy cannot install updates itself: it runs from an unpacked folder, or from a folder the app cannot write to. Download the new release and install it over this copy. The release page lists every package."
   },
   "skills": {
     "install": "Install skill",
@@ -930,7 +936,8 @@
     "notificationsOn": "Notifications on in this browser",
     "notificationsBlocked": "Notifications blocked in this browser",
     "notifyTip": "A browser notification when a report is due (while a board tab is open)",
-    "notifyMe": "Notify me"
+    "notifyMe": "Notify me",
+    "settings": "Report settings"
   },
   "activityLog": {
     "region": "Activity",
@@ -974,7 +981,7 @@
   "generateReport": {
     "wrote": "claude wrote the report",
     "loading": "Loading…",
-    "off": "Reports are off: set a cadence in the report settings first",
+    "off": "Reports are off: turn them on first",
     "file": "This project's reports are files: claude only writes text reports",
     "none": "No report is asked for on this day",
     "fix": "{{problem}}. Fix: {{fix}}.",
@@ -1007,7 +1014,7 @@
   "reportCard": {
     "region": "Report",
     "title": "Report",
-    "off": "Reports are off for this project: choose how often one is due in the report settings.",
+    "off": "Reports are off for this project.",
     "notAsked": "No report is asked for on {{date}}.",
     "due": "due {{date}}",
     "replace": "replace",
@@ -1027,6 +1034,18 @@
     "posting": "Posting…",
     "replaceButton": "Replace",
     "postButton": "Post"
+  },
+  "reportSwitch": {
+    "label": "Report",
+    "on": "On",
+    "off": "Off",
+    "failedOn": "Could not turn the report on.",
+    "failedOff": "Could not turn the report off.",
+    "retry": "Retry",
+    "turnedOff": "Report turned off",
+    "undo": "Undo",
+    "turnOn": "Turn on",
+    "notice": "The report is off, so this schedule is not used."
   },
   "reportSettings": {
     "region": "Report settings",
@@ -1089,7 +1108,6 @@
     "tip": "Today's shift {{span}}; now {{now}}, {{where}}. The report is due at its end.",
     "label": "Shift {{span}}, now {{now}}: {{where}}",
     "cadence": {
-      "off": "Off",
       "daily": "Daily",
       "weekly": "Weekly"
     },
@@ -1606,6 +1624,7 @@
       "unsettled": "Findings it could not settle, and why",
       "asked": "What the human asked, in their words",
       "compared": "How each ask was compared with the result",
+      "pushbacks": "Likely push-backs: what the human may object to",
       "conflicts": "The merge, its conflicts, and how they were read"
     },
     "label": "{{agent}} round {{round}}",
@@ -2195,6 +2214,7 @@
     "promptClosed": "The passkey prompt was closed or timed out. Try again."
   },
   "ticketBoard": {
+    "reviewRound": "Round {{round}}",
     "stage": "Stage",
     "archiveTip_one": "Archive the {{count}} ticket in {{stage}}",
     "archiveTip_other": "Archive the {{count}} tickets in {{stage}}",
@@ -2250,6 +2270,7 @@
     "retry": "Retry",
     "searchTickets": "Search tickets",
     "searchPlaceholder": "Search by name or thread",
+    "laneTagHint": "Only lanes carry “{{tag}}”. Lanes are listed on the List.",
     "clearSearchAria": "Clear search"
   },
   "needs": {
@@ -2272,7 +2293,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}} confirmed · {{plausible}} plausible · {{unverified}} unverified",
+    "counts": "{{reproduced}} reproduced · {{traced}} traced · {{unverified}} unverified",
     "title": "Review result"
   },
   "thread": {
@@ -2546,25 +2567,14 @@
       "blocked": "Blocked",
       "review": "Needs review"
     },
-    "timeAxis": "Time axis, every row:",
-    "window": {
-      "today": "Today",
-      "24h": "24 h",
-      "7d": "7 d",
-      "fit": "Fit all rows"
-    },
-    "range": "{{start}} to now",
     "stat": {
       "tickets_one": "ticket",
       "tickets_other": "tickets",
       "lanes_one": "lane",
       "lanes_other": "lanes",
-      "workingNow": "working now",
       "blocked": "blocked",
-      "inReview": "in review",
-      "noWord": "no word"
+      "inReview": "in review"
     },
-    "projectWork": "Project work, every ticket and lane:",
     "empty": {
       "all": "No ticket is in progress, blocked or in review.",
       "blocked": "Nothing is blocked.",
@@ -2574,7 +2584,6 @@
     "lanes_other": "{{count}} lanes",
     "unassigned": "Unassigned",
     "progress": "{{done}} of {{total}} done",
-    "workTimeline": "Work timeline",
     "noTasks": "No tasks yet.",
     "tasks": "Tasks",
     "step": {
@@ -3136,9 +3145,9 @@
       "always": "Locked: the ticket cannot be handed off without it."
     },
     "survival": {
-      "light": "the review pass reproduced no finding and the build step's evidence covers every acceptance criterion",
-      "standard": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution (UNVERIFIED only for a reason the escalation rules name that could not be got past)",
-      "thoroughIntent": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution (UNVERIFIED only for a reason the escalation rules name that could not be got past), and the intent check at the end of the round matches",
+      "light": "the review pass reproduced no finding and the build step's evidence covers every acceptance criterion (each shows execution of the real code, is OFF-HOST with who checks it, or is UNVERIFIED only for a reason in Escalation)",
+      "standard": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past)",
+      "thoroughIntent": "the verdict is SHIP, the works check is YES, the base check is NO and every acceptance criterion is PASS by execution or OFF-HOST (UNVERIFIED only for a reason the escalation rules name that could not be got past), and the intent check at the end of the round matches",
       "maximum": "both reviews survive ({{standard}}) and the reconciliation leaves no finding open",
       "maximumIntent": "both reviews survive ({{standard}}), the reconciliation leaves no finding open and the intent check at the end of the round matches"
     },
@@ -3276,11 +3285,48 @@
     "reason": {
       "none": "No reason",
       "defect": "Defect",
-      "changed-mind": "Changed mind",
+      "misread": "Misread",
       "new-ask": "New ask"
-    }
+    },
+    "checks": {
+      "intent": "Intent check",
+      "review": "Review",
+      "flagged": "Flagged",
+      "notFlagged": "Not flagged",
+      "notRecorded": "Not recorded"
+    },
+    "relayed": "Relayed from chat by {{by}}: “{{text}}”"
   },
   "infoTip": {
     "about": "About {{name}}"
+  },
+  "sendBackDialog": {
+    "title": "Why send this ticket back?",
+    "text": "The reason goes with the move and stays with the ticket’s history.",
+    "defect": "Defect",
+    "misread": "Misread",
+    "newAsk": "New ask",
+    "defectHint": "Visible at first look",
+    "misreadHint": "The ask was read too narrowly",
+    "newAskHint": "Asked for after seeing the result",
+    "cancel": "Cancel"
+  },
+  "sendBackStats": {
+    "title": "Send-backs by week",
+    "info": "Per week: tickets handed off to review, send-backs by reason, and the share of the defect and misread send-backs the last intent check or review round had flagged, with the review rounds and working hours per handed-off ticket.",
+    "week": "Week",
+    "handedOff": "Handed off",
+    "sentBack": "Sent back",
+    "defect": "Defect",
+    "misread": "Misread",
+    "newAsk": "New ask",
+    "none": "No reason",
+    "flagged": "Flagged",
+    "flaggedShare": "{{flagged}} of {{recorded}}",
+    "rounds": "Rounds/ticket",
+    "hours": "Hours/ticket",
+    "empty": "No hand-offs or send-backs yet.",
+    "error": "The send-back counts could not be read.",
+    "retry": "Try again"
   }
 }

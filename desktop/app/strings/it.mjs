@@ -40,6 +40,8 @@ export default {
     'La bacheca gira su un altro computer: controlla che questo sia online e che la bacheca sia in esecuzione lì. L’app riprova da sola, e {{retry}} riprova subito.',
   updateAvailable: '{{name}} {{version}} è disponibile',
   updateNotifyLocal: 'Aprilo per vedere cosa è cambiato e installalo da Impostazioni, Aggiornamenti.',
+  updateNotifyDownload:
+    'Questa copia non può installare da sola gli aggiornamenti: scarica la nuova versione dalla pagina della release.',
   updateNotifyRemote:
     'Apri la pagina della versione per vedere cosa è cambiato. La bacheca che questa app mostra si aggiorna dove gira.',
 }

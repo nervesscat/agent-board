@@ -91,10 +91,12 @@ const desktop = (over: Partial<DesktopUpdates> = {}): DesktopUpdates => ({
   mode: 'desktop',
   installed: '1.0.0',
   packageType: 'appimage',
+  canInstall: true,
   status: 'none',
   newest: null,
   progress: null,
   error: null,
+  checkFailed: false,
   manual: null,
   checkedAt: null,
   settings: { autoCheck: true, prereleases: false },
@@ -461,7 +463,13 @@ describe("idea 1: the golden rules skill in a CLI's own skills folder", () => {
 })
 
 describe('idea 2: a board update is available', () => {
-  const newest = { version: '1.2.0', notes: '', notesMarkdown: '', date: '2030-06-10T00:00:00.000Z' }
+  const newest = {
+    version: '1.2.0',
+    notes: '',
+    notesMarkdown: '',
+    date: '2030-06-10T00:00:00.000Z',
+    download: 'https://example.test/download',
+  }
 
   it('is raised for an offered release, whether or not a browser skipped it, with its version as the subject', async () => {
     fakes.state = desktop({ status: 'available', newest })
@@ -479,6 +487,20 @@ describe('idea 2: a board update is available', () => {
       kind: 'action',
       primary: true,
     })
+  })
+
+  it('offers the file to download, not the install, for a copy that cannot install the release itself', async () => {
+    fakes.state = desktop({ status: 'available', newest, canInstall: false })
+    const t = typeOf(types(), 'board-update-available')
+    const [alert] = await check(t)
+    expect(alert!.buttons).toContainEqual({
+      id: 'download',
+      label: 'Download',
+      kind: 'link',
+      href: 'https://example.test/download',
+      primary: true,
+    })
+    expect(alert!.buttons!.some((b) => b.kind === 'action')).toBe(false)
   })
 
   it('is silent when none is offered, while one downloads or installs, and when the check is off', async () => {
@@ -713,6 +735,14 @@ describe('idea 3: release due', () => {
     ])
   })
 
+  it('shows a ticket title in the release detail as written', async () => {
+    const { plainText } = await import('#/lib/markdownPlain')
+    const { projectId, put } = releaseProject({ key: 'release', name: 'Release' })
+    const ship = put('*Ship* 2.0', setup.RELEASE_DUE_DAYS)
+    const [alert] = await check(release(), projectId)
+    expect(plainText(alert!.details![0]!)).toBe(`#${ship.id} *Ship* 2.0 (${setup.RELEASE_DUE_DAYS} d)`)
+  })
+
   it('is not raised for a few tickets that arrived recently, and the clock decides', async () => {
     const { projectId, put } = releaseProject({ key: 'release', name: 'Release' })
     for (let i = 0; i < setup.RELEASE_DUE_TICKETS - 1; i++) put(`recent ${i}`, 1)
@@ -797,7 +827,13 @@ describe('idea 17: an update stuck in the desktop app', () => {
     const t = typeOf(types(), 'desktop-update-stuck')
     fakes.state = desktop({
       status: 'manual',
-      newest: { version: '1.3.0', notes: '', notesMarkdown: '', date: null },
+      newest: {
+        version: '1.3.0',
+        notes: '',
+        notesMarkdown: '',
+        date: null,
+        download: 'https://example.test/download',
+      },
       manual: { command: 'sudo dpkg -i /tmp/board.deb', file: '/tmp/board.deb' },
     })
     const [alert] = await check(t)

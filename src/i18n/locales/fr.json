@@ -38,7 +38,8 @@
     "repositories": "Chargement des dépôts…",
     "roadmap": "Chargement de la roadmap…",
     "earlierVersions": "Chargement des versions antérieures…",
-    "workspaces": "Chargement des workspaces…"
+    "workspaces": "Chargement des workspaces…",
+    "sendBackStats": "Chargement des renvois…"
   },
   "shell": {
     "home": "Accueil",
@@ -326,14 +327,16 @@
     "installed": "Installée",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Dernière version",
-    "unsupported": "Cette copie de l’application ne peut pas se mettre à jour elle-même : elle s’exécute depuis un dossier décompressé, pas depuis son installateur ni un paquet. Installez une version depuis GitHub pour recevoir les mises à jour ici.",
+    "unsupported": "Cette copie tourne depuis les sources, et non depuis une version installée : elle n'a donc aucune version à vérifier. Installe une version publiée sur GitHub pour recevoir les mises à jour ici.",
     "checking": "Vérification…",
     "checkNow": "Vérifier maintenant",
+    "checkFailed": "La dernière vérification n'a pas pu joindre le flux des versions, donc la version la plus récente a peut-être changé. Appuyez sur Vérifier maintenant pour réessayer. Si cela échoue encore, vérifiez la connexion internet ou récupérez la version la plus récente ici :",
     "install": "Télécharger et installer",
     "downloadAria": "Télécharger",
     "downloading": "Téléchargement de {{version}}… {{percent}} %",
     "installing": "Installation de {{version}} : le tableau s’arrête un instant et l’application redémarre dans la nouvelle version.",
     "whatsNew": "Nouveautés de {{version}}",
+    "noNotes": "Aucune note de version.",
     "autoCheck": "Vérifier les mises à jour au démarrage et toutes les six heures",
     "prereleases": "Inclure les préversions (0.3.0-beta.1 et similaires)",
     "note": "Rien n’est téléchargé ni installé tant que vous n’appuyez pas sur Télécharger et installer. Chaque téléchargement est d’abord vérifié avec le sha512 des métadonnées de la version.",
@@ -348,8 +351,11 @@
       "artwork": "Illustration de la version",
       "available": "CrossBoard {{version}} est disponible",
       "skip": "Ignorer cette version",
-      "installNow": "Installer maintenant"
-    }
+      "installNow": "Installer maintenant",
+      "download": "Télécharger"
+    },
+    "download": "Télécharger",
+    "byHand": "Cette copie ne peut pas installer les mises à jour elle-même : elle tourne depuis un dossier décompressé, ou depuis un dossier dans lequel l'application ne peut pas écrire. Télécharge la nouvelle version et installe-la par-dessus cette copie. La page de la version liste tous les paquets."
   },
   "skills": {
     "install": "Installer le skill",
@@ -930,7 +936,8 @@
     "notificationsOn": "Notifications activées dans ce navigateur",
     "notificationsBlocked": "Notifications bloquées dans ce navigateur",
     "notifyTip": "Une notification du navigateur quand un rapport est attendu (tant qu’un onglet du tableau est ouvert)",
-    "notifyMe": "Me notifier"
+    "notifyMe": "Me notifier",
+    "settings": "Paramètres de rapport"
   },
   "activityLog": {
     "region": "Activité",
@@ -974,7 +981,7 @@
   "generateReport": {
     "wrote": "claude a écrit le rapport",
     "loading": "Chargement…",
-    "off": "Les rapports sont désactivés : définissez d’abord une cadence dans les paramètres de rapport",
+    "off": "Les rapports sont désactivés : activez-les d’abord",
     "file": "Les rapports de ce projet sont des fichiers : claude n’écrit que des rapports texte",
     "none": "Aucun rapport n’est attendu ce jour-là",
     "fix": "{{problem}}. Solution : {{fix}}.",
@@ -1007,7 +1014,7 @@
   "reportCard": {
     "region": "Rapport",
     "title": "Rapport",
-    "off": "Les rapports sont désactivés pour ce projet : choisissez la fréquence dans les paramètres de rapport.",
+    "off": "Les rapports sont désactivés pour ce projet.",
     "notAsked": "Aucun rapport n’est attendu le {{date}}.",
     "due": "attendu {{date}}",
     "replace": "remplacer",
@@ -1027,6 +1034,18 @@
     "posting": "Publication…",
     "replaceButton": "Remplacer",
     "postButton": "Publier"
+  },
+  "reportSwitch": {
+    "label": "Rapport",
+    "on": "Activé",
+    "off": "Désactivé",
+    "failedOn": "Impossible d’activer le rapport.",
+    "failedOff": "Impossible de désactiver le rapport.",
+    "retry": "Réessayer",
+    "turnedOff": "Rapport désactivé",
+    "undo": "Annuler",
+    "turnOn": "Activer",
+    "notice": "Le rapport est désactivé, ce planning n’est donc pas utilisé."
   },
   "reportSettings": {
     "region": "Paramètres de rapport",
@@ -1089,7 +1108,6 @@
     "tip": "Service du jour {{span}} ; il est {{now}}, {{where}}. Le rapport est attendu à la fin du service.",
     "label": "Service {{span}}, il est {{now}} : {{where}}",
     "cadence": {
-      "off": "Désactivé",
       "daily": "Quotidien",
       "weekly": "Hebdomadaire"
     },
@@ -1606,6 +1624,7 @@
       "unsettled": "Constats qu’il n’a pas pu trancher, et pourquoi",
       "asked": "Ce que l’humain a demandé, dans ses mots",
       "compared": "Comment chaque demande a été comparée au résultat",
+      "pushbacks": "Objections probables",
       "conflicts": "Le merge, ses conflits, et comment ils ont été lus"
     },
     "label": "{{agent}} tour {{round}}",
@@ -2195,6 +2214,7 @@
     "promptClosed": "La fenêtre de la passkey a été fermée ou a expiré. Réessayez."
   },
   "ticketBoard": {
+    "reviewRound": "Tour {{round}}",
     "stage": "Étape",
     "archiveTip_one": "Archiver le {{count}} ticket de {{stage}}",
     "archiveTip_other": "Archiver les {{count}} tickets de {{stage}}",
@@ -2250,6 +2270,7 @@
     "retry": "Réessayer",
     "searchTickets": "Rechercher des tickets",
     "searchPlaceholder": "Rechercher par nom ou fil",
+    "laneTagHint": "Seules des lanes portent « {{tag}} ». Les lanes sont dans la liste.",
     "clearSearchAria": "Effacer la recherche"
   },
   "needs": {
@@ -2272,7 +2293,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}} confirmés · {{plausible}} plausibles · {{unverified}} non vérifiés",
+    "counts": "{{reproduced}} reproduits · {{traced}} tracés · {{unverified}} non vérifiés",
     "title": "Résultat de revue"
   },
   "thread": {
@@ -2546,25 +2567,14 @@
       "blocked": "Bloqués",
       "review": "À revoir"
     },
-    "timeAxis": "Axe du temps, chaque ligne :",
-    "window": {
-      "today": "Aujourd’hui",
-      "24h": "24 h",
-      "7d": "7 j",
-      "fit": "Ajuster à toutes les lignes"
-    },
-    "range": "{{start}} à maintenant",
     "stat": {
       "tickets_one": "ticket",
       "tickets_other": "tickets",
       "lanes_one": "lane",
       "lanes_other": "lanes",
-      "workingNow": "au travail",
       "blocked": "bloqués",
-      "inReview": "en revue",
-      "noWord": "sans nouvelles"
+      "inReview": "en revue"
     },
-    "projectWork": "Travail du projet, chaque ticket et lane :",
     "empty": {
       "all": "Aucun ticket n’est en cours, bloqué ou en revue.",
       "blocked": "Rien n’est bloqué.",
@@ -2574,7 +2584,6 @@
     "lanes_other": "{{count}} lanes",
     "unassigned": "Non assigné",
     "progress": "{{done}} sur {{total}} terminées",
-    "workTimeline": "Chronologie du travail",
     "noTasks": "Aucune tâche pour l’instant.",
     "tasks": "Tâches",
     "step": {
@@ -3138,9 +3147,9 @@
       "always": "Verrouillée : le ticket ne peut pas être remis sans elle."
     },
     "survival": {
-      "light": "la passe de revue n’a reproduit aucun constat et les preuves de l’étape build couvrent chaque critère d’acceptation",
-      "standard": "le verdict est SHIP, le contrôle works est YES, le contrôle base est NO et chaque critère d’acceptation est PASS par exécution (UNVERIFIED seulement pour une raison que nomment les règles d’escalade et qu’on n’a pas pu lever)",
-      "thoroughIntent": "le verdict est SHIP, le contrôle works est YES, le contrôle base est NO et chaque critère d’acceptation est PASS par exécution (UNVERIFIED seulement pour une raison que nomment les règles d’escalade et qu’on n’a pas pu lever), et la vérification de l’intention en fin de tour concorde",
+      "light": "la passe de revue n’a reproduit aucun constat et les preuves de l’étape build couvrent chaque critère d’acceptation (OFF-HOST accepted)",
+      "standard": "le verdict est SHIP, le contrôle works est YES, le contrôle base est NO et chaque critère d’acceptation est PASS or OFF-HOST par exécution (UNVERIFIED seulement pour une raison que nomment les règles d’escalade et qu’on n’a pas pu lever)",
+      "thoroughIntent": "le verdict est SHIP, le contrôle works est YES, le contrôle base est NO et chaque critère d’acceptation est PASS or OFF-HOST par exécution (UNVERIFIED seulement pour une raison que nomment les règles d’escalade et qu’on n’a pas pu lever), et la vérification de l’intention en fin de tour concorde",
       "maximum": "les deux revues sont validées ({{standard}}) et la réconciliation ne laisse aucun constat ouvert",
       "maximumIntent": "les deux revues sont validées ({{standard}}), la réconciliation ne laisse aucun constat ouvert et la vérification de l’intention en fin de tour concorde"
     },
@@ -3278,11 +3287,48 @@
     "reason": {
       "none": "Sans motif",
       "defect": "Défaut",
-      "changed-mind": "Changement d'avis",
+      "misread": "Mal compris",
       "new-ask": "Nouvelle demande"
-    }
+    },
+    "checks": {
+      "intent": "Vérification de l’intention",
+      "review": "Revue",
+      "flagged": "Signalé",
+      "notFlagged": "Non signalé",
+      "notRecorded": "Non renseigné"
+    },
+    "relayed": "Relayé depuis le chat par {{by}} : “{{text}}”"
   },
   "infoTip": {
     "about": "À propos de {{name}}"
+  },
+  "sendBackDialog": {
+    "title": "Pourquoi renvoyer ce ticket ?",
+    "text": "La raison accompagne le déplacement et reste dans l’historique du ticket.",
+    "defect": "Défaut",
+    "misread": "Mal compris",
+    "newAsk": "Nouvelle demande",
+    "defectHint": "Visible au premier coup d’œil",
+    "misreadHint": "La demande a été comprise trop étroitement",
+    "newAskHint": "Demandé après avoir vu le résultat",
+    "cancel": "Annuler"
+  },
+  "sendBackStats": {
+    "title": "Renvoyés par semaine",
+    "info": "Par semaine : tickets remis en revue, renvois par raison, et la part des renvois pour défaut ou erreur de lecture que la dernière vérification d’intention ou la dernière revue avait signalés, avec les tours de revue et les heures de travail par ticket remis.",
+    "week": "Semaine",
+    "handedOff": "Remis",
+    "sentBack": "Renvoyé",
+    "defect": "Défaut",
+    "misread": "Mal compris",
+    "newAsk": "Nouvelle demande",
+    "none": "Sans motif",
+    "flagged": "Signalé",
+    "flaggedShare": "{{flagged}} sur {{recorded}}",
+    "rounds": "Tours/ticket",
+    "hours": "Heures/ticket",
+    "empty": "Aucun envoi en revue ni renvoi pour l’instant.",
+    "error": "Les comptes de renvois n’ont pas pu être lus.",
+    "retry": "Réessayer"
   }
 }

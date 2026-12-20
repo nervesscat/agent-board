@@ -38,7 +38,8 @@
     "repositories": "正在加载仓库…",
     "roadmap": "正在加载路线图…",
     "earlierVersions": "正在加载更早的版本…",
-    "workspaces": "正在加载Workspace…"
+    "workspaces": "正在加载Workspace…",
+    "sendBackStats": "正在加载退回记录…"
   },
   "shell": {
     "home": "首页",
@@ -320,14 +321,16 @@
     "installed": "已安装",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "最新发布版",
-    "unsupported": "此应用副本无法自行更新：它从解压后的文件夹运行，而不是从安装程序或软件包运行。请从 GitHub 安装发布版，以便在这里获取更新。",
+    "unsupported": "此副本从源代码运行，而不是从已安装的版本运行，因此没有可检查的发布版本。请从 GitHub 安装一个发布版本，以便在此获得更新。",
     "checking": "检查中…",
     "checkNow": "立即检查",
+    "checkFailed": "上次检查无法连接发布源,因此最新版本可能已经变化。按立即检查重试。如果仍然失败,请检查网络连接,或在此获取最新版本:",
     "install": "下载并安装",
     "downloadAria": "下载",
     "downloading": "正在下载 {{version}}… {{percent}}%",
     "installing": "正在安装 {{version}}：看板会短暂停止，应用随后以新版本重新启动。",
     "whatsNew": "{{version}} 的新变化",
+    "noNotes": "没有发布说明。",
     "autoCheck": "启动时及每六小时检查更新",
     "prereleases": "包含预发布版（如 0.3.0-beta.1）",
     "note": "在你点击“下载并安装”之前，不会下载或安装任何内容。每次下载都会先对照发布元数据中的 sha512 校验。",
@@ -342,8 +345,11 @@
       "artwork": "发布版插图",
       "available": "CrossBoard {{version}} 可用",
       "skip": "跳过此版本",
-      "installNow": "立即安装"
-    }
+      "installNow": "立即安装",
+      "download": "下载"
+    },
+    "download": "下载",
+    "byHand": "此副本无法自行安装更新：它从解压的文件夹运行，或从应用无法写入的文件夹运行。请下载新版本，并安装到此副本之上。发布页面列出了所有安装包。"
   },
   "skills": {
     "install": "安装 skill",
@@ -919,7 +925,8 @@
     "notificationsOn": "此浏览器已开启通知",
     "notificationsBlocked": "此浏览器已屏蔽通知",
     "notifyTip": "报告到期时发出浏览器通知（需打开着看板标签页）",
-    "notifyMe": "通知我"
+    "notifyMe": "通知我",
+    "settings": "报告设置"
   },
   "activityLog": {
     "region": "活动",
@@ -949,7 +956,7 @@
   "generateReport": {
     "wrote": "claude 撰写了报告",
     "loading": "加载中…",
-    "off": "报告已关闭：请先在报告设置中设定频率",
+    "off": "报告已关闭：请先开启",
     "file": "此项目的报告是文件：claude 只能撰写文本报告",
     "none": "这一天不需要报告",
     "fix": "{{problem}}。修复：{{fix}}。",
@@ -981,7 +988,7 @@
   "reportCard": {
     "region": "报告",
     "title": "报告",
-    "off": "此项目已关闭报告：请在报告设置中选择多久到期一次。",
+    "off": "此项目已关闭报告。",
     "notAsked": "{{date}}不需要报告。",
     "due": "{{date}}到期",
     "replace": "替换",
@@ -1000,6 +1007,18 @@
     "posting": "发布中…",
     "replaceButton": "替换",
     "postButton": "发布"
+  },
+  "reportSwitch": {
+    "label": "报告",
+    "on": "开启",
+    "off": "关闭",
+    "failedOn": "无法开启报告。",
+    "failedOff": "无法关闭报告。",
+    "retry": "重试",
+    "turnedOff": "报告已关闭",
+    "undo": "撤销",
+    "turnOn": "开启",
+    "notice": "报告已关闭，因此此时间表不会使用。"
   },
   "reportSettings": {
     "region": "报告设置",
@@ -1062,7 +1081,6 @@
     "tip": "今日班次{{span}}；现在是{{now}}，{{where}}。报告在班次结束时到期。",
     "label": "班次{{span}}，现在{{now}}：{{where}}",
     "cadence": {
-      "off": "关闭",
       "daily": "每日",
       "weekly": "每周"
     },
@@ -1562,6 +1580,7 @@
       "unsettled": "无法判定的发现及原因",
       "asked": "人的要求，用他们自己的话",
       "compared": "每项要求如何与结果对照",
+      "pushbacks": "可能被指出的问题",
       "conflicts": "merge、冲突，以及如何解读"
     },
     "label": "{{agent}} 第{{round}}轮",
@@ -2139,6 +2158,7 @@
     "promptClosed": "passkey 提示已关闭或超时。请重试。"
   },
   "ticketBoard": {
+    "reviewRound": "第 {{round}} 轮",
     "stage": "阶段",
     "archiveTip_other": "归档 {{stage}} 中的{{count}}个 ticket",
     "archiveAll": "全部归档",
@@ -2187,6 +2207,7 @@
     "retry": "重试",
     "searchTickets": "搜索 ticket",
     "searchPlaceholder": "按名称或讨论串搜索",
+    "laneTagHint": "只有泳道带有“{{tag}}”标签。泳道显示在列表中。",
     "clearSearchAria": "清除搜索"
   },
   "needs": {
@@ -2209,7 +2230,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "已确认{{confirmed}} · 可能{{plausible}} · 未验证{{unverified}}",
+    "counts": "已复现 {{reproduced}} · 已追踪 {{traced}} · 未验证 {{unverified}}",
     "title": "评审结果"
   },
   "thread": {
@@ -2481,23 +2502,12 @@
       "blocked": "已阻塞",
       "review": "待评审"
     },
-    "timeAxis": "时间轴，每一行：",
-    "window": {
-      "today": "今天",
-      "24h": "24 小时",
-      "7d": "7 天",
-      "fit": "适应所有行"
-    },
-    "range": "{{start}}至现在",
     "stat": {
       "tickets_other": "ticket",
       "lanes_other": "lane",
-      "workingNow": "正在工作",
       "blocked": "已阻塞",
-      "inReview": "评审中",
-      "noWord": "没有消息"
+      "inReview": "评审中"
     },
-    "projectWork": "项目工作，每个 ticket 和 lane：",
     "empty": {
       "all": "没有 ticket 处于进行中、已阻塞或评审中。",
       "blocked": "没有被阻塞的内容。",
@@ -2506,7 +2516,6 @@
     "lanes_other": "{{count}}个 lane",
     "unassigned": "未指派",
     "progress": "已完成{{done}}/{{total}}",
-    "workTimeline": "工作时间线",
     "noTasks": "还没有任务。",
     "tasks": "任务",
     "step": {
@@ -3051,9 +3060,9 @@
       "always": "已锁定：没有它，ticket 无法交接。"
     },
     "survival": {
-      "light": "评审轮没有复现出任何发现，且构建步骤的证据覆盖了每条验收标准",
-      "standard": "结论是 SHIP，works 检查为 YES，base 检查为 NO，且每条验收标准都通过实际执行得到 PASS（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED）",
-      "thoroughIntent": "结论是 SHIP，works 检查为 YES，base 检查为 NO，每条验收标准都通过实际执行得到 PASS（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED），且该轮末尾的 intent 检查相符",
+      "light": "评审轮没有复现出任何发现，且构建步骤的证据覆盖了每条验收标准 (OFF-HOST accepted)",
+      "standard": "结论是 SHIP，works 检查为 YES，base 检查为 NO，且每条验收标准都通过实际执行得到 PASS or OFF-HOST（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED）",
+      "thoroughIntent": "结论是 SHIP，works 检查为 YES，base 检查为 NO，每条验收标准都通过实际执行得到 PASS or OFF-HOST（仅在遇到升级规则所列、无法绕过的原因时才可为 UNVERIFIED），且该轮末尾的 intent 检查相符",
       "maximum": "两次评审都通过（{{standard}}），且核对后没有未解决的发现",
       "maximumIntent": "两次评审都通过（{{standard}}），核对后没有未解决的发现，且该轮末尾的 intent 检查相符"
     },
@@ -3190,11 +3199,48 @@
     "reason": {
       "none": "无原因",
       "defect": "缺陷",
-      "changed-mind": "改变主意",
+      "misread": "误读",
       "new-ask": "新需求"
-    }
+    },
+    "checks": {
+      "intent": "意图检查",
+      "review": "评审",
+      "flagged": "已标记",
+      "notFlagged": "未标记",
+      "notRecorded": "未记录"
+    },
+    "relayed": "由 {{by}} 从聊天中转发：“{{text}}”"
   },
   "infoTip": {
     "about": "关于{{name}}"
+  },
+  "sendBackDialog": {
+    "title": "为什么把这个 ticket 退回？",
+    "text": "原因随这次移动一起记录，并保留在 ticket 的历史中。",
+    "defect": "缺陷",
+    "misread": "误读",
+    "newAsk": "新需求",
+    "defectHint": "一眼就能看出",
+    "misreadHint": "把需求理解得过窄",
+    "newAskHint": "看到结果后提出的新要求",
+    "cancel": "取消"
+  },
+  "sendBackStats": {
+    "title": "每周退回情况",
+    "info": "按周：移交给评审的 ticket、按原因统计的退回，以及最后一次意图检查或评审轮次标记过的缺陷或误读退回所占比例，并列出每个已移交 ticket 的评审轮次与工作时长。",
+    "week": "周",
+    "handedOff": "已移交",
+    "sentBack": "已退回",
+    "defect": "缺陷",
+    "misread": "误读",
+    "newAsk": "新需求",
+    "none": "无原因",
+    "flagged": "已标记",
+    "flaggedShare": "{{recorded}} 条中 {{flagged}} 条",
+    "rounds": "轮次/ticket",
+    "hours": "小时/ticket",
+    "empty": "还没有移交或退回记录。",
+    "error": "无法读取退回统计。",
+    "retry": "重试"
   }
 }

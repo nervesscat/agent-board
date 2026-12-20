@@ -40,6 +40,8 @@ export default {
     'The board runs on another machine: check that this one is online and that the board is running there. The app tries again by itself, and {{retry}} tries at once.',
   updateAvailable: '{{name}} {{version}} is available',
   updateNotifyLocal: 'Open it to see what changed, and install it from Settings, Updates.',
+  updateNotifyDownload:
+    'This copy cannot install the update itself: download the new version from the release page.',
   updateNotifyRemote:
     'Open the release page to see what changed. The board this app shows is updated where it runs.',
 }

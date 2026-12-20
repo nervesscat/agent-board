@@ -28,12 +28,16 @@ or counted has its own field; only what needs a sentence goes in a section.
 - **round**: the review round the run belongs to (`round`); null outside a review.
 - **branch and head SHA**: `branch` and `headSha`: the branch worked and the commit it worked at.
 - **who briefed it**: `briefedBy`, the orchestrator or agent that started this run.
-- **run**: `runId`, the id the board answered when your run was recorded: the span start you began,
-  or the hand-off that briefed you (your brief gives it). With it the board takes your agent, round,
-  model, effort, start, end and duration from that run (`durationSource: measured`), and your
-  `durationMs` is kept as `reportedDurationMs`. Without it the duration is unknown
+- **the brief block**: your brief carries one block with `projectId`, `ticketId`, `runId`, `round`,
+  `agentName` and your report template's full text inline (never a path). Fill the report from it.
+- **run**: `runId`, the id in your brief block: the hand-off that briefed you, which opened the run.
+  `write_run_report` with it closes the run: the board takes your agent, round, model, effort, start, end
+  and duration from it (`durationSource: measured`), and your `durationMs` is kept as
+  `reportedDurationMs`. Start no span of your own. Without a `runId` the duration is unknown
   (`durationSource: unknown`): your `durationMs` is kept only as `reportedDurationMs`, and no start or
-  end is kept. Say in `brief` where a measured span would not be the whole story.
+  end is kept. Say in `brief` where the hand-off to this write would not be the whole story. One
+  report per run: a second write with the same `runId` replaces the first, and a report with no
+  non-empty section is refused.
 - **where the time went**: `time`, with `readingMs`, `runningMs`, `waitingMs` (locks, builds, another
   agent), `writingMs` and `otherMs`. They should add up to the duration; where the largest part went
   is worth a line.
@@ -58,9 +62,17 @@ or counted has its own field; only what needs a sentence goes in a section.
 
 - **asked** (`asked`): what the human asked, in their words, one line per thing, and where each came from
   (the instructions, which post or reply, which attachment); which comment weighed most.
-- **compared** (`compared`): for each ask, whether it was done as asked, done differently or not done,
-  and the evidence (a screenshot region, a line of the diff); and the verdict.
-- **counts**: `counts` with `asks`, `doneAsAsked`, `doneDifferently` and `notDone`.
+- **compared** (`compared`): for each ask, whether it was done as asked, done differently, not done or
+  cannot judge from the result, and the evidence (a screenshot region, a line of the diff, or on a plan
+  run the spec line); the views and steps actually driven on a UI ticket (desktop light, desktop dark,
+  phone light, phone dark, the feature used once, each done or why not); and the verdict (`matches`,
+  `does not match` or `not checked`; a UI result run without the drive is `not checked`).
+- **pushbacks** (`pushbacks`): the likely push-backs, up to three, each with its kind (`narrow reading`,
+  `wrong at first sight` or `manual step in an automatic flow`), one line, and its evidence: a screenshot
+  path on a UI result run, a file:line or exact excerpt on a non-UI result run (or a screenshot when the
+  work renders visually), and the spec line on a plan run; `none` when there are none.
+- **counts**: `counts` with `asks`, `doneAsAsked`, `doneDifferently`, `notDone` and `cannotJudge`. They
+  must add up: `asks = doneAsAsked + doneDifferently + notDone + cannotJudge`.
 
 ## Where it goes
 

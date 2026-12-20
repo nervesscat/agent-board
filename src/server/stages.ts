@@ -3,6 +3,7 @@ import { and, asc, count, eq, inArray, isNull } from 'drizzle-orm'
 import { db, schema } from '#/db'
 import { DEFAULT_STAGES, STAGE_KINDS, type StageColor, type StageKind } from '#/lib/constants'
 import { logActivity } from './activity'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { HttpError, notFound } from './http'
 import { noteStageMove } from './workTimeline'
 
@@ -255,7 +256,7 @@ export function createStage(
     })
     .returning()
     .get()
-  log(projectId, actor, `added the stage ${row.name}`)
+  log(projectId, actor, `added the stage ${escapeMarkdown(row.name)}`)
   return row
 }
 
@@ -273,10 +274,11 @@ export function updateStage(
     .returning()
     .get()!
   const changes: string[] = []
-  if (row.name !== before.name) changes.push(`renamed to ${row.name}`)
+  if (row.name !== before.name) changes.push(`renamed to ${escapeMarkdown(row.name)}`)
   if (row.kind !== before.kind) changes.push(`kind ${before.kind} → ${row.kind}`)
   if (row.color !== before.color) changes.push(`color ${row.color}`)
-  if (changes.length) log(projectId, actor, `updated the stage ${before.name} (${changes.join(', ')})`)
+  if (changes.length)
+    log(projectId, actor, `updated the stage ${escapeMarkdown(before.name)} (${changes.join(', ')})`)
   return row
 }
 
@@ -356,6 +358,6 @@ export function deleteStage(projectId: number, id: number, opts: { moveTo?: stri
   log(
     projectId,
     actor,
-    `deleted the stage ${stage.name}${target ? ` (moved ${held} ticket${held === 1 ? '' : 's'} to ${target.name})` : ''}`,
+    `deleted the stage ${escapeMarkdown(stage.name)}${target ? ` (moved ${held} ticket${held === 1 ? '' : 's'} to ${escapeMarkdown(target.name)})` : ''}`,
   )
 }

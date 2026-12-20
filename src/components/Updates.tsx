@@ -5,8 +5,9 @@ import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { Markdown } from '#/components/Markdown'
 import { Badge } from '#/components/ui/badge'
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
 import { Progress } from '#/components/ui/progress'
 import { Switch } from '#/components/ui/switch'
@@ -14,16 +15,24 @@ import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, type Me, patch, post } from '#/lib/api'
 import { shared } from '#/i18n'
 import { ago } from '#/lib/format'
-import { forgetUpdateMemory, recallUpdateMemory, subscribeUpdateMemory } from '#/lib/updateCard'
+import {
+  forgetUpdateMemory,
+  recallUpdateMemory,
+  rememberUpdateInstalled,
+  subscribeUpdateMemory,
+} from '#/lib/updateCard'
 import {
   type CheckoutUpdates,
   type DesktopUpdates,
+  RELEASES_PAGE,
   UPDATE_IN_PROGRESS,
   type UpdateSettings,
   type UpdatesState,
   updateOffered,
 } from '#/lib/updates'
 import { useHydrated } from '#/lib/useHydrated'
+import { useRepeatGuard } from '#/lib/useRepeatGuard'
+import { cn } from 'cn'
 
 /** How often the page reads the state again while nothing is under way: a check of the app's own shows. */
 const IDLE_REFRESH_MS = 5 * 60_000
@@ -148,6 +157,7 @@ function CheckoutUpdatesSection({ state }: { state: CheckoutUpdates }) {
 
 function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
   const { t } = useTranslation()
+  const once = useRepeatGuard()
   const qc = useQueryClient()
   const onState = (s: UpdatesState) => qc.setQueryData(['updates'], s)
   const onError = (err: unknown) => toast.error(errorMessage(err))
@@ -167,8 +177,11 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
     onError,
   })
   const busy = UPDATE_IN_PROGRESS.includes(state.status)
+  // Not from a run from source: nothing to check against (the app is not packaged).
   const unsupported = state.status === 'unsupported'
   const offered = updateOffered(state) && ['available', 'error', 'manual'].includes(state.status)
+  // A copy that cannot install itself (unpacked, or in a folder it cannot write to) offers its download.
+  const byHand = !unsupported && !state.canInstall
 
   return (
     <div className="space-y-3 text-sm">
@@ -178,6 +191,9 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
         <dt className="text-muted-foreground">{t('updates.newestRelease')}</dt>
         <dd data-testid="updates-newest">{newestText(state)}</dd>
       </dl>
+      {/* A copy that cannot install keeps this paragraph's space in every state (the buttons do not move when a
+          release is found), at the height of the longest translation at 390 px; it says why only when one is offered. */}
+      {byHand && <p className="min-h-30 text-muted-foreground">{offered ? t('updates.byHand') : null}</p>}
       {unsupported ? (
         <p className="text-muted-foreground">{t('updates.unsupported')}</p>
       ) : (
@@ -190,10 +206,30 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
           >
             {state.status === 'checking' ? t('updates.checking') : t('updates.checkNow')}
           </Button>
-          {offered && (
-            <Button size="sm" onClick={() => install.mutate()} disabled={install.isPending}>
+          {offered && !byHand && (
+            <Button
+              size="sm"
+              onClick={() => {
+                // An explicit choice, as the card's Install now is: it replaces a Skip of this release, before the install.
+                if (state.newest) rememberUpdateInstalled(state.newest.version)
+                install.mutate()
+              }}
+              disabled={install.isPending}
+            >
               {t('updates.install')}
             </Button>
+          )}
+          {offered && byHand && state.newest && (
+            <a
+              href={state.newest.download}
+              target="_blank"
+              rel="noreferrer"
+              // A repeat within a second (a double click, or Enter pressed again) would open a second window.
+              onClick={once()}
+              className={cn(buttonVariants({ size: 'sm' }))}
+            >
+              {t('updates.download')}
+            </a>
           )}
         </div>
       )}
@@ -210,22 +246,40 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
       {state.status === 'installing' && (
         <p role="status">{t('updates.installing', { version: state.newest?.version })}</p>
       )}
+      {state.status === 'error' && state.checkFailed && (
+        <p data-testid="updates-check-failed" className="text-muted-foreground">
+          {t('updates.checkFailed')}{' '}
+          <a href={RELEASES_PAGE} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+            {t('updates.releasePage')}
+          </a>
+        </p>
+      )}
       {state.error && (
         <p role="alert" className="text-destructive [overflow-wrap:anywhere]">
           {state.error}
         </p>
       )}
       {state.manual && <ManualCommand command={state.manual.command} />}
-      {updateOffered(state) && state.newest.notes && (
-        <div className="space-y-1">
-          <h3 className="text-xs font-medium text-muted-foreground">
-            {t('updates.whatsNew', { version: state.newest.version })}
-          </h3>
+      {/* One height in every state: a check that finds nothing newer takes the notes away, and the section must
+          not jump when it answers. With no notes to show, the box says so. */}
+      {!unsupported && (
+        <div className="flex h-32 flex-col gap-1">
+          {updateOffered(state) && (
+            <h3 className="text-xs font-medium text-muted-foreground">
+              {t('updates.whatsNew', { version: state.newest.version })}
+            </h3>
+          )}
           <div
             data-testid="updates-notes"
-            className="max-h-64 overflow-auto rounded-md border bg-muted/30 p-3 text-xs whitespace-pre-wrap [overflow-wrap:anywhere]"
+            className="min-h-0 flex-1 overflow-auto rounded-md border bg-muted/30 p-3 text-xs [overflow-wrap:anywhere]"
           >
-            {state.newest.notes}
+            {updateOffered(state) && state.newest.notesMarkdown ? (
+              <Markdown>{state.newest.notesMarkdown}</Markdown>
+            ) : (
+              <span className="whitespace-pre-wrap">
+                {(updateOffered(state) && state.newest.notes) || t('updates.noNotes')}
+              </span>
+            )}
           </div>
         </div>
       )}
@@ -250,7 +304,7 @@ function DesktopUpdatesSection({ state }: { state: DesktopUpdates }) {
             />
             <Label htmlFor="updates-prereleases">{t('updates.prereleases')}</Label>
           </div>
-          <p className="text-xs text-muted-foreground">{t('updates.note')}</p>
+          {!byHand && <p className="text-xs text-muted-foreground">{t('updates.note')}</p>}
         </div>
       )}
     </div>

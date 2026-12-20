@@ -38,7 +38,8 @@
     "repositories": "Caricamento di repository…",
     "roadmap": "Caricamento di roadmap…",
     "earlierVersions": "Caricamento di versioni precedenti…",
-    "workspaces": "Caricamento di workspace…"
+    "workspaces": "Caricamento di workspace…",
+    "sendBackStats": "Caricamento dei rimandi…"
   },
   "shell": {
     "home": "Home",
@@ -326,14 +327,16 @@
     "installed": "Installata",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Ultima release",
-    "unsupported": "Questa copia dell'app non può aggiornarsi da sola: è eseguita da una cartella non impacchettata, non dal suo installer né da un pacchetto. Installa una release da GitHub per ricevere qui gli aggiornamenti.",
+    "unsupported": "Questa copia gira dal codice sorgente, non da una build installata, quindi non ha una release con cui confrontarsi. Installa una release da GitHub per ricevere gli aggiornamenti qui.",
     "checking": "Controllo in corso…",
     "checkNow": "Controlla ora",
+    "checkFailed": "L'ultimo controllo non è riuscito a raggiungere il feed delle versioni, quindi l'ultima versione potrebbe essere cambiata. Premi Controlla ora per riprovare. Se continua a non funzionare, verifica la connessione a internet o scarica qui la versione più recente:",
     "install": "Scarica e installa",
     "downloadAria": "Scarica",
     "downloading": "Download di {{version}}… {{percent}}%",
     "installing": "Installazione di {{version}}: la bacheca si ferma un momento e l'app riparte nella nuova versione.",
     "whatsNew": "Novità di {{version}}",
+    "noNotes": "Nessuna nota di rilascio.",
     "autoCheck": "Cerca aggiornamenti all'avvio e ogni sei ore",
     "prereleases": "Includi le pre-release (0.3.0-beta.1 e simili)",
     "note": "Nulla viene scaricato o installato finché non premi Scarica e installa. Ogni download viene prima verificato con lo sha512 dei metadati della release.",
@@ -348,8 +351,11 @@
       "artwork": "Illustrazione della release",
       "available": "È disponibile CrossBoard {{version}}",
       "skip": "Salta questa versione",
-      "installNow": "Installa ora"
-    }
+      "installNow": "Installa ora",
+      "download": "Scarica"
+    },
+    "download": "Scarica",
+    "byHand": "Questa copia non può installare da sola gli aggiornamenti: funziona da una cartella non impacchettata, o da una cartella in cui l'app non può scrivere. Scarica la nuova versione e installala sopra questa copia. La pagina della release elenca tutti i pacchetti."
   },
   "skills": {
     "install": "Installa la skill",
@@ -930,7 +936,8 @@
     "notificationsOn": "Notifiche attive in questo browser",
     "notificationsBlocked": "Notifiche bloccate in questo browser",
     "notifyTip": "Una notifica del browser quando un report è in scadenza (con una scheda della bacheca aperta)",
-    "notifyMe": "Avvisami"
+    "notifyMe": "Avvisami",
+    "settings": "Impostazioni dei report"
   },
   "activityLog": {
     "region": "Attività recente",
@@ -974,7 +981,7 @@
   "generateReport": {
     "wrote": "claude ha scritto il report",
     "loading": "Caricamento…",
-    "off": "I report sono disattivati: imposta prima una cadenza nelle impostazioni dei report",
+    "off": "I report sono disattivati: prima attivali",
     "file": "I report di questo progetto sono file: claude scrive solo report di testo",
     "none": "Per questo giorno non è richiesto alcun report",
     "fix": "{{problem}}. Soluzione: {{fix}}.",
@@ -1007,7 +1014,7 @@
   "reportCard": {
     "region": "Report",
     "title": "Report",
-    "off": "I report sono disattivati per questo progetto: scegli ogni quanto ne serve uno nelle impostazioni dei report.",
+    "off": "I report sono disattivati per questo progetto.",
     "notAsked": "Per il {{date}} non è richiesto alcun report.",
     "due": "scade {{date}}",
     "replace": "sostituisci",
@@ -1027,6 +1034,18 @@
     "posting": "Pubblicazione…",
     "replaceButton": "Sostituisci",
     "postButton": "Pubblica"
+  },
+  "reportSwitch": {
+    "label": "Report",
+    "on": "Sì",
+    "off": "No",
+    "failedOn": "Impossibile attivare il report.",
+    "failedOff": "Impossibile disattivare il report.",
+    "retry": "Riprova",
+    "turnedOff": "Report disattivato",
+    "undo": "Annulla",
+    "turnOn": "Attiva",
+    "notice": "Il report è disattivato, quindi questa pianificazione non viene usata."
   },
   "reportSettings": {
     "region": "Impostazioni dei report",
@@ -1089,7 +1108,6 @@
     "tip": "Turno di oggi {{span}}; ora {{now}}, {{where}}. Il report scade alla sua fine.",
     "label": "Turno {{span}}, ora {{now}}: {{where}}",
     "cadence": {
-      "off": "No",
       "daily": "Giornaliero",
       "weekly": "Settimanale"
     },
@@ -1606,6 +1624,7 @@
       "unsettled": "Problemi che non ha saputo stabilire, e perché",
       "asked": "Cosa ha chiesto l'utente, con le sue parole",
       "compared": "Come ogni richiesta è stata confrontata con il risultato",
+      "pushbacks": "Probabili obiezioni",
       "conflicts": "Il merge, i suoi conflitti e come sono stati letti"
     },
     "label": "{{agent}} round {{round}}",
@@ -2195,6 +2214,7 @@
     "promptClosed": "La richiesta della passkey è stata chiusa o è scaduta. Riprova."
   },
   "ticketBoard": {
+    "reviewRound": "Round {{round}}",
     "stage": "Colonna",
     "archiveTip_one": "Archivia {{count}} ticket in {{stage}}",
     "archiveTip_other": "Archivia {{count}} ticket in {{stage}}",
@@ -2250,6 +2270,7 @@
     "retry": "Riprova",
     "searchTickets": "Cerca ticket",
     "searchPlaceholder": "Cerca per nome o discussione",
+    "laneTagHint": "Solo le lane hanno «{{tag}}». Le lane sono nell’elenco.",
     "clearSearchAria": "Azzera la ricerca"
   },
   "needs": {
@@ -2272,7 +2293,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}} confermati · {{plausible}} plausibili · {{unverified}} non verificati",
+    "counts": "{{reproduced}} riprodotti · {{traced}} tracciati · {{unverified}} non verificati",
     "title": "Risultato della revisione"
   },
   "thread": {
@@ -2546,25 +2567,14 @@
       "blocked": "Bloccati",
       "review": "Da rivedere"
     },
-    "timeAxis": "Asse del tempo, per ogni riga:",
-    "window": {
-      "today": "Oggi",
-      "24h": "24 h",
-      "7d": "7 g",
-      "fit": "Adatta a tutte le righe"
-    },
-    "range": "da {{start}} a ora",
     "stat": {
       "tickets_one": "ticket",
       "tickets_other": "ticket",
       "lanes_one": "lane",
       "lanes_other": "lane",
-      "workingNow": "al lavoro",
       "blocked": "bloccati",
-      "inReview": "in revisione",
-      "noWord": "nessun segnale"
+      "inReview": "in revisione"
     },
-    "projectWork": "Lavoro del progetto, ogni ticket e lane:",
     "empty": {
       "all": "Nessun ticket è in corso, bloccato o in revisione.",
       "blocked": "Nulla è bloccato.",
@@ -2574,7 +2584,6 @@
     "lanes_other": "{{count}} lane",
     "unassigned": "Non assegnato",
     "progress": "{{done}} di {{total}} fatte",
-    "workTimeline": "Cronologia del lavoro",
     "noTasks": "Ancora nessuna attività.",
     "tasks": "Attività",
     "step": {
@@ -3136,9 +3145,9 @@
       "always": "Bloccato: il ticket non può essere consegnato senza."
     },
     "survival": {
-      "light": "il passaggio di revisione non ha riprodotto nessun problema e le prove della fase di implementazione coprono ogni criterio di accettazione",
-      "standard": "il verdetto è SHIP, il controllo works è YES, il controllo base è NO e ogni criterio di accettazione è PASS per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare)",
-      "thoroughIntent": "il verdetto è SHIP, il controllo works è YES, il controllo base è NO e ogni criterio di accettazione è PASS per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare), e il controllo dell'intento a fine round corrisponde",
+      "light": "il passaggio di revisione non ha riprodotto nessun problema e le prove della fase di implementazione coprono ogni criterio di accettazione (OFF-HOST accepted)",
+      "standard": "il verdetto è SHIP, il controllo works è YES, il controllo base è NO e ogni criterio di accettazione è PASS or OFF-HOST per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare)",
+      "thoroughIntent": "il verdetto è SHIP, il controllo works è YES, il controllo base è NO e ogni criterio di accettazione è PASS or OFF-HOST per esecuzione (UNVERIFIED solo per un motivo indicato nelle regole di escalation che non si è potuto superare), e il controllo dell'intento a fine round corrisponde",
       "maximum": "entrambe le revisioni sono superate ({{standard}}) e la riconciliazione non lascia aperto nessun problema",
       "maximumIntent": "entrambe le revisioni sono superate ({{standard}}), la riconciliazione non lascia aperto nessun problema e il controllo dell'intento a fine round corrisponde"
     },
@@ -3276,11 +3285,48 @@
     "reason": {
       "none": "Nessun motivo",
       "defect": "Difetto",
-      "changed-mind": "Cambio di idea",
+      "misread": "Frainteso",
       "new-ask": "Nuova richiesta"
-    }
+    },
+    "checks": {
+      "intent": "Verifica dell’intento",
+      "review": "Revisione",
+      "flagged": "Segnalato",
+      "notFlagged": "Non segnalato",
+      "notRecorded": "Non registrato"
+    },
+    "relayed": "Inoltrato dalla chat da {{by}}: “{{text}}”"
   },
   "infoTip": {
     "about": "Info su {{name}}"
+  },
+  "sendBackDialog": {
+    "title": "Perché rimandare indietro questo ticket?",
+    "text": "Il motivo accompagna lo spostamento e resta nella cronologia del ticket.",
+    "defect": "Difetto",
+    "misread": "Frainteso",
+    "newAsk": "Nuova richiesta",
+    "defectHint": "Visibile al primo sguardo",
+    "misreadHint": "La richiesta è stata letta in modo troppo ristretto",
+    "newAskHint": "Richiesto dopo aver visto il risultato",
+    "cancel": "Annulla"
+  },
+  "sendBackStats": {
+    "title": "Rimandi per settimana",
+    "info": "Per settimana: ticket consegnati alla revisione, rimandi per motivo e la quota di rimandi per difetto o fraintendimento segnalati dall’ultima verifica dell’intento o dall’ultimo giro di revisione, con i giri di revisione e le ore di lavoro per ticket consegnato.",
+    "week": "Settimana",
+    "handedOff": "Consegnati",
+    "sentBack": "Rimandato",
+    "defect": "Difetto",
+    "misread": "Frainteso",
+    "newAsk": "Nuova richiesta",
+    "none": "Nessun motivo",
+    "flagged": "Segnalato",
+    "flaggedShare": "{{flagged}} su {{recorded}}",
+    "rounds": "Giri/ticket",
+    "hours": "Ore/ticket",
+    "empty": "Ancora nessun consegno né rimando.",
+    "error": "Non è stato possibile leggere i conteggi dei rimandi.",
+    "retry": "Riprova"
   }
 }

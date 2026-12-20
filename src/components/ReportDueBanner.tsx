@@ -1,23 +1,25 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
-import { AlarmClock, Bell, BellOff, TriangleAlert } from 'lucide-react'
+import { AlarmClock, Bell, BellOff, Settings2, TriangleAlert } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import { currentLocale } from '#/i18n'
 import { get, type ReportDueList } from '#/lib/api'
+import { forgetAbsent, notified, remember, reminderKey } from '#/lib/reportDueNotified'
 import { periodLabel } from '#/lib/reports'
 import { useHydrated } from '#/lib/useHydrated'
 import { useNow } from '#/lib/useNow'
 import { cn } from '#/lib/utils'
 
 /**
- * On every page: the projects whose report is due soon or missing, each linking to its Daily page,
- * and a browser notification once per project and period when its reminder starts. The board never
- * asks for notifications by itself: only the Notify me button does.
+ * On every page: the projects whose report is due soon or missing, each linking to its Daily page
+ * (and, by its settings button, to the report's on/off switch there), and a browser notification once
+ * per project and period when its reminder starts. The board never asks for notifications by itself:
+ * only the Notify me button does.
  */
 export function ReportDueBanner() {
   const { t } = useTranslation()
@@ -33,10 +35,16 @@ export function ReportDueBanner() {
   // Read after mount: the reminder can answer before React has hydrated the page.
   const hydrated = useHydrated()
 
+  // A reminder that is no longer asked for (its page hidden, the shift over) is forgotten, so it
+  // notifies again when it comes back.
+  useEffect(() => {
+    if (items) forgetAbsent(new Set(items.map((d) => reminderKey(d.projectId, d.period))))
+  }, [items])
+
   useEffect(() => {
     if (permission !== 'granted' || !items) return
     for (const d of items) {
-      const key = `${d.projectId}:${d.period}`
+      const key = reminderKey(d.projectId, d.period)
       if (notified(key)) continue
       remember(key)
       try {
@@ -92,6 +100,20 @@ export function ReportDueBanner() {
                     ? t('reportDue.missing', { time: clock(d.dueAt) })
                     : t('reportDue.due', { left: left(Date.parse(d.dueAt) - now, t), time: clock(d.dueAt) })}
                 </Link>
+                <Tip content={t('reportDue.settings')}>
+                  <Link
+                    to="/projects/$id/daily"
+                    params={{ id: String(d.projectId) }}
+                    search={{ focus: 'report' }}
+                    aria-label={t('reportDue.settings')}
+                    className={cn(
+                      buttonVariants({ variant: 'ghost', size: 'icon-xs' }),
+                      '-my-0.5 text-current hover:bg-amber-200/60 hover:text-current dark:hover:bg-amber-400/20',
+                    )}
+                  >
+                    <Settings2 aria-hidden />
+                  </Link>
+                </Tip>
               </li>
             )
           })}
@@ -161,28 +183,6 @@ const permissionNow = (): NotificationPermission | 'unsupported' =>
   typeof Notification === 'undefined' ? 'unsupported' : Notification.permission
 const useNotificationPermission = () =>
   useSyncExternalStore(subscribe, permissionNow, () => 'unsupported' as const)
-
-// Which project and period this browser was notified about already. In localStorage, so a reload or
-// another page does not notify again; in memory too, for when the storage cannot be used.
-const KEY = 'report-due-notified'
-const seen = new Set<string>()
-function stored(): string[] {
-  try {
-    const list: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]')
-    return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : []
-  } catch {
-    return []
-  }
-}
-const notified = (key: string) => seen.has(key) || stored().includes(key)
-function remember(key: string) {
-  seen.add(key)
-  try {
-    localStorage.setItem(KEY, JSON.stringify([...stored().filter((k) => k !== key), key].slice(-100)))
-  } catch {
-    // Kept in memory, for this page only.
-  }
-}
 
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString(currentLocale(), { hour: 'numeric', minute: '2-digit' })

@@ -1,160 +1,106 @@
-import { expect, expectTooltip, ok, test, tooltip } from './fixtures'
-import {
-  age,
-  create,
-  errorsOn,
-  quietTicket,
-  record,
-  reviewTicket,
-  stalledTicket,
-  workedTicket,
-} from './workTimeline'
+import { expect, ok, test } from './fixtures'
+import { age, create, errorsOn, record, stalledTicket } from './workTimeline'
 
 /**
- * The work timeline on the Roadmap: each ticket's bar, its totals and the stalled count.
+ * The Roadmap has no agent-work UI: no work-state line with per-agent detail, no work timeline chart,
+ * no worked/waited/on-you summary and no project work summary, stats or time-axis chooser. What remains
+ * is the ticket and lane list with stage, assignee, tasks, progress, filters and counts.
  */
 
-test('the Roadmap draws each ticket’s work timeline, its totals and a stalled warning', async ({
+test('a Roadmap row shows no work-state line, work timeline or summary, and the page requests no project work', async ({
   page,
   project,
   human,
   agent,
 }) => {
   const errors = errorsOn(page)
-  const { t, lane } = await stalledTicket(human, agent, project)
-
-  await page.goto(`/projects/${project.id}/roadmap`)
-  const ticket = page.getByTestId('roadmap').getByRole('region', { name: `#${t.id} Ship the importer` })
-  await expect(ticket).toBeVisible()
-  const bar = ticket.getByTestId('work-timeline').first()
-  // The build span, labelled by its phase; the wait on the lock, hatched and labelled; the hand-off.
-  const span = bar.locator('[data-kind="span"][data-phase="build"]')
-  await expect(span).toBeVisible()
-  await expect(span).toHaveText('build')
-  // Its work stopped: the span is closed, which is what lets the ticket read as Stalled.
-  await expect(span).toHaveAttribute('data-open', 'false')
-  const wait = bar.locator('[data-kind="wait"][data-reason="lock"]')
-  await expect(wait).toBeVisible()
-  await expect(wait).toHaveText('lock')
-  expect(await wait.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain(
-    'repeating-linear-gradient',
-  )
-  await expect(bar.locator('[data-kind="handoff"]')).toHaveCount(1)
-
-  // Silent for 40 minutes in progress: No word. Its totals and the project's show as text. The builder's first
-  // signal came 40 minutes after its start, past the lease, so the build counts no work.
-  const line = ticket.getByTestId('work-line').first()
-  await expect(line).toHaveAttribute('data-state', 'no-word')
-  await expect(line).toHaveAccessibleName(/No word \d+m/)
-  await expect(ticket.getByTestId('work-summary').first()).toContainText(
-    /Worked 0( min)?\s*·\s*Waited 20 min\s*·\s*On you 0/,
-  )
-  await expect(page.getByText('Project work, every ticket and lane:')).toBeVisible()
-  await expect(page.getByText(/^1 no word$/)).toBeVisible()
-  // The lane has no events but a fresh creation: it waits on nothing and is not No word.
-  await expect(ticket.getByTestId('work-line').nth(1)).toHaveAccessibleName(/Working now · last word 0m/)
-  await expect(ticket.getByRole('img', { name: /No word/ })).toHaveCount(1)
-  void lane
-
-  // From the keyboard: Tab reaches the span, which has its story as its name and shows its tooltip.
-  // It ran for 40 minutes and is closed now.
-  const named = ticket.getByRole('button', {
-    name: /^Open the claude report: build by claude, .* to .*, 40 min$/,
+  const t = await create(human, project, {
+    title: 'Ship the importer',
+    status: 'in_progress',
+    tasks: [{ text: 'Implementation', subtasks: ['Parse', 'Store'] }, 'Pushed'],
   })
-  await expect(named).toHaveCount(1)
-  await ticket.getByRole('button', { name: '1 lane' }).focus()
-  for (let i = 0; i < 6 && !(await named.evaluate((el) => el === document.activeElement)); i++)
-    await page.keyboard.press('Tab')
-  await expect(named).toBeFocused()
-  await expect(tooltip(page)).toBeVisible()
-  await expect(tooltip(page)).toHaveText(/^build by claude, /)
-  // The wait and the hand-off name themselves too, with a tooltip on hover.
-  await expectTooltip(wait, /^wait: lock \(claude\), .*, 20 min: test lock$/)
-  await expectTooltip(
-    bar.locator('[data-kind="handoff"]'),
-    /^orchestrator passed the work to builder-sub-1, /,
+  await ok(human.patch(`/api/tickets/${t.id}`, { data: { assignee: 'builder' } }))
+  await create(human, project, {
+    title: 'Importer docs',
+    status: 'blocked',
+    parentId: t.id,
+    tasks: ['Write'],
+  })
+  // Events that would have drawn a bar, a worked/waited summary, a no-word line and its per-agent detail.
+  await record(agent, project, t.id, { kind: 'wait_start', reason: 'lock', note: 'test lock' })
+  await record(agent, project, t.id, { kind: 'wait_end' })
+  await record(agent, project, t.id, { kind: 'span_start', phase: 'build' })
+  await record(agent, project, t.id, { kind: 'span_end' })
+  age(t.id, 40)
+  // A task done, so the progress pill reads 1/3.
+  const own = await ok<{ tasks: { id: number; text: string }[] }>(human.get(`/api/tickets/${t.id}`))
+  await ok(
+    agent.patch(`/api/tasks/${own.tasks.find((x) => x.text === 'Parse')!.id}`, { data: { done: true } }),
   )
-  await expectTooltip(line, /nothing open since the build ended at /)
 
-  await ticket.screenshot({ path: test.info().outputPath('roadmap-work-timeline.png') })
+  const workRequests: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes(`/api/projects/${project.id}/work`)) workRequests.push(request.url())
+  })
+  await page.goto(`/projects/${project.id}/roadmap`)
+  const roadmap = page.getByTestId('roadmap')
+  const ticket = roadmap.getByRole('region', { name: `#${t.id} Ship the importer` })
+  await expect(ticket).toBeVisible()
+
+  // What remains on the row: title, assignee, stage badge, tasks track, progress and the lane.
+  await expect(ticket).toContainText('Ship the importer')
+  await expect(ticket).toContainText('builder')
+  await expect(ticket).toContainText('In progress')
+  await expect(ticket.locator('li[data-state="done"]', { hasText: 'Parse' })).toBeVisible()
+  await expect(ticket.locator('li[data-state="now"]', { hasText: 'Store' })).toBeVisible()
+  await expect(ticket.locator('li[data-state="next"]', { hasText: 'Pushed' })).toBeVisible()
+  await expect(ticket.getByText('1/3')).toBeVisible()
+  await expect(ticket).toContainText('Importer docs')
+  await expect(ticket).toContainText('Blocked')
+
+  // The filter and count summary remain: tickets, lanes, blocked and in review.
+  await expect(page.getByText(/^1 ticket$/)).toBeVisible()
+  await expect(page.locator('span', { hasText: /^1 lane$/ })).toBeVisible()
+  await expect(page.getByText(/^1 blocked$/)).toBeVisible()
+  await expect(page.getByText(/^0 in review$/)).toBeVisible()
+  await expect(page.getByRole('tab', { name: /^Blocked/ })).toBeVisible()
+  await expect(page.getByRole('tab', { name: /^Needs review/ })).toBeVisible()
+
+  // No agent-work UI anywhere on the page.
+  await expect(roadmap.getByTestId('work-line')).toHaveCount(0)
+  await expect(roadmap.getByTestId('work-timeline')).toHaveCount(0)
+  await expect(roadmap.getByTestId('work-summary')).toHaveCount(0)
+  await expect(roadmap.getByRole('group', { name: 'Work timeline' })).toHaveCount(0)
+  await expect(page.getByText('Project work, every ticket and lane:')).toHaveCount(0)
+  await expect(page.getByText('Time axis, every row:')).toHaveCount(0)
+  await expect(page.getByText(/Worked .* · Waited .* · On you/)).toHaveCount(0)
+  for (const name of ['Today', '24 h', '7 d', 'Fit all rows'])
+    await expect(page.getByRole('tab', { name })).toHaveCount(0)
+  await expect(page.getByText(/to now$/)).toHaveCount(0)
+  expect(workRequests).toEqual([])
   expect(errors).toEqual([])
 })
 
-test('a lost run reads Lost contact on the Roadmap, and a working one does not', async ({
+test('a stalled ticket keeps its Roadmap row without the work-state line or the no-word stat', async ({
   page,
   project,
   human,
   agent,
 }) => {
-  const lost = await workedTicket(human, agent, project)
-  // A run still going: its span is open and its lease is fresh.
-  const live = await create(human, project, { title: 'Live import', status: 'in_progress' })
-  await record(agent, project, live.id, { kind: 'span_start', phase: 'build' })
-  const quiet = await quietTicket(human, agent, project)
-  const turn = await reviewTicket(human, project)
-
+  const { t } = await stalledTicket(human, agent, project)
   await page.goto(`/projects/${project.id}/roadmap`)
   const roadmap = page.getByTestId('roadmap')
-  // Its lease ran out with the span still open: the row says the agent is gone, not that it is building.
-  const lostRow = roadmap.getByRole('region', { name: `#${lost.t.id} Ship the importer` })
-  const lostLine = lostRow.getByTestId('work-line').first()
-  await expect(lostLine).toHaveAttribute('data-state', 'lost')
-  await expect(lostLine).toHaveAccessibleName(/Lost contact/)
-  // Its own row reads Lost contact, never Building (the lane under it has nothing open).
-  await expect(lostRow).not.toContainText('Building')
-
-  // The fresh one is building, with no lost contact.
-  const liveRow = roadmap.getByRole('region', { name: `#${live.id} Live import` })
-  const liveLine = liveRow.getByTestId('work-line').first()
-  await expect(liveLine).toHaveAttribute('data-state', 'working')
-  await expect(liveLine).toHaveAccessibleName(/Working now/)
-  await expect(liveRow.locator('[data-state="lost"]')).toHaveCount(0)
-  // A day-long silence reads Quiet, and a review ticket reads Your turn.
-  const quietRow = roadmap.getByRole('region', { name: `#${quiet.t.id} Quiet importer` })
-  await expect(quietRow.getByTestId('work-line').first()).toHaveAttribute('data-state', 'quiet')
-  await expect(quietRow.getByTestId('work-line').first()).toHaveAccessibleName(/Quiet 1d/)
-  const turnRow = roadmap.getByRole('region', { name: `#${turn.t.id} Waiting for a look` })
-  await expect(turnRow.getByTestId('work-line').first()).toHaveAttribute('data-state', 'your-turn')
-  await expect(turnRow.getByTestId('work-line').first()).toHaveAccessibleName(/Your turn · waiting 2d/)
-})
-
-test('changing the Roadmap time axis keeps a live chart fitted, with now at its right edge', async ({
-  page,
-  project,
-  human,
-  agent,
-}) => {
-  await workedTicket(human, agent, project)
-  await page.goto(`/projects/${project.id}/roadmap`)
-  const chart = page.getByTestId('work-timeline').first()
-  await expect(chart).toBeVisible()
-  await page.getByRole('tab', { name: '7 d' }).click()
-  // Now stays in view on the new axis, and the chart never scrolls: it is drawn to its width.
-  const now = chart.locator('[data-kind="now"]').first()
-  await expect(now).toBeAttached()
-  const [c, n] = await Promise.all([chart.boundingBox(), now.boundingBox()])
-  expect(n!.x + n!.width).toBeLessThanOrEqual(c!.x + c!.width + 1)
-  expect(await chart.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
-})
-
-test('a stalled ticket in another active stage names that stage in its why on the Roadmap', async ({
-  page,
-  project,
-  human,
-  agent,
-}) => {
-  await ok(human.post(`/api/projects/${project.id}/stages`, { data: { name: 'Bug Found', kind: 'active' } }))
-  const stages = await ok<{ key: string; name: string }[]>(human.get(`/api/projects/${project.id}/stages`))
-  const t = await create(human, project, {
-    title: 'Crash on import',
-    status: stages.find((s) => s.name === 'Bug Found')!.key,
-  })
-  await record(agent, project, t.id, { kind: 'span_start', phase: 'build' })
-  await record(agent, project, t.id, { kind: 'span_end', phase: 'build' })
-  age(t.id, 40)
-
-  await page.goto(`/projects/${project.id}/roadmap`)
-  const ticket = page.getByTestId('roadmap').getByRole('region', { name: `#${t.id} Crash on import` })
-  // The line's tooltip names the stage.
-  await expectTooltip(ticket.getByTestId('work-line').first(), /in Bug Found, no agent heard from since /)
+  const ticket = roadmap.getByRole('region', { name: `#${t.id} Ship the importer` })
+  await expect(ticket).toBeVisible()
+  await expect(ticket).toContainText('In progress')
+  await expect(ticket).toContainText('No tasks yet.')
+  await expect(ticket).toContainText('Importer docs')
+  // It would have read No word on its work-state line, and the page would have counted it.
+  await expect(ticket.getByTestId('work-line')).toHaveCount(0)
+  await expect(roadmap.getByTestId('work-timeline')).toHaveCount(0)
+  await expect(roadmap.getByTestId('work-summary')).toHaveCount(0)
+  await expect(page.getByText(/^1 no word$/)).toHaveCount(0)
+  await expect(page.getByText(/^\d+ working now$/)).toHaveCount(0)
+  await expect(page.getByText(/^1 ticket$/)).toBeVisible()
+  await expect(page.locator('span', { hasText: /^1 lane$/ })).toBeVisible()
 })

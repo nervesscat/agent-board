@@ -1,9 +1,12 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { excerptMarkdown } from '#/lib/markdownExcerpt'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { nextTask } from '#/lib/tasks'
 import { gist, listTickets } from './features'
 import { listRepos } from './repos'
+import { moduleOn } from './modules'
 import { getProject } from './projects'
 import { listStages, type Stage } from './stages'
 import { lastProgressPosts, previewsOf } from './summary'
@@ -302,7 +305,9 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
     ...tickets.map((t) => [t.id, t.title] as const),
     ...prTickets.map((t) => [t.id, t.title] as const),
   ])
-  const deciding = [...ids, ...prTickets.map((t) => t.id)]
+  // The PR queue hidden in the layout: its decisions are its entries, and get_summary leaves them out too.
+  const prQueueHidden = !moduleOn(projectId, 'nav.prs')
+  const deciding = [...ids, ...(prQueueHidden ? [] : prTickets.map((t) => t.id))]
   const decisions = deciding.length
     ? db
         .select({
@@ -362,7 +367,9 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
       kind: 'blocked-task',
       ticketId: task.ticketId,
       title: titleOf.get(task.ticketId) ?? '',
-      line: task.blockedReason ? `${task.text} — ${task.blockedReason}` : task.text,
+      line: task.blockedReason
+        ? `${escapeMarkdown(task.text)} — ${excerptMarkdown(task.blockedReason)}`
+        : escapeMarkdown(task.text),
       // A task carries no time of its own; the board records when it was tagged, not when it was written.
       since: null,
       taskId: task.id,
@@ -469,7 +476,7 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
 
   // --- the last few posts across the project: the thread the last session left ---
   // A PR's own ticket is a ticket of the project too, so its review findings are part of the thread.
-  const posting = [...ids, ...prTickets.map((t) => t.id)]
+  const posting = [...ids, ...(prQueueHidden ? [] : prTickets.map((t) => t.id))]
   const recentPosts: RecentPost[] = (
     posting.length
       ? db

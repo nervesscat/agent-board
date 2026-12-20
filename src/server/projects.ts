@@ -37,11 +37,13 @@ import { hostToolsForAgents } from './hostTools'
 import { assertMayChangeInstructions, type Changer, setInstructions } from './instructionsHistory'
 import { HttpError, notFound } from './http'
 import { listNotes } from './notes'
+import { layoutShowsModule } from './modules'
 import { listAgents } from './projectAgents'
 import { listFolders, firstFolder } from './projectFolders'
 import { listRepos, unlinkRepoLessPrs } from './repos'
 import { listStages } from './stages'
 import { ensureProjectWorkFolder } from './workFolder'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * The top-level phases a new ticket starts with when its project keeps no list of its own: the
@@ -120,7 +122,11 @@ export function listProjects(agent = false) {
     .map((p) => ({
       ...seenBy(withPhases(p), agent),
       repos: repos.filter((r) => r.projectId === p.id),
-      counts: { tickets: tickets.get(p.id) ?? 0, openPrs: prs.get(p.id) ?? 0 },
+      // A hidden PR queue counts no PR.
+      counts: {
+        tickets: tickets.get(p.id) ?? 0,
+        openPrs: layoutShowsModule(p.layout, 'nav.prs') ? (prs.get(p.id) ?? 0) : 0,
+      },
     }))
 }
 
@@ -306,7 +312,7 @@ export function createProject(
       projectId: row.id,
       actor,
       kind: 'project',
-      text: `created project ${row.name}`,
+      text: `created project ${escapeMarkdown(row.name)}`,
       refType: 'project',
       refId: row.id,
     })
@@ -422,7 +428,7 @@ export function updateProject(
       projectId: id,
       actor,
       kind: 'project',
-      text: `updated project ${row.name}`,
+      text: `updated project ${escapeMarkdown(row.name)}`,
       refType: 'project',
       refId: id,
     })
@@ -445,5 +451,5 @@ export function setResumeTemplate(id: number, template: string | null, actor: st
 export function deleteProject(id: number, actor: string) {
   const p = getProject(id)
   db.delete(schema.projects).where(eq(schema.projects.id, id)).run()
-  logActivity({ projectId: null, actor, kind: 'project', text: `deleted project ${p.name}` })
+  logActivity({ projectId: null, actor, kind: 'project', text: `deleted project ${escapeMarkdown(p.name)}` })
 }

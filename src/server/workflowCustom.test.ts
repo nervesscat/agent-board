@@ -2,7 +2,10 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
+
+import { plainText } from '#/lib/markdownPlain'
 
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-workflow-custom-'))
@@ -1005,6 +1008,42 @@ describe('the steps of a custom workflow', () => {
     expect(standardIntent).toMatch(/review round/)
   })
 
+  it('puts Check these first in a Content copy with an intent step, and leaves plain Content without it', async () => {
+    const pid = await newProject()
+    const plain = await duplicate(pid, 'Plain Content summary', 'content')
+    const content = await duplicate(pid, 'Content summary intent', 'content')
+    const order = await orderOf(pid, content)
+    const gate = order.indexOf('gate')
+    const withIntentOrder = [...order.slice(0, gate + 1), 'intent', ...order.slice(gate + 1)]
+    expect(
+      (await call('PUT', `/api/projects/${pid}/workflow/${content}`, { order: withIntentOrder })).status,
+    ).toBe(200)
+    const sectionOf = (text: string, label: string) => {
+      const at = text.search(new RegExp(`## \\d+\\. ${label}`))
+      expect(at, label).toBeGreaterThanOrEqual(0)
+      return text.slice(at, text.indexOf('\n## ', at + 1))
+    }
+    const summaryOf = async (id: string) =>
+      sectionOf((await effective(pid, `?preset=${id}&complexity=mid`)).text as string, 'Summary')
+    const withIntent = await summaryOf(content)
+    expect(withIntent).toContain(
+      "Check these first, right after Readings I chose (the intent check's likely push-backs, up to three, each with its evidence: a screenshot when the draft renders visually, a file line or excerpt otherwise)",
+    )
+    expect(withIntent).toContain(
+      '**Check these first**, right after **Readings I chose**, before what the draft says',
+    )
+    expect(withIntent).toContain(
+      'a screenshot when the draft renders visually, otherwise the file path with the line or exact excerpt',
+    )
+    const none = await summaryOf(plain)
+    expect(none).not.toContain('Check these first')
+    const intent = sectionOf(
+      (await effective(pid, `?preset=${content}&complexity=mid`)).text as string,
+      'Intent',
+    )
+    expect(intent).toContain('Its likely push-backs go at the top of the summary under Check these first')
+  })
+
   it('serves a custom copy of Content with an intent step the Content intent procedure, and a copy of Standard the software one (C2)', async () => {
     const pid = await newProject()
     const content = await duplicate(pid, 'Content intent proc', 'content')
@@ -1575,5 +1614,25 @@ describe('a workflow that was deleted', () => {
       id: w,
       of: 'ticket',
     })
+  })
+})
+
+describe('the activity line of a custom workflow', () => {
+  it('keeps a workflow name as written in its activity line', async () => {
+    const workflow = await import('./workflow')
+    const pid = dbm.db.insert(dbm.schema.projects).values({ name: 'workflow names' }).returning().get().id
+    workflow.createCustom(
+      pid,
+      { name: 'Ship *it* now', from: 'standard' },
+      { name: 'enrique', role: 'human' },
+    )
+    const line = dbm.db
+      .select()
+      .from(dbm.schema.activity)
+      .where(eq(dbm.schema.activity.projectId, pid))
+      .all()
+      .map((r) => r.text)
+      .find((x) => x.startsWith('made the workflow'))!
+    expect(plainText(line)).toMatch(/^made the workflow Ship \*it\* now from /)
   })
 })

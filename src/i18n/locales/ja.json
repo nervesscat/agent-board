@@ -38,7 +38,8 @@
     "repositories": "リポジトリを読み込み中…",
     "roadmap": "ロードマップを読み込み中…",
     "earlierVersions": "以前のバージョンを読み込み中…",
-    "workspaces": "ワークスペースを読み込み中…"
+    "workspaces": "ワークスペースを読み込み中…",
+    "sendBackStats": "差し戻しを読み込み中…"
   },
   "shell": {
     "home": "ホーム",
@@ -320,14 +321,16 @@
     "installed": "インストール済み",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "最新リリース",
-    "unsupported": "このアプリは自己更新できません。インストーラーやパッケージではなく、展開したフォルダーから実行されています。ここで更新を受け取るには、GitHubのリリースをインストールしてください。",
+    "unsupported": "このコピーはインストール済みのビルドではなくソースから起動しているため、確認するリリースがありません。ここで更新を受け取るには、GitHub からリリースをインストールしてください。",
     "checking": "確認中…",
     "checkNow": "今すぐ確認",
+    "checkFailed": "前回の確認でリリースのフィードに接続できなかったため、最新のリリースが変わったかもしれません。今すぐ確認を押して再試行してください。それでも失敗する場合は、インターネット接続を確認するか、こちらから最新のリリースを入手してください:",
     "install": "ダウンロードしてインストール",
     "downloadAria": "ダウンロード",
     "downloading": "{{version}} をダウンロード中… {{percent}}%",
     "installing": "{{version}} をインストール中: ボードが一時停止し、アプリが新しいバージョンで再起動します。",
     "whatsNew": "{{version}} の新機能",
+    "noNotes": "リリースノートはありません。",
     "autoCheck": "起動時と6時間ごとにアップデートを確認",
     "prereleases": "プレリリースを含める(0.3.0-beta.1 など)",
     "note": "「ダウンロードしてインストール」を押すまで、何もダウンロードもインストールもされません。ダウンロードのたびに、まずリリースのメタデータにあるsha512と照合します。",
@@ -342,8 +345,11 @@
       "artwork": "リリースのアートワーク",
       "available": "CrossBoard {{version}} が利用可能です",
       "skip": "このバージョンをスキップ",
-      "installNow": "今すぐインストール"
-    }
+      "installNow": "今すぐインストール",
+      "download": "ダウンロード"
+    },
+    "download": "ダウンロード",
+    "byHand": "このコピーはアップデートを自分でインストールできません。展開されたフォルダー、またはアプリが書き込めないフォルダーから起動しています。新しいリリースをダウンロードして、このコピーの上にインストールしてください。リリースページには全てのパッケージがあります。"
   },
   "skills": {
     "install": "スキルをインストール",
@@ -919,7 +925,8 @@
     "notificationsOn": "このブラウザーで通知はオンです",
     "notificationsBlocked": "このブラウザーで通知はブロックされています",
     "notifyTip": "レポートの期限にブラウザー通知を出します(ボードのタブが開いている間)",
-    "notifyMe": "通知する"
+    "notifyMe": "通知する",
+    "settings": "レポート設定"
   },
   "activityLog": {
     "region": "アクティビティ",
@@ -949,7 +956,7 @@
   "generateReport": {
     "wrote": "claudeがレポートを書きました",
     "loading": "読み込み中…",
-    "off": "レポートはオフです。先にレポート設定で頻度を決めてください",
+    "off": "レポートはオフです。先にオンにしてください",
     "file": "このプロジェクトのレポートはファイルです。claudeが書けるのはテキストのレポートだけです",
     "none": "この日に求められているレポートはありません",
     "fix": "{{problem}}。対処: {{fix}}。",
@@ -981,7 +988,7 @@
   "reportCard": {
     "region": "レポート",
     "title": "レポート",
-    "off": "このプロジェクトのレポートはオフです。レポート設定で提出の頻度を選んでください。",
+    "off": "このプロジェクトのレポートはオフです。",
     "notAsked": "{{date}}に求められているレポートはありません。",
     "due": "期限 {{date}}",
     "replace": "差し替える",
@@ -1000,6 +1007,18 @@
     "posting": "投稿中…",
     "replaceButton": "差し替え",
     "postButton": "投稿"
+  },
+  "reportSwitch": {
+    "label": "レポート",
+    "on": "オン",
+    "off": "オフ",
+    "failedOn": "レポートをオンにできませんでした。",
+    "failedOff": "レポートをオフにできませんでした。",
+    "retry": "再試行",
+    "turnedOff": "レポートをオフにしました",
+    "undo": "元に戻す",
+    "turnOn": "オンにする",
+    "notice": "レポートはオフのため、このスケジュールは使われません。"
   },
   "reportSettings": {
     "region": "レポート設定",
@@ -1062,7 +1081,6 @@
     "tip": "今日の勤務 {{span}}、現在 {{now}}、{{where}}。レポートの期限は勤務終了時です。",
     "label": "勤務 {{span}}、現在 {{now}}: {{where}}",
     "cadence": {
-      "off": "オフ",
       "daily": "毎日",
       "weekly": "毎週"
     },
@@ -1562,6 +1580,7 @@
       "unsettled": "決着がつかなかった指摘と、その理由",
       "asked": "人間が依頼した内容(本人の言葉で)",
       "compared": "各依頼と結果の比較方法",
+      "pushbacks": "返される可能性のある点",
       "conflicts": "マージ、そのコンフリクトと、その読み取り方"
     },
     "label": "{{agent}} 第{{round}}回",
@@ -2139,6 +2158,7 @@
     "promptClosed": "パスキーの確認が閉じられたか、時間切れになりました。もう一度お試しください。"
   },
   "ticketBoard": {
+    "reviewRound": "ラウンド {{round}}",
     "stage": "ステージ",
     "archiveTip_other": "{{stage}} の{{count}}件のチケットをアーカイブ",
     "archiveAll": "すべてアーカイブ",
@@ -2187,6 +2207,7 @@
     "retry": "再試行",
     "searchTickets": "チケットを検索",
     "searchPlaceholder": "名前またはスレッドで検索",
+    "laneTagHint": "「{{tag}}」はレーンだけに付いています。レーンはリストに表示されます。",
     "clearSearchAria": "検索をクリア"
   },
   "needs": {
@@ -2209,7 +2230,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "確定 {{confirmed}} · 可能性あり {{plausible}} · 未検証 {{unverified}}",
+    "counts": "再現 {{reproduced}} · 追跡 {{traced}} · 未検証 {{unverified}}",
     "title": "レビュー結果"
   },
   "thread": {
@@ -2481,23 +2502,12 @@
       "blocked": "ブロック",
       "review": "要レビュー"
     },
-    "timeAxis": "時間軸(全行):",
-    "window": {
-      "today": "今日",
-      "24h": "24時間",
-      "7d": "7日",
-      "fit": "全行に合わせる"
-    },
-    "range": "{{start}}から現在まで",
     "stat": {
       "tickets_other": "チケット",
       "lanes_other": "レーン",
-      "workingNow": "作業中",
       "blocked": "ブロック",
-      "inReview": "レビュー中",
-      "noWord": "連絡なし"
+      "inReview": "レビュー中"
     },
-    "projectWork": "プロジェクトの作業(すべてのチケットとレーン):",
     "empty": {
       "all": "進行中、ブロック中、レビュー中のチケットはありません。",
       "blocked": "ブロック中のものはありません。",
@@ -2506,7 +2516,6 @@
     "lanes_other": "{{count}}レーン",
     "unassigned": "未割り当て",
     "progress": "{{total}}件中{{done}}件完了",
-    "workTimeline": "作業タイムライン",
     "noTasks": "タスクはまだありません。",
     "tasks": "タスク",
     "step": {
@@ -3051,9 +3060,9 @@
       "always": "固定: これがないとチケットは引き渡せません。"
     },
     "survival": {
-      "light": "レビューのパスが再現できた指摘がなく、ビルドの根拠がすべての受け入れ基準を満たしている",
-      "standard": "判定がSHIP、動作確認がYES、ベース確認がNOで、すべての受け入れ基準が実行によってPASS(UNVERIFIEDは、エスカレーションの規則に挙げられた、乗り越えられなかった理由がある場合のみ)",
-      "thoroughIntent": "判定がSHIP、動作確認がYES、ベース確認がNOで、すべての受け入れ基準が実行によってPASS(UNVERIFIEDは、エスカレーションの規則に挙げられた、乗り越えられなかった理由がある場合のみ)で、ラウンド最後の意図の確認が一致している",
+      "light": "レビューのパスが再現できた指摘がなく、ビルドの根拠がすべての受け入れ基準を満たしている (OFF-HOST accepted)",
+      "standard": "判定がSHIP、動作確認がYES、ベース確認がNOで、すべての受け入れ基準が実行によってPASS or OFF-HOST(UNVERIFIEDは、エスカレーションの規則に挙げられた、乗り越えられなかった理由がある場合のみ)",
+      "thoroughIntent": "判定がSHIP、動作確認がYES、ベース確認がNOで、すべての受け入れ基準が実行によってPASS or OFF-HOST(UNVERIFIEDは、エスカレーションの規則に挙げられた、乗り越えられなかった理由がある場合のみ)で、ラウンド最後の意図の確認が一致している",
       "maximum": "2つのレビューがどちらも通過し({{standard}})、突き合わせで未解決の指摘が残らない",
       "maximumIntent": "2つのレビューがどちらも通過し({{standard}})、突き合わせで未解決の指摘が残らず、ラウンド最後の意図の確認が一致している"
     },
@@ -3190,11 +3199,48 @@
     "reason": {
       "none": "理由なし",
       "defect": "不具合",
-      "changed-mind": "気が変わった",
+      "misread": "読み違い",
       "new-ask": "新しい依頼"
-    }
+    },
+    "checks": {
+      "intent": "意図チェック",
+      "review": "レビュー",
+      "flagged": "指摘済み",
+      "notFlagged": "指摘なし",
+      "notRecorded": "未記録"
+    },
+    "relayed": "チャットから {{by}} が中継: “{{text}}”"
   },
   "infoTip": {
     "about": "{{name}}について"
+  },
+  "sendBackDialog": {
+    "title": "このチケットを差し戻す理由は？",
+    "text": "理由は移動とともに記録され、チケットの履歴に残ります。",
+    "defect": "不具合",
+    "misread": "読み違い",
+    "newAsk": "新しい依頼",
+    "defectHint": "ひと目でわかる",
+    "misreadHint": "依頼を狭く読みすぎた",
+    "newAskHint": "結果を見てから依頼された",
+    "cancel": "キャンセル"
+  },
+  "sendBackStats": {
+    "title": "週別の差し戻し",
+    "info": "週ごと：レビューに引き渡したチケット、理由ごとの差し戻し、そして最後の意図チェックまたはレビューラウンドが指摘した不具合・読み違いによる差し戻しの割合。引き渡し 1 チケットあたりのレビューラウンドと作業時間も並びます。",
+    "week": "週",
+    "handedOff": "引き渡し",
+    "sentBack": "差し戻し",
+    "defect": "不具合",
+    "misread": "読み違い",
+    "newAsk": "新しい依頼",
+    "none": "理由なし",
+    "flagged": "指摘済み",
+    "flaggedShare": "{{recorded}} 件中 {{flagged}} 件",
+    "rounds": "ラウンド/チケット",
+    "hours": "時間/チケット",
+    "empty": "まだ引き渡しも差し戻しもありません。",
+    "error": "差し戻しの集計を読み込めませんでした。",
+    "retry": "再試行"
   }
 }

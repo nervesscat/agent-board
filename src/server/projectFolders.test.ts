@@ -5,6 +5,8 @@ import path from 'node:path'
 import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { plainText } from '#/lib/markdownPlain'
+
 // The db module opens SQLite at import; point it at a throwaway directory before anything loads it.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-board-folders-'))
 process.env.DATA_DIR = tmp
@@ -50,6 +52,22 @@ const expectHttp = (fn: () => unknown, status: number, message?: RegExp) => {
   }
   throw new Error(`expected a ${status} error`)
 }
+
+describe('the line a folder rename leaves', () => {
+  it('keeps the new name and path as written, with their marks', () => {
+    const p = musicProject('renames line')
+    const row = folders.createFolder(p.id, { name: 'Old', path: p.dir('old') }, HUMAN)
+    folders.updateFolder(p.id, row.id, { name: '_x_ *final*', path: p.dir('_api') }, HUMAN)
+    const line = dbm.db
+      .select()
+      .from(dbm.schema.activity)
+      .where(eq(dbm.schema.activity.refId, row.id))
+      .all()
+      .map((r) => plainText(r.text))
+      .find((x) => x.startsWith('renamed folder'))!
+    expect(line).toBe(`renamed folder Old to _x_ *final*; changed folder _x_ *final* to ${p.dir('_api')}`)
+  })
+})
 
 describe('adding a folder to a project with no software kind', () => {
   it('lists the folder with its name and absolute path, in the order added', () => {

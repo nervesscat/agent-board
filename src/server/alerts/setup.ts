@@ -6,6 +6,7 @@ import { and, desc, eq, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
 import { DAY_MS } from '#/lib/alerts'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { AGENT_CLIENTS, type AgentClient } from '#/lib/constants'
 import { AGENTS, repoClaudeDir, reviewSkillsInstall, sessionSkillInstall, skillInstall } from '#/lib/agents'
 import type { UpdatesState } from '#/lib/updates'
@@ -219,6 +220,8 @@ async function besideReviewSkills(
 function skillsOutdatedType(edges: SetupEdges): AlertType {
   return {
     type: 'skills-outdated',
+    // Board-wide: the skills on this machine, in no project's menu page.
+    module: null,
     idea: 1,
     group: 'setup',
     label: 'Skills were updated',
@@ -234,8 +237,10 @@ function skillsOutdatedType(edges: SetupEdges): AlertType {
       const reviewOutdated = review.status === 'outdated'
       if (!agentSkills.length && !reviewOutdated) return []
       const details = [
-        ...agentSkills.map((s) => `${s.what}: ${s.file}`),
-        ...(reviewOutdated ? reviewFilesChanged(review.files).map((f) => `Review skills: ${f}`) : []),
+        ...agentSkills.map((s) => `${escapeMarkdown(s.what)}: ${escapeMarkdown(s.file)}`),
+        ...(reviewOutdated
+          ? reviewFilesChanged(review.files).map((f) => `Review skills: ${escapeMarkdown(f)}`)
+          : []),
       ]
       return [
         {
@@ -278,6 +283,7 @@ function skillsOutdatedType(edges: SetupEdges): AlertType {
 function repoSkillsOutdatedType(): AlertType {
   return {
     type: 'repo-skills-outdated',
+    module: 'nav.repositories',
     idea: 1,
     group: 'setup',
     label: 'Repo skills were updated',
@@ -293,8 +299,8 @@ function repoSkillsOutdatedType(): AlertType {
           subject: String(repo.repoId),
           severity: 'warning',
           title: `Review skills in ${repo.repoName} were updated`,
-          body: `The copy in ${repo.repoPath}/.claude differs from the one this board serves. Agents working in the repo follow it.`,
-          details: lines(reviewFilesChanged(repo.files)),
+          body: `The copy in ${escapeMarkdown(repo.repoPath)}/.claude differs from the one this board serves. Agents working in the repo follow it.`,
+          details: lines(reviewFilesChanged(repo.files).map(escapeMarkdown)),
           buttons: [
             {
               id: 'copy',
@@ -337,6 +343,8 @@ function knownRelease(state: UpdatesState): { version: string; date: string | nu
 function boardUpdateType(edges: SetupEdges): AlertType {
   return {
     type: 'board-update-available',
+    // Board-wide: a release of the board itself.
+    module: null,
     idea: 2,
     group: 'setup',
     label: 'Board update available',
@@ -362,10 +370,23 @@ function boardUpdateType(edges: SetupEdges): AlertType {
             severity: 'info',
             title: `CrossBoard ${newest.version} is available`,
             body: `This board runs ${state.installed}.${released}`,
-            buttons: [
-              { id: 'install', label: 'Download and install', kind: 'action', primary: true },
-              { id: 'open', label: 'Open', kind: 'link', href: SETTINGS },
-            ],
+            // A copy that cannot install the release itself (unpacked, or in a folder it cannot write to)
+            // offers the file to download, which the app's install would refuse.
+            buttons: state.canInstall
+              ? [
+                  { id: 'install', label: 'Download and install', kind: 'action', primary: true },
+                  { id: 'open', label: 'Open', kind: 'link', href: SETTINGS },
+                ]
+              : [
+                  {
+                    id: 'download',
+                    label: 'Download',
+                    kind: 'link',
+                    href: state.newest?.download ?? '',
+                    primary: true,
+                  },
+                  { id: 'open', label: 'Open', kind: 'link', href: SETTINGS },
+                ],
           },
         ]
       return [
@@ -406,6 +427,9 @@ export const releaseStageOf = (stages: Stage[]) =>
 
 const releaseType: AlertType = {
   type: 'release-due',
+  // A project alert no menu page owns: tickets in the Release stage are the board's ongoing features,
+  // and a release is due whether or not any other page is hidden.
+  module: null,
   idea: 3,
   group: 'setup',
   label: 'Release due',
@@ -453,9 +477,9 @@ const releaseType: AlertType = {
       {
         severity: 'info',
         title: 'Time to cut a release',
-        body: `${n} ticket${n === 1 ? ' is' : 's are'} waiting in ${stage.name}, the oldest for ${oldest} day${oldest === 1 ? '' : 's'}.`,
+        body: `${n} ticket${n === 1 ? ' is' : 's are'} waiting in ${escapeMarkdown(stage.name)}, the oldest for ${oldest} day${oldest === 1 ? '' : 's'}.`,
         details: lines(
-          waiting.map((t) => `#${t.id} ${t.title} (${t.days} d)`),
+          waiting.map((t) => `#${t.id} ${escapeMarkdown(t.title)} (${t.days} d)`),
           10,
         ),
         buttons: [
@@ -478,6 +502,8 @@ export const TOKEN_WARN_DAYS = 14
 
 const tokenType: AlertType = {
   type: 'agent-token-expiring',
+  // Board-wide: the agent tokens of the board.
+  module: null,
   idea: 16,
   group: 'setup',
   label: 'Agent token about to expire',
@@ -503,7 +529,7 @@ const tokenType: AlertType = {
         title: expired
           ? `The token for ${t.name} has expired`
           : `The token for ${t.name} expires in ${days} day${days === 1 ? '' : 's'}`,
-        body: `The token for ${t.name} ${expired ? 'expired' : 'expires'} on ${dayOf(t.expiresAt)}. ${
+        body: `The token for ${escapeMarkdown(t.name)} ${expired ? 'expired' : 'expires'} on ${dayOf(t.expiresAt)}. ${
           expired ? 'It no longer signs in' : 'After that it stops signing in'
         } and its agent fails with an authentication error.`,
         buttons: [
@@ -521,6 +547,8 @@ const tokenType: AlertType = {
 function stuckUpdateType(edges: SetupEdges): AlertType {
   return {
     type: 'desktop-update-stuck',
+    // Board-wide: the desktop app's update on this machine.
+    module: null,
     idea: 17,
     group: 'setup',
     label: 'Update needs a manual step',
@@ -538,7 +566,7 @@ function stuckUpdateType(edges: SetupEdges): AlertType {
             severity: 'warning',
             title: `${version ? `Version ${version}` : 'The update'} is downloaded but could not install itself`,
             body: 'Run this command to install it.',
-            details: [state.manual.command],
+            details: [escapeMarkdown(state.manual.command)],
             buttons: [
               { id: 'copy', label: 'Copy command', kind: 'copy', text: state.manual.command },
               { id: 'open', label: 'Open', kind: 'link', href: SETTINGS },
@@ -552,7 +580,7 @@ function stuckUpdateType(edges: SetupEdges): AlertType {
             subject: 'error',
             severity: 'warning',
             title: 'The last update check failed',
-            body: state.error ?? 'The updater gave no reason.',
+            body: escapeMarkdown(state.error ?? 'The updater gave no reason.'),
             buttons: [
               { id: 'retry', label: 'Try again', kind: 'action', primary: true },
               { id: 'open', label: 'Open', kind: 'link', href: SETTINGS },
@@ -582,6 +610,7 @@ const exists = (file: string) =>
 function repoWithoutSkillsType(edges: SetupEdges): AlertType {
   return {
     type: 'repo-without-skills',
+    module: 'nav.repositories',
     idea: 18,
     group: 'setup',
     label: 'Repo without the board skills',
@@ -609,7 +638,7 @@ function repoWithoutSkillsType(edges: SetupEdges): AlertType {
           subject: String(repo.repoId),
           severity: 'warning',
           title: `${repo.repoName} has no board skill`,
-          body: `Agents working in ${repo.repoName} will not know the board's rules.`,
+          body: `Agents working in ${escapeMarkdown(repo.repoName)} will not know the board's rules.`,
           buttons: [
             { id: 'copy', label: 'Copy install commands', kind: 'copy', text: install },
             { id: 'open', label: 'Open', kind: 'link', href: `${AGENTS_PAGE}#review-skills` },
@@ -663,6 +692,8 @@ function hostToolType(edges: SetupEdges): AlertType {
     })
   return {
     type: 'host-tool-broken',
+    // Board-wide: the tools on this machine.
+    module: null,
     idea: 19,
     group: 'setup',
     label: 'A tool the board needs is missing',
@@ -675,7 +706,7 @@ function hostToolType(edges: SetupEdges): AlertType {
         severity: tool.optional ? 'info' : 'problem',
         title: problem,
         body: `This breaks ${tool.breaks}.`,
-        details: [`Fix: ${fix}`],
+        details: [`Fix: ${escapeMarkdown(fix)}`],
         buttons: [{ id: 'check-again', label: 'Check again', kind: 'action', primary: true }],
       })),
     actions: {

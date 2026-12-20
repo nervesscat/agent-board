@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { InfoTip } from '#/components/InfoTip'
+import { Markdown } from '#/components/Markdown'
 import { ChangedChip, Chip } from '#/components/WorkflowChips'
 import { RoundsEditor, type RoundsFlight } from '#/components/WorkflowReview'
 import { Dialog, DialogContent, DialogTitle } from '#/components/ui/dialog'
@@ -73,7 +74,7 @@ export function SidePanel({
     <aside
       data-panel="side"
       aria-labelledby={PANEL_TITLE}
-      className="flex max-h-[calc(100dvh-var(--top-bar)-2rem)] flex-col overflow-y-auto rounded-xl border bg-card p-4 shadow-xs"
+      className="motion-arrive flex max-h-[calc(100dvh-var(--top-bar)-2rem)] flex-col overflow-y-auto rounded-xl border bg-card p-4 shadow-xs"
     >
       <PanelBody
         node={node}
@@ -94,9 +95,10 @@ export function SheetPanel({ node, onClose, ...rest }: PanelProps) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         data-panel="sheet"
+        data-motion-edge="bottom"
         showCloseButton={false}
         finalFocus={() => document.querySelector<HTMLElement>(`[data-step="${node.id}"]`) ?? true}
-        className="top-auto bottom-0 left-0 max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 content-start overflow-y-auto overscroll-contain rounded-t-2xl rounded-b-none p-4 sm:max-w-none data-closed:slide-out-to-bottom data-open:slide-in-from-bottom"
+        className="motion-panel top-auto bottom-0 left-0 max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 content-start overflow-y-auto overscroll-contain rounded-t-2xl rounded-b-none p-4 sm:max-w-none data-closed:slide-out-to-bottom data-open:slide-in-from-bottom"
       >
         <PanelBody
           node={node}
@@ -186,9 +188,9 @@ function PanelBody({
 
       <section className="space-y-1">
         <h3 className="text-xs font-medium text-muted-foreground">{t('workflowPanel.whatItDoes')}</h3>
-        <p data-what className="text-sm leading-relaxed">
-          {node.step.what}
-        </p>
+        <div data-what className="text-sm leading-relaxed">
+          <Markdown>{node.step.what}</Markdown>
+        </div>
       </section>
 
       {node.kind === 'step' && (
@@ -196,12 +198,12 @@ function PanelBody({
           <h3 className="text-xs font-medium text-muted-foreground">
             {node.next ? t('workflowPanel.handoffTo', { next: node.next }) : t('workflowPanel.result')}
           </h3>
-          <p
+          <div
             data-handoff-text
             className="border-l-2 border-border pl-2.5 text-[0.8125rem] leading-relaxed wrap-anywhere text-foreground/85"
           >
-            {node.step.handoff}
-          </p>
+            <Markdown>{node.step.handoff}</Markdown>
+          </div>
         </section>
       )}
 

@@ -5,6 +5,7 @@ import path from 'node:path'
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 import { MIGRATIONS_SEEN } from '#/db/migrate'
 import { lastHuman } from '../actors'
 import { config, servedEntrance, type PublicEntrance } from '../config'
@@ -12,6 +13,7 @@ import { LOCAL_RP_ID } from '../entrance'
 import { checkHostTools, hostTools, type HostTool } from '../hostTools'
 import { HttpError } from '../http'
 import { listPasskeys, revokeSession } from '../passkeys'
+import { moduleOn } from '../modules'
 import { prRefreshFailures, refreshPrs } from '../prs'
 import { needsLogin, standingFailure } from '../reportGenerate'
 import {
@@ -277,8 +279,8 @@ function agentLoginAlerts(ctx: AlertContext): AlertCandidate[] {
       // The board can do without claude (it only writes the board's own reports): info, as the tools check says.
       severity: claude.optional ? 'info' : 'warning',
       title: 'The claude CLI was not found on this machine',
-      body: `${claude.problem ?? 'claude was not found'}. Without it ${claude.breaks} does not work.`,
-      details: claude.fix ? [`To fix: ${claude.fix}`] : undefined,
+      body: `${escapeMarkdown(claude.problem ?? 'claude was not found')}. Without it ${claude.breaks} does not work.`,
+      details: claude.fix ? [`To fix: ${escapeMarkdown(claude.fix)}`] : undefined,
       buttons: [checkAgain],
     })
   else if (claude?.found && claude.version && versionBelow(claude.version, CLAUDE_MIN_VERSION))
@@ -303,7 +305,7 @@ function agentLoginAlerts(ctx: AlertContext): AlertCandidate[] {
       body:
         'A report could not be written because claude refused to sign in. Run claude on this machine and ' +
         'sign in again; reports and any agent started from here fail until then.',
-      details: failed.map((f) => `${f.project.name}: ${f.error.message}`),
+      details: failed.map((f) => `${escapeMarkdown(f.project.name)}: ${escapeMarkdown(f.error.message)}`),
       buttons: [
         checkAgain,
         { id: 'reports', label: 'Open Reports', kind: 'link', href: `/projects/${first.id}/daily` },
@@ -315,6 +317,8 @@ function agentLoginAlerts(ctx: AlertContext): AlertCandidate[] {
 
 const agentLogin: AlertType = {
   type: 'agent-login',
+  // Board-wide: the claude CLI on this machine.
+  module: null,
   idea: 4,
   group: 'machine',
   label: 'Agent login or CLI',
@@ -354,8 +358,8 @@ function githubAlerts(ctx: AlertContext): AlertCandidate[] {
         subject: 'gh-missing',
         severity: 'problem',
         title: 'The GitHub CLI was not found on this machine',
-        body: `${gh.problem ?? 'gh was not found'}. Without it ${gh.breaks} do not work.`,
-        details: gh.fix ? [`To fix: ${gh.fix}`] : undefined,
+        body: `${escapeMarkdown(gh.problem ?? 'gh was not found')}. Without it ${gh.breaks} do not work.`,
+        details: gh.fix ? [`To fix: ${escapeMarkdown(gh.fix)}`] : undefined,
         buttons: [checkAgain],
       },
     ]
@@ -365,8 +369,8 @@ function githubAlerts(ctx: AlertContext): AlertCandidate[] {
         subject: 'gh-signed-out',
         severity: 'problem',
         title: 'The GitHub CLI is not signed in',
-        body: `${gh.problem ?? 'gh is not signed in'}. Without it ${gh.breaks} do not work.`,
-        details: gh.fix ? [`To fix: ${gh.fix}`] : undefined,
+        body: `${escapeMarkdown(gh.problem ?? 'gh is not signed in')}. Without it ${gh.breaks} do not work.`,
+        details: gh.fix ? [`To fix: ${escapeMarkdown(gh.fix)}`] : undefined,
         buttons: [checkAgain],
       },
     ]
@@ -381,7 +385,7 @@ function githubAlerts(ctx: AlertContext): AlertCandidate[] {
       body:
         'The last refresh of the PR queue failed with a sign-in or permission error. The gh login may have ' +
         'expired, or its token lacks a scope: run gh auth login (or gh auth refresh) on this machine.',
-      details: failures.map((f) => `${name(f.projectId)}: ${f.message}`),
+      details: failures.map((f) => `${escapeMarkdown(name(f.projectId))}: ${escapeMarkdown(f.message)}`),
       buttons: [checkAgain],
     },
   ]
@@ -389,6 +393,8 @@ function githubAlerts(ctx: AlertContext): AlertCandidate[] {
 
 const github: AlertType = {
   type: 'github-access',
+  // Board-wide: the gh login and the PR refresh reads of this machine.
+  module: null,
   idea: 5,
   group: 'machine',
   label: 'GitHub access',
@@ -416,9 +422,12 @@ function leftoverAlerts(ctx: AlertContext): AlertCandidate[] {
   const projectId = projectOf(ctx)
   const now = ctx.now()
   const out: AlertCandidate[] = []
+  const previewsHidden = !moduleOn(projectId, 'nav.previews')
   for (const run of activeRuns()) {
     const ticket = ticketRow(run.ticketId)
     if (!ticket || ticket.projectId !== projectId) continue
+    // A preview is the Previews page's; a job the board ran is not.
+    if (previewsHidden && run.runType === 'preview') continue
     const why = leftoverReason(ticket, now)
     if (!why) continue
     const kind = run.runType === 'preview' ? 'preview' : 'job'
@@ -429,7 +438,10 @@ function leftoverAlerts(ctx: AlertContext): AlertCandidate[] {
       body:
         `The board started it ${span(now - Date.parse(run.startedAt))} ago and ${why}. It keeps using the ` +
         'CPU, memory and a port until it is stopped.',
-      details: [`Status: ${run.status}${run.port ? `, port ${run.port}` : ''}`, `Worktree: ${run.path}`],
+      details: [
+        `Status: ${run.status}${run.port ? `, port ${run.port}` : ''}`,
+        `Worktree: ${escapeMarkdown(run.path)}`,
+      ],
       buttons: [
         { id: 'stop', label: 'Stop it', kind: 'action', primary: true },
         { id: 'ticket', label: 'Open the ticket', kind: 'link', href: ticketHref(projectId, ticket.id) },
@@ -452,6 +464,9 @@ function leftoverReason(ticket: schema.Ticket, now: number): string | null {
 
 const leftover: AlertType = {
   type: 'leftover-process',
+  // No single page: it checks the board's jobs and previews together, and leaves previews out itself
+  // while the Previews page is hidden.
+  module: null,
   idea: 10,
   group: 'machine',
   label: 'Leftover processes',
@@ -488,7 +503,7 @@ function resourceAlerts(ctx: AlertContext): AlertCandidate[] {
           `The volume of the board's data folder has ${gigabytes(disk.free)} free of ${gigabytes(disk.total)} ` +
           `(${percent(fraction)}). Attachments, previews and the database stop working when it is full. ` +
           'The Cleanup page of each project lists the branches and worktrees to delete. No link here: this alert shows in every project.',
-        details: [`Data folder: ${config.dataDir}`],
+        details: [`Data folder: ${escapeMarkdown(config.dataDir)}`],
       })
   }
 
@@ -525,6 +540,8 @@ function resourceAlerts(ctx: AlertContext): AlertCandidate[] {
 
 const resources: AlertType = {
   type: 'machine-resources',
+  // Board-wide: the machine's disk, load and memory.
+  module: null,
   idea: 11,
   group: 'machine',
   label: 'Disk, load and memory',
@@ -561,7 +578,7 @@ function restartedAlerts(ctx: AlertContext): AlertCandidate[] {
         severity: 'info',
         title: `${ticketLabel(ticket)}: its preview stopped when the board restarted`,
         body:
-          `The preview ${run.runName} was running until ${when(run.stoppedAt ?? run.startedAt)}, when the board ` +
+          `The preview ${escapeMarkdown(run.runName)} was running until ${when(run.stoppedAt ?? run.startedAt)}, when the board ` +
           'restarted, and nothing starts it again by itself. The ticket is still in review.',
         buttons: [
           { id: 'restart', label: 'Restart the preview', kind: 'action', primary: true },
@@ -574,6 +591,7 @@ function restartedAlerts(ctx: AlertContext): AlertCandidate[] {
 
 const previewRestarted: AlertType = {
   type: 'preview-restarted',
+  module: 'nav.previews',
   idea: 12,
   group: 'machine',
   label: 'Preview stopped by a restart',
@@ -670,7 +688,7 @@ function migrationAlerts(): AlertCandidate[] {
       body:
         'The database changed shape since you last looked. The board keeps no backup of its database: ' +
         'copy data/board.db if you want one from before.',
-      details: fresh.map((m) => m.name),
+      details: fresh.map((m) => escapeMarkdown(m.name)),
       buttons: [{ id: 'seen', label: 'Got it', kind: 'action', primary: true }],
     },
   ]
@@ -678,6 +696,8 @@ function migrationAlerts(): AlertCandidate[] {
 
 const migrations: AlertType = {
   type: 'migration-applied',
+  // Board-wide: the database migrations of the board.
+  module: null,
   idea: 13,
   group: 'machine',
   label: 'Migration applied',
@@ -703,7 +723,7 @@ function onePasskeyAlerts(): AlertCandidate[] {
       severity: beyond ? 'warning' : 'info',
       title: 'You have only one passkey',
       body:
-        `If the device holding ${passkeys[0]!.name} is lost, nothing else signs you in.` +
+        `If the device holding ${escapeMarkdown(passkeys[0]!.name)} is lost, nothing else signs you in.` +
         (beyond ? ' The board can be reached from other devices, so this matters more.' : '') +
         ' Add a second passkey on another device.',
       buttons: [{ id: 'add', label: 'Add a passkey', kind: 'link', href: '/settings#devices' }],
@@ -713,6 +733,8 @@ function onePasskeyAlerts(): AlertCandidate[] {
 
 const onePasskey: AlertType = {
   type: 'one-passkey',
+  // Board-wide: signing in to the board.
+  module: null,
   idea: 21,
   group: 'machine',
   label: 'Only one passkey',
@@ -737,7 +759,7 @@ function newDeviceAlerts(ctx: AlertContext): AlertCandidate[] {
       severity: 'warning' as const,
       title: `New sign-in from ${p.name}`,
       body:
-        `A device that had not signed in before, ${p.name} (on ${p.rpId}), signed in at ${when(p.createdAt)}. ` +
+        `A device that had not signed in before, ${escapeMarkdown(p.name)} (on ${escapeMarkdown(p.rpId)}), signed in at ${when(p.createdAt)}. ` +
         'If it was not you, sign it out and remove its passkey in Devices.',
       buttons: [
         { id: 'sign-out', label: 'Sign out this device', kind: 'action' as const, primary: true },
@@ -748,6 +770,8 @@ function newDeviceAlerts(ctx: AlertContext): AlertCandidate[] {
 
 const newDevice: AlertType = {
   type: 'new-device',
+  // Board-wide: signing in from another device.
+  module: null,
   idea: 22,
   group: 'machine',
   label: 'Sign-in from a new device',
@@ -788,7 +812,7 @@ async function entranceAlerts(ctx: AlertContext): Promise<AlertCandidate[]> {
     {
       severity: 'problem',
       title: `The tailnet link ${entrance.origin} is not answering`,
-      body: `Your other devices cannot reach the board. ${answer.message}`,
+      body: `Your other devices cannot reach the board. ${escapeMarkdown(answer.message)}`,
       buttons: [
         checkAgain,
         { id: 'tailnet', label: 'Open Settings', kind: 'link', href: '/settings#tailnet' },
@@ -799,6 +823,8 @@ async function entranceAlerts(ctx: AlertContext): Promise<AlertCandidate[]> {
 
 const tailnet: AlertType = {
   type: 'tailnet-entrance',
+  // Board-wide: the board's tailnet reach.
+  module: null,
   idea: 23,
   group: 'machine',
   label: 'Tailnet entrance',
@@ -847,7 +873,7 @@ function limitAlerts(ctx: AlertContext): AlertCandidate[] {
       body:
         `The board runs at most ${plural(limit, 'preview')} at once and ${inUse.length} are in use. ` +
         'Stop one, or raise the limit in Settings.',
-      details: inUse.map(label),
+      details: inUse.map((r) => escapeMarkdown(label(r))),
       buttons: [
         { id: 'stop-oldest', label: 'Stop the oldest and start this one', kind: 'action', primary: true },
         { id: 'previews', label: 'Open Previews', kind: 'link', href: `/projects/${projectId}/previews` },
@@ -859,6 +885,7 @@ function limitAlerts(ctx: AlertContext): AlertCandidate[] {
 
 const previewLimitReached: AlertType = {
   type: 'preview-limit',
+  module: 'nav.previews',
   idea: 32,
   group: 'machine',
   label: 'Preview limit reached',
@@ -923,7 +950,7 @@ async function storageAlerts(ctx: AlertContext): Promise<AlertCandidate[]> {
       severity: 'problem',
       title: 'The file storage is not answering',
       body:
-        `The S3 bucket${bucket ? ` ${bucket}` : ''} did not answer: ${answer.message}. New attachments cannot be ` +
+        `The S3 bucket${bucket ? ` ${escapeMarkdown(bucket)}` : ''} did not answer: ${escapeMarkdown(answer.message)}. New attachments cannot be ` +
         "saved and agents' file reads fail until it is back.",
       buttons: [
         { id: 'test', label: 'Test the connection', kind: 'action', primary: true },
@@ -935,6 +962,8 @@ async function storageAlerts(ctx: AlertContext): Promise<AlertCandidate[]> {
 
 const storage: AlertType = {
   type: 'file-storage',
+  // Board-wide: the board's file storage.
+  module: null,
   idea: 34,
   group: 'machine',
   label: 'File storage',

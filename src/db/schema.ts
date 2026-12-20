@@ -25,6 +25,7 @@ import {
   type StageColor,
   type StageKind,
   type StageHow,
+  type SendBackCheck,
   type SendBackReason,
   type FeedTab,
 } from '#/lib/constants'
@@ -443,6 +444,19 @@ export const ticketSendBacks = sqliteTable(
     // Who gave the reason and when: '' and null while it has none.
     reasonBy: text('reason_by').notNull().default(''),
     reasonAt: text('reason_at'),
+    // Set when the orchestrator relayed the human's send-back from the chat: who relayed it and the human's
+    // words as they gave them; '' on a move the human made on the board.
+    relayedBy: text('relayed_by').notNull().default(''),
+    relayedText: text('relayed_text').notNull().default(''),
+    // Whether the last intent check and the last review round had flagged the point of the send-back
+    // (SEND_BACK_CHECKS, '' while not recorded), with the link or reference to the finding when flagged,
+    // and who recorded it when ('' and null while they were not).
+    intentCheck: text('intent_check').$type<SendBackCheck | ''>().notNull().default(''),
+    intentRef: text('intent_ref').notNull().default(''),
+    reviewCheck: text('review_check').$type<SendBackCheck | ''>().notNull().default(''),
+    reviewRef: text('review_ref').notNull().default(''),
+    checksBy: text('checks_by').notNull().default(''),
+    checksAt: text('checks_at'),
     at: now(),
   },
   (t) => [index('ticket_send_backs_ticket').on(t.ticketId, t.at)],
@@ -665,12 +679,14 @@ export const reviewResults = sqliteTable(
   (t) => [index('review_results_pr').on(t.projectId, t.prNumber)],
 )
 
-/** A confirmed or plausible finding a review round recorded (refuted candidates are not stored). */
+/** A reproduced or traced finding a review round recorded (refuted candidates are not stored). */
 export type ReviewFinding = {
   id: string
   title: string
   severity: 'major' | 'medium' | 'minor'
-  verdict: 'confirmed' | 'plausible'
+  // `confirmed`/`plausible` are the words rows written before the evidence split carry; new rows use
+  // `reproduced`/`traced`. Both are readable.
+  verdict: 'reproduced' | 'traced' | 'confirmed' | 'plausible'
   origin: 'original-build' | 'previous-fix' | 'pre-existing'
   finder: 'hunt-a' | 'hunt-b' | 'verify'
   round: number
@@ -772,7 +788,11 @@ export const reportSettings = sqliteTable('report_settings', {
   prompt: text().notNull().default(''),
   // The markdown skeleton a generated report must fill (its headings, in order); '' is the default one.
   template: text().notNull().default(''),
-  cadence: text().$type<ReportCadence>().notNull().default('off'),
+  // Whether the project's report is tracked at all; while off the schedule below is kept, unused.
+  enabled: integer({ mode: 'boolean' }).notNull().default(false),
+  // The schedule: daily (on workdays) or weekly (on weekday). Rows written before `enabled` existed may
+  // still hold 'off'; the read side treats those as off with a daily schedule.
+  cadence: text().$type<ReportCadence>().notNull().default('daily'),
   // The day a weekly report is due, 1 (Monday) to 7 (Sunday).
   weekday: integer().notNull().default(5),
   // The project's working hours, local `HH:MM`; the report is due at the shift's end.
@@ -786,8 +806,8 @@ export const reportSettings = sqliteTable('report_settings', {
   // How long before the shift's end the board starts reminding that the report is due.
   alertMinutes: integer('alert_minutes').notNull().default(30),
   format: text().$type<ReportFormat>().notNull().default('text'),
-  // The first period tracked (YYYY-MM-DD), set when the cadence changes: earlier periods without a
-  // report are not counted as missing.
+  // The first period tracked (YYYY-MM-DD), set when the report is turned on or its cadence changes while
+  // on: earlier periods without a report are not counted as missing.
   since: text().notNull().default(''),
   updatedBy: text('updated_by').notNull().default(''),
   updatedAt: now(),
@@ -878,7 +898,7 @@ export const reports = sqliteTable(
     projectId: integer('project_id')
       .notNull()
       .references(() => projects.id, { onDelete: 'cascade' }),
-    cadence: text().$type<Exclude<ReportCadence, 'off'>>().notNull(),
+    cadence: text().$type<ReportCadence>().notNull(),
     period: text().notNull(),
     body: text().notNull().default(''),
     author: text().notNull(),

@@ -28,6 +28,7 @@ import { type OpenTask, openTasks } from './openTasks'
 import { HttpError } from './http'
 import { getProject } from './projects'
 import { onRefsListed, readRefs } from './push'
+import { reviewBadgeRound } from './reviewStop'
 import { listRepos, ticketRepo } from './repos'
 import * as reviews from './reviews'
 import { missingReports, missingReviewPhases, ticketReports } from './runReports'
@@ -42,6 +43,7 @@ import {
   stageOf,
 } from './stages'
 import { timelinesFor, workOf } from './workTimeline'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * What a ticket needs merged before it can be done: other tickets of the project whose branches have
@@ -206,8 +208,8 @@ export function setNeeds(ticketId: number, ids: number[], actor: string, opts: {
     actor,
     kind: 'ticket',
     text: next.length
-      ? `set #${ticketId} ${t.title} to need ${next.map((id) => `#${id}`).join(', ')} merged first`
-      : `cleared what #${ticketId} ${t.title} needs`,
+      ? `set #${ticketId} ${escapeMarkdown(t.title)} to need ${next.map((id) => `#${id}`).join(', ')} merged first`
+      : `cleared what #${ticketId} ${escapeMarkdown(t.title)} needs`,
     refType: 'ticket',
     refId: ticketId,
   })
@@ -364,11 +366,37 @@ export async function ticketRows(projectId: number, filter: features.TicketFilte
   followBranches(projectId)
   const needs = await needsFor(rows, context(projectId))
   const timelines = timelinesFor(rows)
+  // The run reports' rounds, by ticket: the card's review round is the highest of its spans' and reports'.
+  const reportRounds = new Map<number, (number | null)[]>()
+  const ids = rows.map((t) => t.id)
+  for (const r of ids.length
+    ? db
+        .select({ ticketId: schema.runReports.ticketId, round: schema.runReports.round })
+        .from(schema.runReports)
+        .where(inArray(schema.runReports.ticketId, ids))
+        .all()
+    : []) {
+    reportRounds.set(r.ticketId, [...(reportRounds.get(r.ticketId) ?? []), r.round])
+  }
+  // Each lane's parent, by number and title: a search's rows say whose lane they are.
+  const parentIds = [...new Set(rows.flatMap((t) => (t.parentId ? [t.parentId] : [])))]
+  const parents = new Map(
+    parentIds.length
+      ? db
+          .select({ id: schema.tickets.id, title: schema.tickets.title })
+          .from(schema.tickets)
+          .where(inArray(schema.tickets.id, parentIds))
+          .all()
+          .map((p) => [p.id, p])
+      : [],
+  )
   return rows.map((t) => {
-    const { timeline } = timelines.get(t.id)!
+    const { timeline, events } = timelines.get(t.id)!
     return {
       ...t,
+      parent: t.parentId ? (parents.get(t.parentId) ?? null) : null,
       needs: needs.get(t.id) ?? [],
+      reviewRound: reviewBadgeRound([...events.map((e) => e.round), ...(reportRounds.get(t.id) ?? [])]),
       stalled: timeline.stalled,
       lastSignalAt: timeline.lastSignalAt,
       liveness: timeline.liveness,
@@ -701,7 +729,7 @@ async function sweepTicket(t: Ticket, ctx: Context) {
       projectId: t.projectId,
       actor: ADDED_BY,
       kind: 'ticket',
-      text: line,
+      text: escapeMarkdown(line),
       refType: 'ticket',
       refId: t.id,
     })
@@ -836,7 +864,7 @@ function logOverride(t: Ticket, unmet: Need[], actor: string) {
     projectId: t.projectId,
     actor,
     kind: 'ticket',
-    text: `marked #${t.id} ${t.title} done anyway, without ${unmetText(unmet)}`,
+    text: `marked #${t.id} ${escapeMarkdown(t.title)} done anyway, without ${escapeMarkdown(unmetText(unmet))}`,
     refType: 'ticket',
     refId: t.id,
   })
@@ -1014,7 +1042,7 @@ export async function judgeTicket(
   id: number,
   verdict: features.Verdict,
   actor: string,
-  opts: { reopenTo?: string; force?: boolean } = {},
+  opts: { reopenTo?: string; force?: boolean; sendBackReason?: SendBackReason } = {},
 ) {
   const t = features.getTicket(id)
   features.refuseLaneVerdict(t)
@@ -1031,7 +1059,10 @@ export async function judgeTicket(
     to && (features.verdictOf(t) !== verdict || kindOf(stages, t.status) !== 'done')
       ? await guardDone({ ...t, from: t.status }, to, needIds(id), { force: opts.force, agent: false })
       : []
-  const row = features.setVerdict(id, verdict, actor, { reopenTo: opts.reopenTo })
+  const row = features.setVerdict(id, verdict, actor, {
+    reopenTo: opts.reopenTo,
+    sendBackReason: opts.sendBackReason,
+  })
   if (kindOf(stages, row.status) === 'done') logOverride(row, unmet, actor)
   return row
 }

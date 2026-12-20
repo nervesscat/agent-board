@@ -59,6 +59,7 @@ import { RichEditor } from '#/components/RichEditor'
 import { AssigneeSelect } from '#/components/AssigneeSelect'
 import { BranchSelect } from '#/components/BranchSelect'
 import { StatusSelect } from '#/components/StatusSelect'
+import { SendBackDialog } from '#/components/SendBackDialog'
 import { Attachments } from '#/components/Attachments'
 import { Empty } from '#/components/Empty'
 import { Markdown } from '#/components/Markdown'
@@ -74,7 +75,7 @@ import { TicketSkeleton } from '#/components/TicketSkeleton'
 import { isOtherTicket } from '#/lib/delayedFlag'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { PrState } from '#/components/PrState'
-import { type FeedTab, FEED_TABS } from '#/lib/constants'
+import { type FeedTab, FEED_TABS, type SendBackReason } from '#/lib/constants'
 import { useEntryChoice, useEntryFlag } from '#/lib/remembered'
 import { PushBadge, PushDot, RefreshPush } from '#/components/PushDot'
 import { Tag, compareTags } from '#/components/Tag'
@@ -139,11 +140,12 @@ import {
   validateLaneSearch,
 } from '#/lib/lanes'
 import { type AreaId, type Layout, defaultLayout, layoutLabel, shownIn } from '#/lib/layout'
+import { useFlip, useStagger } from '#/lib/motion'
 import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
 import { useProject, useStages } from '#/lib/project'
 import { type Anchor, anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
 import { addTags, overTagLimits } from '#/lib/tags'
-import { type StepList, columnNeighbours, isClosed, stageBadge, stageOf } from '#/lib/stages'
+import { type StepList, columnNeighbours, isClosed, isSendBackMove, stageBadge, stageOf } from '#/lib/stages'
 import { scrolledAway } from '#/lib/scrolledAway'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
 
@@ -223,6 +225,20 @@ function TicketPage() {
     onSuccess: invalidate,
     // A move to done refused for a need not merged yet comes with the human's way past it.
     onError: (err, p) => toastRefusal(err, () => update.mutate({ ...p, force: true })),
+  })
+  // A move from review back to work asks why before it is saved: one click, kept with the send-back.
+  const [sendBackTo, setSendBackTo] = useState<string | null>(null)
+  const [sendBackError, setSendBackError] = useState<string | null>(null)
+  const sendBackMove = useMutation({
+    mutationFn: (v: { status: string; sendBackReason: SendBackReason }) =>
+      patch(`/api/tickets/${ticketId}`, v),
+    onSuccess: () => {
+      setSendBackTo(null)
+      setSendBackError(null)
+      invalidate()
+    },
+    // The dialog stays open with the error, so a refused move can be retried or cancelled.
+    onError: (err) => setSendBackError(errorMessage(err)),
   })
   const remove = useMutation({
     mutationFn: (keepLanes: boolean) => del(`/api/tickets/${ticketId}${keepLanes ? '?keepLanes=1' : ''}`),
@@ -387,6 +403,21 @@ function TicketPage() {
   return (
     <div className="flex flex-col gap-6">
       <Breadcrumbs ref={setCrumbs} projectId={id} t={t} filter={filter} />
+      <SendBackDialog
+        open={sendBackTo !== null}
+        pending={sendBackMove.isPending}
+        error={sendBackError}
+        onPick={(reason) => {
+          if (!sendBackTo) return
+          setSendBackError(null)
+          sendBackMove.mutate({ status: sendBackTo, sendBackReason: reason })
+        }}
+        onCancel={() => {
+          if (sendBackMove.isPending) return
+          setSendBackTo(null)
+          setSendBackError(null)
+        }}
+      />
 
       {/* The header stays in view once scrolled up to the top bar (h-12 and its border), with the
             page scrolling under it: opaque, above the feed's positioned bits, below the top bar.
@@ -443,7 +474,12 @@ function TicketPage() {
           <StatusSelect
             stages={stages}
             value={t.status}
-            onChange={(status) => update.mutate({ status })}
+            onChange={(status) => {
+              if (isSendBackMove(stages, t.status, status)) {
+                setSendBackError(null)
+                setSendBackTo(status)
+              } else update.mutate({ status })
+            }}
             // At a phone's width a stage name at the character limit is wider than the row: the picker
             // gives way with the rest of the header rather than widening the page.
             className="min-w-0"
@@ -755,7 +791,7 @@ function SideEdge({
       data-side-edge={edge}
       aria-hidden={!shown}
       className={cn(
-        'pointer-events-none absolute inset-x-0 hidden h-11 transition-opacity duration-150 motion-reduce:transition-none lg:block',
+        'pointer-events-none absolute inset-x-0 hidden h-11 transition-opacity motion-reduce:transition-none lg:block',
         top ? 'top-0' : 'bottom-0',
         shown ? 'opacity-100' : 'invisible opacity-0',
       )}
@@ -1637,7 +1673,9 @@ function Tasks({ t, onChange }: { t: TicketFull; onChange: () => void }) {
           </span>
         </div>
         {task.blocked && task.blockedReason && (
-          <p className="mt-0.5 ml-6 text-xs text-amber-700 dark:text-amber-400">{task.blockedReason}</p>
+          <p className="mt-0.5 ml-6 text-xs break-words text-amber-700 dark:text-amber-400">
+            <Markdown inline>{task.blockedReason}</Markdown>
+          </p>
         )}
         {blocking === task.id && (
           <form
@@ -2037,6 +2075,10 @@ function Lanes({
     t.lanes.filter((l) => stageOk(l, filter) && tagOk(l, filter)),
     stages,
   )
+  // The rows arrive one after the other the first time, and travel when a filter or a change reorders them.
+  const laneList = useRef<HTMLUListElement>(null)
+  const stagger = useStagger(laneList, lanes.length > 0)
+  useFlip(laneList, lanes.map((l) => l.id).join(','))
   return (
     <section className="rounded-lg border p-4">
       <div className="mb-3 flex items-center gap-3">
@@ -2093,10 +2135,15 @@ function Lanes({
               </div>
             )}
           </div>
-          <ul className="divide-y rounded-md border sm:max-h-[36rem] sm:overflow-y-auto">
+          <ul
+            ref={laneList}
+            data-motion-stagger={stagger || undefined}
+            className="divide-y rounded-md border sm:max-h-[36rem] sm:overflow-y-auto"
+          >
             {lanes.map((l) => (
               <li
                 key={l.id}
+                data-flip={l.id}
                 className="flex flex-col gap-1 p-3 transition-colors hover:bg-muted/50 sm:flex-row sm:items-start sm:p-0"
               >
                 <Link
@@ -2140,8 +2187,11 @@ function Lanes({
                         </span>
                       )}
                       {l.lastUpdate && (
-                        <span className="min-w-0 truncate">
-                          {l.lastUpdate.author}: {l.lastUpdate.text}
+                        <span className="min-w-0 break-words">
+                          {l.lastUpdate.author}:{' '}
+                          <Markdown inline links="text">
+                            {l.lastUpdate.text}
+                          </Markdown>
                         </span>
                       )}
                     </div>
@@ -2362,9 +2412,14 @@ function Activity({
               : tr('ticketPage.noAgentPosts')}
         </Empty>
       ) : (
-        <Timeline>
+        <Timeline order={feed.map((u) => u.id).join(',')}>
           {feed.map((u) => (
-            <TimelineRow key={u.id} at={u.createdAt} dot={u.progress ? undefined : 'bg-sky-500/70'}>
+            <TimelineRow
+              key={u.id}
+              flip={u.id}
+              at={u.createdAt}
+              dot={u.progress ? undefined : 'bg-sky-500/70'}
+            >
               <PostCard u={u} projectId={String(t.projectId)} onChange={onChange} />
             </TimelineRow>
           ))}
@@ -2688,7 +2743,17 @@ function SummaryReplies({ postId, count }: { postId: number; count: number }) {
 const TimelineMinute = createContext(0)
 
 /** A rail down the left of its rows; moves them on every minute so "5 minutes ago" keeps counting. */
-function Timeline({ children }: { children: ReactNode }) {
+function Timeline({
+  order,
+  children,
+}: {
+  /** The rows' ids in order: the rows arrive one after the other the first time, and travel when it changes. */
+  order: string
+  children: ReactNode
+}) {
+  const list = useRef<HTMLOListElement>(null)
+  const stagger = useStagger(list)
+  useFlip(list, order)
   const [minute, tick] = useState(0)
   useEffect(() => {
     const id = setInterval(() => tick((n) => n + 1), 60_000)
@@ -2696,7 +2761,9 @@ function Timeline({ children }: { children: ReactNode }) {
   }, [])
   return (
     <TimelineMinute value={minute}>
-      <ol>{children}</ol>
+      <ol ref={list} data-motion-stagger={stagger || undefined}>
+        {children}
+      </ol>
     </TimelineMinute>
   )
 }
@@ -2709,10 +2776,13 @@ function Timeline({ children }: { children: ReactNode }) {
  * padding is pt/pb: py pads the block axis, which runs sideways in vertical text.
  */
 function TimelineRow({
+  flip,
   at,
   dot = 'bg-muted-foreground/60',
   children,
 }: {
+  /** The row's id, for its Timeline to move it when the order changes. */
+  flip: number | string
   at: string
   dot?: string
   children: ReactNode
@@ -2720,7 +2790,10 @@ function TimelineRow({
   useContext(TimelineMinute)
   const today = new Date(at).toDateString() === new Date().toDateString()
   return (
-    <li className="group grid grid-cols-[minmax(2.25rem,max-content)_1.25rem_minmax(0,1fr)] sm:grid-cols-[minmax(2.25rem,max-content)_1.5rem_minmax(0,1fr)]">
+    <li
+      data-flip={flip}
+      className="group grid grid-cols-[minmax(2.25rem,max-content)_1.25rem_minmax(0,1fr)] sm:grid-cols-[minmax(2.25rem,max-content)_1.5rem_minmax(0,1fr)]"
+    >
       <Tip content={stamp(at)}>
         <time
           dateTime={at}
@@ -2897,6 +2970,7 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
   const [changing, setChanging] = useState(false)
   const [picked, setPicked] = useState<number | null>(null)
   const [note, setNote] = useState('')
+  const optionRefs = useRef<(HTMLDivElement | null)[]>([])
   const choosing = !decided || changing
   const decide = useMutation({
     mutationFn: () => put<DecideResult>(`/api/updates/${u.id}/decision`, { option: picked, note }),
@@ -2964,39 +3038,73 @@ function DecisionCard({ u, onChange }: { u: UpdateRow; onChange: () => void }) {
           const selected = choosing ? picked === i : chosen
           return (
             <li key={i}>
-              <button
-                type="button"
+              <div
                 role="radio"
                 aria-checked={selected}
-                disabled={!choosing}
-                onClick={() => setPicked(i)}
+                aria-disabled={!choosing || undefined}
+                ref={(el) => {
+                  optionRefs.current[i] = el
+                }}
+                tabIndex={
+                  choosing ? (picked === null ? (i === 0 ? 0 : -1) : picked === i ? 0 : -1) : undefined
+                }
+                onClick={(e) => {
+                  if (!choosing || (e.target instanceof Element && e.target.closest('a'))) return
+                  setPicked(i)
+                }}
+                onKeyDown={(e) => {
+                  if (!choosing || e.target !== e.currentTarget) return
+                  if (e.key === ' ' || e.key === 'Enter') {
+                    e.preventDefault()
+                    setPicked(i)
+                    return
+                  }
+                  const to =
+                    e.key === 'ArrowRight' || e.key === 'ArrowDown'
+                      ? (i + 1) % options.length
+                      : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+                        ? (i - 1 + options.length) % options.length
+                        : e.key === 'Home'
+                          ? 0
+                          : e.key === 'End'
+                            ? options.length - 1
+                            : null
+                  if (to === null) return
+                  e.preventDefault()
+                  setPicked(to)
+                  optionRefs.current[to]?.focus()
+                }}
                 className={cn(
-                  'flex h-full w-full flex-col items-start gap-1 rounded-md border p-3 text-left text-sm transition-colors',
-                  choosing && 'hover:border-foreground/40',
+                  'flex h-full w-full flex-col items-start gap-1 rounded-md border p-3 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  choosing ? 'cursor-pointer hover:border-foreground/40' : 'cursor-default',
                   selected && 'border-primary ring-2 ring-primary/30',
                   !choosing && !chosen && 'opacity-50',
                 )}
               >
                 <span className="flex w-full items-center gap-2 font-medium">
                   {chosen && !choosing && <Check className="size-4 text-primary" />}
-                  {o.label}
+                  <Markdown inline>{o.label}</Markdown>
                   {o.recommended && (
                     <span className="ml-auto rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
                       {tr('ticketPage.recommended')}
                     </span>
                   )}
                 </span>
-                {o.detail && <span className="text-xs text-muted-foreground">{o.detail}</span>}
-              </button>
+                {o.detail && (
+                  <span className="text-xs break-words text-muted-foreground">
+                    <Markdown inline>{o.detail}</Markdown>
+                  </span>
+                )}
+              </div>
             </li>
           )
         })}
       </ul>
       {relayed && !changing && (
-        <p className="text-sm">
-          <span className="text-xs text-muted-foreground">{tr('ticketPage.saidInChat')}</span>{' '}
-          <span className="whitespace-pre-wrap break-words">“{u.relayedText}”</span>
-        </p>
+        <div className="flex flex-wrap items-baseline gap-x-1 text-sm">
+          <span className="text-xs text-muted-foreground">{tr('ticketPage.saidInChat')}</span>
+          <Markdown className="min-w-0 flex-1 [overflow-wrap:anywhere] [&_p]:my-0">{`“${u.relayedText}”`}</Markdown>
+        </div>
       )}
       {choosing && (
         <div className="flex flex-wrap items-center gap-2">

@@ -11,9 +11,9 @@
 //   - the board answers /api/health, the window opens on /setup on fresh data, setup signs it in with
 //     a passkey, and the signed-in window makes an agent token for the API calls below;
 //   - the app's updater is loaded and answers the board's update routes over the server's IPC channel:
-//     the window reads its state and Check now finds nothing newer (an unpacked copy cannot update
-//     itself; an installed one asks a feed served here on 127.0.0.1, AGENT_BOARD_UPDATE_FEED, which has
-//     the same version, never GitHub), and an agent gets 403;
+//     the window reads its state and Check now finds nothing newer (the feed served here on 127.0.0.1,
+//     AGENT_BOARD_UPDATE_FEED, has the same version, never GitHub; an unpacked copy checks it too, but
+//     cannot install, so canInstall is false), and an agent gets 403;
 //   - a project made through the API survives a restart (migrations, the Electron-ABI driver);
 //   - a second launch exits and brings the first window back;
 //   - Quit stops the server and frees the port;
@@ -107,7 +107,7 @@ const exe = path.join(appDir, WIN ? 'agent-board.exe' : 'agent-board')
 const xdgConfig = path.join(tmp, 'xdg-config')
 
 // The update feed every run checks (AGENT_BOARD_UPDATE_FEED): this version again, so nothing newer, and
-// no run of the smoke test asks GitHub's releases. Only an installed copy checks at all.
+// no run of the smoke test asks GitHub's releases.
 const appVersion = JSON.parse(
   fs.readFileSync(path.join(root, 'desktop', 'app', 'package.json'), 'utf8'),
 ).version
@@ -297,8 +297,8 @@ try {
   })
   check(created.status === 201, `a project is created through the API (${created.status})`)
   // The updater (desktop/app/updates.mjs): loaded in the packed app, reached from the board's API over
-  // the server's IPC channel, for the human only. An unpacked copy cannot update itself, so it checks
-  // nothing (no request to GitHub from here).
+  // the server's IPC channel, for the human only. The feed is served here, so the check asks nothing of
+  // GitHub; an unpacked copy checks it all the same, and is told it cannot install what it finds.
   const updates = await win.evaluate(async () => {
     const checked = await fetch('/api/updates/check', { method: 'POST' })
     if (!checked.ok) return { status: checked.status, body: await checked.text() }
@@ -317,7 +317,8 @@ try {
       state?.mode === 'desktop' &&
       state?.installed === runningVersion &&
       state?.newest === null &&
-      state?.status === (state?.packageType ? 'none' : 'unsupported'),
+      state?.status === 'none' &&
+      state?.canInstall === Boolean(state?.packageType),
     `the window reads the app's updates from the board's API, and Check now finds nothing newer: ${JSON.stringify(state)}`,
   )
   const agentUpdates = await Promise.all([

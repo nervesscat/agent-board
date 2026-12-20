@@ -30,14 +30,34 @@ export type RunReportAgent = (typeof RUN_REPORT_AGENTS)[number]
  * with another key, or without one of these, is refused. A project agent's report keeps counts of its own.
  */
 export const RUN_REPORT_COUNTS: Record<RunReportAgent, readonly string[]> = {
-  spec: ['criteria', 'questions'],
+  spec: ['criteria', 'questions', 'offHost'],
   builder: ['criteria', 'findingsFixed', 'tests', 'appliedAsProposed', 'adapted', 'writtenAnew', 'discarded'],
-  env: ['services', 'failures'],
-  verify: ['criteria', 'passed', 'failed', 'unverified'],
-  hunt: ['candidates', 'dropped', 'kept', 'patchesWritten', 'patchNone'],
-  refute: ['candidates', 'confirmed', 'plausible', 'refuted', 'major', 'medium', 'minor'],
+  env: ['services', 'failures', 'browserKits', 'cliSandboxes'],
+  verify: [
+    'criteria',
+    'passed',
+    'failed',
+    'unverified',
+    'reproduced',
+    'traced',
+    'offHost',
+    'browserProbesDone',
+    'browserProbesNotDone',
+  ],
+  hunt: [
+    'candidates',
+    'dropped',
+    'kept',
+    'patchesWritten',
+    'patchNone',
+    'reproduced',
+    'traced',
+    'browserProbesDone',
+    'browserProbesNotDone',
+  ],
+  refute: ['candidates', 'reproduced', 'traced', 'refuted', 'major', 'medium', 'minor'],
   merge: ['conflicts', 'testsRun', 'newFailures'],
-  intent: ['asks', 'doneAsAsked', 'doneDifferently', 'notDone'],
+  intent: ['asks', 'doneAsAsked', 'doneDifferently', 'notDone', 'cannotJudge'],
   runner: ['phases', 'findings', 'rounds'],
 }
 
@@ -86,7 +106,7 @@ export const AGENT_SECTIONS: Record<RunReportAgent, readonly string[]> = {
   hunt: ['techniques', 'surfaces', 'candidates'],
   refute: ['disproof', 'unsettled'],
   merge: ['conflicts'],
-  intent: ['asked', 'compared'],
+  intent: ['asked', 'compared', 'pushbacks'],
 }
 
 const SECTION_KEYS = [
@@ -116,6 +136,7 @@ const SECTION_KEYS = [
   'unsettled',
   'asked',
   'compared',
+  'pushbacks',
   'conflicts',
 ] as const
 

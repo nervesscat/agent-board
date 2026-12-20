@@ -7,6 +7,7 @@ import { logActivity } from './activity'
 import { hashSecret, newSecret } from './credentials'
 import { HttpError } from './http'
 import { getAccount } from './passkeys'
+import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
  * The agent tokens the board issues: Connect an agent makes one on the first copy of an MCP line (or on Connect), and its commands carry
@@ -111,7 +112,7 @@ export function setAgentTokenRole(id: number, role: AgentRole, actor: string): A
     projectId: null,
     actor,
     kind: 'agent-token',
-    text: `made the agent token ${row.name} ${role === 'orchestrator' ? 'an orchestrator' : 'a worker'}`,
+    text: `made the agent token ${escapeMarkdown(row.name)} ${role === 'orchestrator' ? 'an orchestrator' : 'a worker'}`,
   })
   return listAgentTokens().find((t) => t.id === id)!
 }

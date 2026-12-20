@@ -83,6 +83,17 @@ Then:
 3. `get_summary` with your `projectId`: where the project stands in one read (what waits on the
    human, in progress and since when, done today, next, and what carries over from before today).
 
+## Hidden pages
+
+A project's layout can hide a menu page (the PR queue, Daily, Previews, Cleanup, and others; Overview and
+Ongoing features can never be hidden). While a page is hidden, the board runs no background work for it
+and raises no alerts of its module, its entries leave `get_summary`, `check_inbox` and the other reads,
+and its MCP tools refuse with a clear error (`list_prs`, `set_pr_hold`, `post_review_result`,
+`set_finding_fixed`, the report tools `daily_report`, `post_report`, `post_daily_summary`, `list_reports`,
+`get_report_settings`, `set_report_settings`, `cleanup_report`, `cleanup_delete`, `start_preview`,
+`preview_branch`, and `start_run` for a preview run). Do not work a hidden page's queue or write its
+report. A person may still open a hidden page by its link and act on it.
+
 ## 2. Pick up work
 
 - First, `list_my_threads` with your `projectId`: threads where the human (or another agent)
@@ -218,10 +229,23 @@ Lanes of a ticket you are working are yours to create (next section).
   brief as `body` ([Delegating](#delegating)), its own `branch`, `assignee` and `tasks`. Its repo
   and base branch default to the parent's repo and branch, so the lane's PR goes into the parent's
   branch, not `main`. Hand each subagent its lane's `ticketId`: it works the lane like any ticket
-  (tasks, updates, thread, review) and may split it into lanes of its own. One-step helpers that
+  (tasks, updates, thread) and may split it into lanes of its own. One-step helpers that
   finish inside your own turn need no lane. Split lanes by files: each file has one owning lane,
   and two lanes never edit the same file (a file both need goes to one of them, or the other waits
-  on it with `needs`).
+  on it with `needs`). **Lanes do not sit in `review` on their own.** The parent carries the
+  family's one hand-off: a lane's work is finished and moved to `done` (or `cancelled`) once its
+  branch/PR has landed in the parent's branch, the parent goes to `review` once its lanes are `done`
+  or `cancelled`, and its summary is the **gallery**: every lane's result side by side (one row or
+  section per lane: title and id, branch/PR, one line of what it does, preview link and/or screenshot
+  file, what to try), with the lanes' screenshots attached to the parent's summary in `files`. The
+  human approves the parent once; approving the parent closes its lanes (non-closed lanes go to the
+  done stage; they do not appear in review on their own). **Pilot gate:** a parent with five or more
+  lanes to run starts at most its first two lanes as a pilot; once both return, post their results on
+  the parent with one question card ("Is this what you meant, before I build the other N?", with
+  "Yes — build the other N" recommended and an alternative such as "Change direction first") and
+  block the parent. The remaining N = total − 2 start only on the answer, each briefed with the
+  answer and its words and the facts the pilots found (gotchas, commands, shared setup, corrections),
+  so no lane rediscovers them. Fewer than five lanes start as before.
 - Tag every lane with `tags` so the human can filter the list: a severity (`Critical`, `High`,
   `Medium`, `Low`, `Cosmetic`), an area or a kind, one or two words in Title Case. Reuse the words
   sibling lanes already carry, and keep them out of the title (no `[High] …`). `update_ticket`
@@ -353,6 +377,18 @@ Lanes of a ticket you are working are yours to create (next section).
   and reply under that post (plan first, then the result). A step that needs a human action which is
   not a question (a credential, a manual step) is the other case: tag that task blocked and go on.
   On resuming, and between steps, `list_my_threads` shows what is waiting on you.
+- Send-backs from the chat: when the human sends a ticket back from review in the chat rather
+  than on the board, record it with `relay_send_back` (`{ticketId, status?, reason, words, as?}`):
+  the active or open stage it goes back to (the work stage when left out), the reason closest to
+  their words (`defect`: visible at first look; `misread`: the ask was read too narrowly;
+  `new-ask`: asked for after seeing the result) and their words verbatim. The board moves the
+  ticket back, records the send-back as the human's (`relayedBy` you, `relayedText` their words)
+  and posts the words on the ticket; never record their send-back as your own move. Refused to a
+  human, to a subagent (one with a sub-identity, `agentName` / `X-Agent-Name`) and to any call
+  with `as`. For a `defect` or `misread` send-back, record whether the last intent check and the
+  last review round had flagged that point with `set_send_back_checks` (`{ticketId, sendBackId,
+intent?, intentRef?, review?, reviewRef?}`): `flagged` with the link or reference to the
+  finding, `not-flagged`, or null to clear.
 - Files the human attaches (screenshots on a post or reply) come with `path` (and
   `windowsPath` when the board runs in WSL): open that file directly. `get_attachment` looks one
   up by id. To find a file again, `list_gallery` lists the project's files (posts, replies under
@@ -389,27 +425,31 @@ name>"` (e.g. `orch/builder-1`) on every board tool call, so what it posts is fi
   refused. If its work needs the human's answer, it asks (`ask_decision`) or returns the question in
   its result; you ask the human in the chat and answer the card yourself.
 - Put the hand-off on the ticket's timeline: `handoff` with `to` the sub-agent's name (its full
-  `agentName`, e.g. `orch/builder-1`, so the timeline matches its posts; it need not be a project agent) when you brief it, and `from` that name when it returns. A sub-agent
-  that cannot reach the board has you record its spans, with `agent` its name. Put the work timeline
-  in its brief too: the `projectId` and `ticketId`, a `heartbeat` every few minutes, `start_span` /
-  `end_span` around its phase, `start_wait` / `end_wait` with the reason while it waits (a lock,
-  the builder, the MCP server down).
+  `agentName`, e.g. `orch/builder-1`, so the timeline matches its posts; it need not be a project agent) when you brief it, and `from` that name when it returns. A hand-off opens the run: its answer's
+  `runId`, with the model and effort you passed, goes in the sub-agent's brief, and the sub-agent starts
+  no span of its own (its report with that `runId` closes the run, measured from the hand-off). A
+  sub-agent that cannot reach the board has you record its report or spans, with `agent` its name. Put
+  the work timeline in its brief too: the `projectId` and `ticketId`, a `heartbeat` every few minutes,
+  `start_wait` / `end_wait` with the reason while it waits (a lock, the builder, the MCP server down).
 - One report per subagent run, written before the hand-off: it is part of finishing, not a step
   after it, and the orchestrator writes none. Its template ships with the
   review bundle as `run-reports/<agent>.md` for `spec`, `builder`, `runner`, `env`, `verify`, `hunt`,
   `refute`, `merge` and `intent`; a project agent's own is on the Team page (`get_project` →
-  `agents[].reportTemplate`, the common part until the human writes one). The report is
-  `write_run_report` with the `runId` the board answered when the run was recorded (the run gives its
+  `agents[].reportTemplate`, the common part until the human writes one). The brief carries that
+  template's full text inline, never a path. The report is
+  `write_run_report` with the `runId` the hand-off answered when the run was recorded (the run gives its
   agent, round, model, effort, start and end), structured fields (where the time went, difficulty,
   steps as `{name, done, note}`, counts with the keys the template names, `unverified` for what the run
   could not check) and its prose in named sections
   (`brief`, `readRan`, `problems`, `gaps`, `moreTime`, `improvements`, then the ones of that agent).
   One report per run: a ticket with three review rounds has three `hunt` reports, each with its
-  round. The ticket's Agents side shows them, a work bar on the timeline opens the report written for
-  that run (same ticket, agent and round), and `list_run_reports` reads one kind across tickets.
-  Put this in every brief. `update_ticket` → `review` answers with `missingRunReports` for each run
-  the work timeline records with no report — a span, a hand-off, or a second run of one agent and
-  round that only one report covers: flagged, not refused; get them written before the hand-off.
+  round. A second write with the same `runId` replaces the first, and a report with no non-empty
+  section is refused. The ticket's Agents side shows them, a work bar on the timeline opens the
+  report written for that run (same ticket, agent and round), and `list_run_reports` reads one kind
+  across tickets. Put this in every brief. `update_ticket` → `review` answers with `missingRunReports`
+  for each run the work timeline records with no report — a span, a hand-off, or a second run of one
+  agent and round that only one report covers: flagged, not refused; get them written before the
+  hand-off.
   It also answers with `missingReviewPhases` (the phases of the ticket's workflow its last review
   round lacks; run them before the hand-off stands, except a round the build skipped because its head
   SHA's review had already survived: that one is reused and named in the summary). A phase counts only
@@ -514,15 +554,16 @@ and not required: no CI wait (the CI checks green on the head that item 2 still 
 **The intent check comes first, on every ticket of any complexity (low included).** When you
 orchestrate the cycle, the last review round (none for low) passes and then the intent step's Team agent (as the
 workflow names it: by default the project's agent named `intent`, else the built-in `feature-review-intent`)
-compares what the human asked with what was built, before any item above stands (the preview
-is started first, with its screenshots, and the check reads it at the current head; a commit after a
-`matches`, such as a CI fix, changes the head, so the check runs again on it): at the effort its workflow step gives (`low` by default in every preset), whatever the ticket's complexity, again after any human comment that sent the ticket back. It gets only
+compares what the human asked with what was built, before any item above stands (the running result
+is handed to it first — the preview started with its screenshots, or on a ticket where no preview runs
+before the check, the app the ticket agent starts from the worktree and stops by PID afterwards — and the
+check reads it at the current head; a commit after a `matches`, such as a CI fix, changes the head, so the
+check runs again on it; with it goes a ready browser script that drives the running result at desktop and
+phone width, light and dark, and uses the feature once): at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max), again after any human comment that sent the ticket back. It runs once on the plan too, after the spec and before anything is built, on the spec's readings. It gets only
 the human's own words and attachments (the instructions, every post and reply by the human and the human's own answer on a decision card, newest
-last, the latest comment that sent the ticket back weighing most) and the result (the preview link,
-its screenshots or recordings, the diff at the current head), never the builder's plan, the spec, the review's findings or the options an agent put on a card. It
-returns one line per ask (`done as asked`, `done differently (how)` or `not done`, with its evidence)
-and a verdict, `matches` or `does not match`. `matches` hands off; `does not match` goes back to the
-builder with its lines as the brief, then the gate, then one more review round of the project's workflow (the numbering continues), then the intent check again. A `does not match` is outside the workflow's round budget unless the workflow says it counts as a round; the loop repeats until the check matches, with no card and no cap. A two-readings point the build took is recorded under Readings I chose and accepted by this check; the check never asks and never posts a card.
+last, the latest comment that sent the ticket back weighing most) and the result (the preview link, the ready browser script, its screenshots or recordings, the diff at the current head), never the builder's plan, the spec, the review's findings or the options an agent put on a card (on the plan run it gets only the human's words and the spec's readings). It
+returns one line per ask (`done as asked`, `done differently (how)`, `not done` or `cannot judge from the result`, with its evidence), up to three likely push-backs (`narrow reading`, `wrong at first sight` or `manual step in an automatic flow`, each with its evidence: a screenshot on a UI result, a file line or excerpt otherwise), and a verdict, `matches`, `does not match` or `not checked`; the counts add up: `asks = doneAsAsked + doneDifferently + notDone + cannotJudge`. On a UI ticket it drives the running result at desktop and phone width, light and dark, and uses the feature once; a verdict without that drive is `not checked`, never `matches`, and the ticket agent fixes the running result or browser-script handoff and runs it again. `matches` hands off; `does not match` goes back to the
+builder with its lines as the brief, then the gate, then one more review round of the project's workflow (the numbering continues), then the intent check again. A `does not match` is outside the workflow's round budget unless the workflow says it counts as a round; the loop repeats until the check matches, with no card and no cap. A two-readings point the build took is recorded under Readings I chose and accepted by this check; the check never asks and never posts a card. Its likely push-backs go at the top of the summary under "Check these first".
 **When the workflow lists the intent step as skipped for the ticket** (a low ticket with the check turned off on the
 Workflow page; above low it is locked and always runs), no intent check is run and none is required before the
 hand-off or the push, and the summary says it was turned off on the Workflow page.
@@ -561,8 +602,14 @@ After that:
 1. `done` is the human's call unless the project instructions say otherwise, or the ticket is in
    Approved, where an orchestrator merges the PR and then moves it: see
    [Approved](#approved-the-go-ahead-to-merge).
-2. A ticket with lanes goes to `review` once its lanes are in `review`, `done` or `cancelled`. Say in the
-   summary which lanes it covers.
+2. A ticket with lanes carries the family's one hand-off: its lanes do not sit in `review` on their
+   own, and its summary is the **gallery** of every lane's result side by side (one row or section per
+   lane: title and id, branch/PR, one line of what it does, preview link and/or screenshot file, what
+   to try), with the lanes' screenshots attached to the parent's summary in `files`. A lane's work is
+   finished and moved to `done` (or `cancelled`) once its branch/PR has landed in the parent's branch;
+   the parent goes to `review` once its lanes are `done` or `cancelled`. The human approves the parent
+   once, and approving the parent closes its lanes (non-closed lanes move to the done stage; they do
+   not appear in review on their own).
 3. Dropping work: `status: cancelled`, with a comment saying why. A cancelled or done lane's tasks
    leave the parent's progress.
 4. Clean up your lane before it goes to `done` (or when the human moves it there): see
@@ -578,18 +625,20 @@ After that:
 
 2. `daily_report` with your `projectId` shows what else happened in the project today.
 
-Then the project's report, if it keeps one: one report per period, due at the end of the project's
-shift.
+Then the project's report, if it keeps one and its Daily page shows: one report per period, due at the
+end of the project's shift. While `cadence` is `off` or the Daily page is hidden in the project's
+layout, `reportDue` is null, the board raises no report alerts, and the report tools refuse: write
+nothing.
 
-1. `get_report_settings`: `cadence` `off` means no reports; stop here. Otherwise it is `daily` (on
-   the `workdays`, ISO 1 Monday to 7 Sunday) or `weekly` (due on `weekday`), at `shiftEnd` (local), as
-   `format` `text` or `file`. `prompt` says what the report must say and how (who reads it, tone,
+1. `get_report_settings`: `enabled` false means the report is off, so no reports; stop here. Otherwise
+   its `cadence` is `daily` (on the `workdays`, ISO 1 Monday to 7 Sunday) or `weekly` (due on
+   `weekday`), at `shiftEnd` (local), as `format` `text` or `file`. `prompt` says what the report must say and how (who reads it, tone,
    what to stress, a short text or a PDF); `template` is its shape: a markdown skeleton whose
    headings, in order, are the report's sections.
 2. `list_reports`: each recent period with `status` `done`, `missing` (due, nothing posted),
    `upcoming` (not due yet) or `off` (not asked for), newest first, and `current`, the period you
    are in. `reportDue` on `get_summary` and `check_inbox` says when the human expects it (`due` soon,
-   or `missing` after the shift's end): offer to write it then.
+   or `missing` after the shift's end; null while reports are off or Daily is hidden): offer to write it then.
 3. For the current period, and any `missing` one the activity lets you write, with the human's
    go-ahead: write the report as the prompt says, filling the template's headings in order
    (`daily_report` for the days it covers), and `post_report` with `period` (any day of it), `body`,
@@ -597,8 +646,9 @@ shift.
    asks for one, make it yourself and attach it. Posting again for a period adds a newer version;
    the old one stays as history.
 
-`set_report_settings` changes the schedule (cadence, weekday, shift, workdays, alert minutes,
-format), and the prompt or the template only when the human asked for that change in this
+`set_report_settings` turns the report on or off (`enabled`; the schedule is kept while off; `cadence`
+`off` is still taken as `enabled` false), changes the schedule (cadence, weekday, shift, workdays,
+alert minutes, format), and the prompt or the template only when the human asked for that change in this
 conversation: each such change is kept with the previous version, shows in the project's activity
 and stays flagged for the human until they accept or revert it. `post_daily_summary` is an old name
 for `post_report` on the current period: use `post_report`.
@@ -612,7 +662,7 @@ worked:
   agents started (previews, dev servers, test boards, watchers) by their process id after each review
   round and at the hand-off (except the ticket's preview, which stays up while it is in review and
   is stopped once it is merged or dropped), remove your temporary files and folders, and release any test lock you
-  hold. The review's own scratch worktree under `~/.claude/feature-review/` may go; the ticket's
+  hold. The review's own scratch worktree under the review folder root (`QUEUE`) may go; the ticket's
   worktrees and origin branches stay the human's, listed below.
 
 - A **lane** can go once its work is on its parent's branch (a lane's base branch is the parent's
@@ -706,11 +756,11 @@ in `get_project` -> `agents` (instructions are written on the Team page only; th
 none), the project's instructions and the ticket, and name its span, run report and `agentName` by the
 step's role, never by the Team agent's name. The review step names none: you run it through the
 /feature-review Skill in your own session, and its phases name their own Team agents. Rules that
-hold in every workflow: a fix pass by the **builder** takes the review's confirmed findings, each with
-the project's checks and a new review; a review round that does not survive goes back to the builder, and a round that confirms bugs is fixed and re-reviewed whatever the round count, until a clean round ends the cycle as the review step defines it (the review never asks); the checks return the build after each return, with no card and no cap, until the checks pass and every criterion has evidence; the build goes to hand-off only with evidence for every criterion; the **intent** agent runs at its workflow step's effort (`low` by default in every preset) before the hand-off. Max is for work built from scratch (a whole site or app, a new product or standalone service); a feature in an existing codebase is at most high, however difficult. The agents' thinking effort is each workflow
+hold in every workflow: a fix pass by the **builder** takes the review's reproduced findings, each with
+the project's checks and a new review; a review round that does not survive goes back to the builder, and a round that confirms bugs is fixed and re-reviewed until the review step's stop rule ends the cycle (a round whose reproduced findings are all minor (at least one reproduced finding: a round with only traced findings is not one), or the ceiling of budget plus three rounds; the review never asks); the checks return the build after each return, with no card and no cap, until the checks pass and every criterion has evidence; the build goes to hand-off only with evidence for every criterion; the **intent** agent runs at its workflow step's effort (`auto` by default in every preset, which follows the ticket's complexity) before the hand-off. Max is for work built from scratch (a whole site or app, a new product or standalone service); a feature in an existing codebase is at most high, however difficult. The agents' thinking effort is each workflow
 step's effort, `auto` unless the human set one: `low` for a low ticket, `medium` for mid and high,
 `high` for max; the orchestrator passes it as the Agent tool's `effort` on every agent it starts for the ticket (the ticket agent, the
-spec agent, the builder and the review's phase agents; the intent agent too, at the effort its own step gives, `low` by default in every preset). `/todo-review` is that
+spec agent, the builder and the review's phase agents; the intent agent too, at the effort its own step gives, `auto` by default in every preset, which follows the ticket's complexity). `/todo-review` is that
 orchestrator for
 the To do tickets: one agent per ticket runs the cycle, checks the proof itself (criteria seen
 working, no weakened tests, screenshots) and blocks only for what only the human can give.
@@ -732,7 +782,7 @@ Without those skills, or for one ticket, orchestrate by hand:
    its evidence in `files`: it goes to the Agents tab); when it changes where the ticket stands for
    the human (a review round's verdict, the PR, the preview), rewrite the summary; tick the tasks
    it finished; go where its notes say next.
-3. A call that is the human's (at the spec step, a two-readings point with visibly different results or an undecided product choice; at the build, a product choice uncovered while building, and on a ticket with no spec step its two-readings points before any code) → `ask_decision`. Review, its fix passes and the intent check never post one. In a session with the human, ask them in the chat as well, with the
+3. A call that is the human's (at the spec step, the decisive questions (at most three: a two-readings point with visibly different results or an undecided product choice), on one card; at the build, a product choice uncovered while building, and on a ticket with no spec step its decisive questions on one card before any code) → `ask_decision`. Review, its fix passes and the intent check never post one. In a session with the human, ask them in the chat as well, with the
    card's options (AskUserQuestion in Claude Code, or the client's equivalent); once they answer
    there, `answer_decision` records it on the card with their words, and work on something else
    until then. An unattended run has no human to ask: it leaves the card open and skips the
@@ -825,7 +875,9 @@ does.
 
 `list_prs` is the human's PR queue: PRs by others that the human reviews (`waitingOn: me`) and the
 human's own (`waitingOn: others`; agents' PRs pushed with their account are theirs on GitHub), open
-or merged in the last two weeks. `status` is where the reviews stand: `pending` (approval missing),
+or merged in the last two weeks. While the project hides the PR queue in its layout, `list_prs`,
+`set_pr_hold`, `post_review_result` and `set_finding_fixed` refuse and no background refresh runs;
+`list_review_results` and `get_review_result` stay readable. `status` is where the reviews stand: `pending` (approval missing),
 `reviewed` (approved: by the human on others' PRs, by every reviewer on theirs), `on_hold` (review
 comments or requested changes not yet addressed by a push or a new review request, or a board-side
 hold) or `done` (merged). Each PR lists `ticket`, the ticket its card opens: the feature ticket that

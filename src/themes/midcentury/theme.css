@@ -456,6 +456,19 @@
 }
 
 /* ---------- Motion: doors slide sideways, drawers pull out, a catch at the end of small moves ---------- */
+/* The shared motion tokens (src/styles/motion.css) in this look's feel: what arrives is pulled out like a
+   drawer (6px, on the door's curve, never scaled), what leaves eases in, and what was physically moved
+   ends on the catch. */
+[data-theme='midcentury'] {
+  --motion-instant: 90ms;
+  --motion-base: 170ms;
+  --motion-slow: 300ms;
+  --motion-ease-enter: var(--mc-door);
+  --motion-ease-exit: ease-in;
+  --motion-ease-spring: var(--mc-catch);
+  --motion-shift: 6px;
+  --motion-scale-from: 1;
+}
 @keyframes mc-door {
   from {
     opacity: 0;
@@ -554,7 +567,9 @@
   transition: width 300ms var(--mc-door);
 }
 /* Without motion nothing slides or pops. A spinner still turns (it is what says "loading"), and the
-   roadmap's edge fade is a mask, not motion. */
+   roadmap's edge fade is a mask, not motion.
+   One thing of the app's still shows, from a layer that wins over this rule (src/styles/motion.css): an
+   overlay, a new page and arriving content fade in with opacity alone, over a short time. Nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   [data-theme='midcentury'] :not(.scroll-rail, [class*='animate-spin']),
   [data-theme='midcentury'] ::before,

@@ -38,7 +38,8 @@
     "repositories": "Cargando repositorios…",
     "roadmap": "Cargando hoja de ruta…",
     "earlierVersions": "Cargando versiones anteriores…",
-    "workspaces": "Cargando workspaces…"
+    "workspaces": "Cargando workspaces…",
+    "sendBackStats": "Cargando devoluciones…"
   },
   "shell": {
     "home": "Inicio",
@@ -326,14 +327,16 @@
     "installed": "Instalada",
     "installedValue": "CrossBoard {{version}}",
     "newestRelease": "Última versión",
-    "unsupported": "Esta copia de la app no puede actualizarse sola: se ejecuta desde una carpeta descomprimida, no desde su instalador ni desde un paquete. Instala una versión desde GitHub para recibir actualizaciones aquí.",
+    "unsupported": "Esta copia se ejecuta desde el código fuente, no desde una versión instalada, así que no tiene una versión contra la que comprobar. Instala una versión de GitHub para recibir actualizaciones aquí.",
     "checking": "Comprobando…",
     "checkNow": "Comprobar ahora",
+    "checkFailed": "La última comprobación no pudo llegar al canal de versiones, así que la versión más reciente puede haber cambiado. Pulsa Comprobar ahora para volver a intentarlo. Si sigue fallando, revisa la conexión a internet o consigue la versión más reciente aquí:",
     "install": "Descargar e instalar",
     "downloadAria": "Descarga",
     "downloading": "Descargando {{version}}… {{percent}}%",
     "installing": "Instalando {{version}}: el tablero se detiene un momento y la app arranca de nuevo con la versión nueva.",
     "whatsNew": "Novedades de {{version}}",
+    "noNotes": "No hay notas de la versión.",
     "autoCheck": "Buscar actualizaciones al iniciar y cada seis horas",
     "prereleases": "Incluir versiones preliminares (0.3.0-beta.1 y similares)",
     "note": "No se descarga ni se instala nada hasta que pulses Descargar e instalar. Cada descarga se comprueba antes con el sha512 de los metadatos de la versión.",
@@ -348,8 +351,11 @@
       "artwork": "Ilustración de la versión",
       "available": "CrossBoard {{version}} está disponible",
       "skip": "Omitir esta versión",
-      "installNow": "Instalar ahora"
-    }
+      "installNow": "Instalar ahora",
+      "download": "Descargar"
+    },
+    "download": "Descargar",
+    "byHand": "Esta copia no puede instalar actualizaciones por sí misma: se ejecuta desde una carpeta descomprimida o desde una carpeta en la que la app no puede escribir. Descarga la nueva versión e instálala sobre esta copia. La página de la versión lista todos los paquetes."
   },
   "skills": {
     "install": "Instalar skill",
@@ -930,7 +936,8 @@
     "notificationsOn": "Notificaciones activadas en este navegador",
     "notificationsBlocked": "Notificaciones bloqueadas en este navegador",
     "notifyTip": "Una notificación del navegador cuando un informe vence (mientras haya una pestaña del tablero abierta)",
-    "notifyMe": "Avisarme"
+    "notifyMe": "Avisarme",
+    "settings": "Ajustes del informe"
   },
   "activityLog": {
     "region": "Actividad",
@@ -974,7 +981,7 @@
   "generateReport": {
     "wrote": "claude escribió el informe",
     "loading": "Cargando…",
-    "off": "Los informes están desactivados: primero elige una frecuencia en los ajustes del informe",
+    "off": "Los informes están desactivados: actívalos primero",
     "file": "Los informes de este proyecto son archivos: claude solo escribe informes de texto",
     "none": "No se pide informe para este día",
     "fix": "{{problem}}. Solución: {{fix}}.",
@@ -1007,7 +1014,7 @@
   "reportCard": {
     "region": "Informe",
     "title": "Informe",
-    "off": "Los informes están desactivados en este proyecto: elige cada cuánto vence uno en los ajustes del informe.",
+    "off": "Los informes están desactivados en este proyecto.",
     "notAsked": "No se pide informe para el {{date}}.",
     "due": "vence {{date}}",
     "replace": "reemplazar",
@@ -1027,6 +1034,18 @@
     "posting": "Publicando…",
     "replaceButton": "Reemplazar",
     "postButton": "Publicar"
+  },
+  "reportSwitch": {
+    "label": "Informe",
+    "on": "Activado",
+    "off": "Desactivado",
+    "failedOn": "No se pudo activar el informe.",
+    "failedOff": "No se pudo desactivar el informe.",
+    "retry": "Reintentar",
+    "turnedOff": "Informe desactivado",
+    "undo": "Deshacer",
+    "turnOn": "Activar",
+    "notice": "El informe está desactivado, así que este horario no se usa."
   },
   "reportSettings": {
     "region": "Ajustes del informe",
@@ -1089,7 +1108,6 @@
     "tip": "Turno de hoy {{span}}; ahora {{now}}, {{where}}. El informe vence al terminar.",
     "label": "Turno {{span}}, ahora {{now}}: {{where}}",
     "cadence": {
-      "off": "Desactivado",
       "daily": "Diario",
       "weekly": "Semanal"
     },
@@ -1606,6 +1624,7 @@
       "unsettled": "Hallazgos que no pudo resolver, y por qué",
       "asked": "Lo que pidió la persona, con sus palabras",
       "compared": "Cómo se comparó cada petición con el resultado",
+      "pushbacks": "Probables objeciones",
       "conflicts": "El merge, sus conflictos y cómo se leyeron"
     },
     "label": "{{agent}} ronda {{round}}",
@@ -2195,6 +2214,7 @@
     "promptClosed": "Se cerró el aviso de la passkey o caducó. Inténtalo de nuevo."
   },
   "ticketBoard": {
+    "reviewRound": "Ronda {{round}}",
     "stage": "Etapa",
     "archiveTip_one": "Archivar {{count}} ticket de {{stage}}",
     "archiveTip_other": "Archivar {{count}} tickets de {{stage}}",
@@ -2250,6 +2270,7 @@
     "retry": "Reintentar",
     "searchTickets": "Buscar tickets",
     "searchPlaceholder": "Buscar por nombre o hilo",
+    "laneTagHint": "Solo las lanes tienen «{{tag}}». Las lanes aparecen en la lista.",
     "clearSearchAria": "Quitar la búsqueda"
   },
   "needs": {
@@ -2272,7 +2293,7 @@
   },
   "reviewResult": {
     "pr": "PR #{{number}}",
-    "counts": "{{confirmed}} confirmados · {{plausible}} plausibles · {{unverified}} sin verificar",
+    "counts": "{{reproduced}} reproducidos · {{traced}} trazados · {{unverified}} sin verificar",
     "title": "Resultado de la revisión"
   },
   "thread": {
@@ -2546,25 +2567,14 @@
       "blocked": "Bloqueados",
       "review": "Por revisar"
     },
-    "timeAxis": "Eje de tiempo, todas las filas:",
-    "window": {
-      "today": "Hoy",
-      "24h": "24 h",
-      "7d": "7 d",
-      "fit": "Ajustar a todas las filas"
-    },
-    "range": "{{start}} hasta ahora",
     "stat": {
       "tickets_one": "ticket",
       "tickets_other": "tickets",
       "lanes_one": "lane",
       "lanes_other": "lanes",
-      "workingNow": "trabajando ahora",
       "blocked": "bloqueados",
-      "inReview": "en revisión",
-      "noWord": "sin noticias"
+      "inReview": "en revisión"
     },
-    "projectWork": "Trabajo del proyecto, todos los tickets y lanes:",
     "empty": {
       "all": "Ningún ticket está en curso, bloqueado o en revisión.",
       "blocked": "No hay nada bloqueado.",
@@ -2574,7 +2584,6 @@
     "lanes_other": "{{count}} lanes",
     "unassigned": "Sin asignar",
     "progress": "{{done}} de {{total}} hechas",
-    "workTimeline": "Cronología del trabajo",
     "noTasks": "Aún no hay tareas.",
     "tasks": "Tareas",
     "step": {
@@ -3138,9 +3147,9 @@
       "always": "Fijo: el ticket no puede entregarse sin él."
     },
     "survival": {
-      "light": "la pasada de revisión no reprodujo ningún hallazgo y la evidencia del paso de construcción cubre cada criterio de aceptación",
-      "standard": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar)",
-      "thoroughIntent": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar), y la comprobación de intención al final de la ronda coincide",
+      "light": "la pasada de revisión no reprodujo ningún hallazgo y la evidencia del paso de construcción cubre cada criterio de aceptación (OFF-HOST accepted)",
+      "standard": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS or OFF-HOST por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar)",
+      "thoroughIntent": "el veredicto es SHIP, la comprobación de que funciona es YES, la comprobación en la base es NO y cada criterio de aceptación es PASS or OFF-HOST por ejecución (UNVERIFIED solo por un motivo que nombran las reglas de escalado y que no se pudo superar), y la comprobación de intención al final de la ronda coincide",
       "maximum": "las dos revisiones se superan ({{standard}}) y la reconciliación no deja ningún hallazgo abierto",
       "maximumIntent": "las dos revisiones se superan ({{standard}}), la reconciliación no deja ningún hallazgo abierto y la comprobación de intención al final de la ronda coincide"
     },
@@ -3278,11 +3287,48 @@
     "reason": {
       "none": "Sin motivo",
       "defect": "Defecto",
-      "changed-mind": "Cambio de opinión",
+      "misread": "Malinterpretado",
       "new-ask": "Nueva petición"
-    }
+    },
+    "checks": {
+      "intent": "Verificación de intención",
+      "review": "Revisión",
+      "flagged": "Señalado",
+      "notFlagged": "No señalado",
+      "notRecorded": "Sin registrar"
+    },
+    "relayed": "Retransmitido desde el chat por {{by}}: “{{text}}”"
   },
   "infoTip": {
     "about": "Acerca de {{name}}"
+  },
+  "sendBackDialog": {
+    "title": "¿Por qué devolver este ticket?",
+    "text": "El motivo acompaña al movimiento y queda en el historial del ticket.",
+    "defect": "Defecto",
+    "misread": "Malinterpretado",
+    "newAsk": "Nueva petición",
+    "defectHint": "Visible a primera vista",
+    "misreadHint": "La petición se interpretó demasiado estrecha",
+    "newAskHint": "Pedido después de ver el resultado",
+    "cancel": "Cancelar"
+  },
+  "sendBackStats": {
+    "title": "Devoluciones por semana",
+    "info": "Por semana: tickets entregados para revisión, devoluciones por motivo y la proporción de devoluciones por defecto o malinterpretación que la última verificación de intención o ronda de revisión había señalado, junto con las rondas de revisión y las horas de trabajo por ticket entregado.",
+    "week": "Semana",
+    "handedOff": "Entregados",
+    "sentBack": "Devuelto",
+    "defect": "Defecto",
+    "misread": "Malinterpretado",
+    "newAsk": "Nueva petición",
+    "none": "Sin motivo",
+    "flagged": "Señalado",
+    "flaggedShare": "{{flagged}} de {{recorded}}",
+    "rounds": "Rondas/ticket",
+    "hours": "Horas/ticket",
+    "empty": "Aún no hay entregas ni devoluciones.",
+    "error": "No se pudieron leer los recuentos de devoluciones.",
+    "retry": "Reintentar"
   }
 }

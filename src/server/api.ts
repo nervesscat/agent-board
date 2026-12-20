@@ -13,6 +13,7 @@ import {
   STAGE_COLORS,
   STAGE_KINDS,
   FEED_TABS,
+  SEND_BACK_CHECKS,
   SEND_BACK_REASONS,
   WAITING_LONG_DAYS,
 } from '#/lib/constants'
@@ -24,8 +25,10 @@ import { ResumeTemplateBody } from '#/lib/resumeTemplates'
 import { MAX_TAG_LENGTH, MAX_TAGS } from '#/lib/tags'
 import * as agentCards from './agentCards'
 import * as alertActions from './alerts/actions'
+import { evaluateAlerts } from './alerts/evaluate'
 import { notificationFeed } from './alerts/feed'
 import { registerForTest } from './alerts/registry'
+import { clearSummaries } from './alerts/work'
 import * as agents from './agents'
 import * as language from './language'
 import { connectMcp, mcpStatus, turnOnOpencodeDelegation } from './mcpConnect'
@@ -53,6 +56,7 @@ import { dailyReport, today } from './daily'
 import { WAIT_MAX_SECONDS, waitAndReport } from './answerWait'
 import * as features from './features'
 import * as stageHistory from './stageHistory'
+import { sendBackStats } from './sendBackStats'
 import { GalleryQuery, listGallery } from './gallery'
 import { createDir, listDirs } from './fs'
 import { assertRepo, listBranches } from './git'
@@ -138,6 +142,9 @@ const agentOnly = (request: Request) => {
 }
 const SendBackReason = z.enum(SEND_BACK_REASONS, {
   error: `a send-back's reason is one of ${SEND_BACK_REASONS.join(', ')}`,
+})
+const SendBackCheck = z.enum(SEND_BACK_CHECKS, {
+  error: `a send-back check is one of ${SEND_BACK_CHECKS.join(', ')}`,
 })
 const TicketPatch = z.object({
   title: z.string().min(1).max(200).optional(),
@@ -507,6 +514,9 @@ api.get('/api/projects/:id/tags', ({ params, url }) => {
 const ProjectKinds = z.array(z.enum(KINDS)).min(1).max(KINDS.length)
 // The phases every new ticket of the project starts with; null goes back to the built-in list.
 const DefaultPhases = z.array(z.string().trim().min(1).max(500)).max(20).nullable()
+/** How long a layout save waits for its alert pass before it answers (the pass goes on after). */
+const LAYOUT_PASS_BUDGET_MS = 3_000
+
 api.patch('/api/projects/:id', async ({ request, params, actor }) => {
   const body = await readJson(
     request,
@@ -550,9 +560,26 @@ api.patch('/api/projects/:id', async ({ request, params, actor }) => {
   if (body.layout !== undefined && isAgent(request))
     throw new HttpError(403, "only the human sets the project's layout")
   // Instructions: the human's or an orchestrator's, with their history (as the PUT below).
-  return json(
-    projects.seenBy(projects.updateProject(id(params), body, actor, callerInfo(request)), isAgent(request)),
-  )
+  const projectId = id(params)
+  const saved = projects.updateProject(projectId, body, actor, callerInfo(request))
+  // A layout save reaches the alerts at once: a menu page it hides resolves its rows, and one it shows
+  // again starts them as new, not at the evaluator's next run up to a minute later. Each check is
+  // time-boxed; the save stands whatever the run does.
+  // The needs-you summary kept from an earlier check would still count what the save hid: it is dropped first.
+  if (body.layout !== undefined) {
+    clearSummaries()
+    // The save answers within a budget: a pass still running after it finishes in the background.
+    let budget: NodeJS.Timeout | undefined
+    const pass = evaluateAlerts({ projectId }).catch((err) =>
+      console.error('alerts:', err instanceof Error ? err.message : err),
+    )
+    await Promise.race([
+      pass,
+      new Promise<void>((resolve) => (budget = setTimeout(resolve, LAYOUT_PASS_BUDGET_MS))),
+    ])
+    clearTimeout(budget)
+  }
+  return json(projects.seenBy(saved, isAgent(request)))
 })
 
 // --- the project's workflow (src/server/workflow.ts): read by everyone, changed by the human or an orchestrator ---
@@ -1029,6 +1056,51 @@ api.put('/api/tickets/:id/send-backs/:sendBackId', async ({ request, params, act
   const body = await readJson(request, z.object({ reason: SendBackReason.nullable() }))
   return json(stageHistory.setSendBackReason(id(params), id(params, 'sendBackId'), body.reason, actor))
 })
+// Whether the last intent check and the last review round had flagged the point of a send-back (flagged
+// with the reference to the finding, not-flagged, null to clear), recorded by the human or a connected
+// agent, never by a delegated sub-identity (X-Agent-Name).
+api.put('/api/tickets/:id/send-backs/:sendBackId/checks', async ({ request, params, actor }) => {
+  if (callerInfo(request).parent !== '')
+    throw new HttpError(403, "only the session that talks to the human records a send-back's checks")
+  const body = await readJson(
+    request,
+    z.object({
+      intent: SendBackCheck.nullable().optional(),
+      intentRef: z.string().max(500).optional(),
+      review: SendBackCheck.nullable().optional(),
+      reviewRef: z.string().max(500).optional(),
+    }),
+  )
+  return json(stageHistory.setSendBackChecks(id(params), id(params, 'sendBackId'), body, actor))
+})
+// The orchestrator's relay of the human's send-back given in the chat: only a connected agent, never as
+// one of the project's agents nor as a sub-identity (features.relaySendBack checks these).
+api.post('/api/tickets/:id/send-backs/relay', async ({ request, params, actor }) => {
+  const body = await readJson(
+    request,
+    z.object({
+      status: Status.optional(),
+      reason: SendBackReason,
+      words: z.string().trim().min(1).max(5_000),
+      as: AgentName.optional(),
+    }),
+  )
+  return json(
+    features.relaySendBack(id(params), body, actor, {
+      agent: isAgent(request),
+      delegated: callerInfo(request).parent !== '',
+    }),
+  )
+})
+// Per week over the last `weeks` (default 8, 1 to 26): tickets handed off to review, sent back by reason,
+// the share of the defect and misread send-backs the intent check or review had flagged, and the review
+// rounds and working hours per handed-off ticket.
+api.get('/api/projects/:id/send-back-stats', ({ params, url }) => {
+  const weeks = Number(url.searchParams.get('weeks') ?? 8)
+  if (!Number.isInteger(weeks) || weeks < 1 || weeks > 26)
+    throw new HttpError(400, 'weeks is a whole number from 1 to 26')
+  return json(sendBackStats(id(params), { weeks }))
+})
 // Files for the instructions: uploads (POST /api/uploads) bound to the ticket.
 api.post('/api/tickets/:id/attachments', async ({ request, params, actor }) => {
   const body = await readJson(request, z.object({ attachmentIds: z.array(z.number().int()).min(1) }))
@@ -1054,12 +1126,18 @@ api.put('/api/tickets/:id/approval', async ({ request, params, actor }) => {
     z.object({
       verdict: z.enum(['approved', 'disapproved']).nullable(),
       reopenTo: Status.optional(),
+      // The human's reason when taking an approval back into work is a send-back (approved → review).
+      sendBackReason: SendBackReason.optional(),
       // Approving a PR review moves it to done: past needs not merged yet, as with PATCH.
       force: z.boolean().optional(),
     }),
   )
   return json(
-    await needs.judgeTicket(id(params), body.verdict, actor, { reopenTo: body.reopenTo, force: body.force }),
+    await needs.judgeTicket(id(params), body.verdict, actor, {
+      reopenTo: body.reopenTo,
+      force: body.force,
+      sendBackReason: body.sendBackReason,
+    }),
   )
 })
 // Assigns the ticket to the caller (or, with `as`, to the project agent the caller works it as) and starts
@@ -1182,6 +1260,7 @@ const TestJob = z.object({
   steps: z.number().int().min(1).max(100).default(6),
   ms: z.number().int().min(0).max(60_000).default(500),
   fail: z.boolean().default(false),
+  reason: z.string().max(500).optional(),
 })
 let testJobCount = 0
 api.post('/api/test/jobs', async ({ request, actor }) => {
@@ -1202,7 +1281,7 @@ api.post('/api/test/jobs', async ({ request, actor }) => {
   const tick = () => {
     done += 1
     if (done >= body.steps) {
-      if (body.fail) jobs.fail(job.id, 'The test job was asked to fail')
+      if (body.fail) jobs.fail(job.id, body.reason ?? 'The test job was asked to fail')
       else jobs.succeed(job.id, { result: { summary: `Finished ${body.steps} steps` } })
       return
     }
@@ -1334,6 +1413,8 @@ const TestAlert = z.object({
   title: z.string().min(1).max(200),
   body: z.string().max(2_000).default(''),
   seen: z.boolean().default(false),
+  // A link marked primary, as a desktop release's Download is.
+  download: z.boolean().default(false),
 })
 let removeTestAlertType: (() => void) | null = null
 api.post('/api/test/alerts', async ({ request }) => {
@@ -1342,6 +1423,7 @@ api.post('/api/test/alerts', async ({ request }) => {
   if (body.projectId !== null) projects.getProject(body.projectId)
   removeTestAlertType ??= registerForTest({
     type: 'test-alert',
+    module: null,
     idea: 0,
     group: 'work',
     label: 'Test alert',
@@ -1374,6 +1456,17 @@ api.post('/api/test/alerts', async ({ request }) => {
         { id: 'copy', label: 'Copy command', kind: 'copy', text: 'echo test' },
         { id: 'ack', label: 'Acknowledge', kind: 'action', primary: true },
         { id: 'nope', label: 'Try and fail', kind: 'action' },
+        ...(body.download
+          ? [
+              {
+                id: 'download',
+                label: 'Download',
+                kind: 'link',
+                href: 'https://example.test/download',
+                primary: true,
+              },
+            ]
+          : []),
       ]),
       createdAt: at,
       updatedAt: at,

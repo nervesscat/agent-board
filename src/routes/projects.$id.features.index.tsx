@@ -19,12 +19,14 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { FilterCount } from '#/components/FilterCount'
 import { DelayedLoading } from '#/components/Loading'
 import { NewTicket } from '#/components/NewTicket'
 import { toastRefusal } from '#/components/Needs'
 import { tagTextClass } from '#/components/Tag'
 import { WORK_STATE_ICON } from '#/components/WorkStatus'
 import { ArchivedList, type Placement, StageScroll, TicketBoard, TicketList } from '#/components/TicketBoard'
+import { SendBackDialog } from '#/components/SendBackDialog'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Input } from '#/components/ui/input'
@@ -44,7 +46,9 @@ import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, patch, post, type TicketRow } from '#/lib/api'
+import type { SendBackReason } from '#/lib/constants'
 import { rowWorkLine } from '#/lib/activityTimeline'
+import { usePageArrive } from '#/lib/motion'
 import { useProject, useStages } from '#/lib/project'
 import { boardLabel, leadKindOf } from '#/lib/kindWords'
 import {
@@ -55,7 +59,7 @@ import {
   useRestoreOnArrival,
   useRestoreRemembered,
 } from '#/lib/remembered'
-import { positionBy, stageColumn, withPlacement } from '#/lib/stages'
+import { isSendBackMove, positionBy, stageColumn, withPlacement } from '#/lib/stages'
 import { MAX_TAG_LENGTH, matchTags, tagChoices } from '#/lib/tags'
 import { type TicketsScope, keepSearchRows, ticketsKey, ticketsQuery } from '#/lib/tickets'
 import {
@@ -183,6 +187,36 @@ function Features() {
       qc.invalidateQueries({ queryKey: ['ticket', String(v.ticketId)] })
     },
   })
+  // A drag from review back to work asks why first, with the same three reasons the ticket page asks
+  // for; nothing moves until one is picked.
+  const [sendBack, setSendBack] = useState<{ ticketId: number; status: string } | null>(null)
+  const [sendBackError, setSendBackError] = useState<string | null>(null)
+  const sendBackMove = useMutation({
+    scope: boardScope,
+    mutationFn: (v: { ticketId: number; status: string; sendBackReason: SendBackReason }) =>
+      patch(`/api/tickets/${v.ticketId}`, { status: v.status, sendBackReason: v.sendBackReason }),
+    onMutate: async (v) => {
+      await qc.cancelQueries({ queryKey: key })
+      const before = qc.getQueryData<TicketRow[]>(key)
+      qc.setQueryData<TicketRow[]>(key, (rows) =>
+        rows?.map((t) => (t.id === v.ticketId ? { ...t, status: v.status, rank: null } : t)),
+      )
+      return { before }
+    },
+    onSuccess: () => {
+      setSendBack(null)
+      setSendBackError(null)
+    },
+    // The card goes back where it was, and the dialog stays open with the error.
+    onError: (err, _v, ctx) => {
+      qc.setQueryData(key, ctx?.before)
+      setSendBackError(errorMessage(err))
+    },
+    onSettled: (_d, _e, v) => {
+      qc.invalidateQueries({ queryKey: ticketsKey(id) })
+      qc.invalidateQueries({ queryKey: ['ticket', String(v.ticketId)] })
+    },
+  })
   // A card's place in its column (dragged within it): shown at once, then the list
   // is read again once the last placement in a row is saved; a failed one puts the order back. A
   // placement ranks every ticket above the moved one too, so their cached pages are read again then.
@@ -216,9 +250,10 @@ function Features() {
     const position = self && positionBy(stageColumn(rows, self.status), ticketId, to.anchor, to.side)
     if (position) place.mutate({ ticketId, position })
   }
-  // The search of the List or the Archived tickets: the server finds them, those found by name first.
+  // The search of the List or the Archived tickets: the server finds them, those found by name first. Both
+  // cover the lanes (each row says whose lane it is): lanes are archived with their ticket.
   const searching = view === 'board' ? '' : q.trim()
-  const scope: TicketsScope = view === 'archived' ? 'archived' : 'root'
+  const scope: TicketsScope = view === 'archived' ? 'archivedAll' : 'all'
   const found = useQuery({
     ...ticketsQuery(id, scope, searching),
     enabled: searching !== '',
@@ -250,14 +285,56 @@ function Features() {
   // loaded: it would show an empty list. A tag the project offers stays, so a suggestion picked before
   // any ticket carries it still filters.
   const { data: project } = useProject(id)
+  // The Tags and State filters of the List reach the lanes too, unsearched: every ticket not archived, lanes
+  // included, each row saying whose lane it is. With neither filter the List is the top level, as the board is.
+  const filtering = Boolean(tag || parseWorkStates(state).length)
+  const everyTicket = useQuery({ ...ticketsQuery(id, 'all'), enabled: filtering, refetchInterval: 10_000 })
+  // The List and the Board both know the lanes' tags: a tag only a lane carries is kept (the Board says
+  // where its lanes are), and a tag nobody carries is dropped. The archive applies no tags, so it is left alone. The lane-wide list may be a cached copy: before
+  // a picked tag is judged unknown, that list is fetched afresh (once per tag), and a failed load keeps the tag.
+  const lanesCount = view !== 'archived' && filtering
+  // The Board's hint: a tag that no top-level ticket carries (whatever the State filter) but a lane does, named
+  // as the project spells it. The Board shows the top level only, so the hint says where the lanes are.
+  const laneTagName =
+    view === 'board' &&
+    tag &&
+    data !== undefined &&
+    !data.some((x) => x.tags.some((y) => y.toLowerCase() === tag.toLowerCase()))
+      ? (everyTicket.data ?? [])
+          .flatMap((x) => (x.parent ? x.tags : []))
+          .find((y) => y.toLowerCase() === tag.toLowerCase())
+      : undefined
+  const checkedTag = useRef<string | null>(null)
   useEffect(() => {
-    if (isLoading || !data || !project || !tag) return
+    if (!tag) checkedTag.current = null
+    if (isLoading || !data || !project || !tag || view === 'archived') return
+    if (lanesCount) {
+      if (everyTicket.isFetching || !everyTicket.data) return
+      if (checkedTag.current !== tag) {
+        checkedTag.current = tag
+        void everyTicket.refetch()
+        return
+      }
+    }
     const lower = tag.toLowerCase()
-    if (data.some((t) => t.tags.some((x) => x.toLowerCase() === lower))) return
+    const live = [...data, ...(lanesCount ? (everyTicket.data ?? []) : [])]
+    if (live.some((t) => t.tags.some((x) => x.toLowerCase() === lower))) return
     if (project.tagSuggestions.some((x) => x.toLowerCase() === lower)) return
     navigate({ search: (s) => ({ ...s, tag: undefined }), replace: true })
     keepFilters(id, '', state)
-  }, [isLoading, data, project, tag, id, state, navigate])
+  }, [
+    isLoading,
+    everyTicket.isFetching,
+    everyTicket.data,
+    data,
+    project,
+    tag,
+    id,
+    state,
+    navigate,
+    lanesCount,
+    view,
+  ])
   // Reset clears the tag, the states and the search, and what the project remembers of them.
   // A state the page does not know is no filter: the list shows every ticket, and Reset is not offered.
   const filtered = Boolean(tag || parseWorkStates(state).length || searching)
@@ -275,15 +352,23 @@ function Features() {
     navigate({ search: (s) => ({ ...s, state: joined || undefined }), replace: true })
     keepFilters(id, tag, joined)
   }
+  // The rows the List draws unsearched: with a filter on, every ticket not archived, or, while that list
+  // has not loaded (or failed), the top level, so a filter still finds the top-level tickets it matches.
+  const laneWide = view === 'list' && filtering
+  const unsearched = laneWide && everyTicket.data ? everyTicket.data : (data ?? [])
   // How many of the rows the Tags filter leaves are in each state, so the State filter can say.
-  const inTag = (searching ? (found.data ?? []) : (data ?? [])).filter(tagged)
+  const inTag = (searching ? (found.data ?? []) : unsearched).filter(tagged)
   const counts = Object.fromEntries(
     WORK_LINE_STATES.map((s) => [s, inTag.filter((t) => stateOf(t) === s).length]),
   ) as Record<WorkLineState, number>
   // The search narrows the List and the Archived tickets: the archive shows every ticket it finds.
   const kept = (t: TicketRow) => tagged(t) && stated(t)
-  const shown = (data ?? []).filter(kept)
+  const shown = unsearched.filter(kept)
   const listed = searching ? (found.data ?? []).filter(kept) : shown
+  // A view picked arrives like a page does. The List's rows already arrive one after the other, so the
+  // List with rows to show is left to them; a filter, a search or tickets read again are no arrival.
+  const content = useRef<HTMLDivElement>(null)
+  usePageArrive(content, view, view === 'list' && listed.length > 0)
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
@@ -331,65 +416,97 @@ function Features() {
       </div>
       {/* The search of the List and the Archived tickets keeps its own row under the header. */}
       {view !== 'board' && <TicketSearch q={q} onSearch={search} />}
-      {searching ? (
-        // A search not answered yet says nothing about its query: the rows kept from the last one
-        // show, dimmed, or none at all: the skeleton.
-        found.data === undefined || (found.isPlaceholderData && listed.length === 0) ? (
-          found.isError ? (
-            <p className="text-sm text-destructive">{errorMessage(found.error)}</p>
-          ) : (
-            <RowsLoading />
-          )
-        ) : listed.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t('ticketList.noMatch', { query: searching })}{' '}
-            <button type="button" className="underline hover:text-foreground" onClick={() => search('')}>
-              {t('ticketList.clearSearch')}
-            </button>
-          </p>
-        ) : (
-          <div className={found.isPlaceholderData ? 'opacity-60 transition-opacity' : undefined}>
-            {view === 'archived' ? (
-              <ArchivedList
-                projectId={id}
-                items={listed}
-                onRestore={(ticketId) => restore.mutate(ticketId)}
-                restoring={restore.isPending ? restore.variables : undefined}
-              />
+      <div ref={content} data-view={view}>
+        {searching ? (
+          // A search not answered yet says nothing about its query: the rows kept from the last one
+          // show, dimmed, or none at all: the skeleton.
+          found.data === undefined || (found.isPlaceholderData && listed.length === 0) ? (
+            found.isError ? (
+              <p className="text-sm text-destructive">{errorMessage(found.error)}</p>
             ) : (
-              <TicketList projectId={id} items={listed} />
+              <RowsLoading />
+            )
+          ) : listed.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {t('ticketList.noMatch', { query: searching })}{' '}
+              <button type="button" className="underline hover:text-foreground" onClick={() => search('')}>
+                {t('ticketList.clearSearch')}
+              </button>
+            </p>
+          ) : (
+            <div className={found.isPlaceholderData ? 'opacity-60 transition-opacity' : undefined}>
+              {view === 'archived' ? (
+                <ArchivedList
+                  projectId={id}
+                  items={listed}
+                  onRestore={(ticketId) => restore.mutate(ticketId)}
+                  restoring={restore.isPending ? restore.variables : undefined}
+                />
+              ) : (
+                <TicketList projectId={id} items={listed} />
+              )}
+            </div>
+          )
+        ) : view === 'archived' ? (
+          archiveLoading ? (
+            <RowsLoading />
+          ) : (
+            <ArchivedList
+              projectId={id}
+              items={archived ?? []}
+              onRestore={(ticketId) => restore.mutate(ticketId)}
+              restoring={restore.isPending ? restore.variables : undefined}
+            />
+          )
+        ) : (laneWide ? everyTicket.isLoading : isLoading) ? (
+          view === 'list' ? (
+            <RowsLoading />
+          ) : (
+            <BoardLoading projectId={id} />
+          )
+        ) : view === 'list' ? (
+          <TicketList projectId={id} items={shown} />
+        ) : (
+          <>
+            {laneTagName && (
+              <p className="text-sm text-muted-foreground">
+                {t('ticketList.laneTagHint', { tag: laneTagName })}
+              </p>
             )}
-          </div>
-        )
-      ) : view === 'archived' ? (
-        archiveLoading ? (
-          <RowsLoading />
-        ) : (
-          <ArchivedList
-            projectId={id}
-            items={archived ?? []}
-            onRestore={(ticketId) => restore.mutate(ticketId)}
-            restoring={restore.isPending ? restore.variables : undefined}
-          />
-        )
-      ) : isLoading ? (
-        view === 'list' ? (
-          <RowsLoading />
-        ) : (
-          <BoardLoading projectId={id} />
-        )
-      ) : view === 'list' ? (
-        <TicketList projectId={id} items={shown} />
-      ) : (
-        <TicketBoard
-          projectId={id}
-          items={shown}
-          onMove={(ticketId, status) => move.mutate({ ticketId, status })}
-          onPlace={placeBy}
-          onArchiveAll={(status) => archiveAll.mutate(status)}
-          scroller={boardScroller}
-        />
-      )}
+            <TicketBoard
+              projectId={id}
+              items={shown}
+              onMove={(ticketId, status) => {
+                const ticket = shown.find((t) => t.id === ticketId)
+                if (ticket && isSendBackMove(stages, ticket.status, status)) {
+                  setSendBackError(null)
+                  setSendBack({ ticketId, status })
+                  return
+                }
+                move.mutate({ ticketId, status })
+              }}
+              onPlace={placeBy}
+              onArchiveAll={(status) => archiveAll.mutate(status)}
+              scroller={boardScroller}
+            />
+          </>
+        )}
+      </div>
+      <SendBackDialog
+        open={sendBack !== null}
+        pending={sendBackMove.isPending}
+        error={sendBackError}
+        onPick={(reason) => {
+          if (!sendBack) return
+          setSendBackError(null)
+          sendBackMove.mutate({ ...sendBack, sendBackReason: reason })
+        }}
+        onCancel={() => {
+          if (sendBackMove.isPending) return
+          setSendBack(null)
+          setSendBackError(null)
+        }}
+      />
     </div>
   )
 }
@@ -645,7 +762,7 @@ function TagFilter({
                   <ComboboxItem
                     key={t}
                     value={t}
-                    className="duration-200 animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
+                    className="duration-base ease-enter animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
                   >
                     <span className={tagTextClass(t)}>{t}</span>
                   </ComboboxItem>
@@ -681,11 +798,7 @@ function TagFilter({
       </Combobox>
       {value && (
         <>
-          {count !== undefined && (
-            <span className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
-              {tr('ticketList.tickets', { count })}
-            </span>
-          )}
+          {count !== undefined && <FilterCount count={count} />}
           <Tip content={tr('ticketList.showEveryTag')}>
             <Button
               variant="ghost"
