@@ -1027,9 +1027,9 @@ describe('the steps of a custom workflow', () => {
       sectionOf((await effective(pid, `?preset=${id}&complexity=mid`)).text as string, 'Summary')
     const withIntent = await summaryOf(content)
     expect(withIntent).toContain(
-      "Check these first at the very top (the intent check's likely push-backs, up to three, each with its evidence: a screenshot when the draft renders visually, a file line or excerpt otherwise)",
+      "Check these first, right after Readings I chose (the intent check's likely push-backs, up to three, each with its evidence: a screenshot when the draft renders visually, a file line or excerpt otherwise)",
     )
-    expect(withIntent).toContain('**Check these first** at the very top, before what the draft says')
+    expect(withIntent).toContain('**Check these first**, right after **Readings I chose**, before what the draft says')
     expect(withIntent).toContain(
       'a screenshot when the draft renders visually, otherwise the file path with the line or exact excerpt',
     )

@@ -2681,7 +2681,7 @@ const DELTA_TOKENS = new Set(['verify', 'refute', 'merge'])
  */
 /** Content's summary Does when a custom copy of Content has an intent check: its push-backs go at the top. */
 const CONTENT_SUMMARY_CHECK_FIRST =
-  "Writes the ticket's summary, the one post the human reads on top of Main: Check these first at the very top (the intent check's likely push-backs, up to three, each with its evidence: a screenshot when the draft renders visually, a file line or excerpt otherwise), what the draft says and its current state, what the human changed in the rounds, and how it was checked. Then answers each of the human's posts it had answered with a plan."
+  "Writes the ticket's summary, the one post the human reads on top of Main: Check these first, right after Readings I chose (the intent check's likely push-backs, up to three, each with its evidence: a screenshot when the draft renders visually, a file line or excerpt otherwise), what the draft says and its current state, what the human changed in the rounds, and how it was checked. Then answers each of the human's posts it had answered with a plan."
 
 /** The preview's hand-off where the intent check does not come after it: the link goes to the human's review. */
 const PREVIEW_TO_REVIEW_HANDOFF =

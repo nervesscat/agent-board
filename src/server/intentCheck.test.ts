@@ -113,9 +113,9 @@ describe('the intent check names what the human would push back on', () => {
       expect(summary, `summary: ${kind}`).toContain(kind)
   })
 
-  it('puts the push-backs at the top of the summary, before what the change does', () => {
+  it('puts the push-backs right after Readings I chose, before what the change does', () => {
     const summary = flat(workflowFile('summary.md'))
-    expect(summary).toContain('**Check these first** at the very top, before what the change does')
+    expect(summary).toContain('**Check these first**, right after **Readings I chose**, before what the change does')
     expect(summary.indexOf('Check these first')).toBeLessThan(
       summary.indexOf('what the change does and its current state'),
     )
