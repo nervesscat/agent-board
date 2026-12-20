@@ -1038,6 +1038,52 @@ work itself:
   closes the rows whose process is gone (marked finished with the exit status unknown) and goes on
   watching, and timing out, the ones still running. Logs are in `data/logs/resumes`.
 
+## Running agents
+
+One launcher command takes a batch of tickets and keeps at most N agents running per model, instead
+of starting every agent at once; N is the human's setting (a config file beside the launcher, four
+per model by default). A freed slot starts the next waiting ticket of that model. The whole batch
+is checked before anything starts: an unknown model, a missing prompt, a worktree that is not a
+checkout or the same ticket twice refuses the batch and starts nothing.
+
+Before each start the launcher reads the CLI's own limit state from the `rate_limit_event` lines
+in the stream-json logs of recent runs. While a window for a model is rejected, or its utilization
+is at or above the configured use (0.85 by default), new starts of that model are held until the
+window's reset time; other models keep starting. One line is printed when a model starts being
+held, not one per check.
+
+A run that ends on a 429 resumes the same session after the window's reset, and a run that ends on
+a 529 is retried on the same session after a short delay; with a fallback model set for that model
+it resumes at once on the fallback instead. The resume is a new run with its own log, and it is
+written on the ticket: the exit (429 or 529), the model, whether it waited and until when or the
+fallback model, and the session id. A run that has used its resume budget, or ends on another
+error, is marked failed.
+
+A launch that produces no session within 30 seconds is killed with its process group, retried
+once, and then posted on the ticket as a failed launch quoting the CLI's last error line, so a bad
+prompt fails loudly instead of leaving a ticket waiting. The queue goes on with the other tickets.
+
+When the launcher runs as root it runs the CLI as the ordinary user named in its config
+(`launcher.conf` sets `agent`); `--no-user` or an empty `user` line runs it as the current user, for
+tests. The launcher hands that user the ticket's worktree, its review folder and the shared git
+metadata it needs (ACLs on the repository's common directory), so no agent command can touch a
+device file or the main checkout's working files. All tickets share that one ordinary user, so an
+agent can read and write another ticket's worktree and review folder. The prompt is passed as the
+command's argument and standard input is a closed pipe, never a device file.
+
+One `events.log` line is written per run, the same one whether the run came from the queue or from
+the single-run heartbeat:
+
+```
+2026-12-17 09:33 AM | #123 | ok | 123: in review, PR #... | model=<model> | run=843s | exit=completed
+```
+
+The first columns are what the earlier lines carried: the time, the ticket, `ok` or `ERROR` and the
+first 220 characters of the report (newlines as spaces), or `no report (killed or crashed)` when
+there is no result line. The last three carry the run's model, its whole seconds from start to end
+(`?` only when the start is unknown) and how it ended: `completed`, `429`, `529`, `error`,
+`no-result` or `no-session`.
+
 ## Attaching files
 
 Attach screenshots, recordings and files to a ticket's instructions or to a post, by picking them,
