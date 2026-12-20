@@ -38,7 +38,8 @@
     "repositories": "Cargando repositorios…",
     "roadmap": "Cargando hoja de ruta…",
     "earlierVersions": "Cargando versiones anteriores…",
-    "workspaces": "Cargando workspaces…"
+    "workspaces": "Cargando workspaces…",
+    "sendBackStats": "Cargando devoluciones…"
   },
   "shell": {
     "home": "Inicio",
@@ -3285,11 +3286,48 @@
     "reason": {
       "none": "Sin motivo",
       "defect": "Defecto",
-      "changed-mind": "Cambio de opinión",
+      "misread": "Malinterpretado",
       "new-ask": "Nueva petición"
-    }
+    },
+    "checks": {
+      "intent": "Verificación de intención",
+      "review": "Revisión",
+      "flagged": "Señalado",
+      "notFlagged": "No señalado",
+      "notRecorded": "Sin registrar"
+    },
+    "relayed": "Retransmitido desde el chat por {{by}}: “{{text}}”"
   },
   "infoTip": {
     "about": "Acerca de {{name}}"
+  },
+  "sendBackDialog": {
+    "title": "¿Por qué devolver este ticket?",
+    "text": "El motivo acompaña al movimiento y queda en el historial del ticket.",
+    "defect": "Defecto",
+    "misread": "Malinterpretado",
+    "newAsk": "Nueva petición",
+    "defectHint": "Visible a primera vista",
+    "misreadHint": "La petición se interpretó demasiado estrecha",
+    "newAskHint": "Pedido después de ver el resultado",
+    "cancel": "Cancelar"
+  },
+  "sendBackStats": {
+    "title": "Devoluciones por semana",
+    "info": "Por semana: tickets entregados para revisión, devoluciones por motivo y la proporción de devoluciones por defecto o malinterpretación que la última verificación de intención o ronda de revisión había señalado, junto con las rondas de revisión y las horas de trabajo por ticket entregado.",
+    "week": "Semana",
+    "handedOff": "Entregados",
+    "sentBack": "Devuelto",
+    "defect": "Defecto",
+    "misread": "Malinterpretado",
+    "newAsk": "Nueva petición",
+    "none": "Sin motivo",
+    "flagged": "Señalado",
+    "flaggedShare": "{{flagged}} de {{recorded}}",
+    "rounds": "Rondas/ticket",
+    "hours": "Horas/ticket",
+    "empty": "Aún no hay entregas ni devoluciones.",
+    "error": "No se pudieron leer los recuentos de devoluciones.",
+    "retry": "Reintentar"
   }
 }

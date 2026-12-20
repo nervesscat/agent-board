@@ -38,7 +38,8 @@
     "repositories": "Chargement des dépôts…",
     "roadmap": "Chargement de la roadmap…",
     "earlierVersions": "Chargement des versions antérieures…",
-    "workspaces": "Chargement des workspaces…"
+    "workspaces": "Chargement des workspaces…",
+    "sendBackStats": "Chargement des renvois…"
   },
   "shell": {
     "home": "Accueil",
@@ -3285,11 +3286,48 @@
     "reason": {
       "none": "Sans motif",
       "defect": "Défaut",
-      "changed-mind": "Changement d'avis",
+      "misread": "Mal compris",
       "new-ask": "Nouvelle demande"
-    }
+    },
+    "checks": {
+      "intent": "Vérification de l’intention",
+      "review": "Revue",
+      "flagged": "Signalé",
+      "notFlagged": "Non signalé",
+      "notRecorded": "Non renseigné"
+    },
+    "relayed": "Relayé depuis le chat par {{by}} : “{{text}}”"
   },
   "infoTip": {
     "about": "À propos de {{name}}"
+  },
+  "sendBackDialog": {
+    "title": "Pourquoi renvoyer ce ticket ?",
+    "text": "La raison accompagne le déplacement et reste dans l’historique du ticket.",
+    "defect": "Défaut",
+    "misread": "Mal compris",
+    "newAsk": "Nouvelle demande",
+    "defectHint": "Visible au premier coup d’œil",
+    "misreadHint": "La demande a été comprise trop étroitement",
+    "newAskHint": "Demandé après avoir vu le résultat",
+    "cancel": "Annuler"
+  },
+  "sendBackStats": {
+    "title": "Renvoyés par semaine",
+    "info": "Par semaine : tickets remis en revue, renvois par raison, et la part des renvois pour défaut ou erreur de lecture que la dernière vérification d’intention ou la dernière revue avait signalés, avec les tours de revue et les heures de travail par ticket remis.",
+    "week": "Semaine",
+    "handedOff": "Remis",
+    "sentBack": "Renvoyé",
+    "defect": "Défaut",
+    "misread": "Mal compris",
+    "newAsk": "Nouvelle demande",
+    "none": "Sans motif",
+    "flagged": "Signalé",
+    "flaggedShare": "{{flagged}} sur {{recorded}}",
+    "rounds": "Tours/ticket",
+    "hours": "Heures/ticket",
+    "empty": "Aucun envoi en revue ni renvoi pour l’instant.",
+    "error": "Les comptes de renvois n’ont pas pu être lus.",
+    "retry": "Réessayer"
   }
 }

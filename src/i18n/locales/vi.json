@@ -38,7 +38,8 @@
     "repositories": "Đang tải repo…",
     "roadmap": "Đang tải lộ trình…",
     "earlierVersions": "Đang tải phiên bản cũ hơn…",
-    "workspaces": "Đang tải workspace…"
+    "workspaces": "Đang tải workspace…",
+    "sendBackStats": "Đang tải dữ liệu gửi trả…"
   },
   "shell": {
     "home": "Trang chủ",
@@ -3197,11 +3198,48 @@
     "reason": {
       "none": "Không có lý do",
       "defect": "Lỗi",
-      "changed-mind": "Đổi ý",
+      "misread": "Hiểu sai",
       "new-ask": "Yêu cầu mới"
-    }
+    },
+    "checks": {
+      "intent": "Kiểm tra ý định",
+      "review": "Review",
+      "flagged": "Đã đánh dấu",
+      "notFlagged": "Không đánh dấu",
+      "notRecorded": "Chưa ghi lại"
+    },
+    "relayed": "Chuyển tiếp từ trò chuyện bởi {{by}}: “{{text}}”"
   },
   "infoTip": {
     "about": "Giới thiệu về {{name}}"
+  },
+  "sendBackDialog": {
+    "title": "Vì sao gửi trả ticket này?",
+    "text": "Lý do đi cùng lần di chuyển và được lưu trong lịch sử ticket.",
+    "defect": "Lỗi",
+    "misread": "Hiểu sai",
+    "newAsk": "Yêu cầu mới",
+    "defectHint": "Thấy ngay từ đầu",
+    "misreadHint": "Yêu cầu bị hiểu quá hẹp",
+    "newAskHint": "Yêu cầu sau khi xem kết quả",
+    "cancel": "Hủy"
+  },
+  "sendBackStats": {
+    "title": "Gửi trả theo tuần",
+    "info": "Theo tuần: ticket đã bàn giao để review, gửi trả theo lý do và tỷ lệ gửi trả vì lỗi hoặc hiểu sai mà lần kiểm tra ý định hoặc vòng review gần nhất đã đánh dấu, kèm số vòng review và giờ làm việc trên mỗi ticket đã bàn giao.",
+    "week": "Tuần",
+    "handedOff": "Đã bàn giao",
+    "sentBack": "Đã trả lại",
+    "defect": "Lỗi",
+    "misread": "Hiểu sai",
+    "newAsk": "Yêu cầu mới",
+    "none": "Không có lý do",
+    "flagged": "Đã đánh dấu",
+    "flaggedShare": "{{flagged}} trên {{recorded}}",
+    "rounds": "Vòng/ticket",
+    "hours": "Giờ/ticket",
+    "empty": "Chưa có bàn giao hay gửi trả nào.",
+    "error": "Không thể đọc số liệu gửi trả.",
+    "retry": "Thử lại"
   }
 }

@@ -83,7 +83,7 @@ import { assertUnattached, attachTo, attachmentView } from './uploads'
 import { answerLanded } from './answerWait'
 import { ANSWERED_CHAT, captureSession, resumeAfterAnswer, resumeAfterMove, settleCaptured } from './resume'
 import { BOARD_MOVE, noteBoardEvent, noteStageMove, ticketTimeline } from './workTimeline'
-import { isSendBack, recordSendBack } from './stageHistory'
+import { isSendBack, recordSendBack, sendBacksOf } from './stageHistory'
 import { assertWorkflowId } from './workflow'
 import { assertMayChangeWorkflow, recordWorkflowWrite, snapshotOf } from './workflowHistory'
 import type { Changer } from './instructionsHistory'
@@ -915,6 +915,11 @@ export function updateTicket(
     agent?: boolean
     /** The human's reason for a send-back this move makes (a review stage back to work). */
     sendBackReason?: SendBackReason
+    /**
+     * The orchestrator's relay of the human's send-back from the chat: the human it is recorded for, the
+     * connected agent that relays it, and the human's words as they gave them.
+     */
+    relayedBack?: { byHuman: string; relayedBy: string; relayedText: string }
     /** Who makes the change: a worker may not set the ticket's workflow, an orchestrator's is kept as a change. */
     who?: Changer
   } = {},
@@ -960,9 +965,10 @@ export function updateTicket(
       ...patch,
       status: resolveStage(stages, patch.status, projectWorkStage(before.projectId, stages)).key,
     }
-  // Only the human sends a ticket back from review; an agent's or the board's move over the same stages is not one.
+  // Only the human sends a ticket back from review, or the orchestrator relaying the human's send-back
+  // from the chat; an agent's or the board's move over the same stages is not one.
   const sendBack =
-    !opts.agent &&
+    (!opts.agent || !!opts.relayedBack) &&
     !!patch.status &&
     patch.status !== before.status &&
     isSendBack(stages, before.status, patch.status)
@@ -970,6 +976,11 @@ export function updateTicket(
     throw new HttpError(
       400,
       "sendBackReason goes with the human's move of a ticket from a review or approved stage back to an active or open one",
+    )
+  if (opts.relayedBack && !sendBack)
+    throw new HttpError(
+      400,
+      'relayedBack goes with a move of a ticket from a review or approved stage back to an active or open one',
     )
   const row = db
     .update(schema.tickets)
@@ -995,8 +1006,10 @@ export function updateTicket(
       eventId: moved?.id ?? null,
       from: before.status,
       to: row.status,
-      by: actor,
+      by: opts.relayedBack?.byHuman ?? actor,
       reason: opts.sendBackReason,
+      relayedBy: opts.relayedBack?.relayedBy,
+      relayedText: opts.relayedBack?.relayedText,
     })
   if (workflowBefore !== null && opts.who)
     recordWorkflowWrite(
@@ -1065,8 +1078,10 @@ export function updateTicket(
   })
   if (!row.prId && (patch.prNumber !== undefined || patch.branch !== undefined || patch.repoId !== undefined))
     takeOverPrTickets(row, actor)
-  // The human sends a blocked or review ticket back to work: the board continues it (resume.ts).
-  if (!opts.agent && row.status !== before.status) resumeAfterMove(id, before.status, row.status)
+  // The human sends a blocked or review ticket back to work: the board continues it (resume.ts). A
+  // relayed send-back is the human's too.
+  if ((!opts.agent || !!opts.relayedBack) && row.status !== before.status)
+    resumeAfterMove(id, before.status, row.status)
   return shownTicket(row)
 }
 
@@ -1294,7 +1309,12 @@ export function refuseLaneVerdict(t: Pick<schema.Ticket, 'id' | 'parentId' | 'ta
  * Only the verdict and a move put a ticket in Approved: a status given as a kind never names it by
  * accident, since it has a kind of its own (`approved`), apart from `review`.
  */
-export function setVerdict(id: number, verdict: Verdict, actor: string, opts: { reopenTo?: string } = {}) {
+export function setVerdict(
+  id: number,
+  verdict: Verdict,
+  actor: string,
+  opts: { reopenTo?: string; sendBackReason?: SendBackReason } = {},
+) {
   const t = getTicket(id)
   refuseLaneVerdict(t)
   if (t.prId && verdict !== null)
@@ -1346,6 +1366,14 @@ export function setVerdict(id: number, verdict: Verdict, actor: string, opts: { 
             : t.status
   // A move into an approved-kind stage (a take-back reopening into Approved included) writes the approval the move gives.
   const granted = status !== t.status ? approvalPatch(stages, t.status, status, actor) : {}
+  // The human's take-back into work is a send-back, as the same move by PATCH is (updateTicket). Only the
+  // human's approval route reaches here, so the actor is the human.
+  const sendBack = verdict === null && status !== t.status && isSendBack(stages, t.status, status)
+  if (opts.sendBackReason && !sendBack)
+    throw new HttpError(
+      400,
+      "sendBackReason goes with the human's move of a ticket from a review or approved stage back to an active or open one",
+    )
   const row = db
     .update(schema.tickets)
     .set({
@@ -1363,10 +1391,14 @@ export function setVerdict(id: number, verdict: Verdict, actor: string, opts: { 
     .returning()
     .get()!
   const moved = noteStageMove(id, t.status, row.status, { by: actor, how: 'verdict' })
-  // The human's take-back into work is a send-back, as the same move by PATCH is (updateTicket). Only the
-  // human's approval route reaches here, so the actor is the human.
-  if (verdict === null && row.status !== t.status && isSendBack(stages, t.status, row.status))
-    recordSendBack(row, { eventId: moved?.id ?? null, from: t.status, to: row.status, by: actor })
+  if (sendBack)
+    recordSendBack(row, {
+      eventId: moved?.id ?? null,
+      from: t.status,
+      to: row.status,
+      by: actor,
+      reason: opts.sendBackReason,
+    })
   if (row.status !== t.status) stopIfClosed(row, stages, actor)
   const what = `ticket #${id} ${escapeMarkdown(t.title)}`
   logActivity({
@@ -3036,6 +3068,81 @@ export function relayDecision(
   // A relayed answer is an answer: an agent waiting for it (wait_for_answer) gets it.
   answerLanded(row.ticketId, row.id)
   return { ...row, archive, repo }
+}
+
+/** The label a send-back reason reads as in a post: Defect, Misread or New ask. */
+const SEND_BACK_REASON_LABEL: Record<SendBackReason, string> = {
+  defect: 'Defect',
+  misread: 'Misread',
+  'new-ask': 'New ask',
+}
+
+/**
+ * The orchestrator's record of the human's send-back given in the chat: the ticket is moved from a
+ * review or approved stage back to an active or open one (the project's work stage unless `status`
+ * names another), the send-back is recorded as the human's with the reason and the human's words, and
+ * a post on the ticket quotes the words. The board cannot see the chat, so it trusts the connected
+ * agent's account of it: refused to a human, to a sub-identity (`delegated`: a worker that said who it
+ * is), and to any call with `as` (one of the project's agents). The stage move is the orchestrator's
+ * (`how: agent`), the send-back itself is the human's.
+ */
+export function relaySendBack(
+  ticketId: number,
+  input: { status?: string; reason: SendBackReason; words: string; as?: string },
+  actor: string,
+  opts: { agent: boolean; delegated?: boolean },
+) {
+  if (!opts.agent)
+    throw new HttpError(
+      403,
+      'only a connected agent relays a send-back: the human moves the ticket on the board',
+    )
+  if (opts.delegated) throw new HttpError(403, 'only the session that talks to the human relays a send-back')
+  if (input.as !== undefined)
+    throw new HttpError(403, "a send-back is relayed by the orchestrator, not as one of the project's agents")
+  const words = input.words.trim()
+  if (!words || words.length > 5_000)
+    throw new HttpError(400, "give the human's words as they gave them: 1 to 5000 characters")
+  const t = getTicket(ticketId)
+  const stages = listStages(t.projectId)
+  const was = kindOf(stages, t.status)
+  if (was !== 'review' && was !== 'approved')
+    throw new HttpError(
+      400,
+      `ticket ${ticketId} is not in a review or approved stage: only a send-back from review is relayed`,
+    )
+  const target = input.status
+    ? resolveStage(stages, input.status, projectWorkStage(t.projectId, stages))
+    : projectWorkStage(t.projectId, stages)
+  if (!target || target.key === t.status || !isSendBack(stages, t.status, target.key))
+    throw new HttpError(
+      400,
+      `give the active or open stage the ticket goes back to${target ? ` (${target.name} is not one)` : ''}`,
+    )
+  const byHuman = lastHuman() ?? 'human'
+  updateTicket(ticketId, { status: target.key }, actor, {
+    agent: true,
+    sendBackReason: input.reason,
+    relayedBack: { byHuman, relayedBy: actor, relayedText: words },
+  })
+  const back = sendBacksOf(ticketId).at(-1)!
+  logActivity({
+    projectId: t.projectId,
+    actor,
+    kind: 'ticket',
+    text: `relayed the human's send-back of #${ticketId} ${t.title}: ${input.reason}`,
+    refType: 'ticket',
+    refId: ticketId,
+  })
+  addComment(
+    {
+      parentType: 'ticket',
+      parentId: ticketId,
+      body: `Relayed send-back from chat: **${SEND_BACK_REASON_LABEL[input.reason]}**\n\n${words}`,
+    },
+    actor,
+  )
+  return back
 }
 
 /**

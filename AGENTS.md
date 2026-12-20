@@ -291,6 +291,26 @@ while the Daily page is hidden or reports are off. A person may still open the h
    `path` (and `windowsPath` when the board runs in WSL); `get_attachment` looks one up, and
    `list_gallery` lists the project's files (by kind and upload day, newest first or by `sort`: oldest, name, name-desc, largest, smallest, type; a page at a time), each
    with its ticket and the post or reply it came with.
+   **Send-backs in the chat**: when the human sends a ticket back from review in the chat rather
+   than on the board, the orchestrator records it with `relay_send_back` (MCP
+   `{ticketId, status?, reason, words, as?}`; REST `POST /api/tickets/:id/send-backs/relay`):
+   the stage it goes back to (an active or open stage; the project's work stage when left out),
+   the reason closest to their words (`defect`: visible at first look; `misread`: the ask was
+   read too narrowly; `new-ask`: asked for after seeing the result) and their words verbatim (1
+   to 5000 characters, posted on the ticket as their relay and kept on the send-back as
+   `relayedText`). The ticket moves back with the orchestrator as `by` in `stageHistory` (`how`:
+   `agent`), the send-back is recorded as the human's with the reason, and never as the agent's
+   own move. It is refused to a human, to a delegated sub-identity and to a call with `as`, and
+   to a ticket not in a review or approved stage or a target that is not an active or open one.
+   For a `defect` or `misread` send-back, the orchestrator records whether the last intent check
+   and the last review round had flagged that point with `set_send_back_checks` (MCP
+   `{ticketId, sendBackId, intent?, intentRef?, review?, reviewRef?, as?}`; REST `PUT
+/api/tickets/:id/send-backs/:sendBackId/checks`): `flagged` with the link or reference to the
+   finding (`intentRef`/`reviewRef`, 1 to 500 characters), `not-flagged`, or null to clear; a
+   check that is not flagged carries no reference, and a field left out stays as it was. The
+   board does the same on its own: the human picks the reason with every send-back they move
+   on the board (the ticket's status menu, a drag, or taking an approval back), and a comment
+   naming one reason fills a send-back that has none.
    **Watch for feedback** so the human never has to say "check comments": while you have tickets
    in `in_progress` or `review`, call `check_inbox` every few minutes with `since` = the `cursor`
    of your last call (in Claude Code, under `/loop 5m …`). It returns `count`, a new `cursor` and
@@ -465,8 +485,10 @@ auto}`. Merged is left out: merging is the human's, except on a ticket in Approv
    also returns `stageHistory` (every move, oldest first: `from`, `to`, `at`, `by`, `how`: `drag`,
    `verdict`, `agent` or `board`; `by` and `how` are null on moves recorded before they were kept),
    `sendBacks` with `sendBackCount` (the human's moves from review back to work, each with a `reason`:
-   `defect`, `changed-mind`, `new-ask` or null) and `mergedAt` (GitHub's merge time, once the board
-   has seen the merge). A lane has no
+   `defect`, `misread`, `new-ask` or null; `relayedBy`/`relayedText` when the orchestrator relayed
+   the human's send-back from the chat, and `intentCheck`/`intentRef`/`reviewCheck`/`reviewRef`:
+   whether the last intent check and the last review round had flagged the point) and `mergedAt`
+   (GitHub's merge time, once the board has seen the merge). A lane has no
    verdict: its stage is the call (Approved or Done is accepted, Cancelled is dropped), so ask in
    its thread before moving one of those. Archiving is the human's too:
    `archivedAt` set means the ticket (and its lanes) is finished and off the board; `list_tickets`

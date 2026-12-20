@@ -9,6 +9,7 @@ import { AgentAvatar } from '#/components/AgentAvatar'
 import { Empty } from '#/components/Empty'
 import { InfoTip } from '#/components/InfoTip'
 import { DelayedLoading, SkeletonCard } from '#/components/Loading'
+import { SendBackStatsPanel } from '#/components/SendBackStats'
 import { Markdown } from '#/components/Markdown'
 import { TrashIcon } from '#/components/TrashIcon'
 import {
@@ -68,6 +69,7 @@ function Agents() {
         )}
       </div>
       {project && <DefaultAgents projectId={id} agents={project.agents} kinds={project.kinds} />}
+      <SendBackStatsPanel projectId={id} />
       {adding && (
         <AgentForm
           projectId={id}

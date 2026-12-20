@@ -151,6 +151,20 @@ describe('the session skill', () => {
       expect(skill, text).toContain(text)
   })
 
+  it('relays a send-back from the chat with the human’s words and the closest of the three reasons', () => {
+    const skill = agents.sessionSkill()
+    for (const text of [
+      'relay_send_back',
+      'set_send_back_checks',
+      'defect',
+      'misread',
+      'new-ask',
+      'their words verbatim',
+      'never record a send-back as your own move',
+    ])
+      expect(skill, text).toContain(text)
+  })
+
   it('opens with step 0: look at what is live before picking anything up, and stay visible', () => {
     const skill = agents.sessionSkill()
     const step = skill.indexOf('## Step 0')

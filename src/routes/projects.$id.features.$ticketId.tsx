@@ -59,6 +59,7 @@ import { RichEditor } from '#/components/RichEditor'
 import { AssigneeSelect } from '#/components/AssigneeSelect'
 import { BranchSelect } from '#/components/BranchSelect'
 import { StatusSelect } from '#/components/StatusSelect'
+import { SendBackDialog } from '#/components/SendBackDialog'
 import { Attachments } from '#/components/Attachments'
 import { Empty } from '#/components/Empty'
 import { Markdown } from '#/components/Markdown'
@@ -74,7 +75,7 @@ import { TicketSkeleton } from '#/components/TicketSkeleton'
 import { isOtherTicket } from '#/lib/delayedFlag'
 import { useDelayedFlag } from '#/lib/useDelayedFlag'
 import { PrState } from '#/components/PrState'
-import { type FeedTab, FEED_TABS } from '#/lib/constants'
+import { type FeedTab, FEED_TABS, type SendBackReason } from '#/lib/constants'
 import { useEntryChoice, useEntryFlag } from '#/lib/remembered'
 import { PushBadge, PushDot, RefreshPush } from '#/components/PushDot'
 import { Tag, compareTags } from '#/components/Tag'
@@ -143,7 +144,7 @@ import { boardLabel, boardSentence, leadKindOf } from '#/lib/kindWords'
 import { useProject, useStages } from '#/lib/project'
 import { type Anchor, anchorId, cameBack, useAnchor, useReveal } from '#/lib/reveal'
 import { addTags, overTagLimits } from '#/lib/tags'
-import { type StepList, columnNeighbours, isClosed, stageBadge, stageOf } from '#/lib/stages'
+import { type StepList, columnNeighbours, isClosed, isSendBackMove, stageBadge, stageOf } from '#/lib/stages'
 import { scrolledAway } from '#/lib/scrolledAway'
 import { ticketsKey, ticketsQuery } from '#/lib/tickets'
 
@@ -223,6 +224,20 @@ function TicketPage() {
     onSuccess: invalidate,
     // A move to done refused for a need not merged yet comes with the human's way past it.
     onError: (err, p) => toastRefusal(err, () => update.mutate({ ...p, force: true })),
+  })
+  // A move from review back to work asks why before it is saved: one click, kept with the send-back.
+  const [sendBackTo, setSendBackTo] = useState<string | null>(null)
+  const [sendBackError, setSendBackError] = useState<string | null>(null)
+  const sendBackMove = useMutation({
+    mutationFn: (v: { status: string; sendBackReason: SendBackReason }) =>
+      patch(`/api/tickets/${ticketId}`, v),
+    onSuccess: () => {
+      setSendBackTo(null)
+      setSendBackError(null)
+      invalidate()
+    },
+    // The dialog stays open with the error, so a refused move can be retried or cancelled.
+    onError: (err) => setSendBackError(errorMessage(err)),
   })
   const remove = useMutation({
     mutationFn: (keepLanes: boolean) => del(`/api/tickets/${ticketId}${keepLanes ? '?keepLanes=1' : ''}`),
@@ -387,6 +402,21 @@ function TicketPage() {
   return (
     <div className="flex flex-col gap-6">
       <Breadcrumbs ref={setCrumbs} projectId={id} t={t} filter={filter} />
+      <SendBackDialog
+        open={sendBackTo !== null}
+        pending={sendBackMove.isPending}
+        error={sendBackError}
+        onPick={(reason) => {
+          if (!sendBackTo) return
+          setSendBackError(null)
+          sendBackMove.mutate({ status: sendBackTo, sendBackReason: reason })
+        }}
+        onCancel={() => {
+          if (sendBackMove.isPending) return
+          setSendBackTo(null)
+          setSendBackError(null)
+        }}
+      />
 
       {/* The header stays in view once scrolled up to the top bar (h-12 and its border), with the
             page scrolling under it: opaque, above the feed's positioned bits, below the top bar.
@@ -443,7 +473,12 @@ function TicketPage() {
           <StatusSelect
             stages={stages}
             value={t.status}
-            onChange={(status) => update.mutate({ status })}
+            onChange={(status) => {
+              if (isSendBackMove(stages, t.status, status)) {
+                setSendBackError(null)
+                setSendBackTo(status)
+              } else update.mutate({ status })
+            }}
             // At a phone's width a stage name at the character limit is wider than the row: the picker
             // gives way with the rest of the header rather than widening the page.
             className="min-w-0"

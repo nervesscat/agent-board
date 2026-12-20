@@ -422,19 +422,19 @@ describe('the human’s send-backs', () => {
     await call('POST', '/api/comments', {
       parentType: 'ticket',
       parentId: t.id,
-      body: 'Changed-Mind: drop the toggle',
+      body: 'Misread: drop the toggle',
     })
-    expect(history.sendBacksOf(t.id)[0]).toMatchObject({ reason: 'changed-mind', reasonBy: HUMAN })
+    expect(history.sendBacksOf(t.id)[0]).toMatchObject({ reason: 'misread', reasonBy: HUMAN })
     // It has a reason now: a later comment does not replace it.
     await call('POST', '/api/comments', { parentType: 'ticket', parentId: t.id, body: 'well, a defect' })
-    expect(history.sendBacksOf(t.id)[0]!.reason).toBe('changed-mind')
+    expect(history.sendBacksOf(t.id)[0]!.reason).toBe('misread')
 
     // The next send-back, picked with the move: a comment never replaces a pick.
     await call('PATCH', `/api/tickets/${t.id}`, { status: 'review' })
     await call('PATCH', `/api/tickets/${t.id}`, { status: 'in_progress', sendBackReason: 'new-ask' })
     const post = await call('POST', `/api/tickets/${t.id}/updates`, { body: 'context', progress: false })
     await call('POST', '/api/comments', { parentType: 'update', parentId: post.body.id, body: 'defect' })
-    expect(history.sendBacksOf(t.id).map((b) => b.reason)).toEqual(['changed-mind', 'new-ask'])
+    expect(history.sendBacksOf(t.id).map((b) => b.reason)).toEqual(['misread', 'new-ask'])
   })
 
   it('get_ticket lists them and counts them; a ticket with none reads 0 and an empty list', async () => {
@@ -451,6 +451,16 @@ describe('the human’s send-backs', () => {
       ['review', 'in_progress', HUMAN, 'defect'],
       ['review', 'todo', HUMAN, null],
     ])
+    expect(view.sendBacks[0]).toMatchObject({
+      relayedBy: '',
+      relayedText: '',
+      intentCheck: null,
+      intentRef: '',
+      reviewCheck: null,
+      reviewRef: '',
+      checksBy: '',
+      checksAt: null,
+    })
     expect(view.stageHistory.map((e: any) => [e.from, e.to, e.by, e.how])).toEqual([
       [null, 'review', HUMAN, 'drag'],
       ['review', 'in_progress', HUMAN, 'drag'],
@@ -458,6 +468,204 @@ describe('the human’s send-backs', () => {
       ['review', 'todo', HUMAN, 'drag'],
     ])
     for (const e of view.stageHistory) expect(Date.parse(e.at)).not.toBeNaN()
+  })
+})
+
+describe('a send-back relayed from the chat', () => {
+  it('records the human’s reason and words, moves the ticket as the agent and posts the words', async () => {
+    const pid = newProject()
+    const t = features.createTicket(pid, { title: 'relayed back', status: 'review' }, AGENT)
+    const back = await tool('relay_send_back', {
+      ticketId: t.id,
+      reason: 'misread',
+      words: 'the toggle was not what I asked for',
+    })
+    expect(back).toMatchObject({
+      from: 'review',
+      to: 'in_progress',
+      by: HUMAN,
+      reason: 'misread',
+      reasonBy: HUMAN,
+      relayedBy: AGENT,
+      relayedText: 'the toggle was not what I asked for',
+      intentCheck: null,
+      intentRef: '',
+      reviewCheck: null,
+      checksBy: '',
+      checksAt: null,
+    })
+    expect(row(t.id).status).toBe('in_progress')
+    // The move is the orchestrator's; the send-back is the human's.
+    expect(last(t.id)).toEqual(['review', 'in_progress', AGENT, 'agent'])
+    const view = await tool('get_ticket', { ticketId: t.id })
+    const post = view.updates.find((u: any) => u.body.includes('the toggle was not what I asked for'))
+    expect(post).toMatchObject({ author: AGENT })
+    // The target may be another active or open stage; the work stage when left out.
+    await call('PATCH', `/api/tickets/${t.id}`, { status: 'review' })
+    const toTodo = await tool('relay_send_back', {
+      ticketId: t.id,
+      status: 'todo',
+      reason: 'new-ask',
+      words: 'and the footer too',
+    })
+    expect(toTodo).toMatchObject({ from: 'review', to: 'todo' })
+  })
+
+  it('refuses a human, a sub-identity, an as, empty words, a ticket not in review and a stage that is not work', async () => {
+    const pid = newProject()
+    const t = features.createTicket(pid, { title: 'guard rails', status: 'review' }, AGENT)
+    expect(
+      (await call('POST', `/api/tickets/${t.id}/send-backs/relay`, { reason: 'defect', words: 'broken' }))
+        .status,
+    ).toBe(403)
+    expect(
+      (
+        await call(
+          'POST',
+          `/api/tickets/${t.id}/send-backs/relay`,
+          { reason: 'defect', words: 'broken', as: 'builder' },
+          'agent',
+        )
+      ).status,
+    ).toBe(403)
+    expect(
+      (
+        await tool('relay_send_back', {
+          ticketId: t.id,
+          reason: 'defect',
+          words: 'broken',
+          agentName: `${AGENT}/builder`,
+        })
+      ).error,
+    ).toMatch(/session/)
+    expect((await tool('relay_send_back', { ticketId: t.id, reason: 'defect', words: '  ' })).error).toMatch(
+      /words/,
+    )
+    expect(
+      (
+        await tool('relay_send_back', {
+          ticketId: t.id,
+          reason: 'defect',
+          words: 'x',
+          status: 'blocked',
+        })
+      ).error,
+    ).toMatch(/active or open/)
+    const open = features.createTicket(pid, { title: 'not in review', status: 'in_progress' }, AGENT)
+    expect(
+      (await tool('relay_send_back', { ticketId: open.id, reason: 'defect', words: 'x' })).error,
+    ).toMatch(/review or approved/)
+    expect(row(t.id).status).toBe('review')
+    expect(history.sendBacksOf(t.id)).toEqual([])
+  })
+
+  it('takes a reason with the take-back of an approval, and only with a send-back', async () => {
+    const pid = newProject()
+    const t = features.createTicket(pid, { title: 'taken back with a reason', status: 'review' }, AGENT)
+    await call('PUT', `/api/tickets/${t.id}/approval`, { verdict: 'approved' })
+    const back = await call('PUT', `/api/tickets/${t.id}/approval`, {
+      verdict: null,
+      reopenTo: 'in_progress',
+      sendBackReason: 'new-ask',
+    })
+    expect(back.status).toBe(200)
+    expect(back.body).toMatchObject({ status: 'in_progress' })
+    expect(history.sendBacksOf(t.id).at(-1)).toMatchObject({
+      from: 'approved',
+      to: 'in_progress',
+      reason: 'new-ask',
+      reasonBy: HUMAN,
+    })
+    // The same call with no send-back behind it is refused, and nothing moves.
+    await call('PATCH', `/api/tickets/${t.id}`, { status: 'review' })
+    const refused = await call('PUT', `/api/tickets/${t.id}/approval`, {
+      verdict: 'disapproved',
+      sendBackReason: 'defect',
+    })
+    expect(refused.status).toBe(400)
+    expect(row(t.id).status).toBe('review')
+  })
+})
+
+describe('the checks recorded next to a send-back', () => {
+  it('records the intent check and the review with a reference when flagged, and clears them', async () => {
+    const pid = newProject()
+    const t = features.createTicket(pid, { title: 'checks', status: 'review' }, AGENT)
+    const back = (await tool('relay_send_back', {
+      ticketId: t.id,
+      reason: 'misread',
+      words: 'not the ask',
+    })) as any
+    const set = await tool('set_send_back_checks', {
+      ticketId: t.id,
+      sendBackId: back.id,
+      intent: 'flagged',
+      intentRef: 'review run 12, finding 3',
+      review: 'not-flagged',
+    })
+    expect(set).toMatchObject({
+      intentCheck: 'flagged',
+      intentRef: 'review run 12, finding 3',
+      reviewCheck: 'not-flagged',
+      reviewRef: '',
+      checksBy: AGENT,
+    })
+    expect(Date.parse(set.checksAt)).not.toBeNaN()
+    // A field left out keeps its value; null clears one.
+    const review = await tool('set_send_back_checks', {
+      ticketId: t.id,
+      sendBackId: back.id,
+      review: 'flagged',
+      reviewRef: 'https://example.test/f/9',
+    })
+    expect(review).toMatchObject({
+      intentCheck: 'flagged',
+      intentRef: 'review run 12, finding 3',
+      reviewCheck: 'flagged',
+      reviewRef: 'https://example.test/f/9',
+    })
+    const cleared = await tool('set_send_back_checks', {
+      ticketId: t.id,
+      sendBackId: back.id,
+      intent: null,
+    })
+    expect(cleared).toMatchObject({ intentCheck: null, intentRef: '', reviewCheck: 'flagged' })
+    // A flagged check with no reference is refused, and so is a call with nothing to record.
+    expect(
+      (await tool('set_send_back_checks', { ticketId: t.id, sendBackId: back.id, intent: 'flagged' })).error,
+    ).toMatch(/reference/)
+    expect(
+      (await tool('set_send_back_checks', { ticketId: t.id, sendBackId: back.id, review: 'flagged' })).error,
+    ).toMatch(/reference/)
+    expect((await tool('set_send_back_checks', { ticketId: t.id, sendBackId: back.id })).error).toMatch(
+      /give/,
+    )
+    // A sub-identity is refused; the human records them over REST.
+    expect(
+      (
+        await tool('set_send_back_checks', {
+          ticketId: t.id,
+          sendBackId: back.id,
+          review: 'not-flagged',
+          agentName: `${AGENT}/builder`,
+        })
+      ).error,
+    ).toMatch(/session/)
+    const human = await call('PUT', `/api/tickets/${t.id}/send-backs/${back.id}/checks`, {
+      review: 'not-flagged',
+    })
+    expect(human.status).toBe(200)
+    expect(human.body).toMatchObject({ reviewCheck: 'not-flagged', checksBy: HUMAN })
+    const view = await tool('get_ticket', { ticketId: t.id })
+    expect(view.sendBacks.at(-1)).toMatchObject({
+      intentCheck: null,
+      reviewCheck: 'not-flagged',
+      checksBy: HUMAN,
+    })
+    // An unknown send-back is a 404.
+    expect(
+      (await tool('set_send_back_checks', { ticketId: t.id, sendBackId: 999, review: 'not-flagged' })).error,
+    ).toMatch(/send-back not found/)
   })
 })
 
@@ -1468,8 +1676,20 @@ describe('the texts agents read', () => {
     const tools = ((await res.json()) as { result: { tools: { name: string; description: string }[] } })
       .result.tools
     const text = (name: string) => tools.find((t) => t.name === name)!.description
-    for (const word of ['stageHistory', 'sendBacks', 'sendBackCount', 'mergedAt', 'changed-mind', 'how'])
+    for (const word of [
+      'stageHistory',
+      'sendBacks',
+      'sendBackCount',
+      'mergedAt',
+      'misread',
+      'relayedBy',
+      'intentCheck',
+      'reviewCheck',
+      'how',
+    ])
       expect(text('get_ticket')).toContain(word)
+    expect(text('relay_send_back')).toContain("the human's words verbatim")
+    expect(text('set_send_back_checks')).toContain('not-flagged')
     expect(text('get_ticket')).toMatch(/set whenever the ticket reaches an approved stage/)
     expect(text('get_ticket')).toMatch(/cleared when the approval is taken back/)
     // A human's move is stored, and named to agents, as drag: never as human.

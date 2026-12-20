@@ -1,7 +1,8 @@
 import { and, asc, desc, eq } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
-import { SEND_BACK_REASONS, type SendBackReason, type StageHow } from '#/lib/constants'
+import { SEND_BACK_REASONS, type SendBackCheck, type SendBackReason, type StageHow } from '#/lib/constants'
+import { isSendBackMove } from '#/lib/stages'
 import { logActivity } from './activity'
 import { HttpError, notFound } from './http'
 import { kindOf, type Stage } from './stages'
@@ -37,22 +38,43 @@ export type SendBack = {
   reason: SendBackReason | null
   reasonBy: string
   reasonAt: string | null
+  /** The orchestrator who relayed the human's send-back from the chat; '' for the human's own move. */
+  relayedBy: string
+  /** The human's words as they gave them, when relayed; '' otherwise. */
+  relayedText: string
+  /** Whether the last intent check had flagged the point; null while it was not recorded. */
+  intentCheck: SendBackCheck | null
+  intentRef: string
+  /** Whether the last review round had flagged the point; null while it was not recorded. */
+  reviewCheck: SendBackCheck | null
+  reviewRef: string
+  checksBy: string
+  checksAt: string | null
 }
 
 /**
  * A move that sends a ticket back from review: from a review or approved stage to an active or open
- * one. Only the human's such move is a send-back; an agent's or the board's is not (callers decide).
+ * one. Only the human's such move is a send-back (or the orchestrator's relay of it); an agent's or the
+ * board's is not (callers decide).
  */
 export function isSendBack(stages: Stage[], from: string, to: string) {
-  const was = kindOf(stages, from)
-  const is = kindOf(stages, to)
-  return (was === 'review' || was === 'approved') && (is === 'active' || is === 'open')
+  return isSendBackMove(stages, from, to)
 }
 
 /** Record the human's send-back of `ticket` from `from` to `to`, beside its stage event (when written). */
 export function recordSendBack(
   ticket: Pick<schema.Ticket, 'id' | 'projectId'>,
-  move: { eventId: number | null; from: string; to: string; by: string; reason?: SendBackReason },
+  move: {
+    eventId: number | null
+    from: string
+    to: string
+    /** The human who sent it back, also when an orchestrator relayed their words. */
+    by: string
+    reason?: SendBackReason
+    /** The orchestrator that relayed it from the chat, with the human's words as they gave them. */
+    relayedBy?: string
+    relayedText?: string
+  },
 ) {
   const at = new Date().toISOString()
   return db
@@ -67,6 +89,8 @@ export function recordSendBack(
       reason: move.reason ?? '',
       reasonBy: move.reason ? move.by : '',
       reasonAt: move.reason ? at : null,
+      relayedBy: move.relayedBy ?? '',
+      relayedText: move.relayedText?.trim() ?? '',
       at,
     })
     .returning()
@@ -83,6 +107,14 @@ const asSendBack = (r: schema.TicketSendBack): SendBack => ({
   reason: r.reason || null,
   reasonBy: r.reasonBy,
   reasonAt: r.reasonAt,
+  relayedBy: r.relayedBy,
+  relayedText: r.relayedText,
+  intentCheck: r.intentCheck || null,
+  intentRef: r.intentRef,
+  reviewCheck: r.reviewCheck || null,
+  reviewRef: r.reviewRef,
+  checksBy: r.checksBy,
+  checksAt: r.checksAt,
 })
 
 /**
@@ -126,10 +158,99 @@ export function setSendBackReason(
   return asSendBack(updated)
 }
 
+/**
+ * What the last intent check and the last review round said of a send-back's point: `flagged` with the
+ * link or reference to the finding, `not-flagged`, or null to clear one. A field left out keeps its
+ * value; a check that is not `flagged` carries no reference.
+ */
+export type SendBackChecksInput = {
+  intent?: SendBackCheck | null
+  intentRef?: string
+  review?: SendBackCheck | null
+  reviewRef?: string
+}
+
+const MAX_CHECK_REF = 500
+
+/** The next value of one side's check and reference, refusing a flagged one with no reference. */
+function nextCheck(
+  side: 'intent' | 'review',
+  given: SendBackCheck | null | undefined,
+  givenRef: string | undefined,
+  check: string,
+  ref: string,
+) {
+  const next = given === undefined ? check || null : given
+  if (given === 'flagged' && !givenRef?.trim())
+    throw new HttpError(400, `a ${side} check recorded as flagged needs the reference to the finding`)
+  let nextRef = givenRef === undefined ? ref : givenRef.trim()
+  if (nextRef.length > MAX_CHECK_REF)
+    throw new HttpError(400, `a ${side} check's reference is at most ${MAX_CHECK_REF} characters`)
+  if (next === 'flagged' && !nextRef)
+    throw new HttpError(400, `a ${side} check recorded as flagged needs the reference to the finding`)
+  if (next !== 'flagged') nextRef = ''
+  return { check: next ?? '', ref: nextRef }
+}
+
+/**
+ * Record whether the last intent check and the last review round had flagged the point of one of a
+ * ticket's send-backs, with the reference to the finding when they did. Callers make sure the actor is
+ * the human or a connected agent that is not a sub-identity.
+ */
+export function setSendBackChecks(
+  ticketId: number,
+  sendBackId: number,
+  input: SendBackChecksInput,
+  actor: string,
+): SendBack {
+  if (
+    input.intent === undefined &&
+    input.intentRef === undefined &&
+    input.review === undefined &&
+    input.reviewRef === undefined
+  )
+    throw new HttpError(400, 'give the intent check or the review check to record')
+  const row = db
+    .select()
+    .from(schema.ticketSendBacks)
+    .where(and(eq(schema.ticketSendBacks.id, sendBackId), eq(schema.ticketSendBacks.ticketId, ticketId)))
+    .get()
+  if (!row) throw notFound('send-back')
+  const intent = nextCheck('intent', input.intent, input.intentRef, row.intentCheck, row.intentRef)
+  const review = nextCheck('review', input.review, input.reviewRef, row.reviewCheck, row.reviewRef)
+  const updated = db
+    .update(schema.ticketSendBacks)
+    .set({
+      intentCheck: intent.check as SendBackCheck | '',
+      intentRef: intent.ref,
+      reviewCheck: review.check as SendBackCheck | '',
+      reviewRef: review.ref,
+      checksBy: actor,
+      checksAt: new Date().toISOString(),
+    })
+    .where(eq(schema.ticketSendBacks.id, row.id))
+    .returning()
+    .get()!
+  const ticket = db.select().from(schema.tickets).where(eq(schema.tickets.id, ticketId)).get()
+  if (ticket) {
+    const said = (value: SendBackCheck | '') =>
+      !value ? 'not recorded' : value === 'flagged' ? 'flagged' : 'not flagged'
+    logActivity({
+      projectId: ticket.projectId,
+      actor,
+      kind: 'ticket',
+      text: `recorded the send-back checks of #${ticketId} ${ticket.title}: intent ${said(updated.intentCheck)}, review ${said(updated.reviewCheck)}`,
+      refType: 'ticket',
+      refId: ticketId,
+    })
+  }
+  return asSendBack(updated)
+}
+
 /** The reason values a text names as words (any casing), each once. */
 export function reasonsNamed(text: string): SendBackReason[] {
   const found = new Set<SendBackReason>()
-  for (const m of text.matchAll(/(?<![\p{L}\p{N}_-])(defect|changed-mind|new-ask)(?![\p{L}\p{N}_-])/giu))
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}_-])(defect|misread|new-ask)(?![\p{L}\p{N}_-])/giu))
     found.add(m[1]!.toLowerCase() as SendBackReason)
   return SEND_BACK_REASONS.filter((r) => found.has(r))
 }

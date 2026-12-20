@@ -38,7 +38,8 @@
     "repositories": "正在加载仓库…",
     "roadmap": "正在加载路线图…",
     "earlierVersions": "正在加载更早的版本…",
-    "workspaces": "正在加载Workspace…"
+    "workspaces": "正在加载Workspace…",
+    "sendBackStats": "正在加载退回记录…"
   },
   "shell": {
     "home": "首页",
@@ -3197,11 +3198,48 @@
     "reason": {
       "none": "无原因",
       "defect": "缺陷",
-      "changed-mind": "改变主意",
+      "misread": "误读",
       "new-ask": "新需求"
-    }
+    },
+    "checks": {
+      "intent": "意图检查",
+      "review": "评审",
+      "flagged": "已标记",
+      "notFlagged": "未标记",
+      "notRecorded": "未记录"
+    },
+    "relayed": "由 {{by}} 从聊天中转发：“{{text}}”"
   },
   "infoTip": {
     "about": "关于{{name}}"
+  },
+  "sendBackDialog": {
+    "title": "为什么把这个 ticket 退回？",
+    "text": "原因随这次移动一起记录，并保留在 ticket 的历史中。",
+    "defect": "缺陷",
+    "misread": "误读",
+    "newAsk": "新需求",
+    "defectHint": "一眼就能看出",
+    "misreadHint": "把需求理解得过窄",
+    "newAskHint": "看到结果后提出的新要求",
+    "cancel": "取消"
+  },
+  "sendBackStats": {
+    "title": "每周退回情况",
+    "info": "按周：移交给评审的 ticket、按原因统计的退回，以及最后一次意图检查或评审轮次标记过的缺陷或误读退回所占比例，并列出每个已移交 ticket 的评审轮次与工作时长。",
+    "week": "周",
+    "handedOff": "已移交",
+    "sentBack": "已退回",
+    "defect": "缺陷",
+    "misread": "误读",
+    "newAsk": "新需求",
+    "none": "无原因",
+    "flagged": "已标记",
+    "flaggedShare": "{{recorded}} 条中 {{flagged}} 条",
+    "rounds": "轮次/ticket",
+    "hours": "小时/ticket",
+    "empty": "还没有移交或退回记录。",
+    "error": "无法读取退回统计。",
+    "retry": "重试"
   }
 }
