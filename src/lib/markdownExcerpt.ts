@@ -682,6 +682,32 @@ const BARE_LABEL = /^[^.!?]{0,40}:$/
  */
 export function excerptMarkdown(md: string, max = 120): string {
   if (typeof md !== 'string' || !md) return ''
+  // A summary and a list read the same few bodies on every poll, and a parse is the cost: the excerpts are kept.
+  const memoable = md.length <= EXCERPT_MEMO_MAX_CHARS
+  const key = `${max}:${md}`
+  if (memoable) {
+    const hit = excerptMemo.get(key)
+    if (hit !== undefined) return hit
+  }
+  const out = excerptUncached(md, max)
+  if (memoable) {
+    if (excerptMemo.size >= EXCERPT_MEMO_ENTRIES) excerptMemo.delete(excerptMemo.keys().next().value!)
+    excerptMemo.set(key, out)
+  }
+  return out
+}
+
+/**
+ * The newest excerpts kept (the oldest is dropped first), and the longest body whose excerpt is kept. A whole
+ * project's poll reads a few hundred bodies; 2048 entries of at most 16,000 characters each bound the memory
+ * (about 33 MB at the very most for one-byte text, about 66 MB once a body holds a character past U+00FF, such
+ * as a dash or a curly quote; a few MB for bodies of the usual size).
+ */
+const EXCERPT_MEMO_ENTRIES = 2048
+const EXCERPT_MEMO_MAX_CHARS = 16_000
+const excerptMemo = new Map<string, string>()
+
+function excerptUncached(md: string, max: number): string {
   const root = parser.parse(md) as Node
   const definitions = definitionsOf(root)
   let first: Piece[] = []

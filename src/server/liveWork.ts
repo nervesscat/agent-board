@@ -261,7 +261,8 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
   // --- recently active, nothing running: work still open, with one line of where it stands ---
   // Finished work is out (done, cancelled, or a lane of one): it is not something to pick up, and a
   // project that just closed ten tickets would push the quiet one this read exists for out of the list.
-  const states = stateLines(ids)
+  // The lines are read for the quiet tickets shown and the blocked ones, not for every open ticket: an open
+  // ticket beyond the ones shown, or a finished one, would have its newest post parsed for nothing.
   const recentlyActive: RecentlyActiveEntry[] = tickets
     .filter((t) => !liveIds.has(t.id) && !closed(t))
     .map((t) => {
@@ -282,11 +283,17 @@ export function getLiveWork(projectId: number, opts: LiveWorkOptions = {}) {
         lastHeardBy: heardFrom.by,
         silentMinutes: silent(heardFrom.at),
         stalled: !!timeline.stalled,
-        state: states.get(t.id) ?? '',
+        state: '',
       }
     })
     .sort((a, b) => Date.parse(b.lastHeardAt) - Date.parse(a.lastHeardAt))
     .slice(0, RECENT_TICKETS)
+  // The lines are read for the tickets shown: the quiet ones above and the blocked ones below.
+  const states = stateLines([
+    ...recentlyActive.map((r) => r.ticketId),
+    ...tickets.filter((t) => kindOf(t.status) === 'blocked' && !closed(t)).map((t) => t.id),
+  ])
+  for (const r of recentlyActive) r.state = states.get(r.ticketId) ?? ''
 
   // --- waiting on the human: cards, blocked next steps and blocked tickets, a ticket once ---
   // A PR's own ticket is not among `tickets`, but its decision cards still wait on the human.
@@ -548,6 +555,7 @@ function stateLines(ids: number[]): Map<number, string> {
       .orderBy(desc(schema.updates.createdAt), desc(schema.updates.id))
       .all())
       if (!out.has(r.ticketId)) out.set(r.ticketId, firstLine(r.body))
-  for (const [id, post] of lastProgressPosts(ids)) if (!out.has(id)) out.set(id, post.text)
+  // Only the tickets with no summary line: a progress post's line would be parsed for nothing.
+  for (const [id, post] of lastProgressPosts(ids.filter((id) => !out.has(id)))) out.set(id, post.text)
   return out
 }

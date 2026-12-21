@@ -2600,20 +2600,31 @@ function threadStats(parentType: schema.CommentParent, ids: number[]) {
  * waiting on one of the project's agents come too, with `as` set to it, for `actor` to answer as that
  * agent. Newest first; `waiting` counts the comments since the actor (or agent) last spoke.
  */
-export function listOpenThreads(projectId: number, actor: string) {
-  return openThreads(projectId, [actor], { agents: true, discussion: false })
+export function listOpenThreads(projectId: number, actor: string, pick?: ThreadPick) {
+  return openThreads(projectId, [actor], { agents: true, discussion: false, pick })
 }
+
+/**
+ * Whether a thread is wanted, from its last comment and its ticket (null off a ticket). It is asked only for
+ * the threads the read would return, before one is built: a caller that drops threads (archived ones, the
+ * ones older than a cursor, the held ones) says so here, and no title or last line is parsed for them.
+ */
+type ThreadPick = (last: { parentType: string; createdAt: string }, ticketId: number | null) => boolean
 
 /**
  * The threads in a project waiting on the human, who may sign in under several names (one per
  * device). A ticket's feed counts only its discussion here: progress posts are reports, not
  * questions, and a feed ending on an open decision is left to the decision itself.
  */
-export function listHumanThreads(projectId: number, names: string[]) {
-  return openThreads(projectId, names, { agents: false, discussion: true })
+export function listHumanThreads(projectId: number, names: string[], pick?: ThreadPick) {
+  return openThreads(projectId, names, { agents: false, discussion: true, pick })
 }
 
-function openThreads(projectId: number, me: string[], opts: { agents: boolean; discussion: boolean }) {
+function openThreads(
+  projectId: number,
+  me: string[],
+  opts: { agents: boolean; discussion: boolean; pick?: ThreadPick },
+) {
   getProject(projectId)
   const isMe = (name: string) => me.includes(name)
   const tickets = db.select().from(schema.tickets).where(eq(schema.tickets.projectId, projectId)).all()
@@ -2661,24 +2672,27 @@ function openThreads(projectId: number, me: string[], opts: { agents: boolean; d
       .all()
       .map((p) => [p.id, p.author]),
   )
-  type Subject = { ticketId: number | null; title: string; owners: string[] }
+  // A subject's title is built only when its thread is returned (in `entry` below): a title parses the
+  // post's body, and a project has thousands of posts, most of them in no returned thread.
+  type Subject = { ticketId: number | null; title: () => string; owners: string[] }
   const subjects = new Map<string, Subject>()
   for (const t of tickets)
     subjects.set(`ticket:${t.id}`, {
       ticketId: t.id,
-      title: t.title,
+      title: () => t.title,
       owners: t.prId === null ? [t.assignee, t.createdBy] : [authors.get(t.prId) ?? ''],
     })
   for (const u of updates)
     subjects.set(`update:${u.id}`, {
       ticketId: u.ticketId,
-      title: `post on #${u.ticketId} ${escapeMarkdown(ticketById.get(u.ticketId)?.title ?? '')}: ${gist(u.body, 60)}`,
+      title: () =>
+        `post on #${u.ticketId} ${escapeMarkdown(ticketById.get(u.ticketId)?.title ?? '')}: ${gist(u.body, 60)}`,
       owners: [u.author],
     })
   for (const r of reviews)
     subjects.set(`review:${r.id}`, {
       ticketId: null,
-      title: `review of PR #${r.prNumber} (${r.verdict})`,
+      title: () => `review of PR #${r.prNumber} (${r.verdict})`,
       owners: [r.author],
     })
 
@@ -2727,7 +2741,7 @@ function openThreads(projectId: number, me: string[], opts: { agents: boolean; d
       parentType: last.parentType,
       parentId: last.parentId,
       ticketId: subject.ticketId,
-      title: subject.title,
+      title: subject.title(),
       // The tab of the ticket's feed it is in: the last post's, or the post a reply is under; null off a ticket.
       tab:
         last.parentType === 'ticket'
@@ -2738,12 +2752,21 @@ function openThreads(projectId: number, me: string[], opts: { agents: boolean; d
       // Set when the thread waits on one of the project's agents: answer with comment as: <that name>.
       as,
       waiting: list.length - 1 - list.map((c) => who(c.author)).lastIndexOf(true),
-      last: { id: last.id, author: last.author, text: gist(last.body), createdAt: last.createdAt },
+      // The last line is parsed only when it is read: check_inbox returns no text, and its first poll returns every thread.
+      last: {
+        id: last.id,
+        author: last.author,
+        get text() {
+          return gist(last.body)
+        },
+        createdAt: last.createdAt,
+      },
     })
+    const wanted = () => !opts.pick || opts.pick(last, subject.ticketId)
     if (opts.discussion && last.parentType === 'ticket' && openDecisions.has(last.id)) continue
     const spoke = list.some((c) => isMe(c.author))
     if (!isMe(last.author) && (spoke || subject.owners.some(isMe))) {
-      out.push(entry(isMe, null))
+      if (wanted()) out.push(entry(isMe, null))
       continue
     }
     if (!opts.agents) continue
@@ -2759,7 +2782,7 @@ function openThreads(projectId: number, me: string[], opts: { agents: boolean; d
         subject.owners.some((o) => lower(o) === n)
       )
     })
-    if (agent) out.push(entry((name) => name === agent.name, agent.name))
+    if (agent && wanted()) out.push(entry((name) => name === agent.name, agent.name))
   }
   return out.sort((a, b) => b.last.createdAt.localeCompare(a.last.createdAt))
 }
@@ -2785,16 +2808,19 @@ export function myThreads(projectId: number, actor: string, since?: string | nul
           .map((t) => t.id),
       )
     : new Set<number>()
-  const newer = (t: { last: { createdAt: string } }) => from === null || Date.parse(t.last.createdAt) > from
-  const held = (t: { parentType: string; ticketId: number | null }) =>
-    prQueueHidden && (t.parentType === 'review' || (t.ticketId !== null && prTicketIds.has(t.ticketId)))
-  const everything = listOpenThreads(projectId, actor).filter(newer)
-  // Newest first, each one after `since`.
-  const threads = everything.filter((t) => !held(t))
   // A thread held back while the queue is hidden is not returned, so the cursor must not pass it: once the
   // queue is shown again, a poll from the cursor has to find it. The cursor is the newest returned thread
-  // older than the oldest held one (or `since` when there is none).
-  const heldAt = Math.min(...everything.filter(held).map((t) => Date.parse(t.last.createdAt)))
+  // older than the oldest held one (or `since` when there is none). The pick sees each thread the read would
+  // return, before it is built: a thread older than the cursor is left out, and a held one only counted here.
+  let heldAt = Infinity
+  const threads = listOpenThreads(projectId, actor, (last, ticketId) => {
+    if (from !== null && Date.parse(last.createdAt) <= from) return false
+    if (prQueueHidden && (last.parentType === 'review' || (ticketId !== null && prTicketIds.has(ticketId)))) {
+      heldAt = Math.min(heldAt, Date.parse(last.createdAt))
+      return false
+    }
+    return true
+  })
   const cursorThread = threads.find((t) => Date.parse(t.last.createdAt) < heldAt)
   const cursor = cursorThread?.last.createdAt ?? (from === null ? null : new Date(from).toISOString())
   return { cursor, threads }
