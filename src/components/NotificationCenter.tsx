@@ -301,7 +301,11 @@ export function NotificationCenter() {
           )}
         </PopoverTrigger>
       </Tip>
-      <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] gap-0 p-0">
+      <PopoverContent
+        align="end"
+        positionMethod="fixed"
+        className="max-h-(--available-height) w-80 max-w-[calc(100vw-2rem)] gap-0 overflow-y-auto p-0"
+      >
         <div className="flex items-center gap-2 border-b px-3 py-2">
           <PopoverTitle className="text-sm font-medium">{t('notifications.title')}</PopoverTitle>
           {finished.length > 0 && (

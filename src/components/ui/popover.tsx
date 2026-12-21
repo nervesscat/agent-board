@@ -18,19 +18,26 @@ function PopoverContent({
   alignOffset = 0,
   side = 'bottom',
   sideOffset = 4,
+  positionMethod = 'absolute',
   ref,
   initialFocus,
   ...props
 }: PopoverPrimitive.Popup.Props &
-  Pick<PopoverPrimitive.Positioner.Props, 'align' | 'alignOffset' | 'side' | 'sideOffset'>) {
+  Pick<
+    PopoverPrimitive.Positioner.Props,
+    'align' | 'alignOffset' | 'side' | 'sideOffset' | 'positionMethod'
+  >) {
   const focus = useFocusPastTips(ref, initialFocus)
   return (
     <PopoverPrimitive.Portal>
+      {/* A popover whose trigger sits in the sticky header is `fixed`: absolute, it moves with the page's
+          scroll and lags it by a frame, so the pointer can land on the trigger that it had covered. */}
       <PopoverPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}
         side={side}
         sideOffset={sideOffset}
+        positionMethod={positionMethod}
         className="isolate z-50"
       >
         <PopoverPrimitive.Popup

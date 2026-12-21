@@ -94,7 +94,11 @@ export function ProjectSwitcher() {
           </span>
           <ChevronsUpDown className="text-muted-foreground" />
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-64 gap-0 p-1">
+        <PopoverContent
+          align="start"
+          positionMethod="fixed"
+          className="w-64 gap-0 overflow-y-auto p-1 max-h-(--available-height)"
+        >
           {projects?.length ? (
             <div className="px-2 pt-1 pb-1.5 text-xs font-medium text-muted-foreground">
               {t('projectSwitcher.projects')}
