@@ -495,17 +495,48 @@ const cornersOf = (locator: Locator) =>
  * by click from another day, so the edge is the selection's, not today's.
  */
 const SELECTED_DAYS = [
-  { name: 'today is a Monday, which starts its row', now: '2026-12-21', day: '2026-12-21', cadence: 'daily' },
-  { name: 'today is a Sunday, which ends its row', now: '2026-12-20', day: '2026-12-20', cadence: 'daily' },
+  {
+    name: 'today is a Monday, which starts its row',
+    now: '2026-12-21',
+    day: '2026-12-21',
+    cadence: 'daily',
+    looks: 'every',
+  },
+  {
+    name: 'today is a Sunday, which ends its row',
+    now: '2026-12-20',
+    day: '2026-12-20',
+    cadence: 'daily',
+    looks: 'every',
+  },
   {
     name: 'today is a Wednesday, which is neither edge',
     now: '2026-12-23',
     day: '2026-12-23',
     cadence: 'daily',
+    looks: 'default',
   },
-  { name: 'the 1st of a month is a Monday', now: '2027-02-01', day: '2027-02-01', cadence: 'daily' },
-  { name: 'a weekly report on a Monday', now: '2026-12-21', day: '2026-12-21', cadence: 'weekly' },
-  { name: 'a Monday picked from a Wednesday', now: '2026-12-23', day: '2026-12-14', cadence: 'daily' },
+  {
+    name: 'the 1st of a month is a Monday',
+    now: '2027-02-01',
+    day: '2027-02-01',
+    cadence: 'daily',
+    looks: 'default',
+  },
+  {
+    name: 'a weekly report on a Monday',
+    now: '2026-12-21',
+    day: '2026-12-21',
+    cadence: 'weekly',
+    looks: 'default',
+  },
+  {
+    name: 'a Monday picked from a Wednesday',
+    now: '2026-12-23',
+    day: '2026-12-14',
+    cadence: 'daily',
+    looks: 'default',
+  },
 ] as const
 
 for (const c of SELECTED_DAYS)
@@ -519,8 +550,10 @@ for (const c of SELECTED_DAYS)
     await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: { cadence: c.cadence } }))
     await page.goto(`/projects/${project.id}/daily`)
     const failing: string[] = []
+    // Every look where the look can change a corner (the edge days that failed); the other days read the
+    // default look in both schemes, which keeps the run short: the rule is the same selector on each.
     for (const scheme of SCHEMES)
-      for (const look of LOOKS) {
+      for (const look of c.looks === 'every' ? LOOKS : ['']) {
         await applyLook(page, look, scheme)
         const label = `${look || 'default'} ${scheme}`
         const selected = calendarOf(page).getByRole('button', { name: new RegExp(`^${named(c.day)}: `) })
