@@ -1,14 +1,16 @@
 import { asc, inArray } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
-import type { StepTask } from '#/lib/roadmap'
+import { type Complexity } from '#/lib/constants'
+import { ROADMAP_KINDS, type StepTask } from '#/lib/roadmap'
 import type { WorkTimeline } from '#/lib/workTimeline'
 import { listTickets, laneTree } from './features'
+import { listRepos } from './repos'
 import { kindOf, listStages } from './stages'
 import { timelinesFor } from './workTimeline'
 
 /** The kinds of stage a top-level ticket is in to show on the roadmap: being worked or waiting. */
-const SHOWN = new Set(['active', 'blocked', 'review', 'approved'])
+const SHOWN = new Set(ROADMAP_KINDS)
 
 /** One row on the roadmap: a ticket or a lane, with its tasks in tree order. */
 export type RoadmapRow = {
@@ -18,6 +20,11 @@ export type RoadmapRow = {
   status: string
   branch: string
   updatedAt: string
+  /** The labels the ticket carries, as the ticket spells them. */
+  tags: string[]
+  complexity: Complexity
+  /** The repo the ticket's branch lives in: its own, else the project's first (null when it has none). */
+  repoId: number | null
   tasks: StepTask[]
   /** Its work timeline: the agents' spans, waits and hand-offs, the board's marks, totals and stalled. */
   work: WorkTimeline
@@ -40,6 +47,7 @@ export function roadmap(projectId: number): RoadmapTicket[] {
     .filter((t) => t.parentId === null && SHOWN.has(kindOf(stages, t.status)))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   const byId = new Map(all.map((x) => [x.id, x]))
+  const firstRepo = listRepos(projectId)[0]?.id ?? null
   const lanesOf = new Map(
     roots.map((t) => {
       const depth = (id: number) => {
@@ -87,6 +95,9 @@ export function roadmap(projectId: number): RoadmapTicket[] {
     status: t.status,
     branch: t.branch,
     updatedAt: t.updatedAt,
+    tags: t.tags,
+    complexity: t.complexity,
+    repoId: t.repoId ?? firstRepo,
     tasks: tasksOf(t.id),
     work: timelines.get(t.id)!.timeline,
   })

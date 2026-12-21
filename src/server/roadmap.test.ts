@@ -75,6 +75,40 @@ describe('roadmap', () => {
     expect(updated).toEqual([...updated].sort().reverse())
   })
 
+  it('gives every row its tags, complexity and repo, its lanes too', async () => {
+    const { db, schema } = await import('#/db')
+    const { eq } = await import('drizzle-orm')
+    const repo = db.select().from(schema.repos).where(eq(schema.repos.projectId, projectId)).get()!
+    const big = features.createTicket(
+      projectId,
+      {
+        title: 'tagged',
+        status: 'in_progress',
+        tags: ['UI', 'Roadmap'],
+        complexity: 'high',
+        repoId: repo.id,
+      },
+      'claude',
+    )
+    const lane = features.createTicket(
+      projectId,
+      { title: 'tagged lane', status: 'in_progress', parentId: big.id, tags: ['Docs'], complexity: 'max' },
+      'claude',
+    )
+    const plain = ticket('plain', 'review')
+
+    const view = roadmapModule.roadmap(projectId)
+    const row = view.find((t) => t.id === big.id)!
+    expect(row).toMatchObject({ tags: ['UI', 'Roadmap'], complexity: 'high', repoId: repo.id })
+    expect(row.lanes.find((l) => l.id === lane.id)).toMatchObject({
+      tags: ['Docs'],
+      complexity: 'max',
+      repoId: repo.id,
+    })
+    // A ticket that names no repo is in the project's first one.
+    expect(view.find((t) => t.id === plain.id)).toMatchObject({ tags: [], repoId: repo.id })
+  })
+
   it('answers on the API', async () => {
     const { api } = await import('./api')
     const res = await api.handle(new Request(`http://localhost/api/projects/${projectId}/roadmap`), 'enrique')
