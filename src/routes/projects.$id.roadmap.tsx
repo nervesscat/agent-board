@@ -1,34 +1,111 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, createFileRoute } from '@tanstack/react-router'
-import { Check, ChevronDown } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Link, createFileRoute, redirect } from '@tanstack/react-router'
+import { Check, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Actor } from '#/components/Actor'
 import { ChipTabs } from '#/components/Chips'
+import { DatePicker } from '#/components/DatePicker'
 import { DelayedLoading } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { Empty } from '#/components/Empty'
+import { Button } from '#/components/ui/button'
+import { Checkbox } from '#/components/ui/checkbox'
+import { Input } from '#/components/ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, type RoadmapTicket } from '#/lib/api'
-import { type Step, type StepGroup, type StepState, stepCounts, timeline } from '#/lib/roadmap'
-import { useStages } from '#/lib/project'
-import { remember, useRestoreRemembered } from '#/lib/remembered'
+import { COMPLEXITIES, type Complexity } from '#/lib/constants'
+import { useProject, useStages } from '#/lib/project'
+import { forget, recall, recallJson, rememberJson, useRestoreOnArrival } from '#/lib/remembered'
+import { ROADMAP_KINDS, type Step, type StepGroup, type StepState, stepCounts, timeline } from '#/lib/roadmap'
+import {
+  type Choice,
+  type Field,
+  type FilterRow,
+  NO_CHOICE,
+  SHOWS,
+  type Show,
+  UNASSIGNED,
+  UPDATED,
+  activeFields,
+  assigneeOptions,
+  choiceOf,
+  facetCounts,
+  filterTree,
+  hasChoiceParams,
+  isDefault,
+  isFiltering,
+  localDay,
+  paramsOf,
+  savedChoice,
+  tagOptions,
+} from '#/lib/roadmapFilter'
 import { STAGE_DOT, type StageLike, stageBadge, stageOf } from '#/lib/stages'
 
-const FILTERS = ['all', 'blocked', 'review'] as const
-type Filter = (typeof FILTERS)[number]
+const TEXT = z.string().optional().catch(undefined)
 
-// ?show= is the filter picked: every ticket, those with something blocked, or those in review. The one
-// picked is remembered per project, for a visit whose URL names none (all is written out, so it holds too).
+// The Roadmap's choice is in the URL: ?show= is the preset the chips pick (every ticket, those with something
+// blocked, or those in review), the fields are comma-separated lists (?stage=, ?tag=, ?who=, ?complexity=,
+// ?repo=) or one value (?updated=, with ?from= and ?to= for a custom range), and ?q= is the search. The choice
+// (all but the search) is remembered per project, for a visit whose URL names none of it.
 export const Route = createFileRoute('/projects/$id/roadmap')({
   component: Roadmap,
   validateSearch: z.object({
-    show: z.enum(FILTERS).optional().catch(undefined),
+    show: z.enum(SHOWS).optional().catch(undefined),
+    stage: TEXT,
+    tag: TEXT,
+    who: TEXT,
+    complexity: TEXT,
+    repo: TEXT,
+    updated: z.enum(UPDATED).optional().catch(undefined),
+    from: TEXT,
+    to: TEXT,
+    q: TEXT,
   }),
+  // A visit whose URL names no choice takes the one this project last had, before the page draws. Replaced, so
+  // Back does not return to the plain address. The server has no storage: it draws the plain address, and the
+  // browser's own visit corrects it (see useRestoreOnArrival).
+  beforeLoad: ({ params, search }) => {
+    if (typeof window === 'undefined' || hasChoiceParams(search)) return
+    const saved = storedChoice(params.id)
+    if (saved)
+      throw redirect({
+        to: '/projects/$id/roadmap',
+        params,
+        search: (s) => paramsOf(saved, typeof s.q === 'string' ? s.q : undefined),
+        replace: true,
+      })
+  },
 })
+
+const filtersKey = (projectId: string) => `roadmap.filters.${projectId}`
+/** The key the Blocked / Needs review preset was remembered under before the whole choice was. Read once, not written. */
+const presetKey = (projectId: string) => `roadmap.show.${projectId}`
+
+/**
+ * The choice this browser remembers for the project, if it is not the plain Roadmap. A choice stored under the
+ * old preset key alone is read once: it becomes the choice (written under the new key), and the old key goes.
+ */
+function storedChoice(projectId: string): Choice | undefined {
+  const saved = recallJson(filtersKey(projectId), savedChoice)
+  if (saved) return saved
+  const preset = recall(presetKey(projectId), SHOWS)
+  if (preset === undefined) return undefined
+  const migrated: Choice = { ...NO_CHOICE, show: preset }
+  keepChoice(projectId, migrated)
+  return isDefault(migrated) ? undefined : migrated
+}
+
+/** Remembers the choice as it now is in this browser; the plain one is forgotten. Only this key is written. */
+function keepChoice(projectId: string, c: Choice) {
+  forget(presetKey(projectId))
+  if (isDefault(c)) forget(filtersKey(projectId))
+  else rememberJson(filtersKey(projectId), c)
+}
 
 type Lane = RoadmapTicket['lanes'][number]
 /** A ticket or a lane as the view draws it: its stage and its timeline worked out. */
@@ -38,16 +115,44 @@ const hasState = (b: RoadmapItem, state: StepState) =>
   b.groups.some((g) => g.steps.some((s) => s.state === state))
 const isBlocked = (b: RoadmapItem) => b.stage.kind === 'blocked' || hasState(b, 'blocked')
 
+/** The field's name in the words of the page (its panel label, its chip). */
+const FIELD_NAME = {
+  stage: 'roadmap.filters.stage',
+  tag: 'roadmap.filters.tag',
+  who: 'roadmap.filters.assignee',
+  complexity: 'roadmap.filters.complexity',
+  repo: 'roadmap.filters.repo',
+  updated: 'roadmap.filters.updated',
+} as const satisfies Record<Field, string>
+
 function Roadmap() {
   const { t: tr } = useTranslation()
   const { id } = Route.useParams()
-  const { show: pickedShow } = Route.useSearch()
+  const params = Route.useSearch()
   const navigate = Route.useNavigate()
-  const show = pickedShow ?? 'all'
-  const showKey = `roadmap.show.${id}`
-  const showFilter = (v: Filter) => navigate({ search: (prev) => ({ ...prev, show: v }), replace: true })
-  useRestoreRemembered(showKey, pickedShow, FILTERS, showFilter)
+  const choice = choiceOf(params)
+  const q = params.q ?? ''
+  const now = new Date()
+  // Every change of the fields or the preset: the URL holds it, and this browser remembers it (not the search).
+  const change = (next: Partial<Choice>) => {
+    const c = { ...choice, ...next }
+    navigate({ search: (s) => ({ ...s, ...paramsOf(c, s.q) }), replace: true })
+    keepChoice(id, c)
+  }
+  const search = (next: string) =>
+    navigate({ search: (s) => ({ ...s, q: next || undefined }), replace: true })
+  const reset = () => {
+    navigate({ search: (s) => ({ ...s, ...paramsOf(NO_CHOICE), q: undefined }), replace: true })
+    keepChoice(id, NO_CHOICE)
+  }
+  // A page loaded from the server (a full load of the address) is not redirected by beforeLoad: the stored
+  // choice is put in the URL once the page has arrived, for that visit.
+  useRestoreOnArrival(id, !hasChoiceParams(params), () => {
+    const saved = storedChoice(id)
+    if (saved) navigate({ search: (s) => ({ ...s, ...paramsOf(saved, s.q) }), replace: true })
+  })
   const stages = useStages(id)
+  const { data: project } = useProject(id)
   const { data, isLoading, error } = useQuery({
     queryKey: ['roadmap', id],
     queryFn: () => get<RoadmapTicket[]>(`/api/projects/${id}/roadmap`),
@@ -58,13 +163,59 @@ function Roadmap() {
     stage: stageOf(stages, row.status),
     groups: timeline(row.tasks),
   })
-  const tickets = (data ?? []).map((t) => ({ ...item(t), lanes: t.lanes.map(item) }))
+  const all = data ?? []
+  const rows: FilterRow[] = all.flatMap((t) => [t, ...t.lanes])
+  // The tickets the fields and the search leave, each with the lanes it shows; the preset picks among them.
+  const kept = filterTree(all, choice, q, now)
+  const tickets = kept.map(({ ticket, lanes }) => ({ ...item(ticket), lanes: lanes.map(item) }))
   const blocked = tickets.filter((t) => isBlocked(t) || t.lanes.some(isBlocked))
   const review = tickets.filter((t) => t.stage.kind === 'review')
-  const shown = show === 'blocked' ? blocked : show === 'review' ? review : tickets
-  const every = tickets.flatMap((t) => [t, ...t.lanes])
+  const shown = choice.show === 'blocked' ? blocked : choice.show === 'review' ? review : tickets
+  const every = shown.flatMap((t) => [t, ...t.lanes])
+  const filtering = isFiltering(choice) || q.trim() !== ''
   // An en dash, not a 0, until the tickets are known.
   const n = (count: number) => (isLoading ? '–' : count)
+  const stageOptions = stages.filter((s) => ROADMAP_KINDS.includes(s.kind))
+  const repos = project?.repos ?? []
+  const valueOf = (field: Field): string => {
+    switch (field) {
+      case 'stage':
+        return choice.stage.map((k) => stages.find((s) => s.key === k)?.name ?? k).join(', ')
+      case 'tag':
+        return choice.tag.join(', ')
+      case 'who':
+        return choice.who.map((w) => (w === UNASSIGNED ? tr('roadmap.unassigned') : w)).join(', ')
+      case 'complexity':
+        return choice.complexity.map((c) => tr(`complexity.label.${c}`)).join(', ')
+      case 'repo':
+        return choice.repo
+          .map((r) => repos.find((x) => x.id === r)?.name)
+          .filter(Boolean)
+          .join(', ')
+      case 'updated':
+        if (choice.updated !== 'custom') return tr(UPDATED_KEY[choice.updated])
+        return [choice.from, choice.to].filter(Boolean).join(' – ') || tr('roadmap.filters.customRange')
+    }
+  }
+  const removeField = (field: Field) =>
+    change(
+      field === 'stage'
+        ? { stage: [] }
+        : field === 'tag'
+          ? { tag: [] }
+          : field === 'who'
+            ? { who: [] }
+            : field === 'complexity'
+              ? { complexity: [] }
+              : field === 'repo'
+                ? { repo: [] }
+                : { updated: 'any', from: '', to: '' },
+    )
+  const chips = activeFields(choice).map((field) => {
+    const name = tr(FIELD_NAME[field])
+    const value = valueOf(field)
+    return { field, name, value, remove: tr('roadmap.filters.removeFilter', { field: name, value }) }
+  })
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -78,24 +229,71 @@ function Roadmap() {
             { key: 'blocked', label: tr('roadmap.filter.blocked'), count: n(blocked.length) },
             { key: 'review', label: tr('roadmap.filter.review'), count: n(review.length) },
           ]}
-          value={show}
-          onChange={(v: Filter) => {
-            showFilter(v)
-            remember(showKey, v)
-          }}
+          value={choice.show}
+          onChange={(v: Show) => change({ show: v })}
           // A long translation wraps onto a second row instead of widening the page.
           listClassName="max-w-full max-sm:flex-wrap max-sm:group-data-horizontal/tabs:h-auto"
         />
       </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <FilterPanel
+          choice={choice}
+          q={q}
+          now={now}
+          rows={rows}
+          stages={stageOptions}
+          repos={repos}
+          tags={tagOptions(rows)}
+          assignees={assigneeOptions(rows)}
+          anySet={filtering || choice.show !== 'all'}
+          onChange={change}
+          onReset={reset}
+        />
+        <RoadmapSearch q={q} onSearch={search} />
+      </div>
+      {filtering && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span role="status" className="mr-1 text-muted-foreground tabular-nums">
+            {tr('roadmap.filters.showing', { count: all.length, shown: shown.length, total: all.length })}
+          </span>
+          {chips.map((c) => (
+            <span
+              key={c.field}
+              className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border bg-muted/50 py-0.5 pr-0.5 pl-2.5 text-xs max-sm:min-h-11 max-sm:pl-3"
+            >
+              <span className="min-w-0 break-words">
+                {c.name}: {c.value}
+              </span>
+              <Tip content={c.remove}>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  className="shrink-0 max-sm:size-11"
+                  aria-label={c.remove}
+                  onClick={() => removeField(c.field)}
+                >
+                  <X />
+                </Button>
+              </Tip>
+            </span>
+          ))}
+          <Button variant="ghost" size="sm" className="max-sm:h-11" onClick={reset}>
+            {tr('roadmap.filters.reset')}
+          </Button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-xs text-muted-foreground">
         <div className="flex flex-wrap gap-4">
-          <Stat n={n(tickets.length)} label={tr('roadmap.stat.tickets', { count: tickets.length })} />
+          <Stat n={n(shown.length)} label={tr('roadmap.stat.tickets', { count: shown.length })} />
           <Stat
-            n={n(every.length - tickets.length)}
-            label={tr('roadmap.stat.lanes', { count: every.length - tickets.length })}
+            n={n(every.length - shown.length)}
+            label={tr('roadmap.stat.lanes', { count: every.length - shown.length })}
           />
           <Stat n={n(every.filter(isBlocked).length)} label={tr('roadmap.stat.blocked')} amber />
-          <Stat n={n(review.length)} label={tr('roadmap.stat.inReview')} />
+          <Stat
+            n={n(shown.filter((t) => t.stage.kind === 'review').length)}
+            label={tr('roadmap.stat.inReview')}
+          />
         </div>
       </div>
       {error ? (
@@ -125,11 +323,18 @@ function Roadmap() {
             ))}
           </div>
         </DelayedLoading>
+      ) : kept.length === 0 && filtering ? (
+        <Empty>
+          <p>{tr('roadmap.filters.noMatch')}</p>
+          <Button variant="outline" size="sm" className="mt-3 max-sm:h-11" onClick={reset}>
+            {tr('roadmap.filters.reset')}
+          </Button>
+        </Empty>
       ) : shown.length === 0 ? (
         <Empty>
-          {show === 'all'
+          {choice.show === 'all'
             ? tr('roadmap.empty.all')
-            : show === 'blocked'
+            : choice.show === 'blocked'
               ? tr('roadmap.empty.blocked')
               : tr('roadmap.empty.review')}
         </Empty>
@@ -139,6 +344,335 @@ function Roadmap() {
             <TicketRows key={t.row.id} projectId={id} ticket={t} lanes={t.lanes} />
           ))}
         </div>
+      )}
+    </div>
+  )
+}
+
+const UPDATED_KEY = {
+  any: 'roadmap.filters.anyTime',
+  '1d': 'roadmap.filters.last24h',
+  '7d': 'roadmap.filters.last7d',
+  '30d': 'roadmap.filters.last30d',
+  custom: 'roadmap.filters.customRange',
+} as const satisfies Record<Choice['updated'], string>
+
+/** A list with the value already in it kept, once, whatever casing a tag was spelled in. */
+const distinct = (xs: string[]) => {
+  const seen = new Set<string>()
+  return xs.filter((x) => {
+    const key = x.toLowerCase()
+    return !seen.has(key) && Boolean(seen.add(key))
+  })
+}
+
+/** The filter button (a count of the fields set) and its panel: every field, each change applied at once. */
+function FilterPanel({
+  choice,
+  q,
+  now,
+  rows,
+  stages,
+  repos,
+  tags,
+  assignees,
+  anySet,
+  onChange,
+  onReset,
+}: {
+  choice: Choice
+  q: string
+  now: Date
+  rows: FilterRow[]
+  stages: StageLike[]
+  repos: { id: number; name: string }[]
+  tags: string[]
+  assignees: string[]
+  /** Whether anything is set (a field, the preset or the search): Reset is offered then. */
+  anySet: boolean
+  onChange: (next: Partial<Choice>) => void
+  onReset: () => void
+}) {
+  const { t: tr } = useTranslation()
+  const words = tr('roadmap.filters.filterButton')
+  const count = (field: Field) => facetCounts(rows, choice, q, now, field)
+  const stageCount = count('stage')
+  const tagCount = count('tag')
+  const whoCount = count('who')
+  const complexityCount = count('complexity')
+  const repoCount = count('repo')
+  const set = activeFields(choice).length
+  const today = localDay(now)
+  const toggle = <T,>(list: T[], value: T, on: boolean) =>
+    on ? [...list, value] : list.filter((x) => x !== value)
+  return (
+    <Popover>
+      <Tip content={words}>
+        <PopoverTrigger
+          render={<Button variant="outline" size="icon" className="relative max-sm:size-11" />}
+          aria-label={words}
+        >
+          <SlidersHorizontal />
+          {set > 0 && (
+            <span className="absolute -top-1 -right-1 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 font-medium text-primary-foreground tabular-nums">
+              {set}
+            </span>
+          )}
+        </PopoverTrigger>
+      </Tip>
+      <PopoverContent
+        align="start"
+        aria-label={tr('roadmap.filters.panelTitle')}
+        className="w-[min(24rem,calc(100vw-2rem))] max-h-[min(36rem,var(--available-height))] gap-0 overflow-hidden p-0"
+      >
+        <div className="min-h-0 space-y-4 overflow-y-auto p-3">
+          <FieldBlock label={tr('roadmap.filters.stage')}>
+            {stages.map((s) => (
+              <Option
+                key={s.key}
+                label={s.name}
+                checked={choice.stage.includes(s.key)}
+                count={stageCount.get(s.key) ?? 0}
+                onChange={(on) => onChange({ stage: toggle(choice.stage, s.key, on) })}
+              />
+            ))}
+          </FieldBlock>
+          <FieldBlock label={tr('roadmap.filters.tag')}>
+            <ListSearch
+              label={tr('roadmap.filters.searchTags')}
+              noMatch={tr('roadmap.filters.noOptions')}
+              options={distinct([...choice.tag, ...tags]).map((name) => ({
+                key: name,
+                label: name,
+                checked: choice.tag.some((x) => x.toLowerCase() === name.toLowerCase()),
+                count: tagCount.get(name.toLowerCase()) ?? 0,
+                onChange: (on: boolean) =>
+                  onChange({
+                    tag: on
+                      ? [...choice.tag, name]
+                      : choice.tag.filter((x) => x.toLowerCase() !== name.toLowerCase()),
+                  }),
+              }))}
+            />
+          </FieldBlock>
+          <FieldBlock label={tr('roadmap.filters.assignee')}>
+            <ListSearch
+              label={tr('roadmap.filters.searchPeople')}
+              noMatch={tr('roadmap.filters.noOptions')}
+              options={[
+                UNASSIGNED,
+                ...distinct([...choice.who.filter((w) => w !== UNASSIGNED), ...assignees]),
+              ].map((name) => ({
+                key: name,
+                label: name === UNASSIGNED ? tr('roadmap.unassigned') : name,
+                checked: choice.who.includes(name),
+                count: whoCount.get(name) ?? 0,
+                onChange: (on: boolean) => onChange({ who: toggle(choice.who, name, on) }),
+              }))}
+            />
+          </FieldBlock>
+          <FieldBlock label={tr('roadmap.filters.complexity')}>
+            {COMPLEXITIES.map((c: Complexity) => (
+              <Option
+                key={c}
+                label={tr(`complexity.label.${c}`)}
+                checked={choice.complexity.includes(c)}
+                count={complexityCount.get(c) ?? 0}
+                onChange={(on) => onChange({ complexity: toggle(choice.complexity, c, on) })}
+              />
+            ))}
+          </FieldBlock>
+          {repos.length >= 2 && (
+            <FieldBlock label={tr('roadmap.filters.repo')}>
+              {repos.map((r) => (
+                <Option
+                  key={r.id}
+                  label={r.name}
+                  checked={choice.repo.includes(r.id)}
+                  count={repoCount.get(String(r.id)) ?? 0}
+                  onChange={(on) => onChange({ repo: toggle(choice.repo, r.id, on) })}
+                />
+              ))}
+            </FieldBlock>
+          )}
+          <FieldBlock label={tr('roadmap.filters.updated')}>
+            <div role="radiogroup" aria-label={tr('roadmap.filters.updated')} className="space-y-0.5">
+              {UPDATED.map((u) => (
+                <label
+                  key={u}
+                  className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-sm px-1 text-sm hover:bg-muted sm:min-h-7"
+                >
+                  <input
+                    type="radio"
+                    name="roadmap-updated"
+                    value={u}
+                    checked={choice.updated === u}
+                    onChange={() => onChange({ updated: u, ...(u === 'custom' ? {} : { from: '', to: '' }) })}
+                    className="size-4 accent-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  />
+                  {tr(UPDATED_KEY[u])}
+                </label>
+              ))}
+            </div>
+            {choice.updated === 'custom' && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                <DatePicker
+                  placeholder={tr('roadmap.filters.from')}
+                  value={choice.from || undefined}
+                  max={choice.to || today}
+                  onChange={(d: string | undefined) => onChange({ from: d ?? '' })}
+                />
+                <DatePicker
+                  placeholder={tr('roadmap.filters.to')}
+                  value={choice.to || undefined}
+                  min={choice.from || undefined}
+                  max={today}
+                  onChange={(d: string | undefined) => onChange({ to: d ?? '' })}
+                />
+              </div>
+            )}
+          </FieldBlock>
+        </div>
+        <div className="flex justify-end border-t p-2">
+          <Button variant="ghost" size="sm" className="max-sm:h-11" disabled={!anySet} onClick={onReset}>
+            {tr('roadmap.filters.reset')}
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+function FieldBlock({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="min-w-0 space-y-1">
+      <legend className="mb-1 text-xs font-medium text-muted-foreground">{label}</legend>
+      {children}
+    </fieldset>
+  )
+}
+
+/** One checkbox of a field, with the count of the rows it leaves. */
+function Option({
+  label,
+  checked,
+  count,
+  onChange,
+}: {
+  label: string
+  checked: boolean
+  count: number
+  onChange: (on: boolean) => void
+}) {
+  // The label names the box alone: the count sits beside it, not in the name a screen reader reads.
+  const id = useId()
+  return (
+    <div className="flex items-center gap-2.5 rounded-sm px-1 text-sm hover:bg-muted">
+      <Checkbox id={id} checked={checked} onCheckedChange={(on) => onChange(on)} />
+      <label
+        htmlFor={id}
+        className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center break-words sm:min-h-7"
+      >
+        {label}
+      </label>
+      <span className="tabular-nums text-muted-foreground">{count}</span>
+    </div>
+  )
+}
+
+/**
+ * A field with many values (tags, people): a search field, and the values in a list of a fixed height that
+ * scrolls inside itself. The values picked stay listed, so one can be taken off whatever the search says.
+ */
+function ListSearch({
+  label,
+  noMatch,
+  options,
+}: {
+  label: string
+  noMatch: string
+  options: { key: string; label: string; checked: boolean; count: number; onChange: (on: boolean) => void }[]
+}) {
+  const [query, setQuery] = useState('')
+  const needle = query.trim().toLowerCase()
+  const found = options.filter((o) => o.label.toLowerCase().includes(needle) || o.checked)
+  return (
+    <div className="space-y-1">
+      <Input
+        type="search"
+        aria-label={label}
+        placeholder={label}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        className="h-8 max-sm:h-11 [&::-webkit-search-cancel-button]:hidden"
+      />
+      <div className="max-h-44 overflow-y-auto pr-1">
+        {found.length === 0 && <p className="px-1 py-1 text-xs text-muted-foreground">{noMatch}</p>}
+        {found.map((o) => (
+          <Option key={o.key} label={o.label} checked={o.checked} count={o.count} onChange={o.onChange} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The search over the tickets (`?q=`): what is typed reaches the URL once the typing pauses; Escape or the
+ * clear button empty it at once. The search is not remembered: it is in the URL, for a link to share.
+ */
+function RoadmapSearch({ q, onSearch }: { q: string; onSearch: (q: string) => void }) {
+  const { t } = useTranslation()
+  const [text, setText] = useState(q)
+  // The query this field last sent: another one in the URL came from elsewhere (a link, Back).
+  const sent = useRef(q)
+  const send = useRef(onSearch)
+  send.current = onSearch
+  useEffect(() => {
+    if (q === sent.current) return
+    sent.current = q
+    setText(q)
+  }, [q])
+  useEffect(() => {
+    const next = text.trim()
+    if (next === sent.current) return
+    const typing = setTimeout(() => {
+      sent.current = next
+      send.current(next)
+    }, 200)
+    return () => clearTimeout(typing)
+  }, [text])
+  const clear = () => {
+    setText('')
+    sent.current = ''
+    send.current('')
+  }
+  return (
+    <div className="relative min-w-0 flex-1 basis-56 sm:max-w-sm">
+      <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        type="search"
+        aria-label={t('roadmap.filters.search')}
+        placeholder={t('roadmap.filters.search')}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape' || !text) return
+          e.preventDefault()
+          clear()
+        }}
+        className="h-8 pr-9 pl-8 max-sm:h-11 [&::-webkit-search-cancel-button]:hidden"
+      />
+      {text && (
+        <Tip content={t('roadmap.filters.clearSearch')}>
+          <button
+            type="button"
+            aria-label={t('roadmap.filters.clearSearch')}
+            onClick={clear}
+            className="absolute top-1/2 right-0.5 flex size-8 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-sm:size-11"
+          >
+            <X className="size-4" />
+          </button>
+        </Tip>
       )}
     </div>
   )
