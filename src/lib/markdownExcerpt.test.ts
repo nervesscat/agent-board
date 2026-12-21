@@ -833,3 +833,29 @@ describe('excerpt reference-style link serialization scenarios', () => {
     expect(shown(excerpt)).not.toContain(']:')
   })
 })
+
+describe('excerptMarkdown memo', () => {
+  it('gives the same excerpt again, and a different one for a different max', () => {
+    const body = '**Ship** the *fix* now\n\nmore words here'
+    const first = excerptMarkdown(body, 60)
+    expect(excerptMarkdown(body, 60)).toBe(first)
+    expect(excerptMarkdown(body, 6)).not.toBe(first)
+    expect(excerptMarkdown(body, 60)).toBe(first)
+  })
+
+  it('keeps every excerpt right once more bodies pass through than the memo holds', () => {
+    const first = excerptMarkdown('item 0 **bold**', 40)
+    // More than the memo holds (2048 entries): item 0 is dropped.
+    for (let i = 1; i < 2100; i++) excerptMarkdown(`item ${i} **bold**`, 40)
+    // Item 0 was dropped from the memo: it is read again, to the same excerpt.
+    expect(excerptMarkdown('item 0 **bold**', 40)).toBe(first)
+    expect(excerptMarkdown('item 2099 **bold**', 40)).toBe('item 2099 **bold**')
+  })
+
+  it('reads a body past the memo limit in full, the same each time', () => {
+    const long = 'word '.repeat(4000)
+    const first = excerptMarkdown(long, 30)
+    expect(first.startsWith('word word')).toBe(true)
+    expect(excerptMarkdown(long, 30)).toBe(first)
+  })
+})

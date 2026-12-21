@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BoardAddress } from '../boardAddress'
 
 import { AGENTS } from '#/lib/agents'
@@ -17,6 +17,12 @@ const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'agent-
 process.env.DATA_DIR = path.join(tmp, 'data')
 process.env.CLAUDE_HOME = path.join(tmp, 'claude-home')
 process.env.BOARD_ENV = 'test'
+
+// Count the titles escaped for a release alert: a title parses as markdown, so only the ones shown are escaped.
+vi.mock('#/lib/markdownPlain', async (importOriginal) => {
+  const real = await importOriginal<typeof import('#/lib/markdownPlain')>()
+  return { ...real, escapeMarkdown: vi.fn(real.escapeMarkdown) }
+})
 
 const DAY = 24 * 60 * 60_000
 const NOW = Date.parse('2030-06-15T12:00:00.000Z')
@@ -733,6 +739,18 @@ describe('idea 3: release due', () => {
     expect(alert!.buttons).toEqual([
       { id: 'open', label: 'Open the tickets', kind: 'link', href: `/projects/${projectId}/features` },
     ])
+  })
+
+  it('escapes only the ten titles it shows, and counts the rest', async () => {
+    const plain = await import('#/lib/markdownPlain')
+    const { projectId, put } = releaseProject({ key: 'release', name: 'Release' })
+    for (let i = 0; i < 14; i++) put(`Fix ${i}`, setup.RELEASE_DUE_DAYS)
+    vi.mocked(plain.escapeMarkdown).mockClear()
+    const [alert] = await check(release(), projectId)
+    expect(alert!.details).toHaveLength(11)
+    expect(alert!.details!.at(-1)).toBe('and 4 more')
+    // The stage's name and the ten titles shown: eleven escapes, where one per title would be fifteen.
+    expect(vi.mocked(plain.escapeMarkdown).mock.calls.length).toBeLessThanOrEqual(12)
   })
 
   it('shows a ticket title in the release detail as written', async () => {
