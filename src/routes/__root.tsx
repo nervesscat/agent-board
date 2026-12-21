@@ -234,7 +234,7 @@ function PagesMenu() {
           <Menu />
         </PopoverTrigger>
       </Tip>
-      <PopoverContent align="end" className="w-52 gap-0 p-1">
+      <PopoverContent align="end" positionMethod="fixed" className="w-52 gap-0 p-1">
         <GettingStartedMenuItem className={MENU_ITEM} onGo={() => setOpen(false)} />
         {PAGES.map((p) => (
           <Link key={p.to} to={p.to} onClick={() => setOpen(false)} className={MENU_ITEM}>

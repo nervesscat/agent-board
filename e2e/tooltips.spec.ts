@@ -2237,3 +2237,110 @@ test("one Escape closes the notifications popover while a notice's Dismiss toolt
   await page.keyboard.press('Escape')
   await expect(panel).toHaveCount(0)
 })
+
+test('a popover in the sticky header stays where its trigger is when the page scrolls, at once', async ({
+  page,
+  project,
+  human,
+}) => {
+  await ok(
+    human.post('/api/test/alerts', {
+      data: { projectId: project.id, subject: 'Scroll under it', title: 'Scroll under it' },
+    }),
+  )
+  await page.goto(`/projects/${project.id}`)
+  // The popover's own animations are done: its box is then where it rests.
+  const restedTop = (box: Locator) =>
+    box.evaluate(async (el) => {
+      await Promise.all(el.getAnimations().map((animation) => animation.finished))
+      return el.getBoundingClientRect().top
+    })
+  // The page is taller than the window once its cards have loaded: then it can scroll.
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight))
+    .toBe(true)
+  const triggers = [
+    { trigger: page.getByRole('button', { name: 'Notifications', exact: true }), name: 'notifications' },
+    { trigger: page.getByRole('button', { name: 'Project', exact: true }), name: 'project' },
+    { trigger: page.getByRole('button', { name: /^Getting started, / }), name: 'getting started' },
+  ]
+  for (const { trigger, name } of triggers) {
+    await trigger.click()
+    const panel = page.getByRole('dialog')
+    await expect(panel).toBeVisible()
+    const before = await restedTop(panel)
+    // The page scrolls, and the popover is read in the same task, before any frame can move it: a popover
+    // placed in the page would still sit where it was, a row of the page up, and a pointer resting there
+    // would land on the trigger it covered.
+    const read = await panel.evaluate((el) => {
+      window.scrollTo(0, 60)
+      return { scrollY: window.scrollY, top: el.getBoundingClientRect().top }
+    })
+    expect(read.scrollY).toBe(60)
+    // A whole pixel of slack for sub-pixel rounding: a popover that the page moved is 60 px off.
+    expect(Math.abs(read.top - before)).toBeLessThan(1)
+    if (name === 'getting started') {
+      // A tooltip inside the popover still shows over it, where its own control is.
+      await panel.getByRole('button', { name: 'Dismiss Getting started', exact: true }).hover()
+      await expect(tooltip(page)).toHaveText('Hide Getting started for good')
+    }
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    // Keyboard: the trigger opens the same popover, and closing it gives the focus back to the trigger.
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+    await expect(panel).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+  }
+  // On a phone the header keeps one menu of the pages instead of the buttons above.
+  await page.setViewportSize({ width: 390, height: 664 })
+  await page.getByRole('button', { name: 'Pages', exact: true }).click()
+  const menu = page.getByRole('dialog')
+  await expect(menu).toBeVisible()
+  const menuBefore = await restedTop(menu)
+  const menuRead = await menu.evaluate((el) => {
+    window.scrollTo(0, 60)
+    return { scrollY: window.scrollY, top: el.getBoundingClientRect().top }
+  })
+  expect(menuRead.scrollY).toBe(60)
+  expect(Math.abs(menuRead.top - menuBefore)).toBeLessThan(1)
+})
+
+test("a notice's Dismiss tooltip, hovered as the page scrolls under the pointer, still opens and stays open", async ({
+  page,
+  project,
+  human,
+}) => {
+  await ok(
+    human.post('/api/test/alerts', {
+      data: { projectId: project.id, subject: 'Hover dismiss', title: 'Hover dismiss' },
+    }),
+  )
+  await page.goto(`/projects/${project.id}`)
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight))
+    .toBe(true)
+  await page.getByRole('button', { name: 'Notifications', exact: true }).click()
+  const panel = page.getByRole('dialog')
+  await expect(panel).toBeVisible()
+  const dismiss = panel.getByRole('button', { name: 'Dismiss Hover dismiss', exact: true })
+  await expect(dismiss).toBeVisible()
+  // The pointer goes to where the notice is read in the same task as a scroll, before the popover has moved
+  // back under its bell. Then the popover settles where it belongs, and the pointer is over the Dismiss there.
+  const at = await dismiss.evaluate((el) => {
+    window.scrollTo(0, 60)
+    const r = el.getBoundingClientRect()
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2, scrollY: window.scrollY }
+  })
+  expect(at.scrollY).toBe(60)
+  await page.mouse.move(at.x, at.y)
+  // Then the popover settles, and the notice's Dismiss tooltip is still the one open, 300 ms and more later.
+  await page.waitForTimeout(300)
+  await expect(tooltip(page)).toHaveText('Dismiss Hover dismiss', { timeout: 1000 })
+  // The original test's end: the first Escape closes the popover the tooltip sits in.
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+})
