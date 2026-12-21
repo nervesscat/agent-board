@@ -4,7 +4,7 @@ import { db, schema } from '#/db'
 import { type StageKind, URGENT_TODO_DAYS, URGENT_TODO_TAGS } from '#/lib/constants'
 import { faultTagOf, leadKindOf } from '#/lib/kindWords'
 import { mergeLayout, shownIn } from '#/lib/layout'
-import { askingHuman } from '#/lib/needsYou'
+import { askingHuman, asksHuman } from '#/lib/needsYou'
 import { stageColumn } from '#/lib/stages'
 import { nextTask } from '#/lib/tasks'
 import { activityOf, STALE_MS } from '#/lib/workTimeline'
@@ -214,11 +214,22 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
       isDraft: p.isDraft,
       updatedAt: p.updatedAt,
     }))
+  const prQueueHidden = !moduleOn(project.id, 'nav.prs')
   const threads = humans.length
     ? askingHuman(
-        listHumanThreads(project.id, humans).filter(
-          (th) => th.ticketId === null || byId.has(th.ticketId) || prTicketById.has(th.ticketId),
-        ),
+        // A thread the summary does not show is not built, since its title and last line parse markdown: one on
+        // a ticket that does not ask the human; while the PR queue is hidden, a PR's own ticket's and a PR review's.
+        listHumanThreads(project.id, humans, (last, ticketId) => {
+          if (
+            prQueueHidden &&
+            (last.parentType === 'review' || (ticketId !== null && prTicketById.has(ticketId)))
+          )
+            return false
+          return (
+            ticketId === null ||
+            ((byId.has(ticketId) || prTicketById.has(ticketId)) && asksHuman(kindOfTicket(ticketId)))
+          )
+        }),
         kindOfTicket,
       ).map(({ as: _as, ...th }) => ({
         ...th,
@@ -618,7 +629,8 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
       .get()?.n ?? 0
 
   // Orchestrators' changes of the project's instructions, applied and waiting on the human's review.
-  const instructionChanges = pendingInstructionChanges(project.id).map((c) => ({
+  const instructionsShown = moduleOn(project.id, 'nav.instructions')
+  const instructionChanges = (instructionsShown ? pendingInstructionChanges(project.id) : []).map((c) => ({
     changeId: c.id,
     projectId: c.projectId,
     changedBy: c.changedBy,
@@ -642,7 +654,6 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
   }))
 
   // A menu page the layout hides raises nothing here: its rows and its tickets' entries are left out.
-  const prQueueHidden = !moduleOn(project.id, 'nav.prs')
   const shownDecisions = prQueueHidden ? decisions.filter((d) => !d.prTicket) : decisions
   // The PR queue's threads: a PR's own ticket's, and a PR review's (its review result, no ticket).
   const shownThreads = prQueueHidden
@@ -650,7 +661,7 @@ function projectSummary(project: schema.Project, ctx: { now: Date; date: string;
     : threads
   const shownPrs = prQueueHidden ? [] : prsToReview
   const shownClosedPrs = prQueueHidden ? [] : closedPrs
-  const shownInstructionChanges = moduleOn(project.id, 'nav.instructions') ? instructionChanges : []
+  const shownInstructionChanges = instructionsShown ? instructionChanges : []
   const shownWorkflowChanges = moduleOn(project.id, 'nav.workflow') ? workflowChanges : []
 
   // --- next: the head of the first open column that lines work up (not a backlog) ---

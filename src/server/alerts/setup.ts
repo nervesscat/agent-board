@@ -478,10 +478,11 @@ const releaseType: AlertType = {
         severity: 'info',
         title: 'Time to cut a release',
         body: `${n} ticket${n === 1 ? ' is' : 's are'} waiting in ${escapeMarkdown(stage.name)}, the oldest for ${oldest} day${oldest === 1 ? '' : 's'}.`,
-        details: lines(
-          waiting.map((t) => `#${t.id} ${escapeMarkdown(t.title)} (${t.days} d)`),
-          10,
-        ),
+        // Only the lines shown are escaped (a title parses): the first ten, then how many more.
+        details: [
+          ...waiting.slice(0, 10).map((t) => `#${t.id} ${escapeMarkdown(t.title)} (${t.days} d)`),
+          ...(waiting.length > 10 ? [`and ${waiting.length - 10} more`] : []),
+        ],
         buttons: [
           {
             id: 'open',
