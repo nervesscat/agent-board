@@ -87,11 +87,12 @@ function Calendar({
         week: cn('mt-2 flex w-full', defaultClassNames.week),
         week_number_header: cn('w-(--cell-size) select-none', defaultClassNames.week_number_header),
         week_number: cn('text-[0.8rem] text-muted-foreground select-none', defaultClassNames.week_number),
+        // A range's ends are rounded at the row's edge; a single selected day keeps an ordinary day's corners.
         day: cn(
-          'group/day relative aspect-square h-full w-full rounded-(--cell-radius) p-0 text-center select-none [&:last-child[data-selected=true]_button]:rounded-r-(--cell-radius)',
+          'group/day relative aspect-square h-full w-full rounded-(--cell-radius) p-0 text-center select-none [&:last-child[data-selected=true]_button:not([data-selected-single=true])]:rounded-r-(--cell-radius)',
           props.showWeekNumber
-            ? '[&:nth-child(2)[data-selected=true]_button]:rounded-l-(--cell-radius)'
-            : '[&:first-child[data-selected=true]_button]:rounded-l-(--cell-radius)',
+            ? '[&:nth-child(2)[data-selected=true]_button:not([data-selected-single=true])]:rounded-l-(--cell-radius)'
+            : '[&:first-child[data-selected=true]_button:not([data-selected-single=true])]:rounded-l-(--cell-radius)',
           defaultClassNames.day,
         ),
         range_start: cn(

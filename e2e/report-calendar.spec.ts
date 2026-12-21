@@ -475,3 +475,74 @@ test('the date picker calendar sits on its popover: see-through in every look, l
       await page.keyboard.press('Escape')
     }
 })
+
+/** The corners of a day button: top-left, top-right, bottom-right, bottom-left. */
+const cornersOf = (locator: Locator) =>
+  locator.evaluate((el) => {
+    const s = getComputedStyle(el)
+    return [
+      s.borderTopLeftRadius,
+      s.borderTopRightRadius,
+      s.borderBottomRightRadius,
+      s.borderBottomLeftRadius,
+    ]
+  })
+
+/**
+ * A selected day keeps the corners of an ordinary day, wherever its row starts or ends. The clock is pinned
+ * (the day the calendar calls today): a Monday starts a row and a Sunday ends one (the week starts on Monday),
+ * and a Wednesday is neither, so only the first two can show a row's edge rule. The last case picks a Monday
+ * by click from another day, so the edge is the selection's, not today's.
+ */
+const SELECTED_DAYS = [
+  { name: 'today is a Monday, which starts its row', now: '2026-12-21', day: '2026-12-21', cadence: 'daily' },
+  { name: 'today is a Sunday, which ends its row', now: '2026-12-20', day: '2026-12-20', cadence: 'daily' },
+  {
+    name: 'today is a Wednesday, which is neither edge',
+    now: '2026-12-23',
+    day: '2026-12-23',
+    cadence: 'daily',
+  },
+  { name: 'the 1st of a month is a Monday', now: '2027-02-01', day: '2027-02-01', cadence: 'daily' },
+  { name: 'a weekly report on a Monday', now: '2026-12-21', day: '2026-12-21', cadence: 'weekly' },
+  { name: 'a Monday picked from a Wednesday', now: '2026-12-23', day: '2026-12-14', cadence: 'daily' },
+] as const
+
+for (const c of SELECTED_DAYS)
+  test(`a selected day keeps the corners of an ordinary day in every look: ${c.name}`, async ({
+    page,
+    project,
+    human,
+  }) => {
+    test.setTimeout(4 * 60_000)
+    await page.clock.setFixedTime(new Date(`${c.now}T12:00:00`))
+    await ok(human.patch(`/api/projects/${project.id}/report-settings`, { data: { cadence: c.cadence } }))
+    await page.goto(`/projects/${project.id}/daily`)
+    const failing: string[] = []
+    for (const scheme of SCHEMES)
+      for (const look of LOOKS) {
+        await applyLook(page, look, scheme)
+        const label = `${look || 'default'} ${scheme}`
+        const selected = calendarOf(page).getByRole('button', { name: new RegExp(`^${named(c.day)}: `) })
+        if (c.day !== c.now) await selected.click()
+        await expect(selected, label).toHaveAttribute('data-selected-single', 'true')
+        const ordinary = calendarOf(page)
+          .locator('button[data-day]:not([data-today]):not([data-selected-single="true"])')
+          .first()
+        // The corners are read again until they settle: a re-render between the lookup and the read leaves
+        // them empty for a moment, and the last reading is what a look that never settles reports.
+        const compare = async () => {
+          const mine = await cornersOf(selected)
+          const other = await cornersOf(ordinary)
+          const same = mine.every(Boolean) && mine.join() === other.join()
+          return same ? 'same' : `${mine.join(' ')} against ${other.join(' ')}`
+        }
+        const verdict = await expect
+          .poll(compare, { timeout: 5_000 })
+          .toBe('same')
+          .then(() => 'same')
+          .catch(() => compare())
+        if (verdict !== 'same') failing.push(`${label}: ${verdict}`)
+      }
+    expect(failing, 'a selected day rounds its corners differently from an ordinary day').toEqual([])
+  })
