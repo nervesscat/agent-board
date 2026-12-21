@@ -163,6 +163,9 @@ Loose, minor 2: the reference shade and no turn, so these are the approved piece
   that install in place; 22 lines of notes): _run_. One strip torn into six pieces that drift apart
   along a steep line, the last one saffron, over two sheets because the release is crowded. Motion
   again, on a fuller table than 0.2.12's.
+- **v0.2.14** (a hotfix: the project summary no longer parses every post as markdown, so a busy
+  board stays fast and responsive; 1 line of notes): _run_. One strip torn into five pieces that drift apart along a rising line, the saffron
+  scrap at the far right. One sheet, on a short table of notes.
 
 ## What it handles worst
 
