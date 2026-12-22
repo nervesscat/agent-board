@@ -642,3 +642,69 @@ test('with 8 repositories, the Repository block has a search that narrows its li
   await page.keyboard.press('Escape')
   await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
 })
+
+test('a double click on a chip removes that filter once, and the chip after it stays', async ({
+  page,
+  project,
+  api,
+}) => {
+  await seed(api)
+  await page.goto(roadmapOf(project.id, '?stage=review&tag=UI'))
+  // The first click removes Stage; the chip row reflows, and the second click lands on the Tag chip's remove.
+  await page.getByRole('button', { name: /^Remove filter: Stage/ }).dblclick()
+  await expect(page).toHaveURL(/\?tag=UI$/)
+  await expect(page.getByText('Stage: In review')).toBeHidden()
+  await expect(page.getByText('Tag: UI')).toBeVisible()
+})
+
+test('a single click and an Enter key press each remove one chip', async ({ page, project, api }) => {
+  await seed(api)
+  await page.goto(roadmapOf(project.id, '?stage=review&tag=UI'))
+  await page.getByRole('button', { name: /^Remove filter: Stage/ }).click()
+  await expect(page.getByText('Stage: In review')).toBeHidden()
+  await expect(page.getByText('Tag: UI')).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Tag: UI')).toBeHidden()
+  await expect(page).not.toHaveURL(/tag=/)
+})
+
+test('a double click on Reset, the search clear or a chip Reset does its thing once', async ({
+  page,
+  project,
+  api,
+}) => {
+  const { billing } = await seed(api)
+  await page.goto(roadmapOf(project.id, '?stage=review&tag=UI&q=feed'))
+  await page.getByRole('button', { name: 'Clear search' }).dblclick()
+  await expect(search(page)).toHaveValue('')
+  await expect(page.getByText('Stage: In review')).toBeVisible()
+  await expect(page.getByText('Tag: UI')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Reset filters' }).first().dblclick()
+  await expect(page).toHaveURL(/roadmap$/)
+  await expect(page.getByText('Stage: In review')).toHaveCount(0)
+  // The second click lands where the chips were: it does not open the Filter panel either.
+  await expect(panel(page)).toBeHidden()
+  await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
+})
+
+test('a double click on a tag box in the panel ends with that box unticked, and no other tag ticked', async ({
+  page,
+  project,
+  api,
+}) => {
+  await seed(api)
+  await page.goto(roadmapOf(project.id))
+  await filterButton(page).click()
+  // Tags are listed by how many tickets carry them (UI, then Billing, then Roadmap). A ticked tag moves to the front,
+  // so the second click of a double click on Roadmap must not land on Billing. Two toggles: the box ends as it looks.
+  const roadmapBox = panel(page).getByRole('checkbox', { name: 'Roadmap', exact: true })
+  await roadmapBox.dblclick()
+  await expect(roadmapBox).not.toBeChecked()
+  await expect(panel(page).getByRole('checkbox', { name: 'Billing', exact: true })).not.toBeChecked()
+  await expect(page).not.toHaveURL(/tag=/)
+  // One click ticks that tag alone.
+  await roadmapBox.click()
+  await expect(page).toHaveURL(/tag=Roadmap$/)
+  await expect(page.getByText('Tag: Roadmap')).toBeVisible()
+})

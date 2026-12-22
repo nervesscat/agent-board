@@ -116,6 +116,15 @@ type Lane = RoadmapTicket['lanes'][number]
 /** A ticket or a lane as the view draws it: its stage and its timeline worked out. */
 type RoadmapItem = { row: RoadmapTicket | Lane; stage: StageLike; groups: StepGroup[] }
 
+/**
+ * A remove or reset control's click, ignored when it is the second click of a double click (its detail is 2 or
+ * more): the first click has done the thing, and the element under the pointer may now be another control, the
+ * one a removed chip left room for. A keyboard press (Enter, Space) is a click of detail 0, so it always counts.
+ */
+const notRepeated = (run: () => void) => (e: React.MouseEvent) => {
+  if (e.detail < 2) run()
+}
+
 const hasState = (b: RoadmapItem, state: StepState) =>
   b.groups.some((g) => g.steps.some((s) => s.state === state))
 const isBlocked = (b: RoadmapItem) => b.stage.kind === 'blocked' || hasState(b, 'blocked')
@@ -306,14 +315,14 @@ function Roadmap() {
                   size="icon-xs"
                   className="shrink-0 max-sm:size-11"
                   aria-label={c.remove}
-                  onClick={() => removeField(c.field)}
+                  onClick={notRepeated(() => removeField(c.field))}
                 >
                   <X />
                 </Button>
               </Tip>
             </span>
           ))}
-          <Button variant="ghost" size="sm" className="max-sm:h-11" onClick={reset}>
+          <Button variant="ghost" size="sm" className="max-sm:h-11" onClick={notRepeated(reset)}>
             {tr('roadmap.filters.reset')}
           </Button>
         </div>
@@ -362,7 +371,7 @@ function Roadmap() {
       ) : kept.length === 0 && filtering ? (
         <Empty>
           <p>{tr('roadmap.filters.noMatch')}</p>
-          <Button variant="outline" size="sm" className="mt-3 max-sm:h-11" onClick={reset}>
+          <Button variant="outline" size="sm" className="mt-3 max-sm:h-11" onClick={notRepeated(reset)}>
             {tr('roadmap.filters.reset')}
           </Button>
         </Empty>
@@ -487,7 +496,8 @@ function FilterPanel({
             <ListSearch
               label={tr('roadmap.filters.searchTags')}
               noMatch={tr('roadmap.filters.noOptions')}
-              options={distinct([...choice.tag, ...tags]).map((name) => ({
+              // The picked values come after the listed ones: a ticked box keeps its place under the pointer.
+              options={distinct([...tags, ...choice.tag]).map((name) => ({
                 key: name,
                 label: name,
                 checked: choice.tag.some((x) => x.toLowerCase() === name.toLowerCase()),
@@ -508,7 +518,7 @@ function FilterPanel({
               options={[
                 UNASSIGNED,
                 // Names are compared exactly (see matches), so "Bob" and "bob" are two options, not one.
-                ...new Set([...choice.who.filter((w): w is string => w !== UNASSIGNED), ...assignees]),
+                ...new Set([...assignees, ...choice.who.filter((w): w is string => w !== UNASSIGNED)]),
               ].map((name) => ({
                 // A name is never empty, so Unassigned (no name) takes the empty key.
                 key: name ?? '',
@@ -591,7 +601,13 @@ function FilterPanel({
           </FieldBlock>
         </div>
         <div className="flex justify-end border-t p-2">
-          <Button variant="ghost" size="sm" className="max-sm:h-11" disabled={!anySet} onClick={onReset}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="max-sm:h-11"
+            disabled={!anySet}
+            onClick={notRepeated(onReset)}
+          >
             {tr('roadmap.filters.reset')}
           </Button>
         </div>
@@ -728,7 +744,7 @@ function RoadmapSearch({ q, onSearch }: { q: string; onSearch: (q: string) => vo
           <button
             type="button"
             aria-label={t('roadmap.filters.clearSearch')}
-            onClick={clear}
+            onClick={notRepeated(clear)}
             className="absolute top-1/2 right-0.5 flex size-8 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-sm:size-11"
           >
             <X className="size-4" />
