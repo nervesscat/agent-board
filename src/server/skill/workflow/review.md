@@ -12,7 +12,7 @@ not name that review, its depth or its findings. Then go on with that review.
 
 Otherwise run `/feature-review` through the Skill tool, unattended:
 `repo=<REPO> <branch> ticket=<TICKET> round=<n> ports=<PORTS> browser=<BROWSER> effort=<this step's effort>`,
-`model=<MODEL>` when MODEL was given (one the board's hand-off accepts), `slots=<SLOTS> build=<WORKDIR/02-build.md> repoId=<REPO_ID> queue=<QUEUE>`, `phases=<the phases argument this
+`slots=<SLOTS> build=<WORKDIR/02-build.md> repoId=<REPO_ID> queue=<QUEUE>`, `phases=<the phases argument this
 workflow gives for the run and the round's shape>` and `agents=<the agents argument it gives for the same run and shape>`, then `scoped`, plus `light` when the depth is `light` and `deep` when it is
 `deep` (nothing more for `standard`), and `delta` in a delta round (below). With `scoped`, its phases run only the scoped checks, since CI runs
 the full suites on the PR. With `slots=`, its verify phase takes a test slot around the end-to-end run

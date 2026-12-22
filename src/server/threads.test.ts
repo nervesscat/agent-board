@@ -615,6 +615,14 @@ describe('get_ticket and get_project short: the agent’s readers', () => {
     expect(short.updates.map((u: { id: number }) => u.id)).toContain(card.id)
   })
 
+  it('keeps a progress post that has a reply under it, so the reply is not lost', async () => {
+    const t = newTicket('short reply')
+    const progress = await tool('post_update', { ticketId: t.id, body: 'built the thing', progress: true })
+    await tool('comment', { parentType: 'ticket', parentId: t.id, replyTo: progress.id, body: 'no, redo it' })
+    const short = await tool('get_ticket', { ticketId: t.id, short: true })
+    expect(short.updates.map((u: { id: number }) => u.id)).toContain(progress.id)
+  })
+
   it('leaves the agents’ instructions out of the short project read, and keeps them in the full one', async () => {
     const full = await tool('get_project', { projectId })
     const short = await tool('get_project', { projectId, short: true })

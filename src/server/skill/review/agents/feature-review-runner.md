@@ -1,7 +1,6 @@
 ---
 name: feature-review-runner
 description: "Runs one complete /feature-review for a single PR or change in a given repo, unattended, and returns a fixed eight-line summary without finding text. Used by the /review-queue skill, one runner per PR."
-tools: Skill, Agent, Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report, mcp__board__post_update, mcp__board__list_run_reports, mcp__board__get_run_report, mcp__board__heartbeat, mcp__board__start_span, mcp__board__end_span, mcp__board__start_wait, mcp__board__end_wait
 model: haiku
 ---
 

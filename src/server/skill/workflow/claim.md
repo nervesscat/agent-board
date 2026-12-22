@@ -14,9 +14,10 @@
    read the rest itself with `get_ticket` and `list_comments`. Its `complexity` is this run's level: the
    board's value wins when it differs from `COMPLEXITY`, and `NOTES` says so. You never change a ticket's
    complexity or its workflow preset. On `RETRY`, start from the summary and posts and fix what `RETRY`
-   names before anything else. A full read that overflows your reader is read again with `get_ticket`
-   and `short: true` (the summary, the tasks, the workspaces, the PR and the push state, without the feed
-   and the run reports); the posts and replies are then read with `list_comments`.
+   names before anything else. You read the ticket with `get_ticket`
+   and `short: true` (the summary, the tasks, the workspaces, the PR and the push state, and the human's posts,
+   decisions and comments; the agents' progress posts and the run reports are left out). A reply under a post
+   is read with `list_comments`.
 3. Branch. The ticket's **own** branch is the `branch` that `get_ticket` showed in item 2, before this run
    claimed anything (a `RETRY` or re-queued run finds the one its first run claimed). Without one, choose
    a **new** name: three or four words saying what the change does, kebab-case

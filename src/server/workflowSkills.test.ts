@@ -764,15 +764,14 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     const ticket = review('agents/todo-review-ticket.md')
     const input = flat(section(ticket, '## Input'))
     expect(input).toContain(
-      "`MODEL` (optional): the model `model=` names for the review, one the board's hand-off accepts",
+      "`MODEL` (optional): the model this ticket agent runs on, from the todo-review skill's `model=`",
     )
-    expect(input).toContain('to `/feature-review` as `model=<MODEL>` only when the brief gives one')
+    // The ticket agent's own model never reaches the review phases: each runs on its own model (no override).
+    expect(input).toContain('It is never passed to `/feature-review`')
     expect(flat(ticket)).toContain("`model` the step's own (`get_workflow`'s `model`)")
     const reviewStep = flat(read(skillDir, 'workflow', 'review.md'))
-    expect(reviewStep).toContain("`model=<MODEL>` when MODEL was given (one the board's hand-off accepts)")
-    expect(flat(await workflowText('standard', 'mid'))).toContain(
-      "`model=<MODEL>` when MODEL was given (one the board's hand-off accepts)",
-    )
+    expect(reviewStep).not.toContain('model=<MODEL>')
+    expect(flat(await workflowText('standard', 'mid'))).not.toContain('model=<MODEL>')
   })
 
   it('the default builder instructions use the brief block, inline template and no-own-span rule', async () => {

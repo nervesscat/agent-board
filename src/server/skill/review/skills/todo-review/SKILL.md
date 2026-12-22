@@ -155,8 +155,8 @@ Loop until nothing is pending or running:
   spec, the plan, the review's findings or the options an agent put on a card, and it may not read the rest of
   the ticket's posts itself. They run in the background; do
   not poll. Continue when a completion notification arrives. Record each start on the ticket's work
-  timeline: `handoff` with `projectId`, `ticketId`, `to` the ticket agent's name, `model` when
-  `model` (`model=`, else the lighter model), and `effort` when given. Put the `runId` it answers in the ticket agent's brief, and have it put the brief
+  timeline: `handoff` with `projectId`, `ticketId`, `to` the ticket agent's name, `model` (`model=`, else the
+  lighter model), and `effort` when given. Put the `runId` it answers in the ticket agent's brief, and have it put the brief
   block in every agent brief it hands out (the spec, the builder, `/feature-review`'s runner and
   each review phase agent): `projectId`, `ticketId`, `runId` (the `handoff` that opened that
   agent's run), `round`, `agentName` and the agent's report template text pasted inline (read from
