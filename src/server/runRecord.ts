@@ -272,8 +272,9 @@ function opencodeRecorded(w: RecordWindow, env: NodeJS.ProcessEnv, home: string)
 
 /**
  * Codex (asked for by name only): the own run's rollout whose first line names the run's folder, and its `turn_context`
- * lines that name a model, within the window. UNVERIFIED: the rollout's shape is taken from the CLI's public output and
- * codex is not installed on the board's machine, so a rollout of another shape gives no value (never a guess). A helper
+ * lines that name a model, within the window. The rollout's shape is the one the CLI's open-source rollout writer produces (its session line's `payload.cwd`, and a
+ * turn-context line's top-level `timestamp` and `payload.model`); codex is not installed on the board's machine, so no run was read,
+ * and a rollout of another shape gives no value (never a guess). A helper
  * run is not read here.
  */
 function codexRecorded(w: RecordWindow, env: NodeJS.ProcessEnv, home: string): RecordedRun | null {
