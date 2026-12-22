@@ -284,6 +284,7 @@ function Roadmap() {
           tags={tagOptions(rows)}
           assignees={assigneeOptions(rows)}
           anySet={filtering || choice.show !== 'all'}
+          counted={Boolean(data && !error)}
           onChange={change}
           onReset={reset}
         />
@@ -423,6 +424,7 @@ function FilterPanel({
   tags,
   assignees,
   anySet,
+  counted,
   onChange,
   onReset,
 }: {
@@ -437,6 +439,8 @@ function FilterPanel({
   assignees: string[]
   /** Whether anything is set (a field, the preset or the search): Reset is offered then. */
   anySet: boolean
+  /** Whether the tickets are current: while the roadmap request fails, the counts are dashes, as the tabs' are. */
+  counted: boolean
   onChange: (next: Partial<Choice>) => void
   onReset: () => void
 }) {
@@ -450,13 +454,15 @@ function FilterPanel({
   const repoCount = count('repo')
   const set = activeFields(choice).length
   const today = localDay(now)
+  // The options stay as the last good list had them (the rows are kept); their counts are not, once a refetch fails.
+  const tally = <K,>(m: Map<K, number>, key: K): number | string => (counted ? (m.get(key) ?? 0) : '–')
   const toggle = <T,>(list: T[], value: T, on: boolean) =>
     on ? [...list, value] : list.filter((x) => x !== value)
   const repoOptions = repos.map((r) => ({
     key: String(r.id),
     label: r.name,
     checked: choice.repo.includes(r.id),
-    count: repoCount.get(String(r.id)) ?? 0,
+    count: tally(repoCount, String(r.id)),
     onChange: (on: boolean) => onChange({ repo: toggle(choice.repo, r.id, on) }),
   }))
   return (
@@ -487,7 +493,7 @@ function FilterPanel({
                 key={s.key}
                 label={s.name}
                 checked={choice.stage.includes(s.key)}
-                count={stageCount.get(s.key) ?? 0}
+                count={tally(stageCount, s.key)}
                 onChange={(on) => onChange({ stage: toggle(choice.stage, s.key, on) })}
               />
             ))}
@@ -501,7 +507,7 @@ function FilterPanel({
                 key: name,
                 label: name,
                 checked: choice.tag.some((x) => x.toLowerCase() === name.toLowerCase()),
-                count: tagCount.get(name.toLowerCase()) ?? 0,
+                count: tally(tagCount, name.toLowerCase()),
                 onChange: (on: boolean) =>
                   onChange({
                     tag: on
@@ -524,7 +530,7 @@ function FilterPanel({
                 key: name ?? '',
                 label: name === UNASSIGNED ? tr('roadmap.unassigned') : name,
                 checked: choice.who.includes(name),
-                count: whoCount.get(name) ?? 0,
+                count: tally(whoCount, name),
                 onChange: (on: boolean) => onChange({ who: toggle(choice.who, name, on) }),
               }))}
             />
@@ -535,7 +541,7 @@ function FilterPanel({
                 key={c}
                 label={tr(`complexity.label.${c}`)}
                 checked={choice.complexity.includes(c)}
-                count={complexityCount.get(c) ?? 0}
+                count={tally(complexityCount, c)}
                 onChange={(on) => onChange({ complexity: toggle(choice.complexity, c, on) })}
               />
             ))}
@@ -634,7 +640,7 @@ function Option({
 }: {
   label: string
   checked: boolean
-  count: number
+  count: number | string
   onChange: (on: boolean) => void
 }) {
   // The label names the box alone: the count sits beside it, not in the name a screen reader reads.
@@ -664,7 +670,13 @@ function ListSearch({
 }: {
   label: string
   noMatch: string
-  options: { key: string; label: string; checked: boolean; count: number; onChange: (on: boolean) => void }[]
+  options: {
+    key: string
+    label: string
+    checked: boolean
+    count: number | string
+    onChange: (on: boolean) => void
+  }[]
 }) {
   const [query, setQuery] = useState('')
   const needle = query.trim().toLowerCase()

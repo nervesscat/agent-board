@@ -688,6 +688,32 @@ test('a double click on Reset, the search clear or a chip Reset does its thing o
   await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
 })
 
+test('the Filter panel shows no count while the refetch fails, and its boxes still work', async ({
+  page,
+  project,
+  api,
+}) => {
+  await seed(api)
+  // The first load gets the tickets; the refetch (every 10 s) fails, as a server that went down would.
+  let requests = 0
+  await page.route(`**/api/projects/${project.id}/roadmap`, (route) => {
+    requests += 1
+    return requests === 1
+      ? route.continue()
+      : route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"down"}' })
+  })
+  await page.goto(roadmapOf(project.id))
+  await filterButton(page).click()
+  const stageBlock = panel(page).getByRole('group', { name: 'Stage', exact: true })
+  const tagBlock = panel(page).getByRole('group', { name: 'Tag', exact: true })
+  await expect(stageBlock).toContainText('2')
+  await expect(page.getByText('down', { exact: true })).toBeVisible({ timeout: 20_000 })
+  await expect(stageBlock).not.toContainText(/\d/)
+  await expect(tagBlock).not.toContainText(/\d/)
+  await panel(page).getByRole('checkbox', { name: 'In review' }).click()
+  await expect(page).toHaveURL(/stage=review/)
+})
+
 test('a double click on a tag box in the panel ends with that box unticked, and no other tag ticked', async ({
   page,
   project,
