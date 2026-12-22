@@ -3062,7 +3062,7 @@
     },
     "maximum": {
       "label": "Maximal",
-      "description": "Gründlich plus eine zweite, unabhängige Spec, ein zweites volles Review jeder Runde durch einen anderen Agent, der das erste nie sieht, und hoher Aufwand bei jedem Agent."
+      "description": "Gründlich plus eine zweite, unabhängige Spec, ein zweites volles Review jeder Runde durch einen anderen Agent, der das erste nie sieht, und hoher Aufwand bei jedem Agent außer der Absichtsprüfung, die der Komplexität des Tickets folgt, und den mechanischen Prüfungen, die mit niedrigem Aufwand laufen."
     },
     "content": {
       "label": "Inhalt",

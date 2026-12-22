@@ -87,11 +87,19 @@ When the human names a ticket to start ("start with 859", "work on the notificat
 
 - Do not start the ticket yourself. You do not claim it, open a worktree, edit a file, run a build or
   a check, or review anything.
-- Start **one background agent per named ticket** (the Agent tool, background, not awaited). Its brief
-  is to run the `todo-review` skill for that ticket id, so that skill's own scheduling, lanes, ports
-  and protocol apply.
+- Start **one background agent per named ticket** (the Agent tool, background, not awaited, on the stronger model: the
+  intent step's `model` in `get_workflow`, passed as its Agent call's `model`, never this session's; it may run the
+  ticket's investigation itself when its client cannot nest subagents). Its brief is to run the `todo-review` skill for that
+  ticket id, so that skill's own scheduling, lanes, ports and protocol apply. Say in the brief that an agent started
+  the run: the ticket agents it starts are one level deeper, and they cannot start agents, so they run on the stronger
+  model (the todo-review skill's nesting-limit rule).
 - Where the client offers no Skill tool, brief a `todo-review-ticket` agent exactly as `todo-review`
-  step 3 briefs one: its arguments, the ticket's context and its return shape.
+  step 3 briefs one: its arguments, the ticket's context and its return shape. When it returns
+  `STATUS: intent-pending`, act on it as `todo-review` step 4 says for that status: start the intent agent
+  blind on the head (the intent step's `model` and effort), post its verdict with `progress: false` and `tab: agents`, the head it checked, its line per ask and its likely push-backs, `as` the
+  project's intent Team agent (with none, as yourself, saying the intent check ran in the orchestrator: the ticket
+  agent's re-run accepts only those two), stop the
+  app named in `NOTES` by its PID (never the ticket's preview), and start the ticket agent again.
 - Then come back to the human at once, in one line that it is running, and go back to waiting.
 - Several tickets named at once are several delegations. Start one agent each; `todo-review`'s own
   rules decide what may run at the same time.
@@ -140,8 +148,9 @@ you act on it: one line to the human if it changes something for them, a relaunc
 mechanism comes from the project's instructions when they give one; otherwise it is the client's own
 agent-finished notification. After each agent ends, check that nothing it started is still running
 (servers, test boards, dev servers, watchers, locks, by process id) and stop what is, except the
-ticket's preview, which stays up while it is in review and is stopped once it is merged or dropped:
-the close below keeps its own cleanup.
+ticket's preview, which stays up while it is in review and is stopped once it is merged or dropped, and,
+on `STATUS: intent-pending`, the app named in `NOTES` for the intent check, which you stop by its PID
+after the check: the close below keeps its own cleanup.
 
 ## Answers restart the work
 
@@ -287,7 +296,8 @@ For every finished ticket (its PR merged, or cancelled), nothing may be left beh
 `cleanup_report`, then:
 
 - the same check runs after each agent ends, not only here: what it started is stopped by process id
-  as soon as it is done (the ticket's preview stays up while it is in review);
+  as soon as it is done (the ticket's preview stays up while it is in review), except that an
+  `intent-pending` ticket's app named in `NOTES` stays up until its intent check has run;
 - stop what you may: `stop_run` and `stop_preview` for the board's runs, and any process, watcher,
   test board or test lock that you or your agents started;
 - delete the landed local branches of closed tickets with `cleanup_delete`, as the report gives them;

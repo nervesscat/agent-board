@@ -3062,7 +3062,7 @@
     },
     "maximum": {
       "label": "Maksimum",
-      "description": "Kapsamlı, artı ikinci bir bağımsız spec, her turun ilkini hiç görmeyen farklı bir ajanla ikinci tam incelemesi ve her ajanda yüksek efor."
+      "description": "Kapsamlı, artı ikinci bir bağımsız spec, her turun ilkini hiç görmeyen farklı bir ajanla ikinci tam incelemesi ve niyet kontrolü ile mekanik kontroller dışında her ajanda yüksek efor; niyet kontrolü ticket'ın karmaşıklığını izler, mekanik kontroller düşük eforla çalışır."
     },
     "content": {
       "label": "İçerik",

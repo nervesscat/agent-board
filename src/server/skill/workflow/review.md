@@ -2,7 +2,7 @@ A review that is done is not run again. Read the branch's head SHA (`git -C <wor
 and `git -C REPO fetch origin BASE`. Skip the review, on a `RETRY` or re-queued run too, only when all of
 these hold: the newest review of that SHA, in `QUEUE/ledger.jsonl` (its review folder
 has the criteria) and on the board (`list_review_results` with `sha`, or the review's posts on the
-ticket), survived (the rule below). When this run is one of a round's reviews passed an `agent=` name
+ticket, which a `short: true` read of the ticket leaves out: read them with `list_comments`, `parentType: ticket`), survived (the rule below). When this run is one of a round's reviews passed an `agent=` name
 (a workflow that reviews a round more than once), only the ledger line that names that same
 agent counts (its `path` is that run's own folder, and the board result is the one of that run's own
 review): another run's line, or one with no agent, is never this run's review, so the first review's line never makes the second unnecessary; an earlier line of `WORKDIR/depth.md` for that SHA shows it ran at
@@ -12,7 +12,7 @@ not name that review, its depth or its findings. Then go on with that review.
 
 Otherwise run `/feature-review` through the Skill tool, unattended:
 `repo=<REPO> <branch> ticket=<TICKET> round=<n> ports=<PORTS> browser=<BROWSER> effort=<this step's effort>`,
-`model=<MODEL>` when MODEL was given (one the board's hand-off accepts), `slots=<SLOTS> build=<WORKDIR/02-build.md> repoId=<REPO_ID> queue=<QUEUE>`, `phases=<the phases argument this
+`slots=<SLOTS> build=<WORKDIR/02-build.md> repoId=<REPO_ID> queue=<QUEUE>`, `phases=<the phases argument this
 workflow gives for the run and the round's shape>` and `agents=<the agents argument it gives for the same run and shape>`, then `scoped`, plus `light` when the depth is `light` and `deep` when it is
 `deep` (nothing more for `standard`), and `delta` in a delta round (below). With `scoped`, its phases run only the scoped checks, since CI runs
 the full suites on the PR. With `slots=`, its verify phase takes a test slot around the end-to-end run
@@ -120,7 +120,9 @@ spec; a delta round, recorded as one by `/feature-review`, one verify and one hu
 round; a merge recorded as `base unchanged` counts as the round's merge check.
 
 **The effort** is this step's effort. Pass it as the Agent tool's `effort` on every subagent you start
-for the round, and give it to `/feature-review` as `effort=<level>`, so its phase agents run at it.{{if intent}} The
+for the round, and give it to `/feature-review` as `effort=<level>`, so its phase agents run at it. The env and merge phases run at `low` whatever this step's effort is: their own
+entry in get_workflow gives it. Each phase runs on the `model` its entry gives (the stronger model for spec, hunt and refute;
+the lighter one for env, verify and merge), passed as the Agent call's `model`.{{if intent}} The
 one exception is the intent agent: it runs at the intent step's effort, `auto` by default in every
 preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max,
-unless the human set another.{{end}}
+unless the human set another. The round-end intent phase's entry names no effort of its own, so it runs at that step's effort too.{{end}}
