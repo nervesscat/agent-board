@@ -68,7 +68,14 @@ export function RunFactsLine({
             <span className="sr-only"> {t('runFacts.requestedInfo')}</span>
           </span>
         ) : (
-          <span className="inline-flex items-center gap-0.5">
+          // On the inverted surface the icon keeps the surface's text colour at rest and on hover (its own hover colour is the
+          // surface's background there, and would vanish).
+          <span
+            className={cn(
+              'inline-flex items-center gap-0.5',
+              inverted && '[&_button]:!text-background/85 [&_button:hover]:!text-background',
+            )}
+          >
             {word}
             <InfoTip label={t('runFacts.requestedAbout')} text={t('runFacts.requestedInfo')} />
           </span>
