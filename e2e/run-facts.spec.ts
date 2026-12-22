@@ -1,0 +1,142 @@
+import type { Page } from '@playwright/test'
+
+import { expect, expectTooltip, test } from './fixtures'
+import { writeReport } from './runReports'
+import { age, create, errorsOn, record, scrollsSideways } from './workTimeline'
+
+/**
+ * The model, effort and CLI a run has, on the ticket page: on the timeline's line for the ticket, and in each step's
+ * facts. A value the launcher asked for carries "requested" with its explanation behind an info icon; a step with no
+ * facts reads "Unknown", never a guessed model.
+ */
+
+const timeline = (page: Page) => page.getByRole('region', { name: 'Timeline' }).getByTestId('work-timeline')
+const step = (page: Page, phase: string) =>
+  timeline(page).locator(`[data-kind="span"][data-phase="${phase}"]`)
+
+/** A ticket worked by a builder that its launcher started on Haiku 5.5, and a verifier that named no facts. */
+async function workedTicket(
+  human: Parameters<typeof create>[0],
+  agent: Parameters<typeof record>[0],
+  project: Parameters<typeof create>[1],
+) {
+  const t = await create(human, project, { title: 'Model the run', status: 'in_progress' })
+  // The launcher starts the builder: its beat says what it started it with.
+  await record(agent, project, t.id, {
+    kind: 'heartbeat',
+    agent: 'builder',
+    model: 'claude-haiku-5-5',
+    effort: 'high',
+    cli: 'claude',
+  })
+  await record(agent, project, t.id, { kind: 'span_start', phase: 'build', agent: 'builder' })
+  age(t.id, 30)
+  await record(agent, project, t.id, { kind: 'span_end', agent: 'builder' })
+  await record(agent, project, t.id, { kind: 'span_start', phase: 'verify', agent: 'verifier' })
+  age(t.id, 10)
+  await record(agent, project, t.id, { kind: 'span_end', agent: 'verifier' })
+  return t
+}
+
+test('the ticket shows the model its run was started with, marked requested, and the step with none as unknown', async ({
+  page,
+  project,
+  human,
+  agent,
+}) => {
+  const errors = errorsOn(page)
+  const t = await workedTicket(human, agent, project)
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+
+  // The ticket's line: its last run that names a model.
+  const line = timeline(page).getByTestId('run-facts').first()
+  await expect(line).toContainText('Ran on')
+  await expect(line).toContainText('Haiku 5.5')
+  await expect(line).toContainText('requested')
+  await expect(line).toContainText('high effort')
+  await expect(line).toContainText('Claude Code')
+  // The explanation of "requested" is behind its icon, shown on hover.
+  await expectTooltip(
+    page.getByRole('button', { name: 'About requested', exact: true }),
+    /The launcher or the agent said which model it ran on/,
+  )
+
+  // The builder's step names its model; the verifier's names none, and says so.
+  await step(page, 'build').click()
+  await expect(page.getByRole('dialog')).toContainText('Haiku 5.5')
+  await page.keyboard.press('Escape')
+  await step(page, 'verify').click()
+  await expect(page.getByRole('dialog')).toContainText('Unknown')
+  await expect(page.getByRole('dialog')).not.toContainText('Haiku')
+  await page.keyboard.press('Escape')
+  await timeline(page).screenshot({ path: test.info().outputPath('run-facts-desktop.png') })
+  expect(errors).toEqual([])
+})
+
+test('a run report carries the facts of its run, not the model its body names', async ({
+  page,
+  project,
+  human,
+  agent,
+}) => {
+  const t = await create(human, project, { title: 'Report the facts', status: 'in_progress' })
+  const span = await record(agent, project, t.id, {
+    kind: 'span_start',
+    phase: 'build',
+    agent: 'builder',
+    model: 'gpt-5-codex',
+    effort: 'medium',
+    cli: 'codex',
+  })
+  age(t.id, 20)
+  await record(agent, project, t.id, { kind: 'span_end', agent: 'builder' })
+  await writeReport(agent, project.id, t.id, {
+    agent: 'builder',
+    runId: span.spanId,
+    model: 'haiku',
+    sections: { brief: 'The brief was enough to start.' },
+  })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await step(page, 'build').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('gpt-5-codex')
+  await expect(dialog).toContainText('Codex')
+  await expect(dialog).toContainText('medium effort')
+  await expect(dialog).not.toContainText('haiku')
+  await page.keyboard.press('Escape')
+})
+
+test.describe('on a phone, in light and in dark', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+  test('the line and a step fit a 390 px screen with no sideways scroll', async ({
+    page,
+    project,
+    human,
+    agent,
+  }, testInfo) => {
+    const t = await workedTicket(human, agent, project)
+    await page.goto(`/projects/${project.id}/features/${t.id}`)
+    await expect(timeline(page).getByTestId('run-facts').first()).toBeVisible()
+    expect(await scrollsSideways(page)).toBe(false)
+    await timeline(page).screenshot({ path: testInfo.outputPath('run-facts-phone.png') })
+    await step(page, 'build').click()
+    await expect(page.getByRole('dialog')).toContainText('Haiku 5.5')
+    expect(await scrollsSideways(page)).toBe(false)
+    await page.getByRole('dialog').screenshot({ path: testInfo.outputPath('run-facts-phone-step.png') })
+  })
+})
+
+test.describe('dark', () => {
+  test.use({ colorScheme: 'dark' })
+
+  test('the line and the step read in dark too', async ({ page, project, human, agent }, testInfo) => {
+    const t = await workedTicket(human, agent, project)
+    await page.goto(`/projects/${project.id}/features/${t.id}`)
+    await expect(timeline(page).getByTestId('run-facts').first()).toContainText('Haiku 5.5')
+    await timeline(page).screenshot({ path: testInfo.outputPath('run-facts-dark.png') })
+    await step(page, 'build').click()
+    await expect(page.getByRole('dialog')).toContainText('Haiku 5.5')
+    await page.getByRole('dialog').screenshot({ path: testInfo.outputPath('run-facts-dark-step.png') })
+  })
+})

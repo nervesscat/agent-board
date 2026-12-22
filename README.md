@@ -1493,6 +1493,28 @@ a Timeline card with the same bar and the list of events.
   wrapped command. `scripts/board-beat.test.mjs` covers it with a fake clock, a stub board and the
   script as a real process.
 
+### Which model and CLI ran a step
+
+Each run (a span, or a hand-off's sub-agent) keeps three facts: the **CLI** it ran in (`claude`, `codex` or
+`opencode`), the **model** (the CLI's model id, such as `claude-haiku-5-5`, `gpt-5-codex` or `opus`) and the
+**effort** (`low`, `medium` or `high`). Each fact says where it came from:
+
+- **recorded**: read from the CLI's own session record on this machine, when the run ends or its report is
+  written. It beats a requested value. Claude Code is read from its session (the ticket agent's run) and from
+  the sub-agent's transcript of a helper, matched by the `runId` its brief names (`runId: <n>`). OpenCode is read
+  from its store (version 2.2.7). Codex's record is not read yet, so its runs stay requested.
+- **requested**: what a launcher or the agent passed: `cli`, `model` and `effort` on a span start, a hand-off or
+  a heartbeat. A beat's facts are kept for the agent's next run, and fill its open run where that run has none.
+  `scripts/board-beat.mjs` sends them with `--cli`, `--model` and `--effort` (or `BOARD_CLI`, `BOARD_MODEL` and
+  `BOARD_EFFORT`).
+
+A value nobody gave or recorded reads as **unknown**, never as a guess from the agent's name or the complexity
+table. A helper's run never takes the briefing agent's facts. A run report takes its facts from its run only; a
+model in the report's own body is not stored. Runs stored before this was kept read their model as requested.
+
+The ticket page shows the model, effort and CLI of each step (the span's dialog and each run report) and the
+ticket's last run; a requested value is marked "requested", with what that means behind an info icon.
+
 ## REST API
 
 All routes need the board's session cookie or `Authorization: Bearer <token>` (Signing in, above),
