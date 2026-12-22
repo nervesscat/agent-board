@@ -663,6 +663,29 @@ test('when a refetch of the roadmap fails, the rows stay on screen and the error
   await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
 })
 
+test('at 390 px, a refresh error with no break in it wraps: the page does not scroll sideways', async ({
+  page,
+  project,
+  api,
+}) => {
+  await seed(api)
+  await page.setViewportSize({ width: 390, height: 844 })
+  const long = 'x'.repeat(200)
+  let down = false
+  await page.route(`**/api/projects/${project.id}/roadmap`, (route) =>
+    down
+      ? route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: long }) })
+      : route.continue(),
+  )
+  await page.goto(roadmapOf(project.id))
+  await expect(page.getByTestId('roadmap')).toBeVisible()
+  down = true
+  await expect(page.getByRole('alert').filter({ hasText: long })).toBeVisible({ timeout: 20_000 })
+  await expect(
+    page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+  ).resolves.toBe(true)
+})
+
 test('with 8 repositories, the Repository block has a search that narrows its list', async ({
   page,
   project,
