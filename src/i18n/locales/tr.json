@@ -2417,11 +2417,9 @@
     "lastHeard": "Son haber {{time}}",
     "worked": "Çalıştı",
     "waited": "Bekledi",
-    "onYou": "Sende",
     "defs": {
       "worked": "Çalıştı: bir ajanın açık işi olduğu, bir kişiyi beklemediği süre.",
-      "waited": "Bekledi: ticket'ta hiçbir şeyin ilerlemediği ve hiçbir kişinin beklenmediği süre.",
-      "onYou": "Sende: bir kişiyi beklenen süre (bir insan beklemesi ya da engelli bir aşama)."
+      "waited": "Bekledi: ticket'ta hiçbir şeyin ilerlemediği ve hiçbir kişinin beklenmediği süre."
     }
   },
   "workTimeline": {

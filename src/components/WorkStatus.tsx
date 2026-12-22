@@ -9,7 +9,6 @@ import {
   type LucideIcon,
   Moon,
   Unplug,
-  UserRound,
 } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { useEffect, useRef, useState } from 'react'
@@ -213,14 +212,11 @@ export function LastHeard({ timeline, className = '' }: { timeline: WorkTimeline
   )
 }
 
-/** Worked, waited and on-you time as one line, with a proportion bar and a tooltip that defines them. */
+/** Worked and waited time as one line, with a proportion bar and a tooltip that defines them. */
 export function WorkSummary({ totals, className = '' }: { totals: Totals; className?: string }) {
   const { t } = useTranslation()
   const s = workShares(totals)
-  const onYou = totals.blockedOnHumanMs > 0
-  const defs = [t('workStatus.defs.worked'), t('workStatus.defs.waited'), t('workStatus.defs.onYou')].join(
-    '\n',
-  )
+  const defs = [t('workStatus.defs.worked'), t('workStatus.defs.waited')].join('\n')
   return (
     <div className={`${className} grid gap-1`}>
       <Tip content={defs}>
@@ -238,16 +234,6 @@ export function WorkSummary({ totals, className = '' }: { totals: Totals; classN
             <Hourglass className="size-3" aria-hidden />
             {t('workStatus.waited')} <b className="font-medium text-foreground">{dur(totals.waitingMs, t)}</b>
           </span>
-          <span aria-hidden>·</span>
-          <span
-            className={`inline-flex items-center gap-1 ${onYou ? 'font-medium text-amber-800 dark:text-amber-300' : ''}`}
-          >
-            <UserRound className="size-3" aria-hidden />
-            {t('workStatus.onYou')}{' '}
-            <b className={`font-medium ${onYou ? '' : 'text-muted-foreground'}`}>
-              {dur(totals.blockedOnHumanMs, t)}
-            </b>
-          </span>
         </span>
       </Tip>
       <div aria-hidden className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -256,7 +242,6 @@ export function WorkSummary({ totals, className = '' }: { totals: Totals; classN
           className="h-full bg-muted-foreground/40"
           style={{ width: `${s.waited}%`, backgroundImage: STRIPES }}
         />
-        <div className="h-full bg-amber-600 dark:bg-amber-400" style={{ width: `${s.onYou}%` }} />
       </div>
     </div>
   )

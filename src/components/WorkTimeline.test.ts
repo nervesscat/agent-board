@@ -295,3 +295,30 @@ describe('a ticket that only waits on the human', () => {
     expect(html).toContain('Waiting for a decision')
   })
 })
+
+describe('the agent label keeps inner padding and cuts a long name inside its cell', () => {
+  it('pads the label cell on both sides, and caps the name to the cell', () => {
+    const opened = event('span_start', '09:00', { phase: 'build', agent: 'opencode/builder-832' })
+    const t = buildTimeline(
+      [
+        opened,
+        event('span_end', '10:00', { phase: 'build', agent: 'opencode/builder-832', refId: opened.id }),
+      ],
+      {
+        now: Date.parse(at('10:00')),
+        stages: DEFAULT_STAGES,
+        ticket: ticket({ status: 'done' }),
+        stallMinutes: 30,
+      },
+    )
+    const html = renderToStaticMarkup(createElement(WorkTimelineBar, { timeline: t }))
+    const labelAt = html.indexOf('data-testid="agent-label"')
+    expect(labelAt).toBeGreaterThan(0)
+    const cellOpen = [...html.slice(0, labelAt).matchAll(/<div class="([^"]*)"/g)].at(-1)
+    expect(cellOpen).toBeDefined()
+    const classes = cellOpen![1]!.split(' ')
+    expect(classes).toContain('px-2')
+    expect(classes).not.toContain('pr-2')
+    expect(html).toContain('max-w-full truncate font-medium')
+  })
+})

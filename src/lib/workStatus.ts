@@ -441,17 +441,15 @@ export type WorkShares = {
   /** Each part as a whole percentage of the total, 0 when the total is 0. */
   worked: number
   waited: number
-  onYou: number
 }
 
-/** The three totals as shares of their sum, for a proportion bar. */
+/** Worked and waited time as shares of their sum, for a proportion bar. */
 export function workShares(totals: WorkTotals): WorkShares {
-  const total = totals.workingMs + totals.waitingMs + totals.blockedOnHumanMs
+  const total = totals.workingMs + totals.waitingMs
   const pct = (v: number) => (total > 0 ? (v / total) * 100 : 0)
   return {
     total,
     worked: pct(totals.workingMs),
     waited: pct(totals.waitingMs),
-    onYou: pct(totals.blockedOnHumanMs),
   }
 }
