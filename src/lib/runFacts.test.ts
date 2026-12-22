@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+
+import { chooseModelEffort } from './resumeTemplates'
+import { MODEL_ID_PATTERN, cliLabel, claudeTier, factSource, modelLabel } from './runFacts'
+
+describe('a run’s facts', () => {
+  it('reads a Claude model id as its name and version, and any other id as it is', () => {
+    expect(modelLabel('claude-haiku-5-5')).toBe('Haiku 5.5')
+    expect(modelLabel('anthropic/claude-opus-5-5')).toBe('Opus 5.5')
+    expect(modelLabel('opus')).toBe('opus')
+    expect(modelLabel('gpt-5-codex')).toBe('gpt-5-codex')
+  })
+
+  it('names each CLI as a person does, and shows an unknown one as it is', () => {
+    expect(cliLabel('claude')).toBe('Claude Code')
+    expect(cliLabel('codex')).toBe('Codex')
+    expect(cliLabel('opencode')).toBe('OpenCode')
+    expect(cliLabel('gemini')).toBe('gemini')
+  })
+
+  it('keeps where a fact came from; a value with no source was sent by hand, and an empty value is unknown', () => {
+    expect(factSource('', 'recorded')).toBe('')
+    expect(factSource('opus', '')).toBe('requested')
+    expect(factSource('opus', 'recorded')).toBe('recorded')
+    expect(factSource('opus', 'requested')).toBe('requested')
+    expect(factSource('opus', 'something-else')).toBe('requested')
+  })
+
+  it('takes a model id a CLI names, and refuses spaces, shell text and an empty or too long one', () => {
+    for (const ok of [
+      'opus',
+      'claude-haiku-5-5',
+      'gpt-5-codex',
+      'anthropic/claude-haiku-5-5',
+      'deepseek-v4.1-flash',
+      'a'.repeat(100),
+    ])
+      expect(MODEL_ID_PATTERN.test(ok), ok).toBe(true)
+    for (const bad of ['', ' opus', 'opus; rm', 'a b', '<synthetic>', 'a'.repeat(101)])
+      expect(MODEL_ID_PATTERN.test(bad), bad).toBe(false)
+  })
+
+  it('reads the tier of a Claude model id for the resume chooser, and no tier for another family', () => {
+    expect(claudeTier('claude-haiku-5-5')).toBe('haiku')
+    expect(claudeTier('anthropic/claude-sonnet-4-6')).toBe('sonnet')
+    expect(claudeTier('gpt-5-codex')).toBeNull()
+    expect(claudeTier('claude-fable-5-2')).toBeNull()
+  })
+
+  it('a resume takes the asking run’s Claude tier as its own choice, and a free-text model falls to the table', () => {
+    expect(chooseModelEffort('mid', { model: 'claude-opus-5-5', effort: 'high' }, 'claude-code')).toEqual({
+      model: 'opus',
+      effort: 'high',
+      choice: 'run',
+    })
+    expect(chooseModelEffort('mid', { model: 'gpt-5-codex', effort: 'high' }, 'opencode-run')).toMatchObject({
+      choice: 'unrecorded',
+    })
+  })
+})

@@ -451,3 +451,48 @@ describe('what the beats buy a long phase', () => {
     expect(killed.stalled).toBeNull()
   })
 })
+
+describe('the run facts a launcher passes', () => {
+  const env = { BOARD_TOKEN: 'secret' }
+
+  it('takes --cli, --model and --effort, or their environment variables, and refuses a value the board would refuse', () => {
+    const restore = withEnv({ ...env, BOARD_CLI: 'codex', BOARD_MODEL: 'gpt-5-codex' })
+    try {
+      expect(parseArgs(['--project', '1', '--ticket', '7']).facts).toEqual({
+        cli: 'codex',
+        model: 'gpt-5-codex',
+      })
+      expect(
+        parseArgs(['--project', '1', '--ticket', '7', '--cli', 'claude', '--effort', 'high']).facts,
+      ).toEqual({ cli: 'claude', model: 'gpt-5-codex', effort: 'high' })
+      expect(parseArgs(['--project', '1', '--ticket', '7', '--cli', 'gemini'])).toEqual({
+        problem: expect.stringContaining('--cli'),
+      })
+      expect(parseArgs(['--project', '1', '--ticket', '7', '--model', 'opus; rm'])).toEqual({
+        problem: expect.stringContaining('--model'),
+      })
+      expect(parseArgs(['--project', '1', '--ticket', '7', '--effort', 'max'])).toEqual({
+        problem: expect.stringContaining('--effort'),
+      })
+      expect(parseArgs(['--project', '1', '--ticket', '7', '--model'])).toEqual({
+        problem: '--model needs a value',
+      })
+    } finally {
+      restore()
+    }
+  })
+
+  it('sends the facts on the beat, and a plain beat sends exactly the body it always did', async () => {
+    const sent = []
+    const fake = async (url, init) => {
+      sent.push({ url, body: JSON.parse(init.body) })
+      return new Response(JSON.stringify({ at: '2026-12-22T10:00:00.000Z' }), { status: 201 })
+    }
+    const base = { url: 'http://127.0.0.1:1', token: 'secret', project: 1, ticket: 7, fetch: fake }
+    const at = new Date(T0).toISOString()
+    await beatBoard({ ...base, at, facts: { cli: 'claude', model: 'claude-haiku-5-5' } })
+    await beatBoard({ ...base, at })
+    expect(sent[0].body).toEqual({ kind: 'heartbeat', note: '', cli: 'claude', model: 'claude-haiku-5-5' })
+    expect(sent[1].body).toEqual({ kind: 'heartbeat', note: '' })
+  })
+})

@@ -1741,6 +1741,14 @@
     "cycle": "cykl {{cycle}}",
     "unverified": "Niesprawdzone"
   },
+  "runFacts": {
+    "unknown": "Nieznany",
+    "requested": "zażądano",
+    "requestedAbout": "O „zażądano”",
+    "requestedInfo": "Program uruchamiający lub agent podał, na jakim modelu działał przebieg. Własny zapis CLI tego nie potwierdził.",
+    "ranOn": "Działał na",
+    "runOn": "Działał na"
+  },
   "projectAgents": {
     "title": "Zespół",
     "text": "Role, w jakich pracują agenci. Przypisz zgłoszenie, aby zarezerwować je dla jednego z nich.",

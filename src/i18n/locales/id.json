@@ -1609,6 +1609,14 @@
     "cycle": "siklus {{cycle}}",
     "unverified": "Belum diverifikasi"
   },
+  "runFacts": {
+    "unknown": "Tidak diketahui",
+    "requested": "diminta",
+    "requestedAbout": "Tentang “diminta”",
+    "requestedInfo": "Peluncur atau agen menyebutkan model yang dipakai. Catatan CLI sendiri belum mengonfirmasinya.",
+    "ranOn": "Dijalankan dengan",
+    "runOn": "Dijalankan dengan"
+  },
   "projectAgents": {
     "title": "Tim",
     "text": "Peran yang dijalankan agen. Tugaskan tiket untuk memesannya bagi satu agen.",

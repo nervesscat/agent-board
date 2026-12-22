@@ -1653,6 +1653,14 @@
     "cycle": "cycle {{cycle}}",
     "unverified": "Not verified"
   },
+  "runFacts": {
+    "unknown": "Unknown",
+    "requested": "requested",
+    "requestedAbout": "About requested",
+    "requestedInfo": "The launcher or the agent said which model it ran on. The CLI's own record of the run did not confirm it.",
+    "ranOn": "Ran on",
+    "runOn": "Ran on"
+  },
   "projectAgents": {
     "title": "Team",
     "text": "The roles agents work as. Assign a ticket to reserve it for one.",

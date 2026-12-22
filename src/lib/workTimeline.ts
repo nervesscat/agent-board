@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next'
 import { shared } from '#/i18n'
 
 import { LEASE_TTL_MINUTES, type EventKind, type StageKind } from './constants'
+import { type FactSource, type RunFacts, factSource } from './runFacts'
 import { isBoardRecord } from './roles'
 
 /**
@@ -30,6 +31,13 @@ export type TimelineEvent = {
   fromStage: string
   toStage: string
   at: string
+  /** On a span start or a hand-off: the run's facts (see RunFacts); left out on the other kinds. */
+  model?: string
+  modelSource?: string
+  effort?: string
+  effortSource?: string
+  cli?: string
+  cliSource?: string
 }
 
 export type TimelineSpan = {
@@ -43,6 +51,8 @@ export type TimelineSpan = {
   open: boolean
   /** Not ended by its agent, but closed at the ticket's last signal: its lease ran out or it left an active stage. */
   autoClosed?: boolean
+  /** The run's model, effort and CLI, each with its source: the span's own, else its hand-off's (left out: none recorded). */
+  facts?: RunFacts
 }
 export type TimelineWait = {
   id: number
@@ -226,6 +236,32 @@ const LIVE_KINDS: readonly StageKind[] = ['active', 'blocked', 'review', 'approv
 export type Interval = [start: number, end: number]
 
 /** The intervals merged into disjoint ones, in order; empty and inverted ones drop out. */
+/**
+ * The facts of a run, each with its source: the span's own value, else its hand-off's (a helper's brief). A value with no
+ * source reads as requested (a row written before sources were kept); an empty value is unknown.
+ */
+function runFactsOf(span: TimelineEvent, handoff: TimelineEvent | undefined): RunFacts {
+  const fact = (f: 'model' | 'effort' | 'cli') => {
+    const e = [span, handoff].find((x) => x?.[f])
+    const sourceOf = { model: 'modelSource', effort: 'effortSource', cli: 'cliSource' } as const
+    return {
+      value: e?.[f] ?? '',
+      source: e ? factSource(e[f] ?? '', e[sourceOf[f]] ?? '') : ('' as FactSource),
+    }
+  }
+  const model = fact('model')
+  const effort = fact('effort')
+  const cli = fact('cli')
+  return {
+    model: model.value,
+    modelSource: model.source,
+    effort: effort.value,
+    effortSource: effort.source,
+    cli: cli.value,
+    cliSource: cli.source,
+  }
+}
+
 export function union(intervals: Interval[]): Interval[] {
   const sorted = intervals.filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0])
   const out: Interval[] = []
@@ -370,6 +406,7 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
   const handoffs: TimelineHandoff[] = []
   const marks: TimelineMark[] = []
   const stageMoves: TimelineEvent[] = []
+  const handoffById = new Map(sorted.filter((e) => e.kind === 'handoff').map((e) => [e.id, e] as const))
   for (const e of sorted) {
     if (e.kind === 'span_start')
       spans.push({
@@ -380,6 +417,7 @@ export function buildTimeline(events: TimelineEvent[], o: TimelineOptions): Work
         by: e.by,
         start: e.at,
         ...endOf(e),
+        facts: runFactsOf(e, e.refId === null ? undefined : handoffById.get(e.refId)),
       })
     else if (e.kind === 'wait_start')
       waits.push({

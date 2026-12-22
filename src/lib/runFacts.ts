@@ -1,0 +1,72 @@
+import { AGENT_CLIENTS, type AgentClient } from '#/lib/constants'
+
+/**
+ * The facts of a run: which CLI it ran in, and the model and the effort it ran on. Shared by the server (what a run
+ * stores and reports) and the screens (what a step shows), so both read the same words.
+ *
+ * Where a fact came from is kept beside it: `recorded` (read from the CLI's own session record on this machine, the
+ * most trusted) or `requested` (a launcher or the agent said so when it started the run). An empty value is unknown,
+ * and an unknown is never guessed from the agent's name or the complexity table.
+ */
+
+/** Where a model, an effort or a CLI came from. '' is unknown. */
+export const FACT_SOURCES = ['recorded', 'requested'] as const
+export type FactSource = (typeof FACT_SOURCES)[number] | ''
+
+/** The CLIs a run can name: the agent clients (Claude Code, Codex, OpenCode). */
+export const RUN_CLIS = AGENT_CLIENTS
+export type RunCli = AgentClient
+
+/** A run's three facts, each with its source ('' when unknown). */
+export type RunFacts = {
+  model: string
+  modelSource: FactSource
+  effort: string
+  effortSource: FactSource
+  cli: string
+  cliSource: FactSource
+}
+
+/**
+ * A model as a CLI names it: the CLI's model id (letters, digits and `. _ : / -`), 1 to 100 characters. The aliases
+ * `opus`, `sonnet` and `haiku` are ids too. Anything else is refused, so a model never carries spaces or shell text.
+ */
+export const MODEL_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/
+export const MODEL_ID_RULE = 'letters, digits and . _ : / - (1 to 100 characters)'
+
+/** The model a Claude Code or OpenCode record names, shown as the CLI names it with its version spelled out: `Haiku 5.5`. */
+const CLAUDE_MODEL = /^(?:[a-z0-9-]+\/)?claude-(haiku|sonnet|opus|fable)-(\d+)-(\d+)$/i
+
+/** A model as a person reads it: `claude-haiku-5-5` is `Haiku 5.5`, anything else is shown as it is. */
+export function modelLabel(model: string): string {
+  const m = CLAUDE_MODEL.exec(model)
+  if (m) return `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${m[2]}.${m[3]}`
+  return model
+}
+
+/** The name of a CLI a person reads. */
+export function cliLabel(cli: string): string {
+  if (cli === 'claude') return 'Claude Code'
+  if (cli === 'codex') return 'Codex'
+  if (cli === 'opencode') return 'OpenCode'
+  return cli
+}
+
+/**
+ * The source of a stored fact. A row written before the sources were kept has a value and no source: that value was
+ * sent by hand, so it reads as requested. An empty value is unknown whatever its source says.
+ */
+export function factSource(value: string, source: string): FactSource {
+  if (!value) return ''
+  if (source === 'recorded' || source === 'requested') return source
+  return 'requested'
+}
+
+/**
+ * The model a Claude Code or OpenCode record gives, as the resume chooser reads its tier: `claude-haiku-5-5` is
+ * `haiku`. A model of another family, or a free-text id, is no tier (null), so the resume table decides as before.
+ */
+export function claudeTier(model: string): 'haiku' | 'sonnet' | 'opus' | null {
+  const m = /^(?:[a-z0-9-]+\/)?claude-(haiku|sonnet|opus)-/i.exec(model)
+  return m ? (m[1].toLowerCase() as 'haiku' | 'sonnet' | 'opus') : null
+}

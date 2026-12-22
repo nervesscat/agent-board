@@ -1653,6 +1653,14 @@
     "cycle": "döngü {{cycle}}",
     "unverified": "Doğrulanmadı"
   },
+  "runFacts": {
+    "unknown": "Bilinmiyor",
+    "requested": "istendi",
+    "requestedAbout": "“istendi” hakkında",
+    "requestedInfo": "Çalıştırıcı ya da ajan, çalışmanın hangi modelle yapıldığını belirtti. CLI'ın kendi kaydı bunu doğrulamadı.",
+    "ranOn": "Çalışan",
+    "runOn": "Çalışan"
+  },
   "projectAgents": {
     "title": "Ekip",
     "text": "Ajanların çalıştığı roller. Bir ticket'ı birine ayırmak için ona ata.",
