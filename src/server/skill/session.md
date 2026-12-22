@@ -89,7 +89,9 @@ When the human names a ticket to start ("start with 859", "work on the notificat
   a check, or review anything.
 - Start **one background agent per named ticket** (the Agent tool, background, not awaited, on the lighter model:
   the `model` of its Agent call, never this session's). Its brief is to run the `todo-review` skill for that
-  ticket id, so that skill's own scheduling, lanes, ports and protocol apply.
+  ticket id, so that skill's own scheduling, lanes, ports and protocol apply. Say in the brief that an agent started
+  the run: the ticket agents it starts are one level deeper, and they cannot start agents, so they run on the stronger
+  model (the todo-review skill's nesting-limit rule).
 - Where the client offers no Skill tool, brief a `todo-review-ticket` agent exactly as `todo-review`
   step 3 briefs one: its arguments, the ticket's context and its return shape.
 - Then come back to the human at once, in one line that it is running, and go back to waiting.
