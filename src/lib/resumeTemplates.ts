@@ -273,7 +273,7 @@ export function chooseModelEffort(
     return { model: m, effort: e, choice: 'run' }
   }
   const row = COMPLEXITY_TABLE[complexity as Complexity]
-  if (forced) return { model: 'opus', effort: row.effort, choice: run ? 'unrecorded' : 'complexity' }
+  if (forced) return { model: 'opus', effort: row.effort, choice: 'complexity' }
   return { ...row, choice: run ? 'unrecorded' : 'complexity' }
 }
 

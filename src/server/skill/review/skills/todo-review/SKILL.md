@@ -236,8 +236,9 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
    builder without counting as the one send-back below.
    Anything missing or wrong: send it back once (below) with the list.
 2. **`intent-pending`**: the ticket agent stopped before the push because it had no Agent tool; run the intent check
-   for its head as the clause above says, post the verdict, then run the ticket agent again. A `matches` lets it
-   finish; a `does not match` goes back to the builder.
+   for its head as the clause above says (against the app the ticket agent left running, its URL in `NOTES`; stop that
+   app by its PID afterwards), post the verdict, then run the ticket agent again. A `matches` lets it finish; a
+   `does not match` goes back to the builder; a `not checked` is a check that could not run here, and the summary says so.
 3. **`blocked`**: the ticket is in a `blocked` stage with an open decision card or a post that
    says what is needed. Then judge the blocker. It stands only in these categories:
    - `decision`: a card the spec step or the build posted (a two-readings point with visibly different

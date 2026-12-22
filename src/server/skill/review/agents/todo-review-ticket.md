@@ -93,8 +93,10 @@ Every step in the text has the same parts:
   would start an agent yourself, in order, on your own model; the review phases then run on the stronger model you were
   started on, as the todo-review skill's nesting-limit rule set. The intent check is never run inline: it must be blind,
   and a session that runs it has seen the spec and the plan. Without an Agent tool, stop before the push with the other
-  steps done, say on the ticket that the intent check is the orchestrator's, and leave it there. When the orchestrator
-  re-runs you and the ticket shows the intent agent's verdict for this head as `matches` (its post, as the intent agent),
+  steps done, say on the ticket that the intent check is the orchestrator's, leave any app the check drives running, and
+  name its URL and PID in `NOTES`; the orchestrator runs the check against it, then stops it. When the orchestrator
+  re-runs you and the ticket shows the intent agent's verdict for this head as `matches` (its post, as the intent agent, or,
+  when the project has no intent Team agent, the orchestrator's own post saying the intent check ran in the orchestrator),
   the check is done: push and hand off on it. A plan check left the same way is covered by the same verdict post. Stopping
   for this is `STATUS: intent-pending` (the orchestrator runs the check, then runs you again), never `blocked`.
 - **The fix pass's brief.** A fix pass after a review round is briefed with the surviving findings and
