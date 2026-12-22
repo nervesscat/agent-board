@@ -1,7 +1,7 @@
 import { asc, inArray } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
-import { type Complexity } from '#/lib/constants'
+import { type Complexity, type StageKind } from '#/lib/constants'
 import { ROADMAP_KINDS, type StepTask } from '#/lib/roadmap'
 import type { WorkTimeline } from '#/lib/workTimeline'
 import { listTickets, laneTree } from './features'
@@ -18,6 +18,8 @@ export type RoadmapRow = {
   title: string
   assignee: string
   status: string
+  /** The kind of the row's stage (blocked, review ...), so the page classifies a row without the project's stages. */
+  stageKind: StageKind
   branch: string
   updatedAt: string
   /** The labels the ticket carries, as the ticket spells them. */
@@ -93,6 +95,7 @@ export function roadmap(projectId: number): RoadmapTicket[] {
     title: t.title,
     assignee: t.assignee,
     status: t.status,
+    stageKind: kindOf(stages, t.status),
     branch: t.branch,
     updatedAt: t.updatedAt,
     tags: t.tags,

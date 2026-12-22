@@ -190,9 +190,11 @@ function Roadmap() {
     queryFn: () => get<RoadmapTicket[]>(`/api/projects/${id}/roadmap`),
     refetchInterval: 10_000,
   })
+  // The kind comes with the row (the server reads it from the project's stages), so Blocked, Needs review and the
+  // counts do not wait for the project request; the project gives the stage's name and colour.
   const item = (row: RoadmapTicket | Lane): RoadmapItem => ({
     row,
-    stage: stageOf(stages, row.status),
+    stage: { ...stageOf(stages, row.status), kind: row.stageKind },
     groups: timeline(row.tasks),
   })
   const all = data ?? []

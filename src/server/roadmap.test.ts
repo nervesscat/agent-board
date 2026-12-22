@@ -48,6 +48,19 @@ describe('roadmap', () => {
     ])
   })
 
+  it('gives each row the kind of its stage, so the page can tell blocked and review rows apart without the project', () => {
+    const view = roadmapModule.roadmap(projectId)
+    const kindOfTicket = (id: number) => view.find((t) => t.id === id)!.stageKind
+    const worked = view.find((t) => t.title === 'worked')!
+    expect(kindOfTicket(worked.id)).toBe('active')
+    expect(worked.lanes.map((l) => [l.title, l.stageKind])).toEqual([
+      ['lane', 'active'],
+      ['sub-lane', 'blocked'],
+    ])
+    expect(view.find((t) => t.title === 'waiting')!.stageKind).toBe('blocked')
+    expect(view.find((t) => t.title === 'reviewed')!.stageKind).toBe('review')
+  })
+
   it('lists a ticket in an approved-kind stage too, whatever its key', async () => {
     const { createStage } = await import('./stages')
     const go = createStage(projectId, { name: 'Go ahead', kind: 'approved' }, 'enrique')

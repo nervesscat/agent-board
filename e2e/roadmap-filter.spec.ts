@@ -376,6 +376,21 @@ test('with the project request failing, a stored repo the project lost is a chip
   await expect(page.getByText('No ticket matches these filters.')).toBeVisible()
 })
 
+test('with the project request failing, a Needs review ticket still counts under Needs review and is listed', async ({
+  page,
+  project,
+  api,
+}) => {
+  const { review } = await seed(api)
+  await projectDown(page, project.id)
+  await page.goto(roadmapOf(project.id))
+  await expect(ticket(page, review.id, 'Feed review')).toBeVisible()
+  await expect(page.getByRole('tab', { name: /Needs review/ })).toContainText('1')
+  await page.getByRole('tab', { name: /Needs review/ }).click()
+  await expect(ticket(page, review.id, 'Feed review')).toBeVisible()
+  await expect(page.getByText('No ticket is waiting for review.')).toHaveCount(0)
+})
+
 test('a ticket assigned "-" is not kept by Unassigned, and both survive a reload', async ({
   page,
   project,
