@@ -231,6 +231,27 @@ test('a repository in the address names it, and draws without a hydration error'
   expect(problems).toEqual([])
 })
 
+test('a tag with a comma keeps its tickets through the address and a reload', async ({
+  page,
+  project,
+  api,
+}) => {
+  // A tag holding a comma comes only from the API or MCP (the form splits what is typed on commas).
+  const pair = await api.ticket({ title: 'Login pair', status: 'in_progress', tags: ['Auth,Board'] })
+  await api.ticket({ title: 'Billing export', status: 'in_progress', tags: ['Billing'] })
+  await page.goto(roadmapOf(project.id))
+  await filterButton(page).click()
+  await panel(page).getByRole('checkbox', { name: 'Auth,Board' }).click()
+  await page.keyboard.press('Escape')
+  await expect(ticket(page, pair.id, 'Login pair')).toBeVisible()
+  await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
+
+  await page.reload()
+  await expect(ticket(page, pair.id, 'Login pair')).toBeVisible()
+  await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
+  await expect(page.getByText('Tag: Auth,Board')).toBeVisible()
+})
+
 test('a number in the address (a tag, the search, a repo id) keeps its filter on a reload', async ({
   page,
   project,

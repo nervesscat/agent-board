@@ -72,6 +72,13 @@ describe('choiceOf and paramsOf', () => {
     expect(choiceOf(paramsOf(c))).toEqual(c)
   })
 
+  it('keeps a tag with a comma or a percent sign through the URL, as one tag', () => {
+    const tags = ['Auth,Board', '100%', 'a%2Cb', 'UI']
+    const c = { ...NO_CHOICE, tag: tags, stage: ['in_progress'] }
+    expect(choiceOf(paramsOf(c)).tag).toEqual(tags)
+    expect(choiceOf(paramsOf(c)).stage).toEqual(['in_progress'])
+  })
+
   it('keeps the custom dates only with the custom range', () => {
     expect(paramsOf(choiceOf({ updated: '7d', from: '2026-12-01' }))).toEqual({ updated: '7d' })
     expect(paramsOf(choiceOf({ updated: 'custom', from: '2026-12-01' }))).toEqual({

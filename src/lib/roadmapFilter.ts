@@ -127,10 +127,14 @@ function clean(c: {
   }
 }
 
+/** A value in a comma-separated param: a comma or a percent sign in it is written as %2C or %25. */
+const escapeItem = (x: string) => x.replace(/[%,]/g, (c) => (c === ',' ? '%2C' : '%25'))
+const unescapeItem = (x: string) => x.replace(/%(2C|25)/g, (_, hex: string) => (hex === '2C' ? ',' : '%'))
+
 const list = (raw: string | undefined) =>
   (raw ?? '')
     .split(',')
-    .map((x) => x.trim())
+    .map((x) => unescapeItem(x.trim()))
     .filter(Boolean)
 
 /** The choice the URL names: a missing param is the default. */
@@ -150,7 +154,8 @@ export function choiceOf(p: UrlParams): Choice {
 
 /** The URL's params for a choice (and the search): an unset value has no param, so the URL stays short. */
 export function paramsOf(c: Choice, q?: string): UrlParams {
-  const join = (xs: (string | number)[]) => (xs.length ? xs.join(',') : undefined)
+  const join = (xs: (string | number)[]) =>
+    xs.length ? xs.map((x) => escapeItem(String(x))).join(',') : undefined
   return {
     show: c.show === 'all' ? undefined : c.show,
     stage: join(c.stage),
