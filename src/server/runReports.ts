@@ -477,7 +477,21 @@ export function writeReport(
   const now = new Date().toISOString()
   const { events, timeline } = ticketTimeline(t.id)
   // The run's facts are read from its CLI's record before the report keeps them (a recorded fact beats a requested one).
-  if (input.runId !== undefined) recordReportRun(t, input.runId, events, timeline)
+  // The run must be this report's (runOf refuses another) before anything is recorded for it.
+  if (input.runId !== undefined) {
+    runOf(
+      t,
+      input.runId,
+      agent,
+      known,
+      events,
+      timeline,
+      reviewCycleOf(t, events),
+      new Date().toISOString(),
+      input.round ?? null,
+    )
+    recordReportRun(t, input.runId, events, timeline)
+  }
   const cycleOf = reviewCycleOf(t, events)
   const run =
     input.runId === undefined

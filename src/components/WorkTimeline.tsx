@@ -364,7 +364,7 @@ function SegmentTip({ label, facts }: { label: string; facts?: RunFactsView }) {
       <Markdown inline>{label}</Markdown>
       {known && (
         <span className="mt-0.5 block">
-          <RunFactsLine facts={facts} compact inverted />
+          <RunFactsLine facts={facts} inverted />
         </span>
       )}
     </span>

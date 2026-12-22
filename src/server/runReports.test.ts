@@ -3862,6 +3862,33 @@ describe("a run's facts: the CLI, the model and the effort", () => {
     }
   })
 
+  it('a report that is refused records nothing: the run keeps the facts it had', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'refused')
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'opus',
+    })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    // Another agent's report of this run is refused, and must not record the run's record.
+    expect(
+      await tool('write_run_report', {
+        projectId: pid,
+        ticketId: t.id,
+        agent: 'hunt',
+        runId: span.runId,
+        sections: { brief: 'Run.' },
+      }),
+    ).toMatchObject({
+      error: expect.stringMatching(/is a run of builder, not of hunt/),
+    })
+    expect(eventOf(span.spanId)).toMatchObject({ model: 'opus', modelSource: 'requested' })
+  })
+
   it('a beat never fills a helper’s run, which takes only what its hand-off and its own span gave it', async () => {
     const pid = newProject()
     const t = newTicket(pid)
