@@ -131,12 +131,20 @@ function clean(c: {
 }
 
 /**
- * A value in a comma-separated param: a comma or a percent sign in it is written as %2C or %25, and a whole
- * value of "-" (which is the Unassigned token in the assignees) as %2D, so every value has one spelling.
+ * A value in a comma-separated param, written so it reads back as itself: a comma or a percent sign anywhere in
+ * it, and whitespace at either end (the list is trimmed on read), is percent-encoded (%2C, %25, %20 ...); a whole
+ * value of "-" (which is the Unassigned token in the assignees) is %2D, so every value has one spelling.
  */
-const escapeItem = (x: string) => (x === '-' ? '%2D' : x.replace(/[%,]/g, (c) => (c === ',' ? '%2C' : '%25')))
-const unescapeItem = (x: string) =>
-  x.replace(/%(2C|25|2D)/g, (_, hex: string) => ({ '2C': ',', '25': '%', '2D': '-' })[hex] ?? '')
+const escapeItem = (x: string) =>
+  x === '-' ? '%2D' : x.replace(/[%,]|^\s|\s$/g, (c) => encodeURIComponent(c))
+/** Reads a written value back. A text that is not a valid percent escape (typed by hand) is read as it is. */
+const unescapeItem = (x: string) => {
+  try {
+    return decodeURIComponent(x)
+  } catch {
+    return x
+  }
+}
 
 /** The Unassigned token of the assignees param: a bare "-", which no escaped name can be. */
 const UNASSIGNED_TOKEN = '-'

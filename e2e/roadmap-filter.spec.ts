@@ -407,6 +407,44 @@ test('a ticket assigned "-" is not kept by Unassigned, and both survive a reload
   await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
 })
 
+test('an assignee with a space at either end, a comma, a percent sign or a dash keeps its tickets through a reload', async ({
+  page,
+  project,
+  api,
+  human,
+}) => {
+  // Two names that differ only at their ends are not told apart by the panel's labels (both read "Ana"), so
+  // each name here is distinct once its spaces are trimmed.
+  const names = [' Ana', 'Bo ', 'a, b', '100%', '-']
+  const owners = await Promise.all(
+    names.map((assignee, i) =>
+      ok<{ id: number }>(
+        human.post(`/api/projects/${project.id}/tickets`, {
+          data: { title: `Owner ${i + 1}`, status: 'in_progress', assignee },
+        }),
+      ),
+    ),
+  )
+  const nobody = await api.ticket({ title: 'Nobody yet', status: 'in_progress' })
+  await page.goto(roadmapOf(project.id))
+  await filterButton(page).click()
+  for (const label of ['Ana', 'Bo', 'a, b', '100%', '-']) {
+    await panel(page).getByRole('checkbox', { name: label, exact: true }).click()
+  }
+  await page.keyboard.press('Escape')
+  for (const [i] of names.entries()) {
+    await expect(ticket(page, owners[i]!.id, `Owner ${i + 1}`)).toBeVisible()
+  }
+  await expect(page.getByText('Showing 5 of 6 tickets')).toBeVisible()
+  await expect(ticket(page, nobody.id, 'Nobody yet')).toBeHidden()
+
+  await page.reload()
+  await expect(page.getByText('Showing 5 of 6 tickets')).toBeVisible()
+  for (const [i] of names.entries()) {
+    await expect(ticket(page, owners[i]!.id, `Owner ${i + 1}`)).toBeVisible()
+  }
+})
+
 test('a stage in the address shows its name, never its key, while the project loads', async ({
   page,
   project,

@@ -271,6 +271,18 @@ describe('the assignee values in the URL and in storage', () => {
     expect(paramsOf({ ...NO_CHOICE, who: ['-'] }).who).toBe('%2D')
   })
 
+  it('keep a name with a space, a tab or a comma at its ends or inside it, exactly, through the URL', () => {
+    const spaced = [' Ana', 'Ana ', '\tAna', ' ', 'Ana Lee', 'a, b', ' 100%', '%20Ana', ' -']
+    const c = { ...NO_CHOICE, who: spaced, tag: [' UI', 'UI '] }
+    const back = choiceOf(paramsOf(c))
+    expect(back.who).toEqual(spaced)
+    expect(back.tag).toEqual([' UI', 'UI '])
+  })
+
+  it('still trims the spaces around a hand-typed list, as it always has', () => {
+    expect(choiceOf({ who: ' Ana , Bo ' }).who).toEqual(['Ana', 'Bo'])
+  })
+
   it('keep the same two values in the stored choice', () => {
     const c = { ...NO_CHOICE, who: names }
     expect(savedChoice(JSON.parse(JSON.stringify(c)))).toEqual(c)
