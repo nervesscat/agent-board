@@ -96,7 +96,7 @@ When the human names a ticket to start ("start with 859", "work on the notificat
 - Where the client offers no Skill tool, brief a `todo-review-ticket` agent exactly as `todo-review`
   step 3 briefs one: its arguments, the ticket's context and its return shape. When it returns
   `STATUS: intent-pending`, act on it as `todo-review` step 4 says for that status: start the intent agent
-  blind on the head (the intent step's `model` and effort), post its verdict with `progress: false`, the head it checked, its line per ask and its likely push-backs, `as` the
+  blind on the head (the intent step's `model` and effort), post its verdict with `progress: false` and `tab: agents`, the head it checked, its line per ask and its likely push-backs, `as` the
   project's intent Team agent (with none, as yourself, saying the intent check ran in the orchestrator: the ticket
   agent's re-run accepts only those two), stop the
   app named in `NOTES` by its PID (never the ticket's preview), and start the ticket agent again.

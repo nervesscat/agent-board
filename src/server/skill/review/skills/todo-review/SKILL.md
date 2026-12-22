@@ -148,7 +148,7 @@ Loop until nothing is pending or running:
   starts after a pilot card, `MODEL=<name>` when `model=` was given (the ticket agent's own model; it is never passed on to the review),
   and `QUEUE` and `RUN` (the ticket agent takes its test slots from `QUEUE/locks/`). Pass
   `model` on the Agent call: `model=` when given, else the lighter model (the builder step's `model` in `get_workflow`), or the stronger one under **Nesting limit** above (the ticket agent's own model; it routes the agents it starts by the kind of work, not by the session's model). Pass `effort` on the Agent call
-  as the ticket's complexity sets it: `low` for low, `medium` for mid and high, `high` for max; the ticket agent passes
+  as the ticket's complexity sets it: `low` for low, `medium` for mid and high, `high` for max, or under **Nesting limit** above the higher `effortLevel` that rule names (and the same on its `handoff`); the ticket agent passes
   each step's own effort, as the ticket's workflow names it, to every agent it starts (spec, builder,
   the review's phase agents), including the intent agent, which runs at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max), only the human changes it. The ticket agent reads
   the project's workflow itself (`get_workflow` with its ticket) and follows it: you pass it none.
@@ -234,7 +234,7 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
    record `blocked` for it. Otherwise start the intent agent yourself
    now, blind, on the head, on the intent step's `model` and effort in `get_workflow` (passed on its Agent call and its
    `handoff`, never your own): its brief is the human's words and attachments and the result, as the ticket agent's text
-   sets it. Judge its verdict here, and post it on the ticket with `progress: false` (the short read keeps only those
+   sets it. Judge its verdict here, and post it on the ticket with `progress: false` and `tab: agents` (the short read keeps only those
    posts), as the intent agent (`as`, the project's intent Team agent; when the project has none, post it as
    yourself, saying the intent check ran in the orchestrator), with the head it checked, its line per ask and its likely
    push-backs (the re-run's summary carries them under **Check these first**). A `matches` posted that way
@@ -329,7 +329,7 @@ them.
 
 - Delegation depth: you spawn ticket agents; a ticket agent spawns its spec and builder agents and
   runs `/feature-review`, whose phase agents (env, verify, hunt, refute, merge) are its own. Do not
-  add a level, and never do a ticket agent's work yourself.
+  add a level, and never do a ticket agent's work yourself, except the intent check Step 4 has you run for a ticket agent that had no Agent tool (`intent-pending`).
 - Never two ticket agents on one ticket or one branch. Never move a ticket yourself except to leave
   a comment on an error or to move a parent with a pilot card to `blocked` (an `ask_decision` blocks
   it by default); the ticket agents own their tickets' stages. Before you call a ticket blocked
