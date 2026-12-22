@@ -229,11 +229,16 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
    ran and is required, and the measure applies.
    If the ticket agent says it left the intent check to you (it had no Agent tool), start the intent agent yourself
    now, blind, on the head: its brief is the human's words and attachments and the result, as the ticket agent's text
-   sets it. Judge its verdict here, and post it on the ticket as the intent agent, with the head it checked, so the
-   ticket agent can see it. A `matches` posted that way lets the ticket agent's re-run push and hand off (a retry, not
-   a send-back); a `does not match` goes back to the builder without counting as the one send-back below.
+   sets it. Judge its verdict here, and post it on the ticket with `progress: false` (the short read keeps only those
+   posts), as the intent agent (`as`, the project's intent Team agent; when the project has none, post it as
+   yourself, saying the intent check ran in the orchestrator), with the head it checked. A `matches` posted that way
+   lets the ticket agent's re-run push and hand off (a retry, not a send-back); a `does not match` goes back to the
+   builder without counting as the one send-back below.
    Anything missing or wrong: send it back once (below) with the list.
-2. **`blocked`**: the ticket is in a `blocked` stage with an open decision card or a post that
+2. **`intent-pending`**: the ticket agent stopped before the push because it had no Agent tool; run the intent check
+   for its head as the clause above says, post the verdict, then run the ticket agent again. A `matches` lets it
+   finish; a `does not match` goes back to the builder.
+3. **`blocked`**: the ticket is in a `blocked` stage with an open decision card or a post that
    says what is needed. Then judge the blocker. It stands only in these categories:
    - `decision`: a card the spec step or the build posted (a two-readings point with visibly different
      results, an undecided product choice, or a product choice uncovered while building). A card or a block
@@ -250,8 +255,8 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
    Each must list at least two things the agent tried. A blocker outside these categories, or
    without what was tried ("tests fail", "could not get it running", "port busy", "unclear
    ticket" with no question asked), is **weak**: send it back once.
-3. **`needs-browser`**: re-queue once with `browser=yes` (it waits for the browser lane).
-4. **`error`**: if `NOTES` shows contention (a port held by another process, the browser
+4. **`needs-browser`**: re-queue once with `browser=yes` (it waits for the browser lane).
+5. **`error`**: if `NOTES` shows contention (a port held by another process, the browser
    unavailable, a git lock still held after the retries or a review's "git lock on MAIN", a
    test slot waited on too long), re-queue once to run alone after everything else: it starts
    only when no other ticket is in flight, and nothing else starts while it runs. Otherwise record

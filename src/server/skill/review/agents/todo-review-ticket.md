@@ -95,7 +95,8 @@ Every step in the text has the same parts:
   and a session that runs it has seen the spec and the plan. Without an Agent tool, stop before the push with the other
   steps done, say on the ticket that the intent check is the orchestrator's, and leave it there. When the orchestrator
   re-runs you and the ticket shows the intent agent's verdict for this head as `matches` (its post, as the intent agent),
-  the check is done: push and hand off on it. A plan check left the same way is covered by the same verdict post.
+  the check is done: push and hand off on it. A plan check left the same way is covered by the same verdict post. Stopping
+  for this is `STATUS: intent-pending` (the orchestrator runs the check, then runs you again), never `blocked`.
 - **The fix pass's brief.** A fix pass after a review round is briefed with the surviving findings and
   their patches: each reproduced or traced finding's `Patch:` line in the round's `review.md`
   (`patches/<suffix>C<n>.patch` in the review folder, or `none: <reason>`), the failed criteria, the round's `Round ended`
@@ -421,7 +422,7 @@ After you post a decision card, an agent that can stay alive waits with `wait_fo
 Return exactly these lines and nothing else:
 
 ```
-STATUS: handed-off | blocked | needs-browser | error
+STATUS: handed-off | blocked | needs-browser | intent-pending | error
 TICKET: #<id> <title>
 VERDICT: <the last /feature-review verdict line> | none (no review for this ticket: <low ticket | no rounds | review off>)
 ROUNDS: <rounds used; 0 when the workflow lists no review for the ticket (a low ticket, no rounds for its level, or the review off)>
