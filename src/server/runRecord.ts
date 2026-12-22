@@ -12,11 +12,13 @@ import {
   belongsToFolder,
   claudeFolderName,
   claudeRecordDirs,
+  codexSessionsDir,
   filesIn,
   folderPaths,
   folderPlaceholders,
   headOf,
   opencodeDbPath,
+  walk,
 } from './resumeSession'
 
 /**
@@ -269,6 +271,50 @@ function opencodeRecorded(w: RecordWindow, env: NodeJS.ProcessEnv, home: string)
 }
 
 /**
+ * Codex (asked for by name only): the own run's rollout whose first line names the run's folder, and its `turn_context`
+ * lines that name a model, within the window. UNVERIFIED: the rollout's shape is taken from the CLI's public output and
+ * codex is not installed on the board's machine, so a rollout of another shape gives no value (never a guess). A helper
+ * run is not read here.
+ */
+function codexRecorded(w: RecordWindow, env: NodeJS.ProcessEnv, home: string): RecordedRun | null {
+  if (w.helper) return null
+  const paths = w.folders.flatMap((f) => folderPaths(f))
+  const perRecord = new Map<string, Map<string, number>>()
+  for (const f of walk(codexSessionsDir(env, home), /^rollout-.*\.jsonl$/)) {
+    if (f.mtimeMs < w.startMs - MTIME_SLOP_MS) continue
+    const head = headOf(f.file)
+    const first = head?.toString('utf8').split('\n', 1)[0] ?? ''
+    let cwd: unknown
+    try {
+      const meta = JSON.parse(first) as { type?: unknown; payload?: { cwd?: unknown } }
+      cwd = meta.type === 'session_meta' ? meta.payload?.cwd : undefined
+    } catch {
+      continue
+    }
+    if (typeof cwd !== 'string' || !paths.includes(path.resolve(cwd))) continue
+    const text = recordText(f.file)
+    if (text === null) continue
+    const counts = new Map<string, number>()
+    for (const line of text.split('\n')) {
+      if (!line.includes('turn_context')) continue
+      let entry: { type?: unknown; timestamp?: unknown; payload?: { model?: unknown } }
+      try {
+        entry = JSON.parse(line)
+      } catch {
+        continue
+      }
+      const model = entry.payload?.model
+      if (entry.type !== 'turn_context' || typeof model !== 'string' || !MODEL_ID_PATTERN.test(model))
+        continue
+      if (typeof entry.timestamp !== 'string' || !inWindow(Date.parse(entry.timestamp), w)) continue
+      counts.set(model, (counts.get(model) ?? 0) + 1)
+    }
+    perRecord.set(f.file, counts)
+  }
+  return decided('codex', perRecord)
+}
+
+/**
  * The CLI and model a run's record names, or null when no record of the run is on this machine. Claude Code is read
  * first, then OpenCode; a run no record covers is null, and the caller keeps what was requested.
  */
@@ -278,7 +324,8 @@ export function recordedRun(w: RecordWindow): RecordedRun | null {
   const home = w.homedir ?? os.homedir()
   if (w.cli === 'claude') return claudeRecorded(w, env, home)
   if (w.cli === 'opencode') return opencodeRecorded(w, env, home)
-  // A CLI with no reader (Codex) has no record to read.
+  if (w.cli === 'codex') return codexRecorded(w, env, home)
+  // Only a CLI the run asked for has its record read here: a folder's rollouts are not known to be this run's otherwise.
   if (w.cli !== '') return null
   // No CLI asked for: each CLI's record is read. Two that name different models for the run settle neither; two that name
   // the same model settle the model, and not the CLI (the same model runs in more than one CLI).

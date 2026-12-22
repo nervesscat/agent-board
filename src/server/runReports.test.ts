@@ -3862,6 +3862,40 @@ describe("a run's facts: the CLI, the model and the effort", () => {
     }
   })
 
+  it('a Codex run reads the model its rollout names, when it asked for Codex', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'codex')
+    const codexHome = path.join(home, 'codex-home')
+    const before = process.env.CODEX_HOME
+    process.env.CODEX_HOME = codexHome
+    try {
+      const span = await tool('start_span', {
+        projectId: pid,
+        ticketId: t.id,
+        phase: 'build',
+        agent: 'builder',
+        cli: 'codex',
+      })
+      const day = path.join(codexHome, 'sessions', '2026', '12', '22')
+      const id = randomUUID()
+      writeFile(path.join(day, `rollout-2026-12-22T10-00-00-${id}.jsonl`), [
+        { type: 'session_meta', payload: { cwd: folder } },
+        { type: 'turn_context', timestamp: now(), payload: { model: 'gpt-5-codex' } },
+      ])
+      await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+      expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+        model: 'gpt-5-codex',
+        modelSource: 'recorded',
+        cli: 'codex',
+        cliSource: 'recorded',
+      })
+    } finally {
+      if (before === undefined) delete process.env.CODEX_HOME
+      else process.env.CODEX_HOME = before
+    }
+  })
+
   it('a report that is refused records nothing: the run keeps the facts it had', async () => {
     const pid = newProject()
     const t = newTicket(pid)
