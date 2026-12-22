@@ -278,6 +278,25 @@ test('a tag with a comma keeps its tickets through the address and a reload', as
   await expect(page.getByText('Tag: Auth,Board')).toBeVisible()
 })
 
+test('a repo the project lost stops filtering the Roadmap', async ({ page, project, api, human }) => {
+  const { billing } = await seed(api)
+  const { repoPath } = e2eEnv()
+  const second = await ok<{ id: number }>(
+    human.post('/api/repos', { data: { projectId: project.id, repoPath, name: 'second repo' } }),
+  )
+  await page.goto(roadmapOf(project.id, `?repo=${second.id}`))
+  await expect(page.getByText('Repository: second repo')).toBeVisible()
+  await expect(page.getByText('No ticket matches these filters.')).toBeVisible()
+
+  // The repo is deleted: its tickets fall to the first repo, and the address still names it.
+  await ok(human.delete(`/api/repos/${second.id}`))
+  await page.reload()
+  await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
+  await expect(page.getByText('No ticket matches these filters.')).toBeHidden()
+  await expect(page.getByText('Repository:')).toBeHidden()
+  await expect(page.getByText(/Showing \d+ of/)).toBeHidden()
+})
+
 test('a number in the address (a tag, the search, a repo id) keeps its filter on a reload', async ({
   page,
   project,

@@ -194,6 +194,18 @@ export function savedChoice(raw: unknown): Choice | undefined {
   return isDefault(c) ? undefined : c
 }
 
+/**
+ * The choice with the stages and repos the project does not have dropped. A stage or repo deleted after the
+ * address or the stored choice named it would otherwise hide every row, with no chip to say why.
+ */
+export function knownChoice(c: Choice, known: { stages: string[]; repos: number[] }): Choice {
+  return {
+    ...c,
+    stage: c.stage.filter((key) => known.stages.includes(key)),
+    repo: c.repo.filter((id) => known.repos.includes(id)),
+  }
+}
+
 /** Whether a choice is the plain Roadmap: no field set and the preset on All. */
 export const isDefault = (c: Choice) => c.show === 'all' && !isFiltering(c)
 

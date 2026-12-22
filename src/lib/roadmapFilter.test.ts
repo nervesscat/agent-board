@@ -11,6 +11,7 @@ import {
   facetCounts,
   filterTree,
   hasChoiceParams,
+  knownChoice,
   matches,
   paramsOf,
   savedChoice,
@@ -96,6 +97,44 @@ describe('choiceOf and paramsOf', () => {
       stage: ['review'],
       complexity: ['max'],
     })
+  })
+})
+
+describe('knownChoice', () => {
+  it('drops the stages and repos the project does not have, and keeps the rest', () => {
+    const c = { ...NO_CHOICE, stage: ['review', 'gone'], repo: [2, 9], tag: ['UI'] }
+    expect(knownChoice(c, { stages: ['review', 'in_progress'], repos: [1, 2] })).toEqual({
+      ...c,
+      stage: ['review'],
+      repo: [2],
+    })
+  })
+
+  it('leaves a choice that names only what the project has as it is', () => {
+    const c = { ...NO_CHOICE, stage: ['review'], repo: [1] }
+    expect(knownChoice(c, { stages: ['review'], repos: [1] })).toEqual(c)
+  })
+
+  it('stops a deleted repo from hiding every row', () => {
+    const rows = [row({ id: 1, repoId: 1 }), row({ id: 2, repoId: 1 })]
+    const deleted = { ...NO_CHOICE, repo: [9] }
+    expect(
+      filterTree(
+        rows.map((r) => ({ ...r, lanes: [] })),
+        deleted,
+        '',
+        NOW,
+      ),
+    ).toEqual([])
+    const known = knownChoice(deleted, { stages: [], repos: [1] })
+    expect(
+      filterTree(
+        rows.map((r) => ({ ...r, lanes: [] })),
+        known,
+        '',
+        NOW,
+      ),
+    ).toHaveLength(2)
   })
 })
 

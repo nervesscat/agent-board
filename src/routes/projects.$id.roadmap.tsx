@@ -39,6 +39,7 @@ import {
   hasChoiceParams,
   isDefault,
   isFiltering,
+  knownChoice,
   localDay,
   paramsOf,
   savedChoice,
@@ -133,7 +134,17 @@ function Roadmap() {
   const { id } = Route.useParams()
   const params = Route.useSearch()
   const navigate = Route.useNavigate()
-  const choice = choiceOf(params)
+  const parsed = choiceOf(params)
+  // The server drew this page without the project (its stages, its repos): what the page draws from them is read
+  // once it has hydrated, or a chip's name would differ from the server's text (React error #418).
+  const hydrated = useHydrated()
+  const { data: loaded } = useProject(id)
+  const project = hydrated ? loaded : undefined
+  const stages = project?.stages ?? []
+  // The stages and repos the address or the stored choice names that the project no longer has are not applied.
+  const choice = project
+    ? knownChoice(parsed, { stages: stages.map((s) => s.key), repos: project.repos.map((r) => r.id) })
+    : parsed
   const q = params.q ?? ''
   const now = new Date()
   // Every change of the fields or the preset: the URL holds it, and this browser remembers it (not the search).
@@ -158,12 +169,6 @@ function Roadmap() {
     const saved = storedChoice(id)
     if (saved) navigate({ search: (s) => ({ ...s, ...paramsOf(saved, s.q) }), replace: true })
   })
-  // The server drew this page without the project (its stages, its repos): what the page draws from them is read
-  // once it has hydrated, or a chip's name would differ from the server's text (React error #418).
-  const hydrated = useHydrated()
-  const { data: loaded } = useProject(id)
-  const project = hydrated ? loaded : undefined
-  const stages = project?.stages ?? []
   const { data, isLoading, error } = useQuery({
     queryKey: ['roadmap', id],
     queryFn: () => get<RoadmapTicket[]>(`/api/projects/${id}/roadmap`),
