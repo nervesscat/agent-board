@@ -110,4 +110,9 @@ describe('a run’s facts', () => {
     expect(sameModel('haiku', 'claude-haiku-5-5')).toBe(true)
     expect(sameFamily('openrouter/claude-distill-8b', 'claude-haiku-5-5')).toBe(false)
   })
+
+  it('a Claude 3 name counts as Claude, and an open-router model that contains a digit after claude- does not', () => {
+    expect(sameFamily('claude-3-5-sonnet-20241022', 'opus')).toBe(true)
+    expect(sameFamily('openrouter/claude-3-distill-8b', 'claude-haiku-5-5')).toBe(false)
+  })
 })

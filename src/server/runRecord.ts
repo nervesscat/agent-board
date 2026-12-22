@@ -35,7 +35,7 @@ import {
  */
 
 /** What a run's record says: the CLI it ran in and the model it named most (its window's most used model). */
-export type RecordedRun = { cli: RunCli; model: string }
+export type RecordedRun = { cli: RunCli | ''; model: string }
 
 export interface RecordWindow {
   /** The working folders of the ticket: the CLI keys its records by the folder it ran in. */
@@ -277,9 +277,11 @@ export function recordedRun(w: RecordWindow): RecordedRun | null {
   if (w.cli === 'opencode') return opencodeRecorded(w, env, home)
   // A CLI with no reader (Codex) has no record to read.
   if (w.cli !== '') return null
-  // No CLI asked for: each CLI's record is read, and two that name different models for the run settle neither.
+  // No CLI asked for: each CLI's record is read. Two that name different models for the run settle neither; two that name
+  // the same model settle the model, and not the CLI (the same model runs in more than one CLI).
   const claude = claudeRecorded(w, env, home)
   const opencode = opencodeRecorded(w, env, home)
-  if (claude && opencode && !sameModel(claude.model, opencode.model)) return null
+  if (claude && opencode)
+    return sameModel(claude.model, opencode.model) ? { cli: '', model: claude.model } : null
   return claude ?? opencode
 }

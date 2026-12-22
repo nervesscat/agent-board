@@ -3811,6 +3811,57 @@ describe("a run's facts: the CLI, the model and the effort", () => {
     })
   })
 
+  it('two records that name the same model settle the model, and not the CLI', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'both-readers')
+    // Its own data folder: the store of the other tests is not this one.
+    const dataHome = path.join(home, 'xdg-both')
+    const before = process.env.XDG_DATA_HOME
+    process.env.XDG_DATA_HOME = dataHome
+    try {
+      const storeDir = path.join(dataHome, 'opencode')
+      fs.mkdirSync(storeDir, { recursive: true })
+      const store = new Database(path.join(storeDir, 'opencode.db'))
+      store.exec(
+        fs.readFileSync(path.join(process.cwd(), 'src/server/opencode-2.2.7-session.fixture.sql'), 'utf8'),
+      )
+      const span = await tool('start_span', {
+        projectId: pid,
+        ticketId: t.id,
+        phase: 'build',
+        agent: 'builder',
+        model: 'claude-haiku-5-5',
+      })
+      const at = Date.now()
+      store
+        .prepare(
+          `INSERT INTO session_v2 (id, project_id, slug, directory, version, time_created, time_updated)
+           VALUES ('ses_both_readers', 'global', 'both', ?, '2.2.7', ?, ?)`,
+        )
+        .run(folder, at, at)
+      store
+        .prepare(
+          `INSERT INTO session_message (id, session_id, type, seq, time_created, time_updated, data)
+           VALUES ('msg_both', 'ses_both_readers', 'assistant', 1, ?, ?, ?)`,
+        )
+        .run(at, at, JSON.stringify({ model: { id: 'claude-haiku-5-5', providerID: 'anthropic' } }))
+      store.close()
+      writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+      await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+      // The model is the same in both records; which CLI ran is not settled, so no CLI is recorded.
+      expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+        model: 'claude-haiku-5-5',
+        modelSource: 'recorded',
+        cli: '',
+        cliSource: '',
+      })
+    } finally {
+      if (before === undefined) delete process.env.XDG_DATA_HOME
+      else process.env.XDG_DATA_HOME = before
+    }
+  })
+
   it('a record’s model replaces a requested alias of its own model, but not another family’s', async () => {
     const pid = newProject()
     const t = newTicket(pid)

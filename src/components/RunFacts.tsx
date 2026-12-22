@@ -25,12 +25,15 @@ export function RunFactsLine({
   facts,
   label,
   compact = false,
+  inverted = false,
   className,
 }: {
   facts: RunFactsView
   /** Words before the line, such as "Ran on". */
   label?: string
   compact?: boolean
+  /** On the tooltip's own surface, whose colours are inverted: the line takes the surface's text colour. */
+  inverted?: boolean
   className?: string
 }) {
   const { t } = useTranslation()
@@ -49,12 +52,13 @@ export function RunFactsLine({
     <span
       data-testid="run-facts"
       className={cn(
-        'inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground',
+        'inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs',
+        inverted ? 'text-background/85' : 'text-muted-foreground',
         className,
       )}
     >
       {label && <span>{label}</span>}
-      <span data-fact="model" className={model ? 'break-all text-foreground' : 'break-all'}>
+      <span data-fact="model" className={cn('break-all', model && !inverted && 'text-foreground')}>
         {model ? modelLabel(model) : t('runFacts.unknown')}
       </span>
       {requested &&
