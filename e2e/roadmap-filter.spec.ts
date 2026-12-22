@@ -320,3 +320,58 @@ test('a number in the address (a tag, the search, a repo id) keeps its filter on
   await page.goto(roadmapOf(project.id, `?repo=${second.id}`))
   await expect(page.getByText('Repository: second repo')).toBeVisible()
 })
+
+/** The project request fails: the page has no stages or repos of the project to name a choice by. */
+const projectDown = (page: Page, projectId: number) =>
+  page.route(`**/api/projects/${projectId}`, (route) =>
+    route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"down"}' }),
+  )
+
+test('with the project request failing, a repo the address names is a chip that can be removed', async ({
+  page,
+  project,
+  api,
+}) => {
+  const { billing } = await seed(api)
+  await projectDown(page, project.id)
+  await page.goto(roadmapOf(project.id, '?repo=987654'))
+  await expect(page.getByText('Repository: #987654')).toBeVisible()
+  await expect(page.getByText('No ticket matches these filters.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Remove filter: Repository #987654' }).click()
+  await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
+  await expect(page.getByText('Repository:')).toBeHidden()
+  await expect(page).not.toHaveURL(/repo=/)
+})
+
+test('with the project request failing, a stored repo the project lost is a chip too', async ({
+  page,
+  project,
+  api,
+}) => {
+  const { billing } = await seed(api)
+  await projectDown(page, project.id)
+  await page.goto(roadmapOf(project.id))
+  await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
+  await page.evaluate(
+    (key) =>
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          show: 'all',
+          stage: [],
+          tag: [],
+          who: [],
+          complexity: [],
+          repo: [987654],
+          updated: 'any',
+          from: '',
+          to: '',
+        }),
+      ),
+    `roadmap.filters.${project.id}`,
+  )
+  await page.goto(roadmapOf(project.id))
+  await expect(page.getByText('Repository: #987654')).toBeVisible()
+  await expect(page.getByText('No ticket matches these filters.')).toBeVisible()
+})

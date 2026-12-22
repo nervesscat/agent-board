@@ -193,6 +193,8 @@ function Roadmap() {
   const n = (count: number) => (isLoading ? '–' : count)
   const stageOptions = stages.filter((s) => ROADMAP_KINDS.includes(s.kind))
   const repos = project?.repos ?? []
+  // A repo the project does not know (it is still loading, or its request failed) has no name yet: the chip shows
+  // its id, so it still says what it filters by and can be removed.
   const valueOf = (field: Field): string => {
     switch (field) {
       case 'stage':
@@ -204,10 +206,7 @@ function Roadmap() {
       case 'complexity':
         return choice.complexity.map((c) => tr(`complexity.label.${c}`)).join(', ')
       case 'repo':
-        return choice.repo
-          .map((r) => repos.find((x) => x.id === r)?.name)
-          .filter(Boolean)
-          .join(', ')
+        return choice.repo.map((r) => repos.find((x) => x.id === r)?.name ?? `#${r}`).join(', ')
       case 'updated':
         if (choice.updated !== 'custom') return tr(UPDATED_KEY[choice.updated])
         return [choice.from, choice.to].filter(Boolean).join(' – ') || tr('roadmap.filters.customRange')
