@@ -181,7 +181,7 @@ Loop until nothing is pending or running:
   run; this covers a run that ended any other way, and clears a slot a dead run left behind. You
   are the only one besides the holder who clears a dead run's slot, and only when its
   `holder.txt` names that ticket. Then check that nothing the agent started is still running (servers, test boards,
-  dev servers, watchers, by process id), stop what is (except the ticket's preview, which stays up while it is in review and is stopped once it is merged or dropped), check the result (Step 4) and fill the slot
+  dev servers, watchers, by process id), stop what is (except the ticket's preview, which stays up while it is in review and is stopped once it is merged or dropped, and, on `intent-pending`, the app named in `NOTES` for the intent check, which Step 4 stops), check the result (Step 4) and fill the slot
   again.
 
 ## Step 4: Check each result
