@@ -121,8 +121,10 @@ describe('the served agent files name their model and never Fable', () => {
   it('no served skill defaults a model to the session’s: a phase or run without model= takes its own', () => {
     for (const skill of ['todo-review', 'feature-review', 'review-queue']) {
       const text = fs.readFileSync(path.join(SKILLS_DIR, skill, 'SKILL.md'), 'utf8')
-      expect(text, skill).not.toMatch(/\| the session(’s| model) \|/)
-      expect(text, skill).not.toMatch(/\| the session model \|/)
+      // The default column of each `model=` row: either apostrophe, so a straight `the session's` is caught too.
+      const rows = text.split('\n').filter((line) => line.startsWith('| `model='))
+      expect(rows.length, skill).toBeGreaterThan(0)
+      for (const row of rows) expect(row, skill).not.toMatch(/\| the session(['’]s| model) \|\s*$/)
     }
   })
 

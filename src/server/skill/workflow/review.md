@@ -125,4 +125,4 @@ entry in get_workflow gives it. Each phase runs on the `model` its entry gives (
 the lighter one for env, verify and merge), passed as the Agent call's `model`.{{if intent}} The
 one exception is the intent agent: it runs at the intent step's effort, `auto` by default in every
 preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max,
-unless the human set another.{{end}}
+unless the human set another. The round-end intent phase's entry names no effort of its own, so it runs at that step's effort too.{{end}}

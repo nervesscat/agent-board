@@ -228,7 +228,8 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
    ticket: ...)`. When the workflow lists a review for the ticket, a low ticket included, a review
    ran and is required, and the measure applies.
    If the ticket agent says it left the intent check to you (it had no Agent tool), start the intent agent yourself
-   now, blind, on the head: its brief is the human's words and attachments and the result, as the ticket agent's text
+   now, blind, on the head, on the intent step's `model` and effort in `get_workflow` (passed on its Agent call and its
+   `handoff`, never your own): its brief is the human's words and attachments and the result, as the ticket agent's text
    sets it. Judge its verdict here, and post it on the ticket with `progress: false` (the short read keeps only those
    posts), as the intent agent (`as`, the project's intent Team agent; when the project has none, post it as
    yourself, saying the intent check ran in the orchestrator), with the head it checked. A `matches` posted that way
@@ -238,7 +239,8 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
 2. **`intent-pending`**: the ticket agent stopped before the push because it had no Agent tool; run the intent check
    for its head as the clause above says (against the app the ticket agent left running, its URL in `NOTES`; stop that
    app by its PID afterwards), post the verdict, then run the ticket agent again. A `matches` lets it finish; a
-   `does not match` goes back to the builder; a `not checked` is a check that could not run here, and the summary says so.
+   `does not match` goes back to the builder; a `not checked` runs the ticket agent again to fix the running result or the
+   browser-script handoff it left (a retry, not a send-back), then the check runs again on what it leaves running.
 3. **`blocked`**: the ticket is in a `blocked` stage with an open decision card or a post that
    says what is needed. Then judge the blocker. It stands only in these categories:
    - `decision`: a card the spec step or the build posted (a two-readings point with visibly different
