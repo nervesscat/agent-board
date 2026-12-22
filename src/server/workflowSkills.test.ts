@@ -733,7 +733,9 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     expect(ticket).toContain('`write_run_report` with that `runId` closes the run')
     expect(ticket).toContain('`handoff` back with `from` its name when it returns')
     expect(ticket).toContain('`start_span` / `end_span` for a step you run yourself')
-    expect(ticket).toContain("`model` the step's own (`get_workflow`'s `model`)")
+    expect(ticket).toContain(
+      "`model` the step's own (`get_workflow`'s `model`; for a review phase agent its own entry's `model`",
+    )
 
     const orchestrator = flat(review('skills/todo-review/SKILL.md'))
     expect(orchestrator).toContain("Put the `runId` it answers in the ticket agent's brief")
@@ -772,7 +774,9 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     )
     // The ticket agent's own model never reaches the review phases: each runs on its own model (no override).
     expect(input).toContain('It is never passed to `/feature-review`')
-    expect(flat(ticket)).toContain("`model` the step's own (`get_workflow`'s `model`)")
+    expect(flat(ticket)).toContain(
+      "`model` the step's own (`get_workflow`'s `model`; for a review phase agent its own entry's `model`",
+    )
     const reviewStep = flat(read(skillDir, 'workflow', 'review.md'))
     expect(reviewStep).not.toContain('model=<MODEL>')
     expect(flat(await workflowText('standard', 'mid'))).not.toContain('model=<MODEL>')

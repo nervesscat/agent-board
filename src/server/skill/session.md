@@ -87,9 +87,9 @@ When the human names a ticket to start ("start with 859", "work on the notificat
 
 - Do not start the ticket yourself. You do not claim it, open a worktree, edit a file, run a build or
   a check, or review anything.
-- Start **one background agent per named ticket** (the Agent tool, background, not awaited). Its brief
-  is to run the `todo-review` skill for that ticket id, so that skill's own scheduling, lanes, ports
-  and protocol apply.
+- Start **one background agent per named ticket** (the Agent tool, background, not awaited, on the lighter model:
+  the `model` of its Agent call, never this session's). Its brief is to run the `todo-review` skill for that
+  ticket id, so that skill's own scheduling, lanes, ports and protocol apply.
 - Where the client offers no Skill tool, brief a `todo-review-ticket` agent exactly as `todo-review`
   step 3 briefs one: its arguments, the ticket's context and its return shape.
 - Then come back to the human at once, in one line that it is running, and go back to waiting.

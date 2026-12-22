@@ -86,7 +86,8 @@ Every step in the text has the same parts:
   it starts and does not change mid-run.
 - **Model.** The model of a step's agent is the step's `model` in `get_workflow`: the stronger model for investigation
   (spec, hunt, refute, intent), the lighter one for writing code and tests and for mechanical runs (builder, env,
-  verify, merge, runner). Pass it as the Agent call's `model` on every agent you start, and on its hand-off;
+  verify, merge, runner). A review phase takes its own entry's `model` in the review's `phases`, not the review
+  step's (the runner's). Pass it as the Agent call's `model` on every agent you start, and on its hand-off;
   never leave an agent on the session's model. Writing code and tests is the lighter model at every complexity, high
   and max included.
 - **The fix pass's brief.** A fix pass after a review round is briefed with the surviving findings and
@@ -282,7 +283,8 @@ works when, who waits on what, and what stalled. Keep it, with `projectId: PROJE
   `preview` (the preview step). A step you hand to an agent is that agent's run, not your span; a
   step with no span here (the intent check, the push, the summary, the hand-off) opens none.
 - `handoff` before you brief any agent (the spec, the builder, `/feature-review`'s runner or each
-  review phase agent), with `to` its full `agentName`, `model` the step's own (`get_workflow`'s `model`)
+  review phase agent), with `to` its full `agentName`, `model` the step's own (`get_workflow`'s `model`; for a
+  review phase agent its own entry's `model` in the review's `phases`, never the review step's, which is the runner's)
   and `effort` the step runs at; the hand-off opens the
   run and answers the `runId` you put in its brief. Give every agent you brief one block:
   `projectId`, `ticketId`, `runId`, `round` (the review round, or null outside a review),
