@@ -229,8 +229,9 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
    ran and is required, and the measure applies.
    If the ticket agent says it left the intent check to you (it had no Agent tool), start the intent agent yourself
    now, blind, on the head: its brief is the human's words and attachments and the result, as the ticket agent's text
-   sets it. Judge its verdict here; a `does not match` from it goes back to the builder without counting as the one
-   send-back below.
+   sets it. Judge its verdict here, and post it on the ticket as the intent agent, with the head it checked, so the
+   ticket agent can see it. A `matches` posted that way lets the ticket agent's re-run push and hand off (a retry, not
+   a send-back); a `does not match` goes back to the builder without counting as the one send-back below.
    Anything missing or wrong: send it back once (below) with the list.
 2. **`blocked`**: the ticket is in a `blocked` stage with an open decision card or a post that
    says what is needed. Then judge the blocker. It stands only in these categories:

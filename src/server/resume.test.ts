@@ -1183,6 +1183,28 @@ describe('resume templates: the command the board runs', () => {
     resume.stopWatching()
   })
 
+  it('takes the newer run that recorded only a model over an older complete one', async () => {
+    const calls = stubRunner()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Partial newer run', status: 'in_progress', assignee: AGENT, complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    const timeline = await import('./workTimeline')
+    timeline.startSpan(projectId, ticket.id, { phase: 'build', model: 'opus', effort: 'high' }, AGENT)
+    timeline.startSpan(projectId, ticket.id, { phase: 'build', model: 'haiku' }, AGENT)
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.argv).toEqual({
+      binary: 'claude',
+      args: ['-p', '--permission-mode', 'bypassPermissions', '--model', 'haiku', '--effort', 'high'],
+    })
+    resume.stopWatching()
+  })
+
   it('does not take the model a subagent of the asking agent hands back with', async () => {
     const calls = stubRunner()
     await setTemplate('claude-code')

@@ -92,8 +92,10 @@ Every step in the text has the same parts:
   and max included. If you have no Agent tool (the nesting limit: this run was started by an agent), run the steps that
   would start an agent yourself, in order, on your own model; the review phases then run on the stronger model you were
   started on, as the todo-review skill's nesting-limit rule set. The intent check is never run inline: it must be blind,
-  and a session that runs it has seen the spec and the plan. Without an Agent tool, leave it to the orchestrator, which
-  starts the intent agent, and say so on the ticket.
+  and a session that runs it has seen the spec and the plan. Without an Agent tool, stop before the push with the other
+  steps done, say on the ticket that the intent check is the orchestrator's, and leave it there. When the orchestrator
+  re-runs you and the ticket shows the intent agent's verdict for this head as `matches` (its post, as the intent agent),
+  the check is done: push and hand off on it. A plan check left the same way is covered by the same verdict post.
 - **The fix pass's brief.** A fix pass after a review round is briefed with the surviving findings and
   their patches: each reproduced or traced finding's `Patch:` line in the round's `review.md`
   (`patches/<suffix>C<n>.patch` in the review folder, or `none: <reason>`), the failed criteria, the round's `Round ended`
@@ -312,8 +314,9 @@ Send independent board calls in one message (a heartbeat with a span start, a po
 turn each: every turn re-reads the whole context. A `get_ticket` read in full overflows the tool's limit once
 a ticket has a long feed, and a full `get_project` overflows it because of the Team agents' texts; the saved
 result is then paged back in by slice. Read the ticket with `short: true`. The short ticket read keeps every human post, decision and comment, so nothing the human
-said is lost. Read the project in full once, at the claim (its agents' instructions brief the Team agents), and
-with `short: true` after that.
+said is lost. Read the project in full at the claim and again whenever a step briefs a Team agent and its
+instructions are no longer in your context (a `/feature-review` run reads it in full for its phases); every other
+read is `short: true`.
 
 The ticket is part of the work, not a report on it: `post_update` after each meaningful step,
 `set_task_done` each task you finish, close every span and wait you opened, and rewrite the summary
