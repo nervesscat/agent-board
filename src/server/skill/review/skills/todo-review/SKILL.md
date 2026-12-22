@@ -227,7 +227,9 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
    a level with no rounds, or the review turned off): its `DEPTH` is then `none (no review for this
    ticket: ...)`. When the workflow lists a review for the ticket, a low ticket included, a review
    ran and is required, and the measure applies.
-   If the ticket agent says it left the intent check to you (it had no Agent tool), start the intent agent yourself
+   If the ticket agent says it left the intent check to you (it had no Agent tool), and this session has no Agent tool
+   either, the check cannot be run blind here: say on the ticket that it needs a session that can start an agent, and
+   record `blocked` for it. Otherwise start the intent agent yourself
    now, blind, on the head, on the intent step's `model` and effort in `get_workflow` (passed on its Agent call and its
    `handoff`, never your own): its brief is the human's words and attachments and the result, as the ticket agent's text
    sets it. Judge its verdict here, and post it on the ticket with `progress: false` (the short read keeps only those

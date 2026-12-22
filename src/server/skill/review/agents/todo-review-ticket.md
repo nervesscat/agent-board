@@ -98,7 +98,9 @@ Every step in the text has the same parts:
   re-runs you and the ticket shows the intent agent's verdict for this head as `matches` (its post, as the intent agent, or,
   when the project has no intent Team agent, the orchestrator's own post saying the intent check ran in the orchestrator),
   the check is done: push and hand off on it. A plan check left the same way is covered by the same verdict post. Stopping
-  for this is `STATUS: intent-pending` (the orchestrator runs the check, then runs you again), never `blocked`.
+  for this is `STATUS: intent-pending` (the orchestrator runs the check, then runs you again), never `blocked`, unless the
+  session that runs you has no Agent tool either (then it cannot run the check blind): stop with `STATUS: blocked`, say on
+  the ticket that the intent check needs a session that can start an agent, and leave it there.
 - **The fix pass's brief.** A fix pass after a review round is briefed with the surviving findings and
   their patches: each reproduced or traced finding's `Patch:` line in the round's `review.md`
   (`patches/<suffix>C<n>.patch` in the review folder, or `none: <reason>`), the failed criteria, the round's `Round ended`

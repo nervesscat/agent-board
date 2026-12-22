@@ -417,13 +417,16 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
         .boolean()
         .default(false)
         .describe(
-          "the short read for an agent: each of the project's agents without its instructions (name, delegation notes and picture stay); read the full project when you brief an agent and need its instructions",
+          "the short read for an agent: each of the project's agents without its instructions and its reportTemplate (name, delegation notes and picture stay); read the full project when you brief an agent and need its instructions or its template",
         ),
     },
     ({ projectId, short }) => {
       const view = projects.getProjectFull(projectId, agent)
       if (!short) return view
-      return { ...view, agents: view.agents.map(({ instructions: _instructions, ...rest }) => rest) }
+      return {
+        ...view,
+        agents: view.agents.map(({ instructions: _i, reportTemplate: _t, ...rest }) => rest),
+      }
     },
   )
   tool(

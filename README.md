@@ -1029,7 +1029,7 @@ work itself:
 /api/projects/:id/resume-template` with `{"template": "claude-code"}`), and the human's Off sets `null`. The
   board builds the command line itself: the only values that vary per run are the model (`haiku`,
   `sonnet`, `opus`) and the effort (`low`, `medium`, `high`), chosen for each run from the asking run's
-  recorded ones, else from the ticket's complexity (haiku at every complexity: low medium, mid, high and max high; a Codex resume at high and max takes opus, since Codex cannot start subagents). The resumed run gets the project's instructions and is pointed at `get_workflow`. A command the
+  recorded ones, else from the ticket's complexity (haiku at every complexity: low: medium; mid, high and max: high). A Codex resume at high and max takes opus whatever the asking run recorded, since Codex cannot start subagents. The resumed run gets the project's instructions and is pointed at `get_workflow`. A command the
   human set wins over the template. The ticket's Resume card shows the template, the model, the effort and
   why they were chosen. The agent's session is read from the CLI's own record once, when its decision card is
   posted, and saved on the card's row; the answer resumes that session if its record is still there and at
