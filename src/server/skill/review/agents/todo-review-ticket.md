@@ -89,7 +89,9 @@ Every step in the text has the same parts:
   verify, merge, runner). A review phase takes its own entry's `model` in the review's `phases`, not the review
   step's (the runner's). Pass it as the Agent call's `model` on every agent you start, and on its hand-off;
   never leave an agent on the session's model. Writing code and tests is the lighter model at every complexity, high
-  and max included.
+  and max included. If you have no Agent tool (the nesting limit: this run was started by an agent), run the steps that
+  would start an agent yourself, in order, on your own model; the review phases then run on the stronger model you were
+  started on, as the todo-review skill's nesting-limit rule set.
 - **The fix pass's brief.** A fix pass after a review round is briefed with the surviving findings and
   their patches: each reproduced or traced finding's `Patch:` line in the round's `review.md`
   (`patches/<suffix>C<n>.patch` in the review folder, or `none: <reason>`), the failed criteria, the round's `Round ended`

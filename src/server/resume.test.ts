@@ -1183,6 +1183,38 @@ describe('resume templates: the command the board runs', () => {
     resume.stopWatching()
   })
 
+  it('does not take the model a subagent of the asking agent hands back with', async () => {
+    const calls = stubRunner()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Subagent model', status: 'in_progress', assignee: AGENT, complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    const timeline = await import('./workTimeline')
+    timeline.handoff(
+      projectId,
+      ticket.id,
+      { agent: 'orchestrator', to: AGENT, model: 'haiku', effort: 'medium' },
+      'orchestrator',
+    )
+    timeline.handoff(
+      projectId,
+      ticket.id,
+      { from: `${AGENT}/hunt-a`, to: AGENT, model: 'opus', effort: 'high' },
+      `${AGENT}/hunt-a`,
+    )
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.argv).toEqual({
+      binary: 'claude',
+      args: ['-p', '--permission-mode', 'bypassPermissions', '--model', 'haiku', '--effort', 'medium'],
+    })
+    resume.stopWatching()
+  })
+
   it('still takes the asking agent’s recorded model after a subagent hands back to it', async () => {
     const calls = stubRunner()
     await setTemplate('claude-code')
