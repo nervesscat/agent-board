@@ -30,9 +30,10 @@ names. Go on as below, and say in the run's summary which of these applied:
   followed by the brief this skill gives it, at the same effort.
 - **No Agent tool** (this session cannot start subagents): run each phase yourself, in order, following
   its agent file as your own instructions; phases this skill runs in parallel run one after the other.
-- **Nesting limit** (an agent you start cannot start agents of its own, which is the case when this run was itself
-  started by an agent, as its brief says): its phases then run in its session, so start it on the stronger model
-  (pass `model` on its Agent call; `model=` wins when it names one).
+- **Nesting limit** (an agent you start cannot start agents of its own: the case when this run was itself
+  started by an agent, as its brief says, and in a client whose subagents cannot start subagents, such as OpenCode
+  with its delegation depth at 1): its phases then run in its session, so start it on the stronger model
+  (the intent step's `model` in `get_workflow`, passed as `model` on its Agent call and its `handoff`; `model=` wins when it names one).
 - **No board-run preview of your worktree** (the board's machine cannot see it): push the branch, then
   `preview_branch` (`POST /api/tickets/:id/branch-preview`): the board fetches the branch into a
   worktree of its own and runs the repo's preview there.
@@ -257,7 +258,9 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
      history;
    - `environment`: a machine-level install or setting that needs the human (admin rights, a
      licence), with the exact command for them.
-   Each must list at least two things the agent tried. A blocker outside these categories, or
+   Each must list at least two things the agent tried, except the `environment` blocker a ticket agent posts when
+   neither it nor this session has an Agent tool for the intent check (there is nothing to try in that session): it
+   stands as posted. A blocker outside these categories, or
    without what was tried ("tests fail", "could not get it running", "port busy", "unclear
    ticket" with no question asked), is **weak**: send it back once.
 4. **`needs-browser`**: re-queue once with `browser=yes` (it waits for the browser lane).

@@ -31,9 +31,10 @@ names. Go on as below, and say in the run's summary which of these applied:
   followed by the brief this skill gives it, at the same effort.
 - **No Agent tool** (this session cannot start subagents): run each phase yourself, in order, following
   its agent file as your own instructions; phases this skill runs in parallel run one after the other.
-- **Nesting limit** (an agent you start cannot start agents of its own, which is the case when this run was itself
-  started by an agent, as its brief says): its phases then run in its session, so start
-  it on the stronger model (pass `model` on its Agent call; `model=` wins when it names one).
+- **Nesting limit** (an agent you start cannot start agents of its own: the case when this run was itself
+  started by an agent, as its brief says, and in a client whose subagents cannot start subagents, such as OpenCode
+  with its delegation depth at 1): its phases then run in its session, so start
+  it on the stronger model (the hunt phase's `model` in the review's `phases` of `get_workflow`; for a repo with no board project, the `model` in `feature-review-hunt`'s frontmatter; passed as `model` on its Agent call; `model=` wins when it names one).
 - **No board-run preview of your worktree** (the board's machine cannot see it): push the branch, then
   `preview_branch` (`POST /api/tickets/:id/branch-preview`): the board fetches the branch into a
   worktree of its own and runs the repo's preview there.
