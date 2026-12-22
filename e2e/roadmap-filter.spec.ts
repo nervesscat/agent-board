@@ -807,13 +807,24 @@ test('a search typed as a JSON object or array is no search: the Roadmap stays w
   project,
   api,
 }) => {
-  // The search reads such a value as no value (never as the text "[object Object]" or "1,2").
+  // The search reads such a value as no value (never as the text "[object Object]" or "1,2"), in the address and in
+  // the search box alike.
   const { feed, review, billing } = await seed(api)
-  for (const q of ['%7B%22a%22%3A1%7D', '%5B1%2C2%5D']) {
-    await page.goto(roadmapOf(project.id, `?q=${q}`))
+  const showsAll = async () => {
     await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
     await expect(ticket(page, feed.id, 'Import the feed')).toBeVisible()
     await expect(ticket(page, review.id, 'Feed review')).toBeVisible()
     await expect(page.getByText('No ticket matches these filters.')).toHaveCount(0)
   }
+  for (const q of ['%7B%22a%22%3A1%7D', '%5B1%2C2%5D']) {
+    await page.goto(roadmapOf(project.id, `?q=${q}`))
+    await showsAll()
+  }
+  await page.goto(roadmapOf(project.id))
+  await search(page).fill('{"a":1}')
+  await expect(search(page)).toHaveValue('{"a":1}')
+  // The search sends the text once the typing pauses (200 ms): wait past that, then the list must still be whole.
+  await page.waitForTimeout(600)
+  await expect(page).not.toHaveURL(/q=/)
+  await showsAll()
 })

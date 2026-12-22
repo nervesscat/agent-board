@@ -184,6 +184,20 @@ const whoList = (raw: string | undefined): (string | typeof UNASSIGNED)[] =>
   items(raw).map((t) => (t === UNASSIGNED_TOKEN ? UNASSIGNED : unescapeItem(t)))
 
 /** The choice the URL names: a missing param is the default. */
+/**
+ * The search a text reads as. A text no list can read (a JSON object, array, boolean or null, as the address reads it)
+ * is no search, as the features page reads it: the list stays whole. Any other text is searched as typed, numbers
+ * included. The search box and the address both read the search this way, so they agree.
+ */
+export function searchText(q: string | undefined): string | undefined {
+  if (q === undefined) return undefined
+  try {
+    const value: unknown = JSON.parse(q)
+    if (value === null || typeof value === 'boolean' || typeof value === 'object') return undefined
+  } catch {}
+  return q
+}
+
 export function choiceOf(p: UrlParams): Choice {
   return clean({
     show: p.show ?? 'all',

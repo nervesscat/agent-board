@@ -43,6 +43,7 @@ import {
   knownChoice,
   localDay,
   paramsOf,
+  searchText,
   savedChoice,
   tagOptions,
 } from '#/lib/roadmapFilter'
@@ -71,7 +72,7 @@ export const Route = createFileRoute('/projects/$id/roadmap')({
     updated: z.enum(UPDATED).optional().catch(undefined),
     from: TEXT,
     to: TEXT,
-    q: TEXT,
+    q: TEXT.transform(searchText),
   }),
   // A visit whose URL names no choice takes the one this project last had, before the page draws. Replaced, so
   // Back does not return to the plain address. The server has no storage: it draws the plain address, and the

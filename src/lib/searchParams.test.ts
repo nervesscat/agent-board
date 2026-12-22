@@ -60,7 +60,8 @@ describe('parseSearch', () => {
   })
 
   it('reads a text parameter given twice as its values, joined with commas', () => {
-    expect(parseSearch('?tag=[1,2]&tag=x')).toEqual({ tag: '[1,2],x' })
+    // Each value is one item: its comma is encoded, so the list reads two tags.
+    expect(parseSearch('?tag=[1,2]&tag=x')).toEqual({ tag: '%5B1%2C2%5D,x' })
     expect(parseSearch('?tag=a&tag=b')).toEqual({ tag: 'a,b' })
   })
 

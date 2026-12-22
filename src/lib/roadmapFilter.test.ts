@@ -16,6 +16,7 @@ import {
   keepOrder,
   paramsOf,
   savedChoice,
+  searchText,
   tagOptions,
 } from './roadmapFilter'
 
@@ -36,6 +37,10 @@ const f = (over: Partial<Filter>): Filter => ({ ...NO_FILTER, ...over })
 const none = f({})
 
 describe('choiceOf and paramsOf', () => {
+  it('reads a tag given twice with a comma in one value as two tags, one of them a bracketed text', () => {
+    expect(choiceOf({ tag: '%5B1%2C2%5D,x' }).tag).toEqual(['[1,2]', 'x'])
+  })
+
   it('reads the lists of the URL, drops unknown values and repeats', () => {
     const c = choiceOf({
       show: 'blocked',
@@ -375,5 +380,23 @@ describe('a whole JSON value in a list', () => {
       expect(choiceOf(paramsOf({ ...NO_CHOICE, who: t })).who).toEqual(t)
     }
     expect(paramsOf({ ...NO_CHOICE, tag: ['[1]'] }).tag).toBe('%5B1]')
+  })
+})
+
+describe('searchText', () => {
+  it('searches a text as typed, numbers included', () => {
+    expect(searchText('feed')).toBe('feed')
+    expect(searchText('12')).toBe('12')
+    expect(searchText('1.0')).toBe('1.0')
+    expect(searchText('[1')).toBe('[1')
+    expect(searchText('')).toBe('')
+    expect(searchText(undefined)).toBeUndefined()
+  })
+
+  it('reads a JSON object, array, boolean or null as no search, as the address does', () => {
+    expect(searchText('{"a":1}')).toBeUndefined()
+    expect(searchText('[1,2]')).toBeUndefined()
+    expect(searchText('true')).toBeUndefined()
+    expect(searchText('null')).toBeUndefined()
   })
 })
