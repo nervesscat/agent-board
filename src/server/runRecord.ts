@@ -234,9 +234,12 @@ function opencodeRecorded(w: RecordWindow, env: NodeJS.ProcessEnv, home: string)
       const messages = store
         .prepare(
           `SELECT data, time_created AS at FROM session_message
-            WHERE session_id = ? AND type = 'assistant' ORDER BY seq`,
+            WHERE session_id = ? AND type = 'assistant' AND time_created >= ? AND time_created <= ? ORDER BY seq`,
         )
-        .all(id) as { data: string; at: number }[]
+        .all(id, w.startMs, w.endMs === null ? w.nowMs : w.endMs + END_SLOP_MS) as {
+        data: string
+        at: number
+      }[]
       const counts = new Map<string, number>()
       for (const m of messages) {
         if (!inWindow(Number(m.at), w)) continue

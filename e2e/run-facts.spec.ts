@@ -189,7 +189,12 @@ test.describe('a long model id on a phone', () => {
 test.describe('a long model id on a phone, in dark', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'dark' })
 
-  test('a 100-character model id fits the screen in dark too', async ({ page, project, human, agent }) => {
+  test('a 100-character model id fits the screen in dark too', async ({
+    page,
+    project,
+    human,
+    agent,
+  }, testInfo) => {
     const long = 'b'.repeat(100)
     const t = await create(human, project, { title: 'A long model id in dark', status: 'in_progress' })
     await record(agent, project, t.id, {
@@ -207,6 +212,7 @@ test.describe('a long model id on a phone, in dark', () => {
     const box = await timeline(page).getByTestId('run-facts').first().boundingBox()
     expect(box).not.toBeNull()
     expect(box!.x + box!.width).toBeLessThanOrEqual(390)
+    await timeline(page).screenshot({ path: testInfo.outputPath('run-facts-dark-phone-long-id.png') })
   })
 })
 

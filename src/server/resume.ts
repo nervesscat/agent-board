@@ -1011,6 +1011,7 @@ export function captureSession(
         trigger: 'answer',
         state: 'stopped',
         template,
+        cli: template ? TEMPLATE_CLI[template] : '',
         command: '',
         ...values,
       })
