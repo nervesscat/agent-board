@@ -13,6 +13,7 @@ import {
   hasChoiceParams,
   knownChoice,
   matches,
+  keepOrder,
   paramsOf,
   savedChoice,
   tagOptions,
@@ -322,5 +323,29 @@ describe('counts and options', () => {
   it('lists the tags most used first and the assignees by name', () => {
     expect(tagOptions(rows)).toEqual(['Roadmap', 'UI'])
     expect(assigneeOptions(rows)).toEqual(['enrique'])
+  })
+})
+
+describe('keepOrder', () => {
+  it('takes the names in the order it is given when it has no order yet', () => {
+    expect(keepOrder([], ['UI', 'Billing'])).toEqual(['UI', 'Billing'])
+  })
+
+  it('keeps the order it had, whatever the names now say, and drops a name no longer listed', () => {
+    expect(keepOrder(['UI', 'Billing', 'Roadmap'], ['Billing', 'Roadmap', 'UI'])).toEqual([
+      'UI',
+      'Billing',
+      'Roadmap',
+    ])
+    expect(keepOrder(['UI', 'Billing', 'Roadmap'], ['Roadmap', 'UI'])).toEqual(['UI', 'Roadmap'])
+  })
+
+  it('puts a name added since the order was taken at the end, in the order given', () => {
+    expect(keepOrder(['UI', 'Billing'], ['Billing', 'Ops', 'UI', 'Ask'])).toEqual([
+      'UI',
+      'Billing',
+      'Ops',
+      'Ask',
+    ])
   })
 })

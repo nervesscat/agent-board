@@ -364,6 +364,18 @@ export function tagOptions(rows: FilterRow[]): string[] {
     .map((x) => x.name)
 }
 
+/**
+ * The order a list keeps while the panel is open: the names it had, those no longer listed dropped, and a name
+ * new since then at the end (in the order given). The lists re-sort on each refetch, so a list reads this order
+ * instead, and a box does not move under the pointer between the two clicks of a double click.
+ */
+export function keepOrder(order: string[], names: string[]): string[] {
+  const listed = new Set(names)
+  const kept = order.filter((name) => listed.has(name))
+  const had = new Set(kept)
+  return [...kept, ...names.filter((name) => !had.has(name))]
+}
+
 /** The distinct assignees of the rows, by name (nobody is not one of them: see UNASSIGNED). */
 export function assigneeOptions(rows: FilterRow[]): string[] {
   return unique(rows.map((r) => r.assignee).filter(Boolean)).sort((a, b) => a.localeCompare(b))

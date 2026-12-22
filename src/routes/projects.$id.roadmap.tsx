@@ -39,6 +39,7 @@ import {
   hasChoiceParams,
   isDefault,
   isFiltering,
+  keepOrder,
   knownChoice,
   localDay,
   paramsOf,
@@ -499,41 +500,48 @@ function FilterPanel({
             ))}
           </FieldBlock>
           <FieldBlock label={tr('roadmap.filters.tag')}>
-            <ListSearch
-              label={tr('roadmap.filters.searchTags')}
-              noMatch={tr('roadmap.filters.noOptions')}
-              // The picked values come after the listed ones: a ticked box keeps its place under the pointer.
-              options={distinct([...tags, ...choice.tag]).map((name) => ({
-                key: name,
-                label: name,
-                checked: choice.tag.some((x) => x.toLowerCase() === name.toLowerCase()),
-                count: tally(tagCount, name.toLowerCase()),
-                onChange: (on: boolean) =>
-                  onChange({
-                    tag: on
-                      ? [...choice.tag, name]
-                      : choice.tag.filter((x) => x.toLowerCase() !== name.toLowerCase()),
-                  }),
-              }))}
-            />
+            {/* The picked values come after the listed ones: a ticked box keeps its place under the pointer. */}
+            <OrderKept names={distinct([...tags, ...choice.tag])}>
+              {(names) => (
+                <ListSearch
+                  label={tr('roadmap.filters.searchTags')}
+                  noMatch={tr('roadmap.filters.noOptions')}
+                  options={names.map((name) => ({
+                    key: name,
+                    label: name,
+                    checked: choice.tag.some((x) => x.toLowerCase() === name.toLowerCase()),
+                    count: tally(tagCount, name.toLowerCase()),
+                    onChange: (on: boolean) =>
+                      onChange({
+                        tag: on
+                          ? [...choice.tag, name]
+                          : choice.tag.filter((x) => x.toLowerCase() !== name.toLowerCase()),
+                      }),
+                  }))}
+                />
+              )}
+            </OrderKept>
           </FieldBlock>
           <FieldBlock label={tr('roadmap.filters.assignee')}>
-            <ListSearch
-              label={tr('roadmap.filters.searchPeople')}
-              noMatch={tr('roadmap.filters.noOptions')}
-              options={[
-                UNASSIGNED,
-                // Names are compared exactly (see matches), so "Bob" and "bob" are two options, not one.
-                ...new Set([...assignees, ...choice.who.filter((w): w is string => w !== UNASSIGNED)]),
-              ].map((name) => ({
-                // A name is never empty, so Unassigned (no name) takes the empty key.
-                key: name ?? '',
-                label: name === UNASSIGNED ? tr('roadmap.unassigned') : name,
-                checked: choice.who.includes(name),
-                count: tally(whoCount, name),
-                onChange: (on: boolean) => onChange({ who: toggle(choice.who, name, on) }),
-              }))}
-            />
+            {/* Names are compared exactly (see matches), so "Bob" and "bob" are two options, not one. */}
+            <OrderKept
+              names={[...new Set([...assignees, ...choice.who.filter((w): w is string => w !== UNASSIGNED)])]}
+            >
+              {(names) => (
+                <ListSearch
+                  label={tr('roadmap.filters.searchPeople')}
+                  noMatch={tr('roadmap.filters.noOptions')}
+                  options={[UNASSIGNED, ...names].map((name) => ({
+                    // A name is never empty, so Unassigned (no name) takes the empty key.
+                    key: name ?? '',
+                    label: name === UNASSIGNED ? tr('roadmap.unassigned') : name,
+                    checked: choice.who.includes(name),
+                    count: tally(whoCount, name),
+                    onChange: (on: boolean) => onChange({ who: toggle(choice.who, name, on) }),
+                  }))}
+                />
+              )}
+            </OrderKept>
           </FieldBlock>
           <FieldBlock label={tr('roadmap.filters.complexity')}>
             {COMPLEXITIES.map((c: Complexity) => (
@@ -620,6 +628,17 @@ function FilterPanel({
       </PopoverContent>
     </Popover>
   )
+}
+
+/**
+ * The names of a list in the order they had when the panel opened (see keepOrder). The panel's popup unmounts on
+ * close, so each opening takes a fresh order; while it is open, a refetch that re-sorts the names does not move them.
+ */
+function OrderKept({ names, children }: { names: string[]; children: (names: string[]) => React.ReactNode }) {
+  const [order, setOrder] = useState(names)
+  const kept = keepOrder(order, names)
+  if (kept.length !== order.length || kept.some((name, i) => name !== order[i])) setOrder(kept)
+  return children(kept)
 }
 
 function FieldBlock({ label, children }: { label: string; children: React.ReactNode }) {

@@ -734,3 +734,42 @@ test('a double click on a tag box in the panel ends with that box unticked, and 
   await expect(page).toHaveURL(/tag=Roadmap$/)
   await expect(page.getByText('Tag: Roadmap')).toBeVisible()
 })
+
+test('a tag list keeps its order while the panel is open, so a double click ticks the box it started on', async ({
+  page,
+  project,
+  api,
+}) => {
+  await seed(api)
+  await page.goto(roadmapOf(project.id))
+  await filterButton(page).click()
+  const tagBlock = panel(page).getByRole('group', { name: 'Tag', exact: true })
+  const billingRow = panel(page).getByRole('checkbox', { name: 'Billing', exact: true }).locator('..')
+  // Most used first: UI (2 tickets), then Billing and Roadmap (1 each, by name).
+  await expect(tagBlock.getByRole('checkbox').nth(0)).toHaveAccessibleName('UI')
+  const uiBox = tagBlock.getByRole('checkbox', { name: 'UI', exact: true })
+  const at = await uiBox.boundingBox()
+  if (!at) throw new Error('the UI box has no place on the page')
+  const x = at.x + at.width / 2
+  const y = at.y + at.height / 2
+
+  // The first click of a double click ticks UI.
+  await page.mouse.click(x, y)
+  await expect(uiBox).toBeChecked()
+
+  // While the panel stays open, another ticket's tag changes: Billing now has more tickets than UI. The next
+  // refetch (every 10 s) re-counts the tags, so the Billing box should move up if the order were not kept.
+  await api.ticket({ title: 'Invoice retry', status: 'in_progress', tags: ['Billing'] })
+  await api.ticket({ title: 'Invoice sync', status: 'in_progress', tags: ['Billing'] })
+  await expect(billingRow).toContainText('3', { timeout: 20_000 })
+  await expect(tagBlock.getByRole('checkbox').nth(0)).toHaveAccessibleName('UI')
+  await expect(tagBlock.getByRole('checkbox').nth(1)).toHaveAccessibleName('Billing')
+  await expect(tagBlock.getByRole('checkbox').nth(2)).toHaveAccessibleName('Roadmap')
+
+  // The second click of the double click lands on the same spot: it unticks UI, and no other tag.
+  await page.mouse.down({ clickCount: 2 })
+  await page.mouse.up({ clickCount: 2 })
+  await expect(uiBox).not.toBeChecked()
+  await expect(panel(page).getByRole('checkbox', { name: 'Billing', exact: true })).not.toBeChecked()
+  await expect(page).not.toHaveURL(/tag=/)
+})
