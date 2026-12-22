@@ -128,17 +128,52 @@ describe('resume templates: enum validation', () => {
 })
 
 describe('resume templates: model and effort chosen automatically', () => {
+  it('names no subagent model in the command: each agent names its own (src/lib/workflow.ts ROLE_MODEL)', () => {
+    for (const m of ['haiku', 'sonnet', 'opus'] as const) {
+      expect(assemble('claude-code', m, 'high').env).not.toHaveProperty('CLAUDE_CODE_SUBAGENT_MODEL')
+    }
+  })
+
   it('takes the complexity table for each complexity when no run is asking', () => {
     expect(COMPLEXITIES.map((c) => COMPLEXITY_TABLE[c])).toEqual([
       { model: 'haiku', effort: 'medium' },
       { model: 'haiku', effort: 'high' },
-      { model: 'opus', effort: 'high' },
-      { model: 'opus', effort: 'high' },
+      { model: 'haiku', effort: 'high' },
+      { model: 'haiku', effort: 'high' },
     ])
     for (const c of COMPLEXITIES) {
       const got = chooseModelEffort(c, null)
       expect(got).toEqual({ ...COMPLEXITY_TABLE[c], choice: 'complexity' })
     }
+  })
+
+  it('takes the stronger model at high and max on a CLI that cannot start subagents, and the table elsewhere', () => {
+    expect(chooseModelEffort('high', null, 'codex-exec')).toMatchObject({
+      model: 'opus',
+      choice: 'complexity',
+    })
+    expect(chooseModelEffort('max', null, 'codex-exec')).toMatchObject({
+      model: 'opus',
+      choice: 'complexity',
+    })
+    expect(chooseModelEffort('low', null, 'codex-exec')).toMatchObject({ model: 'haiku' })
+    expect(chooseModelEffort('high', null, 'claude-code')).toMatchObject({ model: 'haiku' })
+    expect(chooseModelEffort('high', null)).toMatchObject({ model: 'haiku' })
+  })
+
+  it('lifts a recorded lighter model to the stronger one at high and max on a CLI that cannot start subagents', () => {
+    expect(chooseModelEffort('high', { model: 'haiku', effort: 'medium' }, 'codex-exec')).toEqual({
+      model: 'opus',
+      effort: 'medium',
+      choice: 'complexity',
+    })
+    expect(chooseModelEffort('high', { model: 'sonnet', effort: 'high' }, 'codex-exec')).toMatchObject({
+      model: 'opus',
+      choice: 'complexity',
+    })
+    expect(chooseModelEffort('low', { model: 'haiku', effort: 'medium' }, 'codex-exec')).toMatchObject({
+      model: 'haiku',
+    })
   })
 
   it('takes the asking run values when they are valid', () => {

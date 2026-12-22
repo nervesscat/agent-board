@@ -2980,7 +2980,7 @@
     },
     "maximum": {
       "label": "Maksimum",
-      "description": "Teliti ditambah spec kedua yang independen, tinjauan penuh kedua untuk setiap putaran oleh agen lain yang tidak pernah melihat yang pertama, dan effort tinggi pada setiap agen."
+      "description": "Teliti ditambah spec kedua yang independen, tinjauan penuh kedua untuk setiap putaran oleh agen lain yang tidak pernah melihat yang pertama, dan effort tinggi pada setiap agen kecuali pemeriksaan maksud, yang mengikuti kompleksitas tiket, dan pemeriksaan mekanis, yang berjalan dengan effort rendah."
     },
     "content": {
       "label": "Konten",

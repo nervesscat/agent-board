@@ -1,6 +1,8 @@
 ---
 name: feature-review-env
 description: "Provisions an isolated runtime for one feature review: dependency install or reuse in the review's worktree, free ports, background servers started from the worktree with health checks, and a freshness proof that the running code is the commit under review. Used by the /feature-review skill between Phase 1 and Phase 2."
+tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report, mcp__board__post_update, mcp__board__list_run_reports, mcp__board__get_run_report, mcp__board__heartbeat, mcp__board__start_span, mcp__board__end_span, mcp__board__start_wait, mcp__board__end_wait, mcp__playwright__*, mcp__board__get_ticket, mcp__board__list_comments, mcp__board__get_attachment
+model: haiku
 ---
 
 # Feature Review: Environment Agent

@@ -64,7 +64,7 @@ names. Go on as below, and say in the run's summary which of these applied:
   `~/.claude/agents/`, but the session did not load them. Start a general-purpose agent whose prompt
   says to read `~/.claude/agents/<type>.md` (everything after its frontmatter) as its instructions,
   followed by the brief this skill gives it, at the same effort.
-- **No Agent tool** (a subagent cannot start subagents): run each phase yourself, in order, following
+- **No Agent tool** (this session cannot start subagents): run each phase yourself, in order, following
   its agent file as your own instructions; phases this skill runs in parallel run one after the other.
 - **No board-run preview of your worktree** (the board's machine cannot see it): push the branch, then
   `preview_branch` (`POST /api/tickets/:id/branch-preview`): the board fetches the branch into a
@@ -94,8 +94,8 @@ Parse `$ARGUMENTS` as space-separated tokens:
 | `repoId=<id>` | the repo id the test slot folders are named with (`tests-<id>-1` … `-N`, `tests-<id>-full`), passed to every phase; the env phase writes the exact folders into `00-env.md` | none |
 | `queue=<path>` | the review folder root (`QUEUE`): the folder the ledger, the notes, the claims and every review's folder sit in; the ticket agent and the review queue pass theirs. Absent, a standalone run uses `~/.claude/feature-review/` | `~/.claude/feature-review/` |
 | `post` | post the report as a PR comment when the target is a PR | off |
-| `effort=<low\|medium\|high>` | the thinking effort of every phase agent, passed as the Agent tool's `effort`; a board cycle's ticket agent passes the effort its workflow's review step names (`auto` means `low` for a low ticket, `medium` for mid and high, `high` for max) | the session's |
-| `model=<name>` | the model every phase runs on, passed as `model` on each phase's `handoff` so its run report records it; pass it only when the caller names a model the board accepts (`handoff` names the allowed values), never guessed from the session | none: leave `model` off the handoff |
+| `effort=<low\|medium\|high>` | the thinking effort of every phase agent, passed as the Agent tool's `effort`; a board cycle's ticket agent passes the effort its workflow's review step names (`auto` means `low` for a low ticket, `medium` for mid and high, `high` for max); the env and merge phases always run at `low`, whatever this says (their workflow entry names it) | the session's |
+| `model=<name>` | the model every phase runs on, passed as `model` on each phase's Agent call and its `handoff` so its run report records it (one the board's hand-off accepts); without it each phase runs on its own model: the workflow's model for its kind of work (the stronger model for spec, hunt, refute and intent: investigation; the lighter one for env, verify, merge and the runner: building, testing and mechanical runs), never the session's | the phase's own model |
 | `round=<n>` | the review round this run is: every phase brief carries it in its brief block, and every phase's run report records it (`write_run_report` with `round`), because the board counts a phase only when its span or report carries the round; rounds past 20 are accepted everywhere, so never cap a round at 20 | `1` when a board ticket is given and no round is |
 | `ticket=<id>` | the board ticket this change belongs to: turns on **On the board** below | found from the PR's `ticket` in `list_prs` when the board is connected |
 | `agent=<prefix>` | only when the caller runs this review more than once for the same round (a workflow's two reviews of a round): the name every phase agent's span and report of this run starts with, so the runs stay apart (`<prefix>/<phase agent name>`); the last segment still names the phase. The prefix's last segment (`AGENT_TAG`, e.g. `review-second` for `<name>/review-second`) also goes into this run's `SLUG` (Setup), so each run has its own `WORKDIR`, claim, worktree and ledger line | none |
@@ -318,8 +318,7 @@ a template path in a phase's brief: the phase gets its report template inline, i
 On a board ticket, before spawning each phase (the single reviewer included), the orchestrator
 calls `handoff` with `to` = the phase's `agentName` (the ticket agent's name + the phase role and
 number, or the phase role alone when there is no prefix; name everything by the phase role, never
-the Team agent's name), `model` when `model=` was given and the board accepts it (leave
-it off otherwise, never guessed) and `effort` the phase runs at, and puts the `runId` it answers in
+the Team agent's name), `model` (the phase's own model from the workflow, or `model=` when given; one the board's hand-off accepts) and `effort` the phase runs at, and puts the `runId` it answers in
 the block. The phase agent starts no span of its own: `write_run_report` with that `runId` closes
 the run the hand-off opened, with the duration measured from the hand-off to the write, and the
 model, effort, round and agent from the run.
@@ -681,7 +680,7 @@ and never posts a new hand-off: whoever hands the ticket off rewrites the summar
 and the review answers them, it replies under their post, never with a new top-level post: the
 plan first, then the result with its proofs.
 
-1. **The project's agents brief the phases.** `get_project` → `agents`. For each phase, the agent is the
+1. **The project's agents brief the phases.** `get_project` in full (not `short: true`, which leaves out the agents' `instructions`) → `agents`. For each phase, the agent is the
    one `agents=` names at the phase's place in `phases=` (an `agents=` given in the call, else the one the
    ticket's workflow gave with the plan, **The plan** rule 2); with neither, the project's agent named
    like the phase (`spec`, `env`, `verify`, `hunt`, `refute`, `merge`, `intent`). When the project has
@@ -689,8 +688,8 @@ plan first, then the result with its proofs.
    followed by everything this skill gives the phase (paths, the contract, its inputs). The human
    edits those on the board, so they win over the `feature-review-*` agent files; a phase with no
    such agent uses its agent file as before. On a board ticket, before spawning each phase, call
-   `handoff` with `to` = the phase's `agentName`, `model` when `model=` was given and the board
-   accepts it (leave it off otherwise) and `effort` the phase runs at, and put
+   `handoff` with `to` = the phase's `agentName`, `model` (the phase's model, from the workflow:
+   the stronger or the lighter model, or `model=` when given) and `effort` the phase runs at (`low` for env and merge), and put
    the `runId` it answers in the phase's brief block (Setup: **The brief block**). The hand-off
    opens the run; nothing else is needed for the board to start its clock.
 2. **Each phase reports on the ticket as its agent**: `post_update` with `as: <agent name>` (the Team
@@ -765,11 +764,16 @@ plan first, then the result with its proofs.
   and writing the same files. Before the refute phase, re-read only `01-spec.md`,
   `00-env.md`, and `03-all-candidates.md`, and state in the report's Freshness block that
   the refutation ran inline without blinding.
-- With `effort=` given, pass it as `effort` on every phase agent's Agent call.
-- With `model=` given, pass it as `model` on each phase's `handoff` only when the board accepts it
-  (`handoff` names the allowed values); never guess the session's model.
+- With `effort=` given, pass it as `effort` on every phase agent's Agent call, except that env and merge keep `low`.
+- Pass each phase's `model` on its Agent call and on its `handoff`: the phase's own model from the workflow
+  (the stronger model for spec, hunt, refute and intent; the lighter one for env, verify, merge and the runner), or `model=` when it is
+  given for every phase (one the board's hand-off accepts). Never guess the session's model. A phase run inline (no Agent call, so no model named for it) leaves `model` off its hand-off: the record then does not claim a model the phase did not run on.
 - The run follows its plan (**The plan**): spawn only the phases it lists, and all of them.
-- Agents inherit the session model. Review quality depends on it, so do not downgrade
-  the hunt or refute agents.
+- Never let a phase inherit the session model: each agent file names its model in its frontmatter, and the Agent
+  call names it too. If this session cannot start subagents, the phases run inside it, so the skill that started it must have put
+  this session on the stronger model (todo-review and review-queue do, under their nesting-limit rule). Hunt and refute are investigation, so they run on the stronger model; do not route them to the lighter one to save
+  tokens: that is the reading the board chose for the kind of work.
+- Read the artifacts by slice: the diff by `git diff --stat` and then per file, a phase's notes by the sections it
+  needs (`grep -n` or a line range); never `cat` a whole artifact or a full diff more than once per phase.
 - If an agent fails, report the failure and produce the report from what succeeded.
   Record the missing phase under *Unverified*. Always run Teardown.

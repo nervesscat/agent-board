@@ -440,10 +440,19 @@ function askingRunOf(ticket: schema.Ticket): { model: unknown; effort: unknown }
   if (!ticket.assignee) return null
   const columns = (db.all(sql`PRAGMA table_info(ticket_events)`) as { name: string }[]).map((c) => c.name)
   if (!columns.includes('model') || !columns.includes('effort')) return { model: null, effort: null }
+  // The asking agent's own run: a span it started, or a hand-off made TO it. A hand-off it made to one of its
+  // own agents records that agent's model and effort (the step's, by its role), never its own.
+  // The newest run that recorded its model or its effort; a subagent's hand-back to the asking agent records none,
+  // so it does not hide the run before it, and a newer run that recorded one of them is not passed over for an older one. A run that recorded neither still answers (its values are empty).
+  // A hand-back from one of its own subagents (`<asking agent>/<name>`) is that subagent's run, never the asking
+  // agent's, even when it carries the subagent's model and effort.
   const run = db.all(
     sql`SELECT model, effort FROM ticket_events
-        WHERE ticket_id = ${ticket.id} AND agent = ${ticket.assignee} AND kind IN ('span_start', 'handoff')
-        ORDER BY id DESC LIMIT 1`,
+        WHERE ticket_id = ${ticket.id}
+          AND ((kind = 'span_start' AND agent = ${ticket.assignee})
+            OR (kind = 'handoff' AND to_agent = ${ticket.assignee}
+              AND substr(from_agent, 1, length(${ticket.assignee}) + 1) <> ${ticket.assignee} || '/'))
+        ORDER BY (model <> '' OR effort <> '') DESC, id DESC LIMIT 1`,
   )[0] as { model: unknown; effort: unknown } | undefined
   return run ?? null
 }
@@ -673,7 +682,7 @@ export function startResume(s: Start): schema.TicketResume {
     }
   }
   // A template: its model and effort are the asking run's, else the complexity's (src/lib/resumeTemplates.ts).
-  const picked = template ? chooseModelEffort(ticket.complexity, askingRunOf(ticket)) : null
+  const picked = template ? chooseModelEffort(ticket.complexity, askingRunOf(ticket), template) : null
   const launch = template && picked ? assemble(template, picked.model, picked.effort, session) : null
   const row = db
     .insert(schema.ticketResumes)
@@ -696,9 +705,9 @@ export function startResume(s: Start): schema.TicketResume {
     fs.mkdirSync(path.dirname(logPathOf(row.id)), { recursive: true })
     const prompt = promptOf(ticket, project, { postId: s.postId ?? null, answer: s.answer }, launch !== null)
     fs.writeFileSync(promptPathOf(row.id), prompt)
-    const env = {
+    const env: Record<string, string | undefined> = {
       ...worktreeEnv(),
-      // A template's constants (its sandbox flag, the subagent model); the board's own values come last.
+      // A template's constants (its sandbox flag); the board's own values come last.
       ...launch?.env,
       BOARD_URL: addressFor(true),
       BOARD_PROJECT_ID: String(project.id),
@@ -706,6 +715,9 @@ export function startResume(s: Start): schema.TicketResume {
       BOARD_AGENT_NAME: ticket.assignee,
       BOARD_RESUME_PROMPT_FILE: promptPathOf(row.id),
     }
+    // Each subagent names its own model (ROLE_MODEL): a subagent-model variable inherited from the board's
+    // environment would override them, so it never reaches a resumed run.
+    delete env.CLAUDE_CODE_SUBAGENT_MODEL
     const proc = runner.spawn({
       command: launch ? commandLine(launch) : command,
       argv: launch ? { binary: launch.binary, args: launch.args } : undefined,
@@ -954,7 +966,7 @@ export function captureSession(
       since: Date.parse(card.createdAt) - CAPTURE_SLACK_MS,
       question: card.body,
     })
-    const picked = chooseModelEffort(ticket.complexity, askingRunOf(ticket))
+    const picked = chooseModelEffort(ticket.complexity, askingRunOf(ticket), template)
     const launch = assemble(template, picked.model, picked.effort)
     values = {
       command: launch.binary,
