@@ -166,6 +166,11 @@ Loose, minor 2: the reference shade and no turn, so these are the approved piece
 - **v0.2.14** (a hotfix: the project summary no longer parses every post as markdown, so a busy
   board stays fast and responsive; 1 line of notes): _run_. One strip torn into five pieces that drift apart along a rising line, the saffron
   scrap at the far right. One sheet, on a short table of notes.
+- **v0.2.15** (numbers readable inside a selected tab, chip or filter in every theme, a remembered
+  detailed filter on the Roadmap, a cleaner agent timeline, and lighter agent workflows; 4 lines of
+  notes): _gather_. Five sheets piled from every side, the heap set right of centre, the saffron
+  scrap caught in the middle of it, the tear rough. Many hands again, on a fuller table than
+  0.2.14's.
 
 ## What it handles worst
 
