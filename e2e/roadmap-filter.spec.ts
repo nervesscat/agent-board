@@ -522,3 +522,47 @@ test('two assignees whose names differ only in case are two options, and each fi
   await expect(ticket(page, upper.id, 'Upper owner')).toBeVisible()
   await expect(ticket(page, lower.id, 'Lower owner')).toBeHidden()
 })
+
+test('removing a chip or Reset by the keyboard leaves focus on a chip or the Filter button, never on the page', async ({
+  page,
+  project,
+  api,
+}) => {
+  await seed(api)
+  await page.goto(roadmapOf(project.id, '?stage=review&tag=UI'))
+  await page.getByRole('button', { name: /^Remove filter: Stage/ }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Stage: In review')).toBeHidden()
+  // The chip after the removed one takes the focus.
+  await expect(page.getByRole('button', { name: /^Remove filter: Tag/ })).toBeFocused()
+  await page.keyboard.press('Enter')
+  // No chip is left, so the focus goes to the Filter button.
+  await expect(page.getByRole('button', { name: /^Remove filter:/ })).toHaveCount(0)
+  await expect(filterButton(page)).toBeFocused()
+
+  // The last chip of the row: the chip before it takes the focus.
+  await page.goto(roadmapOf(project.id, '?stage=review&tag=UI'))
+  await page.getByRole('button', { name: /^Remove filter: Tag/ }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: /^Remove filter: Stage/ })).toBeFocused()
+
+  // The search's clear button empties the search box, and the focus stays in the box.
+  await page.goto(roadmapOf(project.id, '?q=feed'))
+  await page.getByRole('button', { name: 'Clear search' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(search(page)).toHaveValue('')
+  await expect(search(page)).toBeFocused()
+
+  await page.goto(roadmapOf(project.id, '?stage=review'))
+  await page.getByRole('button', { name: 'Reset filters' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page).not.toHaveURL(/stage=/)
+  await expect(filterButton(page)).toBeFocused()
+
+  await page.goto(roadmapOf(project.id, '?stage=review'))
+  await filterButton(page).click()
+  await panel(page).getByRole('button', { name: 'Reset filters' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page).not.toHaveURL(/stage=/)
+  await expect(filterButton(page)).toBeFocused()
+})

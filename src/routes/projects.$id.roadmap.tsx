@@ -159,7 +159,12 @@ function Roadmap() {
   // A new search box on each reset: one still waiting to send its text (typed under 200 ms before) is unmounted, so
   // its timer is cleared and it does not send the text after the reset.
   const [searchEpoch, setSearchEpoch] = useState(0)
+  // Where the focus goes when a chip is removed or Reset is used (see removeField and reset).
+  const filterButton = useRef<HTMLButtonElement>(null)
+  const chipButtons = useRef(new Map<Field, HTMLButtonElement>())
   const reset = () => {
+    // The Filter button takes the focus first: the Reset (or the chip) that has it is about to go.
+    filterButton.current?.focus()
     navigate({ search: (s) => ({ ...s, ...paramsOf(NO_CHOICE), q: undefined }), replace: true })
     keepChoice(id, NO_CHOICE)
     setSearchEpoch((n) => n + 1)
@@ -213,7 +218,18 @@ function Roadmap() {
         return [choice.from, choice.to].filter(Boolean).join(' – ') || tr('roadmap.filters.customRange')
     }
   }
-  const removeField = (field: Field) =>
+  const chips = activeFields(choice).map((field) => {
+    const name = tr(FIELD_NAME[field])
+    const value = valueOf(field)
+    return { field, name, value, remove: tr('roadmap.filters.removeFilter', { field: name, value }) }
+  })
+  const removeField = (field: Field) => {
+    // The focus moves before the chip goes: to the chip after it (the one before, when it is the last), or to the
+    // Filter button when no chip is left. A button removed with the focus on it leaves the focus on the page.
+    const at = chips.findIndex((c) => c.field === field)
+    const next = chips[at + 1] ?? chips[at - 1]
+    const target = next ? chipButtons.current.get(next.field) : filterButton.current
+    target?.focus()
     change(
       field === 'stage'
         ? { stage: [] }
@@ -227,11 +243,7 @@ function Roadmap() {
                 ? { repo: [] }
                 : { updated: 'any', from: '', to: '' },
     )
-  const chips = activeFields(choice).map((field) => {
-    const name = tr(FIELD_NAME[field])
-    const value = valueOf(field)
-    return { field, name, value, remove: tr('roadmap.filters.removeFilter', { field: name, value }) }
-  })
+  }
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -253,6 +265,7 @@ function Roadmap() {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <FilterPanel
+          buttonRef={filterButton}
           choice={choice}
           q={q}
           now={now}
@@ -282,6 +295,10 @@ function Roadmap() {
               </span>
               <Tip content={c.remove}>
                 <Button
+                  ref={(el: HTMLButtonElement | null) => {
+                    if (el) chipButtons.current.set(c.field, el)
+                    else chipButtons.current.delete(c.field)
+                  }}
                   variant="ghost"
                   size="icon-xs"
                   className="shrink-0 max-sm:size-11"
@@ -384,6 +401,7 @@ const distinct = (xs: string[]) => {
 
 /** The filter button (a count of the fields set) and its panel: every field, each change applied at once. */
 function FilterPanel({
+  buttonRef,
   choice,
   q,
   now,
@@ -396,6 +414,7 @@ function FilterPanel({
   onChange,
   onReset,
 }: {
+  buttonRef: React.RefObject<HTMLButtonElement | null>
   choice: Choice
   q: string
   now: Date
@@ -425,6 +444,7 @@ function FilterPanel({
     <Popover>
       <Tip content={words}>
         <PopoverTrigger
+          ref={buttonRef}
           render={<Button variant="outline" size="icon" className="relative max-sm:size-11" />}
           aria-label={words}
         >
@@ -645,6 +665,7 @@ function RoadmapSearch({ q, onSearch }: { q: string; onSearch: (q: string) => vo
   const sent = useRef(q)
   const send = useRef(onSearch)
   send.current = onSearch
+  const field = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (q === sent.current) return
     sent.current = q
@@ -663,11 +684,14 @@ function RoadmapSearch({ q, onSearch }: { q: string; onSearch: (q: string) => vo
     setText('')
     sent.current = ''
     send.current('')
+    // The clear button goes with the text, so the focus goes to the box it cleared.
+    field.current?.focus()
   }
   return (
     <div className="relative min-w-0 flex-1 basis-56 sm:max-w-sm">
       <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
+        ref={field}
         type="search"
         aria-label={t('roadmap.filters.search')}
         placeholder={t('roadmap.filters.search')}
