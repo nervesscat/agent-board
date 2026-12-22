@@ -1657,9 +1657,9 @@
     "unknown": "Bilinmiyor",
     "requested": "istendi",
     "requestedAbout": "“istendi” hakkında",
-    "requestedInfo": "Çalıştırıcı ya da ajan, çalışmanın hangi modelle yapıldığını belirtti. Pano bunu CLI'ın kendi kaydından okumadı.",
-    "ranOn": "Çalışma",
-    "runOn": "Çalışma"
+    "requestedInfo": "Çalıştırıcı ya da ajan modeli, çabayı veya CLI'ı belirtti. Pano bunu CLI'ın kendi kaydından okumadı.",
+    "ranOn": "Çalıştırıldığı",
+    "runOn": "Çalıştırıldığı"
   },
   "projectAgents": {
     "title": "Ekip",

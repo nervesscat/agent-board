@@ -31,7 +31,7 @@ export type RunFacts = {
  * A model as a CLI names it: the CLI's model id (letters, digits and `. _ : / -`), 1 to 100 characters. The aliases
  * `opus`, `sonnet` and `haiku` are ids too. Anything else is refused, so a model never carries spaces or shell text.
  */
-export const MODEL_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/
+export const MODEL_ID_PATTERN = /^[A-Za-z0-9._:/-]{1,100}$/
 export const MODEL_ID_RULE = 'letters, digits and . _ : / - (1 to 100 characters)'
 
 /** The model a Claude Code or OpenCode record names, shown as the CLI names it with its version spelled out: `Haiku 5.5`. */
@@ -101,4 +101,17 @@ export function runFactsOf(...rows: (FactRow | undefined)[]): RunFacts {
     cli: cli.value,
     cliSource: cli.source,
   }
+}
+
+/**
+ * Whether two model names name the same model: equal; the same name after a provider's `/` (`anthropic/claude-haiku-5-5`
+ * and `claude-haiku-5-5`); or the same Claude tier, an alias (`opus`) naming the Claude Opus model.
+ */
+export function sameModel(a: string, b: string): boolean {
+  if (a === b) return true
+  const tail = (m: string) => m.slice(m.lastIndexOf('/') + 1)
+  if (tail(a) === tail(b)) return true
+  const tier = (m: string) => claudeTier(m) ?? (m === 'haiku' || m === 'sonnet' || m === 'opus' ? m : null)
+  const ta = tier(a)
+  return ta !== null && ta === tier(b)
 }

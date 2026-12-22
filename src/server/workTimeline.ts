@@ -11,7 +11,7 @@ import {
   WAIT_REASONS,
   type WaitReason,
 } from '#/lib/constants'
-import { MODEL_ID_PATTERN, MODEL_ID_RULE, RUN_CLIS, type RunFacts } from '#/lib/runFacts'
+import { MODEL_ID_PATTERN, MODEL_ID_RULE, RUN_CLIS, type RunFacts, sameModel } from '#/lib/runFacts'
 import { RUN_REPORT_AGENTS, RUN_REPORT_EFFORTS, runKindOf, runNameSegment } from '#/lib/runReports'
 import { nextTask } from '#/lib/tasks'
 import {
@@ -169,8 +169,11 @@ function fillOpenRun(ticketId: number, agent: string, facts: RunFacts) {
     .orderBy(desc(schema.ticketEvents.id))
     .limit(10)
     .all()
+  // Only a span of the run the beat belongs to: an open span started before the lease is one the agent never ended.
+  const since = new Date(Date.now() - LEASE_TTL_MINUTES * 60_000).toISOString()
   const open = starts.find(
     (s) =>
+      s.at >= since &&
       !db
         .select({ id: schema.ticketEvents.id })
         .from(schema.ticketEvents)
@@ -210,6 +213,7 @@ export function recordRunFacts(
     at: string
     refId: number | null
     agent: string
+    model: string
     cli: string
     modelSource: string
     cliSource: string
@@ -225,6 +229,7 @@ export function recordRunFacts(
   if (folders.length === 0) return
   const run = recordedRun({
     folders,
+    cli: start.cli,
     helper,
     runId: helper && start.refId !== null ? start.refId : start.id,
     startMs: Date.parse(start.at),
@@ -234,6 +239,9 @@ export function recordRunFacts(
   // A record of another CLI than the one the run was asked to run in is not this run's (a session of another CLI in the
   // same folder): the requested CLI stands, and the model is not taken from that record either.
   if (!run || (start.cli !== '' && start.cli !== run.cli)) return
+  // With no CLI asked for, the record's model must be the model the run asked for (an alias counts): a model of another
+  // family is another run's record in the folder, not this run's, and the requested model stands.
+  if (start.cli === '' && start.model !== '' && !sameModel(start.model, run.model)) return
   const set: Partial<typeof schema.ticketEvents.$inferInsert> = {}
   if (start.modelSource !== 'recorded') Object.assign(set, { model: run.model, modelSource: 'recorded' })
   if (start.cliSource !== 'recorded') Object.assign(set, { cli: run.cli, cliSource: 'recorded' })

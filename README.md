@@ -1497,7 +1497,7 @@ a Timeline card with the same bar and the list of events.
 
 Each run (a span, or a hand-off's sub-agent) keeps three facts: the **CLI** it ran in (`claude`, `codex` or
 `opencode`), the **model** (the CLI's model id, such as `claude-haiku-5-5`, `gpt-5-codex` or `opus`) and the
-**effort** (`low`, `medium` or `high`). Each fact says where it came from:
+**effort** (`low`, `medium` or `high`). Each fact says where it came from (the effort only ever as requested):
 
 - **recorded**: read from the CLI's own session record on this machine, when the run ends or its report is
   written. It beats a requested value. Claude Code is read from its session (the ticket agent's run) and from
@@ -1510,8 +1510,8 @@ Each run (a span, or a hand-off's sub-agent) keeps three facts: the **CLI** it r
   `BOARD_EFFORT`). The launcher that starts an agent is not part of this repository: it passes these to the beat
   it runs beside the agent.
 
-A value nobody gave or recorded reads as **unknown**, never as a guess from the agent's name or the complexity
-table. A helper's run never takes the briefing agent's facts. A run report takes its facts from its run only; a
+A run with no model reads as **unknown**; a fact nobody gave or recorded is left out of its line, never guessed
+from the agent's name or the complexity table. A helper's run never takes the briefing agent's facts. A run report takes its facts from its run only; a
 model in the report's own body is not stored. Runs stored before this was kept read their model as requested.
 
 The ticket page shows the model, effort and CLI of each step (the span's dialog and each run report) and the

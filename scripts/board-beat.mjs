@@ -57,7 +57,7 @@ export function checkFacts(facts) {
 const RUN_CLIS = ['claude', 'codex', 'opencode']
 const RUN_EFFORTS = ['low', 'medium', 'high']
 /** A model id as the board checks it (src/lib/runFacts.ts): letters, digits and . _ : / -, 1 to 100 characters. */
-const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/
+const MODEL_ID = /^[A-Za-z0-9._:/-]{1,100}$/
 
 /** The board this machine runs when BOARD_URL is not set: loopback and its port, never another host. */
 const defaultUrl = (env) => {

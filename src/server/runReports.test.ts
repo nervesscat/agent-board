@@ -3791,6 +3791,104 @@ describe("a run's facts: the CLI, the model and the effort", () => {
     })
   })
 
+  it('a record’s model replaces a requested alias of its own model, but not another family’s', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'alias')
+    const alias = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'opus',
+    })
+    const other = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'verify',
+      agent: 'builder',
+      model: 'gpt-5-codex',
+    })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-opus-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: alias.spanId, agent: 'builder' })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: other.spanId, agent: 'builder' })
+    expect(await report(pid, t.id, 'builder', alias.runId)).toMatchObject({
+      model: 'claude-opus-5-5',
+      modelSource: 'recorded',
+    })
+    expect(await report(pid, t.id, 'builder', other.runId)).toMatchObject({
+      model: 'gpt-5-codex',
+      modelSource: 'requested',
+    })
+  })
+
+  it('an OpenCode run is not read from a Claude Code record of its folder', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'cli-hint')
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      cli: 'opencode',
+    })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+    expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+      model: '',
+      cli: 'opencode',
+      cliSource: 'requested',
+    })
+  })
+
+  it('an OpenCode store of another storage version gives no recorded model, and no error', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'version')
+    // Its own data folder: the store of the other tests is not this one.
+    const dataHome = path.join(home, 'xdg-version')
+    const before = process.env.XDG_DATA_HOME
+    process.env.XDG_DATA_HOME = dataHome
+    const storeDir = path.join(dataHome, 'opencode')
+    fs.mkdirSync(storeDir, { recursive: true })
+    const store = new Database(path.join(storeDir, 'opencode.db'))
+    store.exec(
+      fs.readFileSync(path.join(process.cwd(), 'src/server/opencode-2.2.7-session.fixture.sql'), 'utf8'),
+    )
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      cli: 'opencode',
+      model: 'opus',
+    })
+    const at = Date.now()
+    store
+      .prepare(
+        `INSERT INTO session_v2 (id, project_id, slug, directory, version, time_created, time_updated) VALUES (?, 'global', 'v', ?, '2.2.8', ?, ?)`,
+      )
+      .run('ses_version_2_2_8', folder, at, at)
+    store
+      .prepare(
+        `INSERT INTO session_message (id, session_id, type, seq, time_created, time_updated, data) VALUES ('msg_v8', 'ses_version_2_2_8', 'assistant', 1, ?, ?, ?)`,
+      )
+      .run(at, at, JSON.stringify({ model: { id: 'deepseek-v4.1-flash', providerID: 'opencode-go' } }))
+    store.close()
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+    try {
+      expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+        model: 'opus',
+        modelSource: 'requested',
+      })
+    } finally {
+      if (before === undefined) delete process.env.XDG_DATA_HOME
+      else process.env.XDG_DATA_HOME = before
+    }
+  })
+
   it('a name never sets the CLI: an agent named for Codex reads unknown until a record or a sent value says so', async () => {
     const pid = newProject()
     const t = newTicket(pid)
@@ -3820,7 +3918,6 @@ describe("a run's facts: the CLI, the model and the effort", () => {
       ticketId: t.id,
       phase: 'build',
       agent: 'builder',
-      model: 'opus',
     })
     const at = Date.now()
     store

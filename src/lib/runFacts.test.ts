@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { TEMPLATE_CLI, chooseModelEffort } from './resumeTemplates'
-import { MODEL_ID_PATTERN, cliLabel, claudeTier, factSource, modelLabel } from './runFacts'
+import { TEMPLATE_CLI, chooseModelEffort, modelPassed } from './resumeTemplates'
+import { MODEL_ID_PATTERN, cliLabel, claudeTier, factSource, modelLabel, sameModel } from './runFacts'
 
 describe('a run’s facts', () => {
   it('reads a Claude model id as its name and version, and any other id as it is', () => {
@@ -64,5 +64,23 @@ describe('a run’s facts', () => {
       'codex-exec': 'codex',
       'opencode-run': 'opencode',
     })
+  })
+
+  it('names a model the same when it is an alias of the same Claude tier, or the same after a provider', () => {
+    expect(sameModel('opus', 'claude-opus-5-5')).toBe(true)
+    expect(sameModel('claude-haiku-5-5', 'anthropic/claude-haiku-5-5')).toBe(true)
+    expect(sameModel('deepseek-v4.1-flash', 'opencode-go/deepseek-v4.1-flash')).toBe(true)
+    expect(sameModel('gpt-5-codex', 'claude-haiku-5-5')).toBe(false)
+    expect(sameModel('opus', 'claude-haiku-5-5')).toBe(false)
+  })
+
+  it('takes a model id that starts with a dash, as the character set allows', () => {
+    expect(MODEL_ID_PATTERN.test('-x')).toBe(true)
+  })
+
+  it('a template passes the model id of its tier: the id the run actually runs on', () => {
+    expect(modelPassed('codex-exec', 'opus')).toBe('gpt-5-codex')
+    expect(modelPassed('claude-code', 'haiku')).toBe('haiku')
+    expect(modelPassed('opencode-run', 'opus')).toBe('anthropic/claude-opus-5-5')
   })
 })

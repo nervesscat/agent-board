@@ -1657,7 +1657,7 @@
     "unknown": "Sconosciuto",
     "requested": "richiesto",
     "requestedAbout": "Info su «richiesto»",
-    "requestedInfo": "Il launcher o l’agente ha indicato il modello usato. La board non l’ha letto dal registro della CLI.",
+    "requestedInfo": "Il launcher o l’agente ha indicato modello, sforzo o CLI usati. La board non li ha letti dal registro della CLI.",
     "ranOn": "Eseguito con",
     "runOn": "Eseguito con"
   },

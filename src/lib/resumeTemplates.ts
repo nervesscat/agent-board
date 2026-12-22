@@ -19,6 +19,15 @@ export const TEMPLATE_IDS = ['claude-code', 'codex-exec', 'opencode-run'] as con
 export type TemplateId = (typeof TEMPLATE_IDS)[number]
 
 /** The CLI each template runs (the agent client it is): what a resume run records as its CLI. */
+/**
+ * The model id a template passes its CLI for a tier: the last word of the tier's flags (`gpt-5-codex` for Codex at opus).
+ * It is what the run is told to run on; the CLI's own record may name another, and that one replaces it.
+ */
+export function modelPassed(id: TemplateId, model: Model): string {
+  const args = TEMPLATES[id].model[model]
+  return args[args.length - 1]
+}
+
 export const TEMPLATE_CLI: Record<TemplateId, 'claude' | 'codex' | 'opencode'> = {
   'claude-code': 'claude',
   'codex-exec': 'codex',

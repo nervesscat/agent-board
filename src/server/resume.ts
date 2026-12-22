@@ -11,6 +11,7 @@ import {
   assemble,
   TEMPLATE_CLI,
   chooseModelEffort,
+  modelPassed,
   commandLine,
   isTemplateId,
   templateList,
@@ -764,7 +765,7 @@ export function startResume(s: Start): schema.TicketResume {
           ticket.id,
           {
             agent: ticket.assignee,
-            model: picked.model,
+            model: template ? modelPassed(template, picked.model) : picked.model,
             effort: launch?.effortPassed ? picked.effort : '',
             cli: template ? TEMPLATE_CLI[template] : '',
           },

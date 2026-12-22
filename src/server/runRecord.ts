@@ -48,6 +48,8 @@ export interface RecordWindow {
   startMs: number
   endMs: number | null
   nowMs: number
+  /** The CLI the run was asked to run in ('' when none): only that CLI's record is read, when it has a reader. */
+  cli: string
   env?: NodeJS.ProcessEnv
   homedir?: string
 }
@@ -265,5 +267,13 @@ export function recordedRun(w: RecordWindow): RecordedRun | null {
   if (w.folders.length === 0) return null
   const env = w.env ?? process.env
   const home = w.homedir ?? os.homedir()
-  return claudeRecorded(w, env, home) ?? opencodeRecorded(w, env, home)
+  if (w.cli === 'claude') return claudeRecorded(w, env, home)
+  if (w.cli === 'opencode') return opencodeRecorded(w, env, home)
+  // A CLI with no reader (Codex) has no record to read.
+  if (w.cli !== '') return null
+  // No CLI asked for: each CLI's record is read, and two that name different models for the run settle neither.
+  const claude = claudeRecorded(w, env, home)
+  const opencode = opencodeRecorded(w, env, home)
+  if (claude && opencode && claude.model !== opencode.model) return null
+  return claude ?? opencode
 }

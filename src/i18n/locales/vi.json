@@ -1613,7 +1613,7 @@
     "unknown": "Không rõ",
     "requested": "đã yêu cầu",
     "requestedAbout": "Về “đã yêu cầu”",
-    "requestedInfo": "Trình khởi chạy hoặc tác tử cho biết mô hình đã chạy. Bảng chưa đọc điều này từ bản ghi riêng của CLI.",
+    "requestedInfo": "Trình khởi chạy hoặc tác tử cho biết mô hình, nỗ lực hoặc CLI đã dùng. Bảng chưa đọc điều này từ bản ghi riêng của CLI.",
     "ranOn": "Chạy bằng",
     "runOn": "Chạy bằng"
   },

@@ -1657,7 +1657,7 @@
     "unknown": "Desconocido",
     "requested": "solicitado",
     "requestedAbout": "Sobre «solicitado»",
-    "requestedInfo": "El lanzador o el agente indicó con qué modelo se ejecutó. El tablero no lo ha leído del registro propio de la CLI.",
+    "requestedInfo": "El lanzador o el agente indicó con qué se ejecutó: modelo, esfuerzo o CLI. El tablero no lo ha leído del registro propio de la CLI.",
     "ranOn": "Ejecutado con",
     "runOn": "Ejecutado con"
   },

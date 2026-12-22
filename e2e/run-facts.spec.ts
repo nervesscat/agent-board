@@ -76,7 +76,7 @@ test('the ticket shows the model its run was started with, marked requested, and
   // The explanation of "requested" is behind its icon, shown on hover.
   await expectTooltip(
     page.getByRole('button', { name: 'About requested', exact: true }),
-    /The launcher or the agent said which model it ran on/,
+    /The launcher or the agent said what it ran on/,
   )
 
   // Each step names its own model: the builder's Haiku, the verifier's Codex (a helper's own), and the hunter's none.
@@ -145,11 +145,44 @@ test.describe('on a phone, in light and in dark', () => {
     await page.goto(`/projects/${project.id}/features/${t.id}`)
     await expect(timeline(page).getByTestId('run-facts').first()).toBeVisible()
     expect(await scrollsSideways(page)).toBe(false)
+    // The line sits inside the 390 px screen, not past its edge.
+    const box = await timeline(page).getByTestId('run-facts').first().boundingBox()
+    expect(box).not.toBeNull()
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390)
     await timeline(page).screenshot({ path: testInfo.outputPath('run-facts-phone.png') })
     await step(page, 'build').click()
     await expect(page.getByRole('dialog')).toContainText('Haiku 5.5')
     expect(await scrollsSideways(page)).toBe(false)
     await page.getByRole('dialog').screenshot({ path: testInfo.outputPath('run-facts-phone-step.png') })
+  })
+})
+
+test.describe('a long model id on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+  test('a 100-character model id wraps inside the screen, with no sideways scroll', async ({
+    page,
+    project,
+    human,
+    agent,
+  }) => {
+    const long = 'a'.repeat(100)
+    const t = await create(human, project, { title: 'A long model id', status: 'in_progress' })
+    await record(agent, project, t.id, {
+      kind: 'span_start',
+      phase: 'build',
+      agent: 'builder',
+      model: long,
+      cli: 'opencode',
+    })
+    age(t.id, 5)
+    await record(agent, project, t.id, { kind: 'span_end', agent: 'builder' })
+    await page.goto(`/projects/${project.id}/features/${t.id}`)
+    await expect(timeline(page).getByTestId('run-facts').first()).toContainText(long)
+    expect(await scrollsSideways(page)).toBe(false)
+    const box = await timeline(page).getByTestId('run-facts').first().boundingBox()
+    expect(box).not.toBeNull()
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390)
   })
 })
 
@@ -175,5 +208,7 @@ test('a ticket with no runs shows no model line, only its empty timeline', async
   const t = await create(human, project, { title: 'Not started yet', status: 'in_progress' })
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   await expect(page.getByRole('heading', { name: 'Not started yet' })).toBeVisible()
+  // The timeline has answered (with its empty state) before the line is looked for.
+  await expect(timeline(page)).toBeVisible()
   await expect(timeline(page).getByTestId('run-facts')).toHaveCount(0)
 })
