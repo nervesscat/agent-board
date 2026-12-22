@@ -3064,7 +3064,7 @@
     },
     "maximum": {
       "label": "Maximum",
-      "description": "Thorough plus a second, independent spec, a second full review of every round by a different agent that never sees the first, and high effort on every agent."
+      "description": "Thorough plus a second, independent spec, a second full review of every round by a different agent that never sees the first, and high effort on every agent but the mechanical checks, which run at low."
     },
     "content": {
       "label": "Content",

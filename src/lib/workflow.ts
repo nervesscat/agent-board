@@ -905,7 +905,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
     pickable: true,
     ownWording: false,
     description:
-      'Thorough plus a second, independent spec, a second full review of every round by a different agent that never sees the first, and high effort on every agent.',
+      'Thorough plus a second, independent spec, a second full review of every round by a different agent that never sees the first, and high effort on every agent but the mechanical checks, which run at low.',
     steps: [
       'claim',
       'spec',
