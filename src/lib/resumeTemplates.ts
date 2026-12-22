@@ -267,7 +267,11 @@ export function chooseModelEffort(
   // A CLI that cannot start subagents (Codex) runs its investigation inside the resumed session, and it cannot
   // send that to the stronger model: at high and max it takes the stronger model, even over a lighter recorded one.
   const forced = template === 'codex-exec' && (complexity === 'high' || complexity === 'max')
-  if (run && m && e) return { model: forced && m !== 'opus' ? 'opus' : m, effort: e, choice: 'run' }
+  // Lifted by the Codex rule, the model is the complexity's, not the run's: the row says so.
+  if (run && m && e) {
+    if (forced && m !== 'opus') return { model: 'opus', effort: e, choice: 'complexity' }
+    return { model: m, effort: e, choice: 'run' }
+  }
   const row = COMPLEXITY_TABLE[complexity as Complexity]
   if (forced) return { model: 'opus', effort: row.effort, choice: run ? 'unrecorded' : 'complexity' }
   return { ...row, choice: run ? 'unrecorded' : 'complexity' }
