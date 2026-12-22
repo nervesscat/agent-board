@@ -127,7 +127,7 @@ export function sameModel(a: string, b: string): boolean {
 /** Whether a model name is a Claude model (any tier, Fable and older generations included), an alias included. */
 function isClaude(model: string): boolean {
   return (
-    /(?:^|\/)claude-(?:(?:haiku|sonnet|opus|fable)-|3(?:[.-]\d+)?-(?:haiku|sonnet|opus)-|2[.-])/i.test(
+    /(?:^|\/)claude-(?:(?:haiku|sonnet|opus|fable)-|3(?:[.-]\d+)?-(?:haiku|sonnet|opus)-|2\.\d)/i.test(
       model,
     ) || ['haiku', 'sonnet', 'opus', 'fable'].includes(model)
   )

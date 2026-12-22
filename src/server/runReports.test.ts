@@ -3862,6 +3862,28 @@ describe("a run's facts: the CLI, the model and the effort", () => {
     }
   })
 
+  it('a report written while its run was open takes the run’s record once the run ends', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'open-report')
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'haiku',
+    })
+    // Written while the run is open: no record is there yet, so the report keeps what was requested.
+    const early = await report(pid, t.id, 'builder', span.runId)
+    expect(early).toMatchObject({ model: 'haiku', modelSource: 'requested' })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+    expect(await tool('get_run_report', { projectId: pid, reportId: early.id })).toMatchObject({
+      model: 'claude-haiku-5-5',
+      modelSource: 'recorded',
+    })
+  })
+
   it('a record’s model replaces a requested alias of its own model, but not another family’s', async () => {
     const pid = newProject()
     const t = newTicket(pid)

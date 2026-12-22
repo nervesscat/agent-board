@@ -6,8 +6,8 @@
 //   node board-beat.mjs --project <id> --ticket <id> [--interval <ms>]
 //
 // A launcher that starts an agent passes what it started it with: the CLI, the model and the effort. The beat sends
-// them, and the board keeps them for the agent's next run (where the run has none of its own). Left out, a beat is
-// a plain heartbeat, as before.
+// them, and the board keeps them for the runs that start within ten minutes of the beat (where a run has none of its
+// own). Left out, a beat is a plain heartbeat, as before.
 //
 //   --cli <claude|codex|opencode>     the CLI the agent runs in (BOARD_CLI)
 //   --model <id>                      the CLI's model id, such as claude-haiku-5-5 (BOARD_MODEL)

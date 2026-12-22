@@ -409,6 +409,24 @@ function endRunReports(start: TicketEvent, endAt: string) {
       .run()
 }
 
+/**
+ * A run's reports take the run's facts as they stand: a report written while the run was still open keeps what the run
+ * had then, so when the run's record is read at its end, its reports take the record's facts too.
+ */
+function refreshRunReports(start: schema.TicketEvent) {
+  db.update(schema.runReports)
+    .set({
+      model: start.model,
+      modelSource: start.modelSource,
+      effort: start.effort,
+      effortSource: start.effortSource,
+      cli: start.cli,
+      cliSource: start.cliSource,
+    })
+    .where(eq(schema.runReports.runRef, start.refId ?? start.id))
+    .run()
+}
+
 export function endSpan(
   projectId: number,
   ticketId: number,
@@ -429,6 +447,7 @@ export function endSpan(
   endRunReports(start, event.at)
   // A span started with a hand-off is a helper's run; an own run is the agent's (its record is the agent's session).
   recordRunFacts(t, start, start.refId !== null, event.at)
+  refreshRunReports(start)
   return { event, span: { id: start.id, phase: start.phase, round: start.round, ...duration(start, event) } }
 }
 
