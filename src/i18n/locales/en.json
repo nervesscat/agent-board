@@ -2417,11 +2417,9 @@
     "lastHeard": "Last heard {{time}}",
     "worked": "Worked",
     "waited": "Waited",
-    "onYou": "On you",
     "defs": {
       "worked": "Worked: time an agent had work open, not waiting on a person.",
-      "waited": "Waited: time nothing moved on the ticket and no person was waited on.",
-      "onYou": "On you: time waiting on a person (a human wait, or a blocked stage)."
+      "waited": "Waited: time nothing moved on the ticket and no person was waited on."
     }
   },
   "workTimeline": {

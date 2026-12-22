@@ -2417,11 +2417,9 @@
     "lastHeard": "Última noticia: {{time}}",
     "worked": "Trabajo",
     "waited": "Espera",
-    "onYou": "Contigo",
     "defs": {
       "worked": "Trabajo: tiempo con trabajo abierto de un agente, sin esperar a una persona.",
-      "waited": "Espera: tiempo en que nada avanzó en el ticket y no se esperaba a nadie.",
-      "onYou": "Contigo: tiempo esperando a una persona (una espera humana o una etapa bloqueada)."
+      "waited": "Espera: tiempo en que nada avanzó en el ticket y no se esperaba a nadie."
     }
   },
   "workTimeline": {

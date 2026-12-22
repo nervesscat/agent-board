@@ -2417,11 +2417,9 @@
     "lastHeard": "Dernier signe {{time}}",
     "worked": "Travaillé",
     "waited": "Attendu",
-    "onYou": "Sur vous",
     "defs": {
       "worked": "Travaillé : temps pendant lequel un agent avait du travail ouvert, sans attendre une personne.",
-      "waited": "Attendu : temps pendant lequel rien ne bougeait sur le ticket et où aucune personne n’était attendue.",
-      "onYou": "Sur vous : temps passé à attendre une personne (une attente humaine, ou une étape bloquée)."
+      "waited": "Attendu : temps pendant lequel rien ne bougeait sur le ticket et où aucune personne n’était attendue."
     }
   },
   "workTimeline": {

@@ -2417,11 +2417,9 @@
     "lastHeard": "Ultimo segnale {{time}}",
     "worked": "Lavoro",
     "waited": "Attesa",
-    "onYou": "Su di te",
     "defs": {
       "worked": "Lavoro: tempo in cui un agente aveva lavoro aperto, senza attendere una persona.",
-      "waited": "Attesa: tempo in cui nulla si è mosso nel ticket e non si attendeva nessuna persona.",
-      "onYou": "Su di te: tempo in attesa di una persona (un'attesa umana, o una colonna bloccata)."
+      "waited": "Attesa: tempo in cui nulla si è mosso nel ticket e non si attendeva nessuna persona."
     }
   },
   "workTimeline": {
