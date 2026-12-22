@@ -375,3 +375,34 @@ test('with the project request failing, a stored repo the project lost is a chip
   await expect(page.getByText('Repository: #987654')).toBeVisible()
   await expect(page.getByText('No ticket matches these filters.')).toBeVisible()
 })
+
+test('a ticket assigned "-" is not kept by Unassigned, and both survive a reload', async ({
+  page,
+  project,
+  api,
+  human,
+}) => {
+  const dash = await ok<{ id: number }>(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Dash owner', status: 'in_progress', assignee: '-' },
+    }),
+  )
+  const nobody = await api.ticket({ title: 'Nobody yet', status: 'in_progress' })
+  await page.goto(roadmapOf(project.id))
+  await filterButton(page).click()
+  await panel(page).getByRole('checkbox', { name: '-', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await expect(ticket(page, dash.id, 'Dash owner')).toBeVisible()
+  await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
+
+  await filterButton(page).click()
+  await panel(page).getByRole('checkbox', { name: '-', exact: true }).click()
+  await panel(page).getByRole('checkbox', { name: 'Unassigned' }).click()
+  await page.keyboard.press('Escape')
+  await expect(ticket(page, nobody.id, 'Nobody yet')).toBeVisible()
+  await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
+
+  await page.reload()
+  await expect(ticket(page, nobody.id, 'Nobody yet')).toBeVisible()
+  await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
+})

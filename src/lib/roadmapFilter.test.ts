@@ -173,6 +173,14 @@ describe('matches', () => {
     expect(matches(r, f({ who: ['enrique', UNASSIGNED] }), '', NOW)).toBe(true)
   })
 
+  it('keeps a name that reads - apart from Unassigned, in the matching', () => {
+    const dash = row({ id: 4, assignee: '-' })
+    expect(matches(dash, f({ who: [UNASSIGNED] }), '', NOW)).toBe(false)
+    expect(matches(dash, f({ who: ['-'] }), '', NOW)).toBe(true)
+    expect(matches(row({ id: 5, assignee: '~' }), f({ who: [UNASSIGNED] }), '', NOW)).toBe(false)
+    expect(matches(row({ id: 6, assignee: '%2D' }), f({ who: ['-'] }), '', NOW)).toBe(false)
+  })
+
   it('keeps the repo field to the rows of its repos, and a row with no repo to none', () => {
     expect(matches(r, f({ repo: [2] }), '', NOW)).toBe(true)
     expect(matches(r, f({ repo: [1] }), '', NOW)).toBe(false)
@@ -250,6 +258,34 @@ describe('filterTree', () => {
   it('applies the search to the tickets and the lanes alike', () => {
     const out = filterTree(tree, none, 'tests', NOW)
     expect(out.map((x) => [x.ticket.id, x.lanes.map((l) => l.id)])).toEqual([[1, [12]]])
+  })
+})
+
+describe('the assignee values in the URL and in storage', () => {
+  const names = [UNASSIGNED, '-', '~', '%2D', '%', 'a,b', 'enrique']
+
+  it('keep Unassigned and a name that reads - as two values through the URL', () => {
+    const c = { ...NO_CHOICE, who: names }
+    expect(choiceOf(paramsOf(c)).who).toEqual(names)
+    expect(paramsOf({ ...NO_CHOICE, who: [UNASSIGNED] }).who).toBe('-')
+    expect(paramsOf({ ...NO_CHOICE, who: ['-'] }).who).toBe('%2D')
+  })
+
+  it('keep the same two values in the stored choice', () => {
+    const c = { ...NO_CHOICE, who: names }
+    expect(savedChoice(JSON.parse(JSON.stringify(c)))).toEqual(c)
+  })
+
+  it('reads a URL who=- as Unassigned, and a name - as %2D', () => {
+    expect(choiceOf({ who: '-' }).who).toEqual([UNASSIGNED])
+    expect(choiceOf({ who: '%2D' }).who).toEqual(['-'])
+    expect(choiceOf({ who: '-,%2D' }).who).toEqual([UNASSIGNED, '-'])
+  })
+
+  it('counts Unassigned and a name - apart', () => {
+    const rows2 = [row({ id: 1, assignee: '' }), row({ id: 2, assignee: '-' })]
+    const who = facetCounts(rows2, none, '', NOW, 'who')
+    expect([who.get(UNASSIGNED), who.get('-')]).toEqual([1, 1])
   })
 })
 

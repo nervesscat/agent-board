@@ -15,8 +15,11 @@ export type Show = (typeof SHOWS)[number]
 export const UPDATED = ['any', '1d', '7d', '30d', 'custom'] as const
 export type Updated = (typeof UPDATED)[number]
 
-/** The assignee value of a row nobody holds. */
-export const UNASSIGNED = '-'
+/**
+ * The assignee value of a row nobody holds. It is null, not a string, so no assignee name can be it: a name
+ * that reads "-" is a name. In the URL and in storage it is written as the token "-" (a name "-" as "%2D").
+ */
+export const UNASSIGNED = null
 
 export const FIELDS = ['stage', 'tag', 'who', 'complexity', 'repo', 'updated'] as const
 export type Field = (typeof FIELDS)[number]
@@ -28,7 +31,7 @@ export type Filter = {
   /** Tags, in any casing. */
   tag: string[]
   /** Assignee names; UNASSIGNED for a row nobody holds. */
-  who: string[]
+  who: (string | typeof UNASSIGNED)[]
   complexity: Complexity[]
   /** Repo ids. */
   repo: number[]
@@ -102,7 +105,7 @@ function clean(c: {
   show: Show
   stage: string[]
   tag: string[]
-  who: string[]
+  who: (string | typeof UNASSIGNED)[]
   complexity: string[]
   repo: (number | string)[]
   updated: Updated
@@ -127,15 +130,28 @@ function clean(c: {
   }
 }
 
-/** A value in a comma-separated param: a comma or a percent sign in it is written as %2C or %25. */
-const escapeItem = (x: string) => x.replace(/[%,]/g, (c) => (c === ',' ? '%2C' : '%25'))
-const unescapeItem = (x: string) => x.replace(/%(2C|25)/g, (_, hex: string) => (hex === '2C' ? ',' : '%'))
+/**
+ * A value in a comma-separated param: a comma or a percent sign in it is written as %2C or %25, and a whole
+ * value of "-" (which is the Unassigned token in the assignees) as %2D, so every value has one spelling.
+ */
+const escapeItem = (x: string) => (x === '-' ? '%2D' : x.replace(/[%,]/g, (c) => (c === ',' ? '%2C' : '%25')))
+const unescapeItem = (x: string) =>
+  x.replace(/%(2C|25|2D)/g, (_, hex: string) => ({ '2C': ',', '25': '%', '2D': '-' })[hex] ?? '')
 
-const list = (raw: string | undefined) =>
+/** The Unassigned token of the assignees param: a bare "-", which no escaped name can be. */
+const UNASSIGNED_TOKEN = '-'
+
+const tokens = (raw: string | undefined) =>
   (raw ?? '')
     .split(',')
-    .map((x) => unescapeItem(x.trim()))
+    .map((x) => x.trim())
     .filter(Boolean)
+
+const list = (raw: string | undefined) => tokens(raw).map(unescapeItem)
+
+/** The assignees of the param: the bare "-" is Unassigned, every other token a name. */
+const whoList = (raw: string | undefined): (string | typeof UNASSIGNED)[] =>
+  tokens(raw).map((t) => (t === UNASSIGNED_TOKEN ? UNASSIGNED : unescapeItem(t)))
 
 /** The choice the URL names: a missing param is the default. */
 export function choiceOf(p: UrlParams): Choice {
@@ -143,7 +159,7 @@ export function choiceOf(p: UrlParams): Choice {
     show: p.show ?? 'all',
     stage: list(p.stage),
     tag: list(p.tag),
-    who: list(p.who),
+    who: whoList(p.who),
     complexity: list(p.complexity),
     repo: list(p.repo),
     updated: p.updated ?? 'any',
@@ -160,7 +176,9 @@ export function paramsOf(c: Choice, q?: string): UrlParams {
     show: c.show === 'all' ? undefined : c.show,
     stage: join(c.stage),
     tag: join(c.tag),
-    who: join(c.who),
+    who: c.who.length
+      ? c.who.map((w) => (w === UNASSIGNED ? UNASSIGNED_TOKEN : escapeItem(w))).join(',')
+      : undefined,
     complexity: join(c.complexity),
     repo: join(c.repo),
     updated: c.updated === 'any' ? undefined : c.updated,
@@ -178,7 +196,7 @@ const SAVED = z.object({
   show: z.enum(SHOWS).catch('all'),
   stage: z.array(z.string()).catch([]),
   tag: z.array(z.string()).catch([]),
-  who: z.array(z.string()).catch([]),
+  who: z.array(z.string().nullable()).catch([]),
   complexity: z.array(z.string()).catch([]),
   repo: z.array(z.number()).catch([]),
   updated: z.enum(UPDATED).catch('any'),
@@ -287,7 +305,7 @@ export function filterTree<T extends WithLanes>(
 }
 
 /** The keys of a row under one field: its stage, each of its tags (lower case), its assignee, and so on. */
-function keysOf(row: FilterRow, field: Field): string[] {
+function keysOf(row: FilterRow, field: Field): (string | typeof UNASSIGNED)[] {
   switch (field) {
     case 'stage':
       return [row.status]
@@ -314,8 +332,8 @@ export function facetCounts(
   q: string,
   now: Date,
   field: Field,
-): Map<string, number> {
-  const counts = new Map<string, number>()
+): Map<string | typeof UNASSIGNED, number> {
+  const counts = new Map<string | typeof UNASSIGNED, number>()
   for (const row of rows) {
     if (!matches(row, f, q, now, field)) continue
     for (const key of keysOf(row, field)) counts.set(key, (counts.get(key) ?? 0) + 1)

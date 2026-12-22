@@ -476,9 +476,10 @@ function FilterPanel({
               noMatch={tr('roadmap.filters.noOptions')}
               options={[
                 UNASSIGNED,
-                ...distinct([...choice.who.filter((w) => w !== UNASSIGNED), ...assignees]),
+                ...distinct([...choice.who.filter((w): w is string => w !== UNASSIGNED), ...assignees]),
               ].map((name) => ({
-                key: name,
+                // A name is never empty, so Unassigned (no name) takes the empty key.
+                key: name ?? '',
                 label: name === UNASSIGNED ? tr('roadmap.unassigned') : name,
                 checked: choice.who.includes(name),
                 count: whoCount.get(name) ?? 0,
