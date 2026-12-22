@@ -3064,7 +3064,7 @@
     },
     "maximum": {
       "label": "Massimo",
-      "description": "Accurato più una seconda specifica indipendente, una seconda revisione completa di ogni round da parte di un agente diverso che non vede mai la prima, e impegno alto su ogni agente tranne i controlli meccanici, che girano a impegno basso."
+      "description": "Accurato più una seconda specifica indipendente, una seconda revisione completa di ogni round da parte di un agente diverso che non vede mai la prima, e impegno alto su ogni agente tranne il controllo dell'intento, che segue la complessità del ticket, e i controlli meccanici, che girano a impegno basso."
     },
     "content": {
       "label": "Contenuto",

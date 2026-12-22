@@ -215,7 +215,8 @@ together per run), so the human's Team picks for the review phases apply here to
 carries it per PR.
 
 **Building** (`build` only). After the reviews and their report, run the `todo-review` skill through
-the Skill tool for the same project, passing `parallel` and `model` through. It works the To do
+the Skill tool for the same project, passing `parallel` through, and `model` only when it names the ticket agents'
+own model (there it never reaches the review's phases, which keep their own models). It works the To do
 tickets through the build cycle of the project's workflow (`get_workflow`, which the board serves; each
 `todo-review-ticket` agent reads it for its ticket and follows it), one agent per ticket, with its own
 scheduling and report. The workflow sets each ticket's steps and review rounds, by the ticket's
