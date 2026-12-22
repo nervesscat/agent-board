@@ -1505,7 +1505,7 @@ Each run (a span, or a hand-off's sub-agent) keeps three facts: the **CLI** it r
   from its store (version 2.2.7). Codex's record is not read yet, so its runs stay requested.
 - **requested**: what a launcher or the agent passed: `cli`, `model` and `effort` on a span start, a hand-off or
   a heartbeat. A beat's facts reach the runs that start while its beats are live (within ten minutes of the last
-  beat), and fill the agent's open run where that run has none.
+  beat), and fill the agent's open run (one started within the last ten minutes) where that run has none.
   `scripts/board-beat.mjs` sends them with `--cli`, `--model` and `--effort` (or `BOARD_CLI`, `BOARD_MODEL` and
   `BOARD_EFFORT`). The launcher that starts an agent is not part of this repository: it passes these to the beat
   it runs beside the agent.

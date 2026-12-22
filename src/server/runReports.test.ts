@@ -3862,6 +3862,33 @@ describe("a run's facts: the CLI, the model and the effort", () => {
     }
   })
 
+  it('a launcher beat that fills an open run refreshes the reports already written for it', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+    })
+    const early = await report(pid, t.id, 'builder', span.runId)
+    expect(early).toMatchObject({ model: '', modelSource: '' })
+    // The launcher's beat arrives after the span began: the open run takes its facts, and so do its reports.
+    await tool('heartbeat', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'builder',
+      model: 'claude-haiku-5-5',
+      cli: 'claude',
+    })
+    expect(await tool('get_run_report', { projectId: pid, reportId: early.id })).toMatchObject({
+      model: 'claude-haiku-5-5',
+      modelSource: 'requested',
+      cli: 'claude',
+      cliSource: 'requested',
+    })
+  })
+
   it('a helper’s report written while its run is open keeps the hand-off’s facts when the span ends', async () => {
     const pid = newProject()
     const t = newTicket(pid)

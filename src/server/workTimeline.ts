@@ -192,8 +192,11 @@ function fillOpenRun(ticketId: number, agent: string, facts: RunFacts) {
   if (!open.model && facts.model) Object.assign(set, { model: facts.model, modelSource: 'requested' })
   if (!open.effort && facts.effort) Object.assign(set, { effort: facts.effort, effortSource: 'requested' })
   if (!open.cli && facts.cli) Object.assign(set, { cli: facts.cli, cliSource: 'requested' })
-  if (Object.keys(set).length > 0)
+  if (Object.keys(set).length > 0) {
     db.update(schema.ticketEvents).set(set).where(eq(schema.ticketEvents.id, open.id)).run()
+    // The run's reports take the facts it now has, whether or not the run ever ends.
+    refreshRunReports(Object.assign(open, set))
+  }
 }
 
 /** The workspaces' folders of a ticket: the CLI keys its records by the folder a run ran in. */
