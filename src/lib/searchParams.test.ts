@@ -59,22 +59,24 @@ describe('parseSearch', () => {
     expect(parseSearch('?tag=%22true%22')).toEqual({ tag: 'true' })
   })
 
-  it('reads a text parameter given twice as its values, joined with commas', () => {
-    // Each value is one item: its comma is encoded, so the list reads two tags.
-    expect(parseSearch('?tag=[1,2]&tag=x')).toEqual({ tag: '[1%2C2],x' })
-    expect(parseSearch('?tag=a&tag=b')).toEqual({ tag: 'a,b' })
+  it('reads a text parameter given twice as the array the router reads, so it is no value (as on origin/dev)', () => {
+    // A repeated param is not joined into one text: the Roadmap drops the array (no tag filter), the features page
+    // drops it too, and the lane page reads its items.
+    expect(parseSearch('?tag=[1,2]&tag=x')).toEqual({ tag: ['[1,2]', 'x'] })
+    expect(parseSearch('?tag=a&tag=b')).toEqual({ tag: ['a', 'b'] })
+    expect(parseSearch('?tag=[1&tag=2]')).toEqual({ tag: ['[1', '2]'] })
+    expect(parseSearch('?who=1.0&who=Bo')).toEqual({ who: ['1.0', 'Bo'] })
   })
 
-  it('reads a text parameter given twice with a space in a value as the value typed', () => {
-    // Only the comma and the percent sign are encoded: a space stays as it is, as the single value reads it.
-    expect(parseSearch('?tag=new%20ui&tag=x')).toEqual({ tag: 'new ui,x' })
-    expect(parseSearch('?who=Ana%20B&who=Bo')).toEqual({ who: 'Ana B,Bo' })
+  it('keeps a space in each value of a repeated text parameter, and reads a single one as typed', () => {
+    expect(parseSearch('?tag=new%20ui&tag=x')).toEqual({ tag: ['new ui', 'x'] })
+    expect(parseSearch('?who=Ana%20B&who=Bo')).toEqual({ who: ['Ana B', 'Bo'] })
     expect(parseSearch('?tag=new%20ui')).toEqual({ tag: 'new ui' })
   })
 
-  it('encodes a comma and a percent sign in a repeated value, so each stays inside its item', () => {
-    expect(parseSearch('?tag=a%2C%25&tag=x')).toEqual({ tag: 'a%2C%25,x' })
-    expect(parseSearch('?tag=50%25&tag=x')).toEqual({ tag: '50%25,x' })
+  it('keeps a comma and a percent sign in each value of a repeated text parameter as typed', () => {
+    expect(parseSearch('?tag=a%2C%25&tag=x')).toEqual({ tag: ['a,%', 'x'] })
+    expect(parseSearch('?tag=50%25&tag=x')).toEqual({ tag: ['50%', 'x'] })
     expect(parseSearch('?tag=a%2Cb')).toEqual({ tag: 'a,b' })
   })
 

@@ -88,13 +88,14 @@ describe('lanes', () => {
     const none = laneFilter(validateLaneSearch({ verdict: 'none' }))
     expect(laneNeighbours(lanes, stages, 1, none)).toMatchObject({ count: 6, filtered: false })
   })
-  it('reads a tag the way the router and the Roadmap do, whether it is given once or twice', () => {
+  it('reads a tag given once as the Roadmap does, and a repeated one as the lane page always has (its array, joined)', () => {
     const tagsOf = (url: string) => laneFilter(validateLaneSearch(parseSearch(url))).tags
     expect(tagsOf('?tag=new%20ui')).toEqual(['new ui'])
     expect(tagsOf('?tag=new%20ui&tag=x')).toEqual(['new ui', 'x'])
     expect(tagsOf('?tag=a%2Cb')).toEqual(['a', 'b'])
-    expect(tagsOf('?tag=[1,2]&tag=x')).toEqual(['[1,2]', 'x'])
-    expect(tagsOf('?tag=a%2C%25&tag=x')).toEqual(['a,%', 'x'])
+    // A repeated tag is the router's array (no value on the Roadmap); the lane page joins it with commas, as on origin/dev.
+    expect(tagsOf('?tag=[1,2]&tag=x')).toEqual(['[1', '2]', 'x'])
+    expect(tagsOf('?tag=a%2C%25&tag=x')).toEqual(['a', '%', 'x'])
   })
 
   it('writes a tag with a comma or a percent sign so that the lane page reads it back as it is', () => {

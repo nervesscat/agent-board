@@ -386,3 +386,18 @@ test('the Board hint stays off when a top-level ticket carries the tag, even if 
   await page.waitForLoadState('networkidle')
   await expect(page.getByRole('main').getByText('Only lanes carry')).toHaveCount(0)
 })
+
+test('a tag repeated in the address is no tag filter on the List: its tickets show', async ({
+  page,
+  api,
+  project,
+}) => {
+  await api.ticket({ title: 'Repeated tag UI', status: 'todo', tags: ['UI'] })
+  await api.ticket({ title: 'Repeated tag Bug', status: 'todo', tags: ['Bug'] })
+  // A ticket tagged with the joined text is the only one a joined address would filter to.
+  await api.ticket({ title: 'Repeated tag joined', status: 'todo', tags: ['UI,Bug'] })
+  await page.goto(`/projects/${project.id}/features?view=list&tag=UI&tag=Bug`)
+  await expect(page.getByText('Repeated tag UI')).toBeVisible()
+  await expect(page.getByText('Repeated tag Bug')).toBeVisible()
+  await expect(page.getByText('Repeated tag joined')).toBeVisible()
+})

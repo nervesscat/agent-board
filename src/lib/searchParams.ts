@@ -11,18 +11,20 @@ const TEXT_PARAMS = ['tag', 'q', 'who'] as const
 const readJson = parseSearchWith(JSON.parse)
 
 /**
- * The params that are a list of tags or names (`tag`, `who`): a value that is not a string is the text the address holds.
- * Every value of such a param is a list item, so a bracketed text (`[1,2]`) keeps its own spelling too.
+ * The params that are a list of tags or names (`tag`, `who`). Given once, a value that is not a string is the text
+ * the address holds: a bracketed text (`[1,2]`) is one list item, as typed.
  */
 const LIST_PARAMS = ['tag', 'who'] as const
 
 /**
  * The router's `parseSearch` (see router.tsx): every route's address values are read as JSON, except for the text
  * params. A number spelled differently from the number (`1.0`, `1e3`) is the text the address holds, for every text
- * param (`tag`, `q`, `who`). A list param (`tag`, `who`) also reads any other JSON reading (`[1,2]`, `true`, `null`), or
- * a param given twice, as the text the address holds. The search (`q`) keeps the rest as before: a JSON object or array
- * there is no search, so the list stays whole, as the features page has always done. A number spelled as itself (`3`,
- * `2024`) stays a number, as before, and the text consumers (the Roadmap's TEXT schema, the features page) take either.
+ * param (`tag`, `q`, `who`). A list param (`tag`, `who`) given once also reads any other JSON reading (`[1,2]`, `true`,
+ * `null`) as the text the address holds. A list param given twice stays the array the router reads (no value: each
+ * page's schema drops it, as it always has); the app writes comma lists, never a repeated param. The search (`q`)
+ * keeps the rest as before: a JSON object or array there is no search, so the list stays whole, as the features page
+ * has always done. A number spelled as itself (`3`, `2024`) stays a number, as before, and the text consumers (the
+ * Roadmap's TEXT schema, the features page) take either.
  */
 export const parseSearch = (searchStr: string): Record<string, unknown> => {
   const parsed: Record<string, unknown> = { ...readJson(searchStr) }
@@ -35,15 +37,10 @@ export const parseSearch = (searchStr: string): Record<string, unknown> => {
       if (String(value) !== raw.get(key)) parsed[key] = raw.get(key)
       continue
     }
-    // Any other JSON reading (an array, an object, a boolean, null), or a list param given twice (an array), is the
-    // text of a list param. The search keeps those as the router always read them (no search).
-    if ((LIST_PARAMS as readonly string[]).includes(key)) {
-      // Given twice, each value is an item: a comma or a percent sign inside one is encoded (%2C, %25), so it stays one
-      // item in the list and reads back as typed. Nothing else is encoded: a space reads as it does given once.
-      const values = raw.getAll(key)
-      const items = values.map((v) => v.replace(/[%,]/g, (c) => encodeURIComponent(c)))
-      parsed[key] = values.length > 1 ? items.join(',') : values[0]
-    }
+    // Any other JSON reading (an array, an object, a boolean, null) is the text of a list param, given once. The search
+    // keeps those as the router always read them (no search).
+    if ((LIST_PARAMS as readonly string[]).includes(key) && raw.getAll(key).length === 1)
+      parsed[key] = raw.get(key)
   }
   return parsed
 }
