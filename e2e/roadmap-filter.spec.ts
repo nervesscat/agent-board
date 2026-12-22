@@ -566,3 +566,18 @@ test('removing a chip or Reset by the keyboard leaves focus on a chip or the Fil
   await expect(page).not.toHaveURL(/stage=/)
   await expect(filterButton(page)).toBeFocused()
 })
+
+test('while the roadmap request fails, the page shows the error and no count of tickets', async ({
+  page,
+  project,
+  api,
+}) => {
+  await seed(api)
+  await page.route(`**/api/projects/${project.id}/roadmap`, (route) =>
+    route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"down"}' }),
+  )
+  await page.goto(roadmapOf(project.id, '?stage=review'))
+  await expect(page.getByText('down', { exact: true })).toBeVisible()
+  await expect(page.getByText(/Showing \d+ of \d+ tickets/)).toHaveCount(0)
+  await expect(page.getByText('Stage: In review')).toBeVisible()
+})

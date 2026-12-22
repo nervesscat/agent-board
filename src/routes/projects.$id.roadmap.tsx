@@ -195,8 +195,8 @@ function Roadmap() {
   const shown = choice.show === 'blocked' ? blocked : choice.show === 'review' ? review : tickets
   const every = shown.flatMap((t) => [t, ...t.lanes])
   const filtering = isFiltering(choice) || q.trim() !== ''
-  // An en dash, not a 0, until the tickets are known.
-  const n = (count: number) => (isLoading ? '–' : count)
+  // An en dash, not a 0, until the tickets are known: while they load, and while their request fails.
+  const n = (count: number) => (data ? count : '–')
   const stageOptions = stages.filter((s) => ROADMAP_KINDS.includes(s.kind))
   const repos = project?.repos ?? []
   // A stage or repo the project does not know (it is still loading, or its request failed) has no name yet: a stage
@@ -282,9 +282,12 @@ function Roadmap() {
       </div>
       {filtering && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span role="status" className="mr-1 text-muted-foreground tabular-nums">
-            {tr('roadmap.filters.showing', { count: all.length, shown: shown.length, total: all.length })}
-          </span>
+          {/* Counted from the tickets, so only once they have arrived: a failed request says so below, not 0 of 0. */}
+          {data && (
+            <span role="status" className="mr-1 text-muted-foreground tabular-nums">
+              {tr('roadmap.filters.showing', { count: all.length, shown: shown.length, total: all.length })}
+            </span>
+          )}
           {chips.map((c) => (
             <span
               key={c.field}
