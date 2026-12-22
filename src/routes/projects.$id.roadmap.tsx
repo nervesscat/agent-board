@@ -196,7 +196,7 @@ function Roadmap() {
   const every = shown.flatMap((t) => [t, ...t.lanes])
   const filtering = isFiltering(choice) || q.trim() !== ''
   // An en dash, not a 0, until the tickets are known: while they load, and while their request fails.
-  const n = (count: number) => (data ? count : '–')
+  const n = (count: number) => (data && !error ? count : '–')
   const stageOptions = stages.filter((s) => ROADMAP_KINDS.includes(s.kind))
   const repos = project?.repos ?? []
   // A stage or repo the project does not know (it is still loading, or its request failed) has no name yet: a stage
@@ -283,7 +283,7 @@ function Roadmap() {
       {filtering && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {/* Counted from the tickets, so only once they have arrived: a failed request says so below, not 0 of 0. */}
-          {data && (
+          {data && !error && (
             <span role="status" className="mr-1 text-muted-foreground tabular-nums">
               {tr('roadmap.filters.showing', { count: all.length, shown: shown.length, total: all.length })}
             </span>

@@ -582,6 +582,29 @@ test('while the roadmap request fails, the page shows the error and no count of 
   await expect(page.getByText('Stage: In review')).toBeVisible()
 })
 
+test('when a refetch of the roadmap fails, the page drops its count and shows the error', async ({
+  page,
+  project,
+  api,
+}) => {
+  await seed(api)
+  // The first load gets the tickets; the refetch (every 10 s) fails, as a server that went down would.
+  let requests = 0
+  await page.route(`**/api/projects/${project.id}/roadmap`, (route) => {
+    requests += 1
+    return requests === 1
+      ? route.continue()
+      : route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"down"}' })
+  })
+  await page.goto(roadmapOf(project.id, '?stage=review'))
+  await expect(page.getByText('Showing 1 of 3 tickets')).toBeVisible()
+  // The refetch comes 10 s after the first load: the error shows, and no count of the tickets it had stays behind.
+  await expect(page.getByText('down', { exact: true })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/Showing \d+ of \d+ tickets/)).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: /All/ })).not.toContainText(/\d/)
+  await expect(page.getByText('Stage: In review')).toBeVisible()
+})
+
 test('with 8 repositories, the Repository block has a search that narrows its list', async ({
   page,
   project,
