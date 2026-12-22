@@ -28,10 +28,10 @@ names. Go on as below, and say in the run's summary which of these applied:
   `~/.claude/agents/`, but the session did not load them. Start a general-purpose agent whose prompt
   says to read `~/.claude/agents/<type>.md` (everything after its frontmatter) as its instructions,
   followed by the brief this skill gives it, at the same effort.
-- **No Agent tool** (a subagent cannot start subagents): run each phase yourself, in order, following
-  its agent file as your own instructions; phases this skill runs in parallel run one after the other. Because those
-  phases then run in the agent's own session, start that agent on the stronger model for the investigation phases (pass
-  `model` on its Agent call; `model=` wins when it names one).
+- **No Agent tool** (this session cannot start subagents): run each phase yourself, in order, following
+  its agent file as your own instructions; phases this skill runs in parallel run one after the other.
+- **Nesting limit** (an agent you start cannot start agents of its own): its phases then run in its session, so start
+  it on the stronger model (pass `model` on its Agent call; `model=` wins when it names one).
 - **No board-run preview of your worktree** (the board's machine cannot see it): push the branch, then
   `preview_branch` (`POST /api/tickets/:id/branch-preview`): the board fetches the branch into a
   worktree of its own and runs the repo's preview there.
