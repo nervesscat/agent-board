@@ -603,6 +603,31 @@ describe('a decision card posted while a review is open', () => {
   })
 })
 
+describe('get_ticket and get_project short: the agent’s readers', () => {
+  it('keeps a decision card and the human’s answer in the short read of a ticket', async () => {
+    const t = newTicket('short decision')
+    const card = await tool('ask_decision', {
+      ticketId: t.id,
+      body: 'Which way?',
+      options: [{ label: 'a' }, { label: 'b' }],
+    })
+    const short = await tool('get_ticket', { ticketId: t.id, short: true })
+    expect(short.updates.map((u: { id: number }) => u.id)).toContain(card.id)
+  })
+
+  it('leaves the agents’ instructions out of the short project read, and keeps them in the full one', async () => {
+    const full = await tool('get_project', { projectId })
+    const short = await tool('get_project', { projectId, short: true })
+    expect(full.agents.length).toBeGreaterThan(0)
+    for (const a of full.agents) expect(a).toHaveProperty('instructions')
+    expect(short.agents.map((a: { name: string }) => a.name)).toEqual(
+      full.agents.map((a: { name: string }) => a.name),
+    )
+    for (const a of short.agents) expect(a).not.toHaveProperty('instructions')
+    expect(short).toMatchObject({ id: full.id, name: full.name, instructions: full.instructions })
+  })
+})
+
 describe('get_ticket short: the agent’s reader', () => {
   it('leaves out the progress posts, the run reports and the stage history, and keeps the human’s posts, the summary, the tasks and the rest', async () => {
     const t = newTicket('short read')

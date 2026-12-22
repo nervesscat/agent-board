@@ -22,9 +22,9 @@ orchestrator only gets your nine result lines, and then checks them against the 
   **Review depth**; it is the review's depth, never the workflow's preset), `AS` (only when the ticket
   is reserved for a project agent: claim and post as it), `RETRY` (only on a second run: what the
   orchestrator found wrong with the first; fix that first).
-- `MODEL` (optional): the model this run is on (from `model=`), one the board's hand-off accepts; when the
-  brief gives none, it is the lighter model. Passed to `/feature-review` as `model=<MODEL>` only when the brief gives
-  one; each phase otherwise runs on its own model (see **Model** below). Recorded on each `handoff`.
+- `MODEL` (optional): the model `model=` names for the review, one the board's hand-off accepts. Passed to
+  `/feature-review` as `model=<MODEL>` only when the brief gives one, since it then overrides every phase's model;
+  without it each phase runs on its own model (see **Model** below). Recorded on each `handoff`.
 - `WORKDIR` = `RUN/t<TICKET>/`. Your notes and the spec go there.
 - `SLOTS` = `QUEUE/locks/`, where this repo's heavy-run test slots live:
   `SLOTS/tests-<REPO_ID>-1` … `SLOTS/tests-<REPO_ID>-N` (N = 2), and

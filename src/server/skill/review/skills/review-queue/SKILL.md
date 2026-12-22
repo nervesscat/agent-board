@@ -44,7 +44,7 @@ Parse `$ARGUMENTS` as space-separated tokens:
 | a path that is a directory | a repo to include | the current working directory |
 | a number | review only these PR numbers (applies to every listed repo) | all open PRs |
 | `mine` | only PRs where the user's review is requested (`--search "review-requested:@me"`) | all open PRs |
-| `model=<name>` | model for the runner agents, which their phase agents inherit (e.g. `opus`) | the session model |
+| `model=<name>` | model for the runner agents; given, it is passed to every phase as its model, which overrides each phase's own. Without it each runner runs on the lighter model (it is mechanical) and each phase on its own model (the workflow's routing: the stronger model for spec, hunt, refute and intent) | each phase's own model |
 | `frontend=<path>` | UI repo checkout passed through to every review; each review then starts the dashboard against its own backend and drives it, so every review holds the browser lane and they run one at a time | none |
 | `deep` | pass through to every review | off |
 | `force` | review PRs even if the ledger or the board already has a review of their current head SHA, and include PRs with merge conflicts | off |
@@ -128,7 +128,7 @@ Loop until nothing is pending or running:
   `feature-review-runner` per PR, all in one message when several start together, with:
   `REPO=<abs path>`, `TARGET=<number>`, `PORTS=<slot range>`, `BROWSER=<yes|no>`, `ROUND=1`,
   `MODEL=<name>` and `EFFORT=<level>` when given, and the pass-through flags. Pass `model` on the
-  Agent call when `model=` was given. When the PR is a ticket's, pass `effort` on the Agent call and `effort=` to the runner as the ticket's complexity
+  Agent call: `model=` when given, else the lighter model. When the PR is a ticket's, pass `effort` on the Agent call and `effort=` to the runner as the ticket's complexity
   sets it (`low` for low, `medium` for mid and high, `high` for max). On the board, before spawning
   a runner whose PR has a ticket, call `handoff` on that ticket with `to` the runner's `agentName`
   (its last segment must name the runner role: e.g. `review-queue/runner-1`, or `runner-1` with no

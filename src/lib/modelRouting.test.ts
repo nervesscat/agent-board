@@ -85,6 +85,14 @@ describe('the served agent files name their model and never Fable', () => {
     }
   })
 
+  it('no served skill defaults a model to the session’s: a phase or run without model= takes its own', () => {
+    for (const skill of ['todo-review', 'feature-review', 'review-queue']) {
+      const text = fs.readFileSync(path.join(SKILLS_DIR, skill, 'SKILL.md'), 'utf8')
+      expect(text, skill).not.toMatch(/\| the session(’s| model) \|/)
+      expect(text, skill).not.toMatch(/\| the session model \|/)
+    }
+  })
+
   it('never names Fable in a served text', () => {
     const texts = [
       ...agentFiles.map((f) => path.join(AGENTS_DIR, f)),

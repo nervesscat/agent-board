@@ -140,7 +140,7 @@ Loop until nothing is pending or running:
   `DEPTH=<light|standard|deep>` when
   `depth=` was given and is not `auto`, `AS=<agent name>` when the ticket is reserved,
   `PILOT=<the human's answer, in their words, and the facts the pilot lanes found>` when this lane
-  starts after a pilot card, `MODEL=<name>` (`model=`, else the lighter model),
+  starts after a pilot card, `MODEL=<name>` when `model=` was given (it names the model of the review's phases, so it is passed on only when given),
   and `QUEUE` and `RUN` (the ticket agent takes its test slots from `QUEUE/locks/`). Pass
   `model` on the Agent call: `model=` when given, else the lighter model (the ticket agent's own model; it routes the agents it starts by the kind of work, not by the session's model). Pass `effort` on the Agent call
   as the ticket's complexity sets it: `low` for low, `medium` for mid and high, `high` for max; the ticket agent passes

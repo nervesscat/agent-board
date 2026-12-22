@@ -759,12 +759,12 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
 
   it('todo-review carries MODEL to the ticket agent and the review step passes model= to /feature-review', async () => {
     const todo = flat(review('skills/todo-review/SKILL.md'))
-    expect(todo).toContain('`MODEL=<name>` (`model=`, else the lighter model),')
+    expect(todo).toContain('`MODEL=<name>` when `model=` was given')
     expect(todo).toContain('`model` on the Agent call: `model=` when given, else the lighter model')
     const ticket = review('agents/todo-review-ticket.md')
     const input = flat(section(ticket, '## Input'))
     expect(input).toContain(
-      "`MODEL` (optional): the model this run is on (from `model=`), one the board's hand-off accepts",
+      "`MODEL` (optional): the model `model=` names for the review, one the board's hand-off accepts",
     )
     expect(input).toContain('to `/feature-review` as `model=<MODEL>` only when the brief gives one')
     expect(flat(ticket)).toContain("`model` the step's own (`get_workflow`'s `model`)")
