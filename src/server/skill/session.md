@@ -148,8 +148,9 @@ you act on it: one line to the human if it changes something for them, a relaunc
 mechanism comes from the project's instructions when they give one; otherwise it is the client's own
 agent-finished notification. After each agent ends, check that nothing it started is still running
 (servers, test boards, dev servers, watchers, locks, by process id) and stop what is, except the
-ticket's preview, which stays up while it is in review and is stopped once it is merged or dropped:
-the close below keeps its own cleanup.
+ticket's preview, which stays up while it is in review and is stopped once it is merged or dropped, and,
+on `STATUS: intent-pending`, the app named in `NOTES` for the intent check, which you stop by its PID
+after the check: the close below keeps its own cleanup.
 
 ## Answers restart the work
 
