@@ -278,6 +278,19 @@ test('a tag with a comma keeps its tickets through the address and a reload', as
   await expect(page.getByText('Tag: Auth,Board')).toBeVisible()
 })
 
+test('a hand-typed tag in brackets is one tag: its ticket is shown, and the chip says it', async ({
+  page,
+  project,
+  api,
+}) => {
+  const bracket = await api.ticket({ title: 'Bracket tag', status: 'in_progress', tags: ['[1,2]'] })
+  await api.ticket({ title: 'Billing export', status: 'in_progress', tags: ['Billing'] })
+  await page.goto(roadmapOf(project.id, '?tag=[1,2]'))
+  await expect(ticket(page, bracket.id, 'Bracket tag')).toBeVisible()
+  await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
+  await expect(page.getByText('Tag: [1,2]')).toBeVisible()
+})
+
 test('a repo the project lost stops filtering the Roadmap', async ({ page, project, api, human }) => {
   const { billing } = await seed(api)
   const { repoPath } = e2eEnv()

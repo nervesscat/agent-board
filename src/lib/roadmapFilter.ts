@@ -132,11 +132,12 @@ function clean(c: {
 
 /**
  * A value in a comma-separated param, written so it reads back as itself: a comma or a percent sign anywhere in
- * it, and whitespace at either end (the list is trimmed on read), is percent-encoded (%2C, %25, %20 ...); a whole
+ * it, whitespace at either end (the list is trimmed on read), and a bracket at the start (a list whose whole text
+ * is one JSON array or object reads as one item, see `items`) is percent-encoded (%2C, %25, %20, %5B ...); a whole
  * value of "-" (which is the Unassigned token in the assignees) is %2D, so every value has one spelling.
  */
 const escapeItem = (x: string) =>
-  x === '-' ? '%2D' : x.replace(/[%,]|^\s|\s$/g, (c) => encodeURIComponent(c))
+  x === '-' ? '%2D' : x.replace(/[%,]|^\s|\s$|^[[{]/g, (c) => encodeURIComponent(c))
 /** Reads a written value back. A text that is not a valid percent escape (typed by hand) is read as it is. */
 const unescapeItem = (x: string) => {
   try {
@@ -155,11 +156,32 @@ const tokens = (raw: string | undefined) =>
     .map((x) => x.trim())
     .filter(Boolean)
 
-const list = (raw: string | undefined) => tokens(raw).map(unescapeItem)
+/**
+ * Whether a whole value is one JSON array or object: text that starts with [ or { and parses as JSON as a whole.
+ * Such a value is one item, so a hand-typed tag such as [1,2] is not split on its comma; any other text is split.
+ */
+const isWholeJson = (raw: string) => {
+  const t = raw.trim()
+  if (!/^[[{]/.test(t)) return false
+  try {
+    JSON.parse(t)
+    return true
+  } catch {
+    return false
+  }
+}
 
-/** The assignees of the param: the bare "-" is Unassigned, every other token a name. */
+/** The items of a list param: its comma-separated tokens, or the whole value when it is one JSON array or object. */
+const items = (raw: string | undefined): string[] => {
+  if (raw !== undefined && isWholeJson(raw)) return [raw.trim()]
+  return tokens(raw)
+}
+
+const list = (raw: string | undefined) => items(raw).map(unescapeItem)
+
+/** The assignees of the param: the bare "-" is Unassigned, every other item a name. */
 const whoList = (raw: string | undefined): (string | typeof UNASSIGNED)[] =>
-  tokens(raw).map((t) => (t === UNASSIGNED_TOKEN ? UNASSIGNED : unescapeItem(t)))
+  items(raw).map((t) => (t === UNASSIGNED_TOKEN ? UNASSIGNED : unescapeItem(t)))
 
 /** The choice the URL names: a missing param is the default. */
 export function choiceOf(p: UrlParams): Choice {

@@ -355,3 +355,25 @@ describe('keepOrder', () => {
     expect(keepOrder(['UI', 'Billing'], ['billing', 'ui'], lower)).toEqual(['ui', 'billing'])
   })
 })
+
+describe('a whole JSON value in a list', () => {
+  it('reads a hand-typed tag that is one JSON array as one tag, not split on its comma', () => {
+    expect(choiceOf({ tag: '[1,2]' }).tag).toEqual(['[1,2]'])
+    expect(choiceOf({ tag: '[1,2],UI' }).tag).toEqual(['[1', '2]', 'UI'])
+    expect(choiceOf({ tag: 'UI,Bug' }).tag).toEqual(['UI', 'Bug'])
+  })
+
+  it('reads an escaped array, and a name in brackets, as one item', () => {
+    expect(choiceOf({ tag: '%5B1%2C2%5D' }).tag).toEqual(['[1,2]'])
+    expect(choiceOf({ who: '[1]' }).who).toEqual(['[1]'])
+  })
+
+  it('writes a tag that starts with a bracket so it reads back as the same tags', () => {
+    const tags = [['[1,2]'], ['[1', '2]'], ['[1]', 'UI'], ['{"a":1}']]
+    for (const t of tags) {
+      expect(choiceOf(paramsOf({ ...NO_CHOICE, tag: t })).tag).toEqual(t)
+      expect(choiceOf(paramsOf({ ...NO_CHOICE, who: t })).who).toEqual(t)
+    }
+    expect(paramsOf({ ...NO_CHOICE, tag: ['[1]'] }).tag).toBe('%5B1]')
+  })
+})
