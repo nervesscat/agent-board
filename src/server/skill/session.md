@@ -94,7 +94,10 @@ When the human names a ticket to start ("start with 859", "work on the notificat
   the run: the ticket agents it starts are one level deeper, and they cannot start agents, so they run on the stronger
   model (the todo-review skill's nesting-limit rule).
 - Where the client offers no Skill tool, brief a `todo-review-ticket` agent exactly as `todo-review`
-  step 3 briefs one: its arguments, the ticket's context and its return shape.
+  step 3 briefs one: its arguments, the ticket's context and its return shape. When it returns
+  `STATUS: intent-pending`, act on it as `todo-review` step 4 says for that status: start the intent agent
+  blind on the head (the intent step's `model` and effort), post its verdict with `progress: false`, stop the
+  app named in `NOTES` by its PID (never the ticket's preview), and start the ticket agent again.
 - Then come back to the human at once, in one line that it is running, and go back to waiting.
 - Several tickets named at once are several delegations. Start one agent each; `todo-review`'s own
   rules decide what may run at the same time.
