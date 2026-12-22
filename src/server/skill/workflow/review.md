@@ -2,7 +2,7 @@ A review that is done is not run again. Read the branch's head SHA (`git -C <wor
 and `git -C REPO fetch origin BASE`. Skip the review, on a `RETRY` or re-queued run too, only when all of
 these hold: the newest review of that SHA, in `QUEUE/ledger.jsonl` (its review folder
 has the criteria) and on the board (`list_review_results` with `sha`, or the review's posts on the
-ticket), survived (the rule below). When this run is one of a round's reviews passed an `agent=` name
+ticket, which a `short: true` read of the ticket leaves out: read them with `list_comments`, `parentType: ticket`), survived (the rule below). When this run is one of a round's reviews passed an `agent=` name
 (a workflow that reviews a round more than once), only the ledger line that names that same
 agent counts (its `path` is that run's own folder, and the board result is the one of that run's own
 review): another run's line, or one with no agent, is never this run's review, so the first review's line never makes the second unnecessary; an earlier line of `WORKDIR/depth.md` for that SHA shows it ran at
