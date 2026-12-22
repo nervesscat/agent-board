@@ -306,7 +306,7 @@ that it was stopped and why: a `comment`, and a `set_ticket_summary` whose state
 reason. The next reader must be able to tell a deliberate stop from a failure.
 
 **Clean up what you started, per ticket.** After each ticket agent ends, check that nothing it started
-is still running and stop what is, by process id, except the ticket's preview, which stays up while it is in review and is stopped once it is merged or dropped. Stop what you or your agents started (the review's
+is still running and stop what is, by process id, except the ticket's preview, which stays up while it is in review and is stopped once it is merged or dropped, and, on `intent-pending`, the app named in `NOTES` for the intent check, which Step 4 stops after the check. Stop what you or your agents started (the review's
 servers, test boards, watchers), remove this run's temporary files and folders, and release the test
 lock when its `holder.txt` names a ticket whose run returned. The review's own scratch worktree may
 go; the tickets' worktrees and their branches on origin are the human's: list them, never delete
