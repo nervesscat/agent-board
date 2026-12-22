@@ -852,3 +852,29 @@ test('a JSON-shaped search typed over an active search keeps the text in the box
   await expect(search(page)).toHaveValue('feed')
   await expect(ticket(page, billing.id, 'Billing export')).toHaveCount(0)
 })
+
+test('a repeated tag with a space reads as the tag typed, and a bracketed tag stays one tag beside it', async ({
+  page,
+  project,
+  api,
+}) => {
+  const newUi = await api.ticket({ title: 'New UI work', status: 'in_progress', tags: ['new ui'] })
+  const plain = await api.ticket({ title: 'Plain x work', status: 'in_progress', tags: ['x'] })
+  const bracket = await api.ticket({ title: 'Bracket tag', status: 'in_progress', tags: ['[1,2]'] })
+  await api.ticket({ title: 'Billing export', status: 'in_progress', tags: ['Billing'] })
+
+  await page.goto(roadmapOf(project.id, '?tag=new%20ui&tag=x'))
+  await expect(ticket(page, newUi.id, 'New UI work')).toBeVisible()
+  await expect(ticket(page, plain.id, 'Plain x work')).toBeVisible()
+  await expect(ticket(page, bracket.id, 'Bracket tag')).toHaveCount(0)
+  await expect(page.getByText('Showing 2 of 4 tickets')).toBeVisible()
+
+  await page.goto(roadmapOf(project.id, '?tag=new%20ui'))
+  await expect(ticket(page, newUi.id, 'New UI work')).toBeVisible()
+  await expect(page.getByText('Showing 1 of 4 tickets')).toBeVisible()
+
+  await page.goto(roadmapOf(project.id, '?tag=[1,2]&tag=x'))
+  await expect(ticket(page, bracket.id, 'Bracket tag')).toBeVisible()
+  await expect(ticket(page, plain.id, 'Plain x work')).toBeVisible()
+  await expect(page.getByText('Showing 2 of 4 tickets')).toBeVisible()
+})

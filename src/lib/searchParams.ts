@@ -38,9 +38,11 @@ export const parseSearch = (searchStr: string): Record<string, unknown> => {
     // Any other JSON reading (an array, an object, a boolean, null), or a list param given twice (an array), is the
     // text of a list param. The search keeps those as the router always read them (no search).
     if ((LIST_PARAMS as readonly string[]).includes(key)) {
-      // Given twice, each value is an item: a comma inside one is encoded, so it stays one item in the list.
+      // Given twice, each value is an item: a comma or a percent sign inside one is encoded (%2C, %25), so it stays one
+      // item in the list and reads back as typed. Nothing else is encoded: a space reads as it does given once.
       const values = raw.getAll(key)
-      parsed[key] = values.length > 1 ? values.map((v) => encodeURIComponent(v)).join(',') : values[0]
+      const items = values.map((v) => v.replace(/[%,]/g, (c) => encodeURIComponent(c)))
+      parsed[key] = values.length > 1 ? items.join(',') : values[0]
     }
   }
   return parsed

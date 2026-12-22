@@ -63,17 +63,29 @@ export function validateLaneSearch(s: Record<string, unknown>): LaneSearch {
   }
 }
 
+/** A tag's list item, read as the Roadmap reads one: a comma or percent sign written escaped (see `escapeTag`). */
+const unescapeTag = (t: string) => {
+  try {
+    return decodeURIComponent(t)
+  } catch {
+    return t
+  }
+}
+
+/** A tag written into the list: only its comma (the list's separator) and its percent sign are escaped. */
+const escapeTag = (t: string) => t.replace(/[%,]/g, (c) => encodeURIComponent(c))
+
 export function laneFilter(search: LaneSearch): LaneFilter {
   return {
     stages: list(search.stage),
-    tags: list(search.tag).map((t) => t.toLowerCase()),
+    tags: list(search.tag).map((t) => unescapeTag(t).toLowerCase()),
   }
 }
 
 export function laneSearch(f: LaneFilter): LaneSearch {
   return {
     stage: f.stages.length ? f.stages.join(',') : undefined,
-    tag: f.tags.length ? f.tags.join(',') : undefined,
+    tag: f.tags.length ? f.tags.map(escapeTag).join(',') : undefined,
   }
 }
 
