@@ -33,7 +33,8 @@ names. Go on as below, and say in the run's summary which of these applied:
 - **Nesting limit** (an agent you start cannot start agents of its own: the case when this run was itself
   started by an agent, as its brief says, and in a client whose subagents cannot start subagents, such as OpenCode
   with its delegation depth at 1): its phases then run in its session, so start it on the stronger model
-  (the intent step's `model` in `get_workflow`, passed as `model` on its Agent call and its `handoff`; `model=` wins when it names one).
+  (the intent step's `model` in `get_workflow`, passed as `model` on its Agent call and its `handoff`; `model=` wins when it names one),
+  at the review step's `effortLevel` in `get_workflow` when it is above the complexity's (Maximum's `high` on a mid ticket), since its run's effort cannot change mid-run.
 - **No board-run preview of your worktree** (the board's machine cannot see it): push the branch, then
   `preview_branch` (`POST /api/tickets/:id/branch-preview`): the board fetches the branch into a
   worktree of its own and runs the repo's preview there.
@@ -235,7 +236,8 @@ The agent returns nine lines (`STATUS`, `TICKET`, `VERDICT`, `ROUNDS`, `DEPTH`, 
    `handoff`, never your own): its brief is the human's words and attachments and the result, as the ticket agent's text
    sets it. Judge its verdict here, and post it on the ticket with `progress: false` (the short read keeps only those
    posts), as the intent agent (`as`, the project's intent Team agent; when the project has none, post it as
-   yourself, saying the intent check ran in the orchestrator), with the head it checked. A `matches` posted that way
+   yourself, saying the intent check ran in the orchestrator), with the head it checked, its line per ask and its likely
+   push-backs (the re-run's summary carries them under **Check these first**). A `matches` posted that way
    lets the ticket agent's re-run push and hand off (a retry, not a send-back); a `does not match` goes back to the
    builder without counting as the one send-back below.
    Anything missing or wrong: send it back once (below) with the list.
