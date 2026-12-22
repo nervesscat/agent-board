@@ -2717,6 +2717,7 @@
       "to": "Do",
       "searchTags": "Szukaj tagów",
       "searchPeople": "Szukaj osób",
+      "searchRepos": "Szukaj repozytoriów",
       "noOptions": "Brak dopasowań",
       "noMatch": "Żadne zgłoszenie nie pasuje do tych filtrów.",
       "reset": "Resetuj filtry",

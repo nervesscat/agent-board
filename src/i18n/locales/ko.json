@@ -2522,6 +2522,7 @@
       "to": "종료",
       "searchTags": "태그 검색",
       "searchPeople": "담당자 검색",
+      "searchRepos": "저장소 검색",
       "noOptions": "일치 항목 없음",
       "noMatch": "이 필터와 일치하는 티켓이 없습니다.",
       "reset": "필터 초기화",

@@ -2587,6 +2587,7 @@
       "to": "Hasta",
       "searchTags": "Buscar etiquetas",
       "searchPeople": "Buscar responsables",
+      "searchRepos": "Buscar repositorios",
       "noOptions": "Sin coincidencias",
       "noMatch": "Ningún ticket coincide con estos filtros.",
       "reset": "Restablecer filtros",

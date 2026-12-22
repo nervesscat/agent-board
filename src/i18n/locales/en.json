@@ -2587,6 +2587,7 @@
       "to": "To",
       "searchTags": "Search tags",
       "searchPeople": "Search assignees",
+      "searchRepos": "Search repositories",
       "noOptions": "No matches",
       "noMatch": "No ticket matches these filters.",
       "reset": "Reset filters",

@@ -2522,6 +2522,7 @@
       "to": "終了",
       "searchTags": "タグを検索",
       "searchPeople": "担当者を検索",
+      "searchRepos": "リポジトリを検索",
       "noOptions": "一致なし",
       "noMatch": "このフィルターに一致するチケットはありません。",
       "reset": "フィルターをリセット",

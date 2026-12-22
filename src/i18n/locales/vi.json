@@ -2522,6 +2522,7 @@
       "to": "Đến",
       "searchTags": "Tìm thẻ",
       "searchPeople": "Tìm người phụ trách",
+      "searchRepos": "Tìm kho mã",
       "noOptions": "Không có kết quả",
       "noMatch": "Không có ticket nào khớp với bộ lọc này.",
       "reset": "Đặt lại bộ lọc",

@@ -2522,6 +2522,7 @@
       "to": "到",
       "searchTags": "搜索标签",
       "searchPeople": "搜索负责人",
+      "searchRepos": "搜索代码库",
       "noOptions": "没有匹配项",
       "noMatch": "没有 ticket 符合这些筛选条件。",
       "reset": "重置筛选",

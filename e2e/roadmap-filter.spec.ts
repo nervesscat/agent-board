@@ -581,3 +581,41 @@ test('while the roadmap request fails, the page shows the error and no count of 
   await expect(page.getByText(/Showing \d+ of \d+ tickets/)).toHaveCount(0)
   await expect(page.getByText('Stage: In review')).toBeVisible()
 })
+
+test('with 8 repositories, the Repository block has a search that narrows its list', async ({
+  page,
+  project,
+  human,
+}) => {
+  const { repoPath } = e2eEnv()
+  // The project's own repo plus seven: eight, past the 7 options a field gets a search for.
+  const names = ['billing-api', 'billing-web', 'orders', 'payments', 'search', 'shop', 'tools']
+  const repos: { id: number; name: string }[] = []
+  for (const name of names) {
+    repos.push(
+      await ok<{ id: number; name: string }>(
+        human.post('/api/repos', { data: { projectId: project.id, repoPath, name } }),
+      ),
+    )
+  }
+  const billing = await ok<{ id: number }>(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Billing export', status: 'in_progress', repoId: repos[0]!.id },
+    }),
+  )
+  await page.goto(roadmapOf(project.id))
+  await filterButton(page).click()
+  const repoSearch = panel(page).getByRole('searchbox', { name: 'Search repositories' })
+  await expect(repoSearch).toBeVisible()
+  await repoSearch.fill('billing')
+  await expect(panel(page).getByRole('checkbox', { name: 'billing-api', exact: true })).toBeVisible()
+  await expect(panel(page).getByRole('checkbox', { name: 'billing-web', exact: true })).toBeVisible()
+  await expect(panel(page).getByRole('checkbox', { name: 'orders', exact: true })).toBeHidden()
+  await panel(page).getByRole('checkbox', { name: 'billing-api', exact: true }).click()
+  await expect(page.getByText('Repository: billing-api')).toBeVisible()
+  // A picked repo stays listed, so it can be taken off whatever the search says.
+  await repoSearch.fill('orders')
+  await expect(panel(page).getByRole('checkbox', { name: 'billing-api', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
+})

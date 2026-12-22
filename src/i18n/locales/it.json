@@ -2587,6 +2587,7 @@
       "to": "A",
       "searchTags": "Cerca etichette",
       "searchPeople": "Cerca responsabili",
+      "searchRepos": "Cerca repository",
       "noOptions": "Nessuna corrispondenza",
       "noMatch": "Nessun ticket corrisponde a questi filtri.",
       "reset": "Reimposta i filtri",

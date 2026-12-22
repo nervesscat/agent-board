@@ -443,6 +443,13 @@ function FilterPanel({
   const today = localDay(now)
   const toggle = <T,>(list: T[], value: T, on: boolean) =>
     on ? [...list, value] : list.filter((x) => x !== value)
+  const repoOptions = repos.map((r) => ({
+    key: String(r.id),
+    label: r.name,
+    checked: choice.repo.includes(r.id),
+    count: repoCount.get(String(r.id)) ?? 0,
+    onChange: (on: boolean) => onChange({ repo: toggle(choice.repo, r.id, on) }),
+  }))
   return (
     <Popover>
       <Tip content={words}>
@@ -525,15 +532,24 @@ function FilterPanel({
           </FieldBlock>
           {repos.length >= 2 && (
             <FieldBlock label={tr('roadmap.filters.repo')}>
-              {repos.map((r) => (
-                <Option
-                  key={r.id}
-                  label={r.name}
-                  checked={choice.repo.includes(r.id)}
-                  count={repoCount.get(String(r.id)) ?? 0}
-                  onChange={(on) => onChange({ repo: toggle(choice.repo, r.id, on) })}
+              {/* Past 7 options a search narrows the list, as for tags and people (the golden rule for long lists). */}
+              {repos.length > 7 ? (
+                <ListSearch
+                  label={tr('roadmap.filters.searchRepos')}
+                  noMatch={tr('roadmap.filters.noOptions')}
+                  options={repoOptions}
                 />
-              ))}
+              ) : (
+                repoOptions.map((o) => (
+                  <Option
+                    key={o.key}
+                    label={o.label}
+                    checked={o.checked}
+                    count={o.count}
+                    onChange={o.onChange}
+                  />
+                ))
+              )}
             </FieldBlock>
           )}
           <FieldBlock label={tr('roadmap.filters.updated')}>

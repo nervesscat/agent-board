@@ -2587,6 +2587,7 @@
       "to": "Bitiş",
       "searchTags": "Etiketlerde ara",
       "searchPeople": "Sorumlularda ara",
+      "searchRepos": "Depolarda ara",
       "noOptions": "Eşleşme yok",
       "noMatch": "Bu filtrelere uyan bilet yok.",
       "reset": "Filtreleri sıfırla",

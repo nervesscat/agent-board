@@ -2587,6 +2587,7 @@
       "to": "Au",
       "searchTags": "Rechercher des étiquettes",
       "searchPeople": "Rechercher des responsables",
+      "searchRepos": "Rechercher des dépôts",
       "noOptions": "Aucun résultat",
       "noMatch": "Aucun ticket ne correspond à ces filtres.",
       "reset": "Réinitialiser les filtres",

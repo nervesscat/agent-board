@@ -2587,6 +2587,7 @@
       "to": "Bis",
       "searchTags": "Tags suchen",
       "searchPeople": "Zuständige suchen",
+      "searchRepos": "Repositorys suchen",
       "noOptions": "Keine Treffer",
       "noMatch": "Kein Ticket passt zu diesen Filtern.",
       "reset": "Filter zurücksetzen",
