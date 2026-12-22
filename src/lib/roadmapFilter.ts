@@ -179,6 +179,9 @@ const items = (raw: string | undefined): string[] => {
 
 const list = (raw: string | undefined) => items(raw).map(unescapeItem)
 
+/** A list param's items as the Roadmap reads them (a whole JSON array or object is one item); the lane page reads its tags so too. */
+export const listItems = (raw: string | undefined): string[] => items(raw)
+
 /** The assignees of the param: the bare "-" is Unassigned, every other item a name. */
 const whoList = (raw: string | undefined): (string | typeof UNASSIGNED)[] =>
   items(raw).map((t) => (t === UNASSIGNED_TOKEN ? UNASSIGNED : unescapeItem(t)))

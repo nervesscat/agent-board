@@ -1,4 +1,5 @@
 import type { StageKind } from '#/lib/constants'
+import { listItems } from '#/lib/roadmapFilter'
 
 /** Finished lanes first, then the ones closest to finishing; cancelled ones last. */
 const KIND_ORDER: StageKind[] = ['done', 'approved', 'review', 'blocked', 'active', 'open', 'cancelled']
@@ -78,7 +79,7 @@ const escapeTag = (t: string) => t.replace(/[%,]/g, (c) => encodeURIComponent(c)
 export function laneFilter(search: LaneSearch): LaneFilter {
   return {
     stages: list(search.stage),
-    tags: list(search.tag).map((t) => unescapeTag(t).toLowerCase()),
+    tags: listItems(search.tag).map((t) => unescapeTag(t).toLowerCase()),
   }
 }
 
