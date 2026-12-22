@@ -167,6 +167,10 @@ describe('resume templates: model and effort chosen automatically', () => {
       effort: 'medium',
       choice: 'run',
     })
+    expect(chooseModelEffort('high', { model: 'sonnet', effort: 'high' }, 'codex-exec')).toMatchObject({
+      model: 'opus',
+      choice: 'run',
+    })
     expect(chooseModelEffort('low', { model: 'haiku', effort: 'medium' }, 'codex-exec')).toMatchObject({
       model: 'haiku',
     })

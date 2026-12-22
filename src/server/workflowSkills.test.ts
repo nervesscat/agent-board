@@ -718,7 +718,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     expect(queue).toContain('never a path')
     expect(queue).toContain('starts no span of its own')
     expect(queue).toContain(
-      "`model` (`model=` when given, else the lighter model; one the board's hand-off accepts)",
+      "`model` (the model you passed on its Agent call; one the board's hand-off accepts)",
     )
 
     const ticket = flat(review('agents/todo-review-ticket.md'))
@@ -757,7 +757,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     const queue = flat(review('skills/review-queue/SKILL.md'))
     expect(queue).toContain("handoff` on that ticket with `to` the runner's `agentName`")
     expect(queue).toContain(
-      "`model` (`model=` when given, else the lighter model; one the board's hand-off accepts)",
+      "`model` (the model you passed on its Agent call; one the board's hand-off accepts)",
     )
   })
 

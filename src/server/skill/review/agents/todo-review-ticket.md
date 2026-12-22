@@ -303,9 +303,9 @@ works when, who waits on what, and what stalled. Keep it, with `projectId: PROJE
 ## Keeping the board current
 
 Send independent board calls in one message (a heartbeat with a span start, a post with a tick), not one
-turn each: every turn re-reads the whole context. A `get_ticket` or `get_project` read in full overflows the
-tool's limit once a ticket has a long feed, and the result is then paged back in: read the ticket with
-`short: true`. The short ticket read keeps every human post, decision and comment, so nothing the human
+turn each: every turn re-reads the whole context. A `get_ticket` read in full overflows the tool's limit once
+a ticket has a long feed, and a full `get_project` overflows it because of the Team agents' texts; the saved
+result is then paged back in by slice. Read the ticket with `short: true`. The short ticket read keeps every human post, decision and comment, so nothing the human
 said is lost. Read the project in full once, at the claim (its agents' instructions brief the Team agents), and
 with `short: true` after that.
 
