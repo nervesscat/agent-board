@@ -3066,7 +3066,7 @@
     },
     "maximum": {
       "label": "Maximum",
-      "description": "Approfondi plus une seconde spec indépendante, une seconde revue complète de chaque tour par un autre agent qui ne voit jamais la première, et un effort élevé sur chaque agent."
+      "description": "Approfondi plus une seconde spec indépendante, une seconde revue complète de chaque tour par un autre agent qui ne voit jamais la première, et un effort élevé sur chaque agent sauf pour les vérifications mécaniques, qui tournent à un effort faible."
     },
     "content": {
       "label": "Contenu",

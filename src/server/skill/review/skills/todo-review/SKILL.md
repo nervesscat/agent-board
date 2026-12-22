@@ -34,7 +34,7 @@ names. Go on as below, and say in the run's summary which of these applied:
   started by an agent, as its brief says, and in a client whose subagents cannot start subagents, such as OpenCode
   with its delegation depth at 1): its phases then run in its session, so start it on the stronger model
   (the intent step's `model` in `get_workflow`, passed as `model` on its Agent call and its `handoff`; `model=` wins when it names one),
-  at the review step's `effortLevel` in `get_workflow` when it is above the complexity's (Maximum's `high` on a mid ticket), since its run's effort cannot change mid-run.
+  at the highest `effortLevel` in `get_workflow` among the steps it will then run itself (spec, build, tests, review; never the intent step, which is never run inline) when it is above the complexity's (Maximum's `high` on a mid ticket, or a step the human set higher on the Workflow page), since its run's effort cannot change mid-run.
 - **No board-run preview of your worktree** (the board's machine cannot see it): push the branch, then
   `preview_branch` (`POST /api/tickets/:id/branch-preview`): the board fetches the branch into a
   worktree of its own and runs the repo's preview there.
