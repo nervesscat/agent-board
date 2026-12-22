@@ -120,6 +120,32 @@ test('Reset filters clears the URL, the search and the stored choice', async ({ 
   expect(await stored(page, project.id)).toBeNull()
 })
 
+test('Reset within the search debounce leaves no search behind', async ({ page, project, api }) => {
+  const { billing } = await seed(api)
+  await page.goto(roadmapOf(project.id))
+  await filterButton(page).click()
+  await panel(page).getByRole('checkbox', { name: 'In progress' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/stage=in_progress/)
+  // Typed and reset in one turn of the page: a user's own clicks take longer than the search's 200 ms pause, so
+  // this is the only way to have the reset land inside that pause. The text goes in as a typed input event.
+  await page.evaluate(() => {
+    const input = document.querySelector<HTMLInputElement>('input[aria-label="Search tickets"]')!
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    set.call(input, 'feed')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    const reset = [...document.querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === 'Reset filters',
+    )
+    reset!.click()
+  })
+  // Past the pause: a send from before the reset would show now.
+  await page.waitForTimeout(600)
+  await expect(search(page)).toHaveValue('')
+  expect(new URL(page.url()).search).toBe('')
+  await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
+})
+
 test('a search that matches nothing says so, and Reset brings the tickets back', async ({
   page,
   project,

@@ -144,9 +144,13 @@ function Roadmap() {
   }
   const search = (next: string) =>
     navigate({ search: (s) => ({ ...s, q: next || undefined }), replace: true })
+  // A new search box on each reset: one still waiting to send its text (typed under 200 ms before) is unmounted, so
+  // its timer is cleared and it does not send the text after the reset.
+  const [searchEpoch, setSearchEpoch] = useState(0)
   const reset = () => {
     navigate({ search: (s) => ({ ...s, ...paramsOf(NO_CHOICE), q: undefined }), replace: true })
     keepChoice(id, NO_CHOICE)
+    setSearchEpoch((n) => n + 1)
   }
   // A page loaded from the server (a full load of the address) is not redirected by beforeLoad: the stored
   // choice is put in the URL once the page has arrived, for that visit.
@@ -256,7 +260,7 @@ function Roadmap() {
           onChange={change}
           onReset={reset}
         />
-        <RoadmapSearch q={q} onSearch={search} />
+        <RoadmapSearch key={searchEpoch} q={q} onSearch={search} />
       </div>
       {filtering && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
