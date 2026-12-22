@@ -87,8 +87,8 @@ When the human names a ticket to start ("start with 859", "work on the notificat
 
 - Do not start the ticket yourself. You do not claim it, open a worktree, edit a file, run a build or
   a check, or review anything.
-- Start **one background agent per named ticket** (the Agent tool, background, not awaited, on the lighter model:
-  the `model` of its Agent call, never this session's). Its brief is to run the `todo-review` skill for that
+- Start **one background agent per named ticket** (the Agent tool, background, not awaited, on the lighter model: the
+  builder step's `model` in `get_workflow`, passed as its Agent call's `model`, never this session's). Its brief is to run the `todo-review` skill for that
   ticket id, so that skill's own scheduling, lanes, ports and protocol apply. Say in the brief that an agent started
   the run: the ticket agents it starts are one level deeper, and they cannot start agents, so they run on the stronger
   model (the todo-review skill's nesting-limit rule).

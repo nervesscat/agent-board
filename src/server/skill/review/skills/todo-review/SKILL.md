@@ -145,7 +145,7 @@ Loop until nothing is pending or running:
   `PILOT=<the human's answer, in their words, and the facts the pilot lanes found>` when this lane
   starts after a pilot card, `MODEL=<name>` when `model=` was given (the ticket agent's own model; it is never passed on to the review),
   and `QUEUE` and `RUN` (the ticket agent takes its test slots from `QUEUE/locks/`). Pass
-  `model` on the Agent call: `model=` when given, else the lighter model, or the stronger one under **Nesting limit** above (the ticket agent's own model; it routes the agents it starts by the kind of work, not by the session's model). Pass `effort` on the Agent call
+  `model` on the Agent call: `model=` when given, else the lighter model (the builder step's `model` in `get_workflow`), or the stronger one under **Nesting limit** above (the ticket agent's own model; it routes the agents it starts by the kind of work, not by the session's model). Pass `effort` on the Agent call
   as the ticket's complexity sets it: `low` for low, `medium` for mid and high, `high` for max; the ticket agent passes
   each step's own effort, as the ticket's workflow names it, to every agent it starts (spec, builder,
   the review's phase agents), including the intent agent, which runs at the effort its workflow step gives (`auto` by default in every preset, which follows the ticket's complexity: low for low, medium for mid and high, high for max), only the human changes it. The ticket agent reads
