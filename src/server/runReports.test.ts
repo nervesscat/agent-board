@@ -3862,6 +3862,29 @@ describe("a run's facts: the CLI, the model and the effort", () => {
     }
   })
 
+  it('a beat never fills a helper’s run, which takes only what its hand-off and its own span gave it', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const brief = await tool('handoff', { projectId: pid, ticketId: t.id, from: 'builder', to: 'hunt' })
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'review',
+      round: 1,
+      agent: 'hunt',
+      runId: brief.runId,
+    })
+    // The helper's own beat, with facts: a helper's run is not a launched agent's, so the beat leaves it as it is.
+    await tool('heartbeat', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'hunt',
+      model: 'claude-haiku-5-5',
+      cli: 'claude',
+    })
+    expect(eventOf(span.spanId)).toMatchObject({ model: '', modelSource: '', cli: '' })
+  })
+
   it('a launcher beat that fills an open run refreshes the reports already written for it', async () => {
     const pid = newProject()
     const t = newTicket(pid)

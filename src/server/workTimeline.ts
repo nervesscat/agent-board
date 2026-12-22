@@ -180,6 +180,8 @@ function fillOpenRun(ticketId: number, agent: string, facts: RunFacts) {
   const since = new Date(Date.now() - LEASE_TTL_MINUTES * 60_000).toISOString()
   const open = starts.find(
     (s) =>
+      // A hand-off's run is a helper's: a beat of the briefing agent (which names it when no agent is given) never fills it.
+      s.refId === null &&
       s.at >= since &&
       !db
         .select({ id: schema.ticketEvents.id })
