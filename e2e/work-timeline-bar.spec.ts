@@ -193,7 +193,7 @@ test('a delegated build: the builder on its own row, the orchestrator’s wait d
   // the seconds since that signal, which read as under a minute.
   await expect(card.getByTestId('work-summary')).toContainText('Worked under a minute')
   await expect(card.getByTestId('work-summary')).toContainText('Waited 0')
-  await expect(card.getByTestId('work-summary')).toContainText('On you 0')
+  await expect(card.getByTestId('work-summary')).not.toContainText('On you')
   const span = bar.locator('[data-kind="span"][data-phase="build"]')
   await expect(span).toHaveText('build')
   // The delegation is a connector on the orchestrator’s row, not a second bar over the builder’s.
@@ -231,7 +231,7 @@ test('a human wait is amber and filled on the waiting agent’s row, not hatched
   await page.goto(`/projects/${project.id}/features/${t.id}`)
   const card = page.getByRole('region', { name: 'Timeline' })
   const bar = card.getByTestId('work-timeline')
-  await expect(card.getByTestId('work-summary')).toContainText('On you 10 min')
+  await expect(card.getByTestId('work-summary')).not.toContainText('On you')
   const humanWait = bar.locator('[data-kind="wait"][data-reason="human"]')
   await expect(humanWait).toHaveText('human')
   await expect(humanWait).toHaveClass(/bg-amber-500/)

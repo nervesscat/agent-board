@@ -2362,11 +2362,9 @@
     "lastHeard": "最近消息 {{time}}",
     "worked": "工作",
     "waited": "等待",
-    "onYou": "待你",
     "defs": {
       "worked": "工作：智能体手头有工作、没有在等人的时间。",
-      "waited": "等待：ticket 上没有任何进展、也没有在等人的时间。",
-      "onYou": "待你：等待某个人的时间（人的等待，或阻塞阶段）。"
+      "waited": "等待：ticket 上没有任何进展、也没有在等人的时间。"
     }
   },
   "workTimeline": {

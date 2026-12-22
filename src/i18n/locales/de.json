@@ -2425,11 +2425,9 @@
     "lastHeard": "Zuletzt gehört {{time}}",
     "worked": "Gearbeitet",
     "waited": "Gewartet",
-    "onYou": "Bei dir",
     "defs": {
       "worked": "Gearbeitet: Zeit, in der ein Agent Arbeit offen hatte und auf keine Person wartete.",
-      "waited": "Gewartet: Zeit, in der sich am Ticket nichts bewegte und auf keine Person gewartet wurde.",
-      "onYou": "Bei dir: Zeit, in der auf eine Person gewartet wurde (ein menschliches Warten oder eine blockierte Stufe)."
+      "waited": "Gewartet: Zeit, in der sich am Ticket nichts bewegte und auf keine Person gewartet wurde."
     }
   },
   "workTimeline": {

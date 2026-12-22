@@ -2362,11 +2362,9 @@
     "lastHeard": "Kabar terakhir {{time}}",
     "worked": "Bekerja",
     "waited": "Menunggu",
-    "onYou": "Pada Anda",
     "defs": {
       "worked": "Bekerja: waktu agen memiliki pekerjaan terbuka, tidak menunggu seseorang.",
-      "waited": "Menunggu: waktu tidak ada yang bergerak pada tiket dan tidak ada orang yang ditunggu.",
-      "onYou": "Pada Anda: waktu menunggu seseorang (penantian manusia, atau tahap terblokir)."
+      "waited": "Menunggu: waktu tidak ada yang bergerak pada tiket dan tidak ada orang yang ditunggu."
     }
   },
   "workTimeline": {

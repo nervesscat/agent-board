@@ -233,7 +233,7 @@ function RowLabel({ name, depth, parent }: { name: string; depth: number; parent
             {prefix}/
           </span>
         )}
-        <span className="min-w-0 shrink-0 truncate font-medium">{shortName(name, 16)}</span>
+        <span className="min-w-0 max-w-full truncate font-medium">{shortName(name, 16)}</span>
       </span>
     </Tip>
   )
@@ -256,7 +256,7 @@ function Row({
 }) {
   return (
     <div className="flex flex-col @md:flex-row">
-      <div className="max-w-full min-w-0 shrink-0 bg-card pb-0.5 pr-2 text-[11px] @md:w-32 @md:pb-0 @xl:w-40">
+      <div className="max-w-full min-w-0 shrink-0 bg-card px-2 pb-0.5 text-[11px] @md:w-32 @md:pb-0 @xl:w-40">
         {label}
       </div>
       <div ref={trackRef} className="relative min-w-0 @md:flex-1" style={{ height }}>

@@ -2425,11 +2425,9 @@
     "lastHeard": "Última notícia {{time}}",
     "worked": "Trabalhou",
     "waited": "Esperou",
-    "onYou": "Com você",
     "defs": {
       "worked": "Trabalhou: tempo em que um agente teve trabalho aberto, sem esperar uma pessoa.",
-      "waited": "Esperou: tempo em que nada se moveu no ticket e nenhuma pessoa era esperada.",
-      "onYou": "Com você: tempo esperando uma pessoa (uma espera humana ou uma etapa bloqueada)."
+      "waited": "Esperou: tempo em que nada se moveu no ticket e nenhuma pessoa era esperada."
     }
   },
   "workTimeline": {
