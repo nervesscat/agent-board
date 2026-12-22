@@ -118,6 +118,7 @@ describe('a run’s facts', () => {
 
   it('an open-router model named after Claude 2 is not Claude, and a Claude 2 release name is', () => {
     expect(sameFamily('openrouter/claude-2-clone', 'claude-haiku-5-5')).toBe(false)
+    expect(sameFamily('openrouter/claude-2.1-distill-8b', 'claude-haiku-5-5')).toBe(false)
     expect(sameFamily('claude-2.1', 'opus')).toBe(true)
   })
 })

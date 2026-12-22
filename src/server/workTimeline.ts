@@ -11,7 +11,14 @@ import {
   WAIT_REASONS,
   type WaitReason,
 } from '#/lib/constants'
-import { MODEL_ID_PATTERN, MODEL_ID_RULE, RUN_CLIS, type RunFacts, sameFamily } from '#/lib/runFacts'
+import {
+  MODEL_ID_PATTERN,
+  MODEL_ID_RULE,
+  RUN_CLIS,
+  type RunFacts,
+  runFactsOf,
+  sameFamily,
+} from '#/lib/runFacts'
 import { RUN_REPORT_AGENTS, RUN_REPORT_EFFORTS, runKindOf, runNameSegment } from '#/lib/runReports'
 import { nextTask } from '#/lib/tasks'
 import {
@@ -414,14 +421,20 @@ function endRunReports(start: TicketEvent, endAt: string) {
  * had then, so when the run's record is read at its end, its reports take the record's facts too.
  */
 function refreshRunReports(start: schema.TicketEvent) {
+  // The run's facts as its reports read them: the span's own, else its hand-off's (the same order as the reports).
+  const handoff =
+    start.refId === null
+      ? undefined
+      : db.select().from(schema.ticketEvents).where(eq(schema.ticketEvents.id, start.refId)).get()
+  const facts = runFactsOf(start, handoff)
   db.update(schema.runReports)
     .set({
-      model: start.model,
-      modelSource: start.modelSource,
-      effort: start.effort,
-      effortSource: start.effortSource,
-      cli: start.cli,
-      cliSource: start.cliSource,
+      model: facts.model,
+      modelSource: facts.modelSource,
+      effort: facts.effort,
+      effortSource: facts.effortSource,
+      cli: facts.cli,
+      cliSource: facts.cliSource,
     })
     .where(eq(schema.runReports.runRef, start.refId ?? start.id))
     .run()

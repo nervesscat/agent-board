@@ -3862,6 +3862,41 @@ describe("a run's facts: the CLI, the model and the effort", () => {
     }
   })
 
+  it('a helper’s report written while its run is open keeps the hand-off’s facts when the span ends', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const brief = await tool('handoff', {
+      projectId: pid,
+      ticketId: t.id,
+      from: 'builder',
+      to: 'hunt',
+      model: 'haiku',
+      cli: 'codex',
+    })
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'review',
+      round: 1,
+      agent: 'hunt',
+      runId: brief.runId,
+    })
+    const early = await report(pid, t.id, 'hunt', brief.runId, 1)
+    expect(early).toMatchObject({
+      model: 'haiku',
+      modelSource: 'requested',
+      cli: 'codex',
+      cliSource: 'requested',
+    })
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'hunt' })
+    expect(await tool('get_run_report', { projectId: pid, reportId: early.id })).toMatchObject({
+      model: 'haiku',
+      modelSource: 'requested',
+      cli: 'codex',
+      cliSource: 'requested',
+    })
+  })
+
   it('a report written while its run was open takes the run’s record once the run ends', async () => {
     const pid = newProject()
     const t = newTicket(pid)
