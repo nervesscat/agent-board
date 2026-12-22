@@ -2980,7 +2980,7 @@
     },
     "maximum": {
       "label": "Tối đa",
-      "description": "Kỹ lưỡng cộng thêm một spec thứ hai độc lập, một lượt review đầy đủ thứ hai của mỗi vòng bởi một agent khác không bao giờ thấy lượt đầu, và effort cao cho mọi agent."
+      "description": "Kỹ lưỡng cộng thêm một spec thứ hai độc lập, một lượt review đầy đủ thứ hai của mỗi vòng bởi một agent khác không bao giờ thấy lượt đầu, và effort cao cho mọi agent trừ bước kiểm tra intent, vốn theo độ phức tạp của ticket, và các bước kiểm tra cơ học, vốn chạy ở effort thấp."
     },
     "content": {
       "label": "Nội dung",

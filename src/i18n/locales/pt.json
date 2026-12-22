@@ -3064,7 +3064,7 @@
     },
     "maximum": {
       "label": "Máximo",
-      "description": "Rigoroso mais uma segunda spec independente, uma segunda revisão completa de cada rodada por outro agente que nunca vê a primeira, e esforço alto em todo agente."
+      "description": "Rigoroso mais uma segunda spec independente, uma segunda revisão completa de cada rodada por outro agente que nunca vê a primeira, e esforço alto em todo agente, exceto na checagem de intenção, que acompanha a complexidade do ticket, e nas verificações mecânicas, que rodam com esforço baixo."
     },
     "content": {
       "label": "Conteúdo",

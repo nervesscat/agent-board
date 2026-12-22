@@ -201,6 +201,32 @@ const ROUNDS_WHAT =
 const ROUNDS_HANDOFF =
   'Each revised draft goes to the human with what changed. The last draft the human accepted is the one the summary and the hand-off describe.'
 
+/** A model the board routes work to: the kinds of work are Haiku or Opus; the board never routes to Fable. */
+export type RoutedModel = 'haiku' | 'opus'
+
+/**
+ * Which model runs each kind of work. The model follows the kind of work, not the ticket's complexity: writing
+ * code and tests is Haiku at every complexity, high and max included; investigation and deep thinking (the
+ * spec, the review's hunts and refute, the intent check's judgment) is Opus; mechanical runs (the environment,
+ * the merge check, the runner that drives /feature-review, the ticket agent's own bookkeeping) are Haiku. An
+ * agent the board starts names its model, so none inherits the session's (a Fable session would pass it on).
+ * Which side a step falls on is a judgment per step: a change of side is a change of this table and of the tests
+ * that pin it (modelRouting tests in src/lib/modelRouting.test.ts).
+ */
+export const ROLE_MODEL: Readonly<Record<WorkflowAgent, RoutedModel>> = {
+  you: 'haiku',
+  spec: 'opus',
+  builder: 'haiku',
+  maker: 'haiku',
+  runner: 'haiku',
+  env: 'haiku',
+  verify: 'haiku',
+  hunt: 'opus',
+  refute: 'opus',
+  merge: 'haiku',
+  intent: 'opus',
+}
+
 /** What each agent-run step is called in the graph and the served text. */
 export const AGENT_LABELS: Record<WorkflowAgent, string> = {
   you: 'you',
@@ -485,6 +511,8 @@ export interface ReviewSubStepDef {
   phase: ReviewPhaseKind | null
   /** Sub-steps sharing a group name run in parallel with each other. */
   parallel: string | null
+  /** The effort the phase runs at when it is not the review's own: `low` for the mechanical phases; null: the review's. */
+  effort: 'low' | null
   children: ReviewSubStepDef[]
 }
 
@@ -546,7 +574,12 @@ const sub = (
   label: string,
   agent: WorkflowAgent,
   what: string,
-  extra: { phase?: ReviewPhaseKind | null; parallel?: string; children?: ReviewSubStepDef[] } = {},
+  extra: {
+    phase?: ReviewPhaseKind | null
+    parallel?: string
+    effort?: 'low'
+    children?: ReviewSubStepDef[]
+  } = {},
 ): ReviewSubStepDef => ({
   id,
   label,
@@ -554,6 +587,7 @@ const sub = (
   agent,
   phase: extra.phase === undefined ? null : extra.phase,
   parallel: extra.parallel ?? null,
+  effort: extra.effort ?? null,
   children: extra.children ?? [],
 })
 
@@ -590,6 +624,7 @@ function standardPhases(prefix: string, extraHunts: boolean): ReviewSubStepDef[]
       "Provisions an isolated runtime from the review's own worktree and proves the running code is the commit under review.",
       {
         phase: 'env',
+        effort: 'low',
       },
     ),
     sub(
@@ -652,6 +687,7 @@ function standardPhases(prefix: string, extraHunts: boolean): ReviewSubStepDef[]
       'Brings the latest base into a scratch copy and runs the scoped checks on it, so a conflict or a new failure shows before the PR.',
       {
         phase: 'merge',
+        effort: 'low',
       },
     ),
   ]
@@ -869,7 +905,7 @@ export const WORKFLOW_PRESET_DEFS: Readonly<Record<WorkflowPresetId, WorkflowPre
     pickable: true,
     ownWording: false,
     description:
-      'Thorough plus a second, independent spec, a second full review of every round by a different agent that never sees the first, and high effort on every agent.',
+      'Thorough plus a second, independent spec, a second full review of every round by a different agent that never sees the first, and high effort on every agent but the intent check, which follows the complexity of the ticket, and the mechanical checks, which run at low.',
     steps: [
       'claim',
       'spec',
@@ -2452,6 +2488,10 @@ export interface ResolvedSubStep {
   what: string
   agent: WorkflowAgent
   agentLabel: string
+  /** The model the phase runs on, by its role (ROLE_MODEL). */
+  model: RoutedModel
+  /** The phase's own effort when it has one (`low` for the mechanical phases); null: the review step's effort. */
+  effort: 'low' | null
   phase: ReviewPhaseKind | null
   parallel: string | null
   /** `5.3`: the parent's number and its place among its siblings; null when the parent is not numbered. */
@@ -2517,6 +2557,8 @@ export interface ResolvedStep {
   effortDefault: WorkflowEffort | null
   /** The level an agent runs at: `auto` resolved by complexity; null without an agent or a complexity. */
   effortLevel: EffortLevel | null
+  /** The model the step runs on, by its role (ROLE_MODEL): the ticket agent's own steps are Haiku too. */
+  model: RoutedModel
   /** Null on every step but the review. */
   review: ResolvedReview | null
   /**
@@ -2578,6 +2620,8 @@ function resolveSub(
     what: def.what,
     agent: def.agent,
     agentLabel: AGENT_LABELS[def.agent],
+    model: ROLE_MODEL[def.agent],
+    effort: def.effort,
     phase: def.phase,
     parallel: def.parallel,
     number,
@@ -2812,6 +2856,7 @@ export function resolveWorkflow(
       effort,
       effortDefault: effortDefaultValue,
       effortLevel: effort === null ? null : effortLevel(effort, complexity),
+      model: ROLE_MODEL[role],
       review:
         stepId === 'review' ? resolveReview(preset, number, rounds, complexity, flow.intent, teamOf) : null,
       teamAgent: stepNamesTeamAgent(role) ? teamOf(stepId, role) : null,

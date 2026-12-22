@@ -22,9 +22,9 @@ orchestrator only gets your nine result lines, and then checks them against the 
   **Review depth**; it is the review's depth, never the workflow's preset), `AS` (only when the ticket
   is reserved for a project agent: claim and post as it), `RETRY` (only on a second run: what the
   orchestrator found wrong with the first; fix that first).
-- `MODEL` (optional): the model this run is on (from `model=`), one the board's hand-off accepts:
-  passed to `/feature-review` as `model=<MODEL>` and on each `handoff`, so the phase run reports
-  record it. Leave it out when the brief gives none.
+- `MODEL` (optional): the model this ticket agent runs on, from the todo-review skill's `model=`, one the board's
+  hand-off accepts. It is recorded on the hand-offs of your own steps. It is never passed to `/feature-review`:
+  each review phase runs on its own model (see **Model** below).
 - `WORKDIR` = `RUN/t<TICKET>/`. Your notes and the spec go there.
 - `SLOTS` = `QUEUE/locks/`, where this repo's heavy-run test slots live:
   `SLOTS/tests-<REPO_ID>-1` … `SLOTS/tests-<REPO_ID>-N` (N = 2), and
@@ -34,7 +34,7 @@ orchestrator only gets your nine result lines, and then checks them against the 
 
 ### Read the workflow
 
-Right after you read the ticket (`get_project` and `get_ticket`: the first two items of the
+Right after you read the ticket (`get_project` in full, since its agents' instructions brief every step's Team agent, and `get_ticket` with `short: true`: the first two items of the
 workflow's "Read and claim" step), call **`get_workflow`** with `projectId: PROJECT` and
 `ticketId: TICKET`.
 It answers the workflow this ticket follows: the ticket's own preset when it names one, else the
@@ -80,7 +80,29 @@ Every step in the text has the same parts:
   high, high for max) is the Agent tool's `effort` on **every** agent you start for that step, and
   `effort=<level>` for `/feature-review`, so its phase agents run at it. The intent agent runs at the
   intent step's effort, `auto` by default in every preset (low for a low ticket, medium for mid and high,
-  high for max) unless the human set another.
+  high for max) unless the human set another. Two exceptions the workflow names: the env and merge phases
+  run at `low` (their workflow entry gives it), and the steps you run yourself (claim, gate, push, PR, CI,
+  summary, hand-off) are bookkeeping: keep your reasoning on them short. Your own run's effort is set when
+  it starts and does not change mid-run.
+- **Model.** The model of a step's agent is the step's `model` in `get_workflow`: the stronger model for investigation
+  (spec, hunt, refute, intent), the lighter one for writing code and tests and for mechanical runs (builder, env,
+  verify, merge, runner). A review phase takes its own entry's `model` in the review's `phases`, not the review
+  step's (the runner's). Pass it as the Agent call's `model` on every agent you start, and on its hand-off;
+  never leave an agent on the session's model. Writing code and tests is the lighter model at every complexity, high
+  and max included. If you have no Agent tool (the nesting limit: this run was started by an agent), run the steps that
+  would start an agent yourself, in order, on your own model; the review phases then run on the stronger model you were
+  started on, as the todo-review skill's nesting-limit rule set. The intent check is never run inline: it must be blind,
+  and a session that runs it has seen the spec and the plan. Without an Agent tool, stop before the push with the other
+  steps done, say on the ticket that the intent check is the orchestrator's (the round-end intent check of Thorough and Maximum and the round-1 early check too: judge each round's survival on its review alone, and the orchestrator's check on the head stands for them; its `does not match` goes back to the builder as one more review round), leave any app the check drives running, and
+  name its URL and PID in `NOTES`; the orchestrator runs the check against it, then stops it (when the check drives the ticket's
+  preview, name its URL and say it is the preview, with no PID: the preview stays up while the ticket is in review). When the orchestrator
+  re-runs you and the ticket shows the intent agent's verdict for this head as `matches` (its post, as the intent agent, or,
+  when the project has no intent Team agent, the orchestrator's own post saying the intent check ran in the orchestrator),
+  the check is done: push and hand off on it. A plan check left the same way is covered by the same verdict post. Stopping
+  for this is `STATUS: intent-pending` (the orchestrator runs the check, then runs you again), never `blocked`, unless the
+  session that runs you has no Agent tool either (then it cannot run the check blind): stop with `STATUS: blocked`, tagged as an
+  environment blocker: say on the ticket that the intent check needs `/todo-review` run from a client that can start an agent
+  (Claude Code, or OpenCode with its delegation depth above 1), and leave it there.
 - **The fix pass's brief.** A fix pass after a review round is briefed with the surviving findings and
   their patches: each reproduced or traced finding's `Patch:` line in the round's `review.md`
   (`patches/<suffix>C<n>.patch` in the review folder, or `none: <reason>`), the failed criteria, the round's `Round ended`
@@ -274,8 +296,9 @@ works when, who waits on what, and what stalled. Keep it, with `projectId: PROJE
   `preview` (the preview step). A step you hand to an agent is that agent's run, not your span; a
   step with no span here (the intent check, the push, the summary, the hand-off) opens none.
 - `handoff` before you brief any agent (the spec, the builder, `/feature-review`'s runner or each
-  review phase agent), with `to` its full `agentName`, `model` from `MODEL` when given (a model
-  the board's hand-off accepts) and `effort` the step runs at; the hand-off opens the
+  review phase agent), with `to` its full `agentName`, `model` the step's own (`get_workflow`'s `model`; for a
+  review phase agent its own entry's `model` in the review's `phases`, never the review step's, which is the runner's)
+  and `effort` the step runs at; the hand-off opens the
   run and answers the `runId` you put in its brief. Give every agent you brief one block:
   `projectId`, `ticketId`, `runId`, `round` (the review round, or null outside a review),
   `agentName`, and the full text of the agent's report template pasted inline (`run-reports/<agent>.md`
@@ -293,6 +316,14 @@ works when, who waits on what, and what stalled. Keep it, with `projectId: PROJE
   any `STATUS`.
 
 ## Keeping the board current
+
+Send independent board calls in one message (a heartbeat with a span start, a post with a tick), not one
+turn each: every turn re-reads the whole context. A `get_ticket` read in full overflows the tool's limit once
+a ticket has a long feed, and a full `get_project` overflows it because of the Team agents' texts; the saved
+result is then paged back in by slice. Read the ticket with `short: true`. The short ticket read keeps every human post, decision and comment, so nothing the human
+said is lost. Read the project in full at the claim and again whenever a step briefs a Team agent and its
+instructions are no longer in your context (a `/feature-review` run reads it in full for its phases); every other
+read is `short: true`.
 
 The ticket is part of the work, not a report on it: `post_update` after each meaningful step,
 `set_task_done` each task you finish, close every span and wait you opened, and rewrite the summary
@@ -397,7 +428,7 @@ After you post a decision card, an agent that can stay alive waits with `wait_fo
 Return exactly these lines and nothing else:
 
 ```
-STATUS: handed-off | blocked | needs-browser | error
+STATUS: handed-off | blocked | needs-browser | intent-pending | error
 TICKET: #<id> <title>
 VERDICT: <the last /feature-review verdict line> | none (no review for this ticket: <low ticket | no rounds | review off>)
 ROUNDS: <rounds used; 0 when the workflow lists no review for the ticket (a low ticket, no rounds for its level, or the review off)>

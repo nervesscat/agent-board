@@ -1,6 +1,7 @@
 ---
 name: feature-review-runner
 description: "Runs one complete /feature-review for a single PR or change in a given repo, unattended, and returns a fixed eight-line summary without finding text. Used by the /review-queue skill, one runner per PR."
+model: haiku
 ---
 
 # Feature Review: Runner
@@ -23,7 +24,8 @@ orchestrator only receives the summary.
 - `round` (optional): the review round this run is, as the brief gives it (1 for the first); passed
   to the skill as `round=<round>` so every phase's run report carries it.
 - `MODEL` (optional): the model this run is on (from `model=`); passed to the skill as
-  `model=<MODEL>` so each phase's hand-off records it. Leave it out when the brief gives none.
+  `model=<MODEL>` so each phase's hand-off records it. Leave it out when the brief gives none: each phase then
+  runs on its own model (the skill's routing: the stronger model for spec, hunt, refute and intent; the lighter one for the rest).
 - `EFFORT` (optional): the effort this run is on (from `effort=`); passed to the skill as
   `effort=<EFFORT>`. Leave it out when the brief gives none.
 - `PROJECT` and `TICKET` (optional): the board project and ticket the review is for, when the

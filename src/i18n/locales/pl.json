@@ -3233,7 +3233,7 @@
     },
     "maximum": {
       "label": "Maksymalny",
-      "description": "Dokładny plus drugi, niezależny spec, druga pełna recenzja każdej rundy przez innego agenta, który nigdy nie widzi pierwszej, i wysoki nakład każdego agenta."
+      "description": "Dokładny plus drugi, niezależny spec, druga pełna recenzja każdej rundy przez innego agenta, który nigdy nie widzi pierwszej, i wysoki nakład każdego agenta poza kontrolą intencji, która podąża za złożonością ticketu, oraz kontrolami mechanicznymi, które działają z niskim nakładem."
     },
     "content": {
       "label": "Treść",
