@@ -7,7 +7,7 @@
    with `STATUS: error` and say which step had no agent.
 2. `get_ticket`: the instructions, the attachments (read each image and file at its local `path`: a
    ticket with an empty body and a screenshot is a bug report), the posts, the answered decisions, and the
-   **summary first** when there is one. Read every post and each reply under it (`list_comments` with the
+   **summary first** when there is one. Read every post the short read keeps and each reply under it (`list_comments` with the
    post's `parentType: update` and id), the human's above all: they are part of the ticket, not
    background. This is the ticket's context, and every brief you write carries it: its instructions, the
    human's posts and replies, the decisions with their answers, and the attachments. Say the subagent may

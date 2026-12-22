@@ -101,7 +101,7 @@ describe('the ticket agent follows the project’s workflow (E1)', () => {
     expect(text).toContain("## Follow the project's workflow")
     expect(text).toContain('### Read the workflow')
     expect(text).toContain(
-      'Right after you read the ticket (`get_project` and `get_ticket`, both with `short: true`: the first two items of the workflow\'s "Read and claim" step), call **`get_workflow`** with `projectId: PROJECT` and `ticketId: TICKET`',
+      "Right after you read the ticket (`get_project` in full, since its agents' instructions brief every step's Team agent, and `get_ticket` with `short: true`: the first two items of the workflow's \"Read and claim\" step), call **`get_workflow`** with `projectId: PROJECT` and `ticketId: TICKET`",
     )
     expect(text).toContain('**Run exactly the steps it lists, in the order it lists them**')
     expect(text).toContain("You never change a ticket's complexity or its workflow preset")

@@ -264,12 +264,12 @@ export function chooseModelEffort(
     throw new Error(`unknown complexity: ${String(complexity)}`)
   const m = parseModel(run?.model)
   const e = parseEffort(run?.effort)
-  if (run && m && e) return { model: m, effort: e, choice: 'run' }
-  const row = COMPLEXITY_TABLE[complexity as Complexity]
   // A CLI that cannot start subagents (Codex) runs its investigation inside the resumed session, and it cannot
-  // send that to the stronger model: high and max take the stronger model there.
-  if (template === 'codex-exec' && (complexity === 'high' || complexity === 'max'))
-    return { model: 'opus', effort: row.effort, choice: run ? 'unrecorded' : 'complexity' }
+  // send that to the stronger model: at high and max it takes the stronger model, even over a lighter recorded one.
+  const forced = template === 'codex-exec' && (complexity === 'high' || complexity === 'max')
+  if (run && m && e) return { model: forced && m === 'haiku' ? 'opus' : m, effort: e, choice: 'run' }
+  const row = COMPLEXITY_TABLE[complexity as Complexity]
+  if (forced) return { model: 'opus', effort: row.effort, choice: run ? 'unrecorded' : 'complexity' }
   return { ...row, choice: run ? 'unrecorded' : 'complexity' }
 }
 

@@ -161,6 +161,17 @@ describe('resume templates: model and effort chosen automatically', () => {
     expect(chooseModelEffort('high', null)).toMatchObject({ model: 'haiku' })
   })
 
+  it('lifts a recorded lighter model to the stronger one at high and max on a CLI that cannot start subagents', () => {
+    expect(chooseModelEffort('high', { model: 'haiku', effort: 'medium' }, 'codex-exec')).toEqual({
+      model: 'opus',
+      effort: 'medium',
+      choice: 'run',
+    })
+    expect(chooseModelEffort('low', { model: 'haiku', effort: 'medium' }, 'codex-exec')).toMatchObject({
+      model: 'haiku',
+    })
+  })
+
   it('takes the asking run values when they are valid', () => {
     expect(chooseModelEffort('low', { model: 'opus', effort: 'low' })).toEqual({
       model: 'opus',

@@ -34,7 +34,7 @@ orchestrator only gets your nine result lines, and then checks them against the 
 
 ### Read the workflow
 
-Right after you read the ticket (`get_project` and `get_ticket`, both with `short: true`: the first two items of the
+Right after you read the ticket (`get_project` in full, since its agents' instructions brief every step's Team agent, and `get_ticket` with `short: true`: the first two items of the
 workflow's "Read and claim" step), call **`get_workflow`** with `projectId: PROJECT` and
 `ticketId: TICKET`.
 It answers the workflow this ticket follows: the ticket's own preset when it names one, else the
@@ -304,9 +304,10 @@ works when, who waits on what, and what stalled. Keep it, with `projectId: PROJE
 
 Send independent board calls in one message (a heartbeat with a span start, a post with a tick), not one
 turn each: every turn re-reads the whole context. A `get_ticket` or `get_project` read in full overflows the
-tool's limit once a ticket has a long feed, and the result is then paged back in: read them with
+tool's limit once a ticket has a long feed, and the result is then paged back in: read the ticket with
 `short: true`. The short ticket read keeps every human post, decision and comment, so nothing the human
-said is lost; read the full project only when you brief a Team agent and need its instructions.
+said is lost. Read the project in full once, at the claim (its agents' instructions brief the Team agents), and
+with `short: true` after that.
 
 The ticket is part of the work, not a report on it: `post_update` after each meaningful step,
 `set_task_done` each task you finish, close every span and wait you opened, and rewrite the summary

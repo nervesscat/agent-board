@@ -770,8 +770,8 @@ plan first, then the result with its proofs.
   given for every phase (one the board's hand-off accepts). Never guess the session's model.
 - The run follows its plan (**The plan**): spawn only the phases it lists, and all of them.
 - Never let a phase inherit the session model: each agent file names its model in its frontmatter, and the Agent
-  call names it too. If this session cannot start subagents, the phases run inside it, so the skill that started it has put
-  this session on the stronger model (the no-Agent-tool bullet above). Hunt and refute are investigation, so they run on the stronger model; do not route them to the lighter one to save
+  call names it too. If this session cannot start subagents, the phases run inside it, so the skill that started it must have put
+  this session on the stronger model (todo-review and review-queue do, when they start such an agent). Hunt and refute are investigation, so they run on the stronger model; do not route them to the lighter one to save
   tokens: that is the reading the board chose for the kind of work.
 - Read the artifacts by slice: the diff by `git diff --stat` and then per file, a phase's notes by the sections it
   needs (`grep -n` or a line range); never `cat` a whole artifact or a full diff more than once per phase.

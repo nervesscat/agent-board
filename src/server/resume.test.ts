@@ -1183,6 +1183,33 @@ describe('resume templates: the command the board runs', () => {
     resume.stopWatching()
   })
 
+  it('still takes the asking agent’s recorded model after a subagent hands back to it', async () => {
+    const calls = stubRunner()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Hand-back', status: 'in_progress', assignee: AGENT, complexity: 'high' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    const timeline = await import('./workTimeline')
+    timeline.handoff(
+      projectId,
+      ticket.id,
+      { agent: 'orchestrator', to: AGENT, model: 'opus', effort: 'medium' },
+      'orchestrator',
+    )
+    timeline.handoff(projectId, ticket.id, { from: 'spec', to: AGENT }, 'spec')
+    const post = ask(ticket.id, 'Which?')
+    features.decide(post.id, 0, '', HUMAN)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.argv).toEqual({
+      binary: 'claude',
+      args: ['-p', '--permission-mode', 'bypassPermissions', '--model', 'opus', '--effort', 'medium'],
+    })
+    resume.stopWatching()
+  })
+
   it('takes the model of a hand-off made to the asking agent', async () => {
     const calls = stubRunner()
     await setTemplate('claude-code')

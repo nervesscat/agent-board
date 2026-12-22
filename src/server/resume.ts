@@ -442,12 +442,14 @@ function askingRunOf(ticket: schema.Ticket): { model: unknown; effort: unknown }
   if (!columns.includes('model') || !columns.includes('effort')) return { model: null, effort: null }
   // The asking agent's own run: a span it started, or a hand-off made TO it. A hand-off it made to one of its
   // own agents records that agent's model and effort (the step's, by its role), never its own.
+  // The newest run that recorded its model and effort; a subagent's hand-back to the asking agent records none,
+  // so it does not hide the run before it. A run that recorded neither still answers (its values are empty).
   const run = db.all(
     sql`SELECT model, effort FROM ticket_events
         WHERE ticket_id = ${ticket.id}
           AND ((kind = 'span_start' AND agent = ${ticket.assignee})
             OR (kind = 'handoff' AND to_agent = ${ticket.assignee}))
-        ORDER BY id DESC LIMIT 1`,
+        ORDER BY (model <> '' AND effort <> '') DESC, id DESC LIMIT 1`,
   )[0] as { model: unknown; effort: unknown } | undefined
   return run ?? null
 }
