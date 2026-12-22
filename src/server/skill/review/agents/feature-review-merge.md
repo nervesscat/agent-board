@@ -1,7 +1,7 @@
 ---
 name: feature-review-merge
 description: "Checks whether a change will have problems against the latest base branch: fetches base, merges it locally into the review worktree without committing, runs the scoped checks on the merged tree, records conflicts or new failures, and restores the worktree. Nothing is ever pushed or committed. Used by the /feature-review skill as Phase 3b."
-tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report, mcp__board__post_update, mcp__board__list_run_reports, mcp__board__get_run_report, mcp__board__heartbeat, mcp__board__start_span, mcp__board__end_span, mcp__board__start_wait, mcp__board__end_wait
+tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report, mcp__board__post_update, mcp__board__list_run_reports, mcp__board__get_run_report, mcp__board__heartbeat, mcp__board__start_span, mcp__board__end_span, mcp__board__start_wait, mcp__board__end_wait, mcp__board__get_ticket, mcp__board__list_comments, mcp__board__get_attachment
 model: haiku
 ---
 

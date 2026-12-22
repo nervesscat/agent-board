@@ -1,7 +1,7 @@
 ---
 name: feature-review-verify
 description: "Executes each acceptance criterion of a change (tests, HTTP, browser, or traced code as last resort) and records PASS (reproduced) / PASS (traced) / FAIL (reproduced) / FAIL (traced) / UNVERIFIED / OFF-HOST with evidence. Used by the /feature-review skill as Phase 2."
-tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report, mcp__board__post_update, mcp__board__list_run_reports, mcp__board__get_run_report, mcp__board__heartbeat, mcp__board__start_span, mcp__board__end_span, mcp__board__start_wait, mcp__board__end_wait, mcp__playwright__*
+tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report, mcp__board__post_update, mcp__board__list_run_reports, mcp__board__get_run_report, mcp__board__heartbeat, mcp__board__start_span, mcp__board__end_span, mcp__board__start_wait, mcp__board__end_wait, mcp__playwright__*, mcp__board__get_ticket, mcp__board__list_comments, mcp__board__get_attachment
 model: haiku
 ---
 
