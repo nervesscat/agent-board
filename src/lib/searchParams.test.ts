@@ -39,4 +39,30 @@ describe('parseSearch', () => {
   it('keeps a plain word as it is', () => {
     expect(parseSearch('?show=blocked&who=-')).toEqual({ show: 'blocked', who: '-' })
   })
+  it('reads a text parameter typed as a JSON array, object, boolean or null as the text it holds', () => {
+    expect(parseSearch('?tag=[1,2]')).toEqual({ tag: '[1,2]' })
+    expect(parseSearch('?tag={"a":1}')).toEqual({ tag: '{"a":1}' })
+    expect(parseSearch('?tag=true')).toEqual({ tag: 'true' })
+    expect(parseSearch('?tag=null')).toEqual({ tag: 'null' })
+    expect(parseSearch('?who=[1]')).toEqual({ who: '[1]' })
+    expect(parseSearch('?q=[1,2]')).toEqual({ q: '[1,2]' })
+    expect(parseSearch('?q=true')).toEqual({ q: 'true' })
+  })
+
+  it('reads a quoted text parameter as the text it holds, however it looks', () => {
+    expect(parseSearch('?tag=%22[1,2]%22')).toEqual({ tag: '[1,2]' })
+    expect(parseSearch('?tag=%22true%22')).toEqual({ tag: 'true' })
+  })
+
+  it('reads a text parameter given twice as its values, joined with commas', () => {
+    expect(parseSearch('?tag=[1,2]&tag=x')).toEqual({ tag: '[1,2],x' })
+    expect(parseSearch('?tag=a&tag=b')).toEqual({ tag: 'a,b' })
+  })
+
+  it('leaves the other params as they were: a number param and a list param keep their JSON value', () => {
+    expect(parseSearch('?result=[1]')).toEqual({ result: [1] })
+    expect(parseSearch('?repo=[1]')).toEqual({ repo: [1] })
+    expect(parseSearch('?stage=[1]')).toEqual({ stage: [1] })
+    expect(parseSearch('?repo=true')).toEqual({ repo: true })
+  })
 })
