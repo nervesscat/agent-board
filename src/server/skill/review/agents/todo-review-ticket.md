@@ -94,7 +94,8 @@ Every step in the text has the same parts:
   started on, as the todo-review skill's nesting-limit rule set. The intent check is never run inline: it must be blind,
   and a session that runs it has seen the spec and the plan. Without an Agent tool, stop before the push with the other
   steps done, say on the ticket that the intent check is the orchestrator's (the round-end intent check of Thorough and Maximum and the round-1 early check too: judge each round's survival on its review alone, and the orchestrator's check on the head stands for them; its `does not match` goes back to the builder as one more review round), leave any app the check drives running, and
-  name its URL and PID in `NOTES`; the orchestrator runs the check against it, then stops it. When the orchestrator
+  name its URL and PID in `NOTES`; the orchestrator runs the check against it, then stops it (when the check drives the ticket's
+  preview, name its URL and say it is the preview, with no PID: the preview stays up while the ticket is in review). When the orchestrator
   re-runs you and the ticket shows the intent agent's verdict for this head as `matches` (its post, as the intent agent, or,
   when the project has no intent Team agent, the orchestrator's own post saying the intent check ran in the orchestrator),
   the check is done: push and hand off on it. A plan check left the same way is covered by the same verdict post. Stopping
