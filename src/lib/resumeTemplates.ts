@@ -252,12 +252,13 @@ export interface ChosenModel {
 
 /**
  * The model and effort of one resume: the asking run's when it records valid ones, else the complexity
- * table. `run` is what the asking run recorded (`null`: no asking run to read), and its values are checked
+ * table (for a CLI that cannot start subagents, high and max take the stronger model: see below). `run` is what the asking run recorded (`null`: no asking run to read), and its values are checked
  * against the enums here, so an invalid one is ignored.
  */
 export function chooseModelEffort(
   complexity: unknown,
   run: { model: unknown; effort: unknown } | null,
+  template: TemplateId | null = null,
 ): ChosenModel {
   if (typeof complexity !== 'string' || !(COMPLEXITIES as readonly string[]).includes(complexity))
     throw new Error(`unknown complexity: ${String(complexity)}`)
@@ -265,6 +266,10 @@ export function chooseModelEffort(
   const e = parseEffort(run?.effort)
   if (run && m && e) return { model: m, effort: e, choice: 'run' }
   const row = COMPLEXITY_TABLE[complexity as Complexity]
+  // A CLI that cannot start subagents (Codex) runs its investigation inside the resumed session, and it cannot
+  // send that to the stronger model: high and max take the stronger model there.
+  if (template === 'codex-exec' && (complexity === 'high' || complexity === 'max'))
+    return { model: 'opus', effort: row.effort, choice: run ? 'unrecorded' : 'complexity' }
   return { ...row, choice: run ? 'unrecorded' : 'complexity' }
 }
 

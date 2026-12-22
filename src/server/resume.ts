@@ -673,7 +673,7 @@ export function startResume(s: Start): schema.TicketResume {
     }
   }
   // A template: its model and effort are the asking run's, else the complexity's (src/lib/resumeTemplates.ts).
-  const picked = template ? chooseModelEffort(ticket.complexity, askingRunOf(ticket)) : null
+  const picked = template ? chooseModelEffort(ticket.complexity, askingRunOf(ticket), template) : null
   const launch = template && picked ? assemble(template, picked.model, picked.effort, session) : null
   const row = db
     .insert(schema.ticketResumes)
@@ -957,7 +957,7 @@ export function captureSession(
       since: Date.parse(card.createdAt) - CAPTURE_SLACK_MS,
       question: card.body,
     })
-    const picked = chooseModelEffort(ticket.complexity, askingRunOf(ticket))
+    const picked = chooseModelEffort(ticket.complexity, askingRunOf(ticket), template)
     const launch = assemble(template, picked.model, picked.effort)
     values = {
       command: launch.binary,

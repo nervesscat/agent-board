@@ -147,6 +147,20 @@ describe('resume templates: model and effort chosen automatically', () => {
     }
   })
 
+  it('takes the stronger model at high and max on a CLI that cannot start subagents, and the table elsewhere', () => {
+    expect(chooseModelEffort('high', null, 'codex-exec')).toMatchObject({
+      model: 'opus',
+      choice: 'complexity',
+    })
+    expect(chooseModelEffort('max', null, 'codex-exec')).toMatchObject({
+      model: 'opus',
+      choice: 'complexity',
+    })
+    expect(chooseModelEffort('low', null, 'codex-exec')).toMatchObject({ model: 'haiku' })
+    expect(chooseModelEffort('high', null, 'claude-code')).toMatchObject({ model: 'haiku' })
+    expect(chooseModelEffort('high', null)).toMatchObject({ model: 'haiku' })
+  })
+
   it('takes the asking run values when they are valid', () => {
     expect(chooseModelEffort('low', { model: 'opus', effort: 'low' })).toEqual({
       model: 'opus',
