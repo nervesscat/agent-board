@@ -1515,7 +1515,8 @@ line. Nothing is guessed from the agent's name or the complexity table. A helper
 model in the report's own body is not stored. Runs stored before this was kept read their model as requested.
 
 The ticket page shows the model, effort and CLI of each step (the span's dialog and each run report) and the
-ticket's last run; a requested value is marked "requested", with what that means behind an info icon.
+ticket's last run. A requested value is marked "requested", with what that means behind an info icon in the full line;
+the run list in the Reports window shows the word, and the row opens the full line.
 
 ## REST API
 

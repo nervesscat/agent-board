@@ -100,7 +100,7 @@ export function parseArgs(argv) {
     if (arg === '--once') out.once = true
     else if (arg === '--cli' || arg === '--model' || arg === '--effort') {
       const value = argv[++i]
-      if (value === undefined || value.startsWith('--')) return { problem: `${arg} needs a value` }
+      if (value === undefined || value.trim().startsWith('--')) return { problem: `${arg} needs a value` }
       // An empty value is no value: it does not clear the environment's.
       if (value.trim() !== '') facts[arg.slice(2)] = value.trim()
     } else if (arg === '--project' || arg === '--ticket' || arg === '--interval') {

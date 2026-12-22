@@ -109,19 +109,21 @@ export function runFactsOf(...rows: (FactRow | undefined)[]): RunFacts {
  */
 export function sameModel(a: string, b: string): boolean {
   if (a === b) return true
-  const tail = (m: string) => m.slice(m.lastIndexOf('/') + 1)
-  if (tail(a) === tail(b)) return true
+  // A provider's prefix and a dated snapshot's suffix (`-20260101`) name the same model.
+  const name = (m: string) =>
+    m
+      .slice(m.lastIndexOf('/') + 1)
+      .replace(/-\d{8}$/, '')
+      .toLowerCase()
+  if (name(a) === name(b)) return true
   const tier = (m: string) => claudeTier(m) ?? (m === 'haiku' || m === 'sonnet' || m === 'opus' ? m : null)
   const ta = tier(a)
   return ta !== null && ta === tier(b)
 }
 
-/** Whether a model name is a Claude model (any tier, Fable included), an alias included. */
+/** Whether a model name is a Claude model (any tier, Fable and older generations included), an alias included. */
 function isClaude(model: string): boolean {
-  return (
-    /^(?:[a-z0-9-]+\/)?claude-(haiku|sonnet|opus|fable)-/i.test(model) ||
-    ['haiku', 'sonnet', 'opus', 'fable'].includes(model)
-  )
+  return /(?:^|\/)claude-/i.test(model) || ['haiku', 'sonnet', 'opus', 'fable'].includes(model)
 }
 
 /**

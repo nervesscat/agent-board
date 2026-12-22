@@ -98,4 +98,10 @@ describe('a run’s facts', () => {
     expect(sameFamily('gpt-5-codex', 'claude-haiku-5-5')).toBe(false)
     expect(sameFamily('deepseek-v4.1-flash', 'opencode-go/deepseek-v4.1-flash')).toBe(true)
   })
+
+  it('reads a dated snapshot, a provider and an older Claude generation as the same model or family', () => {
+    expect(sameModel('claude-fable-5-2-20260101', 'claude-fable-5-2')).toBe(true)
+    expect(sameFamily('claude-3-5-sonnet-20241022', 'opus')).toBe(true)
+    expect(sameFamily('gpt-5-codex', 'claude-3-5-sonnet-20241022')).toBe(false)
+  })
 })

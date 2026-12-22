@@ -3791,6 +3791,26 @@ describe("a run's facts: the CLI, the model and the effort", () => {
     })
   })
 
+  it('a run that asked for no CLI and no model reads no record of its folder: which CLI ran it is unknown', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'nothing-asked')
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+    })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+    expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+      model: '',
+      modelSource: '',
+      cli: '',
+      cliSource: '',
+    })
+  })
+
   it('a record’s model replaces a requested alias of its own model, but not another family’s', async () => {
     const pid = newProject()
     const t = newTicket(pid)
@@ -3937,6 +3957,7 @@ describe("a run's facts: the CLI, the model and the effort", () => {
       ticketId: t.id,
       phase: 'build',
       agent: 'builder',
+      cli: 'opencode',
     })
     const at = Date.now()
     store

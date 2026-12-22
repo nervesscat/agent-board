@@ -225,6 +225,9 @@ export function recordRunFacts(
   // An own run (no hand-off) is the ticket agent's: only its own spans are read from the top-level record, so another
   // agent's span in the same folder (a sub-identity's, say) never takes the ticket agent's model.
   if (!helper && start.agent !== ticket.assignee) return
+  // Nothing asked for: which CLI ran the run is unknown, and a record of the folder could be another session's. Only a helper's
+  // record (matched by the runId its brief names) is read then.
+  if (!helper && start.cli === '' && start.model === '') return
   const folders = workspaceFolders(ticket.id)
   if (folders.length === 0) return
   const run = recordedRun({
