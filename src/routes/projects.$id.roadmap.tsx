@@ -47,7 +47,9 @@ import {
 import { STAGE_DOT, type StageLike, stageBadge, stageOf } from '#/lib/stages'
 import { useHydrated } from '#/lib/useHydrated'
 
-const TEXT = z.string().optional().catch(undefined)
+// A text param. The router reads a value that looks like a number (`?repo=3`, `?tag=2024`, `?q=12`) as a number,
+// which a plain string would refuse: the param would be dropped, and the page redirected without it.
+const TEXT = z.coerce.string().optional().catch(undefined)
 
 // The Roadmap's choice is in the URL: ?show= is the preset the chips pick (every ticket, those with something
 // blocked, or those in review), the fields are comma-separated lists (?stage=, ?tag=, ?who=, ?complexity=,

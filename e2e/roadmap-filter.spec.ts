@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 
-import { expect, seedProject, test } from './fixtures'
+import { e2eEnv } from './env'
+import { expect, ok, seedProject, test } from './fixtures'
 
 /** The Roadmap of a project, at the plain address or with a choice in its query. */
 const roadmapOf = (projectId: number, query = '') => `/projects/${projectId}/roadmap${query}`
@@ -210,4 +211,46 @@ test('a Roadmap address with a choice in its query draws without a hydration err
     await page.waitForLoadState('networkidle')
     expect(problems, query).toEqual([])
   }
+})
+
+test('a repository in the address names it, and draws without a hydration error', async ({
+  page,
+  project,
+  api,
+  human,
+}) => {
+  await seed(api)
+  const { repoPath } = e2eEnv()
+  const second = await ok<{ id: number }>(
+    human.post('/api/repos', { data: { projectId: project.id, repoPath, name: 'second repo' } }),
+  )
+  const problems = watchProblems(page)
+  await page.goto(roadmapOf(project.id, `?repo=${second.id}`))
+  await expect(page.getByText('Repository: second repo')).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  expect(problems).toEqual([])
+})
+
+test('a number in the address (a tag, the search, a repo id) keeps its filter on a reload', async ({
+  page,
+  project,
+  api,
+  human,
+}) => {
+  const release = await api.ticket({ title: 'Release 2024', status: 'in_progress', tags: ['2024'] })
+  await api.ticket({ title: 'Billing export', status: 'in_progress', tags: ['Billing'] })
+  const { repoPath } = e2eEnv()
+  const second = await ok<{ id: number }>(
+    human.post('/api/repos', { data: { projectId: project.id, repoPath, name: 'second repo' } }),
+  )
+  await page.goto(roadmapOf(project.id, '?tag=2024'))
+  await expect(ticket(page, release.id, 'Release 2024')).toBeVisible()
+  await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
+
+  await page.goto(roadmapOf(project.id, '?q=2024'))
+  await expect(search(page)).toHaveValue('2024')
+  await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
+
+  await page.goto(roadmapOf(project.id, `?repo=${second.id}`))
+  await expect(page.getByText('Repository: second repo')).toBeVisible()
 })
