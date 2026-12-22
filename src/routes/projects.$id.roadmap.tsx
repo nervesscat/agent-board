@@ -19,7 +19,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, type RoadmapTicket } from '#/lib/api'
 import { COMPLEXITIES, type Complexity } from '#/lib/constants'
-import { useProject, useStages } from '#/lib/project'
+import { useProject } from '#/lib/project'
 import { forget, recall, recallJson, rememberJson, useRestoreOnArrival } from '#/lib/remembered'
 import { ROADMAP_KINDS, type Step, type StepGroup, type StepState, stepCounts, timeline } from '#/lib/roadmap'
 import {
@@ -45,6 +45,7 @@ import {
   tagOptions,
 } from '#/lib/roadmapFilter'
 import { STAGE_DOT, type StageLike, stageBadge, stageOf } from '#/lib/stages'
+import { useHydrated } from '#/lib/useHydrated'
 
 const TEXT = z.string().optional().catch(undefined)
 
@@ -151,8 +152,12 @@ function Roadmap() {
     const saved = storedChoice(id)
     if (saved) navigate({ search: (s) => ({ ...s, ...paramsOf(saved, s.q) }), replace: true })
   })
-  const stages = useStages(id)
-  const { data: project } = useProject(id)
+  // The server drew this page without the project (its stages, its repos): what the page draws from them is read
+  // once it has hydrated, or a chip's name would differ from the server's text (React error #418).
+  const hydrated = useHydrated()
+  const { data: loaded } = useProject(id)
+  const project = hydrated ? loaded : undefined
+  const stages = project?.stages ?? []
   const { data, isLoading, error } = useQuery({
     queryKey: ['roadmap', id],
     queryFn: () => get<RoadmapTicket[]>(`/api/projects/${id}/roadmap`),

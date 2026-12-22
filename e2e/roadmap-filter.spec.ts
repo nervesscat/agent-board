@@ -176,3 +176,38 @@ test.describe('on a phone', () => {
     expect(overflow).toBeLessThanOrEqual(0)
   })
 })
+
+/** The page errors and console errors a page logs while it is open. */
+function watchProblems(page: Page): string[] {
+  const problems: string[] = []
+  page.on('pageerror', (err) => problems.push(err.message))
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') problems.push(msg.text())
+  })
+  return problems
+}
+
+test('a Roadmap address with a choice in its query draws without a hydration error', async ({
+  page,
+  project,
+  api,
+}) => {
+  await seed(api)
+  const problems = watchProblems(page)
+  // Every field of the choice in the address: the stage, tag, assignee, complexity, date and preset chips.
+  const queries = [
+    '?stage=review',
+    '?stage=in_progress',
+    '?stage=review&tag=UI',
+    '?stage=review,in_progress&tag=UI,Roadmap&who=-&complexity=mid&updated=7d&q=feed',
+    '?updated=custom&from=2020-01-01&to=2099-12-31',
+    '?show=blocked&tag=UI',
+  ]
+  for (const query of queries) {
+    problems.length = 0
+    await page.goto(roadmapOf(project.id, query))
+    await expect(page.getByTestId('roadmap').or(page.locator('[data-slot="empty"]'))).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    expect(problems, query).toEqual([])
+  }
+})
