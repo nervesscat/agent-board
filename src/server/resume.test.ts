@@ -1117,23 +1117,24 @@ describe('resume templates: the command the board runs', () => {
     const [call] = calls
     expect(call!.argv).toEqual({
       binary: 'claude',
-      args: ['-p', '--permission-mode', 'bypassPermissions', '--model', 'opus', '--effort', 'high'],
+      args: ['-p', '--permission-mode', 'bypassPermissions', '--model', 'haiku', '--effort', 'high'],
     })
-    expect(call!.env).toMatchObject({ IS_SANDBOX: '1', CLAUDE_CODE_SUBAGENT_MODEL: 'opus' })
+    // Subagents name their own model (the routing in src/lib/workflow.ts): the run's model is not forced on them.
+    expect(call!.env).toMatchObject({ IS_SANDBOX: '1' })
     // No run of the ticket records a model or effort: the table decides, and the row says so.
     expect(rowsOf(ticket.id).at(-1)).toMatchObject({
       state: 'running',
       template: 'claude-code',
       command: 'claude',
-      model: 'opus',
+      model: 'haiku',
       effort: 'high',
       choice: 'complexity',
     })
     expect(resume.ticketResume(ticket.id)).toMatchObject({
       enabled: true,
-      current: { template: 'claude-code', model: 'opus', effort: 'high', choice: 'complexity' },
+      current: { template: 'claude-code', model: 'haiku', effort: 'high', choice: 'complexity' },
     })
-    expect(repliesOf(post.id).some((c) => c.body.includes('opus, high effort'))).toBe(true)
+    expect(repliesOf(post.id).some((c) => c.body.includes('haiku, high effort'))).toBe(true)
     resume.stopWatching()
   })
 
@@ -1236,7 +1237,7 @@ describe('resume templates: the command the board runs', () => {
     const claudePost = ask(claude.id, 'Which?')
     features.decide(claudePost.id, 0, '', HUMAN)
     const claudeReply = repliesOf(claudePost.id).find((c) => c.body.startsWith('Continuing:'))!
-    expect(claudeReply.body).toContain('(opus, high effort)')
+    expect(claudeReply.body).toContain('(haiku, high effort)')
     resume.stopWatching()
   })
 
@@ -1478,7 +1479,7 @@ describe('resume templates: the session an answer continues', () => {
         '--permission-mode',
         'bypassPermissions',
         '--model',
-        'opus',
+        'haiku',
         '--effort',
         'high',
       ],
@@ -2130,7 +2131,7 @@ describe("resume templates: an OpenCode card saves the store's session id, and t
       '--session',
       OC_ID,
       '-m',
-      'anthropic/claude-opus-5-5',
+      'anthropic/claude-haiku-5-5',
       expect.stringContaining('BOARD_RESUME_PROMPT_FILE'),
     ])
     expect(rowsOf(ticket.id).at(-1)).toMatchObject({

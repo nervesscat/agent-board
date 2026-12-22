@@ -604,25 +604,21 @@ describe('a decision card posted while a review is open', () => {
 })
 
 describe('get_ticket short: the agent’s reader', () => {
-  it('leaves out the feed, the run reports and the stage history, and keeps the summary, the tasks and the rest', async () => {
+  it('leaves out the progress posts, the run reports and the stage history, and keeps the human’s posts, the summary, the tasks and the rest', async () => {
     const t = newTicket('short read')
     await tool('add_tasks', { ticketId: t.id, tasks: ['Implementation'] })
     await tool('post_update', { ticketId: t.id, body: 'a progress note', progress: true })
+    await tool('post_update', { ticketId: t.id, body: 'a note from the human', progress: false })
     await tool('set_ticket_summary', { ticketId: t.id, body: 'v1', change: 'the first write' })
     const full = await tool('get_ticket', { ticketId: t.id })
-    expect(full.updates.length).toBeGreaterThan(0)
+    expect(full.updates.length).toBeGreaterThan(2)
     expect(full).toHaveProperty('runReports')
     expect(full).toHaveProperty('stageHistory')
     const short = await tool('get_ticket', { ticketId: t.id, short: true })
-    for (const key of [
-      'updates',
-      'runReports',
-      'missingRunReports',
-      'stageHistory',
-      'sendBacks',
-      'sendBackCount',
-    ])
+    for (const key of ['runReports', 'missingRunReports', 'stageHistory', 'sendBacks', 'sendBackCount'])
       expect(short, key).not.toHaveProperty(key)
+    // The feed keeps the human's words and drops the agents' progress posts.
+    expect(short.updates.map((u: { body: string }) => u.body)).toEqual(['a note from the human'])
     expect(short.summary).toMatchObject({ body: 'v1' })
     expect(short.tasks.map((r: { text: string }) => r.text)).toEqual(['Implementation'])
     expect(short).toMatchObject({
@@ -632,15 +628,8 @@ describe('get_ticket short: the agent’s reader', () => {
       pr: full.pr,
       push: full.push,
     })
-    // Only the omitted keys differ: the short read is the full read without them.
-    const omitted = [
-      'updates',
-      'runReports',
-      'missingRunReports',
-      'stageHistory',
-      'sendBacks',
-      'sendBackCount',
-    ]
+    // Only the omitted keys and the feed differ: the short read is the full read without them.
+    const omitted = ['runReports', 'missingRunReports', 'stageHistory', 'sendBacks', 'sendBackCount']
     expect(Object.keys(short).sort()).toEqual(
       Object.keys(full)
         .filter((k) => !omitted.includes(k))

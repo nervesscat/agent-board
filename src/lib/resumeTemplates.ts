@@ -27,12 +27,16 @@ export type Effort = (typeof EFFORTS)[number]
 export const CHOICES = ['run', 'complexity', 'unrecorded'] as const
 export type Choice = (typeof CHOICES)[number]
 
-/** The model and effort for each complexity when no run of the asking agent records its own. */
+/**
+ * The model and effort for each complexity when no run of the asking agent records its own. The model is
+ * Haiku at every complexity: the run writes code and tests, and the investigation steps run as Opus
+ * subagents of their own (src/lib/workflow.ts (ROLE_MODEL)). The effort rises with the complexity.
+ */
 export const COMPLEXITY_TABLE: Record<Complexity, { model: Model; effort: Effort }> = {
   low: { model: 'haiku', effort: 'medium' },
   mid: { model: 'haiku', effort: 'high' },
-  high: { model: 'opus', effort: 'high' },
-  max: { model: 'opus', effort: 'high' },
+  high: { model: 'haiku', effort: 'high' },
+  max: { model: 'haiku', effort: 'high' },
 }
 
 /** How long after an agent's question its session is still taken up: older sessions start fresh. */
@@ -113,13 +117,10 @@ const TEMPLATES: Record<TemplateId, Template> = {
       high: ['--effort', 'high'],
     },
     effortPassed: true,
-    // IS_SANDBOX lets bypassPermissions run as root; CLAUDE_CODE_SUBAGENT_MODEL is the model its subagents use.
+    // IS_SANDBOX lets bypassPermissions run as root. CLAUDE_CODE_SUBAGENT_MODEL is not set: it would send every
+    // subagent to the run's model, and the subagents name their own model (src/lib/workflow.ts (ROLE_MODEL)).
     env: { IS_SANDBOX: '1' },
-    modelEnv: {
-      haiku: { CLAUDE_CODE_SUBAGENT_MODEL: 'haiku' },
-      sonnet: { CLAUDE_CODE_SUBAGENT_MODEL: 'sonnet' },
-      opus: { CLAUDE_CODE_SUBAGENT_MODEL: 'opus' },
-    },
+    modelEnv: { haiku: NO_ENV, sonnet: NO_ENV, opus: NO_ENV },
   },
   'codex-exec': {
     id: 'codex-exec',

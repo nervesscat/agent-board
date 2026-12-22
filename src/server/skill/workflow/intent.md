@@ -59,7 +59,7 @@ It is the agent this step names (its Agent line: a Team agent of the project, el
 role, whose agent file is `feature-review-intent`), started with the Agent tool at this step's effort
 (its workflow step's effort: `auto` by default in every preset, which follows the ticket's complexity —
 low for a low ticket, medium for mid and high, high for max; the human may set another), with that
-agent's `instructions`. A pass is posted `as` the agent that ran it
+agent's `instructions`, on the step's `model` (the stronger model: judgment, not building). A pass is posted `as` the agent that ran it
 (none for a built-in agent): this step's own run goes as this step's agent{{if roundIntent}}, and the round-end check of a
 review that has one is run and posted by the agent the review's `intent` phase line names, not as this step's agent{{end}}. Brief it with only two things
 besides them:

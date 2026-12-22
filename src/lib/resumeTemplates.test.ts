@@ -128,12 +128,18 @@ describe('resume templates: enum validation', () => {
 })
 
 describe('resume templates: model and effort chosen automatically', () => {
+  it('names no subagent model in the command: each agent names its own (src/lib/workflow.ts ROLE_MODEL)', () => {
+    for (const m of ['haiku', 'sonnet', 'opus'] as const) {
+      expect(assemble('claude-code', m, 'high').env).not.toHaveProperty('CLAUDE_CODE_SUBAGENT_MODEL')
+    }
+  })
+
   it('takes the complexity table for each complexity when no run is asking', () => {
     expect(COMPLEXITIES.map((c) => COMPLEXITY_TABLE[c])).toEqual([
       { model: 'haiku', effort: 'medium' },
       { model: 'haiku', effort: 'high' },
-      { model: 'opus', effort: 'high' },
-      { model: 'opus', effort: 'high' },
+      { model: 'haiku', effort: 'high' },
+      { model: 'haiku', effort: 'high' },
     ])
     for (const c of COMPLEXITIES) {
       const got = chooseModelEffort(c, null)

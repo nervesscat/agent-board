@@ -22,9 +22,9 @@ orchestrator only gets your nine result lines, and then checks them against the 
   **Review depth**; it is the review's depth, never the workflow's preset), `AS` (only when the ticket
   is reserved for a project agent: claim and post as it), `RETRY` (only on a second run: what the
   orchestrator found wrong with the first; fix that first).
-- `MODEL` (optional): the model this run is on (from `model=`), one the board's hand-off accepts:
-  passed to `/feature-review` as `model=<MODEL>` and on each `handoff`, so the phase run reports
-  record it. Leave it out when the brief gives none.
+- `MODEL` (optional): the model this run is on (from `model=`), one the board's hand-off accepts; when the
+  brief gives none, it is the lighter model. Passed to `/feature-review` as `model=<MODEL>` only when the brief gives
+  one; each phase otherwise runs on its own model (see **Model** below). Recorded on each `handoff`.
 - `WORKDIR` = `RUN/t<TICKET>/`. Your notes and the spec go there.
 - `SLOTS` = `QUEUE/locks/`, where this repo's heavy-run test slots live:
   `SLOTS/tests-<REPO_ID>-1` … `SLOTS/tests-<REPO_ID>-N` (N = 2), and
@@ -34,7 +34,7 @@ orchestrator only gets your nine result lines, and then checks them against the 
 
 ### Read the workflow
 
-Right after you read the ticket (`get_project` and `get_ticket`: the first two items of the
+Right after you read the ticket (`get_project` and `get_ticket`, both with `short: true`: the first two items of the
 workflow's "Read and claim" step), call **`get_workflow`** with `projectId: PROJECT` and
 `ticketId: TICKET`.
 It answers the workflow this ticket follows: the ticket's own preset when it names one, else the
@@ -80,7 +80,15 @@ Every step in the text has the same parts:
   high, high for max) is the Agent tool's `effort` on **every** agent you start for that step, and
   `effort=<level>` for `/feature-review`, so its phase agents run at it. The intent agent runs at the
   intent step's effort, `auto` by default in every preset (low for a low ticket, medium for mid and high,
-  high for max) unless the human set another.
+  high for max) unless the human set another. Two exceptions the workflow names: the env and merge phases
+  run at `low` (their workflow entry gives it), and the steps you run yourself (claim, gate, push, PR, CI,
+  summary, hand-off) are bookkeeping: keep your reasoning on them short. Your own run's effort is set when
+  it starts and does not change mid-run.
+- **Model.** The model of a step's agent is the step's `model` in `get_workflow`: the stronger model for investigation
+  (spec, hunt, refute, intent), the lighter one for writing code and tests and for mechanical runs (builder, env,
+  verify, merge, runner). Pass it as the Agent call's `model` on every agent you start, and on its hand-off;
+  never leave an agent on the session's model. Writing code and tests is the lighter model at every complexity, high
+  and max included.
 - **The fix pass's brief.** A fix pass after a review round is briefed with the surviving findings and
   their patches: each reproduced or traced finding's `Patch:` line in the round's `review.md`
   (`patches/<suffix>C<n>.patch` in the review folder, or `none: <reason>`), the failed criteria, the round's `Round ended`
@@ -274,8 +282,8 @@ works when, who waits on what, and what stalled. Keep it, with `projectId: PROJE
   `preview` (the preview step). A step you hand to an agent is that agent's run, not your span; a
   step with no span here (the intent check, the push, the summary, the hand-off) opens none.
 - `handoff` before you brief any agent (the spec, the builder, `/feature-review`'s runner or each
-  review phase agent), with `to` its full `agentName`, `model` from `MODEL` when given (a model
-  the board's hand-off accepts) and `effort` the step runs at; the hand-off opens the
+  review phase agent), with `to` its full `agentName`, `model` the step's own (`get_workflow`'s `model`)
+  and `effort` the step runs at; the hand-off opens the
   run and answers the `runId` you put in its brief. Give every agent you brief one block:
   `projectId`, `ticketId`, `runId`, `round` (the review round, or null outside a review),
   `agentName`, and the full text of the agent's report template pasted inline (`run-reports/<agent>.md`
@@ -293,6 +301,12 @@ works when, who waits on what, and what stalled. Keep it, with `projectId: PROJE
   any `STATUS`.
 
 ## Keeping the board current
+
+Send independent board calls in one message (a heartbeat with a span start, a post with a tick), not one
+turn each: every turn re-reads the whole context. A `get_ticket` or `get_project` read in full overflows the
+tool's limit once a ticket has a long feed, and the result is then paged back in: read them with
+`short: true`. The short ticket read keeps every human post, decision and comment, so nothing the human
+said is lost; read the full project only when you brief a Team agent and need its instructions.
 
 The ticket is part of the work, not a report on it: `post_update` after each meaningful step,
 `set_task_done` each task you finish, close every span and wait you opened, and rewrite the summary

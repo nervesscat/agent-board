@@ -101,7 +101,7 @@ describe('the ticket agent follows the project’s workflow (E1)', () => {
     expect(text).toContain("## Follow the project's workflow")
     expect(text).toContain('### Read the workflow')
     expect(text).toContain(
-      'Right after you read the ticket (`get_project` and `get_ticket`: the first two items of the workflow\'s "Read and claim" step), call **`get_workflow`** with `projectId: PROJECT` and `ticketId: TICKET`',
+      'Right after you read the ticket (`get_project` and `get_ticket`, both with `short: true`: the first two items of the workflow\'s "Read and claim" step), call **`get_workflow`** with `projectId: PROJECT` and `ticketId: TICKET`',
     )
     expect(text).toContain('**Run exactly the steps it lists, in the order it lists them**')
     expect(text).toContain("You never change a ticket's complexity or its workflow preset")
@@ -731,7 +731,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     expect(ticket).toContain('`write_run_report` with that `runId` closes the run')
     expect(ticket).toContain('`handoff` back with `from` its name when it returns')
     expect(ticket).toContain('`start_span` / `end_span` for a step you run yourself')
-    expect(ticket).toContain("`model` from `MODEL` when given (a model the board's hand-off accepts)")
+    expect(ticket).toContain("`model` the step's own (`get_workflow`'s `model`)")
 
     const orchestrator = flat(review('skills/todo-review/SKILL.md'))
     expect(orchestrator).toContain("Put the `runId` it answers in the ticket agent's brief")
@@ -746,12 +746,10 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
   it('threads model= from the review arguments into the phase hand-offs, and review-queue passes it through', () => {
     const text = skill()
     expect(text).toContain('| `model=<name>` | the model every phase runs on')
-    expect(text).toContain('`model` when `model=` was given and the board accepts it (leave')
-    expect(text).toContain(
-      '`model` when `model=` was given and the board accepts it (leave it off otherwise)',
-    )
-    expect(text).toContain("With `model=` given, pass it as `model` on each phase's `handoff`")
-    expect(text).toContain("never guess the session's model")
+    expect(text).toContain("`model` (the phase's model, from the workflow:")
+    expect(text).toContain('the stronger or the lighter model, or `model=` when given)')
+    expect(text).toContain("Pass each phase's `model` on its Agent call and on its `handoff`")
+    expect(text).toContain("guess the session's model")
     const runner = flat(review('agents/feature-review-runner.md'))
     expect(runner).toContain('passed to the skill as `model=<MODEL>`')
     const queue = flat(review('skills/review-queue/SKILL.md'))
@@ -761,15 +759,15 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
 
   it('todo-review carries MODEL to the ticket agent and the review step passes model= to /feature-review', async () => {
     const todo = flat(review('skills/todo-review/SKILL.md'))
-    expect(todo).toContain("`MODEL=<name>` when `model=` was given and the board's hand-off accepts it")
-    expect(todo).toContain('Pass `model` on the Agent call when `model=` was given')
+    expect(todo).toContain('`MODEL=<name>` (`model=`, else the lighter model),')
+    expect(todo).toContain('`model` on the Agent call: `model=` when given, else the lighter model')
     const ticket = review('agents/todo-review-ticket.md')
     const input = flat(section(ticket, '## Input'))
     expect(input).toContain(
       "`MODEL` (optional): the model this run is on (from `model=`), one the board's hand-off accepts",
     )
-    expect(input).toContain('passed to `/feature-review` as `model=<MODEL>` and on each `handoff`')
-    expect(flat(ticket)).toContain("`model` from `MODEL` when given (a model the board's hand-off accepts)")
+    expect(input).toContain('to `/feature-review` as `model=<MODEL>` only when the brief gives one')
+    expect(flat(ticket)).toContain("`model` the step's own (`get_workflow`'s `model`)")
     const reviewStep = flat(read(skillDir, 'workflow', 'review.md'))
     expect(reviewStep).toContain("`model=<MODEL>` when MODEL was given (one the board's hand-off accepts)")
     expect(flat(await workflowText('standard', 'mid'))).toContain(

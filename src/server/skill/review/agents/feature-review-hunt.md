@@ -1,6 +1,8 @@
 ---
 name: feature-review-hunt
 description: "Applies change-type checklists (security, reliability, and the categories the spec classifies) to a change and produces candidate findings, each with a concrete failure scenario. Used by the /feature-review skill as Phase 2."
+tools: Read, Glob, Grep, Bash, Write, ToolSearch, mcp__board__write_run_report, mcp__board__post_update, mcp__board__list_run_reports, mcp__board__get_run_report, mcp__board__heartbeat, mcp__board__start_span, mcp__board__end_span, mcp__board__start_wait, mcp__board__end_wait, mcp__playwright__*
+model: opus
 ---
 
 # Feature Review: Hunt Agent
