@@ -406,3 +406,24 @@ test('a ticket assigned "-" is not kept by Unassigned, and both survive a reload
   await expect(ticket(page, nobody.id, 'Nobody yet')).toBeVisible()
   await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
 })
+
+test('a stage in the address shows its name, never its key, while the project loads', async ({
+  page,
+  project,
+  api,
+}) => {
+  await seed(api)
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(`**/api/projects/${project.id}`, async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto(roadmapOf(project.id, '?stage=in_progress'))
+  const chip = page.getByText(/^Stage:/)
+  await expect(chip).toBeVisible()
+  await expect(chip).not.toContainText('in_progress')
+
+  release()
+  await expect(page.getByText('Stage: In progress')).toBeVisible()
+})

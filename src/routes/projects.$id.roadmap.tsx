@@ -193,12 +193,12 @@ function Roadmap() {
   const n = (count: number) => (isLoading ? '–' : count)
   const stageOptions = stages.filter((s) => ROADMAP_KINDS.includes(s.kind))
   const repos = project?.repos ?? []
-  // A repo the project does not know (it is still loading, or its request failed) has no name yet: the chip shows
-  // its id, so it still says what it filters by and can be removed.
+  // A stage or repo the project does not know (it is still loading, or its request failed) has no name yet: a stage
+  // shows a dash, never its key, and a repo its id, so the chip still says what it filters by and can be removed.
   const valueOf = (field: Field): string => {
     switch (field) {
       case 'stage':
-        return choice.stage.map((k) => stages.find((s) => s.key === k)?.name ?? k).join(', ')
+        return choice.stage.map((k) => stages.find((s) => s.key === k)?.name ?? '–').join(', ')
       case 'tag':
         return choice.tag.join(', ')
       case 'who':
