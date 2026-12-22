@@ -801,3 +801,19 @@ test('a tag list keeps its order while the panel is open, so a double click tick
   await expect(panel(page).getByRole('checkbox', { name: 'Billing', exact: true })).not.toBeChecked()
   await expect(page).not.toHaveURL(/tag=/)
 })
+
+test('a search typed as a JSON object or array is no search: the Roadmap stays whole, as the features page reads it', async ({
+  page,
+  project,
+  api,
+}) => {
+  // The search reads such a value as no value (never as the text "[object Object]" or "1,2").
+  const { feed, review, billing } = await seed(api)
+  for (const q of ['%7B%22a%22%3A1%7D', '%5B1%2C2%5D']) {
+    await page.goto(roadmapOf(project.id, `?q=${q}`))
+    await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
+    await expect(ticket(page, feed.id, 'Import the feed')).toBeVisible()
+    await expect(ticket(page, review.id, 'Feed review')).toBeVisible()
+    await expect(page.getByText('No ticket matches these filters.')).toHaveCount(0)
+  }
+})

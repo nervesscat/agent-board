@@ -45,8 +45,13 @@ describe('parseSearch', () => {
     expect(parseSearch('?tag=true')).toEqual({ tag: 'true' })
     expect(parseSearch('?tag=null')).toEqual({ tag: 'null' })
     expect(parseSearch('?who=[1]')).toEqual({ who: '[1]' })
-    expect(parseSearch('?q=[1,2]')).toEqual({ q: '[1,2]' })
-    expect(parseSearch('?q=true')).toEqual({ q: 'true' })
+  })
+
+  it('reads a search typed as a JSON array, object or boolean as the router always has: no search', () => {
+    // The features page has always read such a query as no query (the list stays whole): it stays so.
+    expect(parseSearch('?q=[1,2]')).toEqual({ q: [1, 2] })
+    expect(parseSearch('?q={"a":1}')).toEqual({ q: { a: 1 } })
+    expect(parseSearch('?q=true')).toEqual({ q: true })
   })
 
   it('reads a quoted text parameter as the text it holds, however it looks', () => {

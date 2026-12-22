@@ -11,22 +11,33 @@ const TEXT_PARAMS = ['tag', 'q', 'who'] as const
 const readJson = parseSearchWith(JSON.parse)
 
 /**
- * The router's `parseSearch` (see router.tsx): every route's address values are read as JSON, except that a text
- * param whose value is not a string reads as the text the address holds. That is a number spelled differently from
- * the number (`1.0`, `1e3`), or any other JSON reading (`[1,2]`, `true`, `null`), or a param given twice. A number
- * spelled as itself (`3`, `2024`) stays a number, as before, and the text consumers (the Roadmap's TEXT schema, the
- * features page) take either.
+ * The params that are a list of tags or names (`tag`, `who`): a value that is not a string is the text the address holds.
+ * Every value of such a param is a list item, so a bracketed text (`[1,2]`) keeps its own spelling too.
+ */
+const LIST_PARAMS = ['tag', 'who'] as const
+
+/**
+ * The router's `parseSearch` (see router.tsx): every route's address values are read as JSON, except for the text
+ * params. A number spelled differently from the number (`1.0`, `1e3`) is the text the address holds, for every text
+ * param (`tag`, `q`, `who`). A list param (`tag`, `who`) also reads any other JSON reading (`[1,2]`, `true`, `null`), or
+ * a param given twice, as the text the address holds. The search (`q`) keeps the rest as before: a JSON object or array
+ * there is no search, so the list stays whole, as the features page has always done. A number spelled as itself (`3`,
+ * `2024`) stays a number, as before, and the text consumers (the Roadmap's TEXT schema, the features page) take either.
  */
 export const parseSearch = (searchStr: string): Record<string, unknown> => {
   const parsed: Record<string, unknown> = { ...readJson(searchStr) }
   const raw = new URLSearchParams(searchStr)
   for (const key of TEXT_PARAMS) {
     const value = parsed[key]
-    // A text value stays as parsed; a number spelled as itself (`?tag=2024`) stays a number. Any other JSON reading
-    // (an array, an object, a boolean, null), or a param given twice (an array), is the text the address holds.
-    if (typeof value === 'string' || !raw.has(key)) continue
-    if (typeof value === 'number' && String(value) === raw.get(key)) continue
-    parsed[key] = raw.getAll(key).join(',')
+    if (!raw.has(key) || typeof value === 'string') continue
+    // A number spelled as itself (`?tag=2024`) stays a number; any other spelling of a number is the text typed.
+    if (typeof value === 'number') {
+      if (String(value) !== raw.get(key)) parsed[key] = raw.get(key)
+      continue
+    }
+    // Any other JSON reading (an array, an object, a boolean, null), or a list param given twice (an array), is the
+    // text of a list param. The search keeps those as the router always read them (no search).
+    if ((LIST_PARAMS as readonly string[]).includes(key)) parsed[key] = raw.getAll(key).join(',')
   }
   return parsed
 }

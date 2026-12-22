@@ -51,8 +51,9 @@ import { useHydrated } from '#/lib/useHydrated'
 
 // A text param. A value spelled as a number (`?repo=3`, `?tag=2024`, `?q=12`) reads as a number (see parseSearch in
 // src/lib/searchParams.ts), which a plain string would refuse: the param would be dropped, and the page redirected
-// without it. z.coerce.string() takes it back to the text it was typed as.
-const TEXT = z.coerce.string().optional().catch(undefined)
+// without it. So a number is taken back to its text. Anything else (a JSON array, object, boolean) is no value, as the
+// features page reads it: z.coerce.string() would have turned `{"a":1}` into the search "[object Object]".
+const TEXT = z.union([z.string(), z.number()]).transform(String).optional().catch(undefined)
 
 // The Roadmap's choice is in the URL: ?show= is the preset the chips pick (every ticket, those with something
 // blocked, or those in review), the fields are comma-separated lists (?stage=, ?tag=, ?who=, ?complexity=,
