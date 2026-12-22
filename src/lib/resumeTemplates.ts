@@ -18,6 +18,13 @@ import { claudeTier } from './runFacts'
 export const TEMPLATE_IDS = ['claude-code', 'codex-exec', 'opencode-run'] as const
 export type TemplateId = (typeof TEMPLATE_IDS)[number]
 
+/** The CLI each template runs (the agent client it is): what a resume run records as its CLI. */
+export const TEMPLATE_CLI: Record<TemplateId, 'claude' | 'codex' | 'opencode'> = {
+  'claude-code': 'claude',
+  'codex-exec': 'codex',
+  'opencode-run': 'opencode',
+}
+
 export const MODELS = ['haiku', 'sonnet', 'opus'] as const
 export type Model = (typeof MODELS)[number]
 

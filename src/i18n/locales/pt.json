@@ -1657,7 +1657,7 @@
     "unknown": "Desconhecido",
     "requested": "solicitado",
     "requestedAbout": "Sobre «solicitado»",
-    "requestedInfo": "O lançador ou o agente indicou o modelo usado. O registo da própria CLI não o confirmou.",
+    "requestedInfo": "O lançador ou o agente indicou o modelo usado. O quadro não o leu do registo da própria CLI.",
     "ranOn": "Executado com",
     "runOn": "Executado com"
   },

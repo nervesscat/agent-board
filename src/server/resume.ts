@@ -9,6 +9,7 @@ import { LEASE_TTL_MINUTES } from '#/lib/constants'
 import { RESUME_PRESETS, resumeCommandName } from '#/lib/resume'
 import {
   assemble,
+  TEMPLATE_CLI,
   chooseModelEffort,
   commandLine,
   isTemplateId,
@@ -695,6 +696,7 @@ export function startResume(s: Start): schema.TicketResume {
       template: template ?? '',
       model: picked?.model ?? '',
       effort: picked?.effort ?? '',
+      cli: template ? TEMPLATE_CLI[template] : '',
       choice: picked?.choice ?? '',
       session: session ?? '',
       reason: session ? `resumed session ${session}` : freshNote,

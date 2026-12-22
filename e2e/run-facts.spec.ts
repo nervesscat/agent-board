@@ -68,6 +68,9 @@ test('the ticket shows the model its run was started with, marked requested, and
   await step(page, 'verify').click()
   await expect(page.getByRole('dialog')).toContainText('Unknown')
   await expect(page.getByRole('dialog')).not.toContainText('Haiku')
+  // A reload shows the same words: they come from the board, not from the page's state.
+  await page.reload()
+  await expect(timeline(page).getByTestId('run-facts').first()).toContainText('Haiku 5.5')
   await page.keyboard.press('Escape')
   await timeline(page).screenshot({ path: test.info().outputPath('run-facts-desktop.png') })
   expect(errors).toEqual([])
@@ -139,4 +142,15 @@ test.describe('dark', () => {
     await expect(page.getByRole('dialog')).toContainText('Haiku 5.5')
     await page.getByRole('dialog').screenshot({ path: testInfo.outputPath('run-facts-dark-step.png') })
   })
+})
+
+test('a ticket with no runs shows no model line, only its empty timeline', async ({
+  page,
+  project,
+  human,
+}) => {
+  const t = await create(human, project, { title: 'Not started yet', status: 'in_progress' })
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  await expect(page.getByRole('heading', { name: 'Not started yet' })).toBeVisible()
+  await expect(timeline(page).getByTestId('run-facts')).toHaveCount(0)
 })

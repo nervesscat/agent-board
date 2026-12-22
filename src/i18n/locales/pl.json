@@ -1745,7 +1745,7 @@
     "unknown": "Nieznany",
     "requested": "zażądano",
     "requestedAbout": "O „zażądano”",
-    "requestedInfo": "Program uruchamiający lub agent podał, na jakim modelu działał przebieg. Własny zapis CLI tego nie potwierdził.",
+    "requestedInfo": "Program uruchamiający lub agent podał, na jakim modelu działał przebieg. Tablica nie odczytała tego z własnego zapisu CLI.",
     "ranOn": "Działał na",
     "runOn": "Działał na"
   },

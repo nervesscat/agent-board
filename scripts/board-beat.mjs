@@ -87,9 +87,9 @@ export function parseArgs(argv) {
   }
   // The run's facts as given: the flags, else the environment; an empty one is left out.
   const facts = {
-    cli: process.env.BOARD_CLI ?? '',
-    model: process.env.BOARD_MODEL ?? '',
-    effort: process.env.BOARD_EFFORT ?? '',
+    cli: (process.env.BOARD_CLI ?? '').trim(),
+    model: (process.env.BOARD_MODEL ?? '').trim(),
+    effort: (process.env.BOARD_EFFORT ?? '').trim(),
   }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
@@ -110,7 +110,7 @@ export function parseArgs(argv) {
     } else return { problem: USAGE }
   }
   const factProblem = checkFacts(facts)
-  if (factProblem) return { problem: factProblem }
+  if (factProblem) return { problem: `${factProblem}\n${USAGE}` }
   const whole = (n) => Number.isInteger(n) && n > 0
   if (!whole(out.project) || !whole(out.ticket)) return { problem: USAGE }
   if (!whole(out.intervalMs))

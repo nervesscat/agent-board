@@ -1657,7 +1657,7 @@
     "unknown": "Unknown",
     "requested": "requested",
     "requestedAbout": "About requested",
-    "requestedInfo": "The launcher or the agent said which model it ran on. The CLI's own record of the run did not confirm it.",
+    "requestedInfo": "The launcher or the agent said which model it ran on. The board has not read it from the CLI's own record.",
     "ranOn": "Ran on",
     "runOn": "Ran on"
   },

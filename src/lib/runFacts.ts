@@ -70,3 +70,35 @@ export function claudeTier(model: string): 'haiku' | 'sonnet' | 'opus' | null {
   const m = /^(?:[a-z0-9-]+\/)?claude-(haiku|sonnet|opus)-/i.exec(model)
   return m ? (m[1].toLowerCase() as 'haiku' | 'sonnet' | 'opus') : null
 }
+
+/** The stored fields a run's facts are read from: each value and its source (a row's, or a span's and its hand-off's). */
+type FactRow = Partial<
+  Record<'model' | 'effort' | 'cli' | 'modelSource' | 'effortSource' | 'cliSource', string>
+>
+
+/**
+ * A run's facts from the rows that carry them, in order: for each fact, the first row that names it gives the value and
+ * its source (a value with no source reads as requested, see factSource). The timeline and the run reports both read a
+ * run this way, so they agree: a span's own value first, then its hand-off's.
+ */
+export function runFactsOf(...rows: (FactRow | undefined)[]): RunFacts {
+  const sourceField = { model: 'modelSource', effort: 'effortSource', cli: 'cliSource' } as const
+  const fact = (f: 'model' | 'effort' | 'cli') => {
+    const row = rows.find((r) => r?.[f])
+    return {
+      value: row?.[f] ?? '',
+      source: row ? factSource(row[f] ?? '', row[sourceField[f]] ?? '') : ('' as FactSource),
+    }
+  }
+  const model = fact('model')
+  const effort = fact('effort')
+  const cli = fact('cli')
+  return {
+    model: model.value,
+    modelSource: model.source,
+    effort: effort.value,
+    effortSource: effort.source,
+    cli: cli.value,
+    cliSource: cli.source,
+  }
+}

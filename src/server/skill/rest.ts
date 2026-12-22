@@ -68,7 +68,7 @@ export const TOOL_ROUTES: Record<string, string> = {
   delete_run: 'DELETE /api/runs/:id',
   remove_workspace: 'DELETE /api/workspaces/:id',
   start_span:
-    'POST /api/projects/:id/tickets/:ticketId/events `{kind: "span_start", phase, round?, runId?, model?, effort?, cli?}` (answers runId and at; model is a CLI model id or opus, sonnet, haiku; effort low, medium or high; cli claude, codex or opencode; what you send is requested, and the CLI\'s own record replaces the model and cli where it names them; left out, the run takes what its launcher gave its heartbeats; runId is the hand-off that briefed the run, and the span is that run’s)',
+    "POST /api/projects/:id/tickets/:ticketId/events `{kind: \"span_start\", phase, round?, runId?, model?, effort?, cli?}` (answers runId and at; model is a CLI model id or opus, sonnet, haiku; effort low, medium or high; cli claude, codex or opencode; what you send is requested, and the CLI's own record replaces the model and cli where it names them; left out, an agent's own run takes what its launcher gave its heartbeats (a run a hand-off's runId starts takes only what was sent for it); runId is the hand-off that briefed the run, and the span is that run’s)",
   end_span: 'POST /api/projects/:id/tickets/:ticketId/events `{kind: "span_end", spanId?, phase?}`',
   handoff:
     'POST /api/projects/:id/tickets/:ticketId/events `{kind: "handoff", from?, to, model?, effort?, cli?}` (answers runId and at; the hand-off opens the run whose runId the sub-agent’s report names and closes; its facts are the sub-agent\'s own: the brief must name the runId, as `runId: <n>`, for the board to read the sub-agent\'s record)',

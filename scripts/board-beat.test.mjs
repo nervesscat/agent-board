@@ -496,3 +496,25 @@ describe('the run facts a launcher passes', () => {
     expect(sent[1].body).toEqual({ kind: 'heartbeat', note: '' })
   })
 })
+
+describe('the run facts from the environment', () => {
+  it('trims the values it reads, and a bad one is refused with the usage line', () => {
+    const restore = withEnv({
+      BOARD_TOKEN: 'secret',
+      BOARD_MODEL: 'claude-haiku-5-5 ',
+      BOARD_CLI: ' claude',
+      BOARD_EFFORT: undefined,
+    })
+    try {
+      expect(parseArgs(['--project', '1', '--ticket', '7']).facts).toEqual({
+        model: 'claude-haiku-5-5',
+        cli: 'claude',
+      })
+      expect(parseArgs(['--project', '1', '--ticket', '7', '--effort', 'max'])).toEqual({
+        problem: expect.stringContaining('usage: board-beat.mjs'),
+      })
+    } finally {
+      restore()
+    }
+  })
+})

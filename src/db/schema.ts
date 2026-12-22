@@ -949,6 +949,8 @@ export const ticketResumes = sqliteTable(
     template: text().$type<TemplateId | ''>().notNull().default(''),
     model: text().notNull().default(''),
     effort: text().notNull().default(''),
+    // The CLI the template runs (claude, codex or opencode), '' for a free-text command.
+    cli: text().notNull().default(''),
     choice: text().notNull().default(''),
     // The agent session this run resumed (the CLI's own id), '' when it started fresh.
     session: text().notNull().default(''),

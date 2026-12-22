@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import { db, schema } from '#/db'
 import { hasGitSide } from '#/lib/kinds'
-import { type FactSource, factSource } from '#/lib/runFacts'
+import { factSource, runFactsOf } from '#/lib/runFacts'
 import { REVIEW_ROUND_RECORDS, reviewPhaseRuns } from '#/lib/workflow'
 import {
   RUN_REPORT_AGENTS,
@@ -358,26 +358,6 @@ function checkedCounts(agent: string, known: Set<string>, counts: Record<string,
 const eventOf = (id: number) =>
   db.select().from(schema.ticketEvents).where(eq(schema.ticketEvents.id, id)).get()
 
-/** The three facts of a run, each with its source ('' when unknown). A run's span is read before its hand-off. */
-function runFactsOf(spanEv: schema.TicketEvent | undefined, handEv: schema.TicketEvent | undefined) {
-  const fact = (f: 'model' | 'effort' | 'cli') => {
-    const e = [spanEv, handEv].find((x) => x?.[f])
-    const source = { model: 'modelSource', effort: 'effortSource', cli: 'cliSource' } as const
-    return { value: e?.[f] ?? '', source: e ? factSource(e[f], e[source[f]]) : ('' as FactSource) }
-  }
-  const model = fact('model')
-  const effort = fact('effort')
-  const cli = fact('cli')
-  return {
-    model: model.value,
-    modelSource: model.source,
-    effort: effort.value,
-    effortSource: effort.source,
-    cli: cli.value,
-    cliSource: cli.source,
-  }
-}
-
 /**
  * Reads the CLI's record for the run a report names, before the report is written, and keeps what it names on the run's
  * start row (recordRunFacts): a hand-off-only run keeps its facts on the hand-off. A run with no record keeps its requested
@@ -403,7 +383,7 @@ function recordReportRun(
   if (!target) return
   const span = spanEv ? timeline.spans.find((s) => s.id === spanEv.id) : undefined
   const endAt = span && !span.open ? span.end : null
-  recordRunFacts(ticket.id, target, handEv !== undefined, endAt)
+  recordRunFacts(ticket, target, handEv !== undefined, endAt)
 }
 
 /**
@@ -461,6 +441,7 @@ function runOf(
     endedAt: end,
     durationMs: end === null ? 0 : Math.max(0, Date.parse(end) - Date.parse(start)),
     measured: end !== null,
+    // The span's facts, else its hand-off's (see runFactsOf).
     ...runFactsOf(spanEv, handEv),
     cycle: cycleOf(start),
   }
@@ -556,11 +537,33 @@ export function writeReport(
   return db.insert(schema.runReports).values(values).returning().get()
 }
 
+/**
+ * A stored report with its facts' sources read as they are: a row written before the sources were kept reads as
+ * requested where it names a value, and as unknown where it names none.
+ */
+const withFactSources = <
+  T extends {
+    model: string
+    effort: string
+    cli: string
+    modelSource: string
+    effortSource: string
+    cliSource: string
+  },
+>(
+  r: T,
+): T => ({
+  ...r,
+  modelSource: factSource(r.model, r.modelSource),
+  effortSource: factSource(r.effort, r.effortSource),
+  cliSource: factSource(r.cli, r.cliSource),
+})
+
 /** One report in full, scoped to its project: another project's is not found. */
 export function getReport(projectId: number, reportId: number): RunReport {
   const row = db.select().from(schema.runReports).where(eq(schema.runReports.id, reportId)).get()
   if (!row || row.projectId !== projectId) throw notFound('run report')
-  return row
+  return withFactSources(row)
 }
 
 export type RunReportFilter = { agent?: string; ticketId?: number; round?: number }
@@ -592,7 +595,7 @@ export function listReports(projectId: number, limit = 60, filter: RunReportFilt
   return rows
     .filter(({ report }) => !wanted || runKindOf(report.agent, known) === wanted)
     .slice(0, limit)
-    .map(({ report, ticketTitle }) => ({ ...report, ticketTitle }))
+    .map(({ report, ticketTitle }) => withFactSources({ ...report, ticketTitle }))
 }
 
 /** One ticket's reports, newest first (the ticket page's Agents side). */
@@ -603,6 +606,7 @@ export function ticketReports(ticketId: number): RunReport[] {
     .where(eq(schema.runReports.ticketId, ticketId))
     .orderBy(desc(schema.runReports.createdAt), desc(schema.runReports.id))
     .all()
+    .map(withFactSources)
 }
 
 /** A subagent run the work timeline records that has no report: the hand-off's flag. */

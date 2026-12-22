@@ -1506,7 +1506,8 @@ Each run (a span, or a hand-off's sub-agent) keeps three facts: the **CLI** it r
 - **requested**: what a launcher or the agent passed: `cli`, `model` and `effort` on a span start, a hand-off or
   a heartbeat. A beat's facts are kept for the agent's next run, and fill its open run where that run has none.
   `scripts/board-beat.mjs` sends them with `--cli`, `--model` and `--effort` (or `BOARD_CLI`, `BOARD_MODEL` and
-  `BOARD_EFFORT`).
+  `BOARD_EFFORT`). The launcher that starts an agent is not part of this repository: it passes these to the beat
+  it runs beside the agent.
 
 A value nobody gave or recorded reads as **unknown**, never as a guess from the agent's name or the complexity
 table. A helper's run never takes the briefing agent's facts. A run report takes its facts from its run only; a

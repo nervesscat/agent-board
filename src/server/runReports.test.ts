@@ -3427,10 +3427,18 @@ describe("a run's facts: the CLI, the model and the effort", () => {
     fs.rmSync(home, { recursive: true, force: true })
   })
 
-  /** A working folder on disk with the workspace row the board keeps for the ticket. */
+  /**
+   * A working folder on disk with the workspace row the board keeps for the ticket. The ticket is the builder's, so its
+   * own spans (named builder) are the ones whose top-level record is read (see recordRunFacts).
+   */
   function workFolder(ticketId: number, name = 'wt') {
     const dir = fs.mkdtempSync(path.join(home, `${name}-`))
     dbm.db.insert(dbm.schema.workspaces).values({ ticketId, name, path: dir }).run()
+    dbm.db
+      .update(dbm.schema.tickets)
+      .set({ assignee: 'builder' })
+      .where(eq(dbm.schema.tickets.id, ticketId))
+      .run()
     return dir
   }
   /** Claude Code's record folder for a working folder: its resolved path with each non-alphanumeric character as `-`. */
@@ -3843,4 +3851,153 @@ describe("a run's facts: the CLI, the model and the effort", () => {
       })
     },
   )
+
+  it('an agent’s span other than the ticket agent’s own never takes the top-level record of the folder', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'sub')
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'orch/builder-1',
+      model: 'opus',
+    })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'orch/builder-1' })
+    expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+      model: 'opus',
+      modelSource: 'requested',
+    })
+  })
+
+  it('two records that name different models for one run settle neither: the run keeps what was requested', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'two')
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'opus',
+    })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-sonnet-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+    expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+      model: 'opus',
+      modelSource: 'requested',
+    })
+  })
+
+  it('an empty fact is no value, as a field left out: a beat or a span with empty fields is accepted', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    expect(
+      await tool('heartbeat', {
+        projectId: pid,
+        ticketId: t.id,
+        agent: 'builder',
+        model: '',
+        effort: '',
+        cli: '',
+      }),
+    ).toMatchObject({ at: expect.any(String) })
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: '',
+      cli: '',
+    })
+    expect(eventOf(span.spanId)).toMatchObject({ model: '', modelSource: '', cli: '', cliSource: '' })
+  })
+
+  it('a later beat that names only some facts keeps the earlier ones, each from the newest beat that named it', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    await tool('heartbeat', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'builder',
+      model: 'claude-haiku-5-5',
+      effort: 'high',
+    })
+    await tool('heartbeat', { projectId: pid, ticketId: t.id, agent: 'builder', cli: 'codex' })
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+    })
+    expect(eventOf(span.spanId)).toMatchObject({
+      model: 'claude-haiku-5-5',
+      effort: 'high',
+      cli: 'codex',
+      cliSource: 'requested',
+    })
+  })
+
+  it('a launcher’s facts reach only the runs of its own lease: an older beat is a run that has ended', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    await tool('heartbeat', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'builder',
+      model: 'claude-haiku-5-5',
+      cli: 'claude',
+    })
+    // The beat is older than the lease: the run it was sent for has ended.
+    const beat = dbm.db
+      .select({ id: dbm.schema.ticketEvents.id })
+      .from(dbm.schema.ticketEvents)
+      .where(and(eq(dbm.schema.ticketEvents.ticketId, t.id), eq(dbm.schema.ticketEvents.kind, 'heartbeat')))
+      .get()!
+    dbm.db
+      .update(dbm.schema.ticketEvents)
+      .set({ at: new Date(Date.now() - 60 * MIN).toISOString() })
+      .where(eq(dbm.schema.ticketEvents.id, beat.id))
+      .run()
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+    })
+    expect(eventOf(span.spanId)).toMatchObject({ model: '', cli: '' })
+  })
+
+  it('a report read back names a stored legacy fact as requested, and an unknown one as unknown', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'opus',
+    })
+    const written = await tool('write_run_report', {
+      projectId: pid,
+      ticketId: t.id,
+      agent: 'builder',
+      runId: span.runId,
+      sections: { brief: 'Run.' },
+    })
+    // A row written before the sources were kept: the value with no source.
+    dbm.db
+      .update(dbm.schema.runReports)
+      .set({ modelSource: '', effortSource: '', cliSource: '' })
+      .where(eq(dbm.schema.runReports.id, written.id))
+      .run()
+    expect(await tool('get_run_report', { projectId: pid, reportId: written.id })).toMatchObject({
+      model: 'opus',
+      modelSource: 'requested',
+      effortSource: '',
+      cliSource: '',
+    })
+  })
 })

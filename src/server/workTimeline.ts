@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, isNull, ne, or } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, or } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db, schema } from '#/db'
@@ -100,11 +100,18 @@ function factsOf(values: { model: string; effort: string; cli: string }): RunFac
 }
 
 /**
- * The facts a launcher gave the agent on its newest heartbeat that carried any (its `agent` is the name the beat was
- * sent under, so a helper's beat never reaches the ticket agent's runs and the reverse).
+ * The facts a launcher gave the agent on its beats: each fact is the newest beat's that named it. Only the beats within
+ * the lease count: a launcher beats while the run it started is going, so a beat older than the lease belongs to a run
+ * that has ended, and a later run started by hand does not inherit its facts. The beats' `agent` is the name the beat
+ * was sent under, so a helper's beat never reaches the ticket agent's runs and the reverse.
  */
-function launcherFacts(ticketId: number, agent: string): { model: string; effort: string; cli: string } {
-  const row = db
+function launcherFacts(
+  ticketId: number,
+  agent: string,
+  now: Date = new Date(),
+): { model: string; effort: string; cli: string } {
+  const since = new Date(now.getTime() - LEASE_TTL_MINUTES * 60_000).toISOString()
+  const beats = db
     .select({
       model: schema.ticketEvents.model,
       effort: schema.ticketEvents.effort,
@@ -116,6 +123,7 @@ function launcherFacts(ticketId: number, agent: string): { model: string; effort
         eq(schema.ticketEvents.ticketId, ticketId),
         eq(schema.ticketEvents.kind, 'heartbeat'),
         eq(schema.ticketEvents.agent, agent),
+        gte(schema.ticketEvents.at, since),
         or(
           ne(schema.ticketEvents.model, ''),
           ne(schema.ticketEvents.effort, ''),
@@ -124,9 +132,9 @@ function launcherFacts(ticketId: number, agent: string): { model: string; effort
       ),
     )
     .orderBy(desc(schema.ticketEvents.id))
-    .limit(1)
-    .get()
-  return { model: row?.model ?? '', effort: row?.effort ?? '', cli: row?.cli ?? '' }
+    .all()
+  const newest = (fact: 'model' | 'effort' | 'cli') => beats.find((b) => b[fact])?.[fact] ?? ''
+  return { model: newest('model'), effort: newest('effort'), cli: newest('cli') }
 }
 
 /**
@@ -196,13 +204,23 @@ function workspaceFolders(ticketId: number): string[] {
  * by the hand-off's id, which its brief names.
  */
 export function recordRunFacts(
-  ticketId: number,
-  start: { id: number; at: string; refId: number | null; modelSource: string; cliSource: string },
+  ticket: { id: number; assignee: string },
+  start: {
+    id: number
+    at: string
+    refId: number | null
+    agent: string
+    modelSource: string
+    cliSource: string
+  },
   helper: boolean,
   endAt: string | null,
 ) {
   if (start.modelSource === 'recorded' && start.cliSource === 'recorded') return
-  const folders = workspaceFolders(ticketId)
+  // An own run (no hand-off) is the ticket agent's: only its own spans are read from the top-level record, so another
+  // agent's span in the same folder (a sub-identity's, say) never takes the ticket agent's model.
+  if (!helper && start.agent !== ticket.assignee) return
+  const folders = workspaceFolders(ticket.id)
   if (folders.length === 0) return
   const run = recordedRun({
     folders,
@@ -393,7 +411,7 @@ export function endSpan(
   })
   endRunReports(start, event.at)
   // A span started with a hand-off is a helper's run; an own run is the agent's (its record is the agent's session).
-  recordRunFacts(t.id, start, start.refId !== null, event.at)
+  recordRunFacts(t, start, start.refId !== null, event.at)
   return { event, span: { id: start.id, phase: start.phase, round: start.round, ...duration(start, event) } }
 }
 
@@ -853,11 +871,18 @@ export const eventBase = {
  * included), the effort (low, medium or high) and the CLI it runs in. Left out, a fact is unknown or inherited (see
  * requestedFacts). The refusal names the allowed values.
  */
-const RunModel = z.string().regex(MODEL_ID_PATTERN, `model must be a CLI model id: ${MODEL_ID_RULE}`)
-const RunEffort = z.enum(RUN_REPORT_EFFORTS, {
-  error: `effort must be one of: ${RUN_REPORT_EFFORTS.join(', ')}`,
+// '' is no value (a client that sends its empty fields), as the field left out: stored as unknown, never refused.
+const RunModel = z.string().refine((v) => v === '' || MODEL_ID_PATTERN.test(v), {
+  message: `model must be a CLI model id: ${MODEL_ID_RULE}`,
 })
-const RunCli = z.enum(RUN_CLIS, { error: `cli must be one of: ${RUN_CLIS.join(', ')}` })
+const RunEffort = z
+  .string()
+  .refine((v) => v === '' || (RUN_REPORT_EFFORTS as readonly string[]).includes(v), {
+    message: `effort must be one of: ${RUN_REPORT_EFFORTS.join(', ')}`,
+  })
+const RunCli = z.string().refine((v) => v === '' || (RUN_CLIS as readonly string[]).includes(v), {
+  message: `cli must be one of: ${RUN_CLIS.join(', ')}`,
+})
 const runSettings = { model: RunModel.optional(), effort: RunEffort.optional(), cli: RunCli.optional() }
 /** Each agent kind's fields, as the tool of that name and the REST body of that kind take them. */
 export const eventFields = {

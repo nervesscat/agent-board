@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next'
 import { shared } from '#/i18n'
 
 import { LEASE_TTL_MINUTES, type EventKind, type StageKind } from './constants'
-import { type FactSource, type RunFacts, factSource } from './runFacts'
+import { type RunFacts, runFactsOf } from './runFacts'
 import { isBoardRecord } from './roles'
 
 /**
@@ -236,32 +236,6 @@ const LIVE_KINDS: readonly StageKind[] = ['active', 'blocked', 'review', 'approv
 export type Interval = [start: number, end: number]
 
 /** The intervals merged into disjoint ones, in order; empty and inverted ones drop out. */
-/**
- * The facts of a run, each with its source: the span's own value, else its hand-off's (a helper's brief). A value with no
- * source reads as requested (a row written before sources were kept); an empty value is unknown.
- */
-function runFactsOf(span: TimelineEvent, handoff: TimelineEvent | undefined): RunFacts {
-  const fact = (f: 'model' | 'effort' | 'cli') => {
-    const e = [span, handoff].find((x) => x?.[f])
-    const sourceOf = { model: 'modelSource', effort: 'effortSource', cli: 'cliSource' } as const
-    return {
-      value: e?.[f] ?? '',
-      source: e ? factSource(e[f] ?? '', e[sourceOf[f]] ?? '') : ('' as FactSource),
-    }
-  }
-  const model = fact('model')
-  const effort = fact('effort')
-  const cli = fact('cli')
-  return {
-    model: model.value,
-    modelSource: model.source,
-    effort: effort.value,
-    effortSource: effort.source,
-    cli: cli.value,
-    cliSource: cli.source,
-  }
-}
-
 export function union(intervals: Interval[]): Interval[] {
   const sorted = intervals.filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0])
   const out: Interval[] = []

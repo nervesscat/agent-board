@@ -1657,7 +1657,7 @@
     "unknown": "Unbekannt",
     "requested": "angefordert",
     "requestedAbout": "Über „angefordert“",
-    "requestedInfo": "Der Starter oder der Agent hat angegeben, mit welchem Modell der Lauf lief. Der eigene Protokolleintrag der CLI hat es nicht bestätigt.",
+    "requestedInfo": "Der Starter oder der Agent hat angegeben, mit welchem Modell der Lauf lief. Das Board hat es nicht aus dem eigenen Protokoll der CLI gelesen.",
     "ranOn": "Lief mit",
     "runOn": "Lief mit"
   },

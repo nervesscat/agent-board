@@ -16,9 +16,9 @@ export type RunFactsView = {
 
 /**
  * A run's model, effort and CLI in one quiet line. An unknown model reads "Unknown", never a guess from the agent's
- * name. A model that is only requested (a launcher or the agent said so, and the CLI's own record did not confirm it)
- * carries the word "requested", and its explanation sits behind an info icon. `compact` is the model alone, for a row
- * that is itself a button (a button cannot hold another control).
+ * name. A model that is only requested (a launcher or the agent said so, and the board did not read it from the CLI's
+ * own record) carries the word "requested", and its explanation sits behind an info icon. `compact` keeps the same
+ * words without the icon, for a row that is itself a button (a button cannot hold another control).
  */
 export function RunFactsLine({
   facts,
@@ -46,17 +46,20 @@ export function RunFactsLine({
       )}
     >
       {label && <span>{label}</span>}
-      <span data-fact="model" className={model ? 'text-foreground' : undefined}>
+      <span data-fact="model" className={model ? 'break-all text-foreground' : 'break-all'}>
         {model ? modelLabel(model) : t('runFacts.unknown')}
       </span>
-      {modelSource === 'requested' && !compact && (
-        <span className="inline-flex items-center gap-0.5">
+      {modelSource === 'requested' &&
+        (compact ? (
           <span data-fact="requested">{t('runFacts.requested')}</span>
-          <InfoTip label={t('runFacts.requestedAbout')} text={t('runFacts.requestedInfo')} />
-        </span>
-      )}
-      {!compact && effort && <span data-fact="effort">{t('runReport.effort', { effort })}</span>}
-      {!compact && cli && <span data-fact="cli">{cliLabel(cli)}</span>}
+        ) : (
+          <span className="inline-flex items-center gap-0.5">
+            <span data-fact="requested">{t('runFacts.requested')}</span>
+            <InfoTip label={t('runFacts.requestedAbout')} text={t('runFacts.requestedInfo')} />
+          </span>
+        ))}
+      {effort && <span data-fact="effort">{t('runReport.effort', { effort })}</span>}
+      {cli && <span data-fact="cli">{cliLabel(cli)}</span>}
     </span>
   )
 }

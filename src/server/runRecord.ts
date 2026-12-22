@@ -30,6 +30,8 @@ import {
  *   hand-off's runId (the brief says so). A helper never takes the parent's record: the parent's lines are not its own.
  * - Codex is not read: its record shape is not verified here (codex is not installed on the board's machine), so its
  *   runs keep the values they were requested with.
+ * - Two records that name different models for the same run cannot be told apart from each other: no model is read
+ *   (the run keeps what was requested), rather than one of them being guessed.
  */
 
 /** What a run's record says: the CLI it ran in and the model it named most (its window's most used model). */
@@ -50,8 +52,11 @@ export interface RecordWindow {
   homedir?: string
 }
 
-/** A record larger than this is not read: a run's facts are not worth the time of a huge file. */
-const MAX_RECORD_BYTES = 64 * 1024 * 1024
+/**
+ * Only the last this many bytes of a record are read: a run's replies are at the end of its record, and a long session's
+ * record is far larger than one run. A record larger than this is read from its tail, its first (partial) line dropped.
+ */
+const MAX_RECORD_BYTES = 8 * 1024 * 1024
 /** A run's last reply can be flushed a moment after its span ends: its lines count up to this late. */
 const END_SLOP_MS = 5_000
 /**
@@ -72,14 +77,24 @@ function inWindow(at: number, w: RecordWindow): boolean {
   return at >= w.startMs && at <= end
 }
 
-/** A record's text, or null when it is missing, unreadable or larger than the read bound. */
+/** The tail of a record's text (at most MAX_RECORD_BYTES), or null when it is missing or unreadable. */
 function recordText(file: string): string | null {
+  let fd: number | undefined
   try {
-    const st = fs.statSync(file)
-    if (!st.isFile() || st.size > MAX_RECORD_BYTES) return null
-    return fs.readFileSync(file, 'utf8')
+    fd = fs.openSync(file, 'r')
+    const size = fs.fstatSync(fd).size
+    if (size === 0) return ''
+    const want = Math.min(size, MAX_RECORD_BYTES)
+    const buf = Buffer.alloc(want)
+    const n = fs.readSync(fd, buf, 0, want, size - want)
+    const text = buf.subarray(0, n).toString('utf8')
+    if (want === size) return text
+    // The first line of a tail is cut where the read began: it is not a line, so it is dropped.
+    return text.slice(text.indexOf('\n') + 1)
   } catch {
     return null
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd)
   }
 }
 
@@ -101,9 +116,9 @@ function countClaudeLines(text: string, w: RecordWindow, sidechain: boolean, cou
   }
 }
 
-/** The most used model of a count, as the run's record (null when the counts are empty). */
-function mostUsed(cli: RunCli, count: Map<string, number>): RecordedRun | null {
-  let model = ''
+/** The most used model of a count (null when the count is empty). */
+function mostUsed(count: Map<string, number>): string | null {
+  let model: string | null = null
   let n = 0
   for (const [m, c] of count) {
     if (c > n) {
@@ -111,24 +126,43 @@ function mostUsed(cli: RunCli, count: Map<string, number>): RecordedRun | null {
       n = c
     }
   }
-  return n > 0 ? { cli, model } : null
+  return model
+}
+
+/**
+ * The run's model from the records it was read from (one count per record): the most used across them, unless two
+ * records name different models for it, which no one of them can settle (null).
+ */
+function decided(cli: RunCli, perRecord: Map<string, Map<string, number>>): RecordedRun | null {
+  const tops = new Set<string>()
+  const total = new Map<string, number>()
+  for (const counts of perRecord.values()) {
+    const top = mostUsed(counts)
+    if (top === null) continue
+    tops.add(top)
+    for (const [m, c] of counts) total.set(m, (total.get(m) ?? 0) + c)
+  }
+  if (tops.size > 1) return null
+  const model = mostUsed(total)
+  return model === null ? null : { cli, model }
 }
 
 /** Claude Code: the ticket agent's session record, or the helper's sub-agent transcript that its brief names. */
 function claudeRecorded(w: RecordWindow, env: NodeJS.ProcessEnv, home: string): RecordedRun | null {
-  const count = new Map<string, number>()
-  const seen = new Set<string>()
+  const perRecord = new Map<string, Map<string, number>>()
   for (const folder of w.folders) {
     const paths = folderPaths(folder)
     const longName = claudeFolderName(folder).length > CLAUDE_NAME_MAX
     for (const dir of claudeRecordDirs(folder, env, home)) {
       if (!w.helper) {
         for (const f of filesIn(dir, SESSION_FILE)) {
-          if (seen.has(f.file) || f.mtimeMs < w.startMs - MTIME_SLOP_MS) continue
-          seen.add(f.file)
+          if (perRecord.has(f.file) || f.mtimeMs < w.startMs - MTIME_SLOP_MS) continue
           if (!belongsToFolder(headOf(f.file), paths, longName)) continue
           const text = recordText(f.file)
-          if (text !== null) countClaudeLines(text, w, false, count)
+          if (text === null) continue
+          const counts = new Map<string, number>()
+          countClaudeLines(text, w, false, counts)
+          perRecord.set(f.file, counts)
         }
         continue
       }
@@ -141,18 +175,20 @@ function claudeRecorded(w: RecordWindow, env: NodeJS.ProcessEnv, home: string): 
       }
       for (const session of sessions) {
         for (const f of filesIn(path.join(dir, session.name, 'subagents'), SUBAGENT_FILE)) {
-          if (seen.has(f.file) || f.mtimeMs < w.startMs - MTIME_SLOP_MS) continue
-          seen.add(f.file)
+          if (perRecord.has(f.file) || f.mtimeMs < w.startMs - MTIME_SLOP_MS) continue
           const head = headOf(f.file)
           if (!head || !briefNames(w).test(head.toString('utf8'))) continue
           if (!belongsToFolder(head, paths, longName)) continue
           const text = recordText(f.file)
-          if (text !== null) countClaudeLines(text, w, true, count)
+          if (text === null) continue
+          const counts = new Map<string, number>()
+          countClaudeLines(text, w, true, counts)
+          perRecord.set(f.file, counts)
         }
       }
     }
   }
-  return mostUsed('claude', count)
+  return decided('claude', perRecord)
 }
 
 /** OpenCode's store, opened read-only; null when it is missing or cannot be opened. */
@@ -183,7 +219,7 @@ function opencodeRecorded(w: RecordWindow, env: NodeJS.ProcessEnv, home: string)
           ORDER BY time_updated DESC LIMIT 20`,
       )
       .all(...dirs, w.startMs, ...OPENCODE_STORAGE_VERSIONS) as { id: string }[]
-    const count = new Map<string, number>()
+    const perRecord = new Map<string, Map<string, number>>()
     for (const { id } of sessions) {
       if (w.helper) {
         const first = store
@@ -199,6 +235,7 @@ function opencodeRecorded(w: RecordWindow, env: NodeJS.ProcessEnv, home: string)
             WHERE session_id = ? AND type = 'assistant' ORDER BY seq`,
         )
         .all(id) as { data: string; at: number }[]
+      const counts = new Map<string, number>()
       for (const m of messages) {
         if (!inWindow(Number(m.at), w)) continue
         const model = (JSON.parse(m.data) as { model?: { id?: unknown; providerID?: unknown } }).model
@@ -208,10 +245,11 @@ function opencodeRecorded(w: RecordWindow, env: NodeJS.ProcessEnv, home: string)
             ? `${model.providerID}/${model.id}`
             : model.id
         if (!MODEL_ID_PATTERN.test(name)) continue
-        count.set(name, (count.get(name) ?? 0) + 1)
+        counts.set(name, (counts.get(name) ?? 0) + 1)
       }
+      if (counts.size > 0) perRecord.set(id, counts)
     }
-    return mostUsed('opencode', count)
+    return decided('opencode', perRecord)
   } catch {
     return null
   } finally {

@@ -1613,7 +1613,7 @@
     "unknown": "Tidak diketahui",
     "requested": "diminta",
     "requestedAbout": "Tentang “diminta”",
-    "requestedInfo": "Peluncur atau agen menyebutkan model yang dipakai. Catatan CLI sendiri belum mengonfirmasinya.",
+    "requestedInfo": "Peluncur atau agen menyebutkan model yang dipakai. Papan belum membacanya dari catatan CLI sendiri.",
     "ranOn": "Dijalankan dengan",
     "runOn": "Dijalankan dengan"
   },
