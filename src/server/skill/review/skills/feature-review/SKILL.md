@@ -64,7 +64,7 @@ names. Go on as below, and say in the run's summary which of these applied:
   `~/.claude/agents/`, but the session did not load them. Start a general-purpose agent whose prompt
   says to read `~/.claude/agents/<type>.md` (everything after its frontmatter) as its instructions,
   followed by the brief this skill gives it, at the same effort.
-- **No Agent tool** (a subagent cannot start subagents): run each phase yourself, in order, following
+- **No Agent tool** (this session cannot start subagents): run each phase yourself, in order, following
   its agent file as your own instructions; phases this skill runs in parallel run one after the other.
 - **No board-run preview of your worktree** (the board's machine cannot see it): push the branch, then
   `preview_branch` (`POST /api/tickets/:id/branch-preview`): the board fetches the branch into a
@@ -680,7 +680,7 @@ and never posts a new hand-off: whoever hands the ticket off rewrites the summar
 and the review answers them, it replies under their post, never with a new top-level post: the
 plan first, then the result with its proofs.
 
-1. **The project's agents brief the phases.** `get_project` → `agents`. For each phase, the agent is the
+1. **The project's agents brief the phases.** `get_project` in full (not `short: true`, which leaves out the agents' `instructions`) → `agents`. For each phase, the agent is the
    one `agents=` names at the phase's place in `phases=` (an `agents=` given in the call, else the one the
    ticket's workflow gave with the plan, **The plan** rule 2); with neither, the project's agent named
    like the phase (`spec`, `env`, `verify`, `hunt`, `refute`, `merge`, `intent`). When the project has

@@ -91,9 +91,9 @@ Every step in the text has the same parts:
   never leave an agent on the session's model. Writing code and tests is the lighter model at every complexity, high
   and max included. If you have no Agent tool (the nesting limit: this run was started by an agent), run the steps that
   would start an agent yourself, in order, on your own model; the review phases then run on the stronger model you were
-  started on, as the todo-review skill's nesting-limit rule set. The intent check is the one exception to running a
-  step yourself: run inline, it re-reads only the human's words, the attachments and the result, and its report says it
-  ran inline without blinding (never the spec or the plan).
+  started on, as the todo-review skill's nesting-limit rule set. The intent check is never run inline: it must be blind,
+  and a session that runs it has seen the spec and the plan. Without an Agent tool, leave it to the orchestrator, which
+  starts the intent agent, and say so on the ticket.
 - **The fix pass's brief.** A fix pass after a review round is briefed with the surviving findings and
   their patches: each reproduced or traced finding's `Patch:` line in the round's `review.md`
   (`patches/<suffix>C<n>.patch` in the review folder, or `none: <reason>`), the failed criteria, the round's `Round ended`

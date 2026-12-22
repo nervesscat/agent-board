@@ -763,7 +763,7 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     )
   })
 
-  it('todo-review carries MODEL to the ticket agent and the review step passes model= to /feature-review', async () => {
+  it('todo-review carries MODEL to the ticket agent only, and no review phase is passed the ticket agent’s model', async () => {
     const todo = flat(review('skills/todo-review/SKILL.md'))
     expect(todo).toContain('`MODEL=<name>` when `model=` was given')
     expect(todo).toContain('`model` on the Agent call: `model=` when given, else the lighter model')

@@ -131,7 +131,7 @@ Loop until nothing is pending or running:
   `feature-review-runner` per PR, all in one message when several start together, with:
   `REPO=<abs path>`, `TARGET=<number>`, `PORTS=<slot range>`, `BROWSER=<yes|no>`, `ROUND=1`,
   `MODEL=<name>` and `EFFORT=<level>` when given, and the pass-through flags. Pass `model` on the
-  Agent call: `model=` when given, else the lighter model (the builder step's `model` in `get_workflow`), or the stronger one under **Nesting limit** above. When the PR is a ticket's, pass `effort` on the Agent call and `effort=` to the runner as the ticket's complexity
+  Agent call: `model=` when given, else the lighter model (the builder step's `model` in `get_workflow`; for a repo with no board project, leave `model` off: the runner's agent file names it), or the stronger one under **Nesting limit** above. When the PR is a ticket's, pass `effort` on the Agent call and `effort=` to the runner as the ticket's complexity
   sets it (`low` for low, `medium` for mid and high, `high` for max). On the board, before spawning
   a runner whose PR has a ticket, call `handoff` on that ticket with `to` the runner's `agentName`
   (its last segment must name the runner role: e.g. `review-queue/runner-1`, or `runner-1` with no
