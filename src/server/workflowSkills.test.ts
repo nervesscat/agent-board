@@ -717,7 +717,9 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     expect(queue).toContain('${CLAUDE_SKILL_DIR}/../../run-reports/runner.md')
     expect(queue).toContain('never a path')
     expect(queue).toContain('starts no span of its own')
-    expect(queue).toContain("`model` when `model=` was given and the board's hand-off accepts it")
+    expect(queue).toContain(
+      "`model` (`model=` when given, else the lighter model; one the board's hand-off accepts)",
+    )
 
     const ticket = flat(review('agents/todo-review-ticket.md'))
     expect(ticket).toContain('`handoff` before you brief any agent')
@@ -754,7 +756,9 @@ describe('review rounds converge: a severity scale, delta rounds, a spec written
     expect(runner).toContain('passed to the skill as `model=<MODEL>`')
     const queue = flat(review('skills/review-queue/SKILL.md'))
     expect(queue).toContain("handoff` on that ticket with `to` the runner's `agentName`")
-    expect(queue).toContain("`model` when `model=` was given and the board's hand-off accepts it")
+    expect(queue).toContain(
+      "`model` (`model=` when given, else the lighter model; one the board's hand-off accepts)",
+    )
   })
 
   it('todo-review carries MODEL to the ticket agent and the review step passes model= to /feature-review', async () => {

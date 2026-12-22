@@ -3,7 +3,14 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { COMPLEXITIES } from './constants'
-import { AGENT_LABELS, ROLE_MODEL, WORKFLOW_PRESET_DEFS, type ReviewSubStepDef } from './workflow'
+import {
+  AGENT_LABELS,
+  ROLE_MODEL,
+  resolveWorkflow,
+  WORKFLOW_PRESET_DEFS,
+  type ReviewSubStepDef,
+  type ResolvedSubStep,
+} from './workflow'
 import { COMPLEXITY_TABLE } from './resumeTemplates'
 
 const AGENTS_DIR = path.join(import.meta.dirname, '../server/skill/review/agents')
@@ -49,6 +56,32 @@ describe('the model and effort the served workflow gives each step and phase', (
     for (const p of standard) {
       const mechanical = p.phase === 'env' || p.phase === 'merge'
       expect(p.effort, p.id).toBe(mechanical ? 'low' : null)
+    }
+  })
+})
+
+describe('what get_workflow serves: the model of each step, and of each phase, and its effort', () => {
+  const resolvedPhases = (list: readonly ResolvedSubStep[]): ResolvedSubStep[] =>
+    list.flatMap((p) => [p, ...resolvedPhases(p.children)])
+
+  it('gives every step the model of its role, in every preset', () => {
+    for (const preset of ['light', 'standard', 'thorough', 'maximum'] as const) {
+      const wf = resolveWorkflow(preset, null, 'mid')
+      expect(wf.steps.length, preset).toBeGreaterThan(0)
+      for (const step of wf.steps) expect(step.model, `${preset} ${step.id}`).toBe(ROLE_MODEL[step.agent])
+    }
+  })
+
+  it('gives each review phase its role’s model, and only env and merge the low effort', () => {
+    for (const preset of ['standard', 'thorough', 'maximum'] as const) {
+      const review = resolveWorkflow(preset, null, 'mid').steps.find((s) => s.id === 'review')
+      expect(review?.review, preset).not.toBeNull()
+      const phases = resolvedPhases(review!.review!.phases)
+      expect(phases.length, preset).toBeGreaterThan(0)
+      for (const p of phases) {
+        expect(p.model, `${preset} ${p.id}`).toBe(ROLE_MODEL[p.agent])
+        expect(p.effort, `${preset} ${p.id}`).toBe(p.phase === 'env' || p.phase === 'merge' ? 'low' : null)
+      }
     }
   })
 })

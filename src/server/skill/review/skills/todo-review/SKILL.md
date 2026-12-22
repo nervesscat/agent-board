@@ -44,7 +44,7 @@ Parse `$ARGUMENTS` as space-separated tokens:
 | a number | work only these ticket ids, in this order | every eligible To do ticket |
 | `parallel=N` | maximum tickets in flight, 1 to N+1 (so 1 to 3 with N = 2; the cap is one more than the repo's test slots, since a ticket waiting for one still does its light work), tickets of the same repo included | 2 |
 | `depth=auto\|light\|standard\|deep` | the review depth: `auto` lets each ticket agent pick it from the size of its change (`todo-review-ticket`, "Review depth"); any other value is used for every ticket and every round. The depth never drops a phase: every round runs every phase the ticket's workflow lists for the round's shape, `light` included; the depths differ only in how hard the hunts look and the stability report. The depth is not the workflow's preset | `auto` |
-| `model=<name>` | the ticket agents' own model; each ticket agent routes the agents it starts by the kind of work (the workflow's model per step: the stronger model for investigation, the lighter one for building, testing and mechanical runs), never by the session's model | the lighter model |
+| `model=<name>` | the ticket agents' own model; each ticket agent routes the agents it starts by the kind of work (the workflow's model per step: the stronger model for investigation, the lighter one for building, testing and mechanical runs), never by the session's model (one the board's hand-off accepts) | the lighter model |
 | `dry` | inventory and schedule only: write the plan, start nothing | off |
 
 ## Step 1: Inventory
@@ -140,7 +140,7 @@ Loop until nothing is pending or running:
   `DEPTH=<light|standard|deep>` when
   `depth=` was given and is not `auto`, `AS=<agent name>` when the ticket is reserved,
   `PILOT=<the human's answer, in their words, and the facts the pilot lanes found>` when this lane
-  starts after a pilot card, `MODEL=<name>` when `model=` was given (it names the model of the review's phases, so it is passed on only when given),
+  starts after a pilot card, `MODEL=<name>` when `model=` was given (the ticket agent's own model; it is never passed on to the review),
   and `QUEUE` and `RUN` (the ticket agent takes its test slots from `QUEUE/locks/`). Pass
   `model` on the Agent call: `model=` when given, else the lighter model (the ticket agent's own model; it routes the agents it starts by the kind of work, not by the session's model). Pass `effort` on the Agent call
   as the ticket's complexity sets it: `low` for low, `medium` for mid and high, `high` for max; the ticket agent passes
@@ -156,7 +156,7 @@ Loop until nothing is pending or running:
   the ticket's posts itself. They run in the background; do
   not poll. Continue when a completion notification arrives. Record each start on the ticket's work
   timeline: `handoff` with `projectId`, `ticketId`, `to` the ticket agent's name, `model` (`model=`, else the
-  lighter model), and `effort` when given. Put the `runId` it answers in the ticket agent's brief, and have it put the brief
+  lighter model; one the board's hand-off accepts), and `effort` when given. Put the `runId` it answers in the ticket agent's brief, and have it put the brief
   block in every agent brief it hands out (the spec, the builder, `/feature-review`'s runner and
   each review phase agent): `projectId`, `ticketId`, `runId` (the `handoff` that opened that
   agent's run), `round`, `agentName` and the agent's report template text pasted inline (read from

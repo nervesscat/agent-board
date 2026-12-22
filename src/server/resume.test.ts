@@ -1138,6 +1138,29 @@ describe('resume templates: the command the board runs', () => {
     resume.stopWatching()
   })
 
+  it('never passes the board’s own subagent-model variable to a resumed run', async () => {
+    const calls = stubRunner()
+    await setTemplate('claude-code')
+    const ticket = features.createTicket(
+      projectId,
+      { title: 'Inherited env', status: 'in_progress', assignee: AGENT, complexity: 'mid' },
+      AGENT,
+    )
+    features.addWorkspace(ticket.id, { name: 'wt', path: tmp, agent: AGENT }, AGENT)
+    const saved = process.env.CLAUDE_CODE_SUBAGENT_MODEL
+    process.env.CLAUDE_CODE_SUBAGENT_MODEL = 'haiku'
+    try {
+      const post = ask(ticket.id, 'Which?')
+      features.decide(post.id, 0, '', HUMAN)
+      expect(calls).toHaveLength(1)
+      expect(calls[0]!.env).not.toHaveProperty('CLAUDE_CODE_SUBAGENT_MODEL')
+    } finally {
+      if (saved === undefined) delete process.env.CLAUDE_CODE_SUBAGENT_MODEL
+      else process.env.CLAUDE_CODE_SUBAGENT_MODEL = saved
+      resume.stopWatching()
+    }
+  })
+
   it('uses the model and effort the asking run recorded, over the table', async () => {
     const calls = stubRunner()
     await setTemplate('claude-code')

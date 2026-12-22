@@ -696,9 +696,9 @@ export function startResume(s: Start): schema.TicketResume {
     fs.mkdirSync(path.dirname(logPathOf(row.id)), { recursive: true })
     const prompt = promptOf(ticket, project, { postId: s.postId ?? null, answer: s.answer }, launch !== null)
     fs.writeFileSync(promptPathOf(row.id), prompt)
-    const env = {
+    const env: Record<string, string | undefined> = {
       ...worktreeEnv(),
-      // A template's constants (its sandbox flag, the subagent model); the board's own values come last.
+      // A template's constants (its sandbox flag); the board's own values come last.
       ...launch?.env,
       BOARD_URL: addressFor(true),
       BOARD_PROJECT_ID: String(project.id),
@@ -706,6 +706,9 @@ export function startResume(s: Start): schema.TicketResume {
       BOARD_AGENT_NAME: ticket.assignee,
       BOARD_RESUME_PROMPT_FILE: promptPathOf(row.id),
     }
+    // Each subagent names its own model (ROLE_MODEL): a subagent-model variable inherited from the board's
+    // environment would override them, so it never reaches a resumed run.
+    delete env.CLAUDE_CODE_SUBAGENT_MODEL
     const proc = runner.spawn({
       command: launch ? commandLine(launch) : command,
       argv: launch ? { binary: launch.binary, args: launch.args } : undefined,

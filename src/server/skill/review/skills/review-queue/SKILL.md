@@ -132,8 +132,7 @@ Loop until nothing is pending or running:
   sets it (`low` for low, `medium` for mid and high, `high` for max). On the board, before spawning
   a runner whose PR has a ticket, call `handoff` on that ticket with `to` the runner's `agentName`
   (its last segment must name the runner role: e.g. `review-queue/runner-1`, or `runner-1` with no
-  prefix; a name like `runner-pr-<N>` is not read as a runner), `model` when `model=` was
-  given and the board's hand-off accepts it, and `effort` when given;
+  prefix; a name like `runner-pr-<N>` is not read as a runner), `model` (`model=` when given, else the lighter model; one the board's hand-off accepts), and `effort` when given;
   capture the `runId` it answers. Put the runner's brief block in its brief: `projectId`,
   `ticketId`, `runId`, `round` (1), `agentName` and the full text of `run-reports/runner.md` pasted
   inline (read it from `${CLAUDE_SKILL_DIR}/../../run-reports/runner.md`, never a path); the runner

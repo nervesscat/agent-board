@@ -1,6 +1,6 @@
 1. `get_project` (`PROJECT`): its `instructions` win over your defaults; its `notes` hold the facts every run of this repo needs (CI, the protected branches, what the build rewrites): read them too; its `agents` are the team, and
    their `delegation` notes say when to call each and their `instructions` are what you brief a step's
-   agent with: the workflow names, for each step that runs an agent, the Team agent that runs it (the
+   agent with (read `get_project` in full for them: the short read leaves them out): the workflow names, for each step that runs an agent, the Team agent that runs it (the
    human's pick on the Workflow page, else the Team agent named like the step's role, else the built-in
    role) and its instructions are written on the Team page only. A ticket the workflow gives no spec step
    needs no spec agent; when a step's agent has no instructions and none of the Team's agents fits it, stop

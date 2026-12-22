@@ -623,6 +623,24 @@ describe('get_ticket and get_project short: the agent’s readers', () => {
     expect(short.updates.map((u: { id: number }) => u.id)).toContain(progress.id)
   })
 
+  it('keeps a human’s post written through the API without a progress flag', async () => {
+    const t = newTicket('short human')
+    const post = (await call('POST', `/api/tickets/${t.id}/updates`, HUMAN, { body: 'please add y' })).body
+    await tool('set_ticket_summary', { ticketId: t.id, body: 'agent v1', change: 'first' })
+    const short = await tool('get_ticket', { ticketId: t.id, short: true })
+    expect(short.updates.map((u: { id: number }) => u.id)).toContain(post.id)
+  })
+
+  it('keeps an agent’s summary version when a human replied under it', async () => {
+    const t = newTicket('short summary reply')
+    await tool('set_ticket_summary', { ticketId: t.id, body: 'v1', change: 'first' })
+    const full = await tool('get_ticket', { ticketId: t.id })
+    const summaryPost = full.updates.find((u: { summary: boolean }) => u.summary)
+    await tool('comment', { parentType: 'update', parentId: summaryPost.id, body: 'no, keep the table' })
+    const short = await tool('get_ticket', { ticketId: t.id, short: true })
+    expect(short.updates.map((u: { id: number }) => u.id)).toContain(summaryPost.id)
+  })
+
   it('leaves the agents’ instructions out of the short project read, and keeps them in the full one', async () => {
     const full = await tool('get_project', { projectId })
     const short = await tool('get_project', { projectId, short: true })
