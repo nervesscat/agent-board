@@ -767,7 +767,7 @@ plan first, then the result with its proofs.
 - With `effort=` given, pass it as `effort` on every phase agent's Agent call, except that env and merge keep `low`.
 - Pass each phase's `model` on its Agent call and on its `handoff`: the phase's own model from the workflow
   (the stronger model for spec, hunt, refute and intent; the lighter one for env, verify, merge and the runner), or `model=` when it is
-  given for every phase (one the board's hand-off accepts). Never guess the session's model.
+  given for every phase (one the board's hand-off accepts). Never guess the session's model. A phase run inline (no Agent call, so no model named for it) leaves `model` off its hand-off: the record then does not claim a model the phase did not run on.
 - The run follows its plan (**The plan**): spawn only the phases it lists, and all of them.
 - Never let a phase inherit the session model: each agent file names its model in its frontmatter, and the Agent
   call names it too. If this session cannot start subagents, the phases run inside it, so the skill that started it must have put
