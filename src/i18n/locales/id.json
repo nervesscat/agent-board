@@ -2354,11 +2354,9 @@
     "lastHeard": "Kabar terakhir {{time}}",
     "worked": "Bekerja",
     "waited": "Menunggu",
-    "onYou": "Pada Anda",
     "defs": {
       "worked": "Bekerja: waktu agen memiliki pekerjaan terbuka, tidak menunggu seseorang.",
-      "waited": "Menunggu: waktu tidak ada yang bergerak pada tiket dan tidak ada orang yang ditunggu.",
-      "onYou": "Pada Anda: waktu menunggu seseorang (penantian manusia, atau tahap terblokir)."
+      "waited": "Menunggu: waktu tidak ada yang bergerak pada tiket dan tidak ada orang yang ditunggu."
     }
   },
   "workTimeline": {
@@ -3007,7 +3005,7 @@
     },
     "maximum": {
       "label": "Maksimum",
-      "description": "Teliti ditambah spec kedua yang independen, tinjauan penuh kedua untuk setiap putaran oleh agen lain yang tidak pernah melihat yang pertama, dan effort tinggi pada setiap agen."
+      "description": "Teliti ditambah spec kedua yang independen, tinjauan penuh kedua untuk setiap putaran oleh agen lain yang tidak pernah melihat yang pertama, dan effort tinggi pada setiap agen kecuali pemeriksaan maksud, yang mengikuti kompleksitas tiket, dan pemeriksaan mekanis, yang berjalan dengan effort rendah."
     },
     "content": {
       "label": "Konten",

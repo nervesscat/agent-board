@@ -2417,11 +2417,9 @@
     "lastHeard": "Dernier signe {{time}}",
     "worked": "Travaillé",
     "waited": "Attendu",
-    "onYou": "Sur vous",
     "defs": {
       "worked": "Travaillé : temps pendant lequel un agent avait du travail ouvert, sans attendre une personne.",
-      "waited": "Attendu : temps pendant lequel rien ne bougeait sur le ticket et où aucune personne n’était attendue.",
-      "onYou": "Sur vous : temps passé à attendre une personne (une attente humaine, ou une étape bloquée)."
+      "waited": "Attendu : temps pendant lequel rien ne bougeait sur le ticket et où aucune personne n’était attendue."
     }
   },
   "workTimeline": {
@@ -3094,7 +3092,7 @@
     },
     "maximum": {
       "label": "Maximum",
-      "description": "Approfondi plus une seconde spec indépendante, une seconde revue complète de chaque tour par un autre agent qui ne voit jamais la première, et un effort élevé sur chaque agent."
+      "description": "Approfondi plus une seconde spec indépendante, une seconde revue complète de chaque tour par un autre agent qui ne voit jamais la première, et un effort élevé sur chaque agent sauf pour la vérification de l’intention, qui suit la complexité du ticket, et pour les vérifications mécaniques, qui tournent à un effort faible."
     },
     "content": {
       "label": "Contenu",

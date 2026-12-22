@@ -2354,11 +2354,9 @@
     "lastHeard": "Tin cuối {{time}}",
     "worked": "Đã làm",
     "waited": "Đã chờ",
-    "onYou": "Ở bạn",
     "defs": {
       "worked": "Đã làm: thời gian agent có việc mở, không chờ người.",
-      "waited": "Đã chờ: thời gian ticket không có gì chuyển động và không chờ người nào.",
-      "onYou": "Ở bạn: thời gian chờ một người (chờ con người, hoặc một cột bị chặn)."
+      "waited": "Đã chờ: thời gian ticket không có gì chuyển động và không chờ người nào."
     }
   },
   "workTimeline": {
@@ -3007,7 +3005,7 @@
     },
     "maximum": {
       "label": "Tối đa",
-      "description": "Kỹ lưỡng cộng thêm một spec thứ hai độc lập, một lượt review đầy đủ thứ hai của mỗi vòng bởi một agent khác không bao giờ thấy lượt đầu, và effort cao cho mọi agent."
+      "description": "Kỹ lưỡng cộng thêm một spec thứ hai độc lập, một lượt review đầy đủ thứ hai của mỗi vòng bởi một agent khác không bao giờ thấy lượt đầu, và effort cao cho mọi agent trừ bước kiểm tra intent, vốn theo độ phức tạp của ticket, và các bước kiểm tra cơ học, vốn chạy ở effort thấp."
     },
     "content": {
       "label": "Nội dung",

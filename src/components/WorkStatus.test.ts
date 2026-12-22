@@ -277,8 +277,11 @@ describe('WorkLine from an activity', () => {
   })
 })
 
+/** The bar's segment widths, in order: worked, then waited. */
+const barWidths = (markup: string) => [...markup.matchAll(/style="width:([\d.]+)%/g)].map((m) => Number(m[1]))
+
 describe('WorkSummary', () => {
-  it('states worked, waited and on-you time, with a bar and a tooltip defining each', () => {
+  it('states worked and waited time, with a bar and a tooltip defining each', () => {
     const out = html(
       createElement(WorkSummary, {
         totals: { workingMs: 43 * 60_000, waitingMs: 2 * 60_000, blockedOnHumanMs: 0 },
@@ -286,21 +289,50 @@ describe('WorkSummary', () => {
     )
     expect(text(out)).toContain('Worked 43 min')
     expect(text(out)).toContain('Waited 2 min')
-    expect(text(out)).toContain('On you 0')
     expect(out).toContain('width:')
-    expect(out).toContain('bg-amber-600')
-    expect(out).toContain('dark:bg-amber-400')
     expect(out).toContain('<svg')
   })
 
-  it('mutes on-you when it is zero, and marks it amber when not', () => {
-    const zero = html(createElement(WorkSummary, { totals: ZERO }))
-    expect(zero).toContain('text-muted-foreground">0</b>')
-    expect(zero).not.toContain('text-amber-800')
-    const some = html(
+  it('leaves time on you out of the line and out of the bar', () => {
+    const out = html(
+      createElement(WorkSummary, {
+        totals: { workingMs: 43 * 60_000, waitingMs: 2 * 60_000, blockedOnHumanMs: 17 * 60 * 60_000 },
+      }),
+    )
+    expect(text(out)).toContain('Worked 43 min')
+    expect(text(out)).toContain('Waited 2 min')
+    expect(text(out)).not.toContain('On you')
+    expect(out).not.toContain('bg-amber-600')
+    expect(out).not.toContain('dark:bg-amber-400')
+    expect(out).not.toContain('text-amber-800')
+    expect(barWidths(out)).toHaveLength(2)
+  })
+
+  it('gives worked and waited the bar in their shares of their sum', () => {
+    const out = html(
+      createElement(WorkSummary, {
+        totals: { workingMs: 43 * 60_000, waitingMs: 2 * 60_000, blockedOnHumanMs: 0 },
+      }),
+    )
+    const [worked, waited] = barWidths(out)
+    expect(worked).toBeCloseTo((43 / 45) * 100, 1)
+    expect(waited).toBeCloseTo((2 / 45) * 100, 1)
+  })
+
+  it('shows an empty bar and zero for worked and waited when only time on you was spent', () => {
+    const out = html(
       createElement(WorkSummary, { totals: { workingMs: 0, waitingMs: 0, blockedOnHumanMs: 5 * 60_000 } }),
     )
-    expect(text(some)).toContain('On you 5 min')
-    expect(some).toContain('text-amber-800')
+    expect(text(out)).toContain('Worked 0')
+    expect(text(out)).toContain('Waited 0')
+    expect(text(out)).not.toContain('On you')
+    expect(barWidths(out)).toEqual([0, 0])
+  })
+
+  it('shows zero for worked and waited when there is no time', () => {
+    const out = html(createElement(WorkSummary, { totals: ZERO }))
+    expect(text(out)).toContain('Worked 0')
+    expect(text(out)).toContain('Waited 0')
+    expect(barWidths(out)).toEqual([0, 0])
   })
 })

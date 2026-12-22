@@ -2417,11 +2417,9 @@
     "lastHeard": "Ultimo segnale {{time}}",
     "worked": "Lavoro",
     "waited": "Attesa",
-    "onYou": "Su di te",
     "defs": {
       "worked": "Lavoro: tempo in cui un agente aveva lavoro aperto, senza attendere una persona.",
-      "waited": "Attesa: tempo in cui nulla si è mosso nel ticket e non si attendeva nessuna persona.",
-      "onYou": "Su di te: tempo in attesa di una persona (un'attesa umana, o una colonna bloccata)."
+      "waited": "Attesa: tempo in cui nulla si è mosso nel ticket e non si attendeva nessuna persona."
     }
   },
   "workTimeline": {
@@ -3092,7 +3090,7 @@
     },
     "maximum": {
       "label": "Massimo",
-      "description": "Accurato più una seconda specifica indipendente, una seconda revisione completa di ogni round da parte di un agente diverso che non vede mai la prima, e impegno alto su ogni agente."
+      "description": "Accurato più una seconda specifica indipendente, una seconda revisione completa di ogni round da parte di un agente diverso che non vede mai la prima, e impegno alto su ogni agente tranne il controllo dell'intento, che segue la complessità del ticket, e i controlli meccanici, che girano a impegno basso."
     },
     "content": {
       "label": "Contenuto",

@@ -470,8 +470,12 @@
     );
     background-size: calc(var(--px) * 2) calc(var(--px) * 2);
   }
-  /* The row a menu's cursor is on, in the player colour. */
+  /* The row a menu's cursor is on, in the player colour. Its accent is the same colour, so the text the menu
+     forces onto the row's children (the focused item's accent ink) reads on the player colour too, counts
+     included. */
   & :is([data-slot='select-item'], [data-slot='combobox-item'])[data-highlighted] {
+    --accent: var(--primary);
+    --accent-foreground: var(--primary-foreground);
     background-color: var(--primary);
     color: var(--primary-foreground);
   }

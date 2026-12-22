@@ -29,8 +29,12 @@ names. Go on as below, and say in the run's summary which of these applied:
   `~/.claude/agents/`, but the session did not load them. Start a general-purpose agent whose prompt
   says to read `~/.claude/agents/<type>.md` (everything after its frontmatter) as its instructions,
   followed by the brief this skill gives it, at the same effort.
-- **No Agent tool** (a subagent cannot start subagents): run each phase yourself, in order, following
+- **No Agent tool** (this session cannot start subagents): run each phase yourself, in order, following
   its agent file as your own instructions; phases this skill runs in parallel run one after the other.
+- **Nesting limit** (an agent you start cannot start agents of its own: the case when this run was itself
+  started by an agent, as its brief says, and in a client whose subagents cannot start subagents, such as OpenCode
+  with its delegation depth at 1): its phases then run in its session, so start
+  it on the stronger model (the hunt phase's `model` in the review's `phases` of `get_workflow`; for a repo with no board project, the `model` in `feature-review-hunt`'s frontmatter; passed as `model` on its Agent call; `model=` wins when it names one).
 - **No board-run preview of your worktree** (the board's machine cannot see it): push the branch, then
   `preview_branch` (`POST /api/tickets/:id/branch-preview`): the board fetches the branch into a
   worktree of its own and runs the repo's preview there.
@@ -44,7 +48,7 @@ Parse `$ARGUMENTS` as space-separated tokens:
 | a path that is a directory | a repo to include | the current working directory |
 | a number | review only these PR numbers (applies to every listed repo) | all open PRs |
 | `mine` | only PRs where the user's review is requested (`--search "review-requested:@me"`) | all open PRs |
-| `model=<name>` | model for the runner agents, which their phase agents inherit (e.g. `opus`) | the session model |
+| `model=<name>` | model for the runner agents; given, it is passed to every phase as its model, which overrides each phase's own. Without it each runner runs on the lighter model (it is mechanical) and each phase on its own model (the workflow's routing: the stronger model for spec, hunt, refute and intent) | each phase's own model |
 | `frontend=<path>` | UI repo checkout passed through to every review; each review then starts the dashboard against its own backend and drives it, so every review holds the browser lane and they run one at a time | none |
 | `deep` | pass through to every review | off |
 | `force` | review PRs even if the ledger or the board already has a review of their current head SHA, and include PRs with merge conflicts | off |
@@ -128,12 +132,11 @@ Loop until nothing is pending or running:
   `feature-review-runner` per PR, all in one message when several start together, with:
   `REPO=<abs path>`, `TARGET=<number>`, `PORTS=<slot range>`, `BROWSER=<yes|no>`, `ROUND=1`,
   `MODEL=<name>` and `EFFORT=<level>` when given, and the pass-through flags. Pass `model` on the
-  Agent call when `model=` was given. When the PR is a ticket's, pass `effort` on the Agent call and `effort=` to the runner as the ticket's complexity
+  Agent call: `model=` when given, else the lighter model (the builder step's `model` in `get_workflow`; for a repo with no board project, leave `model` off: the runner's agent file names it), or the stronger one under **Nesting limit** above. When the PR is a ticket's, pass `effort` on the Agent call and `effort=` to the runner as the ticket's complexity
   sets it (`low` for low, `medium` for mid and high, `high` for max). On the board, before spawning
   a runner whose PR has a ticket, call `handoff` on that ticket with `to` the runner's `agentName`
   (its last segment must name the runner role: e.g. `review-queue/runner-1`, or `runner-1` with no
-  prefix; a name like `runner-pr-<N>` is not read as a runner), `model` when `model=` was
-  given and the board's hand-off accepts it, and `effort` when given;
+  prefix; a name like `runner-pr-<N>` is not read as a runner), `model` (the model you passed on its Agent call; one the board's hand-off accepts), and `effort` when given;
   capture the `runId` it answers. Put the runner's brief block in its brief: `projectId`,
   `ticketId`, `runId`, `round` (1), `agentName` and the full text of `run-reports/runner.md` pasted
   inline (read it from `${CLAUDE_SKILL_DIR}/../../run-reports/runner.md`, never a path); the runner
@@ -212,7 +215,8 @@ together per run), so the human's Team picks for the review phases apply here to
 carries it per PR.
 
 **Building** (`build` only). After the reviews and their report, run the `todo-review` skill through
-the Skill tool for the same project, passing `parallel` and `model` through. It works the To do
+the Skill tool for the same project, passing `parallel` through, and `model` only when it names the ticket agents'
+own model (there it never reaches the review's phases, which keep their own models). It works the To do
 tickets through the build cycle of the project's workflow (`get_workflow`, which the board serves; each
 `todo-review-ticket` agent reads it for its ticket and follows it), one agent per ticket, with its own
 scheduling and report. The workflow sets each ticket's steps and review rounds, by the ticket's

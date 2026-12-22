@@ -2417,11 +2417,9 @@
     "lastHeard": "Última noticia: {{time}}",
     "worked": "Trabajo",
     "waited": "Espera",
-    "onYou": "Contigo",
     "defs": {
       "worked": "Trabajo: tiempo con trabajo abierto de un agente, sin esperar a una persona.",
-      "waited": "Espera: tiempo en que nada avanzó en el ticket y no se esperaba a nadie.",
-      "onYou": "Contigo: tiempo esperando a una persona (una espera humana o una etapa bloqueada)."
+      "waited": "Espera: tiempo en que nada avanzó en el ticket y no se esperaba a nadie."
     }
   },
   "workTimeline": {
@@ -3094,7 +3092,7 @@
     },
     "maximum": {
       "label": "Máximo",
-      "description": "Exhaustivo más un segundo spec independiente, una segunda revisión completa de cada ronda a cargo de otro agente que nunca ve la primera, y esfuerzo alto en todos los agentes."
+      "description": "Exhaustivo más un segundo spec independiente, una segunda revisión completa de cada ronda a cargo de otro agente que nunca ve la primera, y esfuerzo alto en todos los agentes salvo en la comprobación de intención, que sigue la complejidad del ticket, y en las comprobaciones mecánicas, que se ejecutan con esfuerzo bajo."
     },
     "content": {
       "label": "Contenido",

@@ -2543,11 +2543,9 @@
     "lastHeard": "Ostatnia wieść {{time}}",
     "worked": "Pracował",
     "waited": "Czekał",
-    "onYou": "Na tobie",
     "defs": {
       "worked": "Pracował: czas, gdy agent miał otwartą pracę, nie czekając na człowieka.",
-      "waited": "Czekał: czas, gdy nic się nie ruszało w zgłoszeniu i nie czekano na żadnego człowieka.",
-      "onYou": "Na tobie: czas oczekiwania na człowieka (czekanie na człowieka albo zablokowany etap)."
+      "waited": "Czekał: czas, gdy nic się nie ruszało w zgłoszeniu i nie czekano na żadnego człowieka."
     }
   },
   "workTimeline": {
@@ -3263,7 +3261,7 @@
     },
     "maximum": {
       "label": "Maksymalny",
-      "description": "Dokładny plus drugi, niezależny spec, druga pełna recenzja każdej rundy przez innego agenta, który nigdy nie widzi pierwszej, i wysoki nakład każdego agenta."
+      "description": "Dokładny plus drugi, niezależny spec, druga pełna recenzja każdej rundy przez innego agenta, który nigdy nie widzi pierwszej, i wysoki nakład każdego agenta poza kontrolą intencji, która podąża za złożonością ticketu, oraz kontrolami mechanicznymi, które działają z niskim nakładem."
     },
     "content": {
       "label": "Treść",
