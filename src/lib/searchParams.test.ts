@@ -23,6 +23,19 @@ describe('parseSearch', () => {
     expect(parseSearch('?tag=2024')).toEqual({ tag: 2024 })
   })
 
+  it('reads a number parameter as a number, however it is spelled, as the router always has', () => {
+    expect(parseSearch('?result=1.0')).toEqual({ result: 1 })
+    expect(parseSearch('?result=1e3')).toEqual({ result: 1000 })
+    expect(parseSearch('?repo=1.0')).toEqual({ repo: 1 })
+    expect(parseSearch('?ticket=007')).toEqual({ ticket: '007' })
+  })
+
+  it('keeps a text value as typed on the text parameters of any route', () => {
+    expect(parseSearch('?who=007')).toEqual({ who: '007' })
+    expect(parseSearch('?who=1.0,Bo')).toEqual({ who: '1.0,Bo' })
+    expect(parseSearch('?q=1e3&tag=1.0')).toEqual({ q: '1e3', tag: '1.0' })
+  })
+
   it('keeps a plain word as it is', () => {
     expect(parseSearch('?show=blocked&who=-')).toEqual({ show: 'blocked', who: '-' })
   })

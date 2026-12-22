@@ -155,4 +155,6 @@ test('the sidebar has no Run reports entry, and an old link lands on the Roadmap
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${t.id}(\\?.*)?$`))
   await page.goto(`/projects/${project.id}/run-reports?agent=hunt&ticket=${t.id}`)
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${t.id}(\\?.*)?$`))
+  await page.goto(`/projects/${project.id}/run-reports?ticket=${t.id}.0`)
+  await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${t.id}(\\?.*)?$`))
 })
