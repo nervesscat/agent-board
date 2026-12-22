@@ -10,7 +10,7 @@ import { ChipTabs } from '#/components/Chips'
 import { Empty } from '#/components/Empty'
 import { PrAlert, PrState } from '#/components/PrState'
 import { ReviewResultDialog, verdictTone } from '#/components/ReviewResult'
-import { Badge } from '#/components/ui/badge'
+import { Badge, CountBadge } from '#/components/ui/badge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import {
   Dialog,
@@ -239,9 +239,7 @@ function PrQueue() {
                 <Tip key={f.key} content={tr(`prQueue.filters.${f.key}.title`)}>
                   <TabsTrigger value={f.key} className={NO_UNDERLINE}>
                     {tr(`prQueue.filters.${f.key}.label`)}
-                    <span className="ml-1 rounded-full bg-background px-1.5 text-xs tabular-nums">
-                      {waitingCount(data ?? [], f.key, reviewer)}
-                    </span>
+                    <CountBadge className="ml-1">{waitingCount(data ?? [], f.key, reviewer)}</CountBadge>
                   </TabsTrigger>
                 </Tip>
               ))}
