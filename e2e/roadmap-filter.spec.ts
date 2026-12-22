@@ -608,6 +608,7 @@ test('while the roadmap request fails, the page shows the error and no count of 
   await expect(page.getByText('down', { exact: true })).toBeVisible()
   await expect(page.getByText(/Showing \d+ of \d+ tickets/)).toHaveCount(0)
   await expect(page.getByText('Stage: In review')).toBeVisible()
+  await expect(page.getByTestId('roadmap')).toHaveCount(0)
 })
 
 test('when a refetch of the roadmap fails, the page drops its count and shows the error', async ({
@@ -631,6 +632,35 @@ test('when a refetch of the roadmap fails, the page drops its count and shows th
   await expect(page.getByText(/Showing \d+ of \d+ tickets/)).toHaveCount(0)
   await expect(page.getByRole('tab', { name: /All/ })).not.toContainText(/\d/)
   await expect(page.getByText('Stage: In review')).toBeVisible()
+})
+
+test('when a refetch of the roadmap fails, the rows stay on screen and the error shows above them until a refetch works', async ({
+  page,
+  project,
+  api,
+}) => {
+  const { feed, review, billing } = await seed(api)
+  // The first load gets the tickets; the refetches (every 10 s, and a retry after a failure) fail while the outage lasts.
+  let down = false
+  await page.route(`**/api/projects/${project.id}/roadmap`, (route) =>
+    down
+      ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"down"}' })
+      : route.continue(),
+  )
+  await page.goto(roadmapOf(project.id))
+  await expect(ticket(page, feed.id, 'Import the feed')).toBeVisible()
+  down = true
+  const alert = page.getByRole('alert').filter({ hasText: 'down' })
+  await expect(alert).toBeVisible({ timeout: 20_000 })
+  await expect(ticket(page, feed.id, 'Import the feed')).toBeVisible()
+  await expect(ticket(page, review.id, 'Feed review')).toBeVisible()
+  await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
+  await expect(page.getByText(/Showing \d+ of \d+ tickets/)).toHaveCount(0)
+  // The next refetch works: the error goes, and the rows are still there.
+  down = false
+  await expect(alert).toBeHidden({ timeout: 20_000 })
+  await expect(ticket(page, feed.id, 'Import the feed')).toBeVisible()
+  await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
 })
 
 test('with 8 repositories, the Repository block has a search that narrows its list', async ({

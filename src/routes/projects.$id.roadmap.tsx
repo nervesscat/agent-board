@@ -347,7 +347,13 @@ function Roadmap() {
           />
         </div>
       </div>
-      {error ? (
+      {/* A refetch that fails keeps the rows it had: the error is a line above them, and the rows stay. */}
+      {error && data && (
+        <p role="alert" className="text-sm text-destructive">
+          {errorMessage(error)}
+        </p>
+      )}
+      {error && !data ? (
         <p className="text-sm text-destructive">{errorMessage(error)}</p>
       ) : isLoading ? (
         <DelayedLoading label={tr('loading.roadmap')}>
