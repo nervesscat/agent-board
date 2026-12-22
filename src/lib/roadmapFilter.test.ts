@@ -348,4 +348,10 @@ describe('keepOrder', () => {
       'Ask',
     ])
   })
+
+  it('keeps a tag in its place when its casing changes, and shows it in the casing it has now', () => {
+    const lower = (name: string) => name.toLowerCase()
+    expect(keepOrder(['ui', 'Billing'], ['Billing', 'UI'], lower)).toEqual(['UI', 'Billing'])
+    expect(keepOrder(['UI', 'Billing'], ['billing', 'ui'], lower)).toEqual(['ui', 'billing'])
+  })
 })

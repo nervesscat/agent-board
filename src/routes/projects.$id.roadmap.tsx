@@ -501,7 +501,7 @@ function FilterPanel({
           </FieldBlock>
           <FieldBlock label={tr('roadmap.filters.tag')}>
             {/* The picked values come after the listed ones: a ticked box keeps its place under the pointer. */}
-            <OrderKept names={distinct([...tags, ...choice.tag])}>
+            <OrderKept names={distinct([...tags, ...choice.tag])} keyOf={(name) => name.toLowerCase()}>
               {(names) => (
                 <ListSearch
                   label={tr('roadmap.filters.searchTags')}
@@ -634,9 +634,17 @@ function FilterPanel({
  * The names of a list in the order they had when the panel opened (see keepOrder). The panel's popup unmounts on
  * close, so each opening takes a fresh order; while it is open, a refetch that re-sorts the names does not move them.
  */
-function OrderKept({ names, children }: { names: string[]; children: (names: string[]) => React.ReactNode }) {
+function OrderKept({
+  names,
+  keyOf,
+  children,
+}: {
+  names: string[]
+  keyOf?: (name: string) => string
+  children: (names: string[]) => React.ReactNode
+}) {
   const [order, setOrder] = useState(names)
-  const kept = keepOrder(order, names)
+  const kept = keepOrder(order, names, keyOf)
   if (kept.length !== order.length || kept.some((name, i) => name !== order[i])) setOrder(kept)
   return children(kept)
 }

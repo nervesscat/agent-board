@@ -367,13 +367,26 @@ export function tagOptions(rows: FilterRow[]): string[] {
 /**
  * The order a list keeps while the panel is open: the names it had, those no longer listed dropped, and a name
  * new since then at the end (in the order given). The lists re-sort on each refetch, so a list reads this order
- * instead, and a box does not move under the pointer between the two clicks of a double click.
+ * instead, and a box does not move under the pointer between the two clicks of a double click. `keyOf` says which
+ * names are the same entry (a tag is the same in any casing): a kept entry takes the name it is listed under now.
  */
-export function keepOrder(order: string[], names: string[]): string[] {
-  const listed = new Set(names)
-  const kept = order.filter((name) => listed.has(name))
-  const had = new Set(kept)
-  return [...kept, ...names.filter((name) => !had.has(name))]
+export function keepOrder(
+  order: string[],
+  names: string[],
+  keyOf: (name: string) => string = (name) => name,
+): string[] {
+  const listed = new Map(names.map((name) => [keyOf(name), name]))
+  const had = new Set<string>()
+  const kept: string[] = []
+  for (const name of order) {
+    const key = keyOf(name)
+    const now = listed.get(key)
+    if (now !== undefined && !had.has(key)) {
+      had.add(key)
+      kept.push(now)
+    }
+  }
+  return [...kept, ...names.filter((name) => !had.has(keyOf(name)))]
 }
 
 /** The distinct assignees of the rows, by name (nobody is not one of them: see UNASSIGNED). */
