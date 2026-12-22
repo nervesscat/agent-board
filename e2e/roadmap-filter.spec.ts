@@ -828,3 +828,27 @@ test('a search typed as a JSON object or array is no search: the Roadmap stays w
   await expect(page).not.toHaveURL(/q=/)
   await showsAll()
 })
+
+test('a JSON-shaped search typed over an active search keeps the text in the box and the whole list, and a link to that search sets the box again', async ({
+  page,
+  project,
+  api,
+}) => {
+  const { feed, review, billing } = await seed(api)
+  await page.goto(roadmapOf(project.id, '?q=feed'))
+  await expect(search(page)).toHaveValue('feed')
+  await expect(ticket(page, billing.id, 'Billing export')).toHaveCount(0)
+  await search(page).fill('{"a":1}')
+  await expect(search(page)).toHaveValue('{"a":1}')
+  // The text is sent once the typing pauses (200 ms): wait past that, then the box must still hold what was typed.
+  await page.waitForTimeout(600)
+  await expect(search(page)).toHaveValue('{"a":1}')
+  await expect(page.getByText('No ticket matches these filters.')).toHaveCount(0)
+  await expect(ticket(page, billing.id, 'Billing export')).toBeVisible()
+  await expect(ticket(page, feed.id, 'Import the feed')).toBeVisible()
+  await expect(ticket(page, review.id, 'Feed review')).toBeVisible()
+
+  await page.goto(roadmapOf(project.id, '?q=feed'))
+  await expect(search(page)).toHaveValue('feed')
+  await expect(ticket(page, billing.id, 'Billing export')).toHaveCount(0)
+})

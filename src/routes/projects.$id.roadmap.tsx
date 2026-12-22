@@ -745,7 +745,8 @@ function RoadmapSearch({ q, onSearch }: { q: string; onSearch: (q: string) => vo
   send.current = onSearch
   const field = useRef<HTMLInputElement>(null)
   useEffect(() => {
-    if (q === sent.current) return
+    // The URL holds what the sent text reads as (see searchText): a JSON-shaped text is no search, so the URL has none.
+    if (q === (searchText(sent.current) ?? '')) return
     sent.current = q
     setText(q)
   }, [q])
