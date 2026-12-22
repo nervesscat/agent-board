@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import Database from 'better-sqlite3'
 
-import { MODEL_ID_PATTERN, type RunCli } from '#/lib/runFacts'
+import { MODEL_ID_PATTERN, type RunCli, sameModel } from '#/lib/runFacts'
 
 import {
   CLAUDE_NAME_MAX,
@@ -240,7 +240,13 @@ function opencodeRecorded(w: RecordWindow, env: NodeJS.ProcessEnv, home: string)
       const counts = new Map<string, number>()
       for (const m of messages) {
         if (!inWindow(Number(m.at), w)) continue
-        const model = (JSON.parse(m.data) as { model?: { id?: unknown; providerID?: unknown } }).model
+        // A row whose data is not JSON is skipped: it does not discard the rest of the store's record.
+        let model: { id?: unknown; providerID?: unknown } | undefined
+        try {
+          model = (JSON.parse(m.data) as { model?: { id?: unknown; providerID?: unknown } }).model
+        } catch {
+          continue
+        }
         if (typeof model?.id !== 'string') continue
         const name =
           typeof model.providerID === 'string' && model.providerID
@@ -274,6 +280,6 @@ export function recordedRun(w: RecordWindow): RecordedRun | null {
   // No CLI asked for: each CLI's record is read, and two that name different models for the run settle neither.
   const claude = claudeRecorded(w, env, home)
   const opencode = opencodeRecorded(w, env, home)
-  if (claude && opencode && claude.model !== opencode.model) return null
+  if (claude && opencode && !sameModel(claude.model, opencode.model)) return null
   return claude ?? opencode
 }

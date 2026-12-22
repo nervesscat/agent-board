@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import { TEMPLATE_CLI, chooseModelEffort, modelPassed } from './resumeTemplates'
-import { MODEL_ID_PATTERN, cliLabel, claudeTier, factSource, modelLabel, sameModel } from './runFacts'
+import {
+  MODEL_ID_PATTERN,
+  cliLabel,
+  claudeTier,
+  factSource,
+  modelLabel,
+  sameFamily,
+  sameModel,
+} from './runFacts'
 
 describe('a run’s facts', () => {
   it('reads a Claude model id as its name and version, and any other id as it is', () => {
@@ -82,5 +90,12 @@ describe('a run’s facts', () => {
     expect(modelPassed('codex-exec', 'opus')).toBe('gpt-5-codex')
     expect(modelPassed('claude-code', 'haiku')).toBe('haiku')
     expect(modelPassed('opencode-run', 'opus')).toBe('anthropic/claude-opus-5-5')
+  })
+
+  it('a record of the same Claude family stands for a requested model of another tier, and another family does not', () => {
+    expect(sameFamily('opus', 'claude-haiku-5-5')).toBe(true)
+    expect(sameFamily('claude-fable-5-2', 'claude-fable-5-3')).toBe(true)
+    expect(sameFamily('gpt-5-codex', 'claude-haiku-5-5')).toBe(false)
+    expect(sameFamily('deepseek-v4.1-flash', 'opencode-go/deepseek-v4.1-flash')).toBe(true)
   })
 })

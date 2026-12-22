@@ -1510,8 +1510,8 @@ Each run (a span, or a hand-off's sub-agent) keeps three facts: the **CLI** it r
   `BOARD_EFFORT`). The launcher that starts an agent is not part of this repository: it passes these to the beat
   it runs beside the agent.
 
-A run with no model reads as **unknown**; a fact nobody gave or recorded is left out of its line, never guessed
-from the agent's name or the complexity table. A helper's run never takes the briefing agent's facts. A run report takes its facts from its run only; a
+A model nobody gave or recorded reads as **unknown**; an effort or a CLI nobody gave or recorded is left out of its
+line. Nothing is guessed from the agent's name or the complexity table. A helper's run never takes the briefing agent's facts. A run report takes its facts from its run only; a
 model in the report's own body is not stored. Runs stored before this was kept read their model as requested.
 
 The ticket page shows the model, effort and CLI of each step (the span's dialog and each run report) and the

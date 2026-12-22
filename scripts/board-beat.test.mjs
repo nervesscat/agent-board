@@ -531,3 +531,17 @@ describe('an empty flag keeps the environment’s value', () => {
     }
   })
 })
+
+describe('a flag’s value is never another flag', () => {
+  it('refuses a model flag followed by a flag, and takes a dash-led model id as a value', () => {
+    const restore = withEnv({ BOARD_TOKEN: 'secret' })
+    try {
+      expect(parseArgs(['--project', '1', '--ticket', '7', '--model', '--once'])).toEqual({
+        problem: '--model needs a value',
+      })
+      expect(parseArgs(['--project', '1', '--ticket', '7', '--model', '-x']).facts).toEqual({ model: '-x' })
+    } finally {
+      restore()
+    }
+  })
+})

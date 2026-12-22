@@ -11,7 +11,7 @@ import {
   WAIT_REASONS,
   type WaitReason,
 } from '#/lib/constants'
-import { MODEL_ID_PATTERN, MODEL_ID_RULE, RUN_CLIS, type RunFacts, sameModel } from '#/lib/runFacts'
+import { MODEL_ID_PATTERN, MODEL_ID_RULE, RUN_CLIS, type RunFacts, sameFamily } from '#/lib/runFacts'
 import { RUN_REPORT_AGENTS, RUN_REPORT_EFFORTS, runKindOf, runNameSegment } from '#/lib/runReports'
 import { nextTask } from '#/lib/tasks'
 import {
@@ -239,9 +239,9 @@ export function recordRunFacts(
   // A record of another CLI than the one the run was asked to run in is not this run's (a session of another CLI in the
   // same folder): the requested CLI stands, and the model is not taken from that record either.
   if (!run || (start.cli !== '' && start.cli !== run.cli)) return
-  // With no CLI asked for, the record's model must be the model the run asked for (an alias counts): a model of another
-  // family is another run's record in the folder, not this run's, and the requested model stands.
-  if (start.cli === '' && start.model !== '' && !sameModel(start.model, run.model)) return
+  // With no CLI asked for, the record's model must be of the family the run asked for (an alias of the same family counts):
+  // a model of another family is another run's record in the folder, not this run's, and the requested model stands.
+  if (start.cli === '' && start.model !== '' && !sameFamily(start.model, run.model)) return
   const set: Partial<typeof schema.ticketEvents.$inferInsert> = {}
   if (start.modelSource !== 'recorded') Object.assign(set, { model: run.model, modelSource: 'recorded' })
   if (start.cliSource !== 'recorded') Object.assign(set, { cli: run.cli, cliSource: 'recorded' })

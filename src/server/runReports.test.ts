@@ -3823,6 +3823,25 @@ describe("a run's facts: the CLI, the model and the effort", () => {
     })
   })
 
+  it('a requested model of another tier of the same family gives way to the record, as the CLI ran it', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'tier')
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'opus',
+    })
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+    expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+      model: 'claude-haiku-5-5',
+      modelSource: 'recorded',
+    })
+  })
+
   it('an OpenCode run is not read from a Claude Code record of its folder', async () => {
     const pid = newProject()
     const t = newTicket(pid)

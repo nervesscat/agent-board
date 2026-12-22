@@ -115,3 +115,21 @@ export function sameModel(a: string, b: string): boolean {
   const ta = tier(a)
   return ta !== null && ta === tier(b)
 }
+
+/** Whether a model name is a Claude model (any tier, Fable included), an alias included. */
+function isClaude(model: string): boolean {
+  return (
+    /^(?:[a-z0-9-]+\/)?claude-(haiku|sonnet|opus|fable)-/i.test(model) ||
+    ['haiku', 'sonnet', 'opus', 'fable'].includes(model)
+  )
+}
+
+/**
+ * Whether a recorded model may stand for a requested one when no CLI was asked for: the same model, or the same model
+ * family (a Claude record for a Claude alias of another tier is the same CLI's run, only another tier was asked for).
+ * A model of another family is another run's record in the folder.
+ */
+export function sameFamily(a: string, b: string): boolean {
+  if (isClaude(a) || isClaude(b)) return isClaude(a) && isClaude(b)
+  return sameModel(a, b)
+}

@@ -75,7 +75,7 @@ export function RunFactsLine({
 
 /**
  * The newest run that has a model or a CLI on it: what the ticket was last worked on with. The ticket agent's own runs
- * come first; a helper's run counts only when none of the ticket agent's named a model.
+ * come first; a helper's run is read only when none of the ticket agent's runs names a model or a CLI.
  */
 export function latestFacts<T extends { start: string; facts?: RunFactsView; briefed?: boolean }>(
   spans: T[],
