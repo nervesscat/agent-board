@@ -491,3 +491,34 @@ test('a tag or the search typed in the address as a number keeps its spelling (1
   await expect(ticket(page, point.id, 'Point release')).toBeVisible()
   await expect(page.getByText('Showing 1 of 4 tickets')).toBeVisible()
 })
+
+test('two assignees whose names differ only in case are two options, and each filters alone', async ({
+  page,
+  project,
+  human,
+}) => {
+  const upper = await ok<{ id: number }>(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Upper owner', status: 'in_progress', assignee: 'Bob' },
+    }),
+  )
+  const lower = await ok<{ id: number }>(
+    human.post(`/api/projects/${project.id}/tickets`, {
+      data: { title: 'Lower owner', status: 'in_progress', assignee: 'bob' },
+    }),
+  )
+  await page.goto(roadmapOf(project.id))
+  await filterButton(page).click()
+  await expect(panel(page).getByRole('checkbox', { name: 'Bob', exact: true })).toBeVisible()
+  await expect(panel(page).getByRole('checkbox', { name: 'bob', exact: true })).toBeVisible()
+  await panel(page).getByRole('checkbox', { name: 'Bob', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await expect(ticket(page, upper.id, 'Upper owner')).toBeVisible()
+  await expect(ticket(page, lower.id, 'Lower owner')).toBeHidden()
+  await expect(page.getByText('Showing 1 of 2 tickets')).toBeVisible()
+  await expect(page.getByText('Assignee: Bob', { exact: true })).toBeVisible()
+
+  await page.reload()
+  await expect(ticket(page, upper.id, 'Upper owner')).toBeVisible()
+  await expect(ticket(page, lower.id, 'Lower owner')).toBeHidden()
+})

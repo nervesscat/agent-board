@@ -477,7 +477,8 @@ function FilterPanel({
               noMatch={tr('roadmap.filters.noOptions')}
               options={[
                 UNASSIGNED,
-                ...distinct([...choice.who.filter((w): w is string => w !== UNASSIGNED), ...assignees]),
+                // Names are compared exactly (see matches), so "Bob" and "bob" are two options, not one.
+                ...new Set([...choice.who.filter((w): w is string => w !== UNASSIGNED), ...assignees]),
               ].map((name) => ({
                 // A name is never empty, so Unassigned (no name) takes the empty key.
                 key: name ?? '',
