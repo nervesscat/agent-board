@@ -611,8 +611,10 @@ describe('get_ticket and get_project short: the agent’s readers', () => {
       body: 'Which way?',
       options: [{ label: 'a' }, { label: 'b' }],
     })
+    await call('PUT', `/api/updates/${card.id}/decision`, HUMAN, { option: 1, note: 'b, with a twist' })
     const short = await tool('get_ticket', { ticketId: t.id, short: true })
-    expect(short.updates.map((u: { id: number }) => u.id)).toContain(card.id)
+    const kept = short.updates.find((u: { id: number }) => u.id === card.id)
+    expect(kept).toMatchObject({ decidedOption: 1 })
   })
 
   it('keeps a progress post that has a reply under it, so the reply is not lost', async () => {
