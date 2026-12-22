@@ -3768,6 +3768,29 @@ describe("a run's facts: the CLI, the model and the effort", () => {
     expect(await report(pid, t.id, 'hunt', bare.runId, 1)).toMatchObject({ model: '', modelSource: '' })
   })
 
+  it('a record of another CLI than the one the run was asked to run in is not this run’s', async () => {
+    const pid = newProject()
+    const t = newTicket(pid)
+    const folder = workFolder(t.id, 'other-cli')
+    const span = await tool('start_span', {
+      projectId: pid,
+      ticketId: t.id,
+      phase: 'build',
+      agent: 'builder',
+      model: 'gpt-5-codex',
+      cli: 'codex',
+    })
+    // A Claude Code session of the same folder ran during the run: it is not the Codex run's record.
+    writeFile(sessionFile(folder), [assistant(folder, 'claude-haiku-5-5')])
+    await tool('end_span', { projectId: pid, ticketId: t.id, spanId: span.spanId, agent: 'builder' })
+    expect(await report(pid, t.id, 'builder', span.runId)).toMatchObject({
+      model: 'gpt-5-codex',
+      modelSource: 'requested',
+      cli: 'codex',
+      cliSource: 'requested',
+    })
+  })
+
   it('a name never sets the CLI: an agent named for Codex reads unknown until a record or a sent value says so', async () => {
     const pid = newProject()
     const t = newTicket(pid)

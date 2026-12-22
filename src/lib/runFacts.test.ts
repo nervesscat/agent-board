@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { chooseModelEffort } from './resumeTemplates'
+import { TEMPLATE_CLI, chooseModelEffort } from './resumeTemplates'
 import { MODEL_ID_PATTERN, cliLabel, claudeTier, factSource, modelLabel } from './runFacts'
 
 describe('a run’s facts', () => {
@@ -55,6 +55,14 @@ describe('a run’s facts', () => {
     })
     expect(chooseModelEffort('mid', { model: 'gpt-5-codex', effort: 'high' }, 'opencode-run')).toMatchObject({
       choice: 'unrecorded',
+    })
+  })
+
+  it('a resume run records the CLI its template runs', () => {
+    expect(TEMPLATE_CLI).toEqual({
+      'claude-code': 'claude',
+      'codex-exec': 'codex',
+      'opencode-run': 'opencode',
     })
   })
 })

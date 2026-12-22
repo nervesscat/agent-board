@@ -16,9 +16,10 @@ export type RunFactsView = {
 
 /**
  * A run's model, effort and CLI in one quiet line. An unknown model reads "Unknown", never a guess from the agent's
- * name. A model that is only requested (a launcher or the agent said so, and the board did not read it from the CLI's
- * own record) carries the word "requested", and its explanation sits behind an info icon. `compact` keeps the same
- * words without the icon, for a row that is itself a button (a button cannot hold another control).
+ * name. When any of the three is only requested (a launcher or the agent said so, and the board did not read it from
+ * the CLI's own record), the line carries the word "requested" once, and its explanation sits behind an info icon.
+ * `compact` keeps the word without the icon, for a row that is itself a button (a button cannot hold another control):
+ * the explanation is then read by a screen reader, and the row opens the run's full line.
  */
 export function RunFactsLine({
   facts,
@@ -34,9 +35,14 @@ export function RunFactsLine({
 }) {
   const { t } = useTranslation()
   const model = facts.model ?? ''
-  const modelSource = factSource(model, facts.modelSource ?? '')
   const effort = facts.effort ?? ''
   const cli = facts.cli ?? ''
+  const requested = [
+    factSource(model, facts.modelSource ?? ''),
+    factSource(effort, facts.effortSource ?? ''),
+    factSource(cli, facts.cliSource ?? ''),
+  ].includes('requested')
+  const word = <span data-fact="requested">{t('runFacts.requested')}</span>
   return (
     <span
       data-testid="run-facts"
@@ -49,12 +55,15 @@ export function RunFactsLine({
       <span data-fact="model" className={model ? 'break-all text-foreground' : 'break-all'}>
         {model ? modelLabel(model) : t('runFacts.unknown')}
       </span>
-      {modelSource === 'requested' &&
+      {requested &&
         (compact ? (
-          <span data-fact="requested">{t('runFacts.requested')}</span>
+          <span>
+            {word}
+            <span className="sr-only"> {t('runFacts.requestedInfo')}</span>
+          </span>
         ) : (
           <span className="inline-flex items-center gap-0.5">
-            <span data-fact="requested">{t('runFacts.requested')}</span>
+            {word}
             <InfoTip label={t('runFacts.requestedAbout')} text={t('runFacts.requestedInfo')} />
           </span>
         ))}
@@ -64,14 +73,20 @@ export function RunFactsLine({
   )
 }
 
-/** The newest run of a list that has a model or a CLI on it: what the ticket was last worked on with. */
-export function latestFacts<T extends { start: string; facts?: RunFactsView }>(
+/**
+ * The newest run that has a model or a CLI on it: what the ticket was last worked on with. The ticket agent's own runs
+ * come first; a helper's run counts only when none of the ticket agent's named a model.
+ */
+export function latestFacts<T extends { start: string; facts?: RunFactsView; briefed?: boolean }>(
   spans: T[],
 ): RunFactsView | null {
-  let best: T | null = null
-  for (const s of spans) {
-    if (!s.facts || !(s.facts.model || s.facts.cli)) continue
-    if (!best || s.start > best.start) best = s
+  const newest = (list: T[]) => {
+    let best: T | null = null
+    for (const s of list) {
+      if (!s.facts || !(s.facts.model || s.facts.cli)) continue
+      if (!best || s.start > best.start) best = s
+    }
+    return best
   }
-  return best?.facts ?? null
+  return (newest(spans.filter((s) => !s.briefed)) ?? newest(spans))?.facts ?? null
 }

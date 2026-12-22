@@ -210,6 +210,7 @@ export function recordRunFacts(
     at: string
     refId: number | null
     agent: string
+    cli: string
     modelSource: string
     cliSource: string
   },
@@ -230,7 +231,9 @@ export function recordRunFacts(
     endMs: endAt === null ? null : Date.parse(endAt),
     nowMs: Date.now(),
   })
-  if (!run) return
+  // A record of another CLI than the one the run was asked to run in is not this run's (a session of another CLI in the
+  // same folder): the requested CLI stands, and the model is not taken from that record either.
+  if (!run || (start.cli !== '' && start.cli !== run.cli)) return
   const set: Partial<typeof schema.ticketEvents.$inferInsert> = {}
   if (start.modelSource !== 'recorded') Object.assign(set, { model: run.model, modelSource: 'recorded' })
   if (start.cliSource !== 'recorded') Object.assign(set, { cli: run.cli, cliSource: 'recorded' })

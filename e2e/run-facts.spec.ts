@@ -14,14 +14,17 @@ const timeline = (page: Page) => page.getByRole('region', { name: 'Timeline' }).
 const step = (page: Page, phase: string) =>
   timeline(page).locator(`[data-kind="span"][data-phase="${phase}"]`)
 
-/** A ticket worked by a builder that its launcher started on Haiku 5.5, and a verifier that named no facts. */
+/**
+ * A ticket worked by a builder that its launcher started on Haiku 5.5; the builder hands a step to a verifier on Codex
+ * (its own facts, sent with the hand-off), and a hunter names no facts at all.
+ */
 async function workedTicket(
   human: Parameters<typeof create>[0],
   agent: Parameters<typeof record>[0],
   project: Parameters<typeof create>[1],
 ) {
   const t = await create(human, project, { title: 'Model the run', status: 'in_progress' })
-  // The launcher starts the builder: its beat says what it started it with.
+  // The launcher starts the builder: its beat says what it started it with, and the builder's span takes it.
   await record(agent, project, t.id, {
     kind: 'heartbeat',
     agent: 'builder',
@@ -30,11 +33,26 @@ async function workedTicket(
     cli: 'claude',
   })
   await record(agent, project, t.id, { kind: 'span_start', phase: 'build', agent: 'builder' })
-  age(t.id, 30)
-  await record(agent, project, t.id, { kind: 'span_end', agent: 'builder' })
-  await record(agent, project, t.id, { kind: 'span_start', phase: 'verify', agent: 'verifier' })
+  const brief = await record(agent, project, t.id, {
+    kind: 'handoff',
+    from: 'builder',
+    to: 'verifier',
+    model: 'gpt-5-codex',
+    effort: 'medium',
+    cli: 'codex',
+  })
+  await record(agent, project, t.id, {
+    kind: 'span_start',
+    phase: 'verify',
+    agent: 'verifier',
+    runId: brief.runId,
+  })
   age(t.id, 10)
   await record(agent, project, t.id, { kind: 'span_end', agent: 'verifier' })
+  await record(agent, project, t.id, { kind: 'span_end', agent: 'builder' })
+  await record(agent, project, t.id, { kind: 'span_start', phase: 'hunt', agent: 'hunter' })
+  age(t.id, 5)
+  await record(agent, project, t.id, { kind: 'span_end', agent: 'hunter' })
   return t
 }
 
@@ -61,13 +79,18 @@ test('the ticket shows the model its run was started with, marked requested, and
     /The launcher or the agent said which model it ran on/,
   )
 
-  // The builder's step names its model; the verifier's names none, and says so.
+  // Each step names its own model: the builder's Haiku, the verifier's Codex (a helper's own), and the hunter's none.
   await step(page, 'build').click()
   await expect(page.getByRole('dialog')).toContainText('Haiku 5.5')
   await page.keyboard.press('Escape')
   await step(page, 'verify').click()
-  await expect(page.getByRole('dialog')).toContainText('Unknown')
+  await expect(page.getByRole('dialog')).toContainText('gpt-5-codex')
+  await expect(page.getByRole('dialog')).toContainText('Codex')
   await expect(page.getByRole('dialog')).not.toContainText('Haiku')
+  await page.keyboard.press('Escape')
+  await step(page, 'hunt').click()
+  await expect(page.getByRole('dialog')).toContainText('Unknown')
+  await page.keyboard.press('Escape')
   // A reload shows the same words: they come from the board, not from the page's state.
   await page.reload()
   await expect(timeline(page).getByTestId('run-facts').first()).toContainText('Haiku 5.5')

@@ -1658,8 +1658,8 @@
     "requested": "istendi",
     "requestedAbout": "“istendi” hakkında",
     "requestedInfo": "Çalıştırıcı ya da ajan, çalışmanın hangi modelle yapıldığını belirtti. Pano bunu CLI'ın kendi kaydından okumadı.",
-    "ranOn": "Çalışan",
-    "runOn": "Çalışan"
+    "ranOn": "Çalışma",
+    "runOn": "Çalışma"
   },
   "projectAgents": {
     "title": "Ekip",

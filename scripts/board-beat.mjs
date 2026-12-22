@@ -101,7 +101,8 @@ export function parseArgs(argv) {
     else if (arg === '--cli' || arg === '--model' || arg === '--effort') {
       const value = argv[++i]
       if (value === undefined) return { problem: `${arg} needs a value` }
-      facts[arg.slice(2)] = value.trim()
+      // An empty value is no value: it does not clear the environment's.
+      if (value.trim() !== '') facts[arg.slice(2)] = value.trim()
     } else if (arg === '--project' || arg === '--ticket' || arg === '--interval') {
       const value = argv[++i]
       if (arg === '--project') out.project = Number(value)

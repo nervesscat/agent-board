@@ -518,3 +518,16 @@ describe('the run facts from the environment', () => {
     }
   })
 })
+
+describe('an empty flag keeps the environment’s value', () => {
+  it('leaves a value the environment gave when the flag is empty', () => {
+    const restore = withEnv({ BOARD_TOKEN: 'secret', BOARD_MODEL: 'claude-haiku-5-5' })
+    try {
+      expect(parseArgs(['--project', '1', '--ticket', '7', '--model', '  ']).facts).toEqual({
+        model: 'claude-haiku-5-5',
+      })
+    } finally {
+      restore()
+    }
+  })
+})
