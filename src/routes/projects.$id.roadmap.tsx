@@ -48,8 +48,9 @@ import {
 import { STAGE_DOT, type StageLike, stageBadge, stageOf } from '#/lib/stages'
 import { useHydrated } from '#/lib/useHydrated'
 
-// A text param. The router reads a value that looks like a number (`?repo=3`, `?tag=2024`, `?q=12`) as a number,
-// which a plain string would refuse: the param would be dropped, and the page redirected without it.
+// A text param. A value spelled as a number (`?repo=3`, `?tag=2024`, `?q=12`) reads as a number (see parseSearch in
+// src/lib/searchParams.ts), which a plain string would refuse: the param would be dropped, and the page redirected
+// without it. z.coerce.string() takes it back to the text it was typed as.
 const TEXT = z.coerce.string().optional().catch(undefined)
 
 // The Roadmap's choice is in the URL: ?show= is the preset the chips pick (every ticket, those with something

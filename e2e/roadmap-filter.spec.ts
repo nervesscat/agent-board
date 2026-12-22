@@ -465,3 +465,29 @@ test('a stage in the address shows its name, never its key, while the project lo
   release()
   await expect(page.getByText('Stage: In progress')).toBeVisible()
 })
+
+test('a tag or the search typed in the address as a number keeps its spelling (1.0, 007, 1e3)', async ({
+  page,
+  project,
+  api,
+}) => {
+  const point = await api.ticket({ title: 'Point release', status: 'in_progress', tags: ['1.0'] })
+  const padded = await api.ticket({ title: 'Padded build', status: 'in_progress', tags: ['007'] })
+  const exp = await api.ticket({ title: 'Exponent case', status: 'in_progress', tags: ['1e3'] })
+  await api.ticket({ title: 'Billing export', status: 'in_progress', tags: ['Billing'] })
+  for (const [value, target] of [
+    ['1.0', point],
+    ['007', padded],
+    ['1e3', exp],
+  ] as const) {
+    // Typed by hand, unquoted: the way the router reads a number.
+    await page.goto(roadmapOf(project.id, `?tag=${value}`))
+    await expect(page.getByText(`Tag: ${value}`)).toBeVisible()
+    await expect(ticket(page, target.id, target.title)).toBeVisible()
+    await expect(page.getByText('Showing 1 of 4 tickets')).toBeVisible()
+  }
+  await page.goto(roadmapOf(project.id, '?q=1.0'))
+  await expect(search(page)).toHaveValue('1.0')
+  await expect(ticket(page, point.id, 'Point release')).toBeVisible()
+  await expect(page.getByText('Showing 1 of 4 tickets')).toBeVisible()
+})
