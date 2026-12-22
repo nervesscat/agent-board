@@ -71,7 +71,7 @@ test('the ticket shows the model its run was started with, marked requested, and
   await expect(line).toContainText('Ran on')
   await expect(line).toContainText('Haiku 5.5')
   await expect(line).toContainText('requested')
-  await expect(line).toContainText('high effort')
+  await expect(line).toContainText('High effort')
   await expect(line).toContainText('Claude Code')
   // The explanation of "requested" is behind its icon, shown on hover.
   await expectTooltip(
@@ -127,7 +127,7 @@ test('a run report carries the facts of its run, not the model its body names', 
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('gpt-5-codex')
   await expect(dialog).toContainText('Codex')
-  await expect(dialog).toContainText('medium effort')
+  await expect(dialog).toContainText('Medium effort')
   await expect(dialog).not.toContainText('haiku')
   await page.keyboard.press('Escape')
 })
@@ -168,6 +168,30 @@ test.describe('a long model id on a phone', () => {
   }) => {
     const long = 'a'.repeat(100)
     const t = await create(human, project, { title: 'A long model id', status: 'in_progress' })
+    await record(agent, project, t.id, {
+      kind: 'span_start',
+      phase: 'build',
+      agent: 'builder',
+      model: long,
+      cli: 'opencode',
+    })
+    age(t.id, 5)
+    await record(agent, project, t.id, { kind: 'span_end', agent: 'builder' })
+    await page.goto(`/projects/${project.id}/features/${t.id}`)
+    await expect(timeline(page).getByTestId('run-facts').first()).toContainText(long)
+    expect(await scrollsSideways(page)).toBe(false)
+    const box = await timeline(page).getByTestId('run-facts').first().boundingBox()
+    expect(box).not.toBeNull()
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390)
+  })
+})
+
+test.describe('a long model id on a phone, in dark', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'dark' })
+
+  test('a 100-character model id fits the screen in dark too', async ({ page, project, human, agent }) => {
+    const long = 'b'.repeat(100)
+    const t = await create(human, project, { title: 'A long model id in dark', status: 'in_progress' })
     await record(agent, project, t.id, {
       kind: 'span_start',
       phase: 'build',

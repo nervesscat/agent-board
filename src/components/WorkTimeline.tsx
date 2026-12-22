@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { DelayedLoading, SkeletonText } from '#/components/Loading'
 import { Markdown } from '#/components/Markdown'
 import { RunReportView, runReportLabel } from '#/components/RunReport'
-import { RunFactsLine, latestFacts } from '#/components/RunFacts'
+import { type RunFactsView, RunFactsLine, latestFacts } from '#/components/RunFacts'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '#/components/ui/dialog'
 import { shared } from '#/i18n'
 import { Popover, PopoverContent, PopoverTrigger } from '#/components/ui/popover'
@@ -356,6 +356,21 @@ export type SpanReports = {
 }
 
 /** A work span's bar: a button named for the report it opens and the story of the span, opening the chart's dialog. */
+/** A span bar's tooltip: its label, and the run's facts on a second line when one of them is known. */
+function SegmentTip({ label, facts }: { label: string; facts?: RunFactsView }) {
+  const known = facts && (facts.model || facts.cli || facts.effort)
+  return (
+    <span className="block">
+      <Markdown inline>{label}</Markdown>
+      {known && (
+        <span className="mt-0.5 block">
+          <RunFactsLine facts={facts} compact />
+        </span>
+      )}
+    </span>
+  )
+}
+
 function SpanSegment({
   item,
   chart,
@@ -374,7 +389,7 @@ function SpanSegment({
   const label = spanLabel(s, chart.going, tr)
   const plain = plainText(label)
   return (
-    <Tip interactive content={<Markdown inline>{label}</Markdown>}>
+    <Tip interactive content={<SegmentTip label={label} facts={s.facts} />}>
       <button
         type="button"
         aria-label={

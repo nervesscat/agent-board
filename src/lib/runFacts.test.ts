@@ -104,4 +104,10 @@ describe('a run’s facts', () => {
     expect(sameFamily('claude-3-5-sonnet-20241022', 'opus')).toBe(true)
     expect(sameFamily('gpt-5-codex', 'claude-3-5-sonnet-20241022')).toBe(false)
   })
+
+  it('a full Claude id of another version is another model, and a non-Claude model that only contains claude- is not Claude', () => {
+    expect(sameModel('claude-haiku-4-5', 'claude-haiku-5-5')).toBe(false)
+    expect(sameModel('haiku', 'claude-haiku-5-5')).toBe(true)
+    expect(sameFamily('openrouter/claude-distill-8b', 'claude-haiku-5-5')).toBe(false)
+  })
 })

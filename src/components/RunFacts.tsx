@@ -43,6 +43,8 @@ export function RunFactsLine({
     factSource(cli, facts.cliSource ?? ''),
   ].includes('requested')
   const word = <span data-fact="requested">{t('runFacts.requested')}</span>
+  // The effort in the words the app uses for it (Low, Medium, High, and each language's own).
+  const effortWord = effort ? t(`workflowView.effort.${effort}`, { defaultValue: effort }) : ''
   return (
     <span
       data-testid="run-facts"
@@ -67,7 +69,7 @@ export function RunFactsLine({
             <InfoTip label={t('runFacts.requestedAbout')} text={t('runFacts.requestedInfo')} />
           </span>
         ))}
-      {effort && <span data-fact="effort">{t('runReport.effort', { effort })}</span>}
+      {effort && <span data-fact="effort">{t('runReport.effort', { effort: effortWord })}</span>}
       {cli && <span data-fact="cli">{cliLabel(cli)}</span>}
     </span>
   )

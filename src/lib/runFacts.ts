@@ -116,14 +116,20 @@ export function sameModel(a: string, b: string): boolean {
       .replace(/-\d{8}$/, '')
       .toLowerCase()
   if (name(a) === name(b)) return true
-  const tier = (m: string) => claudeTier(m) ?? (m === 'haiku' || m === 'sonnet' || m === 'opus' ? m : null)
-  const ta = tier(a)
-  return ta !== null && ta === tier(b)
+  // An alias (`opus`) names a tier of the current Claude models; two full ids name the same model only when they are equal.
+  const alias = (m: string) => (m === 'haiku' || m === 'sonnet' || m === 'opus' ? m : null)
+  const tierOf = (m: string) => claudeTier(m)
+  if (alias(a) !== null && tierOf(b) !== null) return alias(a) === tierOf(b)
+  if (alias(b) !== null && tierOf(a) !== null) return alias(b) === tierOf(a)
+  return false
 }
 
 /** Whether a model name is a Claude model (any tier, Fable and older generations included), an alias included. */
 function isClaude(model: string): boolean {
-  return /(?:^|\/)claude-/i.test(model) || ['haiku', 'sonnet', 'opus', 'fable'].includes(model)
+  return (
+    /(?:^|\/)claude-(?:(?:haiku|sonnet|opus|fable)-|\d)/i.test(model) ||
+    ['haiku', 'sonnet', 'opus', 'fable'].includes(model)
+  )
 }
 
 /**
