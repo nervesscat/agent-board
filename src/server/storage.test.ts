@@ -134,6 +134,35 @@ describe('s3 copies fetched for an agent', () => {
       server.close()
     }
   })
+
+  it('fails with the store unreachable when the connection drops half way, instead of hanging', async () => {
+    const body = Buffer.alloc(64 * 1024, 9)
+    const { server, endpoint } = await standIn((req, res) => {
+      res.writeHead(200, { 'content-length': body.length, 'content-type': 'image/png' })
+      res.write(body.subarray(0, body.length / 2))
+      setTimeout(() => req.socket.destroy(), 20)
+    })
+    try {
+      const cache = fs.mkdtempSync(path.join(tmp, 'cache-'))
+      const store = storage.s3Store(
+        { endpoint, region: 'us-east-1', bucket: 'b', accessKey: 'k', secretKey: 's' },
+        cache,
+      )
+      const timeout = new Promise<'pending'>((resolve) => setTimeout(() => resolve('pending'), 5000))
+      const outcome = await Promise.race([
+        store.ensureLocal('cut.png').then(
+          () => 'fetched',
+          (err: { status?: number }) => `status ${err.status}`,
+        ),
+        timeout,
+      ])
+      expect(outcome).toBe('status 503')
+      expect(fs.existsSync(store.localPath('cut.png'))).toBe(false)
+      expect(fs.readdirSync(cache).filter((f) => f.endsWith('.part'))).toEqual([])
+    } finally {
+      server.close()
+    }
+  })
 })
 
 // Against a real MinIO (or any S3): S3_TEST_ENDPOINT=http://127.0.0.1:47120 with S3_TEST_ACCESS_KEY,
