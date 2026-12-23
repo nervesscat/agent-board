@@ -3343,5 +3343,13 @@
     "empty": "Henüz devir veya geri gönderim yok.",
     "error": "Geri gönderim sayıları okunamadı.",
     "retry": "Yeniden dene"
+  },
+  "notFound": {
+    "page": "Bu sayfa yok",
+    "pageText": "Adres eski ya da yanlış yazılmış olabilir.",
+    "project": "Bu proje yok",
+    "projectText": "Silinmiş olabilir ya da adres yanlıştır.",
+    "ticket": "Bu ticket yok",
+    "ticketText": "Silinmiş olabilir ya da adres yanlıştır."
   }
 }

@@ -4,6 +4,7 @@ import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query
 
 import { initialLanguage } from './i18n/initial'
 import { createI18n, shared, showLanguage } from './i18n'
+import { ApiError } from './lib/api'
 import { followHistory } from './lib/reveal'
 import { routeTree } from './routeTree.gen'
 
@@ -13,7 +14,15 @@ export function getRouter() {
   const language = initialLanguage()
   const i18n = typeof window === 'undefined' ? createI18n(language) : shared
   if (typeof window !== 'undefined' && i18n.language !== language) void showLanguage(i18n, language)
-  const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 5_000, retry: 1 } } })
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 5_000,
+        // A refusal is the answer (a ticket that is gone): only a request that failed is sent again.
+        retry: (failures, error) => failures < 1 && !(error instanceof ApiError && error.status < 500),
+      },
+    },
+  })
   const router = createRouter({
     routeTree,
     // The Vite base: '/' here, or a preview's path on the board's origin (vite.config.ts, previewProxy.ts).

@@ -3343,5 +3343,13 @@
     "empty": "Ancora nessun consegno né rimando.",
     "error": "Non è stato possibile leggere i conteggi dei rimandi.",
     "retry": "Riprova"
+  },
+  "notFound": {
+    "page": "Questa pagina non esiste",
+    "pageText": "L'indirizzo potrebbe essere vecchio o scritto male.",
+    "project": "Questo progetto non esiste",
+    "projectText": "Potrebbe essere stato eliminato, oppure l'indirizzo è sbagliato.",
+    "ticket": "Questo ticket non esiste",
+    "ticketText": "Potrebbe essere stato eliminato, oppure l'indirizzo è sbagliato."
   }
 }

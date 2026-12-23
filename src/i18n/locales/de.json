@@ -3343,5 +3343,13 @@
     "empty": "Noch keine Übergaben oder Rücksendungen.",
     "error": "Die Rücksendungszahlen konnten nicht gelesen werden.",
     "retry": "Wiederholen"
+  },
+  "notFound": {
+    "page": "Diese Seite existiert nicht",
+    "pageText": "Die Adresse ist vielleicht veraltet oder falsch geschrieben.",
+    "project": "Dieses Projekt existiert nicht",
+    "projectText": "Vielleicht wurde es gelöscht, oder die Adresse ist falsch.",
+    "ticket": "Dieses Ticket existiert nicht",
+    "ticketText": "Vielleicht wurde es gelöscht, oder die Adresse ist falsch."
   }
 }

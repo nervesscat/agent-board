@@ -3257,5 +3257,13 @@
     "empty": "还没有移交或退回记录。",
     "error": "无法读取退回统计。",
     "retry": "重试"
+  },
+  "notFound": {
+    "page": "此页面不存在",
+    "pageText": "地址可能已过期或输入有误。",
+    "project": "此项目不存在",
+    "projectText": "可能已被删除，或者地址有误。",
+    "ticket": "此 ticket 不存在",
+    "ticketText": "可能已被删除，或者地址有误。"
   }
 }

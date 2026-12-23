@@ -17,10 +17,22 @@ test('deleting a lane asks once, and the parent it returns to asks nothing more'
   await trash.click()
   const first = page.getByRole('alertdialog')
   await expect(first.getByText('Delete this ticket?')).toBeVisible()
+  await page.evaluate(() => {
+    const titles: string[] = []
+    Object.assign(window, { titles })
+    new MutationObserver(() => titles.push(document.querySelector('main h1')?.textContent ?? '')).observe(
+      document.body,
+      { childList: true, subtree: true },
+    )
+  })
   await first.getByRole('button', { name: 'Delete', exact: true }).click()
 
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/features/${parent.id}$`))
   await expect(page.getByText('A parent with a lane').first()).toBeVisible()
+  // On the way there the page never said that what the person had just deleted does not exist.
+  expect(await page.evaluate(() => (window as unknown as { titles: string[] }).titles)).not.toContain(
+    'This ticket does not exist',
+  )
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
 })
 

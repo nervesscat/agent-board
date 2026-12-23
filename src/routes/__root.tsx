@@ -19,6 +19,7 @@ import { CommandPalette } from '#/components/CommandPalette'
 import { Gallery } from '#/components/Gallery'
 import { GettingStartedEntry, GettingStartedMenuItem } from '#/components/GettingStarted'
 import { HostToolsBanner } from '#/components/HostToolsBanner'
+import { NotFound } from '#/components/NotFound'
 import { NotificationCenter } from '#/components/NotificationCenter'
 import { PreviewWindows } from '#/components/PreviewWindow'
 import { ProjectSwitcher } from '#/components/ProjectSwitcher'
@@ -68,6 +69,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   }),
   shellComponent: RootDocument,
   component: App,
+  notFoundComponent: () => <NotFound what="page" />,
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {

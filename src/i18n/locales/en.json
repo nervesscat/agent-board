@@ -3343,5 +3343,13 @@
     "empty": "No hand-offs or send-backs yet.",
     "error": "The send-back counts could not be read.",
     "retry": "Try again"
+  },
+  "notFound": {
+    "page": "This page does not exist",
+    "pageText": "The address may be old or mistyped.",
+    "project": "This project does not exist",
+    "projectText": "It may have been deleted, or the address is wrong.",
+    "ticket": "This ticket does not exist",
+    "ticketText": "It may have been deleted, or the address is wrong."
   }
 }

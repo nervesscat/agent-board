@@ -3345,5 +3345,13 @@
     "empty": "Aún no hay entregas ni devoluciones.",
     "error": "No se pudieron leer los recuentos de devoluciones.",
     "retry": "Reintentar"
+  },
+  "notFound": {
+    "page": "Esta página no existe",
+    "pageText": "Puede que la dirección sea antigua o esté mal escrita.",
+    "project": "Este proyecto no existe",
+    "projectText": "Puede que se haya eliminado o que la dirección sea incorrecta.",
+    "ticket": "Este ticket no existe",
+    "ticketText": "Puede que se haya eliminado o que la dirección sea incorrecta."
   }
 }

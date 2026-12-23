@@ -3518,5 +3518,13 @@
     "empty": "Brak przekazań i odsyłek.",
     "error": "Nie udało się odczytać statystyk odsyłek.",
     "retry": "Ponów"
+  },
+  "notFound": {
+    "page": "Ta strona nie istnieje",
+    "pageText": "Adres może być nieaktualny lub błędnie wpisany.",
+    "project": "Ten projekt nie istnieje",
+    "projectText": "Mógł zostać usunięty albo adres jest błędny.",
+    "ticket": "To zgłoszenie nie istnieje",
+    "ticketText": "Mogło zostać usunięte albo adres jest błędny."
   }
 }

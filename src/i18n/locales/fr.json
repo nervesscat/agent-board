@@ -3345,5 +3345,13 @@
     "empty": "Aucun envoi en revue ni renvoi pour l’instant.",
     "error": "Les comptes de renvois n’ont pas pu être lus.",
     "retry": "Réessayer"
+  },
+  "notFound": {
+    "page": "Cette page n’existe pas",
+    "pageText": "L’adresse est peut-être ancienne ou mal saisie.",
+    "project": "Ce projet n’existe pas",
+    "projectText": "Il a peut-être été supprimé, ou l’adresse est incorrecte.",
+    "ticket": "Ce ticket n’existe pas",
+    "ticketText": "Il a peut-être été supprimé, ou l’adresse est incorrecte."
   }
 }

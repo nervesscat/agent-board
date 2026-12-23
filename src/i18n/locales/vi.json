@@ -3257,5 +3257,13 @@
     "empty": "Chưa có bàn giao hay gửi trả nào.",
     "error": "Không thể đọc số liệu gửi trả.",
     "retry": "Thử lại"
+  },
+  "notFound": {
+    "page": "Trang này không tồn tại",
+    "pageText": "Địa chỉ có thể đã cũ hoặc bị gõ sai.",
+    "project": "Dự án này không tồn tại",
+    "projectText": "Có thể đã bị xóa, hoặc địa chỉ sai.",
+    "ticket": "Ticket này không tồn tại",
+    "ticketText": "Có thể đã bị xóa, hoặc địa chỉ sai."
   }
 }

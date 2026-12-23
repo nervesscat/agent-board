@@ -67,6 +67,7 @@ import { Empty } from '#/components/Empty'
 import { Markdown } from '#/components/Markdown'
 import { NeedsField, NeedsStatus, toastRefusal } from '#/components/Needs'
 import { NewTicket } from '#/components/NewTicket'
+import { NotFound } from '#/components/NotFound'
 import { hasGitSide } from '#/lib/kinds'
 import { cn } from '#/lib/utils'
 import { PendingFiles, useFileDrop } from '#/components/PendingFiles'
@@ -116,6 +117,7 @@ import {
   del,
   errorMessage,
   get,
+  isMissing,
   patch,
   post,
   put,
@@ -206,6 +208,19 @@ function TicketPage() {
     placeholderData: keepPreviousData,
     refetchInterval: 10_000,
   })
+  // A ticket under another project's address (its number typed by hand, a link with the wrong project) goes to
+  // its own project, whose menu, stages and lanes it has.
+  const elsewhere = t && t.id === Number(ticketId) && t.projectId !== Number(id) ? t.projectId : undefined
+  useEffect(() => {
+    if (elsewhere === undefined) return
+    void navigate({
+      to: '/projects/$id/features/$ticketId',
+      params: { id: String(elsewhere), ticketId },
+      search: true,
+      hash: true,
+      replace: true,
+    })
+  }, [elsewhere, navigate, ticketId])
   const { data: ticketGit, error: ticketGitError } = useQuery({
     queryKey: ['ticket-git', ticketId],
     queryFn: () => get<TicketGit>(`/api/tickets/${ticketId}/git`),
@@ -243,9 +258,12 @@ function TicketPage() {
     // The dialog stays open with the error, so a refused move can be retried or cancelled.
     onError: (err) => setSendBackError(errorMessage(err)),
   })
+  // The ticket deleted from this page, which stays as it was until the next one is there.
+  const [deleted, setDeleted] = useState<string | null>(null)
   const remove = useMutation({
     mutationFn: (keepLanes: boolean) => del(`/api/tickets/${ticketId}${keepLanes ? '?keepLanes=1' : ''}`),
     onSuccess: () => {
+      setDeleted(ticketId)
       invalidate()
       const parent = t?.ancestors.at(-1)
       if (parent)
@@ -349,7 +367,10 @@ function TicketPage() {
   // previous ticket (or of nothing), never its data under the next one's number.
   const slow = useDelayedFlag(isOtherTicket(t, ticketId) && !error)
 
-  if (error) return <p className="text-sm text-destructive">{errorMessage(error)}</p>
+  if (error && deleted !== ticketId) {
+    if (isMissing(error)) return <NotFound what="ticket" />
+    return <p className="text-sm text-destructive">{errorMessage(error)}</p>
+  }
   if (slow) return <TicketSkeleton layout={layout ?? defaultLayout()} />
   if (!t) return null
 

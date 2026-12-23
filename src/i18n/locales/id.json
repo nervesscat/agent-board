@@ -3257,5 +3257,13 @@
     "empty": "Belum ada penyerahan atau pengembalian.",
     "error": "Tidak dapat membaca hitungan pengembalian.",
     "retry": "Coba lagi"
+  },
+  "notFound": {
+    "page": "Halaman ini tidak ada",
+    "pageText": "Alamatnya mungkin sudah lama atau salah ketik.",
+    "project": "Proyek ini tidak ada",
+    "projectText": "Mungkin sudah dihapus, atau alamatnya salah.",
+    "ticket": "Tiket ini tidak ada",
+    "ticketText": "Mungkin sudah dihapus, atau alamatnya salah."
   }
 }

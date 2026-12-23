@@ -181,6 +181,10 @@ export class ApiError extends Error {
   }
 }
 
+/** The server's answer to a read by id that names nothing it has: an id that is gone, or one that is no id. */
+export const isMissing = (error: unknown): boolean =>
+  error instanceof ApiError && (error.status === 404 || error.status === 400)
+
 async function request<T>(url: string, init: RequestInit): Promise<T> {
   const res = await fetch(url, { credentials: 'same-origin', ...init })
   const text = await res.text()
