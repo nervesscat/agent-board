@@ -1753,7 +1753,7 @@
     "manageAll": "管理全部（{{count}}）",
     "add": "添加笔记",
     "dialogTitle": "笔记（{{count}}）",
-    "dialogDescription": "每条一个简短事实，置顶的在前。笔记的作者、编排者或人都可以修改它。",
+    "dialogDescription": "每条一个简短事实，置顶的在前。你可以修改任何笔记；笔记的作者和编排者也可以。",
     "empty": "笔记是每个智能体在这里工作前都会读的一个简短事实：一个日期、一个路径、一条规则、一个提醒。",
     "exampleLabel": "发布命令",
     "exampleLabel2": "Preview 端口",
@@ -2373,7 +2373,6 @@
     "board": "看板",
     "unnamed": "未命名",
     "work": "工作",
-    "theHuman": "人",
     "running": "运行中",
     "neverClosed": "从未关闭",
     "phaseRound": "{{phase}}第{{round}}轮",
@@ -2436,6 +2435,7 @@
       "noAgentWork": "没有智能体工作记录。",
       "worked": "工作了{{duration}}",
       "waited": "在{{target}}上等待了{{duration}}",
+      "waitedYou": "等待你 {{duration}}",
       "delegated": "委派给 {{on}}",
       "clause": "{{agent}} {{parts}}",
       "workBy_other": "{{count}}个智能体在{{over}}内的工作：{{clauses}}。{{live}}{{scale}}",
@@ -2451,7 +2451,9 @@
     },
     "story": {
       "waitingFor": "等待 {{who}} · {{duration}}",
+      "waitingForYou": "等待你 · {{duration}}",
       "waitedFor": "等待了 {{who}} · {{duration}}{{note}}",
+      "waitedForYou": "等待了你 · {{duration}}{{note}}",
       "started": "开始{{phase}}{{note}}",
       "ended": "结束{{phase}}{{note}}",
       "handoff": "把工作{{from}}交给 {{to}}{{note}}",
@@ -2479,7 +2481,7 @@
     "stretch": {
       "start": "等待开始",
       "blocked": "已阻塞",
-      "human": "等待人工处理",
+      "human": "等待你处理",
       "review": "评审中",
       "merge": "等待合并",
       "decision": "等待决定"
@@ -2487,7 +2489,7 @@
     "skipped": {
       "start": "等待开始{{duration}}",
       "blocked": "阻塞{{duration}}",
-      "human": "等待人工处理{{duration}}",
+      "human": "等待你处理{{duration}}",
       "review": "评审中{{duration}}",
       "merge": "等待合并{{duration}}"
     },
@@ -2708,7 +2710,7 @@
     "addSubtaskTo": "为 {{name}} 添加子任务",
     "removeTask": "移除",
     "removeTaskSubtasks": "移除，连同其子任务",
-    "blockedPlaceholder": "人必须做什么（可选）",
+    "blockedPlaceholder": "你需要做什么（可选）",
     "whyBlocked": "{{name}} 为何被阻塞",
     "markBlocked": "标记为阻塞",
     "tasks": "任务",
@@ -3118,7 +3120,7 @@
     "retry": "重试",
     "started": "看板已重新开始工作",
     "empty": "还没有任何东西恢复过此 ticket。",
-    "setInSettings": "由人在项目设置中设定。",
+    "off": "你回答后，看板可以重新启动智能体。此项目中该功能已关闭：<settings>开启</settings>。",
     "failed": "看板无法恢复：{{reason}}",
     "log": "日志",
     "state": {

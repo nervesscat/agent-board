@@ -1802,7 +1802,7 @@
     "manageAll": "সব পরিচালনা ({{count}})",
     "add": "নোট যোগ",
     "dialogTitle": "নোট ({{count}})",
-    "dialogDescription": "প্রতিটিতে একটি ছোট তথ্য, পিন করা আগে। নোটের লেখক, একজন অর্কেস্ট্রেটর বা মানুষ এটি বদলাতে পারে।",
+    "dialogDescription": "প্রতিটিতে একটি ছোট তথ্য, পিন করা আগে। আপনি যেকোনো নোট বদলাতে পারেন; নোটের লেখক ও অর্কেস্ট্রেটরও পারে।",
     "empty": "একটি নোট হলো একটি ছোট তথ্য, যা প্রতিটি এজেন্ট এখানে কাজ শুরুর আগে পড়ে: একটি তারিখ, পাথ, নিয়ম বা মনে করানো।",
     "exampleLabel": "রিলিজ কমান্ড",
     "exampleLabel2": "Preview পোর্ট",
@@ -2436,7 +2436,6 @@
     "board": "বোর্ড",
     "unnamed": "নামহীন",
     "work": "কাজ",
-    "theHuman": "মানুষ",
     "running": "চলছে",
     "neverClosed": "কখনও বন্ধ হয়নি",
     "phaseRound": "{{phase}} রাউন্ড {{round}}",
@@ -2499,6 +2498,7 @@
       "noAgentWork": "এজেন্টের কোনো কাজ রেকর্ড হয়নি।",
       "worked": "{{duration}} কাজ করেছে",
       "waited": "{{target}}-এর জন্য {{duration}} অপেক্ষা করেছে",
+      "waitedYou": "আপনার জন্য {{duration}} অপেক্ষা করেছে",
       "delegated": "{{on}}, দেওয়া হয়েছে",
       "clause": "{{agent}} {{parts}}",
       "workBy_one": "{{count}} জন এজেন্টের কাজ {{over}} জুড়ে: {{clauses}}।{{live}}{{scale}}",
@@ -2516,7 +2516,9 @@
     },
     "story": {
       "waitingFor": "{{who}}-এর অপেক্ষায় · {{duration}}",
+      "waitingForYou": "আপনার অপেক্ষায় · {{duration}}",
       "waitedFor": "{{who}}-এর অপেক্ষা করেছে · {{duration}}{{note}}",
+      "waitedForYou": "আপনার অপেক্ষা করেছে · {{duration}}{{note}}",
       "started": "{{phase}} শুরু করেছে{{note}}",
       "ended": "{{phase}} শেষ করেছে{{note}}",
       "handoff": "কাজ{{from}} {{to}}-কে দিয়েছে{{note}}",
@@ -2544,7 +2546,7 @@
     "stretch": {
       "start": "শুরুর অপেক্ষায়",
       "blocked": "আটকে আছে",
-      "human": "মানুষের অপেক্ষায়",
+      "human": "আপনার অপেক্ষায়",
       "review": "রিভিউতে",
       "merge": "merge-এর অপেক্ষায়",
       "decision": "সিদ্ধান্তের অপেক্ষায়"
@@ -2552,7 +2554,7 @@
     "skipped": {
       "start": "{{duration}} শুরুর অপেক্ষায়",
       "blocked": "{{duration}} আটকে ছিল",
-      "human": "{{duration}} মানুষের অপেক্ষায়",
+      "human": "{{duration}} আপনার অপেক্ষায়",
       "review": "{{duration}} রিভিউতে",
       "merge": "{{duration}} merge-এর অপেক্ষায়"
     },
@@ -2783,7 +2785,7 @@
     "addSubtaskTo": "{{name}}-এ একটি উপকাজ যোগ করুন",
     "removeTask": "সরান",
     "removeTaskSubtasks": "উপকাজ-সহ সরান",
-    "blockedPlaceholder": "মানুষকে কী করতে হবে (ঐচ্ছিক)",
+    "blockedPlaceholder": "আপনাকে কী করতে হবে (ঐচ্ছিক)",
     "whyBlocked": "{{name}} কেন আটকে আছে",
     "markBlocked": "আটকে আছে চিহ্নিত করুন",
     "tasks": "কাজ",
@@ -3203,7 +3205,7 @@
     "retry": "আবার চেষ্টা",
     "started": "বোর্ড কাজ আবার শুরু করেছে",
     "empty": "এখনও কেউ এই ticket পুনরায় চালু করেনি।",
-    "setInSettings": "মানুষ এটি প্রজেক্টের সেটিংসে ঠিক করেন।",
+    "off": "আপনি উত্তর দিলে বোর্ড এজেন্টকে আবার চালু করতে পারে। এই প্রজেক্টে তা বন্ধ: <settings>চালু করুন</settings>।",
     "failed": "বোর্ড পুনরায় চালু করতে পারেনি: {{reason}}",
     "log": "লগ",
     "state": {

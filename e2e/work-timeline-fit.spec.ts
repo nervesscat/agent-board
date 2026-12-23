@@ -197,7 +197,7 @@ test('a ticket worked days ago and since in review shows its work after a Waitin
     await page.goto(`/projects/${project.id}/features/${t.id}`)
     const own = page.getByRole('region', { name: 'Timeline' }).getByTestId('work-timeline')
     await expect(own.locator('[data-kind="start"]')).toContainText('Waiting to start')
-    await expect(own.locator('[data-kind="human"]')).toContainText('Waiting on human')
+    await expect(own.locator('[data-kind="human"]')).toContainText('Waiting on you')
     await expect(own.locator('[data-kind="review"]')).toContainText('In review')
     await expect(own.locator('[data-kind="span"]')).toHaveCount(2)
     const o = await overflow(own)

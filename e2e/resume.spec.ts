@@ -246,7 +246,11 @@ test('with no resume command, the ticket says resuming is off and runs nothing',
   await decide(page)
   const card = resumeCard(page)
   await expect(card).toContainText('Not started')
-  await expect(card).toContainText('resuming is off')
+  await expect(card).toContainText('The board can start the agent again once you answer.')
+  await expect(card.getByRole('link', { name: 'turn it on' })).toHaveAttribute(
+    'href',
+    /\/settings\?.*#resume$/,
+  )
   await expect(card.getByRole('button')).toHaveCount(0)
   expect((await api.getTicket(t.id)).status).toBe('in_progress')
   // Silent: the board adds no words under the card.

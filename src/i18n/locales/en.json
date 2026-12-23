@@ -1802,7 +1802,7 @@
     "manageAll": "Manage all ({{count}})",
     "add": "Add note",
     "dialogTitle": "Notes ({{count}})",
-    "dialogDescription": "One short fact each, pinned first. A note's author, an orchestrator or the human can change it.",
+    "dialogDescription": "One short fact each, pinned first. You can change any note; so can its author and an orchestrator.",
     "empty": "A note is one short fact that every agent reads before working here: a date, a path, a rule, a reminder.",
     "exampleLabel": "Release command",
     "exampleLabel2": "Preview ports",
@@ -2436,7 +2436,6 @@
     "board": "Board",
     "unnamed": "unnamed",
     "work": "work",
-    "theHuman": "the human",
     "running": "running",
     "neverClosed": "never closed",
     "phaseRound": "{{phase}} round {{round}}",
@@ -2499,6 +2498,7 @@
       "noAgentWork": "No agent work recorded.",
       "worked": "worked {{duration}}",
       "waited": "waited {{duration}} on {{target}}",
+      "waitedYou": "waited {{duration}} on you",
       "delegated": "{{on}}, delegated",
       "clause": "{{agent}} {{parts}}",
       "workBy_one": "Work by {{count}} agent over {{over}}: {{clauses}}.{{live}}{{scale}}",
@@ -2516,7 +2516,9 @@
     },
     "story": {
       "waitingFor": "waiting for {{who}} · {{duration}}",
+      "waitingForYou": "waiting for you · {{duration}}",
       "waitedFor": "waited for {{who}} · {{duration}}{{note}}",
+      "waitedForYou": "waited for you · {{duration}}{{note}}",
       "started": "started {{phase}}{{note}}",
       "ended": "ended {{phase}}{{note}}",
       "handoff": "handed the work{{from}} to {{to}}{{note}}",
@@ -2544,7 +2546,7 @@
     "stretch": {
       "start": "Waiting to start",
       "blocked": "Blocked",
-      "human": "Waiting on human",
+      "human": "Waiting on you",
       "review": "In review",
       "merge": "Waiting to merge",
       "decision": "Waiting for a decision"
@@ -2552,7 +2554,7 @@
     "skipped": {
       "start": "waiting to start {{duration}}",
       "blocked": "blocked {{duration}}",
-      "human": "waiting on the human {{duration}}",
+      "human": "waiting on you {{duration}}",
       "review": "in review {{duration}}",
       "merge": "waiting to merge {{duration}}"
     },
@@ -2783,7 +2785,7 @@
     "addSubtaskTo": "Add a subtask to {{name}}",
     "removeTask": "remove",
     "removeTaskSubtasks": "remove, with its subtasks",
-    "blockedPlaceholder": "What the human must do (optional)",
+    "blockedPlaceholder": "What you have to do (optional)",
     "whyBlocked": "Why {{name}} is blocked",
     "markBlocked": "Mark blocked",
     "tasks": "Tasks",
@@ -3203,7 +3205,7 @@
     "retry": "Retry",
     "started": "The board started the work again",
     "empty": "Nothing has resumed this ticket yet.",
-    "setInSettings": "The human sets it in the project’s settings.",
+    "off": "The board can start the agent again once you answer. That is off in this project: <settings>turn it on</settings>.",
     "failed": "The board could not resume: {{reason}}",
     "log": "Log",
     "state": {

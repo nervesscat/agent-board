@@ -1900,7 +1900,7 @@
     "manageAll": "Zarządzaj wszystkimi ({{count}})",
     "add": "Dodaj notatkę",
     "dialogTitle": "Notatki ({{count}})",
-    "dialogDescription": "Po jednym krótkim fakcie, przypięte na początku. Notatkę może zmienić jej autor, orkiestrator lub człowiek.",
+    "dialogDescription": "Po jednym krótkim fakcie, przypięte na początku. Możesz zmienić każdą notatkę; jej autor i orkiestrator też.",
     "empty": "Notatka to jeden krótki fakt, który każdy agent czyta, zanim zacznie tu pracę: data, ścieżka, reguła, przypomnienie.",
     "exampleLabel": "Polecenie wydania",
     "exampleLabel2": "Porty podglądów",
@@ -2562,7 +2562,6 @@
     "board": "Tablica",
     "unnamed": "bez nazwy",
     "work": "praca",
-    "theHuman": "człowiek",
     "running": "trwa",
     "neverClosed": "nigdy nie zamknięte",
     "phaseRound": "{{phase}}, runda {{round}}",
@@ -2625,6 +2624,7 @@
       "noAgentWork": "Brak zarejestrowanej pracy agentów.",
       "worked": "pracował {{duration}}",
       "waited": "czekał {{duration}} na {{target}}",
+      "waitedYou": "czekał {{duration}} na ciebie",
       "delegated": "{{on}}, delegowano",
       "clause": "{{agent}} {{parts}}",
       "workBy_one": "Praca {{count}} agenta w ciągu {{over}}: {{clauses}}.{{live}}{{scale}}",
@@ -2646,7 +2646,9 @@
     },
     "story": {
       "waitingFor": "czeka na {{who}} · {{duration}}",
+      "waitingForYou": "czeka na ciebie · {{duration}}",
       "waitedFor": "czekał na {{who}} · {{duration}}{{note}}",
+      "waitedForYou": "czekał na ciebie · {{duration}}{{note}}",
       "started": "zaczął {{phase}}{{note}}",
       "ended": "zakończył {{phase}}{{note}}",
       "handoff": "przekazał pracę{{from}} do {{to}}{{note}}",
@@ -2674,7 +2676,7 @@
     "stretch": {
       "start": "Czeka na start",
       "blocked": "Zablokowane",
-      "human": "Czeka na człowieka",
+      "human": "Czeka na ciebie",
       "review": "W recenzji",
       "merge": "Czeka na scalenie",
       "decision": "Czeka na decyzję"
@@ -2682,7 +2684,7 @@
     "skipped": {
       "start": "czeka na start {{duration}}",
       "blocked": "zablokowane {{duration}}",
-      "human": "czeka na człowieka {{duration}}",
+      "human": "czeka na ciebie {{duration}}",
       "review": "w recenzji {{duration}}",
       "merge": "czeka na scalenie {{duration}}"
     },
@@ -2932,7 +2934,7 @@
     "addSubtaskTo": "Dodaj podzadanie do {{name}}",
     "removeTask": "usuń",
     "removeTaskSubtasks": "usuń, razem z podzadaniami",
-    "blockedPlaceholder": "Co musi zrobić człowiek (opcjonalnie)",
+    "blockedPlaceholder": "Co masz zrobić (opcjonalnie)",
     "whyBlocked": "Dlaczego {{name}} jest zablokowane",
     "markBlocked": "Oznacz jako zablokowane",
     "tasks": "Zadania",
@@ -3376,7 +3378,7 @@
     "retry": "Ponów",
     "started": "Tablica ponownie uruchomiła pracę",
     "empty": "Nic jeszcze nie wznowiło tego zgłoszenia.",
-    "setInSettings": "Człowiek ustawia to w ustawieniach projektu.",
+    "off": "Tablica może ponownie uruchomić agenta, gdy odpowiesz. W tym projekcie jest to wyłączone: <settings>włącz</settings>.",
     "failed": "Tablica nie mogła wznowić pracy: {{reason}}",
     "log": "Log",
     "state": {

@@ -1753,7 +1753,7 @@
     "manageAll": "すべて管理({{count}})",
     "add": "ノートを追加",
     "dialogTitle": "ノート({{count}})",
-    "dialogDescription": "1件につき短い事実を1つ、ピン留めしたものが先頭に並びます。ノートは、作成者、オーケストレーター、人間が変更できます。",
+    "dialogDescription": "1件につき短い事実を1つ、ピン留めしたものが先頭に並びます。どのノートも変更できます。作成者とオーケストレーターも変更できます。",
     "empty": "ノートは、エージェントがここで作業を始める前に必ず読む短い事実です。日付、パス、ルール、リマインダーなどを書きます。",
     "exampleLabel": "リリースコマンド",
     "exampleLabel2": "プレビューのポート",
@@ -2373,7 +2373,6 @@
     "board": "ボード",
     "unnamed": "名前なし",
     "work": "作業",
-    "theHuman": "人間",
     "running": "実行中",
     "neverClosed": "未完了のまま",
     "phaseRound": "{{phase}} 第{{round}}回",
@@ -2436,6 +2435,7 @@
       "noAgentWork": "記録されたエージェントの作業はありません。",
       "worked": "{{duration}}作業",
       "waited": "{{target}}を{{duration}}待機",
+      "waitedYou": "あなたを{{duration}}待機",
       "delegated": "{{on}}に委任",
       "clause": "{{agent}}: {{parts}}",
       "workBy_other": "{{over}}の間に{{count}}エージェントが作業: {{clauses}}。{{live}}{{scale}}",
@@ -2451,7 +2451,9 @@
     },
     "story": {
       "waitingFor": "{{who}}を待機中 · {{duration}}",
+      "waitingForYou": "あなたを待機中 · {{duration}}",
       "waitedFor": "{{who}}を待機 · {{duration}}{{note}}",
+      "waitedForYou": "あなたを待機 · {{duration}}{{note}}",
       "started": "{{phase}}を開始{{note}}",
       "ended": "{{phase}}を終了{{note}}",
       "handoff": "{{from}}作業を{{to}}に引き渡し{{note}}",
@@ -2479,7 +2481,7 @@
     "stretch": {
       "start": "開始待ち",
       "blocked": "ブロック",
-      "human": "人の対応待ち",
+      "human": "対応待ち",
       "review": "レビュー中",
       "merge": "マージ待ち",
       "decision": "判断待ち"
@@ -2487,7 +2489,7 @@
     "skipped": {
       "start": "開始待ち{{duration}}",
       "blocked": "ブロック{{duration}}",
-      "human": "人の対応待ち{{duration}}",
+      "human": "あなたの対応待ち{{duration}}",
       "review": "レビュー中{{duration}}",
       "merge": "マージ待ち{{duration}}"
     },
@@ -2708,7 +2710,7 @@
     "addSubtaskTo": "{{name}} にサブタスクを追加",
     "removeTask": "削除",
     "removeTaskSubtasks": "サブタスクごと削除",
-    "blockedPlaceholder": "人間がすべきこと(任意)",
+    "blockedPlaceholder": "あなたがすべきこと(任意)",
     "whyBlocked": "{{name}} がブロックされている理由",
     "markBlocked": "ブロックにする",
     "tasks": "タスク",
@@ -3118,7 +3120,7 @@
     "retry": "再試行",
     "started": "ボードが作業を再び開始しました",
     "empty": "このチケットを再開したものはまだありません。",
-    "setInSettings": "人間がプロジェクトの設定で設定します。",
+    "off": "回答すると、ボードがエージェントを再開できます。このプロジェクトではオフです。<settings>オンにする</settings>",
     "failed": "ボードは再開できませんでした: {{reason}}",
     "log": "ログ",
     "state": {

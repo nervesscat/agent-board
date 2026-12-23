@@ -178,18 +178,20 @@ export function waitRowText(
   ticketEnd: number,
   tr: TFunction = shared.t,
 ): string {
+  // A wait on the reader has sentences of its own: languages decline "you".
+  const you = start.reason === 'human'
   const who = waitTarget(start.reason, start.note, tr)
-  if (!end)
-    return tr('workTimeline.story.waitingFor', {
-      who,
-      duration: waitFor(ticketEnd - Date.parse(start.at), tr),
-    })
+  if (!end) {
+    const duration = waitFor(ticketEnd - Date.parse(start.at), tr)
+    return you
+      ? tr('workTimeline.story.waitingForYou', { duration })
+      : tr('workTimeline.story.waitingFor', { who, duration })
+  }
   const note = end.note ? `: ${end.note}` : ''
-  return tr('workTimeline.story.waitedFor', {
-    who,
-    duration: waitFor(Date.parse(end.at) - Date.parse(start.at), tr),
-    note,
-  })
+  const duration = waitFor(Date.parse(end.at) - Date.parse(start.at), tr)
+  return you
+    ? tr('workTimeline.story.waitedForYou', { duration, note })
+    : tr('workTimeline.story.waitedFor', { who, duration, note })
 }
 
 /** The consecutive rows of one actor (name and recorder) as one run. */

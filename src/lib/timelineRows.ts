@@ -449,15 +449,18 @@ export function summarize(t: WorkTimeline, rows: AgentRow[], axis: Axis, tr: TFu
     const byTarget = new Map<string, Interval[]>()
     for (const i of r.items) {
       if (i.kind !== 'wait') continue
-      const target = i.delegated
-        ? tr('workTimeline.summary.delegated', { on: i.wait.on })
-        : i.wait.reason === 'human'
-          ? tr('workTimeline.theHuman')
-          : i.wait.reason
+      const target = i.delegated ? tr('workTimeline.summary.delegated', { on: i.wait.on }) : i.wait.reason
       byTarget.set(target, [...(byTarget.get(target) ?? []), [i.ms.start, i.ms.end]])
     }
-    for (const [target, ms] of byTarget)
-      parts.push(tr('workTimeline.summary.waited', { duration: spokenDuration(unionMs(ms), tr), target }))
+    for (const [target, ms] of byTarget) {
+      const duration = spokenDuration(unionMs(ms), tr)
+      // A wait on the reader has a sentence of its own: languages decline "you".
+      parts.push(
+        target === 'human'
+          ? tr('workTimeline.summary.waitedYou', { duration })
+          : tr('workTimeline.summary.waited', { duration, target }),
+      )
+    }
     return tr('workTimeline.summary.clause', {
       agent: r.agent || tr('workTimeline.unnamed'),
       parts: parts.join(', '),

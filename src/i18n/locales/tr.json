@@ -1802,7 +1802,7 @@
     "manageAll": "Tümünü yönet ({{count}})",
     "add": "Not ekle",
     "dialogTitle": "Notlar ({{count}})",
-    "dialogDescription": "Her biri kısa bir bilgi, sabitlenenler önde. Bir notu yazarı, bir orchestrator ya da insan değiştirebilir.",
+    "dialogDescription": "Her biri kısa bir bilgi, sabitlenenler önde. Her notu değiştirebilirsin; yazarı ve bir orchestrator da değiştirebilir.",
     "empty": "Not, her ajanın burada çalışmaya başlamadan önce okuduğu kısa bir bilgidir: bir tarih, bir yol, bir kural, bir hatırlatma.",
     "exampleLabel": "Sürüm komutu",
     "exampleLabel2": "Preview portları",
@@ -2436,7 +2436,6 @@
     "board": "Pano",
     "unnamed": "adsız",
     "work": "iş",
-    "theHuman": "insan",
     "running": "çalışıyor",
     "neverClosed": "hiç kapanmadı",
     "phaseRound": "{{phase}} tur {{round}}",
@@ -2499,6 +2498,7 @@
       "noAgentWork": "Kayıtlı ajan işi yok.",
       "worked": "{{duration}} çalıştı",
       "waited": "{{target}} için {{duration}} bekledi",
+      "waitedYou": "seni {{duration}} bekledi",
       "delegated": "devretti: {{on}}",
       "clause": "{{agent}}: {{parts}}",
       "workBy_one": "{{over}} içinde {{count}} ajanın işi: {{clauses}}.{{live}}{{scale}}",
@@ -2516,7 +2516,9 @@
     },
     "story": {
       "waitingFor": "bekleme: {{who}} · {{duration}}",
+      "waitingForYou": "seni bekliyor · {{duration}}",
       "waitedFor": "bekledi: {{who}} · {{duration}}{{note}}",
+      "waitedForYou": "seni bekledi · {{duration}}{{note}}",
       "started": "{{phase}} başladı{{note}}",
       "ended": "{{phase}} bitti{{note}}",
       "handoff": "işin devri{{from}}, devralan: {{to}}{{note}}",
@@ -2544,7 +2546,7 @@
     "stretch": {
       "start": "Başlamayı bekliyor",
       "blocked": "Engelli",
-      "human": "İnsanı bekliyor",
+      "human": "Seni bekliyor",
       "review": "İncelemede",
       "merge": "Merge bekliyor",
       "decision": "Karar bekliyor"
@@ -2552,7 +2554,7 @@
     "skipped": {
       "start": "başlamayı bekledi, {{duration}}",
       "blocked": "engelli, {{duration}}",
-      "human": "insanı bekledi, {{duration}}",
+      "human": "seni bekledi, {{duration}}",
       "review": "incelemede, {{duration}}",
       "merge": "merge bekledi, {{duration}}"
     },
@@ -2783,7 +2785,7 @@
     "addSubtaskTo": "Alt görev ekle: {{name}}",
     "removeTask": "kaldır",
     "removeTaskSubtasks": "kaldır, alt görevleriyle birlikte",
-    "blockedPlaceholder": "İnsanın ne yapması gerektiği (isteğe bağlı)",
+    "blockedPlaceholder": "Ne yapman gerektiği (isteğe bağlı)",
     "whyBlocked": "{{name}} neden engelli",
     "markBlocked": "Engelli işaretle",
     "tasks": "Görevler",
@@ -3203,7 +3205,7 @@
     "retry": "Yeniden dene",
     "started": "Pano işi yeniden başlattı",
     "empty": "Bu ticket'ı henüz devam ettiren olmadı.",
-    "setInSettings": "İnsan bunu projenin ayarlarında belirler.",
+    "off": "Sen yanıtlayınca pano ajanı yeniden başlatabilir. Bu projede kapalı: <settings>aç</settings>.",
     "failed": "Pano devam ettiremedi: {{reason}}",
     "log": "Günlük",
     "state": {

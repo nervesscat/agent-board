@@ -1753,7 +1753,7 @@
     "manageAll": "Quản lý tất cả ({{count}})",
     "add": "Thêm ghi chú",
     "dialogTitle": "Ghi chú ({{count}})",
-    "dialogDescription": "Mỗi ghi chú một sự việc ngắn, ghim lên đầu. Tác giả của ghi chú, orchestrator hoặc con người có thể sửa nó.",
+    "dialogDescription": "Mỗi ghi chú một sự việc ngắn, ghim lên đầu. Bạn có thể sửa mọi ghi chú; tác giả của nó và orchestrator cũng vậy.",
     "empty": "Ghi chú là một sự việc ngắn mà mọi agent đọc trước khi làm việc ở đây: một ngày, một đường dẫn, một quy tắc, một lời nhắc.",
     "exampleLabel": "Lệnh phát hành",
     "exampleLabel2": "Cổng preview",
@@ -2373,7 +2373,6 @@
     "board": "Board",
     "unnamed": "chưa đặt tên",
     "work": "công việc",
-    "theHuman": "con người",
     "running": "đang chạy",
     "neverClosed": "chưa bao giờ đóng",
     "phaseRound": "{{phase}} vòng {{round}}",
@@ -2436,6 +2435,7 @@
       "noAgentWork": "Chưa ghi nhận công việc của agent.",
       "worked": "đã làm {{duration}}",
       "waited": "đã chờ {{duration}} {{target}}",
+      "waitedYou": "đã chờ bạn {{duration}}",
       "delegated": "{{on}}, đã giao",
       "clause": "{{agent}} {{parts}}",
       "workBy_other": "Công việc của {{count}} agent trong {{over}}: {{clauses}}.{{live}}{{scale}}",
@@ -2451,7 +2451,9 @@
     },
     "story": {
       "waitingFor": "đang chờ {{who}} · {{duration}}",
+      "waitingForYou": "đang chờ bạn · {{duration}}",
       "waitedFor": "đã chờ {{who}} · {{duration}}{{note}}",
+      "waitedForYou": "đã chờ bạn · {{duration}}{{note}}",
       "started": "đã bắt đầu {{phase}}{{note}}",
       "ended": "đã kết thúc {{phase}}{{note}}",
       "handoff": "đã chuyển công việc{{from}} cho {{to}}{{note}}",
@@ -2479,7 +2481,7 @@
     "stretch": {
       "start": "Chờ bắt đầu",
       "blocked": "Bị chặn",
-      "human": "Chờ con người",
+      "human": "Chờ bạn",
       "review": "Đang review",
       "merge": "Chờ merge",
       "decision": "Chờ quyết định"
@@ -2487,7 +2489,7 @@
     "skipped": {
       "start": "chờ bắt đầu {{duration}}",
       "blocked": "bị chặn {{duration}}",
-      "human": "chờ con người {{duration}}",
+      "human": "chờ bạn {{duration}}",
       "review": "đang review {{duration}}",
       "merge": "chờ merge {{duration}}"
     },
@@ -2708,7 +2710,7 @@
     "addSubtaskTo": "Thêm tác vụ con cho {{name}}",
     "removeTask": "gỡ",
     "removeTaskSubtasks": "gỡ, cùng các tác vụ con",
-    "blockedPlaceholder": "Con người phải làm gì (tùy chọn)",
+    "blockedPlaceholder": "Bạn phải làm gì (tùy chọn)",
     "whyBlocked": "Vì sao {{name}} bị chặn",
     "markBlocked": "Đánh dấu bị chặn",
     "tasks": "Tác vụ",
@@ -3118,7 +3120,7 @@
     "retry": "Thử lại",
     "started": "Board đã bắt đầu lại công việc",
     "empty": "Chưa có gì tiếp tục ticket này.",
-    "setInSettings": "Con người đặt trong cài đặt của dự án.",
+    "off": "Board có thể khởi động lại agent khi bạn trả lời. Dự án này đang tắt tính năng đó: <settings>bật</settings>.",
     "failed": "Board không tiếp tục được: {{reason}}",
     "log": "Nhật ký",
     "state": {

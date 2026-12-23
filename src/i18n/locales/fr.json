@@ -1802,7 +1802,7 @@
     "manageAll": "Tout gérer ({{count}})",
     "add": "Ajouter une note",
     "dialogTitle": "Notes ({{count}})",
-    "dialogDescription": "Un fait court chacune, épinglées en premier. L’auteur d’une note, un orchestrateur ou l’humain peut la modifier.",
+    "dialogDescription": "Un fait court chacune, épinglées en premier. Vous pouvez modifier toute note ; son auteur et un orchestrateur aussi.",
     "empty": "Une note est un fait court que chaque agent lit avant de travailler ici : une date, un chemin, une règle, un rappel.",
     "exampleLabel": "Commande de release",
     "exampleLabel2": "Ports des previews",
@@ -2436,7 +2436,6 @@
     "board": "Tableau",
     "unnamed": "sans nom",
     "work": "travail",
-    "theHuman": "l’humain",
     "running": "en cours",
     "neverClosed": "jamais fermé",
     "phaseRound": "{{phase}} tour {{round}}",
@@ -2499,6 +2498,7 @@
       "noAgentWork": "Aucun travail d’agent enregistré.",
       "worked": "travail {{duration}}",
       "waited": "attente {{duration}} sur {{target}}",
+      "waitedYou": "vous a attendu {{duration}}",
       "delegated": "{{on}}, délégué",
       "clause": "{{agent}} : {{parts}}",
       "workBy_one": "Travail de {{count}} agent sur {{over}} : {{clauses}}.{{live}}{{scale}}",
@@ -2516,7 +2516,9 @@
     },
     "story": {
       "waitingFor": "attend {{who}} · {{duration}}",
+      "waitingForYou": "vous attend · {{duration}}",
       "waitedFor": "a attendu {{who}} · {{duration}}{{note}}",
+      "waitedForYou": "vous a attendu · {{duration}}{{note}}",
       "started": "a démarré {{phase}}{{note}}",
       "ended": "a terminé {{phase}}{{note}}",
       "handoff": "a passé le travail{{from}} à {{to}}{{note}}",
@@ -2544,7 +2546,7 @@
     "stretch": {
       "start": "En attente de démarrage",
       "blocked": "Bloqué",
-      "human": "En attente d’un humain",
+      "human": "Vous attend",
       "review": "En revue",
       "merge": "En attente de merge",
       "decision": "En attente d’une décision"
@@ -2552,7 +2554,7 @@
     "skipped": {
       "start": "en attente de démarrage {{duration}}",
       "blocked": "bloqué {{duration}}",
-      "human": "en attente de l’humain {{duration}}",
+      "human": "en attente de vous {{duration}}",
       "review": "en revue {{duration}}",
       "merge": "en attente de merge {{duration}}"
     },
@@ -2785,7 +2787,7 @@
     "addSubtaskTo": "Ajouter une sous-tâche à {{name}}",
     "removeTask": "retirer",
     "removeTaskSubtasks": "retirer, avec ses sous-tâches",
-    "blockedPlaceholder": "Ce que l’humain doit faire (facultatif)",
+    "blockedPlaceholder": "Ce que vous devez faire (facultatif)",
     "whyBlocked": "Pourquoi {{name}} est bloquée",
     "markBlocked": "Marquer comme bloquée",
     "tasks": "Tâches",
@@ -3205,7 +3207,7 @@
     "retry": "Réessayer",
     "started": "Le tableau a relancé le travail",
     "empty": "Rien n’a encore repris ce ticket.",
-    "setInSettings": "L’humain la définit dans les paramètres du projet.",
+    "off": "Le tableau peut relancer l’agent dès que vous répondez. C’est désactivé dans ce projet : <settings>l’activer</settings>.",
     "failed": "Le tableau n’a pas pu reprendre : {{reason}}",
     "log": "Journal",
     "state": {

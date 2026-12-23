@@ -318,7 +318,7 @@ function WaitSegment({
         <Facts
           items={[
             [tr('workTimeline.fact.waiting'), w.agent],
-            [tr('workTimeline.fact.on'), w.reason === 'human' ? tr('workTimeline.theHuman') : w.reason],
+            [tr('workTimeline.fact.on'), w.reason === 'human' ? tr('workTimeline.story.you') : w.reason],
             [tr('workTimeline.fact.started'), stamp(w.start)],
             [tr('workTimeline.fact.ended'), endedWhen(w, chart.going, tr)],
             [tr('workTimeline.fact.duration'), spokenDuration(Date.parse(w.end) - Date.parse(w.start), tr)],

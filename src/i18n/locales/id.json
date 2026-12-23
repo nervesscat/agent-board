@@ -1753,7 +1753,7 @@
     "manageAll": "Kelola semua ({{count}})",
     "add": "Tambah catatan",
     "dialogTitle": "Catatan ({{count}})",
-    "dialogDescription": "Satu fakta singkat masing-masing, yang disematkan di atas. Penulis catatan, orkestrator, atau manusia bisa mengubahnya.",
+    "dialogDescription": "Satu fakta singkat masing-masing, yang disematkan di atas. Anda bisa mengubah catatan mana pun; penulisnya dan orkestrator juga.",
     "empty": "Catatan adalah satu fakta singkat yang dibaca setiap agen sebelum bekerja di sini: tanggal, path, aturan, pengingat.",
     "exampleLabel": "Perintah rilis",
     "exampleLabel2": "Port preview",
@@ -2373,7 +2373,6 @@
     "board": "Papan",
     "unnamed": "tanpa nama",
     "work": "pekerjaan",
-    "theHuman": "manusia",
     "running": "berjalan",
     "neverClosed": "tidak pernah ditutup",
     "phaseRound": "{{phase}} putaran {{round}}",
@@ -2436,6 +2435,7 @@
       "noAgentWork": "Tidak ada pekerjaan agen tercatat.",
       "worked": "bekerja {{duration}}",
       "waited": "menunggu {{duration}} untuk {{target}}",
+      "waitedYou": "menunggu Anda selama {{duration}}",
       "delegated": "{{on}}, didelegasikan",
       "clause": "{{agent}} {{parts}}",
       "workBy_other": "Pekerjaan oleh {{count}} agen selama {{over}}: {{clauses}}.{{live}}{{scale}}",
@@ -2451,7 +2451,9 @@
     },
     "story": {
       "waitingFor": "menunggu {{who}} · {{duration}}",
+      "waitingForYou": "menunggu Anda · {{duration}}",
       "waitedFor": "menunggu {{who}} · {{duration}}{{note}}",
+      "waitedForYou": "menunggu Anda · {{duration}}{{note}}",
       "started": "memulai {{phase}}{{note}}",
       "ended": "mengakhiri {{phase}}{{note}}",
       "handoff": "menyerahkan pekerjaan{{from}} ke {{to}}{{note}}",
@@ -2479,7 +2481,7 @@
     "stretch": {
       "start": "Menunggu dimulai",
       "blocked": "Terblokir",
-      "human": "Menunggu manusia",
+      "human": "Menunggu Anda",
       "review": "Dalam tinjauan",
       "merge": "Menunggu di-merge",
       "decision": "Menunggu keputusan"
@@ -2487,7 +2489,7 @@
     "skipped": {
       "start": "menunggu dimulai {{duration}}",
       "blocked": "terblokir {{duration}}",
-      "human": "menunggu manusia {{duration}}",
+      "human": "menunggu Anda {{duration}}",
       "review": "dalam tinjauan {{duration}}",
       "merge": "menunggu di-merge {{duration}}"
     },
@@ -2708,7 +2710,7 @@
     "addSubtaskTo": "Tambah subtugas ke {{name}}",
     "removeTask": "hapus",
     "removeTaskSubtasks": "hapus, beserta subtugasnya",
-    "blockedPlaceholder": "Yang harus dilakukan manusia (opsional)",
+    "blockedPlaceholder": "Yang harus Anda lakukan (opsional)",
     "whyBlocked": "Mengapa {{name}} terblokir",
     "markBlocked": "Tandai terblokir",
     "tasks": "Tugas",
@@ -3118,7 +3120,7 @@
     "retry": "Coba lagi",
     "started": "Papan memulai pekerjaan lagi",
     "empty": "Belum ada yang melanjutkan tiket ini.",
-    "setInSettings": "Manusia mengaturnya di pengaturan proyek.",
+    "off": "Papan bisa menjalankan agen lagi setelah Anda menjawab. Di proyek ini fitur itu mati: <settings>nyalakan</settings>.",
     "failed": "Papan tidak bisa melanjutkan: {{reason}}",
     "log": "Log",
     "state": {

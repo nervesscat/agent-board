@@ -1802,7 +1802,7 @@
     "manageAll": "Gestisci tutte ({{count}})",
     "add": "Aggiungi nota",
     "dialogTitle": "Note ({{count}})",
-    "dialogDescription": "Un breve fatto ciascuna, quelle fissate per prime. Una nota può essere modificata dal suo autore, da un orchestratore o dall'utente.",
+    "dialogDescription": "Un breve fatto ciascuna, quelle fissate per prime. Puoi modificare qualsiasi nota; anche il suo autore e un orchestratore.",
     "empty": "Una nota è un breve fatto che ogni agente legge prima di lavorare qui: una data, un percorso, una regola, un promemoria.",
     "exampleLabel": "Comando di rilascio",
     "exampleLabel2": "Porte delle preview",
@@ -2436,7 +2436,6 @@
     "board": "Bacheca",
     "unnamed": "senza nome",
     "work": "lavoro",
-    "theHuman": "l'utente",
     "running": "in corso",
     "neverClosed": "mai chiuso",
     "phaseRound": "{{phase}} round {{round}}",
@@ -2499,6 +2498,7 @@
       "noAgentWork": "Nessun lavoro di agenti registrato.",
       "worked": "ha lavorato {{duration}}",
       "waited": "ha atteso {{duration}} {{target}}",
+      "waitedYou": "ti ha atteso {{duration}}",
       "delegated": "{{on}}, delegato",
       "clause": "{{agent}} {{parts}}",
       "workBy_one": "Lavoro di {{count}} agente in {{over}}: {{clauses}}.{{live}}{{scale}}",
@@ -2516,7 +2516,9 @@
     },
     "story": {
       "waitingFor": "in attesa di {{who}} · {{duration}}",
+      "waitingForYou": "in attesa di te · {{duration}}",
       "waitedFor": "ha atteso {{who}} · {{duration}}{{note}}",
+      "waitedForYou": "ti ha atteso · {{duration}}{{note}}",
       "started": "ha avviato {{phase}}{{note}}",
       "ended": "ha terminato {{phase}}{{note}}",
       "handoff": "ha passato il lavoro{{from}} a {{to}}{{note}}",
@@ -2544,7 +2546,7 @@
     "stretch": {
       "start": "In attesa di partire",
       "blocked": "Bloccato",
-      "human": "In attesa di una persona",
+      "human": "In attesa di te",
       "review": "In revisione",
       "merge": "In attesa del merge",
       "decision": "In attesa di una decisione"
@@ -2552,7 +2554,7 @@
     "skipped": {
       "start": "in attesa di partire {{duration}}",
       "blocked": "bloccato {{duration}}",
-      "human": "in attesa della persona {{duration}}",
+      "human": "in attesa di te {{duration}}",
       "review": "in revisione {{duration}}",
       "merge": "in attesa del merge {{duration}}"
     },
@@ -2783,7 +2785,7 @@
     "addSubtaskTo": "Aggiungi una sotto-attività a {{name}}",
     "removeTask": "rimuovi",
     "removeTaskSubtasks": "rimuovi, con le sue sotto-attività",
-    "blockedPlaceholder": "Cosa deve fare l'utente (facoltativo)",
+    "blockedPlaceholder": "Cosa devi fare (facoltativo)",
     "whyBlocked": "Perché {{name}} è bloccata",
     "markBlocked": "Segna come bloccata",
     "tasks": "Attività",
@@ -3203,7 +3205,7 @@
     "retry": "Riprova",
     "started": "La bacheca ha ripreso il lavoro",
     "empty": "Nessuna ripresa per questo ticket finora.",
-    "setInSettings": "L'utente la imposta nelle impostazioni del progetto.",
+    "off": "La bacheca può riavviare l'agente appena rispondi. In questo progetto è disattivato: <settings>attivalo</settings>.",
     "failed": "La bacheca non è riuscita a riprendere: {{reason}}",
     "log": "Log",
     "state": {

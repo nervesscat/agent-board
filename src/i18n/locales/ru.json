@@ -1900,7 +1900,7 @@
     "manageAll": "Все ({{count}})",
     "add": "Добавить заметку",
     "dialogTitle": "Заметки ({{count}})",
-    "dialogDescription": "По одному короткому факту, закреплённые сверху. Заметку может изменить её автор, оркестратор или человек.",
+    "dialogDescription": "По одному короткому факту, закреплённые сверху. Вы можете изменить любую заметку; её автор и оркестратор тоже.",
     "empty": "Заметка — это один короткий факт, который каждый агент читает перед работой здесь: дата, путь, правило, напоминание.",
     "exampleLabel": "Команда релиза",
     "exampleLabel2": "Порты превью",
@@ -2562,7 +2562,6 @@
     "board": "Доска",
     "unnamed": "без имени",
     "work": "работа",
-    "theHuman": "человек",
     "running": "идёт",
     "neverClosed": "не закрыт",
     "phaseRound": "{{phase}}, раунд {{round}}",
@@ -2625,6 +2624,7 @@
       "noAgentWork": "Работа агентов не записана.",
       "worked": "работал {{duration}}",
       "waited": "ждал {{duration}}: {{target}}",
+      "waitedYou": "ждал вас {{duration}}",
       "delegated": "{{on}}, делегировано",
       "clause": "{{agent}} {{parts}}",
       "workBy_one": "Работа {{count}} агента за {{over}}: {{clauses}}.{{live}}{{scale}}",
@@ -2646,7 +2646,9 @@
     },
     "story": {
       "waitingFor": "ждёт: {{who}} · {{duration}}",
+      "waitingForYou": "ждёт вас · {{duration}}",
       "waitedFor": "ждал: {{who}} · {{duration}}{{note}}",
+      "waitedForYou": "ждал вас · {{duration}}{{note}}",
       "started": "начал: {{phase}}{{note}}",
       "ended": "закончил: {{phase}}{{note}}",
       "handoff": "передал работу{{from}} к {{to}}{{note}}",
@@ -2674,7 +2676,7 @@
     "stretch": {
       "start": "Ждёт начала",
       "blocked": "Заблокировано",
-      "human": "Ждёт человека",
+      "human": "Ждёт вас",
       "review": "На ревью",
       "merge": "Ждёт слияния",
       "decision": "Ждёт решения"
@@ -2682,7 +2684,7 @@
     "skipped": {
       "start": "ждёт начала {{duration}}",
       "blocked": "заблокировано {{duration}}",
-      "human": "ждёт человека {{duration}}",
+      "human": "ждёт вас {{duration}}",
       "review": "на ревью {{duration}}",
       "merge": "ждёт слияния {{duration}}"
     },
@@ -2932,7 +2934,7 @@
     "addSubtaskTo": "Добавить подзадачу к {{name}}",
     "removeTask": "убрать",
     "removeTaskSubtasks": "убрать вместе с подзадачами",
-    "blockedPlaceholder": "Что должен сделать человек (необязательно)",
+    "blockedPlaceholder": "Что вам нужно сделать (необязательно)",
     "whyBlocked": "Почему заблокировано: {{name}}",
     "markBlocked": "Заблокировать",
     "tasks": "Задачи",
@@ -3376,7 +3378,7 @@
     "retry": "Повторить",
     "started": "Доска запустила работу снова",
     "empty": "Этот тикет пока никто не возобновлял.",
-    "setInSettings": "Человек задаёт это в настройках проекта.",
+    "off": "Доска может снова запустить агента, когда вы ответите. В этом проекте это выключено: <settings>включить</settings>.",
     "failed": "Доске не удалось возобновить: {{reason}}",
     "log": "Журнал",
     "state": {

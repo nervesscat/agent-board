@@ -1,12 +1,14 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { Play, RotateCw } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Button } from '#/components/ui/button'
 import { Tip } from '#/components/ui/tooltip'
 import { errorMessage, get, post, type TicketFull, type TicketResume, type TicketResumeRow } from '#/lib/api'
 import { ago, stamp } from '#/lib/format'
+import { projectTabSearch } from '#/lib/settingsTabs'
 
 /**
  * The ticket's Resume card: what the board did to continue the ticket's work after the human's answer or
@@ -125,8 +127,23 @@ export function ResumeCard({ t, onChange }: { t: TicketFull; onChange: () => voi
           )}
           {row.state === 'skipped' && (
             <p className="text-muted-foreground [overflow-wrap:anywhere]">
-              {row.reason}
-              {!data.enabled && ` ${tr('resumeCard.setInSettings')}`}
+              {data.enabled ? (
+                row.reason
+              ) : (
+                <Trans
+                  i18nKey="resumeCard.off"
+                  components={{
+                    settings: (
+                      <Link
+                        to="/settings"
+                        search={projectTabSearch(String(t.projectId))}
+                        hash="resume"
+                        className="underline hover:text-foreground"
+                      />
+                    ),
+                  }}
+                />
+              )}
             </p>
           )}
           {row.state === 'failed' && (

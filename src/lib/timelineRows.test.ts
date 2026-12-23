@@ -348,7 +348,7 @@ describe('the summary sentence', () => {
       end: iso('10:30'),
     })
     expect(buildChart(t, ms('10:30')).summary).toBe(
-      'Work by 1 agent over 30 min: builder worked 20 min, waited 10 min on the human. Still going.',
+      'Work by 1 agent over 30 min: builder worked 20 min, waited 10 min on you. Still going.',
     )
   })
 

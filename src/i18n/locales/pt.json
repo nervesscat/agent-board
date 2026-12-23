@@ -1802,7 +1802,7 @@
     "manageAll": "Gerenciar todas ({{count}})",
     "add": "Adicionar nota",
     "dialogTitle": "Notas ({{count}})",
-    "dialogDescription": "Um fato curto em cada, as fixadas primeiro. O autor da nota, um orquestrador ou a pessoa pode alterá-la.",
+    "dialogDescription": "Um fato curto em cada, as fixadas primeiro. Você pode alterar qualquer nota; o autor dela e um orquestrador também.",
     "empty": "Uma nota é um fato curto que cada agente lê antes de trabalhar aqui: uma data, um caminho, uma regra, um lembrete.",
     "exampleLabel": "Comando de release",
     "exampleLabel2": "Portas dos previews",
@@ -2436,7 +2436,6 @@
     "board": "Quadro",
     "unnamed": "sem nome",
     "work": "trabalho",
-    "theHuman": "a pessoa",
     "running": "em execução",
     "neverClosed": "nunca encerrado",
     "phaseRound": "{{phase}} rodada {{round}}",
@@ -2499,6 +2498,7 @@
       "noAgentWork": "Nenhum trabalho de agente registrado.",
       "worked": "trabalhou {{duration}}",
       "waited": "esperou {{duration}} por {{target}}",
+      "waitedYou": "esperou {{duration}} por você",
       "delegated": "{{on}}, delegado",
       "clause": "{{agent}} {{parts}}",
       "workBy_one": "Trabalho de {{count}} agente em {{over}}: {{clauses}}.{{live}}{{scale}}",
@@ -2516,7 +2516,9 @@
     },
     "story": {
       "waitingFor": "esperando {{who}} · {{duration}}",
+      "waitingForYou": "esperando você · {{duration}}",
       "waitedFor": "esperou {{who}} · {{duration}}{{note}}",
+      "waitedForYou": "esperou por você · {{duration}}{{note}}",
       "started": "iniciou {{phase}}{{note}}",
       "ended": "terminou {{phase}}{{note}}",
       "handoff": "passou o trabalho{{from}} a {{to}}{{note}}",
@@ -2544,7 +2546,7 @@
     "stretch": {
       "start": "Esperando para começar",
       "blocked": "Bloqueado",
-      "human": "Esperando uma pessoa",
+      "human": "Esperando você",
       "review": "Em revisão",
       "merge": "Esperando o merge",
       "decision": "Esperando uma decisão"
@@ -2552,7 +2554,7 @@
     "skipped": {
       "start": "esperando para começar {{duration}}",
       "blocked": "bloqueado {{duration}}",
-      "human": "esperando a pessoa {{duration}}",
+      "human": "esperando você {{duration}}",
       "review": "em revisão {{duration}}",
       "merge": "esperando o merge {{duration}}"
     },
@@ -2783,7 +2785,7 @@
     "addSubtaskTo": "Adicionar uma subtarefa a {{name}}",
     "removeTask": "remover",
     "removeTaskSubtasks": "remover, com as subtarefas",
-    "blockedPlaceholder": "O que a pessoa deve fazer (opcional)",
+    "blockedPlaceholder": "O que você precisa fazer (opcional)",
     "whyBlocked": "Por que {{name}} está bloqueada",
     "markBlocked": "Marcar como bloqueada",
     "tasks": "Tarefas",
@@ -3203,7 +3205,7 @@
     "retry": "Tentar de novo",
     "started": "O quadro retomou o trabalho",
     "empty": "Nada retomou este ticket ainda.",
-    "setInSettings": "A pessoa define isso nas configurações do projeto.",
+    "off": "O quadro pode reiniciar o agente assim que você responder. Neste projeto isso está desativado: <settings>ative</settings>.",
     "failed": "O quadro não conseguiu retomar: {{reason}}",
     "log": "Log",
     "state": {

@@ -1802,7 +1802,7 @@
     "manageAll": "सब प्रबंधित करें ({{count}})",
     "add": "नोट जोड़ें",
     "dialogTitle": "नोट ({{count}})",
-    "dialogDescription": "हर एक में एक छोटा तथ्य, पिन किए पहले। नोट को उसका लेखक, ऑर्केस्ट्रेटर या इंसान बदल सकता है।",
+    "dialogDescription": "हर एक में एक छोटा तथ्य, पिन किए पहले। आप कोई भी नोट बदल सकते हैं; उसका लेखक और ऑर्केस्ट्रेटर भी।",
     "empty": "नोट एक छोटा तथ्य है जिसे हर एजेंट यहाँ काम शुरू करने से पहले पढ़ता है: तारीख़, पाथ, नियम या याद दिलाना।",
     "exampleLabel": "रिलीज़ कमांड",
     "exampleLabel2": "Preview पोर्ट",
@@ -2436,7 +2436,6 @@
     "board": "बोर्ड",
     "unnamed": "बिना नाम",
     "work": "काम",
-    "theHuman": "इंसान",
     "running": "चल रहा",
     "neverClosed": "कभी बंद नहीं हुआ",
     "phaseRound": "{{phase}} राउंड {{round}}",
@@ -2499,6 +2498,7 @@
       "noAgentWork": "एजेंट का कोई काम दर्ज नहीं।",
       "worked": "{{duration}} काम किया",
       "waited": "{{target}} की {{duration}} प्रतीक्षा की",
+      "waitedYou": "आपकी {{duration}} प्रतीक्षा की",
       "delegated": "{{on}}, सौंपा",
       "clause": "{{agent}} {{parts}}",
       "workBy_one": "{{over}} में {{count}} एजेंट का काम: {{clauses}}।{{live}}{{scale}}",
@@ -2516,7 +2516,9 @@
     },
     "story": {
       "waitingFor": "{{who}} की प्रतीक्षा · {{duration}}",
+      "waitingForYou": "आपकी प्रतीक्षा · {{duration}}",
       "waitedFor": "{{who}} की प्रतीक्षा की · {{duration}}{{note}}",
+      "waitedForYou": "आपकी प्रतीक्षा की · {{duration}}{{note}}",
       "started": "{{phase}} शुरू किया{{note}}",
       "ended": "{{phase}} ख़त्म किया{{note}}",
       "handoff": "काम{{from}} {{to}} को सौंपा{{note}}",
@@ -2544,7 +2546,7 @@
     "stretch": {
       "start": "शुरू होने की प्रतीक्षा",
       "blocked": "अटका",
-      "human": "इंसान की प्रतीक्षा में",
+      "human": "आपकी प्रतीक्षा में",
       "review": "रिव्यू में",
       "merge": "merge की प्रतीक्षा",
       "decision": "फ़ैसले की प्रतीक्षा"
@@ -2552,7 +2554,7 @@
     "skipped": {
       "start": "{{duration}} शुरू होने की प्रतीक्षा",
       "blocked": "{{duration}} अटका",
-      "human": "{{duration}} इंसान की प्रतीक्षा में",
+      "human": "{{duration}} आपकी प्रतीक्षा में",
       "review": "{{duration}} रिव्यू में",
       "merge": "{{duration}} merge की प्रतीक्षा"
     },
@@ -2783,7 +2785,7 @@
     "addSubtaskTo": "{{name}} में सबटास्क जोड़ें",
     "removeTask": "हटाएँ",
     "removeTaskSubtasks": "सबटास्क समेत हटाएँ",
-    "blockedPlaceholder": "इंसान को क्या करना है (वैकल्पिक)",
+    "blockedPlaceholder": "आपको क्या करना है (वैकल्पिक)",
     "whyBlocked": "{{name}} क्यों अटका है",
     "markBlocked": "अटका चिह्नित करें",
     "tasks": "टास्क",
@@ -3203,7 +3205,7 @@
     "retry": "दोबारा कोशिश करें",
     "started": "बोर्ड ने काम फिर शुरू किया",
     "empty": "अभी किसी ने इस ticket को फिर शुरू नहीं किया।",
-    "setInSettings": "इंसान इसे प्रोजेक्ट की सेटिंग्स में सेट करता है।",
+    "off": "आपके जवाब देते ही बोर्ड एजेंट को फिर शुरू कर सकता है। इस प्रोजेक्ट में यह बंद है: <settings>चालू करें</settings>।",
     "failed": "बोर्ड फिर शुरू नहीं कर सका: {{reason}}",
     "log": "लॉग",
     "state": {

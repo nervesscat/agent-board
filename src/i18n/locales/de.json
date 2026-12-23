@@ -1802,7 +1802,7 @@
     "manageAll": "Alle verwalten ({{count}})",
     "add": "Notiz hinzufügen",
     "dialogTitle": "Notizen ({{count}})",
-    "dialogDescription": "Je ein kurzer Fakt, Angepinntes zuerst. Der Autor einer Notiz, ein Orchestrator oder der Mensch kann sie ändern.",
+    "dialogDescription": "Je ein kurzer Fakt, Angepinntes zuerst. Du kannst jede Notiz ändern, ihr Autor und ein Orchestrator auch.",
     "empty": "Eine Notiz ist ein kurzer Fakt, den jeder Agent liest, bevor er hier arbeitet: ein Datum, ein Pfad, eine Regel, eine Erinnerung.",
     "exampleLabel": "Release-Befehl",
     "exampleLabel2": "Preview-Ports",
@@ -2436,7 +2436,6 @@
     "board": "Board",
     "unnamed": "unbenannt",
     "work": "Arbeit",
-    "theHuman": "der Mensch",
     "running": "läuft",
     "neverClosed": "nie geschlossen",
     "phaseRound": "{{phase}} Runde {{round}}",
@@ -2499,6 +2498,7 @@
       "noAgentWork": "Keine Agent-Arbeit erfasst.",
       "worked": "arbeitete {{duration}}",
       "waited": "wartete {{duration}} auf {{target}}",
+      "waitedYou": "wartete {{duration}} auf dich",
       "delegated": "{{on}}, delegiert",
       "clause": "{{agent}} {{parts}}",
       "workBy_one": "Arbeit von {{count}} Agent über {{over}}: {{clauses}}.{{live}}{{scale}}",
@@ -2516,7 +2516,9 @@
     },
     "story": {
       "waitingFor": "wartet auf {{who}} · {{duration}}",
+      "waitingForYou": "wartet auf dich · {{duration}}",
       "waitedFor": "wartete auf {{who}} · {{duration}}{{note}}",
+      "waitedForYou": "wartete auf dich · {{duration}}{{note}}",
       "started": "startete {{phase}}{{note}}",
       "ended": "beendete {{phase}}{{note}}",
       "handoff": "gab die Arbeit{{from}} an {{to}} weiter{{note}}",
@@ -2544,7 +2546,7 @@
     "stretch": {
       "start": "Wartet auf den Start",
       "blocked": "Blockiert",
-      "human": "Wartet auf den Menschen",
+      "human": "Wartet auf dich",
       "review": "Im Review",
       "merge": "Wartet aufs Mergen",
       "decision": "Wartet auf eine Entscheidung"
@@ -2552,7 +2554,7 @@
     "skipped": {
       "start": "wartete {{duration}} auf den Start",
       "blocked": "{{duration}} blockiert",
-      "human": "wartete {{duration}} auf den Menschen",
+      "human": "wartete {{duration}} auf dich",
       "review": "{{duration}} im Review",
       "merge": "wartete {{duration}} aufs Mergen"
     },
@@ -2783,7 +2785,7 @@
     "addSubtaskTo": "Teilaufgabe zu {{name}} hinzufügen",
     "removeTask": "entfernen",
     "removeTaskSubtasks": "entfernen, mit ihren Teilaufgaben",
-    "blockedPlaceholder": "Was der Mensch tun muss (optional)",
+    "blockedPlaceholder": "Was du tun musst (optional)",
     "whyBlocked": "Warum {{name}} blockiert ist",
     "markBlocked": "Als blockiert markieren",
     "tasks": "Aufgaben",
@@ -3203,7 +3205,7 @@
     "retry": "Wiederholen",
     "started": "Das Board hat die Arbeit wieder gestartet",
     "empty": "Noch hat nichts dieses Ticket fortgesetzt.",
-    "setInSettings": "Der Mensch legt es in den Projekteinstellungen fest.",
+    "off": "Das Board kann den Agenten wieder starten, sobald du antwortest. In diesem Projekt ist das aus: <settings>einschalten</settings>.",
     "failed": "Das Board konnte nicht fortsetzen: {{reason}}",
     "log": "Log",
     "state": {

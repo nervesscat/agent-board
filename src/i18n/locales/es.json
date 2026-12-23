@@ -1802,7 +1802,7 @@
     "manageAll": "Gestionar todas ({{count}})",
     "add": "Añadir nota",
     "dialogTitle": "Notas ({{count}})",
-    "dialogDescription": "Un hecho breve cada una, las fijadas primero. Su autor, un orquestador o la persona pueden cambiar una nota.",
+    "dialogDescription": "Un hecho breve cada una, las fijadas primero. Puedes cambiar cualquier nota; su autor y un orquestador también.",
     "empty": "Una nota es un dato breve que cada agente lee antes de trabajar aquí: una fecha, una ruta, una regla, un recordatorio.",
     "exampleLabel": "Comando de release",
     "exampleLabel2": "Puertos de los previews",
@@ -2436,7 +2436,6 @@
     "board": "Tablero",
     "unnamed": "sin nombre",
     "work": "trabajo",
-    "theHuman": "la persona",
     "running": "en curso",
     "neverClosed": "nunca se cerró",
     "phaseRound": "{{phase}}, ronda {{round}}",
@@ -2499,6 +2498,7 @@
       "noAgentWork": "No hay trabajo de agentes registrado.",
       "worked": "trabajó {{duration}}",
       "waited": "esperó {{duration}} a {{target}}",
+      "waitedYou": "te esperó {{duration}}",
       "delegated": "{{on}}, delegada",
       "clause": "{{agent}} {{parts}}",
       "workBy_one": "Trabajo de {{count}} agente durante {{over}}: {{clauses}}.{{live}}{{scale}}",
@@ -2516,7 +2516,9 @@
     },
     "story": {
       "waitingFor": "esperando a {{who}} · {{duration}}",
+      "waitingForYou": "esperándote · {{duration}}",
       "waitedFor": "esperó a {{who}} · {{duration}}{{note}}",
+      "waitedForYou": "te esperó · {{duration}}{{note}}",
       "started": "empezó {{phase}}{{note}}",
       "ended": "terminó {{phase}}{{note}}",
       "handoff": "pasó el trabajo{{from}} a {{to}}{{note}}",
@@ -2544,7 +2546,7 @@
     "stretch": {
       "start": "Esperando a empezar",
       "blocked": "Bloqueado",
-      "human": "Esperando a la persona",
+      "human": "Esperándote",
       "review": "En revisión",
       "merge": "Esperando el merge",
       "decision": "Esperando una decisión"
@@ -2552,7 +2554,7 @@
     "skipped": {
       "start": "esperando a empezar {{duration}}",
       "blocked": "bloqueado {{duration}}",
-      "human": "esperando a la persona {{duration}}",
+      "human": "esperándote {{duration}}",
       "review": "en revisión {{duration}}",
       "merge": "esperando el merge {{duration}}"
     },
@@ -2785,7 +2787,7 @@
     "addSubtaskTo": "Añadir una subtarea a {{name}}",
     "removeTask": "quitar",
     "removeTaskSubtasks": "quitar, con sus subtareas",
-    "blockedPlaceholder": "Qué debe hacer la persona (opcional)",
+    "blockedPlaceholder": "Qué tienes que hacer (opcional)",
     "whyBlocked": "Por qué {{name}} está bloqueado",
     "markBlocked": "Marcar como bloqueado",
     "tasks": "Tareas",
@@ -3205,7 +3207,7 @@
     "retry": "Reintentar",
     "started": "El tablero retomó el trabajo",
     "empty": "Nada ha reanudado este ticket todavía.",
-    "setInSettings": "La persona lo configura en los ajustes del proyecto.",
+    "off": "El tablero puede volver a arrancar al agente cuando respondes. En este proyecto está desactivado: <settings>actívalo</settings>.",
     "failed": "El tablero no pudo reanudar: {{reason}}",
     "log": "Registro",
     "state": {

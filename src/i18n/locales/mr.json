@@ -1802,7 +1802,7 @@
     "manageAll": "सर्व व्यवस्थापित करा ({{count}})",
     "add": "नोट जोडा",
     "dialogTitle": "नोट्स ({{count}})",
-    "dialogDescription": "प्रत्येकी एक छोटे तथ्य, पिन केलेले आधी. नोटचा लेखक, ऑर्केस्ट्रेटर किंवा माणूस ती बदलू शकतो.",
+    "dialogDescription": "प्रत्येकी एक छोटे तथ्य, पिन केलेले आधी. तुम्ही कोणतीही नोट बदलू शकता; तिचा लेखक आणि ऑर्केस्ट्रेटरही.",
     "empty": "नोट म्हणजे प्रत्येक एजंट इथे काम सुरू करण्याआधी वाचतो असे एक छोटे तथ्य: तारीख, पाथ, नियम, आठवण.",
     "exampleLabel": "रिलीज कमांड",
     "exampleLabel2": "Preview पोर्ट",
@@ -2436,7 +2436,6 @@
     "board": "बोर्ड",
     "unnamed": "नाव नाही",
     "work": "काम",
-    "theHuman": "माणूस",
     "running": "चालू",
     "neverClosed": "कधी बंद झाले नाही",
     "phaseRound": "{{phase}} फेरी {{round}}",
@@ -2499,6 +2498,7 @@
       "noAgentWork": "एजंटचे काम नोंदलेले नाही.",
       "worked": "{{duration}} काम केले",
       "waited": "{{target}} ची {{duration}} वाट पाहिली",
+      "waitedYou": "तुमची {{duration}} वाट पाहिली",
       "delegated": "{{on}}, सोपवले",
       "clause": "{{agent}} {{parts}}",
       "workBy_one": "{{count}} एजंटचे काम {{over}} मध्ये: {{clauses}}.{{live}}{{scale}}",
@@ -2516,7 +2516,9 @@
     },
     "story": {
       "waitingFor": "{{who}} ची वाट · {{duration}}",
+      "waitingForYou": "तुमची वाट · {{duration}}",
       "waitedFor": "{{who}} ची वाट पाहिली · {{duration}}{{note}}",
+      "waitedForYou": "तुमची वाट पाहिली · {{duration}}{{note}}",
       "started": "{{phase}} सुरू केले{{note}}",
       "ended": "{{phase}} संपले{{note}}",
       "handoff": "काम{{from}} {{to}} ला दिले{{note}}",
@@ -2544,7 +2546,7 @@
     "stretch": {
       "start": "सुरू होण्याची वाट",
       "blocked": "अडकलेले",
-      "human": "माणसाची वाट",
+      "human": "तुमची वाट",
       "review": "रिव्ह्यूमध्ये",
       "merge": "merge ची वाट",
       "decision": "निर्णयाची वाट"
@@ -2552,7 +2554,7 @@
     "skipped": {
       "start": "{{duration}} सुरू होण्याची वाट",
       "blocked": "{{duration}} अडकलेले",
-      "human": "{{duration}} माणसाची वाट",
+      "human": "{{duration}} तुमची वाट",
       "review": "{{duration}} रिव्ह्यूमध्ये",
       "merge": "{{duration}} merge ची वाट"
     },
@@ -2783,7 +2785,7 @@
     "addSubtaskTo": "{{name}} मध्ये उप-टास्क जोडा",
     "removeTask": "काढा",
     "removeTaskSubtasks": "काढा, त्याच्या उप-टास्कसह",
-    "blockedPlaceholder": "माणसाने काय करायचे (ऐच्छिक)",
+    "blockedPlaceholder": "तुम्हाला काय करायचे आहे (ऐच्छिक)",
     "whyBlocked": "{{name}} का अडकला आहे",
     "markBlocked": "अडकला म्हणून चिन्हांकित करा",
     "tasks": "टास्क",
@@ -3203,7 +3205,7 @@
     "retry": "पुन्हा प्रयत्न करा",
     "started": "बोर्डने काम पुन्हा सुरू केले",
     "empty": "या ticket ला अजून कशानेही पुन्हा सुरू केलेले नाही.",
-    "setInSettings": "माणूस ते प्रोजेक्टच्या सेटिंग्जमध्ये ठरवतो.",
+    "off": "तुम्ही उत्तर दिल्यावर बोर्ड एजंटला पुन्हा सुरू करू शकतो. या प्रोजेक्टमध्ये ते बंद आहे: <settings>सुरू करा</settings>.",
     "failed": "बोर्डला पुन्हा सुरू करता आले नाही: {{reason}}",
     "log": "लॉग",
     "state": {

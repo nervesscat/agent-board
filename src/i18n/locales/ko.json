@@ -1753,7 +1753,7 @@
     "manageAll": "모두 관리({{count}})",
     "add": "메모 추가",
     "dialogTitle": "메모({{count}})",
-    "dialogDescription": "각각 짧은 사실 하나이며 고정된 것이 먼저 나와요. 메모의 작성자, 오케스트레이터, 사람이 바꿀 수 있어요.",
+    "dialogDescription": "각각 짧은 사실 하나이며 고정된 것이 먼저 나와요. 어떤 메모든 바꿀 수 있고, 작성자와 오케스트레이터도 바꿀 수 있어요.",
     "empty": "메모는 모든 에이전트가 여기서 일하기 전에 읽는 짧은 사실 하나예요. 날짜, 경로, 규칙, 알림 같은 것이죠.",
     "exampleLabel": "릴리스 명령",
     "exampleLabel2": "미리보기 포트",
@@ -2373,7 +2373,6 @@
     "board": "보드",
     "unnamed": "이름 없음",
     "work": "작업",
-    "theHuman": "사람",
     "running": "실행 중",
     "neverClosed": "닫히지 않음",
     "phaseRound": "{{phase}} {{round}}라운드",
@@ -2436,6 +2435,7 @@
       "noAgentWork": "기록된 에이전트 작업이 없어요.",
       "worked": "작업 {{duration}}",
       "waited": "{{target}} 대기 {{duration}}",
+      "waitedYou": "당신을 {{duration}} 기다림",
       "delegated": "{{on}} 위임됨",
       "clause": "{{agent}} {{parts}}",
       "workBy_other": "{{over}} 동안 에이전트 {{count}}개의 작업: {{clauses}}.{{live}}{{scale}}",
@@ -2451,7 +2451,9 @@
     },
     "story": {
       "waitingFor": "{{who}} 대기 중 · {{duration}}",
+      "waitingForYou": "당신을 기다리는 중 · {{duration}}",
       "waitedFor": "{{who}} 대기함 · {{duration}}{{note}}",
+      "waitedForYou": "당신을 기다림 · {{duration}}{{note}}",
       "started": "{{phase}} 시작{{note}}",
       "ended": "{{phase}} 종료{{note}}",
       "handoff": "{{to}}에게 작업 인계{{from}}{{note}}",
@@ -2479,7 +2481,7 @@
     "stretch": {
       "start": "시작 대기",
       "blocked": "차단됨",
-      "human": "사람 확인 대기",
+      "human": "당신을 기다림",
       "review": "리뷰 중",
       "merge": "병합 대기",
       "decision": "결정 대기"
@@ -2487,7 +2489,7 @@
     "skipped": {
       "start": "시작 대기 {{duration}}",
       "blocked": "차단됨 {{duration}}",
-      "human": "사람 확인 대기 {{duration}}",
+      "human": "당신을 기다림 {{duration}}",
       "review": "리뷰 중 {{duration}}",
       "merge": "병합 대기 {{duration}}"
     },
@@ -2708,7 +2710,7 @@
     "addSubtaskTo": "{{name}}에 하위 작업 추가",
     "removeTask": "제거",
     "removeTaskSubtasks": "하위 작업과 함께 제거",
-    "blockedPlaceholder": "사람이 해야 할 일(선택)",
+    "blockedPlaceholder": "당신이 해야 할 일(선택)",
     "whyBlocked": "{{name}} 차단 사유",
     "markBlocked": "차단으로 표시",
     "tasks": "작업",
@@ -3118,7 +3120,7 @@
     "retry": "다시 시도",
     "started": "보드가 작업을 다시 시작했어요",
     "empty": "아직 이 티켓을 재개한 것이 없어요.",
-    "setInSettings": "사람이 프로젝트 설정에서 지정해요.",
+    "off": "답하면 보드가 에이전트를 다시 시작할 수 있어요. 이 프로젝트에서는 꺼져 있어요. <settings>켜기</settings>",
     "failed": "보드가 재개하지 못했어요: {{reason}}",
     "log": "로그",
     "state": {
