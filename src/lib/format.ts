@@ -21,7 +21,7 @@ export function ago(iso: string | null | undefined): string {
 }
 
 /** A day with its month by name, "Dec 3", and its year when it is not this one: 12/3 is two different days. */
-function shortDay(iso: string): string {
+export function shortDay(iso: string): string {
   const day = new Date(iso)
   const thisYear = day.getFullYear() === new Date().getFullYear()
   return day.toLocaleDateString(currentLocale(), {

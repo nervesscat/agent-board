@@ -22,7 +22,7 @@ import {
   type WorkTimeline,
 } from '#/lib/api'
 import { shared } from '#/i18n'
-import { clock, stamp } from '#/lib/format'
+import { clock, shortDay, stamp } from '#/lib/format'
 import { stallStage } from '#/lib/activityTimeline'
 import { useStages } from '#/lib/project'
 import { useNow, useServerOffset } from '#/lib/useNow'
@@ -96,6 +96,12 @@ export function WorkTimelineCard({ t }: { t: TicketFull }) {
                 >
                   {groupRuns(rows).map((run) => (
                     <li key={run.rows[0]!.id}>
+                      {run.day && (
+                        <h3 className="mb-2 flex items-center gap-2 pt-1 font-medium">
+                          {run.day}
+                          <span className="h-px flex-1 bg-border" aria-hidden />
+                        </h3>
+                      )}
                       <div className="mb-1 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
                         {/* The name an event claims may be free text: who recorded it follows when that is someone else. */}
                         <ClaimedActor name={run.agent} by={run.by} className="min-w-0 flex-wrap break-all" />
@@ -133,8 +139,8 @@ export function WorkTimelineCard({ t }: { t: TicketFull }) {
 
 /** One sentence of the story: when, who (the actor and who recorded it), and what it says. */
 type Row = { id: number; at: string; agent: string; by: string; text: string }
-/** The consecutive rows of one actor, under one actor line. */
-type Run = { agent: string; by: string; rows: Row[] }
+/** The consecutive rows of one actor on one day, under one actor line; `day` when they are the day's first. */
+type Run = { agent: string; by: string; rows: Row[]; day: string }
 
 /** The events from the start of the ticket to its end, without the heartbeats (a lease, not a step of the work). */
 const oldestFirst = (events: TicketEvent[]) =>
@@ -194,13 +200,21 @@ export function waitRowText(
     : tr('workTimeline.story.waitedFor', { who, duration, note })
 }
 
-/** The consecutive rows of one actor (name and recorder) as one run. */
-function groupRuns(rows: Row[]): Run[] {
+/**
+ * The consecutive rows of one actor (name and recorder) as one run, a new one each day. The rows give their
+ * time alone, so each day is named over its first run; a story that is all of today needs no name.
+ */
+export function groupRuns(rows: Row[], today = new Date().toDateString()): Run[] {
+  const dayOf = (r: Row) => new Date(r.at).toDateString()
+  const dated = rows.some((r) => dayOf(r) !== today)
   const runs: Run[] = []
+  let day = ''
   for (const r of rows) {
     const last = runs.at(-1)
-    if (last && last.agent === r.agent && last.by === r.by) last.rows.push(r)
-    else runs.push({ agent: r.agent, by: r.by, rows: [r] })
+    const sameDay = dayOf(r) === day
+    day = dayOf(r)
+    if (last && sameDay && last.agent === r.agent && last.by === r.by) last.rows.push(r)
+    else runs.push({ agent: r.agent, by: r.by, rows: [r], day: dated && !sameDay ? shortDay(r.at) : '' })
   }
   return runs
 }
