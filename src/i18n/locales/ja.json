@@ -1701,6 +1701,7 @@
   "projectSwitcher": {
     "project": "プロジェクト",
     "select": "プロジェクトを選択",
+    "all": "すべてのプロジェクト",
     "projects": "プロジェクト",
     "repos_other": "{{count}}リポジトリ",
     "tickets_other": "{{count}}チケット",
@@ -1902,6 +1903,7 @@
   },
   "projectNav": {
     "homeText": "全プロジェクトを一覧で。対応待ち、進行中、今日の完了、次の予定です。",
+    "homeProjectText": "このプロジェクトで、あなたの対応待ちのもの、進行中のもの、今日完了したもの、次に来るものです。",
     "overviewText": "対応が必要なもの、進行中のもの、次の予定です。",
     "page": "プロジェクトのページ",
     "toggle": {

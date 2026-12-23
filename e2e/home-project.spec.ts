@@ -1,0 +1,170 @@
+import type { APIRequestContext, Page } from '@playwright/test'
+
+import { expect, ok, seedProject, test } from './fixtures'
+
+/** A ticket's link on Home, as the summary draws it: its number and title. */
+const ticketLink = (page: Page, t: { id: number; title: string }) =>
+  page.getByRole('link', { name: `#${t.id} ${t.title}` })
+
+/** Home's project selector: its button, and the rows of its list. */
+const selector = (page: Page) => page.getByRole('button', { name: 'Project' })
+const pick = async (page: Page, name: string) => {
+  await selector(page).click()
+  await page.getByRole('button', { name }).click()
+}
+
+/** Seeds one in-progress ticket in another project, with the same shape as the test's own project. */
+async function inProgress(human: APIRequestContext, projectId: number, title: string) {
+  return ok<{ id: number; title: string }>(
+    human.post(`/api/projects/${projectId}/tickets`, { data: { title, status: 'in_progress' } }),
+  )
+}
+
+test('Home opens on the project last visited, and keeps it on reload and in a new window', async ({
+  page,
+  project,
+  api,
+  human,
+}) => {
+  const alpha = await api.ticket({ title: 'Alpha work', status: 'in_progress' })
+  const other = await seedProject(human, `Home other ${project.id}`)
+  const beta = await inProgress(human, other.id, 'Beta work')
+
+  await page.goto(`/projects/${other.id}`)
+  await page.goto('/')
+  await expect(page).toHaveURL(new RegExp(`/\\?project=${other.id}$`))
+  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
+  await expect(ticketLink(page, beta)).toBeVisible()
+  await expect(ticketLink(page, alpha)).toHaveCount(0)
+  await expect(selector(page)).toContainText(other.name)
+
+  await page.reload()
+  await expect(page).toHaveURL(new RegExp(`/\\?project=${other.id}$`))
+  await expect(ticketLink(page, beta)).toBeVisible()
+  await expect(ticketLink(page, alpha)).toHaveCount(0)
+
+  // A new window of the same browser: a new page in the same context.
+  const second = await page.context().newPage()
+  await second.goto('/')
+  await expect(second).toHaveURL(new RegExp(`/\\?project=${other.id}$`))
+  await expect(ticketLink(second, beta)).toBeVisible()
+  await expect(ticketLink(second, alpha)).toHaveCount(0)
+  await second.close()
+})
+
+test('picking a project on Home stays on Home and is remembered', async ({ page, project, api, human }) => {
+  const alpha = await api.ticket({ title: 'Alpha work', status: 'in_progress' })
+  const other = await seedProject(human, `Home picked ${project.id}`)
+  const beta = await inProgress(human, other.id, 'Beta work')
+
+  await page.goto(`/projects/${other.id}`)
+  await page.goto('/')
+  await pick(page, project.name)
+  await expect(page).toHaveURL(new RegExp(`/\\?project=${project.id}$`))
+  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
+  await expect(ticketLink(page, alpha)).toBeVisible()
+  await expect(ticketLink(page, beta)).toHaveCount(0)
+
+  await page.reload()
+  await expect(page).toHaveURL(new RegExp(`/\\?project=${project.id}$`))
+  await expect(ticketLink(page, alpha)).toBeVisible()
+  await expect(ticketLink(page, beta)).toHaveCount(0)
+})
+
+test('All projects on Home shows every project, in the selector and after a reload', async ({
+  page,
+  project,
+  api,
+  human,
+}) => {
+  const alpha = await api.ticket({ title: 'Alpha work', status: 'in_progress' })
+  const other = await seedProject(human, `Home all ${project.id}`)
+  const beta = await inProgress(human, other.id, 'Beta work')
+
+  await page.goto(`/projects/${other.id}`)
+  await page.goto('/')
+  await selector(page).click()
+  await page.getByRole('button', { name: 'All projects', exact: true }).click()
+  await expect(page).toHaveURL(/\?project=all$/)
+  await expect(selector(page)).toContainText('All projects')
+  await expect(ticketLink(page, alpha)).toBeVisible()
+  await expect(ticketLink(page, beta)).toBeVisible()
+
+  await page.reload()
+  await expect(page).toHaveURL(/\?project=all$/)
+  await expect(selector(page)).toContainText('All projects')
+  await expect(ticketLink(page, alpha)).toBeVisible()
+  await expect(ticketLink(page, beta)).toBeVisible()
+})
+
+test('a remembered project that no longer exists shows every project', async ({
+  page,
+  project,
+  api,
+  human,
+}) => {
+  const alpha = await api.ticket({ title: 'Alpha work', status: 'in_progress' })
+  const gone = await seedProject(human, `Home gone ${project.id}`)
+  const beta = await inProgress(human, gone.id, 'Beta work')
+
+  await page.goto(`/projects/${gone.id}`)
+  await ok(human.delete(`/api/projects/${gone.id}`))
+  await page.goto('/')
+  await expect(ticketLink(page, alpha)).toBeVisible()
+  await expect(ticketLink(page, beta)).toHaveCount(0)
+  await expect(selector(page)).toContainText('Select a project')
+  // Every project, as the page shows them: the stale choice is not one.
+  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
+})
+
+test('the logo on a project page goes to Home with that project', async ({ page, project, api, human }) => {
+  const alpha = await api.ticket({ title: 'Alpha work', status: 'in_progress' })
+  const other = await seedProject(human, `Home logo ${project.id}`)
+  const beta = await inProgress(human, other.id, 'Beta work')
+
+  await page.goto(`/projects/${project.id}`)
+  await page.getByRole('banner').getByRole('link', { name: 'CrossBoard', exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(`/\\?project=${project.id}$`))
+  await expect(ticketLink(page, alpha)).toBeVisible()
+  await expect(ticketLink(page, beta)).toHaveCount(0)
+})
+
+test('a cold load of Home with a remembered project never asks for every project', async ({
+  page,
+  project,
+  api,
+  human,
+}) => {
+  await api.ticket({ title: 'Alpha work', status: 'in_progress' })
+  const other = await seedProject(human, `Home cold ${project.id}`)
+  await page.goto(`/projects/${other.id}`)
+
+  const summaries: string[] = []
+  page.on('request', (req) => {
+    if (new URL(req.url()).pathname === '/api/summary') summaries.push(req.url())
+  })
+  await page.goto('/')
+  await expect(page).toHaveURL(new RegExp(`/\\?project=${other.id}$`))
+  expect(summaries.length).toBeGreaterThan(0)
+  for (const url of summaries) expect(new URL(url).searchParams.get('projectId')).toBe(String(other.id))
+})
+
+test('at 390 px the selector and Home fit the screen, with the remembered project', async ({
+  page,
+  project,
+  api,
+}) => {
+  await api.ticket({ title: 'Alpha work', status: 'in_progress' })
+  await page.goto(`/projects/${project.id}`)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await expect(page).toHaveURL(new RegExp(`/\\?project=${project.id}$`))
+  await expect(selector(page)).toBeVisible()
+  const box = await selector(page).boundingBox()
+  expect(box).not.toBeNull()
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390)
+  const sideways = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+  expect(sideways).toBeLessThanOrEqual(1)
+})

@@ -1747,6 +1747,7 @@
   "projectSwitcher": {
     "project": "Proje",
     "select": "Proje seç",
+    "all": "Tüm projeler",
     "projects": "Projeler",
     "repos_one": "{{count}} repo",
     "repos_other": "{{count}} repo",
@@ -1956,6 +1957,7 @@
   },
   "projectNav": {
     "homeText": "Tüm projeler bir bakışta: seni bekleyenler, süren işler, bugün biten işler ve sıradakiler.",
+    "homeProjectText": "Bu projede sizi bekleyenler, devam edenler, bugün tamamlananlar ve sırada ne olduğu.",
     "overviewText": "Seni bekleyenler, ilerleyenler, sıradakiler.",
     "page": "Proje sayfası",
     "toggle": {

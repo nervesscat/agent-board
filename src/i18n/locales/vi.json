@@ -1701,6 +1701,7 @@
   "projectSwitcher": {
     "project": "Dự án",
     "select": "Chọn dự án",
+    "all": "Tất cả dự án",
     "projects": "Dự án",
     "repos_other": "{{count}} repo",
     "tickets_other": "{{count}} ticket",
@@ -1902,6 +1903,7 @@
   },
   "projectNav": {
     "homeText": "Mọi dự án trong một cái nhìn: việc chờ bạn, việc đang làm, việc đã xong hôm nay và việc tiếp theo.",
+    "homeProjectText": "Những việc đang chờ bạn, việc đang làm, việc đã xong hôm nay và việc tiếp theo trong dự án này.",
     "overviewText": "Việc cần bạn, việc đang chạy, việc tiếp theo.",
     "page": "Trang dự án",
     "toggle": {

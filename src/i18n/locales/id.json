@@ -1701,6 +1701,7 @@
   "projectSwitcher": {
     "project": "Proyek",
     "select": "Pilih proyek",
+    "all": "Semua proyek",
     "projects": "Proyek",
     "repos_other": "{{count}} repo",
     "tickets_other": "{{count}} tiket",
@@ -1902,6 +1903,7 @@
   },
   "projectNav": {
     "homeText": "Semua proyek sekilas: yang menunggu Anda, yang sedang dikerjakan, yang selesai hari ini, dan yang berikutnya.",
+    "homeProjectText": "Apa yang menunggu Anda, apa yang sedang berjalan, apa yang selesai hari ini, dan apa yang berikutnya di proyek ini.",
     "overviewText": "Yang perlu Anda, yang bergerak, yang berikutnya.",
     "page": "Halaman proyek",
     "toggle": {

@@ -76,14 +76,7 @@ export function Summary({ projectId }: { projectId?: number }) {
   // The stall minutes are counted on the server's clock, from the moment this summary was taken, so a
   // browser whose clock is off shows the same minutes as the ticket page. 0 before the summary arrives.
   const now = onServerClock(Date.now(), useServerOffset(data?.generatedAt))
-  if (isLoading)
-    return (
-      <div className="grid gap-4 lg:grid-cols-3">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className={cn('h-40', i === 0 && 'lg:col-span-full')} />
-        ))}
-      </div>
-    )
+  if (isLoading) return <SummarySkeleton />
   if (error || !data) return <Empty>{tr('overview.loadError', { error: errorMessage(error) })}</Empty>
   if (!data.projects.length) return <GettingStarted />
   // Only the entries the human has not opened yet, and counts to match.
@@ -109,6 +102,17 @@ export function Summary({ projectId }: { projectId?: number }) {
           </div>
           <ProjectBlock p={p} now={now} dismiss={dismiss} />
         </section>
+      ))}
+    </div>
+  )
+}
+
+/** The placeholder of a summary while it loads: the shape of its cards, in place of their content. */
+export function SummarySkeleton() {
+  return (
+    <div className="grid gap-4 lg:grid-cols-3">
+      {[0, 1, 2, 3].map((i) => (
+        <Skeleton key={i} className={cn('h-40', i === 0 && 'lg:col-span-full')} />
       ))}
     </div>
   )

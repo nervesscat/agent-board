@@ -1701,6 +1701,7 @@
   "projectSwitcher": {
     "project": "프로젝트",
     "select": "프로젝트 선택",
+    "all": "모든 프로젝트",
     "projects": "프로젝트",
     "repos_other": "저장소 {{count}}개",
     "tickets_other": "티켓 {{count}}개",
@@ -1902,6 +1903,7 @@
   },
   "projectNav": {
     "homeText": "모든 프로젝트를 한눈에: 확인이 필요한 것, 진행 중인 것, 오늘 완료한 것, 다음 할 일이에요.",
+    "homeProjectText": "이 프로젝트에서 나를 기다리는 일, 진행 중인 일, 오늘 끝난 일과 다음 일입니다.",
     "overviewText": "확인이 필요한 것, 진행 중인 것, 다음 할 일이에요.",
     "page": "프로젝트 페이지",
     "toggle": {
