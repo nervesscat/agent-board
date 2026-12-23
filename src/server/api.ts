@@ -480,7 +480,7 @@ api.post('/api/projects', async ({ request, actor }) => {
   const body = await readJson(
     request,
     z.object({
-      name: z.string().min(1).max(100),
+      name: z.string().trim().min(1).max(100),
       instructions: Instructions.optional(),
       kinds: ProjectKinds.optional(),
       principalKind: z.enum(KINDS).optional(),
@@ -525,7 +525,7 @@ api.patch('/api/projects/:id', async ({ request, params, actor }) => {
   const body = await readJson(
     request,
     z.object({
-      name: z.string().min(1).max(100).optional(),
+      name: z.string().trim().min(1).max(100).optional(),
       instructions: Instructions.optional(),
       defaultPhases: DefaultPhases.optional(),
       tagSuggestions: projects.TagSuggestions.optional(),
@@ -829,7 +829,7 @@ api.post('/api/repos', async ({ request, actor }) => {
     request,
     z.object({
       projectId: z.number().int().optional(),
-      projectName: z.string().min(1).max(100).optional(),
+      projectName: z.string().trim().min(1).max(100).optional(),
       name: z.string().max(100).optional(),
       repoPath: z.string().min(1),
       baseBranch: z.string().max(200).optional(),
