@@ -23,7 +23,7 @@ import { HttpError } from './http'
 import { getProject } from './projects'
 import { generationState } from './reportGenerate'
 import { pendingChanges, recordSettingsChanges, type PendingChange } from './reportSettingsHistory'
-import { attachTo, attachmentView, saveFromPath } from './uploads'
+import { attachTo, attachmentView, saveFromPaths } from './uploads'
 import { escapeMarkdown } from '#/lib/markdownPlain'
 
 /**
@@ -285,7 +285,7 @@ export async function postReport(
     throw new HttpError(400, "this project's reports are files: attach the report (files)")
   if (!body && !fileCount) throw new HttpError(400, 'a report needs a body or a file')
 
-  const saved = await Promise.all((input.files ?? []).map((f) => saveFromPath(f, actor)))
+  const saved = await saveFromPaths(input.files ?? [], actor)
   const ids = [...(input.attachmentIds ?? []), ...saved.map((a) => a.id)]
   const row = db.transaction(() => {
     const r = db

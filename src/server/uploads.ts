@@ -123,6 +123,16 @@ export async function saveFromPath(given: string, actor: string) {
   return store(filePath, mimeFor(filePath), fs.readFileSync(filePath), actor)
 }
 
+/**
+ * Saves files one after another: attachments are listed by when they arrived, and a bigger file would
+ * otherwise arrive after a smaller one given later (a before and after picture swapped).
+ */
+export async function saveFromPaths(given: string[], actor: string) {
+  const saved: Awaited<ReturnType<typeof saveFromPath>>[] = []
+  for (const file of given) saved.push(await saveFromPath(file, actor))
+  return saved
+}
+
 export function saveBase64(name: string, data: string, actor: string, mime?: string) {
   return store(name, mime || mimeFor(name), Buffer.from(data, 'base64'), actor)
 }

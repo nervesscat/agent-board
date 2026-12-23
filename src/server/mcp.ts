@@ -1341,7 +1341,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
       tab: TAB,
     },
     async ({ ticketId, body, files, as, progress, tab }) => {
-      const ids = (await Promise.all(files.map((f) => uploads.saveFromPath(f, actor)))).map((a) => a.id)
+      const ids = (await uploads.saveFromPaths(files, actor)).map((a) => a.id)
       return features.postUpdate(ticketId, body, ids, actor, { as, progress, tab })
     },
   )
@@ -1364,7 +1364,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
       as: AS,
     },
     async ({ ticketId, body, change, files, as }) => {
-      const ids = (await Promise.all(files.map((f) => uploads.saveFromPath(f, actor)))).map((a) => a.id)
+      const ids = (await uploads.saveFromPaths(files, actor)).map((a) => a.id)
       return features.setSummary(ticketId, { body, change, attachmentIds: ids, as }, actor)
     },
   )
@@ -1654,9 +1654,7 @@ function buildServer(caller: Caller, refused: HttpError | null, request: Request
       features.addComment(
         {
           ...rest,
-          attachmentIds: (await Promise.all(files.map((f) => uploads.saveFromPath(f, actor)))).map(
-            (a) => a.id,
-          ),
+          attachmentIds: (await uploads.saveFromPaths(files, actor)).map((a) => a.id),
         },
         actor,
       ),
