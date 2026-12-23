@@ -335,8 +335,20 @@ function where(pathname: string, search: Record<string, unknown>) {
   }
 }
 
+const onMac = () => typeof navigator !== 'undefined' && /^(Mac|iP)/.test(navigator.platform)
+
+/** Ctrl+F (⌘F), and Ctrl+K (⌘K on macOS alone), the keys many tools search with. */
+function opensPalette(event: KeyboardEvent): boolean {
+  if (event.altKey || event.shiftKey || event.repeat) return false
+  const key = event.key.toLowerCase()
+  if (key === 'f') return event.ctrlKey || event.metaKey
+  // K stays a rich text editor's own (a link), and Ctrl+K a Mac's (it cuts the rest of a line).
+  const editor = event.target instanceof HTMLElement && event.target.isContentEditable
+  return key === 'k' && !editor && (onMac() ? event.metaKey : event.ctrlKey)
+}
+
 /**
- * The board's command palette: Ctrl+F (⌘F on macOS) from any page, or the search button in the top
+ * The board's command palette: Ctrl+F or Ctrl+K (⌘F, ⌘K on macOS) from any page, or the search button in the top
  * bar on a phone, opens one box over tickets, pages, settings and actions. Arrows move, Enter runs,
  * Escape closes and hands the focus back where it was. An empty box remembers what was picked last.
  */
@@ -449,17 +461,10 @@ export function CommandPalette() {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, close])
 
-  // Ctrl+F and ⌘F open it from anywhere and keep the browser's find-in-page closed.
+  // Its keys open it from anywhere and keep the browser's own search closed.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (
-        event.key.toLowerCase() !== 'f' ||
-        !(event.ctrlKey || event.metaKey) ||
-        event.altKey ||
-        event.shiftKey ||
-        event.repeat
-      )
-        return
+      if (!opensPalette(event)) return
       event.preventDefault()
       event.stopPropagation()
       if (openRef.current) {
@@ -652,7 +657,7 @@ export function CommandPalette() {
 
   return (
     <>
-      <Tip content={t('palette.searchTip')}>
+      <Tip content={t('palette.searchTip', { keys: onMac() ? '⌘F' : `${t('palette.ctrl')}+F` })}>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -826,7 +831,7 @@ export function CommandPalette() {
             </span>
             <span className="ml-auto hidden sm:inline">
               {/* i18n-ignore: key names */}
-              <kbd className="rounded border bg-muted px-1">Ctrl</kbd>{' '}
+              <kbd className="rounded border bg-muted px-1">{onMac() ? '⌘' : t('palette.ctrl')}</kbd>{' '}
               <kbd className="rounded border bg-muted px-1">F</kbd> {t('palette.anywhere')}
             </span>
           </div>
