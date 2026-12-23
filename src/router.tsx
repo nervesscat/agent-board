@@ -26,7 +26,11 @@ export function getRouter() {
           error instanceof NoAnswerError ||
           (failures < 1 && !(error instanceof ApiError && error.status < 500)),
         retryDelay: (failures) => Math.min(1000 * 2 ** failures, ASK_AGAIN_MS),
+        // The board often runs on this same machine, which answers with no network at all.
+        networkMode: 'always',
+        refetchOnReconnect: true,
       },
+      mutations: { networkMode: 'always' },
     },
   })
   const router = createRouter({
