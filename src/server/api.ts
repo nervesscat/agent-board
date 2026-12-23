@@ -2030,7 +2030,8 @@ const query = <T extends z.ZodType>(schema: T, value: unknown, name: string): z.
   return parsed.data
 }
 api.get('/api/daily', ({ url }) => {
-  const date = Day.parse(url.searchParams.get('date') ?? today())
+  // dailyReport refuses a day that is not one of the calendar's, by name.
+  const date = url.searchParams.get('date') ?? today()
   const project = url.searchParams.get('projectId')
   return json(dailyReport(date, project ? intParam(project, 'projectId') : undefined))
 })

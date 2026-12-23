@@ -1,6 +1,9 @@
 import { and, asc, eq, gte, lt } from 'drizzle-orm'
 
 import { db, schema } from '#/db'
+import { isDay } from '#/lib/reports'
+
+import { HttpError } from './http'
 
 export interface ActivityInput {
   projectId: number | null
@@ -27,6 +30,8 @@ export function logActivity(a: ActivityInput) {
 
 /** A day is a local calendar day; rows are stored in UTC, so the bounds are converted here. */
 export function dayBounds(date: string): { from: string; to: string } {
+  // Refused by name: a day the calendar lacks would roll over into the next month, and one that is no date would throw.
+  if (!isDay(date)) throw new HttpError(400, 'date must be a date, YYYY-MM-DD')
   const start = new Date(`${date}T00:00:00`)
   const end = new Date(start)
   end.setDate(end.getDate() + 1)
