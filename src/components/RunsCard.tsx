@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQueries, useQuery } from '@tanstack/react-query'
 import { AppWindow, ExternalLink, GitBranch, Layers, Loader2, Play, RotateCw, Square } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { openPreview } from '#/components/PreviewWindow'
@@ -27,6 +27,7 @@ import {
 import { clock } from '#/lib/format'
 import { previewOpenLinks } from '#/lib/previewLinks'
 import { previewBrowserUrl, previewTab } from '#/lib/previewWindow'
+import { projectTabSearch } from '#/lib/settingsTabs'
 import { cn } from '#/lib/utils'
 import type { TFunction } from 'i18next'
 
@@ -149,11 +150,16 @@ export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit;
   const runsList = repos.flatMap((r) => r.runs)
   const canStartAll = runsList.some((x) => !runActive(x.state) && x.cannotStart === null)
   const canStopAll = runsList.some((x) => runActive(x.state)) || orphaned.length > 0 || alsoRunning.length > 0
+  // Whether any of them has a worktree to go from.
+  const usable = runsList.some((x) => x.workspaceId !== null)
+  // Whether an agent added a worktree of the repo at all: one the board refuses says why it is not used.
+  const primary = repos.find((r) => r.primary)?.repoId
+  const added = (repoId: number) => t.workspaces.some((w) => (w.repoId ?? primary) === repoId)
   return (
     <section className="rounded-lg border p-3" aria-label={tr('runsSettings.title')}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-medium">{tr('runsSettings.title')}</h2>
-        {anyRuns && (
+        {(canStartAll || canStopAll) && (
           <div className="ml-auto flex flex-wrap gap-1.5">
             <Tip content={tr('runsCard.startAllTip')}>
               <Button
@@ -178,7 +184,7 @@ export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit;
           </div>
         )}
       </div>
-      {data && anyRuns && (
+      {data && usable && (
         <p className="mb-2 text-[11px] text-muted-foreground">
           {tr('runsCard.inUse', { inUse: data.inUse, limit: data.limit })}
         </p>
@@ -208,18 +214,34 @@ export function RunsCard({ t, git, onChange }: { t: TicketFull; git?: TicketGit;
               ) : (
                 repo.runs.length > 0 && (
                   <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
-                    {repo.workspaceProblem}
+                    {added(repo.repoId)
+                      ? tr('runsCard.badWorktree', { reason: repo.workspaceProblem })
+                      : tr('runsCard.noWorktree')}
                   </p>
                 )
               )}
               {repo.runs.length ? (
-                <ul className="space-y-3">
+                <ul className={repo.workspace ? 'space-y-3' : 'space-y-1'}>
                   {repo.runs.map((r) => (
                     <RunRow key={r.id} run={r} ticketId={t.id} ticketTitle={t.title} onChange={changed} />
                   ))}
                 </ul>
               ) : (
-                <p className="text-xs text-muted-foreground">{tr('runsCard.noRuns')}</p>
+                <p className="text-xs text-muted-foreground">
+                  <Trans
+                    i18nKey="runsCard.noRuns"
+                    components={{
+                      settings: (
+                        <Link
+                          to="/settings"
+                          search={projectTabSearch(String(t.projectId))}
+                          hash="runs"
+                          className="underline hover:text-foreground"
+                        />
+                      ),
+                    }}
+                  />
+                </p>
               )}
             </div>
           ))}
@@ -307,13 +329,28 @@ function RunRow({
       {label}
     </a>
   )
+  const type = run.type === 'preview' ? t('runsSettings.typePreview') : t('runsSettings.typeJob')
+  const name = (
+    <>
+      <span className="font-medium">{run.name}</span>
+      {run.name.toLowerCase() !== type.toLowerCase() && (
+        <Badge variant="outline" className="h-4 px-1.5 text-[10px] font-normal">
+          {type}
+        </Badge>
+      )}
+    </>
+  )
+  // With no worktree to go from there is nothing to press, nor a state to tell: only what would run.
+  if (run.workspaceId === null)
+    return (
+      <li className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground" aria-label={run.name}>
+        {name}
+      </li>
+    )
   return (
     <li className="space-y-1.5 text-sm" aria-label={run.name}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{run.name}</span>
-        <Badge variant="outline" className="h-4 px-1.5 text-[10px] font-normal">
-          {run.type === 'preview' ? t('runsSettings.typePreview') : t('runsSettings.typeJob')}
-        </Badge>
+        {name}
         <span
           className={cn(
             'ml-auto inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px]',
@@ -383,7 +420,7 @@ function RunRow({
               <Button
                 variant="outline"
                 size="sm"
-                disabled={action.isPending || run.cannotStart !== null || run.workspaceId === null}
+                disabled={action.isPending || run.cannotStart !== null}
                 onClick={() => action.mutate('start')}
               >
                 <Play /> {t('runsCard.start')}
@@ -414,7 +451,7 @@ function RunRow({
           </>
         )}
       </div>
-      {!active && run.cannotStart && run.workspaceId !== null && (
+      {!active && run.cannotStart && (
         <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
           {t('runsCard.cannotStart', { reason: run.cannotStart })}
         </p>

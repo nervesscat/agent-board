@@ -74,3 +74,29 @@ test('the Runs card offers Start for a worktree of the repo, and the board refus
   await expect(card.getByRole('button', { name: 'Start', exact: true })).toBeDisabled()
   await expect(card).toContainText('Cannot start: the ticket is done')
 })
+
+test('with no worktree yet the Runs card says so in plain words, with nothing to press', async ({
+  page,
+  project,
+  human,
+}) => {
+  await boardPreview(human, project)
+  const t = await ok<TicketFull>(
+    human.post(`/api/projects/${project.id}/tickets`, { data: { title: 'Not begun', status: 'todo' } }),
+  )
+  await page.goto(`/projects/${project.id}/features/${t.id}`)
+  const card = page.getByRole('region', { name: 'Runs' })
+  await expect(card).toContainText('Nothing to start yet: no agent has added its worktree for this ticket.')
+  // What will run is named; there is no state to tell and nothing to press.
+  await expect(card.getByRole('listitem')).toHaveCount(1)
+  await expect(card.getByRole('button')).toHaveCount(0)
+  await expect(card.getByTestId('run-status')).toHaveCount(0)
+  await expect(card).not.toContainText('add_workspace')
+
+  // A worktree the board cannot use says why.
+  await ok(human.post(`/api/tickets/${t.id}/workspaces`, { data: { name: 'gone', path: '/nowhere/at-all' } }))
+  await page.reload()
+  await expect(card).toContainText(
+    'Its worktree cannot be used: /nowhere/at-all does not exist on this machine.',
+  )
+})

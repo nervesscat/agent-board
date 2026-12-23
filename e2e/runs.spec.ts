@@ -128,6 +128,7 @@ test(
       await expect(jobRow.getByRole('button', { name: 'Open', exact: true })).toHaveCount(0)
       await expect(jobRow.getByLabel('Fake job log')).toContainText('job started', { timeout: 20_000 })
       expect(await state('Fake job')).toMatchObject({ status: 'running', url: null, port: null })
+      await expect(page.locator('main header').getByText('Fake job')).toHaveCount(0)
 
       // Stop all stops both, and the preview's port answers no more.
       await card.getByRole('button', { name: 'Stop all' }).click()
