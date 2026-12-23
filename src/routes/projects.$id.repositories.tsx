@@ -29,7 +29,7 @@ function Repositories() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t('repositories.title')}</h1>
+          <h1 className="text-xl font-semibold tracking-tight">{t('repositories.title')}</h1>
           <p className="text-sm text-muted-foreground">{t('repositories.description')}</p>
         </div>
         <Button className="w-full sm:w-auto" onClick={() => setAdding(true)}>
