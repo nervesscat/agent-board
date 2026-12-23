@@ -3304,7 +3304,13 @@
       "notFlagged": "Non segnalato",
       "notRecorded": "Non registrato"
     },
-    "relayed": "Inoltrato dalla chat da {{by}}: “{{text}}”"
+    "relayed": "Inoltrato dalla chat da {{by}}: “{{text}}”",
+    "made": {
+      "drag": "da {{by}}",
+      "agent": "dall'agente {{by}}",
+      "board": "dalla bacheca",
+      "boardFor": "dalla bacheca per {{by}}"
+    }
   },
   "infoTip": {
     "about": "Info su {{name}}"

@@ -3218,7 +3218,13 @@
       "notFlagged": "지적 없음",
       "notRecorded": "기록 안 됨"
     },
-    "relayed": "채팅에서 {{by}} 님이 전달: “{{text}}”"
+    "relayed": "채팅에서 {{by}} 님이 전달: “{{text}}”",
+    "made": {
+      "drag": "{{by}}이(가) 만듦",
+      "agent": "에이전트 {{by}}이(가) 만듦",
+      "board": "보드가 만듦",
+      "boardFor": "{{by}}을(를) 위해 보드가 만듦"
+    }
   },
   "infoTip": {
     "about": "{{name}} 정보"

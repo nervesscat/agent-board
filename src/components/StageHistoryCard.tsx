@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import type { TFunction } from 'i18next'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -13,6 +14,14 @@ import { stamp } from '#/lib/format'
 import { useStages } from '#/lib/project'
 
 const NONE = 'none'
+
+/** Who made a move, and how; on the first row, which has no stage before it, who made the ticket. */
+function whoMoved(e: TicketFull['stageHistory'][number], tr: TFunction): string {
+  if (!e.by || !e.how) return e.from ? tr('stageHistory.how.unrecorded') : ''
+  const how = e.how === 'board' && e.by !== 'board' ? 'boardFor' : e.how
+  if (!e.from && how !== 'verdict') return tr(`stageHistory.made.${how}`, { by: e.by })
+  return tr(`stageHistory.how.${how}`, { by: e.by })
+}
 
 /**
  * The ticket's stage history: each move between stages, oldest first, with who made it and how (the
@@ -111,13 +120,7 @@ export function StageHistoryCard({ t, onChange }: { t: TicketFull; onChange: () 
                         ? tr('stageHistory.moved', { from: stageName(e.from), to: stageName(e.to) })
                         : tr('stageHistory.created', { to: stageName(e.to) })}
                     </span>
-                    <span className="text-muted-foreground">
-                      {!e.by || !e.how
-                        ? tr('stageHistory.how.unrecorded')
-                        : e.how === 'board' && e.by !== 'board'
-                          ? tr('stageHistory.how.boardFor', { by: e.by })
-                          : tr(`stageHistory.how.${e.how}`, { by: e.by })}
-                    </span>
+                    <span className="text-muted-foreground">{whoMoved(e, tr)}</span>
                     {back && (
                       <>
                         <Badge variant="outline">{tr('stageHistory.sentBack')}</Badge>

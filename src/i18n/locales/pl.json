@@ -3479,7 +3479,13 @@
       "notFlagged": "Nie oznaczono",
       "notRecorded": "Nie zapisano"
     },
-    "relayed": "Przekazane z czatu przez {{by}}: “{{text}}”"
+    "relayed": "Przekazane z czatu przez {{by}}: “{{text}}”",
+    "made": {
+      "drag": "przez {{by}}",
+      "agent": "przez agenta {{by}}",
+      "board": "przez tablicę",
+      "boardFor": "przez tablicę dla {{by}}"
+    }
   },
   "infoTip": {
     "about": "O: {{name}}"

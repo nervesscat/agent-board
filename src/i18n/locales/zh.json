@@ -3218,7 +3218,13 @@
       "notFlagged": "未标记",
       "notRecorded": "未记录"
     },
-    "relayed": "由 {{by}} 从聊天中转发：“{{text}}”"
+    "relayed": "由 {{by}} 从聊天中转发：“{{text}}”",
+    "made": {
+      "drag": "由 {{by}} 创建",
+      "agent": "由智能体 {{by}} 创建",
+      "board": "由看板创建",
+      "boardFor": "由看板代 {{by}} 创建"
+    }
   },
   "infoTip": {
     "about": "关于{{name}}"

@@ -3304,7 +3304,13 @@
       "notFlagged": "चिन्हांकित नाही",
       "notRecorded": "नोंद नाही"
     },
-    "relayed": "चॅटमधून {{by}} ने रिले केले: “{{text}}”"
+    "relayed": "चॅटमधून {{by}} ने रिले केले: “{{text}}”",
+    "made": {
+      "drag": "{{by}} यांनी",
+      "agent": "एजंट {{by}} ने",
+      "board": "बोर्डाने",
+      "boardFor": "{{by}} साठी बोर्डाने"
+    }
   },
   "infoTip": {
     "about": "{{name}} बद्दल"

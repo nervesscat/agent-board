@@ -3218,7 +3218,13 @@
       "notFlagged": "指摘なし",
       "notRecorded": "未記録"
     },
-    "relayed": "チャットから {{by}} が中継: “{{text}}”"
+    "relayed": "チャットから {{by}} が中継: “{{text}}”",
+    "made": {
+      "drag": "{{by}} が作成",
+      "agent": "エージェント {{by}} が作成",
+      "board": "ボードが作成",
+      "boardFor": "{{by}} のためにボードが作成"
+    }
   },
   "infoTip": {
     "about": "{{name}}について"

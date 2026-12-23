@@ -3306,7 +3306,13 @@
       "notFlagged": "Non signalé",
       "notRecorded": "Non renseigné"
     },
-    "relayed": "Relayé depuis le chat par {{by}} : “{{text}}”"
+    "relayed": "Relayé depuis le chat par {{by}} : “{{text}}”",
+    "made": {
+      "drag": "par {{by}}",
+      "agent": "par l’agent {{by}}",
+      "board": "par le tableau",
+      "boardFor": "par le tableau pour {{by}}"
+    }
   },
   "infoTip": {
     "about": "À propos de {{name}}"

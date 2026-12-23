@@ -3218,7 +3218,13 @@
       "notFlagged": "Không đánh dấu",
       "notRecorded": "Chưa ghi lại"
     },
-    "relayed": "Chuyển tiếp từ trò chuyện bởi {{by}}: “{{text}}”"
+    "relayed": "Chuyển tiếp từ trò chuyện bởi {{by}}: “{{text}}”",
+    "made": {
+      "drag": "bởi {{by}}",
+      "agent": "bởi agent {{by}}",
+      "board": "bởi board",
+      "boardFor": "bởi board thay cho {{by}}"
+    }
   },
   "infoTip": {
     "about": "Giới thiệu về {{name}}"

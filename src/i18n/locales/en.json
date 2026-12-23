@@ -3304,7 +3304,13 @@
       "notFlagged": "Not flagged",
       "notRecorded": "Not recorded"
     },
-    "relayed": "Relayed from chat by {{by}}: “{{text}}”"
+    "relayed": "Relayed from chat by {{by}}: “{{text}}”",
+    "made": {
+      "drag": "by {{by}}",
+      "agent": "by the agent {{by}}",
+      "board": "by the board",
+      "boardFor": "by the board for {{by}}"
+    }
   },
   "infoTip": {
     "about": "About {{name}}"

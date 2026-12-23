@@ -3304,7 +3304,13 @@
       "notFlagged": "İşaretlenmedi",
       "notRecorded": "Kaydedilmedi"
     },
-    "relayed": "Sohbetten {{by}} tarafından iletildi: “{{text}}”"
+    "relayed": "Sohbetten {{by}} tarafından iletildi: “{{text}}”",
+    "made": {
+      "drag": "oluşturan: {{by}}",
+      "agent": "{{by}} ajanı oluşturdu",
+      "board": "pano oluşturdu",
+      "boardFor": "pano {{by}} için oluşturdu"
+    }
   },
   "infoTip": {
     "about": "{{name}} hakkında"

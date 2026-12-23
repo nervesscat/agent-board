@@ -3218,7 +3218,13 @@
       "notFlagged": "Tidak ditandai",
       "notRecorded": "Belum dicatat"
     },
-    "relayed": "Diteruskan dari obrolan oleh {{by}}: “{{text}}”"
+    "relayed": "Diteruskan dari obrolan oleh {{by}}: “{{text}}”",
+    "made": {
+      "drag": "oleh {{by}}",
+      "agent": "oleh agen {{by}}",
+      "board": "oleh papan",
+      "boardFor": "oleh papan untuk {{by}}"
+    }
   },
   "infoTip": {
     "about": "Tentang {{name}}"
