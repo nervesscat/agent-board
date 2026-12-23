@@ -1,3 +1,6 @@
+import http from 'node:http'
+import https from 'node:https'
+
 import { HttpError } from './http'
 
 /**
@@ -64,6 +67,27 @@ export function frameBlockedBy(headers: Headers): string | null {
 }
 
 /**
+ * The status and headers `url` answers a GET with, not following redirects and not reading the page. An
+ * https address is answered whatever its certificate says: a dev server's own certificate is the usual case,
+ * and this check only goes to this machine, where verifying it would prove nothing.
+ */
+function answerOf(url: string, timeoutMs: number): Promise<{ status: number; headers: Headers }> {
+  return new Promise((resolve, reject) => {
+    const target = new URL(url)
+    const request = target.protocol === 'https:' ? https.get : http.get
+    const req = request(target, { rejectUnauthorized: false, timeout: timeoutMs }, (res) => {
+      const headers = new Headers()
+      for (const [name, value] of Object.entries(res.headers))
+        for (const v of [value ?? []].flat()) headers.append(name, String(v))
+      resolve({ status: res.statusCode ?? 0, headers })
+      req.destroy()
+    })
+    req.on('timeout', () => req.destroy(new Error('no answer in time')))
+    req.on('error', reject)
+  })
+}
+
+/**
  * Whether something answers at `url`: any HTTP response (an error page or a redirect too) means it is
  * running; a refused connection or no answer within `timeoutMs` means it is not. Redirects are not
  * followed, so the check never leaves the URL's host. A page that refuses to be framed says why.
@@ -71,11 +95,13 @@ export function frameBlockedBy(headers: Headers): string | null {
 export async function checkPreview(url: string, timeoutMs = 1500): Promise<PreviewState> {
   if (!isLocalUrl(url)) throw new HttpError(400, 'only previews on localhost are checked')
   try {
-    const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) })
-    const frameBlocked = frameBlockedBy(res.headers)
-    // Only the status and the framing policy matter; do not wait for the page.
-    res.body?.cancel().catch(() => {})
-    return { running: true, status: res.status, checkedAt: new Date().toISOString(), frameBlocked }
+    const { status, headers } = await answerOf(url, timeoutMs)
+    return {
+      running: true,
+      status,
+      checkedAt: new Date().toISOString(),
+      frameBlocked: frameBlockedBy(headers),
+    }
   } catch {
     return { running: false, checkedAt: new Date().toISOString() }
   }
