@@ -114,6 +114,35 @@ describe('POST /api/repos', () => {
     expect(listed.filter((r) => r.projectId === projectId).map((r) => r.repoPath)).toEqual([repoPath])
   })
 
+  it('refuses a second repo of a name the project has, added or renamed to, in any casing', async () => {
+    const { db, schema } = await import('#/db')
+    const [one, other] = ['same names', 'other names'].map(
+      (name) => db.insert(schema.projects).values({ name }).returning().get().id,
+    )
+    const repoPath = path.join(tmp, 'same-name', 'shop')
+    fs.mkdirSync(repoPath, { recursive: true })
+    execFileSync('git', ['init', '-q'], { cwd: repoPath })
+    const add = (projectId: number, name?: string) =>
+      call('POST', '/api/repos', JSON.stringify({ projectId, repoPath, name }))
+    const row = async (res: Response) => (await res.json()) as { id: number; name: string; error: string }
+
+    // Named by its folder, then the same checkout again with no name, or its name typed.
+    expect((await row(await add(one!))).name).toBe('shop')
+    for (const name of [undefined, 'shop', ' Shop ']) {
+      const again = await add(one!, name)
+      expect(again.status).toBe(409)
+      expect((await row(again)).error).toMatch(/^this project already has a repo named shop/)
+    }
+    // Another name, and another project, take the same checkout.
+    const second = await row(await add(one!, 'shop-two'))
+    expect((await add(other!)).status).toBe(201)
+    const rename = (name: string) => call('PATCH', `/api/repos/${second.id}`, JSON.stringify({ name }))
+    expect((await rename('shop')).status).toBe(409)
+    expect((await rename('shop-two')).status).toBe(200)
+    expect((await rename('shop-three')).status).toBe(200)
+    expect(repos.listRepos(one!).map((r) => r.name)).toEqual(['shop', 'shop-three'])
+  })
+
   it("refuses a body with a bad escape, saying the parser's reason", async () => {
     // A body after a shell collapsed \\ to \: \c is no JSON escape.
     const res = await call('POST', '/api/repos', String.raw`{"projectId":1,"repoPath":"C:\code"}`)

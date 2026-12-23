@@ -150,3 +150,31 @@ test('a folder that is not a checkout is refused under its path, with what to ch
   const { repos } = await ok<Project>(human.get(`/api/projects/${project.id}`))
   expect(repos.map((r) => r.name).sort()).toEqual(['kept', 'repo'])
 })
+
+test('a second repository of the same name is refused, added or renamed, and the first stays', async ({
+  page,
+  project,
+  human,
+}) => {
+  await page.goto(`/projects/${project.id}/repositories`)
+  const names = async () =>
+    (await ok<Project>(human.get(`/api/projects/${project.id}`))).repos.map((r) => r.name).sort()
+  await page.getByRole('button', { name: 'New repository' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Repository path').fill(e2eEnv().repoPath)
+  await dialog.getByLabel('Name').fill('Repo')
+  await dialog.getByRole('button', { name: 'Add repository' }).click()
+  // It is not about the path: said above the buttons, and the path is not marked.
+  await expect(dialog.getByRole('alert')).toContainText('already has a repo named repo')
+  await expect(dialog.getByLabel('Repository path')).not.toHaveAttribute('aria-invalid')
+  expect(await names()).toEqual(['repo'])
+  await dialog.getByLabel('Name').fill('second')
+  await dialog.getByRole('button', { name: 'Add repository' }).click()
+  await expect(dialog).toBeHidden()
+
+  await card(page, 'second').click()
+  await dialog.getByLabel('Name').fill('repo')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('already has a repo named repo')
+  expect(await names()).toEqual(['repo', 'second'])
+})
