@@ -1404,6 +1404,14 @@ describe('RichEditor dividers in list items', () => {
     ['at the top level', 'one\n\n---\n\ntwo', ['paragraph', 'horizontalRule', 'paragraph']],
     ['in a numbered item', '1. one\n\n   ---\n\n   two', ['paragraph', 'horizontalRule', 'paragraph']],
     ['in a checklist item', '- [ ] one\n\n  ---\n\n  two', ['paragraph', 'horizontalRule', 'paragraph']],
+    it('keeps a divider in a quote between its texts', () => {
+      const md = '> one\n>\n> ---\n>\n> two'
+      const kinds = (source: string) => markdown.parse(source).content?.[0]?.content?.map((n) => n.type)
+      expect(kinds(md)).toEqual(['paragraph', 'horizontalRule', 'paragraph'])
+      const once = roundTrip(md)
+      expect(kinds(once)).toEqual(['paragraph', 'horizontalRule', 'paragraph'])
+      expect(roundTrip(once)).toBe(once)
+    }),
   ])('keeps a divider %s between its texts', (_name, md, kinds) => {
     const block = (source: string) => {
       const [first] = markdown.parse(source).content ?? []
