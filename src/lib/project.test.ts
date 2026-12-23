@@ -60,6 +60,14 @@ describe('projectChoice', () => {
     })
   })
 
+  it('Home reads the id the address holds as a number, as the router keeps it (a numeric string is quoted there)', () => {
+    expect(projectChoice(page({ search: { project: 7 }, remembered: '3' }))).toEqual({
+      kind: 'project',
+      id: '7',
+    })
+    expect(projectChoice(page({ search: { project: 9 } }))).toEqual({ kind: 'none' })
+  })
+
   it('Home with a project in the address that is gone shows all projects', () => {
     expect(projectChoice(page({ search: { project: '99' } }))).toEqual({ kind: 'none' })
   })
