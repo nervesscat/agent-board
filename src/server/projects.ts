@@ -122,10 +122,10 @@ export function listProjects(agent = false) {
     .map((p) => ({
       ...seenBy(withPhases(p), agent),
       repos: repos.filter((r) => r.projectId === p.id),
-      // A hidden PR queue counts no PR.
+      // A hidden PR queue (by the layout or the kinds) counts no PR.
       counts: {
         tickets: tickets.get(p.id) ?? 0,
-        openPrs: layoutShowsModule(p.layout, 'nav.prs') ? (prs.get(p.id) ?? 0) : 0,
+        openPrs: layoutShowsModule(p.layout, 'nav.prs', p.kinds) ? (prs.get(p.id) ?? 0) : 0,
       },
     }))
 }
